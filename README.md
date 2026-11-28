@@ -20,7 +20,7 @@
 
 <br/>
 
-https://github.com/user-attachments/assets/6fa000e1-b364-4c9d-b3a6-a0d22d408525
+<video src="https://github.com/user-attachments/assets/6fa000e1-b364-4c9d-b3a6-a0d22d408525" controls muted width="860"></video>
 
 <sub>In the demo, an image editor's assistant is asked for a 3D modeller's and a presentation app's features, a new
 app is made from a name and a description, a home app gets a small change, and the Launcher shows them all.</sub>
