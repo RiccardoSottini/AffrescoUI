@@ -3,6 +3,20 @@
 All notable changes are listed here. AffrescoUI follows [Semantic Versioning](https://semver.org): from 1.0.0 on,
 only a major version may change the C++ API or the screen format in a way that breaks what works.
 
+## 2.1.0 (unreleased)
+
+The assistant keeps its conversations, and two fixes in the Launcher. The C++ API and the screen format stay
+compatible, and `find_package(AffrescoUI 2.0)` finds this version too.
+
+- **Past conversations:** in every app with the assistant, **New conversation** keeps the conversation shown and
+  starts an empty one, and **Past conversations** lists the earlier ones, newest first (50 at most), to go back to or
+  delete. They are kept across restarts, in both notations.
+- **Fixes:**
+  - **Test connection** in the AI settings tests the provider, model and server the form shows, and saves nothing.
+    It used to test the saved provider, whatever the form showed.
+  - A new app made with a deleted app's name starts empty. The Launcher sets the old app's data aside, renamed and
+    not erased (`Screen::setDataAside`, and `setAside` in the packages service).
+
 ## 2.0.0 (2026-11-25)
 
 Apps are now written in **AffrescoUI Lisp**, a sandboxed Clojure dialect. A program builds its document and runs its

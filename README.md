@@ -209,7 +209,7 @@ cmake -S . -B build && cmake --build build
 ```
 
 > [!NOTE]
-> The [v2.0.0 downloads](https://github.com/RiccardoSottini/AffrescoUI/releases) aren't code-signed yet, so the first
+> The [v2.1.0 downloads](https://github.com/RiccardoSottini/AffrescoUI/releases) aren't code-signed yet, so the first
 > time you open one, macOS and Windows warn that they can't verify the developer. Signed builds will come in a later
 > release. Building from source avoids the warning and gives you a build optimised for your machine.
 
