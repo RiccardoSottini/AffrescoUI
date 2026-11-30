@@ -33,11 +33,11 @@ following components, which keep their own licenses:
 | Twemoji Mozilla 0.7.0, a subset (rendering check only) | `tests/render/fonts/TwemojiMozilla-Subset.ttf` (vendored, SHA-256 checked by sbom.py) | test: tests/render | Art: CC BY 4.0, © Twitter, Inc. and other contributors; font build: Apache License 2.0 (`tests/render/fonts/LICENSE-TwemojiMozilla.md`); SPDX: `CC-BY-4.0 AND Apache-2.0` |
 | build 1.6.1 (builds the MCP package) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
 | hatchling 1.33.0 (the MCP package's build backend) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
-| packaging 26.3 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | Apache License 2.0 or BSD 2-Clause; SPDX: `Apache-2.0 OR BSD-2-Clause` |
+| packaging 26.4 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | Apache License 2.0 or BSD 2-Clause; SPDX: `Apache-2.0 OR BSD-2-Clause` |
 | pathspec 1.1.1 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | Mozilla Public License 2.0; SPDX: `MPL-2.0` |
 | pluggy 1.7.0 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
 | pyproject_hooks 1.3.3 (used by build) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
-| tomlkit 0.15.2 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
+| tomlkit 0.15.3 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
 | trove_classifiers 2026.9.21.13 (used by hatchling) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | Apache License 2.0; SPDX: `Apache-2.0` |
 | importlib_metadata 9.0.1 (used by build, older Pythons only) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | Apache License 2.0; SPDX: `Apache-2.0` |
 | tomli 2.5.0 (used by build and hatchling, older Pythons only) | pinned by hash in `tools/release/requirements.txt`; used to build, not shipped | build: mcp (build) | MIT; SPDX: `MIT` |
