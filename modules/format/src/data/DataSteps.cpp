@@ -5,12 +5,13 @@
 /// freely, but a revision that adds one is always reviewed (Rules::reviewLines), and an author other than the person
 /// writes only what the screen's data rules let it.
 
+#include "BoundedRead.hpp"
 #include "Engine.hpp"
 
 #include "affresco/data/Csv.hpp"
 
 #include <fstream>
-#include <sstream>
+#include <optional>
 
 namespace affresco::format {
 
@@ -84,10 +85,10 @@ std::string csvText(const Running& s, const DataLayer& layer) {
 	std::error_code error;
 	if(std::filesystem::file_size(path, error) > data::Limits::csvBytes || error)
 		fail(s.where + ".file", "a CSV file is at most 16 MiB");
-	const std::ifstream in(path, std::ios::binary);
-	std::stringstream text;
-	text << in.rdbuf();
-	return text.str();
+	std::ifstream in(path, std::ios::binary);
+	std::optional<std::string> text = readUpTo(in, data::Limits::csvBytes);
+	if(!text) fail(s.where + ".file", "a CSV file is at most 16 MiB"); // it grew since its size was read
+	return *std::move(text);
 }
 
 /// @brief An insert step: one record ("value"), or many ("values", all of them or none).

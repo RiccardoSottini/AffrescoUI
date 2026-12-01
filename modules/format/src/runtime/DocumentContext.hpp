@@ -153,6 +153,9 @@ public:
 	}
 	/// @brief Whether the state changed, or an update was requested, since the last update began (takeChanges()).
 	[[nodiscard]] bool stateChanged() const noexcept { return !changes_.empty(); }
+	/// @brief What changed since the last update began, left in place (a run's patch is worked out under it).
+	/// @return The changes.
+	[[nodiscard]] const StateChanges& pendingChanges() const noexcept { return changes_; }
 	/// @brief What changed since the last update began, as an update begins: the state is then up to date with the
 	/// panels.
 	/// @return The changes.

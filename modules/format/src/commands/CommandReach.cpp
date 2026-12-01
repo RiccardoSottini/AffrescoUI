@@ -111,12 +111,14 @@ public:
 	/// @param name The command.
 	void command(const std::string& name) {
 		follow(name);
+		drain();
 		for(int round = 0; round < maxRounds; ++round) {
 			const ProgramFollow program = followProgram(document_, functions_, hooks_);
 			uses_.insert(program.uses.begin(), program.uses.end());
 			writesRecords_ = writesRecords_ || program.writesRecords;
 			const std::size_t before = actions_.size();
 			for(const std::string& run : program.runs) follow(run);
+			drain();
 			if(actions_.size() == before) break;
 		}
 	}
@@ -127,13 +129,25 @@ public:
 	[[nodiscard]] bool writesRecords() const noexcept { return writesRecords_; }
 
 private:
-	/// @brief Follows a name run: the document's action, walked once; else the program's function.
+	/// @brief Follows a name run: the document's action, walked once (by drain(), so a long chain of actions that run
+	/// each other is walked one after the other, not one inside the other); else the program's function.
 	/// @param name The name.
 	void follow(const std::string& name) {
 		functions_.push_back(name); // a function by that name, or the advice on the action
 		const auto actions = document_.find("actions");
-		if(actions == document_.end() || !actions->contains(name) || !actions_.insert(name).second) return;
-		walk((*actions)[name]);
+		if(actions == document_.end() || !actions->is_object()) return;
+		const auto action = actions->find(name);
+		if(action == actions->end() || !actions_.insert(name).second) return;
+		waiting_.push_back(&*action);
+	}
+
+	/// @brief Walks the actions followed and not walked yet, and those they follow in turn.
+	void drain() {
+		while(!waiting_.empty()) {
+			const json* action = waiting_.back();
+			waiting_.pop_back();
+			walk(*action);
+		}
 	}
 
 	/// @brief Walks a value of steps.
@@ -168,7 +182,8 @@ private:
 	}
 
 	const json& document_;                               ///< The document.
-	std::set<std::string> actions_;                      ///< The document's actions walked.
+	std::set<std::string> actions_;                      ///< The document's actions walked, or waiting to be.
+	std::vector<const json*> waiting_;                   ///< The actions followed and not walked yet.
 	std::vector<std::string> functions_;                 ///< The functions run, and the actions whose advice runs.
 	std::set<std::pair<std::string, std::string>> uses_; ///< The uses written out.
 	bool hooks_ = false;                                 ///< A `runHooks` step runs every hook.

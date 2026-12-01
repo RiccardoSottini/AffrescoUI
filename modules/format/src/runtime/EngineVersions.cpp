@@ -201,8 +201,12 @@ void Engine::documentChangedWith(const DocumentChange& change) {
 }
 
 void Engine::proposalsChanged() {
-	document.globalsChanged();
-	reconciler.requestReconcile();
+	// The proposals, a decision, the peers or the runs changed, never the document: what reads them is updated, and
+	// nothing else (the review globals, "peers", "runs" and "runGrants" are all that read the review)
+	document.reviewChanged();
+	document.markVariableChanged("runs");
+	document.markVariableChanged("runGrants");
+	reconciler.requestStateUpdate();
 }
 
 } // namespace affresco::format

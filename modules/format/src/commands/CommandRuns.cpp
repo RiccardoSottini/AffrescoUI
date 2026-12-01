@@ -5,11 +5,16 @@
 
 #include "Engine.hpp"
 #include "Contributions.hpp"
+#include "RunPatch.hpp"
 
 #include <affresco/data/Store.hpp>
 
+#include <algorithm>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace affresco::format {
 
@@ -142,6 +147,7 @@ CommandOutcome CommandRuns::run(const CommandRun& run) {
 	engine_.data.endGroup(); // the run's record writes are groups of their own, for its undo
 	const std::int64_t journalBefore = newestSequence(store);
 	const json before = engine_.versions.state();
+	const std::uint64_t updatesBefore = engine_.reconciler.statistics().updates;
 	const json arguments = run.arguments.is_object() ? run.arguments : json::object();
 	const json event = {{"type", "command"}, {"run", run.run}, {"author", run.author}};
 	std::optional<std::string> ended;
@@ -170,7 +176,7 @@ CommandOutcome CommandRuns::run(const CommandRun& run) {
 		outcome.refusal = std::move(refusal);
 		return outcome;
 	}
-	const json patch = json::diff(before, state);
+	const json patch = patchOf(before, state, updatesBefore);
 	describe(patch, outcome);
 	std::vector<RunUndo::Place> places = RunUndo::placesOf(before, state, patch);
 	outcome.records = writes.counts;
@@ -179,6 +185,23 @@ CommandOutcome CommandRuns::run(const CommandRun& run) {
 	undo_.keep({run.run, std::move(places), writes.groups, outcome.changes, outcome.undoable});
 	if(const RunUndo::Kept* kept = undo_.find(run.run); kept && kept->tooLarge) outcome.undoable = Undoable::None;
 	return outcome;
+}
+
+json CommandRuns::patchOf(const json& before, const json& state, std::uint64_t updatesBefore) {
+	// The places the steps marked are still pending, unless an update ran meanwhile and took them
+	const StateChanges& changes = engine_.document.pendingChanges();
+	std::optional<json> under;
+	if(!changes.all && engine_.reconciler.statistics().updates == updatesBefore)
+		under = patchUnder(before, state, changes.paths);
+	if(!under) return json::diff(before, state);
+	if(engine_.verify.on()) { // checked against the whole state's patch
+		json whole = json::diff(before, state);
+		if(whole != *under) {
+			engine_.report("run check: its patch under the places marked differs from the whole state's");
+			return whole;
+		}
+	}
+	return std::move(*under);
 }
 
 CommandOutcome CommandRuns::undo(int run) {
@@ -194,11 +217,18 @@ CommandOutcome CommandRuns::undo(int run) {
 	}
 	const RunUndo::Kept* kept = undo_.find(run);
 	const std::size_t changes = kept ? kept->changes : 0;
+	std::vector<json::json_pointer> places; // what it puts back: only the values that read them are evaluated again
+	if(kept)
+		for(const RunUndo::Place& place : kept->places) places.push_back(place.path);
 	if(std::optional<std::string> why = undo_.undo(run, engine_.versions.state(), engine_.data.store())) {
 		outcome.refusal = std::move(why);
 		return outcome;
 	}
-	engine_.document.markStateChanged();
+	// its records tell their own changes (DataLayer); the whole state, the root's place, marks everything
+	if(std::ranges::any_of(places, [](const json::json_pointer& place) { return place.empty(); }))
+		engine_.document.markStateChanged();
+	else
+		for(const json::json_pointer& place : places) engine_.document.markStateChanged(place);
 	engine_.reconciler.requestStateUpdate();
 	outcome.changes = changes;
 	if(engine_.runControl) engine_.runControl->finish(run, RunState::Undone, "", changes, {}, Undoable::None);

@@ -120,6 +120,16 @@ bool fitsSum(std::int64_t a, std::int64_t b) noexcept {
 	              : a >= std::numeric_limits<std::int64_t>::min() - b;
 }
 
+/// @brief Tells whether a number is an integer of 64 bits with a sign: an unsigned one above the largest isn't (read as
+/// one it would come out negative).
+/// @param value The number.
+/// @return true if it is.
+bool signedInteger(const json& value) {
+	if(!value.is_number_integer()) return false;
+	return !value.is_number_unsigned() ||
+	       value.get<std::uint64_t>() <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
+}
+
 /// @brief "increment": adds "by" (1 by default) to a number in the state.
 /// @param s The step.
 /// @param state The state.
@@ -130,8 +140,8 @@ bool increment(const Running& s, json& state, const json::json_pointer& pointer)
 	const json* found = findInState(state, pointer);
 	const json current = found && !found->is_null() ? *found : json(0);
 	if(!current.is_number() || !by.is_number()) fail(s.where, "\"increment\" needs numbers");
-	const bool integers = current.is_number_integer() && by.is_number_integer() &&
-	                      fitsSum(current.get<std::int64_t>(), by.get<std::int64_t>());
+	const bool integers =
+	    signedInteger(current) && signedInteger(by) && fitsSum(current.get<std::int64_t>(), by.get<std::int64_t>());
 	return writeChanged(s, state, pointer,
 	                    integers ? json(current.get<std::int64_t>() + by.get<std::int64_t>())
 	                             : json(current.get<double>() + by.get<double>()));

@@ -160,7 +160,9 @@ struct Engine : VersionObserver {
 	/// compiled nodes of what didn't change, and moves the state's version on (documentChangedWith()).
 	/// @param change What changed: some sections, with the document of before.
 	void readChangedSections(const DocumentChange& change);
-	/// @brief Refreshes the globals and schedules a reconcile (a review UI may list the proposals).
+	/// @brief Marks what the review shows changed (the review globals and the `peers`, `runs` and `runGrants`
+	/// variables) and schedules an update of what reads them only: a proposal, a decision or a run never changes the
+	/// document, so nothing else is evaluated again.
 	void proposalsChanged() override;
 
 	/// @brief Logs an error (stderr unless the application set a log sink) and fires onError.

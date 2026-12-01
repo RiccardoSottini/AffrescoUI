@@ -14,6 +14,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace affresco::format {
 
@@ -143,6 +148,48 @@ std::vector<std::vector<std::uint8_t>> drawFiles(const Running& s, Engine& engin
 	return files;
 }
 
+/// @brief What an export step asks for: what it draws, the PDF's title and the file's name.
+struct ExportAsked {
+	std::string kind = {};  ///< "pdf", "png" or "gltf".
+	std::string title = {}; ///< The PDF's title.
+	std::string name = {};  ///< The file's name, its extension not added yet.
+};
+
+/// @brief Reads and checks what an export step asks for.
+/// @param s The step.
+/// @return It.
+/// @throws DocumentError If it is wrong.
+ExportAsked exportAsked(const Running& s) {
+	ExportAsked asked;
+	asked.kind = string(s.value("export"), s.where + ".export");
+	if(asked.kind != "pdf" && asked.kind != "png" && asked.kind != "gltf")
+		fail(s.where + ".export", R"(must be "pdf", "png" or "gltf")");
+	asked.title = s.step.contains("title") ? string(s.value("title"), s.where + ".title") : "Untitled";
+	if(asked.title.size() > 1000) fail(s.where + ".title", "is longer than 1000 bytes");
+	asked.name = s.step.contains("name") ? string(s.value("name"), s.where + ".name") : asked.title;
+	return asked;
+}
+
+/// @brief Saves an export's files where the person chooses, then runs onDone with result {name, pages, bytes} (and
+/// the glTF's warnings).
+/// @param s The step.
+/// @param asked What it asked for.
+/// @param files The files drawn.
+/// @param pages How many nodes they draw.
+/// @param warnings The glTF's warnings.
+void saveExport(const Running& s, const ExportAsked& asked, std::vector<std::vector<std::uint8_t>> files,
+                std::size_t pages, const std::vector<std::string>& warnings) {
+	const std::string& kind = asked.kind;
+	std::size_t size = 0;
+	for(const std::vector<std::uint8_t>& file : files) size += file.size();
+	std::string name = asked.name;
+	if(!name.ends_with("." + kind)) name += "." + kind;
+	json result = {{"pages", pages}, {"bytes", size}};
+	if(kind == "gltf") result["warnings"] = warnings;
+	saveSeriesAfterEvent(s, std::move(files), suggestedFileName(name, "Untitled." + kind),
+	                     {kind == "pdf" ? "PDF" : kind == "png" ? "PNG" : "glTF", {kind}}, std::move(result));
+}
+
 /// @brief "export": "pdf", "png" or "gltf" of the "pages", saved where the person chooses, named after "name" (or
 /// "title"), then onDone with result {name, pages, bytes} (and the glTF's warnings; several PNGs, one a page, are
 /// numbered beside the chosen name and named in {files}).
@@ -150,11 +197,8 @@ std::vector<std::vector<std::uint8_t>> drawFiles(const Running& s, Engine& engin
 /// @return true.
 bool exportFile(const Running& s) {
 	s.steps.checkControl(s.where);
-	const std::string kind = string(s.value("export"), s.where + ".export");
-	if(kind != "pdf" && kind != "png" && kind != "gltf") fail(s.where + ".export", "must be \"pdf\", \"png\" or \"gltf\"");
-	const std::string title = s.step.contains("title") ? string(s.value("title"), s.where + ".title") : "Untitled";
-	if(title.size() > 1000) fail(s.where + ".title", "is longer than 1000 bytes");
-	std::string name = s.step.contains("name") ? string(s.value("name"), s.where + ".name") : title;
+	const ExportAsked asked = exportAsked(s);
+	const std::string& kind = asked.kind;
 	Engine& engine = s.steps.engine();
 	if(!engine.window || dialogRefused(s)) return true; // a check or a preview: nothing to draw
 	const std::vector<Panel*> pages = pagesOf(s, engine);
@@ -166,15 +210,8 @@ bool exportFile(const Running& s) {
 		return true;
 	}
 	std::vector<std::string> warnings;
-	std::vector<std::vector<std::uint8_t>> files = drawFiles(s, engine, kind, pages, title, view, warnings);
-	if(files.empty()) return true;
-	std::size_t size = 0;
-	for(const std::vector<std::uint8_t>& file : files) size += file.size();
-	if(!name.ends_with("." + kind)) name += "." + kind;
-	json result = {{"pages", pages.size()}, {"bytes", size}};
-	if(kind == "gltf") result["warnings"] = warnings;
-	saveSeriesAfterEvent(s, std::move(files), suggestedFileName(name, "Untitled." + kind),
-	                     {kind == "pdf" ? "PDF" : kind == "png" ? "PNG" : "glTF", {kind}}, std::move(result));
+	std::vector<std::vector<std::uint8_t>> files = drawFiles(s, engine, kind, pages, asked.title, view, warnings);
+	if(!files.empty()) saveExport(s, asked, std::move(files), pages.size(), warnings);
 	return true;
 }
 

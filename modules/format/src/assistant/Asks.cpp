@@ -32,6 +32,23 @@ std::string bounded(const json& value, std::size_t most) {
 	return text;
 }
 
+/// @brief The request a reply answers.
+/// @param reply The reply.
+/// @return Its "request", or nullptr if it names none.
+const std::string* requestOf(const json& reply) {
+	if(!reply.is_object()) return nullptr;
+	const auto request = reply.find("request");
+	return request == reply.end() || !request->is_string() ? nullptr : &request->get_ref<const std::string&>();
+}
+
+/// @brief Whether a reply is the last one: unless it says "done": false.
+/// @param reply The reply.
+/// @return true if it is.
+bool replyDone(const json& reply) {
+	const auto done = reply.find("done");
+	return done == reply.end() || !done->is_boolean() || done->get<bool>();
+}
+
 /// @brief Sets a flag for as long as it lives.
 class Raised {
 public:
@@ -97,13 +114,14 @@ void Asks::relay(json message) {
 }
 
 bool Asks::receive(const json& reply) {
-	if(!reply.is_object() || !reply.contains("request") || !reply["request"].is_string()) return false;
-	const auto request = std::ranges::find(requests_, reply["request"].get<std::string>(), &Request::id);
+	const std::string* named = requestOf(reply);
+	if(!named) return false;
+	const auto request = std::ranges::find(requests_, *named, &Request::id);
 	if(request == requests_.end()) return false;
 	if(request->state == "cancelled") return true; // the person stopped it: what comes after is dropped
 
 	const std::string from = bounded(reply.value("from", json()), maxFrom);
-	const bool done = !reply.contains("done") || !reply["done"].is_boolean() || reply["done"].get<bool>();
+	const bool done = replyDone(reply);
 	const std::string error = bounded(reply.value("error", json()), maxText);
 	const std::string text = bounded(reply.value("text", json()), maxText);
 	if(!done && error.empty() && text.empty()) { // "working on it", with nothing to say yet

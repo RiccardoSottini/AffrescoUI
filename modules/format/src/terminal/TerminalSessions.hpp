@@ -78,6 +78,7 @@ public:
 private:
 	void start(TerminalSession& session);
 	void write(const TerminalSession& session, std::string_view bytes);
+	void sendSize(const TerminalSession& session);
 	[[nodiscard]] TerminalSession* bySerial(std::uint64_t serial) noexcept;
 
 	ServiceCalls* calls_;                                              ///< See the constructor; nullptr after forget().

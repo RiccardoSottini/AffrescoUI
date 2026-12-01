@@ -177,6 +177,7 @@ target_sources(affrescoui_format PRIVATE
 	src/commands/CommandReach.cpp
 	src/commands/CommandRuns.cpp
 	src/commands/RunUndo.cpp
+	src/commands/RunPatch.cpp
 	src/commands/RuntimeCommands.cpp)
 target_include_directories(affrescoui_format PRIVATE src/commands)
 # widgets: the node types and their properties, the reference, sections, connections, features, composition

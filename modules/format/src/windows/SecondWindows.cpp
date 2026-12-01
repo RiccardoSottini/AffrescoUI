@@ -38,25 +38,32 @@ constexpr double watchMs = 500.0;        ///< How often a closed window is notic
 	return true;
 }
 
+/// @brief Checks one property of a window's entry.
+/// @param key Its key.
+/// @param value Its value.
+/// @param place Its place.
+/// @throws DocumentError If it is wrong.
+void checkEntryProperty(const std::string& key, const json& value, const std::string& place) {
+	if(!std::ranges::contains(entryKeys, std::string_view(key))) expect::fail(place, "unknown property");
+	if(key == "width" || key == "height") {
+		const int side = expect::integer(value, place);
+		if(side < smallestSide || side > largestSide) expect::fail(place, "expected 100 to 8192");
+	} else if(key == "title" || key == "image" || key == "background") {
+		if(expect::string(value, place).size() > longestText) expect::fail(place, "is longer than 200 bytes");
+	} else if(key == "fullscreen" || key == "keys") {
+		static_cast<void>(expect::boolean(value, place));
+	} else if(!value.is_string() && !value.is_array() && !value.is_object()) {
+		expect::fail(place, "expected an action's name or steps");
+	}
+}
+
 /// @brief Checks one window's entry.
 /// @param entry The entry.
 /// @param at Its place.
 /// @throws DocumentError If it is wrong.
 void checkEntry(const json& entry, const std::string& at) {
-	for(const auto& [key, value] : expect::object(entry, at).items()) {
-		const std::string place = at + "." + key;
-		if(!std::ranges::contains(entryKeys, std::string_view(key))) expect::fail(place, "unknown property");
-		if(key == "width" || key == "height") {
-			const int side = expect::integer(value, place);
-			if(side < smallestSide || side > largestSide) expect::fail(place, "expected 100 to 8192");
-		} else if(key == "title" || key == "image" || key == "background") {
-			if(expect::string(value, place).size() > longestText) expect::fail(place, "is longer than 200 bytes");
-		} else if(key == "fullscreen" || key == "keys") {
-			static_cast<void>(expect::boolean(value, place));
-		} else if(!value.is_string() && !value.is_array() && !value.is_object()) {
-			expect::fail(place, "expected an action's name or steps");
-		}
-	}
+	for(const auto& [key, value] : expect::object(entry, at).items())
+		checkEntryProperty(key, value, std::string(at).append(".").append(key));
 	if(!entry.contains("image")) expect::fail(at + ".image", "required: the named image the window shows");
 }
 
@@ -77,7 +84,7 @@ SecondWindows::~SecondWindows() {
 		if(!shown.window) continue;
 		shown.window->onKey.disconnect(shown.keyHook);
 		shown.window->onMouseButton.disconnect(shown.buttonHook);
-		shown.window->cancelTimer(shown.watchTimer);
+		stopWatchingScreen(shown);
 		shown.window->setShouldClose(true); // hidden until the Application goes: windows can't be destroyed
 	}
 }
@@ -106,6 +113,7 @@ void SecondWindows::open(const std::string& name, std::optional<bool> fullscreen
 		shown.window->setShouldClose(false); // a window closed before is shown again
 		shown.window->setVisible(true);
 		shown.window->setFullscreen(fill);
+		if(shown.watchTimer == 0) watchScreen(shown); // stopped while it was closed
 		watch();
 	}
 	shown.open = true;
@@ -120,6 +128,7 @@ void SecondWindows::close(const std::string& name) {
 	if(shown.window) {
 		shown.window->setFullscreen(false); // a display left filled by a hidden window would stay black
 		shown.window->setShouldClose(true); // Application hides it, and no longer waits for it
+		stopWatchingScreen(shown);
 	}
 	shown.open = false;
 	changed();
@@ -241,6 +250,7 @@ void SecondWindows::watch() {
 		for(auto& [name, shown] : shown_) {
 			if(shown.open && shown.window && shown.window->shouldClose()) { // its own button closed it
 				shown.window->setFullscreen(false);
+				stopWatchingScreen(shown);
 				shown.open = false;
 				changed();
 				runHandler(name, "onClose");
@@ -256,6 +266,12 @@ void SecondWindows::watchScreen(Shown& shown) {
 		if(engine_.window && engine_.window->shouldClose()) shown.window->setShouldClose(true);
 		watchScreen(shown);
 	});
+}
+
+void SecondWindows::stopWatchingScreen(Shown& shown) {
+	if(shown.watchTimer == 0) return;
+	shown.window->cancelTimer(shown.watchTimer);
+	shown.watchTimer = 0;
 }
 
 void SecondWindows::changed() {

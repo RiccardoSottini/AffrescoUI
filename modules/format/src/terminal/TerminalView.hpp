@@ -23,6 +23,8 @@ class PropertyReader;
 
 /// @brief The service a terminal's program runs on when its node names none.
 constexpr std::string_view defaultService = "terminal";
+/// @brief How many layouts a view tries to attach to its session while mostTerminals are open, before it stops.
+constexpr int mostAttachTries = 16;
 /// @brief The longest session id.
 constexpr std::size_t mostSessionIdBytes = 256;
 
@@ -42,6 +44,9 @@ public:
 
 	void apply(std::shared_ptr<TerminalSessions> sessions, const json& values, const PropertyReader& reader,
 	           const std::string& path);
+	/// @brief How many lines scrolled off the top its session keeps (the `scrollback` property).
+	/// @return The lines.
+	[[nodiscard]] std::size_t scrollback() const noexcept { return scrollback_; }
 	/// @brief Its session's screen changed: draws it again.
 	void contentChanged() noexcept { invalidatePaint(); }
 
@@ -57,6 +62,7 @@ private:
 	[[nodiscard]] const Font* font() const noexcept;
 	[[nodiscard]] Vec2 cellSize() const noexcept;
 	[[nodiscard]] TerminalSession* session() const noexcept;
+	[[nodiscard]] TerminalSession* typedSession() const noexcept;
 	void configure(TerminalModel& model) const;
 	void typed(TerminalSession& session);
 	void scrollLines(long lines);
@@ -70,6 +76,8 @@ private:
 	std::string id_;                             ///< The `session` property.
 	std::string service_;                        ///< The `service` property.
 	std::string attached_;                       ///< The session it attached to ("" before): a closed one isn't remade.
+	std::string tried_;                          ///< The session it last tried to attach to.
+	int tries_ = 0;                              ///< How many times it tried, while mostTerminals were open.
 	std::shared_ptr<const Font> font_;           ///< The `font` property; the window's if none.
 	Color textColor_ = Color::hex(0xcccccc);     ///< The `textColor` property.
 	Color cursorColor_ = Color::hex(0xaeafad);   ///< The `cursorColor` property.

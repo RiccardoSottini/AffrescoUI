@@ -93,7 +93,7 @@ private:
 		bool fullscreen = false;      ///< Whether it fills a display (headless: what it was asked).
 		Connection keyHook = 0;       ///< On its onKey.
 		Connection buttonHook = 0;    ///< On its onMouseButton.
-		std::uint64_t watchTimer = 0; ///< Its timer that closes it once the screen's window closes.
+		std::uint64_t watchTimer = 0; ///< Its timer that closes it once the screen's window closes; 0 while closed.
 	};
 
 	/// @brief Whether a window may start filling a display now: only while the person's press is delivered (to the
@@ -127,6 +127,10 @@ private:
 	/// @brief Closes a window once the screen's own is closing: it would keep the Application running.
 	/// @param shown Its record.
 	void watchScreen(Shown& shown);
+	/// @brief Stops watchScreen() for a window closed: a hidden window's timer would wake the event loop for nothing,
+	/// twice a second, for as long as the screen runs. Opening it again watches again.
+	/// @param shown Its record.
+	static void stopWatchingScreen(Shown& shown);
 	/// @brief Tells the screen the `windows` variable changed.
 	void changed();
 
