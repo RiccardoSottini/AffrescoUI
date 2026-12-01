@@ -175,6 +175,22 @@ void writeAtomically(const std::filesystem::path& file, const std::string& conte
 	}
 }
 
+/// @brief The model an endpoint uses: the settings' when the provider is the one in use, else the provider's
+/// chosen one, else its default; its default too when its models are fixed and the chosen one isn't among them.
+/// @param provider The provider.
+/// @param settings The settings.
+/// @param choice What was chosen for the provider, or nullptr.
+/// @param id The provider's id.
+/// @return The model's id.
+std::string modelOf(const Provider& provider, const Settings& settings, const ProviderChoice* choice,
+                    const std::string& id) {
+	std::string model = provider.model;
+	if(id == settings.provider && !settings.model.empty()) model = settings.model;
+	else if(choice != nullptr && !choice->model.empty()) model = choice->model;
+	if(provider.fixedModels && !provider.lists(model)) return provider.model; // e.g. a retired one
+	return model;
+}
+
 } // namespace
 
 const Provider* Catalog::find(const std::string& id) const {
@@ -253,17 +269,13 @@ std::optional<Endpoint> endpointOf(const Catalog& catalog, const Settings& setti
 	if(provider == nullptr) return std::nullopt;
 	Endpoint endpoint;
 	endpoint.provider = provider;
-	const auto choice = settings.providers.find(id);
+	const auto found = settings.providers.find(id);
+	const ProviderChoice* choice = found == settings.providers.end() ? nullptr : &found->second;
 	// Only a compatible server's base URL is the person's: the API providers' keys go to the catalogue's URL alone
-	const bool own = provider->kind == Kind::OpenAICompatible && choice != settings.providers.end() &&
-	                 !choice->second.baseUrl.empty();
-	endpoint.baseUrl = own ? choice->second.baseUrl : provider->baseUrl;
+	const bool own = provider->kind == Kind::OpenAICompatible && choice != nullptr && !choice->baseUrl.empty();
+	endpoint.baseUrl = own ? choice->baseUrl : provider->baseUrl;
 	while(endpoint.baseUrl.ends_with('/')) endpoint.baseUrl.pop_back();
-	if(id == settings.provider && !settings.model.empty()) endpoint.model = settings.model;
-	else if(choice != settings.providers.end() && !choice->second.model.empty()) endpoint.model = choice->second.model;
-	else endpoint.model = provider->model;
-	if(provider->fixedModels && !provider->lists(endpoint.model))
-		endpoint.model = provider->model; // e.g. a retired one
+	endpoint.model = modelOf(*provider, settings, choice, id);
 	return endpoint;
 }
 

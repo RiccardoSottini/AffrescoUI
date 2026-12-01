@@ -160,6 +160,8 @@ target_include_directories(affrescoui_fuzz_strings_message PRIVATE ${PROJECT_SOU
                            ${PROJECT_SOURCE_DIR}/modules/format/src/expression) # Strings.hpp, Value.hpp
 affrescoui_fuzzer(picks affrescoui::intelligence) # what the person pointed at, as the in-process agent reads it
 target_include_directories(affrescoui_fuzz_picks PRIVATE ${PROJECT_SOURCE_DIR}/modules/intelligence/src) # Picks.hpp
+affrescoui_fuzzer(provider_answer affrescoui::intelligence) # what a provider answers (Providers.hpp, Answers.hpp)
+target_include_directories(affrescoui_fuzz_provider_answer PRIVATE ${PROJECT_SOURCE_DIR}/modules/intelligence/src) # Answers.hpp
 
 # One test per folder of regressions/ whose target is built: the target runs once on each input that found a bug, given
 # as files (a folder would be fuzzed). AFFRESCOUI_BUILD_TESTS is off in the fuzz builds, so testing is enabled here:

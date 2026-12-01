@@ -6,7 +6,10 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
+#include <cstdint>
 #include <format>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 
@@ -97,61 +100,136 @@ json openaiTools(const std::vector<ToolSpec>& tools) {
 	return list;
 }
 
+/// The most tokens an answer may report: no real answer writes more (2^40), and a count kept below it can't
+/// overflow the request's sum (AgentRun's written_).
+constexpr long long maxReportedTokens = 1LL << 40;
+
+/// @brief A member of an answer's object, read without trusting the answer's shape.
+/// @param object The object (any JSON).
+/// @param key The member.
+/// @return It, or null when @p object isn't an object or has no such member. Refers into @p object, or to a null
+/// that lives as long as the program.
+const json& memberOf(const json& object, const char* key) {
+	static const json none;
+	if(!object.is_object()) return none;
+	const auto found = object.find(key);
+	return found == object.end() ? none : *found;
+}
+
+/// @brief A text member of an answer's object.
+/// @param object The object (any JSON).
+/// @param key The member.
+/// @return Its text, or "" when it is missing or isn't a string.
+std::string textField(const json& object, const char* key) {
+	const json& value = memberOf(object, key);
+	return value.is_string() ? value.get<std::string>() : std::string();
+}
+
+/// @brief A count of tokens an answer reports, bounded: an integer (or a finite number, truncated as before) in
+/// [0, maxReportedTokens]; a larger one is maxReportedTokens, and a negative one, or anything else, 0. A server may
+/// send any value, and a raw one would be undefined behaviour (a float out of range) or lower the request's sum
+/// (a negative), so the limit on what a request may spend (AgentOptions::maxOutputTokens) never trips.
+/// @param object The object (any JSON).
+/// @param key The member.
+/// @return The count.
+long long countField(const json& object, const char* key) {
+	const json& value = memberOf(object, key);
+	if(value.is_number_unsigned())
+		return static_cast<long long>(
+		    std::min(value.get<std::uint64_t>(), static_cast<std::uint64_t>(maxReportedTokens)));
+	if(value.is_number_integer()) return std::clamp(value.get<long long>(), 0LL, maxReportedTokens);
+	if(!value.is_number_float()) return 0;
+	const double count = value.get<double>();
+	if(!std::isfinite(count) || count <= 0) return 0;
+	return count >= static_cast<double>(maxReportedTokens) ? maxReportedTokens : static_cast<long long>(count);
+}
+
+/// @brief An object member of an answer's object: a tool's input.
+/// @param object The object (any JSON).
+/// @param key The member.
+/// @return It, or {} when it is missing or isn't an object.
+json objectField(const json& object, const char* key) {
+	const json& value = memberOf(object, key);
+	return value.is_object() ? value : json::object();
+}
+
+/// @brief A Messages API stop reason in the agent's words (Turn::stop).
+/// @param stop The provider's word, or "".
+/// @return "end", "tools", "length", or @p stop itself.
+std::string anthropicStop(const std::string& stop) {
+	if(stop == "end_turn" || stop == "stop_sequence") return "end";
+	if(stop == "tool_use") return "tools";
+	return stop == "max_tokens" ? "length" : stop;
+}
+
+/// @brief A Chat Completions finish reason in the agent's words (Turn::stop).
+/// @param stop The provider's word, or "".
+/// @return "end", "tools", "length", or @p stop itself.
+std::string openaiStop(const std::string& stop) {
+	if(stop == "stop") return "end";
+	return stop == "tool_calls" ? "tools" : stop; // "length" is the agent's word already
+}
+
+/// @brief Adds one content block of a Messages API answer to a turn: a text, or a tool call; any other block (a
+/// thinking one, one that isn't an object) is skipped. A field of the wrong type reads as "" or {}.
+/// @param turn The turn.
+/// @param block The block (any JSON).
+void addBlock(Turn& turn, const json& block) {
+	const std::string type = textField(block, "type");
+	if(type == "text") turn.text += (turn.text.empty() ? "" : "\n") + textField(block, "text");
+	else if(type == "tool_use")
+		turn.calls.push_back({textField(block, "id"), textField(block, "name"), objectField(block, "input")});
+}
+
 /// @brief Reads a Messages API answer.
 /// @param answer Its body, parsed.
 /// @return The turn.
+/// @throws std::runtime_error If it has no content list.
 Turn anthropicTurn(const json& answer) {
-	if(!answer.is_object() || !answer.contains("content") || !answer["content"].is_array())
-		throw std::runtime_error("the answer has no content");
+	const json& content = memberOf(answer, "content");
+	if(!content.is_array()) throw std::runtime_error("the answer has no content");
 	Turn turn;
-	for(const json& block : answer["content"]) {
-		const std::string type = block.value("type", "");
-		if(type == "text") turn.text += (turn.text.empty() ? "" : "\n") + block.value("text", "");
-		else if(type == "tool_use")
-			turn.calls.push_back(
-			    {block.value("id", ""), block.value("name", ""),
-				 block.contains("input") && block["input"].is_object() ? block["input"] : json::object()});
-	}
-	const std::string stop = answer.value("stop_reason", "");
-	turn.stop = stop == "end_turn" || stop == "stop_sequence" ? "end"
-	            : stop == "tool_use"                          ? "tools"
-	            : stop == "max_tokens"                        ? "length"
-	                                                          : stop;
-	turn.message = {{"role", "assistant"}, {"content", answer["content"]}}; // whole, thinking blocks included
-	if(answer.contains("usage") && answer["usage"].is_object())
-		turn.outputTokens = answer["usage"].value("output_tokens", 0LL);
+	for(const json& block : content) addBlock(turn, block);
+	turn.stop = anthropicStop(textField(answer, "stop_reason"));
+	turn.message = {{"role", "assistant"}, {"content", content}}; // whole, thinking blocks included
+	turn.outputTokens = countField(memberOf(answer, "usage"), "output_tokens");
 	return turn;
+}
+
+/// @brief One tool call of a Chat Completions answer: its id, its function's name and its arguments, a JSON text
+/// (or, from some compatible servers, the object itself). A name or id that isn't a text reads as "" (a call with no
+/// name is then refused as an unknown tool), and arguments that aren't an object as {}.
+/// @param call The call (any JSON).
+/// @return It, or nullopt when @p call isn't an object (it is skipped).
+std::optional<ToolCall> callOf(const json& call) {
+	if(!call.is_object()) return std::nullopt;
+	const json& function = memberOf(call, "function");
+	const json& arguments = memberOf(function, "arguments");
+	json input = arguments.is_string() ? parseAnswerJson(arguments.get_ref<const std::string&>()) : arguments;
+	if(!input.is_object()) input = json::object();
+	return ToolCall{textField(call, "id"), textField(function, "name"), std::move(input)};
 }
 
 /// @brief Reads a Chat Completions answer.
 /// @param answer Its body, parsed.
 /// @return The turn.
+/// @throws std::runtime_error If it has no choice with a message.
 Turn openaiTurn(const json& answer) {
-	if(!answer.is_object() || !answer.contains("choices") || !answer["choices"].is_array() ||
-	   answer["choices"].empty() || !answer["choices"][0].contains("message"))
+	const json& choices = memberOf(answer, "choices");
+	if(!choices.is_array() || choices.empty() || !choices[0].contains("message"))
 		throw std::runtime_error("the answer has no choices");
-	const json& choice = answer["choices"][0];
-	const json& message = choice["message"];
+	const json& choice = choices[0];
+	const json& message = memberOf(choice, "message");
 	Turn turn;
-	if(message.contains("content") && message["content"].is_string()) turn.text = message["content"].get<std::string>();
-	json kept = {{"role", "assistant"}, {"content", turn.text}};
-	if(message.contains("tool_calls") && message["tool_calls"].is_array() && !message["tool_calls"].empty()) {
-		kept["tool_calls"] = message["tool_calls"];
-		for(const json& call : message["tool_calls"]) {
-			const json function = call.value("function", json::object());
-			json input = parseAnswerJson(function.value("arguments", std::string("{}")));
-			if(!input.is_object()) input = json::object();
-			turn.calls.push_back({call.value("id", ""), function.value("name", ""), input});
-		}
+	turn.text = textField(message, "content");
+	turn.message = {{"role", "assistant"}, {"content", turn.text}};
+	if(const json& calls = memberOf(message, "tool_calls"); calls.is_array() && !calls.empty()) {
+		turn.message["tool_calls"] = calls;
+		for(const json& call : calls)
+			if(std::optional<ToolCall> read = callOf(call)) turn.calls.push_back(*std::move(read));
 	}
-	const std::string stop = choice.contains("finish_reason") && choice["finish_reason"].is_string()
-	                             ? choice["finish_reason"].get<std::string>()
-	                             : "";
-	turn.stop = stop == "stop" ? "end" : stop == "tool_calls" ? "tools" : stop == "length" ? "length" : stop;
-	if(!turn.calls.empty()) turn.stop = "tools";
-	turn.message = kept;
-	if(answer.contains("usage") && answer["usage"].is_object())
-		turn.outputTokens = answer["usage"].value("completion_tokens", 0LL);
+	turn.stop = turn.calls.empty() ? openaiStop(textField(choice, "finish_reason")) : "tools";
+	turn.outputTokens = countField(memberOf(answer, "usage"), "completion_tokens");
 	return turn;
 }
 

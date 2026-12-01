@@ -264,10 +264,10 @@ std::string pickPart(const json& pick, const json& document, std::vector<std::st
 	return line + nodePart(node, document, shown);
 }
 
-/// @brief How many nodes a document's trees hold: root, screens, templates, overlays and components' nodes.
+/// @brief The trees of a document: root, screens, templates, overlays and components' nodes.
 /// @param document The document.
-/// @return The count.
-std::size_t nodeCount(const json& document) {
+/// @return Their roots, perhaps not objects.
+std::vector<const json*> treesOf(const json& document) {
 	std::vector<const json*> waiting;
 	if(const auto root = document.find("root"); root != document.end()) waiting.push_back(&*root);
 	for(const char* section : {"screens", "templates", "overlays", "components"}) {
@@ -279,6 +279,14 @@ std::size_t nodeCount(const json& document) {
 			else if(entry.is_object() && entry.contains("node")) waiting.push_back(&entry["node"]);
 		}
 	}
+	return waiting;
+}
+
+/// @brief How many nodes a document's trees hold: root, screens, templates, overlays and components' nodes.
+/// @param document The document.
+/// @return The count.
+std::size_t nodeCount(const json& document) {
+	std::vector<const json*> waiting = treesOf(document);
 	std::size_t count = 0;
 	while(!waiting.empty()) { // a stack, not recursion: a document's depth is not this function's bound
 		const json* node = waiting.back();
