@@ -102,9 +102,12 @@ class Host:
             # Before --launch: a host this Python can't reach would be started again on every call
             if not hasattr(socket, "AF_UNIX"):  # CPython on Windows, so far (python/cpython#77589)
                 raise RuntimeError(NO_UNIX_SOCKETS)
+            # Before --launch too: a host must not be started into a folder others could control, and its socket
+            # waited for there; checked again after, as the launch may have made the folder
+            check_socket_dir(os.path.dirname(self.path))
             if not os.path.exists(self.path) and self.launch:
                 self.start()
-            check_socket_dir(os.path.dirname(self.path))
+                check_socket_dir(os.path.dirname(self.path))
             sock = connect_unix(self.path)
             with self.lock:
                 self.sock = sock

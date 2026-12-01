@@ -6,20 +6,31 @@
 
 #include <affresco/core/Json.hpp>
 
+#include <cstddef>
 #include <optional>
 #include <string>
 
 namespace affresco::intelligence {
 
-/// @brief The node tree, one line per node: its address ("#id"), type, text, bind, onClick, repeat and when. The whole
-/// outline of a program's document starts with its definitions, one line each ("/program/<file>/<name> <form>"):
-/// what a revision changes, since what they build can't be edited.
+/// @brief The node tree, one line per node: its address ("#id"), type, text, bind, onClick, repeat and when, as the
+/// MCP server's outline. The whole outline starts with the state's types, the models and the assets, when the screen
+/// declares them, then a program's definitions, one line each ("/program/<file>/<name> <form>"): what a revision
+/// changes, since what they build can't be edited.
 /// @param document The screen document.
 /// @param at A node's address ("#id") or a JSON Pointer to start at, or "" for every tree.
 /// @param depth How many levels below to show (-1: all); a cut node says how many it hides ("+12").
 /// @return The outline.
 /// @throws std::runtime_error If @p at names nothing.
 [[nodiscard]] std::string outline(const affresco::json& document, const std::string& at = {}, int depth = -1);
+
+/// @brief The outline an agent reads first, as the MCP server's outline_map: the whole outline when it is at most
+/// @p most characters, else a line saying how to read the rest, the state's types by name only, and the outline to
+/// the deepest depth from 1 that fits, or depth 0 with the components' trees on one line ("components: card +12").
+/// Nothing is lost: every node is inside a line's "+N", one outline() at its address away.
+/// @param document The screen document.
+/// @param most The most characters (UTF-8 code points), its last new line aside, when depth 0 fits.
+/// @return The outline, each line ending with a new line.
+[[nodiscard]] std::string outlineMap(const affresco::json& document, std::size_t most);
 
 /// @brief The value at "#id", "#id/rest" or a JSON Pointer, with what is deeper than @p depth levels replaced by
 /// its children's addresses.
@@ -42,10 +53,12 @@ namespace affresco::intelligence {
 [[nodiscard]] std::string findNodes(const affresco::json& document, const std::string& type, const std::string& text,
                                     const std::string& property, const affresco::json& value, int limit = 20);
 
-/// @brief A part of the format guide (SCREEN_FORMAT.md): without a topic, its introduction and the topics' list; a
-/// topic (a heading, any case, or a word of one) gives that section, cut to about 6,000 characters.
+/// @brief A part of the format guide (SCREEN_FORMAT.md), as the MCP server's format_guide: without a topic, its
+/// introduction and the topics' list; a topic (a heading, any case, or a word of one) gives that section, a "##" one
+/// naming its "###" topics when they would make it longer than 6,000 characters, and a section still longer comes in
+/// pages ("title (2)" and on); "all" gives the whole guide.
 /// @param guide The guide's text.
-/// @param topic The topic, or "".
+/// @param topic The topic, "all", or "".
 /// @return The part, or nullopt if no heading matches.
 [[nodiscard]] std::optional<std::string> formatGuide(const std::string& guide, const std::string& topic = {});
 

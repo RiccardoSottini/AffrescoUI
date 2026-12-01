@@ -145,6 +145,17 @@ pick's `source.address` with `get_source`, and reads the outline only if the cha
 outline is 316 to 584 tokens for the templates (a full read 1,548 to 4,197), an outline to depth 2 is 87 to 305, a
 re-read after a commit about 20, and the guide's contents 583 (the whole guide 9,221).
 
+**The outline map.** On a large screen the outline itself is long: `outline_map(document, most)` (`document.py`) is
+the outline at the deepest depth whose text fits in `most` characters (at depth 0, the components on one line when
+that is shorter), behind a first line of fixed text and numbers that says the depth, how many nodes there are and how
+to go deeper; a screen whose outline fits is its outline. Three switches in the package, off by default, change what
+agents read: `OUTLINE_FIRST_MAP` (`document.py`) makes `get_screen` with `outline=true` and neither `depth` nor `at`
+give the map, of at most `OUTLINE_MAP` characters (2,400); `SOURCE_DEPTH` (`picks.py`) cuts the JSON node
+`get_source` gives to that many levels (deeper ones by their address); `GUIDE_TOPIC` (`guide.py`, 6,000 characters)
+is the most one page of a guide topic gives, a longer topic going on in "title (2)" and on. Measured with
+`tests/perf/tokens.py` (its `outline-map` rows), the templates' maps at 2,400 characters are 246 to 540 tokens, where
+their whole outlines are 2,164 to 10,174.
+
 ## Using the app
 
 An agent can use a running app, not only change it: `list_commands` lists what the app can already do for the person
@@ -177,7 +188,10 @@ before commands answers `this host is older and has no commands`.
 | `undo.py` | `revert_revision`'s choices, checked before the host is asked, and the undo's plan cut to what an agent needs |
 | `repository.py` | Where the guide and the `affrescoui` tool are found |
 
-**Queries are tested** without a host: `python3 mcp/test_affrescoui_mcp.py` (ctest `mcp`).
+**Queries are tested** without a host: `python3 mcp/test_affrescoui_mcp.py` (ctest `mcp`). The outline, the outline
+map, `find_nodes`, one node and the guide's topics have one definition, `tests/intelligence/queries.json`: each case
+is a query and the text it gives, and both this test and the assistant's (`tests/unit/intelligence_queries.cpp`, on
+`modules/intelligence/src/ScreenQueries.cpp`) must give it. A change to a query changes that file, then both sides.
 
 There are no tools to accept or reject proposals, set the mode or revoke grants: only reviewers (the person, in the
 app or a client on `studio.sock`, as the template's `permissions.reviewers` says) can, and the host refuses those

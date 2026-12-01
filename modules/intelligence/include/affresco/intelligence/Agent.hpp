@@ -55,6 +55,9 @@ struct AgentOptions {
 	/// The most requests taken in any minute; the rest are answered "too many requests", so a step the screen runs
 	/// on a timer can't keep the provider busy.
 	std::size_t requestsPerMinute = 6;
+	/// The outline map (outlineMap()) instead of the whole outline, for get_screen's outline with neither at nor
+	/// depth (this many characters at most) and a large screen's first message (inlineDocument at most); 0: off.
+	std::size_t outlineMap = 0;
 };
 
 /// @brief The agent: a Channel whose other end is the screen (Screen::connect(agent, "agent")).

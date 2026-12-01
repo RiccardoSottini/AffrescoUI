@@ -87,6 +87,131 @@ class Outline(unittest.TestCase):
         self.assertEqual(mcp.summary(node, "#label-long"), '"A sentence much longer t..."')
 
 
+def large_screen(rows=40):
+    """A screen whose outline is far over OUTLINE_MAP: rows of cards three levels deep, id-less nodes among them,
+    state types, a model and components."""
+    def card(n):
+        return {"id": f"card-{n}", "children": [{"type": "label", "text": f"Card {n} with a title"}, {"children": [
+            {"id": f"button-done-{n}", "type": "button", "text": "Done", "onClick": "finish"}]}]}
+    return {"stateTypes": {"filter": {"enum": ["all", "open"]}, "cards": {"type": "array"}},
+            "models": {"notes": {"version": 2, "fields": {"title": {"type": "text", "required": True}}}},
+            "components": {f"chip{n}": {"node": {"id": f"chip-{n}", "children": [{"type": "label", "text": "x"}]}}
+                           for n in range(12)},
+            "overlays": {"menu": {"id": "menu", "children": [{"id": "menu-item", "type": "button"}]}},
+            "root": {"id": "root", "children": [{"id": f"row-{r}", "children": [card(r * 10 + n) for n in range(3)]}
+                                                for r in range(rows)]}}
+
+
+def tree_part(document, text):
+    """The lines of an outline after its header (state, models, assets, definitions), each as (level, the JSON
+    Pointer its address names, the rest): outline(at=...) writes an id-less start node by its pointer."""
+    lines = text.split("\n")[len(mcp.document.header_lines(document)):]
+    return [normalised(document, line, 0) for line in lines]
+
+
+def normalised(document, line, base):
+    """One outline line as (level + base, its address's JSON Pointer, the rest); an address locate can't read (an id
+    written with a binding, which no node has until it is built) as it is."""
+    level = len(line) - len(line.lstrip(" "))
+    address, _, rest = line.strip().partition(" ")
+    try:
+        address = mcp.locate(document, address)[0]
+    except ValueError:
+        pass
+    return level + base, address, rest
+
+
+def expanded(document, text):
+    """A map's tree lines with each line that hides nodes ("+N" at the map's depth) replaced by outline(at=its
+    address), re-indented by its level, and the components line by each one's outline: the whole outline's lines."""
+    first, *rest = text.split("\n")
+    depth = int(first.split(" ")[3].rstrip(","))
+    lines = []
+    for line in rest[len(mcp.document.map_header_lines(document)):]:
+        if line.startswith("components: "):
+            for item in line[len("components: "):].split(", "):
+                whole = mcp.outline(document, at=f"/components/{item.rsplit(' +', 1)[0]}/node")
+                lines.extend(normalised(document, part, 0) for part in whole.split("\n"))
+            continue
+        level = len(line) - len(line.lstrip(" "))
+        if level == depth and line.rpartition(" +")[2].isdigit():
+            whole = mcp.outline(document, at=line.strip().partition(" ")[0])
+            lines.extend(normalised(document, part, level) for part in whole.split("\n"))
+        else:
+            lines.append(normalised(document, line, 0))
+    return lines
+
+
+class OutlineValues(unittest.TestCase):
+    """What an outline line says of a value that isn't a text: JSON, cut as a text is, never Python's own notation."""
+
+    def test_a_repeat_and_a_use_of_other_values_are_written_as_json(self):
+        screen = {"root": {"id": "r", "repeat": {"for": 3, "in": [1, 2, {"a": "b"}]}, "use": {"x": None}}}
+        self.assertEqual(mcp.outline(screen), '#r use "{\\"x\\":null}" repeat "3" in "[1,2,{\\"a\\":\\"b\\"}]"')
+        screen["root"]["repeat"]["in"] = list(range(40))
+        self.assertIn(' in "[0,1,2,3,4,5,6,7,8,9,10,..."', mcp.outline(screen))
+
+    def test_models_and_assets_write_other_values_as_json(self):
+        screen = {"models": {"notes": {"version": True, "fields": {"done": {"type": ["boolean"]}}}},
+                  "assets": {"a.png": {"size": 3}}, "root": {"id": "r"}}
+        self.assertEqual(mcp.outline(screen).split("\n")[:2],
+                         ['models: notes vtrue: done: ["boolean"]', "assets: a.png (null, 3 bytes)"])
+
+
+class OutlineMaps(unittest.TestCase):
+    """The outline map (outline_map): a large screen's first outline read, from which nothing is lost."""
+
+    def test_a_small_screen_gives_its_whole_outline(self):
+        self.assertEqual(mcp.outline_map(SCREEN), mcp.outline(SCREEN))
+        self.assertEqual(mcp.outline_map(SCREEN, most=10**6), mcp.outline(SCREEN))
+
+    def test_a_large_screen_gives_a_map_from_which_nothing_is_lost(self):
+        screen = large_screen()
+        self.assertGreater(len(mcp.outline(screen)), mcp.OUTLINE_MAP)
+        for most in (mcp.OUTLINE_MAP, 8000, 1200):
+            text = mcp.outline_map(screen, most)
+            self.assertLessEqual(len(text), most, most)
+            self.assertEqual(expanded(screen, text), tree_part(screen, mcp.outline(screen)), most)
+        text = mcp.outline_map(screen, 1200)
+        self.assertTrue(text.startswith("outline to depth 0 of 4, a large screen (547 nodes): +N is how many nodes a "
+                                        'line hides; outline=true with at="<address>" gives one part whole, '
+                                        'depth=<n> goes deeper; a component of the components line: '
+                                        'at="/components/<name>/node"\n'), text[:300])
+        self.assertEqual(text.split("\n")[1], 'state: filter, cards (types: at="/stateTypes")')
+        self.assertEqual(text.split("\n")[2], "models: notes v2: title: text (required)")
+        self.assertEqual(text.split("\n")[-1], "components: " + ", ".join(f"chip{n} +2" for n in range(12)))
+        self.assertTrue(mcp.outline_map(screen).startswith("outline to depth 1 of 4,"))
+        self.assertTrue(mcp.outline_map(screen, 8000).startswith("outline to depth 2 of 4,"))
+
+    def test_every_template_maps_within_its_size_and_loses_nothing(self):
+        tokens = load_tokens()
+        for name, document in tokens.screens(os.path.join(HERE, "..")):
+            text = mcp.outline_map(document)
+            self.assertLessEqual(len(text), mcp.OUTLINE_MAP, name)
+            self.assertEqual(expanded(document, text), tree_part(document, mcp.outline(document)), name)
+
+    def test_a_name_never_starts_a_line_of_its_own(self):
+        screen = large_screen()
+        screen["stateTypes"] = {"a\nb": {"type": "number"}}
+        screen["components"]["x y"] = {"node": {"id": "z"}}
+        text = mcp.outline_map(screen, 1200)
+        self.assertIn('state: a b (types: at="/stateTypes")', text)
+        self.assertIn(", x y +1", text)
+
+    def test_get_screen_gives_the_map_only_when_asked_for_the_first_outline(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        screen = large_screen()
+        server.host = Evidence.FakeHost({"type": "document", "document": screen, "state": {}, "revision": 3})
+        info = mcp.compact(mcp.screen_info(server.host.reply))
+        for flag, args, expected in ((False, {}, mcp.outline(screen)), (True, {}, mcp.outline_map(screen)),
+                                     (True, {"depth": 1}, mcp.outline(screen, depth=1)),
+                                     (True, {"at": "#row-1"}, mcp.outline(screen, at="#row-1"))):
+            with unittest.mock.patch.object(mcp.document, "OUTLINE_FIRST_MAP", flag):
+                text, failed = server.call_tool("get_screen", {"outline": True, **args})
+            self.assertFalse(failed)
+            self.assertEqual(text, info + "\n" + expected, (flag, args))
+
+
 class Programs(unittest.TestCase):
     """A program's definitions: their addresses, in the outline and the search, and what get_screen reads."""
 
@@ -165,8 +290,8 @@ class Guide(unittest.TestCase):
             "\n## Revisions\nEdits."
 
     def test_contents_by_default(self):
-        self.assertEqual(mcp.format_guide(self.GUIDE), "# Format\n\nIntro.\n\nTopics (pass one as `topic`, or \"all\" "
-                                                       "for the whole guide): Nodes, label, Revisions.")
+        self.assertEqual(mcp.format_guide(self.GUIDE), "# Format\n\nIntro.\n\nTopics (pass one as `topic`): Nodes, label, "
+                                                       'Revisions. "all" gives the whole guide.')
 
     def test_a_topic_and_its_subsections(self):
         self.assertTrue(mcp.format_guide(self.GUIDE, "nodes").startswith("## Nodes\nAbout nodes.\n\n### `label`"))
@@ -570,6 +695,17 @@ class Malformed(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "open to other users"):
                 mcp.check_socket_dir(folder)
 
+    @unittest.skipIf(os.name == "nt", "Windows keeps the folder private by its ACL")
+    @unittest.skipUnless(hasattr(socket, "AF_UNIX"), "the host is reached through AF_UNIX")
+    def test_no_host_is_launched_into_a_socket_folder_others_may_enter(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.chmod(folder, 0o777)
+            host = mcp.Host(folder, ["/opt/affrescoui_launcher"], None)
+            with unittest.mock.patch("subprocess.Popen") as popen:
+                with self.assertRaisesRegex(RuntimeError, "open to other users"):
+                    host.ensure()
+            popen.assert_not_called()
+
     def test_the_launch_program_and_its_arguments_are_never_split(self):
         server_module = sys.modules[mcp.main.__module__]
         argv = ["affrescoui_mcp.py", "--socket", "s", "--launch", "/opt/my host", "--launch-arg", "a b; touch x"]
@@ -804,6 +940,143 @@ class Picks(unittest.TestCase):
         self.assertEqual(server.call_tool("get_pick", {}), ("error: getPicks: this host keeps no picks", True))
         server.host = Evidence.FakeHost({"type": "rejected", "error": "no node #gone"})
         self.assertEqual(server.call_tool("get_source", {"at": "#gone"}), ("error: no node #gone", True))
+
+
+def load_tokens():
+    """tests/perf/tokens.py, imported by path: its with_includes merges a screen's includes as the host does."""
+    spec = importlib.util.spec_from_file_location("tokens_for_tests",
+                                                  os.path.join(HERE, "..", "tests", "perf", "tokens.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def spliced(value, document):
+    """A node pruned to a depth with each address left in its children read back whole (locate): the node itself."""
+    if not isinstance(value, dict) or not isinstance(value.get("children"), list):
+        return value
+    return {**value, "children": [mcp.locate(document, child)[1] if isinstance(child, str) else spliced(child, document)
+                                  for child in value["children"]]}
+
+
+class SourceReplies(unittest.TestCase):
+    """get_source's reply (source_reply): as the host sends it by default; a JSON node compact to a depth when one is
+    set, rebuilt from the document when the host cut it, and a Lisp definition always as written."""
+
+    NODE = {"id": "panel-list", "children": [{"id": "row-a", "children": [{"id": "label-a", "children": [
+        {"type": "label", "text": "deep"}]}]}, {"type": "label", "text": "b"}]}
+    DOCUMENT = {"root": {"id": "root", "children": [NODE]}}
+    JSON_SOURCE = {"address": "#panel-list", "file": "board.json", "shared": False, "node": "#panel-list",
+                   "pointer": "/root/children/0", "notation": "json", "text": json.dumps(NODE, indent="\t")}
+    LISP_SOURCE = {"address": "/program/app.lisp/list", "kind": "defview", "file": "app.lisp", "line": 2,
+                   "node": "#panel-list", "pointer": "/root/children/0", "notation": "lisp",
+                   "text": "(defview list []\n  (panel))"}
+
+    def test_by_default_the_reply_is_as_the_host_sends_it(self):
+        for source in (self.JSON_SOURCE, self.LISP_SOURCE, {"node": "#a", "notation": "json"}):
+            fields = {key: value for key, value in source.items() if key != "text"}
+            expected = mcp.compact(fields) + ("\n" + source["text"] if "text" in source else "")
+            self.assertEqual(mcp.source_reply(source), expected)
+            self.assertEqual(mcp.source_reply(source, self.DOCUMENT), expected)
+            self.assertIsNone(mcp.SOURCE_DEPTH)
+
+    def test_a_json_node_at_a_depth_is_compact_and_says_so(self):
+        first, rest = mcp.source_reply(self.JSON_SOURCE, depth=1).split("\n")
+        self.assertEqual(json.loads(first)["depth"], 1)
+        self.assertEqual(json.loads(rest), mcp.pruned(self.NODE, "#panel-list", 1))
+        self.assertEqual(rest, mcp.compact(json.loads(rest)))
+        first, rest = mcp.source_reply(self.JSON_SOURCE, depth=5).split("\n")  # nothing deeper: no "depth"
+        self.assertNotIn("depth", json.loads(first))
+        self.assertEqual(json.loads(rest), self.NODE)
+
+    def test_a_lisp_definition_is_always_as_written(self):
+        fields = {key: value for key, value in self.LISP_SOURCE.items() if key != "text"}
+        self.assertEqual(mcp.source_reply(self.LISP_SOURCE, self.DOCUMENT, depth=0),
+                         mcp.compact(fields) + "\n" + self.LISP_SOURCE["text"])
+
+    def test_a_cut_text_is_rebuilt_from_the_document(self):
+        cut = {**self.JSON_SOURCE, "text": self.JSON_SOURCE["text"][:40], "cut": True}
+        first, rest = mcp.source_reply(cut, self.DOCUMENT, depth=1).split("\n")
+        self.assertNotIn("cut", json.loads(first))
+        self.assertEqual(json.loads(rest), mcp.pruned(self.NODE, "#panel-list", 1))
+        self.assertTrue(mcp.picks.needs_document(cut, 1))
+        self.assertFalse(mcp.picks.needs_document(cut, None))
+        self.assertFalse(mcp.picks.needs_document(self.JSON_SOURCE, 1))
+        fields = {key: value for key, value in cut.items() if key != "text"}  # no document: as the host sent it
+        self.assertEqual(mcp.source_reply(cut, None, depth=1), mcp.compact(fields) + "\n" + cut["text"])
+        self.assertEqual(mcp.source_reply({**cut, "pointer": ""}, self.DOCUMENT, depth=1),
+                         mcp.compact({**fields, "pointer": ""}) + "\n" + cut["text"])  # never the whole document
+
+    def test_get_source_reads_the_document_only_for_a_cut_text(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+
+        class Host:
+            def __init__(self, source):
+                self.asked, self.source = [], source
+
+            def request(self, message):
+                self.asked.append(message["type"])
+                return {"type": "source", "source": self.source} if message["type"] == "getSource" else \
+                    {"type": "document", "document": SourceReplies.DOCUMENT}
+
+        cut = {**self.JSON_SOURCE, "text": "{", "cut": True}
+        for depth, source, asked in ((None, cut, ["getSource"]), (2, self.JSON_SOURCE, ["getSource"]),
+                                     (2, cut, ["getSource", "getDocument"])):
+            server.host = Host(source)
+            with unittest.mock.patch.object(mcp.picks, "SOURCE_DEPTH", depth):
+                text, failed = server.call_tool("get_source", {"at": "#panel-list"})
+            self.assertFalse(failed)
+            self.assertEqual(server.host.asked, asked)
+            self.assertEqual(text, mcp.source_reply(source, self.DOCUMENT, depth))
+
+    def test_every_json_pick_splices_back_whole(self):
+        tokens = load_tokens()
+        with open(os.path.join(HERE, "..", "tests", "perf", "picks.json"), encoding="utf-8") as file:
+            entries = [entry for entry in json.load(file)["picks"] if entry["screen"].endswith(".json")]
+        self.assertGreater(len(entries), 10)
+        for entry in entries:
+            path = os.path.join(HERE, "..", entry["screen"])
+            with open(path, encoding="utf-8") as screen:
+                document = tokens.with_includes(json.load(screen), os.path.dirname(path))
+            pointer, node = mcp.locate(document, entry["at"])
+            source = {"node": entry["at"], "pointer": pointer, "notation": "json", "text": json.dumps(node, indent="\t")}
+            for depth in (0, 2):
+                reply = json.loads(mcp.source_reply(source, depth=depth).split("\n")[1])
+                self.assertEqual(spliced(reply, document), node, f"{entry['screen']} {entry['at']} {depth}")
+
+
+class Queries(unittest.TestCase):
+    """The screen queries, one definition: every case of tests/intelligence/queries.json gives its text, as the
+    built-in assistant's (tests/unit/intelligence_queries.cpp) does too, one last new line aside."""
+
+    @staticmethod
+    def run_case(case, cases):
+        """A case's query run by the MCP server: its text, or None when it gives none."""
+        document = cases["documents"].get(case.get("document"))
+        query = case["query"]
+        if query == "outline":
+            return mcp.outline(document, case.get("at"), case.get("depth"))
+        if query == "outline_map":
+            return mcp.outline_map(document, case["most"])
+        if query == "find_nodes":
+            return mcp.find_nodes(document, case.get("type"), case.get("text"), case.get("property"),
+                                  case.get("value"), case.get("limit", 20))
+        if query == "node_at":
+            pointer, node = mcp.locate(document, case["at"])
+            address = case["at"] if case["at"].startswith("#") else pointer
+            return mcp.compact(mcp.pruned(node, address, case["depth"]) if "depth" in case else node)
+        return mcp.format_guide(cases["guide"], case.get("topic"))
+
+    def test_every_case(self):
+        with open(os.path.join(HERE, "..", "tests", "intelligence", "queries.json"), encoding="utf-8") as file:
+            cases = json.load(file)
+        self.assertGreaterEqual(len(cases["cases"]), 20)
+        for case in cases["cases"]:
+            with self.subTest(case["name"]):
+                got = self.run_case(case, cases)
+                expect = case["expect"]
+                self.assertEqual(got.removesuffix("\n") if got is not None else None,
+                                 expect.removesuffix("\n") if expect is not None else None)
 
 
 class Events(unittest.TestCase):

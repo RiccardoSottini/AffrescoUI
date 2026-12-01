@@ -552,7 +552,8 @@ private:
 		} else {
 			screen = "The screen (revision " + std::to_string(revision_) + ") is large: its outline, one line per " +
 			         "node (read the nodes you change by their address):\n" +
-			         cut(outline(document_), options_.inlineDocument) +
+			         cut(options_.outlineMap ? outlineMap(document_, options_.inlineDocument) : outline(document_),
+			             options_.inlineDocument) +
 			         "\n\nIts live state (\"/state/...\" paths), minified:\n" +
 			         cut(compact(document_.value("state", json::object())), options_.inlineDocument / 2);
 		}
@@ -620,7 +621,9 @@ private:
 		const std::string at = input.value("at", std::string());
 		const int depth =
 		    input.contains("depth") && input["depth"].is_number_integer() ? input["depth"].get<int>() : -1;
-		if(input.value("outline", false)) return outline(document_, at, depth);
+		if(input.value("outline", false))
+			return options_.outlineMap && at.empty() && depth < 0 ? outlineMap(document_, options_.outlineMap)
+			                                                      : outline(document_, at, depth);
 		if(!at.empty()) return compact(nodeAt(document_, at, depth));
 		return compact(document_);
 	}
