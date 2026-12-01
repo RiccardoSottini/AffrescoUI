@@ -1,13 +1,16 @@
 #pragma once
 
 /// @file
-/// @brief detail::writeStateFile: writes a screen's "persist" state file, readable by this user only when it is new.
+/// @brief detail::writeStateFile: writes a screen's "persist" state file, readable by this user only when it is new;
+/// detail::makePrivateFolders: makes the folders a screen's data goes in, this user's only when they are new.
 
+#include <algorithm>
 #include <filesystem>
 #include <cstddef>
 #include <fstream>
 #include <string>
 #include <system_error>
+#include <vector>
 
 #ifndef _WIN32
 #include <cerrno>
@@ -47,6 +50,34 @@ namespace affresco::detail {
 	std::ofstream out(file, std::ios::binary | std::ios::trunc);
 	return static_cast<bool>(out << text);
 #endif
+}
+
+/// @brief Makes a folder for a screen's data and the folders above it that are missing, as
+/// std::filesystem::create_directories() does, each new one its owner's only (`0700`) whatever the process's umask,
+/// as the history's folder is: the data folder holds the person's history, state, data and decisions. A folder that is
+/// already there keeps its permissions, as a state file does.
+/// @param folder The folder.
+/// @param error Set if a folder can't be made; a folder another process makes meanwhile is no error.
+inline void makePrivateFolders(const std::filesystem::path& folder, std::error_code& error) {
+	error.clear();
+	std::vector<std::filesystem::path> missing; // the folders to make, found deepest first
+	std::error_code ignored;                    // a folder that can't be looked at is reported when it is made
+	for(std::filesystem::path at = folder; !at.empty() && !std::filesystem::exists(at, ignored);
+	    at = at.parent_path()) {
+		missing.push_back(at);
+		if(at == at.parent_path()) break; // a root
+	}
+	std::ranges::reverse(missing); // each folder made inside one already there
+	for(const std::filesystem::path& at : missing) {
+		if(!std::filesystem::create_directory(at, error)) {
+			if(error) return;
+			continue; // made meanwhile by someone else: theirs keeps its permissions
+		}
+		std::filesystem::permissions(at, std::filesystem::perms::owner_all, std::filesystem::perm_options::replace,
+		                             ignored); // made, and usable as it is if this fails
+	}
+	if(!std::filesystem::is_directory(folder, ignored) && !error)
+		error = std::make_error_code(std::errc::not_a_directory); // a file in its place
 }
 
 } // namespace affresco::detail

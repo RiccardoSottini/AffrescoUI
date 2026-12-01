@@ -260,17 +260,30 @@ std::vector<Workload> updateWorkloads(Context& context) {
 	return workloads;
 }
 
-/// @brief Whether an edit changes the document, not only the live state: then undo() can take it back.
-/// @param edit Compact edits or a JSON Patch.
-/// @return true if one of its paths is outside "/state".
-bool changesDocument(const json& edit) {
-	const auto outsideState = [](const std::string& path) { return path != "/state" && !path.starts_with("/state/"); };
+/// @brief Whether a path is outside the live state ("/state" and below).
+/// @param path The path.
+/// @return true if it is.
+bool outsideState(const std::string& path) { return path != "/state" && !path.starts_with("/state/"); }
+
+/// @brief Whether an edit's "set", "add" or "move" changes the document: one of their paths (or a move's target) is
+/// outside "/state".
+/// @param edit Compact edits.
+/// @return true if one is.
+bool keyedChangeDocument(const json& edit) {
 	for(const char* operation : {"set", "add", "move"})
 		if(edit.contains(operation))
 			for(const auto& [path, value] : edit[operation].items()) {
 				if(outsideState(path)) return true;
 				if(operation == std::string_view("move") && outsideState(value.get<std::string>())) return true; // to
 			}
+	return false;
+}
+
+/// @brief Whether an edit changes the document, not only the live state: then undo() can take it back.
+/// @param edit Compact edits or a JSON Patch.
+/// @return true if one of its paths is outside "/state".
+bool changesDocument(const json& edit) {
+	if(keyedChangeDocument(edit)) return true;
 	for(const char* list : {"remove", "patch"})
 		if(edit.contains(list))
 			for(const json& item : edit[list])

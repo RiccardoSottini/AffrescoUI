@@ -74,6 +74,87 @@ double topOffset(id window, id element) {
 	return NSMaxY(outer) - NSMaxY(inner);
 }
 
+/// @brief The form's elements in the window's tree, by their names.
+struct Elements {
+	id title;  ///< The label "Settings".
+	id button; ///< The button "Save".
+	id toggle; ///< The checkbox "Dark mode".
+	id slider; ///< The slider "Volume".
+	id field;  ///< The text field "Name".
+};
+
+/// @brief Finds the form's elements in the window's tree.
+/// @param root The window's element.
+/// @return Them, nil where one is missing.
+Elements elementsOf(id root) {
+	return {childNamed(root, @"Settings"), childNamed(root, @"Save"), childNamed(root, @"Dark mode"),
+	        childNamed(root, @"Volume"), childNamed(root, @"Name")};
+}
+
+/// @brief Checks each element's role, help and value, as the form set them.
+/// @param elements The elements.
+void checkRolesAndValues(const Elements& elements) {
+	CHECK(text([elements.title accessibilityRole]) == "AXStaticText");
+	CHECK(text([elements.button accessibilityRole]) == "AXButton");
+	CHECK(text([elements.button accessibilityHelp]) == "Saves the file");
+	CHECK(text([elements.toggle accessibilityRole]) == "AXCheckBox");
+	CHECK([[elements.toggle accessibilityValue] intValue] == 0);
+	CHECK(text([elements.slider accessibilityRole]) == "AXSlider");
+	CHECK([[elements.slider accessibilityValue] doubleValue] == doctest::Approx(4.0));
+	CHECK(text([elements.field accessibilityRole]) == "AXTextField");
+	CHECK(text([elements.field accessibilityValue]) == "Ada");
+	CHECK([elements.field accessibilitySelectedTextRange].location <= 3u); // the caret, in the text
+}
+
+/// @brief Checks the button's bounds in screen points, whatever the display's scale: 80 by 30, 40 below the window's
+/// top and 10 from its left.
+/// @param root The window's element.
+/// @param button The button's.
+void checkBounds(id root, id button) {
+	CHECK(NSEqualSizes([button accessibilityFrame].size, NSMakeSize(80, 30)));
+	CHECK(topOffset(root, button) == doctest::Approx(40.0));
+	CHECK([button accessibilityFrame].origin.x - [root accessibilityFrame].origin.x == doctest::Approx(10.0));
+}
+
+/// @brief Presses the button and the checkbox and increments the slider through the platform: the actions are queued
+/// and run on the main thread by the next pass of the loop, so the form sees them after the next frame.
+/// @param window The window.
+/// @param form Its form.
+/// @param elements Its elements.
+void checkActions(affresco::Window& window, const Form& form, const Elements& elements) {
+	CHECK([elements.button accessibilityPerformPress]);
+	CHECK([elements.toggle accessibilityPerformPress]);
+	CHECK([elements.slider accessibilityPerformIncrement]);
+	window.render();
+	CHECK(form.presses == 1);
+	CHECK(form.toggle->isChecked());
+	CHECK(form.slider->value() == doctest::Approx(5.0));
+}
+
+/// @brief Checks that what changes reaches the platform after the frame: the new states and a label's new text, a
+/// disabled checkbox, and a hidden panel, which leaves the tree.
+/// @param window The window.
+/// @param form Its form, after checkActions().
+/// @param root The window's element.
+void checkUpdates(affresco::Window& window, const Form& form, id root) {
+	form.title->setText("Saved");
+	window.render();
+	CHECK([[childNamed(root, @"Dark mode") accessibilityValue] intValue] == 1);
+	CHECK([[childNamed(root, @"Volume") accessibilityValue] doubleValue] == doctest::Approx(5.0));
+	const bool renamed = childNamed(root, @"Saved") != nil && childNamed(root, @"Settings") == nil;
+	CHECK(renamed);
+
+	affresco::AccessibleState disabled;
+	disabled.disabled = true;
+	form.toggle->setAccessibleState(disabled);
+	window.render();
+	CHECK_FALSE([childNamed(root, @"Dark mode") isAccessibilityEnabled]);
+
+	form.button->setVisible(false);
+	window.render();
+	CHECK([[root accessibilityChildren] count] == 4u);
+}
+
 } // namespace
 
 TEST_CASE("accessibility: macOS reads a window's tree through NSAccessibility") {
@@ -84,62 +165,18 @@ TEST_CASE("accessibility: macOS reads a window's tree through NSAccessibility") 
 	affresco::test::build(window, form);
 	window.render();
 
-	NSView* view = glfwGetCocoaView(window.nativeHandle());
+	NSView* const view = glfwGetCocoaView(window.nativeHandle());
 	const id root = windowElement(view);
 	if(!root || [[root accessibilityChildren] count] != 5u) dump(view, 0);
 	REQUIRE([[root accessibilityChildren] count] == 5u);
 	CHECK(NSEqualSizes([root accessibilityFrame].size, NSMakeSize(400, 300)));
 
-	const id title = childNamed(root, @"Settings");
-	const id button = childNamed(root, @"Save");
-	const id toggle = childNamed(root, @"Dark mode");
-	const id slider = childNamed(root, @"Volume");
-	const id field = childNamed(root, @"Name");
-	REQUIRE((title && button && toggle && slider && field));
-	CHECK(text([title accessibilityRole]) == "AXStaticText");
-	CHECK(text([button accessibilityRole]) == "AXButton");
-	CHECK(text([button accessibilityHelp]) == "Saves the file");
-	CHECK(text([toggle accessibilityRole]) == "AXCheckBox");
-	CHECK([[toggle accessibilityValue] intValue] == 0);
-	CHECK(text([slider accessibilityRole]) == "AXSlider");
-	CHECK([[slider accessibilityValue] doubleValue] == doctest::Approx(4.0));
-	CHECK(text([field accessibilityRole]) == "AXTextField");
-	CHECK(text([field accessibilityValue]) == "Ada");
-	CHECK([field accessibilitySelectedTextRange].location <= 3u); // the caret, in the text
-
-	// Bounds in screen points, whatever the display's scale: the button is 80 by 30, 40 below the window's top
-	CHECK(NSEqualSizes([button accessibilityFrame].size, NSMakeSize(80, 30)));
-	CHECK(topOffset(root, button) == doctest::Approx(40.0));
-	CHECK([button accessibilityFrame].origin.x - [root accessibilityFrame].origin.x == doctest::Approx(10.0));
-
-	// Actions are queued and run on the main thread by the next pass of the loop
-	CHECK([button accessibilityPerformPress]);
-	CHECK([toggle accessibilityPerformPress]);
-	CHECK([slider accessibilityPerformIncrement]);
-	window.render();
-	CHECK(form.presses == 1);
-	CHECK(form.toggle->isChecked());
-	CHECK(form.slider->value() == doctest::Approx(5.0));
-
-	// What changed reaches the platform after the frame: the new states, and a label's new text
-	form.title->setText("Saved");
-	window.render();
-	CHECK([[childNamed(root, @"Dark mode") accessibilityValue] intValue] == 1);
-	CHECK([[childNamed(root, @"Volume") accessibilityValue] doubleValue] == doctest::Approx(5.0));
-	const bool renamed = childNamed(root, @"Saved") != nil && childNamed(root, @"Settings") == nil;
-	CHECK(renamed);
-
-	// States: a disabled checkbox
-	affresco::AccessibleState disabled;
-	disabled.disabled = true;
-	form.toggle->setAccessibleState(disabled);
-	window.render();
-	CHECK_FALSE([childNamed(root, @"Dark mode") isAccessibilityEnabled]);
-
-	// A hidden panel leaves the tree
-	form.button->setVisible(false);
-	window.render();
-	CHECK([[root accessibilityChildren] count] == 4u);
+	const Elements elements = elementsOf(root);
+	REQUIRE((elements.title && elements.button && elements.toggle && elements.slider && elements.field));
+	checkRolesAndValues(elements);
+	checkBounds(root, elements.button);
+	checkActions(window, form, elements);
+	checkUpdates(window, form, root);
 }
 
 #endif

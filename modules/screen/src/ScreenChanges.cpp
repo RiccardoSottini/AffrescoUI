@@ -68,6 +68,23 @@ struct Sides {
 	return paths;
 }
 
+/// @brief Whether project() leaves a member out: the document's assets and program, listed on their own, and the live
+/// state but for what the change touches (at, above or below it).
+/// @param pointer The path of the value the member is in.
+/// @param key The member's key.
+/// @param path The member's path.
+/// @param touched The paths the change touches.
+/// @return Whether it is left out.
+bool leftOut(const std::string& pointer, const std::string& key, const std::string& path,
+             const std::set<std::string>& touched) {
+	if(pointer.empty() && (key == "assets" || key == "program")) return true;
+	if(sectionOf(path) != "state") return false;
+	const auto near = [&path](const std::string& t) {
+		return t == path || t.starts_with(path + '/') || path.starts_with(t + '/');
+	};
+	return std::ranges::none_of(touched, near);
+}
+
 /// @brief A file's part of a document, in the document's order. The live state is left out but for what the change
 /// touches: it is the running app's and not what the file says, and it can be large.
 /// @param value The value.
@@ -80,13 +97,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
              const std::set<std::string>& touched, json& out) {
 	for(const auto& [key, member] : value.items()) {
 		const std::string path = detail::SourceMap::child(pointer, key);
-		if(pointer.empty() && (key == "assets" || key == "program")) continue; // listed on their own
-		if(sectionOf(path) == "state") {
-			const auto near = [&path](const std::string& t) {
-				return t == path || t.starts_with(path + '/') || path.starts_with(t + '/');
-			};
-			if(std::ranges::none_of(touched, near)) continue;
-		}
+		if(leftOut(pointer, key, path, touched)) continue;
 		if(member.is_object() && (sources.hasEntriesBelow(path) || sectionOf(path) == "state")) {
 			json part = json::object();
 			project(member, path, file, sources, touched, part);

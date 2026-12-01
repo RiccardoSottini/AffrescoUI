@@ -7,9 +7,13 @@
 #include "affresco/PackagesProvider.hpp"
 #include "affresco/core/Json.hpp"
 
+#include <cstddef>
+#include <filesystem>
 #include <stdexcept>
 #include <stop_token>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace affresco::detail {
 
@@ -27,6 +31,34 @@ public:
 
 private:
 	std::string code_; ///< See the constructor.
+};
+
+/// The longest name of a root, an app's folder or an author.
+inline constexpr std::size_t maxShortText = 64;
+
+/// @brief Says where a path is the way the screen knows it: each root by its name ("apps:my-app/app.json"), the data
+/// folder as "data:", the home folder as "~", any other folder taken away. Made on the thread that uses it.
+class PlaceNames {
+public:
+	/// @brief Names a grant's folders.
+	/// @param grant The grant.
+	explicit PlaceNames(const PackagesGrant& grant);
+	/// @brief A text with every folder it names said the screen's way.
+	/// @param text The text (an error's message).
+	/// @return It.
+	[[nodiscard]] std::string operator()(std::string text) const;
+	/// @brief The private texts a package must never hold (format::scrubProblems()): every folder named here, but the
+	/// temporary folder.
+	/// @return Them.
+	[[nodiscard]] std::vector<std::string> privateTexts() const;
+
+private:
+	/// @brief Names a folder, as it was given and as it really is.
+	/// @param folder The folder.
+	/// @param name Its name.
+	void add(const std::filesystem::path& folder, const std::string& name);
+
+	std::vector<std::pair<std::string, std::string>> places_; ///< Each folder's text, and its name.
 };
 
 /// @brief `export`: a package of an app in a granted root, with what it leaves out. The app's history is read from a
@@ -69,6 +101,22 @@ private:
 /// "package" or "feature", installed whether an app of that id is in the writable root.
 /// @throws PackagesFailure If no catalogue is granted, or its index is refused.
 [[nodiscard]] json catalogueEntries(const PackagesGrant& grant);
+
+/// @brief Copies an app's data folder (each of its names in `<data>/apps`) into another data folder, its history's
+/// lock left out, so the app can be opened there with its history while a window of it keeps its own. A name whose
+/// folder is a link, or another user's, is left out, as the host leaves its history unread.
+/// @param data The host's data folder.
+/// @param id The app's id.
+/// @param into The other data folder.
+void copyData(const std::filesystem::path& data, const std::string& id, const std::filesystem::path& into);
+
+/// @brief Copies a folder into a new one, without the files a copy leaves out and without links: a folder that is
+/// itself a link is not copied at all.
+/// @param from The folder.
+/// @param to The new folder.
+/// @param stop Asks the copy to stop.
+/// @throws PackagesFailure If it can't be copied, or was asked to stop.
+void copyFolder(const std::filesystem::path& from, const std::filesystem::path& to, const std::stop_token& stop);
 
 /// @brief A catalogue's entry for `inspect` and `install`: its file, read from the catalogue's folder and checked
 /// against the index's digest and size.
