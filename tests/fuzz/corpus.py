@@ -26,7 +26,7 @@
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
-- bencode, nrepl: an editor's first nREPL messages, then the files kept in seeds/<target>/.
+- bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
 - app_manifest: every app's app.json, and the templates as screens whose capabilities are read.
 - package:    packages made here, of each kind (a version's changes, a whole app), with state and an asset.
@@ -49,8 +49,12 @@
 - lisp:       the examples' Lisp files, and programs of every construct of the language: closures, macros, tail calls,
               conditions, templates, the forms that define, and what runs out each limit.
 
+Every other target CMakeLists.txt declares (icc, path_tree, ...) starts from its regressions alone, without a
+dictionary.
+
 Generated rather than checked in, so the seeds follow the templates and the docs as they change; the inputs that found
-a bug are checked in, in regressions/<target>/, and added as they are.
+a bug are checked in, in regressions/<target>/, and added as they are. A regressions folder whose target is gone is
+named on the standard error. The same sources give the same files, whatever the run.
 Usage: tests/fuzz/corpus.py [--out build/fuzz-corpus]  ->  <out>/<target>/ and <out>/<target>.dict
 """
 
@@ -62,6 +66,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import zlib
 from pathlib import Path
 
@@ -81,10 +86,11 @@ MORE_FIELDS = {"revert": ["revision"], "reject": ["proposal", "reason"], "previe
 
 
 def templates(pattern):
-    """The templates' files that match the pattern, from each one's folder (examples/templates.json), by name."""
+    """The templates' files that match the pattern, from each one's folder (examples/templates.json), by name, then
+    by folder: the same order on every run (a set's order changes with the hash seed)."""
     folders = set(json.loads((EXAMPLES / "templates.json").read_text(encoding="utf-8"))["templates"].values())
     files = [path for folder in folders for path in (EXAMPLES / folder).glob(pattern)]
-    return sorted(files, key=lambda path: path.name)
+    return sorted(files, key=lambda path: (path.name, str(path.relative_to(EXAMPLES))))
 
 
 def compact(value):
@@ -348,6 +354,7 @@ def merge_seeds():
     template = json.loads(TEMPLATE.read_text(encoding="utf-8"))
 
     def copy():
+        """A deep copy of the template, to change."""
         return json.loads(json.dumps(template))
 
     renamed, added, reordered = copy(), copy(), dict(reversed(list(template.items())))
@@ -512,6 +519,7 @@ def text_model_seeds():
     """Edit commands as the text_model target reads them: 0 insert (line, column, length, bytes), 1 erase (two
     positions), 2 undo, 3 redo, 4 insert outside a step; bit 3 of an insert merges it with the step before."""
     def insert(line, column, text, command=0):
+        """One edit command: its kind, line, column and length, then the text."""
         data = text.encode("utf-8") if isinstance(text, str) else text
         return bytes([command, line, column, len(data)]) + data
     typing = b"".join(insert(0, column, letter, 8) for column, letter in enumerate("hello"))
@@ -525,6 +533,7 @@ def terminal_seeds():
     """Program output after the size bytes (rows, columns) and the flags byte (bit 0 allows the title, bits 1-3 the
     piece size, bits 4-7 the scrollback): text, colours, cursor moves, the alternate screen, a title, queries."""
     def seed(rows, columns, flags, output):
+        """A terminal of rows x columns, its flags, then the output it is given."""
         return bytes([rows, columns, flags]) + (output.encode("utf-8") if isinstance(output, str) else output)
     return [seed(4, 20, 0x10, "hello\r\n\x1b[31mred\x1b[0m \x1b[1;4mbold\x1b[0m\r\n"),
             seed(3, 10, 0x21, "\x1b]2;title\x07\x1b]0;\u00e9\u4e2d\x1b\\\x1b]52;c;aGk=\x07\x07"),
@@ -535,6 +544,7 @@ def terminal_seeds():
 def find_pattern_seeds():
     """Options byte (1 regex, 2 whole word, 4 case-sensitive), pattern, zero, replacement, zero, subject."""
     def seed(options, pattern, replacement, subject):
+        """The options byte, then the pattern, replacement and subject, separated by NUL."""
         return bytes([options]) + "\0".join([pattern, replacement, subject]).encode("utf-8")
     return [seed(0, "foo", "bar", "foo food Foo"), seed(2, "foo", "x", "foo food foo_bar"),
             seed(1, r"(\w+) (foo)\b", "$2 $1", "a foo, b food"), seed(5, "^", "", "line"),
@@ -546,6 +556,7 @@ def find_pattern_seeds():
 def search_glob_seeds():
     """A glob list, zero, a .gitignore text, zero, then paths one per line."""
     def seed(globs, ignore, paths):
+        """The globs, the ignore file and the paths (one per line), separated by NUL."""
         return "\0".join([globs, ignore, "\n".join(paths)]).encode("utf-8")
     paths = ["src/main.cpp", "src/", "build/out.o", "node_modules/a/b.js", "README.md", "sub/x.log", "a/b/c/d.txt"]
     return [seed("*.cpp, src/**", "build/\n*.log\n!keep.log", paths), seed("**/b/**, /README.md", "# a comment\n/out", paths),
@@ -562,6 +573,7 @@ def scenario_seeds():
 def png(width, height, filters, channels=3, level=9):
     """A small PNG file whose rows use the given filters in turn, as encoders write them."""
     def chunk(kind, body):
+        """A PNG chunk: its length, kind, body and CRC."""
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
     rows = b"".join(bytes([filters[y % len(filters)]]) + bytes((x * 31 + y * 17) % 256 for x in range(width * channels))
                     for y in range(height))
@@ -646,9 +658,8 @@ def bencode_seeds():
 
 
 def nrepl_seeds():
-    """An editor's messages: nREPL's first messages (clone, describe, eval), then the conversations kept in
-    seeds/nrepl/."""
-    return EDITOR_MESSAGES + checked_in_seeds("nrepl")
+    """An editor's messages: nREPL's first messages (clone, describe, eval)."""
+    return list(EDITOR_MESSAGES)
 
 
 def frames_seeds():
@@ -679,6 +690,7 @@ def app_seeds():
 def package_seeds():
     """Packages of each kind, made here: a version's document, the delta back to its base and that base's tree."""
     def tree(document):
+        """A document's tree hash: SHA-256 of its canonical JSON."""
         canonical = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     dot = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'
@@ -855,6 +867,7 @@ def lsp_seeds():
     """What a language server sends (modules/services/src/lsp/LspProtocol.hpp), each after the byte that picks what it
     answers in tests/fuzz/lsp.cpp: results with locations inside and outside the fuzz target's folder (/folder)."""
     def place(path, line, character):
+        """An LSP location: a file and a four-character range on one line."""
         return {"uri": "file://" + path, "range": {"start": {"line": line, "character": character},
                                                    "end": {"line": line, "character": character + 4}}}
     inside, outside = place("/folder/src/a.cpp", 1, 2), place("/elsewhere/b.cpp", 0, 0)
@@ -930,9 +943,8 @@ def image_operations():
     return operations
 
 
-def images_seeds():
-    """The images target's input (tests/fuzz/images.cpp): each document's images with the "image" steps it runs."""
-    operations = image_operations()
+def image_documents():
+    """The documents with an "images" section: the rendering check's screens, and the examples of SCREEN_FORMAT.md."""
     documents = [json.loads(path.read_text(encoding="utf-8"))
                  for path in sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))]
     for text in re.findall(r"```json\n(.*?)```", (ROOT / "SCREEN_FORMAT.md").read_text(encoding="utf-8"), re.S):
@@ -940,13 +952,24 @@ def images_seeds():
             documents.append(json.loads("{" + text + "}"))  # the examples of Images are a document's keys
         except json.JSONDecodeError:
             pass
+    return [document for document in documents
+            if isinstance(document, dict) and isinstance(document.get("images"), dict)]
+
+
+def images_seeds():
+    """The images target's input (tests/fuzz/images.cpp): each document's images with the "image" steps it runs."""
+    operations = image_operations()
     seeds = []
-    for document in documents:
-        if not isinstance(document, dict) or not isinstance(document.get("images"), dict):
-            continue
+    for document in image_documents():
         steps = [value for value in walk(document) if isinstance(value, dict)
                  and isinstance(value.get("image"), str) and value["image"] in operations]
         seeds.append(compact({"images": document["images"], "steps": steps}))
+    return seeds + board_seeds(operations) + pointer_seeds()
+
+
+def board_seeds(operations):
+    """Steps on a board with tools: a stroke, every operation once, the geometry operations, and layer groups."""
+    seeds = []
     board = {"board": {"width": 64, "height": 48, "into": "state.board",
                        "tools": {"pen": {"gesture": "paint", "size": 4}, "box": {"gesture": "select-rectangle"}}}}
     pointer = [{"image": "setTool", "with": {"tool": "pen"}}] + [
@@ -969,6 +992,12 @@ def images_seeds():
               {"image": "moveLayer", "with": {"id": "2", "into": "3"}}, {"image": "moveLayer", "with": {"id": "3", "into": "3"}},
               {"image": "moveLayer", "with": {"id": "2", "onto": "3"}}, {"image": "undo"}]
     seeds.append(compact({"images": board, "steps": groups}))
+    return seeds
+
+
+def pointer_seeds():
+    """Pointer gestures with held modifiers, the move tool picking layers, and histograms."""
+    seeds = []
     held = [{"image": "setTool", "with": {"tool": tool}} if i == 0 else
             {"image": "pointer", "with": {"phase": phase, "x": x, "y": x, "modifiers": mods}}
             for tool in ["select-rectangle", "polygon-lasso", "magic-wand"]
@@ -1134,56 +1163,84 @@ def strings_message_seeds():
     return seeds
 
 
-def dictionaries():
-    """libFuzzer dictionaries: the words each target's input is made of."""
-    # The function registry's rows (ExpressionFunctions*.cpp), their aliases, and the operators the lowering knows
+JSON_TOKENS = ["{", "}", "[", "]", ",", ":", "true", "false", "null", "\\u0000", "\\ud83d", "1e400", "-0", "/*", "*/",
+               "//"]
+
+
+def expression_words():
+    """The function registry's rows (ExpressionFunctions*.cpp), their aliases, and the operators the lowering knows,
+    as calls and as $operators, with the expressions' punctuation and roots."""
     registry = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src/functions").glob("ExpressionFunctions*.cpp")))
     operators = set(re.findall(r'\.(?:name|alias) = "(\w+)"', registry))
     operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/format/src/expression/ExpressionLower.cpp").read_text()))
     operators = sorted(operators)
     expression = [f"{name}(" for name in operators] + [f"${name}" for name in operators]
-    expression += ["{{", "}}", "state.", "event.", "window.", "computed.", "nodes.", "&&", "||", "??", "==", "!=",
-                   "<=", ">=", "=>", "?", ":", "[", "]", "'", ".length"]
+    return expression + ["{{", "}}", "state.", "event.", "window.", "computed.", "nodes.", "&&", "||", "??", "==", "!=",
+                         "<=", ">=", "=>", "?", ":", "[", "]", "'", ".length"]
+
+
+def step_words():
+    """The steps and the keys they read, from the step groups' registrations (modules/format/src/**/*Steps.cpp)."""
+    groups = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src").rglob("*Steps.cpp")))
+    return sorted(set(re.findall(r'\{"(\w+)", \{', groups)) | set(re.findall(r'"(\w+)"', "".join(
+        re.findall(r'\{"\w+", \{([^}]*)\}', groups)))) | {"do", "with", "run", "state.", "to", "value"})
+
+
+def scenario_words():
+    """The steps and keys of scenarios files (SCREEN_FORMAT.md, "Scenarios"), and the JSON template's ids."""
+    scenarios = JSON_TOKENS + ["version", "screen", "scenarios", "name", "steps", "note", "nth", "toNth", "moves", "dx",
+                               "dy", "event", "capture", "move", "click", "press", "release", "drag", "to", "scroll",
+                               "type", "key", "revision", "action", "resize", "wait", "choose", "expect", "state",
+                               "node", "image", "is", "exists", "text", "property", "shown", "focused", "cmd+", "mod+",
+                               "shift+", "enter", "escape", ".length", "[0]"]
+    return scenarios + [f"#{node}" for node in template_ids()]
+
+
+def document_words():
+    """The words of documents and their history: JSON, expressions, edits, sessions, deltas, steps and layout."""
+    tokens = JSON_TOKENS
+    expression = expression_words()
     edits = ["set", "add", "remove", "move", "patch", "op", "path", "from", "value", "author", "message", "parent",
              "proposal", "replace", "copy", "test", "/state/", "/children/-", "#", "/actions/", "studio", "agent"]
     edits += [f"#{node}" for node in template_ids()]
     session = sorted({message["type"] for _, message in protocol_messages()}) + list(FIELD_VALUES) + ["type", "id"]
-    tokens = ["{", "}", "[", "]", ",", ":", "true", "false", "null", "\\u0000", "\\ud83d", "1e400", "-0", "/*", "*/",
-              "//"]
     delta = tokens + ["from", "to", "delta", "op", "add", "remove", "replace", "move", "copy", "test", "path", "value",
                       "/0", "/-", "~0", "~1", "1.0", "-0.0"]
-    # The steps and the keys they read, from the step groups' registrations (modules/format/src/**/*Steps.cpp)
-    groups = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src").rglob("*Steps.cpp")))
-    steps = sorted(set(re.findall(r'\{"(\w+)", \{', groups)) | set(re.findall(r'"(\w+)"', "".join(
-        re.findall(r'\{"\w+", \{([^}]*)\}', groups)))) | {"do", "with", "run", "state.", "to", "value"})
-    # Characters shaping treats apart: joiners, variation selectors, marks, spaces, line breaks, right-to-left letters
-    text = ["\u200d", "\ufe0f", "\u0301", "\u0323", " ", "\n", "\t", "\u0627\u0644", "\u094d", "\U0001F1EE",
-            "\U0001F3FD", "fi", "ffl", "->", "!=="]
-    # The steps and keys of scenarios files (SCREEN_FORMAT.md, "Scenarios"), and the JSON template's ids
-    scenarios = tokens + ["version", "screen", "scenarios", "name", "steps", "note", "nth", "toNth", "moves", "dx",
-                          "dy", "event", "capture", "move", "click", "press", "release", "drag", "to", "scroll", "type",
-                          "key", "revision", "action", "resize", "wait", "choose", "expect", "state", "node", "image",
-                          "is", "exists", "text", "property", "shown", "focused", "cmd+", "mod+", "shift+", "enter",
-                          "escape", ".length", "[0]"]
-    scenarios += [f"#{node}" for node in template_ids()]
-    pngs = ["PNG", "IHDR", "IDAT", "IEND", "x\x01", "x^", "\x00\x00\x00\x0d"]  # ASCII: the dictionary is written UTF-8
     return {"json": tokens, "expression": expression, "revision": tokens + edits, "session": tokens + edits + session,
             "delta": delta, "merge": delta + ["base", "main", "proposal", "id", "children", "program"],
-            "text": text, "cli": tokens + ["\n\t", "\n\n", "{{", "}}", "#", "@"] + schema_words(),
-            "actions": tokens + expression + steps,
+            "cli": tokens + ["\n\t", "\n\n", "{{", "}}", "#", "@"] + schema_words(),
+            "actions": tokens + expression + step_words(),
             "layout": tokens + schema_words() + ["\"1fr\"", "\"auto\"", "\"minmax(", "\"25%\"", "\"space-between\"",
                                                  "\"stretch\"", "\"16/9\"", "\"none\"", "\"row\"", "\"grid\"",
                                                  "\"column\"", "1e38"],
+            "scenarios": scenario_words(),
+            "ask_reply": tokens + [f'"{word}"' for word in ["request", "text", "from", "done", "error", "type",
+                                                            "reply", "ask-0-0"]],
+            "history": tokens + [f'"{word}"' for word in ["version", "main", "proposals", "nextProposal", "grants",
+                                                          "mode", "packs", "checksum", "parents", "author",
+                                                          "committer", "time", "message", "patch", "tree", "delta",
+                                                          "snapshot", "head", "base", "rule", "expires"]]}
+
+
+def media_words():
+    """The words of text, pictures and sound: shaping's special characters, and the files' magic and chunk names."""
+    # Characters shaping treats apart: joiners, variation selectors, marks, spaces, line breaks, right-to-left letters
+    text = ["\u200d", "\ufe0f", "\u0301", "\u0323", " ", "\n", "\t", "\u0627\u0644", "\u094d", "\U0001F1EE",
+            "\U0001F3FD", "fi", "ffl", "->", "!=="]
+    pngs = ["PNG", "IHDR", "IDAT", "IEND", "x\x01", "x^", "\x00\x00\x00\x0d"]  # ASCII: the dictionary is written UTF-8
+    return {"text": text, "png": pngs,
             "lookups": [chr(0) + chr(value) for value in range(10)],  # big-endian 0..9
             "path": list("MmLlHhVvCcSsQqTtAaZz") + [" ", ",", "-", ".", "e-", "1e6", "0 0 1 1"],
             "audio": ["RIFF", "WAVE", "fmt ", "data", "LIST", "fact", "fLaC", "ID3", "Xing", "Info", "\x01\x00",
                       "\x03\x00", "\x10\x00", "\x00\x00"],  # ASCII: the dictionary is written UTF-8
             "data_uri": ["data:image/png;base64,", "data:image/jpeg;base64,", "iVBORw0KGgo", "/9j/", "=", "=="],
             "image": ["<svg", "viewBox=", "<path d=", "fill=", "stroke=", "transform=", "<g>", "</g>", "IHDR", "IDAT", "IEND", "PLTE", "tRNS", "gAMA", "PNG\r\n", "JFIF", "Exif"],
-            "scenarios": scenarios, "png": pngs,
-            "ask_reply": tokens + [f'"{word}"' for word in ["request", "text", "from", "done", "error", "type",
-                                                            "reply", "ask-0-0"]],
-            "http_response": ["HTTP/1.1 ", "HTTP/2 ", "\r\n", "\r\n\r\n", ": ", "Content-Length", "Retry-After",
+            "text_model": ["\x00", "\x01", "\x02", "\x03", "\x04", "\x08", "\n", "\u00e9", "\u20ac", "\U0001F600"]}
+
+
+def network_words():
+    """The words of what arrives over the network: HTTP, server-sent events, frames, handshakes, URLs and sign-in."""
+    return {"http_response": ["HTTP/1.1 ", "HTTP/2 ", "\r\n", "\r\n\r\n", ": ", "Content-Length", "Retry-After",
                               "Location", "Upgrade", "websocket", "Connection", "Sec-WebSocket-Accept"],
             "sse": ["data:", "data: ", "event:", "id:", "retry:", ":", "\n", "\r\n", "\r", "\n\n"],
             "frames": ["Content-Length: ", "content-length:", "\r\n", "\r\n\r\n", "\n", '"jsonrpc":"2.0"'],
@@ -1191,20 +1248,23 @@ def dictionaries():
                                "Sec-WebSocket-Key", "Sec-WebSocket-Version", "13", "Origin", "Authorization",
                                "Bearer ", '"type"', '"auth"', '"token"'],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
-            "find_pattern": ["\x00", "\x01", "\x03", "\x05", "(", ")", "(?", "*", "+?", "{2,}", "\\b", "\\w", "\\d",
+            "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
+                    "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
+            "oauth": JSON_TOKENS + ['"access_token"', '"token_type"', '"Bearer"', '"expires_in"', '"refresh_token"',
+                                    '"id_token"', '"scope"', '"error"', '"device_code"', '"user_code"', '"interval"',
+                                    '"verification_uri"', '"iss"', '"aud"', '"nonce"', '"exp"', '"sub"', ".", "=",
+                                    "&", "-", "_"],
+            "token_file": ["#", "\n", "\r\n", " ", "\t", "0123456789abcdef"]}
+
+
+def tool_words():
+    """The words of the tools' inputs: search patterns and globs, terminals, git, and key chords."""
+    return {"find_pattern": ["\x00", "\x01", "\x03", "\x05", "(", ")", "(?", "*", "+?", "{2,}", "\\b", "\\w", "\\d",
                              "[^", "]", "|", "$1", "${", "}", "$$", "\\p{L}", "(?i)", "(?s)", "\u00e9"],
             "search_glob": ["\x00", "\n", ",", "*", "**", "**/", "/", "?", "[", "]", "[!", "[^", "-", "\\", "!", "#",
                             ".gitignore", "src/", "build"],
             "terminal": ["\x1b[", "\x1b]", "\x07", "\x1b\\", "m", "H", "J", "K", "r", "?1049h", "?25l", "6n", ";", "38;2;",
                          "\r\n", "\u4e2d", "\x1bP", "\x9b"],
-            "text_model": ["\x00", "\x01", "\x02", "\x03", "\x04", "\x08", "\n", "\u00e9", "\u20ac", "\U0001F600"],
-            "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
-                    "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
-            "oauth": tokens + ['"access_token"', '"token_type"', '"Bearer"', '"expires_in"', '"refresh_token"',
-                               '"id_token"', '"scope"', '"error"', '"device_code"', '"user_code"', '"interval"',
-                               '"verification_uri"', '"iss"', '"aud"', '"nonce"', '"exp"', '"sub"', ".", "=", "&",
-                               "-", "_"],
-            "token_file": ["#", "\n", "\r\n", " ", "\t", "0123456789abcdef"],
             "git_policy": ["\x00", "--", "-c", "status", "add", "restore", "switch", "log", "show", "commit", "HEAD:",
                            "[", "]", "\"", "\\", "\n", "=", "#", ";", ".", "core", "filter", "remote", "branch",
                            "include", "clean", "url", "bare"],
@@ -1219,11 +1279,12 @@ def dictionaries():
                                 "zero", "one", "two", "few", "many", "other", "\"default\"", "\"locale\"", "\"en\"",
                                 "yyyy", "MMMM", "LLL", "EEEE", "d", "h", "H", "k", "K", "mm", "ss", "a", "z", "full",
                                 "long", "medium", "short", "EUR", "JPY", "year", "month", "week", "day", "hour",
-                                "minute", "second"],
-            "history": tokens + [f'"{word}"' for word in ["version", "main", "proposals", "nextProposal", "grants",
-                                                          "mode", "packs", "checksum", "parents", "author",
-                                                          "committer", "time", "message", "patch", "tree", "delta",
-                                                          "snapshot", "head", "base", "rule", "expires"]]}
+                                "minute", "second"]}
+
+
+def dictionaries():
+    """libFuzzer dictionaries: the words each target's input is made of."""
+    return {**document_words(), **media_words(), **network_words(), **tool_words()}
 
 
 def dictionary_entry(word):
@@ -1250,110 +1311,156 @@ def write(out, target, seeds, words):
         shutil.copyfile(found, directory / f"regression-{found.name}")
     seeds = [*seeds, *regressions]
     entries = [dictionary_entry(word) for word in dict.fromkeys(words)]
-    (out / f"{target}.dict").write_text("\n".join(entries) + "\n", encoding="utf-8")
+    if entries:  # fuzz.sh passes a dictionary only when there is one
+        (out / f"{target}.dict").write_text("\n".join(entries) + "\n", encoding="utf-8")
     print(f"{target}: {len(seeds)} seeds, {len(entries)} dictionary words")
 
 
+LISP_WORDS = ["(", ")", "[", "]", "{", "}", "#_", ":", '"', ";", "'", "`", "~", "~@", "nil", "true", "def ", "defn ",
+              "defmacro ", "defscreen ", "defcommand ", "defkey ", "defcustom ", "fn ", "let ", "loop ", "recur ",
+              "try ", "catch ", "throw ", "if ", "do ", "map ", "reduce ", "apply ", "gensym", "& ", "str/", "string/",
+              "clojure.string/", "split ", "replace ", "index-of ", "format ", "%d", "%s", "%.2f", "%05x", "ex-info ",
+              "ex-data ", "parse-long ", "parse-double ", "#\"", "#(", "%", "%1", "%&", "#?(", "#?@(", ":affresco ",
+              ":default ", "^", "^:", "\\a", "\\newline", "1N", "1/2", "0x1F", "##Inf", "([", "finally ",
+              "catch Exception ", "(ns ", "(:require ", ":as ", ":refer ", "clojure.string"]
+FEATURE_WORDS = ["affrescoui-feature", "affrescoui-catalog", "requires", "provides", "points", "exports", "signature",
+                 "publisher", "releases", "release", "digest", "url", "size", "ed25519:", "sha512:", "1.0.0", "^1.0.0"]
+EDITOR_WORDS = ["d", "e", "l", "i", "0:", "2:op", "4:code", "7:session", "2:id", "5:clone", "8:describe", "4:eval"]
+
+
+def document_targets(words):
+    """The targets of documents, their notations and their history: (target, seeds, dictionary words) each."""
+    return [
+        ("json", json_seeds() + settings_file_seeds(), words["json"]),
+        ("lisp", lisp_seeds(), LISP_WORDS),
+        ("notation", notation_seeds(), ["(", ")", "[", "]", "{", "}", "#", ":", '"', ";", "\n", "nil", "true", "false",
+                                        "node", "\\u", "\\n", "-", "1e", "#\"", ':"', "\xEF\xBB\xBF"]),
+        ("expression", expression_seeds() + ["hexColor('#AbC')", "hexColor(state.colors['editor.background'])",
+                                             "slug('Solarized Dark', 40) || 'imported'",
+                                             "map(state.keys, find(map(it.keys, hexColor(colors[it])), it != null) ?? it['dark'])"],
+         words["expression"]),
+        ("diff_functions", diff_seeds(), ["{", "}", "[", "]", '"op"', '"path"', '"value"', '"from"', "add", "remove",
+                                          "replace", "move", "copy", "test", "/", "~0", "~1", "\n"]),
+        ("revision", revisions(), words["revision"]),
+        ("session", session_seeds(), words["session"]),
+        ("commands", commands_seeds(), words["session"] + ["getCommands", "runCommand", "undoRun", "allowRun", "denyRun",
+                                                           "revokeRun", "evidence", "picture", "none", "always", "for",
+                                                           "rule", "filter", "!", "~", "?", ">"]),
+        ("delta", delta_seeds(), words["delta"]),
+        ("merge", merge_seeds(), words["merge"]),
+        ("undo", undo_seeds(), words["revision"] + ["revisions", "target", "drop", "keep", "then", "all", "HEAD"]),
+        ("policy", policy_seeds(), words["revision"] + ["budgets", "data", "read", "write", "never", "over", "role:"]),
+    ]
+
+
+def screen_targets(words):
+    """The targets of what screens show and run: text, the tool's input, actions, layout, pictures and terminals."""
+    return [
+        ("text", text_seeds(), words["text"]),
+        ("richtext", richtext_seeds(), words["text"] + ["\x1f", "\x01", "\x02", "\x04", "\x08"]),
+        ("cli", cli_seeds(), words["cli"]),
+        ("actions", action_seeds(), words["actions"]),
+        ("layout", layout_seeds(), words["layout"]),
+        ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
+                                                                    "toggle", "increment", "repeat", "key", "when"]),
+        *[(target, seeds, words[target]) for target, seeds in [
+            ("lookups", lookups_seeds()), ("image", image_seeds()), ("data_uri", data_uri_seeds()),
+            ("path", path_seeds()), ("text_model", text_model_seeds()), ("terminal", terminal_seeds()),
+            ("find_pattern", find_pattern_seeds()), ("search_glob", search_glob_seeds()),
+            ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
+            ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
+            ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds())]],
+        ("bencode", bencode_seeds(), EDITOR_WORDS),
+        ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
+    ]
+
+
+def package_targets(words):
+    """The targets of apps and features as files: manifests, packages, migrations, catalogues and signatures."""
+    migrations = [path.read_text(encoding="utf-8") for path in sorted((ROOT / "tests" / "migrate").glob("*/*.json"))]
+    return [
+        ("feature_manifest", feature_seeds(), words["json"] + FEATURE_WORDS),
+        ("app_manifest", app_seeds(), words["json"] + ["affrescoui-app", "capabilities", "network", "folders",
+                                                       "programs", "audio", "access", "write", "why", "seed", "models",
+                                                       "https://*.", "ws://127.0.0.1:", "../"]),
+        ("package", package_seeds(), words["json"] + ["affrescoui-package", "changes", "app", "base", "delta", "tree",
+                                                      "sha256:", "notation", "files", "text", "data", "document",
+                                                      "state", "assets", "add", "remove", "replace", "signature",
+                                                      "proof"]),
+        ("migrate", migrations, words["json"] + ["from", "justify", "align", "len(", "length(", "requires"]),
+        ("catalog_index", feature_seeds(), words["json"] + FEATURE_WORDS),
+        ("signature", feature_seeds() + ["ed25519-secret:", "-_8AEA"], words["json"] + FEATURE_WORDS),
+        ("composition", composition_seeds(), words["json"] + FEATURE_WORDS + ["needs", "bindings", "adapter", "dock",
+                                                                              "affrescoui-adapter", "affrescoui-proof",
+                                                                              "list", "action", "image", "{{", "}}"]),
+    ]
+
+
+def outside_targets(words):
+    """The targets of the rest that comes from outside: sign-in, git, history files, other formats, tools' protocols,
+    3D scenes and edited images."""
+    operations = image_operations()
+    return [
+        *[(target, seeds, words[target]) for target, seeds in [
+            ("url", url_seeds()), ("oauth", oauth_seeds()), ("token_file", token_file_seeds()),
+            ("git_policy", git_policy_seeds()), ("git_output", git_output_seeds()), ("history", history_seeds()),
+            ("key_press", key_press_seeds()), ("strings_message", strings_message_seeds())]],
+        ("adapters", adapters_seeds(), words["json"] + ["surfaceUpdate", "beginRendering", "dataModelUpdate",
+                                                        "literalString", "explicitList", "AdaptiveCard", "TextBlock",
+                                                        "Input.Text", "Action.Submit", "${"]),
+        ("dap", dap_seeds(), words["json"] + ["response", "event", "request", "request_seq", "success", "command",
+                                              "body", "source", "path", "/work/", "../", "stackFrames", "variables",
+                                              "runInTerminal"]),
+        ("lsp", lsp_seeds(), words["json"] + ["uri", "range", "start", "end", "line", "character", "file:///folder/",
+                                              "file:///elsewhere/", "changes", "documentChanges", "newText", "items",
+                                              "label", "data", "legend", "children"]),
+        ("gltf", gltf_seeds(), words["json"] + ["asset", "scenes", "nodes", "meshes", "primitives", "attributes",
+                                                "POSITION", "NORMAL", "TEXCOORD_0", "accessors", "bufferViews",
+                                                "buffers", "byteOffset", "byteLength", "componentType", "count",
+                                                "VEC3", "SCALAR", "animations", "channels", "samplers", "data:",
+                                                ";base64,", "glTF"]),
+        ("scene", scene_seeds(), words["json"] + ["gltf", "scene", "animations", "time", "nodes", "materials", "mesh",
+                                                  "parent", "translation", "rotation", "rotationDegrees", "scale",
+                                                  "light", "asset", "tracks", "times", "values", "cube", "sphere",
+                                                  "cylinder", "cone", "torus", "plane", "directional", "point", "spot",
+                                                  "m"]),
+        ("ask_reply", ask_reply_seeds(), words["ask_reply"]),
+        ("images", images_seeds(), words["json"] + ["images", "steps", "image", "of", "with", "limits"]
+         + list(operations) + sorted({key for keys in operations.values() for key in keys})),
+        # qr_code: the first byte picks the level (& 3) and the mask (>> 2 & 15, 8 and above meaning automatic)
+        ("qr_code", ["\x00Affresca", "\x20https://id.example/enroll?secret=EXAMPLE", "\x03", "\x1f" + "q" * 300],
+         ["otpauth://", "id.example", "secret=", "\x00", "\xff"]),
+        ("syntax", syntax_seeds(), ["(", ")", "{", "}", "[", "]", "\"", "'", "`", "/*", "*/", "//", "#", "\n"]),
+    ]
+
+
+def fuzz_targets():
+    """Every fuzz target tests/fuzz/CMakeLists.txt declares (affrescoui_fuzzer(<name> ...)), by name."""
+    text = (ROOT / "tests" / "fuzz" / "CMakeLists.txt").read_text(encoding="utf-8")
+    return sorted(set(re.findall(r"^\s*affrescoui_fuzzer\((\w+)", text, re.M)))
+
+
 def main():
+    """Writes every target's seeds and dictionary, then the regressions alone of the targets not written."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "fuzz-corpus", help="where to write them")
     out = parser.parse_args().out
     global CLI  # the build's command line tool, next to the corpus (fuzz.sh writes it in BUILD/fuzz-corpus)
     CLI = next((path for path in (out.parent / "affrescoui", ROOT / "build" / "affrescoui") if path.exists()), None)
     words = dictionaries()
-    write(out, "json", json_seeds() + settings_file_seeds(), words["json"])
-    write(out, "lisp", lisp_seeds(), ["(", ")", "[", "]", "{", "}", "#_", ":", '"', ";", "'", "`", "~", "~@", "nil", "true",
-                                      "def ", "defn ", "defmacro ", "defscreen ", "defcommand ", "defkey ", "defcustom ",
-                                      "fn ", "let ", "loop ", "recur ", "try ", "catch ", "throw ", "if ", "do ", "map ",
-                                      "reduce ", "apply ", "gensym", "& ", "str/", "string/", "clojure.string/",
-                                      "split ", "replace ", "index-of ", "format ", "%d", "%s", "%.2f", "%05x", "ex-info ",
-                                      "ex-data ", "parse-long ", "parse-double ", "#\"", "#(", "%", "%1", "%&", "#?(", "#?@(",
-                                      ":affresco ", ":default ", "^", "^:", "\\a", "\\newline", "1N", "1/2", "0x1F",
-                                      "##Inf", "([", "finally ", "catch Exception ",
-                                      "(ns ", "(:require ", ":as ", ":refer ", "clojure.string"])
-    write(out, "notation", notation_seeds(), ["(", ")", "[", "]", "{", "}", "#", ":", '"', ";", "\n", "nil", "true",
-                                              "false", "node", "\\u", "\\n", "-", "1e", "#\"", ':"', "\xEF\xBB\xBF"])
-    write(out, "expression", expression_seeds() + ["hexColor('#AbC')", "hexColor(state.colors['editor.background'])",
-          "slug('Solarized Dark', 40) || 'imported'",
-          "map(state.keys, find(map(it.keys, hexColor(colors[it])), it != null) ?? it['dark'])"], words["expression"])
-    write(out, "diff_functions", diff_seeds(), ["{", "}", "[", "]", '"op"', '"path"', '"value"', '"from"', "add",
-                                                "remove", "replace", "move", "copy", "test", "/", "~0", "~1", "\n"])
-    write(out, "revision", revisions(), words["revision"])
-    write(out, "session", session_seeds(), words["session"])
-    write(out, "commands", commands_seeds(), words["session"] + ["getCommands", "runCommand", "undoRun", "allowRun",
-                                                                  "denyRun", "revokeRun", "evidence", "picture", "none",
-                                                                  "always", "for", "rule", "filter", "!", "~", "?", ">"])
-    write(out, "delta", delta_seeds(), words["delta"])
-    write(out, "merge", merge_seeds(), words["merge"])
-    write(out, "undo", undo_seeds(), words["revision"] + ["revisions", "target", "drop", "keep", "then", "all", "HEAD"])
-    write(out, "policy", policy_seeds(),
-          words["revision"] + ["budgets", "data", "read", "write", "never", "over", "role:"])
-    write(out, "text", text_seeds(), words["text"])
-    write(out, "richtext", richtext_seeds(), words["text"] + ["\x1f", "\x01", "\x02", "\x04", "\x08"])
-    write(out, "cli", cli_seeds(), words["cli"])
-    write(out, "actions", action_seeds(), words["actions"])
-    write(out, "layout", layout_seeds(), words["layout"])
-    write(out, "updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
-                                                                         "toggle", "increment", "repeat", "key", "when"])
-    write(out, "lookups", lookups_seeds(), words["lookups"])
-    write(out, "image", image_seeds(), words["image"])
-    write(out, "data_uri", data_uri_seeds(), words["data_uri"])
-    write(out, "path", path_seeds(), words["path"])
-    write(out, "text_model", text_model_seeds(), words["text_model"])
-    write(out, "terminal", terminal_seeds(), words["terminal"])
-    write(out, "find_pattern", find_pattern_seeds(), words["find_pattern"])
-    write(out, "search_glob", search_glob_seeds(), words["search_glob"])
-    write(out, "scenarios", scenario_seeds(), words["scenarios"])
-    write(out, "png", png_seeds(), words["png"])
-    write(out, "audio", audio_seeds(), words["audio"])
-    write(out, "http_response", http_response_seeds(), words["http_response"])
-    write(out, "sse", sse_seeds(), words["sse"])
-    write(out, "websocket", websocket_seeds(), words["websocket"])
-    write(out, "frames", frames_seeds(), words["frames"])
-    write(out, "peer_handshake", peer_handshake_seeds(), words["peer_handshake"])
-    editor = ["d", "e", "l", "i", "0:", "2:op", "4:code", "7:session", "2:id", "5:clone", "8:describe", "4:eval"]
-    write(out, "bencode", bencode_seeds(), editor)
-    write(out, "nrepl", nrepl_seeds(), editor + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"])
-    features = ["affrescoui-feature", "affrescoui-catalog", "requires", "provides", "points", "exports", "signature",
-                "publisher", "releases", "release", "digest", "url", "size", "ed25519:", "sha512:", "1.0.0", "^1.0.0"]
-    write(out, "feature_manifest", feature_seeds(), words["json"] + features)
-    write(out, "app_manifest", app_seeds(), words["json"] + ["affrescoui-app", "capabilities", "network", "folders",
-          "programs", "audio", "access", "write", "why", "seed", "models", "https://*.", "ws://127.0.0.1:", "../"])
-    write(out, "package", package_seeds(), words["json"] + ["affrescoui-package", "changes", "app", "base", "delta",
-          "tree", "sha256:", "notation", "files", "text", "data", "document", "state", "assets", "add", "remove",
-          "replace", "signature", "proof"])
-    migrations = [path.read_text(encoding="utf-8") for path in sorted((ROOT / "tests" / "migrate").glob("*/*.json"))]
-    write(out, "migrate", migrations, words["json"] + ["from", "justify", "align", "len(", "length(", "requires"])
-    write(out, "catalog_index", feature_seeds(), words["json"] + features)
-    write(out, "signature", feature_seeds() + ["ed25519-secret:", "-_8AEA"], words["json"] + features)
-    write(out, "composition", composition_seeds(), words["json"] + features + ["needs", "bindings", "adapter", "dock",
-          "affrescoui-adapter", "affrescoui-proof", "list", "action", "image", "{{", "}}"])
-    for target, seeds in [("url", url_seeds()), ("oauth", oauth_seeds()), ("token_file", token_file_seeds()),
-                          ("git_policy", git_policy_seeds()), ("git_output", git_output_seeds()), ("history", history_seeds()), ("key_press", key_press_seeds()),
-                          ("strings_message", strings_message_seeds())]:
-        write(out, target, seeds, words[target])
-    write(out, "adapters", adapters_seeds(), words["json"] + ["surfaceUpdate", "beginRendering", "dataModelUpdate",
-          "literalString", "explicitList", "AdaptiveCard", "TextBlock", "Input.Text", "Action.Submit", "${"])
-    write(out, "dap", dap_seeds(), words["json"] + ["response", "event", "request", "request_seq", "success",
-          "command", "body", "source", "path", "/work/", "../", "stackFrames", "variables", "runInTerminal"])
-    write(out, "lsp", lsp_seeds(), words["json"] + ["uri", "range", "start", "end", "line", "character", "file:///folder/",
-          "file:///elsewhere/", "changes", "documentChanges", "newText", "items", "label", "data", "legend", "children"])
-    write(out, "gltf", gltf_seeds(), words["json"] + ["asset", "scenes", "nodes", "meshes", "primitives", "attributes",
-          "POSITION", "NORMAL", "TEXCOORD_0", "accessors", "bufferViews", "buffers", "byteOffset", "byteLength",
-          "componentType", "count", "VEC3", "SCALAR", "animations", "channels", "samplers", "data:", ";base64,", "glTF"])
-    write(out, "scene", scene_seeds(), words["json"] + ["gltf", "scene", "animations", "time", "nodes", "materials",
-          "mesh", "parent", "translation", "rotation", "rotationDegrees", "scale", "light", "asset", "tracks", "times",
-          "values", "cube", "sphere", "cylinder", "cone", "torus", "plane", "directional", "point", "spot", "m"])
-
-
-    write(out, "ask_reply", ask_reply_seeds(), words["ask_reply"])
-    operations = image_operations()
-    write(out, "images", images_seeds(), words["json"] + ["images", "steps", "image", "of", "with", "limits"]
-          + list(operations) + sorted({key for keys in operations.values() for key in keys}))
-    # qr_code: the first byte picks the level (& 3) and the mask (>> 2 & 15, 8 and above meaning automatic)
-    write(out, "qr_code", ["\x00Affresca", "\x20https://id.example/enroll?secret=EXAMPLE", "\x03", "\x1f" + "q" * 300],
-          ["otpauth://", "id.example", "secret=", "\x00", "\xff"])
-    write(out, "syntax", syntax_seeds(), ["(", ")", "{", "}", "[", "]", "\"", "'", "`", "/*", "*/", "//", "#", "\n"])
+    written = set()
+    for group in (document_targets, screen_targets, package_targets, outside_targets):
+        for target, seeds, target_words in group(words):
+            write(out, target, seeds, target_words)
+            written.add(target)
+    # The targets without seeds of their own start from the inputs that found their bugs
+    targets = fuzz_targets()
+    for target in targets:
+        if target not in written:
+            write(out, target, [], [])
+    for folder in sorted((ROOT / "tests" / "fuzz" / "regressions").iterdir()):
+        if folder.is_dir() and folder.name not in targets:
+            print(f"corpus.py: regressions/{folder.name} has no fuzz target", file=sys.stderr)
 
 
 if __name__ == "__main__":

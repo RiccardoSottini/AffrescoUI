@@ -140,7 +140,7 @@ build-fuzz/tests/fuzz/affrescoui_fuzz_session -max_total_time=60 -dict=build-fuz
   build-fuzz/corpus/session build-fuzz/fuzz-corpus/session
 ```
 
-Use `json`, `notation`, `expression`, `diff_functions`, `revision`, `undo`, `delta`, `merge`, `session`, `commands`, `text`, `richtext`, `cli`, `actions`, `layout`, `updates`, `lookups`, `image`, `data_uri`, `path`, `text_model`, `terminal`, `find_pattern`, `search_glob`, `scenarios`, `png`, `http_response`, `sse`, `websocket`, `peer_handshake`, `frames`, `feature_manifest`, `app_manifest`, `package`, `catalog_index`, `signature`, `composition`, `qr_code`, `url`, `oauth`, `history`, `token_file`, `git_output`, `key_press`, `strings_message`, `git_policy`, `path_tree`, `gltf`, `scene` or `images` in place of
+Use `json`, `notation`, `lisp`, `expression`, `diff_functions`, `revision`, `undo`, `migrate`, `commands`, `delta`, `merge`, `policy`, `text`, `richtext`, `layout`, `updates`, `cli`, `actions`, `ask_reply`, `lookups`, `image`, `data_uri`, `path`, `text_model`, `terminal`, `find_pattern`, `search_glob`, `scenarios`, `path_tree`, `git_policy`, `git_output`, `png`, `http_response`, `sse`, `websocket`, `peer_handshake`, `bencode`, `nrepl`, `frames`, `dap`, `lsp`, `feature_manifest`, `app_manifest`, `package`, `catalog_index`, `signature`, `composition`, `qr_code`, `url`, `oauth`, `history`, `token_file`, `adapters`, `syntax`, `language_grammar`, `language_tokenizer`, `gltf`, `scene`, `icc`, `tempera_project`, `image_file`, `images`, `audio`, `sound`, `data_models`, `key_press`, `session`, `strings_message` or `picks` in place of
 `session`. `-fork=4 -ignore_crashes=1`
 keeps going after a crash, on 4 cores. A Debug build keeps nlohmann::json's assertions on; whatever the build type,
 the code is compiled `-O1 -g`, as libFuzzer recommends.
@@ -184,12 +184,19 @@ every run tries them again. A broken rule prints
 
 ## CI
 
-The sanitizer job of `.github/workflows/ci.yml` builds every target with the tests, and runs each for 35 seconds on
-every pull request (`.github/workflows/fuzz.sh`, which finds the targets in the build: a new one needs no edit
-there). `.github/workflows/nightly.yml` runs each for 15 minutes on demand (Actions, "Nightly", "Run workflow", for as long
-as you ask) and on a `v*` tag, not every night for now, and keeps the corpus it grew in the Actions cache; every run
-starts from the latest one, so the search goes on where it stopped. A failing input is uploaded as the `fuzz-found`
-artifact, in a folder named after its target.
+The Fuzz job of `.github/workflows/ci.yml` builds every target (clang 18, Debug, address and undefined sanitizers) and
+runs each for 60 seconds, on a pull request with the `full-ci` label only (`.github/workflows/fuzz.sh`, which finds the
+targets in the build: a new one needs no edit there). `.github/workflows/nightly.yml` runs each for 15 minutes on
+demand (Actions, "Nightly", "Run workflow", for as long as you ask) and on a `v*` tag, not every night for now, and
+keeps the corpus it grew in the Actions cache; every run starts from the latest one, so the search goes on where it
+stopped. A failing input is uploaded as the `fuzz-found` artifact, in a folder named after its target.
+
+A fuzz build also has one test per folder of `regressions/` whose target it built, `fuzz/regressions/<target>`, which
+runs the target once on each of the folder's files:
+
+```sh
+ctest --test-dir build-fuzz/tests/fuzz -R fuzz/regressions --output-on-failure
+```
 
 ## Files
 
@@ -201,4 +208,5 @@ artifact, in a folder named after its target.
 | `CMakeLists.txt` | The targets, added when `AFFRESCOUI_BUILD_FUZZERS` is on |
 
 To add a target, for a new kind of input: a `<name>.cpp` with `LLVMFuzzerTestOneInput`, one `affrescoui_fuzzer()`
-line in `CMakeLists.txt`, and its seeds in `corpus.py`; CI finds it in the build.
+line in `CMakeLists.txt`, and its seeds in `corpus.py`; CI finds it in the build. A target without seeds in `corpus.py`
+starts from its `regressions/` folder alone.

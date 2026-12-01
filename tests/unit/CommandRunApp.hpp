@@ -5,6 +5,7 @@
 /// that records what it is told, and runs under a runner's name.
 
 #include "Headless.hpp"
+#include "Helpers.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/data/Store.hpp>
@@ -18,13 +19,11 @@
 
 #include <algorithm>
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <random>
 #include <string>
@@ -132,44 +131,13 @@ private:
 	affresco::format::Rules rules_; ///< The rules.
 };
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread.
-class PumpedExecutor final : public affresco::Executor {
-public:
-	/// @brief Keeps a task.
-	/// @param task The task.
-	void post(std::function<void()> task) override {
-		const std::scoped_lock lock(mutex_);
-		tasks_.push_back(std::move(task));
-		posted_.notify_all();
-	}
-	/// @brief Runs posted tasks until a condition holds.
-	/// @param done The condition, checked after each batch.
-	/// @return Whether it held within ten seconds.
-	bool pumpUntil(const std::function<bool()>& done) {
-		const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-		while(!done()) {
-			std::vector<std::function<void()>> tasks;
-			{
-				std::unique_lock lock(mutex_);
-				if(!posted_.wait_until(lock, end, [this] { return !tasks_.empty(); })) return done();
-				tasks.swap(tasks_);
-			}
-			for(const auto& task : tasks) task();
-		}
-		return true;
-	}
-
-private:
-	std::mutex mutex_;                         ///< Guards tasks_.
-	std::condition_variable posted_;           ///< A task was posted.
-	std::vector<std::function<void()>> tasks_; ///< The tasks not run yet.
-};
+/// @brief An executor whose posted tasks the test runs by hand, on the main thread (pumpUntil()).
+using affresco::test::PumpedExecutor;
 
 /// @brief A folder of its own under the system's temporary folder, holding one file, removed at the end. Its name is
-/// random, so test runs side by side never share or remove each other's folder.
+/// its own, so two runs of the tests at once don't share it.
 struct TemporaryFolder {
-	std::filesystem::path path = std::filesystem::temp_directory_path() /
-	                             ("affrescoui-command-runs-" + std::to_string(std::random_device{}())); ///< It.
+	std::filesystem::path path = affresco::test::uniqueTemporaryPath("affrescoui-command-runs-test"); ///< It.
 	/// @brief Makes it, with note.txt.
 	TemporaryFolder();
 	/// @brief Removes it.

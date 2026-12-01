@@ -251,6 +251,7 @@ if(AFFRESCOUI_BUILD_TESTS)
 		add_test(NAME cli_lisp_idioms COMMAND Python3::Interpreter
 			${CMAKE_CURRENT_SOURCE_DIR}/tools/notation/lisp_idioms.py --check --self-test)
 		add_test(NAME perf_tokens COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/perf/test_tokens.py)
+		add_test(NAME perf_harness COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/perf/test_harness.py)
 		# The end-to-end tests of the apps written both as JSON and as a Lisp program: each version has its own
 		# (<name> for the JSON, <name>_lisp for the program)
 		foreach(notation json lisp)

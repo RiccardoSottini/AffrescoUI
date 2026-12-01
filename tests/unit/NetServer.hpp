@@ -6,63 +6,21 @@
 
 #include "http/Http.hpp"
 #include "Tcp.hpp"
+#include "Helpers.hpp"
 
 #include <affresco/core/Executor.hpp>
 
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <thread>
-#include <vector>
 
 namespace affresco::test {
 
 /// @brief An Executor that any thread may post to; the test's thread runs the tasks in runUntil().
-class ThreadExecutor final : public Executor {
-public:
-	/// @brief Keeps a task (from any thread).
-	/// @param task The task.
-	void post(std::function<void()> task) override {
-		{
-			const std::scoped_lock lock(mutex_);
-			tasks_.push_back(std::move(task));
-		}
-		ready_.notify_one();
-	}
-
-	/// @brief Runs the posted tasks until a condition holds, or a timeout.
-	/// @param done The condition, checked after each task.
-	/// @param timeout The longest wait.
-	/// @return Whether the condition holds.
-	bool runUntil(const std::function<bool()>& done, std::chrono::milliseconds timeout = std::chrono::seconds{10}) {
-		const auto deadline = std::chrono::steady_clock::now() + timeout;
-		while(!done()) {
-			std::vector<std::function<void()>> tasks;
-			{
-				std::unique_lock lock(mutex_);
-				if(!ready_.wait_until(lock, deadline, [this] { return !tasks_.empty(); })) return done();
-				tasks.swap(tasks_);
-			}
-			for(auto& task : tasks) task();
-		}
-		return true;
-	}
-
-	/// @brief Runs what was posted within a short time (to see that nothing more comes).
-	/// @param time How long.
-	void runFor(std::chrono::milliseconds time) {
-		static_cast<void>(runUntil([] { return false; }, time));
-	}
-
-private:
-	std::mutex mutex_;                         ///< Guards tasks_.
-	std::condition_variable ready_;            ///< Signalled on post().
-	std::vector<std::function<void()>> tasks_; ///< Posted, not yet run.
-};
+using ThreadExecutor = PumpedExecutor;
 
 /// @brief A request the server read.
 struct ServedRequest {

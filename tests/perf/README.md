@@ -42,7 +42,28 @@ python3 tests/perf/run.py --out out/after/bench.jsonl         # on your change
 python3 tests/perf/compare.py --base out/before --head out/after
 ```
 
-On a laptop the wall clock changes by a few percent from run to run. Repeat a run before you trust a small change.
+On a laptop the wall clock changes by a few percent from run to run, and on a busy machine by 5 to 17%. Repeat a
+run before you trust a small change, and compare the counts, which don't move with the load: `retiredInstructions`
+and `allocations`.
+
+```sh
+python3 tests/perf/run.py --repeat 5 --out out/after/                   # 5 processes: the median per workload
+python3 tests/perf/run.py --base ../base/build-release --build build-release --repeat 5 --out out/ab
+python3 tests/perf/compare.py --base out/ab/base --head out/ab/head
+```
+
+- **`--repeat N`** runs the program N times. Each workload's `value`, `allocations`, `retainedBytes` and
+  `retiredInstructions` become the median over the processes; `processes` says how many and `processSpread` how much
+  their values differed ((max − min) / median). An `--out` ending in `/` is a folder, and gets `bench.jsonl`.
+- **`--base DIR`** runs a base build (a folder holding `affrescoui_bench`) and the head alternately, B H B H …, N times
+  each, so both see the same moments of the machine. `--out` is a folder: `base/bench.jsonl` and `head/bench.jsonl`.
+- Both write `machine.json` beside the results: the processor and system, the cores, the commit, the load average
+  before and after, and the times in UTC (never a user name, host name or path). Above a load of a quarter of the
+  cores, `run.py` warns on stderr. Neither takes `--callgrind`, whose counts are exact.
+
+`compare.py` marks a change in time **beyond noise** when it is over 3% and over twice the larger `spread` or
+`processSpread` of the two sides. It reports the hardware's retired instructions and the allocations of the timed
+workloads too. None of this is gated: CI's gate stays the instructions counted under callgrind.
 
 ## Output
 
@@ -61,9 +82,18 @@ Each line is one workload:
 | `operations` | How many operations one run does. `value`, `allocations` and `retainedBytes` are per operation |
 | `allocations` | Calls to `operator new` per operation (median) |
 | `retainedBytes` | Bytes allocated during the run and still allocated after it, per operation. This is the memory a run keeps |
+| `minimum` | The fastest of the measured runs, per operation, in `unit`. Not written under callgrind |
+| `spread` | How much the runs' times vary: (75th − 25th percentile) / median, by nearest rank. Not written under callgrind |
+| `retiredInstructions` | Instructions the processor retired per operation (median), read from its hardware counter around each measured run. Written only where the system lets the program read it (macOS; Linux when `perf_event_paranoid` allows) and never under callgrind |
 
-`allocations.cpp` replaces the global `operator new` to count the last two fields. Allocations through `malloc`, such
-as the OpenGL driver's, aren't counted.
+`allocations.cpp` replaces the global `operator new` to count `allocations` and `retainedBytes`. Allocations through
+`malloc`, such as the OpenGL driver's, aren't counted.
+
+`retiredInstructions` (`InstructionCounter.hpp`) barely moves between runs on a busy machine, where the wall clock
+varies by 5% or more, so it is the number to compare before and after a change on a shared computer. On macOS it counts
+the whole process, so a workload whose services run on other threads counts their work too; on Linux it counts the
+main thread. Either way it compares a build with another on the same machine. It is not callgrind's count (another
+model of the processor, another scope): never compare the two.
 
 ## The workloads
 
@@ -192,11 +222,28 @@ A budget's `workloads` are names, or prefixes when they end in `/` or `-` (`upda
 ```sh
 python3 tests/perf/budgets.py --check                                  # every budget has its fields
 python3 tests/perf/budgets.py --propose-thresholds --from "$out/head"  # a ciThreshold for each pending budget
+python3 tests/perf/budgets.py --audit [--from out/a1]                  # what needs a look (report only)
 ```
 
 `--propose-thresholds` reads the `callgrind.jsonl` of a folder `ci.sh` measured and prints, for each `"pending"`
-budget that met its target when recorded, a threshold three times its worst workload's instruction count, as a line
-to paste into `budgets.json`. A budget that missed stays pending: a threshold above a miss would hold the miss.
+budget that met its target when recorded, a threshold 3% above its worst workload's instruction count
+(`THRESHOLD_ROOM`), as a line to paste into `budgets.json`. A budget that missed stays pending: a threshold above a
+miss would hold the miss. So does a memory budget (`residentBytes`) or the idle one (`processMs`): instructions per
+operation can't hold them. To set thresholds from CI's measurements, download a run's `benchmarks` artifact:
+
+```sh
+gh run download <run id> -n benchmarks -D out/ci
+python3 tests/perf/budgets.py --propose-thresholds --from out/ci/head
+```
+
+`--audit` exits with 0 and prints the token budgets whose threshold breaks the rule below (a missed one's is its
+recorded value, a met one's its target), the pending bench budgets that met their target (ready for
+`--propose-thresholds`), and with `--from DIR` each budget workload and lock workload that no result in `DIR` matches:
+a renamed workload leaves them measuring nothing.
+
+`run.py --budgets --repeat N` runs each process group N times and keeps the median per workload; `--record` writes the
+load average at the start (`load`) and the processes (`runs`) into each `measured`, beside the machine, commit and
+date.
 
 The `budgets` group measures what no other workload does:
 
@@ -331,6 +378,11 @@ A 3% gate compares the head with its base, so a gain lost over many small steps 
 gains that must stay: each lock says a workload costs at most `atMost` times another workload of the same run, in the
 same unit. `compare.py` checks them on the head's results and fails the job like a growth in instructions (the
 `perf-change` label lets it pass too).
+
+- A lock may say `"field": "allocations"`: it then compares allocations per operation, which are exact and hold on any
+  machine and under callgrind, in any unit of time. The default, `"value"`, compares the value in the same unit.
+- A lock whose workloads the head didn't measure is listed as "not measured". It fails when the base measured them:
+  a renamed or removed workload must not switch its lock off unseen.
 
 | Lock | At most | The gain |
 |---|---:|---|
