@@ -24,7 +24,8 @@ namespace affresco::vcs {
 
 namespace detail {
 class HistoryStore;
-}
+class RevisionBudget;
+} // namespace detail
 
 /// @brief Keeps a JSON document and its live state under version control (see VERSION_CONTROL.md).
 ///
@@ -374,13 +375,28 @@ private:
 
 	/// @brief A revision applied to a copy, not yet committed.
 	struct Prepared {
-		json before, after;               ///< As rules see them (detail::view): the live state at "/state".
-		json document, state;             ///< The new document and live state.
-		json sourceBefore, sourceAfter;   ///< For a program: as versioned, before and after; else null.
-		json patch = json::array();       ///< Its operations as plain JSON Patch ("set" became replace or add).
-		std::vector<std::string> touches; ///< What its operations touch (detail::area), each once.
-		json built;                       ///< For a program: what the new document builds; else null.
+		json before, after;                    ///< As rules see them (detail::view): the live state at "/state".
+		json document, state;                  ///< The new document and live state.
+		json sourceBefore, sourceAfter;        ///< For a program: as versioned, before and after; else null.
+		json patch = json::array();            ///< Its operations as plain JSON Patch ("set" became replace or add).
+		std::vector<std::string> touches;      ///< What its operations touch (detail::area), each once.
+		json built;                            ///< For a program: what the new document builds; else null.
 		std::vector<std::string> programState; ///< Places of the live state the program's change set or took out.
+		/// The document's top-level sections its operations changed, each once, in the order first changed; never
+		/// "state" (the live state is apart from the document). std::nullopt if one changed the whole document, or
+		/// when prepare() didn't make it.
+		std::optional<std::vector<std::string>> sections;
+		/// The document is the one prepare() started from, unchanged, so `document` was left null and `built` too
+		/// (PrepareOptions::keepUnchanged).
+		bool documentKept = false;
+	};
+
+	/// @brief What prepare() fills in beyond what every caller reads.
+	struct PrepareOptions {
+		bool sources = false; ///< Fill in Prepared::sourceBefore and sourceAfter (for a program).
+		/// Leave Prepared::document (and built) null when the operations changed only the live state, instead of a
+		/// copy of the document prepare() started from (Prepared::documentKept): for callers that land it on main.
+		bool keepUnchanged = false;
 	};
 
 	/// @brief What the permission rules say about a change.
@@ -415,17 +431,48 @@ private:
 	/// @return The new operation, or @p operation if it is as it should be.
 	/// @throws DocumentError If it can't be done.
 	const json& rewriteProgramEdit(const json& operation, const json& view, json& storage) const;
+	/// @brief What a document builds, as judged() gives it, taking main's head's from what is kept (built_, or
+	/// committedBuilt_ during a preview) instead of building it again.
+	/// @param document The document as versioned.
+	/// @param storage Holds the tree when one is built.
+	/// @return The tree, or @p document if it builds nothing.
+	/// @throws DocumentError If it can't be built, naming the definition.
+	const json& treeOf(const json& document, json& storage) const;
 	/// @brief Makes a revision on a program be judged by what it builds, before and after, and carries a change of a
 	/// definition's initial state over to the live state. Nothing happens for a document that holds no program.
-	/// @param result The revision so far: `before` and `document`, `state` after its operations.
+	/// @param result The revision so far: `before` (the source as rules see it), `state` after its operations,
+	/// `sections`, `documentKept`; gets `before` as built, `built`, `programState` and, if asked, the sources.
 	/// @param document The document before it.
+	/// @param newDocument The document after it.
 	/// @param after The view after it, which gets what the program builds.
+	/// @param sources Whether to fill in result.sourceBefore (result.sourceAfter is the caller's).
+	/// @return What the new document builds, or nullptr if it holds no program or builds nothing.
 	/// @throws DocumentError If the source doesn't build, or the state wouldn't stay an object.
-	void judgeProgram(Prepared& result, const json& document, json& after) const;
-	/// @brief The document rules on a change: checkOwnChange() for the person's own, checkChange() for any other.
+	const json* judgeProgram(Prepared& result, const json& document, const json& newDocument, json& after,
+	                         bool sources) const;
+	/// @brief Applies a patch's operations one at a time (prepare()'s first part).
+	/// @param patch The JSON Patch.
+	/// @param result Gets the normalised patch and what it touches.
+	/// @param after The view, changed in place.
+	/// @param budget The revision's budget.
+	/// @param places Gets each applied operation as {"op", "path", "from"?}, its paths resolved.
+	/// @throws DocumentError If an operation can't apply.
+	void applyPatch(const json& patch, Prepared& result, json& after, detail::RevisionBudget& budget,
+	                json& places) const;
+	/// @brief Checks the document after a patch and fills in the rest of the result (prepare()'s second part).
+	/// @param result The revision so far.
+	/// @param document The document prepare() started from.
+	/// @param after The view after the operations; moved into result.after.
+	/// @param places The operations applied (applyPatch()).
+	/// @param options What to fill in.
+	/// @throws DocumentError If the result isn't valid.
+	void finishPrepared(Prepared& result, const json& document, json& after, const json& places,
+	                    const PrepareOptions& options) const;
+	/// @brief The document rules on a change: checkOwnChange() for the person's own, checkChangeWith() for any other.
 	/// @param before The view before it.
 	/// @param after The view after it.
-	void judgeChange(const json& before, const json& after) const;
+	/// @param change What the applied patch touched.
+	void judgeChange(const json& before, const json& after, const DocumentChange& change) const;
 	/// @brief Works out built_ again, from document_.
 	/// @throws DocumentError If it can't be built.
 	void refreshBuilt();
@@ -617,6 +664,22 @@ private:
 	/// @param parentDocument Its first parent's document, or nullptr for revision 0.
 	/// @return The stored commit.
 	const Commit& store(Commit commit, const json& document, const json* parentDocument);
+	/// @brief store(), for a commit that lands on main from its head (document_): when it says which sections changed,
+	/// only those are written out, hashed and diffed (detail::TreeHash), and none for a change of the live state only.
+	/// The tree, id, delta and snapshot are store()'s, byte for byte (verify mode works them out in full too).
+	/// @param commit The commit, its first parent main's head.
+	/// @param document Its document.
+	/// @param sections Its top-level sections that may differ from main's head's, or nullptr if any may.
+	/// @return The stored commit.
+	const Commit& storeOnMain(Commit commit, const json& document, const std::vector<std::string>* sections);
+	/// @brief store()'s second part: the id, then the delta and snapshot of a commit not stored before.
+	/// @param commit The commit, with its tree.
+	/// @param document Its document.
+	/// @param parentDocument Its first parent's document, or nullptr for revision 0.
+	/// @param sections The top-level sections that may differ from the parent's, or nullptr if any may.
+	/// @return The stored commit.
+	const Commit& keep(Commit commit, const json& document, const json* parentDocument,
+	                   const std::vector<std::string>* sections);
 	/// @brief Puts a commit on main and makes it the working copy. Ends any preview.
 	/// @param commit The commit; main's head becomes its first parent.
 	/// @param document The document after it.
@@ -651,6 +714,12 @@ private:
 	/// @param next The revision.
 	/// @return The change.
 	[[nodiscard]] static DocumentChange changeOf(const Commit& commit, const Prepared& next);
+	/// @brief What a patch changes: the places of the live state and of the document its operations name (a move's
+	/// source too; a copy's stays), and the sections; plus the places of the live state a program's change set.
+	/// @param patch The operations.
+	/// @param programState Places of the live state the program's change set or took out.
+	/// @return The change; everything if an operation names the whole document.
+	[[nodiscard]] static DocumentChange changeFrom(const json& patch, const std::vector<std::string>& programState);
 	/// @brief Tells the observer about a new version, its tree already in built_.
 	/// @param change What changed.
 	/// @throws DocumentError If the observer refuses it.
@@ -704,7 +773,13 @@ private:
 	/// @param patch The JSON Patch.
 	/// @param document The document to start from.
 	/// @param state The live state to start from.
+	/// @param options What to fill in beyond what every caller reads.
 	/// @return The views and the new document and state.
+	/// @throws DocumentError If it can't apply or the result isn't valid.
+	[[nodiscard]] Prepared prepare(const json& patch, const json& document, const json& state,
+	                               const PrepareOptions& options) const;
+	/// @brief prepare() with the default PrepareOptions. @param patch The JSON Patch. @param document The document to
+	/// start from. @param state The live state to start from. @return The views and the new document and state.
 	/// @throws DocumentError If it can't apply or the result isn't valid.
 	[[nodiscard]] Prepared prepare(const json& patch, const json& document, const json& state) const;
 	/// @brief Judges a change by the permission rules: deny, then ask, then allow and grants, then the mode.
@@ -1016,6 +1091,17 @@ private:
 	json document_;               ///< main's head, or the proposal being previewed.
 	json state_ = json::object(); ///< The live state.
 	json built_;                  ///< What document_'s program builds; null if it has none.
+	struct TreeCache;             ///< main's head as section texts (detail::TreeHash), defined where it is used.
+	/// @brief Deletes a TreeCache where its type is complete, so this header needn't know it.
+	struct TreeCacheDeleter {
+		/// @brief Deletes it. @param cache The cache.
+		void operator()(TreeCache* cache) const noexcept;
+	};
+	/// main's head's text by sections, for storeOnMain(); made at the first commit stored on main, never on load.
+	std::unique_ptr<TreeCache, TreeCacheDeleter> treeCache_;
+	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): storeOnMain() and judgeProgram() work out
+	/// in full what they took a shorter way to, and log any difference ("store check:", "build check:").
+	bool verifyShortcuts_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 
 	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
 	int nextProposal_ = 1;              ///< Next proposal id.

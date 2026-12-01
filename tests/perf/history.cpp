@@ -5,6 +5,7 @@
 
 #include "Bench.hpp"
 
+#include <affresco/core/Sha256.hpp>
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
@@ -214,6 +215,22 @@ Workload loadWorkload(const json& document) {
 	return workload;
 }
 
+/// @brief "history/hash/1mib": the hex SHA-256 of 1 MiB of JSON text, as a commit's tree is hashed (the processor's
+/// SHA-256 instructions where the target has them).
+/// @param document The Kanban template, written out again and again to make the text.
+/// @return The workload.
+Workload hashWorkload(const json& document) {
+	const auto text = std::make_shared<std::string>();
+	const std::string once = document.dump();
+	while(text->size() < (std::size_t{1} << 20u)) *text += once;
+	text->resize(std::size_t{1} << 20u);
+	Workload workload{.name = "history/hash/1mib", .runs = 9};
+	workload.step = [text] {
+		if(sha256::hex(*text).size() != 64) throw std::logic_error("history/hash: not a digest");
+	};
+	return workload;
+}
+
 /// @brief The Kanban template's JSON document (the template the Launcher shows is its program, whose nodes the
 /// program builds, so a revision can't set them).
 /// @param context The context.
@@ -228,6 +245,7 @@ std::vector<Workload> historyWorkloads(const Context& context) {
 	const json document = kanbanDocument(context);
 	const auto large = std::make_shared<History>(document, largeHistory); // the commit runs add to it: blame reads all
 	std::vector<Workload> workloads;
+	workloads.push_back(hashWorkload(document));
 	workloads.push_back(commitWorkload(std::make_shared<History>(document, 100), 100));
 	workloads.push_back(commitWorkload(large, largeHistory));
 	readWorkloads(large, workloads);

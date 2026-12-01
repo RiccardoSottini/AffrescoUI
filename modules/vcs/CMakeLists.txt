@@ -5,6 +5,7 @@ affrescoui_module(vcs
 	src/revisions/Revisions.cpp
 	src/revisions/RepositoryDocuments.cpp
 	src/revisions/Deltas.cpp
+	src/revisions/TreeHash.cpp
 	src/revisions/Budget.cpp
 	src/revisions/RepositoryAssets.cpp
 	# history: the history on disk (snapshots, refs, packs) and loading it back, the log and change sets

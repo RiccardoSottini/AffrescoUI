@@ -21,6 +21,12 @@ namespace affresco::vcs::detail {
 /// @return A copy of the document with the live state in place of its "state" section.
 [[nodiscard]] json view(const json& document, const json& state);
 
+/// @brief view(), from a document the caller no longer needs: no copy of it is made.
+/// @param document The document, moved from.
+/// @param state The live state.
+/// @return The document with the live state in place of its "state" section (or after its sections, if it has none).
+[[nodiscard]] json view(json&& document, const json& state);
+
 /// @brief Finds the value at a JSON Pointer.
 /// @param value The JSON.
 /// @param pointer The pointer.

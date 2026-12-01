@@ -171,7 +171,7 @@ std::vector<ProposalInfo> Repository::proposals() const {
 json Repository::proposalDiff(int proposal) const {
 	const Proposal* open = findProposal(proposal);
 	if(!open) fail("diff", "no proposal " + std::to_string(proposal));
-	const Prepared next = prepare(open->patch, mainDocument(), committedState());
+	const Prepared next = prepare(open->patch, mainDocument(), committedState(), {.sources = true});
 	if(!next.sourceAfter.is_null()) return json::diff(next.sourceBefore, next.sourceAfter); // what accepting applies
 	return json::diff(next.before, next.after);
 }
