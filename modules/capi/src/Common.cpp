@@ -78,10 +78,28 @@ void TaskQueue::post(std::function<void()> task) {
 }
 
 void TaskQueue::run() {
+	if(runningNow_) {
+		// A task (or a callback) stepped the screen again: the outer batch is still being iterated, so this run takes
+		// the newer tasks into a batch of its own.
+		std::vector<std::function<void()>> batch;
+		{
+			const std::scoped_lock lock(mutex_);
+			batch.swap(tasks_);
+		}
+		runTasks(batch);
+		return;
+	}
 	{
 		const std::scoped_lock lock(mutex_);
 		running_.swap(tasks_);
 	}
+	// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions): a scope guard, never copied or moved
+	struct Running {
+		bool& flag; ///< runningNow_.
+		/// @brief Clears it, on return or on a throw.
+		~Running() { flag = false; }
+	} const running{runningNow_};
+	runningNow_ = true;
 	runTasks(running_); // emptied even if one throws: a failed step doesn't run them again
 }
 

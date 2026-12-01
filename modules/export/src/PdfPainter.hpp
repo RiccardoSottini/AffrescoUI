@@ -8,8 +8,11 @@
 
 #include "PdfResources.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace affresco::detail {
 
@@ -77,6 +80,7 @@ private:
 	PdfResources& resources_;         ///< Fonts, images and states.
 	std::size_t limit_;               ///< The largest content stream.
 	std::optional<Rect> pendingClip_; ///< A clip not set yet.
+	std::unordered_map<std::uint64_t, std::vector<Font::FaceSource>> faces_; ///< Each font's faces, by Font::id().
 };
 
 } // namespace affresco::detail

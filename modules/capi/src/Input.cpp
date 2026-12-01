@@ -90,17 +90,47 @@ char32_t decode(std::string_view text, std::size_t& at) noexcept {
 	return isShortestScalar(value, extra) ? value : 0xFFFFFFFF;
 }
 
-/// @brief Draws a headless or window screen from scratch, and widens its RGB to opaque RGBA.
+/// @brief Memory for C, which frees it with afr_free().
+/// @param size Its size in bytes.
+/// @return It.
+/// @throws std::bad_alloc If there is none.
+std::uint8_t* forC(std::size_t size) {
+	// NOLINTNEXTLINE(cppcoreguidelines-no-malloc): handed to C, which frees it with afr_free()
+	auto* memory = static_cast<std::uint8_t*>(std::malloc(size));
+	if(memory == nullptr) throw std::bad_alloc();
+	return memory;
+}
+
+/// @brief Draws a headless or window screen from scratch, its RGB widened to opaque RGBA straight into memory for C.
 /// @param handle The screen.
 /// @param scale Whole pixels per window unit.
-/// @return RGBA, top row first.
-std::vector<std::uint8_t> windowPixels(const afr_screen& handle, int scale) {
+/// @param pixels How many pixels the picture has.
+/// @return RGBA, top row first, malloc'd.
+/// @throws Failure If the drawing hasn't that many pixels.
+std::uint8_t* windowPixels(const afr_screen& handle, int scale, std::size_t pixels) {
 	const std::vector<std::uint8_t> rgb = affresco::detail::drawFromScratch(*handle.window, static_cast<float>(scale));
-	std::vector<std::uint8_t> rgba(rgb.size() / 3 * 4);
-	for(std::size_t from = 0, to = 0; from + 2 < rgb.size(); from += 3, to += 4) {
-		std::memcpy(&rgba[to], &rgb[from], 3);
-		rgba[to + 3] = 255;
+	if(rgb.size() / 3 != pixels) throw Failure{AFR_ERROR_INTERNAL, "the screen could not be drawn"};
+	std::uint8_t* rgba = forC(pixels * 4);
+	for(std::size_t pixel = 0; pixel < pixels; ++pixel) {
+		std::memcpy(rgba + pixel * 4, &rgb[pixel * 3], 3);
+		rgba[pixel * 4 + 3] = 255;
 	}
+	return rgba;
+}
+
+/// @brief Draws an embedded screen into its own framebuffer and copies the RGBA into memory for C.
+/// @param handle The screen.
+/// @param wide The picture's width in pixels.
+/// @param high Its height in pixels.
+/// @param scale Pixels per window unit.
+/// @return RGBA, top row first, malloc'd.
+/// @throws Failure If the drawing isn't that size.
+std::uint8_t* embeddedPixels(const afr_screen& handle, int wide, int high, float scale) {
+	const std::vector<std::uint8_t> pixels = handle.embedding->renderPixels(wide, high, scale);
+	if(pixels.size() != static_cast<std::size_t>(wide) * static_cast<std::size_t>(high) * 4)
+		throw Failure{AFR_ERROR_INTERNAL, "the screen could not be drawn"};
+	std::uint8_t* rgba = forC(pixels.size());
+	std::memcpy(rgba, pixels.data(), pixels.size());
 	return rgba;
 }
 
@@ -109,6 +139,7 @@ std::vector<std::uint8_t> windowPixels(const afr_screen& handle, int scale) {
 extern "C" {
 
 afr_status afr_screen_run(afr_screen* screen) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = inMode(screen, AFR_MODE_WINDOW, AFR_MODE_WINDOW);
 		handle.application->run();
@@ -124,6 +155,7 @@ afr_status afr_screen_quit(afr_screen* screen) {
 }
 
 afr_status afr_screen_step(afr_screen* screen, double milliseconds) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = inMode(screen, AFR_MODE_HEADLESS, AFR_MODE_EMBEDDED);
 		if(handle.embedding) {
@@ -141,6 +173,7 @@ afr_status afr_screen_step(afr_screen* screen, double milliseconds) {
 
 afr_status afr_screen_mouse(afr_screen* screen, afr_mouse_action action, double x, double y, int button,
                             int modifiers) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		affresco::Window& window = *anyMode(screen).window;
 		requireFinite(x, "x");
@@ -173,6 +206,7 @@ afr_status afr_screen_mouse(afr_screen* screen, afr_mouse_action action, double 
 }
 
 afr_status afr_screen_key(afr_screen* screen, int key, afr_key_action action, int modifiers) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		affresco::Window& window = *anyMode(screen).window;
 		if(key < -1 || key > lastKey) throw Failure{AFR_ERROR_ARGUMENT, "key is not a GLFW key code"};
@@ -187,6 +221,7 @@ afr_status afr_screen_key(afr_screen* screen, int key, afr_key_action action, in
 }
 
 afr_status afr_screen_text(afr_screen* screen, const char* utf8, size_t length) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		affresco::Window& window = *anyMode(screen).window;
 		if(length > longestText) throw Failure{AFR_ERROR_ARGUMENT, "the text is longer than 65536 bytes"};
@@ -199,6 +234,7 @@ afr_status afr_screen_text(afr_screen* screen, const char* utf8, size_t length) 
 }
 
 afr_status afr_screen_scroll(afr_screen* screen, double x, double y, double dx, double dy) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		affresco::Window& window = *anyMode(screen).window;
 		requireFinite(x, "x");
@@ -213,6 +249,7 @@ afr_status afr_screen_scroll(afr_screen* screen, double x, double y, double dx, 
 }
 
 afr_status afr_screen_frame(afr_screen* screen, int width, int height, float scale, uint32_t framebuffer) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = inMode(screen, AFR_MODE_EMBEDDED, AFR_MODE_EMBEDDED);
 		if(!handle.embedding->frame(width, height, scale, framebuffer))
@@ -223,6 +260,7 @@ afr_status afr_screen_frame(afr_screen* screen, int width, int height, float sca
 }
 
 afr_status afr_screen_render_texture(afr_screen* screen, int width, int height, float scale, uint32_t* texture) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = inMode(screen, AFR_MODE_EMBEDDED, AFR_MODE_EMBEDDED);
 		require(texture, "texture");
@@ -234,6 +272,7 @@ afr_status afr_screen_render_texture(afr_screen* screen, int width, int height, 
 }
 
 afr_status afr_screen_render_rgba(afr_screen* screen, int* width, int* height, uint8_t** rgba) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = anyMode(screen);
 		require(width, "width");
@@ -249,15 +288,9 @@ afr_status afr_screen_render_rgba(afr_screen* screen, int* width, int* height, u
 		// would get as a failed allocation at best
 		if(wide > largestPicture || high > largestPicture)
 			throw Failure{AFR_ERROR_ARGUMENT, "the picture would be over 16384 pixels wide or high: lower the scale"};
-		const std::vector<std::uint8_t> pixels =
-		    handle.embedding ? handle.embedding->renderPixels(wide, high, scale) : windowPixels(handle, whole);
-		if(pixels.size() != static_cast<std::size_t>(wide) * static_cast<std::size_t>(high) * 4)
-			throw Failure{AFR_ERROR_INTERNAL, "the screen could not be drawn"};
-		// NOLINTNEXTLINE(cppcoreguidelines-no-malloc): handed to C, which frees it with afr_free()
-		auto* copy = static_cast<uint8_t*>(std::malloc(pixels.size()));
-		if(copy == nullptr) throw std::bad_alloc();
-		std::memcpy(copy, pixels.data(), pixels.size());
-		*rgba = copy;
+		*rgba = handle.embedding
+		            ? embeddedPixels(handle, wide, high, scale)
+		            : windowPixels(handle, whole, static_cast<std::size_t>(wide) * static_cast<std::size_t>(high));
 		*width = wide;
 		*height = high;
 		return AFR_OK;

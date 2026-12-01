@@ -42,6 +42,8 @@ headless (time and input driven by the host, pictures as RGBA), or embedded in t
 
 - A screen belongs to the thread that created it; every call but `afr_screen_post()` is made on that thread. Callbacks
   (`_on_action`, `_on_event`, `_on_call`, a posted task) run on it too, inside `_run`, `_step` or a frame.
+- A callback may step its screen again (that step runs only the tasks posted since) and may destroy it: the screen is
+  then freed when the outermost call into it returns, and isn't used after that.
 - `afr_screen_create_*` gives the host a screen it owns until `afr_screen_destroy()` (embedded: with its context
   current).
 - Strings the host passes are read during the call and copied if kept; `user_data` pointers are kept and handed back
@@ -61,10 +63,12 @@ headless (time and input driven by the host, pictures as RGBA), or embedded in t
 ```
 include/affresco/affresco.h   the C API: every function, its arguments, limits and errors
 src/
-  Handle.hpp     what an afr_screen holds, the last error, the argument checks, the guard for exceptions
+  Handle.hpp     what an afr_screen holds, the last error, the argument checks, the guards for exceptions and for
+                 a callback that destroys its screen (Entered)
   Common.cpp     errors, checks, memory, the headless task queue, and the functions that take no screen
   Screen.cpp     creating and showing screens, their document and state, the host's callbacks, peers
   Input.cpp      the window's loop, the headless step, the host's input, frames, textures and RGBA pixels
+  SocketFolder.cpp  the socket folder, private to this user (POSIX: 0700, never a link or another user's)
 ```
 
 ## Tests
