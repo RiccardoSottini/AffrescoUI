@@ -3,7 +3,10 @@
 
 #include "affresco/imaging/Image.hpp"
 
+#include "TileBytes.hpp"
+
 #include <algorithm>
+#include <cstring>
 #include <stdexcept>
 #include <string>
 #include <unordered_set>
@@ -26,6 +29,87 @@ namespace {
 /// @param tile The tile, or null.
 [[nodiscard]] std::size_t bytesOf(const std::shared_ptr<const Tile>& tile) noexcept {
 	return tile ? tile->memoryBytes() : sizeof(Tile);
+}
+
+/// @brief Half a tile's side: a child tile fills a quadrant of its mip.
+constexpr int halfTile = tileSize / 2;
+
+/// @brief One pixel of a mip: the alpha-weighted mean of the four pixels it covers (a mask's plain mean). Every
+/// path that makes a mip computes its pixels here, in this order, so they agree to the bit.
+/// @tparam format The child's format (and the mip's).
+/// @param read Reads a child's pixel: read(x, y).
+/// @param x The mip pixel's column within the child's quadrant.
+/// @param y Its row.
+/// @return The pixel.
+template <PixelFormat format, typename Read> [[nodiscard]] Pixel averaged(const Read& read, int x, int y) noexcept {
+	Pixel sum;
+	float weight = 0.0f;
+	for(int corner = 0; corner < 4; ++corner) {
+		const Pixel pixel = read(x * 2 + (corner & 1), y * 2 + (corner >> 1));
+		const float alpha = format == PixelFormat::mask8 ? 1.0f : pixel.alpha;
+		sum = {sum.red + pixel.red * alpha, sum.green + pixel.green * alpha, sum.blue + pixel.blue * alpha,
+		       sum.alpha + pixel.alpha};
+		weight += alpha;
+	}
+	const float scale = weight > 0.0f ? 1.0f / weight : 0.0f;
+	return {sum.red * scale, sum.green * scale, sum.blue * scale, sum.alpha * 0.25f};
+}
+
+/// @brief The byte offset of a pixel in a tile.
+/// @tparam format The tile's format.
+/// @param x Its column.
+/// @param y Its row.
+template <PixelFormat format> [[nodiscard]] constexpr std::size_t offsetOf(int x, int y) noexcept {
+	return (static_cast<std::size_t>(y) * tileSize + static_cast<std::size_t>(x)) * bytesPerPixel(format);
+}
+
+/// @brief Downsamples a child into its quadrant of a mip of the same format, reading and writing its bytes directly.
+/// @tparam format The format.
+/// @param child The child.
+/// @param tile The mip, changed.
+/// @param left The quadrant's left column.
+/// @param top Its top row.
+template <PixelFormat format> void downsampleQuadrant(const Tile& child, Tile& tile, int left, int top) noexcept {
+	const std::uint8_t* from = child.bytes().data();
+	std::uint8_t* to = tile.bytes().data();
+	const auto read = [from](int x, int y) { return detail::readPixel<format>(from + offsetOf<format>(x, y)); };
+	for(int y = 0; y < halfTile; ++y)
+		for(int x = 0; x < halfTile; ++x)
+			detail::writePixel<format>(to + offsetOf<format>(left + x, top + y), averaged<format>(read, x, y));
+}
+
+/// @brief Fills a child's quadrant of a mip of the same format when every pixel of the child is the same: the one
+/// pixel they all average to, computed once, its bytes copied over the quadrant.
+/// @tparam format The format.
+/// @param child The child, uniform.
+/// @param tile The mip, changed.
+/// @param left The quadrant's left column.
+/// @param top Its top row.
+template <PixelFormat format> void fillQuadrant(const Tile& child, Tile& tile, int left, int top) noexcept {
+	const std::uint8_t* from = child.bytes().data();
+	std::uint8_t* to = tile.bytes().data();
+	const auto read = [from](int x, int y) { return detail::readPixel<format>(from + offsetOf<format>(x, y)); };
+	std::uint8_t* first = to + offsetOf<format>(left, top);
+	detail::writePixel<format>(first, averaged<format>(read, 0, 0));
+	constexpr std::size_t size = bytesPerPixel(format);
+	for(int y = 0; y < halfTile; ++y)
+		for(int x = y == 0 ? 1 : 0; x < halfTile; ++x)
+			std::memcpy(to + offsetOf<format>(left + x, top + y), first, size);
+}
+
+/// @brief Downsamples a child of another format than its mip's (only a caller of downsample() can give one), through
+/// Tile::pixel() and Tile::setPixel(): the child's pixels read in its format, weighted as the mip's.
+/// @param child The child.
+/// @param format The mip's format.
+/// @param tile The mip, changed.
+/// @param left The quadrant's left column.
+/// @param top Its top row.
+void downsampleQuadrant(const Tile& child, PixelFormat format, Tile& tile, int left, int top) {
+	const auto read = [&child](int x, int y) { return child.pixel(x, y); };
+	detail::withFormat(format, [&](auto known) {
+		for(int y = 0; y < halfTile; ++y)
+			for(int x = 0; x < halfTile; ++x) tile.setPixel(left + x, top + y, averaged<known()>(read, x, y));
+	});
 }
 
 } // namespace
@@ -176,26 +260,18 @@ std::size_t Image::memoryBytes() const noexcept {
 std::shared_ptr<Tile> downsample(const std::array<std::shared_ptr<const Tile>, 4>& children, PixelFormat format) {
 	if(!children[0] && !children[1] && !children[2] && !children[3]) return nullptr;
 	auto tile = std::make_shared<Tile>(format);
-	constexpr int half = tileSize / 2;
 	for(std::size_t index = 0; index < 4; ++index) {
 		const Tile* child = children[index].get();
-		if(child == nullptr) continue;
-		const int left = static_cast<int>(index & 1) * half, top = static_cast<int>(index >> 1) * half;
-		for(int y = 0; y < half; ++y)
-			for(int x = 0; x < half; ++x) {
-				Pixel sum;
-				float weight = 0.0f;
-				for(int corner = 0; corner < 4; ++corner) {
-					const Pixel pixel = child->pixel(x * 2 + (corner & 1), y * 2 + (corner >> 1));
-					const float alpha = format == PixelFormat::mask8 ? 1.0f : pixel.alpha;
-					sum = {sum.red + pixel.red * alpha, sum.green + pixel.green * alpha, sum.blue + pixel.blue * alpha,
-					       sum.alpha + pixel.alpha};
-					weight += alpha;
-				}
-				const float scale = weight > 0.0f ? 1.0f / weight : 0.0f;
-				tile->setPixel(left + x, top + y,
-				               {sum.red * scale, sum.green * scale, sum.blue * scale, sum.alpha * 0.25f});
-			}
+		if(child == nullptr) continue; // absent: its quadrant stays transparent
+		const int left = static_cast<int>(index & 1) * halfTile, top = static_cast<int>(index >> 1) * halfTile;
+		if(child->format() != format) {
+			downsampleQuadrant(*child, format, *tile, left, top);
+			continue;
+		}
+		detail::withFormat(format, [&](auto known) {
+			if(child->uniform()) fillQuadrant<known()>(*child, *tile, left, top);
+			else downsampleQuadrant<known()>(*child, *tile, left, top);
+		});
 	}
 	return tile;
 }

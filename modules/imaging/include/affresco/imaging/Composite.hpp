@@ -93,7 +93,7 @@ private:
 /// @param y The region's top.
 /// @param width Its width.
 /// @param height Its height.
-/// @return width × height × 4 bytes, top row first.
+/// @return width × height × 4 bytes, top row first; none when the width or the height is 0 or less.
 [[nodiscard]] std::vector<std::uint8_t> flatten(const Document& document, int level, int x, int y, int width,
                                                 int height);
 

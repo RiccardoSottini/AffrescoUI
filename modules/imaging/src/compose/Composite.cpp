@@ -3,7 +3,12 @@
 
 #include "affresco/imaging/Composite.hpp"
 
+#include "compose/BlendFormulas.hpp"
+#include "tiles/TileBytes.hpp"
+
 #include <algorithm>
+#include <array>
+#include <cmath>
 
 namespace affresco::imaging {
 
@@ -25,24 +30,128 @@ namespace {
 	return layer.mask != 0 && layer.maskEnabled ? document.image(layer.mask) : nullptr;
 }
 
-/// @brief A layer's own pixel, before its mask and its blend.
-/// @param layer The layer.
-/// @param pixels A pixel layer's tile, or nullptr.
-/// @param group A group's composited tile (only read for a group).
-/// @param backdrop The pixel below, which an adjustment adjusts.
-/// @param at The pixel's index in the tile.
-/// @return Its tile's pixel, its group's, or the backdrop adjusted.
-[[nodiscard]] Pixel sourceOf(const Layer& layer, const Tile* pixels, const Pixel* group, const Pixel& backdrop,
-                             std::size_t at) {
-	switch(layer.kind) {
-	case LayerKind::pixel:
-		return pixelOf(pixels, static_cast<int>(at % tileSize), static_cast<int>(at / tileSize));
-	case LayerKind::group:
-		return group[at];
-	case LayerKind::adjustment:
-		return adjustPixel(layer.adjustment, backdrop);
+/// @brief One row of a tile's pixels, read in its format (an absent tile reads as transparent).
+/// @param tile The tile, or nullptr.
+/// @param y The row.
+/// @param row The pixels, filled.
+void readRow(const Tile* tile, int y, std::span<Pixel, tileSize> row) noexcept {
+	if(tile == nullptr) {
+		std::ranges::fill(row, Pixel{});
+		return;
 	}
-	return {};
+	detail::withFormat(tile->format(), [&](auto format) {
+		constexpr std::size_t size = bytesPerPixel(format());
+		const std::uint8_t* from = tile->bytes().data() + static_cast<std::size_t>(y) * tileSize * size;
+		for(std::size_t x = 0; x < tileSize; ++x) row[x] = detail::readPixel<format()>(from + x * size);
+	});
+}
+
+/// @brief One row of a mask's coverage: its pixels' alpha (an absent tile covers nothing).
+/// @param mask The mask's tile, or nullptr.
+/// @param y The row.
+/// @param row The coverage, filled.
+void readCoverage(const Tile* mask, int y, std::span<float, tileSize> row) noexcept {
+	if(mask == nullptr) {
+		std::ranges::fill(row, 0.0f);
+		return;
+	}
+	detail::withFormat(mask->format(), [&](auto format) {
+		constexpr std::size_t size = bytesPerPixel(format());
+		const std::uint8_t* from = mask->bytes().data() + static_cast<std::size_t>(y) * tileSize * size;
+		for(std::size_t x = 0; x < tileSize; ++x) row[x] = detail::readPixel<format()>(from + x * size).alpha;
+	});
+}
+
+/// @brief Whether blending a transparent pixel in normal mode leaves a backdrop's pixel as it is (but for -0, which
+/// becomes +0), so the blend can be skipped.
+///
+/// Why it is exact: blendPixels() takes sourceAlpha = clamped(0 * opacity), which is 0 for every opacity (clamped
+/// turns NaN into 0), and backdropAlpha = 1, so alpha = 0 + 1 * (1 - 0) = 1; in normal mode the mixed colour is the
+/// source's 0, so colour = 0 * 0 + 1 * 0 = +0 and each channel is (0 * 0 + 1 * 1 * below) / 1 = below + 0, which is
+/// below itself, -0 becoming +0. Only normal mode: another mode's colour can overflow on a huge (finite) backdrop,
+/// and 0 times infinity is NaN. Only a finite backdrop, to keep the proof simple.
+/// @param backdrop The pixel below.
+/// @param opacity The opacity blendPixels() would be given.
+[[nodiscard]] bool keepsBackdrop(const Pixel& backdrop, float opacity) noexcept {
+	const float sourceAlpha = clamped(Pixel{}.alpha * opacity);
+	return sourceAlpha == 0.0f && backdrop.alpha == 1.0f && std::isfinite(backdrop.red) &&
+	       std::isfinite(backdrop.green) && std::isfinite(backdrop.blue);
+}
+
+/// @brief A layer blended onto a tile's backdrop, a row at a time: per pixel exactly the steps of blending one pixel
+/// (its coverage, its clipping base, then blendPixels()), with the layer's kind and the skip chosen once.
+class Rows {
+public:
+	/// @brief The rows of a layer.
+	/// @param layer The layer, which must outlive this.
+	/// @param masked Whether its mask applies.
+	/// @param base The clipping base's alpha at its depth, changed.
+	/// @param backdrop The backdrop, changed.
+	Rows(const Layer& layer, bool masked, std::span<float> base, std::span<Pixel> backdrop) noexcept
+	    : layer_(layer), masked_(masked), base_(base), backdrop_(backdrop) {}
+
+	/// @brief Blends one row.
+	/// @tparam adjustment Whether the layer is an adjustment (its alpha is the backdrop's, its own coverage 1).
+	/// @tparam skipsAbsent Whether its source is an absent tile in normal mode, so keepsBackdrop() may skip a blend.
+	/// @tparam mode The layer's blend mode.
+	/// @param row The row's first pixel index.
+	/// @param sources The row's source pixels (the tile's, the group's, or the backdrop adjusted).
+	/// @param covers The row's mask coverage (read only when masked).
+	template <bool adjustment, bool skipsAbsent, BlendMode mode>
+	void blend(std::size_t row, const Pixel* sources, std::span<const float, tileSize> covers) const noexcept {
+		for(std::size_t x = 0; x < tileSize; ++x) {
+			const std::size_t at = row + x;
+			const float covered = masked_ ? covers[x] : 1.0f;
+			const Pixel& read = sources[x];
+			// An adjustment's own alpha is the backdrop's: it changes colours, not coverage
+			const Pixel source{read.red, read.green, read.blue, adjustment ? backdrop_[at].alpha : read.alpha};
+			const float own = (adjustment ? 1.0f : source.alpha) * covered;
+			const float coverage = layer_.clipped ? base_[at] : 1.0f;
+			if(!layer_.clipped) base_[at] = own;
+			const float opacity = layer_.opacity * covered * coverage;
+			Pixel& below = backdrop_[at];
+			if constexpr(skipsAbsent)
+				if(keepsBackdrop(below, opacity)) {
+					below.red += 0.0f; // -0 becomes +0, as the blend makes it
+					below.green += 0.0f;
+					below.blue += 0.0f;
+					continue;
+				}
+			below = detail::blendPixelsIn<mode>(below, source, opacity);
+		}
+	}
+
+private:
+	const Layer& layer_;        ///< The layer.
+	bool masked_;               ///< Whether its mask applies.
+	std::span<float> base_;     ///< The clipping base's alpha.
+	std::span<Pixel> backdrop_; ///< The backdrop.
+};
+
+/// @brief An adjustment layer's sources for a row: each pixel of the backdrop adjusted.
+/// @param layer The adjustment layer.
+/// @param backdrop The row's backdrop.
+/// @param sources The row's sources, set.
+void adjustRow(const Layer& layer, std::span<const Pixel> backdrop, std::array<Pixel, tileSize>& sources) noexcept {
+	// Each pixel's adjustment reads only its own backdrop, which only its own blend changes
+	for(std::size_t x = 0; x < tileSize; ++x) sources[x] = adjustPixel(layer.adjustment, backdrop[x]);
+}
+
+/// @brief Blends a row of a layer, with the loop of its kind, its mode and whether it may skip chosen once.
+/// @param rows The layer's rows.
+/// @param layer The layer.
+/// @param absent Whether it is a pixel layer whose tile is absent.
+/// @param row The row's first pixel index.
+/// @param source The row's source pixels.
+/// @param covers The row's mask coverage.
+void blendRow(const Rows& rows, const Layer& layer, bool absent, std::size_t row, const Pixel* source,
+              std::span<const float, tileSize> covers) noexcept {
+	detail::withBlendMode(layer.blend, [&](auto mode) {
+		if(layer.kind == LayerKind::adjustment) return rows.blend<true, false, mode()>(row, source, covers);
+		if constexpr(mode() == BlendMode::normal)
+			if(absent) return rows.blend<false, true, mode()>(row, source, covers);
+		rows.blend<false, false, mode()>(row, source, covers);
+	});
 }
 
 } // namespace
@@ -83,18 +192,19 @@ void Compositor::compositeLayer(const Layer& layer, const TileKey& key, std::spa
 		compositeList(layer.children, key, groups_[depth + 1], depth + 1);
 		group = groups_[depth + 1].data();
 	}
-	std::vector<float>& base = bases_[depth];
-	for(int y = 0; y < tileSize; ++y)
-		for(int x = 0; x < tileSize; ++x) {
-			const auto at = static_cast<std::size_t>(y) * tileSize + static_cast<std::size_t>(x);
-			const float covered = maskImage == nullptr ? 1.0f : pixelOf(mask.get(), x, y).alpha;
-			Pixel source = sourceOf(layer, pixels.get(), group, backdrop[at], at);
-			const float own = (layer.kind == LayerKind::adjustment ? 1.0f : source.alpha) * covered;
-			const float coverage = layer.clipped ? base[at] : 1.0f;
-			if(!layer.clipped) base[at] = own;
-			if(layer.kind == LayerKind::adjustment) source.alpha = backdrop[at].alpha;
-			backdrop[at] = blendPixels(backdrop[at], source, layer.blend, layer.opacity * covered * coverage);
-		}
+	// The layer's kind, its tile's format and whether it has a mask are read once a row, not once a pixel
+	std::array<Pixel, tileSize> sources{};
+	std::array<float, tileSize> covers{};
+	const bool absent = layer.kind == LayerKind::pixel && !pixels;
+	const Rows rows{layer, maskImage != nullptr, bases_[depth], backdrop};
+	for(int y = 0; y < tileSize; ++y) {
+		const std::size_t row = static_cast<std::size_t>(y) * tileSize;
+		if(maskImage != nullptr) readCoverage(mask.get(), y, covers);
+		const Pixel* source = group != nullptr ? group + row : sources.data();
+		if(layer.kind == LayerKind::pixel && !absent) readRow(pixels.get(), y, sources);
+		if(layer.kind == LayerKind::adjustment) adjustRow(layer, backdrop.subspan(row, tileSize), sources);
+		blendRow(rows, layer, absent, row, source, covers);
+	}
 }
 
 Sampler::Sampler(const Document& document, std::uint64_t image)
@@ -137,6 +247,7 @@ std::span<const Pixel> Sampler::tile(int column, int row) {
 }
 
 std::vector<std::uint8_t> flatten(const Document& document, int level, int x, int y, int width, int height) {
+	if(width <= 0 || height <= 0) return {}; // a negative size would wrap to a huge allocation
 	std::vector<std::uint8_t> out(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4, 0);
 	Compositor compositor(document);
 	std::vector<Pixel> tile(tilePixels);

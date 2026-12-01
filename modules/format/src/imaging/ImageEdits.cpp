@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 namespace affresco::format::editing {
@@ -48,6 +49,29 @@ constexpr std::size_t previewTiles = 256;
 	return imaging::colorRangeCoverage(image.canvas->document(), *colour, fuzziness, flagOf(with, "allLayers", false));
 }
 
+/// @brief select's rectangle or ellipse: the box between two points.
+/// @param document The document.
+/// @param kind "rectangle" or "ellipse".
+/// @param with from and to.
+/// @param mode The selection mode.
+void selectBox(imaging::Document& document, const std::string& kind, const json& with, imaging::SelectionMode mode) {
+	const int width = document.width(), height = document.height();
+	const imaging::Point from = pointOf(with, "from"), to = pointOf(with, "to");
+	const bool box = kind == "rectangle";
+	imaging::select(document, box ? "Rectangular Marquee" : "Elliptical Marquee",
+	                box ? imaging::rectangleCoverage(width, height, from, to)
+	                    : imaging::ellipseCoverage(width, height, from, to),
+	                mode);
+}
+
+/// @brief select's reselect: again the selection the last "none" took away.
+/// @param image The image.
+/// @throws DocumentError If there is none.
+void reselect(const ImageDocument& image) {
+	if(image.lastSelection.empty()) throw DocumentError("There is no selection to reselect");
+	imaging::select(image.canvas->document(), "Reselect", image.lastSelection, imaging::SelectionMode::replace);
+}
+
 /// @brief select: selects by a shape, a wand click or a colour range; or all, none, the inverse, or again the
 /// selection that the last "none" took away (reselect).
 /// @param image The image.
@@ -59,22 +83,11 @@ void select(ImageDocument& image, const json& with, Window*) {
 	imaging::Document& document = image.canvas->document();
 	const std::string kind = textOf(with, "kind");
 	const auto mode = selectionModeOf(textOf(with, "mode"), image.settings.mode);
-	const int width = document.width(), height = document.height();
 	if(kind == "all") return imaging::selectAll(document);
 	if(kind == "none") return deselectKeeping(image);
-	if(kind == "reselect") {
-		if(image.lastSelection.empty()) throw DocumentError("There is no selection to reselect");
-		return imaging::select(document, "Reselect", image.lastSelection, imaging::SelectionMode::replace);
-	}
+	if(kind == "reselect") return reselect(image);
 	if(kind == "invert") return imaging::invertSelection(document);
-	if(kind == "rectangle" || kind == "ellipse") {
-		const imaging::Point from = pointOf(with, "from"), to = pointOf(with, "to");
-		const bool box = kind == "rectangle";
-		return imaging::select(document, box ? "Rectangular Marquee" : "Elliptical Marquee",
-		                       box ? imaging::rectangleCoverage(width, height, from, to)
-		                           : imaging::ellipseCoverage(width, height, from, to),
-		                       mode);
-	}
+	if(kind == "rectangle" || kind == "ellipse") return selectBox(document, kind, with, mode);
 	if(kind == "polygon") return imaging::select(document, "Polygonal Lasso", polygonOf(image, with), mode);
 	if(kind == "wand")
 		return imaging::select(
