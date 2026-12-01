@@ -43,6 +43,8 @@
 - audio:      small WAV files made here (8-bit, 16-bit, float, stereo, cut short), each after a mode byte for every
               way they arrive (bytes in memory or a stream, the chunk size, the encoding hinted).
 - key_press:  key chords, as the "keys" of a screen and the "press" step write them.
+- strings_message: the examples' translations (locales/), with parameters for their messages, and messages of
+                 every construct: plurals, selects, nesting, "#", quotes, and the formats' patterns and units.
 - notation:   the templates as JSON (written in the Lisp notation by the target), and Lisp texts of every kind.
 - lisp:       the examples' Lisp files, and programs of every construct of the language: closures, macros, tail calls,
               conditions, templates, the forms that define, and what runs out each limit.
@@ -1103,6 +1105,35 @@ def key_press_seeds():
                              "  ctrl +x   s ", "cmd+option+period", "shift+space"]
 
 
+def strings_message_seeds():
+    """Translations and parameters (tests/fuzz/strings_message.cpp): each example's locale files as one "strings"
+    section, a NUL, and parameters for its messages; then messages of every construct with the formats' arguments."""
+    seeds = []
+    for folder in sorted((ROOT / "examples").glob("*/json/locales")):
+        section = {"default": "en"}
+        for path in sorted(folder.glob("*.json")):
+            try:
+                strings = json.loads(path.read_text(encoding="utf-8")).get("strings", {})
+            except (ValueError, UnicodeDecodeError, AttributeError):
+                continue
+            section.update({tag: table for tag, table in strings.items() if isinstance(table, dict)})
+        text = json.dumps(section, ensure_ascii=False)
+        names = sorted(set(re.findall(r"\{(\w+)", text)))
+        parameters = {name: (index if index % 2 else f"{name} {index}") for index, name in enumerate(names)}
+        seeds.append(text + "\0" + json.dumps(parameters, ensure_ascii=False))
+    messages = {"plain": "Hello {name}", "count": "{n, plural, =0 {No files} one {# file} other {# files}}",
+                "kind": "{kind, select, a {first} b {second} other {{n, plural, one {# more} other {# others}}}}",
+                "quoted": "It''s '{not}' {name}", "ordinal": "{n, plural, offset:1 =1 {just you} other {# and you}}",
+                "nested": "{a, select, x {{b, select, y {{c, select, z {deep} other {c}}} other {b}}} other {a}}"}
+    arguments = {"name": "yyyy-MM-dd EEEE h:mm a", "n": 2, "kind": "b", "a": "x", "b": "y", "c": "z",
+                 "code": "EUR", "unit": "days", "style": "full", "zero": 0, "negative": -1.25, "large": 1.6e12}
+    for tag in ["en", "fr", "ar", "pl", "ja", "ru"]:
+        seeds.append(json.dumps({"default": "en", "locale": "{{state.locale}}", tag: messages}) + "\0" +
+                     json.dumps(arguments))
+    seeds.append(json.dumps({"en": messages}) + "\0" + json.dumps(["short", "medium", "JPY", "week", 3, -0.5]))
+    return seeds
+
+
 def dictionaries():
     """libFuzzer dictionaries: the words each target's input is made of."""
     # The function registry's rows (ExpressionFunctions*.cpp), their aliases, and the operators the lowering knows
@@ -1184,6 +1215,11 @@ def dictionaries():
                           "shift", "enter", "return", "escape", "esc", "tab", "backspace", "delete", "space", "up",
                           "down", "left", "right", "home", "end", "pageup", "pagedown", "minus", "equal", "comma",
                           "period", "slash", "f1", "f25"],
+            "strings_message": ["\x00", "{", "}", ",", "#", "'", "plural", "select", "selectordinal", "offset:", "=0",
+                                "zero", "one", "two", "few", "many", "other", "\"default\"", "\"locale\"", "\"en\"",
+                                "yyyy", "MMMM", "LLL", "EEEE", "d", "h", "H", "k", "K", "mm", "ss", "a", "z", "full",
+                                "long", "medium", "short", "EUR", "JPY", "year", "month", "week", "day", "hour",
+                                "minute", "second"],
             "history": tokens + [f'"{word}"' for word in ["version", "main", "proposals", "nextProposal", "grants",
                                                           "mode", "packs", "checksum", "parents", "author",
                                                           "committer", "time", "message", "patch", "tree", "delta",
@@ -1293,7 +1329,8 @@ def main():
     write(out, "composition", composition_seeds(), words["json"] + features + ["needs", "bindings", "adapter", "dock",
           "affrescoui-adapter", "affrescoui-proof", "list", "action", "image", "{{", "}}"])
     for target, seeds in [("url", url_seeds()), ("oauth", oauth_seeds()), ("token_file", token_file_seeds()),
-                          ("git_policy", git_policy_seeds()), ("git_output", git_output_seeds()), ("history", history_seeds()), ("key_press", key_press_seeds())]:
+                          ("git_policy", git_policy_seeds()), ("git_output", git_output_seeds()), ("history", history_seeds()), ("key_press", key_press_seeds()),
+                          ("strings_message", strings_message_seeds())]:
         write(out, target, seeds, words[target])
     write(out, "adapters", adapters_seeds(), words["json"] + ["surfaceUpdate", "beginRendering", "dataModelUpdate",
           "literalString", "explicitList", "AdaptiveCard", "TextBlock", "Input.Text", "Action.Submit", "${"])

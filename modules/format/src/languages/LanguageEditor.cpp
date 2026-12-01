@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-constexpr std::size_t maxRuleBytes = 16 * 1024; ///< Lines longer than this aren't matched to the indentation rules.
+constexpr std::size_t maxRuleBytes = 16U * 1024U; ///< Lines longer than this aren't matched to the indentation rules.
 constexpr std::size_t maxLookBack = 256;        ///< Lines looked back for the one an outdent compares with.
 constexpr std::uint32_t stepsPerRule = 20'000;  ///< PCRE2 steps of one indentation or word find, at most.
 

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <optional>
 #include <utility>
@@ -186,7 +187,13 @@ char32_t typedBy(const KeyEvent& event) noexcept {
 	return static_cast<char32_t>(shift ? shifted[at] : plain[at]);
 }
 
-std::string normalizeChord(std::string_view text) {
+namespace {
+
+/// @brief Splits a chord at its spaces into presses, joining the words of one press: a word next to a '+', or after a
+/// press with no key yet ("ctrl s" is "ctrl+s").
+/// @param text The chord.
+/// @return The presses, as written.
+std::vector<std::string> chordPresses(std::string_view text) {
 	std::vector<std::string> presses;
 	bool join = false; // the next word belongs to the last press: one is next to a '+', or the press has no key yet
 	for(std::size_t at = 0; at < text.size();) {
@@ -205,14 +212,40 @@ std::string normalizeChord(std::string_view text) {
 		join = word.back() == '+' || normalizeShortcut(presses.back()).ends_with('+'); // "ctrl s" is "ctrl+s"
 		at = end;
 	}
+	return presses;
+}
+
+} // namespace
+
+std::string normalizeChord(std::string_view text) {
 	std::string chord;
-	for(const std::string& press : presses) {
+	for(const std::string& press : chordPresses(text)) {
 		std::string normal = normalizeShortcut(press);
 		if(normal == "alt+") normal = "alt";                              // Alt pressed and released alone
 		if(!normal.empty()) chord += (chord.empty() ? "" : " ") + normal; // "x+" names no key: nothing to press
 	}
 	return chord;
 }
+
+namespace {
+
+/// @brief The count ChordForms::normalised() reads.
+/// @return It.
+std::atomic<std::uint64_t>& chordsNormalised() {
+	static std::atomic<std::uint64_t> count = 0;
+	return count;
+}
+
+} // namespace
+
+const std::string& ChordForms::of(std::string_view written) {
+	if(const auto found = forms_.find(written); found != forms_.end()) return found->second;
+	if(forms_.size() >= maxForms) forms_.clear();
+	chordsNormalised().fetch_add(1, std::memory_order_relaxed);
+	return forms_.emplace(std::string(written), normalizeChord(written)).first->second;
+}
+
+std::uint64_t ChordForms::normalised() noexcept { return chordsNormalised().load(std::memory_order_relaxed); }
 
 std::string keyLabel(std::string_view chord) { return keyLabel(normalizeChord(chord), "platform"); }
 

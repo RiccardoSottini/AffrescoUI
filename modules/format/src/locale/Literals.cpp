@@ -192,6 +192,17 @@ struct Search {
 				look(*member, std::format("{}/{}", pointer, name), std::format("{}.{}", key, name));
 	}
 
+	/// @brief Looks through the titles of a document's menus.
+	/// @param menus Its "menus".
+	void lookAtMenus(const json& menus) const {
+		if(!menus.is_object()) return;
+		for(const auto& [menu, items] : menus.items())
+			if(items.is_object())
+				for(const auto& [name, item] : items.items())
+					lookAtMembers(item, {"title"}, std::format("/menus/{}/{}", token(menu), token(name)),
+					              std::format("menu.{}.{}", menu, name));
+	}
+
 	/// @brief Looks through what a document declares outside its nodes.
 	/// @param document The document.
 	void lookOutsideNodes(const json& document) const {
@@ -203,12 +214,7 @@ struct Search {
 			for(const auto& [name, action] : actions->items())
 				lookAtMembers(action, {"title", "category", "description"}, "/actions/" + token(name),
 				              "action." + name);
-		if(const auto menus = document.find("menus"); menus != document.end() && menus->is_object())
-			for(const auto& [menu, items] : menus->items())
-				if(items.is_object())
-					for(const auto& [name, item] : items.items())
-						lookAtMembers(item, {"title"}, std::format("/menus/{}/{}", token(menu), token(name)),
-						              std::format("menu.{}.{}", menu, name));
+		if(const auto menus = document.find("menus"); menus != document.end()) lookAtMenus(*menus);
 		if(const auto settings = document.find("settings"); settings != document.end() && settings->is_object())
 			for(const auto& [name, setting] : settings->items())
 				lookAtMembers(setting, {"title", "description"}, "/settings/" + token(name), "setting." + name);

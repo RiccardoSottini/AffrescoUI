@@ -4,11 +4,13 @@
 /// @brief format::Events: input on the panels and the window, turned into a document's handlers.
 
 #include "Record.hpp"
+#include "Shortcuts.hpp"
 
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Window.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -121,6 +123,19 @@ private:
 	/// @param panel The panel, a Label.
 	/// @return The connection, or 0 if it isn't one.
 	Connection hookLink(Panel& panel);
+	/// @brief Follows the pointer entering or leaving a built panel: its "hovered" state, then "onHover" or "onLeave".
+	/// @param panel The panel.
+	/// @param hovered Whether the pointer is over it.
+	void hoverChanged(Panel& panel, bool hovered);
+	/// @brief Follows a built panel gaining or losing the focus: its "focused" state, then "onFocus" or "onBlur".
+	/// @param panel The panel.
+	/// @param focused Whether it has the focus.
+	void focusChanged(Panel& panel, bool focused);
+	/// @brief Connects the value the user changes: a text area's text, or a widget's (its type's ValueHooks).
+	/// @param panel The panel.
+	/// @param sets Its type's property sets.
+	/// @return The connection, or 0 if it has none.
+	Connection hookValue(Panel& panel, const PropertySets& sets);
 	/// @brief Writes a value to a bound state path and runs the panel's "onChange".
 	/// @param panel The panel.
 	/// @param value The new value.
@@ -150,6 +165,19 @@ private:
 	/// @param waits Set when one of their keys starts with the press, so it may start or go on with a chord.
 	/// @return true if a binding ran.
 	bool runPanelKeys(Panel* from, const std::string& press, bool& waits);
+	/// @brief Runs the bindings of Alt pressed and released alone ("alt"): the focused panel's and its ancestors', then
+	/// the document's.
+	/// @param from The focused panel, or nullptr.
+	/// @return true if a binding ran.
+	bool runAltAlone(Panel* from);
+	/// @brief Ends a press's resolution: keeps the chord it starts or goes on with, drops the one it ends, and takes
+	/// the key from the focused panel if the bindings had it.
+	/// @param press The press, with the chord in progress before it.
+	/// @param ran Whether a binding ran.
+	/// @param waits Whether a key starts with the press.
+	/// @param chording Whether a chord was in progress before it.
+	/// @return true if the press is the bindings' (it ran, starts or ends a chord).
+	bool settleChord(const std::string& press, bool ran, bool waits, bool chording);
 	/// @brief Runs the document's "keys" binding of a press, on the root.
 	/// @param press The press, with the chord in progress before it.
 	/// @param waits Set when one of its keys starts with the press, so it may start or go on with a chord.
@@ -165,6 +193,15 @@ private:
 	/// @return true if it ran.
 	bool runBinding(const json& handler, Panel& owner, const Scope& locals, const std::string& press,
 	                const std::string& where);
+	/// @brief Runs one binding `{when, do, with}` of a key if it applies: its "when" is true and its command enabled.
+	/// @param binding The binding.
+	/// @param owner The panel whose "keys" it is (the root for the document's).
+	/// @param locals Their locals.
+	/// @param event The key event.
+	/// @param at Its place, for errors.
+	/// @return true if it ran, or failed (reported).
+	bool runOneBinding(const json& binding, Panel& owner, const Scope& locals, const json& event,
+	                   const std::string& at);
 	/// @brief The panel that handles an event: this one or its nearest ancestor with the handler (bubbling).
 	/// @param from The panel the event happened on.
 	/// @param handler E.g. "onClick".
@@ -208,6 +245,17 @@ private:
 	/// @param panel The panel that holds the mouse.
 	/// @param at Where.
 	void released(Panel& panel, Vec2 at);
+	/// @brief Whether a panel keeps its clicks, as a toggle or a slider does (it changed its value), unless it has its
+	/// own "onClick".
+	/// @param panel The panel let go over.
+	/// @return true if no click goes on.
+	[[nodiscard]] bool keepsClick(Panel& panel) const;
+	/// @brief Runs "onDoubleClick" if this click is the second on the same handler soon after the first, else
+	/// remembers it as a first.
+	/// @param panel The panel let go over.
+	/// @param clicked The panel whose "onClick" ran, or nullptr.
+	/// @param at Where.
+	void clickedAgain(Panel& panel, Panel* clicked, Vec2 at);
 	/// @brief Ends a drag: the source and the target lose their states, and the target gets "onDrop".
 	/// @param ended The press that became a drag.
 	/// @param at Where it ended.
@@ -216,6 +264,9 @@ private:
 	/// @param panel The panel.
 	/// @param event The event.
 	void mouseMove(Panel& panel, const MouseMoveEvent& event);
+	/// @brief Starts a drag from the press's source once the pointer moved far enough: its "drag" data (or the
+	/// widget's, e.g. a tab's), and its "dragging" state; no data from the widget, or an error, leaves nothing to drag.
+	void startDrag();
 	/// @brief Updates the drop target under the pointer during a drag, and a widget target's drop indicator.
 	/// @param at The pointer.
 	void dragOver(Vec2 at);
@@ -240,6 +291,24 @@ private:
 	/// @param back true for Shift+Tab.
 	/// @return true if there was a tab stop to move to.
 	bool tabFocus(Panel* from, bool back);
+	/// @brief Handles Tab or Shift+Tab with no binding: the focus moves to the next or previous tab stop, unless a
+	/// colour picker took it to move between its parts or a modifier keeps it for something else.
+	/// @param from The focused panel, or nullptr.
+	/// @param mods The modifier keys held.
+	/// @return Whether it did something, or none if the key goes on as any other.
+	std::optional<bool> tabKey(Panel* from, Mods mods);
+	/// @brief Opens a panel's context menu from the keyboard: its (or its nearest ancestor's) "onContextMenu", as a
+	/// right click at its bottom start corner.
+	/// @param from The focused panel.
+	/// @return true if one ran.
+	bool keyContextMenu(Panel& from);
+	/// @brief Handles any other key with no binding: Alt+letter is a mnemonic, and a key without modifiers acts on the
+	/// focused panel (plainKey()).
+	/// @param from The focused panel, or nullptr.
+	/// @param key The key.
+	/// @param mods The modifier keys held.
+	/// @return true if it did something.
+	bool letterKey(Panel* from, Key key, Mods mods);
 	/// @brief Clicks the node of a mnemonic letter (Alt+letter), anywhere in the open modal overlay if any, lists
 	/// too.
 	/// @param letter The letter.
@@ -259,6 +328,11 @@ private:
 	/// @param letter The key's letter, for a mnemonic, or '\0'.
 	/// @return true if the focus moved or a mnemonic's item was clicked.
 	bool moveInList(Panel& from, Key key, char letter);
+	/// @brief The nearest panel, from a panel up, whose node declares "arrows".
+	/// @param from The panel.
+	/// @param record Receives its record.
+	/// @return It, or nullptr if none.
+	[[nodiscard]] Panel* arrowsList(Panel& from, const Record*& record) const;
 	/// @brief Clicks the item of an "arrows" node whose mnemonic is a letter.
 	/// @param list The "arrows" node.
 	/// @param letter The letter.
@@ -273,6 +347,36 @@ private:
 	/// @param scope The overlay to look in, when `panel` is nullptr.
 	/// @param frames How many more frames to wait for `scope` to be laid out and shown.
 	void focusLater(Panel* panel, Panel* scope, int frames = 2);
+	/// @brief Runs the focus change focusLater() scheduled, after the update: unless it was cancelled, gives way to a
+	/// node that took the focus since, or the overlay is still to be laid out (then it waits another frame).
+	/// @param frames How many more frames to wait for the overlay to be laid out and shown.
+	/// @param focusedThen The panel focused when it was scheduled (compared, never used).
+	void focusScheduled(int frames, const Panel* focusedThen);
+	/// @brief The node an overlay's focus goes to: its first "autofocus" focusable node, else its first focusable
+	/// node, else itself.
+	/// @param scope The overlay.
+	/// @return It.
+	Panel* firstFocus(Panel& scope);
+	/// @brief Runs a "focus" step after the update: unless a later step, a node that took the focus since, or a focus
+	/// scheduled after it elsewhere wins.
+	/// @param path The node's path.
+	/// @param step Its number among the steps (focusSteps_).
+	/// @param scheduled focusLater() calls before it (focusSchedules_).
+	/// @param focused The panel focused when it ran.
+	void focusStepNow(const std::string& path, std::uint64_t step, std::uint64_t scheduled, const Panel* focused);
+	/// @brief Follows a modal overlay opening: it keeps who had the focus, and its first focusable node gets it unless
+	/// a "focus" inside it is scheduled already.
+	/// @param overlay The overlay.
+	void modalOpened(Panel& overlay);
+	/// @brief Follows a modal overlay closing: the focus goes back where it was before it opened, if it was inside.
+	/// @param overlay The overlay.
+	void modalClosed(Panel& overlay);
+	/// @brief Lets a dialog opened from a closing one, in the same update, keep the focus that is coming to it: it will
+	/// give it back where the closing one would have.
+	/// @param overlay The closing overlay.
+	/// @param previous Who had the focus before it opened.
+	/// @return true if such a dialog has the focus coming.
+	bool handOverFocus(const Panel& overlay, Panel* previous);
 	/// @brief Runs shortcuts ("keys") and "onKey" for a key pressed on a focused panel.
 	/// @param panel The panel.
 	/// @param event The event.
@@ -301,6 +405,7 @@ private:
 	Press press_;              ///< The press in progress.
 	Click lastClick_;          ///< For double clicks.
 	std::string chord_;        ///< The chord in progress (chord()).
+	ChordForms chordForms_;    ///< The document's chords, normalised (runDocumentKeys()).
 	bool keyResolved_ = false; ///< The focused panel resolved the press the window is about to get.
 	bool pressing_ = false;    ///< A key of press() is being delivered: no binding runs for it.
 	/// @brief An open modal overlay, and who had the focus before it.
@@ -315,13 +420,20 @@ private:
 		Panel* scope = nullptr; ///< The overlay.
 		bool pending = false;   ///< Scheduled.
 		bool cancelled = false; ///< A target was destroyed meanwhile.
+
+		/// @brief What it will focus, or look inside.
+		/// @return The panel, else the scope.
+		[[nodiscard]] Panel* target() const noexcept { return panel ? panel : scope; }
+		/// @brief Tells whether it is scheduled and will run.
+		/// @return true if pending and not cancelled.
+		[[nodiscard]] bool live() const noexcept { return pending && !cancelled; }
 	};
 	FocusLater focusLater_;            ///< The focus change scheduled by focusLater().
 	std::uint64_t focusSteps_ = 0;     ///< focusStep() calls so far.
 	std::string focusPath_;            ///< The path of the latest focusStep().
 	std::uint64_t focusSchedules_ = 0; ///< focusLater() calls so far.
-	bool capsLock_ = false;            ///< Whether caps lock was on at the latest key event: bindings update on a change.
-	Mods modifiers_; ///< The modifier keys held, from the latest key or button event: pointer events carry them.
+	bool capsLock_ = false; ///< Whether caps lock was on at the latest key event: bindings update on a change.
+	Mods modifiers_;        ///< The modifier keys held, from the latest key or button event: pointer events carry them.
 	bool altAlone_ = false; ///< Alt is held, and nothing else was pressed since (altReleasedAlone()).
 	/// @brief The connections connect() made to the window's signals (0: none).
 	struct WindowHooks {

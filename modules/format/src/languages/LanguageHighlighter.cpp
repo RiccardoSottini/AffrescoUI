@@ -5,6 +5,7 @@
 #include "LanguageHighlighter.hpp"
 
 #include <algorithm>
+#include <ranges>
 #include <string>
 
 namespace affresco::format {
@@ -86,8 +87,8 @@ const TokenizedLine* LanguageHighlighter::tokensOf(const TextModel& model, std::
 }
 
 std::optional<Color> LanguageHighlighter::colorOf(const std::vector<ScopeId>& scopes) const {
-	for(auto scope = scopes.rbegin(); scope != scopes.rend(); ++scope)
-		if(*scope != 0 && *scope <= colors_.size() && colors_[*scope - 1]) return colors_[*scope - 1];
+	for(const ScopeId scope : scopes | std::views::reverse)
+		if(scope != 0 && scope <= colors_.size() && colors_[scope - 1]) return colors_[scope - 1];
 	return std::nullopt;
 }
 

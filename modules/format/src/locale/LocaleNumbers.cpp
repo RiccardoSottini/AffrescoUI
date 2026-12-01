@@ -106,24 +106,24 @@ std::string fixedDecimals(double value, int decimals) {
 	return plain;
 }
 
-/// @brief Writes the digits of a non-negative number, grouped and with the locale's separators.
-/// @param value The number.
+/// @brief Drops a number's trailing zero decimals past the fewest, and its point if no decimal is left.
+/// @param plain The number, as fixedDecimals() writes it.
+/// @param fewest Fewest decimals.
+void trimDecimals(std::string& plain, int fewest) {
+	const std::size_t point = plain.find('.');
+	if(point == std::string::npos) return;
+	std::size_t keep = plain.size();
+	while(keep > point + 1 + static_cast<std::size_t>(fewest) && plain[keep - 1] == '0') --keep;
+	if(keep == point + 1) keep = point;
+	plain.resize(keep);
+}
+
+/// @brief Writes a number's integer digits, grouped with the locale's separator as the pattern says.
+/// @param integer The digits.
 /// @param pattern Its grouping.
 /// @param locale The locale.
-/// @param fewest Fewest decimals.
-/// @param most Most decimals.
-/// @return The digits.
-std::string digits(double value, const NumberPattern& pattern, const LocaleData& locale, int fewest, int most) {
-	std::string plain = fixedDecimals(value, most);
-	std::size_t point = plain.find('.');
-	if(point != std::string::npos) {
-		std::size_t keep = plain.size();
-		while(keep > point + 1 + static_cast<std::size_t>(fewest) && plain[keep - 1] == '0') --keep;
-		if(keep == point + 1) keep = point;
-		plain.resize(keep);
-	}
-	point = plain.find('.');
-	const std::string_view integer = std::string_view(plain).substr(0, point);
+/// @return The digits, grouped.
+std::string groupedInteger(std::string_view integer, const NumberPattern& pattern, const LocaleData& locale) {
 	const auto minimum = static_cast<std::size_t>(locale.minimumGroupingDigits);
 	const bool group = pattern.grouped && integer.size() >= pattern.primary + minimum;
 	std::string out;
@@ -133,6 +133,21 @@ std::string digits(double value, const NumberPattern& pattern, const LocaleData&
 		if(group && i > 0 && (left == pattern.primary || boundary)) out += locale.group;
 		out += integer[i];
 	}
+	return out;
+}
+
+/// @brief Writes the digits of a non-negative number, grouped and with the locale's separators.
+/// @param value The number.
+/// @param pattern Its grouping.
+/// @param locale The locale.
+/// @param fewest Fewest decimals.
+/// @param most Most decimals.
+/// @return The digits.
+std::string digits(double value, const NumberPattern& pattern, const LocaleData& locale, int fewest, int most) {
+	std::string plain = fixedDecimals(value, most);
+	trimDecimals(plain, fewest);
+	const std::size_t point = plain.find('.');
+	std::string out = groupedInteger(std::string_view(plain).substr(0, point), pattern, locale);
 	if(point != std::string::npos) {
 		out += locale.decimal;
 		out += std::string_view(plain).substr(point + 1);
@@ -238,6 +253,33 @@ template <typename Key> int compareBy(std::string_view a, std::string_view b, Ke
 	return (i < a.size()) - (j < b.size());
 }
 
+/// @brief Writes a list pattern up to its "{1}", with an item in place of "{0}".
+/// @param out Receives it.
+/// @param pattern The pattern.
+/// @param item The item.
+/// @return Where the rest of the pattern starts, after its "{1}", or npos if it has none.
+std::size_t writeListPart(std::string& out, std::string_view pattern, std::string_view item) {
+	for(std::size_t i = 0; i < pattern.size(); ++i) {
+		if(pattern.substr(i).starts_with("{0}")) out += item, i += 2;
+		else if(pattern.substr(i).starts_with("{1}")) return i + 3;
+		else out += pattern[i];
+	}
+	return std::string_view::npos;
+}
+
+/// @brief The pattern that joins a list's item with the rest of it: the pair's for two items, else the start's, the
+/// middle's or the end's.
+/// @param patterns The start's, the middle's, the end's and the pair's.
+/// @param i The item.
+/// @param last The last item.
+/// @return It.
+std::string_view listPattern(const std::array<std::string_view, 4>& patterns, std::size_t i,
+                             std::size_t last) noexcept {
+	if(last == 1) return patterns[3];
+	if(i == 0) return patterns[0];
+	return i + 1 == last ? patterns[2] : patterns[1];
+}
+
 } // namespace
 
 std::string formatNumber(const LocaleData& locale, double number, int fewest, int most) {
@@ -259,15 +301,6 @@ std::string formatCurrency(const LocaleData& locale, double amount, std::string_
 
 std::string formatList(const LocaleData& locale, std::span<const std::string> items, bool disjunction) {
 	const std::array<std::string_view, 4>& patterns = disjunction ? locale.orList : locale.andList;
-	// Writes a pattern up to its {1}, with {0} as the item: where the rest starts, or npos if it has no {1}
-	const auto write = [](std::string& out, std::string_view pattern, std::string_view item) {
-		for(std::size_t i = 0; i < pattern.size(); ++i) {
-			if(pattern.substr(i).starts_with("{0}")) out += item, i += 2;
-			else if(pattern.substr(i).starts_with("{1}")) return i + 3;
-			else out += pattern[i];
-		}
-		return std::string_view::npos;
-	};
 	if(items.empty()) return {};
 	if(items.size() == 1) return items[0];
 	// The patterns nest: the first item, then the rest of the list (the start's, the middle's, the end's, or the
@@ -277,16 +310,13 @@ std::string formatList(const LocaleData& locale, std::span<const std::string> it
 	std::string out;
 	std::vector<std::pair<std::string_view, std::size_t>> rests; // a pattern after its {1}, and its item
 	for(std::size_t i = 0; i < last; ++i) {
-		const std::string_view pattern = last == 1       ? patterns[3]
-		                                 : i == 0        ? patterns[0]
-		                                 : i + 1 == last ? patterns[2]
-		                                                 : patterns[1];
-		const std::size_t rest = write(out, pattern, items[i]);
+		const std::string_view pattern = listPattern(patterns, i, last);
+		const std::size_t rest = writeListPart(out, pattern, items[i]);
 		if(rest == std::string_view::npos) break; // the rest of the list isn't written
 		rests.emplace_back(pattern.substr(rest), i);
 		if(i + 1 == last) out += items[last];
 	}
-	for(const auto& [rest, i] : std::views::reverse(rests)) write(out, rest, items[i]);
+	for(const auto& [rest, i] : std::views::reverse(rests)) writeListPart(out, rest, items[i]);
 	return out;
 }
 

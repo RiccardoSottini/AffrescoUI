@@ -53,7 +53,7 @@ struct TokenizedLine {
 /// stepsPerFind steps, and about millisecondsPerLine. Not thread safe: one per editor.
 class LanguageTokenizer {
 public:
-	static constexpr std::size_t maxLineBytes = 16 * 1024; ///< A line's bytes tokenized; the rest isn't split.
+	static constexpr std::size_t maxLineBytes = 16U * 1024U; ///< A line's bytes tokenized; the rest isn't split.
 	static constexpr std::size_t maxDepth = 64;            ///< Regions open at once, at most.
 	static constexpr std::size_t maxFinds = 2048;          ///< Finds for one line, at most.
 	static constexpr std::uint32_t stepsPerFind = 20'000;  ///< PCRE2 steps of one find, at most.

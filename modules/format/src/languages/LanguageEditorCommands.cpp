@@ -26,6 +26,25 @@ void shiftColumn(TextPosition& position, std::size_t line, std::size_t at, long 
 	    static_cast<std::size_t>(std::max(static_cast<long>(at), static_cast<long>(position.column) + change));
 }
 
+/// @brief Tells whether a character is part of a word by default: a letter or digit of ASCII, '_', or any character
+/// past ASCII.
+/// @param c The character.
+/// @return true if it is.
+bool isWordCharacter(char32_t c) noexcept {
+	return c == U'_' || (c >= U'0' && c <= U'9') || (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || c > 0x7F;
+}
+
+/// @brief Where the word that ends at a column starts, by default: back over word characters, at most
+/// maxWordCharacters of them.
+/// @param text The line.
+/// @param column The column.
+/// @return The word's first column.
+std::size_t wordStart(const std::u32string& text, std::size_t column) noexcept {
+	std::size_t start = column;
+	while(start > 0 && column - start < maxWordCharacters && isWordCharacter(text[start - 1])) --start;
+	return start;
+}
+
 } // namespace
 
 const std::vector<std::string_view>& LanguageEditor::codeCommandNames() {
@@ -177,22 +196,19 @@ std::string LanguageEditor::wordBeforeCaret() {
 	if(language_ && language_->wordPattern) {
 		// The last match that ends at the caret, in the line's last bytes up to it (a word is shorter)
 		const std::size_t first = column > maxWordCharacters ? column - maxWordCharacters : 0;
-		const std::string head = model().textIn({at.line, first}, {at.line, column});
-		for(std::size_t from = 0; from <= head.size();) {
-			const std::optional<PatternMatch> match = language_->wordPattern->find(head, from, groups_).match;
-			if(!match) break;
-			if(match->offset + match->length == head.size() && match->length > 0) return head.substr(match->offset);
-			from = match->offset + std::max<std::size_t>(match->length, 1);
-		}
-		return {};
+		return lastWordIn(model().textIn({at.line, first}, {at.line, column}));
 	}
-	const auto isWord = [](char32_t c) {
-		return c == U'_' || (c >= U'0' && c <= U'9') || (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') ||
-		       c > 0x7F;
-	};
-	std::size_t start = column;
-	while(start > 0 && column - start < maxWordCharacters && isWord(text[start - 1])) --start;
-	return model().textIn({at.line, start}, {at.line, column});
+	return model().textIn({at.line, wordStart(text, column)}, {at.line, column});
+}
+
+std::string LanguageEditor::lastWordIn(const std::string& head) {
+	for(std::size_t from = 0; from <= head.size();) {
+		const std::optional<PatternMatch> match = language_->wordPattern->find(head, from, groups_).match;
+		if(!match) break;
+		if(match->offset + match->length == head.size() && match->length > 0) return head.substr(match->offset);
+		from = match->offset + std::max<std::size_t>(match->length, 1);
+	}
+	return {};
 }
 
 json LanguageEditor::placeEvent(Position at) const {
