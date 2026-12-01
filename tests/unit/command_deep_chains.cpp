@@ -23,8 +23,11 @@ constexpr int links = 100000;
 TEST_CASE("format: what a command reaches is followed through a long chain of actions that run each other") {
 	json actions = json::object();
 	actions["a0"] = {{"title", "Start"}, {"do", json::array({{{"run", "a1"}}})}};
+	// appended, not set by key: a document's object finds a key by reading its keys in order, so setting each one
+	// would cost the test its length squared before the walk starts
+	auto& members = actions.get_ref<json::object_t&>();
 	for(int i = 1; i < links; ++i)
-		actions["a" + std::to_string(i)] = json::array({{{"run", "a" + std::to_string(i + 1)}}});
+		members.emplace_back("a" + std::to_string(i), json::array({{{"run", "a" + std::to_string(i + 1)}}}));
 	actions["a" + std::to_string(links)] = json::array({{{"insert", "notes"}, {"value", json::object()}}});
 	const json document = {{"format", "affrescoui-screen"}, {"version", 2}, {"actions", actions}};
 	const affresco::CommandReach reach = affresco::format::reachOf(document, "a0", nullptr);

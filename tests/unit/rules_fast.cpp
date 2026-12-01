@@ -52,7 +52,7 @@ void judgeBoth(const affresco::format::Rules& kept, const json& before, const js
 } // namespace
 
 TEST_CASE("rules fast paths: a kept Rules judges every revision of the corpus as a fresh one does") {
-	for(const corpus::Document& document : corpus::documents()) {
+	for(const corpus::Document& document : corpus::sampled(corpus::documents())) {
 		const affresco::format::Rules kept = verifyingRules();
 		const json& start = document.document;
 		judgeBoth(kept, start, withStateStep(start, 1), document.name + ": a state step");
@@ -69,7 +69,7 @@ TEST_CASE("rules fast paths: a kept Rules judges every revision of the corpus as
 }
 
 TEST_CASE("rules fast paths: a key of another shape is checked, and setters and copies forget the memos") {
-	for(const corpus::Document& document : corpus::documents()) {
+	for(const corpus::Document& document : corpus::sampled(corpus::documents())) {
 		affresco::format::Rules kept = verifyingRules();
 		const json& start = document.document;
 		const json first = withStateStep(start, 1);

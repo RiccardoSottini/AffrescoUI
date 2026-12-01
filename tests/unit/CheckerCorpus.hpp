@@ -6,6 +6,7 @@
 /// rules_fast.cpp).
 
 #include <affresco/Screen.hpp>
+#include <affresco/core/Portable.hpp>
 #include <affresco/format/Rules.hpp>
 
 #include <algorithm>
@@ -58,6 +59,17 @@ inline std::optional<json> exampleDocument(const std::filesystem::path& file) {
 	} catch(const std::exception&) {
 		return std::nullopt;
 	}
+}
+
+/// @brief A sample of the corpus for the tests that judge each document many times, in verify mode: one document in
+/// eight, all of them with AFFRESCOUI_FULL_CORPUS=1 (checker_corpus.cpp reads every document against its golden file).
+/// @param documents The corpus.
+/// @return The documents sampled.
+inline std::vector<Document> sampled(std::vector<Document> documents) {
+	if(environmentVariable("AFFRESCOUI_FULL_CORPUS") == "1") return documents;
+	std::vector<Document> sample;
+	for(std::size_t at = 0; at < documents.size(); at += 8) sample.push_back(std::move(documents[at]));
+	return sample;
 }
 
 /// @brief The corpus: every example in both notations, then every screen file under examples/ and tests/, by name.
