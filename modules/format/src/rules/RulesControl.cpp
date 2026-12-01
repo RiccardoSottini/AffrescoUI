@@ -538,6 +538,20 @@ std::vector<std::string> controlsIn(const json& doc, const std::set<std::string,
 	return found;
 }
 
+std::vector<std::string> stateControlsIn(const json& doc) {
+	std::vector<std::string> found;
+	if(!doc.is_object()) return found;
+	const auto state = doc.find("state");
+	if(state == doc.end()) return found;
+	static const json none;
+	const std::set<std::string> nothing; // the scan holds references: named, not temporaries
+	const ProgramReach noProgram;
+	const ControlScan scan(none, nothing, nothing, none, noProgram); // a value's scan reads none of them
+	scan.member("state", *state, "state", Part::Values, found);
+	std::ranges::sort(found);
+	return found;
+}
+
 ControlFindings controlFindings(const json& doc, const std::vector<std::string>& names) {
 	ControlFindings result;
 	if(!doc.is_object() || !doc.contains("actions") || !doc["actions"].is_object()) return result;

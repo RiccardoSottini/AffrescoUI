@@ -142,7 +142,10 @@ std::optional<std::string> useLine(const std::string& step, const std::string& n
 	const auto connection = connections.find(service);
 	if(connection != connections.end() && (step == "request" || step == "subscribe")) {
 		const auto operation = connection->second.operations.find(name.substr(dot + 1));
-		const services::MethodSpec spec = operation->second.spec(); // checkServiceUses() found it
+		// checkServiceUses() refuses a use of one the connection doesn't declare, but the review is asked of any change
+		if(operation == connection->second.operations.end())
+			return "uses " + name + " (a method the screen can't describe yet)";
+		const services::MethodSpec spec = operation->second.spec();
 		if(spec.effect == services::Effect::Read) return std::nullopt;
 		return "uses " + name + " (" + std::string(services::effectName(spec.effect)) + ": " + spec.about + ")";
 	}

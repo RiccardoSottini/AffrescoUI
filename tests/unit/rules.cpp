@@ -13,6 +13,7 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <vector>
 
 using affresco::json;
 
@@ -524,4 +525,18 @@ TEST_CASE("format: a revision may not add an image step that shows a file dialog
 	CHECK_FALSE(adds(R"([{"image": "{{state.op}}", "of": "photo"}])"));
 	CHECK(adds(R"([{"image": "open", "of": "photo", "with": {"asset": "{{state.asset}}"}}])"));
 	CHECK(adds(R"([{"image": "rotateCanvas", "of": "photo"}])"));
+}
+
+TEST_CASE("format: the review names a use of an operation its connection doesn't declare, without reading past it") {
+	// Version control refuses such a revision (checkServiceUses()); the review's lines are asked of it all the same
+	json before = screenWithActions();
+	before["connections"] = {
+	    {"api", {{"url", "https://example.test"}, {"operations", {{"getItem", {{"path", "/items/{id}"}}}}}}}};
+	json after = before;
+	after["actions"]["fetch"] = json::array({{{"request", "api.nope"}}});
+	const std::vector<std::string> lines = affresco::format::Rules().reviewLines(before, after);
+	CHECK(std::ranges::find(lines, "uses api.nope (a method the screen can't describe yet)") != lines.end());
+	after["actions"]["fetch"] = json::array({{{"subscribe", "api.nope"}}});
+	const std::vector<std::string> listens = affresco::format::Rules().reviewLines(before, after);
+	CHECK(std::ranges::find(listens, "uses api.nope (a method the screen can't describe yet)") != listens.end());
 }

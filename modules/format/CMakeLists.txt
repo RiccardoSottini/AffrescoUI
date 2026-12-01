@@ -74,6 +74,7 @@ target_sources(affrescoui_format PRIVATE
 	src/rules/Rules.cpp
 	src/rules/RulesNodes.cpp
 	src/rules/RulesControl.cpp
+	src/rules/RulesMemo.cpp
 	src/rules/BehaviourLines.cpp
 	src/rules/NodeIds.cpp
 	src/rules/Limits.cpp

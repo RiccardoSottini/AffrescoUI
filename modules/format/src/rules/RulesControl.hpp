@@ -24,6 +24,13 @@ namespace affresco::format {
 /// @return The findings as text, sorted.
 [[nodiscard]] std::vector<std::string> controlsIn(const json& doc, const std::set<std::string, std::less<>>& granted);
 
+/// @brief What controlsIn() finds in a document's "state" alone: its values never run, so only an image dialog's
+/// object counts, and what it finds there depends on nothing else. Of two documents equal but for their state,
+/// controlsIn() gives the same exactly when this does.
+/// @param doc The document.
+/// @return The findings as text, sorted.
+[[nodiscard]] std::vector<std::string> stateControlsIn(const json& doc);
+
 /// @brief Finds a definition of a program that a change alters while it reaches a control or a review step, before or
 /// after: as a JSON action holding one, its text may not change, arguments included (`(signIn "other")`), nor may it
 /// go, nor may what it calls come to mean something else (its text then reaching none). Only a definition that runs

@@ -6,6 +6,7 @@
 #include "affresco/core/DocumentRules.hpp"
 #include "affresco/core/Services.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <set>
@@ -19,6 +20,54 @@ class Store;
 namespace affresco::format {
 
 class SectionRegistry;
+
+namespace detail {
+
+struct RulesMemo; // src/rules/RulesMemo.hpp
+
+/// @brief Holds what a Rules remembers of the documents it judged last (src/rules/RulesMemo.hpp). The rules' own: a
+/// copy of the rules starts with an empty memo, never the original's.
+class RulesMemos {
+public:
+	/// @brief An empty memo.
+	RulesMemos();
+	/// @brief Frees the memo.
+	~RulesMemos();
+	/// @brief An empty memo, not a copy of the other.
+	RulesMemos(const RulesMemos& other);
+	/// @brief An empty memo, as a copy is.
+	/// @param other The memo moved from, left as it was.
+	// Not noexcept: it allocates the empty memo, as a copy does
+	// NOLINTNEXTLINE(cppcoreguidelines-noexcept-move-operations,performance-noexcept-move-constructor)
+	RulesMemos(RulesMemos&& other);
+	/// @brief Empties the memo: what the other remembers was judged by other rules.
+	/// @param other The other memo.
+	/// @return This.
+	RulesMemos& operator=(const RulesMemos& other);
+	/// @brief Empties the memo, as a copy does.
+	/// @param other The memo moved from, left as it was.
+	/// @return This.
+	// Not noexcept: it allocates the empty memo, as a copy does
+	// NOLINTNEXTLINE(cppcoreguidelines-noexcept-move-operations,performance-noexcept-move-constructor)
+	RulesMemos& operator=(RulesMemos&& other);
+
+	/// @brief Forgets everything the memo holds: the rules' inputs changed (a native action, the services, the store).
+	void invalidate() noexcept { ++generation_; }
+
+	/// @brief The memo.
+	/// @return It.
+	[[nodiscard]] RulesMemo& memo() const noexcept { return *memo_; }
+
+	/// @brief How many times the memo was forgotten: what it holds from before the last time is stale.
+	/// @return The count.
+	[[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
+
+private:
+	std::unique_ptr<RulesMemo> memo_; ///< Never null.
+	std::uint64_t generation_ = 0;    ///< See generation().
+};
+
+} // namespace detail
 
 /// @brief Tells whether a word in a program's code is one a running app gives it: a step, or an expression's function.
 /// A tool that reads a program alone doesn't take it for a mistake.
@@ -144,7 +193,10 @@ public:
 	/// @brief Sets the screen's services, so a revision is checked against what their methods are and do.
 	/// @param services The services (outlive the rules, or are replaced first), or nullptr: then a revision may add
 	/// uses of declared services only, each one reviewed.
-	void setServices(const services::Services* services) noexcept { services_ = services; }
+	void setServices(const services::Services* services) noexcept {
+		services_ = services;
+		memos_.invalidate();
+	}
 
 	/// @brief One line for each use of a service method that writes or runs that the change adds (or of one the
 	/// services can't describe): version control makes such a change a proposal, whoever makes it.
@@ -185,7 +237,10 @@ public:
 	/// @brief Sets the screen's record store, so a change to the models dry-runs on a copy of it before it is accepted
 	/// and its review says how many records it changes (src/data/DataRules.hpp).
 	/// @param store The store (outlives the rules, or is replaced first), or nullptr: then models are checked alone.
-	void setData(const data::Store* store) noexcept { data_ = store; }
+	void setData(const data::Store* store) noexcept {
+		data_ = store;
+		memos_.invalidate();
+	}
 
 	/// @brief The layers a change touches, computed from what it changes: `{"view": n, "logic": n, "model": [changes
 	/// with their class], "data": "none" | "migrates N records" | "destructive: ..."}` (VERSION_CONTROL.md).
@@ -209,10 +264,60 @@ private:
 	/// @param scanControls Whether what reaches a control step may not change.
 	void judgeChange(const json& before, const json& after, bool scanControls) const;
 
+	/// @brief Whether judgeChange() may judge a change by its state alone: the documents are equal but for their state,
+	/// neither is composed (composition reads the state), and a full judge passed a change of this document's state
+	/// only (with the controls scanned, if they are now): every judge that doesn't read the state passes again.
+	/// @param before The document before.
+	/// @param after The document after.
+	/// @param scanControls Whether what reaches a control step may not change.
+	/// @return true if it may.
+	[[nodiscard]] bool stateOnly(const json& before, const json& after, bool scanControls) const;
+
+	/// @brief Judges a change of the state only (stateOnly()): the judges that read the state, in judgeInFull()'s
+	/// order; the checker only when a key's shape changes, as it reads nothing else of the state.
+	/// @param before The document before.
+	/// @param after The document after.
+	/// @param scanControls Whether what reaches a control step may not change.
+	void judgeStateChange(const json& before, const json& after, bool scanControls) const;
+
+	/// @brief Every judge of a change, in order.
+	/// @param rawBefore The document before, as written.
+	/// @param rawAfter The document after, as written.
+	/// @param scanControls Whether what reaches a control step may not change.
+	void judgeInFull(const json& rawBefore, const json& rawAfter, bool scanControls) const;
+
+	/// @brief Refuses a change of a capability section (SectionRegistry): revisions can't grant themselves anything.
+	/// @param rawBefore The document before, as written.
+	/// @param rawAfter The document after, as written.
+	void judgeCapabilities(const json& rawBefore, const json& rawAfter) const;
+
+	/// @brief Refuses a change of what a contribution point passes on and, if @p scanControls, of what can control
+	/// changes: control steps, what reaches them, and the program's definitions that do.
+	/// @param rawBefore The document before, as written.
+	/// @param rawAfter The document after, as written.
+	/// @param before The screen before (composed, if it has features).
+	/// @param after The screen after.
+	/// @param scanControls Whether what reaches a control step may not change.
+	static void judgeControls(const json& rawBefore, const json& rawAfter, const json& before, const json& after,
+	                          bool scanControls);
+
+	/// @brief Refuses a change that brings a finding of the checker (a reference to something that doesn't exist).
+	/// @param before The screen before, with the live state as its "state".
+	/// @param after The screen after.
+	void judgeReferences(const json& before, const json& after) const;
+
+	/// @brief Every check of validate(), in order.
+	/// @param document The document.
+	void validateInFull(const json& document) const;
+
 	std::set<std::string, std::less<>> nativeActions_; ///< From addNativeAction().
 	std::shared_ptr<const SectionRegistry> sections_;  ///< The sections; shared by copies, never changed.
 	const services::Services* services_ = nullptr;     ///< See setServices().
 	const data::Store* data_ = nullptr;                ///< See setData().
+	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the rules are made): every shortcut also runs the full judge, and
+	/// throws std::logic_error ("rules verify: ...") when the two disagree. For tests and fuzzing.
+	bool verify_ = false;
+	detail::RulesMemos memos_; ///< What the rules remember of the documents they judged last.
 };
 
 } // namespace affresco::format
