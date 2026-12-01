@@ -95,11 +95,11 @@ TEST_CASE("table: a sort keeps the model's order among equal cells, ascending an
 		});
 		REQUIRE(table.rowCount() == expected.size());
 		std::size_t wrong = 0;
-		for(std::size_t row = 0; row < expected.size(); ++row) wrong += table.itemAt(row) == expected[row] ? 0 : 1;
+		for(std::size_t row = 0; row < expected.size(); ++row) wrong += table.itemAt(row) == expected[row] ? 0U : 1U;
 		CHECK(wrong == 0);
 		std::size_t lost = 0;
 		for(std::size_t item = 0; item < expected.size(); ++item)
-			lost += table.itemAt(table.rowOf(item)) == item ? 0 : 1;
+			lost += table.itemAt(table.rowOf(item)) == item ? 0U : 1U;
 		CHECK(lost == 0);
 	}
 }

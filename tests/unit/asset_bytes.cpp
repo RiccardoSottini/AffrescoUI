@@ -85,13 +85,13 @@ TEST_CASE("asset bytes: text UTF-8 by its shape only is kept as bytes, through a
 TEST_CASE("asset bytes: types that parse their text refuse it with their reason") {
 	const affresco::format::Rules rules;
 	affresco::vcs::Repository repository(rules, affresco::test::permissionsScreen());
-	const std::string json = R"({"a": ")" + std::string(shapedOnly) + R"("})";
+	const std::string text = R"({"a": ")" + std::string(shapedOnly) + R"("})";
 	std::optional<std::string> error;
-	CHECK_NOTHROW(error = repository.commit(bringing("data.json", "application/json", json)));
+	CHECK_NOTHROW(error = repository.commit(bringing("data.json", "application/json", text)));
 	REQUIRE(error);
 	CHECK(error.value_or("").contains("asset 'data.json': isn't JSON"));
 	CHECK_NOTHROW(error =
-	                  repository.commit(bringing("tune.sound.json", "application/vnd.affrescoui.sound+json", json)));
+	                  repository.commit(bringing("tune.sound.json", "application/vnd.affrescoui.sound+json", text)));
 	REQUIRE(error);
 	CHECK(error.value_or("").contains("asset 'tune.sound.json'"));
 	CHECK(repository.assets().empty());

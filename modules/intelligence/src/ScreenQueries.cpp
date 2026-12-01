@@ -310,7 +310,7 @@ std::string describeName(const json& name, const json& type, int depth) {
 	                                                                                     {"object", "object"},
 	                                                                                     {"array", "list"},
 	                                                                                     {"null", "null"}}};
-	const auto* const found =
+	const auto found = // NOLINT(readability-qualified-auto): an iterator, which only libc++ makes a pointer
 	    std::ranges::find(words, std::string_view(kind), &std::pair<std::string_view, std::string_view>::first);
 	return found == words.end() ? "" : std::string(found->second);
 }

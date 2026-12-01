@@ -455,8 +455,7 @@ Field parseField(const json& definition, const std::string& where, int depth, st
 	field.written = definition;
 	const auto type = definition.find("type");
 	if(type == definition.end() || !type->is_string()) malformed(where, R"(expected "type")");
-	// an iterator, which only libc++ makes a pointer
-	const auto named = // NOLINT(readability-qualified-auto)
+	const auto named = // NOLINT(readability-qualified-auto): an iterator, which only libc++ makes a pointer
 	    std::ranges::find(typeNames, type->get<std::string>(), &std::pair<std::string_view, FieldType>::first);
 	if(named == typeNames.end())
 		malformed(placeOf(where, "type"),
