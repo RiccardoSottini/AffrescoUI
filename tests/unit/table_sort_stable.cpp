@@ -21,7 +21,6 @@
 using affresco::ItemList;
 using affresco::ListItem;
 using affresco::px;
-using affresco::TableSort;
 using affresco::TableView;
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
@@ -30,9 +29,9 @@ namespace {
 
 /// @brief A cell's sort key as the table documents it: numbers by value before text, text by its bytes.
 struct Key {
-	bool text = false;  ///< Not a whole finite number.
-	double number = 0;  ///< Its value, if a number.
-	std::string bytes;  ///< Its text, if text.
+	bool text = false; ///< Not a whole finite number.
+	double number = 0; ///< Its value, if a number.
+	std::string bytes; ///< Its text, if text.
 };
 
 /// @brief The key of a cell.
@@ -57,8 +56,8 @@ bool less(const Key& a, const Key& b) {
 } // namespace
 
 TEST_CASE("table: a sort keeps the model's order among equal cells, ascending and descending") {
-	const std::vector<std::string> cells{"9", "beta", "9.0", "", "alpha", "09", "-0", "0", "beta", "1e1", "10",
-	                                     "x",  "NaN", "inf", "-3", "alpha", "", "0.0", "10.0", "9"};
+	const std::vector<std::string> cells{"9",  "beta", "9.0", "",    "alpha", "09",    "-0", "0",   "beta", "1e1",
+	                                     "10", "x",    "NaN", "inf", "-3",    "alpha", "",   "0.0", "10.0", "9"};
 	std::vector<ListItem> items;
 	std::vector<std::string> sortCells;
 	for(std::size_t i = 0; i < 2000; ++i) {
@@ -99,7 +98,8 @@ TEST_CASE("table: a sort keeps the model's order among equal cells, ascending an
 		for(std::size_t row = 0; row < expected.size(); ++row) wrong += table.itemAt(row) == expected[row] ? 0 : 1;
 		CHECK(wrong == 0);
 		std::size_t lost = 0;
-		for(std::size_t item = 0; item < expected.size(); ++item) lost += table.itemAt(table.rowOf(item)) == item ? 0 : 1;
+		for(std::size_t item = 0; item < expected.size(); ++item)
+			lost += table.itemAt(table.rowOf(item)) == item ? 0 : 1;
 		CHECK(lost == 0);
 	}
 }

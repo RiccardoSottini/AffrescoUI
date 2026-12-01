@@ -1119,7 +1119,7 @@
   {
    "name": "the guide's contents",
    "query": "format_guide",
-   "expect": "# Format\n\nIntro: a screen is a JSON document.\n\nTopics (pass one as `topic`): Nodes, label, button, Long topic, Long topic (2), Long topic (3), Revisions, Revisions and peers, Big, First part, Second part. \"all\" gives the whole guide."
+   "expect": "# Format\n\nIntro: a screen is a JSON document.\n\nTopics (pass one as `topic`, or \"all\" for the whole guide): Nodes, label, button, Long topic, Long topic (2), Long topic (3), Revisions, Revisions and peers, Big, First part, Second part."
   },
   {
    "name": "a topic by its heading, backticks aside",

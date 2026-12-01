@@ -15,9 +15,10 @@ namespace affresco::format {
 
 namespace {
 
-constexpr std::size_t maxRuleBytes = 16U * 1024U; ///< Lines longer than this aren't matched to the indentation rules.
-constexpr std::size_t maxLookBack = 256;        ///< Lines looked back for the one an outdent compares with.
-constexpr std::uint32_t stepsPerRule = 20'000;  ///< PCRE2 steps of one indentation or word find, at most.
+constexpr std::size_t maxRuleBytes =
+    std::size_t{16} * 1024U;                   ///< Lines longer than this aren't matched to the indentation rules.
+constexpr std::size_t maxLookBack = 256;       ///< Lines looked back for the one an outdent compares with.
+constexpr std::uint32_t stepsPerRule = 20'000; ///< PCRE2 steps of one indentation or word find, at most.
 
 /// @brief A code point in UTF-8.
 /// @param c The code point.

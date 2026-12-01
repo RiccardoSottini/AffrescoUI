@@ -34,7 +34,7 @@ namespace affresco::detail {
 #ifndef _WIN32
 	const int descriptor = ::open(file.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
 	if(descriptor < 0) return false;
-	struct stat status {};
+	struct stat status{};
 	bool written = ::fstat(descriptor, &status) == 0 && S_ISREG(status.st_mode) && status.st_uid == ::geteuid() &&
 	               ::ftruncate(descriptor, 0) == 0;
 	for(std::size_t offset = 0; written && offset < text.size();) {
@@ -69,12 +69,27 @@ inline void makePrivateFolders(const std::filesystem::path& folder, std::error_c
 	}
 	std::ranges::reverse(missing); // each folder made inside one already there
 	for(const std::filesystem::path& at : missing) {
+#ifndef _WIN32
+		// Made 0700 at once (the umask can only take from it), so it is never anyone else's for a moment; then set to
+		// exactly 0700 through a descriptor, which never follows a link planted in its place meanwhile
+		if(::mkdir(at.c_str(), S_IRWXU) != 0) {
+			if(errno == EEXIST) continue; // made meanwhile by someone else: theirs keeps its permissions
+			error = std::error_code(errno, std::generic_category());
+			return;
+		}
+		const int descriptor = ::open(at.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+		if(descriptor >= 0) {
+			static_cast<void>(::fchmod(descriptor, S_IRWXU)); // made, and usable as it is if this fails
+			::close(descriptor);
+		}
+#else
 		if(!std::filesystem::create_directory(at, error)) {
 			if(error) return;
 			continue; // made meanwhile by someone else: theirs keeps its permissions
 		}
 		std::filesystem::permissions(at, std::filesystem::perms::owner_all, std::filesystem::perm_options::replace,
 		                             ignored); // made, and usable as it is if this fails
+#endif
 	}
 	if(!std::filesystem::is_directory(folder, ignored) && !error)
 		error = std::make_error_code(std::errc::not_a_directory); // a file in its place

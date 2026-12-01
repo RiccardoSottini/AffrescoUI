@@ -1,7 +1,7 @@
 /// @file
 /// @brief The protocol's transcript: every line three peers of the board app (CommandBoard.hpp) receive over a script
 /// of messages (hello, getCommands, runs allowed, waiting and refused, undoRun, a revision, getDocument), compared
-/// byte for byte with a fixture recorded from the code before the efficiency work. A faster session must send exactly
+/// byte for byte with a fixture recorded from the earlier, slower code. A faster session must send exactly
 /// what the slower one sent: the same messages, in the same order, with the same bytes.
 ///
 /// The fixture, tests/unit/fixtures/protocol/transcript.txt, was recorded once from the unchanged code, by running

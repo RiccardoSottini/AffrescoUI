@@ -373,7 +373,8 @@ can't set the window title unless the node's `allowTitle` is true (and then only
 clipboard writes (OSC 52) and the bell are dropped, and its replies to queries go back to the program only. Its
 scrollback is bounded (10,000 lines at most), a screen keeps at most 16 terminals, and `runInTerminal` types at most
 64 KiB a line; the terminal steps are control steps, so a revision can't add one. The host grants the program (Forge
-grants the user's login shell, started in the open folder); the screen document only names the service.
+grants the user's login shell, started in the open folder); the screen document only names the service. The program
+receives only the person's own typing: a key a step or a key binding presses goes to the document's keys instead.
 
 ### Debug adapters
 
@@ -408,6 +409,11 @@ starts checked, and the person unchecks what they don't want (a click anywhere o
 closing the window, allows none, and the host asks again next time. A shell
 or an interpreter (`sh`, `bash`, `python3`, `node`, `cmd`, `pwsh`, ...: `AppCapability::runsAnyCommand()`) is named
 for what it gives, any command run as the person, not as one program.
+
+The folders a screen's data goes in (the data folder, an app's folder in it, a place's records, the folder of a data
+file the host sets) are their owner's only (`0700`) when they are new: made so at once, whatever the umask, and set
+through a descriptor that follows no link. A folder already there keeps its permissions, as a state file does. A data
+store's files (with its `-wal` and `-shm`) are made readable and writable by their owner only (`0600`).
 
 ### Channels a screen declares
 A screen's `channels` section names local sockets the screen connects to. Relative paths are resolved in
@@ -779,7 +785,9 @@ verify. Its `author` is shown as written, not as a proof, and `affrescoui` print
 characters that steer a terminal written out (`\x1b`), so a name can't redraw the review it is shown in. Writing
 (`affrescoui pack`) keeps out the records, the state, the history and every file the manifest doesn't reach (a link
 to a folder among its assets is left out), and refuses to write a package holding the person's paths or what looks
-like a key or a token.
+like a key or a token. An export and an install follow no link out of the app, as the rest of the host doesn't: an
+app folder of a granted root that is a link, an app's history folder that is a link or another user's, and a base
+app's folder that is itself a link are left out.
 
 Installing one (`affrescoui install`, `Screen::proposePackage`; VERSION_CONTROL.md, "Installing a package") gives its
 code no more authority than a revision:
@@ -1084,7 +1092,7 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A document, without its state (`Rules::validate`, at load and after every revision) | 32 MiB as JSON |
 | The state: the document's own, and the live state after a revision (unless it was already larger) | 32 MiB as JSON |
 | A scenarios file (`affrescoui test`, `run_scenarios`; an agent can write one) | 1,000 scenarios, 10,000 steps each, 100,000 bytes a `type`, a `wait` of 10 minutes of the scenario's clock and 1,000,000 timer runs in one, 100 moves a `drag`, a `resize` side of 16,384; names of letters, digits, `-`, `_` and `.` (they become file names) |
-| A golden image read by an image expectation | An 8-bit RGB or RGBA PNG, not interlaced, of 32 Mi pixels at most; anything else is refused |
+| A golden image read by an image expectation | An 8-bit RGB or RGBA PNG, not interlaced, of 32 Mi pixels at most and a file of 256 MiB at most; anything else is refused. A golden image or capture is never written through a link |
 | Design tokens (`tokens`) | 4,096 tokens, 32 themes, aliases 16 deep (a circle is an error); more is refused |
 | Sizes and styles of fonts one document derives (rich text runs) | 32 |
 | One label's rich text (`runs`) | 256 runs, 64 Ki code points in all, 2,048 bytes a link |
@@ -1112,7 +1120,9 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Remote peers (`PeerServerOptions`) connected or opening at once | 32; more are refused with 503 |
 | Connections one address may open | 5 a second, 10 at once; more are refused with 429. 4,096 addresses are tracked (past that, those back to a full burst are forgotten) |
 | A remote peer's token | 5 s to arrive (as a first message); 8 KiB at most |
+| Messages one remote peer sent that the main thread hasn't handled yet | 4,096, and 64 MiB in all; a peer that sends faster than they are handled is closed (1008) |
 | A glTF file Modello imports, and each buffer and image file beside it (`GltfLimits`, checked before reading) | 256 MiB; 512 MiB of buffers in all |
+| What parsing one glTF file may allocate (`GltfLoad.cpp`) | 46 bytes per byte of the file, and at least 64 MiB; a file that needs more is refused |
 | What one glTF file holds | 10,000 nodes 64 deep, 10,000 meshes and primitives, 1,000 materials, 8 Mi vertices, 24 Mi indices, 256 images of 8,192 pixels a side and 16 Mi pixels each, 256 animations of 1 Mi keyframes in all |
 | A 3D scene in a document (`SceneLimits`) | 100,000 nodes 64 deep, 10,000 materials |
 | A material graph (`MaterialGraphLimits`) | 256 nodes, 1,024 links |

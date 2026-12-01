@@ -25,7 +25,6 @@
 #endif
 
 using affresco::json;
-using affresco::RevisionStatus;
 using affresco::test::forgeCommit;
 using affresco::test::forgeRefs;
 using affresco::test::objectFile;
@@ -193,7 +192,7 @@ TEST_CASE("vcs history untrusted: an object that is a link gives only what its i
 		INFO(error);
 		CHECK(error.starts_with("AffrescoUI history: " + object.string() + ": "));
 		CHECK(error.contains("A damaged history is never loaded"));
-		CHECK_FALSE(error.contains("secret")); // read, refused, and never shown
+		CHECK_FALSE(error.contains("secret"));           // read, refused, and never shown
 		CHECK(readText(elsewhere) == "{\"secret\": 1}"); // untouched
 	}
 	SUBCASE("to a pipe") {

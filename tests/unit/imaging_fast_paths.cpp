@@ -281,6 +281,25 @@ std::vector<std::uint8_t> referenceThumbnail(const Document& document, int side)
 /// @brief Whether two floats are the same value: equal (so +0 and -0 are), or both NaN.
 [[nodiscard]] bool same(float left, float right) { return left == right || (std::isnan(left) && std::isnan(right)); }
 
+/// @brief Whether two tiles hold the same bytes, but for the sign of a NaN half: which NaN's sign an addition keeps
+/// depends on the order the compiler gives its operands (it differs at -O1), and a NaN is no value to keep.
+/// @param left A tile.
+/// @param right Another, of the same format and size.
+/// @return true if every byte is the same, or every differing pair of bytes is two rgba16f NaN halves.
+[[nodiscard]] bool sameBytes(const Tile& left, const Tile& right) {
+	const std::span<const std::uint8_t> one = left.bytes(), other = right.bytes();
+	if(one.size() != other.size()) return false;
+	if(left.format() != PixelFormat::rgba16f) return std::ranges::equal(one, other);
+	const auto isNaN = [](std::uint16_t half) { return (half & 0x7c00u) == 0x7c00u && (half & 0x03ffu) != 0; };
+	for(std::size_t at = 0; at + 1 < one.size(); at += 2) {
+		const auto a = static_cast<std::uint16_t>(one[at] | (one[at + 1] << 8));
+		const auto b = static_cast<std::uint16_t>(other[at] | (other[at + 1] << 8));
+		const bool sameNaN = isNaN(a) && isNaN(b) && (a & 0x7fffu) == (b & 0x7fffu);
+		if(a != b && !sameNaN) return false;
+	}
+	return true;
+}
+
 /// @brief Whether two pixels are the same, channel by channel.
 [[nodiscard]] bool same(const Pixel& left, const Pixel& right) {
 	return same(left.red, right.red) && same(left.green, right.green) && same(left.blue, right.blue) &&
@@ -461,7 +480,7 @@ TEST_CASE("imaging tiles: mips are byte-identical to the reference downsample") 
 			REQUIRE(static_cast<bool>(fast) == static_cast<bool>(reference));
 			if(!fast) continue;
 			CHECK(fast->format() == reference->format());
-			CHECK(std::memcmp(fast->bytes().data(), reference->bytes().data(), fast->bytes().size()) == 0);
+			CHECK(sameBytes(*fast, *reference));
 		}
 	// Every special half as a whole uniform tile, and spread through a random one
 	for(const std::uint16_t half : specialHalves) {
@@ -474,8 +493,30 @@ TEST_CASE("imaging tiles: mips are byte-identical to the reference downsample") 
 		                                                          randomTile(PixelFormat::rgba16f, random), tile};
 		const auto fast = downsample(children, PixelFormat::rgba16f);
 		const auto reference = referenceDownsample(children, PixelFormat::rgba16f);
-		CHECK(std::memcmp(fast->bytes().data(), reference->bytes().data(), fast->bytes().size()) == 0);
+		CHECK(sameBytes(*fast, *reference));
 	}
+	// The comparison lets a NaN's sign differ, and nothing else: not a zero's sign, not another bit
+	Tile one(PixelFormat::rgba16f), other(PixelFormat::rgba16f);
+	const auto write = [](Tile& tile, std::uint16_t first, std::uint16_t second) {
+		tile.bytes()[0] = static_cast<std::uint8_t>(first & 0xffu);
+		tile.bytes()[1] = static_cast<std::uint8_t>(first >> 8);
+		tile.bytes()[2] = static_cast<std::uint8_t>(second & 0xffu);
+		tile.bytes()[3] = static_cast<std::uint8_t>(second >> 8);
+	};
+	write(one, 0x7e00u, 0x3c00u);
+	write(other, 0xfe00u, 0x3c00u);
+	CHECK(sameBytes(one, other));
+	write(other, 0xfe01u, 0x3c00u);
+	CHECK_FALSE(sameBytes(one, other));
+	write(one, 0x0000u, 0x3c00u);
+	write(other, 0x8000u, 0x3c00u);
+	CHECK_FALSE(sameBytes(one, other));
+	write(other, 0x0000u, 0x3c01u);
+	CHECK_FALSE(sameBytes(one, other));
+	const Tile bytes(PixelFormat::rgba8);
+	Tile changed(PixelFormat::rgba8);
+	changed.bytes()[5] = 0x80u;
+	CHECK_FALSE(sameBytes(bytes, changed));
 }
 
 TEST_CASE("imaging document: the compositor's fast paths equal the reference") {

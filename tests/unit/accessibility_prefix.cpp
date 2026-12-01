@@ -43,8 +43,7 @@ struct Editing {
 	TextEditor* editor = nullptr;             ///< The editor.
 
 	/// @brief Opens it.
-	Editing() : window(createHeadlessWindow(300, 200, clock)) {
-		editor = &window->root().add<TextEditor>();
+	Editing() : window(createHeadlessWindow(300, 200, clock)), editor(&window->root().add<TextEditor>()) {
 		editor->setSize(affresco::px(300), affresco::px(200));
 		window->render(); // laid out: only shown panels are in the tree
 	}
@@ -62,8 +61,8 @@ struct Editing {
 
 TEST_CASE("accessibility: an editor's value is the start of its text, cut where cutting the whole text cuts") {
 	const Editing editing;
-	const std::vector<std::string> characters{"a", "\xC3\xA9", "\xE6\xBC\xA2", "\xF0\x9F\x99\x82", "\n",
-	                                          "\xFF", "\x80", "\xF0\x9F\x99", "\xC3"}; // the last four are invalid
+	const std::vector<std::string> characters{"a",    "\xC3\xA9",     "\xE6\xBC\xA2", "\xF0\x9F\x99\x82", "\n", "\xFF",
+	                                          "\x80", "\xF0\x9F\x99", "\xC3"}; // the last four are invalid
 	std::size_t checked = 0;
 	for(const std::string& character : characters) {
 		for(const std::size_t size : {std::size_t{0}, maxAccessibleText - 1, maxAccessibleText, maxAccessibleText + 1,
@@ -101,7 +100,7 @@ TEST_CASE("accessibility: reading an editor's value takes as long for 50 MB of t
 		}
 		return best;
 	};
-	const double small = fastest(50 * 1024), large = fastest(std::size_t{50} << 20U);
+	const double small = fastest(std::size_t{50} * 1024), large = fastest(std::size_t{50} << 20U);
 	MESSAGE("accessible value of 50 KB: " << small * 1e6 << " us; of 50 MB: " << large * 1e6 << " us");
 	CHECK(large <= 3.0 * small);
 }

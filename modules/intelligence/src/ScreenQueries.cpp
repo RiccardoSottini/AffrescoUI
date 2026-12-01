@@ -931,8 +931,8 @@ std::optional<std::string> formatGuide(const std::string& guide, const std::stri
 		std::vector<const Page*> all;
 		all.reserve(sections.size());
 		for(const Page& page : sections) all.push_back(&page);
-		return sections.front().text + "\n\nTopics (pass one as `topic`): " + titlesAfterFirst(all) +
-		       ". \"all\" gives the whole guide.";
+		return sections.front().text + "\n\nTopics (pass one as `topic`, or \"all\" for the whole guide): " +
+		       titlesAfterFirst(all) + ".";
 	}
 	const std::vector<const Page*> matches = matchingPages(sections, wanted);
 	if(matches.empty()) return std::nullopt;

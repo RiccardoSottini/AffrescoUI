@@ -16,6 +16,12 @@
 #include <system_error>
 #include <vector>
 
+#ifndef _WIN32
+#include <cerrno>
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
 namespace affresco::automation::detail {
 
 namespace {
@@ -47,12 +53,27 @@ std::optional<std::vector<std::uint8_t>> readBytes(const std::filesystem::path& 
 /// @param rgb width * height * 3 bytes.
 /// @return Whether it was written: never through a link, which would write wherever it points.
 bool writePng(const std::filesystem::path& path, int width, int height, std::span<const std::uint8_t> rgb) {
+	const std::string png = affresco::detail::encodePng(width, height, rgb);
+	if(png.empty()) return false;
+#ifndef _WIN32
+	// Opened without following a link, so one planted after any check can't take the picture elsewhere
+	const int descriptor = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0666);
+	if(descriptor < 0) return false;
+	bool written = true;
+	for(std::size_t offset = 0; written && offset < png.size();) {
+		const ::ssize_t count = ::write(descriptor, png.data() + offset, png.size() - offset);
+		if(count < 0 && errno == EINTR) continue;
+		written = count > 0;
+		offset += written ? static_cast<std::size_t>(count) : 0;
+	}
+	return ::close(descriptor) == 0 && written;
+#else
 	std::error_code failed;
 	if(std::filesystem::is_symlink(std::filesystem::symlink_status(path, failed))) return false;
-	const std::string png = affresco::detail::encodePng(width, height, rgb);
 	std::ofstream file(path, std::ios::binary | std::ios::trunc);
 	file.write(png.data(), static_cast<std::streamsize>(png.size()));
-	return !png.empty() && static_cast<bool>(file);
+	return static_cast<bool>(file);
+#endif
 }
 
 /// @brief Compares a frame with its golden image, pixel by pixel, and draws what differs: the golden image faded to

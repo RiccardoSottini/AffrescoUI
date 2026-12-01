@@ -23,6 +23,9 @@ constexpr std::chrono::milliseconds idleSlice{60000};
 /// (ClientOptions::maxUndelivered): a peer that sends faster than they are handled is closed (1008), so it can't make
 /// the main thread hold an unbounded queue.
 constexpr std::size_t maxUnhandledMessages = 4096;
+/// The most bytes those unhandled messages may hold together: messages of up to maxMessageBytes each mustn't add up
+/// to gigabytes before the count above is reached.
+constexpr std::size_t maxUnhandledBytes = std::size_t{64} << 20;
 
 } // namespace
 
@@ -174,18 +177,22 @@ bool PeerConnection::handleFrames() {
 
 bool PeerConnection::handle(FrameEvent event) {
 	switch(event.kind) {
-	case FrameEvent::Kind::Message:
-		if(unhandled_.fetch_add(1) >= maxUnhandledMessages) {
+	case FrameEvent::Kind::Message: {
+		const std::size_t size = event.data.size();
+		if(unhandled_.fetch_add(1) >= maxUnhandledMessages ||
+		   unhandledBytes_.fetch_add(size) + size > maxUnhandledBytes) {
 			const std::string reason = "Messages arrive faster than they are handled.";
 			log(LogLevel::Warning, "A remote peer from " + connection_->peer() + " was closed: " + reason);
 			queue(encodeFrame(Opcode::Close, closePayload(1008, reason)), true);
 			return false;
 		}
-		post([message = std::move(event.data)](PeerConnection& connection) {
+		post([message = std::move(event.data), size](PeerConnection& connection) {
 			--connection.unhandled_;
+			connection.unhandledBytes_ -= size;
 			connection.onMessage(message);
 		});
 		return true;
+	}
 	case FrameEvent::Kind::Ping: queue(encodeFrame(Opcode::Pong, event.data)); return true;
 	case FrameEvent::Kind::Pong: return true;
 	case FrameEvent::Kind::Close: queue(encodeFrame(Opcode::Close, closePayload(1000, "")), true); return false;

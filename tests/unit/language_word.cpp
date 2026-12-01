@@ -52,7 +52,7 @@ struct Built {
 
 	/// @brief Types one character.
 	/// @param c The character.
-	void type(char32_t c) {
+	void type(char32_t c) const {
 		window->routeChar({c});
 		window->render();
 	}

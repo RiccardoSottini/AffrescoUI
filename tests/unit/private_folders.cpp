@@ -15,6 +15,8 @@
 
 #ifndef _WIN32 // Windows has no such permissions
 
+#include <sys/stat.h>
+
 namespace {
 
 namespace fs = std::filesystem;
@@ -53,6 +55,32 @@ TEST_CASE("private folders: each new folder is its owner's only, and one already
 	CHECK_FALSE(error);
 	CHECK(permissionsOf(base / "a") == (fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec));
 	CHECK(permissionsOf(base / "a" / "d") == fs::perms::owner_all);
+}
+
+TEST_CASE("private folders: a new folder is exactly its owner's whatever the umask, and a link is left as it is") {
+	const fs::path base = freshFolder("umask");
+	const ::mode_t previous = ::umask(0277); // takes the owner's own write away, and nothing from the others
+	std::error_code error;
+	affresco::detail::makePrivateFolders(base / "a" / "b", error);
+	::umask(0);
+	affresco::detail::makePrivateFolders(base / "c", error); // nothing taken: never more than the owner's
+	::umask(previous);
+	CHECK_FALSE(error);
+	CHECK(permissionsOf(base / "a") == fs::perms::owner_all);
+	CHECK(permissionsOf(base / "a" / "b") == fs::perms::owner_all);
+	CHECK(permissionsOf(base / "c") == fs::perms::owner_all);
+
+	const fs::path target = freshFolder("umask-target");
+	fs::permissions(target, fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec);
+	fs::create_directory_symlink(target, base / "link");
+	affresco::detail::makePrivateFolders(base / "link", error); // there already, through a link: kept as it is
+	CHECK_FALSE(error);
+	CHECK(permissionsOf(target) == (fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec));
+	fs::remove(base / "link");
+	fs::create_directory_symlink(base / "nowhere", base / "dangling");
+	affresco::detail::makePrivateFolders(base / "dangling", error); // a link to nothing isn't followed to make it
+	CHECK(error);
+	CHECK_FALSE(fs::exists(base / "nowhere"));
 }
 
 TEST_CASE("private folders: a folder there already is no error, and a file in the way is") {

@@ -110,14 +110,17 @@ TEST_CASE("render: keyframeValueAt answers from its keyframes when their times a
 	                                             {-5.0, 2.0e6, notANumber, 1.0}};
 	for(const std::vector<double>& times : mixes) {
 		std::vector<TimelineKeyframe> keyframes;
-		for(std::size_t i = 0; i < times.size(); ++i) keyframes.push_back(keyframe(times[i], 10.0 * double(i + 1)));
+		keyframes.reserve(times.size());
+		for(std::size_t i = 0; i < times.size(); ++i)
+			keyframes.push_back(keyframe(times[i], 10.0 * static_cast<double>(i + 1)));
 		for(const double time : {notANumber, -infinity, -1.0, 0.0, 0.5, 5.0, 3.0e6, infinity}) {
 			CAPTURE(time);
 			const std::optional<double> value = keyframeValueAt(keyframes, time);
 			REQUIRE(value.has_value());
-			if(std::isfinite(*value)) { // interpolated: between the smallest value and the largest
-				CHECK(*value >= 10.0);
-				CHECK(*value <= 10.0 * static_cast<double>(times.size()));
+			const double found = value.value_or(notANumber);
+			if(std::isfinite(found)) { // interpolated: between the smallest value and the largest
+				CHECK(found >= 10.0);
+				CHECK(found <= 10.0 * static_cast<double>(times.size()));
 			}
 		}
 	}

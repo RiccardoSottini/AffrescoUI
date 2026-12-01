@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <functional>
 #include <random>
 #include <string>
@@ -349,6 +350,16 @@ TEST_CASE("automation: a golden image is never written through a link, nor read 
 	CHECK(linked.outcome == automation::Picture::Outcome::Differs);
 	CHECK(linked.problem == "could not write " + (options.goldens / "a-linked.png").string());
 	CHECK_FALSE(std::filesystem::exists(elsewhere));
+
+	// Recording over every golden image: a link to a file there is refused too, and the file is left as it was
+	std::ofstream(elsewhere) << "kept";
+	std::filesystem::create_symlink(elsewhere, options.goldens / "a-updated.png");
+	options.policy = automation::Goldens::Update;
+	CHECK(check("a-updated").problem == "could not write " + (options.goldens / "a-updated.png").string());
+	CHECK(check("a-plain").outcome == automation::Picture::Outcome::Recorded); // a plain one is written over
+	options.policy = automation::Goldens::RecordMissing;
+	std::ifstream kept(elsewhere);
+	CHECK(std::string(std::istreambuf_iterator<char>(kept), {}) == "kept");
 #endif
 
 	// Over 256 MiB, refused by its size (sparse: nothing is written to the disk)

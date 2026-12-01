@@ -303,7 +303,8 @@ TEST_CASE("intelligence: the screen queries give the outline, a node, a search a
 	CHECK(intelligence::findNodes(document, "label", "", "", json(), 20).find("2 found") == 0);
 
 	const std::string guide = "# Format\nIntro.\n## Revisions\nEdits.\n```\n## not a heading\n```\n### label\nText.\n";
-	CHECK(intelligence::formatGuide(guide)->find("Topics (pass one as `topic`): Revisions, label.") !=
+	CHECK(intelligence::formatGuide(guide).value_or("").find("Topics (pass one as `topic`, or \"all\" for the whole guide): Revisions, "
+	                                             "label.") !=
 	      std::string::npos);
 	CHECK(intelligence::formatGuide(guide, "revisions")->find("Edits.") != std::string::npos);
 	CHECK_FALSE(intelligence::formatGuide(guide, "nothing").has_value());

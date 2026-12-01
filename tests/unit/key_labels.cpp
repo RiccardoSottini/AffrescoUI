@@ -13,15 +13,17 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+namespace {
 namespace reference {
 
-// The reference copies below are the library's functions as they were, kept unchanged so that a refactor of the
-// library's can be compared with them. Don't tidy them: they are the specification.
+// The reference copies below behave as the library's functions did, so that a refactor of the library's can be
+// compared with them. Don't change what they give: they are the specification.
 
 /// The labels of the keys whose names are words, for the mac and pc notations.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 15> wordLabels = {{{"minus", "-"},
@@ -96,6 +98,24 @@ std::string platformLabel(const Press& press, bool mac) {
 	       (press.cmd ? "Super+" : "") + key;
 }
 
+/// @brief A key named by a word, in the letters notation (the reference copy).
+/// @param key The key's name, of more than one character.
+/// @return Its label: the table's, else the name in angle brackets.
+std::string letterName(const std::string& key) {
+	for(const auto& [name, label] : letterLabels)
+		if(key == name) return std::string(label);
+	return "<" + key + ">";
+}
+
+/// @brief The modifiers before a key in the letters notation (the reference copy).
+/// @param press The press.
+/// @param shift Whether Shift is still written.
+/// @return Them, as "C-M-S-s-" or a part of it.
+std::string letterModifiers(const Press& press, bool shift) {
+	return std::string(press.ctrl ? "C-" : "") + (press.alt ? "M-" : "") + (shift ? "S-" : "") +
+	       (press.cmd ? "s-" : "");
+}
+
 /// @brief A press in the letters notation (the reference copy).
 /// @param press The press.
 /// @return Its label.
@@ -111,21 +131,14 @@ std::string lettersLabel(const Press& press) {
 		key = std::string(1, shiftedKeys[typed]);
 		shift = false;
 	} else if(key.size() > 1) {
-		bool named = false;
-		for(const auto& [name, label] : letterLabels)
-			if(key == name) {
-				key = label;
-				named = true;
-			}
-		if(!named) key = "<" + key + ">";
+		key = letterName(key);
 	}
 	if(key.size() == 1)
 		if(const std::size_t at = plainKeys.find(key[0]); at != std::string_view::npos && shift) {
 			key = std::string(1, shiftedKeys[at]);
 			shift = false;
 		}
-	return std::string(press.ctrl ? "C-" : "") + (press.alt ? "M-" : "") + (shift ? "S-" : "") +
-	       (press.cmd ? "s-" : "") + key;
+	return letterModifiers(press, shift) + key;
 }
 
 /// @brief A chord's label in a notation (the reference copy).
@@ -183,12 +196,11 @@ std::string normalizeChord(std::string_view text) {
 
 } // namespace reference
 
-namespace {
-
 /// @brief Every key name the label tables, the key codes and a few unknown names give.
 /// @return The names, some repeated.
 std::vector<std::string> keyNames() {
 	std::vector<std::string> names;
+	names.reserve(256);
 	for(const auto& [name, label] : reference::wordLabels) names.emplace_back(name);
 	for(const auto& [name, label] : reference::letterLabels) names.emplace_back(name);
 	for(const char c : reference::plainKeys) names.emplace_back(1, c);
@@ -212,6 +224,7 @@ std::vector<std::string> keyNames() {
 /// @return The prefixes, from "" to "cmd+ctrl+alt+shift+".
 std::vector<std::string> modifierPrefixes() {
 	std::vector<std::string> prefixes;
+	prefixes.reserve(16);
 	for(int set = 0; set < 16; ++set)
 		prefixes.push_back(std::string(set & 8 ? "cmd+" : "") + (set & 1 ? "ctrl+" : "") + (set & 2 ? "alt+" : "") +
 		                   (set & 4 ? "shift+" : ""));
@@ -276,16 +289,16 @@ TEST_CASE("Chords: every press written with '+', spaces and mixed case normalise
 	for(const std::string& name : names)
 		for(const std::string& prefix : prefixes) {
 			const std::string press = prefix + name;
-			std::vector<std::string> writings = {press,
-			                                     mixedCase(press),
-			                                     spaced(press, true),
-			                                     spaced(press, false),
-			                                     "  " + press + "  ",
-			                                     press + " " + press,
-			                                     "ctrl+k " + mixedCase(spaced(press, false)),
-			                                     prefix + " " + name + " +",
-			                                     "+" + press,
-			                                     press + "+"};
+			const std::vector<std::string> writings = {press,
+			                                           mixedCase(press),
+			                                           spaced(press, true),
+			                                           spaced(press, false),
+			                                           std::format("  {}  ", press),
+			                                           std::format("{} {}", press, press),
+			                                           std::format("ctrl+k {}", mixedCase(spaced(press, false))),
+			                                           std::format("{} {} +", prefix, name),
+			                                           "+" + press,
+			                                           press + "+"};
 			for(const std::string& written : writings) {
 				INFO(written);
 				CHECK(affresco::format::normalizeChord(written) == reference::normalizeChord(written));

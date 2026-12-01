@@ -316,6 +316,30 @@ TEST_CASE("remote peers: messages that arrive faster than they are handled close
 	CHECK(closed == 1);
 }
 
+TEST_CASE("remote peers: unhandled messages that add up past 64 MiB close the peer") {
+	Fixture fixture;
+	RawPeer peer = upgrade(fixture.server->port(), "Authorization: Bearer good\r\n");
+	REQUIRE(peer.answer.starts_with("HTTP/1.1 101"));
+	REQUIRE(fixture.executor.runUntil([&] { return !fixture.peers.empty(); }));
+	std::size_t received = 0;
+	int closed = 0;
+	fixture.peers.front()->onMessage.connect([&](const std::string&) { ++received; });
+	fixture.peers.front()->onClosed.connect([&] { ++closed; });
+	// 70 messages of 1 MiB, far fewer than the count bound, while the main thread runs nothing
+	const std::string message =
+	    encodeFrame(Opcode::Text, std::string(std::size_t{1} << 20, 'x'), std::array<std::uint8_t, 4>{1, 2, 3, 4});
+	for(int i = 0; i < 70; ++i)
+		if(!peer.connection->send(message, 2s)) break; // fails once the server has closed
+	const auto frame = nextFrame(peer);
+	REQUIRE(frame);
+	CHECK(frame->kind == FrameEvent::Kind::Close);
+	CHECK(frame->code == 1008);
+	CHECK(fixture.executor.runUntil([&] { return closed != 0; }));
+	fixture.executor.runFor(50ms);
+	CHECK(received == 64); // 64 MiB were held; the next message closed the peer
+	CHECK(closed == 1);
+}
+
 TEST_CASE("remote peers: past the rate, an address is told once, and the next connections are closed at once") {
 	PeerServerOptions options;
 	options.connectionBurst = 1;

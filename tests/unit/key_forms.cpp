@@ -11,6 +11,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 
 using affresco::json;
 using affresco::detail::createHeadlessWindow;
@@ -38,7 +39,7 @@ struct Built {
 	/// @brief Presses and releases a key, then draws.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
-	void press(affresco::Key key, int mods = 0) {
+	void press(affresco::Key key, int mods = 0) const {
 		window->routeKey({key, 0, affresco::Action::Press, affresco::Mods{mods}});
 		window->routeKey({key, 0, affresco::Action::Release, affresco::Mods{mods}});
 		window->render();
@@ -50,7 +51,7 @@ struct Built {
 };
 
 /// @brief A screen whose "keys" are written in several ways.
-const std::string screenText = R"json({ "format": "affrescoui-screen", "version": 2, "state": { "n": 0 },
+constexpr std::string_view screenText = R"json({ "format": "affrescoui-screen", "version": 2, "state": { "n": 0 },
 	"actions": { "add": [{ "increment": "state.n", "by": 1 }], "addTen": [{ "increment": "state.n", "by": 10 }] },
 	"keys": { "Ctrl + S": "add", "ctrl+K  Ctrl+A": "addTen", "Shift+Ctrl+Z": "add", "F5": "add" },
 	"root": { "id": "root" } })json";
@@ -78,7 +79,7 @@ TEST_CASE("key forms: past maxForms chords, the kept ones are forgotten and norm
 }
 
 TEST_CASE("key forms: a second press normalises none of the document's keys") {
-	Built built(screenText);
+	const Built built{std::string(screenText)};
 	built.press(affresco::Key::S, controlKey);
 	CHECK(built.n() == 1);
 	const std::uint64_t first = ChordForms::normalised();
@@ -91,7 +92,7 @@ TEST_CASE("key forms: a second press normalises none of the document's keys") {
 }
 
 TEST_CASE("key forms: a revision that changes the keys is seen at the next press") {
-	Built built(screenText);
+	Built built{std::string(screenText)};
 	built.press(affresco::Key::S, controlKey);
 	REQUIRE(built.n() == 1);
 	std::string error;

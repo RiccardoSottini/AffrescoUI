@@ -75,7 +75,7 @@ def format_guide(text, topic=None):
     if topic:
         return guide_topic(sections, topic)
     titles = ", ".join(title for title, _ in sections[1:])
-    return sections[0][1] + "\n\nTopics (pass one as `topic`): " + titles + '. "all" gives the whole guide.'
+    return (sections[0][1] + "\n\nTopics (pass one as `topic`, or \"all\" for the whole guide): " + titles + ".")
 
 
 def guide_topic(sections, topic):

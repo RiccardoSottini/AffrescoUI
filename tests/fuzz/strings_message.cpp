@@ -148,8 +148,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		const Arguments arguments = argumentsOf(parameters);
 		for(const locale::LocaleData& each : locale::localeData()) formatValues(each, arguments);
 		compareTexts(arguments);
-	} catch(const affresco::DocumentError&) {
-		// a refusal that names its place: allowed
+	} catch(const affresco::DocumentError&) { // NOLINT(bugprone-empty-catch): a refusal that names its place
 	}
 	return 0;
 }

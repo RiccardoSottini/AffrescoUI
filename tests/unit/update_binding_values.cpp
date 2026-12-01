@@ -56,7 +56,7 @@ TEST_CASE("binding values: objects and lists made at random give what evaluate()
 	const json empty = json::object();
 	const Scope locals{nullptr, nullptr, {{"name", "Ada"}}, {}, {}};
 	const Context context{state, empty, empty, empty, locals, empty};
-	std::mt19937 random(20261130U);
+	std::mt19937 random(20261130U); // NOLINT(bugprone-random-generator-seed): fixed, so a failure reproduces
 	for(int round = 0; round < 500; ++round) {
 		const json value = made(random, 3);
 		const Binding binding(value);

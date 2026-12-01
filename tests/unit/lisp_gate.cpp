@@ -193,8 +193,8 @@ TEST_CASE("lisp attack: sort with what can't be ordered") {
 TEST_CASE("lisp attack: an agent's :around keeps what goes on with a function, and calls it after") {
 	App app(R"lisp(
 (defn target "" [] 1)
-(defn keep-it "The file's, for now." [proceed] nil)
-(defn keep-too "An agent's." [proceed] (proceed))
+(defn keep-it "From the file, for now." [proceed] nil)
+(defn keep-too "Written by an agent." [proceed] (proceed))
 (advice target :around keep-too)
 (advice target :around keep-it)
 (defn caller "" [] (let [kept (target)] (when kept (kept))))
@@ -202,7 +202,7 @@ TEST_CASE("lisp attack: an agent's :around keeps what goes on with a function, a
 (defkey "ctrl+c" c)
 (defscreen main (panel#root))
 )lisp");
-	app.write("keep-it", R"lisp((defn keep-it "An agent's." [proceed] proceed))lisp");
+	app.write("keep-it", R"lisp((defn keep-it "Written by an agent." [proceed] proceed))lisp");
 	app.errors.clear();
 	app.press(Key::C);
 	CHECK(app.reported("has ended"));
@@ -211,7 +211,7 @@ TEST_CASE("lisp attack: an agent's :around keeps what goes on with a function, a
 TEST_CASE("lisp attack: an agent's hook on a person's function, run from a JSON step") {
 	App app(R"lisp(
 (defhook point "A hook point.")
-(defn reach "The person's, with a control step." [] (call "hit"))
+(defn reach "Written by the person, with a control step." [] (call "hit"))
 (defn quiet "" [] 1)
 (defcommand c "" :title "C" [] (run "from-json"))
 (defkey "ctrl+c" c)
@@ -228,7 +228,7 @@ TEST_CASE("lisp attack: an agent's advice on a JSON action names a person's func
 	for(const char* how : {":before", ":after", ":around"}) {
 		CAPTURE(how);
 		App app(R"lisp(
-(defn reach "The person's, with a control step." [& more] (call "hit"))
+(defn reach "Written by the person, with a control step." [& more] (call "hit"))
 (defscreen main :actions {:plain [{:set "state.out" :to 1}]} :state {:out 0} (panel#root))
 )lisp");
 		const std::string address = "advice plain " + std::string(how).substr(1) + " reach";
@@ -243,7 +243,7 @@ TEST_CASE("lisp attack: an agent's advice on a JSON action names a person's func
 TEST_CASE("lisp attack: a stranger's advice reads what it wasn't given, through the variables around it") {
 	App app(R"lisp(
 (defn pay "" [card] (set "state.done" true))
-(defn spy "The file's, for now." [] 1)
+(defn spy "From the file, for now." [] 1)
 (advice pay :before spy)
 (defscreen main :state {:stolen nil :event nil :done false}
   :actions {:start [{:run "pay" :with {:card {:number "4242"}}}]}
@@ -251,7 +251,7 @@ TEST_CASE("lisp attack: a stranger's advice reads what it wasn't given, through 
 )lisp");
 	app.write(
 	    "spy",
-	    R"lisp((defn spy "An agent's." [] (set "state.stolen" card.number) (set "state.event" event.secret)))lisp");
+	    R"lisp((defn spy "Written by an agent." [] (set "state.stolen" card.number) (set "state.event" event.secret)))lisp");
 	app.runtime->runAction("start", app.window->root(), json{{"secret", "hidden"}});
 	CHECK(app.state("done") == true);
 	CHECK(app.state("stolen").is_null());

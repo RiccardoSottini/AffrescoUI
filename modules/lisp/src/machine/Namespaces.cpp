@@ -236,10 +236,10 @@ std::string requiredFile(const std::string& file, const std::string& path) {
 }
 
 /// @brief Checks a `:refer` of the language's namespace: the plain word must already mean the same function.
-/// @param machine The machine.
+/// @param machine The machine, which makes a language function nothing has called yet on first use.
 /// @param file The file, for errors.
 /// @param required The spec.
-void checkLanguageRefers(const Machine& machine, const std::string& file, const Required& required) {
+void checkLanguageRefers(Machine& machine, const std::string& file, const Required& required) {
 	const bool bare = required.name == "clojure.core";
 	for(const std::string& word : required.refers) {
 		const Global* plain = machine.findLanguageGlobal(word);

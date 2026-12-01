@@ -66,8 +66,8 @@ struct HostileGraph {
 
 	/// @brief Opens the window with a model.
 	/// @param model The model.
-	explicit HostileGraph(GraphModel model) : window(createHeadlessWindow(600, 400, clock)) {
-		view = &window->root().add<GraphView>();
+	explicit HostileGraph(GraphModel model)
+	    : window(createHeadlessWindow(600, 400, clock)), view(&window->root().add<GraphView>()) {
 		view->setSize(px(600), px(400));
 		view->setMinimap(true);
 		view->setModel(std::move(model));

@@ -290,8 +290,8 @@ class Guide(unittest.TestCase):
             "\n## Revisions\nEdits."
 
     def test_contents_by_default(self):
-        self.assertEqual(mcp.format_guide(self.GUIDE), "# Format\n\nIntro.\n\nTopics (pass one as `topic`): Nodes, label, "
-                                                       'Revisions. "all" gives the whole guide.')
+        self.assertEqual(mcp.format_guide(self.GUIDE), "# Format\n\nIntro.\n\nTopics (pass one as `topic`, or \"all\" "
+                                                       "for the whole guide): Nodes, label, Revisions.")
 
     def test_a_topic_and_its_subsections(self):
         self.assertTrue(mcp.format_guide(self.GUIDE, "nodes").startswith("## Nodes\nAbout nodes.\n\n### `label`"))

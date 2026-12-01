@@ -88,8 +88,7 @@ struct Nested {
 	/// @param on What runs the callback.
 	/// @param run The callback: given this.
 	Nested(bool doomOuter, Doomed::On on, const std::function<void(Nested&)>& run)
-	    : window(createHeadlessWindow(600, 600, clock)) {
-		holder = &window->root().add<Panel>();
+	    : window(createHeadlessWindow(600, 600, clock)), holder(&window->root().add<Panel>()) {
 		holder->setSize(px(600), px(600));
 		const auto callback = [this, run] { run(*this); };
 		outer = doomOuter ? &holder->add<Doomed>(on, heard, callback) : &holder->add<Panel>();
