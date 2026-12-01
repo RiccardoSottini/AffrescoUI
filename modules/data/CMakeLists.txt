@@ -9,6 +9,7 @@ affrescoui_module(data
 	src/Store.cpp
 	src/StoreFollow.cpp
 	src/StoreJournal.cpp
+	src/StoreQuery.cpp
 	${AFFRESCOUI_SQLITE_SOURCES})
 target_link_libraries(affrescoui_data PUBLIC affrescoui::core nlohmann_json::nlohmann_json)
 target_include_directories(affrescoui_data SYSTEM PRIVATE ${AFFRESCOUI_SQLITE_DIR})

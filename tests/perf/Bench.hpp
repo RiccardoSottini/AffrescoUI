@@ -202,6 +202,11 @@ struct Group {
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> searchWorkloads(Context&);
 
+/// @brief The "data" group's workloads (data.cpp): the data store alone, one record written and its queries brought up
+/// to date over 400 and 10,000 records (with and without a unique field), and one write with a full journal.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> dataWorkloads(Context& context);
+
 /// @brief The "syntax" group's workloads (syntax.cpp): a 100,000-line C++ file parsed and highlighted, and one
 /// keystroke in it parsed again and its screen highlighted, with a budget checked when AFFRESCOUI_PERF_BUDGETS is set.
 /// @return The workloads.

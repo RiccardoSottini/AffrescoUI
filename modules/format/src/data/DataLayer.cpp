@@ -198,15 +198,11 @@ const json* DataLayer::variable() {
 	if(rebuilt) { // every collection's records read again, every query run again
 		value_ = json::object();
 		queryArguments_.clear();
+		asOf_.clear();
 	}
 	for(const auto& [name, model] : store.models()) {
 		if(!rebuilt && !allChanged_ && !changed_.contains(name)) continue; // its records are the same
-		try {
-			value_[name] = store.run({{"from", name}}, "data." + name);
-		} catch(const DocumentError& error) {
-			engine_.report(error.what());
-			value_[name] = json::array();
-		}
+		(void)bringUpToDate(name, {{"from", name}}, "data." + name);
 		changed.insert(name);
 	}
 	changed_.clear();
@@ -243,17 +239,34 @@ void DataLayer::runQuery(const std::string& name, const json& declaration, bool 
 	const bool recordsMoved = !from.is_string() || changed.contains(from.get_ref<const std::string&>());
 	const auto last = queryArguments_.find(name);
 	if(last != queryArguments_.end() && last->second == arguments && !recordsMoved) return; // the same
-	json results;
-	try {
-		results = store().run(arguments, "queries." + name);
-	} catch(const DocumentError& error) {
-		engine_.report(error.what());
-		results = json::array();
-	}
-	const bool differs = !value_.contains(name) || value_[name] != results;
-	if(differs) value_[name] = std::move(results);
+	// Another query than last time: read whole
+	if(last == queryArguments_.end() || last->second != arguments) asOf_.erase(name);
+	const bool differs = bringUpToDate(name, arguments, "queries." + name);
 	if(differs && !rebuilt) markChanged(name);
 	queryArguments_[name] = std::move(arguments);
+}
+
+bool DataLayer::bringUpToDate(const std::string& name, const json& query, const std::string& where) {
+	const data::Store& store = this->store();
+	const auto read = asOf_.find(name);
+	try {
+		if(read != asOf_.end() && value_.contains(name)) { // read before: what changed since, record by record
+			const bool differs = !store.refresh(query, value_[name], read->second, where).empty();
+			read->second = store.changes();
+			return differs;
+		}
+		json results = store.run(query, where);
+		const bool differs = !value_.contains(name) || value_[name] != results;
+		if(differs) value_[name] = std::move(results);
+		asOf_[name] = store.changes();
+		return differs;
+	} catch(const DocumentError& error) {
+		engine_.report(error.what());
+		asOf_.erase(name); // read whole next time
+		const bool differs = !value_.contains(name) || value_[name] != json::array();
+		value_[name] = json::array();
+		return differs;
+	}
 }
 
 json DataLayer::outline() const {

@@ -254,6 +254,7 @@ std::vector<Group> engineGroups() {
 	        {"views", viewWorkloads},
 	        {"watch", watchWorkloads},
 	        {"search", searchWorkloads},
+	        {"data", dataWorkloads},
 	        {"canvas", canvasWorkloads},
 	        {"graph", graphWorkloads},
 	        {"syntax", syntaxWorkloads},

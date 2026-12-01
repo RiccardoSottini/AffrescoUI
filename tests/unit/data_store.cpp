@@ -9,7 +9,11 @@
 
 #include <doctest/doctest.h>
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
+#include <vector>
 
 using affresco::json;
 using affresco::data::DataError;
@@ -245,4 +249,97 @@ TEST_CASE("data: a CSV number is read in one notation: decimal, signed with '-' 
 	REQUIRE(whole.size() == 1);
 	CHECK(whole[0]["stars"] == 3);
 	CHECK(store.run({{"from", "notes"}, {"where", {{"stars", 4}}}, {"count", true}}, "q") == 1);
+}
+
+TEST_CASE("data: a record changed outside the app into a value that isn't an object fails as damaged") {
+	const auto file = std::filesystem::temp_directory_path() / "affrescoui-data-damaged-test.data.sqlite";
+	for(const char* suffix : {"", "-wal", "-shm"}) std::filesystem::remove(file.string() + suffix);
+	{
+		Store store(file);
+		follow(store);
+		(void)store.insert("notes", {{"id", "hit"}, {"title", "Damage me"}}, "app");
+	} // closed: its writes are in the file itself
+	std::string bytes;
+	{
+		std::ifstream in(file, std::ios::binary);
+		bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+	}
+	// The record's body (the object holding the title but no id: the journal's copy has one) made a JSON string
+	bool damaged = false;
+	for(std::size_t at = bytes.find(R"("title":"Damage me")"); at != std::string::npos && !damaged;
+	    at = bytes.find(R"("title":"Damage me")", at + 1)) {
+		const std::size_t start = bytes.rfind('{', at);
+		const std::size_t end = bytes.find('}', at);
+		if(start == std::string::npos || end == std::string::npos) continue;
+		if(bytes.substr(start, end - start).contains(R"("id")")) continue;
+		bytes.replace(start, end - start + 1, '"' + std::string(end - start - 1, 'x') + '"');
+		damaged = true;
+	}
+	REQUIRE(damaged);
+	{
+		std::ofstream out(file, std::ios::binary | std::ios::trunc);
+		out << bytes;
+	}
+	{
+		Store store(file);
+		CHECK(codeOf([&] { (void)store.get("notes", "hit"); }) == "io");
+		CHECK(codeOf([&] { (void)store.run({{"from", "notes"}}, "test"); }) == "io");
+		CHECK(codeOf([&] { (void)store.update("notes", "hit", {{"title", "Again"}}, "test"); }) == "io");
+	}
+	for(const char* suffix : {"", "-wal", "-shm"}) std::filesystem::remove(file.string() + suffix);
+}
+
+#ifndef _WIN32
+TEST_CASE("data: a store's files are readable and writable by their owner only") {
+	using std::filesystem::perms;
+	const auto file = std::filesystem::temp_directory_path() / "affrescoui-data-owner-test.data.sqlite";
+	for(const char* suffix : {"", "-wal", "-shm"}) std::filesystem::remove(file.string() + suffix);
+	{
+		Store store(file);
+		follow(store);
+		(void)store.insert("notes", {{"title", "mine"}}, "app");
+		for(const char* suffix : {"", "-wal", "-shm"}) {
+			const std::filesystem::path made = file.string() + suffix;
+			INFO(made.filename().string());
+			REQUIRE(std::filesystem::exists(made));
+			CHECK((std::filesystem::status(made).permissions() & perms::all) ==
+			      (perms::owner_read | perms::owner_write));
+		}
+	}
+	for(const char* suffix : {"", "-wal", "-shm"}) std::filesystem::remove(file.string() + suffix);
+}
+#endif
+
+TEST_CASE("data: a store runs more different queries than it keeps prepared, each as often as asked") {
+	Store store;
+	follow(store);
+	for(int i = 0; i < 30; ++i)
+		(void)store.insert("notes", {{"title", "n" + std::to_string(i)}, {"stars", i % 6}}, "app");
+	const json ones = store.run({{"from", "notes"}, {"where", {{"stars", 1}}}}, "q");
+	REQUIRE(ones.size() == 5);
+	// Each query's text differs (k alternatives, either order): far more than a store keeps prepared, twice over
+	for(int round = 0; round < 2; ++round)
+		for(int k = 1; k <= 60; ++k)
+			for(const bool descending : {false, true}) {
+				INFO("round ", round, ", ", k, " alternatives, descending: ", descending);
+				const json any = json::array_t(static_cast<std::size_t>(k), json{{"stars", 1}});
+				const json results = store.run({{"from", "notes"},
+				                                {"where", {{"any", any}}},
+				                                {"sort", {{{"field", "title"}, {"descending", descending}}}}},
+				                               "q");
+				REQUIRE(results.size() == ones.size());
+				CHECK(results[0]["title"] == (descending ? "n7" : "n1"));
+				const json& one = ones[static_cast<std::size_t>(k % 5)];
+				(void)store.update("notes", one["id"].get<std::string>(), {{"title", one["title"]}}, "app");
+			}
+	// The records written are the same ones, at their place, each time read (their times moved on)
+	const auto titles = [](const json& records) {
+		std::vector<std::string> list;
+		for(const json& record : records)
+			list.push_back(record["id"].get<std::string>() + record["title"].get<std::string>());
+		return list;
+	};
+	CHECK(titles(store.run({{"from", "notes"}, {"where", {{"stars", 1}}}}, "q")) == titles(ones));
+	CHECK(store.undo());
+	CHECK(titles(store.run({{"from", "notes"}, {"where", {{"stars", 1}}}}, "q")) == titles(ones));
 }

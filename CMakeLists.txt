@@ -305,6 +305,7 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/scaling_engine.cpp tests/perf/watch.cpp tests/perf/editor.cpp
 		tests/perf/search.cpp tests/perf/forge.cpp tests/perf/canvas.cpp tests/perf/graph.cpp tests/perf/budgets.cpp
 		tests/perf/syntax.cpp
+		tests/perf/data.cpp
 		tests/perf/lisp.cpp
 		tests/perf/tempera.cpp
 		tests/perf/commands.cpp
