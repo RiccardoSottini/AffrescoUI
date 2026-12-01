@@ -166,6 +166,11 @@ struct Group {
 /// @return The groups.
 [[nodiscard]] std::vector<Group> engineGroups();
 
+/// @brief The media groups, which need no window (media.cpp): scene3d (world matrices of large scenes) and audio
+/// (voices mixed and a sound rendered on a pulled engine, when the audio module is built).
+/// @return The groups.
+[[nodiscard]] std::vector<Group> mediaGroups();
+
 /// @brief The "history" group's workloads (history.cpp): 10,000 small commits on the Kanban template.
 /// @param context The context.
 /// @return The workloads.

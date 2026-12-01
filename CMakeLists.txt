@@ -310,7 +310,8 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/lisp.cpp
 		tests/perf/tempera.cpp
 		tests/perf/commands.cpp
-		tests/perf/tracking.cpp)
+		tests/perf/tracking.cpp
+		tests/perf/media.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)
@@ -320,6 +321,9 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::lisp)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::imaging)
+	# media.cpp: scene3d's workloads, and audio's when the audio module is built
+	target_link_libraries(affrescoui_bench PRIVATE affrescoui::scene3d $<$<BOOL:${AFFRESCOUI_AUDIO}>:affrescoui::audio>)
+	target_compile_definitions(affrescoui_bench PRIVATE $<$<BOOL:${AFFRESCOUI_AUDIO}>:AFFRESCOUI_BENCH_AUDIO>)
 	target_compile_definitions(affrescoui_bench PRIVATE
 		AFFRESCOUI_EXAMPLES_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/examples"
 		AFFRESCOUI_PERF_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/perf"

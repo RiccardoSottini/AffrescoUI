@@ -25,6 +25,32 @@ struct CgltfFree {
 	void operator()(cgltf_data* data) const noexcept { cgltf_free(data); }
 };
 
+/// @brief Bytes the parser may allocate per byte of the file: 8 times the most measured over the example and test
+/// files (5.65, a small .gltf), so a file that needs far more (a long list of empty objects) is refused.
+constexpr std::size_t parseBytesPerFileByte = 46;
+/// @brief Bytes the parser may always allocate, however small the file.
+constexpr std::size_t parseBytesFloor = std::size_t{64} << 20;
+
+/// @brief Counts what the parser allocates, never less (a high-water mark of the total), and refuses past a cap.
+/// It must outlive the cgltf_data parsed with it; what it allocates is freed with plain free().
+struct ParseMemory {
+	std::size_t cap = 0;     ///< The most bytes, in all.
+	std::size_t used = 0;    ///< Allocated so far.
+	bool refused = false;    ///< Whether an allocation went past the cap.
+
+	/// @brief cgltf's allocator. @param user The ParseMemory. @param size The bytes. @return They, or null.
+	static void* allocate(void* user, cgltf_size size) noexcept {
+		auto& memory = *static_cast<ParseMemory*>(user);
+		if(size > memory.cap - memory.used) {
+			memory.refused = true;
+			return nullptr;
+		}
+		memory.used += size;
+		// NOLINTNEXTLINE(cppcoreguidelines-no-malloc): cgltf frees it with free()
+		return std::malloc(size);
+	}
+};
+
 /// @brief The extensions this loader reads; others used by a file are named in a warning.
 constexpr std::array<std::string_view, 2> supportedExtensions{"KHR_lights_punctual", "KHR_materials_emissive_strength"};
 
@@ -141,11 +167,11 @@ void checkRanges(const cgltf_data& data) {
 [[nodiscard]] std::filesystem::path safeFile(const std::filesystem::path& directory, std::string_view uri) {
 	if(directory.empty() || !isSafeRelativeUri(uri))
 		throw GltfError("glTF: refused the file \"" + std::string(uri) + "\": only relative files beside it are read");
-	std::error_code error;
-	const auto root = std::filesystem::weakly_canonical(directory, error);
-	const auto file = std::filesystem::weakly_canonical(directory / std::filesystem::path(std::string(uri)), error);
+	std::error_code rootError, fileError; // one each: a failed root must not be cleared by the file's success
+	const auto root = std::filesystem::weakly_canonical(directory, rootError);
+	const auto file = std::filesystem::weakly_canonical(directory / std::filesystem::path(std::string(uri)), fileError);
 	const auto [end, _] = std::ranges::mismatch(root, file);
-	if(error || end != root.end())
+	if(rootError || fileError || root.empty() || end != root.end())
 		throw GltfError("glTF: refused the file \"" + std::string(uri) + "\": it leads outside its directory");
 	return file;
 }
@@ -345,11 +371,18 @@ GltfImport loadGltf(std::span<const std::uint8_t> bytes, const std::filesystem::
                     const GltfLimits& limits, std::string_view idPrefix) {
 	if(bytes.size() > limits.fileBytes)
 		throw GltfError("glTF: the file is larger than " + std::to_string(limits.fileBytes) + " bytes");
-	const cgltf_options options{};
+	// Only the parse is capped; the buffers are loaded under the default allocator, within limits.bufferBytes
+	ParseMemory memory{.cap = std::max(parseBytesFloor, parseBytesPerFileByte * bytes.size())};
+	cgltf_options parseOptions{};
+	parseOptions.memory.alloc_func = &ParseMemory::allocate;
+	parseOptions.memory.user_data = &memory;
 	cgltf_data* parsed = nullptr;
-	const cgltf_result result = cgltf_parse(&options, bytes.data(), bytes.size(), &parsed);
+	const cgltf_result result = cgltf_parse(&parseOptions, bytes.data(), bytes.size(), &parsed);
 	const std::unique_ptr<cgltf_data, CgltfFree> data(parsed);
+	if(result == cgltf_result_out_of_memory && memory.refused)
+		throw GltfError("glTF: reading the file needs more than " + std::to_string(memory.cap) + " bytes of memory");
 	if(result != cgltf_result_success) throw GltfError(std::string("glTF: ") + resultText(result));
+	const cgltf_options options{};
 	checkCounts(*data, limits);
 	for(std::size_t i = 0; i < data->buffers_count; ++i)
 		loadBuffer(options, *data, data->buffers[i], directory, limits);

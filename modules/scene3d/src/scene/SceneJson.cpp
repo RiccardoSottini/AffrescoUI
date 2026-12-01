@@ -3,6 +3,8 @@
 
 #include "affresco/scene3d/SceneJson.hpp"
 
+#include "FiniteFloat.hpp"
+
 #include <array>
 #include <cmath>
 #include <string>
@@ -21,9 +23,9 @@ namespace {
 float number(const json& object, const char* key, float fallback, std::string_view where) {
 	const auto found = object.find(key);
 	if(found == object.end()) return fallback;
-	if(!found->is_number() || !std::isfinite(found->get<double>()))
-		fail(std::string(where) + "." + key, "expected a finite number");
-	return found->get<float>();
+	const std::optional<float> read = detail::finiteFloat(*found);
+	if(!read) fail(std::string(where) + "." + key, "expected a finite number");
+	return *read;
 }
 
 /// @brief A string member, or empty. @param object The object. @param key The member. @param where Names the
@@ -51,8 +53,9 @@ std::array<float, 4> numbers(const json& value, std::size_t count, std::string_v
 		fail(where, "expected an array of " + std::to_string(count) + " numbers");
 	std::array<float, 4> result{};
 	for(std::size_t i = 0; i < count; ++i) {
-		if(!value[i].is_number() || !std::isfinite(value[i].get<double>())) fail(where, "expected finite numbers");
-		result[i] = value[i].get<float>();
+		const std::optional<float> read = detail::finiteFloat(value[i]);
+		if(!read) fail(where, "expected finite numbers");
+		result[i] = *read;
 	}
 	return result;
 }

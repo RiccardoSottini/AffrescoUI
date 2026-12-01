@@ -3,6 +3,8 @@
 
 #include "affresco/scene3d/Scene.hpp"
 
+#include "IdIndex.hpp"
+
 #include <algorithm>
 #include <map>
 #include <set>
@@ -83,11 +85,12 @@ std::string Scene::validate(const SceneLimits& limits) const {
 std::map<std::string, std::pair<Mat4, bool>, std::less<>> Scene::worldMatrices() const {
 	std::map<std::string, std::pair<Mat4, bool>, std::less<>> world;
 	std::set<std::string_view> visiting;
+	const detail::IdIndex<Node> byId(nodes);
 	// Depth first from each node to its root, memoised; a cycle or missing parent ends at the root
 	auto resolve = [&](auto& self, const Node& node) -> std::pair<Mat4, bool> {
 		if(const auto done = world.find(node.id); done != world.end()) return done->second;
 		std::pair<Mat4, bool> result{node.transform.matrix(), node.visible};
-		const Node* parent = node.parent.empty() ? nullptr : this->node(node.parent);
+		const Node* parent = node.parent.empty() ? nullptr : byId.find(node.parent);
 		if(parent && visiting.insert(node.id).second) {
 			const auto [parentMatrix, parentVisible] = self(self, *parent);
 			result = {parentMatrix * result.first, parentVisible && node.visible};
@@ -111,11 +114,12 @@ std::vector<std::string> Scene::subtree(std::string_view id) const {
 	std::vector<std::string> result;
 	if(!node(id)) return result;
 	result.emplace_back(id);
-	// Breadth first; the visited set stops cycles
+	// Breadth first, each node's children in the nodes' order; the visited set stops cycles
+	const detail::ChildIndex children(nodes);
 	std::set<std::string, std::less<>> seen{result.front()};
 	for(std::size_t next = 0; next < result.size(); ++next)
-		for(const Node& child : nodes)
-			if(child.parent == result[next] && seen.insert(child.id).second) result.push_back(child.id);
+		for(const auto& [parent, child] : children.children(result[next]))
+			if(seen.insert(child->id).second) result.push_back(child->id);
 	return result;
 }
 
@@ -151,9 +155,10 @@ std::pair<Vec3, Vec3> placement(const Mat4& world) noexcept {
 
 Aabb worldBounds(const Scene& scene, const Assets& assets, const std::vector<std::string>& ids) {
 	const auto world = scene.worldMatrices();
+	const std::set<std::string_view, std::less<>> wanted(ids.begin(), ids.end());
 	Aabb bounds;
 	for(const Node& node : scene.nodes) {
-		if(!ids.empty() && std::ranges::find(ids, node.id) == ids.end()) continue;
+		if(!ids.empty() && !wanted.contains(node.id)) continue;
 		const auto& [matrix, visible] = world.at(node.id);
 		if(!visible) continue;
 		if(const auto mesh = assets.mesh(node.mesh)) bounds.extend(mesh->bounds.transformed(matrix));
