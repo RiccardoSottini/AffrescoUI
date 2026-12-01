@@ -4,8 +4,9 @@
 ///
 /// The input is lines. Each goes to the agent, or to the reviewer when it starts with '>' (taken off). A peer's
 /// message, however malformed, must get an answer and never take the app down, and everything a session sends must
-/// be one JSON object with a "type". The agent's limits (PeerLimits) are low, so inputs reach them: 4 KiB a message,
-/// 10 messages and 6 changes. An input's first maxLines lines are delivered.
+/// be one JSON object with a "type", and every commit's author must be its channel's name and a bounded one the peer
+/// gives itself (at most 64 bytes, no control characters). The agent's limits (PeerLimits) are low, so inputs reach
+/// them: 4 KiB a message, 10 messages and 6 changes. An input's first maxLines lines are delivered.
 
 #include "Fuzz.hpp"
 
@@ -14,6 +15,7 @@
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -71,6 +73,16 @@ struct Peers {
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, nullptr, fuzzLimits(1000, 1000)};
 };
 
+/// @brief Tells whether an author is a channel's name, then at most a '/' and the 64 bytes a peer may name itself
+/// with, none of them a control character.
+/// @param author The author, e.g. "agent/claude-code".
+/// @return Whether it is.
+bool boundedAuthor(std::string_view author) {
+	const std::size_t channel = std::min(author.find('/'), author.size());
+	return author.size() <= channel + 65U &&
+	       std::ranges::none_of(author, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; });
+}
+
 /// Temporary, until the commit check is fast again: the full check on commit is slower than its budget, and many
 /// changes in one input outlasted libFuzzer's time per input in the fuzz build. Restore 24 messages for the agent
 /// (fuzzLimits) and every line when it is fast again.
@@ -99,5 +111,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		if(line.starts_with('>')) peers.studioChannel.receive(std::string(line.substr(1)));
 		else peers.agentChannel.receive(std::string(line));
 	}
+	// A peer names itself after its channel's name, in at most 64 bytes without a control character: no commit
+	// carries a longer author, nor one that breaks a line
+	for(const affresco::CommitInfo& commit : peers.versions.log())
+		if(!boundedAuthor(commit.author)) affresco::fuzz::broken("a commit's author is its channel and a bounded name");
 	return 0;
 }

@@ -1,12 +1,13 @@
 /// @file
 /// @brief channel::Session: the live protocol for one peer. Reads its messages within its limits, passes each to its
-/// group (changes, review, queries, blame) and answers it; relays requests and replies.
+/// group (changes, review; the reads are in SessionReads.cpp) and answers it; relays requests and replies.
 
 #include "affresco/channel/Session.hpp"
 #include "affresco/core/Log.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 #include <utility>
@@ -14,26 +15,6 @@
 namespace affresco::channel {
 
 namespace {
-
-/// @brief Encodes bytes in base64 (RFC 4648, with padding), so binary data fits in a JSON string.
-/// @param bytes The bytes.
-/// @return The text.
-std::string toBase64(std::string_view bytes) {
-	static constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-	std::string text;
-	text.reserve((bytes.size() + 2) / 3 * 4);
-	for(std::size_t i = 0; i < bytes.size(); i += 3) {
-		const std::size_t left = bytes.size() - i;
-		std::uint32_t group = std::uint32_t{static_cast<std::uint8_t>(bytes[i])} << 16;
-		if(left > 1) group |= std::uint32_t{static_cast<std::uint8_t>(bytes[i + 1])} << 8;
-		if(left > 2) group |= static_cast<std::uint8_t>(bytes[i + 2]);
-		text += alphabet[(group >> 18) & 63];
-		text += alphabet[(group >> 12) & 63];
-		text += left > 1 ? alphabet[(group >> 6) & 63] : '=';
-		text += left > 2 ? alphabet[group & 63] : '=';
-	}
-	return text;
-}
 
 /// @brief Tells whether a read shows the document whole, which a peer whose data rules limit its reads may not make.
 /// Picks and sources are among them: a node's definition and its bindings tell what the masked paths hold.
@@ -51,6 +32,23 @@ bool showsWhole(std::string_view type) noexcept {
 /// @return It, or "" if it has none or it isn't text.
 std::string typeOf(const json& message) {
 	return message.contains("type") && message["type"].is_string() ? message["type"].get<std::string>() : "";
+}
+
+/// The most bytes of the name a peer gives itself (a message's "author"), as many as a role's name may have
+/// (vcs::Roles::maxNameBytes, which this module doesn't link).
+constexpr std::size_t maxAuthorBytes = 64;
+
+/// @brief Tells whether a message names its author within the bounds: at most maxAuthorBytes, without a control
+/// character (U+0000 to U+001F, U+007F), so that history, the run log and every other peer show one short line.
+/// A message without an "author" text names none, and is within them.
+/// @param message The message, an object.
+/// @return Whether it is.
+bool boundedAuthor(const json& message) {
+	const auto it = message.find("author");
+	if(it == message.end() || !it->is_string()) return true;
+	const std::string& name = it->get_ref<const std::string&>();
+	return name.size() <= maxAuthorBytes &&
+	       std::ranges::none_of(name, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; });
 }
 
 /// @brief Tells whether a message is relayed to the other peers as it is: a request, a reply or a repair.
@@ -153,45 +151,6 @@ bool readsTooMuch(const VersionControl& versions, const std::string& channel, st
 	return showsWhole(type) && versions.readable(channel);
 }
 
-/// @brief The newest commits on main a "getHistory" asks for (like `git log -n`), oldest first.
-/// @param versions The document's version control.
-/// @param message The message: its "limit", or all without one.
-/// @return The entries.
-json historyOf(const VersionControl& versions, const json& message) {
-	const std::vector<CommitInfo> log = versions.log();
-	// Read as a double: a peer's 1e20 converted to an int would be undefined behaviour
-	const double limit = message.value("limit", 0.0);
-	const std::size_t skip =
-	    limit >= 1 && limit < static_cast<double>(log.size()) ? log.size() - static_cast<std::size_t>(limit) : 0;
-	json entries = json::array();
-	for(std::size_t i = skip; i < log.size(); ++i) entries.push_back(toJson(log[i]));
-	return entries;
-}
-
-/// @brief What a "diff" asks for: a proposal against main's head, or any two commits (default: the previous one
-/// against HEAD).
-/// @param versions The document's version control.
-/// @param message The message.
-/// @return The patch.
-/// @throws DocumentError If it names neither a proposal nor commits there are.
-json diffOf(const VersionControl& versions, const json& message) {
-	return message.contains("proposal")
-	           ? versions.proposalDiff(expect::integer(message["proposal"], "diff.proposal"))
-			   : versions.diff(message.value("from", json("HEAD~1")), message.value("to", json("HEAD")));
-}
-
-/// @brief The impact of what a "diff" asks for (VersionControl::impact()): a proposal's, or between two commits.
-/// @param versions The document's version control.
-/// @param message The message.
-/// @return The impact, or null.
-json impactOf(const VersionControl& versions, const json& message) {
-	if(!message.contains("proposal"))
-		return versions.impact(message.value("from", json("HEAD~1")), message.value("to", json("HEAD")));
-	for(const ProposalInfo& p : versions.proposals())
-		if(json(p.id) == message["proposal"]) return p.impact;
-	return nullptr;
-}
-
 /// @brief The answer to an "undoPlan": what undoing the commit it names would do, with the choices it carries
 /// (VersionControl::undoPlan()).
 /// @param versions The document's version control.
@@ -230,7 +189,9 @@ Session::Session(Channel& channel, VersionControl& versions, std::string author,
 			      {"commit", decision.commit}});
 	});
 	commits_ = versions_.onCommit.connect([this](const CommitInfo& commit) {
-		json message = toJson(commit);
+		// The peer's view is read only for a commit that has details to hide from it
+		const bool details = !commit.run.is_null() || !commit.undo.is_null();
+		json message = commitFor(commit, details && versions_.readable(author_).has_value());
 		message["type"] = "committed";
 		message["revision"] = commit.number;
 		send(message);
@@ -243,10 +204,11 @@ Session::Session(Channel& channel, VersionControl& versions, std::string author,
 	// Introduce ourselves: whoever is on the other end gets the full picture to work from (the part its data rules let
 	// it read, VERSION_CONTROL.md "Data rules")
 	const std::optional<json> readable = versions_.readable(author_);
+	const CommitInfo head = versions_.head();
 	json hello = {{"type", "hello"},
 	              {"format", "affrescoui-screen"},
-	              {"revision", versions_.head().number},
-	              {"head", toJson(versions_.head())},
+	              {"revision", head.number},
+	              {"head", commitFor(head, readable.has_value())},
 	              {"document", readable ? *readable : versions_.document()},
 	              {"state", readable ? readable->value("state", json::object()) : versions_.state()},
 	              {"mode", toString(versions_.mode())},
@@ -268,57 +230,61 @@ Session::~Session() {
 
 // Error texts can quote what the peer sent, bytes that aren't UTF-8 included (a parse error shows the bytes it read),
 // and dump() throws on those by default: they are replaced with U+FFFD instead, so answering never fails
-void Session::send(const json& message) { channel_.send(message.dump(-1, ' ', false, json::error_handler_t::replace)); }
+void Session::send(const json& message) { channel_.send(lineOf(message)); }
+
+void Session::sendText(std::string_view line) { channel_.send(line); }
+
+std::string Session::lineOf(const json& message) {
+	return message.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+json Session::reviewState() const {
+	return reviewState(versions_.readable(author_).has_value(), versions_.head().number);
+}
 
 // Open proposals, the one being previewed, the mode and the "don't ask again" grants
-json Session::reviewState() const {
+json Session::reviewState(bool limited, int revision) const {
 	json proposals = json::array(), grants = json::array();
 	for(const ProposalInfo& p : versions_.proposals()) proposals.push_back(toJson(p));
 	// What a proposal changes can show values a peer's data rules hide from it
-	if(versions_.readable(author_))
+	if(limited)
 		for(json& p : proposals)
 			for(const char* key : {"changes", "touches", "conflicts", "leftOut", "behaviour", "impact"}) p.erase(key);
 	for(const Grant& g : versions_.grants()) grants.push_back(toJson(g));
 	const auto previewing = versions_.previewing();
 	json review = {{"type", "review"},
-	               {"proposals", proposals},
+	               {"proposals", std::move(proposals)},
 	               {"previewing", previewing ? json(*previewing) : json()},
 	               {"mode", toString(versions_.mode())},
-	               {"grants", grants},
+	               {"grants", std::move(grants)},
 	               {"coordination", versions_.coordination()},
-	               {"revision", versions_.head().number}};
-	if(commands_) review.update(commands_->pending(author_)); // the runs and the run grants
+	               {"revision", revision}};
+	if(commands_) { // the runs and the run grants, moved in: json::update() would copy them
+		json pending = commands_->pending(author_);
+		for(auto& [key, value] : pending.items()) review[key] = std::move(value);
+	}
 	return review;
 }
 
 // One JSON object per line
 void Session::handle(const std::string& line) {
 	if(!admit(line)) return;
-	const std::optional<json> message = read(line);
+	std::optional<json> message = read(line);
 	if(!message) return;
 
-	// Read without throwing: a peer's malformed message must not take the app down
-	const json& m = *message;
-	const Incoming in{m, typeOf(m), m.value("id", json()), authorOf(m)};
+	// Read without throwing: a peer's malformed message must not take the app down. The message is the session's
+	// own: a relayed one and a revision are moved on, not copied, and nothing reads it after that
+	json& m = *message;
+	if(!boundedAuthor(m)) {
+		send({{"type", "rejected"},
+		      {"error", "author: at most 64 bytes, no control characters"},
+		      {"id", m.value("id", json())}});
+		return;
+	}
+	const Incoming in{m, typeOf(m), m.value("id", json()), authorOf(m), &m};
 
 	try {
-		if(relayed(in.type)) {
-			json relayed = m;
-			relayed["from"] = in.author;
-			relayed.erase("source"); // only the screen says a request comes from inside the app
-			relayed.erase("picks");  // and only the screen says what the person pointed at
-			onRelay(relayed);
-		} else if(readsTooMuch(versions_, author_, in.type)) {
-			expect::fail(in.type, "permission denied: the data rules let '" + author_ + "' read only some paths");
-		} else if(const auto answer = coordinationAnswer({versions_, this, author_, in.author}, usage_, in.type, m)) {
-			json reply = *answer;
-			reply["revision"] = versions_.head().number;
-			reply["id"] = in.id;
-			send(reply);
-		} else if(!handleChange(in) && !handleReview(in) && !handleQuery(in) && !handleBlame(in) &&
-		          !handlePickRead(in) && !handleConvert(in) && !handleCommands(in)) {
-			send({{"type", "error"}, {"message", "unknown message type '" + in.type + "'"}, {"id", in.id}});
-		}
+		dispatch(in);
 	} catch(const DocumentError& error) {
 		send({{"type", "rejected"}, {"error", error.what()}, {"revision", versions_.head().number}, {"id", in.id}});
 	} catch(const json::exception& error) {
@@ -326,6 +292,27 @@ void Session::handle(const std::string& line) {
 		      {"error", std::string("AffrescoUI screen: ") + error.what()},
 		      {"revision", versions_.head().number},
 		      {"id", in.id}});
+	}
+}
+
+void Session::dispatch(const Incoming& in) {
+	if(relayed(in.type)) {
+		json relayed = in.owned ? json(std::move(*in.owned)) : json(in.message); // both whole values: a move or a copy
+		relayed["from"] = in.author;
+		relayed.erase("source"); // only the screen says a request comes from inside the app
+		relayed.erase("picks");  // and only the screen says what the person pointed at
+		onRelay(relayed);
+	} else if(readsTooMuch(versions_, author_, in.type)) {
+		expect::fail(in.type, "permission denied: the data rules let '" + author_ + "' read only some paths");
+	} else if(const auto answer =
+	              coordinationAnswer({versions_, this, author_, in.author}, usage_, in.type, in.message)) {
+		json reply = *answer;
+		reply["revision"] = versions_.head().number;
+		reply["id"] = in.id;
+		send(reply);
+	} else if(!handleChange(in) && !handleReview(in) && !handleQuery(in) && !handleBlame(in) && !handlePickRead(in) &&
+	          !handleConvert(in) && !handleCommands(in)) {
+		send({{"type", "error"}, {"message", "unknown message type '" + in.type + "'"}, {"id", in.id}});
 	}
 }
 
@@ -407,7 +394,7 @@ bool Session::handleChange(const Incoming& in) {
 	};
 
 	if(in.type == "revision") {
-		json submitted = m;
+		json submitted = in.owned ? json(std::move(*in.owned)) : json(m); // both whole values: a move or a copy
 		submitted["author"] = in.author;
 		submitted.erase("type");
 		submitted.erase("id");
@@ -511,145 +498,6 @@ std::optional<std::string> Session::inspect(const Incoming& in) {
 
 int Session::proposalOf(const Incoming& in) {
 	return expect::integer(in.message.value("proposal", json()), in.type + ".proposal");
-}
-
-void Session::addSource(json& message, bool limited) const {
-	if(limited) return;
-	const json& source = versions_.sourceDocument();
-	if(&source != &versions_.document()) message["source"] = source;
-}
-
-// getDocument, getCatalog, getHistory, diff, exportChanges, render: reads, which change nothing
-bool Session::handleQuery(const Incoming& in) {
-	const json& m = in.message;
-
-	if(in.type == "getDocument") {
-		sendDocument(in);
-	} else if(in.type == "getCatalog") {
-		send({{"type", "catalog"}, {"catalog", catalog_ ? catalog_() : json::object()}, {"id", in.id}});
-	} else if(in.type == "getHistory") {
-		const json entries = historyOf(versions_, m);
-		send({{"type", "history"}, {"entries", entries}, {"revision", versions_.head().number}, {"id", in.id}});
-	} else if(in.type == "diff") {
-		const json patch = diffOf(versions_, m);
-		json reply = {{"type", "diff"}, {"patch", patch}, {"revision", versions_.head().number}, {"id", in.id}};
-		if(!versions_.readable(author_)) reply["impact"] = impactOf(versions_, m); // the layers it touches
-		send(reply);
-	} else if(in.type == "fileChanges") {
-		if(!fileChanges_) expect::fail("fileChanges", "this host can't tell a change's files");
-		send({{"type", "fileChanges"}, {"changes", fileChanges_(m)}, {"id", in.id}});
-	} else if(in.type == "exportChanges") {
-		send({{"type", "changes"},
-		      {"changes", versions_.exportChanges(m.value("from", json(0)), m.value("name", "changes"))},
-		      {"id", in.id}});
-	} else if(in.type == "render") {
-		sendImage(in);
-	} else if(in.type == "getEvidence") {
-		sendEvidence(in);
-	} else {
-		return false;
-	}
-	return true;
-}
-
-// A read, like the queries: who last changed a node or a value, and when
-bool Session::handleBlame(const Incoming& in) {
-	if(in.type != "blame") return false;
-	const std::string target = expect::string(in.message.value("target", json()), "blame.target");
-	send({{"type", "blame"},
-	      {"target", target},
-	      {"commit", toJson(versions_.blame(target))},
-	      {"revision", versions_.head().number},
-	      {"id", in.id}});
-	return true;
-}
-
-void Session::sendDocument(const Incoming& in) {
-	const json state = reviewState();
-	const std::optional<json> readable = versions_.readable(author_);
-	json reply = {{"type", "document"},
-	              {"revision", versions_.head().number},
-	              {"head", toJson(versions_.head())},
-	              {"document", readable ? *readable : versions_.document()},
-	              {"state", readable ? readable->value("state", json::object()) : versions_.state()},
-	              {"proposals", state["proposals"]},
-	              {"previewing", state["previewing"]},
-	              {"mode", state["mode"]},
-	              {"grants", state["grants"]},
-	              {"you", author_},
-	              {"canReview", versions_.mayReview(author_)},
-	              {"id", in.id}};
-	for(const char* key : {"runs", "runGrants"})
-		if(state.contains(key)) reply[key] = state[key];
-	addSource(reply, readable.has_value());
-	send(reply);
-}
-
-void Session::sendImage(const Incoming& in) {
-	const json& m = in.message;
-	ImageRequest request;
-	if(m.contains("proposal") && !m["proposal"].is_null())
-		request.proposal = expect::integer(m["proposal"], "render.proposal");
-	if(m.contains("scale") && !m["scale"].is_null()) {
-		request.scale = expect::integer(m["scale"], "render.scale");
-		if(request.scale < 1 || request.scale > ScreenImages::maxScale)
-			expect::fail("render.scale", "expected 1 to " + std::to_string(ScreenImages::maxScale));
-	}
-	if(!images_) expect::fail("render", "this host draws no pictures");
-	// A picture takes the main thread for tens of milliseconds (a proposal's is built, then main's again): a read,
-	// but one that costs as much as a change, so it has the same rate
-	if(!pictureRate_.take(TokenBucket::Clock::now())) {
-		const std::string what = "too many pictures: at most " + toText(limits_.revisionsPerMinute) + " a minute";
-		overLimit(what);
-		throw DocumentError(what);
-	}
-
-	Image image;
-	if(const std::optional<std::string> error = images_->render(request, image)) throw DocumentError(*error);
-	send({{"type", "image"},
-	      {"format", "png"},
-	      {"data", toBase64(image.png)},
-	      {"width", image.width},
-	      {"height", image.height},
-	      {"scale", request.scale},
-	      {"proposal", request.proposal ? json(*request.proposal) : json()},
-	      {"revision", versions_.head().number},
-	      {"id", in.id}});
-}
-
-void Session::sendEvidence(const Incoming& in) {
-	const json& m = in.message;
-	const int proposal = proposalOf(in);
-	const int scale =
-	    m.contains("scale") && !m["scale"].is_null() ? expect::integer(m["scale"], "getEvidence.scale") : 1;
-	if(scale < 1 || scale > ScreenImages::maxScale)
-		expect::fail("getEvidence.scale", "expected 1 to " + std::to_string(ScreenImages::maxScale));
-	if(!images_) expect::fail("getEvidence", "this host draws no pictures");
-	// Two pictures and the scenarios played: at the rate of pictures
-	if(!pictureRate_.take(TokenBucket::Clock::now())) {
-		const std::string what = "too many pictures: at most " + toText(limits_.revisionsPerMinute) + " a minute";
-		overLimit(what);
-		throw DocumentError(what);
-	}
-
-	Evidence evidence;
-	if(const std::optional<std::string> error = images_->evidence(proposal, scale, evidence))
-		throw DocumentError(*error);
-	const auto picture = [](const Image& image) {
-		return json{{"format", "png"}, {"data", toBase64(image.png)}, {"width", image.width}, {"height", image.height}};
-	};
-	send({{"type", "evidence"},
-	      {"proposal", proposal},
-	      {"evidence",
-	       {{"before", picture(evidence.before)},
-	        {"after", picture(evidence.after)},
-	        {"region", evidence.region},
-	        {"behaviour", evidence.behaviour},
-	        {"scenarios", evidence.scenarios},
-	        {"texts", evidence.texts}}},
-	      {"scale", scale},
-	      {"revision", versions_.head().number},
-	      {"id", in.id}});
 }
 
 } // namespace affresco::channel

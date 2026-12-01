@@ -184,14 +184,33 @@ void limitCommands(json& answer, const json& view) {
 	*commands = std::move(shown);
 }
 
-/// @brief Limits an answer to what its reader may read.
+/// @brief Whether an answer can quote what data rules hide: "commands", a "rejected" run that failed, "ran" and
+/// "undone".
+/// @param type The answer's type.
+/// @param failed Whether it rejects a run that failed while it ran.
+/// @return True if limitFor() limits it.
+bool limitsWithView(const std::string& type, bool failed) {
+	return type == "commands" || failed || type == "ran" || type == "undone";
+}
+
+/// @brief Limits an answer to what its reader may read. The reader's view is read only for the answers it limits
+/// (limitsWithView()).
 /// @param answer The answer, changed in place.
-/// @param view The document as the reader may read it, if its reads are limited.
-void limitFor(json& answer, const std::optional<json>& view) {
+/// @param versions The document's version control.
+/// @param reader Whose data rules apply.
+void limitFor(json& answer, const VersionControl& versions, const std::string& reader) {
 	const std::string type = answer.value("type", "");
-	if(type == "commands" && view) return limitCommands(answer, *view);
-	if(type == "rejected" && view && answer.value("failed", false)) answer["error"] = "the run failed while it ran";
-	if(type != "ran" && type != "undone") return;
+	const bool failed = type == "rejected" && answer.value("failed", false);
+	if(!limitsWithView(type, failed)) return;
+	const std::optional<json> view = versions.readable(reader);
+	if(type == "commands") {
+		if(view) limitCommands(answer, *view);
+		return;
+	}
+	if(failed) {
+		if(view) answer["error"] = "the run failed while it ran";
+		return;
+	}
 	if(view)
 		for(const std::string_view field : shownFields) answer.erase(std::string(field));
 	else if(answer.contains("changed")) answer.erase("changes"); // the patch says it, and more
@@ -233,7 +252,7 @@ bool Session::handleCommands(const Incoming& in) {
 	const auto answer = [this, id = in.id](json message) {
 		message["id"] = id;
 		message["revision"] = versions_.head().number;
-		limitFor(message, versions_.readable(author_));
+		limitFor(message, versions_, author_); // after a run too: its steps may change what the peer may read
 		send(message);
 	};
 

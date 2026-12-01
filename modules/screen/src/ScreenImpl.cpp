@@ -10,7 +10,9 @@
 #include "affresco/net/SignIn.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 
 namespace affresco {
@@ -95,11 +97,14 @@ void Screen::Impl::warnOfFindings() const {
 
 /* Persistence */
 
-std::vector<json::json_pointer> Screen::Impl::persisted() const {
-	std::vector<json::json_pointer> pointers;
+const Screen::Impl::PersistedPaths& Screen::Impl::currentPersistedPaths() const {
+	static const json none = json::array(); // a document without "persist" persists nothing
 	const json& document = repository.document();
-	if(!document.contains("persist")) return pointers;
-	for(const json& path : document["persist"]) {
+	const auto found = document.find("persist");
+	const json& list = found == document.end() ? none : *found;
+	if(list == persistedPaths.list) return persistedPaths; // the same list: no parse, no allocation
+	PersistedPaths paths{.list = list, .pointers = {}, .keys = {}};
+	for(const json& path : list) {
 		std::string pointer;
 		const std::string rest = path.get<std::string>().substr(6); // after "state."
 		for(std::size_t start = 0; start <= rest.size();) {
@@ -107,26 +112,52 @@ std::vector<json::json_pointer> Screen::Impl::persisted() const {
 			pointer += "/" + rest.substr(start, dot - start);
 			start = dot + 1;
 		}
-		pointers.emplace_back(pointer);
+		paths.pointers.emplace_back(pointer);
+		paths.keys.push_back(paths.pointers.back().to_string());
 	}
-	return pointers;
+	persistedPaths = std::move(paths); // only once all of it was read: a list that throws is read again next time
+	return persistedPaths;
 }
+
+const std::vector<json::json_pointer>& Screen::Impl::persisted() const { return currentPersistedPaths().pointers; }
 
 json Screen::Impl::persistedState() {
 	json result = json::object();
-	for(const auto& pointer : persisted())
-		if(repository.state().contains(pointer)) result[pointer.to_string()] = repository.state()[pointer];
+	const PersistedPaths& paths = currentPersistedPaths();
+	for(std::size_t index = 0; index < paths.pointers.size(); ++index)
+		if(repository.state().contains(paths.pointers[index]))
+			result[paths.keys[index]] = repository.state()[paths.pointers[index]];
 	return result;
 }
 
+namespace {
+
+/// @brief Reads a whole file at its size, in one buffer: the bytes a stream copied through `rdbuf()` would give (the
+/// same text mode), without its copies.
+/// @param file The file.
+/// @return Its text; empty when it can't be opened.
+std::string readWhole(const std::filesystem::path& file) {
+	std::ifstream in(file);
+	std::string text;
+	if(!in) return text;
+	std::error_code error;
+	const std::uintmax_t size = std::filesystem::file_size(file, error);
+	if(!error && size > 0) {
+		text.resize(static_cast<std::size_t>(size));
+		in.read(text.data(), static_cast<std::streamsize>(text.size()));
+		text.resize(static_cast<std::size_t>(in.gcount())); // fewer in text mode on Windows, or if it shrank
+	}
+	if(in) text.append(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()); // if it grew
+	return text;
+}
+
+} // namespace
+
 void Screen::Impl::load() {
 	if(persisted().empty()) return;
-	const std::ifstream in(stateFile);
-	std::stringstream text;
-	text << in.rdbuf();
 	json file;
 	try {
-		file = parseUntrusted(text.str());
+		file = parseUntrusted(readWhole(stateFile));
 		// NOLINTNEXTLINE(bugprone-empty-catch): the screen keeps its own state, as the comment below says
 	} catch(const std::exception&) { // json::parse_error, or DocumentError if it nests too deeply
 	                                 // Not a state file this screen wrote: the screen keeps its own state, as before
@@ -148,14 +179,13 @@ void Screen::Impl::load() {
 
 void Screen::Impl::save() {
 	if(stateFile.empty()) return; // no state file: a screen from fromString()
-	const std::vector<json::json_pointer> pointers = persisted();
-	if(pointers.empty()) return;
+	const std::vector<std::string>& keys = currentPersistedPaths().keys;
+	if(keys.empty()) return;
 	if(!saveDue) { // only when a persisted place, or a place around or inside one, changed
 		const auto changes = runtime.lastChanges();
-		if(changes && std::ranges::none_of(*changes, [&pointers](const std::string& changed) {
-			   return std::ranges::any_of(pointers, [&changed](const json::json_pointer& pointer) {
-				   return format::overlaps(pointer.to_string(), changed);
-			   });
+		if(changes && std::ranges::none_of(*changes, [&keys](const std::string& changed) {
+			   return std::ranges::any_of(
+			       keys, [&changed](const std::string& key) { return format::overlaps(key, changed); });
 		   }))
 			return;
 	}
@@ -179,8 +209,12 @@ void Screen::Impl::save() {
 /* Peers */
 
 void Screen::Impl::broadcast(const json& message, const Peer* except) {
-	for(const auto& peer : peers)
-		if(peer.get() != except) peer->session->send(message);
+	std::string line; // written once, for the first peer it goes to: every peer gets the same bytes
+	for(const auto& peer : peers) {
+		if(peer.get() == except) continue;
+		if(line.empty()) line = channel::Session::lineOf(message);
+		peer->session->sendText(line);
+	}
 }
 
 void Screen::Impl::sendRepairs(const Peer& peer, json message) const {
