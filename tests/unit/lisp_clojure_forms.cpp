@@ -3,8 +3,8 @@
 /// macro's usual case, its edges, its error, its expansion, the guard on the words it writes, the bindings they lower
 /// to, and the limits a long form meets.
 
-#include "../../modules/lisp/src/Machine.hpp"
-#include "../../modules/lisp/src/Reader.hpp"
+#include "../../modules/lisp/src/machine/Machine.hpp"
+#include "../../modules/lisp/src/reader/Reader.hpp"
 
 #include <affresco/core/Json.hpp>
 #include <affresco/lisp/Interpreter.hpp>

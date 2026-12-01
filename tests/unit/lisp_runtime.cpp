@@ -3,7 +3,7 @@
 /// bindings call functions, and the attacks on the checks by author, written as an attacker would, one per route. An
 /// attack passes when the application's function was never called (`hits`) and the reason names who and what.
 
-#include "../../modules/lisp/src/Objects.hpp"
+#include "../../modules/lisp/src/machine/Objects.hpp"
 #include "LispApp.hpp"
 
 #include <affresco/affresco.hpp>

@@ -118,7 +118,7 @@ member is addressed as `state.view`, `computed.card`, `styles.chip`, `components
 
 ### The library
 
-The language's functions and macros written in itself are a table (`src/Library.hpp`, `LibraryEntry`): a name, one `defn` or
+The language's functions and macros written in itself are a table (`src/library/Library.hpp`, `LibraryEntry`): a name, one `defn` or
 `defmacro` form, whether it is a macro, whether it takes functions, and, for a macro, the words its expansion calls. `definePrelude`
 and the five files after it (`PreludeForms.cpp`, `PreludeFunctions.cpp`, `CoreSequences.cpp`, `CoreStrings.cpp`, `CoreSets.cpp`)
 each register their own entries with `defineLibrary`; a package adding to the language adds rows to its file.
@@ -143,7 +143,7 @@ each register their own entries with `defineLibrary`; a package adding to the la
 
 ### Qualified names
 
-A word with a `/` inside it names a namespace's function (`src/Namespaces.hpp`): `clojure.core/inc` is `inc`, and
+A word with a `/` inside it names a namespace's function (`src/machine/Namespaces.hpp`): `clojure.core/inc` is `inc`, and
 `clojure.string/join`, written `str/join` or `string/join` with an alias, is the global of that name, as are `clojure.set`'s,
 written `set/` (none yet). A qualified word is never a local, so `(let [inc dec] (clojure.core/inc 1))` is 2, and a qualified form
 (`clojure.core/when`) is the form. An unknown prefix is an error that lists the namespaces. `/` alone is division, and a word
@@ -152,7 +152,7 @@ may be `(ns name (:require ...))`, which gives it aliases of its own and names t
 
 ### Names the language doesn't have
 
-An undefined name that another dialect has says what to write here (`src/Hints.cpp`): `atom`, `swap!` and `reset!` (a program
+An undefined name that another dialect has says what to write here (`src/machine/Hints.cpp`): `atom`, `swap!` and `reset!` (a program
 keeps state in the app's, `defstate`, and a step changes it), `println` (the host's `log` step), `rand` (no randomness),
 `require` (`include`), `iterate` and `lazy-seq` (no laziness: `range`, `loop`), `re-find` (no regular expressions), `declare` (a
 definition can use one written after it), `set` (the host's step: `(into #{} xs)` or `hash-set` for a set).
@@ -265,10 +265,10 @@ one data value, a **template**.
 
 ## How it runs
 
-The compiler turns forms into a small instruction set (`src/Objects.hpp`, `Op`), and the machine runs it (`src/Machine.cpp`, one
+The compiler turns forms into a small instruction set (`src/machine/Objects.hpp`, `Op`), and the machine runs it (`src/machine/Machine.cpp`, one
 function per instruction). Calls and returns use the machine's own stack, so no recursion of the program touches the native one:
 
-- Functions that call a function back (`map`, `reduce`...) are written in Lisp (`src/Prelude.cpp`, entries of the library above).
+- Functions that call a function back (`map`, `reduce`...) are written in Lisp (`src/library/Prelude.cpp`, entries of the library above).
   They see the language's own functions as constants, so a program redefining `count` doesn't change `reduce`. An error inside one
   names its caller's place.
 - All objects live in one `Heap`, freed in one flat loop: a long list or a chain of closures takes no recursion to free. A
@@ -357,37 +357,56 @@ stages:
 ## Files
 
 ```
-include/affresco/lisp/  the public headers above
+include/affresco/lisp/         the public headers above
 src/
-  Objects.hpp           what values point at, the heap, the instructions, compiled code
-  Value.cpp             values and the heap
-  Reader.hpp, .cpp      text into forms, on notation's Lexer
-  ReaderForms.cpp       the forms after '#': #(...), #{...}, #?(...)
-  Compiler.hpp, .cpp    forms into instructions: calls, variables, paths, functions, destructuring
-  CompilerForms.cpp     the special forms and templates
-  CompilerBindings.cpp  a template's ~form that needs the running app, written as a binding; views and symbols
-  CompilerLowering.cpp  a binding's form as the expression machine's text
-  Definitions.hpp, .cpp globals, the definition forms, authors
-  Namespaces.hpp, .cpp  qualified words: the namespaces and their aliases
-  Hints.cpp             what an undefined name another dialect has means here
-  Machine.hpp, .cpp     the stack, the instructions, the choke point
-  CoreNumbers.cpp       the language's own functions on numbers and truth
-  CoreCollections.cpp   on lists, vectors and maps
-  CoreText.cpp          on text
-  CoreViews.cpp         for views: handler, or-else, and repeat's, defcomponent's and a binding's own
-  Library.hpp, .cpp     the language's functions and macros written in itself: the table, compiled on first use
-  Prelude.cpp           those written in Lisp, which call a function back
-  PreludeForms.cpp      the library's forms (macros): when-let, ->...
-  PreludeFunctions.cpp  its further functions
-  CoreSequences.cpp     its functions on sequences
-  CoreStrings.cpp       clojure.string's (str/)
-  CoreSets.cpp          clojure.set's (set/)
-  Tree.cpp              the walks: a value as a tree, as text, `=`
-  TopLevel.hpp          what the interpreter and programs share
-  Interpreter.cpp       the machine, seen from outside
-  FormCache.cpp         an entry's form, read once for the process and copied
-  Program.cpp           the split, loading, the build
-  Forms.cpp             forms in a text being edited: before a position, around it, all of them
-  Document.cpp          documents holding programs: reading them, what they build, the keyword edit
-CMakeLists.txt          the affrescoui_lisp target
+  reader/                      text into forms, on notation's Lexer
+    Reader.hpp, .cpp           the reader
+    ReaderForms.cpp            the forms after '#': #(...), #{...}, #?(...)
+    Characters.hpp             text counted in characters, as `count`, `subs` and the text functions count it
+    FormCache.cpp              an entry's form, read once for the process and copied
+  compiler/                    forms into instructions
+    Compiler.hpp, .cpp         calls, variables, paths, functions, destructuring
+    CompilerForms.cpp          the special forms and templates
+    CompilerBindings.cpp       a template's ~form that needs the running app, written as a binding; views and symbols
+    CompilerLowering.cpp       a binding's form as the expression machine's text
+    CompilerLoweringCalls.cpp  the calls in it: sets, members, the language's functions, the program's
+    CompilerLoweringParts.hpp  what the two share
+  machine/                     values, the heap, the machine and its definitions
+    Objects.hpp                what values point at, the heap, the instructions, compiled code
+    Value.cpp                  values and the heap
+    Machine.hpp, .cpp          the stack, the instructions, the choke point
+    Tree.cpp                   the walks: a value as a tree, as text, `=`
+    Interpreter.cpp            the machine, seen from outside
+    Definitions.hpp, .cpp      globals and the definition forms
+    DefinitionsData.cpp        what the data definition forms build: commands, screens, sections' members...
+    DefinitionsParts.hpp       what the two share
+    Authors.cpp                who wrote what: the sets of authors a value or a frame carries
+    Namespaces.hpp, .cpp       qualified words: the namespaces and their aliases
+    Hints.cpp                  what an undefined name another dialect has means here
+  natives/                     the language's own functions, written in C++
+    CoreNumbers.cpp            on numbers and truth
+    CoreCollections.cpp        on lists, vectors and maps
+    CoreText.cpp               on text
+    CoreViews.cpp              for views: handler, or-else, and repeat's, defcomponent's and a binding's own
+    CoreSequences.cpp          the library's functions on sequences
+    CoreStrings.cpp            clojure.string's (str/)
+    CoreSets.cpp               clojure.set's (set/)
+    Sequences.hpp, Sets.hpp    what the functions on collections and on sets share
+  library/                     the language's functions and macros written in itself
+    Library.hpp, .cpp          the table, compiled on first use
+    Prelude.cpp                those written in Lisp, which call a function back
+    PreludeForms.cpp           the library's forms (macros): when-let, ->...
+    PreludeFunctions.cpp       its further functions
+  program/                     programs and the documents that hold them
+    TopLevel.hpp               what the interpreter and programs share
+    Program.cpp                the split, loading, the build
+    TreeParts.hpp, .cpp        the parts of a program's tree: what each definition gives it
+    Rebuild.hpp, .cpp          what a build keeps, and the build in part
+    Redefine.cpp               the change of a running program in place
+    Forms.cpp                  forms in a text being edited: before a position, around it, all of them
+    Document.cpp               documents holding programs: reading them, what they build
+    DocumentKeywords.cpp       the keyword edit
+    DocumentOrigins.cpp        the places that differ between two builds, and where each node comes from
+    DocumentParts.hpp          what the three share
+CMakeLists.txt                 the affrescoui_lisp target, its sources by folder
 ```

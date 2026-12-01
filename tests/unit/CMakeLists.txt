@@ -21,6 +21,7 @@ target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affre
 	${PROJECT_SOURCE_DIR}/modules/channel/src ${PROJECT_SOURCE_DIR}/modules/screen/src
 	${PROJECT_SOURCE_DIR}/modules/automation/src ${PROJECT_SOURCE_DIR}/modules/net/src
 	${PROJECT_SOURCE_DIR}/modules/services/src
+	${PROJECT_SOURCE_DIR}/modules/lisp/src # its headers include each other by folder: "machine/Namespaces.hpp"
 	${PROJECT_SOURCE_DIR}/apps/shared) # Templates.hpp
 target_compile_definitions(affrescoui_unit_tests PRIVATE
 	AFFRESCOUI_FONTS_DIR="${PROJECT_SOURCE_DIR}/examples/shared/fonts"

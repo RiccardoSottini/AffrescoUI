@@ -4,7 +4,7 @@ A word with a `/` inside it names a namespace's function, and a program file's f
 `(ns name (:require ...))`, which labels the file, gives it aliases of its own and names the files it needs. There is
 one flat space of names: a namespace is a file's label, and `alias/name` is checked against it.
 
-Where the code is: `modules/lisp/src/Namespaces.cpp` (the form, the aliases, the checks), `src/Document.cpp` (the form
+Where the code is: `modules/lisp/src/machine/Namespaces.cpp` (the form, the aliases, the checks), `src/program/Document.cpp` (the form
 taken out of a file's text), `modules/screen/src/Screen.cpp` (the files read); the tests in
 `tests/unit/lisp_clojure_namespaces.cpp`, and a small app of three files in `tests/unit/fixtures/namespaces/`.
 

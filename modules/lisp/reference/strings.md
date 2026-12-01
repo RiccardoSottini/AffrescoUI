@@ -1,8 +1,8 @@
 # Strings: `clojure.string`, `format`, errors as values and parsing
 
 The language's text functions under the names Clojure gives them. The `clojure.string` functions live in
-`src/CoreStrings.cpp`; `format`, `ex-info`, `ex-message`, `ex-data` and the `parse-` functions are plain names, in
-`src/CoreText.cpp`, and listed in `modules/notation/include/affresco/notation/words/Text.hpp`.
+`src/natives/CoreStrings.cpp`; `format`, `ex-info`, `ex-message`, `ex-data` and the `parse-` functions are plain names, in
+`src/natives/CoreText.cpp`, and listed in `modules/notation/include/affresco/notation/words/Text.hpp`.
 
 Positions and lengths are in characters, as `count` and `subs` have them: a character is a whole UTF-8 sequence, so
 `(str/index-of "é→x" "x")` is `2`, and no function cuts a character in two.

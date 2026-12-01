@@ -3,8 +3,8 @@
 /// clause and its errors, places kept, aliases of one file only, required files loaded once and only from the app's
 /// folder, the form kept from revisions, and the command line's ns.
 
-#include "../../modules/lisp/src/Machine.hpp"
-#include "../../modules/lisp/src/Namespaces.hpp"
+#include "../../modules/lisp/src/machine/Machine.hpp"
+#include "../../modules/lisp/src/machine/Namespaces.hpp"
 #include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>

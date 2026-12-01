@@ -7,13 +7,13 @@ that area.
 
 | Page | What it covers | Where the area lives |
 |---|---|---|
-| `forms.md` | The everyday forms: macros such as `when-let`, `if-let`, `->`, `->>`, `cond->` | `src/PreludeForms.cpp`, `words/Forms.hpp` |
-| `functions.md` | The further functions on numbers, collections and maps | `src/PreludeFunctions.cpp`, `words/Functions.hpp` |
-| `strings.md` | `clojure.string`, written `str/` | `src/CoreStrings.cpp`, `words/Text.hpp` |
-| `reader.md` | The reader's forms: `#(...)`, `#?(...)`, `#_`, `^metadata`, characters, and Clojure's ways to write numbers | `src/ReaderForms.cpp`, `words/Reader.hpp` |
-| `sets.md` | Sets, `#{...}`, the functions on them, and `clojure.set`, written `set/` | `src/CoreSets.cpp`, `words/Sets.hpp` |
-| `namespaces.md` | Qualified names, aliases, `ns` | `src/Namespaces.cpp`, `words/Namespaces.hpp` |
-| `bindings.md` | Which forms a template's `~form` lowers to a binding the expression machine runs | `src/CompilerLowering.cpp` |
+| `forms.md` | The everyday forms: macros such as `when-let`, `if-let`, `->`, `->>`, `cond->` | `src/library/PreludeForms.cpp`, `words/Forms.hpp` |
+| `functions.md` | The further functions on numbers, collections and maps | `src/library/PreludeFunctions.cpp`, `words/Functions.hpp` |
+| `strings.md` | `clojure.string`, written `str/` | `src/natives/CoreStrings.cpp`, `words/Text.hpp` |
+| `reader.md` | The reader's forms: `#(...)`, `#?(...)`, `#_`, `^metadata`, characters, and Clojure's ways to write numbers | `src/reader/ReaderForms.cpp`, `words/Reader.hpp` |
+| `sets.md` | Sets, `#{...}`, the functions on them, and `clojure.set`, written `set/` | `src/natives/CoreSets.cpp`, `words/Sets.hpp` |
+| `namespaces.md` | Qualified names, aliases, `ns` | `src/machine/Namespaces.cpp`, `words/Namespaces.hpp` |
+| `bindings.md` | Which forms a template's `~form` lowers to a binding the expression machine runs | `src/compiler/CompilerLowering.cpp` |
 | `style.md` | How a program is written in the dialect, as every example's is: what a change keeps, which form to choose, the traps, `ns` and keywords, the places to keep an old spelling, and how to check an app (the idiom check's lock, the tree's comparison) | `tools/notation/lisp_idioms.py`, `lisp_tree.py`, `idioms/` |
 | `differences.md` | What differs from Clojure on purpose, and what to write instead | RFC 0006, "Intended differences" |
 

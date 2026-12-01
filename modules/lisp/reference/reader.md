@@ -6,7 +6,7 @@ what they turn into. They are language-only. The notation's reader (`modules/not
 refuses each with an error naming its place.
 
 Where the code is: the tokens in `modules/notation/src/Lexer.cpp`, which both readers share; the forms in
-`modules/lisp/src/ReaderForms.cpp`; the tests in `tests/unit/lisp_clojure_reader.cpp`.
+`modules/lisp/src/reader/ReaderForms.cpp`; the tests in `tests/unit/lisp_clojure_reader.cpp`.
 
 ## Function literals: `#(...)`
 

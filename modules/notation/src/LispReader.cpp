@@ -201,10 +201,7 @@ private:
 				property(object, tree, item, depth);
 			} else {
 				attach(previous(), {&childrenTree, children.size()});
-				shallowEnough(item, depth + 2);
-				Inner child;
-				children.push_back(value(item, depth + 2, comments_ ? &child : nullptr));
-				if(child) childrenTree.members[children.size() - 1].inner = std::move(child);
+				child(children, childrenTree, item, depth);
 			}
 		}
 		attach(previous(), {}, &tree);
@@ -214,6 +211,18 @@ private:
 			lexer_.fail(open.offset, "a node with :children and children after its properties");
 		keep(std::move(tree), inner);
 		return object.take();
+	}
+
+	/// @brief Reads one of a node's children.
+	/// @param children The children read so far.
+	/// @param tree The comments of the children.
+	/// @param item The child's first token.
+	/// @param depth How many objects and lists hold the node.
+	void child(json& children, CommentTree& tree, const Token& item, int depth) {
+		shallowEnough(item, depth + 2);
+		Inner inner;
+		children.push_back(value(item, depth + 2, comments_ ? &inner : nullptr));
+		if(inner) tree.members[children.size() - 1].inner = std::move(inner);
 	}
 
 	/// @brief Reads one of a node's properties: `#id`, or `:key value`.
