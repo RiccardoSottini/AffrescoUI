@@ -14,6 +14,7 @@
 #include <format>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -460,10 +461,73 @@ TextArea* firstTextArea(Panel& panel) {
 	return nullptr;
 }
 
-/// @brief "frame/<cards>": laying out and drawing a full frame of the Kanban template, in the main thread's CPU time
-/// (the GPU's work isn't counted).
+/// @brief Adds the draw calls of a window's last frame to a workload's result ("drawCalls"), after its runs.
+/// @param workload The workload.
+/// @param window The window it draws.
+void reportDrawCalls(Workload& workload, const Window& window) {
+	workload.report = [&window](json& result) { result["drawCalls"] = detail::lastDrawCalls(window); };
+}
+
+/// @brief The list screen of "frame/list-append-25000", loaded on its first run, and whether a row appended by the
+/// last run is still to be taken back.
+struct AppendedList {
+	std::optional<LoadedScreen> loaded{}; ///< fiftyThousandPanels(), with its "append" and "takeBack" actions.
+	bool pending = false;                 ///< Whether the last run's row is still in the list.
+};
+
+/// @brief Runs one of the list's actions, then the updates it queued, and draws the frame.
+/// @param loaded The list screen.
+/// @param action "append" or "takeBack".
+void runAndDraw(const LoadedScreen& loaded, const char* action) {
+	loaded.screen.runAction(action, loaded.window.root(), "{}");
+	runQueuedUpdates(loaded.window);
+	loaded.window.render();
+}
+
+/// @brief "frame/list-append-25000": a row appended to fiftyThousandPanels()'s 25,000, as "update/list-append-25000"
+/// appends it, then the frame laid out and drawn, in the main thread's CPU time. Each run's prepare takes the last
+/// run's row back and draws, unmeasured. Measured only: it has no budget.
 /// @param context The context.
-/// @return One workload per card count, the smallest and the largest.
+/// @return The workload.
+Workload listAppendFrameWorkload(Context& context) {
+	const auto list = std::make_shared<AppendedList>();
+	const auto load = [&context] {
+		json document = fiftyThousandPanels();
+		document["actions"]["append"] = json::parse(R"([{"push": "state.items", "value": {"id": -1, "v": -1}}])");
+		document["actions"]["takeBack"] =
+		    json::parse(R"([{"remove": "state.items", "at": "{{length(state.items) - 1}}"}])");
+		return context.load(document, context.templateFolder("kanban"));
+	};
+	const auto takeBack = [list] {
+		if(list->pending) runAndDraw(*list->loaded, "takeBack");
+		list->pending = false;
+	};
+	// 5 runs, as "update/list-append-25000": an append updates every row kept
+	Workload workload{.name = "frame/list-append-25000", .unit = "ms", .runs = 5, .cpuTime = true};
+	workload.prepare = [list, load, takeBack] {
+		if(!list->loaded) {
+			list->loaded.emplace(load());
+			list->loaded->window.render();
+		}
+		takeBack();
+	};
+	workload.step = [list] {
+		runAndDraw(*list->loaded, "append");
+		list->pending = true;
+	};
+	workload.report = [list, takeBack](json& result) {
+		result["drawCalls"] = detail::lastDrawCalls(list->loaded->window);
+		takeBack();
+		result["panels"] = panelCount(list->loaded->window.root());
+	};
+	return workload;
+}
+
+/// @brief "frame/<cards>": laying out and drawing a full frame of the Kanban template, in the main thread's CPU time
+/// (the GPU's work isn't counted); "frame/blink/400" and "frame/blink/400/drawn": a caret's blink, presented and not;
+/// and "frame/list-append-25000". Each result tells the draw calls of its last frame ("drawCalls").
+/// @param context The context.
+/// @return The workloads.
 std::vector<Workload> frameWorkloads(Context& context) {
 	std::vector<Workload> workloads;
 	for(const int cards : {cardCounts.front(), cardCounts.back()}) {
@@ -474,6 +538,7 @@ std::vector<Workload> frameWorkloads(Context& context) {
 			window.invalidate(); // a full frame: layout and drawing
 			window.render();
 		};
+		reportDrawCalls(workload, loaded.window);
 		workloads.push_back(std::move(workload));
 	}
 
@@ -488,6 +553,7 @@ std::vector<Workload> frameWorkloads(Context& context) {
 		window.setFocus(window.focusedPanel() == field ? nullptr : field);
 		window.render();
 	};
+	reportDrawCalls(blink, busy.window);
 	workloads.push_back(std::move(blink));
 
 	// The same, without presenting the frame: what it costs the library, the windowing system's part left out
@@ -496,7 +562,9 @@ std::vector<Workload> frameWorkloads(Context& context) {
 		window.setFocus(window.focusedPanel() == field ? nullptr : field);
 		detail::renderWithoutPresenting(window);
 	};
+	reportDrawCalls(drawn, busy.window);
 	workloads.push_back(std::move(drawn));
+	workloads.push_back(listAppendFrameWorkload(context));
 	return workloads;
 }
 

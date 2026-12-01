@@ -25,6 +25,7 @@ affrescoui_module(render
 	src/font/Font.cpp
 	src/font/FontCache.cpp
 	src/font/FontFace.cpp
+	src/font/FontGlyphs.cpp
 	src/font/FontOutlines.cpp
 	src/font/GlyphAtlas.cpp
 	src/font/LookupSpans.cpp
@@ -122,7 +123,8 @@ target_sources(affrescoui_render PRIVATE src/editor/DiffView.cpp src/editor/Text
 target_sources(affrescoui_render PRIVATE src/creative/ColorPicker.cpp src/creative/ColorPickerPaint.cpp
 	src/creative/CurvesEditor.cpp src/creative/GradientEditor.cpp)
 # The infinite canvas and its rulers
-target_sources(affrescoui_render PRIVATE src/canvas/CanvasView.cpp src/canvas/CanvasViewInput.cpp src/canvas/Rulers.cpp)
+target_sources(affrescoui_render PRIVATE src/canvas/CanvasView.cpp src/canvas/CanvasViewInput.cpp
+	src/canvas/CanvasViewDrag.cpp src/canvas/Rulers.cpp)
 # The node graph
 target_sources(affrescoui_render PRIVATE src/graph/GraphView.cpp src/graph/GraphModel.cpp src/graph/GraphInput.cpp
 	src/graph/GraphPaint.cpp)

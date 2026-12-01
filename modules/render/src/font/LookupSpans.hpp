@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace affresco::detail {
@@ -100,6 +101,13 @@ private:
 	/// @brief The widest ligature of a ligature substitution whose other components are all candidates.
 	/// @param subtable Where it is.
 	[[nodiscard]] std::optional<std::size_t> ligatureSpan(std::size_t subtable);
+	/// @brief Follows an offset to a table that starts with, or holds at a distance, a count.
+	/// @param base What the offset is relative to.
+	/// @param field Where the offset is.
+	/// @param distance Where the count is in the table it points to.
+	/// @return The table (base + offset) and its count, or nullopt if either can't be read.
+	[[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>> countedAt(std::size_t base, std::size_t field,
+	                                                                           std::size_t distance) const noexcept;
 	/// @brief A reverse chaining substitution's span: backtrack, one glyph and lookahead, or 0 if a coverage of them
 	/// has no candidate.
 	/// @param subtable Where it is.

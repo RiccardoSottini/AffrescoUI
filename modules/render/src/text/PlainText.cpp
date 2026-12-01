@@ -178,37 +178,43 @@ std::size_t PlainText::layOut(std::u32string_view text, std::span<float> advance
 	std::size_t laidOut = 0; // through the last whole word or space
 	float linePen = pen;
 	while(laidOut < size) {
-		std::size_t column = text[laidOut] - space; // below a space wraps around to large values
+		const std::size_t column = text[laidOut] - space; // below a space wraps around to large values
 		if(column == 0) {
 			linePen += advances[laidOut++] = spaceAdvance;
 			continue;
 		}
 		if(column >= columnCount) break;
-
-		// A word: each character's entry is chosen by the one after it, which is the next one's row
-		const std::size_t script = scriptOf(text.substr(laidOut));
-		const float* entries = table(script);
-		float word = 0.0f;
-		std::size_t end = 0; // where the word ends, once all of it is laid out
-		for(std::size_t i = laidOut; end == 0; ++i) {
-			const std::size_t next = i + 1 < size ? text[i + 1] - space : 0;
-			if(next >= columnCount) break;
-			float advance = entries[column * columnCount + next];
-			if(!(advance < unknown)) { // not filled yet, or NaN
-				if(advance == unknown) advance = fill(script, column - 1, next, buffer);
-				if(!(advance < unknown)) break;
-			}
-			advances[i] = advance;
-			word += advance;
-			if(next == 0) end = i + 1;
-			column = next;
-		}
-		if(end == 0) break; // a character in it isn't plain
-		linePen += word;
-		laidOut = end;
+		const Word word = layOutWord(text, laidOut, advances, buffer);
+		if(word.end == 0) break; // a character in it isn't plain
+		linePen += word.advance;
+		laidOut = word.end;
 	}
 	pen = linePen;
 	return laidOut;
+}
+
+PlainText::Word PlainText::layOutWord(std::u32string_view text, std::size_t start, std::span<float> advances,
+                                      hb_buffer_t* buffer) {
+	constexpr char32_t space = firstCharacter - 1; // column 0
+	const std::size_t size = text.size();
+	const std::size_t script = scriptOf(text.substr(start));
+	const float* entries = table(script);
+	std::size_t column = text[start] - space; // a character of the table: layOut() checked
+	Word word;
+	for(std::size_t i = start; word.end == 0; ++i) {
+		const std::size_t next = i + 1 < size ? text[i + 1] - space : 0;
+		if(next >= columnCount) return {};
+		float advance = entries[column * columnCount + next];
+		if(!(advance < unknown)) { // not filled yet, or NaN
+			if(advance == unknown) advance = fill(script, column - 1, next, buffer);
+			if(!(advance < unknown)) return {};
+		}
+		advances[i] = advance;
+		word.advance += advance;
+		if(next == 0) word.end = i + 1;
+		column = next;
+	}
+	return word;
 }
 
 std::size_t PlainText::scriptOf(std::u32string_view text) const noexcept {

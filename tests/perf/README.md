@@ -129,6 +129,7 @@ model of the processor, another scope): never compare the two.
 | `frame/<cards>` | Laying out and drawing a full frame of the Kanban template with 14 or 400 cards (`Window::invalidate()`: every panel laid out, recorded and drawn again). This is the main thread's CPU time; the GPU's work isn't counted |
 | `frame/blink/400` | On the 400-card board, the text field's caret appears or disappears (its focus changes, as a blink would), then a frame: only that field is recorded and drawn again. The main thread's CPU time, presenting the frame included |
 | `frame/blink/400/drawn` | The same, without presenting the frame (`detail::renderWithoutPresenting`): what the frame costs the library, the windowing system's own part left out. Roadmap item 7.8 asks for 0.1 ms or less |
+| `frame/list-append-25000` | On the 25,000-row keyed list of `update/panels-50000`, an item appended as `update/list-append-25000` appends it, then the frame laid out and drawn: the main thread's CPU time. Between runs the item is taken back and drawn, unmeasured. It runs 5 times and has no budget. Each `frame/` result also gives `drawCalls`, the draw calls of its last frame |
 | `views/tree-expand-100k` | A folder of 100,000 items opened or closed in a tree (each run does both): its rows rebuilt, none drawn |
 | `views/list-scroll-100k` | A list of 100,000 rows scrolled to a new place, then a frame: only the rows in view are drawn |
 | `views/table-sort-100k` | A table of 100,000 rows sorted by a column of numbers, descending or ascending (each run does both) |

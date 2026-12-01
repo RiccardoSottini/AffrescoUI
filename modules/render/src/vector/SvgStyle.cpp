@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -70,26 +71,46 @@ void setLine(StrokeStyle& line, std::string_view key, std::string_view value) {
 	}
 }
 
+/// @brief A transform function along the axes, from one or two arguments: translate or scale.
+/// @param name The function's name.
+/// @param arguments Its arguments.
+/// @return Its transform, or std::nullopt if it is not one of them, or its arguments don't fit it.
+std::optional<Affine2> axisFunction(std::string_view name, const std::vector<float>& arguments) {
+	const std::size_t n = arguments.size();
+	if(n < 1) return std::nullopt;
+	if(name == "translate") return Affine2::translation({arguments[0], n > 1 ? arguments[1] : 0.0f});
+	if(name == "scale") return Affine2::scaling({arguments[0], n > 1 ? arguments[1] : arguments[0]});
+	return std::nullopt;
+}
+
+/// @brief A transform function that turns, skews or gives the whole matrix: rotate, skewX, skewY or matrix.
+/// @param name The function's name.
+/// @param arguments Its arguments.
+/// @return Its transform, or std::nullopt if it is not one of them, or its arguments don't fit it.
+std::optional<Affine2> turnFunction(std::string_view name, const std::vector<float>& arguments) {
+	const std::size_t n = arguments.size();
+	if(name == "rotate" && (n == 1 || n == 3)) {
+		const Affine2 rotation = Affine2::rotation(arguments[0]);
+		return n == 3 ? rotation.about({arguments[1], arguments[2]}) : rotation;
+	}
+	if(name == "skewX" && n == 1) return Affine2::skewing({arguments[0], 0.0f});
+	if(name == "skewY" && n == 1) return Affine2::skewing({0.0f, arguments[0]});
+	if(name == "matrix" && n == 6)
+		return Affine2{arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5]};
+	return std::nullopt;
+}
+
 /// @brief Reads one transform function's arguments and composes it into a transform.
 /// @param transform The transform so far.
 /// @param name The function's name.
 /// @param arguments Its arguments.
 void composeFunction(Affine2& transform, std::string_view name, const std::vector<float>& arguments) {
-	Affine2 local;
-	const std::size_t n = arguments.size();
-	if(name == "translate" && n >= 1) local = Affine2::translation({arguments[0], n > 1 ? arguments[1] : 0.0f});
-	else if(name == "scale" && n >= 1) local = Affine2::scaling({arguments[0], n > 1 ? arguments[1] : arguments[0]});
-	else if(name == "rotate" && (n == 1 || n == 3)) {
-		local = Affine2::rotation(arguments[0]);
-		if(n == 3) local = local.about({arguments[1], arguments[2]});
-	} else if(name == "skewX" && n == 1) local = Affine2::skewing({arguments[0], 0.0f});
-	else if(name == "skewY" && n == 1) local = Affine2::skewing({0.0f, arguments[0]});
-	else if(name == "matrix" && n == 6)
-		local = {arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5]};
-	else return; // not read: skipped
-	for(const float value : {local.a, local.b, local.c, local.d, local.tx, local.ty})
+	std::optional<Affine2> local = axisFunction(name, arguments);
+	if(!local) local = turnFunction(name, arguments);
+	if(!local) return; // not read: skipped
+	for(const float value : {local->a, local->b, local->c, local->d, local->tx, local->ty})
 		if(!std::isfinite(value) || std::abs(value) > magnitudeLimit) return; // skewX(90): nothing to draw
-	transform = transform * local;
+	transform = transform * *local;
 }
 
 } // namespace

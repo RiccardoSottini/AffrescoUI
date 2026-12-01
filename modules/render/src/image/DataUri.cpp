@@ -36,6 +36,15 @@ std::vector<std::uint8_t> fromBase64(std::string_view text) {
 	return bytes;
 }
 
+/// @brief Whether decoded data starts with the signature of the type its URI declares.
+/// @param bytes The data.
+/// @param png Whether the URI declares a PNG (else a JPEG).
+/// @return It.
+[[nodiscard]] bool startsAsDeclared(const std::vector<std::uint8_t>& bytes, bool png) noexcept {
+	if(png) return bytes.size() >= 4 && bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G';
+	return bytes.size() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+}
+
 } // namespace
 
 std::shared_ptr<const Bitmap> Bitmap::fromDataUri(std::string_view uri, const Limits& limits) {
@@ -46,9 +55,8 @@ std::shared_ptr<const Bitmap> Bitmap::fromDataUri(std::string_view uri, const Li
 	const std::string_view data = uri.substr((declaredPng ? prefixes[0] : prefixes[1]).size());
 	if(data.size() / 4 * 3 > limits.fileBytes) throw std::runtime_error("the image's data is too large");
 	const std::vector<std::uint8_t> bytes = fromBase64(data);
-	const bool png = bytes.size() >= 4 && bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G';
-	const bool jpeg = bytes.size() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
-	if(declaredPng ? !png : !jpeg) throw std::runtime_error("the image's data isn't the type its URI declares");
+	if(!startsAsDeclared(bytes, declaredPng))
+		throw std::runtime_error("the image's data isn't the type its URI declares");
 	return decode(bytes, limits);
 }
 

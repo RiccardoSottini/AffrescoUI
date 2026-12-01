@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -215,6 +216,44 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return gradient;
 }
 
+/// @brief Whether a transform keeps a shape's axes: no rotation or skew.
+/// @param m The transform.
+[[nodiscard]] bool keepsAxes(const Affine2& m) noexcept { return m.b == 0.0f && m.c == 0.0f; }
+
+/// @brief The scale a shape's curves are flattened at: the transform's own if it keeps the axes, else its area's.
+/// @param m The shape's transform.
+[[nodiscard]] float flatteningScale(const Affine2& m) noexcept {
+	return keepsAxes(m) ? std::sqrt(std::abs(m.a * m.d)) : std::max(std::sqrt(std::abs(m.determinant())), 1.0e-6f);
+}
+
+/// @brief A shape's contours in pixels. Without rotation or skew, flattened straight into pixels; otherwise at the
+/// transform's scale, then mapped through the whole of it.
+/// @param path The shape.
+/// @param m Its transform.
+/// @param scale flatteningScale(m).
+[[nodiscard]] std::vector<VectorPath::Contour> placedContours(const VectorPath& path, const Affine2& m, float scale) {
+	const bool aligned = keepsAxes(m);
+	auto contours = aligned ? path.flatten({{m.a, m.d}, {m.tx, m.ty}}) : path.flatten({{scale, scale}, {}});
+	if(!aligned)
+		for(auto& contour : contours)
+			for(Vec2& point : contour.points) point = m.apply({point.x / scale, point.y / scale});
+	return contours;
+}
+
+/// @brief A shape's box in its own units, for a gradient in its units; an empty (inverted) box if it paints none.
+/// @param path The shape.
+/// @param style Its style.
+[[nodiscard]] Rect userBox(const VectorPath& path, const SvgStyle& style) {
+	Rect box{std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(),
+	         -std::numeric_limits<float>::max()};
+	if(style.fillGradient.empty() && style.strokeGradient.empty()) return box;
+	for(const auto& contour : path.flatten({}))
+		for(const Vec2 point : contour.points)
+			box = {std::min(box.left, point.x), std::min(box.top, point.y), std::max(box.right, point.x),
+			       std::max(box.bottom, point.y)};
+	return box;
+}
+
 /// @brief Walks an SVG document and draws it.
 class Renderer {
 public:
@@ -233,6 +272,21 @@ private:
 	void open(const XmlTag& tag);
 	/// @brief Draws a shape with a style.
 	void draw(const VectorPath& path, const SvgStyle& style);
+	/// @brief Fills a shape's contours, within what is left of the document's fill work.
+	/// @param contours Its contours, in pixels.
+	/// @param style Its style, which has a fill.
+	/// @param toUser From pixels to the shape's units.
+	/// @param box The shape's box, in its units.
+	void fill(std::span<const VectorPath::Contour> contours, const SvgStyle& style, const Affine2& toUser,
+	          const Rect& box);
+	/// @brief Strokes a shape's contours.
+	/// @param contours Its contours, in pixels.
+	/// @param style Its style, which has a stroke.
+	/// @param scale The scale its contours were flattened at: its line's width and dashes are scaled by it.
+	/// @param toUser From pixels to the shape's units.
+	/// @param box The shape's box, in its units.
+	void stroke(std::span<const VectorPath::Contour> contours, const SvgStyle& style, float scale,
+	            const Affine2& toUser, const Rect& box);
 	/// @brief Fills a mesh with a colour, or with the gradient a paint names.
 	/// @param color The colour (its alpha times the opacities).
 	/// @param gradient The gradient's id, or "".
@@ -243,6 +297,11 @@ private:
 	/// @brief Reads a gradient and its stops, up to its closing tag.
 	/// @param tag The gradient's tag.
 	void readGradient(const XmlTag& tag);
+	/// @brief Reads a gradient's stops, up to its closing tag.
+	/// @param tag The gradient's tag.
+	/// @param gradient Gets the stops.
+	/// @throws std::runtime_error If the document ends before it, or has too many elements.
+	void readStops(const XmlTag& tag, Gradient& gradient);
 
 	XmlReader& reader_;                                       ///< The document.
 	Canvas canvas_;                                           ///< The pixels.
@@ -332,23 +391,26 @@ void Renderer::open(const XmlTag& tag) {
 
 void Renderer::readGradient(const XmlTag& tag) {
 	Gradient gradient = gradientOf(tag);
-	if(!tag.selfClosing)
-		for(;;) {
-			const std::optional<XmlTag> inner = reader_.next();
-			if(!inner) throw std::runtime_error("AffrescoUI: broken SVG (a gradient isn't closed)");
-			if(++elements_ > elementLimit) throw std::runtime_error("AffrescoUI: SVG refused: too many elements");
-			if(inner->closing && inner->name == tag.name) break;
-			if(!inner->closing && inner->name == "stop" && gradient.stops.size() < stopLimit) {
-				auto stop = stopOf(*inner);
-				if(!gradient.stops.empty()) stop.first = std::max(stop.first, gradient.stops.back().first);
-				gradient.stops.push_back(stop);
-			}
-		}
+	if(!tag.selfClosing) readStops(tag, gradient);
 	if(gradient.stops.empty() && !gradient.inherits.empty()) // href: the stops of a gradient defined before
 		for(const auto& [id, known] : gradients_)
 			if(id == gradient.inherits) gradient.stops = known.stops;
 	const auto id = tag.attribute("id");
 	if(id && !id->empty() && gradients_.size() < gradientLimit) gradients_.emplace_back(std::string(*id), gradient);
+}
+
+void Renderer::readStops(const XmlTag& tag, Gradient& gradient) {
+	for(;;) {
+		const std::optional<XmlTag> inner = reader_.next();
+		if(!inner) throw std::runtime_error("AffrescoUI: broken SVG (a gradient isn't closed)");
+		if(++elements_ > elementLimit) throw std::runtime_error("AffrescoUI: SVG refused: too many elements");
+		if(inner->closing && inner->name == tag.name) break;
+		if(!inner->closing && inner->name == "stop" && gradient.stops.size() < stopLimit) {
+			auto stop = stopOf(*inner);
+			if(!gradient.stops.empty()) stop.first = std::max(stop.first, gradient.stops.back().first);
+			gradient.stops.push_back(stop);
+		}
+	}
 }
 
 void Renderer::paint(const Color& color, const std::string& gradient, float opacity, const Affine2& toUser,
@@ -387,39 +449,34 @@ void Renderer::paint(const Color& color, const std::string& gradient, float opac
 
 void Renderer::draw(const VectorPath& path, const SvgStyle& style) {
 	if(path.empty()) return;
-	// Without rotation or skew, flattened straight into pixels; otherwise at the transform's scale, then mapped through
-	// the whole of it
-	const Affine2& m = style.transform;
-	const bool aligned = m.b == 0.0f && m.c == 0.0f;
-	const float scale =
-	    aligned ? std::sqrt(std::abs(m.a * m.d)) : std::max(std::sqrt(std::abs(m.determinant())), 1.0e-6f);
-	auto contours = aligned ? path.flatten({{m.a, m.d}, {m.tx, m.ty}}) : path.flatten({{scale, scale}, {}});
-	if(!aligned)
-		for(auto& contour : contours)
-			for(Vec2& point : contour.points) point = m.apply({point.x / scale, point.y / scale});
-	Rect box{std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(),
-	         -std::numeric_limits<float>::max()};
-	if(!style.fillGradient.empty() || !style.strokeGradient.empty()) // the shape's box, for a gradient in its units
-		for(const auto& contour : path.flatten({}))
-			for(const Vec2 point : contour.points)
-				box = {std::min(box.left, point.x), std::min(box.top, point.y), std::max(box.right, point.x),
-				       std::max(box.bottom, point.y)};
-	const Affine2 toUser = m.inverse().value_or(Affine2{});
-	if(style.fill && style.fill->a * style.opacity * style.fillOpacity > 0.0f) {
-		mesh_.clear();
-		// Each fill is bounded (meshWorkLimit), but a document of many that each cost as much decoded for seconds
-		const std::size_t workLeft = fillWorkLimit - std::min(fillWork_, fillWorkLimit);
-		fillWork_ += vector::appendFill(contours, style.fillRule, mesh_, 1.0f, std::min(workLeft, meshWorkLimit));
-		paint(*style.fill, style.fillGradient, style.opacity * style.fillOpacity, toUser, box);
-	}
-	if(style.stroke && style.stroke->a * style.opacity * style.strokeOpacity > 0.0f && style.line.width > 0.0f) {
-		StrokeStyle line = style.line;
-		line.width *= scale;
-		for(float& length : line.dash) length *= scale;
-		mesh_.clear();
-		appendStroke(contours, line, mesh_);
-		paint(*style.stroke, style.strokeGradient, style.opacity * style.strokeOpacity, toUser, box);
-	}
+	const float scale = flatteningScale(style.transform);
+	const std::vector<VectorPath::Contour> contours = placedContours(path, style.transform, scale);
+	const Rect box = userBox(path, style);
+	const Affine2 toUser = style.transform.inverse().value_or(Affine2{});
+	if(style.fill && style.fill->a * style.opacity * style.fillOpacity > 0.0f) fill(contours, style, toUser, box);
+	if(style.stroke && style.stroke->a * style.opacity * style.strokeOpacity > 0.0f && style.line.width > 0.0f)
+		stroke(contours, style, scale, toUser, box);
+}
+
+void Renderer::fill(std::span<const VectorPath::Contour> contours, const SvgStyle& style, const Affine2& toUser,
+                    const Rect& box) {
+	mesh_.clear();
+	// Each fill is bounded (meshWorkLimit), but a document of many that each cost as much decoded for seconds
+	const std::size_t workLeft = fillWorkLimit - std::min(fillWork_, fillWorkLimit);
+	fillWork_ += vector::appendFill(contours, style.fillRule, mesh_, 1.0f, std::min(workLeft, meshWorkLimit));
+	// draw() calls it only with a fill colour
+	paint(style.fill.value_or(Color{}), style.fillGradient, style.opacity * style.fillOpacity, toUser, box);
+}
+
+void Renderer::stroke(std::span<const VectorPath::Contour> contours, const SvgStyle& style, float scale,
+                      const Affine2& toUser, const Rect& box) {
+	StrokeStyle line = style.line;
+	line.width *= scale;
+	for(float& length : line.dash) length *= scale;
+	mesh_.clear();
+	appendStroke(contours, line, mesh_);
+	// draw() calls it only with a stroke colour
+	paint(style.stroke.value_or(Color{}), style.strokeGradient, style.opacity * style.strokeOpacity, toUser, box);
 }
 
 } // namespace

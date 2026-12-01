@@ -307,9 +307,16 @@ private:
 	void finish();
 	/// @brief Ends dragging a guide: keeps it, or takes it away when dropped on its ruler.
 	void finishGuide();
+	/// @brief Ends a marquee: a click without Shift deselects, a drag selects what it spans.
+	void finishMarquee();
 	/// @brief Previews a move or resize for the pointer's position, with snapping.
 	/// @param position In window units.
 	void dragItems(Vec2 position);
+	/// @brief Gathers what a dragged box snaps to: the unselected items near it (the nearest ones, up to a limit),
+	/// and the unselected children.
+	/// @param rect The box, in world units.
+	/// @return The targets' boxes, in world units (internals_->rects, refilled).
+	const std::vector<Rect>& snapTargetsNear(const Rect& rect);
 	/// @brief The item under a window point: a child or a model item, topmost first.
 	/// @param position In window units.
 	/// @return Its id, or empty.
