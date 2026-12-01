@@ -119,15 +119,7 @@ bool TextEditor::editingKey(const KeyEvent& event) {
 		}
 		return true;
 	case Key::Tab:
-		if(!editable() || command) return true;
-		if(m.shift() || hasSelection()) {
-			indentLines(m.shift());
-			return true;
-		}
-		markTyped();
-		beginEdit(Edit::Typing);
-		replaceSelection(std::u32string(tabSize_ - caret_.column % tabSize_, U' '));
-		endEdit();
+		if(editable() && !command) tabKey(m);
 		return true;
 	case Key::Backspace:
 	case Key::Delete:
@@ -140,6 +132,14 @@ bool TextEditor::editingKey(const KeyEvent& event) {
 	default:
 		return false;
 	}
+}
+
+void TextEditor::tabKey(Mods mods) {
+	if(mods.shift() || hasSelection()) return indentLines(mods.shift());
+	markTyped();
+	beginEdit(Edit::Typing);
+	replaceSelection(std::u32string(tabSize_ - caret_.column % tabSize_, U' '));
+	endEdit();
 }
 
 void TextEditor::deleteKey(bool forward, Mods mods) {
@@ -228,10 +228,20 @@ void TextEditor::mouseButtonEvent(const MouseButtonEvent& event) {
 		addCursor({at, at});
 		return;
 	}
-	if(clickFoldMarker(event.position.x, at.line)) return;
-	if(event.position.x < frame().left + gutterWidth() - 8.0f && unfold(at.line)) return;
-	if(event.position.x < frame().left + gutterWidth() && !onGutterClicked.empty())
-		return onGutterClicked(at.line, event.mods);
+	if(!gutterPress(at, event)) textPress(at, event.mods);
+}
+
+bool TextEditor::gutterPress(Position at, const MouseButtonEvent& event) {
+	if(clickFoldMarker(event.position.x, at.line)) return true;
+	if(event.position.x < frame().left + gutterWidth() - 8.0f && unfold(at.line)) return true;
+	if(event.position.x < frame().left + gutterWidth() && !onGutterClicked.empty()) {
+		onGutterClicked(at.line, event.mods);
+		return true;
+	}
+	return false;
+}
+
+void TextEditor::textPress(Position at, Mods mods) {
 	clearCursors();
 	// The window's clock, as its other double clicks read: a test controls it, so a slow build makes no double click
 	const double time = window() ? window()->clock().seconds() : SteadyClock().seconds();
@@ -248,7 +258,7 @@ void TextEditor::mouseButtonEvent(const MouseButtonEvent& event) {
 		onCaretMoved(caret_);
 		return;
 	}
-	moveCaret(at, event.mods.shift());
+	moveCaret(at, mods.shift());
 }
 
 void TextEditor::mouseMoveEvent(const MouseMoveEvent& event) {
@@ -259,19 +269,21 @@ void TextEditor::mouseMoveEvent(const MouseMoveEvent& event) {
 		if(minimapViewportOnHover_) invalidatePaint();
 	}
 	if(minimapDrag(event.position)) return;
-	if(!dragging_ && !onWordHovered.empty()) {
-		const Position at = positionAt(event.position);
-		const std::u32string& text = lines_[at.line];
-		const auto [start, end] = wordAround(text, at.column);
-		const bool onWord = start < end && event.position.x >= frame().left + gutterWidth();
-		const Position word = onWord ? Position{at.line, start} : Position{SIZE_MAX, 0};
-		if(word != hoveredWord_)
-			onWordHovered(hoveredWord_ = word, onWord ? detail::toUtf8(text.substr(start, end - start)) : "");
-	}
+	if(!dragging_ && !onWordHovered.empty()) hoverWord(event.position);
 	if(!dragging_) return hoverAt(event.position);
 	if(clicks_ != 1) return;
 	const Position at = positionAt(event.position);
 	if(at != caret_) moveCaret(at, true);
+}
+
+void TextEditor::hoverWord(Vec2 point) {
+	const Position at = positionAt(point);
+	const std::u32string& text = lines_[at.line]; // read whole before onWordHovered, which may read other lines
+	const auto [start, end] = wordAround(text, at.column);
+	const bool onWord = start < end && point.x >= frame().left + gutterWidth();
+	const Position word = onWord ? Position{at.line, start} : Position{SIZE_MAX, 0};
+	if(word != hoveredWord_)
+		onWordHovered(hoveredWord_ = word, onWord ? detail::toUtf8(text.substr(start, end - start)) : "");
 }
 
 void TextEditor::scrollEvent(const ScrollEvent& event) {

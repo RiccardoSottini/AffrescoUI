@@ -1,8 +1,10 @@
 /// @file
 /// @brief Unit tests for render's TextModel: edits, the line index, positions and offsets, undo as operations, change
-/// events, invalid UTF-8, and the cost of a 50 MB text (open, edit, memory).
+/// events, invalid UTF-8, the cost of a 50 MB text (open, edit, memory), and texts handed over by move against copied
+/// ones.
 
 #include "Helpers.hpp"
+#include <affresco/render/TextEditor.hpp>
 #include <affresco/render/TextModel.hpp>
 
 #include <doctest/doctest.h>
@@ -12,8 +14,10 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <random>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using affresco::TextChange;
@@ -271,4 +275,136 @@ TEST_CASE(
 	                << " us (in 5 MB " << smallEditSeconds * 1e6 << " us), memory "
 	                << static_cast<double>(model.memory()) / static_cast<double>(text.size()) << "x");
 	CHECK(static_cast<double>(model.memory()) <= 1.5 * static_cast<double>(text.size()));
+}
+
+namespace {
+
+/// @brief A text of lines of seeded random length: ASCII, two-byte and three-byte characters, and optionally tabs and
+/// "\r\n" line ends.
+/// @param size Its bytes, about (a character is not cut).
+/// @param seed The generator's seed.
+/// @param controls Whether it has tabs and "\r".
+std::string sampleText(std::size_t size, std::uint32_t seed, bool controls) {
+	std::mt19937 random(seed);
+	std::string text;
+	text.reserve(size + 4);
+	while(text.size() < size) {
+		const std::uint32_t pick = random() % 40;
+		if(pick == 0) text += controls ? "\r\n" : "\n";
+		else if(pick == 1) text += controls ? "\t" : "\n";
+		else if(pick == 2) text += "\xC3\xA9";
+		else if(pick == 3) text += "\xE2\x82\xAC";
+		else text.push_back(static_cast<char>('a' + pick % 26));
+	}
+	text.resize(std::min(text.size(), size));
+	return text;
+}
+
+/// @brief The same string with a larger reserve, so its capacity is far over its size.
+/// @param text The text.
+std::string withReserve(const std::string& text) {
+	std::string reserved;
+	reserved.reserve(text.size() * 4 + 65536);
+	reserved = text;
+	return reserved;
+}
+
+/// @brief Checks that two models hold the same text, lines, positions and offsets, and that their memory differs by
+/// no more than the spare room an adopted string may keep.
+/// @param byView The model given its text through a view.
+/// @param byMove The model given its text by moving a string.
+/// @param seed The seed of the positions checked.
+void checkSame(const TextModel& byView, const TextModel& byMove, std::uint32_t seed) {
+	REQUIRE(byMove.text() == byView.text());
+	REQUIRE(byMove.lineCount() == byView.lineCount());
+	CHECK(byMove.longestLine() == byView.longestLine());
+	std::u32string viewLine, moveLine;
+	for(std::size_t line = 0; line < byView.lineCount(); ++line) {
+		byView.line(line, viewLine);
+		byMove.line(line, moveLine);
+		REQUIRE(moveLine == viewLine);
+	}
+	const std::size_t size = byView.size();
+	const std::size_t spare = size / 8 + 4096;
+	CHECK(byMove.memory() <= byView.memory() + spare);
+	CHECK(byView.memory() <= byMove.memory() + spare);
+	std::mt19937 random(seed);
+	for(int i = 0; i < 200; ++i) {
+		const std::size_t offset = size == 0 ? 0 : random() % (size + 1);
+		CHECK(byMove.positionOf(offset) == byView.positionOf(offset));
+		const TextPosition at{random() % (byView.lineCount() + 1), random() % 200};
+		CHECK(byMove.offsetOf(at) == byView.offsetOf(at));
+	}
+}
+
+/// @brief Makes the same edit in a model, as an undo step.
+/// @param model The model.
+void editInStep(TextModel& model) {
+	model.beginStep(false, {}, {});
+	model.insert(model.positionOf(model.size() / 2), "inserted\n\xC3\xA9");
+	const std::size_t from = model.size() / 3;
+	model.erase(model.positionOf(from), model.positionOf(from + std::min<std::size_t>(from, 7)));
+	model.endStep();
+}
+
+} // namespace
+
+TEST_CASE("text model: a text handed over by move is the same as one copied from a view") {
+	std::vector<std::string> texts{"",
+	                               "a",
+	                               sampleText((std::size_t{64} << 10) - 1, 1, false),
+	                               sampleText(std::size_t{64} << 10, 2, false),
+	                               sampleText(std::size_t{1} << 20, 3, false),
+	                               sampleText(std::size_t{1} << 20, 4, true)};
+	// A three-byte sequence cut short across the 64 KiB boundary
+	texts.push_back(std::string((std::size_t{64} << 10) - 1, 'x') + "\xE2\x82" + "after\n" + std::string(70000, 'y'));
+	const std::size_t reserved = texts.size(); // the next is moved in with a large reserve
+	texts.push_back(sampleText(std::size_t{256} << 10, 5, false));
+	std::uint32_t seed = 10;
+	for(std::size_t i = 0; i < texts.size(); ++i) {
+		const std::string& text = texts[i];
+		CAPTURE(text.size());
+		TextModel byView, byMove;
+		byView.assign(std::string_view(text));
+		byMove.assign(i == reserved ? withReserve(text) : std::string(text));
+		checkSame(byView, byMove, ++seed);
+
+		editInStep(byView);
+		editInStep(byMove);
+		checkSame(byView, byMove, ++seed);
+		for(const bool redo : {false, true}) {
+			TextPosition caretView, anchorView, caretMove, anchorMove;
+			CHECK(byView.undo(redo, caretView, anchorView) == byMove.undo(redo, caretMove, anchorMove));
+			CHECK(caretMove == caretView);
+			CHECK(anchorMove == anchorView);
+			checkSame(byView, byMove, ++seed);
+		}
+	}
+}
+
+TEST_CASE("text model: assigning by move picks the moving overload only for an rvalue std::string") {
+	TextModel model;
+	const std::string kept(std::size_t{100} << 10, 'k');
+	model.assign(kept); // an lvalue: viewed, so still whole
+	CHECK(kept.size() == std::size_t{100} << 10);
+	model.assign("literal");
+	CHECK(model.text() == "literal");
+	std::string given(std::size_t{100} << 10, 'g');
+	model.assign(std::move(given));
+	CHECK(model.size() == std::size_t{100} << 10);
+	CHECK(model.lineCount() == 1);
+}
+
+TEST_CASE("text editor: setText by move shows the same text as setText from a view") {
+	for(const std::string& text : {std::string("short\ttext\r\n"), sampleText(std::size_t{1} << 20, 21, true),
+	                               sampleText(std::size_t{1} << 20, 22, false)}) {
+		affresco::TextEditor byView, byMove;
+		byView.setText(std::string_view(text));
+		byMove.setText(std::string(text));
+		REQUIRE(byMove.text() == byView.text());
+		checkSame(byView.model(), byMove.model(), 99);
+		CHECK(byMove.model().undoSteps() == byView.model().undoSteps());
+		byMove.setText(std::string(text)); // the same text again: no edit
+		CHECK(byMove.model().undoSteps() == byView.model().undoSteps());
+	}
 }

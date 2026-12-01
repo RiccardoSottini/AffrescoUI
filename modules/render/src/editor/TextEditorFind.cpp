@@ -240,30 +240,30 @@ bool TextEditor::replaceNext(std::string_view replacement) {
 	return true;
 }
 
+bool TextEditor::lineReplacements(std::size_t line, std::string_view replacement, std::vector<Replacement>& out) const {
+	encodeLine(lines_[line], 0, subject_);
+	std::size_t byte = 0;
+	while(out.size() < maxMatches) {
+		const PatternFind found = find_.find(subject_, byte);
+		if(!found.match) break;
+		const PatternMatch m = *found.match;
+		const std::size_t column = codepoints(subject_, 0, m.offset);
+		const std::size_t length = codepoints(subject_, m.offset, m.offset + m.length);
+		const std::optional<std::string> text = find_.expand(subject_, m, replacement);
+		if(!text) return false;
+		if(m.length > 0 && inScope(line, column, length))
+			out.push_back({{line, column}, {line, column + length}, detail::fromUtf8(*text)});
+		byte = afterMatch(subject_, m);
+		if(byte > subject_.size()) break;
+	}
+	return true;
+}
+
 std::size_t TextEditor::replaceAll(std::string_view replacement) {
 	if(!find_.valid() || !editable()) return 0;
-	struct Replacement {
-		Position from, to;
-		std::u32string text;
-	};
 	std::vector<Replacement> replacements;
-	for(std::size_t line = 0; line < lines_.size() && replacements.size() < maxMatches; ++line) {
-		encodeLine(lines_[line], 0, subject_);
-		std::size_t byte = 0;
-		while(replacements.size() < maxMatches) {
-			const PatternFind found = find_.find(subject_, byte);
-			if(!found.match) break;
-			const PatternMatch m = *found.match;
-			const std::size_t column = codepoints(subject_, 0, m.offset);
-			const std::size_t length = codepoints(subject_, m.offset, m.offset + m.length);
-			const std::optional<std::string> text = find_.expand(subject_, m, replacement);
-			if(!text) return 0;
-			if(m.length > 0 && inScope(line, column, length))
-				replacements.push_back({{line, column}, {line, column + length}, detail::fromUtf8(*text)});
-			byte = afterMatch(subject_, m);
-			if(byte > subject_.size()) break;
-		}
-	}
+	for(std::size_t line = 0; line < lines_.size() && replacements.size() < maxMatches; ++line)
+		if(!lineReplacements(line, replacement, replacements)) return 0;
 	if(replacements.empty()) return 0;
 	clearCursors();
 	beginEdit(Edit::Other);

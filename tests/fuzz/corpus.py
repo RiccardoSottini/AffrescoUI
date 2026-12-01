@@ -516,17 +516,19 @@ def path_seeds():
 
 
 def text_model_seeds():
-    """Edit commands as the text_model target reads them: 0 insert (line, column, length, bytes), 1 erase (two
-    positions), 2 undo, 3 redo, 4 insert outside a step; bit 3 of an insert merges it with the step before."""
+    """Edit commands as the text_model target reads them (the command byte modulo 6): 0 insert (line, column, length,
+    bytes), 1 erase (two positions), 2 undo, 3 redo, 4 insert outside a step, 5 the whole text through a view and by
+    move (size, length, bytes); bit 3 of an insert (24) merges it with the step before."""
     def insert(line, column, text, command=0):
         """One edit command: its kind, line, column and length, then the text."""
         data = text.encode("utf-8") if isinstance(text, str) else text
         return bytes([command, line, column, len(data)]) + data
-    typing = b"".join(insert(0, column, letter, 8) for column, letter in enumerate("hello"))
+    typing = b"".join(insert(0, column, letter, 24) for column, letter in enumerate("hello"))
     lines = insert(0, 0, "one\ntwo\nthree\n") + insert(1, 2, "caf\u00e9 \u20ac")
     return [typing, typing + b"\x02\x02\x03", lines + bytes([1, 0, 1, 2, 2]) + b"\x02\x03",
             lines + insert(0, 3, b"\xff\xc3(\xed\xa0\x80") + insert(9, 99, "\n\n", 4) + b"\x02",
-            b"".join(insert(index % 3, index, "ab\n") for index in range(40)) + bytes([1, 3, 0, 30, 5]) + b"\x02" * 8]
+            b"".join(insert(index % 3, index, "ab\n") for index in range(40)) + bytes([1, 3, 0, 30, 5]) + b"\x02" * 8,
+            lines + bytes([5, 2, 7]) + b"ab\n\xe2\x82\xac\t" + typing + bytes([5, 3, 2]) + b"\xe2\x82" + b"\x02\x03"]
 
 
 def terminal_seeds():
@@ -1235,7 +1237,7 @@ def media_words():
                       "\x03\x00", "\x10\x00", "\x00\x00"],  # ASCII: the dictionary is written UTF-8
             "data_uri": ["data:image/png;base64,", "data:image/jpeg;base64,", "iVBORw0KGgo", "/9j/", "=", "=="],
             "image": ["<svg", "viewBox=", "<path d=", "fill=", "stroke=", "transform=", "<g>", "</g>", "IHDR", "IDAT", "IEND", "PLTE", "tRNS", "gAMA", "PNG\r\n", "JFIF", "Exif"],
-            "text_model": ["\x00", "\x01", "\x02", "\x03", "\x04", "\x08", "\n", "\u00e9", "\u20ac", "\U0001F600"]}
+            "text_model": ["\x00", "\x01", "\x02", "\x03", "\x04", "\x05", "\x18", "\n", "\u00e9", "\u20ac", "\U0001F600"]}
 
 
 def network_words():

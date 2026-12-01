@@ -10,6 +10,7 @@
 #include "affresco/render/TextModel.hpp"
 
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -108,6 +109,14 @@ public:
 	/// the line still exists; the undo history is kept, so an outside change can be undone like a typed one.
 	/// @param utf8 UTF-8 text, lines separated by "\n" ("\r\n" too); tabs become spaces.
 	void setText(std::string_view utf8);
+	/// @brief The same, with a string the caller gives away: a large text becomes the model's storage without a copy
+	/// (see TextModel::assign). Only an rvalue std::string picks this overload.
+	/// @param utf8 UTF-8 text, as for setText(std::string_view).
+	template <class String>
+	    requires std::same_as<String, std::string>
+	void setText(String&& utf8) {
+		setOwnedText(std::forward<String>(utf8));
+	}
 	/// @brief The text, as UTF-8 with "\n" between lines (a copy: model() reads it without one).
 	[[nodiscard]] std::string text() const { return model_->text(); }
 	/// @brief The text model: its lines, ranges and size, read without copying the text.
@@ -567,6 +576,13 @@ private:
 		std::size_t end = 0;   ///< One past its last column (the line's length on its last row).
 	};
 
+	/// @brief setText() of a string the caller gives away.
+	/// @param utf8 The text, moved in.
+	void setOwnedText(std::string utf8);
+	/// @brief Replaces the text, unless it is the same, as one undo step that keeps the caret where it can.
+	/// @param utf8 The text, without tabs or "\r".
+	/// @param owned The string @p utf8 views when the model may take it, or nullptr to copy it.
+	void assignText(std::string_view utf8, std::string* owned);
 	/// @brief Keeps the colouring states, the widest line, the rows and what moves with the text in step with an edit.
 	/// @param change The edit.
 	void textChanged(const TextChange& change);
@@ -574,6 +590,15 @@ private:
 	/// bytes, then grown by the lines edited since.
 	/// @param font The font.
 	[[nodiscard]] float widestLine(const Font& font) const;
+	/// @brief The widest of some lines in the font last measured with (widestFont_), and which.
+	/// @param first The first line.
+	/// @param last The last line.
+	/// @return Its width (0 if all are empty) and its line (@p first then).
+	[[nodiscard]] std::pair<float, std::size_t> widestOf(std::size_t first, std::size_t last) const;
+	/// @brief Keeps the measured widest line (up to exactWidth lines) in step with an edit, measuring only the lines it
+	/// wrote; forgets it, to be measured again, when the edit shrank the widest line or the text is too large.
+	/// @param change The edit.
+	void keepWidestMeasured(const TextChange& change);
 	/// @brief Whether the text can be edited now: not read-only.
 	[[nodiscard]] bool editable() const noexcept { return !readOnly_; }
 
@@ -722,6 +747,10 @@ private:
 	/// @param event The key.
 	/// @return Whether it was one.
 	bool editingKey(const KeyEvent& event);
+	/// @brief Tab when editable: indents or outdents the selected lines (Shift, or a selection), else types spaces to
+	/// the next tab stop.
+	/// @param mods The modifiers.
+	void tabKey(Mods mods);
 	/// @brief Backspace or Delete: the selection, else the character or word before or after the caret.
 	/// @param forward Delete, not Backspace.
 	/// @param mods The modifiers (Alt or Control: a word; Cmd with Backspace: to the line's start).
@@ -753,10 +782,57 @@ private:
 	/// @param line The line clicked.
 	/// @return Whether it was on a marker and the line folded or unfolded.
 	bool clickFoldMarker(float x, std::size_t line);
+	/// @brief A left press in the gutter: a fold marker, a folded line's unfolding, or onGutterClicked.
+	/// @param at The position under the press.
+	/// @param event The press.
+	/// @return Whether the gutter took it.
+	bool gutterPress(Position at, const MouseButtonEvent& event);
+	/// @brief A left press in the text: counts the clicks, then places the caret, or selects the word or the line.
+	/// @param at The position under the press.
+	/// @param mods The modifiers (Shift extends the selection).
+	void textPress(Position at, Mods mods);
+	/// @brief Fires onWordHovered when the word under the mouse changed.
+	/// @param point The mouse.
+	void hoverWord(Vec2 point);
 	/// @brief Runs a command that changes the selected lines: duplicate, delete, move, join, sort, reverse, unique.
 	/// @param name The command.
 	/// @return Whether the name is one.
 	bool lineCommand(std::string_view name);
+	/// @brief duplicateLines: the lines again below them, the selection moved with the copy.
+	/// @param first The first line.
+	/// @param last The last line.
+	void duplicateLines(std::size_t first, std::size_t last);
+	/// @brief deleteLines: the lines removed, the caret on the line that takes their place.
+	/// @param first The first line.
+	/// @param last The last line.
+	void deleteLines(std::size_t first, std::size_t last);
+	/// @brief moveLinesUp and moveLinesDown: the lines swapped with the one above or below (nothing at the text's end).
+	/// @param first The first line.
+	/// @param last The last line.
+	/// @param down Whether down.
+	void moveLines(std::size_t first, std::size_t last, bool down);
+	/// @brief joinLines: the lines (or this one and the next) made one, each next line's indentation as one space.
+	/// @param first The first line.
+	/// @param last The last line.
+	void joinLines(std::size_t first, std::size_t last);
+	/// @brief sortLines, reverseLines and uniqueLines: the lines (all of them if one is selected) rearranged.
+	/// @param first The first line.
+	/// @param last The last line.
+	/// @param how The command's name.
+	void rearrangeLines(std::size_t first, std::size_t last, std::string_view how);
+	/// @brief A copy of lines.
+	/// @param first The first line.
+	/// @param last The last line.
+	/// @return Their text.
+	[[nodiscard]] std::vector<std::u32string> linesIn(std::size_t first, std::size_t last) const;
+	/// @brief expandToLine: the selection grown to whole lines (one more line when it already is).
+	void expandToLine();
+	/// @brief expandToWord: the word at the caret selected, when nothing is.
+	void expandToWord();
+	/// @brief selectAllOccurrences: a cursor on every occurrence of the selection (or the word at the caret).
+	void selectAllOccurrences();
+	/// @brief splitIntoLines: a multi-line selection cut into one selection per line.
+	void splitIntoLines();
 	/// @brief Runs a command that changes the selection's text at each cursor: case conversion and transpose.
 	/// @param name The command.
 	/// @return Whether the name is one.
@@ -788,6 +864,26 @@ private:
 	/// @param column Its column.
 	/// @param length Its length, in code points.
 	[[nodiscard]] bool inScope(std::size_t line, std::size_t column, std::size_t length) const noexcept;
+	/// @brief Whether some lines are all commented out, and where toggleComment() puts a comment mark.
+	/// @param first The first line.
+	/// @param last The last line.
+	/// @param mark The comment mark.
+	/// @return Whether every non-blank line starts with the mark after its indentation, and the smallest
+	/// indentation of those lines (SIZE_MAX if all are blank).
+	[[nodiscard]] std::pair<bool, std::size_t> commentedAt(std::size_t first, std::size_t last,
+	                                                       std::u32string_view mark) const;
+	/// @brief A match replaceAll() replaces.
+	struct Replacement {
+		Position from{};       ///< Its start.
+		Position to{};         ///< Its end.
+		std::u32string text{}; ///< What replaces it.
+	};
+	/// @brief Adds the replacements of one line's matches in the find scope, until there are maxMatches.
+	/// @param line The line.
+	/// @param replacement The replacement, with its group references.
+	/// @param out Gets them.
+	/// @return false if a replacement could not be expanded.
+	bool lineReplacements(std::size_t line, std::string_view replacement, std::vector<Replacement>& out) const;
 	/// @brief Keeps visibleMatches_ the matches of the rows drawn.
 	/// @param firstLine The first line drawn.
 	/// @param lastLine One past the last.
@@ -816,6 +912,22 @@ private:
 	/// @param span The row.
 	/// @param row Its index.
 	void paintLine(Painter& painter, const Font& font, const Layout& layout, RowSpan span, std::size_t row) const;
+	/// @brief Draws a row's part of the selection, then of the extra cursors' selections that reach its line.
+	/// @param painter The painter.
+	/// @param font The font.
+	/// @param layout The frame's layout.
+	/// @param span The row.
+	/// @param row Its index.
+	void paintSelections(Painter& painter, const Font& font, const Layout& layout, RowSpan span, std::size_t row) const;
+	/// @brief Where a row's spaces get their dots (shown whitespace), those inside the text area.
+	/// @param layout The frame's layout.
+	/// @param span The row.
+	/// @param shaped Its line, shaped.
+	/// @param text Its line.
+	/// @param top The row's top.
+	/// @return A small square at each space's middle.
+	[[nodiscard]] std::vector<Rect> spaceDots(const Layout& layout, RowSpan span, const Font::ShapedText& shaped,
+	                                          std::u32string_view text, float top) const;
 	/// @brief Draws the selected part of a row, if any of it is.
 	/// @param painter The painter.
 	/// @param font The font.
@@ -886,6 +998,23 @@ private:
 	/// @param painter The painter.
 	/// @param layout The frame's layout.
 	void paintMinimap(Painter& painter, const Layout& layout) const;
+	/// @brief Draws the minimap's ground (and, on an opaque editor, the strip right of it up to the editor's edge).
+	/// @param painter The painter.
+	/// @param map Where the minimap is drawn.
+	void paintMinimapBackground(Painter& painter, const Rect& map) const;
+	/// @brief Draws one row in the minimap: its ink as one bar, or as runs of its colours.
+	/// @param painter The painter.
+	/// @param map Where the minimap is drawn.
+	/// @param offset Pixels the minimap is scrolled.
+	/// @param row The row.
+	/// @param span The row's span of its line.
+	void paintMinimapRow(Painter& painter, const Rect& map, float offset, std::size_t row, const RowSpan& span) const;
+	/// @brief Draws the visible rows' slider (unless it shows only on hover and the pointer is elsewhere).
+	/// @param painter The painter.
+	/// @param map Where the minimap is drawn.
+	/// @param offset Pixels the minimap is scrolled.
+	/// @param layout The frame's layout.
+	void paintMinimapSlider(Painter& painter, const Rect& map, float offset, const Layout& layout) const;
 	/* The scroll bar's marks: TextEditorScrollMarks.cpp */
 	/// @brief Draws the scroll bar's marks, if shown.
 	/// @param painter The painter.
@@ -911,6 +1040,23 @@ private:
 	/// @param font The font.
 	/// @param layout The frame's layout.
 	void paintUnder(Painter& painter, const Font& font, const Layout& layout) const;
+	/// @brief Draws the background decorations of the lines shown, those that reach from above too.
+	/// @param painter The painter.
+	/// @param layout The frame's layout.
+	/// @param firstLine The first line shown.
+	/// @param lastLine The last line shown.
+	void paintDecorationsUnder(Painter& painter, const Layout& layout, std::size_t firstLine,
+	                           std::size_t lastLine) const;
+	/// @brief Finds the find matches of the lines shown, then draws them.
+	/// @param painter The painter.
+	/// @param layout The frame's layout.
+	/// @param firstLine The first line shown.
+	/// @param lastLine The last line shown.
+	void paintMatches(Painter& painter, const Layout& layout, std::size_t firstLine, std::size_t lastLine) const;
+	/// @brief Draws the brackets matching at the caret, if any.
+	/// @param painter The painter.
+	/// @param layout The frame's layout.
+	void paintBrackets(Painter& painter, const Layout& layout) const;
 	/// @brief Draws what goes over the text: squiggles, inline text, guides, extra carets and the composition.
 	/// @param painter The painter.
 	/// @param font The font.
@@ -976,6 +1122,9 @@ private:
 	std::unique_ptr<EditorHighlighter> highlighter_; ///< See setHighlighter().
 	mutable float widest_ = -1.0f;                   ///< See widestLine(); < 0: to work out.
 	mutable const Font* widestFont_ = nullptr;       ///< The font widest_ was measured with.
+	mutable float widestMeasured_ = -1.0f; ///< The widest line of a text of up to exactWidth lines, kept through edits
+	                                       ///< (see keepWidestMeasured()); < 0: to measure.
+	mutable std::size_t widestIndex_ = 0;  ///< The line widestMeasured_ is the width of.
 	mutable std::vector<Color> colors_;              ///< One line's colours, reused from frame to frame.
 	mutable std::vector<std::tuple<std::size_t, float, float>> runs_; ///< One row's colour runs: end, x and width.
 	mutable std::vector<std::size_t> breaks_;                         ///< One line's row starts, reused.

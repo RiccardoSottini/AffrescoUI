@@ -95,3 +95,17 @@ TEST_CASE("editor node: tabSize sets the tab size, and one that isn't a whole nu
 	}
 	CHECK(code->tabSize() == 2);
 }
+
+TEST_CASE("editor: Tab with a selection indents its lines, and a read-only editor takes Tab without an edit") {
+	TabWindow test;
+	test.editor.setTabSize(2);
+	test.editor.setText("a\nb\nc");
+	test.editor.selectRange({0, 0}, {1, 1});
+	test.press(Key::Tab); // a selection: its lines a level in, not the selection replaced
+	CHECK(test.editor.text() == "  a\n  b\nc");
+	test.editor.setReadOnly(true);
+	test.editor.selectRange({2, 0}, {2, 0});
+	test.press(Key::Tab);
+	test.press(Key::Tab, 0x0001);
+	CHECK(test.editor.text() == "  a\n  b\nc");
+}

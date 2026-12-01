@@ -108,6 +108,21 @@ void PieceTree::insert(std::size_t offset, std::string_view bytes) {
 	root_ = merge(merge(left, middle), right);
 }
 
+void PieceTree::insert(std::size_t offset, std::string&& bytes) {
+	// A string with much spare room would keep it alive, and one past largeBuffer is cut in chunks: both are copied
+	const std::size_t length = bytes.size();
+	if(length < largeInsert || length > largeBuffer || bytes.capacity() > length + length / 8 + 4096) {
+		insert(offset, std::string_view(bytes));
+		return;
+	}
+	auto [left, right] = split(root_, std::min(offset, size()));
+	const std::uint32_t buffer = makeBuffer();
+	recordBreaks(buffers_[buffer], 0, bytes);
+	buffers_[buffer].bytes = std::move(bytes);
+	const std::uint32_t middle = makeNode(makePiece(buffer, 0, length));
+	root_ = merge(merge(left, middle), right);
+}
+
 void PieceTree::erase(std::size_t offset, std::size_t length) {
 	offset = std::min(offset, size());
 	length = std::min(length, size() - offset);
@@ -165,13 +180,16 @@ std::uint32_t PieceTree::makeBuffer() {
 
 void PieceTree::append(std::uint32_t buffer, std::string_view bytes) {
 	Buffer& target = buffers_[buffer];
-	const std::size_t base = target.bytes.size();
+	recordBreaks(target, target.bytes.size(), bytes);
+	target.bytes.append(bytes);
+}
+
+void PieceTree::recordBreaks(Buffer& target, std::size_t base, std::string_view bytes) {
 	if(bytes.size() >= largeInsert)
 		target.breaks.reserve(target.breaks.size() +
 		                      static_cast<std::size_t>(std::count(bytes.begin(), bytes.end(), '\n')));
 	for(std::size_t at = bytes.find('\n'); at != std::string_view::npos; at = bytes.find('\n', at + 1))
 		target.breaks.push_back(static_cast<std::uint32_t>(base + at));
-	target.bytes.append(bytes);
 }
 
 // NOLINTNEXTLINE(bugprone-exception-escape): only the free list's growth throws, if memory runs out (ends the program)
