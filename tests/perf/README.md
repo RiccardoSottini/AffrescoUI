@@ -100,6 +100,8 @@ model of the processor, another scope): never compare the two.
 | Workload | What one operation is |
 |---|---|
 | `expressions` | One evaluation of an expression from `tests/unit/expressions.cpp`. Every expression that succeeds is used, except the two that test the 10,000-item limits. Each run evaluates the table 100 times. Evaluation reuses the compiled expression, as a screen does |
+| `expressions/tracked` | The same evaluation as `expressions`, recording the places of the state it reads, as an update does: one read set, cleared before each evaluation |
+| `expressions/list-400` | One card of a list of 400 cards of 12 fields, through three values evaluated as a computed value is (reads recorded, the result turned into JSON): a `filter` by column and text, a `map` that adds a field, and a `count`. Each run evaluates the three values once |
 | `fuzzy/100000` | A quick pick's filter: `fuzzySort` over 100,000 path-like texts, keeping the best 50. Roadmap item 8.3 asks for 10 ms or less |
 | `commits` | One small commit (a label's text) on the Kanban template's history, 1,000 per run. `retainedBytes` is the memory each commit keeps |
 | `text` | Measuring and wrapping 10,000 lines, in Roboto at 15 px, to 240 px |

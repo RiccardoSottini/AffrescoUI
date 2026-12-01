@@ -25,6 +25,15 @@ std::optional<Value> listOf(const Call& call) {
 	return list;
 }
 
+/// @brief The expression's value for an item already read, or the item itself if there is no expression.
+/// @param call [list, expression?, ...].
+/// @param item The item.
+/// @param index Its position.
+/// @return The value.
+Value valueFor(const Call& call, const Value& item, std::size_t index) {
+	return call.size() < 2 ? item : call.evaluateFor(1, item, index);
+}
+
 /// @brief The expression's value for one item, or the item itself if there is no expression.
 /// @param call [list, expression?, ...].
 /// @param list The list.
@@ -32,7 +41,7 @@ std::optional<Value> listOf(const Call& call) {
 /// @return The value.
 Value each(const Call& call, const Value& list, std::size_t index) {
 	const Value item = list.item(index);
-	return call.size() < 2 ? item : call.evaluateFor(1, item, index);
+	return valueFor(call, item, index);
 }
 
 /// @brief `filter(list, condition)`.
@@ -41,8 +50,10 @@ Value each(const Call& call, const Value& list, std::size_t index) {
 Value filter(const Call& call) {
 	const std::optional<Value> list = listOf(call);
 	std::vector<Value> result;
-	for(std::size_t i = 0; list && i < list->size(); ++i)
-		if(truthy(each(call, *list, i))) result.push_back(list->item(i));
+	for(std::size_t i = 0; list && i < list->size(); ++i) { // each item read once
+		Value item = list->item(i);
+		if(truthy(valueFor(call, item, i))) result.push_back(std::move(item));
+	}
 	return Value::fromList(std::move(result));
 }
 
@@ -92,8 +103,10 @@ Value sum(const Call& call) {
 /// @return The first item it is true for, or null.
 Value find(const Call& call) {
 	const std::optional<Value> list = listOf(call);
-	for(std::size_t i = 0; list && i < list->size(); ++i)
-		if(truthy(each(call, *list, i))) return list->item(i);
+	for(std::size_t i = 0; list && i < list->size(); ++i) { // each item read once
+		Value item = list->item(i);
+		if(truthy(valueFor(call, item, i))) return item;
+	}
 	return {};
 }
 

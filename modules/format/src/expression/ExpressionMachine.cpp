@@ -10,9 +10,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cctype>
 #include <charconv>
 #include <ranges>
+#include <string_view>
+#include <unordered_set>
 #include <utility>
 
 namespace affresco::format::detail {
@@ -200,12 +203,25 @@ json Machine::evaluateDocument(const json& value, const Place& place) {
 	}
 	if(value.is_object()) {
 		if(value.size() == 1 && value.begin().key().starts_with('$')) return run(lower(value), place).toJson();
+		// Written straight into the members: the document's keys are already each there once
 		json result = json::object();
-		for(const auto& [key, item] : value.items()) result[key] = evaluateDocument(item, Place(place, key));
+		auto& members = result.get_ref<json::object_t&>();
+		members.reserve(value.size()); // a member's key is const: growing would copy every one
+#ifndef NDEBUG
+		std::unordered_set<std::string_view> seen;
+#endif
+		for(const auto& [key, item] : value.items()) {
+#ifndef NDEBUG
+			[[maybe_unused]] const bool fresh = seen.insert(key).second;
+			assert(fresh && "a JSON object holds each key once");
+#endif
+			members.emplace_back(key, evaluateDocument(item, Place(place, key)));
+		}
 		return result;
 	}
 	if(value.is_array()) {
 		json result = json::array();
+		result.get_ref<json::array_t&>().reserve(value.size());
 		for(std::size_t i = 0; i < value.size(); ++i) result.push_back(evaluateDocument(value[i], Place(place, i)));
 		return result;
 	}
@@ -330,12 +346,16 @@ Value Machine::get(const Node& node, const Place& place) {
 		          : key.kind == Key::Kind::Index ? PathKey{PathKey::Kind::Index, {}, key.index}
 		                                         : keyOf(evaluated[key.child]);
 	}
-	if(!node.fromValue) return walk(node.root, node.text, path, place);
+	if(!node.fromValue) return walk(node.root, node.text, path, place, node.staticRead ? &node.readPlace : nullptr);
 	return follow(run(node.children.back(), at), path);
 }
 
-Value Machine::walk(Root root, std::string_view name, std::span<const PathKey> keys, const Place& place) const {
-	if(context_.reads) noteRead(root, name, keys);
+Value Machine::walk(Root root, std::string_view name, std::span<const PathKey> keys, const Place& place,
+                    const std::string* readPlace) const {
+	if(context_.reads) {
+		if(readPlace) noteStaticRead(*readPlace);
+		else noteRead(root, name, keys);
+	}
 	if(std::optional<Value> start = variable(root, name, place)) return follow(std::move(*start), keys);
 	// computed.<name>: evaluated now; nodes.<id>: a built panel's geometry
 	if(keys.empty() || keys.front().kind != PathKey::Kind::Name)
@@ -366,6 +386,35 @@ void Machine::noteRead(Root root, std::string_view name, std::span<const PathKey
 		else break;
 	}
 	context_.reads->addPath(pointer);
+}
+
+namespace {
+
+/// @brief Whether the read memo is on (setReadMemo); only tests turn it off.
+/// @return The switch.
+bool& readMemoOn() noexcept {
+	static bool on = true;
+	return on;
+}
+
+} // namespace
+
+void setReadMemo(bool on) noexcept { readMemoOn() = on; }
+
+void Machine::noteStaticRead(const std::string& place) const {
+	if(!readMemoOn()) {
+		context_.reads->addPath(place);
+		return;
+	}
+	if(readMemoFor_ != context_.reads) { // never while one machine runs; but if so, what was recorded is another's
+		readMemoFor_ = context_.reads;
+		readMemoSize_ = 0;
+	}
+	if(!readMemo_) readMemo_.emplace();
+	const std::span<const std::string> recorded = std::span(*readMemo_).first(readMemoSize_);
+	if(std::ranges::find(recorded, place) != recorded.end()) return; // the same text: already covered
+	context_.reads->addPath(place);
+	if(readMemoSize_ < readMemo_->size()) (*readMemo_)[readMemoSize_++] = place; // when full: recorded each time
 }
 
 std::optional<std::string> Machine::namedReadPlace(std::string_view name) const {

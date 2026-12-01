@@ -4,12 +4,14 @@
 #include "Value.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstring>
 #include <limits>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <variant>
 
 namespace affresco::format {
@@ -27,6 +29,27 @@ namespace {
 constexpr std::size_t inlineCapacity = 16;
 /// Fields from which an object being made finds a key by an index instead of looking through those it has.
 constexpr std::size_t indexedFields = 16;
+
+/// @brief An object value's JSON, written straight into its members: fromObject() is the only setter of
+/// Holding::Object, and it keeps each key once, so nothing need be searched for as `result[key]` would.
+/// @param fields The object's fields.
+/// @return The JSON.
+json objectJson(const std::vector<Value::Field>& fields) {
+	json result = json::object();
+	auto& members = result.get_ref<json::object_t&>();
+	members.reserve(fields.size()); // a member's key is const: growing would copy every one
+#ifndef NDEBUG
+	std::unordered_set<std::string_view> seen;
+#endif
+	for(const Value::Field& field : fields) {
+#ifndef NDEBUG
+		[[maybe_unused]] const bool fresh = seen.insert(field.key).second;
+		assert(fresh && "fromObject() keeps each key once");
+#endif
+		members.emplace_back(field.key, field.value.toJson());
+	}
+	return result;
+}
 
 } // namespace
 
@@ -263,6 +286,18 @@ std::optional<Value> Value::member(std::string_view key) const {
 	return fromJson(*it, storage_);
 }
 
+std::string_view Value::keyAt(std::size_t index) const {
+	if(holding_ == Holding::Object) return std::get<std::vector<Field>>(storage_->data)[index].key;
+	const auto& members = inline_.data->get_ref<const json::object_t&>();
+	return (members.begin() + static_cast<std::ptrdiff_t>(index))->first;
+}
+
+Value Value::valueAt(std::size_t index) const {
+	if(holding_ == Holding::Object) return std::get<std::vector<Field>>(storage_->data)[index].value;
+	const auto& members = inline_.data->get_ref<const json::object_t&>();
+	return fromJson((members.begin() + static_cast<std::ptrdiff_t>(index))->second, storage_);
+}
+
 std::vector<Value::Field> Value::fields() const {
 	if(holding_ == Holding::Object) return std::get<std::vector<Field>>(storage_->data);
 	std::vector<Field> result;
@@ -295,11 +330,8 @@ json Value::toJson() const {
 		for(const Value& item : items) result.push_back(item.toJson());
 		return result;
 	}
-	case Holding::Object: {
-		json result = json::object();
-		for(const Field& field : std::get<std::vector<Field>>(storage_->data)) result[field.key] = field.value.toJson();
-		return result;
-	}
+	case Holding::Object:
+		return objectJson(std::get<std::vector<Field>>(storage_->data));
 	case Holding::Json:
 		break;
 	}
@@ -347,9 +379,8 @@ bool sameItems(const Value& left, const Value& right) {
 /// @return true if they have the same fields in the same order.
 bool sameFields(const Value& left, const Value& right) {
 	if(left.size() != right.size()) return false;
-	const std::vector<Value::Field> a = left.fields(), b = right.fields();
-	for(std::size_t i = 0; i < a.size(); ++i)
-		if(a[i].key != b[i].key || !(a[i].value == b[i].value)) return false;
+	for(std::size_t i = 0; i < left.size(); ++i) // read where they are: no copy of either's fields
+		if(left.keyAt(i) != right.keyAt(i) || !(left.valueAt(i) == right.valueAt(i))) return false;
 	return true;
 }
 

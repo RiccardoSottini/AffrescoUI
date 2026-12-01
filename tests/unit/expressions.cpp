@@ -4,6 +4,7 @@
 
 #include "Expression.hpp"
 #include "ExpressionFunctions.hpp"
+#include "ExpressionTable.hpp"
 #include "Helpers.hpp"
 #include "Value.hpp"
 
@@ -302,6 +303,14 @@ const std::vector<Case> cases = {
     {"{{1 == 1.0}}", true, {}},
     {"{{[1, 2] == [1, 2]}}", true, {}},
     {"{{{a: 1, b: 2} == {b: 2, a: 1}}}", false, {}},
+    {"{{state.object == ({z: 1, a: 2, m: {k: 'v'}})}}", true, {}}, // read in place and built: the same
+    {"{{({z: 1, a: 2, m: {k: 'v'}}) == state.object}}", true, {}},
+    {"{{state.object == state.object}}", true, {}},
+    {"{{state.object == ({a: 2, z: 1, m: {k: 'v'}})}}", false, {}}, // another order
+    {"{{state.object == ({z: 1, a: 2, m: {k: 'w'}})}}", false, {}},
+    {"{{state.object == ({z: 1, a: 2})}}", false, {}},
+    {"{{state.cards[0] == state.cards[1]}}", false, {}},
+    {"{{{a: 1} == {b: 1}}}", false, {}},
     {"{{'a' != 'b'}}", true, {}},
     {"{{equals(1)}}", {}, "test.$equals: expected 2 arguments"},
     {"{{2 >= 2}}", true, {}},
@@ -610,6 +619,17 @@ const std::vector<Case> cases = {
     {"{{contains(state.cards, {title: 'B', points: 2, done: true})}}", true, {}},
     {"{{indexOf('héllo', 'l')}}", 3, {}},
     {"{{indexOf([1, 2], 3)}}", -1, {}},
+    {"{{contains('a1b', 1)}}", true, {}}, // a number is looked for as its text
+    {"{{indexOf('a1b', 1)}}", 1, {}},
+    {"{{indexOf('x', '')}}", 0, {}},
+    {"{{contains(state.name, 'cødé')}}", true, {}},
+    {"{{indexOf(state.items, 'c')}}", 2, {}},
+    {"{{indexOf(state.scores, 9)}}", 1, {}},
+    {"{{indexOf(state.scores, '9')}}", -1, {}},
+    {"{{contains(state.object, 'm')}}", true, {}},
+    {"{{indexOf(state.object, 'q')}}", -1, {}},
+    {"{{contains(state.object, 1)}}", false, {}},
+    {"{{indexOf({a: 1}, 'a')}}", 0, {}},
     {"{{keys({b: 1, a: 2})}}", J(R"(["b","a"])"), {}},
     {"{{keys([1])}}", J(R"([])"), {}},
     {"{{values({b: 1, a: 2})}}", J(R"([1,2])"), {}},
@@ -651,6 +671,11 @@ const std::vector<Case> cases = {
     {"{{find(state.cards, !it.done)}}", J(R"({"title":"a","points":5,"done":false})"), {}},
     {"{{find([1, 2], it > 5)}}", nullptr, {}},
     {"{{find(null, it)}}", nullptr, {}},
+    {"{{find([0, '', 2, 3])}}", 2, {}}, // no condition: the item itself
+    {"{{find([0, null])}}", nullptr, {}},
+    {"{{find(state.cards)}}", J(R"({"title":"B","points":2,"done":true})"), {}},
+    {"{{filter(state.scores)}}", J(R"([4,9,2])"), {}},
+    {"{{filter([null, false, 'x'])}}", J(R"(["x"])"), {}},
     {"{{some([0, 1], it)}}", true, {}},
     {"{{some(null, it)}}", J(R"([])"), {}},
     {"{{every([1, 2], it)}}", true, {}},
@@ -744,6 +769,13 @@ std::string keysUpTo(std::size_t count) {
 }
 
 } // namespace
+
+std::vector<json> expressionTableValues() {
+	std::vector<json> values;
+	values.reserve(cases.size());
+	for(const Case& c : cases) values.push_back(c.value);
+	return values;
+}
 
 TEST_CASE("format: expressions give their expected result or error") {
 	CHECK(cases.size() >= 280);

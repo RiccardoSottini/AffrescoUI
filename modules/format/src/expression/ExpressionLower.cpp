@@ -3,6 +3,7 @@
 /// ahead of time (which function, which keys, which parts are constant).
 
 #include "ExpressionMachine.hpp"
+#include "Reads.hpp"
 
 #include <algorithm>
 
@@ -97,6 +98,13 @@ Node lowerGet(const json& raw) {
 	if(raw[0].is_string()) {
 		node.text = raw[0].get<std::string>();
 		node.root = rootOf(node.text);
+		// A path of `state` and names and positions reads a place known now: built once, as noteRead() builds it
+		node.staticRead = node.root == Root::State && std::ranges::none_of(node.keys, [](const Key& key) {
+			                  return key.kind == Key::Kind::Expression;
+		                  });
+		if(node.staticRead)
+			for(const Key& key : node.keys)
+				appendKey(node.readPlace, key.kind == Key::Kind::Name ? key.name : std::to_string(key.index));
 	} else { // a path from a computed value, e.g. (a ?? b).name
 		node.fromValue = true;
 		node.children.push_back(lower(raw[0]));

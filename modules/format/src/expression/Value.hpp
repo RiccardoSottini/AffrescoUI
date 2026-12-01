@@ -132,6 +132,14 @@ public:
 	/// @brief An object's fields, in order.
 	/// @return Copies of them (empty if this isn't an object).
 	[[nodiscard]] std::vector<Field> fields() const;
+	/// @brief The key of an object's field, read where it is: no copy of the fields.
+	/// @param index Its position, below size(); this must be an object.
+	/// @return It, valid while this Value is.
+	[[nodiscard]] std::string_view keyAt(std::size_t index) const;
+	/// @brief The value of an object's field, as fields() gives it.
+	/// @param index Its position, below size(); this must be an object.
+	/// @return It.
+	[[nodiscard]] Value valueAt(std::size_t index) const;
 
 	/// @brief The value as JSON: what evaluate() returns.
 	[[nodiscard]] json toJson() const;
