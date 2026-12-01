@@ -65,7 +65,7 @@ std::optional<fs::path> freeName(const fs::path& taken, const EntryLimits& limit
 		fs::path name = stem;
 		name += number == 1 ? " copy" : " copy " + std::to_string(number);
 		name += extension;
-		const fs::path candidate = taken.parent_path() / name;
+		fs::path candidate = taken.parent_path() / name;
 		if(!fs::exists(fs::symlink_status(candidate, error))) return candidate;
 	}
 	return std::nullopt;
@@ -74,6 +74,7 @@ std::optional<fs::path> freeName(const fs::path& taken, const EntryLimits& limit
 } // namespace
 
 std::optional<fs::path> entryUnderRoot(const fs::path& root, std::string_view relative) {
+	if(relative.contains('\0')) return std::nullopt; // the system would open a shorter name
 	fs::path given = fs::path(std::u8string(relative.begin(), relative.end())).lexically_normal();
 	if(!given.empty() && !given.has_filename()) given = given.parent_path(); // "a/b/" is "a/b"
 	const fs::path name = given.filename();
@@ -189,6 +190,27 @@ bool copyOne(const fs::path& from, const fs::path& to, const fs::file_status& st
 	return !error;
 }
 
+/// @brief Copies one entry of a folder being copied: a folder is made (or merged into), a file or a link copied, and
+/// anything else (a socket, a device, a pipe) left out.
+/// @param path The entry.
+/// @param status Its own status (not following a link).
+/// @param target Its copy's path.
+/// @param options The copy's options.
+/// @param error Receives why it failed.
+/// @return Whether it was copied (or merged into, or left out).
+bool copyListed(const fs::path& path, const fs::file_status& status, const fs::path& target, const CopyOptions& options,
+                std::error_code& error) {
+	if(fs::is_directory(status)) {
+		std::error_code ignored;
+		const fs::file_status there = fs::symlink_status(target, ignored);
+		if(fs::is_directory(there)) return true; // merging into a folder there
+		if(fs::exists(there) && (!options.merge || !fs::remove(target, error))) return false;
+		return fs::create_directory(target, error);
+	}
+	if(fs::is_regular_file(status) || fs::is_symlink(status)) return copyOne(path, target, status, options, error);
+	return true;
+}
+
 /// @brief Copies a folder and what it holds, without following links, leaving out the excluded names.
 /// @param from The folder.
 /// @param to Its copy's path: nothing there, or a folder to merge into.
@@ -209,17 +231,50 @@ bool copyFolder(const fs::path& from, const fs::path& to, const CopyOptions& opt
 			if(fs::is_directory(status)) entry.disable_recursion_pending();
 			continue;
 		}
-		const fs::path target = to / entry->path().lexically_relative(from);
-		if(fs::is_directory(status)) {
-			const fs::file_status there = fs::symlink_status(target, ignored);
-			if(fs::is_directory(there)) continue; // merging into a folder there
-			if(fs::exists(there) && (!options.merge || !fs::remove(target, error))) return false;
-			if(!fs::create_directory(target, error)) return false;
-		} else if(fs::is_regular_file(status) || fs::is_symlink(status)) {
-			if(!copyOne(entry->path(), target, status, options, error)) return false;
-		} // sockets, devices and pipes are left out
+		if(!copyListed(entry->path(), status, to / entry->path().lexically_relative(from), options, error))
+			return false;
 	}
 	return !error;
+}
+
+/// @brief Settles where a copy goes: the path asked, a free name near it (CopyOptions::free), or a folder there to
+/// merge into (CopyOptions::merge).
+/// @param folder Whether the entry copied is a folder.
+/// @param to The path asked; gets the path the copy goes to.
+/// @param options The copy's options.
+/// @param limits The names a free name may try.
+/// @param merging Gets whether the copy merges into what is there.
+/// @return Why there is no path for it (an "exists" failure), or nullptr.
+const char* settleCopyPath(bool folder, fs::path& to, const CopyOptions& options, const EntryLimits& limits,
+                           bool& merging) {
+	std::error_code error;
+	const fs::file_status there = fs::symlink_status(to, error);
+	merging = options.merge && fs::exists(there);
+	if(merging && folder != fs::is_directory(there)) return "a folder and a file can't be merged";
+	if(!fs::exists(there) || merging) return nullptr;
+	if(!options.free) return "the copy's path is taken";
+	const std::optional<fs::path> name = freeName(to, limits);
+	if(!name) return "no free name for the copy";
+	to = *name;
+	return nullptr;
+}
+
+/// @brief Whether what a copy would write is within its limits; fails the call if not (unless stopped).
+/// @param from The entry copied.
+/// @param limits The limits.
+/// @param stop Says to give up.
+/// @param call The call.
+/// @return Whether it is.
+bool fitsLimits(const fs::path& from, const EntryLimits& limits, const std::stop_token& stop, Call& call) {
+	std::uintmax_t bytes = 0;
+	const std::optional<std::size_t> count = countEntries(from, limits, stop, bytes);
+	if(stop.stop_requested()) return false;
+	if(!count) call.fail("failed", "the folder couldn't be listed");
+	else if(*count > limits.entries || bytes > limits.bytes)
+		call.fail("tooLarge", "it holds over " + std::to_string(limits.entries) + " entries or " +
+		                          std::to_string(limits.bytes >> 20) + " MiB");
+	else return true;
+	return false;
 }
 
 } // namespace
@@ -230,24 +285,11 @@ void copyEntry(const fs::path& root, const fs::path& from, fs::path to, const Co
 	const fs::file_status status = fs::symlink_status(from, error);
 	if(!fs::exists(status)) return call.fail("notFound", "nothing is there");
 	const bool folder = fs::is_directory(status);
-	const fs::file_status there = fs::symlink_status(to, error);
-	const bool merging = options.merge && fs::exists(there);
-	if(merging && folder != fs::is_directory(there)) return call.fail("exists", "a folder and a file can't be merged");
-	if(fs::exists(there) && !merging) {
-		if(!options.free) return call.fail("exists", "the copy's path is taken");
-		const std::optional<fs::path> name = freeName(to, limits);
-		if(!name) return call.fail("exists", "no free name for the copy");
-		to = *name;
-	}
+	bool merging = false;
+	if(const char* taken = settleCopyPath(folder, to, options, limits, merging)) return call.fail("exists", taken);
 	if(folder && isWithin(from, to)) return call.fail("failed", "a folder can't be copied into itself");
 	if(!fs::is_directory(to.parent_path(), error)) return call.fail("notFound", "the copy's folder doesn't exist");
-	std::uintmax_t bytes = 0;
-	const std::optional<std::size_t> count = countEntries(from, limits, stop, bytes);
-	if(stop.stop_requested()) return;
-	if(!count) return call.fail("failed", "the folder couldn't be listed");
-	if(*count > limits.entries || bytes > limits.bytes)
-		return call.fail("tooLarge", "it holds over " + std::to_string(limits.entries) + " entries or " +
-		                                 std::to_string(limits.bytes >> 20) + " MiB");
+	if(!fitsLimits(from, limits, stop, call)) return;
 	const bool copied = folder ? copyFolder(from, to, options, stop, error) : copyOne(from, to, status, options, error);
 	if(!copied) {
 		std::error_code ignored;

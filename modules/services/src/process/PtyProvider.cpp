@@ -91,10 +91,12 @@ namespace {
 /// @brief The folder an `open` call asks its terminal to start in: inside the root, given from it or absolute.
 /// @param root The service's root (canonical), or empty.
 /// @param folder The folder asked for.
-/// @return Its canonical path, or std::nullopt if there is no root, or it leaves the root or isn't a folder.
+/// @return Its canonical path, or std::nullopt if there is no root, or it holds a NUL, leaves the root or isn't a
+/// folder.
 [[nodiscard]] std::optional<std::filesystem::path> folderUnder(const std::filesystem::path& root,
                                                                std::string_view folder) {
-	if(root.empty()) return std::nullopt;
+	// A NUL ends the name the system opens, so the folder checked wouldn't be the one used
+	if(root.empty() || folder.contains('\0')) return std::nullopt;
 	const std::filesystem::path given{std::u8string(folder.begin(), folder.end())};
 	std::optional<std::filesystem::path> inside;
 	if(!given.is_absolute()) inside = underRoot(root, folder);

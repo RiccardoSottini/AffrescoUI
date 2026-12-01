@@ -52,6 +52,15 @@ std::optional<fs::path> inRoot(const AppPrograms& programs, std::string_view ref
 	return underRoot(root->second, relative);
 }
 
+/// @brief A character of a socket folder's name.
+/// @param c A character.
+/// @return It as an ASCII lower-case letter or a digit, or 0 if it is neither.
+char socketCharacter(char c) noexcept {
+	if((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) return c;
+	if(c >= 'A' && c <= 'Z') return static_cast<char>(c - 'A' + 'a');
+	return 0;
+}
+
 /// @brief An app's socket folder's name: the text's ASCII letters and digits in lower case, other runs as one `-`,
 /// at most longestAppName long.
 /// @param text E.g. "apps-My budget".
@@ -59,9 +68,7 @@ std::optional<fs::path> inRoot(const AppPrograms& programs, std::string_view ref
 std::string socketName(std::string_view text) {
 	std::string name;
 	for(const char c : text) {
-		const bool letter = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
-		const bool upper = c >= 'A' && c <= 'Z';
-		if(letter || upper) name += upper ? static_cast<char>(c - 'A' + 'a') : c;
+		if(const char kept = socketCharacter(c)) name += kept;
 		else if(!name.empty() && name.back() != '-') name += '-';
 		if(name.size() >= longestAppName) break;
 	}

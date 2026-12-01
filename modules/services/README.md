@@ -144,6 +144,7 @@ src/
     JsonRpc.cpp          calls by id, notifications as streams, cancellation, requests answered by `respond`
   process/             programs started without a shell
     Process.hpp, .cpp    ChildProcess: posix_spawn in a process group, or CreateProcessW in a job object
+    ExecArguments.hpp    the words and environment a program starts with on POSIX, for Process and Pty
     ProcessProvider.cpp  the `process` provider: one run per call, its lines streamed
     Pty.hpp, .cpp        PseudoTerminal: forkpty, or a pseudo console on Windows
     PtyProvider.cpp      the `pty` provider: sessions, typing, resizing, signals
@@ -167,7 +168,8 @@ src/
     DapProtocol.hpp, .cpp  its messages, checked and bounded
     DapTransport.hpp, .cpp a granted program's pipes, or a loopback TCP connection
   lsp/                 the `lsp` provider
-    Lsp.cpp              a language server the host granted, through a `jsonrpc` service: documents, requests
+    Lsp.cpp              a language server the host granted, through a `jsonrpc` service: requests and answers
+    LspDocuments.hpp, .cpp the documents open with it, synced or read from the folder, positions in them
     LspProtocol.hpp, .cpp  its results normalised and bounded, positions from 0
     LspText.cpp          file URIs, texts cut, snippets made plain, UTF-16 columns
 syntax/queries/        the highlight and fold queries of each language

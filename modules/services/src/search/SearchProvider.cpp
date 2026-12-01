@@ -8,10 +8,9 @@
 #include "affresco/services/Search.hpp"
 
 #include <algorithm>
-#include <fstream>
-#include <iterator>
+#include <optional>
+#include <string>
 #include <string_view>
-#include <system_error>
 
 namespace affresco::services {
 
@@ -108,23 +107,18 @@ void files(const std::filesystem::path& root, const std::stop_token& stop, Call&
 }
 
 /// @brief Runs a `replace` call: the file's text with every match replaced, {text, replacements}; nothing is written.
+/// A file that can't be read fails the call ("failed"), never giving an empty text to write back.
 /// @param path The file (under the root).
 /// @param call The call.
 void replace(const std::filesystem::path& path, Call& call) {
-	std::error_code error;
-	if(!std::filesystem::is_regular_file(path, error)) return call.fail("notFound", "no such file");
-	if(std::filesystem::file_size(path, error) > largestFile || error)
-		return call.fail("tooLarge", "the file is over 8 MiB");
-	std::ifstream file(path, std::ios::binary);
-	const std::string text(std::istreambuf_iterator<char>(file), {});
-	if(text.size() > largestFile) return call.fail("tooLarge", "the file is over 8 MiB");
-	if(!isUtf8(text)) return call.fail("notText", "the file isn't UTF-8 text");
+	const std::optional<std::string> text = readTextFile(path, call);
+	if(!text) return;
 	const json& with = call.arguments();
 	TextPattern pattern;
 	if(auto problem = pattern.compile(with.value("pattern", std::string()), optionsOf(with)))
 		return call.fail("invalid", "pattern: " + *problem);
 	Replaced replaced;
-	if(auto problem = replaceAll(text, pattern, with.value("replacement", std::string()), replaced))
+	if(auto problem = replaceAll(*text, pattern, with.value("replacement", std::string()), replaced))
 		return call.fail("invalid", *problem);
 	if(replaced.text.size() > largestFile) return call.fail("tooLarge", "the new text is over 8 MiB");
 	call.finish({{"text", std::move(replaced.text)}, {"replacements", replaced.count}});

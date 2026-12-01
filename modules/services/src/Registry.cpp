@@ -166,12 +166,22 @@ MethodSpec named(const MethodSpec& spec, std::string_view name) {
 	return copy;
 }
 
-/// @brief A folder's own name, as UTF-8.
-/// @param folder The folder.
-/// @return Its name.
-std::string utf8Name(const std::filesystem::path& folder) {
-	const std::u8string name = folder.filename().u8string();
-	return {name.begin(), name.end()};
+/// @brief Why a service can't use its root for reading only. A read-only root binds the providers that only read it;
+/// the others (process, pty, jsonrpc, dap, lsp) run programs there, which could write, so they can't use it.
+/// @param place Where the declaration is, for the message.
+/// @param provider The provider's name.
+/// @param grant The service's grant.
+/// @param configuration Its configuration.
+/// @return Why it can't, or std::nullopt.
+std::optional<std::string> readOnlyProblem(const std::string& place, std::string_view provider, const Grant& grant,
+                                           const json& configuration) {
+	if(!grant.rootReadOnly) return std::nullopt;
+	if(provider != "fs" && provider != "watch" && provider != "search")
+		return place + ".root: the host grants '" + grant.rootName +
+		       "' for reading only: only fs, watch and search may use it";
+	if(provider == "fs" && !configuration.value("readOnly", false))
+		return place + ".root: the host grants '" + grant.rootName + "' for reading only: declare \"readOnly\": true";
+	return std::nullopt;
 }
 
 } // namespace
@@ -335,15 +345,8 @@ std::unique_ptr<ServiceRegistry::Entry> ServiceRegistry::declare(const std::stri
 		return refuse(place + ".root: no folder chosen yet");
 	}
 	if(auto problem = resolve(name, entry->configuration, entry->grant)) return refuse(*problem);
-	// A read-only root binds the providers that only read it; the others (process, pty, jsonrpc, dap, lsp) run programs
-	// there, which could write, so they can't use it
-	const std::string_view provider = entry->provider->name();
-	if(entry->grant.rootReadOnly && provider != "fs" && provider != "watch" && provider != "search")
-		return refuse(place + ".root: the host grants '" + entry->grant.rootName +
-		              "' for reading only: only fs, watch and search may use it");
-	if(entry->grant.rootReadOnly && provider == "fs" && !entry->configuration.value("readOnly", false))
-		return refuse(place + ".root: the host grants '" + entry->grant.rootName +
-		              "' for reading only: declare \"readOnly\": true");
+	if(auto problem = readOnlyProblem(place, entry->provider->name(), entry->grant, entry->configuration))
+		return refuse(*problem);
 	return entry;
 }
 
@@ -470,10 +473,11 @@ void ServiceRegistry::setState(Entry& entry, ServiceState state, std::string rea
 json ServiceRegistry::status() const {
 	json status = json::object();
 	for(const auto& [name, entry] : entries_)
-		status[name] = {{"state", stateName(entry->state)},
-		                {"error", entry->error.empty() ? json() : json(entry->error)},
-		                {"restarts", entry->restarts},
-		                {"folder", entry->grant.root.empty() ? json() : json(utf8Name(entry->grant.root))}};
+		status[name] = {
+		    {"state", stateName(entry->state)},
+		    {"error", entry->error.empty() ? json() : json(entry->error)},
+		    {"restarts", entry->restarts},
+		    {"folder", entry->grant.root.empty() ? json() : json(genericUtf8(entry->grant.root.filename()))}};
 	return status;
 }
 

@@ -339,6 +339,28 @@ json completion(const json& result, const Limits& limits) {
 	return {{"items", std::move(items)}, {"incomplete", member(result, "isIncomplete") == true}, {"truncated", truncated}};
 }
 
+/// @brief A signature's active parameter, as text.
+/// @param name The parameter's `label`: its text, or its first and last offsets in the signature's label.
+/// @param label The signature's label, cut.
+/// @param limit Bytes of text, at most.
+/// @return The text, or "" if the label is neither.
+std::string parameterOf(const json& name, const std::string& label, std::size_t limit) {
+	if(name.is_string()) return cut(name.get<std::string>(), limit);
+	if(!name.is_array() || name.size() != 2 || !name[0].is_number_unsigned() || !name[1].is_number_unsigned())
+		return "";
+	// Offsets in UTF-16 units, taken to bytes through code points, and kept on character boundaries
+	const auto byteOf = [&label](std::size_t units) {
+		std::size_t points = codePointsOf(label, units), at = 0;
+		for(; at < label.size() && points > 0; --points) do
+				++at;
+			while(at < label.size() && (static_cast<unsigned char>(label[at]) & 0xC0) == 0x80);
+		return at;
+	};
+	const std::size_t from = byteOf(name[0].get<std::size_t>());
+	const std::size_t to = std::max(byteOf(name[1].get<std::size_t>()), from);
+	return label.substr(from, to - from);
+}
+
 /// @brief The active signature.
 /// @param result A SignatureHelp, or null.
 /// @param limits The limits.
@@ -353,23 +375,8 @@ json signature(const json& result, const Limits& limits) {
 	                                                             : number(result, "activeParameter");
 	std::string parameter;
 	const std::string label = text(chosen, "label", limits.text);
-	if(parameters.is_array() && which < parameters.size()) {
-		const json& name = member(parameters[which], "label");
-		if(name.is_string()) parameter = cut(name.get<std::string>(), limits.text);
-		else if(name.is_array() && name.size() == 2 && name[0].is_number_unsigned() && name[1].is_number_unsigned()) {
-			// Offsets in UTF-16 units, taken to bytes through code points, and kept on character boundaries
-			const auto byteOf = [&label](std::size_t units) {
-				std::size_t points = codePointsOf(label, units), at = 0;
-				for(; at < label.size() && points > 0; --points)
-					do ++at;
-					while(at < label.size() && (static_cast<unsigned char>(label[at]) & 0xC0) == 0x80);
-				return at;
-			};
-			const std::size_t from = byteOf(name[0].get<std::size_t>());
-			const std::size_t to = std::max(byteOf(name[1].get<std::size_t>()), from);
-			parameter = label.substr(from, to - from);
-		}
-	}
+	if(parameters.is_array() && which < parameters.size())
+		parameter = parameterOf(member(parameters[which], "label"), label, limits.text);
 	return {{"label", label},
 	        {"documentation", documentationOf(member(chosen, "documentation"), limits.documentation)},
 	        {"parameter", parameter},

@@ -5,16 +5,13 @@
 /// results normalised and bounded (LspProtocol.hpp); the server's diagnostics are a stream. The requests servers
 /// commonly send (their configuration, registrations, progress) are answered here; any other goes to the screen.
 
+#include "lsp/LspDocuments.hpp"
 #include "lsp/LspProtocol.hpp"
 #include "Providers.hpp"
 
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <cstdint>
-#include <fstream>
-#include <iterator>
-#include <map>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -31,12 +28,9 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::size_t mostWaiting = 64;                     ///< Calls kept while the server initializes.
-constexpr std::size_t mostDocuments = 256;                  ///< Documents open at once; then the least recent closes.
 constexpr std::size_t mostSubscriptions = 256;              ///< Subscriptions to the diagnostics.
-constexpr std::size_t largestText = std::size_t{8} << 20;   ///< Bytes of a document's text, at most 8 MiB.
 constexpr std::size_t longestName = 256;                    ///< Bytes of a rename's new name, or a symbol query.
 constexpr std::size_t mostConfigurationItems = 256;         ///< Sections a `workspace/configuration` may ask for.
-constexpr long long largestPosition = std::int64_t{1} << 30; ///< A line or a column, at most.
 
 /// @brief A request a screen may make, and what it asks the server.
 struct Kind {
@@ -124,6 +118,45 @@ json section(const json& settings, std::string_view section) {
 	return section.empty() ? *at : json();
 }
 
+/// @brief What the client answers itself of a server's request: its settings (`workspace/configuration`), its folder
+/// (`workspace/workspaceFolders`), and null to the registrations and progress tokens it takes and doesn't use.
+/// @param settings The configuration's `settings`.
+/// @param root The granted folder, or empty.
+/// @param method The request's method.
+/// @param params Its params.
+/// @return The answer, or std::nullopt for a request the screen answers.
+std::optional<json> clientAnswer(const json& settings, const fs::path& root, const std::string& method,
+                                 const json& params) {
+	if(method == "workspace/configuration") {
+		json answer = json::array();
+		const json& items = member(params, "items");
+		if(items.is_array())
+			for(const json& item : items) {
+				if(answer.size() >= mostConfigurationItems) break;
+				const json& name = member(item, "section");
+				answer.push_back(section(settings, name.is_string() ? name.get<std::string>() : ""));
+			}
+		return answer;
+	}
+	if(method == "workspace/workspaceFolders")
+		return root.empty() ? json()
+		                    : json::array({{{"uri", lsp::uriOf(root, "")}, {"name", genericUtf8(root.filename())}}});
+	if(method == "client/registerCapability" || method == "client/unregisterCapability" ||
+	   method == "window/workDoneProgress/create")
+		return json();
+	return std::nullopt;
+}
+
+/// @brief Answers a server's request with an error if it wasn't answered yet, never throwing (the request failed).
+/// @param respond The responder, or empty if it was given already.
+void answerQuietly(Responder& respond) noexcept {
+	try {
+		if(respond) std::exchange(respond, nullptr)(std::nullopt, "the client couldn't answer");
+		// NOLINTNEXTLINE(bugprone-empty-catch): nothing more can be said: the server waits for no answer now
+	} catch(...) {
+	}
+}
+
 /// @brief A call the service makes to its jsonrpc service, answered on the main thread.
 class InnerCall final : public Call {
 public:
@@ -173,15 +206,6 @@ private:
 	std::atomic<bool> ended_{false}; ///< Whether it was answered.
 };
 
-/// @brief A document the server has open.
-struct Document {
-	std::string text;                   ///< Its text, as last sent.
-	std::vector<std::size_t> lineStarts; ///< Where each of its lines starts.
-	std::string languageId;             ///< Its LSP language.
-	long long version = 1;              ///< The last version sent.
-	std::uint64_t used = 0;             ///< When it was last used, to close the least recent.
-};
-
 /// @brief What the service knows of its server, kept on the main thread; the calls' answers find it by weak pointer.
 class Client final : public std::enable_shared_from_this<Client> {
 public:
@@ -191,13 +215,14 @@ public:
 	/// @param inner The jsonrpc service.
 	Client(const json& configuration, const ServiceContext& context, std::unique_ptr<Service> inner)
 	    : executor_(context.executor), root_(context.grant.root), inner_(std::move(inner)),
-	      language_(configuration.value("language", std::string())),
-	      options_(configuration.contains("initializationOptions") ? configuration["initializationOptions"] : json()) {}
+	      options_(configuration.contains("initializationOptions") ? configuration["initializationOptions"] : json()),
+	      documents_(root_, configuration.value("language", std::string()),
+		             [this](std::string_view method, json params) { notify(method, std::move(params)); }) {}
 	/// @brief Fails the calls still waiting, and ends the jsonrpc service.
 	~Client() {
 		stop_.request_stop();
-		for(const std::shared_ptr<Call>& call : waiting_) call->fail("failed", "the service ended");
-		for(const std::shared_ptr<Call>& call : subscribers_) call->fail("failed", "the service ended");
+		for(const std::shared_ptr<Call>& call : waiting_) failQuietly(*call, "the service ended");
+		for(const std::shared_ptr<Call>& call : subscribers_) failQuietly(*call, "the service ended");
 		inner_.reset();
 	}
 	Client(const Client&) = delete;
@@ -240,7 +265,7 @@ private:
 		state_ = State::Starting;
 		const json rootUri = root_.empty() ? json() : json(lsp::uriOf(root_, ""));
 		const json folders =
-		    root_.empty() ? json() : json::array({{{"uri", rootUri}, {"name", root_.filename().string()}}});
+		    root_.empty() ? json() : json::array({{{"uri", rootUri}, {"name", genericUtf8(root_.filename())}}});
 		json params = {{"processId", nullptr},
 		               {"clientInfo", {{"name", "AffrescoUI"}}},
 		               {"rootUri", rootUri},
@@ -272,7 +297,7 @@ private:
 		capabilities_ = offered.is_object() ? offered : json::object();
 		utf16_ = member(capabilities_, "positionEncoding") != "utf-32";
 		const json& sync = member(capabilities_, "textDocumentSync");
-		sends_ = !(sync == 0 || member(sync, "change") == 0);
+		documents_.setSends(!(sync == 0 || member(sync, "change") == 0));
 		state_ = State::Ready;
 		notify("initialized", json::object());
 		const std::weak_ptr<Client> weak = weak_from_this();
@@ -311,7 +336,7 @@ private:
 			const json& with = call->arguments();
 			if(method == "sync") return call->finish({{"version", sync(relative(with), with)}});
 			if(method == "close") {
-				close(relative(with));
+				documents_.close(relative(with));
 				return call->finish(nullptr);
 			}
 			const Kind* kind = nullptr;
@@ -338,10 +363,11 @@ private:
 		if(kind.name == "workspaceSymbols") params["query"] = member(with, "query").is_string() ? with["query"] : json("");
 		else {
 			path = relative(with);
-			if(with.contains("text") || !documents_.contains(path)) (void)sync(path, with);
+			if(with.contains("text") || !documents_.isOpen(path)) (void)sync(path, with);
 			params["textDocument"] = {{"uri", lsp::uriOf(root_, path)}};
 		}
-		if(kind.positioned) params["position"] = position(documents_.at(path), with);
+		if(kind.positioned)
+			params["position"] = documents_.position(path, member(with, "line"), member(with, "column"), utf16_);
 		if(kind.name == "completion") params["context"] = {{"triggerKind", 1}};
 		if(kind.name == "references") params["context"] = {{"includeDeclaration", true}};
 		if(kind.name == "rename") params["newName"] = with.value("newName", std::string());
@@ -351,15 +377,27 @@ private:
 		request(kind.method, std::move(params), call->stopToken(),
 		        [call, name, path](Client& self, std::optional<json> result, const std::string& code,
 		                           const std::string& error) {
-			        if(!result) return call->fail(code.empty() ? "failed" : code, error);
-			        if(name == "tokens" && result->is_object())
-				        (*result)["legend"] = member(member(self.capabilities_, "semanticTokensProvider"), "legend");
-			        try {
-				        call->finish(lsp::normalize(name, *result, self.root_, path, {}, self.mapper()));
-			        } catch(const std::exception& failure) {
-				        call->fail("refused", failure.what());
-			        }
+			        runGuarded(*call, [&] { self.answered(name, path, std::move(result), code, error, *call); });
 		        });
+	}
+
+	/// @brief Hands a server's answer to a request to the screen's call, normalised.
+	/// @param name The request's kind.
+	/// @param path The file it was about, relative, or empty.
+	/// @param result The result, or nothing.
+	/// @param code The error's code, if there is no result.
+	/// @param error The error's message, if there is no result.
+	/// @param call The screen's call.
+	void answered(const std::string& name, const std::string& path, std::optional<json> result, const std::string& code,
+	              const std::string& error, Call& call) const {
+		if(!result) return call.fail(code.empty() ? "failed" : code, error);
+		if(name == "tokens" && result->is_object())
+			(*result)["legend"] = member(member(capabilities_, "semanticTokensProvider"), "legend");
+		try {
+			call.finish(lsp::normalize(name, *result, root_, path, {}, mapper()));
+		} catch(const std::exception& failure) {
+			call.fail("refused", failure.what());
+		}
 	}
 
 	/// @brief The file a call names, relative to the folder.
@@ -374,39 +412,12 @@ private:
 		return fs::path(path.get<std::string>()).lexically_normal().generic_string();
 	}
 
-	/// @brief A position as the server counts it.
-	/// @param document The document.
-	/// @param with The call's `line` and `column`, from 0 in code points.
-	/// @return `{ "line", "character" }`, the line within the document.
-	json position(const Document& document, const json& with) const {
-		const auto count = [&with](const char* key) {
-			const json& value = member(with, key);
-			return value.is_number_integer() ? static_cast<std::size_t>(std::clamp(value.get<long long>(), 0LL, largestPosition))
-			                                 : std::size_t{0};
-		};
-		const std::size_t line = std::min(count("line"), document.lineStarts.size() - 1);
-		const std::size_t column = count("column");
-		return {{"line", line}, {"character", utf16_ ? lsp::utf16Units(lineOf(document, line), column) : column}};
-	}
-
-	/// @brief A line of a document.
-	/// @param document The document.
-	/// @param line The line, from 0, within it.
-	/// @return Its text, without its line break.
-	static std::string_view lineOf(const Document& document, std::size_t line) {
-		const std::size_t start = document.lineStarts[line];
-		const std::size_t end = line + 1 < document.lineStarts.size() ? document.lineStarts[line + 1] - 1 : document.text.size();
-		return std::string_view(document.text).substr(start, end - start);
-	}
-
 	/// @brief Maps the server's columns to code points through the open documents' lines, for a UTF-16 server.
 	/// @return The mapper, or none.
 	lsp::ColumnMapper mapper() const {
 		if(!utf16_) return {};
 		return [this](const std::string& path, std::size_t line, std::size_t column) {
-			const auto found = documents_.find(path);
-			if(found == documents_.end() || line >= found->second.lineStarts.size()) return column;
-			return lsp::codePointsOf(lineOf(found->second, line), column);
+			return documents_.codePoints(path, line, column);
 		};
 	}
 
@@ -416,69 +427,7 @@ private:
 	/// @return The version sent.
 	/// @throws std::runtime_error If the text is too large, isn't UTF-8, or can't be read, or the server is busy.
 	long long sync(const std::string& path, const json& with) {
-		const json& given = member(with, "text");
-		std::string text = given.is_string() ? given.get<std::string>() : read(path);
-		if(text.size() > largestText) throw std::runtime_error("the text is over 8 MiB");
-		const auto found = documents_.find(path);
-		Document* document = found == documents_.end() ? nullptr : &found->second;
-		if(document && document->text == text) {
-			document->used = ++clock_;
-			return document->version;
-		}
-		const json& language = member(with, "language");
-		if(!document) {
-			if(documents_.size() >= mostDocuments) closeLeastRecent();
-			Document opened{std::move(text), {}, language.is_string() ? language.get<std::string>() : language_, 1, ++clock_};
-			if(opened.languageId.empty()) opened.languageId = "plaintext";
-			if(sends_)
-				notify("textDocument/didOpen", {{"textDocument",
-				                                 {{"uri", lsp::uriOf(root_, path)},
-				                                  {"languageId", opened.languageId},
-				                                  {"version", opened.version},
-				                                  {"text", opened.text}}}});
-			document = &documents_.emplace(path, std::move(opened)).first->second;
-		} else {
-			document->text = std::move(text);
-			document->used = ++clock_;
-			++document->version;
-			if(sends_)
-				notify("textDocument/didChange",
-				       {{"textDocument", {{"uri", lsp::uriOf(root_, path)}, {"version", document->version}}},
-				        {"contentChanges", json::array({{{"text", document->text}}})}});
-		}
-		document->lineStarts.assign(1, 0);
-		for(std::size_t i = 0; i < document->text.size(); ++i)
-			if(document->text[i] == '\n') document->lineStarts.push_back(i + 1);
-		return document->version;
-	}
-
-	/// @brief A file's text, from the disk.
-	/// @param path The file, relative.
-	/// @return Its text.
-	/// @throws std::runtime_error If it can't be read, is too large or isn't UTF-8.
-	std::string read(const std::string& path) const {
-		const std::optional<fs::path> file = underRoot(root_, path);
-		std::error_code error;
-		if(!file || !fs::is_regular_file(*file, error)) throw std::runtime_error(path + " isn't a file");
-		if(fs::file_size(*file, error) > largestText || error) throw std::runtime_error(path + " is over 8 MiB");
-		std::ifstream in(*file, std::ios::binary);
-		std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-		if(!in && !in.eof()) throw std::runtime_error(path + " can't be read");
-		if(!isUtf8(text)) throw std::runtime_error(path + " isn't UTF-8 text");
-		return text;
-	}
-
-	/// @brief Closes a document with the server.
-	/// @param path The file, relative.
-	void close(const std::string& path) {
-		if(documents_.erase(path) && sends_)
-			notify("textDocument/didClose", {{"textDocument", {{"uri", lsp::uriOf(root_, path)}}}});
-	}
-
-	/// @brief Closes the document used least recently.
-	void closeLeastRecent() {
-		const auto oldest = std::ranges::min_element(documents_, {}, [](const auto& entry) { return entry.second.used; });
-		if(oldest != documents_.end()) close(std::string(oldest->first));
+		return documents_.sync(path, member(with, "text"), member(with, "language"));
 	}
 
 	/// @brief Sends a request to the jsonrpc service; its answer runs on the main thread while the client lives.
@@ -513,18 +462,15 @@ private:
 	Executor& executor_;                                      ///< The main thread.
 	fs::path root_;                                           ///< The granted folder.
 	std::unique_ptr<Service> inner_;                          ///< The jsonrpc service.
-	std::string language_;                                    ///< The configuration's `language`.
 	json options_;                                            ///< The configuration's `initializationOptions`.
 	std::stop_source stop_;                                   ///< Stops the client's own calls when it ends.
 	State state_ = State::Down;                               ///< How far the server is.
 	json capabilities_ = json::object();                      ///< What it offers.
 	bool utf16_ = true;                                       ///< Its columns are UTF-16 units (else code points).
-	bool sends_ = true;                                       ///< It takes documents (textDocumentSync isn't None).
-	std::map<std::string, Document, std::less<>> documents_;  ///< Open, by path.
-	std::uint64_t clock_ = 0;                                 ///< Counts the documents' uses.
 	std::vector<std::shared_ptr<Call>> waiting_;              ///< Calls waiting for the server to initialize.
 	std::vector<std::string> methods_;                        ///< Their methods.
 	std::vector<std::shared_ptr<Call>> subscribers_;          ///< The diagnostics' subscribers.
+	lsp::Documents documents_;                                ///< Open with the server; after notify's members.
 };
 
 /// @brief The service: its client, which the answers find by weak pointer.
@@ -569,9 +515,9 @@ public:
 	}
 	std::vector<MethodSpec> methods(const json& /*configuration*/) const override {
 		const json path = {{"type", "string"}, {"minLength", 1}, {"maxLength", 4096}};
-		const json text = {{"type", "string"}, {"maxLength", largestText}};
+		const json text = {{"type", "string"}, {"maxLength", lsp::largestText}};
 		const json language = {{"type", "string"}, {"maxLength", 64}};
-		const json count = {{"type", "integer"}, {"minimum", 0}, {"maximum", largestPosition}};
+		const json count = {{"type", "integer"}, {"minimum", 0}, {"maximum", lsp::largestPosition}};
 		const json name = {{"type", "string"}, {"maxLength", longestName}};
 		const auto object = [](json properties, json required) {
 			return json{{"type", "object"},
@@ -617,27 +563,15 @@ public:
 		const auto screen = context.request;
 		ServiceContext inner{context.executor, context.grant, context.report,
 		                     [settings, root, screen](std::string method, json params, Responder respond) {
-			                     if(method == "workspace/configuration") {
-				                     json answer = json::array();
-				                     const json& items = member(params, "items");
-				                     if(items.is_array())
-					                     for(const json& item : items) {
-						                     if(answer.size() >= mostConfigurationItems) break;
-						                     const json& name = member(item, "section");
-						                     answer.push_back(
-						                         section(settings, name.is_string() ? name.get<std::string>() : ""));
-					                     }
-				                     return respond(answer, {});
+			                     // On the jsonrpc service's reader thread: an exception mustn't leave it. Each answer
+			                     // takes the responder, so a throw after it was given never answers twice.
+			                     try {
+				                     if(std::optional<json> answer = clientAnswer(settings, root, method, params))
+					                     return std::exchange(respond, nullptr)(std::move(answer), {});
+				                     screen(std::move(method), std::move(params), std::exchange(respond, nullptr));
+			                     } catch(...) {
+				                     answerQuietly(respond);
 			                     }
-			                     if(method == "workspace/workspaceFolders")
-				                     return respond(root.empty() ? json()
-				                                                 : json::array({{{"uri", lsp::uriOf(root, "")},
-				                                                                 {"name", root.filename().string()}}}),
-				                                    {});
-			                     if(method == "client/registerCapability" || method == "client/unregisterCapability" ||
-			                        method == "window/workDoneProgress/create")
-				                     return respond(json(), {});
-			                     screen(std::move(method), std::move(params), std::move(respond));
 		                     },
 		                     context.now};
 		const json rpc = {{"process", configuration["process"]},
