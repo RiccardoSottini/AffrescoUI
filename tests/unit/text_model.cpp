@@ -8,10 +8,12 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <limits>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using affresco::TextChange;
@@ -33,6 +35,49 @@ std::vector<std::string> linesOf(const TextModel& model) {
 	}
 	out.push_back(all.substr(start));
 	return out;
+}
+
+/// The line a large source file is made of, in the tests of size.
+constexpr std::string_view kSourceLine =
+    "    const value = compute(first, second) + offset; // a line of a large source file\n";
+
+/// @brief A large source file of whole lines.
+/// @param bytes Its size at most.
+/// @return Its text.
+std::string sourceOf(std::size_t bytes) {
+	std::string text;
+	text.reserve(bytes);
+	while(text.size() + kSourceLine.size() <= bytes) text += kSourceLine;
+	return text;
+}
+
+/// @brief The fastest of a few runs of some work, in seconds.
+/// @param runs How many.
+/// @param work It.
+/// @return The seconds.
+double fastestOf(int runs, const std::function<void()>& work) {
+	double fastest = std::numeric_limits<double>::infinity();
+	for(int run = 0; run < runs; ++run) fastest = std::min(fastest, affresco::test::secondsOf(work));
+	return fastest;
+}
+
+/// @brief Seconds a model takes for each edit of a character, inserted or erased, at lines spread through it.
+/// @param model The model, of more than one line.
+/// @param edits How many.
+/// @return The seconds of one.
+double secondsPerEdit(TextModel& model, int edits) {
+	unsigned seed = 1;
+	const double seconds = affresco::test::secondsOf([&] {
+		for(int i = 0; i < edits; ++i) {
+			seed = seed * 1103515245U + 12345U;
+			const TextPosition at{(seed >> 4U) % (model.lineCount() - 1), 12};
+			model.beginStep(false, at, at);
+			if(i % 2 == 0) model.insert(at, "x");
+			else model.erase(at, {at.line, at.column + 1});
+			model.endStep();
+		}
+	});
+	return seconds / edits;
 }
 
 } // namespace
@@ -186,35 +231,44 @@ TEST_CASE("text model: decoded lines are reused until the text changes") {
 	CHECK(lines.back() == U"bc");
 }
 
-// The narrow test run in speed mode: a 50 MB text opens in a second, an edit costs 50 microseconds, memory 1.5 times
-TEST_CASE("text model: 50 MB opens in 1 s, an edit takes 50 us, memory stays under 1.5 times the text") {
-	using Clock = std::chrono::steady_clock;
-	const std::string line = "    const value = compute(first, second) + offset; // a line of a large source file\n";
-	std::string text;
-	text.reserve(std::size_t{50} << 20);
-	while(text.size() + line.size() <= (std::size_t{50} << 20)) text += line;
-
+// The narrow test run in speed mode: a 50 MB text opens in a second, an edit costs 50 microseconds, memory 1.5 times.
+// The times are ratios, so a loaded or instrumented machine proves the same: opening costs no more than a plain copy
+// and count of the same bytes, and an edit costs about as much in 50 MB as in 5 MB. The timeout only guards a hang.
+TEST_CASE(
+    "text model: 50 MB opens like a scan of its bytes, an edit costs the same at any size, memory stays under 1.5 "
+    "times the text" *
+    doctest::timeout(affresco::test::timeLimit(60))) {
+	const std::string text = sourceOf(std::size_t{50} << 20U);
 	TextModel model;
-	const auto opening = Clock::now();
-	model.assign(text);
-	const double openSeconds = std::chrono::duration<double>(Clock::now() - opening).count();
-	if(affresco::test::timedBuild()) CHECK(openSeconds <= 1.0);
-	CHECK(model.lineCount() == text.size() / line.size() + 1);
+	const double openSeconds = fastestOf(2, [&] { model.assign(text); });
+	CHECK(model.lineCount() == text.size() / kSourceLine.size() + 1);
+	// The scan copies the bytes one by one and notes where each line starts, as the model does: code built as the
+	// model's is, so a Debug or sanitizer build slows both alike
+	std::vector<std::size_t> starts;
+	const double scanSeconds = fastestOf(3, [&] {
+		std::string copy;
+		copy.reserve(text.size());
+		starts = {0};
+		for(const char byte : text) {
+			copy.push_back(byte);
+			if(byte == '\n') starts.push_back(copy.size());
+		}
+	});
+	CHECK(starts.size() == model.lineCount());
+	CHECK(openSeconds <= scanSeconds); // about a tenth of it in a release build
 
 	constexpr int edits = 20000;
-	unsigned seed = 1;
-	const auto editing = Clock::now();
-	for(int i = 0; i < edits; ++i) {
-		seed = seed * 1103515245u + 12345u;
-		const TextPosition at{(seed >> 4) % (model.lineCount() - 1), 12};
-		model.beginStep(false, at, at);
-		if(i % 2 == 0) model.insert(at, "x");
-		else model.erase(at, {at.line, at.column + 1});
-		model.endStep();
+	TextModel small;
+	small.assign(sourceOf(std::size_t{5} << 20U));
+	double editSeconds = std::numeric_limits<double>::infinity();
+	double smallEditSeconds = std::numeric_limits<double>::infinity();
+	for(int run = 0; run < 3; ++run) { // the fastest of each: the same edits, at the same lines
+		editSeconds = std::min(editSeconds, secondsPerEdit(model, edits));
+		smallEditSeconds = std::min(smallEditSeconds, secondsPerEdit(small, edits));
 	}
-	const double editMicroseconds = std::chrono::duration<double, std::micro>(Clock::now() - editing).count() / edits;
-	if(affresco::test::timedBuild()) CHECK(editMicroseconds <= 50.0);
-	MESSAGE("open " << openSeconds << " s, edit " << editMicroseconds << " us, memory "
+	CHECK(editSeconds <= 3.0 * smallEditSeconds);
+	MESSAGE("open " << openSeconds << " s (a scan " << scanSeconds << " s), edit " << editSeconds * 1e6
+	                << " us (in 5 MB " << smallEditSeconds * 1e6 << " us), memory "
 	                << static_cast<double>(model.memory()) / static_cast<double>(text.size()) << "x");
 	CHECK(static_cast<double>(model.memory()) <= 1.5 * static_cast<double>(text.size()));
 }

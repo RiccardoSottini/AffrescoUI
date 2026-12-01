@@ -11,8 +11,11 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <string>
 
@@ -20,6 +23,20 @@ using affresco::json;
 using namespace affresco::format;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief The folder of the migration fixtures, next to the rendering check's (tests/render/fonts).
 /// @return tests/migrate.
@@ -41,6 +58,22 @@ json readFixture(const std::filesystem::path& path) {
 /// The fixtures, by name.
 constexpr std::string_view fixtureNames[] = {"board.screen.json", "board.scenarios.json", "board.changes.json",
                                              "feature.json", "catalog.json"};
+
+/// @brief A scenario whose one revision sets many keys in the compact form, two of them renamed by the migration.
+/// @param count How many keys, past 2000.
+/// @return The scenario.
+json compactEdits(std::size_t count) {
+	std::string text = "{"; // parsed, as building it with operator[] would itself take quadratic time
+	for(std::size_t i = 0; i < count; ++i) {
+		text += "\"/k" + std::to_string(i) + "\": " + std::to_string(i) + ",";
+		if(i == 1000) text += R"("#toolbar/from": "end",)";
+		if(i == 2000) text += R"("#panel/from": "start", "#panel/justify": "end",)"; // "#panel/from" stays
+	}
+	text.back() = '}';
+	return {{"format", "affrescoui-scenarios"},
+	        {"version", 1},
+	        {"steps", json::array({{{"revision", {{"set", affresco::parseUntrusted(text)}}}}})}};
+}
 
 } // namespace
 
@@ -75,18 +108,12 @@ TEST_CASE("migrate: renames keep ids, key order and data; quoted text and text o
 	CHECK(rewrites.front().message.find("in version 2") != std::string::npos);
 }
 
+// The time is a ratio: four times the edits take about four times as long, whatever the machine's load; the timeout
+// only guards against a hang
 TEST_CASE("migrate: a revision's many compact edits keep their order, in time that grows with them" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	std::string text = "{"; // parsed, as building it with operator[] would itself take quadratic time
-	for(int i = 0; i < 200000; ++i) {
-		text += "\"/k" + std::to_string(i) + "\": " + std::to_string(i) + ",";
-		if(i == 1000) text += R"("#toolbar/from": "end",)";
-		if(i == 2000) text += R"("#panel/from": "start", "#panel/justify": "end",)"; // "#panel/from" stays
-	}
-	text.back() = '}';
-	const json set = affresco::parseUntrusted(text);
-	json scenario = {
-	    {"format", "affrescoui-scenarios"}, {"version", 1}, {"steps", json::array({{{"revision", {{"set", set}}}}})}};
+          doctest::timeout(affresco::test::timeLimit(20))) {
+	json scenario = compactEdits(200000);
+	const json set = scenario["steps"][0]["revision"]["set"];
 	const std::vector<Rewrite> rewrites = migrate(scenario);
 	const json& migrated = scenario["steps"][0]["revision"]["set"];
 	REQUIRE(migrated.size() == set.size());
@@ -96,6 +123,15 @@ TEST_CASE("migrate: a revision's many compact edits keep their order, in time th
 		REQUIRE(it.value() == expected.value());
 	}
 	CHECK(rewrites.size() == 2); // the rename and the version
+
+	const auto seconds = [](std::size_t size) {
+		const json edits = compactEdits(size);
+		return perRun(200000, size, [&] {
+			json copy = edits; // the migration rewrites what it is given: each run starts from version 1
+			return affresco::test::secondsOf([&] { static_cast<void>(migrate(copy)); });
+		});
+	};
+	CHECK(affresco::test::growthBelow(8.0, seconds, 200000, 2) < 8.0);
 }
 
 TEST_CASE("migrate: a stack with both keys keeps \"justify\", and other documents are left") {

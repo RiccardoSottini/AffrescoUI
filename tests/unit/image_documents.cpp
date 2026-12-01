@@ -4,6 +4,7 @@
 /// undo and redo.
 
 #include "Headless.hpp"
+#include "HistoryFiles.hpp"
 #include "ImageOperations.hpp"
 #include "SectionRegistry.hpp"
 
@@ -410,7 +411,8 @@ TEST_CASE("format: the image files are made and saved and opened and reverted th
 
 	const ManualClock clock;
 	const auto window = createHeadlessWindow(100, 100, clock);
-	const std::filesystem::path file = std::filesystem::temp_directory_path() / "affrescoui_image_documents.png";
+	const affresco::test::TemporaryFolder folder;
+	const std::filesystem::path file = folder.path() / "image_documents.png";
 	std::vector<affresco::FileDialogKind> asked;
 	window->setFileDialogHandler([&](const affresco::FileDialog& dialog) {
 		asked.push_back(dialog.kind);

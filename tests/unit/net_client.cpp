@@ -2,6 +2,7 @@
 /// @brief Unit tests of net::Client against a local server on the loopback: responses, failures, redirects, retries,
 /// limits, server-sent events, cancellation and WebSocket connections.
 
+#include "Helpers.hpp"
 #include "NetServer.hpp"
 #include "websocket/WebSocketFrames.hpp"
 
@@ -48,6 +49,18 @@ std::unique_ptr<Client> clientFor(ThreadExecutor& executor, const LocalServer& s
 	auto client = std::make_unique<Client>(executor, ClientOptions{.proxy = std::string{}});
 	CHECK_FALSE(client->allow(server.origin()));
 	return client;
+}
+
+/// @brief Waits on the server's thread until the test's thread says so (a deadline guards a test that never does).
+/// @param flag Set by the test's thread.
+/// @return Whether it was set in time.
+bool waitFor(const std::atomic<bool>& flag) {
+	const auto deadline =
+	    std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	                                           std::chrono::duration<double>(test::timeLimit(10.0)));
+	while(!flag && std::chrono::steady_clock::now() < deadline)
+		std::this_thread::sleep_for(std::chrono::milliseconds{1});
+	return flag;
 }
 
 } // namespace
@@ -140,18 +153,25 @@ TEST_CASE("net client: a GET is retried after 503, and a body over its limit fai
 }
 
 TEST_CASE("net client: server-sent events arrive one by one, then the end") {
-	LocalServer server([](tcp::Connection& connection) {
+	// The second event is sent once the first has arrived (before, 20 ms after it, which a loaded machine could merge)
+	std::atomic<bool> first{false};
+	LocalServer server([&first](tcp::Connection& connection) {
 		static_cast<void>(readRequest(connection));
 		const std::string head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
 		CHECK(connection.send(head + "data: one\n\n", std::chrono::seconds{5}));
-		std::this_thread::sleep_for(std::chrono::milliseconds{20});
+		CHECK(waitFor(first));
 		CHECK(connection.send("event: tick\ndata: two\n\n", std::chrono::seconds{5}));
 	});
 	ThreadExecutor executor;
 	auto client = clientFor(executor, server);
 	Outcome outcome;
-	auto transfer = client->start({.url = server.origin() + "/events", .stream = network::Stream::Events},
-	                              recordInto(outcome));
+	network::Handlers handlers = recordInto(outcome);
+	handlers.event = [&outcome, &first](network::StreamEvent event) {
+		outcome.events.push_back(std::move(event));
+		first = true;
+	};
+	const auto transfer =
+	    client->start({.url = server.origin() + "/events", .stream = network::Stream::Events}, std::move(handlers));
 	REQUIRE(executor.runUntil([&] { return outcome.ended(); }));
 	REQUIRE(outcome.response);
 	REQUIRE(outcome.events.size() == 2);
@@ -162,19 +182,28 @@ TEST_CASE("net client: server-sent events arrive one by one, then the end") {
 TEST_CASE("net client: a byte stream delivers its body's bytes as they arrive, binary and in bounded parts") {
 	std::string sent;
 	for(int i = 0; i < 300; ++i) sent += static_cast<char>(i % 256); // with NUL bytes
-	LocalServer server([&sent](tcp::Connection& connection) {
+	// The rest is sent once the first 100 bytes have arrived (before, 20 ms after them)
+	std::atomic<bool> first{false};
+	LocalServer server([&sent, &first](tcp::Connection& connection) {
 		static_cast<void>(readRequest(connection));
 		const std::string head = "HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nConnection: close\r\n\r\n";
 		CHECK(connection.send(head + sent.substr(0, 100), std::chrono::seconds{5}));
-		std::this_thread::sleep_for(std::chrono::milliseconds{20});
+		CHECK(waitFor(first));
 		CHECK(connection.send(sent.substr(100), std::chrono::seconds{5}));
 	});
 	ThreadExecutor executor;
 	auto client = clientFor(executor, server);
 	Outcome outcome;
-	auto transfer = client->start(
-	    {.url = server.origin() + "/sound.wav", .stream = network::Stream::Bytes, .maxBodyBytes = 64},
-	    recordInto(outcome));
+	network::Handlers handlers = recordInto(outcome);
+	std::size_t arrived = 0;
+	handlers.event = [&](network::StreamEvent event) {
+		arrived += event.data.size();
+		outcome.events.push_back(std::move(event));
+		if(arrived >= 100) first = true;
+	};
+	const auto transfer =
+	    client->start({.url = server.origin() + "/sound.wav", .stream = network::Stream::Bytes, .maxBodyBytes = 64},
+		              std::move(handlers));
 	REQUIRE(executor.runUntil([&] { return outcome.ended(); }));
 	REQUIRE(outcome.response);
 	CHECK(outcome.response->body.empty());
@@ -188,21 +217,28 @@ TEST_CASE("net client: a byte stream delivers its body's bytes as they arrive, b
 }
 
 TEST_CASE("net client: destroying a transfer cancels it, and a slow answer times out") {
+	// One connection after another: /c is answered once /a and /b have ended
 	LocalServer server([](tcp::Connection& connection) {
-		static_cast<void>(readRequest(connection));
+		if(readRequest(connection).head.starts_with("GET /c ")) {
+			CHECK(connection.send(httpResponse("200 OK", "c"), std::chrono::seconds{5}));
+			return;
+		}
 		std::string ignored;
 		static_cast<void>(connection.receive(ignored, std::chrono::milliseconds{1500}));
 	});
 	ThreadExecutor executor;
 	auto client = clientFor(executor, server);
-	Outcome cancelled, slow;
+	Outcome cancelled, slow, after;
 	auto transfer = client->start({.url = server.origin() + "/a"}, recordInto(cancelled));
 	transfer.reset();
 	auto timed = client->start({.url = server.origin() + "/b", .timeout = std::chrono::milliseconds{200}},
 	                           recordInto(slow));
 	REQUIRE(executor.runUntil([&] { return slow.ended(); }));
 	CHECK(slow.failure->code == "timeout");
-	executor.runFor(std::chrono::milliseconds{50});
+	// The positive marker: a request answered after the cancelled one's connection ended (before, 50 ms)
+	const auto last = client->start({.url = server.origin() + "/c"}, recordInto(after));
+	REQUIRE(executor.runUntil([&] { return after.ended(); }));
+	CHECK(after.response);
 	CHECK_FALSE(cancelled.ended());
 }
 
@@ -211,6 +247,10 @@ TEST_CASE("net client: a WebSocket connection opens, echoes and closes") {
 		auto request = readRequest(connection);
 		auto block = parseHeaderBlock(request.head);
 		const auto key = block ? findHeader(block->headers, "sec-websocket-key") : std::nullopt;
+		if(request.head.starts_with("GET /after ")) {
+			CHECK(connection.send(httpResponse("200 OK", "after"), std::chrono::seconds{5}));
+			return;
+		}
 		if(!key) return; // the client sees the connection close, and the test fails
 		CHECK(connection.send("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
 		                      "Sec-WebSocket-Accept: " + acceptKey(*key) + "\r\n\r\n",
@@ -247,7 +287,11 @@ TEST_CASE("net client: a WebSocket connection opens, echoes and closes") {
 	CHECK(messages[0] == "echo hi");
 	CHECK_FALSE(socket->send(std::string_view{"\xc3", 1})); // not UTF-8
 	socket.reset(); // closes; no handler afterwards
-	executor.runFor(std::chrono::milliseconds{50});
+	// The positive marker: a request answered after the socket's connection ended, one after another (before, 50 ms)
+	Outcome after;
+	const auto transfer = client->start({.url = server.origin() + "/after"}, recordInto(after));
+	REQUIRE(executor.runUntil([&] { return after.ended(); }));
+	CHECK(after.response);
 	CHECK_FALSE(closed);
 }
 

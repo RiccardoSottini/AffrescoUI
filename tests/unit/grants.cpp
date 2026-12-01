@@ -5,6 +5,8 @@
 
 #include "process/Process.hpp" // modules/services/src
 
+#include "HistoryFiles.hpp"
+
 #include <affresco/services/Grants.hpp>
 #include <affresco/services/ServiceRegistry.hpp>
 
@@ -26,19 +28,12 @@ namespace {
 
 /// @brief A folder of its own under the system's temporary folder, removed at the end.
 struct TemporaryFolder {
-	std::filesystem::path path = std::filesystem::temp_directory_path() / "affrescoui-grants-test"; ///< The folder.
+	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
+	std::filesystem::path path = made.path(); ///< The folder.
+	/// @brief Fills it.
 	TemporaryFolder() {
-		std::filesystem::remove_all(path);
 		std::filesystem::create_directories(path / "chosen");
 	}
-	~TemporaryFolder() {
-		std::error_code ignored;
-		std::filesystem::remove_all(path, ignored);
-	}
-	TemporaryFolder(const TemporaryFolder&) = delete;
-	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	TemporaryFolder(TemporaryFolder&&) = delete;
-	TemporaryFolder& operator=(TemporaryFolder&&) = delete;
 };
 
 /// @brief A folder as the chooser gives it: UTF-8.

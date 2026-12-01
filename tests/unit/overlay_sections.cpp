@@ -3,6 +3,7 @@
 /// e.g. from an included add-on, and the "persist" lists an include joins (Screen's include merge).
 
 #include "Headless.hpp"
+#include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -52,27 +53,19 @@ struct Overlaid {
 	}
 };
 
-/// @brief A folder of its own for one test, removed after it.
+/// @brief A folder of its own for one test, in one of a unique name, removed after it.
 struct Folder {
+	affresco::test::TemporaryFolder made; ///< The folder of a unique name, removed with what it holds after the test.
+	std::filesystem::path path;           ///< The folder.
+
 	/// @brief Creates it.
-	/// @param name Its name in the temporary folder.
-	explicit Folder(const std::string& name) : path(std::filesystem::temp_directory_path() / name) {
-		std::filesystem::create_directories(path);
-	}
-	Folder(const Folder&) = delete;
-	Folder& operator=(const Folder&) = delete;
-	/// @brief Removes it and what is in it.
-	~Folder() {
-		std::error_code ignored;
-		std::filesystem::remove_all(path, ignored);
-	}
+	/// @param name Its name in the folder of a unique name.
+	explicit Folder(const std::string& name) : path(made.path() / name) { std::filesystem::create_directories(path); }
 
 	/// @brief Writes a file in it.
 	/// @param name The file.
 	/// @param content What it holds.
 	void write(const std::string& name, const std::string& content) const { std::ofstream(path / name) << content; }
-
-	std::filesystem::path path; ///< The folder.
 };
 
 } // namespace

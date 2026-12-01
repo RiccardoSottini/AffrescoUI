@@ -10,6 +10,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -75,6 +76,20 @@ double secondsFor(lisp::Interpreter& interpreter, std::string_view name, const s
 		return -std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 	}
 	return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+}
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
 }
 
 /// @brief The most memory the process has held so far, where the system says (0 where it doesn't).
@@ -366,7 +381,7 @@ TEST_CASE("lisp parse-long, parse-double and parse-boolean") {
 
 // Linear time is a growth: four times the text takes less than eight times as long, where a naive search, which
 // compares a part a sixteenth of the text long at every place, takes sixteen. A ratio, not a time, so a loaded or
-// instrumented machine passes as an idle one does
+// instrumented machine passes as an idle one does: each size is measured over as long a time
 TEST_CASE("lisp clojure.string: a 1 MiB text goes through split, replace and join in linear time") {
 	constexpr std::size_t mebibyte = 1U << 20U;
 	const auto as = [](std::size_t size) { return std::string(size, 'a'); };
@@ -391,8 +406,10 @@ TEST_CASE("lisp clojure.string: a 1 MiB text goes through split, replace and joi
 		    8.0,
 		    [&](std::size_t size) {
 			    const std::vector<std::string> texts = arguments(size);
-			    lisp::Interpreter interpreter;
-			    return std::abs(secondsFor(interpreter, name, texts));
+			    return perRun(mebibyte, size, [&] {
+				    lisp::Interpreter interpreter; // made, with its arguments, before the call is timed
+				    return std::abs(secondsFor(interpreter, name, texts));
+			    });
 		    },
 		    mebibyte);
 		CAPTURE(growth);
@@ -401,7 +418,8 @@ TEST_CASE("lisp clojure.string: a 1 MiB text goes through split, replace and joi
 	lisp::Interpreter growing; // a long replacement at every match: the budget's error, before the text is made
 	CHECK(secondsFor(growing, "clojure.string/replace", {as(mebibyte), "a", std::string(1024, 'x')}) < 0.0);
 	// A long separator between many pieces, more than the budget at either size: the budget's error, as the text grows,
-	// and so no more work for more pieces than for fewer
+	// and so no more work for more pieces than for fewer. One refusal takes well under a millisecond, too little to
+	// time on a loaded or instrumented machine: each size times many, each on the whole budget again
 	const double joins = affresco::test::growthBelow(
 	    8.0,
 	    [](std::size_t pieces) {
@@ -413,15 +431,20 @@ TEST_CASE("lisp clojure.string: a 1 MiB text goes through split, replace and joi
 		    const lisp::Value split = joining.global("clojure.string/split").value_or(lisp::Value());
 		    const std::array<lisp::Value, 2> arguments = {joining.makeString(std::string(4096, '-')),
 		                                                  joining.call(split, toSplit)};
-		    bool refused = false;
+		    const lisp::Budget whole = joining.budget();
+		    constexpr int joinsTimed = 50;
+		    int refusals = 0;
 		    const double seconds = affresco::test::secondsOf([&] {
-			    try {
-				    static_cast<void>(joining.call(join, arguments));
-			    } catch(const lisp::LispError& error) {
-				    refused = error.message().contains("budget");
+			    for(int time = 0; time < joinsTimed; ++time) {
+				    joining.setBudget(whole);
+				    try {
+					    static_cast<void>(joining.call(join, arguments));
+				    } catch(const lisp::LispError& error) {
+					    refusals += error.message().contains("budget") ? 1 : 0;
+				    }
 			    }
 		    });
-		    CHECK(refused);
+		    CHECK(refusals == joinsTimed);
 		    return seconds;
 	    },
 	    65536U);

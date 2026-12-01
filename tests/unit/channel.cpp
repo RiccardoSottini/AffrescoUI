@@ -76,10 +76,12 @@ public:
 
 	/// @brief Runs tasks as they arrive until @p done says so, or until @p timeout passes.
 	/// @param done Checked before each task.
-	/// @param timeout How long to wait in all.
+	/// @param timeout How long to wait in all, in a release build (longer in a Debug or sanitizer one).
 	/// @return Whether @p done became true in time.
 	bool runUntil(const std::function<bool()>& done, std::chrono::milliseconds timeout = 10s) {
-		const auto deadline = std::chrono::steady_clock::now() + timeout;
+		const auto deadline =
+		    std::chrono::steady_clock::now() +
+		    std::chrono::duration_cast<std::chrono::steady_clock::duration>(timeout * affresco::test::timeLimit(1.0));
 		while(!done()) {
 			std::unique_lock lock(mutex_);
 			if(!ready_.wait_until(lock, deadline, [this] { return !tasks_.empty(); })) return false;
@@ -302,6 +304,13 @@ public:
 		tasks_.push_back(std::move(task));
 	}
 
+	/// @brief How many tasks wait to run.
+	/// @return Their count.
+	std::size_t waiting() {
+		const std::scoped_lock lock(mutex_);
+		return tasks_.size();
+	}
+
 	/// @brief Runs the tasks posted so far.
 	/// @return How many ran.
 	std::size_t runPosted() {
@@ -319,14 +328,27 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Posted, not yet run.
 };
 
-/// @brief Waits until a count stops growing for a while: the reader is holding back, or has ended.
-/// @param count The count.
-/// @return Its value then.
-std::size_t settled(const std::atomic<std::size_t>& count) {
-	for(std::size_t before = count.load();; before = count.load()) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(300));
-		if(count.load() == before) return before;
+/// @brief A moment some seconds from now (longer in a Debug or sanitizer build): only a loaded machine reaches it.
+/// @param seconds How many seconds in a release build.
+/// @return The moment.
+std::chrono::steady_clock::time_point deadlineIn(double seconds) {
+	return std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	                                              std::chrono::duration<double>(affresco::test::timeLimit(seconds)));
+}
+
+/// @brief Waits until a reader has posted enough lines to fill its backlog: it then waits for room before its next
+/// read, so what it has read stays as it is while no task runs. (Before, a count that hadn't grown for 300 ms was taken
+/// as held back, which a reader that a loaded machine didn't run for that long also was.)
+/// @param executor Where the reader posts; nothing runs its tasks meanwhile.
+/// @param lines How many lines fill the backlog.
+/// @return Whether it filled before a deadline.
+bool heldBack(LockedExecutor& executor, std::size_t lines) {
+	const auto deadline = deadlineIn(10.0);
+	while(executor.waiting() < lines) {
+		if(std::chrono::steady_clock::now() > deadline) return false;
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 	}
+	return true;
 }
 
 } // namespace
@@ -349,18 +371,21 @@ TEST_CASE("channel: the reader stops reading while too much waits for the main t
 	const auto alive = std::make_shared<std::atomic<bool>>(true);
 	std::thread reader(
 	    [&] { affresco::channel::detail::readLines(read, {executor, channel, alive, maxWaitingBytes}, nullptr); });
-	// The main thread is busy: the reader holds at most the bound, a line more and a chunk
-	const std::size_t held = settled(readBytes);
+	// The main thread is busy: once the posted lines fill the backlog (each carries lineBytes - 1), the reader holds at
+	// most the bound, a line more and a chunk
+	REQUIRE(heldBack(executor, (maxWaitingBytes + lineBytes - 2) / (lineBytes - 1)));
+	const std::size_t held = readBytes;
 	CHECK(held < maxWaitingBytes + lineBytes + 4096);
 	CHECK(held < streamBytes);
 	// As the main thread handles them, the rest comes
-	for(int round = 0; round < 10'000 && readBytes < streamBytes; ++round)
+	const auto deadline = deadlineIn(10.0);
+	while((readBytes < streamBytes || received < streamBytes / lineBytes) &&
+	      std::chrono::steady_clock::now() < deadline)
 		if(executor.runPosted() == 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
 	CHECK(readBytes == streamBytes);
-	while(executor.runPosted() > 0 || received < streamBytes / lineBytes)
-		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-	reader.join();
 	CHECK(received == streamBytes / lineBytes);
+	*alive = false; // if the rest didn't come, the reader ends at its next look at the channel
+	reader.join();
 }
 
 TEST_CASE("channel: a reader holding back ends when its channel is destroyed") {
@@ -369,7 +394,7 @@ TEST_CASE("channel: a reader holding back ends when its channel is destroyed") {
 	MemoryChannel channel;
 	std::atomic<std::size_t> readBytes = 0;
 	const auto read = [&](char* data, std::size_t size) -> std::ptrdiff_t {
-		std::fill_n(data, size - 1, 'x'); // a line a chunk
+		std::fill_n(data, size - 1, 'x'); // a line a chunk (of 4096 bytes)
 		data[size - 1] = '\n';
 		readBytes += size;
 		return static_cast<std::ptrdiff_t>(size);
@@ -377,7 +402,8 @@ TEST_CASE("channel: a reader holding back ends when its channel is destroyed") {
 	const auto alive = std::make_shared<std::atomic<bool>>(true);
 	std::thread reader(
 	    [&] { affresco::channel::detail::readLines(read, {executor, channel, alive, maxWaitingBytes}, nullptr); });
-	const std::size_t held = settled(readBytes);
+	REQUIRE(heldBack(executor, (maxWaitingBytes + 4094) / 4095)); // the lines that fill the backlog
+	const std::size_t held = readBytes;
 	CHECK(held < maxWaitingBytes + 4096);
 	*alive = false;
 	reader.join(); // returns within the reader's next look at the channel
@@ -485,14 +511,17 @@ TEST_CASE("channel: closing a ProcessChannel ends the child and the programs it 
 		// The shell waits for its own child, which ignores stdin and holds stdout open: both must be ended, or the
 		// reader never finishes. The child says when it runs, so the channel isn't closed before it exists.
 		affresco::channel::ProcessChannel channel(executor,
-		                                          shellCommand("/bin/sh -c 'echo started; exec sleep 30'; echo late",
-		                                                       "echo started& ping -n 30 127.0.0.1 >nul& echo late"));
+		                                          shellCommand("/bin/sh -c 'echo started; exec sleep 120'; echo late",
+		                                                       "echo started& ping -n 120 127.0.0.1 >nul& echo late"));
 		Received received(channel);
 		REQUIRE(executor.runUntil([&] { return !received.lines.empty(); }));
 		CHECK(received.lines.front() == "started");
 		start = std::chrono::steady_clock::now();
 	}
-	CHECK(std::chrono::steady_clock::now() - start < 10s);
+	// The child would run two minutes: ended in well under half of that (10 s in a release build), so a loaded or
+	// instrumented machine still tells an ended child from one waited for
+	CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() <
+	      std::min(affresco::test::timeLimit(10.0), 50.0));
 }
 
 #ifndef _WIN32

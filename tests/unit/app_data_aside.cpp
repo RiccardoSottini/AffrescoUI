@@ -2,6 +2,8 @@
 /// @brief The data kept for a place is set aside, never erased (Screen::setDataAside()): an app deleted, or a folder
 /// about to hold a new one, so that a new app of an old one's name starts empty, and another place's data stays.
 
+#include "HistoryFiles.hpp"
+
 #include <affresco/affresco.hpp>
 
 #include <doctest/doctest.h>
@@ -57,8 +59,8 @@ std::string draftOf(const std::filesystem::path& screenFile, const std::filesyst
 } // namespace
 
 TEST_CASE("data aside: a bare screen's data is set aside, and a new screen at its place starts empty") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-data-aside-screen-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	const std::filesystem::path budget = root / "apps" / "budget", data = root / "data";
 	write(budget / "index.screen.json", draftScreen);
 	CHECK(draftOf(budget / "index.screen.json", data).empty()); // binds "budget" to it, and starts its history
@@ -79,12 +81,11 @@ TEST_CASE("data aside: a bare screen's data is set aside, and a new screen at it
 	CHECK(draftOf(budget / "index.screen.json", data).empty());
 	CHECK(std::filesystem::exists(data / "budget.location")); // the name is the new screen's
 	CHECK(affresco::Screen::setDataAside(data, root / "apps" / "elsewhere").empty());
-	std::filesystem::remove_all(root);
 }
 
 TEST_CASE("data aside: an app's data folder is set aside whole, and the app made again opens with none of it") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-data-aside-app-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	const std::filesystem::path notes = root / "apps" / "notes", data = root / "data", apps = data / "apps";
 	writeNotes(notes / "json"); // a copy of an example: the app is in its json folder
 	{
@@ -110,12 +111,11 @@ TEST_CASE("data aside: an app's data folder is set aside whole, and the app made
 	std::filesystem::remove_all(notes);
 	CHECK(affresco::Screen::setDataAside(data, notes).size() == 2);
 	CHECK(countStarting(apps, "notes.replaced-") == 2);
-	std::filesystem::remove_all(root);
 }
 
 TEST_CASE("data aside: another place's data stays, whatever its name") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-data-aside-others-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	const std::filesystem::path data = root / "data", apps = data / "apps";
 	const std::filesystem::path other = root / "other" / "budget", mine = root / "apps" / "budget";
 	write(other / "index.screen.json", draftScreen);
@@ -138,5 +138,4 @@ TEST_CASE("data aside: another place's data stays, whatever its name") {
 
 	// Never a file system's root, which would name every place
 	CHECK_THROWS_AS(static_cast<void>(affresco::Screen::setDataAside(data, root.root_path())), affresco::ScreenError);
-	std::filesystem::remove_all(root);
 }

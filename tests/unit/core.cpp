@@ -1,6 +1,8 @@
 /// @file
 /// @brief Unit tests for the core module: parsing JSON from outside the app.
 
+#include "Helpers.hpp"
+
 #include <affresco/core/Executor.hpp>
 #include <affresco/core/Json.hpp>
 #include <affresco/core/Log.hpp>
@@ -8,7 +10,7 @@
 
 #include <doctest/doctest.h>
 
-#include <chrono>
+#include <algorithm>
 #include <cstddef>
 #include <ctime>
 #include <format>
@@ -20,6 +22,20 @@
 
 namespace {
 
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
+
 /// @brief JSON values nested inside each other.
 /// @param depth How many levels.
 /// @param open What opens a level, e.g. "[" or "{\"a\":".
@@ -30,6 +46,16 @@ std::string nested(int depth, std::string_view open, char close, std::string_vie
 	std::string text;
 	for(int i = 0; i < depth; ++i) text += open;
 	return text + std::string(inside) + std::string(static_cast<std::size_t>(depth), close);
+}
+
+/// @brief An object of many keys, as JSON text, whose key "k7" comes again at the end.
+/// @param count How many keys.
+/// @return The text.
+std::string manyKeys(std::size_t count) {
+	std::string text = "{";
+	for(std::size_t i = 0; i < count; ++i)
+		text += (i ? R"(,"k)" : R"("k)") + std::to_string(i) + R"(":)" + std::to_string(i);
+	return text + R"(,"k7":"again"})";
 }
 
 } // namespace
@@ -122,16 +148,18 @@ TEST_CASE("core: parseUntrusted builds what json::parse builds, the order of key
 
 // Found in the security review of wave 2: ordered_json searches an object's keys one by one, so json::parse took time
 // in proportion to the square of an object's keys (100,000 keys in a 1 MiB message: 8.5 s); 300,000 would take
-// minutes
-TEST_CASE("core: parseUntrusted reads an object of many keys in time in proportion to its text") {
-	std::string text = "{";
-	for(int i = 0; i < 300000; ++i) text += (i ? R"(,"k)" : R"("k)") + std::to_string(i) + R"(":)" + std::to_string(i);
-	text += R"(,"k7":"again"})";
-
-	const auto start = std::chrono::steady_clock::now();
-	const affresco::json value = affresco::parseUntrusted(text);
-	const std::chrono::duration<double> took = std::chrono::steady_clock::now() - start;
-	CHECK(took.count() < 10.0); // 0.1 s in a Release build, 2.7 s with the sanitizers; minutes before
+// minutes. The time is a ratio: four times the keys take about four times as long (16 times before), on any machine;
+// the timeout only guards against a hang.
+TEST_CASE("core: parseUntrusted reads an object of many keys in time in proportion to its text" *
+          doctest::timeout(affresco::test::timeLimit(20))) {
+	const affresco::json value = affresco::parseUntrusted(manyKeys(300000));
+	const auto seconds = [](std::size_t size) {
+		const std::string text = manyKeys(size);
+		return perRun(300000, size, [&] {
+			return affresco::test::secondsOf([&] { static_cast<void>(affresco::parseUntrusted(text)); });
+		});
+	};
+	CHECK(affresco::test::growthBelow(8.0, seconds, 300000, 2) < 8.0);
 	REQUIRE(value.size() == 300000);
 	CHECK(value["k7"] == "again");
 	CHECK(value.begin().key() == "k0");

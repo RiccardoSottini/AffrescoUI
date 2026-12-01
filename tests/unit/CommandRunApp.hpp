@@ -26,6 +26,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -164,9 +165,11 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< The tasks not run yet.
 };
 
-/// @brief A folder of its own under the system's temporary folder, holding one file, removed at the end.
+/// @brief A folder of its own under the system's temporary folder, holding one file, removed at the end. Its name is
+/// random, so test runs side by side never share or remove each other's folder.
 struct TemporaryFolder {
-	std::filesystem::path path = std::filesystem::temp_directory_path() / "affrescoui-command-runs-test"; ///< It.
+	std::filesystem::path path = std::filesystem::temp_directory_path() /
+	                             ("affrescoui-command-runs-" + std::to_string(std::random_device{}())); ///< It.
 	/// @brief Makes it, with note.txt.
 	TemporaryFolder();
 	/// @brief Removes it.

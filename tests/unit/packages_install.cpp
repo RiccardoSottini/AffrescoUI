@@ -8,6 +8,7 @@
 #include <affresco/format/PackageInstall.hpp>
 
 #include "FeatureSignatures.hpp"
+#include "HistoryFiles.hpp"
 
 #include <doctest/doctest.h>
 
@@ -29,11 +30,12 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief A fresh folder for a test.
+/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 std::filesystem::path freshFolder(const std::string& name) {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / name;
+	static const affresco::test::TemporaryFolder run;
+	const std::filesystem::path root = run.path() / name;
 	std::filesystem::remove_all(root);
 	std::filesystem::create_directories(root);
 	return std::filesystem::canonical(root);

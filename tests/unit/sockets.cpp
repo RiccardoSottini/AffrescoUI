@@ -2,6 +2,8 @@
 /// @brief Unit tests for the channel module's sockets: SocketServer and SocketChannel over a real local socket, in a
 /// temporary folder.
 
+#include "Helpers.hpp"
+
 #include <affresco/channel/Sockets.hpp>
 
 #include <doctest/doctest.h>
@@ -51,11 +53,14 @@ public:
 		ready_.notify_one();
 	}
 
-	/// @brief Runs queued tasks until @p done says so, or two seconds pass.
+	/// @brief Runs queued tasks until @p done says so, or 30 seconds pass (longer in a Debug or sanitizer build): it
+	/// returns once @p done holds, so the deadline is only for a loaded machine.
 	/// @param done Checked before each task.
 	/// @return Whether @p done became true.
 	bool runUntil(const std::function<bool()>& done) {
-		const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+		const auto deadline =
+		    std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+		                                           std::chrono::duration<double>(affresco::test::timeLimit(30.0)));
 		while(!done()) {
 			std::unique_lock lock(mutex_);
 			if(!ready_.wait_until(lock, deadline, [this] { return !tasks_.empty(); })) return done();

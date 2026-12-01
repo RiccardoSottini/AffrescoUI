@@ -4,6 +4,7 @@
 /// (automation::buildHeadless(), which `affrescoui check` runs).
 
 #include "Headless.hpp"
+#include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp>
@@ -127,8 +128,8 @@ TEST_CASE("a revision can't add a paste step: it reads what the person copied") 
 }
 
 TEST_CASE("two includes that give the same name differently are warned of; the screen's own win silently") {
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "affrescoui-twice-defined";
-	std::filesystem::create_directories(folder);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	const auto write = [&](const char* name, const char* text) { std::ofstream(folder / name) << text; };
 	write("a.json", R"({"actions": {"go": [{"set": "state.x", "to": 1}]}, "state": {"x": 0, "y": 0}})");
 	write("b.json", R"({"actions": {"go": [{"set": "state.x", "to": 2}]}, "state": {"y": 5}})");
@@ -138,7 +139,6 @@ TEST_CASE("two includes that give the same name differently are warned of; the s
 	affresco::setLogSink([&](affresco::LogLevel, std::string_view message) { logged += std::string(message) + "\n"; });
 	const affresco::Screen screen = affresco::Screen::fromFile(folder / "screen.json");
 	affresco::setLogSink(nullptr);
-	std::filesystem::remove_all(folder);
 	CHECK(logged.find("b.json defines actions.go") != std::string::npos);
 	CHECK(logged.find("state.y") == std::string::npos); // the screen's own state.y is meant to win
 	CHECK(json::parse(screen.documentJson())["actions"]["go"][0]["to"] == 1);

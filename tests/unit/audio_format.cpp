@@ -5,6 +5,7 @@
 
 #include "AudioWav.hpp"
 #include "Headless.hpp"
+#include "HistoryFiles.hpp"
 #include "NetServer.hpp"
 
 #include <affresco/affresco.hpp>
@@ -93,12 +94,11 @@ bool playUntil(audio::Engine& engine, ThreadExecutor& executor, const std::funct
 
 /// @brief A temporary folder with a WAV file of a tenth of a second.
 struct SoundFolder {
-	std::filesystem::path folder; ///< The folder.
+	affresco::test::TemporaryFolder made; ///< A folder of a unique name, removed with what it holds at the end.
+	std::filesystem::path folder;         ///< The folder.
 	/// @brief Makes it.
-	/// @param name The folder's name.
-	explicit SoundFolder(const std::string& name)
-	    : folder(std::filesystem::temp_directory_path() / ("affrescoui-" + name)) {
-		std::filesystem::remove_all(folder);
+	/// @param name The folder's name, in the one of a unique name.
+	explicit SoundFolder(const std::string& name) : folder(made.path() / name) {
 		std::filesystem::create_directories(folder / "sounds");
 		write(folder / "sounds" / "beep.wav");
 	}
@@ -106,8 +106,6 @@ struct SoundFolder {
 	SoundFolder& operator=(const SoundFolder&) = delete;
 	SoundFolder(SoundFolder&&) = delete;
 	SoundFolder& operator=(SoundFolder&&) = delete;
-	/// @brief Removes it.
-	~SoundFolder() { std::filesystem::remove_all(folder); }
 	/// @brief Writes a WAV file.
 	/// @param file Where.
 	static void write(const std::filesystem::path& file) {

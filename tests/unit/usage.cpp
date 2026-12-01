@@ -4,6 +4,7 @@
 /// them.
 
 #include "Helpers.hpp"
+#include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/channel/Session.hpp>
@@ -28,13 +29,12 @@ namespace {
 
 const std::int64_t start = Usage::now(); ///< "Now", for the tests.
 
-/// @brief A fresh file for a test's usage summaries, in the system's temporary folder.
+/// @brief A fresh file for a test's usage summaries, in a folder of this run's own (removed when the tests end).
 /// @param name The test's own name.
 /// @return The file, which doesn't exist yet.
 std::filesystem::path freshFile(const std::string& name) {
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "affrescoui-usage-tests";
-	std::filesystem::create_directories(folder);
-	const std::filesystem::path file = folder / (name + ".usage.json");
+	static const affresco::test::TemporaryFolder folder;
+	const std::filesystem::path file = folder.path() / (name + ".usage.json");
 	std::filesystem::remove(file);
 	return file;
 }

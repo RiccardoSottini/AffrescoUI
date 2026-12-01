@@ -4,6 +4,7 @@
 /// that finds through the `search` service then writes a replaced file through `fs`.
 
 #include "Headless.hpp"
+#include "Helpers.hpp"
 #include "search/SearchGlob.hpp"
 
 #include <affresco/affresco.hpp>
@@ -15,11 +16,13 @@
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <string>
 #include <utility>
@@ -33,6 +36,20 @@ namespace services = affresco::services;
 using affresco::json;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief A folder of its own under the system's temporary folder, removed with the object.
 struct TempFolder {
@@ -207,16 +224,41 @@ TEST_CASE("search: globs match names at any depth, anchored paths, classes and f
 	CHECK_FALSE(services::Glob::compile(std::string(services::Glob::maxBytes + 1, 'a')));
 }
 
-TEST_CASE("search: a pathological glob takes linear time") {
-	const std::string name(200, 'a');
+// Linear is a ratio: four times the name, or the levels, in about four times as long, where backtracking took far more;
+// a loaded or instrumented machine proves the same, and the timeout only guards against a hang
+TEST_CASE("search: a pathological glob takes linear time" * doctest::timeout(affresco::test::timeLimit(10))) {
+	const auto pathOf = [](std::size_t letters) {
+		return std::string(60, 'x').append("/").append(std::string(letters, 'a'));
+	};
+	const auto deepOf = [](std::size_t levels) {
+		std::string deep;
+		for(std::size_t level = 0; level < levels; ++level) deep += "a/";
+		return deep;
+	};
 	const std::string glob = "*a*a*a*a*a*a*a*a*a*a*a*a*b";
-	const std::string path = std::string(60, 'x').append("/").append(name);
-	std::string deep;
-	for(int level = 0; level < 64; ++level) deep += "a/";
-	const auto started = std::chrono::steady_clock::now();
-	CHECK_FALSE(globMatches(glob.c_str(), path.c_str()));
-	CHECK_FALSE(globMatches("**/a/**/a/**/a/**/b", deep.c_str()));
-	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(1));
+	CHECK_FALSE(globMatches(glob.c_str(), pathOf(200).c_str()));
+	CHECK_FALSE(globMatches("**/a/**/a/**/a/**/b", deepOf(64).c_str()));
+	// A whole path, against the glob compiled once: what grows is the matching alone
+	const auto timed = [](const services::Glob& compiled, const std::string& text, std::size_t largest,
+	                      std::size_t size) {
+		const auto names = services::splitPath(text);
+		int matched = 0;
+		const double seconds = perRun(largest, size, [&] {
+			return affresco::test::secondsOf([&] {
+				for(int run = 0; run < 100; ++run) matched += compiled.matches(names, false) ? 1 : 0;
+			});
+		});
+		CHECK(matched == 0);
+		return seconds;
+	};
+	const std::optional<services::Glob> stars = services::Glob::compile(glob);
+	const std::optional<services::Glob> folders = services::Glob::compile("**/a/**/a/**/a/**/b");
+	REQUIRE(stars);
+	REQUIRE(folders);
+	const auto starsOn = [&](std::size_t size) { return timed(*stars, pathOf(size), 800, size); };
+	const auto foldersOn = [&](std::size_t size) { return timed(*folders, deepOf(size), 256, size); };
+	CHECK(affresco::test::growthBelow(8.0, starsOn, 800, 2) < 8.0);
+	CHECK(affresco::test::growthBelow(8.0, foldersOn, 256, 2) < 8.0);
 }
 
 TEST_CASE("search: glob lists are capped") {

@@ -6,6 +6,7 @@
 /// the records back; the old "persist" records import once, from a copy in a temporary folder.
 
 #include "Headless.hpp"
+#include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/data/Store.hpp>
@@ -197,9 +198,8 @@ TEST_CASE("data screens: a destructive model change is always reviewed; a model 
 }
 
 TEST_CASE("data screens: a model's importFrom brings the old persist records in once, from a backed-up copy") {
-	const auto folder = std::filesystem::temp_directory_path() / "affrescoui-data-import-test";
-	std::filesystem::remove_all(folder);
-	std::filesystem::create_directories(folder);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	json document = bareNotes();
 	document["models"]["notes"]["importFrom"] = "state.notes";
 	document["persist"] = json::array({"state.draft"});
@@ -219,7 +219,6 @@ TEST_CASE("data screens: a model's importFrom brings the old persist records in 
 		affresco::Screen again = affresco::Screen::fromFile(folder / "notes.screen.json", folder);
 		CHECK(again.data().size("notes") == 3); // imported once, kept in the database
 	}
-	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("data screens: importCsv imports rows; an agent writes only what its data rules let it") {
@@ -272,9 +271,8 @@ TEST_CASE("data screens: a previewed proposal that migrates shows its records on
 }
 
 TEST_CASE("data screens: persisted values that no longer fit the stateTypes open as defaults, kept in a side file") {
-	const auto folder = std::filesystem::temp_directory_path() / "affrescoui-data-rejected-test";
-	std::filesystem::remove_all(folder);
-	std::filesystem::create_directories(folder);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	const json document = {{"format", "affrescoui-screen"},
 	                       {"version", 2},
 	                       {"state", {{"volume", 50}, {"name", "a"}}},
@@ -297,5 +295,4 @@ TEST_CASE("data screens: persisted values that no longer fit the stateTypes open
 	}
 	CHECK(rejected["/volume"]["value"] == "loud");
 	CHECK(rejected["/volume"]["problem"].get<std::string>().contains("state.volume"));
-	std::filesystem::remove_all(folder);
 }

@@ -2,6 +2,8 @@
 /// @brief The data module's store: a bad record never gets in, the journal undoes and redoes, queries select, sort
 /// and count, and live queries tell when their results change; CSV rows import with their failures reported.
 
+#include "HistoryFiles.hpp"
+
 #include <affresco/data/Csv.hpp>
 #include <affresco/data/Store.hpp>
 
@@ -186,8 +188,8 @@ TEST_CASE("data: a live query tells when its results change, and only then") {
 }
 
 TEST_CASE("data: the store keeps its records on disk, in WAL mode") {
-	const auto file = std::filesystem::temp_directory_path() / "affrescoui-data-test.data.sqlite";
-	std::filesystem::remove(file);
+	const affresco::test::TemporaryFolder folder;
+	const std::filesystem::path file = folder.path() / "test.data.sqlite";
 	{
 		Store store(file);
 		follow(store);
@@ -200,7 +202,6 @@ TEST_CASE("data: the store keeps its records on disk, in WAL mode") {
 		(void)store.follow(models(), "test");
 		CHECK(store.size("folders") == 2); // not seeded twice
 	}
-	for(const char* suffix : {"", "-wal", "-shm"}) std::filesystem::remove(file.string() + suffix);
 }
 
 TEST_CASE("data: CSV rows import into a collection, the failing ones reported") {

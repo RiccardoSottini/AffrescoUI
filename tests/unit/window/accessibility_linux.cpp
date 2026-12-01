@@ -8,6 +8,7 @@
 
 #if defined(__linux__) && defined(AFFRESCOUI_ACCESSIBILITY) && defined(AFFRESCOUI_ATSPI_TEST)
 
+#include "Helpers.hpp"
 #include "window/AccessibilityForm.hpp"
 
 #include <affresco/render/Application.hpp>
@@ -58,6 +59,14 @@ public:
 private:
 	Object* object_; ///< The object.
 };
+
+/// @brief A moment some seconds from now (longer in a Debug or sanitizer build): only a loaded machine reaches it.
+/// @param seconds How many seconds in a release build.
+/// @return The moment.
+std::chrono::steady_clock::time_point deadlineIn(double seconds) {
+	return std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	                                              std::chrono::duration<double>(affresco::test::timeLimit(seconds)));
+}
 
 /// @brief An accessible's name.
 /// @param accessible It.
@@ -114,9 +123,11 @@ TEST_CASE("accessibility: Linux reads a window's tree through AT-SPI") {
 	affresco::test::Form form;
 	affresco::test::build(window, form);
 
-	// AccessKit registers on its own thread, and asks the main thread for the tree: run frames until it shows
+	// AccessKit registers on its own thread, and asks the main thread for the tree: run frames until it shows, for up
+	// to 5 s (longer in a Debug or sanitizer build; before, 100 tries 50 ms apart, which a loaded machine could
+	// overrun)
 	Owned<AtspiAccessible> button;
-	for(int attempt = 0; attempt < 100 && !button; ++attempt) {
+	for(const auto deadline = deadlineIn(5.0); !button && std::chrono::steady_clock::now() < deadline;) {
 		glfwPollEvents();
 		window.render();
 		if(Owned<AtspiAccessible> application = thisApplication()) button = find(application.get(), "Save", 4);
@@ -138,7 +149,8 @@ TEST_CASE("accessibility: Linux reads a window's tree through AT-SPI") {
 	Owned<AtspiAction> action(atspi_accessible_get_action_iface(button.get()));
 	REQUIRE(action);
 	CHECK(atspi_action_do_action(action.get(), 0, nullptr));
-	for(int attempt = 0; attempt < 20 && form.presses == 0; ++attempt) {
+	// Frames until it ran, for up to 5 s (before, 20 frames 20 ms apart)
+	for(const auto deadline = deadlineIn(5.0); form.presses == 0 && std::chrono::steady_clock::now() < deadline;) {
 		glfwPollEvents();
 		window.render();
 		std::this_thread::sleep_for(std::chrono::milliseconds(20));

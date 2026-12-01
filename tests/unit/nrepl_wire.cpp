@@ -70,6 +70,10 @@ struct Wire {
 	std::unique_ptr<EditorListener> listener; ///< The wire under test (destroyed before the records).
 };
 
+/// How long a wait the wire must not make may take, at most: half the shortest one it could make (a write may wait
+/// 10 s, a read 60 s). A loaded or instrumented machine is still far within it, and a wait still far beyond it.
+constexpr auto promptly = 5s;
+
 /// @brief Sends bytes from a client. @param client It. @param bytes They.
 void send(tcp::Connection& client, std::string_view bytes) { REQUIRE(client.send(bytes, 5s)); }
 
@@ -194,7 +198,7 @@ TEST_CASE("nrepl_wire: a client that never reads is dropped once the queue is fu
 	const bencode::Value big(std::string(std::size_t{256} << 10, 'x'));
 	const auto started = std::chrono::steady_clock::now();
 	for(int index = 0; index < 256; ++index) wire.records[0].link->send(big); // 64 MiB, far over any socket buffer
-	CHECK(std::chrono::steady_clock::now() - started < 2s);
+	CHECK(std::chrono::steady_clock::now() - started < promptly);             // a send that waited would wait 10 s
 	CHECK(wire.executor.runUntil([&] { return wire.records[0].closed == 1; }));
 }
 
@@ -245,7 +249,7 @@ TEST_CASE("nrepl_wire: destroying the listener with connections open returns pro
 	REQUIRE(wire.executor.runUntil([&] { return wire.records.size() == 3; }));
 	const auto started = std::chrono::steady_clock::now();
 	wire.listener.reset();
-	CHECK(std::chrono::steady_clock::now() - started < 1s);
+	CHECK(std::chrono::steady_clock::now() - started < promptly); // a read it waited for would end after 60 s
 	for(const Record& record : wire.records) CHECK(record.closed == 1);
 	for(auto& client : clients) CHECK(closedByServer(*client));
 }
@@ -260,6 +264,6 @@ TEST_CASE("nrepl_wire: an EditorServer listens on a port the system picked, and 
 	executor.runFor(100ms);
 	const auto started = std::chrono::steady_clock::now();
 	server.reset();
-	CHECK(std::chrono::steady_clock::now() - started < 1s);
+	CHECK(std::chrono::steady_clock::now() - started < promptly); // a read it waited for would end after 60 s
 	for(auto& client : clients) CHECK(closedByServer(*client));
 }

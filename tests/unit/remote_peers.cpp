@@ -2,6 +2,7 @@
 /// @brief Unit tests of remote peers (modules/net, RFC 0003): the token on the upgrade or in a first message, the
 /// Origin allowlist, the caps, the loopback default, and connectPeer() against a PeerServer.
 
+#include "Helpers.hpp"
 #include "NetServer.hpp"
 #include "websocket/WebSocketFrames.hpp"
 
@@ -133,8 +134,10 @@ TEST_CASE("remote peers: bad tokens and origins are refused with a reason") {
 }
 
 TEST_CASE("remote peers: the token may come as the first message, in time") {
+	// A minute for the token (longer in a Debug or sanitizer build): a loaded machine still handles it in time; the
+	// time running out is the next case
 	PeerServerOptions options;
-	options.authTimeout = 300ms;
+	options.authTimeout = 60s * static_cast<int>(test::timeLimit(1.0));
 	Fixture fixture(options);
 	RawPeer first = upgrade(fixture.server->port());
 	CHECK(first.answer.starts_with("HTTP/1.1 101"));
@@ -147,13 +150,25 @@ TEST_CASE("remote peers: the token may come as the first message, in time") {
 	auto frame = nextFrame(wrong);
 	REQUIRE(frame);
 	CHECK(frame->kind == FrameEvent::Kind::Close);
+	// Then a known one: the wrong one, closed before it, never became a peer
+	const RawPeer known = upgrade(fixture.server->port(), "Authorization: Bearer good\r\n");
+	REQUIRE(fixture.executor.runUntil([&] { return fixture.peers.size() >= 2; }));
+	CHECK(fixture.peers.size() == 2);
+}
 
+TEST_CASE("remote peers: a peer that sends no token is closed once its time is up") {
+	PeerServerOptions options;
+	options.authTimeout = 300ms;
+	Fixture fixture(options);
 	RawPeer silent = upgrade(fixture.server->port());
 	CHECK(silent.answer.starts_with("HTTP/1.1 101"));
-	frame = nextFrame(silent); // nothing sent: closed once the time is up
+	auto frame = nextFrame(silent); // nothing sent: closed once the time is up
 	REQUIRE(frame);
 	CHECK(frame->kind == FrameEvent::Kind::Close);
-	fixture.executor.runFor(50ms);
+	// Then a known one, by its header: the silent one, closed before it, never became a peer
+	const RawPeer known = upgrade(fixture.server->port(), "Authorization: Bearer good\r\n");
+	CHECK(known.answer.starts_with("HTTP/1.1 101"));
+	REQUIRE(fixture.executor.runUntil([&] { return !fixture.peers.empty(); }));
 	CHECK(fixture.peers.size() == 1);
 }
 
