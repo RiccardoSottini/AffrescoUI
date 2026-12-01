@@ -20,6 +20,8 @@ PLACES = {  # file -> the pattern whose first group is the version
 
 
 def main():
+    """Reads the version from every place that states it and prints it; exits non-zero naming them if one has none or
+    they differ, or if the tag isn't "v" and that version."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tag", help="the release tag, e.g. v0.2.0")
     args = parser.parse_args()

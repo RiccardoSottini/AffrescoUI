@@ -18,7 +18,7 @@ add_executable(affrescoui_cli main.cpp Cli.cpp ComposeCommand.cpp JsonText.cpp S
 target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatCommands.cpp commands/WindowCommands.cpp
 	commands/HistoryCommands.cpp commands/TestCommand.cpp commands/PolicyCommand.cpp commands/SchemaCommand.cpp
 	commands/SignCommand.cpp commands/ImportCommand.cpp commands/MigrateCommand.cpp
-	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/LispCommands.cpp
+	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
 	commands/LispBindingCommand.cpp commands/SourceCommand.cpp)
 target_sources(affrescoui_cli PRIVATE commands/PackageCommands.cpp commands/CatalogueCommand.cpp) # packages, the catalogue
 target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) # for commands/: Cli.hpp

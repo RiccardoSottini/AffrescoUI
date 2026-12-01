@@ -45,6 +45,26 @@ def previous_versions(functions):
     return versions
 
 
+def moved_functions(removed, read_base):
+    """The functions of the files a change removed (`removed`, their paths at the base), by their whole signature."""
+    moved = {}
+    for path in removed:
+        if (text := read_base(path)) is not None:
+            moved.update((function["signature"], function) for function in measure(path, text))
+    return moved
+
+
+def verdict(function, previous, metrics, limits):
+    """Whether a function over the limits on `metrics` fails (True) or is only noted (False), and the message: it
+    fails if it is new (`previous` is None) or has grown on one of them."""
+    worse = [metric for metric in metrics if previous is None or function[metric] > previous[metric]]
+    if not worse:
+        return False, f"{describe(function, metrics, limits)}: already over before, not worse"
+    status = "new" if previous is None else "was " + " and ".join(
+        UNITS[metric].format(previous[metric]) for metric in worse)
+    return True, f"{describe(function, worse, limits)}: {status}"
+
+
 def gate(changed, read_head, read_base, limits, removed=()):
     """Checks the functions a change touched. A function fails if it is over a limit and is new, or has grown on that
     metric: a function that was already over and didn't get worse is only noted, so editing old code isn't blocked.
@@ -52,10 +72,7 @@ def gate(changed, read_head, read_base, limits, removed=()):
     (`removed`, their paths at the base), so one moved when a file was split is still compared with what it was.
     Returns (failures, notes), lists of (function, message)."""
     failures, notes = [], []
-    moved = {}
-    for path in removed:
-        if (text := read_base(path)) is not None:
-            moved.update((function["signature"], function) for function in measure(path, text))
+    moved = moved_functions(removed, read_base)
     for file in changed:
         base_text = read_base(file.base_path) if file.base_path else None
         before = previous_versions(measure(file.path, base_text) if base_text is not None else [])
@@ -69,13 +86,8 @@ def gate(changed, read_head, read_base, limits, removed=()):
             previous = before.get(function["signature"],
                                   before.get(function["name"]) if function["name"] in unique else None)
             previous = previous if previous is not None else moved.get(function["signature"])
-            worse = [metric for metric in metrics if previous is None or function[metric] > previous[metric]]
-            if worse:
-                status = "new" if previous is None else "was " + " and ".join(
-                    UNITS[metric].format(previous[metric]) for metric in worse)
-                failures.append((function, f"{describe(function, worse, limits)}: {status}"))
-            else:
-                notes.append((function, f"{describe(function, metrics, limits)}: already over before, not worse"))
+            failed, message = verdict(function, previous, metrics, limits)
+            (failures if failed else notes).append((function, message))
     return failures, notes
 
 
@@ -83,6 +95,7 @@ def summary(functions, limits, aim, top):
     """The whole-repository part of the report: counts over the limits and the aims, the longest and the most
     complex functions."""
     def entry(function):
+        """A function as the report lists it: where it is, its length and its complexity."""
         return {key: function[key] for key in ("file", "name", "start", "length", "complexity")}
 
     return {

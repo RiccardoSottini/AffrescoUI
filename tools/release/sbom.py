@@ -101,6 +101,7 @@ def licence_permissive(expression):
     position = 0
 
     def term():
+        """One licence (WITH its exception, if any) or a parenthesised expression, read from `position`."""
         nonlocal position
         if position >= len(tokens):
             raise ValueError(f"incomplete licence expression: {expression}")
@@ -123,6 +124,7 @@ def licence_permissive(expression):
         return value
 
     def both():
+        """Terms joined by AND: permissive if every one is."""
         nonlocal position
         value = term()
         while position < len(tokens) and tokens[position] == "AND":
@@ -131,6 +133,7 @@ def licence_permissive(expression):
         return value
 
     def either():
+        """AND groups joined by OR: permissive if one of them is."""
         nonlocal position
         value = both()
         while position < len(tokens) and tokens[position] == "OR":

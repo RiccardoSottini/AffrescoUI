@@ -36,7 +36,7 @@ COVERAGE_BASELINE = "tools/quality/coverage-baseline.json"
 
 def load_thresholds():
     """thresholds.json: the limits the gate enforces, the aims it reports, and the folders it looks at."""
-    with open(os.path.join(ROOT, THRESHOLDS)) as file:
+    with open(os.path.join(ROOT, THRESHOLDS), encoding="utf-8") as file:
         return json.load(file)
 
 
@@ -56,15 +56,32 @@ def publish(text):
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        with open(summary, "a") as file:
+        with open(summary, "a", encoding="utf-8") as file:
             file.write(text + "\n")
+
+
+def escape_data(text):
+    """A workflow command's message, escaped as GitHub reads it: %, carriage returns and newlines."""
+    return str(text).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def escape_property(text):
+    """A workflow command's property value (file, line, title), escaped as GitHub reads it: as a message, and the
+    colons and commas that would otherwise end the value."""
+    return escape_data(text).replace(":", "%3A").replace(",", "%2C")
+
+
+def annotation(path, line, title, message):
+    """The workflow command that makes a GitHub annotation on a line of the pull request."""
+    properties = ",".join(f"{name}={escape_property(value)}" for name, value in
+                          (("file", path), ("line", line), ("title", title)))
+    return f"::error {properties}::{escape_data(message)}"
 
 
 def annotate(path, line, title, message):
     """A GitHub annotation on a line of the pull request (only shown in GitHub Actions)."""
     if os.environ.get("GITHUB_ACTIONS") == "true":
-        message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-        print(f"::error file={path},line={line},title={title}::{message}")
+        print(annotation(path, line, title, message))
 
 
 def read_file(path):
@@ -83,7 +100,12 @@ def source_files(sources):
 def gate(arguments):
     """The gate on what changed since --base: new tidy findings and new or worse over-long or complex functions. The
     rules (thresholds.json and .clang-tidy) are the base's: a change is judged by the rules it started from."""
-    thresholds = json.loads(rule_file(ROOT, arguments.base, THRESHOLDS))
+    rules = rule_file(ROOT, arguments.base, THRESHOLDS)
+    if rules is None:
+        print(f"quality.py gate: {THRESHOLDS} is neither at {arguments.base} nor in the working tree, so there are "
+              "no limits to judge the changes by", file=sys.stderr)
+        return 1
+    thresholds = json.loads(rules)
     limits, sources = thresholds["function"], thresholds["sources"]
     changed = changes.changed_files(ROOT, arguments.base, sources, CPP)
     lines = {file.path: file.ranges for file in changed}
@@ -93,15 +115,7 @@ def gate(arguments):
     # A .cpp file this platform doesn't build (DesktopWin32.cpp on Linux) has no compile command, so clang-tidy can't
     # parse it: its tidy findings are left to a platform that builds it, and only its function sizes are judged here
     unbuilt = tidy.unbuilt(lines, tidy.translation_units(arguments.build, ROOT, sources))
-    tidied = sorted(path for path in lines if path not in unbuilt)
-    with tempfile.TemporaryDirectory() as folder:
-        config, text = None, rule_file(ROOT, arguments.base, TIDY_CONFIG)
-        if text is not None:
-            config = os.path.join(folder, "clang-tidy.yaml")
-            with open(config, "w", encoding="utf-8") as file:
-                file.write(text)
-        findings, failures = tidy.run(arguments.clang_tidy, arguments.build, ROOT, tidied, sources,
-                                      arguments.jobs, lines, config)
+    findings, failures = gate_tidy(arguments, lines, unbuilt, sources)
     too_big, notes = functions.gate(changed, read_file, lambda path: changes.file_at(ROOT, arguments.base, path),
                                     limits, changes.removed_files(ROOT, arguments.base, sources, CPP))
 
@@ -109,6 +123,32 @@ def gate(arguments):
               f"{len(changed)} C++ files changed. clang-tidy {tidy.version(arguments.clang_tidy)}, "
               f"function limits: {limits['length']} lines, complexity {limits['complexity']}. The rules "
               f"(`{TIDY_CONFIG}`, `{THRESHOLDS}`) are {base}'s.", ""]
+    report += gate_sections(unbuilt, findings, failures, too_big, notes)
+    annotate_gate(findings, too_big, failures)
+
+    failed = bool(findings or too_big or failures)
+    report.append("**Failed.**" if failed else "**Passed:** no new findings, no new over-long or complex functions.")
+    publish("\n".join(report))
+    return 1 if failed else 0
+
+
+def gate_tidy(arguments, lines, unbuilt, sources):
+    """clang-tidy on the changed lines of the files this platform builds, with the base's .clang-tidy: (findings,
+    failures), as tidy.run returns them."""
+    tidied = sorted(path for path in lines if path not in unbuilt)
+    with tempfile.TemporaryDirectory() as folder:
+        config, text = None, rule_file(ROOT, arguments.base, TIDY_CONFIG)
+        if text is not None:
+            config = os.path.join(folder, "clang-tidy.yaml")
+            with open(config, "w", encoding="utf-8") as file:
+                file.write(text)
+        return tidy.run(arguments.clang_tidy, arguments.build, ROOT, tidied, sources, arguments.jobs, lines, config)
+
+
+def gate_sections(unbuilt, findings, failures, too_big, notes):
+    """The gate report's lines after its title: the files not given to clang-tidy, the findings, the files it
+    couldn't parse, the functions over the limits, and those only noted."""
+    report = []
     if unbuilt:
         report += ["Not built on this platform, so not given to clang-tidy here: "
                    + ", ".join(f"`{path}`" for path in unbuilt) + ".", ""]
@@ -120,18 +160,17 @@ def gate(arguments):
     if notes:
         report += ["Already over the limits before this change, and not worse (not a failure):", ""]
         report += [f"- `{f['file']}:{f['start']}` {message}" for f, message in notes] + [""]
+    return report
 
+
+def annotate_gate(findings, too_big, failures):
+    """The gate's GitHub annotations: one per finding, per function over the limits and per file not parsed."""
     for finding in findings:
         annotate(finding["file"], finding["line"], f"clang-tidy: {finding['check']}", finding["message"])
     for function, message in too_big:
         annotate(function["file"], function["start"], "Function size", message)
     for path, output in failures:
         annotate(path, 1, "clang-tidy couldn't parse this file", output[-1000:])
-
-    failed = bool(findings or too_big or failures)
-    report.append("**Failed.**" if failed else "**Passed:** no new findings, no new over-long or complex functions.")
-    publish("\n".join(report))
-    return 1 if failed else 0
 
 
 def section(title, items):
@@ -176,9 +215,9 @@ def report(arguments):
                  "by_file": tidy.counts(findings, "file"), "findings": findings},
     }
     if arguments.coverage:
-        with open(arguments.coverage) as file:
+        with open(arguments.coverage, encoding="utf-8") as file:
             result["coverage"] = {name: figures for name, figures in json.load(file)["modules"].items()}
-    with open(arguments.output, "w") as file:
+    with open(arguments.output, "w", encoding="utf-8") as file:
         json.dump(result, file, indent=1)
     publish(report_markdown(result, top))
     return 0
@@ -191,7 +230,7 @@ def report_part(arguments, units, sources, commit):
     mine = units[index - 1::count]
     findings, failures = tidy.run(arguments.clang_tidy, arguments.build, ROOT, mine, sources, arguments.jobs)
     output = os.path.join(arguments.build, f"tidy-part-{index}.json")
-    with open(output, "w") as file:
+    with open(output, "w", encoding="utf-8") as file:
         json.dump({"commit": commit, "units": mine, "findings": findings,
                    "failures": [list(failure) for failure in failures]}, file, indent=1)
     print(f"clang-tidy, part {index} of {count}: {len(mine)} of {len(units)} files, {len(findings)} findings, "
@@ -204,7 +243,7 @@ def read_parts(folder):
     names = sorted(name for name in os.listdir(folder) if name.startswith("tidy-part-") and name.endswith(".json"))
     parts = []
     for name in names:
-        with open(os.path.join(folder, name)) as file:
+        with open(os.path.join(folder, name), encoding="utf-8") as file:
             parts.append(json.load(file))
     return parts
 
@@ -238,9 +277,9 @@ def report_markdown(result, top):
 def coverage_command(arguments):
     """coverage.json and the coverage table, from llvm-cov's export; fails when coverage is below the floor in
     coverage-baseline.json (the base's, with --base)."""
-    with open(arguments.export) as file:
+    with open(arguments.export, encoding="utf-8") as file:
         result = coverage.summarize(json.load(file), ROOT)
-    with open(arguments.output, "w") as file:
+    with open(arguments.output, "w", encoding="utf-8") as file:
         json.dump(result, file, indent=1)
     baseline = rule_file(ROOT, arguments.base, COVERAGE_BASELINE)
     failures = coverage.below_floor(result, json.loads(baseline)) if baseline else []

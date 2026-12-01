@@ -9,7 +9,8 @@
 # of an app are linted in one run, and each finding printed as "file:line: linter message". A call of a name that
 # another file of the app, or a file of examples/shared/, defines is left out and counted apart: the linter reads each
 # file's names on their own, where the language has one flat space of names. --summary prints one line per app
-# instead. Exits with 0 with no finding, 1 with findings, 2 when clj-kondo isn't installed or an app doesn't exist.
+# instead. Exits with 0 with no finding, 1 with findings, 2 when clj-kondo isn't installed or fails, or an app doesn't
+# exist.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -54,12 +55,26 @@ defined_names() {
 	sed -nE 's/^\(def[a-z-]* (\^[^ ]+ )*([^ ()"^]+).*/\2/p' "$@" | sort -u
 }
 
+# The top of the repository as a sed pattern: the characters that mean something in one, or end it, escaped.
+root_pattern=$(printf '%s\n' "$root" | sed 's/[][\\.*^$|]/\\&/g')
+
 # Lints files in one run and prints each finding as "file:line: linter message", the file from the top of the
-# repository.
+# repository. Fails, saying so, when clj-kondo does: it exits with 0, 2 (warnings) or 3 (errors) after linting, and
+# anything else means the files weren't linted.
 # @param ... the files
 lint() {
-	clj-kondo --lang clj --cache false --config-dir "$here" --config '{:output {:linter-name true}}' --lint "$@" |
-		sed -nE 's|^(.*):([0-9]+):[0-9]+: [a-z]+: (.*) \[:([a-z-]+)\]$|\1:\2: \4 \3|p' | sed "s|^$root/||"
+	local output linted=0
+	output=$(clj-kondo --lang clj --cache false --config-dir "$here" --config '{:output {:linter-name true}}' \
+		--lint "$@") || linted=$?
+	case $linted in
+	0 | 2 | 3) ;;
+	*)
+		echo "examples.sh: clj-kondo failed with status $linted" >&2
+		return "$linted"
+		;;
+	esac
+	printf '%s\n' "$output" | sed -nE 's|^(.*):([0-9]+):[0-9]+: [a-z]+: (.*) \[:([a-z-]+)\]$|\1:\2: \4 \3|p' |
+		sed "s|^$root_pattern/||"
 }
 
 shared_files=()
@@ -80,7 +95,7 @@ for app in "${apps[@]}"; do
 		continue
 	fi
 	names=$(printf '%s\n%s\n' "$(defined_names "${files[@]}")" "$shared_names" | sed '/^$/d' | sort -u)
-	found=$(lint "${files[@]}")
+	found=$(lint "${files[@]}") || exit 2
 	# A name the app or the shared files define is known to the language wherever it is called.
 	resolved=$(echo "$found" | sed -nE 's/^[^ ]+ unresolved-symbol Unresolved symbol: (.+)$/\1/p' |
 		grep -xF -f <(echo "$names" | sed '/^$/d') || true)

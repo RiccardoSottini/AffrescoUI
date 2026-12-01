@@ -4,6 +4,7 @@
 
 #include "Cli.hpp"
 #include "JsonText.hpp"
+#include "Strings.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/App.hpp>
@@ -25,33 +26,58 @@
 
 namespace affresco::cli {
 
-namespace {
-
 namespace fs = std::filesystem;
 
-/// The options that have no value.
-constexpr std::array<std::string_view, 2> stringsFlags = {"--json", "--write"};
+namespace strings {
+
+namespace {
 
 /// The members of "strings" that aren't languages.
 constexpr std::array<std::string_view, 4> settingKeys = {"default", "locale", "required", "keep"};
 
+} // namespace
+
+json stringsOf(const App& app) {
+	const json section = app.merged.value("strings", json::object());
+	return section.is_object() ? section : json::object();
+}
+
+bool isLanguage(std::string_view key, const json& value) {
+	return value.is_object() && std::ranges::find(settingKeys, key) == settingKeys.end();
+}
+
+std::vector<std::pair<const OwnFile*, format::LiteralText>> literalsOf(const App& app) {
+	const json keep = stringsOf(app).value("keep", json::array());
+	std::vector<std::pair<const OwnFile*, format::LiteralText>> found;
+	for(const OwnFile& file : app.files)
+		for(format::LiteralText& literal : format::literalTexts(file.document, app.vocabulary, keep))
+			found.emplace_back(&file, std::move(literal));
+	return found;
+}
+
+std::string shownName(const App& app, const OwnFile& file) {
+	return file.path.lexically_relative(app.entry.parent_path().lexically_normal()).generic_string();
+}
+
+} // namespace strings
+
+namespace {
+
+using strings::App;
+using strings::Coverage;
+using strings::coverageOf;
+using strings::isLanguage;
+using strings::literalsOf;
+using strings::OwnFile;
+using strings::report;
+using strings::shownName;
+using strings::stringsOf;
+
+/// The options that have no value.
+constexpr std::array<std::string_view, 2> stringsFlags = {"--json", "--write"};
+
 /// How deep includes are followed; the library refuses deeper ones when it loads the screen.
 constexpr int mostIncludeDepth = 32;
-
-/// @brief One of the files a screen is written in.
-struct OwnFile {
-	fs::path path; ///< Where it is.
-	json document; ///< What it holds.
-};
-
-/// @brief A screen as `strings` works on it.
-struct App {
-	fs::path entry;             ///< Its screen file.
-	std::vector<OwnFile> files; ///< That file and what it includes from its own folder, not what it shares with others.
-	json merged;                ///< The document, its includes merged.
-	OwnFile program;            ///< What its program builds, if it has one: its text is the program's, in no one file.
-	format::TextVocabulary vocabulary; ///< What says which values a person reads.
-};
 
 /// @brief A change to a file's text.
 struct Splice {
@@ -135,122 +161,6 @@ App readApp(const fs::path& given) {
 		throw FileProblem(app.entry.string() + ": " + error.what());
 	}
 	return app;
-}
-
-/// @brief The merged document's "strings" section.
-/// @param app The screen.
-/// @return It, or an empty object.
-json stringsOf(const App& app) {
-	const json section = app.merged.value("strings", json::object());
-	return section.is_object() ? section : json::object();
-}
-
-/// @brief Whether a member of "strings" is a language.
-/// @param key The member's name.
-/// @param value Its value.
-/// @return Whether it is.
-bool isLanguage(std::string_view key, const json& value) {
-	return value.is_object() && std::ranges::find(settingKeys, key) == settingKeys.end();
-}
-
-/// @brief What's written in place in each of a screen's files.
-/// @param app The screen.
-/// @return The text found, with the file it is in.
-std::vector<std::pair<const OwnFile*, format::LiteralText>> literalsOf(const App& app) {
-	const json keep = stringsOf(app).value("keep", json::array());
-	std::vector<std::pair<const OwnFile*, format::LiteralText>> found;
-	for(const OwnFile& file : app.files)
-		for(format::LiteralText& literal : format::literalTexts(file.document, app.vocabulary, keep))
-			found.emplace_back(&file, std::move(literal));
-	return found;
-}
-
-/// @brief The name to show for a file.
-/// @param app The screen.
-/// @param file The file.
-/// @return Its path from the screen's folder.
-std::string shownName(const App& app, const OwnFile& file) {
-	return file.path.lexically_relative(app.entry.parent_path().lexically_normal()).generic_string();
-}
-
-/// @brief Which keys a value's expressions name, through every string in it.
-struct KeysRead {
-	std::set<std::string, std::less<>> exact;    ///< `t('a.b')`.
-	std::set<std::string, std::less<>> prefixes; ///< `t('a.' + x)`.
-	bool computed = false;                       ///< `t(x)`: any key may be read.
-
-	/// @brief Reads a value.
-	/// @param value The value.
-	void read(const json& value) {
-		if(value.is_string()) readText(value.get_ref<const std::string&>());
-		else if(value.is_structured())
-			for(const json& member : value) read(member);
-	}
-
-	/// @brief Reads a text.
-	/// @param text The text.
-	void readText(std::string_view text) {
-		for(std::size_t at = text.find("t("); at != std::string_view::npos; at = text.find("t(", at + 2)) {
-			if(at > 0 && (std::isalnum(static_cast<unsigned char>(text[at - 1])) != 0 || text[at - 1] == '_' ||
-			              text[at - 1] == '.'))
-				continue;
-			std::size_t i = at + 2;
-			while(i < text.size() && text[i] == ' ') ++i;
-			if(i >= text.size() || (text[i] != '\'' && text[i] != '"')) {
-				computed = true;
-				continue;
-			}
-			const std::size_t end = text.find(text[i], i + 1);
-			if(end == std::string_view::npos) continue;
-			const std::string key(text.substr(i + 1, end - i - 1));
-			std::size_t next = end + 1;
-			while(next < text.size() && text[next] == ' ') ++next;
-			if(next < text.size() && (text[next] == ',' || text[next] == ')')) exact.insert(key);
-			else prefixes.insert(key);
-		}
-	}
-
-	/// @brief Whether a key is read.
-	/// @param key The key.
-	/// @return Whether it is.
-	[[nodiscard]] bool has(const std::string& key) const {
-		return exact.contains(key) ||
-		       std::ranges::any_of(prefixes, [&](const std::string& prefix) { return key.starts_with(prefix); });
-	}
-};
-
-/// @brief What the language files of a screen's own files hold and miss.
-struct Coverage {
-	std::map<std::string, std::set<std::string>> languages;  ///< The keys of each language.
-	std::map<std::string, std::vector<std::string>> missing; ///< Each language's missing keys.
-	std::vector<std::string> unused;                         ///< Keys nothing reads.
-	bool computed = false;                                   ///< Keys are computed, so `unused` can't be told.
-};
-
-/// @brief Reads what a screen's own language files hold and miss.
-/// @param app The screen.
-/// @return It.
-Coverage coverageOf(const App& app) {
-	Coverage coverage;
-	for(const OwnFile& file : app.files) {
-		const json section = file.document.value("strings", json::object());
-		if(!section.is_object()) continue;
-		for(const auto& [language, table] : section.items())
-			if(isLanguage(language, table))
-				for(const auto& [key, message] : table.items()) coverage.languages[language].insert(key);
-	}
-	std::set<std::string> every;
-	for(const auto& [language, keys] : coverage.languages) every.insert(keys.begin(), keys.end());
-	for(const auto& [language, keys] : coverage.languages)
-		for(const std::string& key : every)
-			if(!keys.contains(key)) coverage.missing[language].push_back(key);
-	KeysRead read;
-	for(const auto& [section, value] : app.merged.items())
-		if(section != "strings") read.read(value);
-	coverage.computed = read.computed;
-	for(const std::string& key : every)
-		if(!read.has(key)) coverage.unused.push_back(key);
-	return coverage;
 }
 
 /// @brief Applies changes to a text.
@@ -349,53 +259,6 @@ void refuseLisp(const fs::path& path) {
 	if(notation::notationOf(path) == notation::Notation::Lisp)
 		throw FileProblem(path.string() + ": a change starts from the JSON file; the Lisp notation can then be written "
 		                                  "from it with `affrescoui convert`");
-}
-
-/// @brief `strings report` and `strings check`: lists what's written in place, and what the language files miss.
-/// @param app The screen.
-/// @param asJson Answer in JSON.
-/// @param check Exit with Problems if there is anything to fix.
-/// @return How it ended.
-Exit report(const App& app, bool asJson, bool check) {
-	auto literals = literalsOf(app);
-	const json keep = stringsOf(app).value("keep", json::array());
-	if(!app.program.document.is_null()) // what the program builds is read too, though no file holds it
-		for(format::LiteralText& literal : format::literalTexts(app.program.document, app.vocabulary, keep))
-			literals.emplace_back(&app.program, std::move(literal));
-	const Coverage coverage = coverageOf(app);
-	const bool clean = literals.empty() && coverage.missing.empty() && (coverage.computed || coverage.unused.empty());
-	if(asJson) {
-		json found = json::array();
-		for(const auto& [file, literal] : literals)
-			found.push_back({{"file", shownName(app, *file)},
-			                 {"at", literal.pointer},
-			                 {"text", literal.text},
-			                 {"key", literal.key},
-			                 {"built", literal.built}});
-		json languages = json::object();
-		for(const auto& [language, keys] : coverage.languages) languages[language] = keys.size();
-		std::cout << json{{"file", app.entry.string()},
-		                  {"ok", clean},
-		                  {"literals", std::move(found)},
-		                  {"languages", std::move(languages)},
-		                  {"missing", coverage.missing},
-		                  {"unused", coverage.computed ? json() : json(coverage.unused)}}
-		                 .dump(1, '\t')
-		          << '\n';
-		return check && !clean ? Exit::Problems : Exit::Success;
-	}
-	for(const auto& [file, literal] : literals)
-		std::cout << std::format("{}: {}: {}{}\n", shownName(app, *file), literal.pointer, json(literal.text).dump(),
-		                         literal.built ? " (text around an expression: rewrite it as a message)" : "");
-	for(const auto& [language, keys] : coverage.languages)
-		std::cout << std::format("{}: {} keys\n", language, keys.size());
-	for(const auto& [language, keys] : coverage.missing)
-		for(const std::string& key : keys) std::cout << std::format("{}: no '{}'\n", language, key);
-	if(coverage.computed) std::cout << "some keys are computed, so unused keys can't be told\n";
-	else
-		for(const std::string& key : coverage.unused) std::cout << std::format("nothing reads '{}'\n", key);
-	std::cout << std::format("{} texts written in place\n", literals.size());
-	return check && !clean ? Exit::Problems : Exit::Success;
 }
 
 /// @brief `strings extract`: moves literal text to the default language's file, each replaced by its key.

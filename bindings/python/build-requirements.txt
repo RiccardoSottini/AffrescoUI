@@ -1,0 +1,12 @@
+# What builds the Python binding's wheel: its build backend, scikit-build-core (pyproject.toml's [build-system]), and
+# what that needs, each pinned by its hash. For a build that fetches nothing unpinned (bindings/python/README.md):
+#     pip install --require-hashes -r bindings/python/build-requirements.txt
+#     pip install --no-build-isolation ./bindings/python
+# To update: pip download --only-binary=:all: --python-version 3.9 scikit-build-core==<version>, then shasum -a 256
+# the wheels (Python 3.9, the oldest the binding supports, needs the most of them).
+scikit-build-core==1.1.2 --hash=sha256:7f4f959a467692db50bdd1ea7ce1507f2c7972e6023b753ee302d169bc4cec85
+packaging==26.3 --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+pathspec==1.1.1 --hash=sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189
+exceptiongroup==1.3.2 ; python_version < "3.11" --hash=sha256:41c6a70dfec22050d3d8b43386b059a4dc0bca3f3d40a40971cb206fff1785af
+tomli==2.5.0 ; python_version < "3.11" --hash=sha256:32a7b79ac57a2e83670ce329ccf675798bc5a2094783a63676866b70503f2e2b
+typing_extensions==4.16.0 ; python_version < "3.11" --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

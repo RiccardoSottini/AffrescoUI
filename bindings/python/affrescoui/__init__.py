@@ -291,7 +291,9 @@ class Screen:
         @return The decorator.
         """
         def register(function: Callable[[str], None]) -> Callable[[str], None]:
+            """Registers `function` for the action and returns it unchanged."""
             def callback(_user: Any, _action: bytes, sender: bytes) -> None:
+                """The library's call: runs the function with the sender's id."""
                 _guarded(function, sender.decode("utf-8"))
             native = _native.ACTION_CALLBACK(callback)
             _check(_native.library().afr_screen_on_action(self._handle(), name.encode("utf-8"), native, None))
@@ -308,6 +310,7 @@ class Screen:
         """
         if not self._event_handlers:
             def callback(_user: Any, event: bytes) -> None:
+                """The library's call: passes the event to every handler registered."""
                 value = json.loads(event.decode("utf-8"))
                 for handler in list(self._event_handlers):
                     _guarded(handler, value)
@@ -325,7 +328,9 @@ class Screen:
         @return The decorator.
         """
         def register(function: Callable[..., Any]) -> Callable[..., Any]:
+            """Registers `function` as the native function and returns it unchanged."""
             def callback(_user: Any, arguments: bytes, call: int) -> None:
+                """The library's call: returns the function's value to the document, or its exception as the error."""
                 library = _native.library()
                 try:
                     text = _json(function(json.loads(arguments.decode("utf-8"))))
@@ -347,6 +352,7 @@ class Screen:
         holder: list[Any] = []
 
         def callback(_user: Any) -> None:
+            """The library's call: runs the task, then lets go of its callback."""
             try:
                 _guarded(task)
             finally:
@@ -488,6 +494,7 @@ def encode_png(width: int, height: int, rgba: bytes) -> bytes:
     raw = b"".join(b"\x00" + rgba[row * stride:(row + 1) * stride] for row in range(height))
 
     def chunk(kind: bytes, data: bytes) -> bytes:
+        """One PNG chunk: its length, kind, data and CRC."""
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
     header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
