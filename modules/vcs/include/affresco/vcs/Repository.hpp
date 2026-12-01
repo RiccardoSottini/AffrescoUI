@@ -498,6 +498,12 @@ private:
 	/// @param commit A commit with a parent.
 	/// @return Its delta (worked out from the documents for a commit loaded from a history without deltas).
 	[[nodiscard]] json deltaOf(const Commit& commit) const;
+	/// @brief How a commit's document differs from its first parent's, as deltaOf() gives it, without a copy of the
+	/// delta the commit keeps.
+	/// @param commit A commit with a parent.
+	/// @param storage Holds the delta when it has to be worked out (a history without deltas).
+	/// @return The commit's delta, or storage.
+	[[nodiscard]] const json& deltaAt(const Commit& commit, json& storage) const;
 	/// @brief Records how a commit changed the live state, so that a revert can undo it (Commit::stateUndo), when its
 	/// patch reaches the live state.
 	/// @param commit The commit, about to be stored.
@@ -643,8 +649,9 @@ private:
 	[[nodiscard]] const Proposal* findProposal(int id) const;
 	/// @brief Gives the first writer of a definition's text back the entries the person is credited with: a restore or
 	/// a revert by the person brings back what someone else wrote, which doesn't become theirs.
+	/// @param program The program main's head runs (lisp::effectiveProgram()).
 	/// @param credited The authors: `{file: {name: author}}`.
-	void keepFirstWriters(json& credited) const;
+	void keepFirstWriters(const json& program, json& credited) const;
 	/// @brief Credits the author of the proposal shown with every definition it changes.
 	/// @param credited The authors: `{file: {name: author}}`.
 	void creditPreviewed(json& credited) const;
@@ -657,6 +664,9 @@ private:
 	/// the screen file, on main's head or in the proposal shown, or a commit that wrote or removed one.
 	/// @return Their names.
 	[[nodiscard]] std::set<std::string> installedFeatures() const;
+	/// @brief What programAuthors() reads, named: main's head's id, and the proposal shown.
+	/// @return The key its answer is kept under.
+	[[nodiscard]] std::string historyKey() const;
 	/// @brief Hashes a commit and stores it with its delta, and a snapshot if one is due (storing the same content
 	/// twice gives the same commit).
 	/// @param commit The commit, without its id, tree, delta or snapshot.
@@ -1121,6 +1131,14 @@ private:
 	std::vector<Peer> peers_;                       ///< Who is connected, oldest first, at most maxPeers.
 	int nextPeer_ = 1;                              ///< The next peer's number.
 	const void* submitting_ = nullptr;              ///< The connection whose revision is judged now (submitFrom()).
+	/// @brief An answer of programAuthors(), and what it was worked out for.
+	struct KnownAuthors {
+		std::string key; ///< historyKey() then.
+		json authors;    ///< The answer; null: none kept.
+	};
+	/// programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the program.
+	/// Forgotten when a preview begins and when a history is loaded (historyKey()).
+	mutable KnownAuthors knownAuthors_;
 	/// The undo undoRevision() last worked out; checkUndo() takes it.
 	mutable std::optional<WorkedUndo> workedUndo_;
 	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in full

@@ -303,6 +303,7 @@ std::optional<std::string> Repository::preview(int proposal) {
 		committedBuilt_ = std::move(built_);
 		built_ = json();
 		previewing_ = proposal;
+		knownAuthors_ = {}; // what is shown was just worked out: no answer kept says who wrote it
 		documentChanged();
 	} catch(const DocumentError& error) {
 		endPreview();
