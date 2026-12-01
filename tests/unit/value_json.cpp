@@ -118,7 +118,7 @@ private:
 	/// @brief A random number below a bound.
 	/// @param bound The bound.
 	/// @return The number.
-	std::uint32_t below(std::uint32_t bound) { return random_() % bound; }
+	std::uint32_t below(std::uint32_t bound) { return static_cast<std::uint32_t>(random_() % bound); }
 
 	/// @brief A key from a few, so that keys repeat.
 	/// @return It.

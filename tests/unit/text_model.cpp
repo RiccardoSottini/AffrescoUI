@@ -289,7 +289,7 @@ std::string sampleText(std::size_t size, std::uint32_t seed, bool controls) {
 	std::string text;
 	text.reserve(size + 4);
 	while(text.size() < size) {
-		const std::uint32_t pick = random() % 40;
+		const auto pick = static_cast<std::uint32_t>(random() % 40U);
 		if(pick == 0) text += controls ? "\r\n" : "\n";
 		else if(pick == 1) text += controls ? "\t" : "\n";
 		else if(pick == 2) text += "\xC3\xA9";
