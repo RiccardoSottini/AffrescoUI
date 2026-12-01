@@ -4,6 +4,9 @@
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Window.hpp"
 
+#include "panel/ChildMarks.hpp"
+#include "panel/LayoutCounters.hpp"
+#include "panel/LayoutVerify.hpp"
 #include "panel/PanelEdges.hpp"
 
 #include <algorithm>
@@ -15,6 +18,17 @@ using panel::edgeBit;
 using panel::index;
 
 namespace {
+
+/// @brief Whether a panel reads right to left.
+/// @param direction Its writing direction.
+/// @param window Its window, whose locale a WritingDirection::Locale follows (none: left to right).
+/// @param parentRightToLeft Whether its parent reads right to left, which WritingDirection::Inherit follows.
+/// @return Whether it does.
+bool readsRightToLeft(WritingDirection direction, const Window* window, bool parentRightToLeft) noexcept {
+	return direction == WritingDirection::RightToLeft ||
+	       (direction == WritingDirection::Locale && window && window->localeRightToLeft()) ||
+	       (direction == WritingDirection::Inherit && parentRightToLeft);
+}
 
 /// @brief The position of a rectangle's edge.
 /// @param rect The rectangle.
@@ -96,10 +110,17 @@ Vec2 Panel::withAspectRatio(Vec2 size, bool widthSet, bool heightSet, Vec2 refer
 	return size;
 }
 
+// A size other than the one the child was laid out with lists it, so the walk visits it
 void Panel::arrangeSize(Panel& child, std::optional<float> width, std::optional<float> height) noexcept {
 	child.arrangedWidth_ = width;
 	child.arrangedHeight_ = height;
+	if(child.parent_ && (width != child.laidOut_.arrangedWidth || height != child.laidOut_.arrangedHeight))
+		child.parent_->list(child);
 }
+
+std::uint64_t Panel::measureGeneration() const noexcept { return window_ ? window_->measureGeneration_ : 0; }
+
+bool Panel::laysOutAll() const noexcept { return !window_ || window_->layoutAll_; }
 
 /* Layout */
 
@@ -162,30 +183,42 @@ bool Panel::hasSameInputs(const Rect& origin, const Rect& clip, Vec2 parentSize,
 	       laidOut_.arrangedHeight == arrangedHeight_;
 }
 
-// Laid out in this pass, or inside a subtree the pass skipped: its frame won't change again in the pass
+// Laid out in this pass, or inside a subtree the pass skipped, or under a child that a walk of the listed children
+// only (see layoutListedChildren()) left alone: its frame won't change again in the pass
 bool Panel::isSettled(std::uint64_t pass) const noexcept {
 	if(layoutPass_ == pass) return true;
-	for(const Panel* panel = this; panel; panel = panel->parent_)
+	for(const Panel* panel = this; panel; panel = panel->parent_) {
 		if(panel->skippedPass_ == pass) return true;
+		const Panel* parent = panel->parent_;
+		if(parent && parent->marks_ && parent->marks_->listedOnlyPass == pass && !panel->listed_) return true;
+	}
 	return false;
 }
 
+// Only the window's root and the overlays are checked: what a check lays out again from scratch is their subtree
 void Panel::layout(const Rect& origin, const Rect& clip, Vec2 parentSize, bool parentShown) {
+	layoutPass(origin, clip, parentSize, parentShown);
+	if(detail::verifyingLayout() && window_ && (this == &window_->root() || isOverlay()))
+		checkFullPass(origin, clip, parentSize, parentShown);
+}
+
+void Panel::layoutPass(const Rect& origin, const Rect& clip, Vec2 parentSize, bool parentShown) {
 	// A subtree whose inputs are the same and where nothing changed keeps the frames it has
 	const bool sameInputs = hasSameInputs(origin, clip, parentSize, parentShown);
 	if(sameInputs && !layoutBelow_) {
 		skippedPass_ = window_->layoutPass_;
 		return;
 	}
+	if(detail::LayoutCounters* counters = detail::layoutCounters()) ++counters->laidOut;
 	// Only panels below the children changed: the children measure as they did (a measured size is kept until the
 	// panel itself changes), so they stay where arrange() put them
-	const bool arranged =
-	    sameInputs && std::ranges::none_of(children_, [](const auto& child) { return child->layoutDirty_; });
+	const bool arranged = sameInputs && childrenClean();
+	// Many children get marks before the arrange, which then records what it placed for the next one to continue
+	if(!marks_ && window_ && children_.size() >= detail::markedChildren)
+		marks_ = std::make_unique<detail::ChildMarks>();
 	laidOut_ = {origin, clip, parentSize, arrangedWidth_, arrangedHeight_, parentShown};
 
-	rightToLeft_ = writingDirection_ == WritingDirection::RightToLeft ||
-	               (writingDirection_ == WritingDirection::Locale && window_ && window_->localeRightToLeft()) ||
-	               (writingDirection_ == WritingDirection::Inherit && parent_ && parent_->rightToLeft_);
+	rightToLeft_ = readsRightToLeft(writingDirection_, window_, parent_ && parent_->rightToLeft_);
 	prepareLayout();
 	if(window_) layoutPass_ = window_->layoutPass_;
 	placeFrame(origin, clip, parentSize, parentShown);
@@ -195,15 +228,29 @@ void Panel::layout(const Rect& origin, const Rect& clip, Vec2 parentSize, bool p
 }
 
 void Panel::placeFrame(const Rect& origin, const Rect& clip, Vec2 parentSize, bool parentShown) {
+	sizeOwn(parentSize);
+	Rect rect = anchoredFrame(origin, parentSize);
+	mirrorFrame(rect, origin, parentSize);
+
+	// A panel anchored on opposite edges is stretched: its real size (what children measure against) comes from them
+	size_ = {std::max(rect.width(), 0.0f), std::max(rect.height(), 0.0f)};
+
+	frame_ = rect;
+	clipFrame(rect, clip, parentShown);
+}
+
+// Fitted to the children on the axes no container arranged (a stack's fitContent)
+void Panel::sizeOwn(Vec2 parentSize) {
 	size_ = {arrangedWidth_ ? *arrangedWidth_ : bounded(width_, minWidth_, maxWidth_, parentSize.x),
 	         arrangedHeight_ ? *arrangedHeight_ : bounded(height_, minHeight_, maxHeight_, parentSize.y)};
-	// Fitted to the children on the axes no container arranged (a stack's fitContent)
 	if(fitsChildren() && (!arrangedWidth_ || !arrangedHeight_)) {
 		const Vec2 fitted = fittedSize(size_, parentSize);
 		if(!arrangedWidth_) size_.x = fitted.x;
 		if(!arrangedHeight_) size_.y = fitted.y;
 	}
+}
 
+Rect Panel::anchoredFrame(const Rect& origin, Vec2 parentSize) {
 	const auto top = anchoredEdge(Edge::Top, origin, parentSize);
 	const auto bottom = anchoredEdge(Edge::Bottom, origin, parentSize);
 	const auto left = anchoredEdge(Edge::Left, origin, parentSize);
@@ -215,40 +262,48 @@ void Panel::placeFrame(const Rect& origin, const Rect& clip, Vec2 parentSize, bo
 	    alongAxis({top, bottom}, origin.top + y_.resolve(parentSize.y), size_.y, arrangedHeight_.has_value());
 	std::tie(rect.left, rect.right) =
 	    alongAxis({left, right}, origin.left + x_.resolve(parentSize.x), size_.x, arrangedWidth_.has_value());
-	// Right to left: placed as left to right, then mirrored in the parent; content wider than it reaches left, where
-	// scrolling from 0 goes. Edges anchored to another panel are already where it was placed
-	if(parent_ && parent_->rightToLeft_ && !isOverlay() &&
-	   (targetEdges_ & (edgeBit(Edge::Left) | edgeBit(Edge::Right))) == 0) {
+	return rect;
+}
+
+namespace {
+
+/// @brief Mirrors a rectangle in its parent's content area, keeping its size.
+/// @param rect The rectangle.
+/// @param across Left to right if true, else top to bottom.
+/// @param origin The parent's content origin.
+/// @param parentSize The parent's content size.
+void mirrorIn(Rect& rect, bool across, const Rect& origin, Vec2 parentSize) noexcept {
+	if(across) {
 		const float width = rect.width();
 		rect.left = 2.0f * origin.left + parentSize.x - rect.right;
 		rect.right = rect.left + width;
+	} else {
+		const float height = rect.height();
+		rect.top = 2.0f * origin.top + parentSize.y - rect.bottom;
+		rect.bottom = rect.top + height;
 	}
-	// In an overlay placed on the opposite side (see setOverlay()): mirrored on that axis, so what faced the anchor
-	// still does
-	if(parent_ && parent_->overlay_ && parent_->flipped_) {
+}
+
+} // namespace
+
+// Right to left: placed as left to right, then mirrored in the parent; content wider than it reaches left, where
+// scrolling from 0 goes. Edges anchored to another panel are already where it was placed. In an overlay placed on the
+// opposite side (see setOverlay()): mirrored on that axis, so what faced the anchor still does
+void Panel::mirrorFrame(Rect& rect, const Rect& origin, Vec2 parentSize) const noexcept {
+	if(!parent_) return;
+	if(parent_->rightToLeft_ && !isOverlay() && (targetEdges_ & (edgeBit(Edge::Left) | edgeBit(Edge::Right))) == 0)
+		mirrorIn(rect, true, origin, parentSize);
+	if(parent_->overlay_ && parent_->flipped_) {
 		const bool across = parent_->placement_ == Placement::Right || parent_->placement_ == Placement::Left;
 		const unsigned edges =
 		    across ? edgeBit(Edge::Left) | edgeBit(Edge::Right) : edgeBit(Edge::Top) | edgeBit(Edge::Bottom);
-		if((targetEdges_ & edges) == 0) {
-			if(across) {
-				const float width = rect.width();
-				rect.left = 2.0f * origin.left + parentSize.x - rect.right;
-				rect.right = rect.left + width;
-			} else {
-				const float height = rect.height();
-				rect.top = 2.0f * origin.top + parentSize.y - rect.bottom;
-				rect.bottom = rect.top + height;
-			}
-		}
+		if((targetEdges_ & edges) == 0) mirrorIn(rect, across, origin, parentSize);
 	}
+}
 
-	// A panel anchored on opposite edges is stretched: its real size (what children measure against) comes from them
-	size_ = {std::max(rect.width(), 0.0f), std::max(rect.height(), 0.0f)};
-
-	frame_ = rect;
-
-	// Clip to the parent; a transformed panel to the parent's clip brought into its space (exact when the transform
-	// keeps rectangles, else that area's bounding box, which the renderer narrows with a stencil)
+// Clip to the parent; a transformed panel to the parent's clip brought into its space (exact when the transform keeps
+// rectangles, else that area's bounding box, which the renderer narrows with a stencil)
+void Panel::clipFrame(Rect rect, const Rect& clip, bool parentShown) {
 	const Rect within = isTransformed() ? clipInSpace(clip) : clip;
 	rect.top = std::max(rect.top, within.top);
 	rect.bottom = std::min(rect.bottom, within.bottom);
@@ -261,32 +316,102 @@ void Panel::placeFrame(const Rect& origin, const Rect& clip, Vec2 parentSize, bo
 }
 
 // What the subtree has is gathered from the children as they are laid out. A change made during the pass to a panel
-// already laid out stays marked, for the next pass
+// already laid out stays marked, for the next pass. A scroll pulled back moves every child: the second pass reads all
 void Panel::layoutChildren() {
-	const auto pass = [this] {
+	// Marks are kept while there are many children, and dropped once there are few
+	if(marks_ && children_.size() < detail::markedChildren / 2U) {
+		for(const auto& child : children_) child->listed_ = child->countsOverlay_ = child->countsAnchor_ = false;
+		marks_.reset();
+	}
+	const auto pass = [this](bool every) {
 		const Rect& inset = contentInset_;
 		const Rect origin{frame_.left + inset.left - scroll_.x, frame_.top + inset.top - scroll_.y,
 		                  frame_.right - inset.right - scroll_.x, frame_.bottom - inset.bottom - scroll_.y};
 		const Vec2 inner = contentSize();
-		bool below = false, anchors = targetEdges_ != 0, overlays = false;
-		for(auto& child : children_) {
-			if(!child->isOverlay()) child->layout(origin, childClip(), inner, shown_); // overlays: after the whole tree
-			below = below || child->layoutDirty_ || child->layoutBelow_;
-			anchors = anchors || child->anchorsBelow_;
-			overlays = overlays || child->isOverlay() || child->overlaysBelow_;
-		}
-		layoutBelow_ = below;
-		anchorsBelow_ = anchors;
-		overlaysBelow_ = overlays;
+		if(!every && walksListedOnly(origin, inner)) layoutListedChildren(origin, inner);
+		else layoutEveryChild(origin, inner);
 	};
-	pass();
+	pass(false);
 	if(!isScrollable()) return;
 
 	// The content's extent, as if unscrolled; an offset the content no longer allows is pulled back
 	const ContentExtent extent = contentExtent(children_, frame_, scroll_);
 	contentMin_ = extent.min;
 	contentMax_ = {extent.max.x + contentInset_.right, extent.max.y + contentInset_.bottom}; // the padding after it
-	if(scrollBy({0.0f, 0.0f})) pass();
+	if(scrollBy({0.0f, 0.0f})) pass(true);
+}
+
+// An unlisted child is clean, with nothing changed below it, and no anchor to another panel: given the same inputs
+// as last time, its layout() would skip it
+bool Panel::walksListedOnly(const Rect& origin, Vec2 inner) const noexcept {
+	if(!marks_ || !marks_->given || marks_->lost || marks_->anchors != 0 || laysOutAll()) return false;
+	const detail::ChildMarks& marks = *marks_;
+	return marks.origin == origin && marks.clip == childClip() && marks.inner == inner && marks.shown == shown_;
+}
+
+// The listed children, in the order they were listed. Each one's flag is cleared as it is visited, so isSettled()
+// tells the ones still to come; one that changes again during the walk is listed afresh
+void Panel::layoutListedChildren(const Rect& origin, Vec2 inner) {
+	detail::ChildMarks& marks = *marks_;
+	detail::LayoutCounters* counters = detail::layoutCounters();
+	marks.listedOnlyPass = window_->layoutPass_;
+	marks.given = false; // until the walk is through (an exception: the next walk reads every child)
+	marks.visiting.clear();
+	std::swap(marks.listed, marks.visiting);
+	for(Panel*& visited : marks.visiting) { // taking children only clears their entries
+		Panel* child = visited;
+		if(!child) continue; // it left
+		if(counters) ++counters->visited;
+		child->listed_ = false;
+		if(!child->isOverlay()) child->layout(origin, childClip(), inner, shown_); // overlays: after the whole tree
+		if(!visited) continue;                                                     // it left as it was laid out
+		recount(*child);
+		if(child->layoutDirty_ || child->layoutBelow_) list(*child);
+	}
+	marks.visiting.clear();
+	marks.given = true;
+	layoutBelow_ = std::ranges::any_of(marks.listed,
+	                                   [](const Panel* child) { return child->layoutDirty_ || child->layoutBelow_; });
+	anchorsBelow_ = targetEdges_ != 0 || marks.anchors != 0;
+	overlaysBelow_ = marks.overlays != 0;
+}
+
+void Panel::layoutEveryChild(const Rect& origin, Vec2 inner) {
+	detail::ChildMarks* marks = marks_.get();
+	if(marks) {
+		for(Panel* child : marks->listed) child->listed_ = false;
+		marks->listed.clear();
+		marks->visiting.clear();
+		marks->given = marks->lost = false;
+	}
+	detail::LayoutCounters* counters = detail::layoutCounters();
+	bool below = false, anchors = targetEdges_ != 0, overlays = false;
+	for(auto& child : children_) {
+		if(counters) ++counters->visited;
+		if(!child->isOverlay()) child->layout(origin, childClip(), inner, shown_); // overlays: after the whole tree
+		below = below || child->layoutDirty_ || child->layoutBelow_;
+		anchors = anchors || child->anchorsBelow_;
+		overlays = overlays || child->isOverlay() || child->overlaysBelow_;
+		if(!marks) continue;
+		recount(*child);
+		if(child->layoutDirty_ || child->layoutBelow_) list(*child);
+	}
+	layoutBelow_ = below;
+	anchorsBelow_ = anchors;
+	overlaysBelow_ = overlays;
+	if(!marks) return;
+	marks->origin = origin;
+	marks->clip = childClip();
+	marks->inner = inner;
+	marks->shown = shown_;
+	marks->given = true;
+}
+
+// Dirty children are always listed, so with marks the listed ones are all there is to read
+bool Panel::childrenClean() const noexcept {
+	const auto clean = [](const Panel* child) { return !child->layoutDirty_; };
+	if(marks_ && marks_->given && !marks_->lost) return std::ranges::all_of(marks_->listed, clean);
+	return std::ranges::all_of(children_, [&clean](const auto& child) { return clean(child.get()); });
 }
 
 } // namespace affresco

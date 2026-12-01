@@ -6,8 +6,11 @@
 
 #include "layout/Flex.hpp"
 #include "layout/Grid.hpp"
+#include "panel/ChildMarks.hpp"
+#include "panel/LayoutCounters.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <limits>
 #include <memory>
@@ -118,6 +121,7 @@ void followStretchedRatio(const Panel& child, bool row, float crossRoom, detail:
 /// @param align The container's alignment across.
 /// @return The item.
 detail::FlexItem flexItem(Panel& child, bool row, Vec2 size, std::optional<CrossAlign> align) {
+	if(detail::LayoutCounters* counters = detail::layoutCounters()) ++counters->flexItems;
 	const Vec2 measured = child.measuredSize(size);
 	const Vec2 minimum{child.minWidth().resolve(size.x), child.minHeight().resolve(size.y)};
 	const Vec2 maximum{maximumOf(child.maxWidth(), size.x), maximumOf(child.maxHeight(), size.y)};
@@ -150,6 +154,23 @@ struct FlowEdges {
 constexpr FlowEdges flowEdges(bool row) noexcept {
 	if(row) return {Edge::Left, Edge::Right, Edge::Top, Edge::Bottom};
 	return {Edge::Top, Edge::Bottom, Edge::Left, Edge::Right};
+}
+
+/// @brief The flexible layout's view of a stack.
+/// @param row Whether it is a row.
+/// @param size Its content size.
+/// @param gaps Its row gap and column gap.
+/// @param justify Its justification.
+/// @param wrap Whether it wraps.
+/// @return The options.
+detail::FlexOptions flexOptions(bool row, Vec2 size, std::array<float, 2> gaps, Justify justify, bool wrap) {
+	const auto [rowGap, columnGap] = gaps;
+	return {.main = row ? size.x : size.y,
+	        .cross = row ? size.y : size.x,
+	        .gap = row ? columnGap : rowGap,
+	        .lineGap = row ? rowGap : columnGap,
+	        .justify = justify,
+	        .wrap = wrap};
 }
 
 } // namespace
@@ -207,41 +228,90 @@ Vec2 Stack::fittedSize(Vec2 size, Vec2 reference) {
 	return size;
 }
 
+// The edit record is cleared last: the anchors and sizes given here list (and mark as changed) the children they move
 void Stack::arrange() {
 	const bool row = direction_ == Direction::Row;
-	const auto [start, end, crossStart, crossEnd] = flowEdges(row);
 	const Vec2 size = contentSize();
+	if(!continueArrange(row, size)) arrangeAll(row, size);
+	if(marks_) {
+		marks_->lowestEdit = detail::noEdit;
+		marks_->childChanged = false;
+	}
+}
+
+// Measured as itself: the arranged size a child had is not read by its measure
+void Stack::arrangeAll(bool row, Vec2 size) {
+	if(detail::LayoutCounters* counters = detail::layoutCounters()) ++counters->fullArranges;
 	const ScratchLease lease;
 	auto& [children, items, placements] = *lease;
 	placed(*this, children);
 
 	items.clear();
-	for(Panel* child : children) {
-		arrangeSize(*child, std::nullopt, std::nullopt); // measured as itself, not as last pass arranged it
-		items.push_back(flexItem(*child, row, size, alignItems_));
-	}
+	for(Panel* child : children) items.push_back(flexItem(*child, row, size, alignItems_));
 
-	const float rowGap = rowGap_.value_or(gap_), columnGap = columnGap_.value_or(gap_);
-	const detail::FlexOptions options{.main = row ? size.x : size.y,
-	                                  .cross = row ? size.y : size.x,
-	                                  .gap = row ? columnGap : rowGap,
-	                                  .lineGap = row ? rowGap : columnGap,
-	                                  .justify = justify_,
-	                                  .wrap = wrap_};
+	const detail::FlexOptions options =
+	    flexOptions(row, size, {rowGap_.value_or(gap_), columnGap_.value_or(gap_)}, justify_, wrap_);
 	detail::layoutFlex(options, items, placements);
+	for(std::size_t i = 0; i < children.size(); ++i) place(*children[i], placements[i], row);
 
-	for(std::size_t i = 0; i < children.size(); ++i) {
-		Panel& child = *children[i];
-		const detail::FlexPlacement& placement = placements[i];
-		child.clearAnchor(placement.fromEnd ? start : end);
-		child.setAnchor(placement.fromEnd ? end : start, px(placement.main));
-		if(placement.crossOffset) {
-			child.clearAnchor(crossEnd);
-			child.setAnchor(crossStart, px(*placement.crossOffset));
-		}
-		if(row) arrangeSize(child, placement.mainSize, placement.crossSize);
-		else arrangeSize(child, placement.crossSize, placement.mainSize);
+	if(!marks_) return;
+	detail::ArrangedLine& line = marks_->line;
+	line.alone = children.size() == children_.size() && detail::placesEachAlone(options, items);
+	if(!line.alone) return;
+	line.inputs = {options, row, alignItems_, size, measureGeneration()};
+	line.starts.clear();
+	for(const detail::FlexPlacement& placement : placements) line.starts.push_back(placement.main);
+	detail::FlexPlacement last;
+	line.starts.push_back(items.empty() ? 0.0f
+	                                    : detail::placeNext(options, items.back(), placements.back().main, last));
+}
+
+// The children before the lowest edit are the ones the last arrange placed, measured as they were (none changed, the
+// stack and the window measure as they did); in a line that places each alone they keep their places
+bool Stack::continueArrange(bool row, Vec2 size) {
+	if(!marks_ || marks_->childChanged || !marks_->line.alone || laysOutAll()) return false;
+	detail::ArrangedLine& line = marks_->line;
+	const std::size_t count = children_.size();
+	const std::size_t kept = std::min({marks_->lowestEdit, line.starts.size() - 1U, count});
+	const detail::FlexOptions options =
+	    flexOptions(row, size, {rowGap_.value_or(gap_), columnGap_.value_or(gap_)}, justify_, wrap_);
+	if(kept == 0 || line.inputs != detail::LineInputs{options, row, alignItems_, size, measureGeneration()})
+		return false;
+
+	const ScratchLease lease;
+	auto& [children, items, placements] = *lease;
+	children.clear();
+	items.clear();
+	for(std::size_t i = kept; i < count; ++i) {
+		Panel& child = *children_[i];
+		if(!child.isVisible() || child.isOverlay()) return false;
+		children.push_back(&child);
+		items.push_back(flexItem(child, row, size, alignItems_));
 	}
+	if(!detail::placesEachAlone(options, items)) return false;
+
+	if(detail::LayoutCounters* counters = detail::layoutCounters()) ++counters->continuedArranges;
+	line.starts.resize(kept + 1U);
+	float next = line.starts.back();
+	detail::FlexPlacement placement;
+	for(std::size_t i = 0; i < children.size(); ++i) {
+		next = detail::placeNext(options, items[i], next, placement);
+		line.starts.push_back(next);
+		place(*children[i], placement, row);
+	}
+	return true;
+}
+
+void Stack::place(Panel& child, const detail::FlexPlacement& placement, bool row) {
+	const auto [start, end, crossStart, crossEnd] = flowEdges(row);
+	child.clearAnchor(placement.fromEnd ? start : end);
+	child.setAnchor(placement.fromEnd ? end : start, px(placement.main));
+	if(placement.crossOffset) {
+		child.clearAnchor(crossEnd);
+		child.setAnchor(crossStart, px(*placement.crossOffset));
+	}
+	if(row) arrangeSize(child, placement.mainSize, placement.crossSize);
+	else arrangeSize(child, placement.crossSize, placement.mainSize);
 }
 
 Grid::Grid() : columns_(2, Track::fraction(1.0f)) { setColor(colors::transparent); }

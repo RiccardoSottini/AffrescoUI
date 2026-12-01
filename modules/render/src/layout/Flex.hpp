@@ -35,6 +35,9 @@ struct FlexOptions {
 	float lineGap = 0.0f;             ///< Between lines, when it wraps.
 	Justify justify = Justify::Start; ///< How the children of a line are spread.
 	bool wrap = false;                ///< A child that doesn't fit starts a new line.
+
+	/// @brief Field by field.
+	bool operator==(const FlexOptions&) const noexcept = default;
 };
 
 /// @brief Where one child goes, in the container's terms: what a Stack turns into anchors and sizes.
@@ -56,5 +59,32 @@ struct FlexPlacement {
 /// @param items Its children, in order.
 /// @param placements Receives one placement per child (cleared first; its capacity is reused).
 void layoutFlex(const FlexOptions& options, std::span<const FlexItem> items, std::vector<FlexPlacement>& placements);
+
+/// @brief Where the next child of a line starts, after one that starts at @p offset: the one step layoutFlex() and
+/// placeNext() share, so a continued line lands on the same bits.
+/// @param offset Where the child starts.
+/// @param length Its main size.
+/// @param gap The gap.
+/// @param extra What the justification adds between children.
+/// @return Where the next one starts.
+[[nodiscard]] inline float nextOffset(float offset, float length, float gap, float extra) noexcept {
+	return offset + (length + gap + extra);
+}
+
+/// @brief Whether layoutFlex() places each child of these alone: a single line from the start (Justify::Start, no
+/// wrap) where nothing grows or shrinks. Then a child's placement depends only on it and where the one before it
+/// ended, so a line can be continued child by child (placeNext()).
+/// @param options The container.
+/// @param items Its children.
+/// @return true if so.
+[[nodiscard]] bool placesEachAlone(const FlexOptions& options, std::span<const FlexItem> items) noexcept;
+
+/// @brief Places one more child at the end of a line that placesEachAlone(): exactly what layoutFlex() gives it there.
+/// @param options The container.
+/// @param item The child.
+/// @param offset Where it starts: 0 for the first, else what placeNext() returned for the one before it.
+/// @param placement Receives its placement.
+/// @return Where the next child starts.
+float placeNext(const FlexOptions& options, const FlexItem& item, float offset, FlexPlacement& placement) noexcept;
 
 } // namespace affresco::detail
