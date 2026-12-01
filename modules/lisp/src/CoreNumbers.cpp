@@ -6,6 +6,7 @@
 #include "Sequences.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -517,78 +518,76 @@ Value shiftLeft(Machine& /*machine*/, Arguments arguments) { return shifted(argu
 /// @brief `bit-shift-right`. @param arguments An integer and how many places. @return It shifted right.
 Value shiftRight(Machine& /*machine*/, Arguments arguments) { return shifted(arguments, false); }
 
-/// @brief Registers the tests on numbers and on what a value is (`even?`, `coll?`...).
-/// @param machine The machine.
-void defineTests(Machine& machine) {
-	machine.defineNative("even?", isEven);
-	machine.defineNative("odd?", isOdd);
-	machine.defineNative("zero?", isZero);
-	machine.defineNative("pos?", isPositive);
-	machine.defineNative("neg?", isNegative);
-	machine.defineNative("true?", isBoolean<true>);
-	machine.defineNative("false?", isBoolean<false>);
-	machine.defineNative("integer?", isKind<Kind::Integer, Kind::Unsigned>);
-	machine.defineNative("int?", isKind<Kind::Integer, Kind::Unsigned>);
-	machine.defineNative("float?", isKind<Kind::Float>);
-	machine.defineNative("double?", isKind<Kind::Float>);
-	machine.defineNative("nat-int?", isSignedInteger<0, 1>);
-	machine.defineNative("pos-int?", isSignedInteger<1, 1>);
-	machine.defineNative("neg-int?", isSignedInteger<-1, -1>);
-	machine.defineNative("coll?", isKind<Kind::List, Kind::Vector, Kind::Map, Kind::Set>);
-	machine.defineNative("seq?", isKind<Kind::List>);
-	machine.defineNative("sequential?", isKind<Kind::List, Kind::Vector>);
-	machine.defineNative("associative?", isKind<Kind::Map, Kind::Vector>);
-	machine.defineNative("ident?", isKind<Kind::Keyword, Kind::Symbol>);
-	machine.defineNative("ifn?",
-	                     isKind<Kind::Function, Kind::Native, Kind::Keyword, Kind::Map, Kind::Set, Kind::Vector>);
-}
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
+/// calls.
+constexpr auto natives = std::to_array<LazyNative>({
+    {"*", multiply},
+    {"+", add},
+    {"-", subtract},
+    {"/", divide},
+    {"<", less},
+    {"<=", lessOrEqual},
+    {"=", equal},
+    {"==", numbersEqual},
+    {">", greater},
+    {">=", greaterOrEqual},
+    {"abs", absolute},
+    {"associative?", isKind<Kind::Map, Kind::Vector>},
+    {"bit-and", bitAnd},
+    {"bit-not", bitNot},
+    {"bit-or", bitOr},
+    {"bit-shift-left", shiftLeft},
+    {"bit-shift-right", shiftRight},
+    {"bit-xor", bitXor},
+    {"boolean", toBoolean},
+    {"boolean?", isKind<Kind::Boolean>},
+    {"coll?", isKind<Kind::List, Kind::Vector, Kind::Map, Kind::Set>},
+    {"compare", compared},
+    {"dec", decrement},
+    {"double", toDouble},
+    {"double?", isKind<Kind::Float>},
+    {"even?", isEven},
+    {"false?", isBoolean<false>},
+    {"float?", isKind<Kind::Float>},
+    {"fn?", isKind<Kind::Function, Kind::Native>},
+    {"ident?", isKind<Kind::Keyword, Kind::Symbol>},
+    {"ifn?", isKind<Kind::Function, Kind::Native, Kind::Keyword, Kind::Map, Kind::Set, Kind::Vector>},
+    {"inc", increment},
+    {"int", toInteger},
+    {"int?", isKind<Kind::Integer, Kind::Unsigned>},
+    {"integer?", isKind<Kind::Integer, Kind::Unsigned>},
+    {"keyword?", isKind<Kind::Keyword>},
+    {"list?", isKind<Kind::List>},
+    {"map?", isKind<Kind::Map>},
+    {"max", highest},
+    {"min", lowest},
+    {"mod", modulo},
+    {"nat-int?", isSignedInteger<0, 1>},
+    {"neg-int?", isSignedInteger<-1, -1>},
+    {"neg?", isNegative},
+    {"nil?", isKind<Kind::Nil>},
+    {"not", negation},
+    {"not=", notEqual},
+    {"number?", isKind<Kind::Integer, Kind::Unsigned, Kind::Float>},
+    {"odd?", isOdd},
+    {"pos-int?", isSignedInteger<1, 1>},
+    {"pos?", isPositive},
+    {"quot", quotient},
+    {"rem", remainder},
+    {"seq?", isKind<Kind::List>},
+    {"sequential?", isKind<Kind::List, Kind::Vector>},
+    {"some?", isSome},
+    {"string?", isKind<Kind::String>},
+    {"symbol?", isKind<Kind::Symbol>},
+    {"true?", isBoolean<true>},
+    {"truthy?", expressionTruth},
+    {"vector?", isKind<Kind::Vector>},
+    {"zero?", isZero},
+});
+static_assert(std::ranges::is_sorted(natives, {}, &LazyNative::name), "Machine::defineLazyNatives() takes them sorted");
 
 } // namespace
 
-void defineNumbers(Machine& machine) {
-	defineTests(machine);
-	machine.defineNative("quot", quotient);
-	machine.defineNative("int", toInteger);
-	machine.defineNative("double", toDouble);
-	machine.defineNative("==", numbersEqual);
-	machine.defineNative("boolean", toBoolean);
-	machine.defineNative("bit-and", bitAnd);
-	machine.defineNative("bit-or", bitOr);
-	machine.defineNative("bit-xor", bitXor);
-	machine.defineNative("bit-not", bitNot);
-	machine.defineNative("bit-shift-left", shiftLeft);
-	machine.defineNative("bit-shift-right", shiftRight);
-	machine.defineNative("+", add);
-	machine.defineNative("-", subtract);
-	machine.defineNative("*", multiply);
-	machine.defineNative("/", divide);
-	machine.defineNative("mod", modulo);
-	machine.defineNative("rem", remainder);
-	machine.defineNative("inc", increment);
-	machine.defineNative("dec", decrement);
-	machine.defineNative("min", lowest);
-	machine.defineNative("max", highest);
-	machine.defineNative("abs", absolute);
-	machine.defineNative("<", less);
-	machine.defineNative(">", greater);
-	machine.defineNative("<=", lessOrEqual);
-	machine.defineNative(">=", greaterOrEqual);
-	machine.defineNative("=", equal);
-	machine.defineNative("compare", compared);
-	machine.defineNative("not=", notEqual);
-	machine.defineNative("not", negation);
-	machine.defineNative("truthy?", expressionTruth);
-	machine.defineNative("some?", isSome);
-	machine.defineNative("nil?", isKind<Kind::Nil>);
-	machine.defineNative("boolean?", isKind<Kind::Boolean>);
-	machine.defineNative("number?", isKind<Kind::Integer, Kind::Unsigned, Kind::Float>);
-	machine.defineNative("string?", isKind<Kind::String>);
-	machine.defineNative("symbol?", isKind<Kind::Symbol>);
-	machine.defineNative("keyword?", isKind<Kind::Keyword>);
-	machine.defineNative("list?", isKind<Kind::List>);
-	machine.defineNative("vector?", isKind<Kind::Vector>);
-	machine.defineNative("map?", isKind<Kind::Map>);
-	machine.defineNative("fn?", isKind<Kind::Function, Kind::Native>);
-}
+void defineNumbers(Machine& machine) { machine.defineLazyNatives(natives); }
 
 } // namespace affresco::lisp

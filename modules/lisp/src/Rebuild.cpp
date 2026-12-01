@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <atomic>
 #include <functional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <string_view>
@@ -154,10 +155,9 @@ void markAffected(const BuildRecord& previous, const std::vector<Entry>& entries
 		}
 	markNaming(entries, came, plan.affected, waiting); // the record's words of them were left out: they weren't entries
 	while(!waiting.empty()) {
-		const auto users = previous.users.find(waiting.back());
+		const auto [first, last] = previous.users.equal_range(waiting.back());
 		waiting.pop_back();
-		if(users == previous.users.end()) continue;
-		for(const std::size_t user : users->second) {
+		for(const auto& [name, user] : std::ranges::subrange(first, last)) {
 			const auto entry = names.find(previous.definitions[user]->name);
 			if(entry == names.end() || plan.affected[entry->second]) continue;
 			plan.affected[entry->second] = true;
@@ -377,13 +377,36 @@ std::vector<std::shared_ptr<const DefinitionBuilt>> inBuildOrder(const BuildReco
 /// @brief Indexes a record's definitions: each one's place, and who uses each name.
 /// @param record The record.
 void indexRecord(BuildRecord& record) {
+	using Place = std::pair<std::string_view, std::size_t>;
+	std::vector<Place> places;
+	std::vector<Place> users;
+	places.reserve(record.definitions.size());
 	for(std::size_t at = 0; at < record.definitions.size(); ++at) {
 		const DefinitionBuilt& definition = *record.definitions[at];
-		record.index.emplace(definition.name, at);
-		for(const std::string& name : definition.uses) record.users[name].push_back(at);
-		for(const std::string& name : definition.words) record.users[name].push_back(at);
+		places.emplace_back(definition.name, at);
+		for(const std::string& name : definition.uses) users.emplace_back(name, at);
+		for(const std::string& name : definition.words) users.emplace_back(name, at);
 		record.extensions = record.extensions || definition.extension.has_value();
 	}
+	// Sorted by name alone, stably: a name's first definition is its place, and its users stay in their order
+	std::ranges::stable_sort(places, {}, &Place::first);
+	const auto [repeated, end] = std::ranges::unique(places, {}, &Place::first);
+	places.erase(repeated, end);
+	std::ranges::stable_sort(users, {}, &Place::first);
+	const auto split = [](const std::vector<Place>& sorted) {
+		std::pair<std::vector<std::string_view>, std::vector<std::size_t>> columns;
+		columns.first.reserve(sorted.size());
+		columns.second.reserve(sorted.size());
+		for(const auto& [name, at] : sorted) {
+			columns.first.push_back(name);
+			columns.second.push_back(at);
+		}
+		return columns;
+	};
+	auto [names, where] = split(places);
+	record.index = decltype(record.index)(std::sorted_unique, std::move(names), std::move(where));
+	auto [used, by] = split(users);
+	record.users = decltype(record.users)(std::sorted_equivalent, std::move(used), std::move(by));
 }
 
 /// @brief Escapes a name for a JSON pointer.
@@ -545,23 +568,40 @@ std::vector<std::string> placesTouched(const BuildRecord& previous, const PartPl
 	return places;
 }
 
+/// @brief Drops a map's entries whose names aren't among some.
+/// @param map The map, by name. @param names The names to keep (sorted here).
+template<typename Map> void keepOnly(Map& map, std::vector<std::string_view>& names) {
+	std::ranges::sort(names);
+	std::erase_if(map, [&names](const auto& entry) {
+		return !std::ranges::binary_search(names, std::string_view(entry.first));
+	});
+}
+
 } // namespace
 
 void Program::keepWhatWasDefined(const BuildRecord& record) {
 	extensions_.clear();
 	undefined_.clear();
 	truth_.clear();
-	used_.clear();
-	named_.clear();
 	places_.clear();
+	// A name defined again, as most are build after build, keeps its entries in used_ and named_ and their room
+	std::vector<std::string_view> defined;
+	std::vector<std::string_view> named;
+	defined.reserve(record.definitions.size());
 	for(const auto& definition : record.definitions) {
 		if(definition->extension) extensions_.push_back(*definition->extension);
 		undefined_.insert(undefined_.end(), definition->undefined.begin(), definition->undefined.end());
 		truth_.insert(truth_.end(), definition->truth.begin(), definition->truth.end());
 		used_[definition->name] = definition->uses;
-		if(definition->named) named_[definition->name] = *definition->named;
+		defined.emplace_back(definition->name);
+		if(definition->named) {
+			named_[definition->name] = *definition->named;
+			named.emplace_back(definition->name);
+		}
 		if(definition->kind == "defstate") defaulted_.emplace("state", definition->name.substr(6));
 	}
+	keepOnly(used_, defined);
+	keepOnly(named_, named);
 }
 
 std::optional<json> Program::buildInPart(const BuildRecord& previous, const Limits& limits) {
@@ -643,10 +683,9 @@ std::vector<bool> redefined(const BuildRecord& built, std::vector<std::string> s
 	// The build's words of a name that went were left out: it isn't an entry now
 	markNaming(entries, {removed.begin(), removed.end()}, again, seeds);
 	while(!seeds.empty()) {
-		const auto users = built.users.find(seeds.back());
+		const auto [first, last] = built.users.equal_range(seeds.back());
 		seeds.pop_back();
-		if(users == built.users.end()) continue;
-		for(const std::size_t user : users->second) {
+		for(const auto& [used, user] : std::ranges::subrange(first, last)) {
 			const std::string& name = built.definitions[user]->name;
 			const auto found = names.find(name);
 			if(found == names.end() || again[found->second]) continue;
@@ -761,8 +800,8 @@ private:
 
 } // namespace
 
-bool Program::redefine(Interpreter& interpreter, const Program& before, const BuildRecord& built,
-                       const Limits& limits, std::size_t* bytesLeft) const {
+bool Program::redefine(Interpreter& interpreter, const Program& before, const BuildRecord& built, const Limits& limits,
+                       std::size_t* bytesLeft) const {
 	Machine& machine = interpreter.machine();
 	// With the same ns forms, the aliases the machine's code was compiled with are this version's too
 	if(before.namespaces_ != namespaces_ || machine.namespaces().programless() != namespaces_.empty() ||

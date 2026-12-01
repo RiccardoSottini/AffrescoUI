@@ -490,13 +490,28 @@ Value parseBoolean(Machine& /*machine*/, Arguments arguments) {
 /// Functions made on first use (Machine::defineLazyNatives()), sorted by name: a program that never calls them doesn't
 /// pay for them when the machine starts.
 constexpr auto lazyNatives = std::to_array<LazyNative>({
+    {"%binding", bindingText},
+    {"%expression", expressionPart},
+    {"%joined", joinedBinding},
+    {"%read", readWithoutApp},
+    {"%text", textPart},
     {"ex-data", errorData},
     {"ex-info", errorInfo},
     {"ex-message", errorMessage},
     {"format", format},
+    {"gensym", gensym},
+    {"join", join},
+    {"keyword", makeKeyword},
+    {"lower-case", lowerCase},
+    {"name", nameOf},
     {"parse-boolean", parseBoolean},
     {"parse-double", parseDouble},
     {"parse-long", parseLong},
+    {"pr-str", printed},
+    {"str", str},
+    {"subs", subs},
+    {"symbol", makeSymbol},
+    {"upper-case", upperCase},
 });
 static_assert(std::ranges::is_sorted(lazyNatives, {}, &LazyNative::name),
               "Machine::defineLazyNatives() takes them sorted");
@@ -511,23 +526,6 @@ std::string expressionOfValue(Machine& machine, const Value& value) {
 	return expressionOf(valueToTree(machine, value, ""));
 }
 
-void defineText(Machine& machine) {
-	machine.defineNative("%read", readWithoutApp);
-	machine.defineNative("%expression", expressionPart);
-	machine.defineNative("%binding", bindingText);
-	machine.defineNative("%text", textPart);
-	machine.defineNative("%joined", joinedBinding);
-	machine.defineNative("str", str);
-	machine.defineNative("join", join);
-	machine.defineNative("pr-str", printed);
-	machine.defineNative("subs", subs);
-	machine.defineNative("upper-case", upperCase);
-	machine.defineNative("lower-case", lowerCase);
-	machine.defineNative("name", nameOf);
-	machine.defineNative("keyword", makeKeyword);
-	machine.defineNative("symbol", makeSymbol);
-	machine.defineNative("gensym", gensym);
-	machine.defineLazyNatives(lazyNatives);
-}
+void defineText(Machine& machine) { machine.defineLazyNatives(lazyNatives); }
 
 } // namespace affresco::lisp

@@ -38,6 +38,36 @@ private:
 	std::size_t& nesting_; ///< See the constructor.
 };
 
+/// @brief A copy of a call's arguments, which code that the call runs may not move by growing the stack: in the
+/// caller's frame when there are few of them, as most calls have, and on the heap otherwise.
+class CopiedArguments {
+public:
+	/// @brief Copies arguments. @param arguments They.
+	explicit CopiedArguments(std::span<const Value> arguments) {
+		if(arguments.size() <= few) {
+			std::ranges::copy(arguments, few_.begin());
+			copied_ = std::span<const Value>(few_.data(), arguments.size());
+		} else {
+			many_.assign(arguments.begin(), arguments.end());
+			copied_ = many_;
+		}
+	}
+	~CopiedArguments() = default;
+	CopiedArguments(const CopiedArguments&) = delete;
+	CopiedArguments& operator=(const CopiedArguments&) = delete;
+	CopiedArguments(CopiedArguments&&) = delete;
+	CopiedArguments& operator=(CopiedArguments&&) = delete;
+
+	/// @brief The copy. @return It, valid as long as this.
+	[[nodiscard]] std::span<const Value> values() const noexcept { return copied_; }
+
+private:
+	static constexpr std::size_t few = 8; ///< The most arguments kept in the frame.
+	std::array<Value, few> few_{};        ///< Few arguments.
+	std::vector<Value> many_;             ///< More.
+	std::span<const Value> copied_;       ///< Whichever holds them.
+};
+
 } // namespace
 
 void Machine::leaveRegion() {
@@ -67,8 +97,6 @@ Machine::Machine(Interpreter& owner, const Limits& limits)
 	budget_ = start;
 	heap.setBudget(&budget_);
 	stack_.reserve(1024);
-	// NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): last, once the language's own definitions have run
-	started_ = true;
 }
 
 const std::array<Machine::Handle, static_cast<std::size_t>(Op::Count)>& Machine::handles() noexcept {
@@ -100,7 +128,8 @@ const std::array<Machine::Handle, static_cast<std::size_t>(Op::Count)>& Machine:
 }
 
 Value Machine::call(const Value& function, std::span<const Value> arguments) {
-	const std::vector<Value> copied(arguments.begin(), arguments.end()); // they may stand on the stack
+	const CopiedArguments copy(arguments); // they may stand on the stack
+	const std::span<const Value> copied = copy.values();
 	startRecord();
 	const std::size_t floor = frames_.size();
 	const std::size_t height = stack_.size();
@@ -383,17 +412,18 @@ void Machine::callNative(const NativeObject* native, std::uint32_t count, bool t
 		finishCall(native->function(*this, arguments), count);
 		return;
 	}
-	finishCall(callHost(native, std::vector<Value>(stack_.end() - count, stack_.end())), count);
+	const CopiedArguments arguments(std::span<const Value>(stack_.data() + stack_.size() - count, count));
+	finishCall(callHost(native, arguments.values()), count); // a copy: the host may run code that grows the stack
 }
 
-Value Machine::callHost(const NativeObject* native, std::vector<Value> arguments) {
+Value Machine::callHost(const NativeObject* native, std::span<const Value> arguments) {
 	if(pure_ && !native->host.pure)
 		throw Problem("\"" + notation::Lexer::excerpt(native->name) +
 		              "\" reaches outside the program, and building can't");
 	try {
 		if(gate_) {
-			const std::vector<std::string> authors = authorsOnStack();
-			const std::vector<std::string> ran = authorsThatRan();
+			const std::vector<std::string>& authors = authorsOnStack();
+			const std::vector<std::string>& ran = authorsThatRan();
 			const auto [place, definition] = currentPlace();
 			gate_({native->name, native->host.capability, authors, ran, place, namedBy(native, arguments)});
 		}

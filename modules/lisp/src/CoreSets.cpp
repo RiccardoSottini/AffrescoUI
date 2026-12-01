@@ -262,21 +262,28 @@ constexpr auto library = std::to_array<LibraryEntry>({
 	 .takesFunctions = true},
 });
 
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
+/// calls.
+constexpr auto natives = std::to_array<LazyNative>({
+    {"%set", hashSet},
+    {"%set-of", setOfVector},
+    {"clojure.set/difference", difference},
+    {"clojure.set/intersection", intersection},
+    {"clojure.set/map-invert", mapInvert},
+    {"clojure.set/rename-keys", renameKeys},
+    {"clojure.set/subset?", isSubset},
+    {"clojure.set/superset?", isSuperset},
+    {"clojure.set/union", setUnion},
+    {"disj", disjoin},
+    {"hash-set", hashSet},
+    {"set?", isSet},
+});
+static_assert(std::ranges::is_sorted(natives, {}, &LazyNative::name), "Machine::defineLazyNatives() takes them sorted");
+
 } // namespace
 
 void defineSets(Machine& machine) {
-	machine.defineNative("%set", hashSet);
-	machine.defineNative("%set-of", setOfVector);
-	machine.defineNative("hash-set", hashSet);
-	machine.defineNative("set?", isSet);
-	machine.defineNative("disj", disjoin);
-	machine.defineNative("clojure.set/union", setUnion);
-	machine.defineNative("clojure.set/intersection", intersection);
-	machine.defineNative("clojure.set/difference", difference);
-	machine.defineNative("clojure.set/subset?", isSubset);
-	machine.defineNative("clojure.set/superset?", isSuperset);
-	machine.defineNative("clojure.set/rename-keys", renameKeys);
-	machine.defineNative("clojure.set/map-invert", mapInvert);
+	machine.defineLazyNatives(natives);
 	defineLibrary(machine, library);
 }
 

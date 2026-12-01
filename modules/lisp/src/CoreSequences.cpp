@@ -10,6 +10,7 @@
 #include "Sets.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -526,42 +527,47 @@ Value columns(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
+/// calls.
+constexpr auto natives = std::to_array<LazyNative>({
+    {"%columns", columns},
+    {"butlast", butLast},
+    {"dedupe", dedupe},
+    {"distinct", distinct},
+    {"doall", doAll},
+    {"dorun", doRun},
+    {"drop-last", dropLast},
+    {"ffirst", firstOfFirst},
+    {"flatten", flatten},
+    {"fnext", firstOfNext},
+    {"interleave", interleave},
+    {"interpose", interpose},
+    {"into", into},
+    {"key", keyOf},
+    {"list*", listStar},
+    {"next", next},
+    {"nfirst", nextOfFirst},
+    {"nnext", nextOfNext},
+    {"not-empty", notEmpty},
+    {"nthnext", nthNext},
+    {"nthrest", nthRest},
+    {"partition", partition},
+    {"partition-all", partitionAll},
+    {"peek", peek},
+    {"pop", pop},
+    {"rseq", reversedSeq},
+    {"seq", toSeq},
+    {"split-at", splitAt},
+    {"subvec", subvector},
+    {"take-last", takeLast},
+    {"take-nth", takeNth},
+    {"val", valueOf},
+    {"vector", makeVector},
+});
+static_assert(std::ranges::is_sorted(natives, {}, &LazyNative::name), "Machine::defineLazyNatives() takes them sorted");
+
 } // namespace
 
-void defineSequences(Machine& machine) {
-	machine.defineNative("seq", toSeq);
-	machine.defineNative("next", next);
-	machine.defineNative("nnext", nextOfNext);
-	machine.defineNative("ffirst", firstOfFirst);
-	machine.defineNative("fnext", firstOfNext);
-	machine.defineNative("nfirst", nextOfFirst);
-	machine.defineNative("nthrest", nthRest);
-	machine.defineNative("nthnext", nthNext);
-	machine.defineNative("peek", peek);
-	machine.defineNative("pop", pop);
-	machine.defineNative("subvec", subvector);
-	machine.defineNative("butlast", butLast);
-	machine.defineNative("take-last", takeLast);
-	machine.defineNative("drop-last", dropLast);
-	machine.defineNative("take-nth", takeNth);
-	machine.defineNative("split-at", splitAt);
-	machine.defineNative("interpose", interpose);
-	machine.defineNative("interleave", interleave);
-	machine.defineNative("partition", partition);
-	machine.defineNative("partition-all", partitionAll);
-	machine.defineNative("distinct", distinct);
-	machine.defineNative("dedupe", dedupe);
-	machine.defineNative("flatten", flatten);
-	machine.defineNative("into", into);
-	machine.defineNative("vector", makeVector);
-	machine.defineNative("list*", listStar);
-	machine.defineNative("not-empty", notEmpty);
-	machine.defineNative("rseq", reversedSeq);
-	machine.defineNative("key", keyOf);
-	machine.defineNative("val", valueOf);
-	machine.defineNative("doall", doAll);
-	machine.defineNative("dorun", doRun);
-	machine.defineNative("%columns", columns);
-}
+void defineSequences(Machine& machine) { machine.defineLazyNatives(natives); }
 
 } // namespace affresco::lisp

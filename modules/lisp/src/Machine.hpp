@@ -71,6 +71,27 @@ struct LazyNative {
 	NativeFunction function = nullptr; ///< It.
 };
 
+/// @brief Cells by their names (Machine::global(), Machine::languageGlobal()): open addressing over the cells' own
+/// names, so that adding a cell allocates only when the table grows.
+class CellIndex {
+public:
+	/// @brief A cell. @param name Its name. @return It, or nullptr if none has that name.
+	[[nodiscard]] Global* find(std::string_view name) const;
+	/// @brief Adds a cell. @param cell It: of a name no cell here has, at an address that stays.
+	void add(Global& cell);
+	/// @brief The cells, in no order. @return The slots: an empty one is nullptr.
+	[[nodiscard]] std::span<Global* const> slots() const noexcept { return slots_; }
+	/// @brief How many cells. @return The number.
+	[[nodiscard]] std::size_t size() const noexcept { return size_; }
+
+private:
+	/// @brief Puts a cell in the first free slot from its name's. @param cell The cell.
+	void place(Global& cell) noexcept;
+
+	std::vector<Global*> slots_; ///< A power of two of them, at most three quarters used; empty before the first cell.
+	std::size_t size_ = 0;       ///< The cells.
+};
+
 /// @brief A node a recording build made with an id written out (Machine::nodeNotes): its id, the place of its form and
 /// the place of its id's text, which a call may have handed in from elsewhere.
 struct NodeNote {
@@ -239,10 +260,11 @@ public:
 	[[nodiscard]] std::vector<std::string> authorNames(const AuthorSet* authors) const;
 	/// @brief Whether a build's purity is on. @return It.
 	[[nodiscard]] bool pure() const noexcept { return pure_; }
-	/// @brief Every author on the stack. @return Their names, sorted.
-	[[nodiscard]] std::vector<std::string> authorsOnStack() const;
-	/// @brief Every author whose code has run since the outermost call began. @return Their names, sorted.
-	[[nodiscard]] std::vector<std::string> authorsThatRan() const;
+	/// @brief Every author on the stack. @return Their names, sorted, kept with their set for the machine's life.
+	[[nodiscard]] const std::vector<std::string>& authorsOnStack() const;
+	/// @brief Every author whose code has run since the outermost call began. @return Their names, sorted, kept with
+	/// their set for the machine's life.
+	[[nodiscard]] const std::vector<std::string>& authorsThatRan() const;
 
 	// Running (Machine.cpp)
 	/// @brief Calls a function.
@@ -405,9 +427,9 @@ private:
 	void callNative(const NativeObject* native, std::uint32_t count, bool tail);
 	/// @brief The choke point: everything a host's primitive goes through.
 	/// @param native It.
-	/// @param arguments Its arguments.
+	/// @param arguments Its arguments, a copy of them that the stack's growth leaves alone.
 	/// @return What it returns.
-	Value callHost(const NativeObject* native, std::vector<Value> arguments);
+	Value callHost(const NativeObject* native, std::span<const Value> arguments);
 	/// @brief The text a primitive's first argument is, when the code running names the primitive with it written out
 	/// there (CallContext::named).
 	/// @param native The primitive.
@@ -487,11 +509,14 @@ private:
 	std::size_t regions_ = 0;         ///< Regions inside each other.
 	bool pure_ = false;               ///< See setPure().
 	std::deque<Global> globalCells_;  ///< The cells: their addresses stay.
-	std::map<std::string_view, Global*, std::less<>> globals_;  ///< The cells by name.
-	std::deque<Global> languageCells_;                          ///< See languageGlobal().
-	std::map<std::string_view, Global*, std::less<>> language_; ///< languageCells_ by name.
-	std::array<std::span<const LazyNative>, 2> lazyNatives_{};  ///< See defineLazyNatives(): an empty span is no table.
-	bool started_ = false; ///< The constructor has finished: until then, the names it defines are none a lazy native's.
+	CellIndex globals_;               ///< The cells by name.
+	/// See languageGlobal().
+	std::deque<Global> languageCells_;
+	CellIndex language_;                                       ///< languageCells_ by name.
+	std::array<std::span<const LazyNative>, 8> lazyNatives_{}; ///< See defineLazyNatives(): an empty span is no table.
+	/// The lazy natives made so far: outside the heap, so that one first called in an event's region goes on being
+	/// there when the region goes, and costs no program's budget.
+	std::deque<NativeObject> lazyMade_;
 	Namespaces namespaces_;                                               ///< See namespaces().
 	std::vector<std::unique_ptr<Definition>> definitions_;                ///< See definitions().
 	std::map<std::string, std::size_t, std::less<>> definitionNames_;     ///< definitions_'s indexes by name.

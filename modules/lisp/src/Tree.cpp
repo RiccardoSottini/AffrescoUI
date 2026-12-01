@@ -10,10 +10,13 @@
 #include <affresco/notation/Lexer.hpp>
 #include <affresco/notation/Words.hpp>
 
+#include <array>
 #include <bit>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <random>
 #include <set>
@@ -239,6 +242,15 @@ private:
 				add(std::to_string(*whole));
 				return;
 			}
+		}
+		if(value.kind() == Kind::Integer || value.kind() == Kind::Unsigned) { // as JSON writes it, with no writer made
+			std::array<char, std::numeric_limits<std::uint64_t>::digits10 + 3> digits{};
+			const std::to_chars_result written =
+			    value.kind() == Kind::Integer
+			        ? std::to_chars(digits.data(), digits.data() + digits.size(), value.asInteger())
+			        : std::to_chars(digits.data(), digits.data() + digits.size(), value.asUnsigned());
+			add(std::string_view(digits.data(), written.ptr));
+			return;
 		}
 		add(value.numberAsJson().dump());
 	}

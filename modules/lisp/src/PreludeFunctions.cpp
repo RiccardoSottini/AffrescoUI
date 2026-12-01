@@ -328,15 +328,22 @@ constexpr auto functions = std::to_array<LibraryEntry>({
 	 .takesFunctions = true},
 });
 
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
+/// calls.
+constexpr auto natives = std::to_array<LazyNative>({
+    {"%group-by", groupBy},
+    {"%map-of", mapOfKeys},
+    {"frequencies", frequencies},
+    {"hash-map", hashMap},
+    {"select-keys", selectKeys},
+    {"zipmap", zipMap},
+});
+static_assert(std::ranges::is_sorted(natives, {}, &LazyNative::name), "Machine::defineLazyNatives() takes them sorted");
+
 } // namespace
 
 void defineFunctions(Machine& machine) {
-	machine.defineNative("zipmap", zipMap);
-	machine.defineNative("%map-of", mapOfKeys);
-	machine.defineNative("hash-map", hashMap);
-	machine.defineNative("frequencies", frequencies);
-	machine.defineNative("%group-by", groupBy);
-	machine.defineNative("select-keys", selectKeys);
+	machine.defineLazyNatives(natives);
 	defineLibrary(machine, functions);
 }
 

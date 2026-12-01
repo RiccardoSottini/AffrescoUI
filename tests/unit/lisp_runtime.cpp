@@ -3,6 +3,7 @@
 /// bindings call functions, and the attacks on the checks by author, written as an attacker would, one per route. An
 /// attack passes when the application's function was never called (`hits`) and the reason names who and what.
 
+#include "../../modules/lisp/src/Objects.hpp"
 #include "LispApp.hpp"
 
 #include <affresco/affresco.hpp>
@@ -14,6 +15,11 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -877,8 +883,138 @@ TEST_CASE("lisp runtime: a bare word naming a variable of the running app reads 
 )lisp");
 	app.press(Key::A);
 	CHECK(app.errors.empty());
-	CHECK(app.state("f") == false); // the variable, not the step
-	CHECK(app.state("p").is_null());  // nothing previewed
+	CHECK(app.state("f") == false);  // the variable, not the step
+	CHECK(app.state("p").is_null()); // nothing previewed
 	app.press(Key::B);
 	CHECK(app.state("own") == 3);
+}
+
+namespace {
+
+/// @brief The numbers of the objects gone, in the order they went, written without allocating so that a destructor
+/// can't throw.
+struct Gone {
+	std::array<int, 8> numbers{}; ///< The numbers: the first `count` of them.
+	std::size_t count = 0;        ///< How many went.
+	/// @brief The numbers written so far. @return They, in the order they went.
+	[[nodiscard]] std::vector<int> list() const {
+		return {numbers.begin(), std::next(numbers.begin(), static_cast<std::ptrdiff_t>(count))};
+	}
+};
+
+/// @brief An object that writes down when it goes: what a heap destroys, and in what order.
+struct Counted final : lisp::Object {
+	Gone* gone = nullptr; ///< Gets its number when it goes.
+	int number = 0;       ///< Its number.
+	/// @brief Writes its number down.
+	~Counted() override {
+		if(gone == nullptr || gone->count == gone->numbers.size()) return;
+		*std::next(gone->numbers.begin(), static_cast<std::ptrdiff_t>(gone->count)) = number;
+		++gone->count;
+	}
+	Counted() = default;
+	Counted(const Counted&) = delete;
+	Counted& operator=(const Counted&) = delete;
+	Counted(Counted&&) = delete;
+	Counted& operator=(Counted&&) = delete;
+};
+
+/// @brief An object larger than any chunk the heap makes for its objects.
+struct Large final : lisp::Object {
+	std::array<std::byte, std::size_t{200} << 10U> bytes{}; ///< Its size.
+};
+
+/// @brief Makes a Counted object in a heap.
+/// @param heap The heap.
+/// @param number Its number.
+/// @param gone Gets its number when it goes.
+void makeCounted(lisp::Heap& heap, int number, Gone& gone) {
+	auto* made = heap.make<Counted>();
+	made->number = number;
+	made->gone = &gone;
+}
+
+} // namespace
+
+TEST_CASE("lisp heap: a released region's space is made again, and the objects before it stay intact") {
+	lisp::Heap heap;
+	std::vector<lisp::Value> kept;
+	kept.reserve(2000);
+	for(int at = 0; at < 2000; ++at) kept.push_back(heap.string("kept " + std::to_string(at))); // several chunks
+	const lisp::Heap::Mark start = heap.mark();
+	const lisp::Value first = heap.string("first");
+	for(int at = 0; at < 5000; ++at) static_cast<void>(heap.symbol("in the region")); // past its chunk
+	heap.release(start);
+	CHECK(heap.size() == kept.size());
+	const lisp::Value again = heap.string("again");
+	CHECK(again.pointer() == first.pointer()); // the same space, made again
+	CHECK(again.text() == "again");
+	for(int at = 0; at < 2000; ++at) CHECK(kept[static_cast<std::size_t>(at)].text() == "kept " + std::to_string(at));
+	for(int round = 0; round < 3; ++round) { // made and released again and again, it doesn't grow
+		const lisp::Heap::Mark region = heap.mark();
+		for(int at = 0; at < 5000; ++at) static_cast<void>(heap.keyword("k"));
+		CHECK(heap.size() == kept.size() + 5001);
+		heap.release(region);
+	}
+	CHECK(heap.size() == kept.size() + 1);
+}
+
+TEST_CASE("lisp heap: a region goes last made first, a pinned region stays, and the heap destroys the rest") {
+	Gone gone;
+	{
+		lisp::Heap heap;
+		makeCounted(heap, 1, gone);
+		const lisp::Heap::Mark region = heap.mark();
+		for(int number = 2; number <= 4; ++number) makeCounted(heap, number, gone);
+		heap.release(region);
+		CHECK(gone.list() == std::vector<int>{4, 3, 2});
+		const lisp::Heap::Mark pinned = heap.mark();
+		makeCounted(heap, 5, gone);
+		heap.pin(); // something lasting points at it
+		heap.release(pinned);
+		CHECK(heap.size() == 2);
+		CHECK(gone.count == 3);
+	}
+	CHECK(gone.list() == std::vector<int>{4, 3, 2, 5, 1});
+}
+
+TEST_CASE("lisp heap: an object larger than a chunk, aligned, and a refused charge that makes nothing") {
+	lisp::Heap heap;
+	static_cast<void>(heap.string("before"));
+	const lisp::Heap::Mark region = heap.mark();
+	auto* large = heap.make<Large>();
+	CHECK(reinterpret_cast<std::uintptr_t>(large) % alignof(Large) ==
+	      0); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+	large->bytes.back() = std::byte{1};
+	const lisp::Value after = heap.string("after");
+	CHECK(after.text() == "after");
+	heap.release(region);
+	CHECK(heap.size() == 1);
+	lisp::Budget budget{.operations = 0, .bytes = sizeof(lisp::TextObject) + 2};
+	heap.setBudget(&budget);
+	CHECK(heap.string("ab").text() == "ab"); // exactly what it may spend
+	CHECK(budget.bytes == 0);
+	CHECK_THROWS_WITH_AS(static_cast<void>(heap.string("c")), "out of memory: the budget for allocation ran out",
+	                     lisp::Problem);
+	CHECK(heap.size() == 2); // nothing made
+	heap.setBudget(nullptr);
+}
+
+TEST_CASE("lisp print: a whole number is written as JSON writes it") {
+	lisp::Interpreter interpreter;
+	const std::vector<json> numbers = {json(0),
+	                                   json(-1),
+	                                   json(42),
+	                                   json(std::numeric_limits<std::int64_t>::min()),
+	                                   json(std::numeric_limits<std::int64_t>::max()),
+	                                   json(std::numeric_limits<std::uint64_t>::max()),
+	                                   json(std::uint64_t{7})};
+	for(const json& number : numbers) {
+		CAPTURE(number.dump());
+		CHECK(interpreter.print(lisp::Value::view(number)) == number.dump());
+		CHECK(interpreter.print(lisp::Value::integer(number.is_number_unsigned() ? 1 : number.get<std::int64_t>())) ==
+		      (number.is_number_unsigned() ? "1" : number.dump()));
+	}
+	CHECK(interpreter.print(interpreter.eval(R"lisp((str 12 " " -9223372036854775807 [1 -2] {:a 3}))lisp", "a.lisp",
+	                                         "file")) == R"("12 -9223372036854775807[1 -2]{:a 3}")");
 }

@@ -3,10 +3,24 @@
 
 #include "Objects.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <limits>
+#include <memory>
 #include <optional>
+
+#ifdef __SANITIZE_ADDRESS__
+#define AFFRESCOUI_LISP_ASAN 1
+#endif
+#ifdef __has_feature
+#if __has_feature(address_sanitizer)
+#define AFFRESCOUI_LISP_ASAN 1
+#endif
+#endif
+#ifdef AFFRESCOUI_LISP_ASAN
+#include <sanitizer/asan_interface.h>
+#endif
 
 namespace affresco::lisp {
 
@@ -214,6 +228,83 @@ std::size_t MapObject::find(std::string_view key) const {
 	}
 	const auto found = index_->find(key);
 	return found == index_->end() ? entries.size() : found->second;
+}
+
+namespace {
+
+/// @brief Marks storage no object is in, so that AddressSanitizer reports a read of a released object as it would a
+/// freed one: a heap's chunks are freed only when it goes.
+/// @param start Where it starts.
+/// @param size Its size.
+void poison([[maybe_unused]] const std::byte* start, [[maybe_unused]] std::size_t size) noexcept {
+#ifdef AFFRESCOUI_LISP_ASAN
+	ASAN_POISON_MEMORY_REGION(start, size);
+#endif
+}
+
+/// @brief Marks storage an object is made in (poison()).
+/// @param start Where it starts.
+/// @param size Its size.
+void unpoison([[maybe_unused]] const std::byte* start, [[maybe_unused]] std::size_t size) noexcept {
+#ifdef AFFRESCOUI_LISP_ASAN
+	ASAN_UNPOISON_MEMORY_REGION(start, size);
+#endif
+}
+
+} // namespace
+
+Heap::~Heap() {
+	destroy(0);
+	for(const Chunk& chunk : chunks_) unpoison(chunk.bytes.get(), chunk.size); // freed as the allocator gave it
+}
+
+void Heap::release(const Mark& start) {
+	if(pinned_) return;
+	destroy(start.objects);
+	adopted_.resize(start.adopted);
+	used_ = start.chunks;
+	offset_ = start.offset;
+	if(chunks_.size() > used_ + 1) { // one spare is kept, for the next region
+		for(std::size_t at = used_ + 1; at < chunks_.size(); ++at) unpoison(chunks_[at].bytes.get(), chunks_[at].size);
+		chunks_.resize(used_ + 1);
+	}
+	if(used_ > 0) poison(chunks_[used_ - 1].bytes.get() + offset_, chunks_[used_ - 1].size - offset_);
+	if(chunks_.size() > used_) poison(chunks_[used_].bytes.get(), chunks_[used_].size);
+}
+
+void Heap::destroy(std::size_t count) noexcept {
+	while(objects_.size() > count) {
+		objects_.back()->~Object();
+		objects_.pop_back();
+	}
+}
+
+void* Heap::allocate(std::size_t size, std::size_t alignment) {
+	std::size_t at = (offset_ + alignment - 1) & ~(alignment - 1);
+	if(used_ == 0 || at + size > chunks_[used_ - 1].size) {
+		nextChunk(size);
+		at = 0;
+	}
+	std::byte* const space = chunks_[used_ - 1].bytes.get() + at;
+	unpoison(space, size);
+	offset_ = at + size;
+	return space;
+}
+
+void Heap::nextChunk(std::size_t size) {
+	if(chunks_.size() > used_ && chunks_[used_].size < size) { // the spare is too small for it
+		unpoison(chunks_[used_].bytes.get(), chunks_[used_].size);
+		chunks_.resize(used_);
+	}
+	if(chunks_.size() == used_) {
+		const std::size_t grown = std::min(largestChunk, firstChunk << std::min<std::size_t>(used_, 4U));
+		const std::size_t chunkSize = std::max(grown, size);
+		// NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays): raw storage, sized at run time
+		chunks_.push_back({.bytes = std::make_unique_for_overwrite<std::byte[]>(chunkSize), .size = chunkSize});
+		poison(chunks_.back().bytes.get(), chunkSize);
+	}
+	++used_;
+	offset_ = 0;
 }
 
 Value Heap::text(Kind kind, std::string_view written, Place place) {

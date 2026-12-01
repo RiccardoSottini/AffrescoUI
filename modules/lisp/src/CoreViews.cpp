@@ -9,6 +9,7 @@
 #include <affresco/notation/Lexer.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -232,17 +233,22 @@ Value repeatTimes(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::vector<Value>(size, arguments[1]));
 }
 
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
+/// calls.
+constexpr auto natives = std::to_array<LazyNative>({
+    {"%arity", arity},
+    {"%as-name", asName},
+    {"%component", component},
+    {"%repeat", repeatNode},
+    {"%repeat-times", repeatTimes},
+    {"%symbolic?", symbolic},
+    {"handler", callStep},
+    {"or-else", orElse},
+});
+static_assert(std::ranges::is_sorted(natives, {}, &LazyNative::name), "Machine::defineLazyNatives() takes them sorted");
+
 } // namespace
 
-void defineViews(Machine& machine) {
-	machine.defineNative("%symbolic?", symbolic);
-	machine.defineNative("%as-name", asName);
-	machine.defineNative("%repeat", repeatNode);
-	machine.defineNative("%component", component);
-	machine.defineNative("handler", callStep);
-	machine.defineNative("or-else", orElse);
-	machine.defineNative("%arity", arity);
-	machine.defineNative("%repeat-times", repeatTimes);
-}
+void defineViews(Machine& machine) { machine.defineLazyNatives(natives); }
 
 } // namespace affresco::lisp

@@ -599,36 +599,43 @@ Value comesBefore(Machine& /*machine*/, Arguments arguments) {
 	throw Problem("a comparator gives a boolean or a number, and gave " + std::string(describeKind(result)));
 }
 
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
+/// calls.
+constexpr auto natives = std::to_array<LazyNative>({
+    {"%before?", comesBefore},
+    {"%drop", patternRest},
+    {"%get", getMember},
+    {"%nth", patternItem},
+    {"%seq", toSequence},
+    {"%sort", sorted},
+    {"%sort-by-keys", sortedByKeys},
+    {"%sorts-natively?", sortsNatively},
+    {"assoc", assoc},
+    {"concat", concat},
+    {"conj", conj},
+    {"cons", cons},
+    {"contains?", containsMember},
+    {"count", countOf},
+    {"dissoc", dissoc},
+    {"empty?", isEmpty},
+    {"first", firstItem},
+    {"get", getMember},
+    {"keys", keysOf},
+    {"list", makeList},
+    {"merge", merge},
+    {"nth", nthItem},
+    {"range", range},
+    {"rest", restOf},
+    {"reverse", reversed},
+    {"vals", valuesOf},
+    {"vec", makeVector},
+});
+static_assert(std::ranges::is_sorted(natives, {}, &LazyNative::name), "Machine::defineLazyNatives() takes them sorted");
+
 } // namespace
 
 void defineCollections(Machine& machine) {
-	machine.defineNative("%seq", toSequence);
-	machine.defineNative("%nth", patternItem);
-	machine.defineNative("%drop", patternRest);
-	machine.defineNative("%get", getMember);
-	machine.defineNative("%sort-by-keys", sortedByKeys);
-	machine.defineNative("%sort", sorted);
-	machine.defineNative("%sorts-natively?", sortsNatively);
-	machine.defineNative("%before?", comesBefore);
-	machine.defineNative("first", firstItem);
-	machine.defineNative("rest", restOf);
-	machine.defineNative("cons", cons);
-	machine.defineNative("conj", conj);
-	machine.defineNative("assoc", assoc);
-	machine.defineNative("dissoc", dissoc);
-	machine.defineNative("get", getMember);
-	machine.defineNative("nth", nthItem);
-	machine.defineNative("merge", merge);
-	machine.defineNative("keys", keysOf);
-	machine.defineNative("vals", valuesOf);
-	machine.defineNative("count", countOf);
-	machine.defineNative("empty?", isEmpty);
-	machine.defineNative("contains?", containsMember);
-	machine.defineNative("list", makeList);
-	machine.defineNative("vec", makeVector);
-	machine.defineNative("concat", concat);
-	machine.defineNative("reverse", reversed);
-	machine.defineNative("range", range);
+	machine.defineLazyNatives(natives);
 	machine.defineNative("apply", nullptr, true);
 }
 

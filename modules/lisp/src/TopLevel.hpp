@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace affresco::lisp {
 
@@ -71,6 +72,17 @@ void defineTopLevel(Machine& machine, const Value& form, const std::string& auth
 /// @throws LispError If it can't be read, as Reader does.
 [[nodiscard]] std::optional<Value> readEntry(Heap& heap, std::string_view text, const std::string& file,
                                              std::size_t line, std::size_t column);
+
+/// @brief What readEntry() reads an entry's text to, as the address of the definition it is (definitionAddress()),
+/// without copying the form out of the process's kept forms.
+/// @param text The text.
+/// @param file Its file, for places.
+/// @param line Its first line.
+/// @param column Its first column.
+/// @return The definition's kind and name, or std::nullopt if the text isn't exactly one form.
+/// @throws LispError If it can't be read, as Reader does, or isn't a definition, as definitionAddress() says.
+[[nodiscard]] std::optional<std::pair<std::string, std::string>>
+readEntryAddress(std::string_view text, const std::string& file, std::size_t line, std::size_t column);
 
 /// @brief isProgram() by tokens alone, without making the forms: a data file's one form is read once, by the notation's
 /// reader, not twice more to find it is one.

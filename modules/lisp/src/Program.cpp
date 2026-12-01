@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -372,36 +373,74 @@ json buildText(std::string_view text, const std::string& file, const Limits& lim
 	});
 }
 
+namespace {
+
+/// @brief Takes a heap's budget away for as long as it lasts, and gives it back however that ends: reading is bounded
+/// by the text's size, so it spends nothing.
+class UnchargedReading {
+public:
+	/// @brief Takes the budget away. @param machine The machine whose heap reads, which outlives the guard.
+	explicit UnchargedReading(Machine& machine) : machine_(machine) { machine_.heap.setBudget(nullptr); }
+	/// @brief Gives the budget back.
+	~UnchargedReading() { machine_.heap.setBudget(&machine_.budget()); }
+	UnchargedReading(const UnchargedReading&) = delete;
+	UnchargedReading& operator=(const UnchargedReading&) = delete;
+	UnchargedReading(UnchargedReading&&) = delete;
+	UnchargedReading& operator=(UnchargedReading&&) = delete;
+
+private:
+	Machine& machine_; ///< See the constructor.
+};
+
+/// @brief Reads an entry's form into a machine's heap, uncharged, and checks it is the definition the entry names.
+/// @param machine The machine.
+/// @param entry The entry.
+/// @return The form.
+/// @throws LispError If it can't be read, isn't one form, or defines another name.
+Value readForLoading(Machine& machine, const Entry& entry) {
+	std::optional<Value> read;
+	{
+		const UnchargedReading uncharged(machine);
+		read = readEntry(machine.heap, entry.text, entry.file, entry.line, entry.column);
+	}
+	if(!read) throw LispError(entry.file, entry.line, entry.column, entry.name, "an entry's text is one form");
+	if(definitionAddress(*read).second != entry.name)
+		throw LispError(entry.file, entry.line, entry.column, entry.name, "an entry's text defines its own name");
+	return *read;
+}
+
+/// @brief Notes where an entry goes among a program's entries, by its name.
+/// @param names Where each entry is, by its name.
+/// @param entries The entries so far: the entry goes at their end.
+/// @param entry The entry.
+/// @throws LispError If another entry has its name, saying where both are.
+void enterName(std::map<std::string, std::size_t>& names, const std::vector<Entry>& entries, const Entry& entry) {
+	const auto [known, added] = names.try_emplace(entry.name, entries.size());
+	if(added) return;
+	const Entry& other = entries[known->second];
+	throw LispError(entry.file, entry.line, entry.column, entry.name,
+	                "\"" + notation::Lexer::excerpt(entry.name) + "\" is defined twice: at " + other.file + ": line " +
+	                    std::to_string(other.line) + " and at " + entry.file + ": line " + std::to_string(entry.line));
+}
+
+} // namespace
+
 void Program::addFile(std::string_view text, const std::string& file, const std::string& author) {
 	for(Entry& entry : splitEntries(text, file, author)) addEntry(std::move(entry));
 }
 
 void Program::addEntry(Entry entry) {
-	Heap heap;
-	const std::optional<Value> read = readEntry(heap, entry.text, entry.file, entry.line, entry.column);
-	if(!read) throw LispError(entry.file, entry.line, entry.column, entry.name, "an entry's text is one form");
-	auto [kind, address] = definitionAddress(*read);
-	if(address != entry.name)
+	auto address = readEntryAddress(entry.text, entry.file, entry.line, entry.column);
+	if(!address) throw LispError(entry.file, entry.line, entry.column, entry.name, "an entry's text is one form");
+	if(address->second != entry.name)
 		throw LispError(entry.file, entry.line, entry.column, entry.name, "an entry's text defines its own name");
-	if(const auto [known, added] = names_.try_emplace(entry.name, entries_.size()); !added) {
-		const Entry& other = entries_[known->second];
-		throw LispError(entry.file, entry.line, entry.column, entry.name,
-		                "\"" + notation::Lexer::excerpt(entry.name) + "\" is defined twice: at " + other.file +
-		                    ": line " + std::to_string(other.line) + " and at " + entry.file + ": line " +
-		                    std::to_string(entry.line));
-	}
-	entry.kind = std::move(kind);
+	enterName(names_, entries_, entry);
+	entry.kind = std::move(address->first);
 	entries_.push_back(std::move(entry));
 }
 
 void Program::addEntryUnread(Entry entry) {
-	if(const auto [known, added] = names_.try_emplace(entry.name, entries_.size()); !added) {
-		const Entry& other = entries_[known->second];
-		throw LispError(entry.file, entry.line, entry.column, entry.name,
-		                "\"" + notation::Lexer::excerpt(entry.name) + "\" is defined twice: at " + other.file +
-		                    ": line " + std::to_string(other.line) + " and at " + entry.file + ": line " +
-		                    std::to_string(entry.line));
-	}
+	enterName(names_, entries_, entry);
 	entries_.push_back(std::move(entry));
 }
 
@@ -422,22 +461,7 @@ void Program::load(Interpreter& interpreter, bool everything) const {
 	static_cast<void>(leavingAsLispError(machine, [&] {
 		std::vector<std::pair<Value, const Entry*>> forms;
 		forms.reserve(entries_.size());
-		for(const Entry& entry : entries_) {
-			machine.heap.setBudget(nullptr); // reading is bounded by the text's size, so it spends nothing
-			std::optional<Value> read;
-			try {
-				read = readEntry(machine.heap, entry.text, entry.file, entry.line, entry.column);
-			} catch(...) {
-				machine.heap.setBudget(&machine.budget());
-				throw;
-			}
-			machine.heap.setBudget(&machine.budget());
-			if(!read) throw LispError(entry.file, entry.line, entry.column, entry.name, "an entry's text is one form");
-			if(definitionAddress(*read).second != entry.name)
-				throw LispError(entry.file, entry.line, entry.column, entry.name,
-				                "an entry's text defines its own name");
-			forms.emplace_back(*read, &entry);
-		}
+		for(const Entry& entry : entries_) forms.emplace_back(readForLoading(machine, entry), &entry);
 		if(!namespaces_.empty() || !machine.namespaces().programless()) {
 			const DefinitionsByFile own = definedInWhole_.empty() ? definitionsByFile(entries_) : DefinitionsByFile{};
 			applyNamespaces(machine, namespaces_, definedInWhole_.empty() ? own : definedInWhole_);

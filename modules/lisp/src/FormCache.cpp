@@ -4,6 +4,7 @@
 /// (the same text, file and place give the same form), so each text is read once and its form copied into the heap that
 /// asks, which costs a fraction of reading it: no lexing, no escapes, no numbers to parse.
 
+#include "Definitions.hpp"
 #include "Reader.hpp"
 #include "TopLevel.hpp"
 
@@ -77,52 +78,73 @@ KeptForms& keptForms() {
 	return forms;
 }
 
-/// @brief A place in another heap: the same line and column, its file kept there.
-/// @param to The heap.
-/// @param place The place.
-/// @return It.
-Place placeIn(Heap& to, Place place) {
-	if(place.file) place.file = to.file(*place.file);
-	return place;
-}
+/// @brief Copies forms read by the reader into a heap: a symbol, a keyword or a string with its place, a list, a
+/// vector, a set or a map of copies, and anything else as it is. The places of one entry's form all name the same file,
+/// so the file is kept in the heap once per copy, not once per node (Heap::file() searches the heap's files).
+class Copier {
+public:
+	/// @brief A copier into a heap. @param to The heap, which outlives the copier.
+	explicit Copier(Heap& to) : to_(to) {}
 
-/// @brief Copies a form read by the reader into a heap: a symbol, a keyword or a string with its place, a list, a
-/// vector, a set or a map of copies, and anything else as it is.
-/// @param to The heap.
-/// @param form The form.
-/// @return The copy.
-Value copied(Heap& to, const Value& form) {
-	switch(form.kind()) {
-	case Kind::String:
-		return to.string(form.text(), placeIn(to, form.place()));
-	case Kind::Symbol:
-		return to.symbol(form.text(), placeIn(to, form.place()));
-	case Kind::Keyword:
-		return to.keyword(form.text(), placeIn(to, form.place()));
-	case Kind::List:
-	case Kind::Vector: {
-		std::vector<Value> items;
-		items.reserve(form.count());
-		for(std::size_t at = 0; at < form.count(); ++at) items.push_back(copied(to, form.at(at)));
-		return to.sequence(form.kind(), std::move(items), placeIn(to, form.place()));
+	/// @brief Copies a form.
+	/// @param form The form.
+	/// @return The copy.
+	Value copy(const Value& form) {
+		switch(form.kind()) {
+		case Kind::String:
+			return to_.string(form.text(), placeIn(form.place()));
+		case Kind::Symbol:
+			return to_.symbol(form.text(), placeIn(form.place()));
+		case Kind::Keyword:
+			return to_.keyword(form.text(), placeIn(form.place()));
+		case Kind::List:
+		case Kind::Vector:
+			return to_.sequence(form.kind(), items(form), placeIn(form.place()));
+		case Kind::Map: {
+			std::vector<MapEntry> entries;
+			entries.reserve(form.count());
+			for(std::size_t at = 0; at < form.count(); ++at)
+				entries.push_back({to_.keep(form.keyAt(at)), copy(form.valueAt(at))});
+			return to_.map(std::move(entries), placeIn(form.place()));
+		}
+		case Kind::Set: // a copy's hash is its original's
+			return to_.set(items(form), setObjectOf(form).storage->hashes, placeIn(form.place()));
+		default:
+			return form;
+		}
 	}
-	case Kind::Map: {
-		std::vector<MapEntry> entries;
-		entries.reserve(form.count());
-		for(std::size_t at = 0; at < form.count(); ++at)
-			entries.push_back({to.keep(form.keyAt(at)), copied(to, form.valueAt(at))});
-		return to.map(std::move(entries), placeIn(to, form.place()));
+
+private:
+	/// @brief Copies a list's, a vector's or a set's items, in order.
+	/// @param form The form.
+	/// @return The copies.
+	std::vector<Value> items(const Value& form) {
+		std::vector<Value> copies;
+		copies.reserve(form.count());
+		for(std::size_t at = 0; at < form.count(); ++at) copies.push_back(copy(form.at(at)));
+		return copies;
 	}
-	case Kind::Set: { // a copy's hash is its original's
-		std::vector<Value> items;
-		items.reserve(form.count());
-		for(std::size_t at = 0; at < form.count(); ++at) items.push_back(copied(to, form.at(at)));
-		return to.set(std::move(items), setObjectOf(form).storage->hashes, placeIn(to, form.place()));
+
+	/// @brief A place in the heap: the same line and column, its file kept there, exactly as Heap::file() keeps it.
+	/// @param place The place.
+	/// @return It.
+	Place placeIn(Place place) {
+		if(!place.file) return place;
+		if(place.file != from_) {
+			from_ = place.file;
+			kept_ = to_.file(*place.file);
+		}
+		place.file = kept_;
+		return place;
 	}
-	default:
-		return form;
-	}
-}
+
+	Heap& to_;                          ///< See the constructor.
+	const std::string* from_ = nullptr; ///< The file of the last place copied, in the form's heap.
+	const std::string* kept_ = nullptr; ///< The same file kept in to_.
+};
+
+/// @brief Copies a form into a heap (Copier). @param to The heap. @param form The form. @return The copy.
+Value copied(Heap& to, const Value& form) { return Copier(to).copy(form); }
 
 /// @brief Reads an entry's one form.
 /// @param heap Where.
@@ -139,6 +161,45 @@ std::pair<Value, bool> readOne(Heap& heap, std::string_view text, const std::str
 	return {read->form, true};
 }
 
+/// @brief Reads an entry's one form into a heap of its own, measuring what it costs as it is made: a text of nested
+/// brackets makes many objects per byte.
+/// @param text The text.
+/// @param file Its file.
+/// @param line Its first line.
+/// @param column Its first column.
+/// @return The form, or null when the text isn't one form.
+std::shared_ptr<Kept> readKept(std::string_view text, const std::string& file, std::size_t line, std::size_t column) {
+	auto made = std::make_shared<Kept>();
+	Budget measured{.operations = 0, .bytes = std::numeric_limits<std::size_t>::max()};
+	made->heap.setBudget(&measured);
+	const auto [form, one] = readOne(made->heap, text, file, line, column); // reads, or throws as reading does
+	made->heap.setBudget(nullptr);
+	if(!one) return nullptr;
+	made->form = form;
+	made->bytes = std::numeric_limits<std::size_t>::max() - measured.bytes;
+	return made;
+}
+
+/// @brief An entry's one form, from the process's kept forms, read and kept there the first time. A form that would
+/// crowd out the others is read each time, not kept.
+/// @param text The text, at most largestKept long.
+/// @param file Its file.
+/// @param line Its first line.
+/// @param column Its first column.
+/// @return The form, which nothing may change, or null when the text isn't one form.
+std::shared_ptr<const Kept> keptEntry(std::string_view text, const std::string& file, std::size_t line,
+                                      std::size_t column) {
+	std::string key = file;
+	key.append(1, '\0').append(std::to_string(line)).append(1, ':').append(std::to_string(column)).append(1, '\0');
+	key.append(text);
+	if(std::shared_ptr<const Kept> kept = keptForms().find(key)) return kept;
+	const std::shared_ptr<Kept> made = readKept(text, file, line, column);
+	if(!made) return nullptr;
+	made->bytes += key.size();
+	if(made->bytes <= largestKept * 8) keptForms().keep(key, made);
+	return made;
+}
+
 } // namespace
 
 std::optional<Value> readEntry(Heap& heap, std::string_view text, const std::string& file, std::size_t line,
@@ -147,25 +208,18 @@ std::optional<Value> readEntry(Heap& heap, std::string_view text, const std::str
 		const auto [form, one] = readOne(heap, text, file, line, column);
 		return one ? std::optional(form) : std::nullopt;
 	}
-	std::string key = file;
-	key.append(1, '\0').append(std::to_string(line)).append(1, ':').append(std::to_string(column)).append(1, '\0');
-	key.append(text);
-	std::shared_ptr<const Kept> kept = keptForms().find(key);
-	if(!kept) {
-		const auto made = std::make_shared<Kept>();
-		// What the form costs is measured as it is made: a text of nested brackets makes many objects per byte
-		Budget measured{.operations = 0, .bytes = std::numeric_limits<std::size_t>::max()};
-		made->heap.setBudget(&measured);
-		const auto [form, one] = readOne(made->heap, text, file, line, column); // reads, or throws as reading does
-		made->heap.setBudget(nullptr);
-		if(!one) return std::nullopt;
-		made->form = form;
-		made->bytes = key.size() + (std::numeric_limits<std::size_t>::max() - measured.bytes);
-		if(made->bytes > largestKept * 8) return copied(heap, form); // would crowd out the others: read each time
-		kept = made;
-		keptForms().keep(key, kept);
-	}
+	const std::shared_ptr<const Kept> kept = keptEntry(text, file, line, column);
+	if(!kept) return std::nullopt;
 	return copied(heap, kept->form);
+}
+
+std::optional<std::pair<std::string, std::string>> readEntryAddress(std::string_view text, const std::string& file,
+                                                                    std::size_t line, std::size_t column) {
+	// The kept form is shared with other threads: definitionAddress() only reads it, and makes nothing from it
+	const std::shared_ptr<const Kept> kept =
+	    text.size() > largestKept ? readKept(text, file, line, column) : keptEntry(text, file, line, column);
+	if(!kept) return std::nullopt;
+	return definitionAddress(kept->form);
 }
 
 } // namespace affresco::lisp

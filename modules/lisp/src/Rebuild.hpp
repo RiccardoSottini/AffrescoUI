@@ -10,10 +10,12 @@
 #include <affresco/lisp/Program.hpp>
 
 #include <cstdint>
+#include <flat_map>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -39,9 +41,11 @@ struct DefinitionBuilt {
 /// order of their entries).
 struct BuildRecord {
 	std::vector<std::shared_ptr<const DefinitionBuilt>> definitions; ///< Each definition's.
-	std::map<std::string, std::size_t, std::less<>> index;           ///< Each one's place in definitions, by its name.
-	std::map<std::string, std::vector<std::size_t>, std::less<>> users; ///< By name, the definitions that use it.
-	bool inPart = false;        ///< A later build may start from it: see Program::rebuild() for when one may not.
+	/// Each one's place in definitions, by its name: the names are the definitions' own, which the record keeps.
+	std::flat_map<std::string_view, std::size_t, std::less<>> index;
+	/// By name, the definitions that use it, each name's in their order; the names are the definitions' own.
+	std::flat_multimap<std::string_view, std::size_t, std::less<>> users;
+	bool inPart = false; ///< A later build may start from it: see Program::rebuild() for when one may not.
 	/// The program's files' `ns` forms, as file and text, in order (Program::namespaceForms()): a later build starts
 	/// from it only when its own are the same, as names then resolve as they did.
 	std::vector<std::pair<std::string, std::string>> namespaces;

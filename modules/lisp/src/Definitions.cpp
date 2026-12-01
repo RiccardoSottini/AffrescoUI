@@ -15,7 +15,6 @@
 #include <functional>
 #include <initializer_list>
 #include <iterator>
-#include <map>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -40,11 +39,10 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 6> sectionFo
 /// @param names The cells by name.
 /// @param name Its name, new.
 /// @return The cell.
-Global& addCell(std::deque<Global>& cells, std::map<std::string_view, Global*, std::less<>>& names,
-                std::string_view name) {
+Global& addCell(std::deque<Global>& cells, CellIndex& names, std::string_view name) {
 	Global& made = cells.emplace_back();
 	made.name = std::string(name);
-	names.emplace(made.name, &made);
+	names.add(made);
 	return made;
 }
 
@@ -327,6 +325,31 @@ std::pair<std::string, std::string> definitionAddress(const Value& form) {
 	return {head, std::string(form.at(1).text())};
 }
 
+Global* CellIndex::find(std::string_view name) const {
+	if(slots_.empty()) return nullptr;
+	const std::size_t mask = slots_.size() - 1;
+	for(std::size_t slot = std::hash<std::string_view>{}(name)&mask;; slot = (slot + 1) & mask)
+		if(Global* cell = slots_[slot]; !cell || cell->name == name) return cell;
+}
+
+void CellIndex::add(Global& cell) {
+	if((size_ + 1) * 4 > slots_.size() * 3) { // a quarter free keeps every search short
+		std::vector<Global*> old(std::max<std::size_t>(slots_.size() * 2, 512), nullptr);
+		old.swap(slots_);
+		for(Global* moved : old)
+			if(moved) place(*moved);
+	}
+	place(cell);
+	++size_;
+}
+
+void CellIndex::place(Global& cell) noexcept {
+	const std::size_t mask = slots_.size() - 1;
+	std::size_t slot = std::hash<std::string_view>{}(cell.name) & mask;
+	while(slots_[slot]) slot = (slot + 1) & mask;
+	slots_[slot] = &cell;
+}
+
 Global& Machine::global(std::string_view name) {
 	if(Global* found = findGlobal(name)) return *found;
 	return addCell(globalCells_, globals_, name);
@@ -337,10 +360,7 @@ Global* Machine::findGlobal(std::string_view name) {
 	return makeLazyNative(name) ? std::as_const(*this).findGlobal(name) : nullptr;
 }
 
-Global* Machine::findGlobal(std::string_view name) const {
-	const auto found = globals_.find(name);
-	return found == globals_.end() ? nullptr : found->second;
-}
+Global* Machine::findGlobal(std::string_view name) const { return globals_.find(name); }
 
 void Machine::defineNative(std::string_view name, NativeFunction function, bool spread) {
 	auto* native = heap.make<NativeObject>();
@@ -368,10 +388,7 @@ Global* Machine::findLanguageGlobal(std::string_view name) {
 	return makeLazyNative(name) ? std::as_const(*this).findLanguageGlobal(name) : nullptr;
 }
 
-Global* Machine::findLanguageGlobal(std::string_view name) const {
-	const auto found = language_.find(name);
-	return found == language_.end() ? nullptr : found->second;
-}
+Global* Machine::findLanguageGlobal(std::string_view name) const { return language_.find(name); }
 
 void Machine::defineLazyNatives(std::span<const LazyNative> natives) {
 	for(std::span<const LazyNative>& table : lazyNatives_)
@@ -385,22 +402,18 @@ void Machine::defineLazyNatives(std::span<const LazyNative> natives) {
 std::vector<std::string> Machine::globalNames() const {
 	std::vector<std::string> names;
 	names.reserve(globals_.size());
-	for(const auto& [name, cell] : globals_) // a cell is made for a name only used, too: those name nothing yet
-		if(cell->state != Global::State::Undefined) names.emplace_back(name);
+	for(const Global* cell : globals_.slots()) // a cell is made for a name only used, too: those name nothing yet
+		if(cell && cell->state != Global::State::Undefined) names.emplace_back(cell->name);
 	for(const std::span<const LazyNative> natives : lazyNatives_)
 		for(const LazyNative& native : natives) names.emplace_back(native.name);
 	return names;
 }
 
 bool Machine::makeLazyNative(std::string_view name) {
-	if(!started_) return false; // the language's own definitions, many: none looks for a lazy native
 	for(const std::span<const LazyNative> natives : lazyNatives_) {
 		const auto entry = std::ranges::lower_bound(natives, name, {}, &LazyNative::name);
 		if(entry == natives.end() || entry->name != name) continue;
-		const Budget budget = std::exchange(budget_, {static_cast<std::size_t>(-1), static_cast<std::size_t>(-1)});
-		auto* native = heap.make<NativeObject>();
-		budget_ = budget;
-		heap.pin(); // a global lasts, wherever its first use falls
+		NativeObject* native = &lazyMade_.emplace_back(); // a global lasts, wherever its first use falls
 		native->name = std::string(name);
 		native->function = entry->function;
 		const auto ready = [native](Global& cell) {
@@ -408,8 +421,8 @@ bool Machine::makeLazyNative(std::string_view name) {
 			cell.state = Global::State::Ready;
 			cell.library = true;
 		};
-		if(!globals_.contains(name)) ready(addCell(globalCells_, globals_, name));
-		if(!language_.contains(name)) ready(addCell(languageCells_, language_, name));
+		if(!globals_.find(name)) ready(addCell(globalCells_, globals_, name));
+		if(!language_.find(name)) ready(addCell(languageCells_, language_, name));
 		return true;
 	}
 	return false;
@@ -514,8 +527,8 @@ void Machine::orderDefinitions(const std::vector<std::string>& names) {
 	for(auto& definition : definitions_)
 		if(definition) ordered.push_back(std::move(definition));
 	definitions_ = std::move(ordered);
-	definitionNames_.clear();
-	for(std::size_t at = 0; at < definitions_.size(); ++at) definitionNames_.emplace(definitions_[at]->name, at);
+	// The same names, one each, only in another order: each keeps its entry and takes its new place
+	for(std::size_t at = 0; at < definitions_.size(); ++at) definitionNames_.find(definitions_[at]->name)->second = at;
 	compiled_ = 0; // compilePending() passes over what is compiled
 }
 
@@ -774,13 +787,26 @@ std::vector<std::string> Machine::authorNames(const AuthorSet* authors) const {
 	return names;
 }
 
-std::vector<std::string> Machine::authorsThatRan() const {
-	std::vector<std::string> names;
-	names.reserve(ran_->authors.size());
-	for(const std::uint32_t author : ran_->authors) names.push_back(authorNames_[author]);
-	std::ranges::sort(names);
-	return names;
+namespace {
+
+/// @brief A set's authors' names, sorted: worked out the first time, then kept with the set, which is interned and
+/// lasts as long as the machine, as the names do.
+/// @param set The set.
+/// @param names The authors' names, by number.
+/// @return Them.
+const std::vector<std::string>& namesOf(const AuthorSet& set, const std::vector<std::string>& names) {
+	if(set.names.size() != set.authors.size()) {
+		set.names.clear();
+		set.names.reserve(set.authors.size());
+		for(const std::uint32_t author : set.authors) set.names.push_back(names[author]);
+		std::ranges::sort(set.names);
+	}
+	return set.names;
 }
+
+} // namespace
+
+const std::vector<std::string>& Machine::authorsThatRan() const { return namesOf(*ran_, authorNames_); }
 
 void Machine::workOutDefinitions() {
 	for(const auto& definition : definitions_) {
@@ -795,12 +821,8 @@ void Machine::workOutDefinitions() {
 	}
 }
 
-std::vector<std::string> Machine::authorsOnStack() const {
-	std::vector<std::string> names;
-	if(frames_.empty()) return names;
-	for(const std::uint32_t author : frames_.back().authors->authors) names.push_back(authorNames_[author]);
-	std::ranges::sort(names);
-	return names;
+const std::vector<std::string>& Machine::authorsOnStack() const {
+	return namesOf(frames_.empty() ? *noAuthors_ : *frames_.back().authors, authorNames_);
 }
 
 std::string describePlace(Place place) {

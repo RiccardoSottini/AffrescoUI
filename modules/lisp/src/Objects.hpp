@@ -4,8 +4,9 @@
 /// @brief What values point at, and the heap that owns them all.
 ///
 /// Every object of a run lives in one heap and goes with it, in one flat loop, so that freeing a long list or a chain
-/// of closures takes no recursion, and a Value is a plain copy. A region (Heap::mark()) gives back what one event made,
-/// so that a long-running app doesn't grow.
+/// of closures takes no recursion, and a Value is a plain copy. The heap makes its objects in chunks of its own
+/// storage, so that making one costs no allocation of its own (only what it holds, a string's or a vector's, does). A
+/// region (Heap::mark()) gives back what one event made, so that a long-running app doesn't grow.
 
 #include <affresco/lisp/Interpreter.hpp>
 #include <affresco/lisp/Value.hpp>
@@ -21,6 +22,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -121,7 +123,8 @@ inline constexpr std::size_t setIndexCost = 5 * sizeof(std::size_t); // and its 
 
 /// @brief A set of authors, by their number in the machine's table. Sets are interned: one pointer per set.
 struct AuthorSet {
-	std::vector<std::uint32_t> authors; ///< The authors, sorted.
+	std::vector<std::uint32_t> authors;       ///< The authors, sorted.
+	mutable std::vector<std::string> names{}; ///< Their names, sorted, once asked for (Machine::authorsOnStack()).
 };
 
 /// @brief What an instruction does (Machine.cpp, one function each).
@@ -253,16 +256,31 @@ public:
 	/// @brief Sets what allocating spends. @param budget The budget, or nullptr to spend nothing, as reading text does.
 	void setBudget(Budget* budget) noexcept { budget_ = budget; }
 
-	/// @brief Makes an object.
+	/// @brief An empty heap.
+	Heap() = default;
+	/// @brief Destroys every object, last made first.
+	~Heap();
+	Heap(const Heap&) = delete;
+	Heap& operator=(const Heap&) = delete;
+	Heap(Heap&&) = delete;
+	Heap& operator=(Heap&&) = delete;
+
+	/// @brief Makes an object, in the heap's own storage (allocate()).
 	/// @tparam T Its type.
 	/// @param extra What it holds besides itself, in bytes.
 	/// @return It, owned by the heap.
-	/// @throws Problem If the budget runs out.
+	/// @throws Problem If the budget runs out, before anything is made.
 	template <class T> T* make(std::size_t extra = 0) {
+		static_assert(std::is_base_of_v<Object, T> && alignof(T) <= __STDCPP_DEFAULT_NEW_ALIGNMENT__);
 		charge(sizeof(T) + extra);
-		auto object = std::make_unique<T>();
-		T* made = object.get();
-		objects_.push_back(std::move(object));
+		T* made =
+		    new(allocate(sizeof(T), alignof(T))) T(); // NOLINT(cppcoreguidelines-owning-memory): destroy() frees it
+		try {
+			objects_.push_back(made);
+		} catch(...) {
+			made->~T();
+			throw;
+		}
 		return made;
 	}
 
@@ -270,22 +288,20 @@ public:
 	struct Mark {
 		std::size_t objects = 0; ///< How many objects there were.
 		std::size_t adopted = 0; ///< How many JSON values were kept.
+		std::size_t chunks = 0;  ///< How many chunks of storage were in use.
+		std::size_t offset = 0;  ///< Where the next object went in the last of them.
 	};
 	/// @brief Starts a region: release() gives back what is made from now on.
 	/// @return Where it starts.
 	[[nodiscard]] Mark mark() noexcept {
 		++epoch_;
 		pinned_ = false;
-		return {objects_.size(), adopted_.size()};
+		return {.objects = objects_.size(), .adopted = adopted_.size(), .chunks = used_, .offset = offset_};
 	}
 	/// @brief Ends a region: what it made goes, unless something lasting points at it (pin()). No value of the region
-	/// may be read afterwards.
+	/// may be read afterwards, and its storage is made again.
 	/// @param start Where it started.
-	void release(const Mark& start) {
-		if(pinned_) return;
-		objects_.resize(start.objects); // in one flat loop: nothing an object points at is followed
-		adopted_.resize(start.adopted);
-	}
+	void release(const Mark& start);
 	/// @brief How many objects it holds. @return The count.
 	[[nodiscard]] std::size_t size() const noexcept { return objects_.size(); }
 	/// @brief Keeps what the running region made: something lasting (a global, compiled code) may point at it.
@@ -361,10 +377,37 @@ private:
 	/// @return The value.
 	Value text(Kind kind, std::string_view written, Place place);
 
+	/// @brief Raw storage for objects: chunks, each filled from its start, so that an object costs no allocation of
+	/// its own and a region's objects go by moving back to where it started.
+	struct Chunk {
+		// NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays): raw storage, sized at run time
+		std::unique_ptr<std::byte[]> bytes; ///< Its storage.
+		std::size_t size = 0;               ///< Its size, in bytes.
+	};
+	/// The first chunk's size; each next one is twice the last, up to largestChunk.
+	static constexpr std::size_t firstChunk = std::size_t{4} << 10U;
+	/// The size chunks grow to: past it an object larger than a chunk has a chunk of its own size.
+	static constexpr std::size_t largestChunk = std::size_t{64} << 10U;
+
+	/// @brief Space for an object, after the last one made.
+	/// @param size Its size.
+	/// @param alignment Its alignment: at most what a chunk's start has.
+	/// @return The space.
+	void* allocate(std::size_t size, std::size_t alignment);
+	/// @brief Moves to the next chunk, with room for an object: the spare one if it is large enough, else a new one.
+	/// @param size The object's size.
+	void nextChunk(std::size_t size);
+	/// @brief Destroys the objects made after a count, last made first: no destructor follows a pointer to another.
+	/// @param count How many stay.
+	void destroy(std::size_t count) noexcept;
+
 	Budget* budget_ = nullptr;                         ///< See setBudget().
 	std::uint64_t epoch_ = 0;                          ///< The region being made in (Items::epoch).
 	bool pinned_ = false;                              ///< See pin().
-	std::vector<std::unique_ptr<Object>> objects_;     ///< What it owns.
+	std::vector<Object*> objects_;                     ///< What it owns, in the order made, in chunks_.
+	std::vector<Chunk> chunks_;                        ///< Where objects are: those in use, then at most one spare.
+	std::size_t used_ = 0;                             ///< How many chunks are in use: the last of them is filled.
+	std::size_t offset_ = 0;                           ///< Where the next object goes in the last chunk in use.
 	std::deque<std::string> files_;                    ///< See file().
 	std::vector<std::shared_ptr<const json>> adopted_; ///< See adopt().
 };
