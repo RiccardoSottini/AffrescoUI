@@ -28,6 +28,31 @@ using timeline::rulerHeight;
 using timeline::snapReach;
 using timeline::timeOf;
 
+namespace {
+
+/// @brief A time kept to what a document can give: from 0 to the longest a timeline is, a NaN as 0.
+/// @param time In seconds.
+/// @return The time.
+double tameTime(double time) noexcept {
+	return std::isnan(time) ? 0.0 : std::clamp(time, 0.0, TimelineView::maximumDuration);
+}
+
+/// @brief Keeps every keyframe, clip and marker time tame (tameTime()), since a host's model may hold NaNs or
+/// infinities that sorting, snapping and hit tests can't order. A document's times already are (the format checks them).
+/// @param model The model.
+void tameTimes(TimelineModel& model) noexcept {
+	for(TimelineTrack& track : model.tracks) {
+		for(TimelineKeyframe& keyframe : track.keyframes) keyframe.time = tameTime(keyframe.time);
+		for(TimelineClip& clip : track.clips) {
+			clip.start = tameTime(clip.start);
+			clip.duration = tameTime(clip.duration);
+		}
+	}
+	for(TimelineMarker& marker : model.markers) marker.time = tameTime(marker.time);
+}
+
+} // namespace
+
 TimelineView::TimelineView() {
 	setColor(Color::hex(0x1e2026));
 	setAccessibleRole("timeline");
@@ -44,6 +69,7 @@ void TimelineView::setModel(TimelineModel model) {
 		if(track.keyframes.size() > maximumItems) track.keyframes.resize(maximumItems);
 		if(track.clips.size() > maximumItems) track.clips.resize(maximumItems);
 	}
+	tameTimes(model);
 	model.duration = std::isnan(model.duration) ? 0.0 : std::clamp(model.duration, 0.0, maximumDuration);
 	model.fps = std::isnan(model.fps) ? 30.0 : std::clamp(model.fps, 1.0, maximumFps);
 	model.playStart = std::isnan(model.playStart) ? 0.0 : std::clamp(model.playStart, 0.0, model.duration);

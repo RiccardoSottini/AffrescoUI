@@ -170,6 +170,9 @@ std::optional<double> keyframeValueAt(std::span<const TimelineKeyframe> keyframe
 	if(std::isnan(time) || time <= keyframes.front().time) return keyframes.front().value;
 	if(time >= keyframes.back().time) return keyframes.back().value;
 	const auto next = std::ranges::upper_bound(keyframes, time, {}, &TimelineKeyframe::time);
+	// Only NaN times (which don't order) can leave the search at either end: answer with the end it reached
+	if(next == keyframes.begin()) return keyframes.front().value;
+	if(next == keyframes.end()) return keyframes.back().value;
 	const TimelineKeyframe& a = *(next - 1);
 	const TimelineKeyframe& b = *next;
 	const double span = b.time - a.time;

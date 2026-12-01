@@ -104,6 +104,7 @@ affrescoui_file_dialogs(affrescoui_render)
 # The window, the application loop and the accessibility tree they publish
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp)
+target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
 # The panel tree: layout, hit tests, transforms; and the stack
 target_sources(affrescoui_render PRIVATE src/panel/LayoutVerify.cpp src/panel/Panel.cpp src/panel/PanelLayout.cpp
 	src/panel/Stack.cpp)
@@ -134,3 +135,4 @@ target_sources(affrescoui_render PRIVATE src/timeline/TimelineView.cpp src/timel
 # The desktop (GLFW) and embedded platforms; the per-OS parts are above
 target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/EmbeddedPlatform.cpp
 	src/platform/EmbeddedPlatformGl.cpp)
+target_sources(affrescoui_render PRIVATE src/platform/GlfwHints.cpp)

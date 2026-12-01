@@ -155,6 +155,18 @@ private:
 	/// @param font The font.
 	/// @param index Which.
 	void paintTab(Painter& painter, const Font& font, std::size_t index) const;
+	/// @brief Draws the active tab's background and its accent line.
+	/// @param painter Where.
+	/// @param area The tab's rectangle.
+	void paintActiveBackground(Painter& painter, const Rect& area) const;
+	/// @brief Draws a tab's close button when it can be used now, else its marker if it has one.
+	/// @param painter Where.
+	/// @param font The font.
+	/// @param index Which.
+	/// @param area The tab's rectangle.
+	/// @param baseline The label's baseline.
+	void paintCloseOrMarker(Painter& painter, const Font& font, std::size_t index, const Rect& area,
+	                        float baseline) const;
 
 	std::vector<Tab> tabs_;                    ///< See tabs().
 	std::vector<Place> places_;                ///< Where each tab sits, from the last layout pass.

@@ -36,6 +36,7 @@ public:
 	/// @param gradient The gradient (normalised, see normalizeGradient()).
 	void setGradient(Gradient gradient);
 	/// @brief The gradient.
+	// NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method): public API; Panel::gradient() is the background
 	[[nodiscard]] const Gradient& gradient() const noexcept { return gradient_; }
 
 	/// @brief The stop the keyboard acts on.

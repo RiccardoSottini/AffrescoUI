@@ -3,7 +3,7 @@
 /// @file
 /// @brief The unit scale: how many pixels a window unit is, on windowing systems whose own coordinates are pixels
 /// (Win32, X11), and the conversions between units and pixels at that scale. Pure arithmetic, so it is tested without
-/// a window (tests/unit/unit_scale.cpp); only platform/GlfwPlatform.cpp uses it.
+/// a window (tests/unit/unit_scale.cpp); only platform/GlfwPlatform.cpp and GlfwHints.cpp use it.
 ///
 /// Where the windowing system already speaks in units (Cocoa, Wayland, the web) or there is no display (headless), the
 /// unit scale is exactly 1, and every function here returns its argument unchanged, bit for bit.
