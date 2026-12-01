@@ -30,30 +30,6 @@ std::string_view withoutLineEnding(std::string_view line) noexcept {
 	return line;
 }
 
-/// @brief Posts a chunk of a byte stream's body, in parts of at most its maxBodyBytes.
-/// @param job The job.
-/// @param chunk The bytes.
-/// @return false if too many events wait for the main thread.
-bool postBytes(Job& job, std::string_view chunk) {
-	const std::size_t part = std::max<std::size_t>(job.request.maxBodyBytes, 1);
-	for(std::size_t at = 0; at < chunk.size(); at += part) {
-		if(job.delivery->undelivered > job.maxUndelivered) return false;
-		postEvent(*job.executor, job.delivery, {"bytes", std::string(chunk.substr(at, part)), {}});
-	}
-	return true;
-}
-
-/// @brief Creates the parser of a stream once its response is a success.
-/// @param job The job.
-void startStream(Job& job) {
-	EventSink sink = [&job](network::StreamEvent event) { postEvent(*job.executor, job.delivery, std::move(event)); };
-	if(job.request.stream == network::Stream::Bytes) return; // the chunks go out as they are (postBytes)
-	if(job.request.stream == network::Stream::Events)
-		job.events = std::make_unique<EventStreamParser>(job.request.maxBodyBytes, std::move(sink));
-	else
-		job.lines = std::make_unique<LineStreamParser>(job.request.maxBodyBytes, std::move(sink));
-}
-
 /// @brief curl's header callback: reads the status line and the headers of each response, bounded.
 /// @param buffer One header line.
 /// @param size 1.
@@ -99,28 +75,7 @@ std::size_t onBody(char* buffer, std::size_t size, std::size_t count, void* user
 	Job& job = *static_cast<Job*>(user);
 	const std::size_t length = size * count;
 	if(job.delivery->cancelled) return 0; // nobody listens any more
-	if(job.request.stream == network::Stream::Bytes && job.headersDone && job.status >= 200 && job.status < 300) {
-		if(!postBytes(job, {buffer, length})) {
-			job.tooLarge = true;
-			return 0;
-		}
-		return length;
-	}
-	if(job.streaming() && (job.events || job.lines)) {
-		const std::string_view chunk{buffer, length};
-		const bool fed = job.events ? job.events->feed(chunk) : job.lines->feed(chunk);
-		if(!fed || job.delivery->undelivered > job.maxUndelivered) {
-			job.tooLarge = true;
-			return 0;
-		}
-		return length;
-	}
-	if(length > job.request.maxBodyBytes - std::min(job.body.size(), job.request.maxBodyBytes)) {
-		job.tooLarge = true;
-		return 0;
-	}
-	job.body.append(buffer, length);
-	return length;
+	return acceptBody(job, {buffer, length}) ? length : 0;
 }
 
 /// @brief Whether a status may be worth a retry.
@@ -158,6 +113,7 @@ std::uint64_t Worker::submit(network::Request request, Url url, std::shared_ptr<
 	job->id = ++nextId_;
 	job->request = std::move(request);
 	job->url = std::move(url);
+	job->origin = job->url.origin();
 	job->delivery = std::move(delivery);
 	job->executor = &executor_;
 	job->maxUndelivered = options_.maxUndelivered;
@@ -226,8 +182,7 @@ void Worker::drop(std::uint64_t id) {
 void Worker::startWaiting() {
 	const auto now = Job::Clock::now();
 	for(auto it = waiting_.begin(); it != waiting_.end();) {
-		const std::string origin = (*it)->url.origin();
-		if((*it)->notBefore > now || perOrigin_[origin] >= options_.maxPerOrigin) {
+		if((*it)->notBefore > now || perOrigin_[(*it)->origin] >= options_.maxPerOrigin) {
 			++it;
 			continue;
 		}
@@ -237,7 +192,7 @@ void Worker::startWaiting() {
 			fail(std::move(job), {"network", *error, 0, {}});
 			continue;
 		}
-		++perOrigin_[origin];
+		++perOrigin_[job->origin];
 		CURL* easy = job->easy.get();
 		running_.emplace(easy, std::move(job));
 	}
@@ -295,7 +250,7 @@ std::unique_ptr<Job> Worker::takeRunning(CURL* easy) {
 	std::unique_ptr<Job> job = std::move(it->second);
 	running_.erase(it);
 	curl_multi_remove_handle(multi_.get(), easy);
-	const auto origin = perOrigin_.find(job->url.origin());
+	const auto origin = perOrigin_.find(job->origin);
 	if(origin != perOrigin_.end() && --origin->second == 0) perOrigin_.erase(origin);
 	return job;
 }
@@ -343,7 +298,7 @@ void Worker::redirect(std::unique_ptr<Job> job) {
 	curl_easy_getinfo(job->easy.get(), CURLINFO_REDIRECT_URL, &location);
 	std::optional<Url> target = location ? parseUrl(location) : std::nullopt;
 	const int status = job->status;
-	if(!target || target->origin() != job->url.origin() || job->redirects >= maxRedirects) {
+	if(!target || target->origin() != job->origin || job->redirects >= maxRedirects) {
 		network::Failure failure{"status", "The server redirected to a place that isn't followed.", status,
 		                         std::move(job->body)};
 		fail(std::move(job), std::move(failure));

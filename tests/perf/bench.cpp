@@ -304,6 +304,7 @@ int runAll(const Options& options, affresco::bench::Context& context) {
 	std::ranges::move(options.scaling.empty() ? affresco::bench::screenGroups()
 	                                          : affresco::bench::scalingScreenGroups(large),
 	                  std::back_inserter(groups));
+	if(options.scaling.empty()) groups.push_back({"net", affresco::bench::netWorkloads});
 
 	int status = EXIT_SUCCESS;
 	const auto fail = [&status](const std::string& where, const std::exception& error) {

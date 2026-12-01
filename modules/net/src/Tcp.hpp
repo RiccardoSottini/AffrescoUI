@@ -73,6 +73,9 @@ private:
 	Handle handle_;                   ///< The socket.
 	std::string peer_;                ///< See peer().
 	std::atomic<bool> closed_{false}; ///< close() was called.
+	/// @brief What receive() reads into, made on its first call and not zero-filled (each read writes what it
+	/// returns), so a connection that only sends never pays for it. Used only by the thread that receives.
+	std::unique_ptr<char[]> received_; // NOLINT(*-avoid-c-arrays): a buffer for the system to fill
 };
 
 /// @brief A listening socket. accept() runs on one thread; close() may come from any.

@@ -38,13 +38,15 @@ requests depend on the interface, not on this module.
   text, and a peer's binary or malformed frame closes the connection with the RFC 6455 code.
 - **Concurrency is bounded:** 6 requests in flight per origin (more wait), 256 started and not finished (more fail
   with `refused`), 16 MiB unsent per WebSocket (`send` refuses more), 4,096 events or messages posted to the main
-  thread and not yet handled (more fail with `tooLarge`).
+  thread and not yet handled (more fail with `tooLarge`), and 4,096 of a remote peer's messages posted and not yet
+  handled (more close the peer with 1008).
 - **Retries only read:** a GET is retried, at most 5 times, after a network error, 429, 502, 503 or 504, with
   a doubling wait (a server's `Retry-After` wins, up to an hour).
 - **A remote peer is authenticated before it is a peer:** its token (on the upgrade, or a first message within
   `authTimeout`) passes the `TokenVerifier`, its `Origin`, if any, is in `allowedOrigins`, and the server has room
   (`maxPeers`, and the per-address connection rate). Anything else is refused with a reason and logged without the
-  token. The server listens on the loopback unless `allowRemote` is set, and has no TLS of its own (a proxy in front
+  token; past its rate, an address is told once (429), and its next connections are closed at once until it may
+  connect again. The server listens on the loopback unless `allowRemote` is set, and has no TLS of its own (a proxy in front
   does it: `apps/server/deploy/Caddyfile`). Limits: `SECURITY.md`.
 - **Tokens stay in `SignIn`.** Its `status()` holds a state, an account, an expiry and, during the device flow, the
   code to type; never a token. The refresh token goes to the `SecretStore` (in memory unless the application passes

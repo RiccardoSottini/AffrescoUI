@@ -132,6 +132,8 @@ private:
 	/// @return Read::Value when a whole top-level value ended, NeedMore when the token isn't whole, Malformed, or
 	/// nullopt to read on.
 	[[nodiscard]] std::optional<Read> step(std::string_view bytes);
+	/// @brief Whether the innermost open value is a dictionary waiting for its next key.
+	[[nodiscard]] bool awaitingKey() const noexcept;
 	/// @brief Reads a string token at position_.
 	/// @param bytes The bytes.
 	/// @return As step().

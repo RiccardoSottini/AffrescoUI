@@ -212,6 +212,11 @@ struct Group {
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> syntaxWorkloads(Context&);
 
+/// @brief The "net" group's workloads (net.cpp): bursts of 10,000 and 400,000 small masked WebSocket frames read by
+/// the server's frame reader, with no socket.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> netWorkloads(Context& /*context*/);
+
 /// @brief The "editor" group's workloads (editor.cpp): typing in 1,000 and 100,000 lines and scrolling 10,000 and
 /// 1,000,000 on hidden windows, each operation drawn, with 99th-percentile budgets checked when AFFRESCOUI_PERF_BUDGETS is set.
 /// @param context Where the fonts are, and the windowing system.

@@ -39,6 +39,8 @@ namespace {
 
 /// The longest one poll waits before looking at close() again.
 constexpr std::chrono::milliseconds pollSlice{100};
+/// The most bytes one receive() reads.
+constexpr std::size_t receiveBufferBytes = 65536;
 
 /* The platform */
 
@@ -290,11 +292,11 @@ Received Connection::receive(std::string& into, std::chrono::milliseconds timeou
 	const int ready = wait(false, timeout);
 	if(ready == 0) return Received::TimedOut;
 	if(ready < 0) return Received::Failed;
-	std::array<char, 65536> buffer{};
-	const auto count = receiveNative(nativeOf(handle_), buffer.data(), buffer.size());
+	if(!received_) received_ = std::make_unique_for_overwrite<char[]>(receiveBufferBytes); // NOLINT(*-avoid-c-arrays)
+	const auto count = receiveNative(nativeOf(handle_), received_.get(), receiveBufferBytes);
 	if(count == 0) return Received::Closed;
 	if(count < 0) return Received::Failed;
-	into.append(buffer.data(), static_cast<std::size_t>(count));
+	into.append(received_.get(), static_cast<std::size_t>(count));
 	return Received::Data;
 }
 

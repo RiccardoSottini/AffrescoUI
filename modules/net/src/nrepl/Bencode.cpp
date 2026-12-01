@@ -20,6 +20,23 @@ struct Digits {
 	const char* why = "";         ///< What is wrong, when status is Read::Malformed.
 };
 
+/// @brief Checks the next byte of a number and adds it to the value read so far.
+/// @param character The byte.
+/// @param afterZero Whether the number so far is a leading zero.
+/// @param limit The largest number allowed.
+/// @param integer Whether it is an integer (or a length), for the reason.
+/// @param value The number so far, which receives the digit.
+/// @return nullptr, or what is wrong.
+const char* addDigit(char character, bool afterZero, std::uint64_t limit, bool integer, std::uint64_t& value) {
+	if(character < '0' || character > '9')
+		return integer ? "an integer has a byte that isn't a digit" : "a length has a byte that isn't a digit";
+	if(afterZero) return integer ? "an integer has a leading zero" : "a length has a leading zero";
+	const auto digit = static_cast<std::uint64_t>(character - '0');
+	if(value > (limit - digit) / 10u) return integer ? "an integer is outside 64 bits" : "a length is outside 64 bits";
+	value = value * 10u + digit;
+	return nullptr;
+}
+
 /// @brief Reads a decimal number up to a terminator: digits only, no leading zero, at most a limit. It reads at most
 /// twenty digits before it stops, so reading it again as more bytes come costs little.
 /// @param bytes The bytes.
@@ -31,25 +48,40 @@ struct Digits {
 Digits readDigits(std::string_view bytes, std::size_t at, char terminator, std::uint64_t limit, bool integer) {
 	std::uint64_t value = 0;
 	std::size_t index = at;
-	for(; index < bytes.size() && bytes[index] != terminator; ++index) {
-		const char character = bytes[index];
-		if(character < '0' || character > '9')
-			return {.status = Read::Malformed,
-			        .why = integer ? "an integer has a byte that isn't a digit"
-			                       : "a length has a byte that isn't a digit"};
-		if(index > at && bytes[at] == '0')
-			return {.status = Read::Malformed,
-			        .why = integer ? "an integer has a leading zero" : "a length has a leading zero"};
-		const auto digit = static_cast<std::uint64_t>(character - '0');
-		if(value > (limit - digit) / 10u)
-			return {.status = Read::Malformed,
-			        .why = integer ? "an integer is outside 64 bits" : "a length is outside 64 bits"};
-		value = value * 10u + digit;
-	}
+	for(; index < bytes.size() && bytes[index] != terminator; ++index)
+		if(const char* why = addDigit(bytes[index], index > at && bytes[at] == '0', limit, integer, value))
+			return {.status = Read::Malformed, .why = why};
 	if(index == bytes.size()) return {};
 	if(index == at)
 		return {.status = Read::Malformed, .why = integer ? "an integer has no digits" : "a length has no digits"};
 	return {.status = Read::Value, .value = value, .end = index + 1};
+}
+
+/// @brief What a value's first byte starts.
+enum class Start {
+	String,    ///< A digit: a string's length.
+	Integer,   ///< `i`.
+	Container, ///< `l` or `d`.
+	End,       ///< `e`: the end of the innermost list or dictionary.
+	Nothing,   ///< Any other byte.
+};
+
+/// @brief What a byte starts.
+/// @param byte The byte.
+/// @return Its kind.
+Start startOf(char byte) noexcept {
+	if(byte >= '0' && byte <= '9') return Start::String;
+	switch(byte) {
+	case 'i':
+		return Start::Integer;
+	case 'l':
+	case 'd':
+		return Start::Container;
+	case 'e':
+		return Start::End;
+	default:
+		return Start::Nothing;
+	}
 }
 
 /// @brief Appends a value's bytes.
@@ -110,14 +142,26 @@ void Reader::reset() noexcept {
 	failed_ = false;
 }
 
+bool Reader::awaitingKey() const noexcept {
+	return !open_.empty() && open_.back().value.isDictionary() && !open_.back().hasKey;
+}
+
 std::optional<Read> Reader::step(std::string_view bytes) {
 	const char first = bytes[position_];
-	const bool awaitingKey = !open_.empty() && open_.back().value.isDictionary() && !open_.back().hasKey;
-	if(first == 'e' && !open_.empty()) return close();
-	if(awaitingKey && (first < '0' || first > '9')) return fail("a dictionary key isn't a string");
-	if(first >= '0' && first <= '9') return readString(bytes);
-	if(first == 'i') return readInteger(bytes);
-	if(first == 'l' || first == 'd') return open(first == 'd');
+	const Start start = startOf(first);
+	if(start == Start::End && !open_.empty()) return close();
+	if(start != Start::String && awaitingKey()) return fail("a dictionary key isn't a string");
+	switch(start) {
+	case Start::String:
+		return readString(bytes);
+	case Start::Integer:
+		return readInteger(bytes);
+	case Start::Container:
+		return open(first == 'd');
+	case Start::End: // with nothing open
+	case Start::Nothing:
+		break;
+	}
 	return fail("a byte starts no value (bencode values start with i, l, d or a digit)");
 }
 

@@ -11,7 +11,11 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <memory>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 // NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
 // throws, failing the test
@@ -44,8 +48,14 @@ struct RawPeer {
 /// @param port The server's port.
 /// @param headers Extra header lines, each ending in "\r\n".
 /// @return The connection and the answer.
-RawPeer upgrade(std::uint16_t port, const std::string& headers = {}) {
-	RawPeer peer{tcp::Connection::open("127.0.0.1", port), {}};
+RawPeer upgrade(std::uint16_t port, const std::string& headers = {});
+
+/// @brief Sends an upgrade request on a connection already open, then reads the response head.
+/// @param connection The connection.
+/// @param headers Extra header lines, each ending in "\r\n".
+/// @return The connection and the answer.
+RawPeer upgradeOn(std::unique_ptr<tcp::Connection> connection, const std::string& headers = {}) {
+	RawPeer peer{std::move(connection), {}};
 	REQUIRE(peer.connection);
 	REQUIRE(peer.connection->send("GET /live HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
 	                              "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
@@ -54,6 +64,20 @@ RawPeer upgrade(std::uint16_t port, const std::string& headers = {}) {
 	while(peer.answer.find("\r\n\r\n") == std::string::npos)
 		if(peer.connection->receive(peer.answer, 5s) != tcp::Received::Data) break;
 	return peer;
+}
+
+RawPeer upgrade(std::uint16_t port, const std::string& headers) {
+	return upgradeOn(tcp::Connection::open("127.0.0.1", port), headers);
+}
+
+/// @brief Reads what the server sends on a connection until it closes it.
+/// @param connection The connection.
+/// @param bytes Receives the bytes.
+/// @return How it ended: Closed or Failed, or TimedOut when the server kept it open.
+tcp::Received readToEnd(tcp::Connection& connection, std::string& bytes) {
+	tcp::Received got = tcp::Received::Data;
+	while(got == tcp::Received::Data) got = connection.receive(bytes, 5s);
+	return got;
 }
 
 /// @brief Sends a text message as a client does (masked).
@@ -240,6 +264,84 @@ TEST_CASE("remote peers: connectPeer() reaches a server with its token") {
 	CHECK(fixture.executor.runUntil([&] { return !received.empty() && !answer.empty(); }));
 	CHECK(received == R"({"type":"hello"})");
 	CHECK(answer == R"({"type":"welcome"})");
+}
+
+TEST_CASE("remote peers: pings before the token don't hold the slot past its time") {
+	PeerServerOptions options;
+	options.authTimeout = 200ms;
+	Fixture fixture(options);
+	RawPeer stranger = upgrade(fixture.server->port());
+	REQUIRE(stranger.answer.starts_with("HTTP/1.1 101"));
+	const auto start = std::chrono::steady_clock::now();
+	// 2,000 pings of the largest payload, and nothing read: before, each pong that couldn't be written cost a wait,
+	// one after the other, long after the time for the token was up
+	const std::string ping = encodeFrame(Opcode::Ping, std::string(125, 'p'), std::array<std::uint8_t, 4>{1, 2, 3, 4});
+	std::string pings;
+	for(int i = 0; i < 2000; ++i) pings += ping;
+	static_cast<void>(stranger.connection->send(pings, 2s)); // may fail once the server has closed
+	std::string ignored;
+	tcp::Received got = tcp::Received::Data;
+	while(got == tcp::Received::Data && std::chrono::steady_clock::now() - start < 5s) {
+		ignored.clear();
+		got = stranger.connection->receive(ignored, 1s);
+	}
+	CHECK(got != tcp::Received::Data); // the server closed the connection
+	CHECK(got != tcp::Received::TimedOut);
+	CHECK(std::chrono::steady_clock::now() - start < 5s);
+	fixture.executor.runFor(50ms);
+	CHECK(fixture.peers.empty());
+}
+
+TEST_CASE("remote peers: messages that arrive faster than they are handled close the peer") {
+	Fixture fixture;
+	RawPeer peer = upgrade(fixture.server->port(), "Authorization: Bearer good\r\n");
+	REQUIRE(peer.answer.starts_with("HTTP/1.1 101"));
+	REQUIRE(fixture.executor.runUntil([&] { return !fixture.peers.empty(); }));
+	std::size_t received = 0;
+	int closed = 0;
+	fixture.peers.front()->onMessage.connect([&](const std::string&) { ++received; });
+	fixture.peers.front()->onClosed.connect([&] { ++closed; });
+	// 5,000 messages at once, while the main thread runs nothing: each one waits there as a task
+	const std::string message = encodeFrame(Opcode::Text, "{}", std::array<std::uint8_t, 4>{1, 2, 3, 4});
+	std::string messages;
+	for(int i = 0; i < 5000; ++i) messages += message;
+	CHECK(peer.connection->send(messages, 2s));
+	const auto frame = nextFrame(peer);
+	REQUIRE(frame);
+	CHECK(frame->kind == FrameEvent::Kind::Close);
+	CHECK(frame->code == 1008);
+	CHECK(fixture.executor.runUntil([&] { return closed != 0; }));
+	fixture.executor.runFor(50ms);
+	CHECK(received == 4096); // every task posted for a message ran: no more than the bound were posted
+	CHECK(closed == 1);
+}
+
+TEST_CASE("remote peers: past the rate, an address is told once, and the next connections are closed at once") {
+	PeerServerOptions options;
+	options.connectionBurst = 1;
+	options.connectionsPerSecond = 0.01; // no connection comes back within the test
+	Fixture fixture(options);
+	// The good peer's connection comes first and takes the address's one connection; it sends its request last.
+	auto good = tcp::Connection::open("127.0.0.1", fixture.server->port());
+	REQUIRE(good);
+	std::vector<std::unique_ptr<tcp::Connection>> refused;
+	for(int i = 0; i < 50; ++i) {
+		refused.push_back(tcp::Connection::open("127.0.0.1", fixture.server->port()));
+		REQUIRE(refused.back());
+	}
+	int answered = 0;
+	int closed = 0;
+	for(const auto& connection : refused) { // none sends a byte: before, each held the acceptor for its whole wait
+		std::string bytes;
+		const tcp::Received end = readToEnd(*connection, bytes);
+		if(bytes.starts_with("HTTP/1.1 429")) ++answered;
+		else if(bytes.empty() && end != tcp::Received::TimedOut) ++closed;
+	}
+	CHECK(answered == 1);
+	CHECK(closed == 49);
+	const RawPeer peer = upgradeOn(std::move(good), "Authorization: Bearer good\r\n");
+	CHECK(peer.answer.starts_with("HTTP/1.1 101"));
+	CHECK(fixture.executor.runUntil([&] { return fixture.peers.size() == 1U; }));
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)

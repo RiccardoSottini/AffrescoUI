@@ -31,6 +31,7 @@ struct Job {
 	std::uint64_t id = 0;                         ///< Its number.
 	network::Request request;                     ///< What to send (its url and method change on a redirect).
 	Url url;                                      ///< request.url, parsed: its origin is what may be reached.
+	std::string origin;                           ///< url.origin(), made once (a redirect stays within it).
 	std::shared_ptr<RequestDelivery> delivery;    ///< Where the outcome goes.
 	Executor* executor = nullptr;                 ///< The main thread.
 	std::size_t maxUndelivered = 0;               ///< See ClientOptions.
@@ -57,6 +58,18 @@ struct Job {
 	/// @brief Forgets the response, before an attempt.
 	void resetResponse();
 };
+
+/// @brief Creates the parser of a stream once its response is a success and its headers are in (a byte stream needs
+/// none: its chunks go out as they are). Defined in Body.cpp, for both builds.
+/// @param job The job, whose request is a stream and whose response is a 2xx.
+void startStream(Job& job);
+
+/// @brief Takes bytes of a response's body, for both builds (Body.cpp): a byte stream's chunks go to the main thread
+/// in parts of at most maxBodyBytes, a stream's parser reads them, or the body keeps them, each bounded.
+/// @param job The job.
+/// @param bytes The bytes.
+/// @return false if a limit was passed (job.tooLarge is then set): the transfer stops.
+[[nodiscard]] bool acceptBody(Job& job, std::string_view bytes);
 
 /// @brief The thread that runs a Client's HTTP requests.
 class Worker {

@@ -315,6 +315,8 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
+	target_sources(affrescoui_bench PRIVATE tests/perf/net.cpp) # its WebSocketFrames.hpp is in modules/net/src
+	target_include_directories(affrescoui_bench PRIVATE modules/net/src)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::lisp)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::imaging)

@@ -11,8 +11,13 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <string_view>
 
 using namespace nrepl_test;
+using affresco::net::nrepl::ClientForm;
 using affresco::net::nrepl::ClientFormKind;
 using affresco::net::nrepl::recogniseClientForm;
 
@@ -29,38 +34,38 @@ Value evalRequest(std::string_view id, std::string_view code) {
 	return dictionary({{"op", text("eval")}, {"id", text(id)}, {"code", text(code)}});
 }
 
+/// @brief Checks every spelling of a form (spellings()): its kind, and its name or how far back it reaches when given.
+/// @param form The form. @param kind Its kind, or nullopt to leave it unchecked. @param name Its name, or empty.
+/// @param back How far back it reaches, or 0.
+void checkRecognised(std::string_view form, std::optional<ClientFormKind> kind, std::string_view name = {},
+                     std::size_t back = 0) {
+	for(const std::string& spelled : spellings(form)) {
+		const ClientForm recognised = recogniseClientForm(spelled);
+		if(kind) CHECK(recognised.kind == *kind);
+		if(!name.empty()) CHECK(recognised.name == name);
+		if(back != 0) CHECK(recognised.back == back);
+	}
+}
+
 } // namespace
 
 TEST_CASE("nrepl_client_forms: each kind is recognised, with and without leading comments and white space") {
-	for(const std::string& spelled : spellings("*ns*"))
-		CHECK(recogniseClientForm(spelled).kind == ClientFormKind::CurrentNamespace);
-	for(const std::string& spelled : spellings("*2")) {
-		CHECK(recogniseClientForm(spelled).kind == ClientFormKind::RecentValue);
-		CHECK(recogniseClientForm(spelled).back == 2U);
-	}
-	for(const std::string& spelled : spellings("*e"))
-		CHECK(recogniseClientForm(spelled).kind == ClientFormKind::LastError);
-	for(const std::string& spelled : spellings("#?(:clj 'clj :cljs 'cljs :default 'unknown)"))
-		CHECK(recogniseClientForm(spelled).kind == ClientFormKind::ReaderConditional);
-	for(const std::string& spelled : spellings("(ns proof.app\n  (:require [clojure.string :as s]))")) {
-		CHECK(recogniseClientForm(spelled).kind == ClientFormKind::SwitchNamespace);
-		CHECK(recogniseClientForm(spelled).name == "proof.app");
-	}
-	for(const std::string& spelled : spellings("(in-ns 'other)")) CHECK(recogniseClientForm(spelled).name == "other");
+	checkRecognised("*ns*", ClientFormKind::CurrentNamespace);
+	checkRecognised("*2", ClientFormKind::RecentValue, {}, 2U);
+	checkRecognised("*e", ClientFormKind::LastError);
+	checkRecognised("#?(:clj 'clj :cljs 'cljs :default 'unknown)", ClientFormKind::ReaderConditional);
+	checkRecognised("(ns proof.app\n  (:require [clojure.string :as s]))", ClientFormKind::SwitchNamespace,
+	                "proof.app");
+	checkRecognised("(in-ns 'other)", std::nullopt, "other");
 	for(const char* form : {"(require 'clojure.repl)", "(use 'clojure.test)", "(clojure.core/require 'a.b)"})
-		for(const std::string& spelled : spellings(form))
-			CHECK(recogniseClientForm(spelled).kind == ClientFormKind::Require);
+		checkRecognised(form, ClientFormKind::Require);
 	for(const char* form : {"(doc add-item)", "(clojure.repl/doc add-item)"})
-		for(const std::string& spelled : spellings(form)) {
-			CHECK(recogniseClientForm(spelled).kind == ClientFormKind::Documentation);
-			CHECK(recogniseClientForm(spelled).name == "add-item");
-		}
+		checkRecognised(form, ClientFormKind::Documentation, "add-item");
 	for(const char* form : {"(when-let [requires (resolve 'clojure.main/repl-requires)]\n"
 	                        "  (clojure.core/apply clojure.core/require @requires))",
 	                        "(create-ns 'conjure.internal)\n(intern 'conjure.internal 'initial-ns (symbol (str *ns*)))",
 	                        "(require 'cider.nrepl.pprint)"})
-		for(const std::string& spelled : spellings(form))
-			CHECK(recogniseClientForm(spelled).kind == ClientFormKind::ClientSetup);
+		checkRecognised(form, ClientFormKind::ClientSetup);
 }
 
 TEST_CASE("nrepl_client_forms: ten texts that are the program's, not a client's") {

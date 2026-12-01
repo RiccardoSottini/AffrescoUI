@@ -119,6 +119,8 @@ private:
 	Opened opened_;                               ///< See the constructor.
 	FrameReader frames_;                          ///< Reads the peer's (masked) frames.
 	std::string input_;                           ///< Bytes received and not yet read (reader thread).
+	/// @brief Messages posted to the main thread and not yet handled: the reader adds, the main thread takes away.
+	std::atomic<std::size_t> unhandled_{0};
 
 	std::mutex mutex_;               ///< Guards the queue and the flags below.
 	std::condition_variable wake_;   ///< Wakes the writer.

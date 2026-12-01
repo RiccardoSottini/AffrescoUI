@@ -19,6 +19,10 @@ constexpr std::chrono::milliseconds openingWriteTimeout{1000};
 constexpr std::chrono::milliseconds writeTimeout{10000};
 /// The longest one receive() waits when there is no deadline (close() ends it sooner).
 constexpr std::chrono::milliseconds idleSlice{60000};
+/// The most messages posted to the main thread and not yet handled, as many as a client keeps undelivered by default
+/// (ClientOptions::maxUndelivered): a peer that sends faster than they are handled is closed (1008), so it can't make
+/// the main thread hold an unbounded queue.
+constexpr std::size_t maxUnhandledMessages = 4096;
 
 } // namespace
 
@@ -83,8 +87,11 @@ std::optional<std::string> PeerConnection::open(Clock::time_point deadline) {
 std::optional<std::string> PeerConnection::authenticate(Clock::time_point deadline) {
 	std::optional<std::string> author;
 	for(;;) {
-		while(auto event = frames_.next())
+		while(auto event = frames_.next()) {
+			// a peer that keeps sending pings mustn't hold its slot past the deadline
+			if(Clock::now() >= deadline) return closeWith(1008, "no token came in time");
 			if(authEvent(*event, author)) return author;
+		}
 		const tcp::Received got = receive(deadline);
 		if(got == tcp::Received::TimedOut) return closeWith(1008, "no token came in time");
 		if(got != tcp::Received::Data) return std::nullopt;
@@ -105,8 +112,9 @@ bool PeerConnection::authEvent(const FrameEvent& event, std::optional<std::strin
 		return true;
 	}
 	case FrameEvent::Kind::Ping:
-		static_cast<void>(connection_->send(encodeFrame(Opcode::Pong, event.data), openingWriteTimeout));
-		return false;
+		if(connection_->send(encodeFrame(Opcode::Pong, event.data), openingWriteTimeout)) return false;
+		connection_->close(); // a peer that reads nothing ends its opening, rather than costing a wait per ping
+		return true;
 	case FrameEvent::Kind::Pong: return false;
 	case FrameEvent::Kind::Close:
 		static_cast<void>(connection_->send(encodeFrame(Opcode::Close, closePayload(1000, "")), openingWriteTimeout));
@@ -167,7 +175,16 @@ bool PeerConnection::handleFrames() {
 bool PeerConnection::handle(FrameEvent event) {
 	switch(event.kind) {
 	case FrameEvent::Kind::Message:
-		post([message = std::move(event.data)](PeerConnection& connection) { connection.onMessage(message); });
+		if(unhandled_.fetch_add(1) >= maxUnhandledMessages) {
+			const std::string reason = "Messages arrive faster than they are handled.";
+			log(LogLevel::Warning, "A remote peer from " + connection_->peer() + " was closed: " + reason);
+			queue(encodeFrame(Opcode::Close, closePayload(1008, reason)), true);
+			return false;
+		}
+		post([message = std::move(event.data)](PeerConnection& connection) {
+			--connection.unhandled_;
+			connection.onMessage(message);
+		});
 		return true;
 	case FrameEvent::Kind::Ping: queue(encodeFrame(Opcode::Pong, event.data)); return true;
 	case FrameEvent::Kind::Pong: return true;
