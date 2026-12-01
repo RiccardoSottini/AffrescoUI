@@ -6,6 +6,7 @@
 /// there (SECURITY.md, "The Lisp language").
 
 #include "Expression.hpp"
+#include "ProgramAuthority.hpp"
 #include "StepAuthority.hpp"
 #include "TypedText.hpp"
 
@@ -36,74 +37,6 @@ struct Engine;
 struct StepType;
 class RuntimeConsole;
 
-/// @brief What a step may need of whoever reaches it from a program.
-enum class StepKind : std::uint8_t {
-	None,    ///< Not a step.
-	Free,    ///< Any author's code may run it: what a revision could add to a handler.
-	Control, ///< Controls changes or reaches outside the screen: only the person's and the app's file's code.
-	Review,  ///< Decides on changes: that code, and only from the person's own input.
-};
-
-/// @brief What a step needs. A step this file doesn't name as free or review is a control step, so a new one is refused
-/// until someone says otherwise.
-/// @param name The step's key.
-/// @return Its kind; StepKind::None if it isn't a step.
-[[nodiscard]] StepKind stepKind(std::string_view name);
-
-/// @brief Tells whether a control step that a capability gates is judged by what it uses, as JSON's revision rules
-/// judge it, rather than by who runs it: `invoke`, `request` and `subscribe` naming their method or operation written
-/// out (a revision that writes one is checked against what the screen declares, and reviewed by the person when it
-/// writes or runs: ServiceRules.cpp), and `image` short of a file dialog (RulesControl.cpp).
-/// @param step The step's key.
-/// @param name What it names, written out: the method, or the image's operation; empty if it isn't.
-/// @return true if so.
-[[nodiscard]] bool judgedByUse(std::string_view step, std::string_view name);
-
-/// @brief The step a word of the language runs: its own name, but for those the language has for something else.
-/// @param word The word.
-/// @return The step's key.
-[[nodiscard]] std::string_view stepOfWord(std::string_view word) noexcept;
-
-/// @brief Tells whether an author's code has the authority of the person: the app's own file, or the person.
-/// @param author The author: a commit's, as VersionControl::programAuthors() gives it.
-/// @return true if it has.
-[[nodiscard]] bool isPersonsAuthor(std::string_view author) noexcept;
-
-/// @brief Who a program's entry that nobody is credited with counts as: no one, with the least authority.
-inline constexpr std::string_view unknownAuthor = "unknown";
-
-/// @brief The author a feature's definitions run as: `feature:<name>`, a revision's authority, whoever installed it.
-/// @param feature The feature.
-/// @return The author.
-[[nodiscard]] std::string featureAuthor(std::string_view feature);
-
-/// @brief Tells whether a feature's code may run a step: the flow, writes written out under `state.<feature>`, and
-/// running its own commands, its own definitions and `app.<need>`.
-/// @param key The step's key.
-/// @param value Its value: the path or the name it is given.
-/// @param feature The feature.
-/// @return Whether it may.
-[[nodiscard]] bool featureMayRun(const std::string& key, const json& value, const std::string& feature);
-
-/// @brief The feature an author of running code is (featureAuthor()).
-/// @param author The author.
-/// @return The feature's name; empty for any other author.
-[[nodiscard]] std::string_view featureOfAuthor(std::string_view author) noexcept;
-
-/// @brief Credits each entry of a feature's files (`features/<name>/...`, lisp::effectiveProgram()) to the feature,
-/// except one version control credits to the app's file (`"file"`) of a feature the document has no installed record
-/// of (installedFeature()): what the app's own file shipped is the app's own code.
-/// @param source The document, as versioned.
-/// @param section The program.
-/// @param authors `{file: {name: author}}`, changed.
-void creditFeatures(const json& source, const json& section, json& authors);
-
-/// @brief Tells why a text can't be shown to the person as it is, if it can't: a character that draws nothing, or moves
-/// what is drawn around it, would let a question show other than what runs (ProgramEvaluate.cpp).
-/// @param text The text, UTF-8.
-/// @return Why; std::nullopt if every character of it shows.
-[[nodiscard]] std::optional<std::string> hiddenCharacter(std::string_view text);
-
 /// @brief The live program of a document: one interpreter per version of its `program` section, replaced whole when the
 /// section changes, so that a removed definition goes, an undo is exact, and what a run allocates goes when it ends.
 ///
@@ -132,9 +65,10 @@ public:
 	/// or advice, a macro changed, and the cases lisp::Program::redefine() lists. On any failure the program is the
 	/// earlier version again, in a new interpreter, and it returns false.
 	/// @param section The later version's `program` section.
-	/// @param authors Who wrote each of its entries (VersionControl::programAuthors()), each given one.
+	/// @param program The later version, built with its authors (lisp::programOf()): taken if it returns true, left as
+	/// it was if not, for the caller to load.
 	/// @return true if the program now is the later version.
-	bool redefine(const json& section, const json& authors);
+	bool redefine(const json& section, lisp::Program& program);
 	/// The most text one evaluation takes: what a file of a person's definitions takes (four of lisp::maxEntryBytes).
 	static constexpr std::size_t maxEvaluatedBytes = std::size_t{4} << 20U;
 	/// The file a new definition goes in when nothing names one.
@@ -553,7 +487,9 @@ private:
 	/// @throws lisp::Refusal If it isn't a definition's function: a closure's values go with the event.
 	[[nodiscard]] static json callbackSteps(lisp::Interpreter& interpreter, const lisp::Value& function,
 	                                        std::span<const lisp::Value> arguments, Scope& scope);
-	/// @brief `%read`: the value at a path of the running app.
+	/// @brief `%read`: the value at a path of the running app. Only a handler, which may change what it read, gets a
+	/// copy (format::lookup()); a read elsewhere views the value where it lies (format::lookupInPlace()), and copies
+	/// only what the path computes.
 	/// @param interpreter The interpreter.
 	/// @param arguments The path.
 	/// @return The value, viewed.
@@ -643,135 +579,6 @@ private:
 	std::vector<std::string> hooksRunning_;            ///< The hook points being run.
 	TypedText typed_;                                  ///< What the person typed themselves.
 	std::uint64_t question_ = 0;                       ///< The question asked for an evaluation, if any.
-};
-
-/// @brief Sets what running code sees of where it is called from, as long as it lives. A hook or advice by a stranger
-/// sees nothing of it: the variables and the event around it are what it wasn't given.
-class Programs::Seeing {
-public:
-	/// @brief Sets it.
-	/// @param programs The programs.
-	/// @param frame What it sees.
-	Seeing(Programs& programs, Frame* frame) noexcept
-	    : programs_(programs), outer_(std::exchange(programs.frame_, frame)) {}
-	/// @brief Puts back what it was.
-	~Seeing() { programs_.frame_ = outer_; }
-	Seeing(const Seeing&) = delete;
-	Seeing& operator=(const Seeing&) = delete;
-	Seeing(Seeing&&) = delete;
-	Seeing& operator=(Seeing&&) = delete;
-
-private:
-	Programs& programs_; ///< The programs.
-	Frame* outer_;       ///< What it was.
-};
-
-/// @brief A value read for the screen, as long as it lasts (Programs::read()): only what reads runs, and the state
-/// stays as it is, so what it reads is viewed where it lies.
-class Programs::Reading {
-public:
-	/// @brief Starts it.
-	/// @param programs The programs.
-	explicit Reading(Programs& programs) noexcept;
-	/// @brief Ends it.
-	~Reading();
-	Reading(const Reading&) = delete;
-	Reading& operator=(const Reading&) = delete;
-	Reading(Reading&&) = delete;
-	Reading& operator=(Reading&&) = delete;
-
-private:
-	Programs& programs_;                                 ///< The programs.
-	std::unordered_map<const json*, std::size_t> outer_; ///< What the read around it charged, if any.
-};
-
-/// @brief Links a running interpreter's budget to the event's while it lives: the event's going in, and back when it
-/// ends, whatever ends it.
-class Programs::Linked {
-public:
-	/// @brief Gives the interpreter what the event may still do.
-	/// @param programs The programs.
-	/// @param interpreter The interpreter.
-	Linked(const Programs& programs, lisp::Interpreter& interpreter)
-	    : work_(programs.work()), interpreter_(interpreter) {
-		interpreter_.setBudget({work_.operations, work_.bytes});
-	}
-	/// @brief Gives the event what is left.
-	~Linked() {
-		const lisp::Budget left = interpreter_.budget();
-		work_.operations = left.operations;
-		work_.bytes = left.bytes;
-	}
-	Linked(const Linked&) = delete;
-	Linked& operator=(const Linked&) = delete;
-	Linked(Linked&&) = delete;
-	Linked& operator=(Linked&&) = delete;
-
-private:
-	WorkBudget& work_;               ///< The event's.
-	lisp::Interpreter& interpreter_; ///< The interpreter's.
-};
-
-/// @brief A call of a function, as long as it lasts: it holds its interpreter, whatever happens to the program
-/// meanwhile, what it allocates goes when it ends, and what it spends is the event's.
-class Programs::Entered {
-public:
-	/// @brief Enters.
-	/// @param programs The programs.
-	/// @param frame What it is called from.
-	explicit Entered(Programs& programs, Frame frame)
-	    : programs_(programs), interpreter_(programs.live_), frame_(frame), outer_(programs.enter(&frame_)),
-	      transient_(*interpreter_), linked_(programs, *interpreter_) {}
-	/// @brief Leaves.
-	~Entered() { programs_.frame_ = outer_; }
-	Entered(const Entered&) = delete;
-	Entered& operator=(const Entered&) = delete;
-	Entered(Entered&&) = delete;
-	Entered& operator=(Entered&&) = delete;
-
-	/// @brief The interpreter. @return It.
-	[[nodiscard]] lisp::Interpreter& interpreter() const noexcept { return *interpreter_; }
-
-private:
-	Programs& programs_;                             ///< The programs.
-	std::shared_ptr<lisp::Interpreter> interpreter_; ///< Running code keeps its version.
-	Frame frame_;                                    ///< What it is called from.
-	Frame* outer_;                                   ///< The call around it.
-	lisp::Interpreter::Transient transient_;         ///< What it allocates.
-	Linked linked_;                                  ///< What it spends.
-};
-
-/// @brief Who the steps now running come from, for a piece of work that runs after them to keep (a timer, a call's
-/// callbacks, a sound's actions): restored around it with an AuthorityScope, running later lends it nothing.
-/// @param engine The runtime.
-/// @return A copy of the authority now, or std::nullopt for the screen's own steps.
-[[nodiscard]] KeptAuthority keptAuthority(const Engine& engine);
-
-/// @brief Sets who the steps now running come from, as long as it lives. Work a peer's run scheduled is judged by
-/// its effect when it ends, as the run was (RunControl::stateDenial()): a change of the state refused so is put back.
-class AuthorityScope {
-public:
-	/// @brief Sets it.
-	/// @param engine The runtime.
-	/// @param authority Who, or nullptr for none: the screen's own steps.
-	/// @param judged Whether the work of a run is judged by its effect here; false for the run itself, which judges it.
-	AuthorityScope(Engine& engine, const StepAuthority* authority, bool judged = true);
-	/// @brief Sets what a piece of later work kept (keptAuthority()).
-	/// @param engine The runtime.
-	/// @param kept What it kept; outlives the scope.
-	AuthorityScope(Engine& engine, const KeptAuthority& kept) : AuthorityScope(engine, kept ? &*kept : nullptr) {}
-	/// @brief Puts back what it was.
-	~AuthorityScope();
-	AuthorityScope(const AuthorityScope&) = delete;
-	AuthorityScope& operator=(const AuthorityScope&) = delete;
-	AuthorityScope(AuthorityScope&&) = delete;
-	AuthorityScope& operator=(AuthorityScope&&) = delete;
-
-private:
-	Engine& engine_;                                ///< The runtime.
-	const StepAuthority* outer_;                    ///< What it was.
-	std::shared_ptr<const StepAuthority::Run> run_; ///< The run whose scheduled work is judged here, or null.
-	json before_;                                   ///< The state when that work began.
 };
 
 } // namespace affresco::format

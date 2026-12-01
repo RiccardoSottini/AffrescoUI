@@ -152,6 +152,8 @@ target_sources(affrescoui_format PRIVATE
 	src/programs/Programs.cpp
 	src/programs/ProgramSteps.cpp
 	src/programs/ProgramEvaluate.cpp
+	src/programs/ProgramDescribe.cpp
+	src/programs/ProgramCharacters.cpp
 	src/programs/ProgramExtensions.cpp
 	src/programs/ProgramConsole.cpp
 	src/programs/ProgramFeatures.cpp
@@ -243,7 +245,8 @@ target_sources(affrescoui_format PRIVATE src/properties/Properties.cpp src/prope
 # reference: the reference of nodes, sections and tables (the schema, SCREEN_FORMAT.md) and the catalog
 target_sources(affrescoui_format PRIVATE src/reference/Reference.cpp src/reference/ReferenceNodes.cpp
 	src/reference/ReferenceNodeTypes.cpp src/reference/ReferenceSceneKeys.cpp src/reference/ReferenceNodeEvents.cpp
-	src/reference/ReferenceSections.cpp src/reference/ReferenceTables.cpp src/reference/ReferenceImages.cpp
+	src/reference/ReferenceSections.cpp src/reference/ReferenceSteps.cpp src/reference/ReferenceTables.cpp
+	src/reference/ReferenceImages.cpp
 	src/reference/Catalog.cpp)
 # sections: the section registry, the sections, the capability sections and the design tokens
 target_sources(affrescoui_format PRIVATE src/sections/Sections.cpp src/sections/CapabilitySections.cpp
@@ -257,12 +260,14 @@ target_sources(affrescoui_format PRIVATE src/app/App.cpp)
 target_sources(affrescoui_format PRIVATE src/features/FeatureManifest.cpp src/features/FeatureCatalog.cpp
 	src/features/FeatureSignatures.cpp src/features/Features.cpp)
 # features that hold Lisp, and upgrading an installed version to a later release
-target_sources(affrescoui_format PRIVATE src/features/FeaturePrograms.cpp src/features/FeatureUpgrade.cpp)
+target_sources(affrescoui_format PRIVATE src/features/FeaturePrograms.cpp src/features/FeatureReach.cpp
+	src/features/FeatureExtensions.cpp src/features/FeatureUpgrade.cpp)
 # packages: a shared version of an app in one file (Package.hpp): its format, writing one, and installing one
 target_sources(affrescoui_format PRIVATE src/packages/Package.cpp src/packages/PackageExport.cpp
 	src/packages/PackageInstall.cpp)
 # composition: features merged into a screen and proven, contribution points, contributions (RFC 0001), versions
-target_sources(affrescoui_format PRIVATE src/composition/Composition.cpp src/composition/ComposedVersions.cpp
+target_sources(affrescoui_format PRIVATE src/composition/Composition.cpp src/composition/CompositionValues.cpp
+	src/composition/ComposedVersions.cpp
 	src/composition/CompositionProof.cpp src/composition/ContributionPoints.cpp src/composition/Contributions.cpp)
 # adapters: other UI formats (A2UI, Adaptive Cards) read into screens, and a feature's needs bound to an app
 target_sources(affrescoui_format PRIVATE src/adapters/Layout.cpp src/adapters/A2ui.cpp src/adapters/A2uiComponents.cpp

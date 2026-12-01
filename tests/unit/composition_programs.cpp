@@ -15,7 +15,9 @@
 
 #include <doctest/doctest.h>
 
+#include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -545,4 +547,16 @@ TEST_CASE("composition: the features service composes into a JSON host as before
 	stored.erase("installed");
 	CHECK(stored.dump() == proven.record.dump());
 	CHECK(repository.sourceDocument() == repository.document());
+}
+
+TEST_CASE("composition: the proof's record goes after the host's last order, at most the largest an int holds") {
+	const auto orderAfter = [](const json& order) {
+		json host = jsonHost();
+		host["features"]["other"] = {{"order", order}};
+		return prove(host).record["order"];
+	};
+	CHECK(orderAfter(30) == 40);
+	CHECK(orderAfter(std::numeric_limits<int>::max() - 10) == std::numeric_limits<int>::max());
+	CHECK(orderAfter(std::numeric_limits<int>::max()) == std::numeric_limits<int>::max()); // no overflow past it
+	CHECK(orderAfter(std::int64_t{1} << 40) == std::numeric_limits<int>::max());           // nor a wrap around it
 }

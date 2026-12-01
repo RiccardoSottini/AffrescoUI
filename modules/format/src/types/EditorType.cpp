@@ -16,6 +16,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -117,9 +119,12 @@ void applyFindStep(TextEditor& editor, const json& find, const std::string& at) 
 	const auto found = std::ranges::find(steps, std::string_view(name), &std::pair<std::string_view, Step>::first);
 	if(found == steps.end()) fail(at + ".step", "expected first, next, previous, replace or replaceAll");
 	const float request = number(find["request"], at + ".request");
-	if(request < 1) return; // none asked for yet
+	if(!(request >= 1)) return; // none asked for yet (or, from a computed value, not a number)
 	const std::string replacement = find.contains("replace") ? text(find["replace"]) : std::string();
-	static_cast<void>(editor.findStep(found->second, replacement, static_cast<std::uint64_t>(request)));
+	// Converting a number past what the count holds is undefined: such a request is the largest
+	constexpr std::uint64_t most = std::numeric_limits<std::uint64_t>::max();
+	const std::uint64_t asked = request >= static_cast<float>(most) ? most : static_cast<std::uint64_t>(request);
+	static_cast<void>(editor.findStep(found->second, replacement, asked));
 }
 
 /// @brief Sets an editor's find highlight: {text, regex, wholeWord, caseSensitive, inSelection}, or none, and runs
@@ -238,54 +243,76 @@ void applyLanguage(TextEditor& editor, const json& values, const PropertyReader&
 	});
 }
 
-/// @brief Sets an editor's view: wrap, folds, decorations, find and matchStyle, brackets and bracketStyle,
-/// indentGuides, whitespace, foldMarkers, tabSize, rulers, minimap with minimapStyle, minimapWidth and minimapViewport,
-/// scrollMarks, composition, caretStyle and readOnly.
+/// @brief Reads one of an editor's yes-or-no keys.
+/// @param values The node's values.
+/// @param key The key.
+/// @param path The node's place, for errors.
+/// @return Its value, or false if not given.
+/// @throws DocumentError If it isn't a boolean.
+bool flagOf(const json& values, const char* key, const std::string& path) {
+	return values.contains(key) && boolean(values[key], path + "." + key);
+}
+
+/// @brief Reads one of an editor's keys that names one of two styles.
+/// @param values The node's values.
+/// @param key The key.
+/// @param first The style when it isn't given.
+/// @param second The other style.
+/// @param path The node's place, for errors.
+/// @return true if it names the second.
+/// @throws DocumentError If it names neither.
+bool secondChoice(const json& values, const char* key, const char* first, const char* second, const std::string& path) {
+	const std::string chosen = values.contains(key) ? string(values[key], path + "." + key) : first;
+	if(chosen != first && chosen != second)
+		fail(path + "." + key, std::string("expected \"") + first + "\" or \"" + second + "\"");
+	return chosen == second;
+}
+
+/// @brief Reads an editor's "tabSize".
+/// @param values The node's values.
+/// @param path The node's place, for errors.
+/// @return Its spaces, or 4 if not given.
+/// @throws DocumentError If it isn't a whole number from 1 to 16.
+std::size_t tabSizeOf(const json& values, const std::string& path) {
+	if(!values.contains("tabSize")) return 4;
+	const float spaces = number(values["tabSize"], path + ".tabSize");
+	if(spaces < 1.0f || spaces > static_cast<float>(TextEditor::maxTabSize) || spaces != std::floor(spaces)) // NaN too
+		fail(path + ".tabSize", "expected a whole number of spaces, from 1 to 16");
+	return static_cast<std::size_t>(spaces);
+}
+
+/// @brief Reads an editor's "caretStyle".
+/// @param values The node's values.
+/// @param path The node's place, for errors.
+/// @return The style, a line if not given.
+/// @throws DocumentError If it names none.
+TextEditor::CaretStyle caretStyleOf(const json& values, const std::string& path) {
+	const std::string caret = values.contains("caretStyle") ? text(values["caretStyle"]) : std::string("line");
+	if(caret == "line") return TextEditor::CaretStyle::Line;
+	if(caret == "block") return TextEditor::CaretStyle::Block;
+	if(caret == "underline") return TextEditor::CaretStyle::Underline;
+	fail(path + ".caretStyle", "expected line, block or underline");
+}
+
+/// @brief Sets an editor's minimap: minimap with minimapWidth, minimapStyle and minimapViewport, and scrollMarks.
+/// @param editor The editor.
+/// @param values The node's values.
+/// @param path The node's place, for errors.
+void applyMinimap(TextEditor& editor, const json& values, const std::string& path) {
+	editor.setMinimap(flagOf(values, "minimap", path));
+	editor.setScrollMarks(flagOf(values, "scrollMarks", path));
+	editor.setMinimapSize(values.contains("minimapWidth") ? number(values["minimapWidth"], path + ".minimapWidth")
+	                                                      : TextEditor::minimapSize);
+	editor.setMinimapText(secondChoice(values, "minimapStyle", "bars", "text", path));
+	editor.setMinimapViewportOnHover(secondChoice(values, "minimapViewport", "always", "hover", path));
+}
+
+/// @brief Sets an editor's folds, if the node gives them, and its decorations.
 /// @param editor The editor.
 /// @param values The node's values.
 /// @param reader Reads colours.
 /// @param path The node's place, for errors.
-void applyView(TextEditor& editor, const json& values, const PropertyReader& reader, const std::string& path) {
-	const auto flag = [&](const char* key) { return values.contains(key) && boolean(values[key], path + "." + key); };
-	editor.setWrap(flag("wrap"));
-	editor.setBracketMatching(flag("brackets"));
-	const std::string bracketStyle =
-	    values.contains("bracketStyle") ? string(values["bracketStyle"], path + ".bracketStyle") : "fill";
-	if(bracketStyle != "fill" && bracketStyle != "underline")
-		fail(path + ".bracketStyle", R"(expected "fill" or "underline")");
-	editor.setBracketUnderline(bracketStyle == "underline");
-	editor.setIndentGuides(flag("indentGuides"));
-	editor.setVisibleWhitespace(flag("whitespace"));
-	editor.setFoldMarkers(flag("foldMarkers"));
-	if(values.contains("tabSize")) {
-		const float spaces = number(values["tabSize"], path + ".tabSize");
-		if(!(spaces >= 1.0f && spaces <= static_cast<float>(TextEditor::maxTabSize)) || spaces != std::floor(spaces))
-			fail(path + ".tabSize", "expected a whole number of spaces, from 1 to 16");
-		editor.setTabSize(static_cast<std::size_t>(spaces));
-	} else {
-		editor.setTabSize(4);
-	}
-	editor.setRulers(readList<std::size_t>(values, "rulers", path, lineNumber));
-	editor.setMinimap(flag("minimap"));
-	editor.setScrollMarks(flag("scrollMarks"));
-	editor.setMinimapSize(values.contains("minimapWidth") ? number(values["minimapWidth"], path + ".minimapWidth")
-	                                                      : TextEditor::minimapSize);
-	const auto choice = [&](const char* key, const char* first, const char* second) {
-		const std::string chosen = values.contains(key) ? string(values[key], path + "." + key) : first;
-		if(chosen != first && chosen != second)
-			fail(path + "." + key, std::string("expected \"") + first + "\" or \"" + second + "\"");
-		return chosen == second;
-	};
-	editor.setMinimapText(choice("minimapStyle", "bars", "text"));
-	editor.setMinimapViewportOnHover(choice("minimapViewport", "always", "hover"));
-	editor.setMatchOutline(choice("matchStyle", "fill", "outline"));
-	editor.setComposition(std::string_view(values.contains("composition") ? text(values["composition"]) : std::string()));
-	editor.setReadOnly(flag("readOnly"));
-	const std::string caret = values.contains("caretStyle") ? text(values["caretStyle"]) : std::string("line");
-	if(caret == "line") editor.setCaretStyle(TextEditor::CaretStyle::Line);
-	else if(caret == "block") editor.setCaretStyle(TextEditor::CaretStyle::Block);
-	else if(caret == "underline") editor.setCaretStyle(TextEditor::CaretStyle::Underline);
-	else fail(path + ".caretStyle", "expected line, block or underline");
+void applyMarks(TextEditor& editor, const json& values, const PropertyReader& reader, const std::string& path) {
 	// Folds the user made stay until the document gives others
 	if(values.contains("folds"))
 		editor.offerFolds(readList<FoldRange>(values, "folds", path, [](const json& value, const std::string& at) {
@@ -297,6 +324,31 @@ void applyView(TextEditor& editor, const json& values, const PropertyReader& rea
 	    readList<EditorDecoration>(values, "decorations", path, [&reader](const json& value, const std::string& at) {
 		    return readDecoration(value, reader, at);
 	    }));
+}
+
+/// @brief Sets an editor's view: wrap, folds, decorations, find and matchStyle, brackets and bracketStyle,
+/// indentGuides, whitespace, foldMarkers, tabSize, rulers, minimap with minimapStyle, minimapWidth and minimapViewport,
+/// scrollMarks, composition, caretStyle and readOnly. Each key is read in this order, so the first error is the same.
+/// @param editor The editor.
+/// @param values The node's values.
+/// @param reader Reads colours.
+/// @param path The node's place, for errors.
+void applyView(TextEditor& editor, const json& values, const PropertyReader& reader, const std::string& path) {
+	editor.setWrap(flagOf(values, "wrap", path));
+	editor.setBracketMatching(flagOf(values, "brackets", path));
+	editor.setBracketUnderline(secondChoice(values, "bracketStyle", "fill", "underline", path));
+	editor.setIndentGuides(flagOf(values, "indentGuides", path));
+	editor.setVisibleWhitespace(flagOf(values, "whitespace", path));
+	editor.setFoldMarkers(flagOf(values, "foldMarkers", path));
+	editor.setTabSize(tabSizeOf(values, path));
+	editor.setRulers(readList<std::size_t>(values, "rulers", path, lineNumber));
+	applyMinimap(editor, values, path);
+	editor.setMatchOutline(secondChoice(values, "matchStyle", "fill", "outline", path));
+	editor.setComposition(
+	    std::string_view(values.contains("composition") ? text(values["composition"]) : std::string()));
+	editor.setReadOnly(flagOf(values, "readOnly", path));
+	editor.setCaretStyle(caretStyleOf(values, path));
+	applyMarks(editor, values, reader, path);
 	applyFind(editor, values, path);
 }
 
@@ -346,7 +398,15 @@ void showText(Panel& panel, const json* bound, const json& properties, std::opti
 	auto* editor = dynamic_cast<TextEditor*>(&panel);
 	if(!editor) return;
 	if(bound) {
-		editor->setText(text(*bound));
+		// A bound text is read where it lies, not copied: setText() compares it and does nothing when it is unchanged
+		if(bound->is_string()) editor->setText(bound->get_ref<const std::string&>());
+		else editor->setText(text(*bound));
+	} else if(const auto given = properties.find("text"); given != properties.end() && given->is_string()) {
+		const std::string& now = given->get_ref<const std::string&>(); // copied only when it changed
+		if(lastText != now) {
+			editor->setText(now);
+			lastText = now;
+		}
 	} else {
 		const std::optional<std::string> newText =
 		    properties.contains("text") ? std::optional<std::string>(text(properties["text"])) : std::nullopt;

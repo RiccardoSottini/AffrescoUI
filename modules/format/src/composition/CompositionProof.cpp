@@ -17,7 +17,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <format>
+#include <limits>
 #include <ranges>
 
 namespace affresco::format {
@@ -120,14 +122,15 @@ json sourceScreen(const json& host) {
 
 /// @brief The place after the next order among a document's features.
 /// @param document The document.
-/// @return The highest order plus 10.
+/// @return The highest order plus 10, at most the largest an int holds.
 int nextOrder(const json& document) {
-	int order = 0;
+	// A host may hold any number: it is read in 64 bits and capped, as Features::installRevision() does
+	std::int64_t order = 0;
 	if(const auto features = document.find("features"); features != document.end() && features->is_object())
 		for(const auto& [name, record] : features->items())
 			if(record.is_object() && record.contains("order") && record["order"].is_number_integer())
-				order = std::max(order, record["order"].get<int>());
-	return order + 10;
+				order = std::max(order, record["order"].get<std::int64_t>());
+	return static_cast<int>(std::min<std::int64_t>(order, std::numeric_limits<int>::max() - 10) + 10);
 }
 
 /// @brief The composition problems a document has that the host hasn't.

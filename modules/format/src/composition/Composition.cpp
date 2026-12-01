@@ -3,6 +3,7 @@
 /// checks (requirements, namespaces, conflicts) before each merge.
 
 #include "Composition.hpp"
+#include "CompositionValues.hpp"
 #include "AdapterMapping.hpp"
 #include "FeatureManifest.hpp"
 #include "FeaturePrograms.hpp"
@@ -13,7 +14,6 @@
 #include <affresco/lisp/Document.hpp>
 
 #include <algorithm>
-#include <deque>
 #include <array>
 #include <format>
 #include <map>
@@ -27,185 +27,16 @@ namespace {
 /// The sections a feature's declarations join under `<name>.<key>`.
 constexpr auto prefixedSections = std::to_array<std::string_view>({"actions", "components", "styles", "settings"});
 
-/// @brief Escapes a key for a JSON Pointer (RFC 6901).
-/// @param key The key.
-/// @return It, with '~' as "~0" and '/' as "~1".
-std::string pointerKey(std::string_view key) {
-	std::string text;
-	for(const char c : key) text += c == '~' ? "~0" : c == '/' ? "~1" : std::string(1, c);
-	return text;
-}
-
-/// @brief Tells whether a character can be part of a name in an expression, so a match next to it is no whole name.
-/// @param c The character.
-/// @return true for a letter, a digit, '_' or '.'.
-bool nameCharacter(char c) {
-	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.';
-}
-
-/// @brief Replaces every whole `app.<name>` in a text, building the result in one pass.
-/// @param text The text.
-/// @param name The export's name ("editor.text").
-/// @param expression What it stands for.
-/// @param room How many bytes the replacements may still add, lowered by what they add.
-/// @return The text, changed, or std::nullopt if the replacements would add more than `room`.
-std::optional<std::string> replaceName(std::string text, const std::string& name, const std::string& expression,
-                                       std::size_t& room) {
-	const std::string target = "app." + name;
-	const std::size_t added = expression.size() > target.size() ? expression.size() - target.size() : 0;
-	std::string result;
-	std::size_t copied = 0;
-	for(std::size_t at = text.find(target); at != std::string::npos; at = text.find(target, at)) {
-		const std::size_t end = at + target.size();
-		if((at > 0 && nameCharacter(text[at - 1])) || (end < text.size() && nameCharacter(text[end]) && text[end] != '.') ||
-		   (end < text.size() && text[end] == '.' && end + 1 < text.size() && !nameCharacter(text[end + 1]))) {
-			at = end;
-			continue;
-		}
-		if(added > room) return std::nullopt;
-		room -= added;
-		result.append(text, copied, at - copied).append(expression);
-		copied = at = end;
-	}
-	if(copied == 0) return text;
-	result.append(text, copied);
-	return result;
-}
-
-/// @brief The expression inside "{{...}}".
-/// @param value "{{ expr }}".
-/// @return "expr", or std::nullopt if the text isn't exactly one expression.
-std::optional<std::string> soleExpression(const std::string& value) {
-	const auto first = value.find_first_not_of(" \t\n");
-	const auto last = value.find_last_not_of(" \t\n");
-	if(first == std::string::npos || value.compare(first, 2, "{{") != 0 || last < first + 3 ||
-	   value.compare(last - 1, 2, "}}") != 0)
-		return std::nullopt;
-	std::string inner = value.substr(first + 2, last - 1 - (first + 2));
-	if(inner.contains("{{") || inner.contains("}}")) return std::nullopt;
-	return inner;
-}
-
-/// @brief Replaces `app.<name>` with the exports' expressions in every text of a value: `(expr)` inside "{{...}}",
-/// the bare expression in a path ("in": "app.workspace.files").
-/// @param value The value, changed in place.
-/// @param exports The exports, longest names first.
-/// @param room How many bytes the replacements may still add, lowered by what they add.
-/// @param depth How deep the walk is, bounded by maxNesting.
-/// @return false if the replacements would add more than `room` (the value is then partly replaced).
-bool replaceExports(json& value, const std::vector<std::pair<std::string, std::string>>& exports, std::size_t& room,
-                    int depth = 0) {
-	if(depth > maxNesting) return true;
-	if(value.is_structured()) {
-		for(auto& item : value)
-			if(!replaceExports(item, exports, room, depth + 1)) return false;
-		return true;
-	}
-	if(!value.is_string() || !value.get_ref<const std::string&>().contains("app.")) return true;
-	std::optional<std::string> text = value.get<std::string>();
-	const bool expression = text->contains("{{");
-	for(const auto& [name, replacement] : exports) {
-		text = replaceName(std::move(*text), name, expression ? "(" + replacement + ")" : replacement, room);
-		if(!text) return false;
-	}
-	value = std::move(*text);
-	return true;
-}
-
-/// @brief Gives every `"use": "<alias>.<component>"` in a value the feature's name instead of the alias.
-/// @param value The value, changed in place.
-/// @param aliases Alias to feature.
-/// @param depth How deep the walk is, bounded by maxNesting.
-void resolveImports(json& value, const std::map<std::string, std::string, std::less<>>& aliases, int depth = 0) {
-	if(depth > maxNesting || !value.is_structured()) return;
-	if(value.is_object())
-		if(const auto use = value.find("use"); use != value.end() && use->is_string()) {
-			const std::string& name = use->get_ref<const std::string&>();
-			if(const auto dot = name.find('.'); dot != std::string::npos)
-				if(const auto alias = aliases.find(std::string_view(name).substr(0, dot)); alias != aliases.end())
-					*use = alias->second + name.substr(dot);
-		}
-	for(auto& item : value) resolveImports(item, aliases, depth + 1);
-}
-
-/// @brief Collects the ids in a node tree.
-/// @param node The node.
-/// @param ids Receives them.
-/// @param depth How deep the walk is, bounded by maxNesting.
-void idsIn(const json& node, std::vector<std::string>& ids, int depth = 0) {
-	if(depth > maxNesting || !node.is_object()) return;
-	if(const auto id = node.find("id"); id != node.end() && id->is_string()) ids.push_back(id->get<std::string>());
-	if(const auto children = node.find("children"); children != node.end() && children->is_array())
-		for(const auto& child : *children) idsIn(child, ids, depth + 1);
-}
-
-/// @brief Collects the contribution points of a node tree.
-/// @param node The node.
-/// @param pointer Its JSON Pointer.
-/// @param points Receives point name to node pointer.
-/// @param problems Receives a point declared twice.
-/// @param depth How deep the walk is, bounded by maxNesting.
-void pointsIn(const json& node, const std::string& pointer, std::map<std::string, std::string, std::less<>>& points,
-              std::vector<std::string>& problems, int depth = 0) {
-	if(depth > maxNesting || !node.is_object()) return;
-	if(const auto point = node.find("point");
-	   point != node.end() && point->is_string() && !points.emplace(point->get<std::string>(), pointer).second)
-		problems.push_back(std::format("{}.point: the contribution point '{}' is declared twice", placeOf(pointer),
-		                               point->get<std::string>()));
-	if(const auto children = node.find("children"); children != node.end() && children->is_array())
-		for(std::size_t index = 0; index < children->size(); ++index)
-			pointsIn((*children)[index], std::format("{}/children/{}", pointer, index), points, problems, depth + 1);
-}
-
-/// @brief Removes "point" from every node of a tree: it is only composition's to read.
-/// @param node The node.
-/// @param depth How deep the walk is, bounded by maxNesting.
-void dropPoints(json& node, int depth = 0) {
-	if(depth > maxNesting || !node.is_object()) return;
-	node.erase("point");
-	if(const auto children = node.find("children"); children != node.end() && children->is_array())
-		for(auto& child : *children) dropPoints(child, depth + 1);
-}
-
-/// @brief Tells whether an object has a key starting with a prefix.
-/// @param object The object (or anything else, which has none).
-/// @param prefix The prefix.
-/// @return The first such key, or std::nullopt.
-std::optional<std::string> keyStartingWith(const json& object, const std::string& prefix) {
-	if(!object.is_object()) return std::nullopt;
-	for(const auto& [key, value] : object.items())
-		if(key.starts_with(prefix)) return key;
-	return std::nullopt;
-}
-
-/// @brief Tells whether two values are the same, whatever the order of their keys.
-/// @param a One.
-/// @param b The other.
-/// @return true if they are.
-bool sameValue(const json& a, const json& b) {
-	return nlohmann::json::parse(a.dump()) == nlohmann::json::parse(b.dump());
-}
-
-/// @brief What a feature's program built, kept for the next composition: a revision recomposes the screen, and each
-/// feature's program builds once while it doesn't change.
-/// @param feature The feature.
-/// @param provides Its record's `provides`, with a `program`.
-/// @return What its build gave.
-const BuiltFeature& cachedBuild(const std::string& feature, const json& provides) {
-	struct Built {
-		std::string feature; ///< The feature.
-		json program;        ///< Its program.
-		BuiltFeature built;  ///< What it built.
-	};
-	constexpr std::size_t kept = 16;
-	thread_local std::deque<Built> cache;
-	const json& program = provides.at("program");
-	for(const Built& entry : cache)
-		if(entry.feature == feature && entry.program == program) return entry.built;
-	if(cache.size() == kept) cache.pop_front();
-	cache.push_back({feature, program, builtFeature(feature, provides)});
-	return cache.back().built;
-}
+using composing::cachedBuild;
+using composing::dropPoints;
+using composing::idsIn;
+using composing::keyStartingWith;
+using composing::pointerKey;
+using composing::pointsIn;
+using composing::replaceExports;
+using composing::resolveImports;
+using composing::sameValue;
+using composing::soleExpression;
 
 /// @brief Merges a document's features into its screen, one at a time, checking each first.
 class Composer {
