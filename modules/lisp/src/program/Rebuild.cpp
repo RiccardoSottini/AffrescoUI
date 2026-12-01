@@ -29,6 +29,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -39,6 +40,28 @@ namespace {
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): a thread's own count, read by its tests
 thread_local RebuildStatistics statistics; ///< See rebuildStatistics().
+
+/// @brief A map by name from pairs already sorted by name (and unique, for a map): linear, keeping equal names' order.
+/// @param sorted The pairs, sorted by name.
+/// @return The map.
+template <class Map> Map sortedInto(const std::vector<std::pair<std::string_view, std::size_t>>& sorted) {
+#ifdef __cpp_lib_flat_map
+	typename Map::key_container_type names;
+	typename Map::mapped_container_type where;
+	names.reserve(sorted.size());
+	where.reserve(sorted.size());
+	for(const auto& [name, at] : sorted) {
+		names.push_back(name);
+		where.push_back(at);
+	}
+	if constexpr(std::is_same_v<Map, NameIndex>) return Map(std::sorted_unique, std::move(names), std::move(where));
+	else return Map(std::sorted_equivalent, std::move(names), std::move(where));
+#else
+	Map map;
+	for(const auto& [name, at] : sorted) map.emplace_hint(map.end(), name, at);
+	return map;
+#endif
+}
 
 /// @brief What a build in part runs and loads, by the program's entries.
 struct PartPlan {
@@ -341,20 +364,8 @@ void indexRecord(BuildRecord& record) {
 	const auto [repeated, end] = std::ranges::unique(places, {}, &Place::first);
 	places.erase(repeated, end);
 	std::ranges::stable_sort(users, {}, &Place::first);
-	const auto split = [](const std::vector<Place>& sorted) {
-		std::pair<std::vector<std::string_view>, std::vector<std::size_t>> columns;
-		columns.first.reserve(sorted.size());
-		columns.second.reserve(sorted.size());
-		for(const auto& [name, at] : sorted) {
-			columns.first.push_back(name);
-			columns.second.push_back(at);
-		}
-		return columns;
-	};
-	auto [names, where] = split(places);
-	record.index = decltype(record.index)(std::sorted_unique, std::move(names), std::move(where));
-	auto [used, by] = split(users);
-	record.users = decltype(record.users)(std::sorted_equivalent, std::move(used), std::move(by));
+	record.index = sortedInto<NameIndex>(places);
+	record.users = sortedInto<NameUsers>(users);
 }
 
 /// @brief Escapes a name for a JSON pointer.

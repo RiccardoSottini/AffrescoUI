@@ -10,7 +10,12 @@
 #include <affresco/lisp/Program.hpp>
 
 #include <cstdint>
+#include <version>
+#ifdef __cpp_lib_flat_map
 #include <flat_map>
+#else
+#include <map>
+#endif
 #include <map>
 #include <set>
 #include <memory>
@@ -38,14 +43,22 @@ struct DefinitionBuilt {
 	std::vector<UndefinedName> truth;     ///< Its truth tests (Program::truthTests()).
 };
 
+#ifdef __cpp_lib_flat_map
+using NameIndex = std::flat_map<std::string_view, std::size_t, std::less<>>;      ///< Places by name (sorted arrays).
+using NameUsers = std::flat_multimap<std::string_view, std::size_t, std::less<>>; ///< Users by name (sorted arrays).
+#else
+using NameIndex = std::map<std::string_view, std::size_t, std::less<>>;      ///< Places by name (no <flat_map> here).
+using NameUsers = std::multimap<std::string_view, std::size_t, std::less<>>; ///< Users by name (no <flat_map> here).
+#endif
+
 /// @brief What a build kept of each definition, in the order the build ran them (macros, then the rest, each in the
 /// order of their entries).
 struct BuildRecord {
 	std::vector<std::shared_ptr<const DefinitionBuilt>> definitions; ///< Each definition's.
 	/// Each one's place in definitions, by its name: the names are the definitions' own, which the record keeps.
-	std::flat_map<std::string_view, std::size_t, std::less<>> index;
+	NameIndex index;
 	/// By name, the definitions that use it, each name's in their order; the names are the definitions' own.
-	std::flat_multimap<std::string_view, std::size_t, std::less<>> users;
+	NameUsers users;
 	bool inPart = false; ///< A later build may start from it: see Program::rebuild() for when one may not.
 	/// The program's files' `ns` forms, as file and text, in order (Program::namespaceForms()): a later build starts
 	/// from it only when its own are the same, as names then resolve as they did.

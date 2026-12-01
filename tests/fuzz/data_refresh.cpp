@@ -11,7 +11,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <print>
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::size_t read = 0;
@@ -22,11 +21,11 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	affresco::test::RefreshDriver driver(pick);
 	for(int operation = 0; read < size && operation < 400; ++operation)
 		if(const std::optional<std::string> failure = driver.step()) {
-			std::println(stderr, "{}", *failure);
+			std::fprintf(stderr, "%s\n", failure->c_str());
 			affresco::fuzz::broken("refresh() equals a full read");
 		}
 	if(const std::optional<std::string> failure = driver.checkAll()) {
-		std::println(stderr, "{}", *failure);
+		std::fprintf(stderr, "%s\n", failure->c_str());
 		affresco::fuzz::broken("refresh() equals a full read");
 	}
 	return 0;
