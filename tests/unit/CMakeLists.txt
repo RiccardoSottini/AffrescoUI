@@ -23,7 +23,9 @@ target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affre
 	${PROJECT_SOURCE_DIR}/modules/services/src
 	${PROJECT_SOURCE_DIR}/modules/lisp/src # its headers include each other by folder: "machine/Namespaces.hpp"
 	${PROJECT_SOURCE_DIR}/apps/shared) # Templates.hpp
-target_compile_definitions(affrescoui_unit_tests PRIVATE
+# DOCTEST_CONFIG_USE_STD_HEADERS: doctest includes <ostream>, which printing a std::string_view a check compares needs
+# (MSVC fails without it where no other header brought it in)
+target_compile_definitions(affrescoui_unit_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS
 	AFFRESCOUI_FONTS_DIR="${PROJECT_SOURCE_DIR}/examples/shared/fonts"
 	AFFRESCOUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/render/fonts")
 target_include_directories(affrescoui_unit_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR})
@@ -74,7 +76,7 @@ target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURC
 	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared) # idle.cpp: Templates.hpp
 target_include_directories(affrescoui_window_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR}
 	$<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES> ${AFFRESCOUI_GLAD_INCLUDE_DIRS})
-target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE
+target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE DOCTEST_CONFIG_USE_STD_HEADERS
 	AFFRESCOUI_EXAMPLES_DIRECTORY="${PROJECT_SOURCE_DIR}/examples"
 	AFFRESCOUI_FONTS_DIR="${PROJECT_SOURCE_DIR}/examples/shared/fonts"
 	AFFRESCOUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/render/fonts")

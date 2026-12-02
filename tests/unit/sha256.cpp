@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <ostream> // doctest prints a std::string_view with <<
 #include <random>
 #include <string>
 #include <string_view>

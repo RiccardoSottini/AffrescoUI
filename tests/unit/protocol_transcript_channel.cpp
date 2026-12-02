@@ -11,8 +11,8 @@
 #include "CommandBoard.hpp"
 
 #include <affresco/core/Channel.hpp>
+#include <affresco/core/Portable.hpp>
 
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <regex>
@@ -138,9 +138,9 @@ TEST_CASE("protocol transcript: every line three peers receive is the recorded o
 	t.say(t.viewer, R"({"type": "getDocument", "id": 14})");
 	t.say(t.studio, R"({"type": "getHistory", "id": 15})");
 
-	if(const char* record = std::getenv("AFFRESCOUI_RECORD_TRANSCRIPT")) {
-		std::filesystem::create_directories(std::filesystem::path(record).parent_path());
-		std::ofstream(record, std::ios::binary) << t.text;
+	if(const auto record = affresco::environmentVariable("AFFRESCOUI_RECORD_TRANSCRIPT")) {
+		std::filesystem::create_directories(std::filesystem::path(*record).parent_path());
+		std::ofstream(*record, std::ios::binary) << t.text;
 	}
 	const std::string expected = readText(fixturePath());
 	REQUIRE_FALSE(expected.empty());

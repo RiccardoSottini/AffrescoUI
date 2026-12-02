@@ -69,7 +69,8 @@ void scramble(Tile& tile, Seeded& random, bool special) {
 	}
 	for(std::size_t at = 0; at + 1 < bytes.size(); at += 2) {
 		std::uint16_t half = halfFromFloat(static_cast<float>(random.below(1200)) / 1000.0f - 0.1f);
-		if(special && random.chance(6)) half = specialHalves[random.below(specialHalves.size())];
+		if(special && random.chance(6))
+			half = specialHalves[random.below(static_cast<std::uint32_t>(specialHalves.size()))];
 		else if(special && random.chance(40)) half = static_cast<std::uint16_t>(random.below(65536));
 		bytes[at] = static_cast<std::uint8_t>(half & 0xffu);
 		bytes[at + 1] = static_cast<std::uint8_t>(half >> 8);
@@ -363,7 +364,7 @@ private:
 	void fillSettings(Structure& structure, Layer& layer, std::uint32_t index) {
 		layer.visible = !random_.chance(7);
 		static constexpr std::array<float, 6> opacities{0.0f, 0.37f, 1.0f, 1.0f, 0.37f, 1.0f};
-		layer.opacity = opacities[random_.below(opacities.size())];
+		layer.opacity = opacities[random_.below(static_cast<std::uint32_t>(opacities.size()))];
 		if(random_.chance(40)) layer.opacity = random_.chance(2) ? INFINITY : NAN;
 		layer.blend = static_cast<BlendMode>(random_.below(blendModeCount));
 		if(random_.chance(3)) layer.blend = BlendMode::normal;
