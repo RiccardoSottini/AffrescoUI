@@ -10,7 +10,9 @@
 
 #include <doctest/doctest.h>
 
+#if defined(__unix__) || defined(__APPLE__)
 #include <sys/resource.h>
+#endif
 
 #include <chrono>
 #include <cstddef>
@@ -29,14 +31,19 @@ using affresco::detail::ManualClock;
 namespace {
 
 /// @brief The largest resident memory of this process so far.
-/// @return In megabytes (the unit getrusage() reports is bytes on macOS, kilobytes elsewhere).
+/// @return In megabytes (the unit getrusage() reports is bytes on macOS, kilobytes elsewhere); 0 where there is no
+/// getrusage() (Windows): it is only reported.
 double peakMegabytes() {
+#if defined(__unix__) || defined(__APPLE__)
 	rusage usage{};
 	getrusage(RUSAGE_SELF, &usage);
 #ifdef __APPLE__
 	return static_cast<double>(usage.ru_maxrss) / (1024.0 * 1024.0);
 #else
 	return static_cast<double>(usage.ru_maxrss) / 1024.0;
+#endif
+#else
+	return 0.0;
 #endif
 }
 
