@@ -325,10 +325,12 @@ TEST_CASE("remote peers: unhandled messages that add up past 64 MiB close the pe
 	int closed = 0;
 	fixture.peers.front()->onMessage.connect([&](const std::string&) { ++received; });
 	fixture.peers.front()->onClosed.connect([&] { ++closed; });
-	// 70 messages of 1 MiB, far fewer than the count bound, while the main thread runs nothing
+	// 65 messages of 1 MiB, far fewer than the count bound, while the main thread runs nothing: 64 are held and the
+	// 65th closes the peer. None follows it, so the server closes with nothing left unread: a byte unread at the close
+	// would make Windows reset the connection and drop the Close frame before the test reads it
 	const std::string message =
 	    encodeFrame(Opcode::Text, std::string(std::size_t{1} << 20, 'x'), std::array<std::uint8_t, 4>{1, 2, 3, 4});
-	for(int i = 0; i < 70; ++i)
+	for(int i = 0; i < 65; ++i)
 		if(!peer.connection->send(message, 2s)) break; // fails once the server has closed
 	const auto frame = nextFrame(peer);
 	REQUIRE(frame);

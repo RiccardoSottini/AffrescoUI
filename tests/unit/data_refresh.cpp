@@ -57,9 +57,11 @@ ResultChange refreshed(const Store& store, const json& query, Results& results) 
 
 } // namespace
 
-TEST_CASE("data refresh: after every kind of write, refreshed results equal a full read (20 seeds of 300 writes)") {
+TEST_CASE("data refresh: after every kind of write, refreshed results equal a full read (seeds of 300 writes)") {
+	// 20 seeds, 5 under a sanitizer, which runs them many times slower
+	const std::uint32_t seeds = affresco::test::underSanitizer() ? 5 : 20;
 	std::size_t followed = 0;
-	for(std::uint32_t seed = 1; seed <= 20; ++seed) {
+	for(std::uint32_t seed = 1; seed <= seeds; ++seed) {
 		std::uint32_t random = seed * 2654435761u;
 		affresco::test::RefreshDriver driver([&random](std::uint32_t bound) {
 			random = random * 1664525u + 1013904223u; // the same numbers on every platform
@@ -72,7 +74,7 @@ TEST_CASE("data refresh: after every kind of write, refreshed results equal a fu
 		CHECK_MESSAGE(!failure, failure.value_or(""));
 		followed += driver.followed();
 	}
-	CHECK(followed > 10000); // most refreshes followed the change record by record, without a full read
+	CHECK(followed > seeds * 500); // most refreshes followed the change record by record, without a full read
 }
 
 TEST_CASE("data refresh: nothing written, nothing changes and nothing is read") {

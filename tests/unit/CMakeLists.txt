@@ -65,6 +65,9 @@ target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/e
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::intelligence)
 target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${PROJECT_SOURCE_DIR}/examples")
 add_test(NAME unit COMMAND affrescoui_unit_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+# The longest test: in a parallel ctest it starts first, beside the scenarios, rather than last once they have ended
+# (ctest runs the costliest first, and a fresh build has no times of its own)
+set_tests_properties(unit PROPERTIES COST 100000)
 
 # Tests that need a window (an OpenGL context), so a display or Xvfb, like the rendering check: timers, review
 # steps, shapes, pictures. Helpers.hpp is shared with the unit tests.

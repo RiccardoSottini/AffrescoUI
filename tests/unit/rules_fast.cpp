@@ -49,10 +49,14 @@ void judgeBoth(const affresco::format::Rules& kept, const json& before, const js
 	CHECK(corpus::outcomeOf([&] { kept.validate(after); }) == valid);
 }
 
+/// One document in how many the corpus tests judge: in eight, in 24 under a sanitizer, which runs them many times
+/// slower (AFFRESCOUI_FULL_CORPUS=1 judges all of them).
+constexpr std::size_t sampleEvery = affresco::test::underSanitizer() ? 24 : 8;
+
 } // namespace
 
 TEST_CASE("rules fast paths: a kept Rules judges every revision of the corpus as a fresh one does") {
-	for(const corpus::Document& document : corpus::sampled(corpus::documents())) {
+	for(const corpus::Document& document : corpus::sampled(corpus::documents(), sampleEvery)) {
 		const affresco::format::Rules kept = verifyingRules();
 		const json& start = document.document;
 		judgeBoth(kept, start, withStateStep(start, 1), document.name + ": a state step");
@@ -69,7 +73,7 @@ TEST_CASE("rules fast paths: a kept Rules judges every revision of the corpus as
 }
 
 TEST_CASE("rules fast paths: a key of another shape is checked, and setters and copies forget the memos") {
-	for(const corpus::Document& document : corpus::sampled(corpus::documents())) {
+	for(const corpus::Document& document : corpus::sampled(corpus::documents(), sampleEvery)) {
 		affresco::format::Rules kept = verifyingRules();
 		const json& start = document.document;
 		const json first = withStateStep(start, 1);

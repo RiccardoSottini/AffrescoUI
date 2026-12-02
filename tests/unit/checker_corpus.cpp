@@ -4,15 +4,19 @@
 /// and seeded revisions of each, judged. A shortcut that changes one finding, message or verdict changes a line.
 ///
 /// When a change of the checker's findings is meant (or an example changes), rewrite the file with
-/// `AFFRESCOUI_CHECKER_GOLDEN=write ./build/affrescoui_unit_tests -tc="*corpus*"` and review its diff.
+/// `AFFRESCOUI_CHECKER_GOLDEN=write ./build/affrescoui_unit_tests -tc="*corpus*"` and review its diff. Under a
+/// sanitizer, which runs it many times slower, one document in eight is read against its own lines of the file
+/// (corpus::sampled(); all of them with AFFRESCOUI_FULL_CORPUS=1).
 
 #include "Checker.hpp"
 #include "CheckerCorpus.hpp"
+#include "Helpers.hpp"
 
 #include <affresco/core/Portable.hpp>
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -57,11 +61,12 @@ void recordJudged(const corpus::Document& document, std::vector<std::string>& li
 	}
 }
 
-/// @brief The corpus's lines.
-/// @return Them, one per finding or verdict.
-std::vector<std::string> corpusLines() {
+/// @brief The lines of some of the corpus's documents.
+/// @param documents The documents, in the corpus's order.
+/// @return Their lines, one per finding or verdict.
+std::vector<std::string> corpusLines(const std::vector<corpus::Document>& documents) {
 	std::vector<std::string> lines;
-	for(const corpus::Document& document : corpus::documents()) {
+	for(const corpus::Document& document : documents) {
 		lines.push_back("== " + document.name);
 		recordFindings(document.document, lines);
 		for(const corpus::Variant& mutation : corpus::mutations(document)) {
@@ -74,20 +79,43 @@ std::vector<std::string> corpusLines() {
 	return lines;
 }
 
+/// @brief The golden file's lines of some documents: each document's lines run from its "== name" line to the next
+/// document's (its mutations' and its judged lines read "== name | ...").
+/// @param golden The golden file's lines.
+/// @param documents The documents, in the corpus's order.
+/// @return Their lines, in order.
+std::vector<std::string> goldenOf(const std::vector<std::string>& golden,
+                                  const std::vector<corpus::Document>& documents) {
+	std::vector<std::string> kept;
+	bool keep = false;
+	for(const std::string& line : golden) {
+		if(line.starts_with("== ") && !line.contains(" | "))
+			keep = std::ranges::any_of(documents,
+			                           [&](const corpus::Document& document) { return line == "== " + document.name; });
+		if(keep) kept.push_back(line);
+	}
+	return kept;
+}
+
 } // namespace
 
 TEST_CASE("checker corpus: the findings and verdicts on every example, screen and seeded change are as recorded") {
-	const std::vector<std::string> lines = corpusLines();
-	REQUIRE(lines.size() > 1000U);
 	if(affresco::environmentVariable("AFFRESCOUI_CHECKER_GOLDEN") == "write") {
+		const std::vector<std::string> lines = corpusLines(corpus::documents());
+		REQUIRE(lines.size() > 1000U);
 		std::ofstream out(goldenFile(), std::ios::binary);
 		for(const std::string& line : lines) out << line << '\n';
 		return;
 	}
+	const std::vector<corpus::Document> documents =
+	    affresco::test::underSanitizer() ? corpus::sampled(corpus::documents()) : corpus::documents();
+	const std::vector<std::string> lines = corpusLines(documents);
+	REQUIRE(lines.size() > 10 * documents.size());
 	std::ifstream in(goldenFile(), std::ios::binary);
 	REQUIRE(in);
-	std::vector<std::string> golden;
-	for(std::string line; std::getline(in, line);) golden.push_back(line);
+	std::vector<std::string> read;
+	for(std::string line; std::getline(in, line);) read.push_back(line);
+	const std::vector<std::string> golden = goldenOf(read, documents);
 	std::size_t differences = 0;
 	for(std::size_t i = 0; i < std::max(lines.size(), golden.size()) && differences < 10; ++i) {
 		const std::string now = i < lines.size() ? lines[i] : "(none)";

@@ -378,7 +378,8 @@ TEST_CASE("net client: a close without a code is answered with one without a cod
 	                              {{}, {}, [&](std::optional<network::Failure> failure) { closed = std::move(failure); }});
 	REQUIRE(executor.runUntil([&] { return closed.has_value(); }));
 	CHECK_FALSE(*closed); // before, the client reported "The server closed the connection (1005)."
-	REQUIRE(executor.runUntil([&] { return answered.load(); }));
+	// The server's thread sets it and posts nothing, so it is polled: runUntil() would wait out its whole limit
+	REQUIRE(affresco::test::waitUntil([&] { return answered.load(); }));
 	// Before, the client sent 1005 back, which RFC 6455 section 7.4.1 forbids on the wire
 	CHECK(static_cast<std::uint8_t>(answer[0]) == 0x88); // FIN, close
 	CHECK(static_cast<std::uint8_t>(answer[1]) == 0x80); // masked, no payload

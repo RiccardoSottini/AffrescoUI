@@ -61,14 +61,16 @@ inline std::optional<json> exampleDocument(const std::filesystem::path& file) {
 	}
 }
 
-/// @brief A sample of the corpus for the tests that judge each document many times, in verify mode: one document in
-/// eight, all of them with AFFRESCOUI_FULL_CORPUS=1 (checker_corpus.cpp reads every document against its golden file).
+/// @brief A sample of the corpus for the tests that judge each document many times, in verify mode or under a
+/// sanitizer: one document in eight by default, all of them with AFFRESCOUI_FULL_CORPUS=1 (checker_corpus.cpp reads
+/// every document against its golden file, except under a sanitizer).
 /// @param documents The corpus.
+/// @param every One document in how many.
 /// @return The documents sampled.
-inline std::vector<Document> sampled(std::vector<Document> documents) {
+inline std::vector<Document> sampled(std::vector<Document> documents, std::size_t every = 8) {
 	if(environmentVariable("AFFRESCOUI_FULL_CORPUS") == "1") return documents;
 	std::vector<Document> sample;
-	for(std::size_t at = 0; at < documents.size(); at += 8) sample.push_back(std::move(documents[at]));
+	for(std::size_t at = 0; at < documents.size(); at += every) sample.push_back(std::move(documents[at]));
 	return sample;
 }
 
