@@ -362,6 +362,7 @@ TEST_CASE("layout lists: placing a line child by child lands on the bits of the 
 			item.minMain = random() % 4U == 0 ? any(random) / 4.0f : 0.0f;
 			item.cross = any(random) / 3.0f;
 			item.sized = random() % 2U == 0;
+			// NOLINTNEXTLINE(readability-redundant-casting): the draw is an unsigned long on Linux
 			const auto align = static_cast<unsigned>(random() % 5U);
 			if(align < 4U) item.align = static_cast<affresco::CrossAlign>(align);
 		}
@@ -499,6 +500,7 @@ void propertyChange(affresco::Window& window, const std::vector<Panel*>& contain
 /// @param round The round, which makes every 25th window change a resize.
 void propertyEdit(affresco::Window& window, const std::vector<Panel*>& containers, std::mt19937& random, int round) {
 	Panel& parent = *containers[random() % containers.size()];
+	// NOLINTNEXTLINE(readability-redundant-casting): the draw is an unsigned long on Linux
 	const unsigned kind = parent.children().empty() ? 0U : static_cast<unsigned>(random() % 12U);
 	if(kind >= 6U && kind <= 10U) propertyChange(window, containers, parent, kind, random, round);
 	else listEdit(parent, kind, random, static_cast<float>(4U + random() % 30U));

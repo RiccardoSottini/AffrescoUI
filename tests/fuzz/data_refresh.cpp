@@ -21,11 +21,11 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	affresco::test::RefreshDriver driver(pick);
 	for(int operation = 0; read < size && operation < 400; ++operation)
 		if(const std::optional<std::string> failure = driver.step()) {
-			std::fprintf(stderr, "%s\n", failure->c_str());
+			std::fputs((*failure + "\n").c_str(), stderr);
 			affresco::fuzz::broken("refresh() equals a full read");
 		}
 	if(const std::optional<std::string> failure = driver.checkAll()) {
-		std::fprintf(stderr, "%s\n", failure->c_str());
+		std::fputs((*failure + "\n").c_str(), stderr);
 		affresco::fuzz::broken("refresh() equals a full read");
 	}
 	return 0;
