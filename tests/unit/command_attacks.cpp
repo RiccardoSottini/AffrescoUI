@@ -12,6 +12,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -214,10 +215,16 @@ TEST_CASE("commands: an agent can't reach a control step through a Lisp hook, ti
 
 TEST_CASE("commands: an agent can't flood: runs past the burst, waiting runs past the limits, huge arguments") {
 	Board board;
-	int refused = 0;
-	for(int i = 0; i < 31; ++i)
-		if(board.run("moveCard", {{"card", "c1"}, {"to", i % 2 ? "todo" : "done"}})["type"] == "rejected") ++refused;
-	CHECK(refused == 1); // the 31st: 30 at once
+	// 30 at once, then 2 a second: a run past the burst is refused, though one that came back while the 30 ran (a
+	// sanitizer's build on a busy machine takes more than half a second for them) lets that many more through
+	const auto start = std::chrono::steady_clock::now();
+	int accepted = 0;
+	while(accepted < 300 &&
+	      board.run("moveCard", {{"card", "c1"}, {"to", accepted % 2 ? "todo" : "done"}})["type"] != "rejected")
+		++accepted;
+	const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+	CHECK(accepted >= 30);
+	CHECK(accepted <= 30 + static_cast<int>(seconds * 2.0) + 1);
 	std::vector<std::unique_ptr<MemoryChannel>> peers; // outlive the screen, which holds them
 	Board waits;
 	std::vector<std::string> answers;

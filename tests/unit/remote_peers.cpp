@@ -253,11 +253,13 @@ TEST_CASE("remote peers: connectPeer() reaches a server with its token") {
 	auto client =
 	    connectPeer(fixture.executor, "ws://127.0.0.1:" + std::to_string(fixture.server->port()) + "/live", "good");
 	REQUIRE(client);
-	client->send(R"({"type":"hello"})");
 	REQUIRE(fixture.executor.runUntil([&] { return !fixture.peers.empty(); }));
 	CHECK(fixture.authors.front() == "agent/test");
 	std::string received;
 	fixture.peers.front()->onMessage.connect([&](const std::string& message) { received = message; });
+	// Sent once the server's peer is heard: sent before, it could arrive in the same batch of tasks that made the peer,
+	// before anything listened to it, which a loaded machine did
+	client->send(R"({"type":"hello"})");
 	std::string answer;
 	client->onMessage.connect([&](const std::string& message) { answer = message; });
 	fixture.peers.front()->send(R"({"type":"welcome"})");
