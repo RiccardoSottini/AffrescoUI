@@ -259,7 +259,9 @@ TEST_CASE(
 		}
 	});
 	CHECK(starts.size() == model.lineCount());
-	CHECK(openSeconds <= scanSeconds); // about a tenth of it in a release build
+	// About a tenth of it in a release build on a Mac, and up to 1.3 times on CI's Linux runners: a model that
+	// copied each line, or decoded the text as it opened, would take several times as long
+	CHECK(openSeconds <= 2.0 * scanSeconds);
 
 	constexpr int edits = 20000;
 	TextModel small;

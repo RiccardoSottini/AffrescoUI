@@ -25,6 +25,9 @@ void applyCommonOptions(CURL* handle, const ClientOptions& options) noexcept {
 	// Never through a proxy to this machine: the local services and test providers stay local whatever the
 	// environment's proxy says (NO_PROXY, if set, adds to these).
 	curl_easy_setopt(handle, CURLOPT_NOPROXY, "localhost,127.0.0.1,::1");
+	// The path goes as written: a `with` value fills one segment, and curl 8.22 would read its "%2E%2E" as ".." and
+	// climb out of it.
+	curl_easy_setopt(handle, CURLOPT_PATH_AS_IS, 1L);
 }
 
 bool appendHeader(List& list, const std::string& line) {

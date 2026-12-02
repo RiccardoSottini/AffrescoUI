@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <ostream> // doctest prints a std::string_view with <<
 #include <string>
 #include <string_view>
 

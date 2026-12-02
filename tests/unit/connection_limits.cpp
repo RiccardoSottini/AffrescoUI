@@ -246,9 +246,12 @@ TEST_CASE("connection limits: a `with` value fills one path segment, encoded, an
 	REQUIRE(served.go("x?y#z %"));
 	REQUIRE(served.go(42));
 	CHECK(served.state("done") == 5);
-	CHECK(served.seen.all() ==
-	      std::vector<std::string>{"GET /items/a%2Fb HTTP/1.1", "GET /items/%2E HTTP/1.1", "GET /items/%2E%2E HTTP/1.1",
-	                               "GET /items/x%3Fy%23z%20%25 HTTP/1.1", "GET /items/42 HTTP/1.1"});
+	const std::vector<std::string> expected{"GET /items/a%2Fb HTTP/1.1", "GET /items/%2E HTTP/1.1",
+	                                        "GET /items/%2E%2E HTTP/1.1", "GET /items/x%3Fy%23z%20%25 HTTP/1.1",
+	                                        "GET /items/42 HTTP/1.1"};
+	const std::vector<std::string> seen = served.seen.all();
+	REQUIRE(seen.size() == expected.size());
+	for(std::size_t i = 0; i < seen.size(); ++i) CHECK(seen[i] == expected[i]); // each line, printed if it differs
 
 	for(const json& bad : {json(""), json(nullptr), json::array({"a"}), json{{"a", 1}}}) {
 		CAPTURE(bad.dump());

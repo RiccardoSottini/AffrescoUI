@@ -445,7 +445,8 @@ TEST_CASE("format: many actions and components are scanned at the cost of their 
 // Each use of the screen's own component was scanned on a copy of it, without bound: 2000 uses of a large one took
 // 11 s at each revision, and a large parameter put in 1000 times took a GiB. Four times the uses of a component four
 // times as large take about four times as long (the document is four times as large), where scanning each use on a
-// copy takes sixteen
+// copy takes sixteen. Twelve sits between: a document four times as large leaves the caches of a small machine, and
+// CI's Linux runners measure up to 8.4
 TEST_CASE("format: components are expanded up to a document's size, past which a use may control" *
           doctest::timeout(affresco::test::timeLimit(60))) {
 	constexpr std::size_t uses = 2000;
@@ -453,14 +454,14 @@ TEST_CASE("format: components are expanded up to a document's size, past which a
 	const affresco::format::Rules rules;
 	CHECK_NOTHROW(rules.checkChange(before, before)); // the same uses, the same answers
 	const double growth = affresco::test::growthBelow(
-	    8.0,
+	    12.0,
 	    [&](std::size_t size) {
 		    const json sized = manyUses(size);
 		    return perRun(uses / 2, size, [&] { return secondsToCheck(rules, sized, sized); });
 	    },
 	    uses / 2, 1); // a check scans up to its budget, over a second at either size: one run each, retried if over
 	CAPTURE(growth);
-	CHECK(growth < 8.0);
+	CHECK(growth < 12.0);
 
 	json copies = screenWithActions();
 	copies["components"]["copies"] = {
