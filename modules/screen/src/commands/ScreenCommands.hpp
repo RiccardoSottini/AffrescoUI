@@ -9,6 +9,7 @@
 #include "affresco/format/Runtime.hpp"
 #include "pictures/OffscreenImages.hpp"
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -72,7 +73,8 @@ public:
 	/// @return "done" or "rejected".
 	json decide(std::string_view reviewer, const json& message) override;
 	/// @brief The runs and run grants: a reader whose reads are limited gets the runs without their arguments and
-	/// errors, which can quote values it may not read.
+	/// errors, which can quote values it may not read. The runs are kept as JSON, in both forms, until they change
+	/// (RunControl::onChanged and onDecision), so peers share them; the grants are read each time, as they expire.
 	/// @param reader The peer.
 	/// @return `{"runs", "runGrants"}`.
 	[[nodiscard]] json pending(std::string_view reader) const override;
@@ -150,6 +152,9 @@ private:
 	std::uint64_t expiry_ = 0; ///< The window's timer for control_.expire(), while a run waits.
 	std::optional<std::pair<std::int64_t, double>>
 	    epoch_;                ///< At now()'s first call: the system's and the window's time.
+	/// The runs as pending() gives them, to a reader whose reads aren't limited ([0]) and to one whose are ([1]);
+	/// std::nullopt until asked for, and again whenever the runs change.
+	mutable std::array<std::optional<json>, 2> shownRuns_;
 	Connection changed_ = 0;   ///< On control_.onChanged: forwarded as onChanged.
 	Connection decisions_ = 0; ///< On control_.onDecision: decided().
 	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< false once destroyed: guards the callbacks.

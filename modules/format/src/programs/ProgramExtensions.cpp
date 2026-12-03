@@ -9,6 +9,7 @@
 /// is.
 
 #include "Programs.hpp"
+#include "ProgramScopes.hpp"
 
 #include "Engine.hpp"
 

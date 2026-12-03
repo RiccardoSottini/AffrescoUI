@@ -3,6 +3,7 @@
 /// nothing outside it, frames are bounded, and revisions may add uses of declared, revisable methods only, with the
 /// ones that write reviewed.
 
+#include "HistoryFiles.hpp"
 #include "rpc/Framing.hpp"
 #include "Headless.hpp"
 
@@ -97,19 +98,12 @@ constexpr const char* serviceScreen = R"json({
 
 /// @brief A folder of its own under the system's temporary folder, removed at the end.
 struct TemporaryFolder {
-	std::filesystem::path path = std::filesystem::temp_directory_path() / "affrescoui-services-test"; ///< The folder.
+	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
+	std::filesystem::path path = made.path(); ///< The folder.
+	/// @brief Fills it.
 	TemporaryFolder() {
-		std::filesystem::remove_all(path);
 		std::filesystem::create_directories(path / "work");
 	}
-	~TemporaryFolder() {
-		std::error_code ignored;
-		std::filesystem::remove_all(path, ignored);
-	}
-	TemporaryFolder(const TemporaryFolder&) = delete;
-	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	TemporaryFolder(TemporaryFolder&&) = delete;
-	TemporaryFolder& operator=(TemporaryFolder&&) = delete;
 };
 
 /// @brief Writes a text file.

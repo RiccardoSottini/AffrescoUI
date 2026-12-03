@@ -1,0 +1,2 @@
+FAKEKEYfuzzSEED0123456789
+{"content":[{"type":"text","text":"Hi."},{"type":"tool_use","id":"t1","name":"proposeRevision","input":{"message":"m","set":[]}}],"stop_reason":"tool_use","usage":{"output_tokens":42}}

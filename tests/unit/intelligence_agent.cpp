@@ -6,6 +6,7 @@
 /// a refused one comes back to the model. No real API is called.
 
 #include "AgentHarness.hpp"
+#include "Helpers.hpp"
 
 #include <affresco/intelligence/Agent.hpp>
 #include <affresco/intelligence/Intelligence.hpp>
@@ -339,11 +340,14 @@ TEST_CASE("intelligence agent: a request's model is used when the provider lists
 TEST_CASE(
     "intelligence agent: the person cancels: a waiting request is dropped, the one in progress stops unanswered") {
 	Harness harness("claude-code", "haiku");
+	// Waits end when what they wait for happens; the deadline is for a loaded machine
+	const auto waitAtMost = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	    std::chrono::duration<double>(affresco::test::timeLimit(30.0)));
 	std::atomic<bool> started = false;
 	std::atomic<bool> stopped = false;
 	harness.claudeRun = [&](const std::function<bool()>& isStopped) -> intelligence::ClaudeAnswer {
 		started = true;
-		const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+		const auto until = std::chrono::steady_clock::now() + waitAtMost;
 		while(!isStopped() && std::chrono::steady_clock::now() < until)
 			std::this_thread::sleep_for(std::chrono::milliseconds(5));
 		stopped = isStopped();
@@ -359,24 +363,34 @@ TEST_CASE(
 	harness.agent->send(request("ask-2"));                                      // waits behind the first
 	harness.agent->send(cancel("ask-2"));                                       // dropped from the queue
 	harness.agent->send(json{{"type", "cancel"}, {"request", "ask-1"}}.dump()); // not the screen's own: ignored
-	for(int tick = 0; tick < 500 && !started; ++tick) // the agent reads the screen first, through the executor
+	const auto startedBy = std::chrono::steady_clock::now() + waitAtMost;
+	while(!started &&
+	      std::chrono::steady_clock::now() < startedBy) // the agent reads the screen first, through the executor
 		harness.executor.runUntil([] { return false; }, std::chrono::milliseconds(10));
 	REQUIRE(started);
 	CHECK_FALSE(stopped);
 	harness.agent->send(cancel("ask-1"));
-	const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-	while(!stopped && std::chrono::steady_clock::now() < until) // the run ends on its own: nothing is posted
+	const auto stoppedBy = std::chrono::steady_clock::now() + waitAtMost;
+	while(!stopped && std::chrono::steady_clock::now() < stoppedBy) // the run ends on its own: nothing is posted
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
 	REQUIRE(stopped);
-	harness.executor.runUntil([] { return false; }, std::chrono::milliseconds(200));
+
+	// The agent goes on with the next request; once it is answered, all it would say of the first two has been said
+	harness.claudeRun = nullptr;
+	harness.claudeAnswers = {R"({"reply": "OK"})"};
+	harness.agent->send(request("ask-3"));
+	const auto answered = [&](const json& message) {
+		return message.value("type", "") == "reply" && message.value("done", true) &&
+		       message.value("request", "") == "ask-3";
+	};
+	REQUIRE(harness.executor.runUntil([&] { return std::ranges::any_of(harness.sent, answered); },
+	                                  std::chrono::duration_cast<std::chrono::milliseconds>(waitAtMost)));
+	CHECK(std::ranges::find_if(harness.sent, answered)->value("text", "") == "OK");
 	for(const json& message : harness.sent)
-		CHECK_FALSE((message.value("type", "") == "reply" && message.value("done", true))); // no answer
+		if(!answered(message))
+			CHECK_FALSE((message.value("type", "") == "reply" && message.value("done", true))); // no answer
 	CHECK(std::ranges::none_of(harness.sent,
 	                           [](const json& message) { return message.value("request", "") == "ask-2"; }));
-
-	harness.claudeRun = nullptr; // the agent goes on with the next request
-	harness.claudeAnswers = {R"({"reply": "OK"})"};
-	CHECK(harness.ask("Again")["text"] == "OK");
 }
 
 TEST_CASE("intelligence agent: assets and run-once steps reach the screen, attachments reach the model") {

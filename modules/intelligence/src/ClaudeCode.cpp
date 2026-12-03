@@ -52,23 +52,38 @@ std::vector<std::string> claudeArguments(const std::string& model, const std::st
 	        system};
 }
 
+namespace {
+
+/// @brief Why Claude Code's output isn't JSON, for people: it isn't signed in, if it speaks of a login.
+/// @param output Its output.
+/// @return The failure.
+ClaudeAnswer notJson(const std::string& output) {
+	const bool loggedOut = output.contains("login") || output.contains("Login");
+	return {false, loggedOut ? "Claude Code isn't signed in: run `claude` once in a terminal to sign in."
+	                         : "Claude Code's answer isn't JSON."};
+}
+
+/// @brief Why Claude Code failed, as its output says: its result, else its subtype, cut to 300 bytes.
+/// @param parsed Its output, an object.
+/// @param result Its result, or "".
+/// @return The failure.
+ClaudeAnswer failureOf(const json& parsed, const std::string& result) {
+	const bool subtype = parsed.contains("subtype") && parsed["subtype"].is_string();
+	std::string said = !result.empty() ? result : subtype ? parsed["subtype"].get<std::string>() : "an error";
+	if(said.size() > 300) said = said.substr(0, 300) + "…";
+	return {false, "Claude Code failed: " + said};
+}
+
+} // namespace
+
 ClaudeAnswer parseClaudeOutput(const std::string& output) {
 	const json parsed = parseAnswerJson(output);
-	if(!parsed.is_object()) {
-		const bool loggedOut = output.find("login") != std::string::npos || output.find("Login") != std::string::npos;
-		return {false, loggedOut ? "Claude Code isn't signed in: run `claude` once in a terminal to sign in."
-		                         : "Claude Code's answer isn't JSON."};
-	}
+	if(!parsed.is_object()) return notJson(output);
 	const std::string result =
 	    parsed.contains("result") && parsed["result"].is_string() ? parsed["result"].get<std::string>() : "";
 	const bool failed =
 	    parsed.contains("is_error") && parsed["is_error"].is_boolean() && parsed["is_error"].get<bool>();
-	if(failed) {
-		const bool subtype = parsed.contains("subtype") && parsed["subtype"].is_string();
-		std::string said = !result.empty() ? result : subtype ? parsed["subtype"].get<std::string>() : "an error";
-		if(said.size() > 300) said = said.substr(0, 300) + "…";
-		return {false, "Claude Code failed: " + said};
-	}
+	if(failed) return failureOf(parsed, result);
 	return {true, result};
 }
 

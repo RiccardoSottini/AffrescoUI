@@ -9,12 +9,29 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace affresco::server {
+
+/// @brief A `<word> <name>` line of the token file or the people file.
+struct WordLine {
+	std::string word; ///< Up to the first space: a token's hash, or a subject (the whole line if it has no space).
+	std::string name; ///< After the first space; empty if there is none.
+	int number = 0;   ///< The line's number, from 1.
+};
+
+/// @brief Reads a file of `<word> <name>` lines, skipping empty lines and '#' comments. A file that others than its
+/// owner can write gets one warning on stderr, naming it (never its content): they could say who gets in.
+/// @param path The file.
+/// @param what What it is, for messages: "token file" or "people file".
+/// @param each Called with each line, in order; it may throw to refuse one.
+/// @throws std::runtime_error If it can't be read ("can't read the <what> <path>"), or what @p each throws.
+void readWordLines(const std::filesystem::path& path, std::string_view what,
+                   const std::function<void(const WordLine&)>& each);
 
 /// @brief Checks tokens against a file of `<sha256 hex> <name>` lines ('#' starts a comment).
 ///
@@ -24,7 +41,7 @@ class TokenFile final : public net::TokenVerifier {
 public:
 	static constexpr std::size_t maxEntries = 4096; ///< Lines with a token.
 
-	/// @brief Reads the file.
+	/// @brief Reads the file (warning when others can write it, see readWordLines()).
 	/// @param path The file.
 	/// @throws std::runtime_error If it can't be read, or a line is malformed (the error names the line's number).
 	explicit TokenFile(const std::filesystem::path& path);
@@ -44,8 +61,8 @@ public:
 	/// @return true if it may.
 	[[nodiscard]] static bool validName(std::string_view name) noexcept;
 
-	/// @brief Makes a new token for a person: 32 random bytes, of which only the hash is appended to the file (made
-	/// readable by its owner only).
+	/// @brief Makes a new token for a person: 32 random bytes, of which only the hash is appended to the file (created
+	/// readable by its owner only, and made so if it was not).
 	/// @param path The file (created if needed).
 	/// @param name The person.
 	/// @return The token, to give to the person once: it is kept nowhere.

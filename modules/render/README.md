@@ -73,6 +73,17 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   nothing changed; subtrees with an anchor to another panel are always laid out, as that panel may move. Measured
   sizes (`measuredSize`) are kept until the panel changes. `Window::invalidate()` lays out and measures everything
   again. **A widget whose size or arrangement depends on anything else must call `invalidate()` when it changes.**
+- **Layout costs what moved.** A container of 16 or more children keeps marks (`panel/ChildMarks.hpp`): the children
+  marked since its last pass (a change at or below them, a child-list edit, a new arranged size), and what it gave
+  them. When it gives them the same and none of them anchors to another panel, a pass visits only the marked children.
+  A stack whose line places each child alone (`Justify::Start`, no wrap, nothing grows or shrinks) continues its last
+  arrange after a child-list edit: the children before the edit keep their places, the rest are measured and placed
+  after them, on the same bits as a full arrange (`detail::placeNext`).
+- **Verify mode.** `AFFRESCOUI_VERIFY_LAYOUT=1` (or `detail::setVerifyLayout(true)` in a test) lays the window's tree
+  out again from scratch after every pass and compares every panel's frame, bounds, clip, scroll offset and
+  visibility: each difference is logged as `layout check: <panel id or path>.<property>: incremental <a>, full <b>`
+  and counted (`detail::layoutMismatches()`). It doubles the cost of layout; use it to check a change to layout, or
+  to report a layout that looks wrong. `detail::LayoutCounters` count a pass's work exactly, for tests.
 - **Flex and grid are pure functions** (`src/layout/Flex.*`, `src/layout/Grid.*`) of measured sizes, tested with
   tables of rectangles; `Stack` and `Grid` measure their children, call them, and turn the result into anchors and
   arranged sizes. Their arithmetic keeps the 2017 rows, columns and grids on exactly the same pixels. A grid has at
@@ -359,6 +370,8 @@ src/
                            shared by the glyph atlas and the image pages)
   panel/Panel.cpp          the tree, scrolling, overlays, painting the panel's own shape
   panel/PanelLayout.cpp    measuring, anchors, a layout pass's frames and clips; PanelEdges.hpp the edge arithmetic
+  panel/ChildMarks.hpp     the marks of a container of many children; LayoutVerify.* the verify mode,
+                           LayoutCounters.hpp the exact counts of a pass's work
   panel/Stack.cpp          rows, columns and grids: measured, laid out by layout/, turned into anchors
   widgets/Label.cpp, TextArea.cpp
                            text (and its icon, runs, links and selection) and a single-line input

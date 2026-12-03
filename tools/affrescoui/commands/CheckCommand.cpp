@@ -188,16 +188,17 @@ std::vector<std::string> truthNotes(const std::filesystem::path& file, const std
 		                          : Screen::fromApp(manifest, {}, Screen::History::InMemory);
 		const json document = json::parse(screen.documentJson());
 		if(lisp::hasProgram(document))
-			for(const lisp::UndefinedName& test : lisp::builtProgram(lisp::effectiveProgram(document))->truth) // features' too
+			for(const lisp::UndefinedName& test :
+			    lisp::builtProgram(lisp::effectiveProgram(document))->truth) // features' too
 				notes.push_back(
 				    test.name == "+"
 				        ? std::format("{}: in {}, line {}: + is given a text: an expression joins texts with it, a "
-				                      "function can't: write (str ...)",
-				                      test.file, test.definition, test.line)
-				        : std::format("{}: in {}, line {}: {} is tested with Lisp's truth (\"\", 0 and [] are "
-				                            "true): if it can be one, write (truthy? {}), (some? ...) or "
-				                            "(not (empty? ...))",
-				                            test.file, test.definition, test.line, test.name, test.name));
+						              "function can't: write (str ...)",
+						              test.file, test.definition, test.line)
+						: std::format("{}: in {}, line {}: {} is tested with Lisp's truth (\"\", 0 and [] are "
+						              "true): if it can be one, write (truthy? {}), (some? ...) or "
+						              "(not (empty? ...))",
+						              test.file, test.definition, test.line, test.name, test.name));
 	} catch(const std::exception& error) {
 		notes.push_back(std::string("can't load it: ") + error.what());
 	}
@@ -219,6 +220,46 @@ std::filesystem::path manifestOf(const std::filesystem::path& path) {
 	}
 }
 
+/// @brief `check --truth`: prints the notes on functions that test a path with Lisp's truth.
+/// @param file The file or folder.
+/// @param manifest Its app's manifest, or empty.
+void printTruthNotes(const std::filesystem::path& file, const std::filesystem::path& manifest) {
+	const std::vector<std::string> notes = truthNotes(file, manifest);
+	for(const std::string& note : notes) std::cout << note << '\n';
+	if(notes.empty()) std::cout << file.string() << ": no function tests a path with Lisp's truth\n";
+}
+
+/// @brief What `check` finds in a file, or in an app: its problems, then, for a screen file with none, the text its
+/// "strings.required" asks to be in the language files.
+/// @param file The file or folder.
+/// @param manifest Its app's manifest, or empty.
+/// @return The problems.
+std::vector<Problem> screenProblems(const std::filesystem::path& file, const std::filesystem::path& manifest) {
+	std::vector<Problem> problems = manifest.empty() ? problemsOf(file) : appProblems(manifest);
+	if(problems.empty() && !std::filesystem::is_directory(file) && !notation::isNamedDocument(file, "app"))
+		for(std::string& problem : requiredStringsProblems(file))
+			problems.push_back({"strings", "", std::move(problem)});
+	return problems;
+}
+
+/// @brief Prints what `check` found, as one JSON object or as lines.
+/// @param file The file or folder.
+/// @param problems The problems.
+/// @param asJson Print JSON.
+void printProblems(const std::filesystem::path& file, const std::vector<Problem>& problems, bool asJson) {
+	if(asJson) {
+		json list = json::array();
+		for(const Problem& problem : problems)
+			list.push_back({{"source", problem.source}, {"place", problem.place}, {"message", problem.message}});
+		std::cout << json{{"file", file.string()}, {"ok", problems.empty()}, {"problems", list}}.dump(1, '\t') << '\n';
+		return;
+	}
+	for(const Problem& problem : problems)
+		std::cout << file.string() << ": " << problem.source << ": "
+		          << (problem.place.empty() ? "" : problem.place + ": ") << problem.message << '\n';
+	if(problems.empty()) std::cout << file.string() << ": no problems\n";
+}
+
 } // namespace
 
 Exit checkScreen(std::span<const std::string_view> args) {
@@ -229,27 +270,11 @@ Exit checkScreen(std::span<const std::string_view> args) {
 	const std::filesystem::path file = arguments.file();
 	const std::filesystem::path manifest = manifestOf(file);
 	if(arguments.flag("--truth")) { // notes, not problems: what a person decides
-		const std::vector<std::string> notes = truthNotes(file, manifest);
-		for(const std::string& note : notes) std::cout << note << '\n';
-		if(notes.empty()) std::cout << file.string() << ": no function tests a path with Lisp's truth\n";
+		printTruthNotes(file, manifest);
 		return Exit::Success;
 	}
-	std::vector<Problem> problems = manifest.empty() ? problemsOf(file) : appProblems(manifest);
-	if(problems.empty() && !std::filesystem::is_directory(file) && !notation::isNamedDocument(file, "app"))
-		for(std::string& problem : requiredStringsProblems(file))
-			problems.push_back({"strings", "", std::move(problem)});
-
-	if(arguments.flag("--json")) {
-		json list = json::array();
-		for(const Problem& problem : problems)
-			list.push_back({{"source", problem.source}, {"place", problem.place}, {"message", problem.message}});
-		std::cout << json{{"file", file.string()}, {"ok", problems.empty()}, {"problems", list}}.dump(1, '\t') << '\n';
-	} else {
-		for(const Problem& problem : problems)
-			std::cout << file.string() << ": " << problem.source << ": "
-			          << (problem.place.empty() ? "" : problem.place + ": ") << problem.message << '\n';
-		if(problems.empty()) std::cout << file.string() << ": no problems\n";
-	}
+	const std::vector<Problem> problems = screenProblems(file, manifest);
+	printProblems(file, problems, arguments.flag("--json"));
 	return problems.empty() ? Exit::Success : Exit::Problems;
 }
 

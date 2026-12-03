@@ -127,10 +127,14 @@ private:
 	/// @param socket Its channel.
 	/// @param author Who it is.
 	void adopt(std::unique_ptr<Channel> socket, std::string author);
-	/// @brief Handles a line from a peer: the server's own messages here, the rest to its Session.
+	/// @brief Handles a line from a peer with answer(): an exception becomes an error answer, never the server's end.
 	/// @param peer The peer.
 	/// @param line The line.
 	void handle(Peer& peer, const std::string& line);
+	/// @brief Answers a line from a peer: the server's own messages here, the rest to its Session.
+	/// @param peer The peer.
+	/// @param line The line.
+	void answer(Peer& peer, const std::string& line);
 	/// @brief Passes a line that isn't the server's own to the peer's Session, or answers that none is open yet.
 	/// @param peer The peer.
 	/// @param line The line.
@@ -147,7 +151,8 @@ private:
 	/// @brief Finds or loads the document a name means for a person.
 	/// @param name The name ("kanban", or "~settings" for the person's own).
 	/// @param author The person.
-	/// @return The document, or nullptr if there is none by that name.
+	/// @return The document, or nullptr if there is none by that name, the author can't name a folder, or the disk
+	/// refuses it.
 	Document* find(const std::string& name, const std::string& author);
 	/// @brief Takes or ends a lease.
 	/// @param peer The peer.

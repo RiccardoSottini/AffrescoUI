@@ -22,6 +22,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 // NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
@@ -32,6 +33,20 @@ using affresco::RevisionStatus;
 using affresco::format::Finding;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief One row of a table: a screen, and what the checker finds in it.
 struct Case {
@@ -531,7 +546,8 @@ json wideDocument(const WideCase& row, int count) {
 /// @brief Checks wide documents, which must be checked (not too large) and have no findings, at a cost that follows
 /// their size: four times the keys take less than ten times as long (a search among those before each takes
 /// sixteen). A ratio, not a time, so a loaded or instrumented machine passes as an idle one does. The cost is about
-/// four on a desktop; a shared macOS runner measures about eight at these sizes, every time, hence ten.
+/// four on a desktop; a shared macOS runner measures about eight at these sizes, every time, hence ten. The smaller
+/// document is checked four times per measure, so a busy machine interrupts both sizes alike.
 /// @param cases The table.
 void checkWide(const std::vector<WideCase>& cases) {
 	for(const WideCase& row : cases) {
@@ -545,7 +561,9 @@ void checkWide(const std::vector<WideCase>& cases) {
 		    [&row](std::size_t count) {
 			    const json sized = wideDocument(row, static_cast<int>(count));
 			    const json state = sized.value("state", json::object());
-			    return affresco::test::secondsOf([&] { static_cast<void>(affresco::format::check(sized, state)); });
+			    return perRun(static_cast<std::size_t>(wideCount), count, [&] {
+				    return affresco::test::secondsOf([&] { static_cast<void>(affresco::format::check(sized, state)); });
+			    });
 		    },
 		    static_cast<std::size_t>(wideCount), 2);
 		CAPTURE(growth);
@@ -596,35 +614,84 @@ TEST_CASE("checker: the shapes of wide values are built at the cost of their siz
 	});
 }
 
-// A path deeper than the runtime writes overflowed the stack (the checker followed it a level at a time), and so did a
-// step that puts what a place holds inside itself, once for each such step
-TEST_CASE("checker: a place too deep for the state is not followed" * doctest::timeout(affresco::test::timeLimit(5))) {
-	const auto writing = [](int levels) {
-		std::string path = "state";
-		for(int i = 0; i < levels; ++i) path += ".a";
-		return lines(screen(R"("state": {}, "actions": {"go": [{"set": ")" + path +
-		                    R"(", "to": 1}, {"set": "state.b", "to": "{{state.a}}"}]}, "root": {"type": "panel"})"));
-	};
-	CHECK(writing(200).empty()); // the deepest place the runtime writes
-	const std::vector<std::string> unwritten = {"actions.go[1].to: 'state.a' doesn't exist (did you mean 'state.b'?)"};
-	CHECK(writing(201) == unwritten); // the runtime refuses it, so it writes nothing
-	CHECK(writing(100000) == unwritten);
+namespace {
 
-	const std::string wraps = repeated(R"({"set": "state.a", "to": {"x": "{{state.a}}"}})", 20000, '[', ']');
-	CHECK(
-	    lines(screen(R"("state": {"a": 1}, "actions": {"go": )" + wraps + R"(}, "root": {"type": "panel"})")).empty());
+/// @brief How long the checker takes on a document, against its own state.
+/// @param document The document.
+/// @return The seconds.
+double secondsToCheck(const json& document) {
+	const json state = document.value("state", json::object());
+	return affresco::test::secondsOf([&] { static_cast<void>(affresco::format::check(document, state)); });
+}
+
+} // namespace
+
+// A path deeper than the runtime writes overflowed the stack (the checker followed it a level at a time), and so did a
+// step that puts what a place holds inside itself, once for each such step. Neither is followed: four times the path,
+// or the steps, take about four times as long to check. A ratio, not a time, so a loaded or instrumented machine
+// passes as an idle one does; the time limit only ends a run that would take minutes
+TEST_CASE("checker: a place too deep for the state is not followed" * doctest::timeout(affresco::test::timeLimit(20))) {
+	const auto deep = [](std::size_t levels) {
+		std::string path = "state";
+		for(std::size_t i = 0; i < levels; ++i) path += ".a";
+		return screen(R"("state": {}, "actions": {"go": [{"set": ")" + path +
+		              R"(", "to": 1}, {"set": "state.b", "to": "{{state.a}}"}]}, "root": {"type": "panel"})");
+	};
+	CHECK(lines(deep(200)).empty()); // the deepest place the runtime writes
+	const std::vector<std::string> unwritten = {"actions.go[1].to: 'state.a' doesn't exist (did you mean 'state.b'?)"};
+	CHECK(lines(deep(201)) == unwritten); // the runtime refuses it, so it writes nothing
+	CHECK(lines(deep(100000)) == unwritten);
+
+	const auto wrapping = [](std::size_t steps) {
+		const std::string wraps =
+		    repeated(R"({"set": "state.a", "to": {"x": "{{state.a}}"}})", static_cast<int>(steps), '[', ']');
+		return screen(R"("state": {"a": 1}, "actions": {"go": )" + wraps + R"(}, "root": {"type": "panel"})");
+	};
+	CHECK(lines(wrapping(20000)).empty());
+
+	const std::vector<std::pair<std::size_t, std::function<json(std::size_t)>>> shapes = {{100000, deep},
+	                                                                                      {20000, wrapping}};
+	for(const auto& [size, shape] : shapes) {
+		CAPTURE(size);
+		const double growth = affresco::test::growthBelow(
+		    8.0,
+		    [&](std::size_t at) {
+			    const json document = shape(at);
+			    return perRun(size, at, [&] { return secondsToCheck(document); });
+		    },
+		    size, 2);
+		CAPTURE(growth);
+		CHECK(growth < 8.0);
+	}
 }
 
 // Each step that writes the state into the state doubled what the checker copied: forty of them took more memory than
-// a computer has
+// a computer has. Past its budget the document is refused at a cost that follows its size: 160 such steps take about
+// four times as long as 40, where copying them would never end
 TEST_CASE("checker: a document that copies too much is too large to check" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	const std::string copies = repeated(R"({"set": "state.x$", "to": "{{state}}"})", 40, '[', ']');
-	const json document =
-	    screen(R"("state": {"s": 1}, "actions": {"go": )" + copies + R"(}, "root": {"type": "panel"})");
+          doctest::timeout(affresco::test::timeLimit(60))) {
+	const auto copying = [](std::size_t steps) {
+		const std::string copies =
+		    repeated(R"({"set": "state.x$", "to": "{{state}}"})", static_cast<int>(steps), '[', ']');
+		return screen(R"("state": {"s": 1}, "actions": {"go": )" + copies + R"(}, "root": {"type": "panel"})");
+	};
+	const json document = copying(40);
 	CHECK_FALSE(affresco::format::check(document, document["state"]));
-	const std::string few = repeated(R"({"set": "state.x$", "to": "{{state}}"})", 10, '[', ']');
-	CHECK(lines(screen(R"("state": {"s": 1}, "actions": {"go": )" + few + R"(}, "root": {"type": "panel"})")).empty());
+	CHECK(lines(copying(10)).empty());
+	const double growth = affresco::test::growthBelow(
+	    8.0,
+	    [&](std::size_t steps) {
+		    const json sized = copying(steps);
+		    bool refused = false;
+		    const double seconds = perRun(160, steps, [&] {
+			    return affresco::test::secondsOf([&] { refused = !affresco::format::check(sized, sized["state"]); });
+		    });
+		    CHECK(refused); // at either size
+		    return seconds;
+	    },
+	    160, 1); // a refusal checks up to the budget, seconds at either size: one run each, retried if over
+	CAPTURE(growth);
+	CHECK(growth < 8.0);
 }
 
 // Before, every finding compared its name with every name there is: 8,000 typos against a state of 8,000 keys took

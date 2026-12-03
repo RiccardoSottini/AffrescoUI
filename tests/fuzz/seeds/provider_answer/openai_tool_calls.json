@@ -1,0 +1,2 @@
+FAKEKEYfuzzSEED0123456789
+{"choices":[{"message":{"role":"assistant","content":"Done.","tool_calls":[{"id":"c1","type":"function","function":{"name":"proposeRevision","arguments":"{\"message\":\"m\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"completion_tokens":18446744073709551615}}

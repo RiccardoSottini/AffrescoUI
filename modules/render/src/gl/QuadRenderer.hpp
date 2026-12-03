@@ -12,6 +12,9 @@
 #include "gl/surfaces/Surfaces.hpp"
 #include "gl/SubtreeTextures.hpp"
 
+#include "detail/ShrinkAfterPeak.hpp"
+#include "detail/TextureLimits.hpp"
+
 #include "affresco/render/Font.hpp"
 #include "affresco/render/Transform.hpp"
 
@@ -95,6 +98,8 @@ public:
 	[[nodiscard]] std::size_t quadsDrawn() const noexcept { return vertices_.size() / detail::verticesPerQuad; }
 	/// @brief How many fonts have textures on the GPU now.
 	[[nodiscard]] std::size_t fontsOnGpu() const noexcept { return fontTextures_.size(); }
+	/// @brief The largest texture and renderbuffer sides the driver allows, read once when it was created.
+	[[nodiscard]] const detail::TextureLimits& limits() const noexcept { return limits_; }
 
 private:
 	/// @brief A run of quads drawn with the same texture.
@@ -230,6 +235,9 @@ private:
 	/// @param color Whether the frame's shader samples colour pages, which each batch then binds.
 	/// @pre The frame's program, vertex array and vertex buffer are bound.
 	void drawBatches(bool color);
+	/// @brief Gives back what a peak left vertices_ and batches_, once frames have used far less for a while
+	/// (detail::ShrinkAfterPeak). Called before they are cleared for a frame.
+	void shrinkAfterPeak();
 	/// @brief Grows the index buffer to address enough quads; it never shrinks.
 	/// @param quads Quads in this frame.
 	/// @pre The vertex array is bound.
@@ -253,6 +261,7 @@ private:
 	/// @brief By what a frame has: plain, shapes, colour glyphs, both. A frame uses the first that draws everything it
 	/// has, so frames without shapes or colour glyphs keep their pixels.
 	std::array<Shader, 4> shaders_;
+	detail::TextureLimits limits_;                                 ///< See limits().
 	VertexArray vertexArray_;                                      ///< Vertex layout and index buffer binding.
 	Buffer vertexBuffer_;                                          ///< Re-specified every frame (orphaning).
 	Buffer indexBuffer_;                                           ///< 0 1 2, 2 3 0 per quad.
@@ -266,6 +275,8 @@ private:
 	// Per frame, reused so steady-state frames don't allocate
 	std::vector<detail::Vertex> vertices_;    ///< 4 per quad.
 	std::vector<Batch> batches_;              ///< In drawing order.
+	detail::ShrinkAfterPeak verticesShrink_;  ///< When vertices_ gives back what a peak left it.
+	detail::ShrinkAfterPeak batchesShrink_;   ///< Likewise for batches_.
 	std::optional<Rect> region_;              ///< The region drawn, if not everything.
 	std::uint32_t textPage_ = 0;              ///< The atlas page the text being replayed draws from.
 	std::deque<detail::PaintRecord> scratch_; ///< drawFromScratch()'s records, one per depth (deque: they stay put).

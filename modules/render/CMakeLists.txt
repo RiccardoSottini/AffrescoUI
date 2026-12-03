@@ -25,6 +25,7 @@ affrescoui_module(render
 	src/font/Font.cpp
 	src/font/FontCache.cpp
 	src/font/FontFace.cpp
+	src/font/FontGlyphs.cpp
 	src/font/FontOutlines.cpp
 	src/font/GlyphAtlas.cpp
 	src/font/LookupSpans.cpp
@@ -103,8 +104,10 @@ affrescoui_file_dialogs(affrescoui_render)
 # The window, the application loop and the accessibility tree they publish
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp)
+target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
 # The panel tree: layout, hit tests, transforms; and the stack
-target_sources(affrescoui_render PRIVATE src/panel/Panel.cpp src/panel/PanelLayout.cpp src/panel/Stack.cpp)
+target_sources(affrescoui_render PRIVATE src/panel/LayoutVerify.cpp src/panel/Panel.cpp src/panel/PanelLayout.cpp
+	src/panel/Stack.cpp)
 # The small widgets: labels, fields, controls, dates, tabs, splits, images and paths
 target_sources(affrescoui_render PRIVATE src/widgets/Calendar.cpp src/widgets/Carousel.cpp src/widgets/CivilDate.cpp
 	src/widgets/CodeInput.cpp src/widgets/Controls.cpp src/widgets/ImageView.cpp src/widgets/Label.cpp
@@ -121,7 +124,8 @@ target_sources(affrescoui_render PRIVATE src/editor/DiffView.cpp src/editor/Text
 target_sources(affrescoui_render PRIVATE src/creative/ColorPicker.cpp src/creative/ColorPickerPaint.cpp
 	src/creative/CurvesEditor.cpp src/creative/GradientEditor.cpp)
 # The infinite canvas and its rulers
-target_sources(affrescoui_render PRIVATE src/canvas/CanvasView.cpp src/canvas/CanvasViewInput.cpp src/canvas/Rulers.cpp)
+target_sources(affrescoui_render PRIVATE src/canvas/CanvasView.cpp src/canvas/CanvasViewInput.cpp
+	src/canvas/CanvasViewDrag.cpp src/canvas/Rulers.cpp)
 # The node graph
 target_sources(affrescoui_render PRIVATE src/graph/GraphView.cpp src/graph/GraphModel.cpp src/graph/GraphInput.cpp
 	src/graph/GraphPaint.cpp)
@@ -131,3 +135,4 @@ target_sources(affrescoui_render PRIVATE src/timeline/TimelineView.cpp src/timel
 # The desktop (GLFW) and embedded platforms; the per-OS parts are above
 target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/EmbeddedPlatform.cpp
 	src/platform/EmbeddedPlatformGl.cpp)
+target_sources(affrescoui_render PRIVATE src/platform/GlfwHints.cpp)

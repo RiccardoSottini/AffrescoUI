@@ -11,6 +11,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <format>
 #include <vector>
@@ -54,6 +55,13 @@ TEST_CASE("net: URLs are parsed, and only allowed origins are reached") {
 	CHECK(allowlist.check("https://other.example.com/"));
 	CHECK(allowlist.check("http://example.com/")); // plain http only to the loopback
 	CHECK(encodeSegment("a b/c") == "a%20b%2Fc");
+	for(const char* text : {"https://api.example.com/x", "https://eu.cdn.example.com/x", "https://cdn.example.com/x",
+	                        "http://example.com/", "http://127.0.0.1:8080/", "wss://api.example.com/socket"}) {
+		const auto parsed = parseUrl(text);
+		REQUIRE(parsed);
+		if(parsed)
+			CHECK_MESSAGE(allowlist.check(*parsed) == allowlist.check(text), text); // the same answer, parsed once
+	}
 }
 
 TEST_CASE("net: response headers are parsed and bounded") {
@@ -164,4 +172,88 @@ TEST_CASE("net: WebSocket frames round-trip, fragments join, and limits close") 
 	CHECK(isUtf8("caffè"));
 	CHECK_FALSE(isUtf8("\xc3"));
 	CHECK_FALSE(isUtf8("\xed\xa0\x80")); // a surrogate
+}
+
+namespace {
+
+/// @brief Reads every event from bytes, fed to a fresh reader whole or in pieces of a given size.
+/// @param bytes The frames.
+/// @param expectMasked Whether the reader is on the server side.
+/// @param piece The size of each piece fed, or 0 to feed them whole.
+/// @param buffered Receives the bytes still held at the end.
+/// @return The events, in order.
+std::vector<FrameEvent> readAll(std::string_view bytes, bool expectMasked, std::size_t piece, std::size_t& buffered) {
+	FrameReader reader(expectMasked, std::size_t{8} << 20);
+	std::vector<FrameEvent> events;
+	const std::size_t step = piece == 0 ? bytes.size() : piece;
+	for(std::size_t at = 0; at < bytes.size(); at += step) {
+		reader.feed(bytes.substr(at, step));
+		while(auto event = reader.next()) events.push_back(std::move(*event));
+	}
+	buffered = reader.buffered();
+	return events;
+}
+
+/// @brief Whether two lists of events are the same, event by event.
+/// @param left One list.
+/// @param right The other.
+bool sameEvents(const std::vector<FrameEvent>& left, const std::vector<FrameEvent>& right) {
+	return std::ranges::equal(left, right, [](const FrameEvent& a, const FrameEvent& b) {
+		return a.kind == b.kind && a.data == b.data && a.code == b.code;
+	});
+}
+
+/// @brief Checks that a burst of 400,000 small text frames, then a ping, a fragmented message and a close followed by
+/// bytes that are never read, gives the same events fed whole and fed in 7-byte pieces.
+/// @param expectMasked Whether the frames go to the server side (masked) or to the client side.
+void checkBurst(bool expectMasked) {
+	constexpr std::size_t count = 400'000;
+	const auto mask = expectMasked ? std::optional(std::array<std::uint8_t, 4>{7, 1, 8, 2}) : std::nullopt;
+	std::string bytes;
+	bytes.reserve(count * 10);
+	for(std::size_t i = 0; i < count; ++i) bytes += encodeFrame(Opcode::Text, "hi", mask);
+	bytes += encodeFrame(Opcode::Ping, "p", mask);
+	std::string first = encodeFrame(Opcode::Text, "ab", mask);
+	first[0] = static_cast<char>(first[0] & 0x7f); // not final: a continuation ends the message
+	bytes += first + encodeFrame(Opcode::Continuation, "cd", mask);
+	bytes += encodeFrame(Opcode::Close, closePayload(1000, "done"), mask);
+	const std::size_t afterClose = 5;
+	bytes += std::string(afterClose, 'x');
+
+	std::size_t wholeLeft = 0;
+	std::size_t cutLeft = 0;
+	const auto whole = readAll(bytes, expectMasked, 0, wholeLeft);
+	const auto cut = readAll(bytes, expectMasked, 7, cutLeft);
+	REQUIRE(whole.size() == count + 3);
+	CHECK(std::ranges::all_of(whole.begin(), whole.begin() + count, [](const FrameEvent& event) {
+		return event.kind == FrameEvent::Kind::Message && event.data == "hi";
+	}));
+	CHECK(whole[count].kind == FrameEvent::Kind::Ping);
+	CHECK(whole[count + 1].data == "abcd");
+	CHECK(whole[count + 2].kind == FrameEvent::Kind::Close);
+	CHECK(whole[count + 2].code == 1000);
+	CHECK(sameEvents(whole, cut));
+	CHECK(wholeLeft == afterClose); // nothing is read after a close
+	CHECK(cutLeft == afterClose);
+}
+
+} // namespace
+
+TEST_CASE("net: a burst of small frames is read in one pass") {
+	SUBCASE("server side") { checkBurst(true); }
+	SUBCASE("client side") { checkBurst(false); }
+
+	FrameReader reader(false, 1024);
+	for(int i = 0; i < 1000; ++i) reader.feed(encodeFrame(Opcode::Text, "hi"));
+	for(int i = 0; i < 1000; ++i) REQUIRE(reader.next());
+	CHECK_FALSE(reader.next());
+	CHECK(reader.buffered() == 0);
+	reader.feed(encodeFrame(Opcode::Text, "again").substr(0, 3)); // a frame cut short waits for the rest
+	CHECK_FALSE(reader.next());
+	CHECK(reader.buffered() == 3);
+	reader.feed(encodeFrame(Opcode::Text, "again").substr(3));
+	const auto again = reader.next();
+	REQUIRE(again);
+	if(again) CHECK(again->data == "again");
+	CHECK(reader.buffered() == 0);
 }

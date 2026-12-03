@@ -3,7 +3,7 @@
 A set holds distinct items: `#{1 2 3}`. It is the one value of the language that JSON hasn't, so it leaves the
 language as a list. What it has means what it means in Clojure, with the three differences at the end.
 
-Where the code is: the value in `modules/lisp/src/Objects.hpp` and `Value.cpp`, its hash and equality in `Tree.cpp`,
+Where the code is: the value in `modules/lisp/src/machine/Objects.hpp` and `Value.cpp`, its hash and equality in `Tree.cpp`,
 the literal in `ReaderForms.cpp`, the functions in `CoreSets.cpp`, `CoreCollections.cpp` and `CoreSequences.cpp`; the
 tests in `tests/unit/lisp_clojure_sets.cpp`.
 

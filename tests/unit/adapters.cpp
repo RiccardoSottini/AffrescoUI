@@ -15,6 +15,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using affresco::json;
 namespace adapters = affresco::format::adapters;
@@ -163,4 +164,28 @@ TEST_CASE("adapters: input size, nesting and element count are limited") {
 	CHECK_THROWS_AS((void)adapters::fromA2ui(surface + "\n" + update("/") + "\n" + update("/v/w")),
 	                affresco::DocumentError);
 	CHECK_NOTHROW((void)adapters::fromA2ui(surface + "\n" + update("/a/b")));
+}
+
+TEST_CASE("adapters: a column's weight beyond what a float holds is the largest weight") {
+	const adapters::Converted converted = adapters::fromAdaptiveCard(card(json::parse(R"json([
+		{"type": "ColumnSet", "columns": [
+			{"type": "Column", "width": 1e300, "items": [{"type": "TextBlock", "text": "a"}]},
+			{"type": "Column", "width": 18446744073709551615, "items": [{"type": "TextBlock", "text": "b"}]},
+			{"type": "Column", "width": 2.5, "items": [{"type": "TextBlock", "text": "c"}]},
+			{"type": "Column", "width": 1e-300, "items": [{"type": "TextBlock", "text": "d"}]}
+		]}
+	])json")));
+	std::vector<json> grows;
+	const auto collect = [&grows](const auto& self, const json& node) -> void {
+		if(node.is_object() && node.contains("grow")) grows.push_back(node["grow"]);
+		if(node.is_object() || node.is_array())
+			for(const json& item : node) self(self, item);
+	};
+	collect(collect, converted.screen["root"]);
+	REQUIRE(grows.size() == 4);
+	CHECK(grows[0] == 100.0);
+	CHECK(grows[1] == 100.0);
+	CHECK(grows[2] == 2.5);
+	CHECK(grows[3] == 0.0);
+	CHECK_NOTHROW(build(converted.screen, screens()));
 }

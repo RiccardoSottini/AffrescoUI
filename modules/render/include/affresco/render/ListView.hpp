@@ -143,6 +143,7 @@ public:
 	[[nodiscard]] virtual std::size_t rowOf(std::size_t item) const noexcept;
 	/// @brief The cursor: the item the keyboard acts on.
 	/// @return Its index in the model, or the model's size for none.
+	// NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method): public API; Panel::cursor() is the mouse cursor
 	[[nodiscard]] std::size_t cursor() const noexcept { return cursor_; }
 	/// @brief How far the rows are scrolled, in pixels.
 	[[nodiscard]] float scrollPosition() const noexcept { return scroll_; }

@@ -4,10 +4,14 @@
 
 #include "gl/ImageTextures.hpp"
 
+#include "affresco/core/Log.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <optional>
+#include <string>
+#include <utility>
 
 namespace affresco::gl {
 
@@ -56,12 +60,18 @@ ImageTextures::Placement ImageTextures::place(const Bitmap& bitmap) {
 		entry.bitmap = bitmap.weak_from_this();
 		if(bitmap.width() <= largestPacked && bitmap.height() <= largestPacked) {
 			pack(bitmap, entry);
+		} else if(!detail::fitsTexture(bitmap.width(), bitmap.height(), largestSide_)) {
+			// A texture the driver refuses would be sampled incomplete: the image is left out, once logged
+			if(!std::exchange(warned_, true))
+				log(LogLevel::Warning, "AffrescoUI: an image of " + std::to_string(bitmap.width()) + "x" +
+				                           std::to_string(bitmap.height()) + " pixels is larger than the driver's " +
+				                           "largest texture (" + std::to_string(largestSide_) + "): it is not drawn");
 		} else {
 			entry.own = createTexture(bitmap.width(), bitmap.height(), bitmap.pixels().data());
 			entry.uv = {0.0f, 0.0f, 1.0f, 1.0f};
 		}
 	}
-	return {entry.page == ownTexture ? entry.own.id() : pages_[entry.page]->texture.id(), entry.uv};
+	return {entry.page == ownTexture ? entry.own.id() : pages_[entry.page]->texture.id(), entry.uv}; // own: 0 if none
 }
 
 void ImageTextures::pack(const Bitmap& bitmap, Entry& entry) {
@@ -106,7 +116,9 @@ void ImageTextures::collect() {
 }
 
 std::size_t ImageTextures::textures() const noexcept {
-	const auto own = std::ranges::count_if(entries_, [](const auto& item) { return item.second.page == ownTexture; });
+	const auto own = std::ranges::count_if(entries_, [](const auto& item) {
+		return item.second.page == ownTexture && item.second.own.id() != 0; // an image too large has none
+	});
 	const auto pages = std::ranges::count_if(pages_, [](const auto& page) { return page != nullptr; });
 	return static_cast<std::size_t>(own + pages);
 }

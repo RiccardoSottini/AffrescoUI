@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <utility>
 
 namespace affresco::vcs::detail {
 
@@ -146,10 +147,19 @@ const json* locate(const json& value, const std::string& pointer) {
 	}
 }
 
+// Member by member, so the document's own "state" (often as large as the live one) is never copied only to be replaced
 json view(const json& document, const json& state) {
-	json result = document;
-	result["state"] = state;
+	if(!document.is_object()) return view(json(document), state); // as operator[] treats it: null becomes an object
+	json result = json::object();
+	for(auto member = document.begin(); member != document.end(); ++member)
+		result[member.key()] = member.key() == "state" ? state : *member;
+	if(!document.contains("state")) result["state"] = state;
 	return result;
+}
+
+json view(json&& document, const json& state) {
+	document["state"] = state; // in place if it is there, else after the other sections, as the copy above does
+	return std::move(document);
 }
 
 std::string channelOf(std::string_view author) { return std::string(author.substr(0, author.find('/'))); }

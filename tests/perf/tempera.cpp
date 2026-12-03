@@ -4,7 +4,9 @@
 /// and painted (a brush stroke across it, committed as a step). CPU only: the GPU compositor draws the same tiles.
 /// The same stroke is also played as a screen plays it, on a 4,000 by 4,000 image of an "images" section: through the
 /// image store and the "image" step's "pointer" operation, then the snapshot the screen's state receives. On that
-/// image, a painted layer is also turned and scaled by the "transformLayer" operation, then the step undone.
+/// image, a painted layer is also turned and scaled by the "transformLayer" operation, then the step undone. A 4,000 by
+/// 4,000 image of noise makes its mips anew; four layers of it, three in blend modes other than normal, are
+/// composited whole; and filtered: a Gaussian blur over it, then the step undone, and a motion blur of one tile.
 ///
 /// With AFFRESCOUI_PERF_BUDGETS set, a run over its budget fails: open 8 s, a pan 60 ms, a stroke 20 ms, a stroke
 /// through the store 20 ms, a transform 2 s (measured on macOS: 1.1 s, 15 ms, 1 ms, 1.2 ms and 0.66 s).
@@ -16,6 +18,7 @@
 #include <affresco/imaging/Brush.hpp>
 #include <affresco/imaging/Canvas.hpp>
 #include <affresco/imaging/Composite.hpp>
+#include <affresco/imaging/Filter.hpp>
 #include <affresco/imaging/Project.hpp>
 
 #include <algorithm>
@@ -44,6 +47,7 @@ constexpr double paintBudget = 20.0;              ///< A stroke, in milliseconds
 constexpr double storeBudget = 20.0;              ///< A stroke through the store, in milliseconds.
 constexpr double transformBudget = 2000.0;        ///< A transform and its undo, in milliseconds.
 constexpr int storeSide = 4000;                   ///< The store's image's width and height.
+constexpr int noiseSide = 4000;                   ///< The noise image's width and height.
 
 /// @brief Fails the run if a step took longer than its budget and budgets are on.
 /// @param name The workload.
@@ -169,6 +173,103 @@ struct Stored {
 	}
 };
 
+/// @brief A 4,000 by 4,000 rgba8 image of noise (every byte hashed, alpha too), whose mips are made anew each time.
+struct Noise {
+	std::vector<std::shared_ptr<const Tile>> tiles; ///< Its tiles, row by row.
+	int columns = 0;                                ///< Tiles across.
+
+	/// @brief Makes the tiles.
+	Noise() {
+		const img::Image shape(noiseSide, noiseSide, PixelFormat::rgba8);
+		columns = shape.columns();
+		std::uint32_t state = 2166136261u;
+		for(int index = 0; index < shape.columns() * shape.rows(); ++index) {
+			auto tile = std::make_shared<Tile>(PixelFormat::rgba8);
+			for(std::uint8_t& byte : tile->bytes()) {
+				state = (state ^ static_cast<std::uint32_t>(index)) * 16777619u;
+				state ^= state >> 13;
+				byte = static_cast<std::uint8_t>(state >> 7);
+			}
+			tiles.push_back(std::move(tile));
+		}
+	}
+
+	/// @brief Makes a new image of the tiles and reads its top mip, which makes every mip below it.
+	void mips() const {
+		img::Image image(noiseSide, noiseSide, PixelFormat::rgba8);
+		for(std::size_t index = 0; index < tiles.size(); ++index)
+			image.setTile(static_cast<int>(index) % columns, static_cast<int>(index) / columns, tiles[index]);
+		if(!image.tile({image.levels() - 1, 0, 0})) throw std::runtime_error("no top mip");
+	}
+
+	/// @brief A new image of the tiles, each taken a number of places further on.
+	/// @param shift The places.
+	/// @return The image.
+	[[nodiscard]] std::shared_ptr<img::Image> image(std::size_t shift) const {
+		auto made = std::make_shared<img::Image>(noiseSide, noiseSide, PixelFormat::rgba8);
+		for(std::size_t index = 0; index < tiles.size(); ++index)
+			made->setTile(static_cast<int>(index) % columns, static_cast<int>(index) / columns,
+			              tiles[(index + shift) % tiles.size()]);
+		return made;
+	}
+};
+
+/// @brief A document of four layers of noise, the three above the first in multiply, overlay and soft light.
+struct Modes {
+	Document document = Document(noiseSide, noiseSide);              ///< The document.
+	std::unique_ptr<img::Compositor> compositor;                     ///< Its compositor.
+	std::vector<Pixel> pixels = std::vector<Pixel>(img::tilePixels); ///< One tile, composited.
+
+	/// @brief Makes the layers.
+	/// @param noise The noise.
+	explicit Modes(const Noise& noise) {
+		const std::array<img::BlendMode, 4> modes{img::BlendMode::normal, img::BlendMode::multiply,
+		                                          img::BlendMode::overlay, img::BlendMode::softLight};
+		for(std::size_t layer = 0; layer < modes.size(); ++layer) {
+			const std::uint64_t id = document.addImageLayer("Noise", noise.image(layer * 37));
+			document.changeStructure("Blend",
+			                         [&](img::Structure& changed) { changed.layers.at(id).blend = modes[layer]; });
+		}
+		compositor = std::make_unique<img::Compositor>(document);
+	}
+
+	/// @brief Composites every tile at full size.
+	void composite() {
+		const img::Image& image = *document.image(document.activeLayer()->pixels);
+		for(int row = 0; row < image.rows(); ++row)
+			for(int column = 0; column < image.columns(); ++column) compositor->composite({0, column, row}, pixels);
+	}
+};
+
+/// @brief A document of one layer of noise, filtered.
+struct Filtered {
+	Document document = Document(noiseSide, noiseSide); ///< The document.
+	std::uint64_t pixels = 0;                           ///< The layer's image.
+
+	/// @brief Makes the layer.
+	/// @param noise The noise.
+	explicit Filtered(const Noise& noise)
+	    : pixels(document.layer(document.addImageLayer("Noise", noise.image(0)))->pixels) {}
+
+	/// @brief A Gaussian blur of 4 pixels over the whole layer, as one step, then the step undone.
+	void gaussian() {
+		img::Filter blur;
+		blur.radius = 4.0f;
+		img::applyFilter(document, pixels, blur);
+		document.undo();
+	}
+
+	/// @brief A motion blur of 30 pixels across one tile in the middle, then put back.
+	void motion() {
+		img::Filter motion;
+		motion.kind = img::FilterKind::motionBlur;
+		motion.angle = 20.0f;
+		motion.distance = 30.0f;
+		img::FilterRun run(document, pixels, motion, "Motion Blur");
+		if(!run.runRegion(7 * tileSize, 7 * tileSize, tileSize, tileSize)) throw std::runtime_error("not filtered");
+	}
+};
+
 } // namespace
 
 std::vector<Workload> temperaWorkloads(Context& /*context*/) {
@@ -201,6 +302,16 @@ std::vector<Workload> temperaWorkloads(Context& /*context*/) {
 		                     stored->transform();
 		                     checkBudget("tempera/transform-store", start, transformBudget);
 	                     }});
+	const auto noise = std::make_shared<Noise>();
+	workloads.push_back({.name = "tempera/mips-4k", .unit = "ms", .runs = 9, .step = [noise] { noise->mips(); }});
+	const auto modes = std::make_shared<Modes>(*noise);
+	workloads.push_back(
+	    {.name = "tempera/composite-4k-modes", .unit = "ms", .runs = 5, .step = [modes] { modes->composite(); }});
+	const auto filtered = std::make_shared<Filtered>(*noise);
+	workloads.push_back(
+	    {.name = "tempera/filter-gaussian-4k", .unit = "ms", .runs = 3, .step = [filtered] { filtered->gaussian(); }});
+	workloads.push_back(
+	    {.name = "tempera/filter-motion-tile", .unit = "ms", .runs = 21, .step = [filtered] { filtered->motion(); }});
 	return workloads;
 }
 

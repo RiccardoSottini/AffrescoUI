@@ -22,6 +22,7 @@ affrescoui_module(services
 	src/files/Watcher.cpp
 	# lsp/: the language server service (Language Server Protocol, over jsonrpc)
 	src/lsp/Lsp.cpp
+	src/lsp/LspDocuments.cpp
 	src/lsp/LspProtocol.cpp
 	src/lsp/LspText.cpp
 	# process/: programs, run once or kept, and terminals

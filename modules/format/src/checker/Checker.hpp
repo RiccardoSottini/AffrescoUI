@@ -49,6 +49,14 @@ struct Finding {
 [[nodiscard]] std::optional<std::vector<Finding>> check(const json& document, const json& state,
                                                         const std::set<std::string, std::less<>>& nativeActions = {});
 
+/// @brief Tells whether check() sees two states as one: it reads a state only as each key's shape, in order
+/// (shapeOfData()), so a document checked against either gives the same findings.
+/// @param before A state.
+/// @param after Another.
+/// @return true if they have the same keys in the same order, each value of the same shape (a state that isn't an
+/// object counts as an empty one, as it does for check()).
+[[nodiscard]] bool sameStateShapes(const json& before, const json& after);
+
 /// @brief The ids a document gives to more than one node, as the checker reports them: one finding for each node
 /// after the first. It costs one walk, so it holds for documents too large to check.
 /// @param document The document.

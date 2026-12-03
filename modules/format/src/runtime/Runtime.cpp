@@ -9,6 +9,7 @@
 #include "Reference.hpp"
 
 #include <chrono>
+#include <utility>
 
 namespace affresco::format {
 
@@ -52,6 +53,8 @@ Runtime::~Runtime() {
 	impl_->composed.setObserver(nullptr);
 	impl_->events.disconnectAll(); // the window and the panels it keeps would call into the runtime on their next event
 	impl_->programs.dismissQuestion();         // and so would the answer to a question it asked
+	if(impl_->window && impl_->webQuestion != 0) // and so would the answer to an openUrl question
+		impl_->window->dismissConfirmation(std::exchange(impl_->webQuestion, 0));
 	impl_->picks.cancelRunning(impl_->window); // and so would the end of a pick it started
 	impl_->scheduler.cancelAll();              // and its timers and deferred tasks would run on freed memory
 	impl_->calls.cancelAll();                  // and what slow calls return would reach it

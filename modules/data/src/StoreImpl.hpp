@@ -8,6 +8,9 @@
 
 #include "affresco/data/Store.hpp"
 
+#include <deque>
+#include <map>
+#include <memory>
 #include <set>
 
 namespace affresco::data {
@@ -26,7 +29,12 @@ struct Store::Impl {
 	/// @param path The file, or empty for memory.
 	explicit Impl(std::filesystem::path path);
 
+	/// @brief Statements prepared once, by their text (a constant of the module, or assembled from constants).
+	using Statements = std::map<std::string, std::unique_ptr<sql::Statement>, std::less<>>;
+	static constexpr std::size_t maxStatements = 64; ///< Statements kept: when full, they are all let go.
+
 	sql::Database db;                    ///< The connection.
+	Statements statements;               ///< Kept for their next use (Prepared); after db, so they go before it.
 	std::filesystem::path file;          ///< See Store::file().
 	Evaluator evaluate;                  ///< Migration and import expressions.
 	std::function<std::int64_t()> clock; ///< Records' times.
@@ -36,6 +44,42 @@ struct Store::Impl {
 	int batches = 0;                     ///< Batches open.
 	std::set<std::string> changed;       ///< Collections changed by the running follow().
 	std::uint64_t changes = 0;           ///< See Store::changes().
+	bool verify = false;                 ///< Verify mode: see Store::refresh().
+
+	/// @brief A write to a record, as Store::refresh() follows it; with no id, the models followed (everything).
+	struct Touch {
+		std::uint64_t change = 0;        ///< `changes` when it was made.
+		std::string collection;          ///< The record's collection.
+		std::string id;                  ///< The record ("": every record of every collection).
+		bool moved = false;              ///< Inserted or deleted: its place in the stored order may differ.
+		std::vector<std::string> fields; ///< The fields it wrote (empty: any).
+	};
+	/// @brief What was written to one record since a change: Touches merged.
+	struct Touched {
+		std::string id;                  ///< The record.
+		bool moved = false;              ///< Inserted or deleted.
+		bool all = false;                ///< Any field may have changed.
+		std::vector<std::string> fields; ///< Else these.
+	};
+	static constexpr std::size_t maxTouches = 1024; ///< Touches kept: refresh() reads older ones whole.
+	static constexpr std::size_t maxTouched = 64;   ///< Records refresh() follows one by one, at most.
+	std::deque<Touch> touches;                      ///< The newest writes, oldest first.
+	std::uint64_t touchesFrom = 0;                  ///< touches hold every write since this change.
+
+	/// @brief Notes a write for refresh().
+	/// @param collection The collection ("" with an empty id).
+	/// @param id The record, or "" for everything (the models followed).
+	/// @param moved Whether the record was inserted or deleted.
+	/// @param fields The fields written (empty: any).
+	void touch(const std::string& collection, const std::string& id, bool moved, std::vector<std::string> fields = {});
+
+	/// @brief The records of a collection written since a change.
+	/// @param collection The collection.
+	/// @param since The change.
+	/// @return They, or std::nullopt if they can't be told one by one (older than touches, the models followed, more
+	/// than maxTouched).
+	[[nodiscard]] std::optional<std::vector<Touched>> touchedSince(const std::string& collection,
+	                                                               std::uint64_t since) const;
 
 	/// @brief Reads the models kept in the database (after opening, or after a copy).
 	void loadModels();
@@ -68,7 +112,8 @@ struct Store::Impl {
 	/// @brief Writes a row's body and time.
 	/// @param collection The collection.
 	/// @param row The row.
-	void writeBody(const std::string& collection, const Row& row);
+	/// @param fields The fields that changed, for refresh() (empty: any).
+	void writeBody(const std::string& collection, const Row& row, std::vector<std::string> fields = {});
 
 	/// @brief Adds a row (at its sequence, if it has one).
 	/// @param collection The collection.
@@ -87,9 +132,19 @@ struct Store::Impl {
 
 	/// @brief A record as screens read it: its declared fields only.
 	/// @param model Its model.
-	/// @param row The row.
+	/// @param row The row (its fields are moved).
 	/// @return The record.
-	[[nodiscard]] static Record recordOf(const Model& model, const Row& row);
+	[[nodiscard]] static Record recordOf(const Model& model, Row row);
+	/// @brief A record as screens read it (Record::toJson()), built from its row once: the fields are moved.
+	/// @param model Its model.
+	/// @param row The row (its id and declared fields are moved out).
+	/// @return `{"id", "created", "updated", ...fields}`, the fields in the model's order.
+	[[nodiscard]] static json recordJson(const Model& model, Row row);
+	/// @brief The row a statement stepped to, its columns `seq, id, created, updated, body`.
+	/// @param read The statement.
+	/// @return The row.
+	/// @throws DataError "io" if its body is damaged.
+	[[nodiscard]] static Row rowAt(const sql::Statement& read);
 
 	/// @brief Checks the references and unique fields of a record about to be stored.
 	/// @param model The model.
@@ -123,6 +178,37 @@ struct Store::Impl {
 	FollowReport apply(const json& next, const std::string& author, const json* oldState);
 };
 
+/// @brief A statement of a store, prepared once and kept for the next use of the same text: reset, its values let go,
+/// when the handle goes. A text already in use (a nested use) gets a statement of its own, kept when it goes if the
+/// first one isn't back by then.
+class Prepared {
+public:
+	/// @brief Takes the kept statement of a text, or prepares one.
+	/// @param impl The store.
+	/// @param text The statement: assembled only from the module's constants, values bound.
+	/// @throws DataError "io" if it doesn't prepare.
+	Prepared(Store::Impl& impl, std::string_view text);
+	~Prepared();
+	Prepared(const Prepared&) = delete;
+	Prepared& operator=(const Prepared&) = delete;
+	Prepared(Prepared&&) = delete;
+	Prepared& operator=(Prepared&&) = delete;
+
+	/// @brief The statement.
+	/// @return It.
+	[[nodiscard]] sql::Statement& operator*() const noexcept { return *statement_; }
+	/// @brief The statement.
+	/// @return It.
+	[[nodiscard]] sql::Statement* operator->() const noexcept { return statement_; }
+
+private:
+	Store::Impl::Statements& statements_;     ///< Where it is kept.
+	Store::Impl::Statements::node_type kept_; ///< The kept statement taken, or empty.
+	std::string text_;                        ///< Else its text,
+	std::unique_ptr<sql::Statement> made_;    ///< and the statement prepared.
+	sql::Statement* statement_ = nullptr;     ///< The one in use.
+};
+
 /// @brief A row's body and times as a record's JSON with its sequence, for the journal and the archive.
 /// @param row The row.
 /// @return `{"id", "created", "updated", ...body}`.
@@ -140,6 +226,20 @@ struct Store::Impl {
 /// @return Its value.
 /// @throws DataError "io" if it isn't JSON, or nests too deeply.
 [[nodiscard]] json stored(std::string_view text);
+
+/// @brief Reads a JSON object the store wrote (a record's body, an archived one, a journal entry's values, a model):
+/// a file damaged since into any other value is refused, as stored() refuses text that isn't JSON.
+/// @param text The text.
+/// @return The object.
+/// @throws DataError "io" if it isn't a JSON object, or nests too deeply.
+[[nodiscard]] json storedObject(std::string_view text);
+
+/// @brief Whether two values of a field are the same to a query: of one type and equal, lists and objects as text
+/// (as SQL compares and sorts them).
+/// @param a One.
+/// @param b The other.
+/// @return true if they are.
+[[nodiscard]] bool sameValue(const json& a, const json& b);
 
 /// @brief The time now, from the system clock.
 /// @return ms since 1970, UTC.

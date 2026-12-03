@@ -5,12 +5,14 @@
 
 #include "affresco/core/Log.hpp"
 
+#include "BoundedRead.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <fstream>
+#include <optional>
 #include <set>
-#include <sstream>
 #include <system_error>
 #include <tuple>
 
@@ -123,11 +125,11 @@ void Usage::setFile(std::filesystem::path file) {
 	std::error_code error;
 	const auto size = std::filesystem::file_size(file_, error);
 	if(error || size > maxFileBytes) return;
-	const std::ifstream in(file_);
-	std::stringstream text;
-	text << in.rdbuf();
+	std::ifstream in(file_);
+	const std::optional<std::string> text = readUpTo(in, maxFileBytes);
+	if(!text) return; // it grew past the limit since its size was read
 	try {
-		load(parseUntrusted(text.str()));
+		load(parseUntrusted(*text));
 	} catch(const std::exception& damaged) {
 		log(LogLevel::Warning,
 		    "AffrescoUI usage: " + file_.string() + " is unreadable and is started again: " + damaged.what());

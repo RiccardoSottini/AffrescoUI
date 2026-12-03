@@ -9,11 +9,11 @@
 
 #include <affresco/affresco.hpp>
 
+#include "Helpers.hpp"
+
 #include <doctest/doctest.h>
 
 #include <chrono>
-#include <condition_variable>
-#include <deque>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -36,41 +36,11 @@ using affresco::json;
 namespace intelligence = affresco::intelligence;
 namespace network = affresco::network;
 
-/// @brief An Executor safe from any thread, run by the test's thread.
-class ThreadExecutor final : public affresco::Executor {
+/// @brief An Executor safe from any thread, run by the test's thread: runUntil() asks its condition after each task.
+class ThreadExecutor final : public affresco::test::PumpedExecutor {
 public:
-	/// @brief Queues a task.
-	/// @param task The task.
-	void post(std::function<void()> task) override {
-		{
-			const std::scoped_lock lock(mutex_);
-			tasks_.push_back(std::move(task));
-		}
-		wake_.notify_all();
-	}
-	/// @brief Runs tasks until a condition holds or a time passes.
-	/// @param done The condition, asked between tasks.
-	/// @param limit The longest to run.
-	/// @return Whether the condition holds.
-	bool runUntil(const std::function<bool()>& done, std::chrono::milliseconds limit = std::chrono::seconds(10)) {
-		const auto end = std::chrono::steady_clock::now() + limit;
-		while(!done()) {
-			std::function<void()> task;
-			{
-				std::unique_lock lock(mutex_);
-				if(!wake_.wait_until(lock, end, [this] { return !tasks_.empty(); })) return done();
-				task = std::move(tasks_.front());
-				tasks_.pop_front();
-			}
-			task();
-		}
-		return true;
-	}
-
-private:
-	std::mutex mutex_;                        ///< Guards tasks_.
-	std::condition_variable wake_;            ///< Told of a task.
-	std::deque<std::function<void()>> tasks_; ///< Waiting.
+	/// @brief An executor that asks its condition after each task.
+	ThreadExecutor() : PumpedExecutor(Check::AfterTask) {}
 };
 
 /// @brief What the fake network was asked and answers, shared by the networks it makes.

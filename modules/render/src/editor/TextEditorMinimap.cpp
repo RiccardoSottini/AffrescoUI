@@ -4,8 +4,12 @@
 
 #include "affresco/render/TextEditor.hpp"
 
+#include "editor/TextEditorShared.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <string>
+#include <vector>
 
 namespace affresco {
 
@@ -26,6 +30,23 @@ std::pair<std::size_t, std::size_t> inkOf(const std::u32string& text, std::size_
 	std::size_t last = end;
 	while(last > first && (text[last - 1] == U' ' || text[last - 1] == U'\t')) --last;
 	return {first - start, last - start};
+}
+
+/// @brief Where a run of one colour in a row ends: at a blank, another colour, or the row's ink's end.
+/// @param text The row's line.
+/// @param colors The line's colours.
+/// @param start The row's first column.
+/// @param column The run's first column in the row (not blank, coloured).
+/// @param to One past the row's last column of ink.
+/// @return One past the run's last column in the row.
+std::size_t runEnd(const std::u32string& text, const std::vector<Color>& colors, std::size_t start, std::size_t column,
+                   std::size_t to) noexcept {
+	const Color& color = colors[start + column];
+	std::size_t end = column + 1;
+	while(end < to && start + end < colors.size() && colors[start + end] == color &&
+	      !editor::isBlank(text[start + end]))
+		++end;
+	return end;
 }
 
 } // namespace
@@ -79,6 +100,26 @@ float TextEditor::minimapOffset() const noexcept {
 void TextEditor::paintMinimap(Painter& painter, const Layout& layout) const {
 	if(!minimap_) return;
 	const Rect map = minimapFrame();
+	paintMinimapBackground(painter, map);
+	const float offset = minimapOffset();
+	const auto first = static_cast<std::size_t>(offset / minimapRowHeight);
+	const std::size_t last =
+	    std::min(rowCount(), first + static_cast<std::size_t>(map.height() / minimapRowHeight) + 1);
+	if(!minimapText_)
+		for(std::size_t row = first; row < last; ++row) paintMinimapRow(painter, map, offset, row, rowSpan(row));
+	else if(first < last)
+		colorLines(rowSpan(first).line, rowSpan(last - 1).line + 1, [&](std::size_t line) {
+			if(hidden(line)) return;
+			for(std::size_t row = std::max(rowOf({line, 0}), first); row < last; ++row) {
+				const RowSpan span = rowSpan(row);
+				if(span.line != line) break;
+				paintMinimapRow(painter, map, offset, row, span);
+			}
+		});
+	paintMinimapSlider(painter, map, offset, layout);
+}
+
+void TextEditor::paintMinimapBackground(Painter& painter, const Rect& map) const {
 	if(color().a > 0.0f) {
 		painter.fillRect(map, color());
 		// Text scrolled under the minimap stays hidden on its right too, up to the editor's edge
@@ -86,50 +127,37 @@ void TextEditor::paintMinimap(Painter& painter, const Layout& layout) const {
 	} else {
 		painter.fillRect(map, lineColor_);
 	}
-	const float offset = minimapOffset();
-	const auto first = static_cast<std::size_t>(offset / minimapRowHeight);
-	const std::size_t last =
-	    std::min(rowCount(), first + static_cast<std::size_t>(map.height() / minimapRowHeight) + 1);
-	const Color ink = textColor_.withAlpha(0.35f);
-	const auto paintRow = [&](std::size_t row, const RowSpan& span) {
-		const std::u32string& text = lines_[span.line];
-		const auto [from, to] = inkOf(text, span.start, span.end);
-		if(from == to) return;
-		const float top = map.top + static_cast<float>(row) * minimapRowHeight - offset;
-		const auto x = [&](std::size_t column) {
-			return std::min(map.left + 2.0f + static_cast<float>(column) * minimapColumnWidth, map.right - 2.0f);
-		};
-		if(!minimapText_) {
-			if(x(from) < x(to)) painter.fillRect({x(from), top, x(to), top + minimapRowHeight - 0.5f}, ink);
-			return;
-		}
-		// Runs of one colour, blanks skipped, each code point a column
-		for(std::size_t column = from; column < to;) {
-			const std::size_t at = span.start + column;
-			if(text[at] == U' ' || text[at] == U'\t' || at >= colors_.size()) {
-				++column;
-				continue;
-			}
-			std::size_t end = column + 1;
-			while(end < to && span.start + end < colors_.size() && colors_[span.start + end] == colors_[at] &&
-			      text[span.start + end] != U' ' && text[span.start + end] != U'\t')
-				++end;
-			if(x(column) < x(end))
-				painter.fillRect({x(column), top, x(end), top + minimapRowHeight - 0.5f}, colors_[at].withAlpha(0.6f));
-			column = end;
-		}
+}
+
+void TextEditor::paintMinimapRow(Painter& painter, const Rect& map, float offset, std::size_t row,
+                                 const RowSpan& span) const {
+	const std::u32string& text = lines_[span.line]; // nothing else reads the lines while it is in use
+	const auto [from, to] = inkOf(text, span.start, span.end);
+	if(from == to) return;
+	const float top = map.top + static_cast<float>(row) * minimapRowHeight - offset;
+	const auto x = [&](std::size_t column) {
+		return std::min(map.left + 2.0f + static_cast<float>(column) * minimapColumnWidth, map.right - 2.0f);
 	};
-	if(!minimapText_)
-		for(std::size_t row = first; row < last; ++row) paintRow(row, rowSpan(row));
-	else if(first < last)
-		colorLines(rowSpan(first).line, rowSpan(last - 1).line + 1, [&](std::size_t line) {
-			if(hidden(line)) return;
-			for(std::size_t row = std::max(rowOf({line, 0}), first); row < last; ++row) {
-				const RowSpan span = rowSpan(row);
-				if(span.line != line) break;
-				paintRow(row, span);
-			}
-		});
+	if(!minimapText_) {
+		if(x(from) < x(to))
+			painter.fillRect({x(from), top, x(to), top + minimapRowHeight - 0.5f}, textColor_.withAlpha(0.35f));
+		return;
+	}
+	// Runs of one colour, blanks skipped, each code point a column
+	for(std::size_t column = from; column < to;) {
+		const std::size_t at = span.start + column;
+		if(editor::isBlank(text[at]) || at >= colors_.size()) {
+			++column;
+			continue;
+		}
+		const std::size_t end = runEnd(text, colors_, span.start, column, to);
+		if(x(column) < x(end))
+			painter.fillRect({x(column), top, x(end), top + minimapRowHeight - 0.5f}, colors_[at].withAlpha(0.6f));
+		column = end;
+	}
+}
+
+void TextEditor::paintMinimapSlider(Painter& painter, const Rect& map, float offset, const Layout& layout) const {
 	// The visible rows, as a slider (only while the pointer is over the minimap, when asked)
 	if(minimapViewportOnHover_ && !minimapHovered_ && !minimapDragging_) return;
 	const float sliderTop = map.top + scroll_.y / layout.lineHeight * minimapRowHeight - offset;

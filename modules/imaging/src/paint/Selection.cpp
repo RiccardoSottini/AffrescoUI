@@ -135,6 +135,15 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 	return std::move(marks).coverage();
 }
 
+/// @brief Whether a pixel is in the image.
+/// @param document The document.
+/// @param x The pixel across.
+/// @param y The pixel down.
+/// @return Whether it is.
+[[nodiscard]] bool insideOf(const Document& document, int x, int y) noexcept {
+	return x >= 0 && y >= 0 && x < document.width() && y < document.height();
+}
+
 /// @brief Whether a pixel is in the image and its centre no farther from a point than a reach.
 /// @param document The document.
 /// @param point The point.
@@ -142,7 +151,7 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 /// @param x The pixel across.
 /// @param y The pixel down.
 [[nodiscard]] bool withinDab(const Document& document, Point point, float reach, int x, int y) noexcept {
-	if(x < 0 || y < 0 || x >= document.width() || y >= document.height()) return false;
+	if(!insideOf(document, x, y)) return false;
 	const float dx = static_cast<float>(x) + 0.5f - point.x, dy = static_cast<float>(y) + 0.5f - point.y;
 	return dx * dx + dy * dy <= reach * reach;
 }
@@ -157,7 +166,7 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 /// @param tolerance The largest difference.
 void floodNear(const Document& document, Sampler& sampler, Marks& marks, Point point, float reach, float tolerance) {
 	const int x = static_cast<int>(std::floor(point.x)), y = static_cast<int>(std::floor(point.y));
-	if(x < 0 || y < 0 || x >= document.width() || y >= document.height()) return;
+	if(!insideOf(document, x, y)) return;
 	const Pixel seed = sampler.at(x, y);
 	const auto like = [&](int px, int py) {
 		return withinDab(document, point, reach, px, py) && !marks.marked(px, py) &&

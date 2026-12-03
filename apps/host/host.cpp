@@ -47,6 +47,7 @@
 
 #include "Assets.hpp"
 #include "ChangesWindow.hpp"
+#include "HostOptions.hpp"
 #include "HostScreens.hpp"
 #include "Permissions.hpp"
 #include "SocketDir.hpp"
@@ -65,7 +66,6 @@
 #include <affresco/services/Grants.hpp>
 
 #include <algorithm>
-#include <charconv>
 #include <cstdint>
 #include <cstdlib>
 #include <format>
@@ -87,17 +87,8 @@
 
 namespace {
 
-/// @brief Whether an environment variable is set (getenv_s on Windows, where getenv is deprecated).
-/// @param name The variable.
-/// @return true if it is.
-bool environmentHas(const char* name) {
-#ifdef _WIN32
-	std::size_t length = 0; // the size its value needs, 0 if it is not set
-	return getenv_s(&length, nullptr, 0, name) == 0 && length > 0;
-#else
-	return std::getenv(name) != nullptr;
-#endif
-}
+using host::environmentHas;
+using host::Options;
 
 /// @brief Lets a proposal's evidence play the screen's scenarios (`<name>.scenarios.json` beside its `.screen.json` or
 /// `.screen.lisp`)
@@ -264,103 +255,6 @@ bool firstFrameOnly() {
 	return environmentHas("AFFRESCOUI_SCREENSHOT") && !environmentHas("AFFRESCOUI_SCREENSHOT_AFTER");
 }
 
-/// @brief What the command line asks for.
-struct Options {
-	std::string file; ///< The screen file; "" for the Launcher.
-	std::filesystem::path socketDir = affresco::Screen::defaultSocketDirectory(); ///< Where peers connect.
-	std::filesystem::path dataDir = affresco::Screen::defaultDataDirectory();     ///< Where the history is kept.
-	/// For this run only: without --mode, the one a reviewer last chose, which the screen's history keeps.
-	std::optional<affresco::Mode> mode;
-	std::vector<std::string> plugins; ///< The change sets to apply, in order.
-	bool usage = false;               ///< Count usage summaries, with the person's consent (off by default).
-	std::filesystem::path folder;     ///< The folder "workspace", or empty until the person chooses one.
-	std::vector<std::string> allowed; ///< The programs granted (Grants.hpp's specs).
-	std::string ask;                  ///< The person's first request to the assistant, or "".
-	std::filesystem::path apps;       ///< The Launcher's apps folder; empty for AffrescoUI in the home folder.
-	std::vector<std::string> grants;  ///< Capabilities allowed for this run, by key (--grant).
-	std::string forget;               ///< The app whose decisions to forget (--permissions), or "".
-	bool editor = false;              ///< Let nREPL clients connect (--nrepl), each once the person says yes.
-	std::uint16_t editorPort = 0;     ///< Their port on 127.0.0.1 (--nrepl PORT); 0 for any free one.
-	std::filesystem::path catalogue;  ///< The Launcher's catalogue (--catalogue DIR); empty for the one shipped.
-	bool trustUnsignedCatalogue = false; ///< Read --catalogue DIR's index unsigned: development only, with a warning.
-};
-
-/// @brief Reads one option of the command line that takes a value.
-/// @param options Where it goes.
-/// @param arg The option.
-/// @param value Its value.
-/// @return Whether it is one.
-bool readOption(Options& options, std::string_view arg, const char* value) {
-	if(arg == "--socket") options.socketDir = value;
-	else if(arg == "--data") options.dataDir = value;
-	else if(arg == "--plugin") options.plugins.emplace_back(value);
-	else if(arg == "--folder") options.folder = value;
-	else if(arg == "--allow") options.allowed.emplace_back(value);
-	else if(arg == "--ask") options.ask = value;
-	else if(arg == "--apps") options.apps = value;
-	else if(arg == "--grant") options.grants.emplace_back(value);
-	else if(arg == "--permissions") options.forget = value;
-	else if(arg == "--catalogue") options.catalogue = value;
-	else if(arg == "--mode" && affresco::modeFromString(value)) options.mode = affresco::modeFromString(value);
-	else return false;
-	return true;
-}
-
-/// @brief Reads one argument of the command line.
-/// @param options Where it goes.
-/// @param arg The argument.
-/// @param value The one after it, or nullptr if it is the last.
-/// @return How many arguments it took: 1, or 2 for an option with a value; 0 if it isn't one.
-int readArgument(Options& options, std::string_view arg, const char* value) {
-	if(arg == "--auto-accept") {
-		options.mode = affresco::Mode::AcceptEdits;
-		return 1;
-	}
-	if(arg == "--usage") {
-		options.usage = true;
-		return 1;
-	}
-	if(arg == "--trust-unsigned-catalogue") {
-		options.trustUnsignedCatalogue = true;
-		return 1;
-	}
-	if(arg == "--nrepl") {
-		options.editor = true;
-		const std::string_view digits = value ? std::string_view(value) : std::string_view();
-		unsigned port = 0;
-		const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), port);
-		if(digits.empty() || error != std::errc() || end != digits.data() + digits.size() || port > 65535U) return 1;
-		options.editorPort = static_cast<std::uint16_t>(port);
-		return 2;
-	}
-	if(!arg.starts_with("--")) {
-		options.file = arg;
-		return 1;
-	}
-	return value && readOption(options, arg, value) ? 2 : 0; // every other option takes a value
-}
-
-/// @brief Reads the command line.
-/// @param argc The number of arguments, the program's name included.
-/// @param argv The arguments.
-/// @return The options, or std::nullopt after printing the usage if an argument isn't known.
-std::optional<Options> parseArguments(int argc, const char* const* argv) {
-	Options options;
-	for(int i = 1; i < argc;) {
-		const int taken = readArgument(options, argv[i], i + 1 < argc ? argv[i + 1] : nullptr);
-		if(taken == 0) {
-			std::cerr << "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] "
-			             "[--mode default|acceptEdits|plan] [--auto-accept] [--plugin changes.json] [--usage] "
-			             "[--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] [--apps DIR] [--grant KEY] "
-			             "[--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]]\n"
-			             "       affrescoui_launcher --permissions APP\n";
-			return std::nullopt;
-		}
-		i += taken;
-	}
-	return options;
-}
-
 /// @brief Switches usage summaries on with --usage, asking the person once, on the terminal, the first time: without a
 /// terminal to ask on, or without a "yes", nothing is counted.
 /// @param screen The screen.
@@ -401,27 +295,6 @@ void startAssistant(affresco::intelligence::HostAssistant& assistant, affresco::
 	}
 	if(allowed.contains("assistant")) assistant.attach(screen);
 	if(!options.ask.empty()) affresco::intelligence::askOnStart(app, screen, window, options.ask);
-}
-
-/// @brief The Launcher's apps folder: --apps DIR, else "AffrescoUI" in the home folder, where a person sees it.
-/// @param options The command line.
-/// @return It, absolute; empty if there is no home folder.
-std::filesystem::path appsFolder(const Options& options) {
-	if(!options.apps.empty()) return std::filesystem::absolute(options.apps);
-#ifdef _WIN32
-	const char* variable = "USERPROFILE";
-#else
-	const char* variable = "HOME";
-#endif
-	if(!environmentHas(variable)) return {};
-#ifdef _WIN32
-	std::size_t length = 0;
-	std::vector<char> home(32768);
-	if(getenv_s(&length, home.data(), home.size(), variable) != 0 || length == 0) return {};
-	return std::filesystem::path(home.data()) / "AffrescoUI";
-#else
-	return std::filesystem::path(std::getenv(variable)) / "AffrescoUI"; // NOLINT(concurrency-mt-unsafe): at launch
-#endif
 }
 
 /// @brief The catalogue the Launcher lists (catalogue/README.md): the one shipped beside the examples (or --catalogue
@@ -470,7 +343,7 @@ void grantLauncher(affresco::Screen& screen, const Options& options) {
 	namespace services = affresco::services;
 	const std::filesystem::path examples = assetsDirectory();
 	screen.services().addRoot("examples", examples, true);
-	const std::filesystem::path apps = appsFolder(options);
+	const std::filesystem::path apps = host::appsFolder(options);
 	if(apps.empty()) throw std::runtime_error("no home folder for the apps: pass --apps DIR");
 	std::filesystem::create_directories(apps);
 	if(services::rootsOverlap(apps, examples)) // the apps folder is written: never the examples, nor above them
@@ -495,6 +368,44 @@ void grantLauncher(affresco::Screen& screen, const Options& options) {
 	screen.allowFileDialogs(true);
 }
 
+/// @brief Whether an app's manifest declares a capability.
+/// @param app The manifest.
+/// @param key The capability's key.
+/// @return Whether it does.
+bool declares(const affresco::format::AppManifest& app, std::string_view key) {
+	return std::ranges::any_of(app.capabilities, [&](const auto& capability) { return capability.key() == key; });
+}
+
+/// @brief Says on the terminal what the app uses that its manifest doesn't declare, and refuses a --grant of a
+/// capability it doesn't declare.
+/// @param opened The app.
+/// @param options The command line: its --grant keys.
+/// @throws std::runtime_error If --grant names a capability the app doesn't declare.
+void checkDeclared(const Opened& opened, const Options& options) {
+	const affresco::format::AppManifest& app = opened.manifest;
+	for(const std::string& key : opened.undeclared)
+		std::cerr << "affrescoui_launcher: " << app.id << " uses " << key << ", which its app.json doesn't declare: it "
+		          << "isn't allowed\n";
+	for(const std::string& key : options.grants)
+		if(!declares(app, key))
+			throw std::runtime_error("--grant " + key + ": not a capability " + app.id + " declares");
+}
+
+/// @brief The capabilities the person hasn't decided about, nor --grant allowed for this run.
+/// @param app The manifest.
+/// @param decisions What the person decided before.
+/// @param grants The --grant keys.
+/// @return Them, in the manifest's order.
+std::vector<affresco::format::AppCapability> undecided(const affresco::format::AppManifest& app,
+                                                       const host::Decisions& decisions,
+                                                       const std::vector<std::string>& grants) {
+	std::vector<affresco::format::AppCapability> asked;
+	for(const affresco::format::AppCapability& capability : app.capabilities)
+		if(!decisions.contains(capability.key()) && std::ranges::find(grants, capability.key()) == grants.end())
+			asked.push_back(capability);
+	return asked;
+}
+
 /// @brief Decides what the app may use: what the person decided before, and, when @p ask, what the person answers
 /// now about the rest (asked in a window, remembered), and --grant for this run. A capability its manifest doesn't
 /// declare is never allowed, and said so.
@@ -505,21 +416,10 @@ void grantLauncher(affresco::Screen& screen, const Options& options) {
 /// @throws std::runtime_error If --grant names a capability the app doesn't declare, or the decisions can't be kept.
 host::Allowed decide(const Opened& opened, const Options& options, bool ask) {
 	const affresco::format::AppManifest& app = opened.manifest;
-	for(const std::string& key : opened.undeclared)
-		std::cerr << "affrescoui_launcher: " << app.id << " uses " << key << ", which its app.json doesn't declare: it "
-		          << "isn't allowed\n";
-	const auto declared = [&](std::string_view key) {
-		return std::ranges::any_of(app.capabilities, [&](const auto& capability) { return capability.key() == key; });
-	};
-	for(const std::string& key : options.grants)
-		if(!declared(key)) throw std::runtime_error("--grant " + key + ": not a capability " + app.id + " declares");
+	checkDeclared(opened, options);
 	const std::filesystem::path file = host::grantsFile(options.dataDir, app.id, opened.location);
 	host::Decisions decisions = host::loadDecisions(file);
-	std::vector<affresco::format::AppCapability> asked;
-	for(const affresco::format::AppCapability& capability : app.capabilities)
-		if(!decisions.contains(capability.key()) &&
-		   std::ranges::find(options.grants, capability.key()) == options.grants.end())
-			asked.push_back(capability);
+	const std::vector<affresco::format::AppCapability> asked = undecided(app, decisions, options.grants);
 	if(ask && !asked.empty()) {
 		host::Decisions answered = host::askPerson(
 		    app, asked, host::hostScreenFile(assetsDirectory() / "shared" / "host", "permissions", opened.entry));
@@ -530,7 +430,7 @@ host::Allowed decide(const Opened& opened, const Options& options, bool ask) {
 	}
 	host::Allowed allowed(options.grants.begin(), options.grants.end());
 	for(const auto& [key, yes] : decisions)
-		if(yes && declared(key)) allowed.insert(key);
+		if(yes && declares(app, key)) allowed.insert(key);
 	return allowed;
 }
 
@@ -577,6 +477,49 @@ std::unique_ptr<EditorPort> listenForEditors(affresco::Screen& screen, affresco:
 }
 #endif
 
+/// @brief Gives the screen what this run grants it: what the person allowed the app, this host's sockets for its
+/// channels, the command line's folder, programs and mode, the Launcher's own grants, and usage and the locale.
+/// @param screen The screen.
+/// @param opened The app.
+/// @param options The command line.
+/// @param allowed What the person allowed the app.
+/// @param screenshotOnly Whether this is a plain screenshot run, which shows the Launcher's stand-ins, asks nothing and
+/// stays in the default locale.
+/// @throws std::runtime_error If a program of --allow, or one of the Launcher's grants, is refused.
+void grantRun(affresco::Screen& screen, const Opened& opened, const Options& options, const host::Allowed& allowed,
+              bool screenshotOnly) {
+	host::applyGrants(screen, opened.manifest, allowed, screenshotOnly);
+	// Its channels reach this host's own sockets, never another app's nor the Launcher's (SECURITY.md, "Channels")
+	screen.setSocketDirectory(options.socketDir);
+	screen.confineChannels(true);
+	if(!options.folder.empty()) screen.services().addRoot("workspace", options.folder);
+	for(const std::string& spec : options.allowed)
+		if(const auto refused = affresco::services::grantProgram(screen.services(), spec))
+			throw std::runtime_error("--allow " + spec + ": " + *refused);
+#ifndef __EMSCRIPTEN__
+	if(options.file.empty() && !screenshotOnly) grantLauncher(screen, options); // a screenshot shows its stand-ins
+#endif
+	if(options.mode) screen.setModeForThisRun(*options.mode);
+	if(options.usage && !screenshotOnly) enableUsage(screen);
+	if(!screenshotOnly) screen.setLocale(affresco::format::systemLocale()); // screenshots stay in the default locale
+}
+
+#ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
+/// @brief Lets peers change the screen over this host's two sockets: studio.sock for a reviewing client, agent.sock
+/// for an agent.
+/// @param screen The screen.
+/// @param app The application, which delivers their messages.
+/// @param options The command line: the socket folder, made private if missing.
+/// @throws std::exception If a socket can't be opened.
+void listenForPeers(affresco::Screen& screen, affresco::Application& app, const Options& options) {
+	createSocketDir(options.socketDir);
+	screen.listen(app, options.socketDir / "studio.sock", "studio");
+	screen.listen(app, options.socketDir / "agent.sock", "agent");
+	std::cerr << "affrescoui_launcher: listening in " << options.socketDir.string() << " (studio.sock, agent.sock)"
+	          << ", mode " << affresco::toString(screen.versions().mode()) << '\n';
+}
+#endif
+
 /// @brief Shows the screen and lets peers change it, until the window closes.
 /// @param options The command line.
 /// @return The exit status.
@@ -594,20 +537,7 @@ int run(const Options& options) {
 	affresco::intelligence::HostAssistant assistant(app, options.dataDir, assetsDirectory());
 	using History = affresco::Screen::History;
 	affresco::Screen screen = openScreen(opened, options, screenshotOnly ? History::InMemory : History::OnDisk);
-	host::applyGrants(screen, opened.manifest, allowed, screenshotOnly);
-	// Its channels reach this host's own sockets, never another app's nor the Launcher's (SECURITY.md, "Channels")
-	screen.setSocketDirectory(options.socketDir);
-	screen.confineChannels(true);
-	if(!options.folder.empty()) screen.services().addRoot("workspace", options.folder);
-	for(const std::string& spec : options.allowed)
-		if(const auto refused = affresco::services::grantProgram(screen.services(), spec))
-			throw std::runtime_error("--allow " + spec + ": " + *refused);
-#ifndef __EMSCRIPTEN__
-	if(options.file.empty() && !screenshotOnly) grantLauncher(screen, options); // a screenshot shows its stand-ins
-#endif
-	if(options.mode) screen.setModeForThisRun(*options.mode);
-	if(options.usage && !screenshotOnly) enableUsage(screen);
-	if(!screenshotOnly) screen.setLocale(affresco::format::systemLocale()); // screenshots stay in the default locale
+	grantRun(screen, opened, options, allowed, screenshotOnly);
 	affresco::Window& window = screen.createWindow(app);
 	if(!screenshotOnly) startAssistant(assistant, app, screen, window, options, allowed);
 #ifndef __EMSCRIPTEN__ // a browser tab has one window
@@ -620,13 +550,7 @@ int run(const Options& options) {
 	checkScenariosForEvidence(screen, opened.entry);
 
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
-	if(!screenshotOnly) {
-		createSocketDir(options.socketDir);
-		screen.listen(app, options.socketDir / "studio.sock", "studio");
-		screen.listen(app, options.socketDir / "agent.sock", "agent");
-		std::cerr << "affrescoui_launcher: listening in " << options.socketDir.string() << " (studio.sock, agent.sock)"
-		          << ", mode " << affresco::toString(screen.versions().mode()) << '\n';
-	}
+	if(!screenshotOnly) listenForPeers(screen, app, options);
 	// Goes before the screen: the file first, then the server with it
 	const std::unique_ptr<EditorPort> editorPort =
 	    screenshotOnly ? nullptr : listenForEditors(screen, app, options, opened);
@@ -638,7 +562,7 @@ int run(const Options& options) {
 
 int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own signature
 	try {
-		const std::optional<Options> options = parseArguments(argc, argv);
+		const std::optional<Options> options = host::parseArguments(argc, argv, std::cerr);
 		if(!options) return 2;
 		if(options->editor && options->file.empty() && options->forget.empty()) {
 			std::cerr << "affrescoui_launcher: --nrepl needs an app: the Launcher itself takes no editor\n";

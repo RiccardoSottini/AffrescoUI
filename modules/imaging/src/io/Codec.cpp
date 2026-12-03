@@ -11,6 +11,7 @@
 #include <array>
 #include <cstring>
 #include <map>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -177,6 +178,32 @@ void checkSize(const stb::Header& header, const Limits& limits) {
 	return tile->empty() ? nullptr : tile;
 }
 
+/// @brief Whether every byte comes back the same from its unit value, so an rgba8 tile's bytes are already what
+/// byteFromUnit() makes of its pixels.
+constexpr bool bytesRoundTrip = [] {
+	for(int value = 0; value < 256; ++value)
+		if(std::cmp_not_equal(byteFromUnit(unitFromByte(static_cast<std::uint8_t>(value))), value)) return false;
+	return true;
+}();
+static_assert(bytesRoundTrip);
+
+/// @brief Copies an rgba8 tile's rows into an image's RGBA bytes.
+/// @param tile The tile.
+/// @param left Its left edge in the image.
+/// @param top Its top.
+/// @param right Its right edge, clipped to the image.
+/// @param bottom Its bottom, clipped to the image.
+/// @param width The image's width.
+/// @param rgba The image's bytes.
+void copyRows(const Tile& tile, int left, int top, int right, int bottom, std::size_t width,
+              std::vector<std::uint8_t>& rgba) {
+	const std::span<const std::uint8_t> bytes = tile.bytes();
+	for(int y = top; y < bottom; ++y)
+		std::memcpy(rgba.data() + (static_cast<std::size_t>(y) * width + static_cast<std::size_t>(left)) * 4,
+		            bytes.data() + static_cast<std::size_t>((y - top) * tileSize) * 4,
+		            static_cast<std::size_t>(right - left) * 4);
+}
+
 /// @brief The image's pixels, 8 bits RGBA, rows top first.
 /// @param image The image.
 [[nodiscard]] std::vector<std::uint8_t> rgbaOf(const Image& image) {
@@ -189,6 +216,10 @@ void checkSize(const stb::Header& header, const Limits& limits) {
 			const int left = column * tileSize, top = row * tileSize;
 			const int right = std::min(left + tileSize, image.width()),
 			          bottom = std::min(top + tileSize, image.height());
+			if(tile->format() == PixelFormat::rgba8) {
+				copyRows(*tile, left, top, right, bottom, width, rgba);
+				continue;
+			}
 			for(int y = top; y < bottom; ++y)
 				for(int x = left; x < right; ++x) {
 					const Pixel pixel = tile->pixel(x - left, y - top);

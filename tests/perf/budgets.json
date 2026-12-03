@@ -18,11 +18,13 @@
       "ciThreshold": null,
       "ciReason": "An idle second is wall clock by nature: callgrind counts instructions, not the time a thread sleeps. CI holds idle as counts instead: tests/unit/window/idle.cpp checks that an idle second of every template runs no update, draws no frame and wakes the event loop only for its own timers (3 at most) and the quit.",
       "measured": {
-        "value": 0.587,
+        "value": 0.382,
         "from": "budgets/idle-music-player",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -39,11 +41,13 @@
       "ciThreshold": null,
       "ciReason": "The frames are measured as the main thread's CPU time in CI, not under callgrind (software OpenGL makes it too slow).",
       "measured": {
-        "value": 0.401,
+        "value": 0.462,
         "from": "frame/14",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -70,51 +74,57 @@
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 19.447,
+        "value": 15.732,
         "from": "update/record/400",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "command-run",
-      "budget": "A peer's command run: 1 ms at most on a board of 400 cards, its update and layout included",
+      "budget": "A peer's command run: 0.31 ms at most on a board of 400 cards, its update and layout included",
       "source": "bench",
       "workloads": [
         "command/400"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 1.0,
+      "limit": 0.31,
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 1.389,
+        "value": 0.185,
         "from": "command/400",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "commands-list",
-      "budget": "A peer's command list: 2 ms at most on Forge, every command judged (getCommands with all)",
+      "budget": "A peer's command list: 1.4 ms at most on Forge, every command judged (getCommands with all)",
       "source": "bench",
       "workloads": [
         "commands/list"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 2.0,
+      "limit": 1.4,
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 0.8,
+        "value": 0.883,
         "from": "commands/list",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "068a1812",
-        "date": "2026-11-19"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -130,11 +140,13 @@
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 27.289,
-        "from": "revision/state-only/400",
+        "value": 30.283,
+        "from": "revision/habit-tracker/change-colour",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -150,11 +162,13 @@
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 22.15,
+        "value": 26.606,
         "from": "history/undo/independent/10000",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -170,93 +184,103 @@
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 6.48,
+        "value": 8.849,
         "from": "history/undoPlan/conflicts/10000",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "typing",
-      "budget": "Typing in a 100,000-line file: 8 ms at most from key to frame, at p99",
+      "budget": "Typing in a 100,000-line file: 4.3 ms at most from key to frame, at p99",
       "source": "bench",
       "workloads": [
         "editor/type-100k"
       ],
       "field": "p99",
       "aggregate": "max",
-      "limit": 8.0,
+      "limit": 4.3,
       "unit": "ms",
       "ciThreshold": null,
       "ciReason": "A percentile of wall-clock samples: callgrind counts the step's instructions, not a percentile; the step's own count is locked by compare.py as editor/type-100k.",
       "measured": {
-        "value": 2.448,
+        "value": 2.777,
         "from": "editor/type-100k",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "scrolling",
-      "budget": "Scrolling a 1,000,000-line file at 120 Hz (8.33 ms a frame at p99)",
+      "budget": "Scrolling a 1,000,000-line file: 1.1 ms a frame at most, at p99 (120 Hz allows 8.33)",
       "source": "bench",
       "workloads": [
         "editor/scroll-1m"
       ],
       "field": "p99",
       "aggregate": "max",
-      "limit": 8.333,
+      "limit": 1.1,
       "unit": "ms",
       "ciThreshold": null,
       "ciReason": "A percentile of wall-clock samples: callgrind counts the step's instructions, not a percentile; the step's own count is locked by compare.py as editor/scroll-1m.",
       "measured": {
-        "value": 0.418,
+        "value": 0.542,
         "from": "editor/scroll-1m",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "open-50mb",
-      "budget": "Opening a 50 MB file: 1 s at most",
+      "budget": "Opening a 50 MB file: 81 ms at most",
       "source": "bench",
       "workloads": [
         "budgets/open-50mb"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 1000.0,
+      "limit": 81.0,
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 174.983,
+        "value": 53.514,
         "from": "budgets/open-50mb",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "open-50mb-memory",
-      "budget": "Opening a 50 MB file: memory at most 1.5 times the file plus 50 MB",
+      "budget": "Opening a 50 MB file: memory at most 1.5 times the file",
       "source": "bench",
       "workloads": [
         "budgets/open-50mb"
       ],
       "field": "residentBytes",
       "aggregate": "max",
-      "limit": 128643200,
+      "limit": 78643200,
       "unit": "bytes",
       "ciThreshold": "pending",
       "measured": {
-        "value": 257196728,
+        "value": 62423568,
         "from": "budgets/open-50mb",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -272,11 +296,13 @@
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 233.62,
+        "value": 402.458,
         "from": "budgets/forge-cold-start",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -292,51 +318,167 @@
       "unit": "bytes",
       "ciThreshold": "pending",
       "measured": {
-        "value": 231719920,
+        "value": 218432472,
         "from": "budgets/forge-10-tabs",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "quick-open",
-      "budget": "Quick open over 100,000 files: 30 ms at most per keystroke",
+      "budget": "Quick open over 100,000 files: 3.2 ms at most per keystroke",
       "source": "bench",
       "workloads": [
         "fuzzy/100000"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 30.0,
+      "limit": 3.2,
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 1.989,
+        "value": 2.096,
         "from": "fuzzy/100000",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "tree-expand",
-      "budget": "Expanding a 100,000-node tree: 4 ms at most",
+      "budget": "Expanding a 100,000-node tree: 0.74 ms at most",
       "source": "bench",
       "workloads": [
         "views/tree-expand-100k"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 4.0,
+      "limit": 0.74,
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": {
-        "value": 0.13,
+        "value": 0.434,
         "from": "views/tree-expand-100k",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
+      }
+    },
+    {
+      "id": "image-mips",
+      "budget": "An image's mips made anew: 28 ms at most, a 4,000 by 4,000 image of noise",
+      "source": "bench",
+      "workloads": [
+        "tempera/mips-4k"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 28.0,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 17.824,
+        "from": "tempera/mips-4k",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "bd4a1266",
+        "date": "2026-12-01",
+        "load": 4.6,
+        "runs": 1
+      }
+    },
+    {
+      "id": "image-composite",
+      "budget": "Four 4,000 by 4,000 layers, three in blend modes, composited whole: 470 ms at most",
+      "source": "bench",
+      "workloads": [
+        "tempera/composite-4k-modes"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 470.0,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 304.417,
+        "from": "tempera/composite-4k-modes",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "bd4a1266",
+        "date": "2026-12-01",
+        "load": 4.6,
+        "runs": 1
+      }
+    },
+    {
+      "id": "file-read",
+      "budget": "An 8 MiB text file read through an fs service: 2.7 ms at most",
+      "source": "bench",
+      "workloads": [
+        "search/read-8mb"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 2.7,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 1.564,
+        "from": "search/read-8mb",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "bd4a1266",
+        "date": "2026-12-01",
+        "load": 4.6,
+        "runs": 1
+      }
+    },
+    {
+      "id": "websocket-frames",
+      "budget": "A burst of 400,000 small WebSocket frames read: 6.3 ms at most",
+      "source": "bench",
+      "workloads": [
+        "net/frames-400k"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 6.3,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 4.029,
+        "from": "net/frames-400k",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "bd4a1266",
+        "date": "2026-12-01",
+        "load": 4.6,
+        "runs": 1
+      }
+    },
+    {
+      "id": "store-write",
+      "budget": "One record written to a store of 10,000, what a screen reads of it brought up to date: 0.14 ms at most",
+      "source": "bench",
+      "workloads": [
+        "data/write/10000"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 0.14,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 0.085,
+        "from": "data/write/10000",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "bd4a1266",
+        "date": "2026-12-01",
+        "load": 4.6,
+        "runs": 1
       }
     },
     {
@@ -347,11 +489,13 @@
       "unit": "tokens",
       "ciThreshold": 1272,
       "measured": {
-        "value": 9164,
+        "value": 10174,
         "from": "smart-home",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       },
       "ciReason": "Missed: the threshold is the value recorded, so CI fails on growth while the target stays a miss."
     },
@@ -363,41 +507,47 @@
       "unit": "tokens",
       "ciThreshold": 4000,
       "measured": {
-        "value": 6114,
+        "value": 6985,
         "from": "forge",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "typical-edit",
-      "budget": "A typical edit: 40 output tokens at most (the median canonical edit)",
+      "budget": "A typical edit: 34 output tokens at most (the median canonical edit)",
       "source": "tokens",
-      "limit": 40,
+      "limit": 34,
       "unit": "tokens",
-      "ciThreshold": 40,
+      "ciThreshold": 34,
       "measured": {
         "value": 28,
         "from": "median of 35 canonical edits",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "reread",
-      "budget": "A re-read after one commit: 150 tokens at most",
+      "budget": "A re-read after one commit: 33 tokens at most",
       "source": "tokens",
-      "limit": 150,
+      "limit": 33,
       "unit": "tokens",
-      "ciThreshold": 150,
+      "ciThreshold": 33,
       "measured": {
         "value": 27,
         "from": "forge",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -408,27 +558,31 @@
       "unit": "tokens",
       "ciThreshold": 1669,
       "measured": {
-        "value": 1806,
-        "from": "Events",
+        "value": 1807,
+        "from": "Values, expressions and state",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       },
       "ciReason": "Missed: the threshold is the value recorded, so CI fails on growth while the target stays a miss."
     },
     {
       "id": "feature-request",
-      "budget": "A whole feature request: 2,000 output tokens at most (the oracle's feature tasks)",
+      "budget": "A whole feature request: 630 output tokens at most (the oracle's feature tasks)",
       "source": "tokens",
-      "limit": 2000,
+      "limit": 630,
       "unit": "tokens",
-      "ciThreshold": 2000,
+      "ciThreshold": 630,
       "measured": {
-        "value": 531,
+        "value": 522,
         "from": "clj-flow-label-counts",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -440,11 +594,13 @@
       "ciThreshold": null,
       "ciReason": "A pick is read with the affrescoui tool (affrescoui source), and CI's benchmark job builds only affrescoui_bench: tokens.py counts no pick there.",
       "measured": {
-        "value": 2603,
+        "value": 2615,
         "from": "sinopia-json thumbnails",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
@@ -458,68 +614,78 @@
         "value": 111,
         "from": "dock",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "command-list",
-      "budget": "An app's command list: 3,000 tokens at most (list_commands)",
+      "budget": "An app's command list: 2,900 tokens at most (list_commands)",
       "source": "tokens",
-      "limit": 3000,
+      "limit": 2900,
       "unit": "tokens",
-      "ciThreshold": 3000,
+      "ciThreshold": 2900,
       "measured": {
-        "value": 2156,
+        "value": 2406,
         "from": "forge",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "command-line",
-      "budget": "A command's line: 20 tokens at most (the median, list_commands)",
+      "budget": "A command's line: 15 tokens at most (the median, list_commands)",
       "source": "tokens",
-      "limit": 20,
+      "limit": 15,
       "unit": "tokens",
-      "ciThreshold": 20,
+      "ciThreshold": 15,
       "measured": {
         "value": 12,
-        "from": "median of 191 commands",
+        "from": "median of 204 commands",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "run-command",
-      "budget": "A run's answer of three changes: 120 tokens at most (run_command)",
+      "budget": "A run's answer of three changes: 74 tokens at most (run_command)",
       "source": "tokens",
-      "limit": 120,
+      "limit": 74,
       "unit": "tokens",
-      "ciThreshold": 120,
+      "ciThreshold": 74,
       "measured": {
         "value": 61,
         "from": "three changes",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     },
     {
       "id": "command-tools",
-      "budget": "The tools to use an app: 1,000 tokens at most (list_commands, run_command, undo_run)",
+      "budget": "The tools to use an app: 790 tokens at most (list_commands, run_command, undo_run)",
       "source": "tokens",
-      "limit": 1000,
+      "limit": 790,
       "unit": "tokens",
-      "ciThreshold": 1000,
+      "ciThreshold": 790,
       "measured": {
         "value": 653,
         "from": "list_commands, run_command, undo_run",
         "machine": "Apple M4 Pro, macOS 27.0.1",
-        "commit": "9f683df6",
-        "date": "2026-11-18"
+        "commit": "06942afd",
+        "date": "2026-12-01",
+        "load": 3.2,
+        "runs": 1
       }
     }
   ]

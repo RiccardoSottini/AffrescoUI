@@ -92,6 +92,7 @@ def markdown(coverage):
              "| Module | Lines | Functions | Branches | .cpp files measured |", "|---|---:|---:|---:|---:|"]
 
     def cell(figures, kind):
+        """A module's coverage of one kind (lines, functions, branches) as a table cell: "–" if not measured."""
         figure = figures.get(kind)
         return f"{figure['percent']:.1f}% ({figure['covered']}/{figure['count']})" if figure else "–"
 

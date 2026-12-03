@@ -8,11 +8,30 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <string>
+#include <utility>
+#include <vector>
 
 using affresco::json;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief A screen with a harmless action, actions that reach the outside world or the review, and a button.
 /// @return The document.
@@ -248,94 +267,201 @@ TEST_CASE("format: a revision may not add a use of the document's own component 
 	CHECK_FALSE(added(R"({"use": "goApprove", "with": {"act": "refresh"}})"));
 }
 
+namespace {
+
+/// @brief A screen whose "approve" action holds a control step nested in itself, around a long note.
+/// @param inner What the innermost step accepts.
+/// @param depth How many steps hold it.
+/// @param note The note's length, in bytes.
+/// @return The document.
+json nestedControls(const json& inner, std::size_t depth, std::size_t note) {
+	json before = screenWithActions();
+	json step = {{"accept", inner}, {"note", std::string(note, 'a')}};
+	for(std::size_t level = 0; level < depth; ++level) {
+		json outer = json::object();
+		outer["accept"] = std::move(step); // moved, not copied: building the document isn't what is measured
+		step = std::move(outer);
+	}
+	before["actions"]["approve"] = json::array({std::move(step)});
+	return before;
+}
+
+/// @brief A screen with actions that run each other in a chain, and components that use each other in one.
+/// @param links The actions; a third as many components.
+/// @param last What the last action runs.
+/// @return The document.
+json chainedScreen(int links, const std::string& last) {
+	json before = screenWithActions();
+	for(int i = 0; i < links; ++i)
+		before["actions"]["link" + std::to_string(i)] = json::array({{{"run", "link" + std::to_string(i + 1)}}});
+	before["actions"]["link" + std::to_string(links)] = json::array({{{"run", last}}});
+	before["components"]["part0"] = json::parse(R"({"node": {"type": "panel", "onClick": "{{act}}"}})");
+	for(int i = 1; i < links / 3; ++i)
+		before["components"]["part" + std::to_string(i)] = {
+		    {"node", {{"use", "part" + std::to_string(i - 1)}, {"with", {{"act", "{{act}}"}}}}}};
+	return before;
+}
+
+/// @brief A screen with as many actions as components, each component's click running the action of its number.
+/// @param count How many of each.
+/// @return The document.
+json wideScreen(int count) {
+	json before = screenWithActions();
+	json::object_t& actions = before["actions"].get_ref<json::object_t&>();
+	json::object_t& components = (before["components"] = json::object()).get_ref<json::object_t&>();
+	for(int i = 0; i < count; ++i) { // read as text, a JSON object would find each key among those before it
+		const std::string name = std::to_string(i);
+		actions.emplace_back("a" + name, json::array({{{"run", "refresh"}}}));
+		components.emplace_back("c" + name, json{{"node", {{"type", "panel"}, {"onClick", "a" + name}}}});
+	}
+	return before;
+}
+
+/// @brief A screen that uses a large component of its own many times.
+/// @param uses The uses; each component holds ten times as many labels.
+/// @return The document.
+json manyUses(std::size_t uses) {
+	json before = screenWithActions();
+	json labels = json::array();
+	for(std::size_t i = 0; i < uses * 10U; ++i) labels.push_back({{"type", "label"}, {"text", "hello"}});
+	before["components"]["large"] = {{"node", {{"type", "panel"}, {"onClick", "{{act}}"}, {"children", labels}}}};
+	json children = json::array();
+	for(std::size_t i = 0; i < uses; ++i) children.push_back({{"use", "large"}, {"with", {{"act", "refresh"}}}});
+	before["root"]["children"][0]["children"] = std::move(children);
+	return before;
+}
+
+/// @brief How long checkChange() takes, a refusal included.
+/// @param rules The rules.
+/// @param before The document before.
+/// @param after The document after.
+/// @return The seconds.
+double secondsToCheck(const affresco::format::Rules& rules, const json& before, const json& after) {
+	return affresco::test::secondsOf([&] {
+		try {
+			rules.checkChange(before, after);
+		} catch(const affresco::DocumentError& refused) {
+			static_cast<void>(refused); // a refusal is an answer too: what is measured is the time to give it
+		}
+	});
+}
+
+} // namespace
+
 // Each control step was written out whole, the ones inside it again at each level: 250 nested around 4 MiB made
-// 2 GiB of text, and took seconds, at each revision
+// 2 GiB of text, and took seconds, at each revision. The cost is a growth: four times the depth and the note take
+// about four times as long, where writing out each step whole at each level takes sixteen. A ratio, not a time, so a
+// loaded or instrumented machine passes as an idle one does; the time limit only ends a run that would take minutes
 TEST_CASE("format: control steps inside each other are compared whole, at the cost of their size" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	const auto nested = [](const json& inner) {
-		json before = screenWithActions();
-		json step = {{"accept", inner}, {"note", std::string(4u << 20, 'a')}};
-		for(int i = 0; i < 250; ++i) step = {{"accept", step}};
-		before["actions"]["approve"] = json::array({step});
-		return before;
-	};
-	const json before = nested(1);
+          doctest::timeout(affresco::test::timeLimit(20))) {
+	constexpr std::size_t depth = 250;
+	const auto note = [](std::size_t levels) { return (std::size_t{4} << 20U) * levels / 250U; }; // 4 MiB at 250 levels
+	const json before = nestedControls(1, depth, note(depth));
 	const affresco::format::Rules rules;
 	CHECK_NOTHROW(rules.checkChange(before, before));
-	CHECK_THROWS_WITH_AS(rules.checkChange(before, nested(2)), doctest::Contains("permission denied"),
+	CHECK_THROWS_WITH_AS(rules.checkChange(before, nestedControls(2, depth, note(depth))),
+	                     doctest::Contains("permission denied"),
 	                     affresco::DocumentError); // a change deep inside is still one
-	CHECK_THROWS_WITH_AS(rules.checkChange(before, nested({{"accept", 1}})), doctest::Contains("permission denied"),
+	CHECK_THROWS_WITH_AS(rules.checkChange(before, nestedControls({{"accept", 1}}, depth, note(depth))),
+	                     doctest::Contains("permission denied"),
 	                     affresco::DocumentError); // and so is a control step added there
+	const double growth = affresco::test::growthBelow(
+	    8.0,
+	    [&](std::size_t levels) {
+		    const json sized = nestedControls(1, levels, note(levels));
+		    const json changed = nestedControls(2, levels, note(levels));
+		    return perRun(depth, levels,
+			              [&] { return secondsToCheck(rules, sized, sized) + secondsToCheck(rules, sized, changed); });
+	    },
+	    depth, 2);
+	CAPTURE(growth);
+	CHECK(growth < 8.0);
 }
 
 // Each round scanned every action (and component) again, to add the next link of a chain: 3000 actions that run each
-// other took 11 s at each revision
+// other took 11 s at each revision. Four times the chain takes about four times as long, where scanning everything
+// for each link takes sixteen
 TEST_CASE("format: actions and components that run each other in a long chain are found at the cost of the chain" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	json before = screenWithActions();
-	const int links = 3000;
-	for(int i = 0; i < links; ++i)
-		before["actions"]["link" + std::to_string(i)] = json::array({{{"run", "link" + std::to_string(i + 1)}}});
-	before["actions"]["link" + std::to_string(links)] = json::array({{{"run", "approve"}}});
-	before["components"]["part0"] = json::parse(R"({"node": {"type": "panel", "onClick": "{{act}}"}})");
-	for(int i = 1; i < 1000; ++i)
-		before["components"]["part" + std::to_string(i)] = {
-		    {"node", {{"use", "part" + std::to_string(i - 1)}, {"with", {{"act", "{{act}}"}}}}}};
+          doctest::timeout(affresco::test::timeLimit(20))) {
+	constexpr int links = 3000;
+	const json before = chainedScreen(links, "approve");
+	const auto withChild = [](json screen, const char* node) {
+		screen["root"]["children"][0]["children"] = json::array({json::parse(node)});
+		return screen;
+	};
 	const affresco::format::Rules rules;
 	CHECK_NOTHROW(rules.checkChange(before, before));
 	for(const char* node : {R"({"type": "panel", "onClick": "link0"})", // runs approve at the end of the chain
 	                        R"({"use": "part999", "with": {"act": "{{state.p}}"}})"}) { // a computed run at its end
 		CAPTURE(node);
-		json after = before;
-		after["root"]["children"][0]["children"] = json::array({json::parse(node)});
-		CHECK_THROWS_WITH_AS(rules.checkChange(before, after), doctest::Contains("permission denied"),
+		CHECK_THROWS_WITH_AS(rules.checkChange(before, withChild(before, node)), doctest::Contains("permission denied"),
 		                     affresco::DocumentError);
 	}
-	json harmless = before; // a chain that ends in an action that changes only the screen may be run
-	harmless["actions"]["link" + std::to_string(links)] = json::array({{{"run", "refresh"}}});
-	json after = harmless;
-	after["root"]["children"][0]["children"] = json::array({json::parse(R"({"type": "panel", "onClick": "link0"})")});
-	CHECK_NOTHROW(rules.checkChange(harmless, after));
+	const json harmless = chainedScreen(links, "refresh"); // a chain that ends in an action that changes only the
+	                                                       // screen may be run
+	CHECK_NOTHROW(rules.checkChange(harmless, withChild(harmless, R"({"type": "panel", "onClick": "link0"})")));
+	const double growth = affresco::test::growthBelow(
+	    8.0,
+	    [&](std::size_t size) {
+		    const json sized = chainedScreen(static_cast<int>(size), "approve");
+		    const json after = withChild(sized, R"({"type": "panel", "onClick": "link0"})");
+		    return perRun(static_cast<std::size_t>(links), size, [&] { return secondsToCheck(rules, sized, after); });
+	    },
+	    static_cast<std::size_t>(links));
+	CAPTURE(growth);
+	CHECK(growth < 8.0);
 }
 
 // Each action and component the scan reached was found by name in a list: 30,000 of each took 15 seconds to
-// check, and each revision is checked
+// check, and each revision is checked. Four times as many take about four times as long, where finding each by name
+// in a list takes sixteen
 TEST_CASE("format: many actions and components are scanned at the cost of their number" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	json before = screenWithActions();
-	json::object_t& actions = before["actions"].get_ref<json::object_t&>();
-	json::object_t& components = (before["components"] = json::object()).get_ref<json::object_t&>();
-	for(int i = 0; i < 30000; ++i) { // read as text, a JSON object would find each key among those before it
-		const std::string name = std::to_string(i);
-		actions.emplace_back("a" + name, json::array({{{"run", "refresh"}}}));
-		components.emplace_back("c" + name, json{{"node", {{"type", "panel"}, {"onClick", "a" + name}}}});
-	}
-	const auto using29999 = [](json screen) {
-		screen["root"]["children"][0]["children"] = json::array({{{"use", "c29999"}}});
+          doctest::timeout(affresco::test::timeLimit(60))) {
+	constexpr int count = 30000;
+	const auto usingLast = [](json screen, int of) {
+		screen["root"]["children"][0]["children"] = json::array({{{"use", "c" + std::to_string(of - 1)}}});
 		return screen;
 	};
+	const json before = wideScreen(count);
 	const affresco::format::Rules rules;
 	CHECK_NOTHROW(rules.checkChange(before, before));
-	CHECK_NOTHROW(rules.checkChange(before, using29999(before))); // it runs refresh
+	CHECK_NOTHROW(rules.checkChange(before, usingLast(before, count))); // it runs refresh
 	json controlling = before;
 	controlling["actions"]["a29999"] = json::array({{{"run", "approve"}}});
-	CHECK_THROWS_WITH_AS(rules.checkChange(controlling, using29999(controlling)),
+	CHECK_THROWS_WITH_AS(rules.checkChange(controlling, usingLast(controlling, count)),
 	                     doctest::Contains("permission denied"), affresco::DocumentError);
+	const double growth = affresco::test::growthBelow(
+	    8.0,
+	    [&](std::size_t size) {
+		    const json sized = wideScreen(static_cast<int>(size));
+		    const json after = usingLast(sized, static_cast<int>(size));
+		    return perRun(static_cast<std::size_t>(count), size, [&] { return secondsToCheck(rules, sized, after); });
+	    },
+	    static_cast<std::size_t>(count), 1); // over a second at either size: one run each, retried if over
+	CAPTURE(growth);
+	CHECK(growth < 8.0);
 }
 
 // Each use of the screen's own component was scanned on a copy of it, without bound: 2000 uses of a large one took
-// 11 s at each revision, and a large parameter put in 1000 times took a GiB
+// 11 s at each revision, and a large parameter put in 1000 times took a GiB. Four times the uses of a component four
+// times as large take about four times as long (the document is four times as large), where scanning each use on a
+// copy takes sixteen. Twelve sits between: a document four times as large leaves the caches of a small machine, and
+// CI's Linux runners measure up to 8.4
 TEST_CASE("format: components are expanded up to a document's size, past which a use may control" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	json before = screenWithActions();
-	json labels = json::array();
-	for(int i = 0; i < 20000; ++i) labels.push_back({{"type", "label"}, {"text", "hello"}});
-	before["components"]["large"] = {{"node", {{"type", "panel"}, {"onClick", "{{act}}"}, {"children", labels}}}};
-	json uses = json::array();
-	for(int i = 0; i < 2000; ++i) uses.push_back({{"use", "large"}, {"with", {{"act", "refresh"}}}});
-	before["root"]["children"][0]["children"] = uses;
+          doctest::timeout(affresco::test::timeLimit(60))) {
+	constexpr std::size_t uses = 2000;
+	const json before = manyUses(uses);
 	const affresco::format::Rules rules;
 	CHECK_NOTHROW(rules.checkChange(before, before)); // the same uses, the same answers
+	const double growth = affresco::test::growthBelow(
+	    12.0,
+	    [&](std::size_t size) {
+		    const json sized = manyUses(size);
+		    return perRun(uses / 2, size, [&] { return secondsToCheck(rules, sized, sized); });
+	    },
+	    uses / 2, 1); // a check scans up to its budget, over a second at either size: one run each, retried if over
+	CAPTURE(growth);
+	CHECK(growth < 12.0);
 
 	json copies = screenWithActions();
 	copies["components"]["copies"] = {
@@ -400,4 +526,18 @@ TEST_CASE("format: a revision may not add an image step that shows a file dialog
 	CHECK_FALSE(adds(R"([{"image": "{{state.op}}", "of": "photo"}])"));
 	CHECK(adds(R"([{"image": "open", "of": "photo", "with": {"asset": "{{state.asset}}"}}])"));
 	CHECK(adds(R"([{"image": "rotateCanvas", "of": "photo"}])"));
+}
+
+TEST_CASE("format: the review names a use of an operation its connection doesn't declare, without reading past it") {
+	// Version control refuses such a revision (checkServiceUses()); the review's lines are asked of it all the same
+	json before = screenWithActions();
+	before["connections"] = {
+	    {"api", {{"url", "https://example.test"}, {"operations", {{"getItem", {{"path", "/items/{id}"}}}}}}}};
+	json after = before;
+	after["actions"]["fetch"] = json::array({{{"request", "api.nope"}}});
+	const std::vector<std::string> lines = affresco::format::Rules().reviewLines(before, after);
+	CHECK(std::ranges::find(lines, "uses api.nope (a method the screen can't describe yet)") != lines.end());
+	after["actions"]["fetch"] = json::array({{{"subscribe", "api.nope"}}});
+	const std::vector<std::string> listens = affresco::format::Rules().reviewLines(before, after);
+	CHECK(std::ranges::find(listens, "uses api.nope (a method the screen can't describe yet)") != listens.end());
 }

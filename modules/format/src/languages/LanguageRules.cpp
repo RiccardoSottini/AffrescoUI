@@ -33,11 +33,11 @@ public:
 		if(const auto found = value.find("repository"); found != value.end()) reserveRepository(*found, at);
 		if(const auto found = value.find("repository"); found != value.end())
 			for(const auto& [name, item] : found->items())
-				fill(repository_.at(name), item, at + ".repository." + name, 1);
+				fill(repository_.at(name), item, std::format("{}.repository.{}", at, name), 1);
 		if(const auto found = value.find("patterns"); found != value.end())
 			language_.rules[0].patterns = patternList(*found, at + ".patterns", 1);
 		for(std::uint32_t index = 0; index < language_.rules.size(); ++index) {
-			LanguageRule& rule = language_.rules[index];
+			const LanguageRule& rule = language_.rules[index];
 			if(rule.kind == LanguageRule::Kind::Group || rule.kind == LanguageRule::Kind::Region)
 				listCandidates(index, at);
 		}
@@ -52,7 +52,7 @@ private:
 		for(const auto& [name, item] : repository.items()) {
 			if(name.empty() || name.size() > LanguageCatalog::maxNameBytes)
 				fail(at + ".repository", std::format("expected names of 1 to {} bytes", LanguageCatalog::maxNameBytes));
-			repository_.emplace(name, newRule(at + ".repository." + name));
+			repository_.emplace(name, newRule(std::format("{}.repository.{}", at, name)));
 		}
 	}
 
@@ -92,7 +92,7 @@ private:
 		const std::string name = string(value, at);
 		const bool valid =
 		    !name.empty() && name.size() <= Language::maxScopeBytes && name.front() != '.' && name.back() != '.' &&
-		    name.find("..") == std::string::npos && std::ranges::all_of(name, [](char c) {
+		    !name.contains("..") && std::ranges::all_of(name, [](char c) {
 			    return std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '-' || c == '_' || c == '+';
 		    });
 		if(!valid)
@@ -116,15 +116,39 @@ private:
 		for(const auto& [key, item] : value.items()) {
 			const bool number = !key.empty() && key.size() <= 2 &&
 			                    std::ranges::all_of(key, [](char c) { return c >= '0' && c <= '9'; });
-			if(!number) fail(at + "." + key, "expected a group's number, 0 to 99");
+			if(!number) fail(std::format("{}.{}", at, key), "expected a group's number, 0 to 99");
 			const bool named = item.is_object();
 			if(named && (item.size() != 1 || !item.contains("scope")))
-				fail(at + "." + key, "expected { \"scope\": \"...\" }");
+				fail(std::format("{}.{}", at, key), R"(expected { "scope": "..." })");
 			out.push_back({static_cast<std::uint8_t>(std::stoi(key)),
-			               named ? scope(item["scope"], at + "." + key + ".scope") : scope(item, at + "." + key)});
+			               named ? scope(item["scope"], std::format("{}.{}.scope", at, key))
+			                     : scope(item, std::format("{}.{}", at, key))});
 		}
 		std::ranges::sort(out, {}, &LanguageRule::Capture::group);
 		return out;
+	}
+
+	/// @brief Checks that a rule declares only the keys a rule has.
+	/// @param value Its declaration.
+	/// @param at Its place.
+	static void checkKeys(const json& value, const std::string& at) {
+		static constexpr std::array<std::string_view, 10> known = {
+		    "match",    "begin",         "end",         "scope",    "contentScope",
+		    "captures", "beginCaptures", "endCaptures", "patterns", "include"};
+		for(const auto& [key, item] : value.items())
+			if(std::ranges::find(known, key) == known.end())
+				fail(std::format("{}.{}", at, key),
+				     "expected match, begin, end, scope, contentScope, captures, beginCaptures, "
+				     "endCaptures, patterns or include");
+	}
+
+	/// @brief Checks that a rule is a match or a region: match alone, or begin with end.
+	/// @param value Its declaration.
+	/// @param at Its place.
+	static void checkKind(const json& value, const std::string& at) {
+		if(value.contains("match") && (value.contains("begin") || value.contains("end")))
+			fail(at, "expected match, or begin and end, not both");
+		if(value.contains("begin") != value.contains("end")) fail(at, "expected both begin and end");
 	}
 
 	/// @brief Fills a rule from its declaration.
@@ -134,17 +158,9 @@ private:
 	/// @param depth How deep it is.
 	void fill(std::uint32_t index, const json& value, const std::string& at, std::size_t depth) {
 		object(value, at);
-		static constexpr std::array<std::string_view, 10> known = {
-		    "match",    "begin",         "end",         "scope",    "contentScope",
-		    "captures", "beginCaptures", "endCaptures", "patterns", "include"};
-		for(const auto& [key, item] : value.items())
-			if(std::ranges::find(known, key) == known.end())
-				fail(at + "." + key, "expected match, begin, end, scope, contentScope, captures, beginCaptures, "
-				                     "endCaptures, patterns or include");
+		checkKeys(value, at);
 		if(value.contains("include")) return fillInclude(index, value, at);
-		if(value.contains("match") && (value.contains("begin") || value.contains("end")))
-			fail(at, "expected match, or begin and end, not both");
-		if(value.contains("begin") != value.contains("end")) fail(at, "expected both begin and end");
+		checkKind(value, at);
 		LanguageRule rule;
 		if(value.contains("scope")) rule.scope = scope(value["scope"], at + ".scope");
 		if(value.contains("captures")) rule.captures = captures(value["captures"], at + ".captures");
@@ -191,7 +207,7 @@ private:
 		if(name == "$self" || name == "$base") rule.target = 0;
 		else if(name.starts_with('#') && repository_.contains(name.substr(1)))
 			rule.target = repository_.at(name.substr(1));
-		else fail(at + ".include", std::format("expected \"#name\" of the repository, or \"$self\", not \"{}\"", name));
+		else fail(at + ".include", std::format(R"(expected "#name" of the repository, or "$self", not "{}")", name));
 		language_.rules[index] = std::move(rule);
 	}
 
@@ -202,7 +218,7 @@ private:
 	/// @return It.
 	static std::shared_ptr<const TextPattern> expression(const json& value, const std::string& at, bool& anchored) {
 		const std::string source = string(value, at);
-		anchored = source.find("\\G") != std::string::npos;
+		anchored = source.contains(R"(\G)");
 		return compileLanguagePattern(source, at);
 	}
 

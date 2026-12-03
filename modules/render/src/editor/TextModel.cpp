@@ -46,18 +46,26 @@ std::size_t firstInvalid(std::string_view text) noexcept {
 	return std::string_view::npos;
 }
 
+/// @brief A copy of UTF-8 text with each invalid sequence replaced by U+FFFD.
+/// @param text The text.
+/// @param at Its first invalid sequence (firstInvalid()).
+std::string repairedUtf8(std::string_view text, std::size_t at) {
+	std::string repaired(text.substr(0, at));
+	while(at < text.size()) {
+		const detail::Decoded decoded = detail::decodeUtf8(text.substr(at));
+		detail::appendUtf8(repaired, decoded.codepoint);
+		at += decoded.length;
+	}
+	return repaired;
+}
+
 /// @brief UTF-8 text with each invalid sequence replaced by U+FFFD; the text itself when it is valid, as most is.
 /// @param text The text.
 /// @param scratch Holds the repaired copy, if one is needed.
 std::string_view validUtf8(std::string_view text, std::string& scratch) {
-	std::size_t at = firstInvalid(text);
+	const std::size_t at = firstInvalid(text);
 	if(at == std::string_view::npos) return text;
-	scratch.assign(text.substr(0, at));
-	while(at < text.size()) {
-		const detail::Decoded decoded = detail::decodeUtf8(text.substr(at));
-		detail::appendUtf8(scratch, decoded.codepoint);
-		at += decoded.length;
-	}
+	scratch = repairedUtf8(text, at);
 	return scratch;
 }
 
@@ -207,7 +215,7 @@ TextPosition TextModel::insert(TextPosition at, std::string_view utf8) {
 
 void TextModel::erase(TextPosition from, TextPosition to) {
 	const std::size_t start = offsetOf(from), end = offsetOf(to);
-	if(end > start) replace(start, end - start, {});
+	if(end > start) replace(start, end - start, std::string_view());
 }
 
 void TextModel::assign(std::string_view utf8) {
@@ -215,14 +223,38 @@ void TextModel::assign(std::string_view utf8) {
 	replace(0, size(), validUtf8(utf8, scratch));
 }
 
+void TextModel::assignOwned(std::string&& utf8) {
+	const std::size_t invalid = firstInvalid(utf8);
+	if(invalid != std::string_view::npos) utf8 = repairedUtf8(utf8, invalid);
+	replace(0, size(), std::move(utf8));
+}
+
 void TextModel::replace(std::size_t offset, std::size_t length, std::string_view utf8) {
 	if(length == 0 && utf8.empty()) return;
+	const TextChange change = prepareReplace(offset, length, utf8);
+	tree_->erase(offset, length);
+	tree_->insert(offset, utf8);
+	++version_;
+	onChanged(change);
+}
+
+void TextModel::replace(std::size_t offset, std::size_t length, std::string&& utf8) {
+	if(length == 0 && utf8.empty()) return;
+	const TextChange change = prepareReplace(offset, length, utf8); // read before the tree takes the string
+	tree_->erase(offset, length);
+	tree_->insert(offset, std::move(utf8));
+	++version_;
+	onChanged(change);
+}
+
+TextChange TextModel::prepareReplace(std::size_t offset, std::size_t length, std::string_view utf8) {
 	TextChange change{.from = positionOf(offset),
 	                  .oldEnd = positionOf(offset + length),
 	                  .newEnd = {},
 	                  .offset = offset,
 	                  .removed = length,
 	                  .inserted = utf8.size()};
+	change.newEnd = advance(change.from, utf8);
 	if(recording_ && !replaying_) {
 		std::string removed;
 		removed.reserve(length);
@@ -232,11 +264,7 @@ void TextModel::replace(std::size_t offset, std::size_t length, std::string_view
 		undo_.clear();
 		redo_.clear();
 	}
-	tree_->erase(offset, length);
-	tree_->insert(offset, utf8);
-	++version_;
-	change.newEnd = advance(change.from, utf8);
-	onChanged(change);
+	return change;
 }
 
 /* Undo */

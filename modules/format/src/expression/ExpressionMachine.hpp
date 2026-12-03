@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <array>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -104,6 +105,9 @@ struct Node {
 	std::vector<Node> children;         ///< Operands, items, fields.
 	const Function* function = nullptr; ///< Kind::Call.
 	bool indexed = false;               ///< Kind::Call: arguments are placed "$name[i]" (evaluated ones), else "$name".
+	/// Kind::Get of `state` and names and positions only: the place it reads, known before it runs (`readPlace`).
+	bool staticRead = false;
+	std::string readPlace; ///< Kind::Get with staticRead: the JSON Pointer noteRead() would build from its keys.
 };
 
 /// @brief Lowers an operator tree, or any value holding operators and templates, into its typed form.
@@ -331,12 +335,18 @@ private:
 	/// @param place The path's place, for errors.
 	/// @return The value, or null if it doesn't exist.
 	/// @throws DocumentError If the variable is unknown.
-	[[nodiscard]] Value walk(Root root, std::string_view name, std::span<const PathKey> keys, const Place& place) const;
+	/// @param readPlace Where it reads, built ahead (Node::readPlace), or null to build it from the keys.
+	[[nodiscard]] Value walk(Root root, std::string_view name, std::span<const PathKey> keys, const Place& place,
+	                         const std::string* readPlace = nullptr) const;
 	/// @brief Records what a path reads, for fine-grained updates: its place in the state, or that it reads a panel.
 	/// @param root The path's variable.
 	/// @param name Its name (a repeat's item reads where it lies in the state).
 	/// @param keys Its keys.
 	void noteRead(Root root, std::string_view name, std::span<const PathKey> keys) const;
+	/// @brief Records a place of the state built ahead, as noteRead() would, unless this machine recorded the same
+	/// text already: the reads only ever cover more of the state while it runs, so recording it again changes nothing.
+	/// @param place The place, as a JSON Pointer.
+	void noteStaticRead(const std::string& place) const;
 	/// @brief Where a read of a named variable is recorded, as noteRead() records it: none for the item and the
 	/// accumulator a list's own expressions are given, the records for "data" no scope names, else namedPlace().
 	/// @param name The variable.
@@ -350,6 +360,10 @@ private:
 
 	const Context& context_;     ///< What paths can see.
 	const Item* item_ = nullptr; ///< The innermost list function's item, if one is running.
+	/// The read memo: the places noteStaticRead() recorded, the first eight; made when one is first recorded.
+	mutable std::optional<std::array<std::string, 8>> readMemo_;
+	mutable std::size_t readMemoSize_ = 0;         ///< How many of readMemo_ are recorded.
+	mutable const ReadSet* readMemoFor_ = nullptr; ///< The read set they were recorded into.
 };
 
 /// @brief What a variable's name stands for.
@@ -362,5 +376,9 @@ private:
 /// @param from Just after the `{{`.
 /// @return Its position, or npos.
 [[nodiscard]] std::size_t closing(std::string_view text, std::size_t from) noexcept;
+
+/// @brief Turns the read memo (Machine::noteStaticRead) on or off, for tests that compare the two; it is on.
+/// @param on Whether it is on.
+void setReadMemo(bool on) noexcept;
 
 } // namespace affresco::format::detail

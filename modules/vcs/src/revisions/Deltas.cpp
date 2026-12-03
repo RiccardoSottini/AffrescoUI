@@ -42,29 +42,6 @@ void appendPosition(std::string& path, std::size_t position) {
 	path += std::to_string(position);
 }
 
-/// @brief Tells whether two values are the same JSON, written the same way: unlike operator==, 1 and 1.0 differ, and
-/// so do objects with the same keys in another order (their text, which a commit's id hashes, differs).
-/// @param a A value.
-/// @param b Another.
-/// @return true if they are identical.
-bool identical(const json& a, const json& b) {
-	if(a.type() != b.type()) return a.is_number_integer() && b.is_number_integer() && a == b; // 5 and 5u write alike
-	switch(a.type()) {
-	case json::value_t::object:
-		if(a.size() != b.size()) return false;
-		for(auto x = a.begin(), y = b.begin(); x != a.end(); ++x, ++y)
-			if(x.key() != y.key() || !identical(*x, *y)) return false;
-		return true;
-	case json::value_t::array:
-		return a.size() == b.size() &&
-		       std::equal(a.begin(), a.end(), b.begin(), [](const json& x, const json& y) { return identical(x, y); });
-	case json::value_t::number_float: // bit for bit: 0.0 and -0.0 write differently
-		return std::bit_cast<std::uint64_t>(a.get<double>()) == std::bit_cast<std::uint64_t>(b.get<double>());
-	default:
-		return a == b;
-	}
-}
-
 /// @brief Tells whether two objects have the same keys in the same order: the usual case, compared key by key
 /// without looking any key up.
 /// @param from The object before.
@@ -191,6 +168,24 @@ void expectContainerAt(const json& document, const json::json_pointer& path, con
 
 } // namespace
 
+bool identical(const json& a, const json& b) {
+	if(a.type() != b.type()) return a.is_number_integer() && b.is_number_integer() && a == b; // 5 and 5u write alike
+	switch(a.type()) {
+	case json::value_t::object:
+		if(a.size() != b.size()) return false;
+		for(auto x = a.begin(), y = b.begin(); x != a.end(); ++x, ++y)
+			if(x.key() != y.key() || !identical(*x, *y)) return false;
+		return true;
+	case json::value_t::array:
+		return a.size() == b.size() &&
+		       std::equal(a.begin(), a.end(), b.begin(), [](const json& x, const json& y) { return identical(x, y); });
+	case json::value_t::number_float: // bit for bit: 0.0 and -0.0 write differently
+		return std::bit_cast<std::uint64_t>(a.get<double>()) == std::bit_cast<std::uint64_t>(b.get<double>());
+	default:
+		return a == b;
+	}
+}
+
 bool sameContent(const json& a, const json& b) {
 	if(a.is_object() && b.is_object()) {
 		if(a.size() != b.size()) return false;
@@ -210,6 +205,20 @@ json delta(const json& from, const json& to) {
 	json out = json::array();
 	std::string path;
 	collect(from, to, path, out);
+	return out;
+}
+
+// collectObject() at the top, skipping the sections that can't differ: they would add no operation
+json delta(const json& from, const json& to, std::span<const std::string> sections) {
+	if(!from.is_object() || !to.is_object() || !sameKeys(from, to)) return delta(from, to);
+	json out = json::array();
+	std::string path;
+	for(auto a = from.begin(), b = to.begin(); a != from.end(); ++a, ++b) {
+		if(std::ranges::find(sections, a.key()) == sections.end()) continue;
+		appendKey(path, a.key());
+		collect(*a, *b, path, out);
+		path.clear();
+	}
 	return out;
 }
 

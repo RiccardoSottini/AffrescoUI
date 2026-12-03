@@ -4,6 +4,7 @@
 
 #include "HistoryFiles.hpp" // TemporaryFolder
 #include "Internal.hpp"
+#include "Pictures.hpp"
 #include "Png.hpp"
 #include "PngReader.hpp"
 
@@ -13,12 +14,16 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <functional>
 #include <random>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -269,12 +274,107 @@ TEST_CASE("automation: golden images decode to the pixels they were encoded from
 	}
 }
 
-TEST_CASE("automation: scenarios play headless, on a clock that moves only when they wait") {
-	const Fixture fixture;
-	automation::Options options;
-	options.pictures = false; // no OpenGL here: a scenario that draws must say so, not crash
+TEST_CASE("automation: pictures of every kind decode to the pixels they were encoded from") {
+	std::mt19937 random(7); // NOLINT(bugprone-random-generator-seed): the same pictures every run
+	const auto roundTrip = [](int width, int height, const std::vector<std::uint8_t>& rgb) {
+		const std::string png = affresco::detail::encodePng(width, height, rgb);
+		std::string error;
+		const auto decoded = automation::detail::decodePng(std::vector<std::uint8_t>(png.begin(), png.end()), error);
+		REQUIRE_MESSAGE(decoded, error);
+		CHECK(decoded->width == width);
+		CHECK(decoded->height == height);
+		CHECK(decoded->rgb == rgb);
+	};
+	const std::array<std::pair<int, int>, 5> sizes = {{{1, 1}, {3, 1}, {1, 9}, {255, 7}, {1600, 1200}}};
+	for(const auto& [width, height] : sizes) {
+		CAPTURE(width);
+		CAPTURE(height);
+		const std::size_t bytes = std::size_t{3} * static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+		std::vector<std::uint8_t> noise(bytes); // stored and literal blocks
+		std::ranges::generate(noise, [&random] { return static_cast<std::uint8_t>(random() >> 24U); });
+		roundTrip(width, height, noise);
+		roundTrip(width, height, std::vector<std::uint8_t>(bytes, 0xd4)); // long runs, copied from one byte back
+		std::vector<std::uint8_t> bands(bytes); // runs copied from further back, shorter than their distance
+		for(std::size_t i = 0; i < bytes; ++i) bands[i] = static_cast<std::uint8_t>((i / 3 / 5) % 4 * 60);
+		roundTrip(width, height, bands);
+	}
+}
 
-	const automation::Report report = automation::run(fixture.scenarios(R"([
+TEST_CASE("automation: a picture whose pixel count wraps 32 bits is refused like any too big") {
+	const std::string png = affresco::detail::encodePng(2, 2, std::vector<std::uint8_t>(12, 0));
+	std::vector<std::uint8_t> bytes(png.begin(), png.end());
+	const std::array<std::uint8_t, 8> sides = {0, 1, 0, 0, 0, 1, 0, 1}; // 65536 x 65537: 65536 pixels, mod 2^32
+	std::ranges::copy(sides, bytes.begin() + 16);
+	std::string error;
+	CHECK_FALSE(automation::detail::decodePng(bytes, error));
+	CHECK(error == "an image of 65536 x 65537 pixels, more than " + std::to_string(automation::detail::maxPicturePixels));
+	std::string tooBig;
+	bytes[16] = 0x7f; // a width of about two billion pixels: the same refusal
+	CHECK_FALSE(automation::detail::decodePng(bytes, tooBig));
+	CHECK(tooBig == "an image of 2130771968 x 65537 pixels, more than " +
+	                    std::to_string(automation::detail::maxPicturePixels));
+}
+
+TEST_CASE("automation: a file read at its size gives exactly what reading it to the end gives") {
+	const affresco::test::TemporaryFolder folder;
+	std::mt19937 random(11); // NOLINT(bugprone-random-generator-seed): the same bytes every run
+	const std::array<std::size_t, 4> sizes{0U, 1U, 4096U, 100003U};
+	for(const std::size_t size : sizes) {
+		std::string bytes(size, '\0');
+		for(char& byte : bytes) byte = static_cast<char>(random() & 0xffU); // NULs and CRs included
+		const std::filesystem::path path = folder.path() / ("file" + std::to_string(size));
+		std::ofstream(path, std::ios::binary) << bytes;
+		std::ifstream file(path, std::ios::binary);
+		CHECK(automation::detail::readRest(file, path) == bytes);
+	}
+}
+
+TEST_CASE("automation: a golden image is never written through a link, nor read when it is huge") {
+	const affresco::test::TemporaryFolder folder;
+	automation::Options options;
+	options.goldens = folder.path() / "goldens";
+	options.policy = automation::Goldens::RecordMissing;
+	std::filesystem::create_directories(options.goldens);
+	const affresco::detail::RgbImage frame{2, 2, std::vector<std::uint8_t>(12, 0x80)};
+	const auto check = [&frame, &options](const std::string& name) {
+		automation::Picture picture{name, automation::Picture::Outcome::Differs, 0, {}};
+		automation::detail::checkGolden(frame, picture, options);
+		return picture;
+	};
+	CHECK(check("a-plain").outcome == automation::Picture::Outcome::Recorded); // a missing one is recorded
+
+#ifndef _WIN32 // a link needs a privilege there
+	const std::filesystem::path elsewhere = folder.path() / "elsewhere.png";
+	std::filesystem::create_symlink(elsewhere, options.goldens / "a-linked.png"); // dangling: it looks missing
+	const automation::Picture linked = check("a-linked");
+	CHECK(linked.outcome == automation::Picture::Outcome::Differs);
+	CHECK(linked.problem == "could not write " + (options.goldens / "a-linked.png").string());
+	CHECK_FALSE(std::filesystem::exists(elsewhere));
+
+	// Recording over every golden image: a link to a file there is refused too, and the file is left as it was
+	std::ofstream(elsewhere) << "kept";
+	std::filesystem::create_symlink(elsewhere, options.goldens / "a-updated.png");
+	options.policy = automation::Goldens::Update;
+	CHECK(check("a-updated").problem == "could not write " + (options.goldens / "a-updated.png").string());
+	CHECK(check("a-plain").outcome == automation::Picture::Outcome::Recorded); // a plain one is written over
+	options.policy = automation::Goldens::RecordMissing;
+	std::ifstream kept(elsewhere);
+	CHECK(std::string(std::istreambuf_iterator<char>(kept), {}) == "kept");
+#endif
+
+	// Over 256 MiB, refused by its size (sparse: nothing is written to the disk)
+	std::ofstream(options.goldens / "a-huge.png").put('x');
+	std::filesystem::resize_file(options.goldens / "a-huge.png", (std::uintmax_t{256} << 20U) + 1);
+	CHECK(check("a-huge").problem == "golden image " + (options.goldens / "a-huge.png").string() +
+	                                     ": it is over 256 MiB");
+}
+
+namespace {
+
+/// @brief The scenarios of "scenarios play headless": two that pass, three that fail in different ways.
+/// @return Their JSON.
+std::string_view headlessScenarios() {
+	return R"([
 		{ "name": "count", "steps": [
 			{ "click": "#count" },
 			{ "click": "#count" },
@@ -312,8 +412,17 @@ TEST_CASE("automation: scenarios play headless, on a clock that moves only when 
 			{ "expect": { "node": { "role": "textbox" }, "property": "focused", "is": false } },
 			{ "click": { "role": "button", "name": "Nothing" } }
 		] }
-	])"),
-	                                                  options);
+	])";
+}
+
+} // namespace
+
+TEST_CASE("automation: scenarios play headless, on a clock that moves only when they wait") {
+	const Fixture fixture;
+	automation::Options options;
+	options.pictures = false; // no OpenGL here: a scenario that draws must say so, not crash
+
+	const automation::Report report = automation::run(fixture.scenarios(headlessScenarios()), options);
 
 	REQUIRE(report.scenarios.size() == 5);
 	CHECK(report.scenarios[0].passed());

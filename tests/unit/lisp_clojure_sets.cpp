@@ -2,16 +2,23 @@
 /// @brief Unit tests for the Lisp language's sets (modules/lisp/reference/sets.md): the literal and its refusals, the
 /// core functions on sets, clojure.set's, a set or a vector called as a function, equality, the order a set keeps, what
 /// a set leaves the language as, and what it costs.
+
+#include "Helpers.hpp"
+
 #include <affresco/core/Json.hpp>
 #include <affresco/lisp/Interpreter.hpp>
 #include <affresco/lisp/Program.hpp>
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
-#include <chrono>
+#include <cstddef>
+#include <functional>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 using affresco::json;
 namespace lisp = affresco::lisp;
@@ -24,6 +31,52 @@ namespace {
 std::string run(std::string_view text) {
 	lisp::Interpreter interpreter;
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
+}
+
+/// @brief How long a text takes to evaluate, with room for large sets, checking what it gives.
+/// @param text The text.
+/// @param expected What it must print.
+/// @return The seconds.
+double secondsToRun(const std::string& text, const std::string& expected) {
+	lisp::Interpreter interpreter;
+	interpreter.setBudget({.operations = 100'000'000, .bytes = 1U << 30U});
+	std::string printed;
+	const double seconds =
+	    affresco::test::secondsOf([&] { printed = interpreter.print(interpreter.eval(text, "test", "tester")); });
+	CHECK(printed == expected);
+	return seconds;
+}
+
+/// @brief How many times longer one text takes to evaluate than another of the same size: the fastest of three runs
+/// each, measured again at most twice while it isn't below a limit, keeping the lowest. A loaded or instrumented
+/// machine slows both alike. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param limit The ratio it must stay below.
+/// @param work The text measured, and what it prints.
+/// @param plain The text it is measured against, and what it prints.
+/// @return The lowest ratio measured.
+double slowerBy(double limit, const std::pair<std::string, std::string>& work,
+                const std::pair<std::string, std::string>& plain) {
+	double lowest = std::numeric_limits<double>::infinity();
+	for(int attempt = 0; attempt < 3 && !(lowest < limit); ++attempt) {
+		double measured = std::numeric_limits<double>::infinity();
+		double against = std::numeric_limits<double>::infinity();
+		for(int run = 0; run < 3; ++run) {
+			measured = std::min(measured, secondsToRun(work.first, work.second));
+			against = std::min(against, secondsToRun(plain.first, plain.second));
+		}
+		lowest = std::min(lowest, measured / against);
+	}
+	return lowest;
+}
+
+/// @brief A set of sets of two numbers each.
+/// @param second The second number of the pair at a place: (2097151 - at) gives each pair the same sum.
+/// @return The set's text.
+std::string setOfPairs(const std::function<int(int)>& second) {
+	std::string sets = "#{";
+	for(int at = 0; at < 16384; ++at)
+		sets += "#{" + std::to_string(1048576 + at) + " " + std::to_string(second(at)) + "} ";
+	return sets + '}';
 }
 
 /// @brief The message of the error a text gives when it is evaluated.
@@ -264,15 +317,23 @@ TEST_CASE("lisp sets: what an event makes of sets goes when it ends") {
 	CHECK(interpreter.print(interpreter.global("kept").value_or(lisp::Value())) == "#{1 2}");
 }
 
-TEST_CASE("lisp sets: each item costs, adding is linear, and the walks stop at the depth limit") {
-	lisp::Interpreter interpreter;
-	interpreter.setBudget({.operations = 100'000'000, .bytes = 1U << 30U});
-	const auto start = std::chrono::steady_clock::now();
-	CHECK(interpreter.print(interpreter.eval("(count (reduce conj #{} (range 1000000)))", "test", "tester")) ==
-	      "1000000");
-	CHECK(interpreter.print(interpreter.eval("(contains? (into #{} (range 100000)) 99999)", "test", "tester")) ==
-	      "true");
-	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20));
+// Adding is linear: a ratio, four times the items in about four times as long, on any machine; the timeout only guards
+// against a hang
+TEST_CASE("lisp sets: each item costs, adding is linear, and the walks stop at the depth limit" *
+          doctest::timeout(affresco::test::timeLimit(60))) {
+	static_cast<void>(secondsToRun("(count (reduce conj #{} (range 1000000)))", "1000000"));
+	static_cast<void>(secondsToRun("(contains? (into #{} (range 100000)) 99999)", "true"));
+	// The smaller set is made four times per measure, so both sizes are measured over as long a time, and a busy
+	// machine interrupts both alike
+	const auto seconds = [](std::size_t size) {
+		const std::string count = std::to_string(size);
+		const std::size_t times = 400000 / size;
+		double total = 0;
+		for(std::size_t time = 0; time < times; ++time)
+			total += secondsToRun("(count (reduce conj #{} (range " + count + ")))", count);
+		return total / static_cast<double>(times);
+	};
+	CHECK(affresco::test::growthBelow(8.0, seconds, 400000) < 8.0);
 	// The allocation budget runs out on a set too large for it
 	CHECK(errorOf("(count (reduce conj #{} (range 5000000)))").contains("ran out"));
 	// A set nested deeper than a value may be is refused where it is walked
@@ -282,20 +343,18 @@ TEST_CASE("lisp sets: each item costs, adding is linear, and the walks stop at t
 	CHECK(errorOf("(count (reduce (fn [s _] (hash-set s)) 1 (range 2000)))") == "it ran"); // making one isn't a walk
 }
 
-TEST_CASE("lisp sets: items chosen so their hashes meet take no longer than others") {
-	// Sets of two numbers whose sum is the same, and numbers a step apart that would share buckets: each was quadratic
-	std::string sets = "#{";
-	for(int at = 0; at < 16384; ++at)
-		sets += "#{" + std::to_string(1048576 + at) + " " + std::to_string(2097151 - at) + "} ";
-	sets += '}';
-	lisp::Interpreter interpreter;
-	interpreter.setBudget({.operations = 100'000'000, .bytes = 1U << 30U});
-	const auto start = std::chrono::steady_clock::now();
-	CHECK(interpreter.print(interpreter.eval("(count " + sets + ")", "test", "tester")) == "16384");
-	CHECK(interpreter.print(interpreter.eval(
-	          "(count (distinct (range 4503599627370496 (+ 4503599627370496 (* 100003 100000)) 100003)))", "test",
-	          "tester")) == "100000");
-	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(2));
+// Sets of two numbers whose sum is the same, and numbers a step apart that would share buckets: each was quadratic, a
+// hundred times slower or more than items whose hashes don't meet. Each is timed against such items of the same count,
+// so a loaded or instrumented machine proves the same; the timeout only guards against a hang.
+TEST_CASE("lisp sets: items chosen so their hashes meet take no longer than others" *
+          doctest::timeout(affresco::test::timeLimit(30))) {
+	const std::string meeting = "(count " + setOfPairs([](int at) { return 2097151 - at; }) + ")";
+	const std::string apart = "(count " + setOfPairs([](int at) { return 4194304 + 3 * at; }) + ")";
+	CHECK(slowerBy(3.0, {meeting, "16384"}, {apart, "16384"}) < 3.0);
+	const std::string stepped =
+	    "(count (distinct (range 4503599627370496 (+ 4503599627370496 (* 100003 100000)) 100003)))";
+	const std::string next = "(count (distinct (range 4503599627370496 (+ 4503599627370496 100000))))";
+	CHECK(slowerBy(3.0, {stepped, "100000"}, {next, "100000"}) < 3.0);
 }
 
 TEST_CASE("lisp sets: a set in a backquote, and a macro's set with code in it, are made when they run") {

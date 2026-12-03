@@ -31,13 +31,13 @@ page of the reference (`modules/lisp/reference/`).
 Every addition to the language is one of three kinds, and each has one place to go:
 
 1. **A library function or macro**, written in the language: a row of the library's table (`LibraryEntry` in
-   `modules/lisp/src/Library.hpp`), in the file of its area (`PreludeForms.cpp` for forms, `PreludeFunctions.cpp`,
+   `modules/lisp/src/library/Library.hpp`), in the file of its area (`PreludeForms.cpp` for forms, `PreludeFunctions.cpp`,
    `CoreSequences.cpp`, `CoreStrings.cpp`, `CoreSets.cpp`). Most additions are this kind: they run on the machine's own
    stack, within the budget, and need no review of native code.
 2. **A native function**, where speed or a primitive operation needs one: registered in the same file with the machine's
    `defineNative`, as the language's own functions are today.
 3. **A reader rewrite**, for syntax: the lexer gives the form a token of its own (`#(`, `#{`, `#?(`, `#?@(`), and the
-   reader turns it into ordinary forms (`modules/lisp/src/ReaderForms.cpp`). Nothing after the reader knows the syntax
+   reader turns it into ordinary forms (`modules/lisp/src/reader/ReaderForms.cpp`). Nothing after the reader knows the syntax
    existed.
 
 A word an addition makes plain goes on its area's list (`modules/notation/include/affresco/notation/words/`), so that in a

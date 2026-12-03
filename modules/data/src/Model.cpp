@@ -73,6 +73,27 @@ std::size_t characters(std::string_view text) noexcept {
 	    std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0u) != 0x80u; }));
 }
 
+/// @brief The number a run of digits writes.
+/// @param text The text.
+/// @param from Where the digits start.
+/// @param count How many there are (all '0' to '9').
+/// @return The number.
+int digitsAt(std::string_view text, std::size_t from, std::size_t count) noexcept {
+	int value = 0;
+	for(std::size_t i = from; i < from + count; ++i) value = value * 10 + (text[i] - '0');
+	return value;
+}
+
+/// @brief The days of a month.
+/// @param year The year.
+/// @param month The month, 1 to 12.
+/// @return Its days, 28 to 31.
+int daysIn(int year, int month) noexcept {
+	static constexpr std::array<int, 12> lengths = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+	const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+	return lengths[static_cast<std::size_t>(month - 1)] + (month == 2 && leap ? 1 : 0);
+}
+
 /// @brief Whether a text is a calendar date, "YYYY-MM-DD", from year 1 to 9999.
 /// @param text The text.
 /// @return true if it is one.
@@ -81,16 +102,9 @@ bool isDate(std::string_view text) noexcept {
 	if(!std::ranges::all_of(std::array<std::size_t, 8>{0, 1, 2, 3, 5, 6, 8, 9},
 	                        [&](std::size_t i) { return text[i] >= '0' && text[i] <= '9'; }))
 		return false;
-	const auto digits = [&](std::size_t from, std::size_t count) {
-		int value = 0;
-		for(std::size_t i = from; i < from + count; ++i) value = value * 10 + (text[i] - '0');
-		return value;
-	};
-	const int year = digits(0, 4), month = digits(5, 2), day = digits(8, 2);
+	const int year = digitsAt(text, 0, 4), month = digitsAt(text, 5, 2), day = digitsAt(text, 8, 2);
 	if(year < 1 || month < 1 || month > 12 || day < 1) return false;
-	static constexpr std::array<int, 12> lengths = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-	const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-	return day <= lengths[static_cast<std::size_t>(month - 1)] + (month == 2 && leap ? 1 : 0);
+	return day <= daysIn(year, month);
 }
 
 /// @brief Fails when a key a field's definition has belongs to other types, or a key its type needs is missing.
@@ -441,7 +455,7 @@ Field parseField(const json& definition, const std::string& where, int depth, st
 	field.written = definition;
 	const auto type = definition.find("type");
 	if(type == definition.end() || !type->is_string()) malformed(where, R"(expected "type")");
-	const auto named =
+	const auto named = // NOLINT(readability-qualified-auto): an iterator, which only libc++ makes a pointer
 	    std::ranges::find(typeNames, type->get<std::string>(), &std::pair<std::string_view, FieldType>::first);
 	if(named == typeNames.end())
 		malformed(placeOf(where, "type"),
@@ -527,37 +541,53 @@ json validateRecord(const Model& model, const json& fields, const std::string& w
 	return stored;
 }
 
+namespace {
+
+/// @brief The JSON Schema type of a field that holds a single value.
+/// @param type The field's type.
+/// @return "string", "number", "integer" or "boolean"; nullptr for an enum, a list, an object or a map.
+const char* scalarSchemaType(FieldType type) noexcept {
+	switch(type) {
+	case FieldType::String:
+	case FieldType::Date:
+	case FieldType::Reference:
+		return "string";
+	case FieldType::Number:
+		return "number";
+	case FieldType::Integer:
+	case FieldType::DateTime:
+		return "integer";
+	case FieldType::Boolean:
+		return "boolean";
+	case FieldType::Enum:
+	case FieldType::List:
+	case FieldType::Object:
+	case FieldType::Map:
+		return nullptr;
+	}
+	return nullptr;
+}
+
+/// @brief The JSON Schema of a field.
+/// @param field The field.
+/// @return It.
+json fieldSchema(const Field& field) {
+	if(const char* type = scalarSchemaType(field.type)) return {{"type", type}};
+	if(field.type == FieldType::Enum) return {{"enum", field.values}};
+	if(field.type == FieldType::List) return {{"type", "array"}, {"items", fieldSchema(*field.of)}};
+	if(field.type == FieldType::Map) return {{"type", "object"}, {"additionalProperties", fieldSchema(*field.of)}};
+	if(field.type != FieldType::Object) return json(true);
+	json properties = json::object();
+	for(const std::string& name : field.order) properties[name] = fieldSchema(field.fields.at(name));
+	return {{"type", "object"}, {"properties", properties}, {"additionalProperties", false}};
+}
+
+} // namespace
+
 json schemaOf(const Model& model) {
-	const auto typeOf = [](const auto& self, const Field& field) -> json {
-		switch(field.type) {
-		case FieldType::String:
-		case FieldType::Date:
-		case FieldType::Reference:
-			return {{"type", "string"}};
-		case FieldType::Number:
-			return {{"type", "number"}};
-		case FieldType::Integer:
-		case FieldType::DateTime:
-			return {{"type", "integer"}};
-		case FieldType::Boolean:
-			return {{"type", "boolean"}};
-		case FieldType::Enum:
-			return {{"enum", field.values}};
-		case FieldType::List:
-			return {{"type", "array"}, {"items", self(self, *field.of)}};
-		case FieldType::Object: {
-			json properties = json::object();
-			for(const std::string& name : field.order) properties[name] = self(self, field.fields.at(name));
-			return {{"type", "object"}, {"properties", properties}, {"additionalProperties", false}};
-		}
-		case FieldType::Map:
-			return {{"type", "object"}, {"additionalProperties", self(self, *field.of)}};
-		}
-		return json(true);
-	};
 	json properties = {
 	    {"id", {{"type", "string"}}}, {"created", {{"type", "integer"}}}, {"updated", {{"type", "integer"}}}};
-	for(const std::string& name : model.order) properties[name] = typeOf(typeOf, model.fields.at(name));
+	for(const std::string& name : model.order) properties[name] = fieldSchema(model.fields.at(name));
 	return {{"type", "object"}, {"properties", properties}, {"additionalProperties", false}};
 }
 

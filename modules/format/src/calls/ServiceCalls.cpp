@@ -207,6 +207,20 @@ void ServiceCalls::load() {
 	engine_.document.markVariableChanged("services");
 }
 
+void ServiceCalls::readTargets(const Running& s, bool stream, Pending& call) {
+	const json& step = s.step;
+	if(step.contains("into")) call.into = s.target("into");
+	if(step.contains("append")) call.append = s.target("append");
+	if(step.contains("keep")) call.keep = keepOf(s);
+	if(!stream) {
+		if(step.contains("loading")) call.loading = s.target("loading");
+		if(step.contains("progress")) call.progress = s.target("progress");
+		call.onDone = step.value("onDone", json());
+	}
+	call.onEvent = step.value(stream ? "do" : "onEvent", json());
+	call.onError = step.value("onError", json());
+}
+
 ServiceCalls::Pending ServiceCalls::read(const Running& s, bool stream) const {
 	const json& step = s.step;
 	const char* key = stream ? "subscribe" : step.contains("request") ? "request" : "invoke";
@@ -219,16 +233,7 @@ ServiceCalls::Pending ServiceCalls::read(const Running& s, bool stream) const {
 	call.connection =
 	    !std::strcmp(key, "request") || (stream && engine_.connections.declares(name.substr(0, name.find('.'))));
 	if(step.contains("id")) call.id = string(s.value("id"), s.where + ".id");
-	if(step.contains("into")) call.into = s.target("into");
-	if(step.contains("append")) call.append = s.target("append");
-	if(step.contains("keep")) call.keep = keepOf(s);
-	if(!stream) {
-		if(step.contains("loading")) call.loading = s.target("loading");
-		if(step.contains("progress")) call.progress = s.target("progress");
-		call.onDone = step.value("onDone", json());
-	}
-	call.onEvent = step.value(stream ? "do" : "onEvent", json());
-	call.onError = step.value("onError", json());
+	readTargets(s, stream, call);
 	call.sender = &s.sender;
 	call.event = s.event;
 	call.locals = snapshot(s.locals);

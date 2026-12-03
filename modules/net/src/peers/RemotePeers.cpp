@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace affresco::net {
 
@@ -112,15 +113,28 @@ public:
 private:
 	/// @brief A token bucket for one address.
 	struct Bucket {
-		double tokens = 0;                       ///< Connections it may still open now.
-		std::chrono::steady_clock::time_point at; ///< When tokens was last brought up to date.
+		double tokens = 0;                          ///< Connections it may still open now.
+		std::chrono::steady_clock::time_point at{}; ///< When tokens was last brought up to date.
+		bool refused = false;                       ///< It was refused since it was last admitted.
+	};
+
+	/// @brief What admit() decides for a new connection.
+	enum class Admission {
+		Admitted, ///< It may open.
+		Refused,  ///< Over the rate: refuse it with 429.
+		Dropped,  ///< Over the rate again, already told so: close it at once.
 	};
 
 	/// @brief Accepts connections until stop().
 	void acceptLoop() {
 		const std::size_t maxPeers = shared_->options.maxPeers;
 		while(auto connection = listener_->accept()) {
-			if(!admit(connection->peer())) {
+			const Admission admission = admit(connection->peer());
+			if(admission == Admission::Dropped) { // told once already: no read, no answer, no log line each time
+				connection->close();
+				continue;
+			}
+			if(admission == Admission::Refused) {
 				turnAway(*connection, 429, "too many connections from this address");
 				continue;
 			}
@@ -145,19 +159,24 @@ private:
 		}
 	}
 
-	/// @brief Whether an address may open one more connection now (its bucket refills at connectionsPerSecond).
+	/// @brief Whether an address may open one more connection now (its bucket refills at connectionsPerSecond). Only
+	/// its first connection over the rate is answered; the next ones are dropped until it may open one again, so a
+	/// flood from one address doesn't hold the acceptor for a refusal's time each.
 	/// @param address The address.
-	[[nodiscard]] bool admit(const std::string& address) {
+	/// @return What to do with the connection.
+	[[nodiscard]] Admission admit(const std::string& address) {
 		const auto now = std::chrono::steady_clock::now();
 		const double burst = static_cast<double>(std::max<std::size_t>(shared_->options.connectionBurst, 1));
 		if(buckets_.size() >= maxTrackedAddresses) forgetFull(now, burst);
-		Bucket& entry = buckets_.try_emplace(address, Bucket{burst, now}).first->second;
+		Bucket& entry =
+		    buckets_.try_emplace(address, Bucket{.tokens = burst, .at = now, .refused = false}).first->second;
 		const std::chrono::duration<double> elapsed = now - entry.at;
 		entry.tokens = std::min(burst, entry.tokens + elapsed.count() * shared_->options.connectionsPerSecond);
 		entry.at = now;
-		if(entry.tokens < 1) return false;
+		if(entry.tokens < 1) return std::exchange(entry.refused, true) ? Admission::Dropped : Admission::Refused;
 		entry.tokens -= 1;
-		return true;
+		entry.refused = false;
+		return Admission::Admitted;
 	}
 
 	/// @brief Forgets the addresses whose bucket is full again (or all, if none is), so the map stays bounded.

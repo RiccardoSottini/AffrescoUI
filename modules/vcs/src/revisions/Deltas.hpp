@@ -6,6 +6,7 @@
 
 #include "affresco/core/Json.hpp"
 
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,6 +20,22 @@ namespace affresco::vcs::detail {
 /// @param to The document after.
 /// @return Operations "add", "remove" and "replace", with numeric list positions (never "-").
 [[nodiscard]] json delta(const json& from, const json& to);
+
+/// @brief delta(), for documents known to differ only in some top-level sections: only those are compared. Exactly
+/// delta()'s operations, in its order, when both are objects with the same keys in the same order (delta() then finds
+/// nothing in a section that didn't change); otherwise delta() itself.
+/// @param from The document before.
+/// @param to The document after.
+/// @param sections The top-level sections of @p to that may differ from @p from's.
+/// @return Operations "add", "remove" and "replace", with numeric list positions (never "-").
+[[nodiscard]] json delta(const json& from, const json& to, std::span<const std::string> sections);
+
+/// @brief Tells whether two values are the same JSON, written the same way: unlike operator==, 1 and 1.0 differ, and
+/// so do objects with the same keys in another order (their text, which a commit's id hashes, differs).
+/// @param a A value.
+/// @param b Another.
+/// @return true if they are identical.
+[[nodiscard]] bool identical(const json& a, const json& b);
 
 /// @brief Tells whether two documents say the same, whatever order their objects' keys are written in.
 /// @param a One.

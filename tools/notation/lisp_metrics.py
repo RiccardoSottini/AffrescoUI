@@ -15,13 +15,14 @@ import json
 import os
 import re
 import statistics
-import subprocess
 import sys
 import tempfile
 import time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(ROOT, "examples")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _common import (BUILD_TIMEOUT, CLI_TIMEOUT, EXAMPLES, ROOT,  # noqa: E402  pylint: disable=wrong-import-position
+                     default_cli, run_cli)
+
 DATA_FOLDERS = ("locales", "seed")
 
 
@@ -77,12 +78,12 @@ def entry_of(folder, manifest, pattern, default):
     return os.path.join(folder, found.group(1) if found else default)
 
 
-def timed(command, runs):
-    """The median wall time of a command, in milliseconds; None if it fails."""
+def timed(command, runs, timeout=CLI_TIMEOUT):
+    """The median wall time of a command (each run at most `timeout` seconds), in milliseconds; None if it fails."""
     times = []
     for _ in range(runs):
         began = time.perf_counter()
-        if subprocess.run(command, capture_output=True).returncode != 0:
+        if run_cli(command, timeout, capture_output=True).returncode != 0:
             return None
         times.append((time.perf_counter() - began) * 1000)
     return round(statistics.median(times), 1)
@@ -90,7 +91,7 @@ def timed(command, runs):
 
 def in_place(cli, entry):
     """How many visible texts are written in place rather than read from the locales (`affrescoui strings report`)."""
-    run = subprocess.run([cli, "strings", "report", entry], capture_output=True, text=True)
+    run = run_cli([cli, "strings", "report", entry], capture_output=True, text=True)
     found = re.search(r"(\d+) texts written in place", run.stdout)
     return int(found.group(1)) if found else None
 
@@ -129,7 +130,8 @@ def measure(example, cli, runner, runs):
             scenarios = [os.path.join(folder, name) for name in sorted(os.listdir(folder))
                          if name.endswith(".scenarios.json")] if os.path.isdir(folder) else []
             if scenarios and os.path.exists(runner):
-                result["scenariosMs"][notation] = timed([runner, "--out", scratch, *scenarios], max(1, runs // 2))
+                result["scenariosMs"][notation] = timed([runner, "--out", scratch, *scenarios], max(1, runs // 2),
+                                                       BUILD_TIMEOUT)
     return result
 
 
@@ -137,7 +139,7 @@ def main():
     """Prints the measures; returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("example")
-    parser.add_argument("--cli", default=os.path.join(ROOT, "build", "affrescoui"))
+    parser.add_argument("--cli", default=default_cli())
     parser.add_argument("--runner", default=os.path.join(ROOT, "build", "affrescoui_render_runner"))
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--json", action="store_true", help="print one JSON object")

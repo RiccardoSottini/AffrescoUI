@@ -116,6 +116,7 @@ const GpuMesh* GpuResources::mesh(std::string_view id, const Assets& assets, std
 		found = meshes_.end();
 	}
 	if(found == meshes_.end()) {
+		if(!data->validate().empty()) return nullptr; // an index out of range would be read past the arrays
 		found = meshes_.emplace(std::string(id), uploadMesh(data)).first;
 		bytes_ += found->second.bytes;
 	}

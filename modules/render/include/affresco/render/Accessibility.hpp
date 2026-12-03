@@ -58,7 +58,7 @@ struct AccessibleNode {
 
 /// @brief The longest text field value the tree carries, in bytes: longer text is cut (an editor's whole file isn't
 /// sent on each keystroke).
-inline constexpr std::size_t maxAccessibleText = 16 * 1024;
+inline constexpr std::size_t maxAccessibleText = std::size_t{16} * 1024;
 
 /// @brief The most elements accessibilityTree() returns: past it, the rest are left out.
 inline constexpr std::size_t maxAccessibleNodes = 20'000;

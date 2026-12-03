@@ -12,16 +12,21 @@
 #include "Limits.hpp"
 #include "ProgramRules.hpp"
 #include "RulesControl.hpp"
+#include "RulesMemo.hpp"
 #include "RunRules.hpp"
 #include "CommandArguments.hpp"
 #include "StateTypes.hpp"
 
+#include <affresco/core/Portable.hpp>
 #include <affresco/lisp/Document.hpp>
 
 #include <array>
+#include <exception>
 #include <format>
 #include <optional>
+#include <stdexcept>
 #include <string_view>
+#include <typeinfo>
 #include <utility>
 
 namespace affresco::format {
@@ -135,9 +140,56 @@ void checkTypedState(const json& before, const json& after) {
 	}
 }
 
+/// @brief Refuses a revision that changes what can control changes (controlsIn()).
+/// @throws DocumentError Always.
+[[noreturn]] void failControlsChanged() {
+	fail("revision", "permission denied: revisions can't add, change or move accept, reject, preview, endPreview, "
+	                 "restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has "
+	                 "them, a native action or a computed one");
+}
+
+/// @brief What a judge did, to compare a shortcut with the full judge: "passes", or what it threw and its message.
+/// @param error What it threw, or null.
+/// @return The text.
+std::string outcomeText(const std::exception_ptr& error) {
+	if(!error) return "passes";
+	try {
+		std::rethrow_exception(error);
+	} catch(const DocumentError& thrown) {
+		return std::string("refuses: ") + thrown.what();
+	} catch(const std::exception& thrown) {
+		return std::string("throws ") + typeid(thrown).name() + ": " + thrown.what();
+	} catch(...) {
+		return "throws something else";
+	}
+}
+
+/// @brief Runs a shortcut and the full judge it stands for, in verify mode: both must pass, or throw the same.
+/// @param what Which shortcut, for the message.
+/// @param shortcut The shortcut.
+/// @param full The full judge.
+/// @throws std::logic_error "rules verify: ..." If they disagree; otherwise what the shortcut threw, if anything.
+void verified(const char* what, const std::function<void()>& shortcut, const std::function<void()>& full) {
+	std::exception_ptr fast, slow;
+	try {
+		shortcut();
+	} catch(...) {
+		fast = std::current_exception();
+	}
+	try {
+		full();
+	} catch(...) {
+		slow = std::current_exception();
+	}
+	if(const std::string said = outcomeText(fast), meant = outcomeText(slow); said != meant)
+		throw std::logic_error(std::string("rules verify: ") + what + ": the shortcut " + said + ", the full judge " +
+		                       meant);
+	if(fast) std::rethrow_exception(fast);
+}
+
 } // namespace
 
-Rules::Rules() : sections_(builtInSections()) {}
+Rules::Rules() : sections_(builtInSections()), verify_(environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1") {}
 
 namespace {
 
@@ -168,6 +220,16 @@ void Rules::checkRevision(const json& patch) const {
 
 // The document's own "state" must match its types; the live state is checked by checkChange() and findings()
 void Rules::validate(const json& document) const {
+	// A document that passed passes again: the same document, judged by the same rules (a state-only change's)
+	if(!memos_.memo().knowsValid(document, memos_.generation())) {
+		validateInFull(document);
+		memos_.memo().rememberValid(document, memos_.generation());
+	} else if(verify_) {
+		verified("a document validated before", [] {}, [&] { validateInFull(document); });
+	}
+}
+
+void Rules::validateInFull(const json& document) const {
 	const std::shared_ptr<const json> built = lisp::hasProgram(document) ? builtTree(document) : nullptr;
 	const json& doc = built ? *built : document; // what a program builds is judged like any document
 	sections_->validate(doc);
@@ -263,11 +325,36 @@ void Rules::checkOwnChange(const json& rawBefore, const json& rawAfter) const {
 }
 
 void Rules::judgeChange(const json& rawBefore, const json& rawAfter, bool scanControls) const {
-	for(const SectionType& section : sections_->sections()) {
-		if(!section.capability) continue;
-		if(rawBefore.value(section.name, json()) != rawAfter.value(section.name, json()))
-			fail("revision", "permission denied: revisions can't change \"" + section.name + "\"");
+	if(!stateOnly(rawBefore, rawAfter, scanControls)) {
+		judgeInFull(rawBefore, rawAfter, scanControls);
+		if(!needsComposition(rawAfter) && sameButState(rawBefore, rawAfter))
+			memos_.memo().rememberStateOnlyPasses(rawAfter, scanControls, memos_.generation());
+		return;
 	}
+	if(!verify_) return judgeStateChange(rawBefore, rawAfter, scanControls);
+	verified(
+	    "a change of the state only", [&] { judgeStateChange(rawBefore, rawAfter, scanControls); },
+	    [&] { judgeInFull(rawBefore, rawAfter, scanControls); });
+}
+
+bool Rules::stateOnly(const json& rawBefore, const json& rawAfter, bool scanControls) const {
+	// Composition reads the state (a feature's "when"): a composed document's judges may change with it
+	return !needsComposition(rawBefore) && !needsComposition(rawAfter) && sameButState(rawBefore, rawAfter) &&
+	       memos_.memo().knowsStateOnlyPasses(rawAfter, scanControls, memos_.generation());
+}
+
+// Every judge but the state's reads the document without its state, and judged it so (stateOnly()): each would pass
+// again. What reads the state runs as judgeInFull() runs it, in its order
+void Rules::judgeStateChange(const json& before, const json& after, bool scanControls) const {
+	checkTypedState(before, after);
+	checkStateSize(before, after);
+	// controlsIn() of each is what the rest of it finds, the same for both, and what the state's values bring
+	if(scanControls && stateControlsIn(before) != stateControlsIn(after)) failControlsChanged();
+	if(!sameStateShapes(stateOf(before), stateOf(after))) judgeReferences(before, after);
+}
+
+void Rules::judgeInFull(const json& rawBefore, const json& rawAfter, bool scanControls) const {
+	judgeCapabilities(rawBefore, rawAfter);
 	checkAudioChange(rawBefore, rawAfter); // sounds of the screen's files or its assets only; the person accepts them
 	checkProgramChange(rawBefore, rawAfter);
 	json composedBefore, composedAfter;
@@ -276,26 +363,35 @@ void Rules::judgeChange(const json& rawBefore, const json& rawAfter, bool scanCo
 
 	checkTypedState(before, after);
 	checkStateSize(before, after);
+	judgeControls(rawBefore, rawAfter, before, after, scanControls);
+	checkServiceUses(before, after, services_);
+	checkModelChange(before, after, data_); // a migration where the records must change, and records that fit
+	judgeReferences(before, after);
+}
 
+void Rules::judgeCapabilities(const json& rawBefore, const json& rawAfter) const {
+	for(const SectionType& section : sections_->sections()) {
+		if(!section.capability) continue;
+		if(rawBefore.value(section.name, json()) != rawAfter.value(section.name, json()))
+			fail("revision", "permission denied: revisions can't change \"" + section.name + "\"");
+	}
+}
+
+void Rules::judgeControls(const json& rawBefore, const json& rawAfter, const json& before, const json& after,
+                          bool scanControls) {
 	const auto granted = grantedActions(rawBefore); // the host's: a revision can't change what its points pass on
 	if(granted != grantedActions(rawAfter))
 		fail("revision", "permission denied: revisions can't change the actions a contribution point passes on");
-	if(scanControls && controlsIn(before, granted) != controlsIn(after, granted))
+	if(!scanControls) return;
+	if(controlsIn(before, granted) != controlsIn(after, granted)) failControlsChanged();
+	if(const auto altered = alteredControlDefinition(before, after, granted))
 		fail("revision",
-		     "permission denied: revisions can't add, change or move accept, reject, preview, endPreview, "
-		     "restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, "
-		     "a "
-		     "native action or a computed one");
-	if(scanControls)
-		if(const auto altered = alteredControlDefinition(before, after, granted))
-			fail("revision",
-			     "permission denied: revisions can't change \"" + *altered +
-			         "\", a definition that runs a control step (accept, call, signIn...), one that does, or one named "
-			         "like one");
+		     "permission denied: revisions can't change \"" + *altered +
+		         "\", a definition that runs a control step (accept, call, signIn...), one that does, or one "
+		         "named like one");
+}
 
-	checkServiceUses(before, after, services_);
-	checkModelChange(before, after, data_); // a migration where the records must change, and records that fit
-
+void Rules::judgeReferences(const json& before, const json& after) const {
 	// What a revision refers to must exist, so a typo is rejected before a reviewer sees it. Findings that were there
 	// before don't block it: the revision didn't bring them. (Most screens have none: then one check is enough.)
 	auto now = check(after, stateOf(after), nativeActions_);
@@ -330,7 +426,10 @@ std::vector<std::string> Rules::findings(const json& document, const json& state
 	return lines;
 }
 
-void Rules::addNativeAction(std::string name) { nativeActions_.insert(std::move(name)); }
+void Rules::addNativeAction(std::string name) {
+	nativeActions_.insert(std::move(name));
+	memos_.invalidate();
+}
 
 // The program a document runs holds its features' files: their service uses and record writes are the app's
 std::vector<std::string> Rules::reviewLines(const json& before, const json& after) const {

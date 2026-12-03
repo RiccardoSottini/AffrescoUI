@@ -128,11 +128,18 @@ std::optional<Options> parse(const std::vector<std::string>& arguments) {
 	return std::nullopt;
 }
 
-/// @brief Serves until SIGINT or SIGTERM (POSIX), or until the process is ended (Windows).
+/// @brief Who checks the tokens: the token file, a provider, or both.
+struct Verifiers {
+	std::shared_ptr<affresco::server::TokenFile> tokens{};          ///< The token file; null if there is none.
+	std::shared_ptr<affresco::server::UserInfoVerifier> userinfo{}; ///< The provider; null if there is none.
+};
+
+/// @brief Makes the verifiers the options ask for: the token file (always, unless people sign in with a provider and
+/// there is none), and the provider's, through introspection or userinfo.
 /// @param options The options.
-/// @return The exit status.
-int serve(const Options& options) {
-	MainLoop loop;
+/// @return Them.
+/// @throws std::runtime_error If a file they need can't be read.
+Verifiers makeVerifiers(const Options& options) {
 	using namespace affresco::server;
 	const std::filesystem::path tokenPath = options.folder / "tokens";
 	const bool signsIn = !options.userinfo.empty() || !options.introspect.empty();
@@ -147,6 +154,38 @@ int serve(const Options& options) {
 	                                             readIntrospectionClient(options.client))
 	    : signsIn ? std::make_shared<UserInfoVerifier>(options.userinfo, options.people)
 	              : nullptr;
+	return {tokens, userinfo};
+}
+
+/// @brief Stops a loop on SIGINT or SIGTERM (POSIX; the main thread has them blocked, so they come to sigwait).
+/// @param loop The loop.
+/// @return The thread waiting for them, to keep while the loop runs; none on Windows, where the process is ended.
+std::jthread waitForSignals(MainLoop& loop) {
+#ifndef _WIN32
+	sigset_t signals;
+	sigemptyset(&signals);
+	sigaddset(&signals, SIGINT);
+	sigaddset(&signals, SIGTERM);
+	return std::jthread([&loop, signals] {
+		int received = 0;
+		sigwait(&signals, &received);
+		loop.post([&loop] { loop.stop(); });
+	});
+#else
+	static_cast<void>(loop);
+	return {};
+#endif
+}
+
+/// @brief Serves until SIGINT or SIGTERM (POSIX), or until the process is ended (Windows).
+/// @param options The options.
+/// @return The exit status.
+int serve(const Options& options) {
+	MainLoop loop;
+	using namespace affresco::server;
+	const Verifiers made = makeVerifiers(options);
+	const std::shared_ptr<TokenFile> tokens = made.tokens;
+	const std::shared_ptr<UserInfoVerifier> userinfo = made.userinfo;
 	std::vector<std::shared_ptr<affresco::net::TokenVerifier>> verifiers;
 	if(tokens) verifiers.push_back(tokens);
 	if(userinfo) verifiers.push_back(userinfo);
@@ -160,17 +199,7 @@ int serve(const Options& options) {
 	                      options.listen, options.server);
 	std::cout << "serving " << server.documents().size() << " documents on port " << server.port() << '\n'
 	          << std::flush; // flushed: whoever started the server may wait for this line
-#ifndef _WIN32
-	sigset_t signals;
-	sigemptyset(&signals);
-	sigaddset(&signals, SIGINT);
-	sigaddset(&signals, SIGTERM);
-	const std::jthread waiter([&loop, signals] {
-		int received = 0;
-		sigwait(&signals, &received);
-		loop.post([&loop] { loop.stop(); });
-	});
-#endif
+	const std::jthread waiter = waitForSignals(loop);
 	loop.run();
 	return 0;
 }

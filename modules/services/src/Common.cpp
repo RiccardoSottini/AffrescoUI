@@ -1,10 +1,14 @@
 /// @file
-/// @brief Tasks, underRoot(), isUtf8() and EitherStop: what the general providers share.
+/// @brief Tasks, underRoot(), genericUtf8(), isUtf8() and EitherStop: what the general providers share.
 
 #include "Providers.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <string>
 #include <system_error>
 
 namespace affresco::services {
@@ -42,6 +46,14 @@ constexpr bool isScalar(std::string_view sequence) noexcept {
 
 } // namespace
 
+void failQuietly(Call& call, const char* message) noexcept {
+	try {
+		call.fail("failed", message);
+		// NOLINTNEXTLINE(bugprone-empty-catch): nothing more can be said: the call is left to its timeout or its screen
+	} catch(...) {
+	}
+}
+
 Tasks::Tasks(std::size_t limit, bool now) noexcept : limit_(limit), now_(now) {}
 
 Tasks::~Tasks() {
@@ -70,6 +82,8 @@ bool Tasks::run(std::function<void(std::stop_token)> work) {
 }
 
 std::optional<std::filesystem::path> underRoot(const std::filesystem::path& root, std::string_view relative) {
+	// A NUL ends the name the system opens: "a\0b" would be checked as one name and open "a"
+	if(relative.contains('\0')) return std::nullopt;
 	const std::filesystem::path given{std::u8string(relative.begin(), relative.end())};
 	if(given.is_absolute() || given.has_root_name() || given.has_root_directory()) return std::nullopt;
 	std::error_code error;
@@ -80,15 +94,78 @@ std::optional<std::filesystem::path> underRoot(const std::filesystem::path& root
 	return resolved;
 }
 
+std::string genericUtf8(const std::filesystem::path& path) {
+	const std::u8string text = path.generic_u8string();
+	std::string bytes(text.size(), '\0');
+	std::ranges::transform(text, bytes.begin(), [](char8_t unit) { return static_cast<char>(unit); });
+	return bytes;
+}
+
+std::filesystem::path pathFromUtf8(std::string_view text) {
+	std::u8string units(text.size(), u8'\0');
+	std::ranges::transform(text, units.begin(), [](char byte) { return static_cast<char8_t>(byte); });
+	return std::filesystem::path(units);
+}
+
 // NOLINTNEXTLINE(bugprone-exception-escape): substr() from an index inside the bytes never throws
 bool isUtf8(std::string_view bytes) noexcept {
 	std::size_t index = 0;
 	while(index < bytes.size()) {
+		// ASCII, the most of most texts, eight bytes at a time: none of them has its top bit set
+		for(std::uint64_t word = 0; bytes.size() - index >= sizeof word; index += sizeof word) {
+			std::memcpy(&word, bytes.data() + index, sizeof word);
+			if((word & 0x8080808080808080u) != 0) break;
+		}
+		if(index == bytes.size()) break;
 		const std::size_t length = sequenceLength(static_cast<std::uint8_t>(bytes[index]));
 		if(length == 0 || length > bytes.size() - index || !isScalar(bytes.substr(index, length))) return false;
 		index += length;
 	}
 	return true;
+}
+
+ReadStatus readBounded(const std::filesystem::path& path, std::uintmax_t limit, std::string& text) {
+	std::error_code error;
+	if(!std::filesystem::is_regular_file(path, error)) return ReadStatus::notFound;
+	const std::uintmax_t size = std::filesystem::file_size(path, error);
+	if(error || size > limit) return ReadStatus::tooLarge;
+	std::ifstream file(path, std::ios::binary);
+	if(!file) return ReadStatus::failed;
+	text.resize(static_cast<std::size_t>(size));
+	file.read(text.data(), static_cast<std::streamsize>(size));
+	auto total = static_cast<std::uintmax_t>(file.gcount());
+	// A file that grew since its size was taken: read on, to one byte past the limit at most
+	constexpr std::uintmax_t step = std::uintmax_t{64} << 10;
+	while(file && total <= limit) {
+		text.resize(static_cast<std::size_t>(std::min(limit + 1, total + step)));
+		file.read(text.data() + total, static_cast<std::streamsize>(text.size() - total));
+		total += static_cast<std::uintmax_t>(file.gcount());
+	}
+	text.resize(static_cast<std::size_t>(total));
+	return total > limit ? ReadStatus::tooLarge : ReadStatus::read;
+}
+
+std::optional<std::string> readTextFile(const std::filesystem::path& path, Call& call) {
+	constexpr std::uintmax_t largestText = std::uintmax_t{8} << 20;
+	std::string text;
+	switch(readBounded(path, largestText, text)) {
+	case ReadStatus::notFound:
+		call.fail("notFound", "no such file");
+		return std::nullopt;
+	case ReadStatus::tooLarge:
+		call.fail("tooLarge", "the file is over 8 MiB");
+		return std::nullopt;
+	case ReadStatus::failed:
+		call.fail("failed", "the file couldn't be read");
+		return std::nullopt;
+	case ReadStatus::read:
+		break;
+	}
+	if(!isUtf8(text)) {
+		call.fail("notText", "the file isn't UTF-8 text");
+		return std::nullopt;
+	}
+	return text;
 }
 
 EitherStop::EitherStop(const std::stop_token& first, const std::stop_token& second, std::function<void()> action)

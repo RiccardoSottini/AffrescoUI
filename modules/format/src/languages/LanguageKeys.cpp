@@ -56,12 +56,13 @@ std::map<std::string, std::string, std::less<>> commandsOf(const json& value, co
 	std::map<std::string, std::string, std::less<>> out;
 	const auto& names = LanguageEditor::codeCommandNames();
 	for(const auto& [key, item] : value.items()) {
-		const std::string name = expect::string(item, at + "." + key);
+		const std::string name = expect::string(item, std::format("{}.{}", at, key));
 		if(std::ranges::find(names, name) == names.end())
-			fail(at + "." + key, "expected toggleComment, moveLinesUp, moveLinesDown, deleteLines, copyLine, "
-			                     "cutLine, indentLines, outdentLines, insertLineAfter or insertLineBefore");
+			fail(std::format("{}.{}", at, key),
+			     "expected toggleComment, moveLinesUp, moveLinesDown, deleteLines, copyLine, "
+			     "cutLine, indentLines, outdentLines, insertLineAfter or insertLineBefore");
 		const std::string shortcut = normalizeShortcut(key);
-		if(shortcut.empty()) fail(at + "." + key, "expected a key, e.g. \"mod+/\"");
+		if(shortcut.empty()) fail(std::format("{}.{}", at, key), R"(expected a key, e.g. "mod+/")");
 		out[shortcut] = name;
 	}
 	return out;

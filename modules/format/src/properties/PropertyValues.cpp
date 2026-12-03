@@ -188,6 +188,42 @@ CornerRadii radii(const json& value, const std::string& path) {
 	return result;
 }
 
+namespace {
+
+/// @brief Anchors a panel to every edge of its parent: `true` at no offset, or a length.
+/// @param panel The panel.
+/// @param value `true`, or the offset.
+/// @param at Its place, for errors.
+/// @throws DocumentError If it isn't one.
+void fillAnchors(Panel& panel, const json& value, const std::string& at) {
+	const Length offset = value.is_boolean() && value.get<bool>() ? px(0.0f) : length(value, at);
+	for(const Edge e : {Edge::Top, Edge::Bottom, Edge::Left, Edge::Right}) panel.setAnchor(e, offset);
+}
+
+/// @brief Anchors a panel from edges written as text: "left right:12", each edge with an optional offset.
+/// @param panel The panel.
+/// @param text The edges.
+/// @param at Its place, for errors.
+/// @throws DocumentError If it names no edge, or one that isn't.
+void anchorsFromText(Panel& panel, const std::string& text, const std::string& at) {
+	const std::vector<std::string> edges = words(text);
+	if(edges.empty()) fail(at, R"(expected edges, e.g. "left right:12", or an object)");
+	for(const std::string& word : edges) {
+		const std::size_t colon = word.find(':');
+		if(colon == std::string::npos) {
+			panel.setAnchor(edge(word, at), px(0.0f));
+			continue;
+		}
+		const std::string offset = word.substr(colon + 1);
+		char* end = nullptr;
+		const double pixels = readNumber(offset.c_str(), &end);
+		const json written = !offset.empty() && *end == '\0' && std::isfinite(pixels) ? json(pixels) : json(offset);
+		panel.setAnchor(edge(word.substr(0, colon), at), length(written, concatenate(at, ".", word)));
+	}
+}
+
+} // namespace
+
 bool layoutProperty(Panel& panel, std::string_view key, const json& value, const std::string& at) {
 	if(key == "x") panel.setX(length(value, at));
 	else if(key == "y") panel.setY(length(value, at));
@@ -196,25 +232,9 @@ bool layoutProperty(Panel& panel, std::string_view key, const json& value, const
 	else if(key == "minWidth") panel.setMinWidth(length(value, at));
 	else if(key == "minHeight") panel.setMinHeight(length(value, at));
 	else if(key == "grow") panel.setGrow(number(value, at));
-	else if(key == "fill") {
-		const Length offset = value.is_boolean() && value.get<bool>() ? px(0.0f) : length(value, at);
-		for(const Edge e : {Edge::Top, Edge::Bottom, Edge::Left, Edge::Right}) panel.setAnchor(e, offset);
-	} else if(key == "anchors" && value.is_string()) {
-		const std::vector<std::string> edges = words(value.get<std::string>());
-		if(edges.empty()) fail(at, R"(expected edges, e.g. "left right:12", or an object)");
-		for(const std::string& word : edges) {
-			const std::size_t colon = word.find(':');
-			if(colon == std::string::npos) {
-				panel.setAnchor(edge(word, at), px(0.0f));
-				continue;
-			}
-			const std::string offset = word.substr(colon + 1);
-			char* end = nullptr;
-			const double pixels = readNumber(offset.c_str(), &end);
-			const json written = !offset.empty() && *end == '\0' && std::isfinite(pixels) ? json(pixels) : json(offset);
-			panel.setAnchor(edge(word.substr(0, colon), at), length(written, concatenate(at, ".", word)));
-		}
-	} else if(key == "anchors") {
+	else if(key == "fill") fillAnchors(panel, value, at);
+	else if(key == "anchors" && value.is_string()) anchorsFromText(panel, value.get_ref<const std::string&>(), at);
+	else if(key == "anchors") {
 		for(const auto& [name, offset] : object(value, at).items())
 			anchor(panel, name, offset, concatenate(at, ".", name));
 	} else {

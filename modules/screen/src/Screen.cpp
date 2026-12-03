@@ -21,7 +21,6 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <sstream>
 #include <string_view>
 #include <vector>
 
@@ -62,229 +61,6 @@ std::filesystem::path platformDataDirectory() {
 	return environmentPath("HOME").value_or(".") / ".affrescoui";
 #endif
 }
-
-constexpr std::uintmax_t maxIncludeBytes = 16U << 20; ///< An included file, at most 16 MiB.
-/// Files read for one screen's includes, at most: a file two files include is read for each, so files that include
-/// many files including many more would read without end within the depth.
-constexpr std::size_t maxIncludeReads = 1024;
-
-/// @brief Reads an included file.
-/// @param path The file.
-/// @param name What a program calls it, as the include names it.
-/// @return Its JSON object.
-/// @throws ScreenError If it can't be read, isn't a plain file of at most 16 MiB, isn't a JSON object, or nests too
-/// deeply.
-json readInclude(const std::filesystem::path& path, const std::string& name) {
-	std::error_code error;
-	if(!std::filesystem::is_regular_file(path, error)) // a device or a pipe would read without end
-		throw ScreenError("AffrescoUI screen: include: " + path.string() + " is not a file");
-	if(std::filesystem::file_size(path, error) > maxIncludeBytes || error)
-		throw ScreenError("AffrescoUI screen: include: " + path.string() + " is over 16 MiB");
-	std::ifstream file(path, std::ios::binary);
-	if(!file) throw ScreenError("AffrescoUI screen: include: could not open " + path.string());
-	std::string text(maxIncludeBytes + 1, '\0'); // one more, so a file that grew is refused too
-	file.read(text.data(), static_cast<std::streamsize>(text.size()));
-	text.resize(static_cast<std::size_t>(file.gcount()));
-	if(text.size() > maxIncludeBytes)
-		throw ScreenError("AffrescoUI screen: include: " + path.string() + " is over 16 MiB");
-	json part;
-	try {
-		part = lisp::readDocument(text, path, name);
-	} catch(const json::parse_error&) { // NOLINT(bugprone-empty-catch): reported below, as not a JSON object
-	} catch(const notation::NotationError&) {
-		throw; // names the file, the line and the column already
-	} catch(const lisp::LispError&) {
-		throw; // the same
-	} catch(const DocumentError& deep) {
-		throw ScreenError("AffrescoUI screen: include: " + path.string() + ": " + deep.what());
-	}
-	if(!part.is_object()) throw ScreenError("AffrescoUI screen: include: " + path.string() + " is not a JSON object");
-	return part;
-}
-
-/// @brief Merges two objects key by key: `part`'s entries come first and `document`'s win.
-/// @param document The including file's object, which receives the merge.
-/// @param part The included file's.
-void mergeObject(json& document, const json& part) {
-	json merged = part;
-	merged.update(document);
-	document = std::move(merged);
-}
-
-/// @brief Merges an included file's section into the screen's own section of the same name.
-/// @param section The screen's section, which receives the merge.
-/// @param key Its name: "menus" and "strings" merge one level deeper, menu by menu and locale by locale.
-/// @param part The included file's section.
-void mergeSection(json& section, std::string_view key, const json& part) {
-	if(key == "menus" || key == "strings") // a locale's keys merge, like a menu's items
-		for(const auto& [menu, items] : part.items())
-			if(items.is_object() && section.contains(menu) && section[menu].is_object())
-				mergeObject(section[menu], items);
-	mergeObject(section, part);
-}
-
-/// @brief Adds an included file's list to the screen's: its entries first, then the screen's it doesn't have.
-/// @param list The screen's list, which receives the merge.
-/// @param part The included file's.
-void mergeList(json& list, const json& part) {
-	json merged = part;
-	for(const json& entry : list)
-		if(std::ranges::find(merged, entry) == merged.end()) merged.push_back(entry);
-	list = std::move(merged);
-}
-
-/// @brief Warns of each entry an included file gives that an earlier included file already gave differently: two
-/// parts defining the same name, where the earlier one silently wins. The including file's own entries are meant to
-/// win, and aren't warned of; nor are "strings" and "menus", which merge deeper.
-/// @param document The screen, with the earlier includes merged.
-/// @param own The sections the screen had before any include.
-/// @param part The included file.
-/// @param name What the include names it.
-void warnOfTwiceDefined(const json& document, const json& own, const json& part, const std::string& name) {
-	for(const auto& [key, value] : part.items()) {
-		if(!value.is_object() || key == "strings" || key == "menus") continue;
-		const auto section = document.find(key);
-		if(section == document.end() || !section->is_object()) continue;
-		const auto ownSection = own.find(key);
-		for(const auto& [entry, given] : value.items()) {
-			const auto earlier = section->find(entry);
-			if(earlier == section->end() || *earlier == given) continue;
-			if(ownSection != own.end() && ownSection->is_object() && ownSection->contains(entry)) continue;
-			std::string message = "AffrescoUI screen: include: ";
-			message.append(name).append(" defines ").append(key).append(".").append(entry);
-			message += ", which an earlier include already defines: the earlier one is kept";
-			affresco::log(LogLevel::Warning, message);
-		}
-	}
-}
-
-/// @brief Merges one included file into a screen: each of its sections comes first and the screen's entries win;
-/// the screen's own root and window (and format and version) are kept, and an include's "$schema" is dropped. Menus
-/// merge one level deeper, menu by menu, so several files can add items to the same menu; "persist" lists join.
-/// @param document The screen.
-/// @param part The included file, its own includes already merged.
-void mergeInclude(json& document, const json& part) {
-	static constexpr std::array<std::string_view, 5> screensOwn = {"$schema", "format", "version", "root", "window"};
-	for(const auto& [key, value] : part.items()) {
-		if(std::ranges::find(screensOwn, key) != screensOwn.end()) {
-			if(!document.contains(key) && key != "$schema") document[key] = value;
-		} else if(!document.contains(key)) {
-			document[key] = value;
-		} else if(value.is_object() && document[key].is_object()) {
-			mergeSection(document[key], key, value);
-		} else if(key == "persist" && value.is_array() && document[key].is_array()) {
-			mergeList(document[key], value);
-		}
-	}
-}
-
-/// @brief Checks that an include is inside one of the folders allowed, once links are resolved.
-/// @param path The include.
-/// @param roots The folders, canonical; none for anywhere.
-/// @throws ScreenError If it is outside them.
-void checkInside(const std::filesystem::path& path, std::span<const std::filesystem::path> roots) {
-	if(roots.empty()) return;
-	std::error_code error;
-	const std::filesystem::path file = std::filesystem::canonical(path, error);
-	const auto within = [&](const std::filesystem::path& root) {
-		return !error && std::ranges::mismatch(root, file).in1 == root.end();
-	};
-	if(std::ranges::none_of(roots, within))
-		throw ScreenError("AffrescoUI screen: include: " + path.string() +
-		                  " is outside the app's folder and the shared folder beside it");
-}
-
-/// @brief Where an include is, and what a program calls the file: its path from the entry's folder, so that two files
-/// of one name in two folders are two files of the program, and a required file (reference/namespaces.md) has one name
-/// whichever file requires it.
-struct IncludeChain {
-	std::filesystem::path folder;                  ///< The including file's folder, from the entry's.
-	std::vector<std::filesystem::path> containing; ///< The files that include it, to the entry: each read once.
-	std::size_t* reads = nullptr; ///< The files read for the screen so far; owned by resolveIncludes(), for the call.
-};
-
-/// @brief The entries a file gives itself in its sections, which are meant to win over its includes'.
-/// @param document The file.
-/// @return Each object section's name, holding each of its entry names (as null).
-[[nodiscard]] json ownEntries(const json& document) {
-	json own;
-	for(const auto& [key, value] : document.items())
-		if(value.is_object()) {
-			own[key] = json::object();
-			for(const auto& [entry, given] : value.items()) own[key][entry] = nullptr;
-		}
-	return own;
-}
-
-/// @brief resolveIncludes(), with where the document is in the chain of includes.
-/// @param document The screen, or an included file.
-/// @param baseDirectory Where its include paths are resolved from.
-/// @param migrated Set if one of them was written for version 1.
-/// @param roots The folders every include must be in, or none for anywhere.
-/// @param depth Includes inside includes so far.
-/// @param sources Receives which file each entry came from (may be nullptr).
-/// @param file The file this document is, for @p sources.
-/// @param chain Where it is: an include of a file that includes it (two files that require each other) is skipped, as
-/// its entries are there already.
-/// @throws ScreenError If an include can't be read.
-void resolveIncludesIn(json& document, const std::filesystem::path& baseDirectory, bool& migrated,
-                       std::span<const std::filesystem::path> roots, int depth, detail::SourceMap* sources,
-                       const std::string& file, IncludeChain& chain) {
-	if(sources != nullptr) sources->claimDocument(document, file);
-	if(!document.is_object() || !document.contains("include")) return;
-	if(depth > 8) throw ScreenError("AffrescoUI screen: include: nested too deeply (a file includes itself?)");
-	const json includes = document["include"].is_string() ? json::array({document["include"]}) : document["include"];
-	document.erase("include");
-	if(!includes.is_array()) throw ScreenError("AffrescoUI screen: include: expected a list of files");
-
-	const json own = ownEntries(document);
-	for(const json& name : includes) {
-		if(!name.is_string()) throw ScreenError("AffrescoUI screen: include: expected file names");
-		const std::filesystem::path path = baseDirectory / name.get<std::string>();
-		checkInside(path, roots);
-		const std::filesystem::path normal = path.lexically_normal();
-		if(std::ranges::find(chain.containing, normal) != chain.containing.end()) continue; // a cycle: read already
-		const std::filesystem::path named = (chain.folder / name.get<std::string>()).lexically_normal();
-		if(++*chain.reads > maxIncludeReads)
-			throw ScreenError("AffrescoUI screen: include: over " + std::to_string(maxIncludeReads) +
-			                  " files read (files that include each other many times?)");
-		json part = readInclude(path, named.generic_string());
-		if(!format::migrate(part).empty()) migrated = true;
-		detail::SourceMap partSources;
-		IncludeChain inner{named.parent_path(), chain.containing, chain.reads};
-		inner.containing.push_back(normal);
-		resolveIncludesIn(part, path.parent_path(), migrated, roots, depth + 1,
-		                  sources != nullptr ? &partSources : nullptr, normal.generic_string(), inner);
-		warnOfTwiceDefined(document, own, part, name.get<std::string>());
-		mergeInclude(document, part);
-		if(sources != nullptr) sources->absorb(partSources);
-	}
-}
-
-} // namespace
-
-namespace detail {
-
-/// @brief Merges a screen's "include" files into it (recursively, at most 8 deep): each section of an included file
-/// comes first and the including file's entries win; root and window come from the including file. A file that
-/// includes a file including it back gets that file's entries once. At most 1,024 files are read in all.
-/// @param document The screen.
-/// @param baseDirectory Where its include paths are resolved from.
-/// @param migrated Set if one of them was written for version 1, and migrated (Migrate.hpp).
-/// @param depth Includes inside includes so far.
-/// @throws ScreenError If an include can't be read.
-void resolveIncludes(json& document, const std::filesystem::path& baseDirectory, bool& migrated,
-                     std::span<const std::filesystem::path> roots, int depth, SourceMap* sources,
-                     const std::string& file) {
-	std::size_t reads = 0;
-	IncludeChain chain{{}, {}, &reads};
-	if(!file.empty()) chain.containing.push_back(std::filesystem::path(file).lexically_normal());
-	resolveIncludesIn(document, baseDirectory, migrated, roots, depth, sources, file, chain);
-}
-
-} // namespace detail
-
-namespace {
 
 /// @brief The name of the folder a screen file is in; for a "json" or "lisp" folder, one notation of an example, the
 /// example's.
@@ -361,6 +137,30 @@ Screen::Screen(Screen&&) noexcept = default;
 Screen& Screen::operator=(Screen&&) noexcept = default;
 Screen::~Screen() = default;
 
+std::string detail::readAll(std::streambuf& in, std::size_t most) {
+	std::size_t room = 4096; // a stream that can't say how long it is grows from here
+	const std::streampos at = in.pubseekoff(0, std::ios::cur, std::ios::in);
+	if(at != std::streampos(-1)) {
+		const std::streampos end = in.pubseekoff(0, std::ios::end, std::ios::in);
+		if(in.pubseekpos(at, std::ios::in) == std::streampos(-1)) return {}; // lost its place: nothing read
+		if(end != std::streampos(-1) && end - at >= 0)
+			room = static_cast<std::size_t>(end - at) + 1; // one more, to see that it ends there
+	}
+	std::string text(std::min(room, most), '\0');
+	std::size_t length = 0;
+	for(;;) {
+		if(length == text.size()) {
+			if(length == most) break;
+			text.resize(length > most / 2 ? most : std::max<std::size_t>(length * 2, 4096));
+		}
+		const std::streamsize got = in.sgetn(text.data() + length, static_cast<std::streamsize>(text.size() - length));
+		if(got <= 0) break;
+		length += static_cast<std::size_t>(got);
+	}
+	text.resize(length);
+	return text;
+}
+
 std::filesystem::path Screen::defaultDataDirectory() {
 	return environmentPath("AFFRESCOUI_DATA_DIR").value_or(platformDataDirectory());
 }
@@ -378,9 +178,8 @@ Screen Screen::fromFile(const std::filesystem::path& path, const std::filesystem
 		    " (relative paths start from the current folder: " + std::filesystem::current_path().string() + ")");
 	}
 
-	std::stringstream content;
-	content << file.rdbuf();
-	Screen screen = fromString(lisp::jsonText(content.str(), path), path.parent_path()); // JSON, Lisp or a program
+	const std::string content = detail::readAll(*file.rdbuf());
+	Screen screen = fromString(lisp::jsonText(content, path), path.parent_path()); // JSON, Lisp or a program
 	screen.impl_->repairs.setTemplateName(detail::templateName(path));
 	screen.impl_->entryFile = path.filename().string();
 	// The history first: it sets the live state that the "persist" paths are then loaded into

@@ -266,21 +266,31 @@ std::string actionTarget(const json& entry) {
 	return {};
 }
 
+namespace {
+
+/// @brief Adds the actions one contribution point is granted: the target of each action export it receives.
+/// @param entry The point's entry in "points".
+/// @param exports The document's "exports", an object.
+/// @param granted Receives each.
+void grantPoint(const json& entry, const json& exports, std::set<std::string, std::less<>>& granted) {
+	if(!entry.is_object() || !entry.contains("receives") || !entry["receives"].is_array()) return;
+	for(const json& name : entry["receives"])
+		if(name.is_string() && exports.contains(name.get<std::string>())) {
+			const json& exported = exports[name.get<std::string>()];
+			if(exported.is_object() && exportKind(exported) == "action")
+				if(std::string action = actionTarget(exported); !action.empty()) granted.insert(std::move(action));
+		}
+}
+
+} // namespace
+
 std::set<std::string, std::less<>> grantedActions(const json& document) {
 	std::set<std::string, std::less<>> granted;
 	const auto points = document.find("points");
 	const auto exports = document.find("exports");
 	if(points == document.end() || !points->is_object() || exports == document.end() || !exports->is_object())
 		return granted;
-	for(const auto& [point, entry] : points->items())
-		if(entry.is_object() && entry.contains("receives") && entry["receives"].is_array())
-			for(const json& name : entry["receives"])
-				if(name.is_string() && exports->contains(name.get<std::string>())) {
-					const json& exported = (*exports)[name.get<std::string>()];
-					if(exported.is_object() && exportKind(exported) == "action")
-						if(std::string action = actionTarget(exported); !action.empty())
-							granted.insert(std::move(action));
-				}
+	for(const auto& [point, entry] : points->items()) grantPoint(entry, *exports, granted);
 	return granted;
 }
 

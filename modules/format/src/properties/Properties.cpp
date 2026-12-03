@@ -182,17 +182,8 @@ void Properties::readHandler(const Panel& panel, Record& record, const std::stri
 void Properties::readBehaviourKey(const Panel& panel, Record& record, std::string_view key, const KeyValue& property,
                                   Behaviour& behaviour) const {
 	const auto& [slot, value, at] = property;
-	if(slot == Slot::Bind) {
-		if(!bindable(panel, record))
-			fail(at, "only text areas, text editors and widgets with a value (toggles, checkboxes, sliders, splits, "
-			         "tabs, trees, lists, tables) can \"bind\"");
-		record.bind = statePath(record, value, at);
-	} else if(slot == Slot::Caret) {
-		if(!dynamic_cast<const TextEditor*>(&panel)) fail(at, "only text editors have \"caret\"");
-		record.caret = statePath(record, value, at);
-	} else if(slot == Slot::View) {
-		if(!dynamic_cast<const TextEditor*>(&panel)) fail(at, "only text editors have \"viewport\"");
-		record.view = statePath(record, value, at);
+	if(slot == Slot::Bind || slot == Slot::Caret || slot == Slot::View) {
+		readPathKey(panel, record, property);
 	} else if(slot == Slot::Keys) {
 		record.keys = json::object();
 		for(const auto& [name, handler] : object(value, at).items()) record.keys[normalizeChord(name)] = handler;
@@ -207,6 +198,22 @@ void Properties::readBehaviourKey(const Panel& panel, Record& record, std::strin
 		behaviour.autofocus = boolean(value, at);
 	} else if(key == "locked" && boolean(value, at) && !record.node->hasId) {
 		fail(at, "a locked node needs an \"id\"");
+	}
+}
+
+void Properties::readPathKey(const Panel& panel, Record& record, const KeyValue& property) const {
+	const auto& [slot, value, at] = property;
+	if(slot == Slot::Bind) {
+		if(!bindable(panel, record))
+			fail(at, "only text areas, text editors and widgets with a value (toggles, checkboxes, sliders, splits, "
+			         "tabs, trees, lists, tables) can \"bind\"");
+		record.bind = statePath(record, value, at);
+	} else if(slot == Slot::Caret) {
+		if(!dynamic_cast<const TextEditor*>(&panel)) fail(at, "only text editors have \"caret\"");
+		record.caret = statePath(record, value, at);
+	} else {
+		if(!dynamic_cast<const TextEditor*>(&panel)) fail(at, "only text editors have \"viewport\"");
+		record.view = statePath(record, value, at);
 	}
 }
 

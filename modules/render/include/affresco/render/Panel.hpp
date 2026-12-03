@@ -30,6 +30,7 @@
 namespace affresco {
 
 class Window;
+class Stack;
 
 namespace gl {
 class QuadRenderer;
@@ -38,6 +39,7 @@ class QuadRenderer;
 namespace detail {
 struct PanelGeometry;
 class GeometryCache;
+struct ChildMarks;
 } // namespace detail
 
 /// @brief An edge of a panel, for anchors.
@@ -725,6 +727,7 @@ private:
 	friend class Window;
 	friend class gl::QuadRenderer;
 	friend class detail::GeometryCache;
+	friend class Stack; // continues its last arrange from the child-list edits marks_ records
 
 	/// @brief Computes frame, bounds and visibility for this panel and its subtree.
 	/// @param origin The parent's frame, moved by its scroll offset: what positions and anchors are measured from.
@@ -789,6 +792,79 @@ private:
 	/// @param edge The edge; its bit in targetEdges_ is set.
 	/// @return The position, or std::nullopt if the other panel isn't there.
 	[[nodiscard]] std::optional<float> targetEdge(Edge edge) const;
+	/// @brief placeFrame()'s first step: the size the panel has before its anchors stretch it, arranged, its own
+	/// within its bounds, or fitted to its children.
+	/// @param parentSize What percentages refer to.
+	void sizeOwn(Vec2 parentSize);
+	/// @brief placeFrame()'s second step: the frame its anchors, position and size give it, left to right.
+	/// @param origin The parent's content origin.
+	/// @param parentSize The parent's content size.
+	/// @return The frame.
+	[[nodiscard]] Rect anchoredFrame(const Rect& origin, Vec2 parentSize);
+	/// @brief placeFrame()'s third step: mirrors the frame in a right-to-left parent, or in an overlay flipped to the
+	/// opposite side.
+	/// @param rect The frame.
+	/// @param origin The parent's content origin.
+	/// @param parentSize The parent's content size.
+	void mirrorFrame(Rect& rect, const Rect& origin, Vec2 parentSize) const noexcept;
+	/// @brief placeFrame()'s last step: the bounds (the frame clipped), the children's clip and whether it is shown.
+	/// @param rect The frame.
+	/// @param clip The parent's clip.
+	/// @param parentShown Whether the parent is shown.
+	void clipFrame(Rect rect, const Rect& clip, bool parentShown);
+	/// @brief layout() without the verify mode's check: what every panel but the window's root runs.
+	/// @param origin See layout().
+	/// @param clip See layout().
+	/// @param parentSize See layout().
+	/// @param parentShown See layout().
+	void layoutPass(const Rect& origin, const Rect& clip, Vec2 parentSize, bool parentShown);
+	/// @brief The verify mode's check (AFFRESCOUI_VERIFY_LAYOUT=1), on the window's root after its pass: lays the tree
+	/// out again from scratch with the same arguments and logs and counts every difference (LayoutVerify.cpp).
+	/// @param origin See layout().
+	/// @param clip See layout().
+	/// @param parentSize See layout().
+	/// @param parentShown See layout().
+	void checkFullPass(const Rect& origin, const Rect& clip, Vec2 parentSize, bool parentShown);
+	/// @brief Lists a child in this panel's marks, if it has them (see detail::ChildMarks): it changed, or a panel
+	/// below it did.
+	/// @param child The child.
+	void list(Panel& child) noexcept;
+	/// @brief Takes children that are leaving out of this panel's marks, and takes back what they contributed, before
+	/// they are destroyed or handed back.
+	/// @param leaving The children.
+	void unlist(std::span<const std::unique_ptr<Panel>> leaving) noexcept;
+	/// @brief Records a child-list edit for this panel's marks, and lists the child that came, if any.
+	/// @param index The lowest child index the edit touched.
+	/// @param came The child that came there, or nullptr.
+	void edited(std::size_t index, Panel* came);
+	/// @brief Records what a child now contributes to overlaysBelow_ and anchorsBelow_ in this panel's marks.
+	/// @param child The child, just visited.
+	void recount(Panel& child) noexcept;
+	/// @brief Whether a walk may visit only the listed children: this panel has marks, gives the children what it gave
+	/// them last time, none of them has an anchor to another panel at or below it, and the window doesn't lay out
+	/// every panel.
+	/// @param origin What the walk gives the children.
+	/// @param inner See contentSize().
+	/// @return true if so.
+	[[nodiscard]] bool walksListedOnly(const Rect& origin, Vec2 inner) const noexcept;
+	/// @brief Lays out the listed children only (see walksListedOnly()), and keeps the marks.
+	/// @param origin See layoutChildren().
+	/// @param inner See contentSize().
+	void layoutListedChildren(const Rect& origin, Vec2 inner);
+	/// @brief Lays out every child (not overlays), and rebuilds the marks if this panel has them or gets them now.
+	/// @param origin See layoutChildren().
+	/// @param inner See contentSize().
+	void layoutEveryChild(const Rect& origin, Vec2 inner);
+	/// @brief Whether no child that layoutChildren() would visit has layoutDirty_ set: the children measure as they
+	/// did. With marks only the listed children are read (a dirty child is always listed).
+	/// @return true if so.
+	[[nodiscard]] bool childrenClean() const noexcept;
+	/// @brief The window's measure generation (see measuredSize()), for a container's cache.
+	/// @return 0 without a window.
+	[[nodiscard]] std::uint64_t measureGeneration() const noexcept;
+	/// @brief Whether the pass lays out every panel from scratch (Window::invalidate()): no cache is used.
+	/// @return true if so, or without a window.
+	[[nodiscard]] bool laysOutAll() const noexcept;
 
 	/// @brief An anchor to another panel's edge.
 	struct AnchorTarget {
@@ -926,6 +1002,11 @@ private:
 	Rect childClip_;                       ///< See childClip().
 	Vec2 size_;                            ///< See resolvedSize().
 	bool shown_ = false;                   ///< See isShown().
+	bool listed_ = false;                  ///< It is in its parent's marks (see detail::ChildMarks).
+	bool countsOverlay_ = false;           ///< What it contributes to its parent's marks' overlay count.
+	bool countsAnchor_ = false;            ///< What it contributes to its parent's marks' anchor count.
+	bool leaving_ = false;                 ///< Its parent is taking it out of its marks (see unlist()).
+	std::unique_ptr<detail::ChildMarks> marks_; ///< Its children listed, once it has many; null until then.
 
 	bool paintStale_ = true;                          ///< Its drawing changed since the renderer last recorded it.
 	bool paintBelow_ = false;                         ///< A descendant's paintStale_ is set.

@@ -125,6 +125,10 @@ private:
 	/// @param upTo Its code points looked at.
 	[[nodiscard]] bool lineMatches(const std::shared_ptr<const TextPattern>& pattern, std::size_t line,
 	                               std::size_t upTo);
+	/// @brief The last match of the language's "wordPattern" that ends at the end of a text, not empty.
+	/// @param head The text, the line up to the caret.
+	/// @return It, or "" if none.
+	[[nodiscard]] std::string lastWordIn(const std::string& head);
 	/// @brief Runs the command a key is bound to.
 	/// @param event The key.
 	/// @return Whether one ran.

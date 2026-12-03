@@ -21,8 +21,18 @@
 #include <algorithm>
 #include <cstddef>
 #include <fstream>
+#include <future>
+#include <iostream>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <sstream>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
 
 using namespace affresco;
 using namespace std::chrono_literals;
@@ -105,6 +115,38 @@ struct Team {
 	}
 };
 
+/// @brief Admits every token as one author, whatever that is: what a provider's answer could say.
+class NamingVerifier final : public net::TokenVerifier {
+public:
+	/// @brief Keeps the author.
+	/// @param author The author every token gets.
+	explicit NamingVerifier(std::string author) : author_(std::move(author)) {}
+	/// @brief Admits a token.
+	/// @return The author.
+	std::optional<std::string> verify(std::string_view /*token*/) override { return author_; }
+
+private:
+	std::string author_; ///< See the constructor.
+};
+
+/// @brief Takes what is written to std::cerr while it lives.
+class CapturedErrors {
+public:
+	CapturedErrors() : was_(std::cerr.rdbuf(text_.rdbuf())) {}
+	~CapturedErrors() { std::cerr.rdbuf(was_); }
+	CapturedErrors(const CapturedErrors&) = delete;
+	CapturedErrors& operator=(const CapturedErrors&) = delete;
+	CapturedErrors(CapturedErrors&&) = delete;
+	CapturedErrors& operator=(CapturedErrors&&) = delete;
+	/// @brief What was written.
+	/// @return It.
+	[[nodiscard]] std::string text() const { return text_.str(); }
+
+private:
+	std::ostringstream text_; ///< What was written.
+	std::streambuf* was_;     ///< std::cerr's own, put back at the end.
+};
+
 } // namespace
 
 TEST_CASE("document server: the token file keeps hashes, and checks tokens against them") {
@@ -133,6 +175,48 @@ TEST_CASE("document server: the token file keeps hashes, and checks tokens again
 	test::writeText(folder.path() / "bad", "not-a-hash ada\n");
 	CHECK_THROWS_AS(server::TokenFile(folder.path() / "bad"), std::runtime_error);
 }
+
+#ifndef _WIN32
+TEST_CASE("document server: the token file is private from the start; one others can write, or a people file, warns") {
+	namespace fs = std::filesystem;
+	const test::TemporaryFolder folder;
+	const fs::path tokens = folder.path() / "tokens";
+	static_cast<void>(server::TokenFile::add(tokens, "ada"));
+	CHECK((fs::status(tokens).permissions() & fs::perms::mask) == (fs::perms::owner_read | fs::perms::owner_write));
+	std::string hash;
+	std::ifstream(tokens) >> hash;
+
+	const fs::perms everyone = fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
+	                           fs::perms::group_write | fs::perms::others_read | fs::perms::others_write; // 0666
+	fs::permissions(tokens, everyone);
+	std::string warned;
+	{
+		const CapturedErrors errors;
+		CHECK(server::TokenFile(tokens).people() == std::vector<std::string>{"ada"}); // still read
+		warned = errors.text();
+	}
+	CHECK(std::ranges::count(warned, '\n') == 1);
+	CHECK(warned.contains(tokens.string()));
+	CHECK_FALSE(warned.contains(hash)); // never what the file holds
+
+	const fs::path people = folder.path() / "people";
+	std::ofstream(people) << "subject-ada ada\n";
+	fs::permissions(people, everyone);
+	{
+		const CapturedErrors errors;
+		const server::UserInfoVerifier verifier("http://127.0.0.1:9/userinfo", people);
+		CHECK(verifier.people() == std::vector<std::string>{"ada"});
+		warned = errors.text();
+	}
+	CHECK(warned.contains("people file " + people.string()));
+	CHECK_FALSE(warned.contains("subject-ada"));
+
+	fs::permissions(people, fs::perms::owner_read | fs::perms::owner_write);
+	const CapturedErrors errors;
+	static_cast<void>(server::UserInfoVerifier("http://127.0.0.1:9/userinfo", people));
+	CHECK(errors.text().empty()); // the owner's alone: nothing to say
+}
+#endif
 
 TEST_CASE("document server: leases overlap, renew, end and are bounded") {
 	const format::Rules rules;
@@ -293,32 +377,48 @@ TEST_CASE("document server: a person's own documents are theirs alone") {
 	CHECK(server->peers() == 2); // refused before it reaches the server
 }
 
-TEST_CASE("document server: an OAuth access token is checked at userinfo, for the people listed only") {
+TEST_CASE("document server: a person's folder the disk refuses gets an error, and the connection goes on") {
+	const Team team;
+	std::filesystem::create_directories(team.folder.path() / "people");
+	std::ofstream(team.folder.path() / "people" / "ada") << "a file where ada's folder goes\n";
+	test::ThreadExecutor executor;
+	auto server = team.start(executor);
+	Client ada(executor, server->port(), team.ada);
+	ada.send({{"type", "open"}, {"id", 1}, {"document", "~settings"}});
+	REQUIRE(executor.runUntil([&] { return ada.find("error", 1) != nullptr; }));
+
+	ada.send({{"type", "open"}, {"id", 2}, {"document", "team"}});
+	// Opening ends with the leases: wait for them, so that the next leases answer getPresence
+	REQUIRE(executor.runUntil([&] { return ada.find("hello") != nullptr && ada.find("leases") != nullptr; }));
+	ada.received.clear();
+	ada.send({{"type", "getPresence"}, {"id", 3}});
+	REQUIRE(executor.runUntil([&] { return ada.find("leases") != nullptr; }));
+	CHECK(ada.find("presence")["peers"].size() == 1);
+	CHECK(server->peers() == 1);
+}
+
+TEST_CASE("document server: an author that isn't a name makes no folder, in the server's or out of it") {
+	const Team team;
+	test::ThreadExecutor executor;
+	for(const std::string author : {"../escape", "../../escape", "ada/../../escape"}) {
+		CAPTURE(author);
+		const auto server = std::make_unique<server::DocumentServer>(
+		    executor, team.folder.path(), std::make_shared<NamingVerifier>(author),
+		    [] { return std::vector<std::string>{"ada"}; }, "127.0.0.1:0");
+		Client client(executor, server->port(), "any-token");
+		client.send({{"type", "open"}, {"id", 1}, {"document", "~settings"}});
+		REQUIRE(executor.runUntil([&] { return client.find("error", 1) != nullptr; }));
+	}
+	CHECK_FALSE(std::filesystem::exists(team.folder.path() / "escape"));
+	CHECK_FALSE(std::filesystem::exists(team.folder.path().parent_path() / "escape"));
+	CHECK_FALSE(std::filesystem::exists(team.folder.path() / "people")); // nothing was made for anyone
+}
+
+TEST_CASE("document server: an introspected token gets in only if issued to the server's own client") {
 	test::MockIdentity identity;
 	const test::TemporaryFolder folder;
 	std::ofstream(folder.path() / "people") << "# subject name\n" << test::MockIdentity::subject() << " ada\n";
-	server::UserInfoVerifier verifier(identity.origin() + "/userinfo", folder.path() / "people");
-	CHECK(verifier.people() == std::vector<std::string>{"ada"});
-
 	const std::string access = identity.signIn(); // generated by the provider, per test
-	CHECK(verifier.verify(access) == "ada");
-	CHECK(verifier.verify(access) == "ada");
-	CHECK(identity.userinfoAsked() == 1); // remembered by its hash
-	CHECK_FALSE(verifier.verify("access-" + std::string(32, '0')).has_value());
-	CHECK(identity.userinfoAsked() == 2); // a refused token isn't remembered
-	CHECK_FALSE(verifier.verify("").has_value());
-	CHECK_FALSE(verifier.verify(std::string(5000, 'a')).has_value());
-
-	// A subject the people file doesn't list is refused, though the provider knows it
-	std::ofstream(folder.path() / "nobody") << "subject-someone-else ada\n";
-	server::UserInfoVerifier strict(identity.origin() + "/userinfo", folder.path() / "nobody");
-	CHECK_FALSE(strict.verify(access).has_value());
-
-	// Malformed people files and endpoints are refused at the start
-	std::ofstream(folder.path() / "bad") << "only-a-subject\n";
-	CHECK_THROWS(server::UserInfoVerifier(identity.origin() + "/userinfo", folder.path() / "bad"));
-	CHECK_THROWS(server::UserInfoVerifier("http://example.com/userinfo", folder.path() / "people"));
-	CHECK_THROWS(server::UserInfoVerifier("not a url", folder.path() / "people"));
 
 	// Introspected (RFC 7662): only a token issued to the server's own client gets in. With userinfo alone, a token
 	// any app of the provider got for ada did
@@ -346,6 +446,34 @@ TEST_CASE("document server: an OAuth access token is checked at userinfo, for th
 	std::ofstream(folder.path() / "oneWord") << "server-app\n";
 	std::filesystem::permissions(folder.path() / "oneWord", std::filesystem::perms::owner_read);
 	CHECK_THROWS(static_cast<void>(server::readIntrospectionClient(folder.path() / "oneWord")));
+}
+
+TEST_CASE("document server: an OAuth access token is checked at userinfo, for the people listed only") {
+	test::MockIdentity identity;
+	const test::TemporaryFolder folder;
+	std::ofstream(folder.path() / "people") << "# subject name\n" << test::MockIdentity::subject() << " ada\n";
+	server::UserInfoVerifier verifier(identity.origin() + "/userinfo", folder.path() / "people");
+	CHECK(verifier.people() == std::vector<std::string>{"ada"});
+
+	const std::string access = identity.signIn(); // generated by the provider, per test
+	CHECK(verifier.verify(access) == "ada");
+	CHECK(verifier.verify(access) == "ada");
+	CHECK(identity.userinfoAsked() == 1); // remembered by its hash
+	CHECK_FALSE(verifier.verify("access-" + std::string(32, '0')).has_value());
+	CHECK(identity.userinfoAsked() == 2); // a refused token isn't remembered
+	CHECK_FALSE(verifier.verify("").has_value());
+	CHECK_FALSE(verifier.verify(std::string(5000, 'a')).has_value());
+
+	// A subject the people file doesn't list is refused, though the provider knows it
+	std::ofstream(folder.path() / "nobody") << "subject-someone-else ada\n";
+	server::UserInfoVerifier strict(identity.origin() + "/userinfo", folder.path() / "nobody");
+	CHECK_FALSE(strict.verify(access).has_value());
+
+	// Malformed people files and endpoints are refused at the start
+	std::ofstream(folder.path() / "bad") << "only-a-subject\n";
+	CHECK_THROWS(server::UserInfoVerifier(identity.origin() + "/userinfo", folder.path() / "bad"));
+	CHECK_THROWS(server::UserInfoVerifier("http://example.com/userinfo", folder.path() / "people"));
+	CHECK_THROWS(server::UserInfoVerifier("not a url", folder.path() / "people"));
 
 	// Chained after the token file, both kinds of token connect
 	const Team team;
@@ -356,6 +484,37 @@ TEST_CASE("document server: an OAuth access token is checked at userinfo, for th
 	CHECK(chain.verify(team.bo) == "bo");
 	CHECK(chain.verify(access) == "ada");
 	CHECK_FALSE(chain.verify("neither").has_value());
+}
+
+TEST_CASE("document server: a remembered token isn't kept waiting while the provider answers about another") {
+	// The provider answers "fast" at once and "slow" after 2 s, saying when the slow question has come
+	std::promise<void> slowAsked;
+	const test::LocalServer provider([&slowAsked](net::tcp::Connection& connection) {
+		const test::ServedRequest request = test::readRequest(connection);
+		const bool slow = request.head.contains("Authorization: Bearer slow");
+		if(slow) {
+			slowAsked.set_value();
+			std::this_thread::sleep_for(2s);
+		}
+		const std::string sub = slow ? "subject-slow" : "subject-fast";
+		static_cast<void>(connection.send(test::httpResponse("200 OK", json{{"sub", sub}}.dump()), 5s));
+	});
+	const test::TemporaryFolder folder;
+	std::ofstream(folder.path() / "people") << "subject-fast ada\nsubject-slow bo\n";
+	server::UserInfoVerifier verifier(provider.origin() + "/userinfo", folder.path() / "people");
+	REQUIRE(verifier.verify("fast") == "ada"); // now remembered
+
+	std::mutex mutex;
+	std::vector<std::string> answered; // who got an answer, in order
+	const auto answer = [&](std::string name) {
+		const std::scoped_lock lock(mutex);
+		answered.push_back(std::move(name));
+	};
+	std::jthread asking([&] { answer(verifier.verify("slow").value_or("nobody")); });
+	REQUIRE(slowAsked.get_future().wait_for(5s) == std::future_status::ready);
+	answer(verifier.verify("fast").value_or("nobody")); // while the provider still thinks about "slow"
+	asking.join();
+	CHECK(answered == std::vector<std::string>{"ada", "bo"});
 }
 
 TEST_CASE("document server: one person opens at most maxPersonalDocuments of their own") {

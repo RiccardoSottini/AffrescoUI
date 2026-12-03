@@ -153,62 +153,92 @@ private:
 	void addRadial(const Polygon& triangle) {
 		const std::array<Vec2, 3> p{triangle.corners[0].position, triangle.corners[1].position,
 		                            triangle.corners[2].position};
-		// Whether the middle is inside (or on) the triangle: then it touches every wedge, and the rings from 0
-		const float turn = vector::cross(vector::minus(p[1], p[0]), vector::minus(p[2], p[0]));
-		bool aroundMiddle = true;
-		for(std::size_t index = 0; index < 3; ++index) {
-			const float side =
-			    vector::cross(vector::minus(p[(index + 1) % 3], p[index]), vector::times(p[index], -1.0f));
-			if(side * turn < 0.0f) aroundMiddle = false;
-		}
-		float nearest = 0.0f, farthest = 0.0f;
+		// When the middle is inside (or on) the triangle, it touches every wedge, and the rings from 0
+		const bool aroundMiddle = surroundsMiddle(p);
+		float farthest = 0.0f;
 		for(const Vec2 point : p) farthest = std::max(farthest, length(point));
-		if(!aroundMiddle) {
-			nearest = farthest;
-			for(std::size_t index = 0; index < 3; ++index) {
-				const Vec2 from = p[index], edge = vector::minus(p[(index + 1) % 3], from);
-				const float span = dot(edge, edge);
-				const float at = span > 0.0f ? std::clamp(-dot(from, edge) / span, 0.0f, 1.0f) : 0.0f;
-				nearest = std::min(nearest, length(vector::plus(from, vector::times(edge, at))));
-			}
-		}
+		const float nearest = aroundMiddle ? 0.0f : nearestToMiddle(p, farthest);
 		const float step = farCorner / radialRings;
 		const float chord = std::cos(std::numbers::pi_v<float> / radialWedges); // a chord's distance, per radius
-		const int firstRing = cellOf(nearest / step, radialRings);
-		const int lastRing = cellOf(farthest / (step * chord), radialRings);
-		// The wedges between the corners' angles (a triangle away from the middle spans less than half a turn)
-		int firstWedge = 0, lastWedge = radialWedges - 1;
+		const std::array<int, 2> rings{cellOf(nearest / step, radialRings),
+		                               cellOf(farthest / (step * chord), radialRings)};
+		const std::array<int, 2> wedges = aroundMiddle ? std::array<int, 2>{0, radialWedges - 1} : wedgesSpanned(p);
 		const float wedge = 2.0f * std::numbers::pi_v<float> / radialWedges;
-		if(!aroundMiddle) {
-			const float start = std::atan2(p[0].y, p[0].x);
-			float low = 0.0f, high = 0.0f;
-			for(std::size_t index = 1; index < 3; ++index) {
-				float delta = std::atan2(p[index].y, p[index].x) - start;
-				if(delta > std::numbers::pi_v<float>) delta -= 2.0f * std::numbers::pi_v<float>;
-				if(delta < -std::numbers::pi_v<float>) delta += 2.0f * std::numbers::pi_v<float>;
-				low = std::min(low, delta);
-				high = std::max(high, delta);
-			}
-			// The angles lie within -1.5 to 1.5 turns: shifted by two turns, they are cells from 0
-			firstWedge = cellOf((start + low) / wedge + 2.0f * radialWedges, 4 * radialWedges) - 2 * radialWedges - 1;
-			lastWedge = cellOf((start + high) / wedge + 2.0f * radialWedges, 4 * radialWedges) - 2 * radialWedges + 1;
-			if(lastWedge - firstWedge >= radialWedges) lastWedge = firstWedge + radialWedges - 1;
-		}
-		for(int index = firstWedge; index <= lastWedge; ++index) {
+		for(int index = wedges[0]; index <= wedges[1]; ++index) {
 			const int sector = ((index % radialWedges) + radialWedges) % radialWedges;
 			const float from = static_cast<float>(sector) * wedge, to = from + wedge, middle = from + wedge / 2.0f;
 			Polygon slice = triangle;
 			clip(slice, {{-std::sin(from), std::cos(from)}, 0.0f});
 			clip(slice, {{std::sin(to), -std::cos(to)}, 0.0f});
 			if(slice.count < 3) continue;
-			const Vec2 out{std::cos(middle), std::sin(middle)};
-			for(int ring = firstRing; ring <= lastRing; ++ring) {
-				Polygon piece = slice;
-				if(ring > firstRing) clip(piece, {out, static_cast<float>(ring) * step * chord});
-				if(ring < lastRing) clip(piece, {{-out.x, -out.y}, -static_cast<float>(ring + 1) * step * chord});
-				emit(piece, static_cast<std::size_t>(ring));
-			}
+			cutRings(slice, rings, {std::cos(middle), std::sin(middle)}, step, chord);
 		}
+	}
+
+	/// @brief Cuts a slice of a wedge into the rings it crosses.
+	/// @param slice The slice.
+	/// @param rings Its first and last ring.
+	/// @param out The wedge's middle direction, away from the middle.
+	/// @param step A ring's width.
+	/// @param chord A chord's distance, per radius.
+	void cutRings(const Polygon& slice, std::array<int, 2> rings, Vec2 out, float step, float chord) {
+		const auto [firstRing, lastRing] = rings;
+		for(int ring = firstRing; ring <= lastRing; ++ring) {
+			Polygon piece = slice;
+			if(ring > firstRing) clip(piece, {out, static_cast<float>(ring) * step * chord});
+			if(ring < lastRing) clip(piece, {{-out.x, -out.y}, -static_cast<float>(ring + 1) * step * chord});
+			emit(piece, static_cast<std::size_t>(ring));
+		}
+	}
+
+	/// @brief Whether a triangle's corners go around the gradient's middle (the origin), or touch it.
+	/// @param p The corners.
+	[[nodiscard]] static bool surroundsMiddle(const std::array<Vec2, 3>& p) noexcept {
+		const float turn = vector::cross(vector::minus(p[1], p[0]), vector::minus(p[2], p[0]));
+		bool around = true;
+		for(std::size_t index = 0; index < 3; ++index) {
+			const float side =
+			    vector::cross(vector::minus(p[(index + 1) % 3], p[index]), vector::times(p[index], -1.0f));
+			if(side * turn < 0.0f) around = false;
+		}
+		return around;
+	}
+
+	/// @brief How near a triangle that doesn't go around the middle comes to it: its nearest edge point.
+	/// @param p The corners.
+	/// @param farthest The farthest corner's distance, where the search starts.
+	[[nodiscard]] static float nearestToMiddle(const std::array<Vec2, 3>& p, float farthest) noexcept {
+		float nearest = farthest;
+		for(std::size_t index = 0; index < 3; ++index) {
+			const Vec2 from = p[index], edge = vector::minus(p[(index + 1) % 3], from);
+			const float span = dot(edge, edge);
+			const float at = span > 0.0f ? std::clamp(-dot(from, edge) / span, 0.0f, 1.0f) : 0.0f;
+			nearest = std::min(nearest, length(vector::plus(from, vector::times(edge, at))));
+		}
+		return nearest;
+	}
+
+	/// @brief The wedges between the corners' angles, of a triangle away from the middle (it spans less than half a
+	/// turn), a wedge more on each side.
+	/// @param p The corners.
+	/// @return The first and last wedge, possibly below 0 or past radialWedges (taken modulo it).
+	[[nodiscard]] static std::array<int, 2> wedgesSpanned(const std::array<Vec2, 3>& p) noexcept {
+		const float wedge = 2.0f * std::numbers::pi_v<float> / radialWedges;
+		const float start = std::atan2(p[0].y, p[0].x);
+		float low = 0.0f, high = 0.0f;
+		for(std::size_t index = 1; index < 3; ++index) {
+			float delta = std::atan2(p[index].y, p[index].x) - start;
+			if(delta > std::numbers::pi_v<float>) delta -= 2.0f * std::numbers::pi_v<float>;
+			if(delta < -std::numbers::pi_v<float>) delta += 2.0f * std::numbers::pi_v<float>;
+			low = std::min(low, delta);
+			high = std::max(high, delta);
+		}
+		// The angles lie within -1.5 to 1.5 turns: shifted by two turns, they are cells from 0
+		const int firstWedge =
+		    cellOf((start + low) / wedge + 2.0f * radialWedges, 4 * radialWedges) - 2 * radialWedges - 1;
+		int lastWedge = cellOf((start + high) / wedge + 2.0f * radialWedges, 4 * radialWedges) - 2 * radialWedges + 1;
+		if(lastWedge - firstWedge >= radialWedges) lastWedge = firstWedge + radialWedges - 1;
+		return {firstWedge, lastWedge};
 	}
 
 	/// @brief Maps a vertex into box units.

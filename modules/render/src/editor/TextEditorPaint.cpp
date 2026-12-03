@@ -128,6 +128,25 @@ void paintChevron(Painter& painter, Vec2 centre, bool right, Color color) {
 	painter.fillMesh(quads, {}, color);
 }
 
+/// @brief The top of the band paintColumns() draws in a row.
+/// @param bottom The row's bottom.
+/// @param lineHeight The row's height.
+/// @param thickness The band's thickness; 0 or less for the whole row.
+/// @return Its top.
+float bandTop(float bottom, float lineHeight, float thickness) noexcept {
+	return thickness > 0.0f ? bottom - thickness : bottom - lineHeight;
+}
+
+/// @brief Fills a band of columns, or outlines it with rounded corners.
+/// @param painter The painter.
+/// @param rect The band.
+/// @param color The colour.
+/// @param thickness Negative for an outline that many pixels thick, else a fill.
+void fillBand(Painter& painter, const Rect& rect, Color color, float thickness) {
+	if(thickness < 0.0f) painter.strokeRoundedRect(rect, CornerRadii::all(2.0f), -thickness, color);
+	else painter.fillRect(rect, color);
+}
+
 } // namespace
 
 void TextEditor::colorLine(std::u32string_view /*line*/, int& /*state*/, std::vector<Color>& colors) const {
@@ -190,31 +209,15 @@ void TextEditor::paintLine(Painter& painter, const Font& font, const Layout& lay
                            std::size_t row) const {
 	const Rect& box = frame();
 	const float top = lineTop(layout, row);
-	const std::u32string& text = lines_[span.line];
+	const std::u32string& text = lines_[span.line]; // the selections read only this line: still in the cache
 
-	paintSelection(painter, font, layout, span, row, selection());
-	// The extra cursors are sorted and apart: those that reach this line come together
-	const auto reaches = std::ranges::lower_bound(cursors_, Position{span.line, 0}, {},
-	                                              [](const EditorSelection& s) { return std::max(s.anchor, s.caret); });
-	for(auto it = reaches; it != cursors_.end() && std::min(it->anchor, it->caret).line <= span.line; ++it)
-		paintSelection(painter, font, layout, span, row, std::minmax(it->anchor, it->caret));
-
+	paintSelections(painter, font, layout, span, row);
 	// Runs of one colour, each shaped on its own. Their places are read first: drawing a run shapes it, which may drop
 	// the line's shaping from the cache
 	const Font::ShapedText& shaped = font.shape(text);
 	if(shaped.advances.size() < text.size() || shaped.carets.size() <= span.end) return; // out of memory
 	// The spaces' dots, placed before the runs are drawn (drawing may drop the shaping)
-	std::vector<Rect> dots;
-	if(whitespace_) {
-		const float origin = wrap_ ? shaped.carets[span.start] : 0.0f, middle = top + layout.lineHeight / 2.0f;
-		for(std::size_t column = span.start; column < span.end; ++column)
-			if(text[column] == U' ') {
-				const float x = layout.textLeft + (shaped.carets[column] + shaped.carets[column + 1]) / 2.0f - origin;
-				if(x >= box.left + layout.gutter && x <= box.right)
-					dots.push_back({std::round(x) - 1.0f, std::round(middle) - 1.0f, std::round(x) + 1.0f,
-					                std::round(middle) + 1.0f});
-			}
-	}
+	const std::vector<Rect> dots = whitespace_ ? spaceDots(layout, span, shaped, text, top) : std::vector<Rect>{};
 	colorRuns(colors_, shaped, {span.start, span.end}, wrap_, runs_);
 	for(const Rect& dot : dots) painter.fillRect(dot, guideColor_);
 	std::size_t start = span.start;
@@ -225,6 +228,31 @@ void TextEditor::paintLine(Painter& painter, const Font& font, const Layout& lay
 			                 colors_[start]);
 		start = end;
 	}
+}
+
+void TextEditor::paintSelections(Painter& painter, const Font& font, const Layout& layout, RowSpan span,
+                                 std::size_t row) const {
+	paintSelection(painter, font, layout, span, row, selection());
+	// The extra cursors are sorted and apart: those that reach this line come together
+	const auto reaches = std::ranges::lower_bound(cursors_, Position{span.line, 0}, {},
+	                                              [](const EditorSelection& s) { return std::max(s.anchor, s.caret); });
+	for(auto it = reaches; it != cursors_.end() && std::min(it->anchor, it->caret).line <= span.line; ++it)
+		paintSelection(painter, font, layout, span, row, std::minmax(it->anchor, it->caret));
+}
+
+std::vector<Rect> TextEditor::spaceDots(const Layout& layout, RowSpan span, const Font::ShapedText& shaped,
+                                        std::u32string_view text, float top) const {
+	const Rect& box = frame();
+	std::vector<Rect> dots;
+	const float origin = wrap_ ? shaped.carets[span.start] : 0.0f, middle = top + layout.lineHeight / 2.0f;
+	for(std::size_t column = span.start; column < span.end; ++column)
+		if(text[column] == U' ') {
+			const float x = layout.textLeft + (shaped.carets[column] + shaped.carets[column + 1]) / 2.0f - origin;
+			if(x >= box.left + layout.gutter && x <= box.right)
+				dots.push_back(
+				    {std::round(x) - 1.0f, std::round(middle) - 1.0f, std::round(x) + 1.0f, std::round(middle) + 1.0f});
+		}
+	return dots;
 }
 
 void TextEditor::paintSelection(Painter& painter, const Font& /*font*/, const Layout& layout, RowSpan span,
@@ -291,11 +319,10 @@ void TextEditor::paintColumns(Painter& painter, const Layout& layout, RowSpan sp
 	const auto x = [&carets](std::size_t column) { return carets[std::min(column, carets.size() - 1)]; };
 	const float origin = wrap_ ? x(span.start) : 0.0f;
 	const float bottom = lineTop(layout, row) + layout.lineHeight;
-	const float top = thickness > 0.0f ? bottom - thickness : bottom - layout.lineHeight;
+	const float top = bandTop(bottom, layout.lineHeight, thickness);
 	const auto fill = [&](float a, float b) {
-		const Rect rect{layout.textLeft + std::min(a, b), top, layout.textLeft + std::max(a, b), bottom};
-		if(thickness < 0.0f) painter.strokeRoundedRect(rect, CornerRadii::all(2.0f), -thickness, color);
-		else painter.fillRect(rect, color);
+		fillBand(painter, {layout.textLeft + std::min(a, b), top, layout.textLeft + std::max(a, b), bottom}, color,
+		         thickness);
 	};
 	const float breakLeft = wrap_ ? x(span.end) - origin : measured;
 	if(std::ranges::is_sorted(carets)) {

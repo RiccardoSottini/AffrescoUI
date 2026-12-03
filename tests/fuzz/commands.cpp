@@ -19,6 +19,7 @@
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -95,7 +96,8 @@ public:
 	/// @brief Keeps the run waiting.
 	/// @param message The runCommand, as the session checked it.
 	/// @param answer Gives its answers.
-	void run(std::string_view /*author*/, const json& message, Answer answer) override {
+	void run(std::string_view author, const json& message, Answer answer) override {
+		checkAuthor(author);
 		const json& arguments = message.value("arguments", json());
 		if(!arguments.is_object() ||
 		   arguments.dump(-1, ' ', false, json::error_handler_t::replace).size() > maxArgumentBytes)
@@ -123,7 +125,8 @@ public:
 	}
 	/// @brief Undoes nothing.
 	/// @return "undone".
-	json undo(std::string_view /*author*/, const json& message) override {
+	json undo(std::string_view author, const json& message) override {
+		checkAuthor(author);
 		return {{"type", "undone"}, {"run", message.value("run", 0)}, {"changed", json::array()}, {"changes", 0}};
 	}
 	/// @brief Checks the decision comes from the reviewer, or from a session withdrawing its own runs.
@@ -144,6 +147,16 @@ public:
 	}
 
 private:
+	/// @brief Checks a runner's name: its channel's, then at most a '/' and the 64 bytes a peer may give itself,
+	/// none of them a control character.
+	/// @param author The runner.
+	static void checkAuthor(std::string_view author) {
+		const std::size_t channel = std::min(author.find('/'), author.size());
+		if(author.size() > channel + 65U ||
+		   std::ranges::any_of(author, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; }))
+			affresco::fuzz::broken("a run's author is its channel and a bounded name");
+	}
+
 	std::vector<std::pair<int, Answer>> waiting_; ///< The runs that wait, and how to answer them.
 };
 

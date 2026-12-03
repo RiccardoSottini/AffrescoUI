@@ -27,6 +27,7 @@ class ChangedFile:
     """A file the change added or modified: its path now, its path at the base (None if new), and its changed lines."""
 
     def __init__(self, path, base_path):
+        """A file at `path`, at `base_path` in the base (None if new), with no changed lines yet."""
         self.path = path
         self.base_path = base_path
         self.ranges = []  # (first, last) line numbers in the file now, both included

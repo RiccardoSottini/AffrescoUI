@@ -195,6 +195,58 @@ private:
 		                        net::oauth::form({{"code", code}, {"state", field("state")}}) + "\r\n");
 	}
 
+	/// @brief Answers the device endpoint: a new device code, to be approved (approve()) and polled for.
+	/// @return The response.
+	std::string device() {
+		deviceCode_ = issue("device");
+		return httpResponse("200 OK", json{{"device_code", deviceCode_},
+		                                   {"user_code", "WDJB-MJHT"},
+		                                   {"verification_uri", origin() + "/verify"},
+		                                   {"interval", 1},
+		                                   {"expires_in", 60}}
+		                                  .dump());
+	}
+
+	/// @brief Whether a request carries the current access token.
+	/// @param head The request's head.
+	/// @return true if an access token is valid and the request's "Authorization" bears it.
+	[[nodiscard]] bool bearsAccess(const std::string& head) const {
+		return !access_.empty() && header(head, "Authorization") == "Bearer " + access_;
+	}
+
+	/// @brief Answers the introspection endpoint (RFC 7662) for the resource server's client.
+	/// @param body The form body.
+	/// @return The response: 401 without introspectionSecret(), else whether the token is active, its subject and
+	/// client.
+	std::string introspect(std::string_view body) const {
+		const auto field = [body](std::string_view name) { return net::oauth::queryField(body, name).value_or(""); };
+		if(field("client_secret") != introspectionSecret())
+			return httpResponse("401 Unauthorized", R"({"error":"invalid_client"})");
+		if(access_.empty() || field("token") != access_) return httpResponse("200 OK", R"({"active":false})");
+		return httpResponse("200 OK", json{{"active", true}, {"sub", subject()}, {"client_id", clientId_}}.dump());
+	}
+
+	/// @brief Answers one request, under the lock.
+	/// @param request The request.
+	/// @param path The target's path.
+	/// @param query The target's query, or empty.
+	/// @return The response.
+	std::string answer(const ServedRequest& request, const std::string& path, std::string_view query) {
+		if(path == "/authorize") return authorize(query);
+		if(path == "/token") return token(request.body);
+		if(path == "/device") return device();
+		if(path == "/introspect") return introspect(request.body);
+		if(path == "/userinfo") {
+			++userinfoAsked_;
+			return bearsAccess(request.head) ? httpResponse("200 OK", json{{"sub", subject()}}.dump())
+			                                 : httpResponse("401 Unauthorized", R"({"error":"invalid_token"})");
+		}
+		if(path.starts_with("/api/"))
+			return bearsAccess(request.head) ? httpResponse("200 OK", json{{"account", account()}, {"ok", true}}.dump())
+			                                 : httpResponse("401 Unauthorized", R"({"error":"invalid_token"})");
+		return httpResponse("404 Not Found", "");
+	}
+
 	/// @brief Answers one connection.
 	/// @param connection The connection.
 	void serve(net::tcp::Connection& connection) {
@@ -204,40 +256,12 @@ private:
 		const std::string target = line.substr(space + 1, line.rfind(' ') - space - 1);
 		const std::string path = target.substr(0, target.find('?'));
 		const std::string query = target.contains('?') ? target.substr(target.find('?') + 1) : "";
-		std::string answer;
+		std::string response;
 		{
 			const std::scoped_lock lock(mutex_);
-			if(path == "/authorize") answer = authorize(query);
-			else if(path == "/token") answer = token(request.body);
-			else if(path == "/device") {
-				deviceCode_ = issue("device");
-				answer = httpResponse("200 OK", json{{"device_code", deviceCode_}, {"user_code", "WDJB-MJHT"},
-				                                     {"verification_uri", origin() + "/verify"}, {"interval", 1},
-				                                     {"expires_in", 60}}
-				                                    .dump());
-			} else if(path == "/userinfo") {
-				++userinfoAsked_;
-				const bool allowed = !access_.empty() && header(request.head, "Authorization") == "Bearer " + access_;
-				answer = allowed ? httpResponse("200 OK", json{{"sub", subject()}}.dump())
-				                 : httpResponse("401 Unauthorized", R"({"error":"invalid_token"})");
-			} else if(path == "/introspect") {
-				const auto field = [&request](std::string_view name) {
-					return net::oauth::queryField(request.body, name).value_or("");
-				};
-				const bool active = !access_.empty() && field("token") == access_;
-				answer = field("client_secret") != introspectionSecret()
-				             ? httpResponse("401 Unauthorized", R"({"error":"invalid_client"})")
-				         : active
-				             ? httpResponse("200 OK",
-				                            json{{"active", true}, {"sub", subject()}, {"client_id", clientId_}}.dump())
-				             : httpResponse("200 OK", R"({"active":false})");
-			} else if(path.starts_with("/api/")) {
-				const bool allowed = !access_.empty() && header(request.head, "Authorization") == "Bearer " + access_;
-				answer = allowed ? httpResponse("200 OK", json{{"account", account()}, {"ok", true}}.dump())
-				                 : httpResponse("401 Unauthorized", R"({"error":"invalid_token"})");
-			} else answer = httpResponse("404 Not Found", "");
+			response = answer(request, path, query);
 		}
-		static_cast<void>(connection.send(answer, std::chrono::seconds{5}));
+		static_cast<void>(connection.send(response, std::chrono::seconds{5}));
 	}
 
 	/// @brief A header's value in a response or request head.

@@ -9,7 +9,9 @@
 /// most this build can be made to do takes about a second, not the 15 s that ten million operations take here.
 
 #include "Expression.hpp"
+#include "ExpressionMachine.hpp" // detail::setReadMemo
 #include "Fuzz.hpp"
+#include "Reads.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -25,8 +27,10 @@ constexpr std::size_t fuzzOperations = 200000;
 
 /// @brief Evaluates a value as a screen would, with the JSON template's state.
 /// @param value The value.
+/// @param reads Where to record what it reads, or null.
+/// @return Its value.
 /// @throws DocumentError If the value is invalid.
-void evaluate(const json& value) {
+json evaluate(const json& value, affresco::format::ReadSet* reads = nullptr) {
 	static const json state = affresco::fuzz::jsonTemplate().at("state");
 	static const json window = {{"width", 1280}, {"height", 800}};
 	static const json revision = 3, event = {{"x", 10}, {"y", 20}, {"key", "Enter"}, {"text", "a"}};
@@ -39,8 +43,31 @@ void evaluate(const json& value) {
 	};
 	affresco::format::WorkBudget budget{affresco::format::stepsPerEvent, fuzzOperations,
 	                                    affresco::format::bytesPerEvent};
-	const affresco::format::Context context{state, window, revision, event, locals, globals, &nodes, nullptr, &budget};
-	static_cast<void>(affresco::format::evaluate(value, context, "fuzz"));
+	affresco::format::Context context{state, window, revision, event, locals, globals, &nodes, nullptr, &budget};
+	context.reads = reads;
+	return affresco::format::evaluate(value, context, "fuzz");
+}
+
+/// @brief What evaluating a value gave, recording its reads with the read memo on or off.
+struct Tracked {
+	std::string result;                ///< The value as JSON text, or the error's message.
+	affresco::format::ReadSet reads{}; ///< What it read.
+};
+
+/// @brief Evaluates a value recording what it reads.
+/// @param value The value.
+/// @param memo Whether the read memo is on.
+/// @return What it gave and read.
+Tracked tracked(const json& value, bool memo) {
+	Tracked result;
+	affresco::format::detail::setReadMemo(memo);
+	try {
+		result.result = evaluate(value, &result.reads).dump();
+	} catch(const affresco::DocumentError& error) {
+		result.result = std::string("error: ") + error.what();
+	}
+	affresco::format::detail::setReadMemo(true);
+	return result;
 }
 
 } // namespace
@@ -61,8 +88,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		return 0; // too deep: never reaches the evaluator
 	}
 	try {
-		evaluate(value);
+		static_cast<void>(evaluate(value));
 	} catch(const affresco::DocumentError&) {
 	}
+	const Tracked off = tracked(value, false), on = tracked(value, true);
+	if(on.result != off.result || on.reads.paths != off.reads.paths || on.reads.always != off.reads.always ||
+	   on.reads.why != off.reads.why)
+		__builtin_trap(); // the memo changed what an update would record
 	return 0;
 }

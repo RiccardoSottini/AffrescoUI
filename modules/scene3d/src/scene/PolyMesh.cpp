@@ -3,6 +3,8 @@
 
 #include "affresco/scene3d/PolyMesh.hpp"
 
+#include "FiniteFloat.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -93,9 +95,9 @@ Vec3 readVertex(const json& v) {
 	if(!v.is_array() || v.size() != 3) fail("vertices: expected [x, y, z]");
 	Vec3 point;
 	for(int axis = 0; axis < 3; ++axis) {
-		const json& coordinate = v[static_cast<std::size_t>(axis)];
-		if(!coordinate.is_number() || !std::isfinite(coordinate.get<double>())) fail("vertices: expected numbers");
-		point[axis] = coordinate.get<float>();
+		const std::optional<float> coordinate = detail::finiteFloat(v[static_cast<std::size_t>(axis)]);
+		if(!coordinate) fail("vertices: expected numbers");
+		point[axis] = *coordinate;
 	}
 	return point;
 }

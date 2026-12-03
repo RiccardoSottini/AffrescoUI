@@ -3,6 +3,8 @@
 
 #include "affresco/imaging/Tile.hpp"
 
+#include "TileBytes.hpp"
+
 #include <algorithm>
 #include <cstring>
 #include <stdexcept>
@@ -12,21 +14,6 @@
 namespace affresco::imaging {
 
 namespace {
-
-/// @brief Reads a little-endian 16-bit value.
-/// @param bytes Where it is.
-/// @return The value.
-[[nodiscard]] std::uint16_t read16(const std::uint8_t* bytes) noexcept {
-	return static_cast<std::uint16_t>(bytes[0] | (bytes[1] << 8));
-}
-
-/// @brief Writes a little-endian 16-bit value.
-/// @param bytes Where.
-/// @param value The value.
-void write16(std::uint8_t* bytes, std::uint16_t value) noexcept {
-	bytes[0] = static_cast<std::uint8_t>(value & 0xffu);
-	bytes[1] = static_cast<std::uint8_t>(value >> 8);
-}
 
 /// @brief The byte offset of a pixel.
 /// @param x Its column.
@@ -62,14 +49,11 @@ Pixel Tile::pixel(int x, int y) const noexcept {
 	const std::uint8_t* at = bytes_.data() + offsetOf(x, y, format_);
 	switch(format_) {
 	case PixelFormat::rgba8:
-		return {unitFromByte(at[0]), unitFromByte(at[1]), unitFromByte(at[2]), unitFromByte(at[3])};
+		return detail::readPixel<PixelFormat::rgba8>(at);
 	case PixelFormat::rgba16f:
-		return {floatFromHalf(read16(at)), floatFromHalf(read16(at + 2)), floatFromHalf(read16(at + 4)),
-		        floatFromHalf(read16(at + 6))};
-	case PixelFormat::mask8: {
-		const float value = unitFromByte(at[0]);
-		return {value, value, value, value};
-	}
+		return detail::readPixel<PixelFormat::rgba16f>(at);
+	case PixelFormat::mask8:
+		return detail::readPixel<PixelFormat::mask8>(at);
 	}
 	return {};
 }
@@ -78,28 +62,20 @@ void Tile::setPixel(int x, int y, const Pixel& pixel) noexcept {
 	std::uint8_t* at = bytes_.data() + offsetOf(x, y, format_);
 	switch(format_) {
 	case PixelFormat::rgba8:
-		at[0] = byteFromUnit(pixel.red);
-		at[1] = byteFromUnit(pixel.green);
-		at[2] = byteFromUnit(pixel.blue);
-		at[3] = byteFromUnit(pixel.alpha);
-		return;
+		return detail::writePixel<PixelFormat::rgba8>(at, pixel);
 	case PixelFormat::rgba16f:
-		write16(at, halfFromFloat(pixel.red));
-		write16(at + 2, halfFromFloat(pixel.green));
-		write16(at + 4, halfFromFloat(pixel.blue));
-		write16(at + 6, halfFromFloat(std::clamp(pixel.alpha, 0.0f, 1.0f)));
-		return;
+		return detail::writePixel<PixelFormat::rgba16f>(at, pixel);
 	case PixelFormat::mask8:
-		at[0] = byteFromUnit(pixel.alpha);
-		return;
+		return detail::writePixel<PixelFormat::mask8>(at, pixel);
 	}
 }
 
 std::optional<Pixel> Tile::uniform() const noexcept {
+	// Every pixel equals the first exactly when every pixel equals the one before it: one compare of the bytes with
+	// themselves a pixel later answers both (memcmp reads, so the overlap is fine)
 	const std::size_t size = bytesPerPixel(format_);
 	const std::uint8_t* bytes = bytes_.data();
-	for(std::size_t offset = size; offset < bytes_.size(); offset += size)
-		if(std::memcmp(bytes + offset, bytes, size) != 0) return std::nullopt;
+	if(std::memcmp(bytes + size, bytes, bytes_.size() - size) != 0) return std::nullopt;
 	return pixel(0, 0);
 }
 

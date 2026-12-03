@@ -5,6 +5,7 @@ script because the gate also needs the changed lines for the function checks, ru
 when a changed file can't be parsed: a file clang-tidy can't read would otherwise pass without being checked.
 """
 
+import functools
 import json
 import os
 import re
@@ -31,10 +32,30 @@ def module_of(path):
     return parts[1] if parts[0] == "modules" and len(parts) > 2 else parts[0]
 
 
+def compile_database(build):
+    """The build's compile_commands.json, read once while it stays the same file (the gate reads it for the
+    translation units and again for the headers' include folders), or None if the build has none."""
+    path = os.path.join(build, "compile_commands.json")
+    try:
+        status = os.stat(path)
+    except FileNotFoundError:
+        return None
+    return read_database(path, status.st_mtime_ns, status.st_size)
+
+
+@functools.lru_cache(maxsize=4)
+def read_database(path, modified, size):
+    """A compilation database's entries, by its path and what identifies its version (time and size), which are part
+    of the cache's key so a rewritten file is read again. The entries are shared: callers only read them."""
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
+
+
 def translation_units(build, root, sources):
     """The project's .cpp files in the compilation database, relative to root (not external/ or fetched code)."""
-    with open(os.path.join(build, "compile_commands.json")) as file:
-        entries = json.load(file)
+    entries = compile_database(build)
+    if entries is None:
+        raise FileNotFoundError(f"no compile_commands.json in {build}")
     units = set()
     for entry in entries:
         path = relative(os.path.join(entry["directory"], entry["file"]), root)
@@ -51,20 +72,21 @@ def unbuilt(paths, units):
 
 
 def relative(path, root):
-    """A path relative to root, with forward slashes, or None if it is outside root."""
+    """A path relative to root, with forward slashes, or None if it is outside root (a name that only starts with two
+    dots, like "..cache", is inside)."""
     path = os.path.relpath(os.path.realpath(path), os.path.realpath(root))
-    return None if path.startswith("..") else path.replace(os.sep, "/")
+    if path == os.pardir or path.startswith((os.pardir + os.sep, os.pardir + "/")):
+        return None
+    return path.replace(os.sep, "/")
 
 
 def include_arguments(build):
     """clang-tidy's arguments for a header: every folder the build includes from. A header has no compile command, so
     clang-tidy borrows one from the file nearest it by name, which may not see what the header includes: a header of
     `core`, which no file of its own compiles and whose JSON is opt-in, may be given a file of `render`'s flags."""
-    database = os.path.join(build, "compile_commands.json")
-    if not os.path.exists(database):
+    entries = compile_database(build)
+    if entries is None:
         return []
-    with open(database) as file:
-        entries = json.load(file)
     folders = {}
     for entry in entries:
         words = entry.get("arguments") or shlex.split(entry.get("command", ""))
@@ -93,6 +115,7 @@ def run(clang_tidy, build, root, files, sources, jobs, changed_lines=None, confi
     headers = include_arguments(build)
 
     def check(path):
+        """Runs clang-tidy on one file (a header with the include folders too); returns the file and the run."""
         extra = headers if path.endswith((".hpp", ".h")) else []
         return path, subprocess.run([*command, *extra, path], cwd=root, capture_output=True, text=True)
 
@@ -157,7 +180,5 @@ def parse(line, root, sources):
 
 def counts(findings, key):
     """How many findings there are per value of `key` (e.g. "module" or "check"), most first."""
-    totals = {}
-    for finding in findings:
-        totals[finding[key]] = totals.get(finding[key], 0) + 1
+    totals = Counter(finding[key] for finding in findings)
     return dict(sorted(totals.items(), key=lambda item: (-item[1], item[0])))

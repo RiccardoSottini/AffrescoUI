@@ -228,12 +228,17 @@ afr_status afr_screen_create_from_string(const char* json, size_t length, const 
 
 void afr_screen_destroy(afr_screen* screen) {
 	static_cast<void>(guarded([&] {
+		if(screen != nullptr && screen->depth > 0) {
+			screen->destroyRequested = true; // a callback: the outermost call frees it as it returns (Entered)
+			return AFR_OK;
+		}
 		const std::unique_ptr<afr_screen> owned(screen); // its members go in reverse: the screen before its window
 		return AFR_OK;
 	}));
 }
 
 afr_status afr_screen_replace_document(afr_screen* screen, const char* json, size_t length) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = checked(screen);
 		affresco::json document = affresco::parseUntrusted(checkedText(json, length, "json"));
@@ -260,6 +265,7 @@ afr_status afr_screen_get_state(afr_screen* screen, const char* path, char** jso
 }
 
 afr_status afr_screen_set_state(afr_screen* screen, const char* path, const char* json, size_t length) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = checked(screen);
 		const std::string pointer = pointerOf(checkedString(path, "path", affresco::capi::maximumPath));
@@ -272,6 +278,7 @@ afr_status afr_screen_set_state(afr_screen* screen, const char* path, const char
 }
 
 afr_status afr_screen_submit_revision(afr_screen* screen, const char* json, size_t length, char** result_json) {
+	const affresco::capi::Entered entered(screen); // last to touch the handle: may free it
 	return guarded([&] {
 		afr_screen& handle = checked(screen);
 		if(result_json != nullptr) *result_json = nullptr;
@@ -365,8 +372,7 @@ afr_status afr_screen_listen(afr_screen* screen, const char* name, const char* a
 		if(file.empty() || file == "." || file == ".." || file.find_first_of("/\\") != std::string_view::npos)
 			throw Failure{AFR_ERROR_ARGUMENT, "name must be a file name, without folders"};
 		if(peer.empty()) throw Failure{AFR_ERROR_ARGUMENT, "author is empty"};
-		std::error_code error;
-		std::filesystem::create_directories(handle.socketDirectory, error);
+		affresco::capi::prepareSocketFolder(handle.socketDirectory);
 		handle.screen->listen(handle.executor(), handle.socketDirectory / file, std::string(peer));
 		return AFR_OK;
 	});

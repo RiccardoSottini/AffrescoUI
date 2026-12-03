@@ -142,6 +142,17 @@ private:
 			return;
 		}
 		if(!take(',')) return fail(std::format("'{}' is followed by '}}' or ','", name));
+		typed(out, depth, pound, value, missing);
+	}
+
+	/// @brief Writes an argument of a kind: from its kind to its '}'.
+	/// @param out Gets it.
+	/// @param depth How many plurals and selects hold it.
+	/// @param pound What '#' writes in the branch holding it.
+	/// @param value The parameter's value.
+	/// @param missing What a missing parameter writes.
+	void typed(std::string& out, std::size_t depth, const std::string* pound, const std::optional<Value>& value,
+	           const std::string& missing) {
 		const std::string_view kind = word();
 		if(kind == "plural" || kind == "select") {
 			if(depth + 1 > stringsNestingLimit)

@@ -4,6 +4,10 @@
  * embedded in a context of its own, plus the argument checks. Usage: affrescoui_capi_test <scratch folder>.
  */
 
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L /* lstat, mkdir, symlink: the socket folder's checks */
+#endif
+
 #include <affresco/affresco.h>
 
 #include <GLFW/glfw3.h>
@@ -12,6 +16,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifndef _WIN32
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 /** @brief How many checks failed. */
 static int failures = 0;
@@ -358,6 +367,97 @@ static void testEmbedded(void) {
 	glfwTerminate();
 }
 
+/** @brief What the callbacks that call back into their screen share. */
+typedef struct Reentry {
+	afr_screen* screen; /**< The screen they step or destroy. */
+	int outer;          /**< Times the stepping task ran. */
+	int inner;          /**< Times the task it posted ran. */
+	int destroyed;      /**< Whether the action destroyed the screen. */
+} Reentry;
+
+/** @brief A task posted from inside a task: counts itself. */
+static void innerTask(void* user) { ++((Reentry*)user)->inner; }
+
+/** @brief A task that posts another and steps the screen again, inside the step running it. */
+static void steppingTask(void* user) {
+	Reentry* reentry = (Reentry*)user;
+	++reentry->outer;
+	CHECK_OK(afr_screen_post(reentry->screen, innerTask, reentry));
+	CHECK_OK(afr_screen_step(reentry->screen, 0));
+	CHECK(reentry->inner == 1); /* the nested step ran the task posted since */
+}
+
+/** @brief A native action that destroys its own screen. */
+static void destroyingAction(void* user, const char* action, const char* sender) {
+	(void)action;
+	(void)sender;
+	Reentry* reentry = (Reentry*)user;
+	afr_screen_destroy(reentry->screen);
+	reentry->destroyed = 1;
+}
+
+/** @brief A headless screen of the test document, whose native action is "hostAction"; NULL if it fails. */
+static afr_screen* headlessScreen(const char* socketDirectory) {
+	afr_options options;
+	CHECK_OK(afr_options_init(&options));
+	options.mode = AFR_MODE_HEADLESS;
+	options.history_in_memory = 1;
+	options.socket_directory = socketDirectory;
+	static const char* const natives[] = {"hostAction", NULL};
+	options.native_actions = natives;
+	afr_screen* screen = NULL;
+	CHECK_OK(afr_screen_create_from_string(document, sizeof document - 1, NULL, &options, &screen));
+	return screen;
+}
+
+/** @brief A task that steps its screen, and a callback that destroys it: each runs once, nothing is used after free. */
+static void testReentry(void) {
+	afr_screen* screen = headlessScreen(NULL);
+	if(screen == NULL) return;
+	Reentry reentry = {screen, 0, 0, 0};
+	CHECK_OK(afr_screen_post(screen, steppingTask, &reentry));
+	CHECK_OK(afr_screen_step(screen, 0));
+	CHECK_OK(afr_screen_step(screen, 0)); /* nothing is left to run again */
+	CHECK(reentry.outer == 1 && reentry.inner == 1);
+
+	CHECK_OK(afr_screen_on_action(screen, "hostAction", destroyingAction, &reentry));
+	/* Clicking "go": the release runs the action, and that call still returns normally, freeing the screen last. */
+	static const afr_mouse_action clicks[] = {AFR_MOUSE_ENTER, AFR_MOUSE_MOVE, AFR_MOUSE_PRESS, AFR_MOUSE_RELEASE};
+	for(size_t i = 0; i < sizeof clicks / sizeof clicks[0] && !reentry.destroyed; ++i)
+		CHECK_OK(afr_screen_mouse(screen, clicks[i], 10, 10, 0, 0));
+	CHECK(reentry.destroyed == 1);
+	if(!reentry.destroyed) afr_screen_destroy(screen);
+}
+
+#ifndef _WIN32
+/** @brief The socket folder: a link to a folder is refused; a folder of this user's at 0755 works and ends at 0700. */
+static void testSocketFolder(const char* scratch) {
+	char folder[1024], link[1024], socket[1100];
+	snprintf(folder, sizeof folder, "%s/private", scratch);
+	snprintf(link, sizeof link, "%s/linked", scratch);
+	snprintf(socket, sizeof socket, "%s/folder.sock", folder);
+	unlink(socket); /* what an earlier run left */
+	unlink(link);
+	rmdir(folder);
+	CHECK(mkdir(folder, 0755) == 0 && chmod(folder, 0755) == 0);
+	CHECK(symlink(folder, link) == 0);
+
+	afr_screen* screen = headlessScreen(link);
+	if(screen != NULL) {
+		CHECK(afr_screen_listen(screen, "folder.sock", "agent") == AFR_ERROR_STATE);
+		CHECK(strstr(afr_last_error(), "is not a directory owned by this user") != NULL);
+		afr_screen_destroy(screen);
+	}
+	screen = headlessScreen(folder);
+	if(screen != NULL) {
+		CHECK_OK(afr_screen_listen(screen, "folder.sock", "agent"));
+		struct stat info;
+		CHECK(stat(folder, &info) == 0 && (info.st_mode & 0777) == 0700);
+		afr_screen_destroy(screen);
+	}
+}
+#endif
+
 /** @brief Runs the tests. @return 0 if they all pass. */
 int main(int argc, char** argv) {
 	if(argc != 2) {
@@ -366,6 +466,10 @@ int main(int argc, char** argv) {
 	}
 	testGlobals();
 	testHeadless(argv[1]);
+	testReentry();
+#ifndef _WIN32
+	testSocketFolder(argv[1]);
+#endif
 	testWindow();
 	testEmbedded();
 	if(failures > 0) {

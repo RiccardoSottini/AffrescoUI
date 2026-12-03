@@ -45,6 +45,12 @@ with open(os.path.join(EXAMPLES, "templates.json"), encoding="utf-8") as templat
 KANBAN = os.path.join(EXAMPLES, "flow", "lisp")  # the Kanban template's folder: a program (RFC 0005)
 KANBAN_SCREEN = "index.screen.lisp"  # its entry
 RENDER_SCENARIOS = os.path.join(ROOT, "tests", "render", "scenarios")
+# How long one call of the tool may take: the slowest, rendering a frame or reading a program, takes a few seconds
+# in a debug build, so a call past this hangs (a read that never ends), and the check stops there, naming it.
+CALL_TIMEOUT = 60
+# How long playing a template's scenarios, or starting the runner for a first frame, may take: many steps, or a
+# window and its shaders, on a slow machine (a sanitizer build, software OpenGL under Xvfb).
+PLAY_TIMEOUT = 300
 sys.path.insert(0, os.path.join(ROOT, "tools", "media"))
 import pngfile  # noqa: E402 (tools/media/: reads the PNGs the tool and the runner write)
 
@@ -75,32 +81,48 @@ class Checker:
     """Runs the tool and keeps the failures."""
 
     def __init__(self, build, scratch):
+        """A checker of the tool and the render runner in `build`, writing its files in `scratch`."""
         self.tool = os.path.join(build, "affrescoui")
         self.runner = os.path.join(build, "affrescoui_render_runner")
         self.scratch = scratch
         self.failures = []
         self.passed = 0
 
-    def run(self, *args, expect=0):
-        """Runs the tool; a different exit code is a failure. Returns its output."""
-        result = subprocess.run([self.tool, *args], capture_output=True, text=True, encoding="utf-8")
+    def launch(self, command, timeout=CALL_TIMEOUT, **options):
+        """Runs a program (no shell) like subprocess.run, for at most `timeout` seconds; past that it stops the check
+        with the failures so far, naming the program and its arguments."""
+        try:
+            return subprocess.run(command, timeout=timeout, check=False, **options)
+        except subprocess.TimeoutExpired:
+            for failure in self.failures:
+                print(f"FAILED  {failure}")
+            name = " ".join([os.path.basename(command[0]), *command[1:]])
+            sys.stdout.flush()
+            sys.exit(f"FAILED  {name}: didn't finish in {timeout} s, so the check stopped there")
+
+    def run(self, *args, expect=0, timeout=CALL_TIMEOUT):
+        """Runs the tool for at most `timeout` seconds; a different exit code is a failure. Returns its output."""
+        result = self.launch([self.tool, *args], timeout, capture_output=True, text=True, encoding="utf-8")
         self.expect(result.returncode == expect,
                     f"affrescoui {' '.join(args)}: exit {result.returncode}, expected {expect}\n"
                     f"{result.stdout}{result.stderr}")
         return result.stdout
 
     def expect(self, condition, failure):
+        """Counts a check that passed, or keeps `failure` if `condition` doesn't hold."""
         if condition:
             self.passed += 1
         else:
             self.failures.append(failure)
 
     def check(self, path):
+        """`check` passes a screen, and its JSON report has no problems."""
         self.run("check", path)
         report = json.loads(self.run("check", path, "--json"))
         self.expect(report["ok"] and report["problems"] == [], f"check --json {path}: {report}")
 
     def format(self, name, path):
+        """`fmt` formats a copy of a screen (named `name` in the scratch folder), and `fmt --check` passes it after."""
         copy = os.path.join(self.scratch, name + ".screen.json")
         shutil.copyfile(path, copy)
         self.run("fmt", copy)
@@ -131,7 +153,8 @@ class Checker:
         scenarios_file = os.path.join(self.scratch, "first.scenarios.json")
         with open(scenarios_file, "w", encoding="utf-8") as file:
             json.dump(first, file)
-        if subprocess.run([self.runner, "--out", frames, scenarios_file], capture_output=True).returncode != 0:
+        played = self.launch([self.runner, "--out", frames, scenarios_file], PLAY_TIMEOUT, capture_output=True)
+        if played.returncode != 0:
             return self.expect(False, f"the runner failed on {scenario['name']}")
         expected = pngfile.read(os.path.join(frames, f"{scenario['name']}-first.png"))[:3]
         out = os.path.join(self.scratch, scenario["name"] + ".png")
@@ -143,8 +166,9 @@ class Checker:
         exit with 1."""
         captures = os.path.join(self.scratch, "captures")
         os.makedirs(captures, exist_ok=True)
-        self.expect(" 0 failed" in self.run("test", path, "--out", captures), f"test {path}: a scenario failed")
-        report = json.loads(self.run("test", path, "--json", "--out", captures))
+        self.expect(" 0 failed" in self.run("test", path, "--out", captures, timeout=PLAY_TIMEOUT),
+                    f"test {path}: a scenario failed")
+        report = json.loads(self.run("test", path, "--json", "--out", captures, timeout=PLAY_TIMEOUT))
         # Without OpenGL (AFFRESCOUI_NO_OPENGL=1) the scenarios that draw are left out: some files have only those
         least = 0 if os.environ.get("AFFRESCOUI_NO_OPENGL") == "1" else 5
         self.expect(report["failed"] == 0 and report["passed"] >= least, f"test --json {path}: {report}")
@@ -161,6 +185,7 @@ class Checker:
         self.run("test", wrong, expect=1)
 
     def history(self, path):
+        """`import` applies a change set once and not twice, and `export` gives the revisions back."""
         data = os.path.join(self.scratch, "data")
         changes = os.path.join(self.scratch, "changes.json")
         with open(changes, "w", encoding="utf-8") as file:
@@ -266,6 +291,7 @@ class Checker:
         """`run` prints what a program builds and shows nothing, `repl` answers, `fmt` keeps comments, and the tools that
         treat files as data refuse a program, naming what needs running."""
         def write(name, text):
+            """Writes `text` to the file `name` in the scratch folder; returns its path."""
             path = os.path.join(self.scratch, name)
             Path(path).write_text(text, encoding="utf-8")
             return path
@@ -289,7 +315,7 @@ class Checker:
         template = write("template.lisp", '(label :text ~(str "a" 1))\n')
         self.expect(json.loads(self.run("run", "--print", template)) == {"type": "label", "text": "a1"},
                     "run --print: a template's tree")
-        refused = subprocess.run([self.tool, "convert", program], capture_output=True, text=True, encoding="utf-8")
+        refused = self.launch([self.tool, "convert", program], capture_output=True, text=True, encoding="utf-8")
         self.expect(refused.returncode == 1 and '"card"' in refused.stderr + refused.stdout,
                     f"convert: a program names what needs running: {refused.stderr}{refused.stdout}")
         self.run("convert", template, expect=1)
@@ -308,8 +334,8 @@ class Checker:
         self.run("fmt", commented)
         self.run("fmt", "--check", commented)
         self.expect(Path(commented).read_text(encoding="utf-8") == before, "fmt: a Lisp file's comments stay")
-        session = subprocess.run([self.tool, "repl"], input='(def a\n  2)\n(+ a 1)\n(nope)\n(* a 2)\n', capture_output=True,
-                                 text=True, encoding="utf-8")
+        session = self.launch([self.tool, "repl"], input='(def a\n  2)\n(+ a 1)\n(nope)\n(* a 2)\n', capture_output=True,
+                              text=True, encoding="utf-8")
         self.expect(session.returncode == 0 and "3" in session.stdout and "is not defined" in session.stdout
                     and "4" in session.stdout, f"repl: {session.stdout}{session.stderr}")
 
@@ -319,6 +345,7 @@ class Checker:
         folder = os.path.join(self.scratch, "split")
         os.makedirs(folder)
         def write(name, value):
+            """Writes `value` as JSON to the file `name` in the folder."""
             with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
                 json.dump(value, file, indent="\t")
         write("index.screen.json", {"format": "affrescoui-screen", "version": 2, "include": ["texts.json", "part.json"],
@@ -440,7 +467,7 @@ class Checker:
                 json.dump({"format": "affrescoui-screen", "version": 2, "program": {key: {"main": view}}}, file)
             try:
                 result = subprocess.run([self.tool, "source", path, "#x"], capture_output=True, text=True,
-                                        encoding="utf-8", timeout=60)
+                                        encoding="utf-8", timeout=CALL_TIMEOUT)
                 heading = result.stdout.split("\n", 1)[0]
                 self.expect(result.returncode == 0 and heading.endswith("(line 1 of the definition)  (defscreen)"),
                             f"source: a program file named {key}: exit {result.returncode}, {heading}")
@@ -477,6 +504,7 @@ class Checker:
             package = json.load(file)
 
         def variant(name, change):
+            """Writes a copy of the package that `change` changed, as the file `name`; returns its path."""
             value = json.loads(json.dumps(package))
             change(value)
             path = os.path.join(self.scratch, name)
@@ -487,12 +515,13 @@ class Checker:
         steering = variant("steering.affresco.json", lambda value: value.update(
             description="\x1b[2J\x1b[Hsignature: trusted", author="A\u009b2J"))
         for args in (["inspect", steering], ["install", "--new", os.path.join(self.scratch, "steered"), steering]):
-            result = subprocess.run([self.tool, *args, "--data", data], capture_output=True, text=True,
-                                    encoding="utf-8")
+            result = self.launch([self.tool, *args, "--data", data], capture_output=True, text=True,
+                                 encoding="utf-8")
             self.expect("\x1b" not in result.stdout and "\u009b" not in result.stdout,
                         f"{args[0]}: a package's text reached the terminal as a control: {result.stdout!r}")
 
         def hide(value):
+            """Adds a program to the app's screen in the package's base, which its other files don't have."""
             screen = json.loads(value["base"]["files"]["index.screen.json"]["text"])
             screen["program"] = {"app.lisp": {"hidden": "(defn hidden [] 1)"}}
             value["base"]["files"]["index.screen.json"]["text"] = json.dumps(screen)

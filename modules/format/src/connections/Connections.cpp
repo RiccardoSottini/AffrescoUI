@@ -343,30 +343,10 @@ network::Handlers Connections::handlers(std::uint64_t number, const std::optiona
 	// `result = result` captures a mutable copy, so moving the handler never copies (or throws).
 	network::Handlers out;
 	out.done = [this, alive, number, result = result](const network::Response& response) {
-		if(!alive.lock()) return;
-		const Running* running = unended(number);
-		if(!running) return;
-		if(const auto at = connections_.find(running->connection); at != connections_.end()) {
-			at->second.online = true;
-			at->second.error.reset();
-		}
-		running->call->finish(pick(parseBody(response.body), result));
-		end(number);
+		if(alive.lock()) answered(number, response, result);
 	};
-	out.failed = [this, alive, number](network::Failure failure) {
-		if(!alive.lock()) return;
-		const Running* running = unended(number);
-		if(!running) return;
-		if(const auto at = connections_.find(running->connection); at != connections_.end()) {
-			at->second.online = failure.code == "status";
-			at->second.error = failure.message;
-			// a refused token: the sign-in refreshes once, else signs out
-			if(failure.status == 401 && engine_.identity && !at->second.spec.authName.empty())
-				engine_.identity->refused(at->second.spec.authName);
-		}
-		running->call->fail(failure.code, failure.message,
-		                    {{"status", failure.status}, {"body", parseBody(failure.body)}});
-		end(number);
+	out.failed = [this, alive, number](const network::Failure& failure) {
+		if(alive.lock()) failed(number, failure);
 	};
 	if(stream)
 		out.event = [this, alive, number](network::StreamEvent event) {
@@ -375,6 +355,32 @@ network::Handlers Connections::handlers(std::uint64_t number, const std::optiona
 				running->call->event({{"type", event.type}, {"data", parseBody(event.data)}, {"id", event.id}});
 		};
 	return out;
+}
+
+void Connections::answered(std::uint64_t number, const network::Response& response,
+                           const std::optional<json::json_pointer>& result) {
+	const Running* running = unended(number);
+	if(!running) return;
+	if(const auto at = connections_.find(running->connection); at != connections_.end()) {
+		at->second.online = true;
+		at->second.error.reset();
+	}
+	running->call->finish(pick(parseBody(response.body), result));
+	end(number);
+}
+
+void Connections::failed(std::uint64_t number, const network::Failure& failure) {
+	const Running* running = unended(number);
+	if(!running) return;
+	if(const auto at = connections_.find(running->connection); at != connections_.end()) {
+		at->second.online = failure.code == "status";
+		at->second.error = failure.message;
+		// a refused token: the sign-in refreshes once, else signs out
+		if(failure.status == 401 && engine_.identity && !at->second.spec.authName.empty())
+			engine_.identity->refused(at->second.spec.authName);
+	}
+	running->call->fail(failure.code, failure.message, {{"status", failure.status}, {"body", parseBody(failure.body)}});
+	end(number);
 }
 
 Connections::Running* Connections::unended(std::uint64_t number) {

@@ -31,25 +31,39 @@ cp "$root/web/index.html" "$root/web/site.css" "$root/web/site.js" "$site/"
 cp "$root/brand/favicon.ico" "$root/brand/favicon.svg" "$root/brand/apple-touch-icon.png" "$root/brand/affrescoui-mark.svg" "$site/"
 cp "$build/affrescoui_launcher.js" "$build/affrescoui_launcher.wasm" "$build/affrescoui_launcher.data" "$site/"
 
-# A page per template, and its link in the picker
+# Text for an HTML page: &, <, >, " and ' as entities (Python's html.escape, as the titles are).
+html_text() {
+	python3 -I -c 'import html, sys; print(html.escape(sys.argv[1]))' "$1"
+}
+
+# Text for the replacement of a sed s|...|...| command: sed's own characters (&, | and \) escaped.
+sed_text() {
+	printf '%s' "$1" | sed 's/[&|\\]/\\&/g'
+}
+
+# A page per template, and its link in the picker. The templates are listed into a file first, so that a failure to
+# read them stops the build (a pipe into the loop would hide it).
 links="$build/site-links.html"
+templates="$build/site-templates.txt"
 : >"$links"
-python3 -I -c 'import json, sys; [print(name, folder) for name, folder in json.load(open(sys.argv[1]))["templates"].items()]' \
-	"$root/examples/templates.json" | while read -r name folder; do
+python3 -I -c 'import json, sys; [print(name, folder) for name, folder in json.load(open(sys.argv[1], encoding="utf-8"))["templates"].items()]' \
+	"$root/examples/templates.json" >"$templates"
+while read -r name folder; do
 	# The app's entry screen, named by its app.json or app.lisp (index.screen.json in a folder without one), gives the
 	# title
-	entry=$(python3 -I -c 'import json, pathlib, re, sys; app = pathlib.Path(sys.argv[1], "app.json"); program = pathlib.Path(sys.argv[1], "app.lisp"); entry = re.search(r":entry\s+\"?([^\s\"}]+)", program.read_text()) if program.exists() else None; print(json.loads(app.read_text()).get("entry", "index.screen.json") if app.exists() else (entry.group(1) if entry else "index.screen.lisp") if program.exists() else "index.screen.json")' \
+	entry=$(python3 -I -c 'import json, pathlib, re, sys; app = pathlib.Path(sys.argv[1], "app.json"); program = pathlib.Path(sys.argv[1], "app.lisp"); entry = re.search(r":entry\s+\"?([^\s\"}]+)", program.read_text(encoding="utf-8")) if program.exists() else None; print(json.loads(app.read_text(encoding="utf-8")).get("entry", "index.screen.json") if app.exists() else (entry.group(1) if entry else "index.screen.lisp") if program.exists() else "index.screen.json")' \
 		"$root/examples/$folder")
 	file="$root/examples/$folder/$entry"
 	# An app written as a program (RFC 0005) has its title in its window's Lisp
-	title=$(python3 -I -c 'import html, json, re, sys; text = open(sys.argv[1]).read(); found = re.search(r":window \{:title \"([^\"]*)\"", text); print(html.escape((found.group(1) if found else sys.argv[2]) if sys.argv[1].endswith(".lisp") else json.loads(text).get("window", {}).get("title", sys.argv[2])).split(":")[0])' "$file" "$name")
-	replacement=$(printf '%s' "$title" | sed 's/[&|\\]/\\&/g') # sed's own characters, escaped
-	sed -e "s|@FOLDER@|$folder|g" -e "s|@SCREEN@|$name|g" -e "s|@TITLE@|$replacement|g" "$root/web/template.html" >"$site/$name.html"
-	echo "<li><a href=\"$name.html\"><strong>$title</strong><br>$name</a></li>" >>"$links"
-done
+	title=$(python3 -I -c 'import html, json, re, sys; text = open(sys.argv[1], encoding="utf-8").read(); found = re.search(r":window \{:title \"([^\"]*)\"", text); print(html.escape((found.group(1) if found else sys.argv[2]) if sys.argv[1].endswith(".lisp") else json.loads(text).get("window", {}).get("title", sys.argv[2])).split(":")[0])' "$file" "$name")
+	name_html=$(html_text "$name")
+	sed -e "s|@FOLDER@|$(sed_text "$(html_text "$folder")")|g" -e "s|@SCREEN@|$(sed_text "$name_html")|g" \
+		-e "s|@TITLE@|$(sed_text "$title")|g" "$root/web/template.html" >"$site/$name.html"
+	echo "<li><a href=\"$name_html.html\"><strong>$title</strong><br>$name_html</a></li>" >>"$links"
+done <"$templates"
 awk -v links="$links" '/<!-- templates -->/ { while ((getline line < links) > 0) print line; next } { print }' \
 	"$root/web/index.html" >"$site/index.html"
-rm "$links"
+rm "$links" "$templates"
 
 echo "Site: $site"
 echo "affrescoui_launcher.wasm: $(wc -c <"$site/affrescoui_launcher.wasm" | tr -d ' ') bytes, $(gzip -9 -c "$site/affrescoui_launcher.wasm" | wc -c | tr -d ' ') gzipped"

@@ -174,7 +174,72 @@ json providersJson(const Shared& shared) {
 	        {"providers", list}};
 }
 
-/// @brief intelligence.save.
+/// @brief The base URL a save chooses (a compatible server's only), and its key: a key saved for one server never goes
+/// to another, so a new base URL (the saved one, else the catalogue's) erases it, before anything else is saved.
+/// @param shared The natives' parts.
+/// @param provider The provider.
+/// @param choice Its saved choice, whose base URL is set.
+/// @param arguments The save's arguments.
+/// @throws std::runtime_error If the old key couldn't be erased: the save fails.
+void chooseBaseUrl(const Shared& shared, const Provider& provider, ProviderChoice& choice, const json& arguments) {
+	const std::string url = argument(arguments, "baseUrl");
+	if(url.empty() || provider.kind != Kind::OpenAICompatible) return;
+	const std::string cleaned = cleanBaseUrl(url);
+	const std::string defaultUrl = withoutSlash(provider.baseUrl);
+	if(cleaned != (choice.baseUrl.empty() ? defaultUrl : withoutSlash(choice.baseUrl))) {
+		shared.options.keys->erase(keyName(provider.id));
+		if(shared.options.keys->read(keyName(provider.id)).has_value())
+			throw std::runtime_error("the key for the old base URL couldn't be erased from " +
+			                         shared.options.keys->name());
+	}
+	choice.baseUrl = cleaned == defaultUrl ? "" : cleaned;
+}
+
+/// @brief The model a save chooses, if it names one: at most 200 bytes, and one of the provider's when its models
+/// are fixed.
+/// @param provider The provider.
+/// @param choice Its saved choice, whose model is set.
+/// @param arguments The save's arguments.
+/// @throws std::runtime_error If the model can't be chosen.
+void chooseModel(const Provider& provider, ProviderChoice& choice, const json& arguments) {
+	const std::string model = argument(arguments, "model");
+	if(model.size() > 200) throw std::runtime_error("the model's name is too long");
+	if(!model.empty() && provider.fixedModels && !provider.lists(model))
+		throw std::runtime_error("choose one of " + provider.name + "'s models");
+	if(!model.empty()) choice.model = model;
+}
+
+/// @brief The key a save keeps: the one it gives, else the one staged for the provider (which is dropped either way).
+/// @param shared The natives' parts.
+/// @param provider The provider.
+/// @param arguments The save's arguments.
+/// @return It, or "".
+std::string keyToSave(Shared& shared, const Provider& provider, const json& arguments) {
+	std::string key = argument(arguments, "key");
+	const std::scoped_lock lock(shared.mutex);
+	const auto staged = shared.staged.find(provider.id);
+	if(key.empty() && staged != shared.staged.end()) key = staged->second;
+	shared.staged.erase(provider.id);
+	return key;
+}
+
+/// @brief Keeps a save's key in the key store, for the provider's endpoint as the save leaves it (a command line
+/// takes no key).
+/// @param shared The natives' parts.
+/// @param provider The provider.
+/// @param settings The settings, as they will be saved.
+/// @param key The key, or "" to keep none.
+/// @throws std::runtime_error If it couldn't be kept: the save fails.
+void keepKey(const Shared& shared, const Provider& provider, const Settings& settings, std::string key) {
+	if(key.empty() || runsCommandLine(provider.kind)) return;
+	key = cleanKey(std::move(key));
+	const std::optional<Endpoint> after = endpointOf(shared.catalog, settings, provider.id);
+	if(!key.empty() && (!after || !writeKey(*shared.options.keys, *after, key)))
+		throw std::runtime_error("the key couldn't be kept in " + shared.options.keys->name());
+}
+
+/// @brief intelligence.save, in this order: the base URL (a new one erases the old key first), the model, the key,
+/// then the settings.
 /// @param shared The natives' parts.
 /// @param arguments `{ provider, model?, baseUrl?, key? }`.
 /// @return As intelligence.providers.
@@ -182,43 +247,31 @@ json save(Shared& shared, const json& arguments) {
 	const Provider& provider = providerOf(shared, arguments);
 	Settings settings = Settings::load(shared.dataDir);
 	ProviderChoice& choice = settings.providers[provider.id];
-	const std::string url = argument(arguments, "baseUrl");
-	if(!url.empty() && provider.kind == Kind::OpenAICompatible) {
-		const std::string cleaned = cleanBaseUrl(url);
-		const std::string defaultUrl = withoutSlash(provider.baseUrl);
-		// A key saved for one server never goes to another: a new base URL (the saved one, else the catalogue's)
-		// erases it, before anything else is saved
-		if(cleaned != (choice.baseUrl.empty() ? defaultUrl : withoutSlash(choice.baseUrl))) {
-			shared.options.keys->erase(keyName(provider.id));
-			if(shared.options.keys->read(keyName(provider.id)).has_value())
-				throw std::runtime_error("the key for the old base URL couldn't be erased from " +
-				                         shared.options.keys->name());
-		}
-		choice.baseUrl = cleaned == defaultUrl ? "" : cleaned;
-	}
-	const std::string model = argument(arguments, "model");
-	if(model.size() > 200) throw std::runtime_error("the model's name is too long");
-	if(!model.empty() && provider.fixedModels && !provider.lists(model))
-		throw std::runtime_error("choose one of " + provider.name + "'s models");
-	if(!model.empty()) choice.model = model;
-	std::string key = argument(arguments, "key");
-	{
-		const std::scoped_lock lock(shared.mutex);
-		const auto staged = shared.staged.find(provider.id);
-		if(key.empty() && staged != shared.staged.end()) key = staged->second;
-		shared.staged.erase(provider.id);
-	}
-	if(!key.empty() && !runsCommandLine(provider.kind)) {
-		key = cleanKey(std::move(key));
-		const std::optional<Endpoint> after = endpointOf(shared.catalog, settings, provider.id);
-		if(!key.empty() && (!after || !writeKey(*shared.options.keys, *after, key)))
-			throw std::runtime_error("the key couldn't be kept in " + shared.options.keys->name());
-	}
+	chooseBaseUrl(shared, provider, choice, arguments);
+	chooseModel(provider, choice, arguments);
+	keepKey(shared, provider, settings, keyToSave(shared, provider, arguments));
 	settings.provider = provider.id;
 	settings.model = choice.model.empty() ? provider.model : choice.model;
 	settings.save(shared.dataDir);
 	if(shared.options.changed) shared.options.changed();
 	return providersJson(shared);
+}
+
+/// @brief Readies the endpoint a models list is asked of: the base URL given (an openai-compatible provider's) in
+/// place of the saved one, checked, then the key saved for it.
+/// @param shared The natives' parts.
+/// @param provider The provider.
+/// @param arguments `{ provider, baseUrl? }`.
+/// @param endpoint The saved endpoint, readied.
+/// @return Why it can't be asked, for people, or nullopt.
+std::optional<std::string> readyToList(const Shared& shared, const Provider& provider, const json& arguments,
+                                       Endpoint& endpoint) {
+	const std::string url = argument(arguments, "baseUrl");
+	if(!url.empty() && provider.kind == Kind::OpenAICompatible) endpoint.baseUrl = cleanBaseUrl(url);
+	if(std::optional<std::string> refused = checkBaseUrl(endpoint)) return refused;
+	endpoint.key = readKey(*shared.options.keys, endpoint);
+	if(provider.needsKey && endpoint.key.empty()) return provider.name + " needs an API key.";
+	return std::nullopt;
 }
 
 /// @brief A provider's live models list.
@@ -257,11 +310,8 @@ json models(const Shared& shared, const json& arguments, affresco::CallProgress&
 	if(runsCommandLine(provider.kind) || provider.fixedModels) return fallbackOf(provider);
 	std::optional<Endpoint> endpoint = endpointOf(shared.catalog, Settings::load(shared.dataDir), provider.id);
 	if(!endpoint) return fallback("no such provider");
-	const std::string url = argument(arguments, "baseUrl");
-	if(!url.empty() && provider.kind == Kind::OpenAICompatible) endpoint->baseUrl = cleanBaseUrl(url);
-	if(const std::optional<std::string> refused = checkBaseUrl(*endpoint)) return fallback(*refused);
-	endpoint->key = readKey(*shared.options.keys, *endpoint);
-	if(provider.needsKey && endpoint->key.empty()) return fallback(provider.name + " needs an API key.");
+	if(const std::optional<std::string> refused = readyToList(shared, provider, arguments, *endpoint))
+		return fallback(*refused);
 	const std::optional<std::string> origin = originOf(endpoint->baseUrl);
 	if(!origin) return fallback("The base URL isn't an http(s) URL.");
 	std::string failed;

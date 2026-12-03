@@ -12,6 +12,7 @@
 #include "affresco/render/Clock.hpp"
 #include "affresco/render/Window.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -64,11 +65,25 @@ private:
 /// above 0.
 [[nodiscard]] std::vector<std::uint8_t> drawFromScratch(Window& window, float scale);
 
+/// @brief Draws a window's frame offscreen at a scale: the pixels Window::saveScreenshot(path, scale) writes, with its
+/// deferred tasks run, laid out, and its damage cleared, as that does; nothing is written.
+/// @param window A window with a renderer.
+/// @param scale Pixels per window unit (see scaledSize for the size).
+/// @return Tightly packed 8-bit RGB, top row first; empty for a headless window or a scale that isn't finite and
+/// above 0.
+[[nodiscard]] std::vector<std::uint8_t> drawOffscreen(Window& window, float scale);
+
 /// @brief Does what Window::render() does, but doesn't present the frame: timers, deferred tasks, layout, and drawing
 /// into the window's canvas (copied to its back buffer). What a frame costs the library, without the windowing
 /// system's own cost of showing it (benchmarks).
 /// @param window The window; a headless one lays out instead.
 void renderWithoutPresenting(Window& window);
+
+/// @brief The draw calls a window's renderer made for the last frame it drew, presented or not: unlike
+/// Window::frameStatistics(), it counts a frame of renderWithoutPresenting() too (benchmarks).
+/// @param window The window.
+/// @return The count; 0 for a headless window.
+[[nodiscard]] std::size_t lastDrawCalls(const Window& window);
 
 /// @brief What a window's renderer would be given for its next frame, and the damage handed over with it (the window
 /// forgets it, as after a frame). For tests of retained geometry, which need no OpenGL.

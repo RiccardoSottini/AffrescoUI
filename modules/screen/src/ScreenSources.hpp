@@ -26,8 +26,8 @@ public:
 	void claimDocument(const json& document, const std::string& file);
 
 	/// @brief Claims what an included file's own map holds; entries already claimed stay.
-	/// @param part The included file's map, its own includes in it.
-	void absorb(const SourceMap& part);
+	/// @param part The included file's map, its own includes in it; what it held that is claimed here moves out.
+	void absorb(SourceMap&& part);
 
 	/// @brief Says a path is held by a file whatever claimed it before: a seed file's records, given to a model.
 	/// @param pointer The path.

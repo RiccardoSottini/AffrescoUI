@@ -13,6 +13,8 @@
 
 namespace affresco {
 
+struct DocumentChange;
+
 /// @brief One permission rule, `author` or `author(pattern)`, e.g. "studio", "agent(#board)", "*(#statusBar)",
 /// "agent(/state/cards)".
 struct PermissionRule {
@@ -122,6 +124,26 @@ public:
 	/// @param after The document after.
 	/// @throws DocumentError If it is refused.
 	virtual void checkOwnChange(const json& before, const json& after) const { checkChange(before, after); }
+	/// @brief checkChange(), told what the revision's patch touched, for rules that can judge only that part. By
+	/// default the whole change (checkChange()). A name of its own: an overload would be hidden in every
+	/// implementation that overrides only checkChange().
+	/// @param before The document now, with the live state as its "state".
+	/// @param after The document after the change, with the live state after it.
+	/// @param change The places and sections the applied patch touched (DocumentChange), worked out by the version
+	/// control from what it applied, never by the author; `everything` when it can't say.
+	/// @throws DocumentError If the change is forbidden.
+	virtual void checkChangeWith(const json& before, const json& after, const DocumentChange& change) const {
+		static_cast<void>(change);
+		checkChange(before, after);
+	}
+	/// @brief validate(), given what the document builds when the caller has built it already. By default validate().
+	/// @param document The document.
+	/// @param built What built() gives for it, or nullptr if the caller didn't build it.
+	/// @throws DocumentError If it is not valid.
+	virtual void validateBuilt(const json& document, const json* built) const {
+		static_cast<void>(built);
+		validate(document);
+	}
 
 	/// @brief Brings a document written for an older version of the format to the current one, in place, before it is
 	/// validated (a version 1 screen read as version 2). The default changes nothing.

@@ -4,7 +4,9 @@
 ///
 /// The input is a list of commands, each a byte and its arguments: 0 inserts the bytes that follow (a line byte, a
 /// column byte, a length byte, then the bytes, which may be invalid UTF-8), 1 erases between two positions, 2 undoes,
-/// 3 redoes, 4 inserts outside an undo step (which forgets the history). Bit 3 of an insert merges it with the step
+/// 3 redoes, 4 inserts outside an undo step (which forgets the history), 5 replaces the whole text (a size byte, a
+/// length byte, then bytes repeated up to 0 to 120,000 bytes, so texts over 64 KiB are made too) through a view and,
+/// in a second model, by moving a string, and the two must be the same. Bit 3 of an insert merges it with the step
 /// before. After every command the text must be valid UTF-8 whose lines and size match the line index, and at the end
 /// undoing every step and redoing them all must give the same text.
 
@@ -17,6 +19,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -95,6 +98,27 @@ void checkModel(const affresco::TextModel& model, affresco::TextPosition probe) 
 	if(model.positionOf(model.offsetOf(probe)) != expected) affresco::fuzz::broken("positions survive their offsets");
 }
 
+/// @brief Replaces the whole text, copied from a view, and checks that a second model given the same bytes by move
+/// (where a large string is taken as the text's storage) holds the same text and lines.
+/// @param model The model.
+/// @param reader The input.
+void assignBoth(affresco::TextModel& model, Reader& reader) {
+	const std::size_t size = std::size_t{reader.byte() % 4} * 40000;
+	const std::string_view chunk = reader.bytes(reader.byte() % 32);
+	std::string text;
+	if(!chunk.empty())
+		while(text.size() < size) text.append(chunk.substr(0, size - text.size()));
+	model.assign(std::string_view(text));
+	affresco::TextModel moved;
+	moved.assign(std::move(text));
+	if(!moved.equals(model.text())) affresco::fuzz::broken("a text moved in is the text viewed");
+	if(moved.lineCount() != model.lineCount() || moved.longestLine() != model.longestLine())
+		affresco::fuzz::broken("a text moved in has the lines of the text viewed");
+	for(std::size_t line = 0; line < model.lineCount(); line += 1 + line / 8)
+		if(moved.lineLength(line) != model.lineLength(line) || moved.offsetOf({line, 3}) != model.offsetOf({line, 3}))
+			affresco::fuzz::broken("a text moved in has the line lengths and offsets of the text viewed");
+}
+
 /// @brief Runs one command.
 /// @param model The model.
 /// @param reader The input.
@@ -102,12 +126,12 @@ void checkModel(const affresco::TextModel& model, affresco::TextPosition probe) 
 affresco::TextPosition run(affresco::TextModel& model, Reader& reader) {
 	const unsigned command = reader.byte();
 	affresco::TextPosition caret{0, 0}, anchor{0, 0};
-	switch(command % 5) {
+	switch(command % 6) {
 	case 0:
 	case 4: {
 		const affresco::TextPosition at = reader.position(model);
 		const std::string_view text = reader.bytes(reader.byte() % 32);
-		if(command % 5 == 0) model.beginStep((command & 8u) != 0, at, at);
+		if(command % 6 == 0) model.beginStep((command & 8u) != 0, at, at);
 		model.insert(at, text);
 		model.endStep();
 		return at;
@@ -120,7 +144,12 @@ affresco::TextPosition run(affresco::TextModel& model, Reader& reader) {
 		model.endStep();
 		return from;
 	}
-	default: model.undo(command % 5 == 3, caret, anchor); return caret;
+	case 5:
+		assignBoth(model, reader);
+		return caret;
+	default:
+		model.undo(command % 6 == 3, caret, anchor);
+		return caret;
 	}
 }
 

@@ -6,6 +6,7 @@ affrescoui_module(channel
 	src/transports/Sockets.cpp
 	# session: the live protocol a peer speaks over a channel
 	src/session/Session.cpp
+	src/session/SessionReads.cpp # getDocument, getHistory, diff, render, blame and the other reads
 	src/session/Convert.cpp # the convert message: text in a notation and back
 	src/session/Picks.cpp # getPicks and getSource: what the person pointed at, and where a node is written
 	src/session/SessionCommands.cpp) # the app's commands as tools: list, run, undo, and decisions on runs

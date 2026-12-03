@@ -622,6 +622,26 @@ private:
 	/// @param overlay The overlay.
 	/// @param parent Its parent: the anchor when it names none.
 	void layoutOverlay(Panel& overlay, const Panel& parent);
+	/// @brief Whether an overlay lays out right to left: its own direction, else its parent's.
+	/// @param overlay The overlay.
+	/// @param parent Its parent.
+	/// @return true if it does.
+	[[nodiscard]] bool overlayRightToLeft(const Panel& overlay, const Panel& parent) const noexcept;
+	/// @brief Where an overlay's top left corner goes next to its anchor, on the other side when only that one has room
+	/// and the overlay flips; records whether it flipped, and marks its children for layout when that changed.
+	/// @param overlay The overlay.
+	/// @param placement Its placement, mirrored right to left.
+	/// @param anchor The anchor's frame.
+	/// @param size The overlay's size.
+	/// @return The corner, before it is kept inside the window.
+	[[nodiscard]] Vec2 overlayCorner(Panel& overlay, Placement placement, const Rect& anchor, Vec2 size) const;
+	/// @brief The origin an overlay lays out from: its corner kept inside the window, or the window itself for
+	/// Placement::Window.
+	/// @param overlay The overlay.
+	/// @param at Its corner (overlayCorner()).
+	/// @param size Its size.
+	/// @return The origin.
+	[[nodiscard]] Rect overlayOrigin(const Panel& overlay, Vec2 at, Vec2 size) const;
 	/// @brief Starts the tooltip delay for the hovered panel or its nearest ancestor with a tooltip; hides any shown.
 	void restartTooltip();
 	/// @brief Runs the timers that are due.
@@ -636,6 +656,21 @@ private:
 	void runDeferred();
 	/// @brief Shows the cursor of the grabbing or hovered panel.
 	void updateCursor();
+	/// @brief While alive, records the panels the window forgets (destroyed or taken out of the tree), for a delivery
+	/// that holds pointers to panels while their handlers run, since any handler may destroy any of them. Nests.
+	class ForgottenWatch;
+	/// @brief Records a panel being forgotten for the ForgottenWatches alive, if any.
+	/// @param panel The panel.
+	void recordForgotten(const Panel& panel) noexcept;
+	/// @brief Drops a pick's pointers to a panel being destroyed: its candidate, where it was pressed and where it
+	/// started; the next move finds another candidate.
+	/// @param panel The panel.
+	void forgetInPick(const Panel& panel) noexcept;
+	/// @brief Delivers a scroll to a panel, then scrolls the nearest scrollable one: it or an ancestor. While picking,
+	/// only the scrolling happens. A handler that destroys a panel of the way ends it there.
+	/// @param target The panel under the pointer.
+	/// @param event The event, in the window's coordinates.
+	void scrollFrom(Panel& target, const ScrollEvent& event);
 
 	// Declaration order matters: the renderer must be destroyed before the OS window (and its GL context)
 	std::unique_ptr<platform::NativeWindow> native_; ///< OS window and OpenGL context; nullptr when headless.
@@ -682,6 +717,10 @@ private:
 	Panel* focused_ = nullptr;                ///< See focusedPanel().
 	Panel* hovered_ = nullptr;                ///< See hoveredPanel().
 	Panel* grabbed_ = nullptr;                ///< See mouseGrabber().
+	std::vector<const Panel*> forgotten_;     ///< Panels forgotten while a ForgottenWatch is alive; empty otherwise.
+	int watching_ = 0;                        ///< ForgottenWatches alive.
+	bool forgottenUncounted_ = false;         ///< A panel was forgotten that forgotten_ had no room for: every panel
+	                                          ///< then counts as forgotten until no ForgottenWatch is alive.
 
 	/// @brief A task waiting for its time.
 	struct Timer {

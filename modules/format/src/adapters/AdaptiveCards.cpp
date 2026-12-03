@@ -78,7 +78,9 @@ struct ColumnWidth {
 /// @param width The value.
 /// @return Its spec.
 [[nodiscard]] ColumnWidth columnWidth(const json& width) {
-	if(width.is_number() && width.get<double>() > 0) return {std::min(width.get<float>(), 100.0f), 0};
+	// kept to the range as a double: a float doesn't hold every number JSON has
+	if(width.is_number() && width.get<double>() > 0)
+		return {static_cast<float>(std::min(width.get<double>(), 100.0)), 0};
 	const std::string text = textOf(width);
 	if(text.ends_with("px") && numberLengthFits(text)) {
 		try {

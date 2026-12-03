@@ -9,6 +9,9 @@
 #include "affresco/core/Portable.hpp"
 
 #include <array>
+#include <optional>
+#include <string>
+#include <utility>
 
 #ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
@@ -18,7 +21,11 @@
 
 namespace affresco::format {
 
-std::string systemLocale() {
+namespace {
+
+/// @brief The locale the computer's user chose in the system's settings (macOS and Windows).
+/// @return Its tag, or std::nullopt where the system has none to give.
+std::optional<std::string> settingsLocale() {
 #ifdef __APPLE__
 	std::array<char, 64> name{};
 	if(CFLocaleRef locale = CFLocaleCopyCurrent()) {
@@ -39,6 +46,13 @@ std::string systemLocale() {
 		return detail::normalizeTag(tag);
 	}
 #endif
+	return std::nullopt;
+}
+
+} // namespace
+
+std::string systemLocale() {
+	if(std::optional<std::string> chosen = settingsLocale()) return std::move(*chosen);
 	for(const char* variable : {"LC_ALL", "LC_MESSAGES", "LANG"})
 		if(const auto value = environmentVariable(variable); value && !value->empty())
 			return detail::normalizeTag(*value);

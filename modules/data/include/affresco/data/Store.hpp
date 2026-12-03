@@ -32,6 +32,24 @@ struct Record {
 	[[nodiscard]] json toJson() const;
 };
 
+/// @brief How Store::refresh() changed a query's results.
+///
+/// Followed record by record, it lists places: `replaced` and `inserted` in the results after, `removed` in the results
+/// before, each in ascending order; taking out the removed, putting in the inserted, then the replaced, from the
+/// results after, turns the results before into them. Read whole (`whole`), it lists none and says only whether they
+/// differ.
+struct ResultChange {
+	bool whole = false;                ///< The query was read whole.
+	bool differs = false;              ///< Read whole: the results differ from those before.
+	std::vector<std::size_t> replaced; ///< Records that changed in place (places after).
+	std::vector<std::size_t> removed;  ///< Records taken out (places before).
+	std::vector<std::size_t> inserted; ///< Records put in (places after).
+
+	/// @brief Whether the results are as they were.
+	/// @return true if nothing changed.
+	[[nodiscard]] bool empty() const noexcept;
+};
+
 /// @brief One entry of the journal: a write, who made it and when, and the record before and after.
 struct JournalEntry {
 	std::int64_t sequence = 0; ///< Its place in the journal.
@@ -197,6 +215,19 @@ public:
 	/// @return A list of records, or a number for a count.
 	/// @throws DataError If it is malformed.
 	[[nodiscard]] json run(const json& query, const std::string& where) const;
+	/// @brief Brings a query's results up to date: what run() reads now, from what it read at an earlier change,
+	/// following the records written since one by one when it can (a field changed in place, a record that left the
+	/// results or came in at their end), else reading the query whole.
+	///
+	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the store is made) reads every refresh whole too and refuses a
+	/// difference.
+	/// @param query The query, as run() takes it.
+	/// @param results What run() gave for it when changes() was `since`; brought up to date (unchanged on a throw).
+	/// @param since That change.
+	/// @param where Its place, for errors.
+	/// @return How the results changed.
+	/// @throws DataError As run(); "check" in verify mode if the results followed differ from a full read.
+	ResultChange refresh(const json& query, json& results, std::uint64_t since, const std::string& where) const;
 	/// @brief The number of records of a collection.
 	/// @param collection The collection.
 	/// @return The count.
@@ -280,8 +311,8 @@ private:
 	std::unique_ptr<Impl> impl_; ///< See Impl.
 };
 
-/// @brief A query that tells when its results change: it runs again after each change of its collection and
-/// emits onResults only if they differ.
+/// @brief A query that tells when its results change: it brings them up to date after each change of its
+/// collection (Store::refresh()) and emits onResults only if they differ.
 class LiveQuery {
 public:
 	/// @brief Starts watching.
@@ -302,11 +333,12 @@ public:
 	Signal<const json&> onResults; ///< The results changed.
 
 private:
-	Store& store_;          ///< The store.
-	json query_;            ///< The query.
-	std::string from_;      ///< Its collection.
-	json results_;          ///< See results().
-	Connection connection_; ///< To the store's onChange.
+	Store& store_;            ///< The store.
+	json query_;              ///< The query.
+	std::string from_;        ///< Its collection.
+	json results_;            ///< See results().
+	std::uint64_t since_ = 0; ///< The store's changes() when results_ were brought up to date.
+	Connection connection_;   ///< To the store's onChange.
 };
 
 } // namespace affresco::data

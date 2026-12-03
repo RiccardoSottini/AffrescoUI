@@ -8,7 +8,8 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
+#include <string_view>
+#include <system_error>
 
 namespace affresco::detail {
 
@@ -79,15 +80,20 @@ float signedArea(std::span<const Vec2> points) noexcept {
 /// @param out Where it goes.
 /// @param codepoint The code point.
 void appendUtf16(std::string& out, std::uint32_t codepoint) {
-	std::array<char, 9> unit{}; // room for any unsigned, past the four digits a unit takes
+	// As "%04X" writes it: at least four hex digits, more for a unit past FFFF (a font's map may hold one)
+	const auto appendUnit = [&out](std::uint32_t unit) {
+		static constexpr std::string_view digits = "0123456789ABCDEF";
+		for(unsigned shift = 28U;; shift -= 4U) {
+			if(shift <= 12U || (unit >> shift) != 0U) out += digits[(unit >> shift) & 0xFU];
+			if(shift == 0U) break;
+		}
+	};
 	if(codepoint >= 0x10000) {
 		codepoint -= 0x10000;
-		std::snprintf(unit.data(), unit.size(), "%04X", static_cast<unsigned>(0xD800 + (codepoint >> 10)));
-		out += unit.data();
+		appendUnit(0xD800 + (codepoint >> 10));
 		codepoint = 0xDC00 + (codepoint & 0x3FF);
 	}
-	std::snprintf(unit.data(), unit.size(), "%04X", static_cast<unsigned>(codepoint));
-	out += unit.data();
+	appendUnit(codepoint);
 }
 
 /// @brief How many continuation bytes follow a UTF-8 lead byte.
@@ -125,6 +131,10 @@ void appendNumber(std::string& out, double value) {
 	std::array<char, 48> text{};
 	const auto result = std::to_chars(text.data(), text.data() + text.size(), rounded == 0.0 ? 0.0 : rounded,
 	                                  std::chars_format::fixed, 3);
+	if(result.ec != std::errc()) { // too long for the buffer (over 10^44): a PDF reader couldn't use it either
+		out += "0 ";
+		return;
+	}
 	std::string_view number(text.data(), static_cast<std::size_t>(result.ptr - text.data()));
 	while(number.back() == '0') number.remove_suffix(1);
 	if(number.back() == '.') number.remove_suffix(1);

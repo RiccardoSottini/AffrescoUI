@@ -35,16 +35,6 @@ constexpr std::size_t mostWatchedFolders = 100000; ///< Folders watched one by o
 /// @return Whether one does.
 [[nodiscard]] bool ignoredBy(const std::vector<std::string>& globs, std::string_view path) noexcept;
 
-/// @brief A path as UTF-8 with `/` between names, on every platform.
-/// @param path The path.
-/// @return Its text.
-[[nodiscard]] std::string genericUtf8(const std::filesystem::path& path);
-
-/// @brief A path from UTF-8 text with `/` between names.
-/// @param text The text.
-/// @return The path.
-[[nodiscard]] std::filesystem::path pathFromUtf8(std::string_view text);
-
 /// @brief What a Watcher watches and how it batches.
 struct WatchOptions {
 	std::chrono::milliseconds debounce{100}; ///< Quiet time before a batch goes out (and at least between two).

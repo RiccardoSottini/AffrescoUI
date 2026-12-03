@@ -77,6 +77,9 @@ private:
 	void evaluate(const Value& request, nrepl::EditorSession& session);
 	/// @brief Answers a client's own text. @param request It. @param form What it asks. @param session Its session.
 	void answerClientForm(const Value& request, const nrepl::ClientForm& form, nrepl::EditorSession& session);
+	/// @brief Sends a name's documentation as output, if the program defines it. @param request It.
+	/// @param name The name.
+	void sendDocumentation(const Value& request, const std::string& name);
 	/// @brief Sends one value and `done`. @param request It. @param value The value, printed as Lisp.
 	/// @param session Its session.
 	void sendValue(const Value& request, std::string_view value, const nrepl::EditorSession& session);
@@ -128,6 +131,32 @@ std::size_t positionOf(const Value& request, std::string_view key) {
 	const Value* found = request.find(key);
 	if(found == nullptr || !found->isInteger() || found->integer() < 1) return 1;
 	return static_cast<std::size_t>(found->integer());
+}
+
+/// @brief The value a client's own text is answered with: what it asks for, or `nil` for a form that only does
+/// something (switching the namespace, requiring, setting up, asking for documentation).
+/// @param form What it asks. @param session Its session. @return The value, printed as Lisp.
+std::string clientFormValue(const nrepl::ClientForm& form, const nrepl::EditorSession& session) {
+	using Kind = nrepl::ClientFormKind;
+	switch(form.kind) {
+	case Kind::CurrentNamespace:
+		return session.space;
+	case Kind::RecentValue: {
+		const std::string* value = session.recentValue(form.back);
+		return value != nullptr ? *value : "nil";
+	}
+	case Kind::LastError:
+		return session.lastError ? nrepl::lispString(*session.lastError) : "nil";
+	case Kind::ReaderConditional:
+		return "unknown";
+	case Kind::SwitchNamespace:
+	case Kind::Documentation:
+	case Kind::Require:
+	case Kind::ClientSetup:
+	case Kind::None:
+		break;
+	}
+	return "nil";
 }
 
 void ProtocolPeer::receive(const Value& message) {
@@ -308,40 +337,20 @@ void ProtocolPeer::evaluate(const Value& request, nrepl::EditorSession& session)
 void ProtocolPeer::answerClientForm(const Value& request, const nrepl::ClientForm& form,
                                     nrepl::EditorSession& session) {
 	using Kind = nrepl::ClientFormKind;
-	switch(form.kind) {
-	case Kind::CurrentNamespace:
-		sendValue(request, session.space, session);
-		return;
-	case Kind::RecentValue: {
-		const std::string* value = session.recentValue(form.back);
-		sendValue(request, value != nullptr ? std::string_view(*value) : "nil", session);
-		return;
-	}
-	case Kind::LastError:
-		sendValue(request, session.lastError ? nrepl::lispString(*session.lastError) : "nil", session);
-		return;
-	case Kind::ReaderConditional:
-		sendValue(request, "unknown", session);
-		return;
-	case Kind::SwitchNamespace:
-		session.space = form.name;
-		break;
-	case Kind::Documentation:
-		if(const auto name = hasProgram() ? host_.console->describe(form.name) : std::nullopt; name) {
-			std::string text = "-------------------------\n" + name->name + "\n";
-			for(const std::string& list : name->arguments) text += list + "\n";
-			text += "  " + name->doc + "\n";
-			Value::Dictionary out = nrepl::replyTo(request);
-			out.emplace("out", Value(std::move(text)));
-			link_.send(Value(std::move(out)));
-		}
-		break;
-	case Kind::Require:
-	case Kind::ClientSetup:
-	case Kind::None:
-		break;
-	}
-	sendValue(request, "nil", session);
+	if(form.kind == Kind::SwitchNamespace) session.space = form.name; // the answer carries the new namespace
+	if(form.kind == Kind::Documentation) sendDocumentation(request, form.name);
+	sendValue(request, clientFormValue(form, session), session);
+}
+
+void ProtocolPeer::sendDocumentation(const Value& request, const std::string& name) {
+	const auto described = hasProgram() ? host_.console->describe(name) : std::nullopt;
+	if(!described) return;
+	std::string text = "-------------------------\n" + described->name + "\n";
+	for(const std::string& list : described->arguments) text += list + "\n";
+	text += "  " + described->doc + "\n";
+	Value::Dictionary out = nrepl::replyTo(request);
+	out.emplace("out", Value(std::move(text)));
+	link_.send(Value(std::move(out)));
 }
 
 void ProtocolPeer::sendValue(const Value& request, std::string_view value, const nrepl::EditorSession& session) {

@@ -59,23 +59,27 @@ constexpr std::array<std::string_view, 3> kindNames{"pixel", "group", "adjustmen
 	return *found;
 }
 
+/// @brief Reads a curve's points, adding them to a curve.
+/// @param points The points' JSON, each [in, out].
+/// @param curve The curve.
+void readPoints(const json& points, std::vector<std::pair<float, float>>& curve) {
+	for(const json& point : points) {
+		if(!point.is_array() || point.size() != 2) project::malformed("has a curve point that is not [in, out]");
+		curve.emplace_back(numberOf(point[0], "curve"), numberOf(point[1], "curve"));
+	}
+}
+
 /// @brief Reads a curve and a gradient map's stops.
 /// @param value The adjustment's JSON.
 /// @param adjustment Its curve and gradient are set.
 void readLists(const json& value, Adjustment& adjustment) {
 	if(value.contains("curve")) adjustment.curve.clear();
-	for(const json& point : listIn(value, "curve", Adjustment::maxCurvePoints)) {
-		if(!point.is_array() || point.size() != 2) project::malformed("has a curve point that is not [in, out]");
-		adjustment.curve.emplace_back(numberOf(point[0], "curve"), numberOf(point[1], "curve"));
-	}
+	readPoints(listIn(value, "curve", Adjustment::maxCurvePoints), adjustment.curve);
 	const json& channels = listIn(value, "channelCurves", 3);
 	for(std::size_t channel = 0; channel < channels.size(); ++channel) {
 		if(!channels[channel].is_array() || channels[channel].size() > Adjustment::maxCurvePoints)
 			project::malformed("has a channel curve that is not a list of at most 16 points");
-		for(const json& point : channels[channel]) {
-			if(!point.is_array() || point.size() != 2) project::malformed("has a curve point that is not [in, out]");
-			adjustment.channelCurves.at(channel).emplace_back(numberOf(point[0], "curve"), numberOf(point[1], "curve"));
-		}
+		readPoints(channels[channel], adjustment.channelCurves.at(channel));
 	}
 	if(value.contains("gradient")) adjustment.gradient.stops.clear();
 	for(const json& stop : listIn(value, "gradient", Gradient::maxStops)) {

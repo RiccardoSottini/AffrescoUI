@@ -306,11 +306,9 @@ void SignIn::finish(Entry& entry, const std::optional<std::string>& error) {
 
 void SignIn::keep(const Entry& entry) {
 	if(entry.refreshToken.empty()) return;
-	const json secret = {{"refresh", entry.refreshToken},
-	                     {"account", entry.account},
-	                     {"tokenUrl", entry.provider.tokenUrl},
-	                     {"clientId", entry.provider.clientId},
-	                     {"declaration", declarationOf(entry.provider)}};
+	// the declaration holds the token endpoint and the client once (readKept() reads nothing else of the provider)
+	const json secret = {
+	    {"refresh", entry.refreshToken}, {"account", entry.account}, {"declaration", declarationOf(entry.provider)}};
 	if(!options_.store->write(key(entry.name), secret.dump()))
 		log(LogLevel::Warning, "AffrescoUI sign-in: couldn't keep the sign-in of '" + entry.name + "' in the " +
 		                           options_.store->name() + " secret store");

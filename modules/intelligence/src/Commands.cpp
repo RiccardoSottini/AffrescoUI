@@ -31,6 +31,14 @@ std::string enumText(const json& choices) {
 	return out.empty() ? "null" : out;
 }
 
+/// @brief Whether one of a schema's types is said: a word, but "null" beside other types (an optional argument).
+/// @param kind The type.
+/// @param kinds The schema's "type": the type, or a list of them.
+/// @return Whether it is.
+bool saidKind(const json& kind, const json& kinds) {
+	return kind.is_string() && (kind != "null" || !kinds.is_array() || kinds.size() <= 1);
+}
+
 /// @brief An argument's type in a few words: its enum's values joined by "|", "list of <type>", its basic type, or
 /// "any" for {} (and anything that isn't a schema).
 /// @param schema The argument's schema.
@@ -42,7 +50,7 @@ std::string typeText(const json& schema) {
 	const json kinds = schema.value("type", json());
 	std::string out;
 	for(const json& kind : kinds.is_array() ? kinds : json::array({kinds})) {
-		if(!kind.is_string() || (kind == "null" && kinds.is_array() && kinds.size() > 1)) continue;
+		if(!saidKind(kind, kinds)) continue;
 		const std::string word =
 		    kind == "array" ? "list of " + typeText(schema.value("items", json())) : oneLine(kind.get<std::string>());
 		out += (out.empty() ? "" : "|") + word;

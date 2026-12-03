@@ -4,6 +4,8 @@
 /// with its themes, models and JSON and CSV seeds merged in, keeps its data by its id (the old files moved there once),
 /// and refuses a file outside the folder.
 
+#include "HistoryFiles.hpp"
+
 #include <affresco/affresco.hpp>
 #include <affresco/data/Store.hpp>
 #include <affresco/format/App.hpp>
@@ -238,7 +240,8 @@ TEST_CASE("app manifest: file dialogs use files, other windows use windows, each
 }
 
 TEST_CASE("app manifest: fromApp merges the app's theme, models and CSV seed; the screen's own entries win") {
-	const auto folder = std::filesystem::temp_directory_path() / "affrescoui-app-test";
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	writeApp(folder / "notes");
 	const auto data = folder / "data";
 	{
@@ -260,11 +263,11 @@ TEST_CASE("app manifest: fromApp merges the app's theme, models and CSV seed; th
 		affresco::Screen again = affresco::Screen::fromApp(folder / "notes" / "app.json", data);
 		CHECK(again.data().size("notes") == 3); // the seed is only the first records
 	}
-	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("app manifest: fromApp moves the entry screen's old data into the app's folder, once") {
-	const auto folder = std::filesystem::temp_directory_path() / "affrescoui-app-move-test";
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	writeApp(folder / "notes");
 	const auto data = folder / "data";
 	write(data / "notes.state.json", R"({"/draft": "kept"})");
@@ -274,11 +277,11 @@ TEST_CASE("app manifest: fromApp moves the entry screen's old data into the app'
 	}
 	CHECK_FALSE(std::filesystem::exists(data / "notes.state.json"));
 	CHECK(std::filesystem::exists(data / "apps" / "notes" / "state.json"));
-	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("app manifest: an app's entry screen opened on its own is the app; another screen beside it isn't") {
-	const auto folder = std::filesystem::temp_directory_path() / "affrescoui-app-entry-test";
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	writeApp(folder / "notes");
 	write(folder / "notes" / "other.screen.json", R"json({ "format": "affrescoui-screen", "version": 2,
 		"root": { "type": "label", "id": "other", "text": "other" } })json");
@@ -295,11 +298,11 @@ TEST_CASE("app manifest: an app's entry screen opened on its own is the app; ano
 	write(folder / "notes" / "app.json", "{");
 	CHECK_THROWS_AS(static_cast<void>(affresco::Screen::appOf(folder / "notes" / "index.screen.json")),
 	                affresco::ScreenError);
-	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("app manifest: fromApp refuses what isn't an app, a bad part, and a file outside the folder") {
-	const auto folder = std::filesystem::temp_directory_path() / "affrescoui-app-refused-test";
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	const auto app = folder / "notes";
 	const auto refused = [&] {
 		try {
@@ -329,7 +332,6 @@ TEST_CASE("app manifest: fromApp refuses what isn't an app, a bad part, and a fi
 	writeApp(app);
 	write(app / "models.json", R"({ "models": { "other": { "version": 1, "fields": {} } } })");
 	CHECK(refused().contains("no model \"notes\""));
-	std::filesystem::remove_all(folder);
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)

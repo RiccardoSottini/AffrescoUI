@@ -10,6 +10,7 @@
 #include <affresco/affresco.hpp>
 #include <affresco/themes/Themes.hpp>
 
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <vector>
@@ -20,8 +21,12 @@
 
 namespace affresco::cli {
 
-std::span<const Command> commands() {
-	static constexpr std::array<Command, 23> list = {{
+namespace {
+
+/// @brief The commands that show, check and test a screen, and translate its expressions.
+/// @return Them, in the order help lists them.
+constexpr std::array<Command, 8> screenCommands() {
+	return {{
 	    {"run",
 		 "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
 		 "[--nrepl [PORT]]",
@@ -48,6 +53,13 @@ std::span<const Command> commands() {
 		 "Play policy files' example revisions and report the decisions that aren't the expected ones", policyCommand},
 	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT]",
 		 "Draw a screen's first frame offscreen, to a PNG", renderScreen},
+	}};
+}
+
+/// @brief The commands that rewrite a screen's files, and move its history and format in and out.
+/// @return Them, in the order help lists them.
+constexpr std::array<Command, 7> fileCommands() {
+	return {{
 	    {"fmt", "<file> [--check]", "Write a file the way AffrescoUI files are written; --check only says if it is",
 		 formatScreen},
 	    {"convert", "<file> [--to json|lisp] [-o FILE]",
@@ -70,6 +82,13 @@ std::span<const Command> commands() {
 	    {"schema", "[-o schema.json] [--doc SCREEN_FORMAT.md] [--types builtin|examples] [--check]",
 		 "Generate the format's JSON Schema and SCREEN_FORMAT.md's tables; --check only says if they are out of date",
 		 generateSchema},
+	}};
+}
+
+/// @brief The commands of packages, publishers and the catalogue.
+/// @return Them, in the order help lists them.
+constexpr std::array<Command, 6> packageCommands() {
+	return {{
 	    {"pack",
 		 "<app> [-o FILE] [--name NAME] [--release X.Y.Z] [--description TEXT] [--author NAME] [--license NAME] "
 		 "[--whole] [--data DIR]",
@@ -94,6 +113,13 @@ std::span<const Command> commands() {
 	    {"sign", "<file> --key KEYFILE [-o out.json] | --new-key KEYFILE",
 		 "Sign a feature's manifest, a catalogue's index (its digests first) or a package; --new-key makes a key",
 		 signFile},
+	}};
+}
+
+/// @brief The commands that upgrade old files and find where a node is written.
+/// @return Them, in the order help lists them.
+constexpr std::array<Command, 2> upkeepCommands() {
+	return {{
 	    {"migrate", "<file>... [--check] [--write]",
 		 "Rewrite version 1 files as version 2, listing each rewrite; --check only says which need it", migrateFiles},
 	    {"source", "<file> <#id | pointer | address> [--json]",
@@ -101,6 +127,22 @@ std::span<const Command> commands() {
 		 "what an agent reads with getSource",
 		 printNodeSource},
 	}};
+}
+
+/// @brief Lists joined into one, in order.
+/// @param parts The lists.
+/// @return Their rows.
+template <std::size_t... Sizes> constexpr auto joined(const std::array<Command, Sizes>&... parts) {
+	std::array<Command, (Sizes + ...)> all{};
+	auto at = all.begin();
+	((at = std::ranges::copy(parts, at).out), ...);
+	return all;
+}
+
+} // namespace
+
+std::span<const Command> commands() {
+	static constexpr auto list = joined(screenCommands(), fileCommands(), packageCommands(), upkeepCommands());
 	return list;
 }
 

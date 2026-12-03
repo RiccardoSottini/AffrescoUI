@@ -143,8 +143,23 @@ Workload idleWorkload(Context& context, std::string name, std::string templateNa
 	return workload;
 }
 
+/// @brief A whole file's bytes, read in one call into a string of its size: it holds the file once, where a
+/// std::stringstream grows by doubling and copies again (about 2.5 times the file, kept in the process footprint).
+/// @param path The file.
+/// @return Its bytes.
+std::string readWhole(const std::filesystem::path& path) {
+	std::ifstream file(path, std::ios::binary);
+	if(!file) throw std::runtime_error("could not open " + path.string());
+	std::string bytes(static_cast<std::size_t>(std::filesystem::file_size(path)), '\0');
+	if(!file.read(bytes.data(), static_cast<std::streamsize>(bytes.size())) ||
+	   file.gcount() != static_cast<std::streamsize>(bytes.size()))
+		throw std::runtime_error("could not read " + path.string());
+	return bytes;
+}
+
 /// @brief "budgets/open-50mb": a 50 MB file read into the library's text editor (the editor node's view), with the
-/// process's memory once it is open.
+/// process's memory once it is open. The file is read with readWhole() and handed over, so the number is the
+/// editor's, not the harness's read.
 /// @return The workload.
 Workload openWorkload() {
 	const auto folder = std::make_shared<std::unique_ptr<TempFolder>>();
@@ -158,7 +173,7 @@ Workload openWorkload() {
 		}
 		*editor = std::make_unique<TextEditor>();
 	};
-	workload.step = [folder, editor] { (*editor)->setText(readFile((*folder)->path / "big.cpp")); };
+	workload.step = [folder, editor] { (*editor)->setText(readWhole((*folder)->path / "big.cpp")); };
 	reportMemory(workload);
 	return workload;
 }

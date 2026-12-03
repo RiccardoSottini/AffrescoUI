@@ -120,9 +120,26 @@ private:
 		KeptAuthority authority;                    ///< Who the step that started it came from: its handlers run so.
 	};
 
+	/// @brief What the main thread keeps of a "call" step: its function's name, the step's targets and steps, and where
+	/// it runs from.
+	/// @param s The step.
+	/// @param name The function's name.
+	/// @return It, without its job.
+	/// @throws DocumentError If a path of the step is wrong.
+	Pending pendingOf(const Running& s, const std::string& name);
+	/// @brief Runs a call's function on the worker pool (started now if it isn't), or fails the call when too many run;
+	/// its "timeout" timer starts.
+	/// @param id The call, pending.
+	/// @param body Runs the function and reports to the job: it captures neither this nor the call.
+	/// @param timeout Its "timeout" in milliseconds, or 0 for none.
+	void runOnWorker(std::uint64_t id, std::function<void()> body, double timeout);
 	/// @brief Applies what a job reported since the last time (main thread, through the Executor).
 	/// @param id The job's call.
 	void deliver(std::uint64_t id);
+	/// @brief Applies a call's end, once its function returned: its result into "into" and its "then" steps, or its
+	/// "onError" steps (else the error is reported).
+	/// @param call The call, finished.
+	void ended(const Pending& call);
 	/// @brief Ends a call with an error ("timeout", or a failure) and runs its "onError".
 	/// @param id The call.
 	/// @param error The error.

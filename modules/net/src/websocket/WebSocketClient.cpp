@@ -34,6 +34,10 @@ constexpr std::chrono::milliseconds openTimeout{30000};
 constexpr std::chrono::milliseconds longestWait{250};
 /// The longest the closing handshake may hold the thread when the owner closes.
 constexpr std::chrono::milliseconds closeTimeout{250};
+/// The most bytes one read of the connection takes once it is open.
+constexpr std::size_t receiveBytes = 16384;
+/// The most bytes one read takes during the handshake.
+constexpr std::size_t handshakeReceiveBytes = 4096;
 
 /// @brief Posts a connection's end (from any thread): closed is called once, then nothing more.
 /// @param executor The main thread.
@@ -156,6 +160,9 @@ private:
 	/// @brief The upgrade request.
 	/// @param key Its Sec-WebSocket-Key.
 	[[nodiscard]] std::string upgradeRequest(const std::string& key) const;
+	/// @brief The buffer reads go into, made the first time (thread only).
+	/// @return receiveBytes bytes, not zero-filled.
+	char* receiveBuffer();
 	/// @brief Sends what the socket takes, encoding the queued messages once the bytes before them are out.
 	/// @return false on an error.
 	bool flush();
@@ -185,6 +192,8 @@ private:
 	curl_socket_t socket_ = CURL_SOCKET_BAD;   ///< Its socket (thread only).
 	FrameReader reader_{false, network::defaultMaxBodyBytes}; ///< Reads the server's frames (thread only).
 	std::string output_;                       ///< Bytes encoded and not yet sent (thread only).
+	/// @brief What each read fills, made on the first one and not zero-filled (thread only): see receiveBuffer().
+	std::unique_ptr<char[]> received_; // NOLINT(*-avoid-c-arrays): a buffer for curl to fill
 	std::mutex mutex_;                         ///< Guards queue_ and queuedBytes_.
 	std::deque<std::string> queue_;            ///< Messages sent and not yet encoded.
 	std::size_t queuedBytes_ = 0;              ///< Their size.
@@ -242,15 +251,15 @@ std::optional<network::Failure> ClientSocket::handshake(const std::stop_token& s
 		if(stop.stop_requested()) return std::nullopt;
 		if(answer.size() > maxResponseHeaderBytes) return network::Failure{"tooLarge", "The handshake is too large.", 0, {}};
 		if(Clock::now() >= deadline) return network::Failure{"timeout", "The handshake took too long.", 0, {}};
-		std::array<char, 4096> buffer{};
+		char* const buffer = receiveBuffer();
 		std::size_t received = 0;
-		const CURLcode code = curl_easy_recv(easy_.get(), buffer.data(), buffer.size(), &received);
+		const CURLcode code = curl_easy_recv(easy_.get(), buffer, handshakeReceiveBytes, &received);
 		if(code == CURLE_AGAIN) {
 			wait(false, longestWait);
 			continue;
 		}
 		if(code != CURLE_OK || received == 0) return network::Failure{"network", "The server closed the connection.", 0, {}};
-		answer.append(buffer.data(), received);
+		answer.append(buffer, received);
 	}
 	auto block = parseHeaderBlock(std::string_view{answer}.substr(0, end + 4));
 	if(!block) return network::Failure{"protocol", "The handshake's answer is malformed.", 0, {}};
@@ -296,13 +305,13 @@ std::optional<network::Failure> ClientSocket::loop(const std::stop_token& stop) 
 
 std::optional<network::Failure> ClientSocket::receive() {
 	for(;;) {
-		std::array<char, 16384> buffer{};
+		char* const buffer = receiveBuffer();
 		std::size_t received = 0;
-		const CURLcode code = curl_easy_recv(easy_.get(), buffer.data(), buffer.size(), &received);
+		const CURLcode code = curl_easy_recv(easy_.get(), buffer, receiveBytes, &received);
 		if(code == CURLE_AGAIN) return std::nullopt;
 		if(code != CURLE_OK) return network::Failure{"network", curl_easy_strerror(code), 0, {}};
 		if(received == 0) return network::Failure{"network", "The server closed the connection.", 0, {}};
-		reader_.feed({buffer.data(), received});
+		reader_.feed({buffer, received});
 		if(reader_.buffered() > network::defaultMaxBodyBytes + 16) return std::nullopt; // read the frames first
 	}
 }
@@ -351,17 +360,29 @@ void ClientSocket::answerClose(std::uint16_t code, std::optional<network::Failur
 		end = network::Failure{"network", "The server closed the connection (" + std::to_string(code) + ").", 0, {}};
 }
 
+char* ClientSocket::receiveBuffer() {
+	if(!received_) received_ = std::make_unique_for_overwrite<char[]>(receiveBytes); // NOLINT(*-avoid-c-arrays)
+	return received_.get();
+}
+
 bool ClientSocket::flush() {
+	std::size_t sent = 0; // the bytes of output_ sent: erased once, on the way out, not after each send
+	CURLcode code = CURLE_OK;
 	for(;;) {
 		// Messages wait in the queue, which send() bounds, until the bytes before them are out: taking them sooner
 		// would let a server that stops reading grow the output without limit
-		if(output_.empty() && !encodeQueue()) return true;
-		std::size_t sent = 0;
-		const CURLcode code = curl_easy_send(easy_.get(), output_.data(), output_.size(), &sent);
-		if(code == CURLE_AGAIN) return true;
-		if(code != CURLE_OK) return false;
-		output_.erase(0, sent);
+		if(sent == output_.size()) {
+			output_.clear();
+			sent = 0;
+			if(!encodeQueue()) break;
+		}
+		std::size_t count = 0;
+		code = curl_easy_send(easy_.get(), output_.data() + sent, output_.size() - sent, &count);
+		if(code != CURLE_OK) break;
+		sent += count;
 	}
+	output_.erase(0, sent);
+	return code == CURLE_OK || code == CURLE_AGAIN;
 }
 
 bool ClientSocket::encodeQueue() {

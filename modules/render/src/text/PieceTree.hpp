@@ -42,6 +42,12 @@ public:
 	/// @param offset Where, at most size().
 	/// @param bytes The bytes.
 	void insert(std::size_t offset, std::string_view bytes);
+	/// @brief Inserts bytes, taking the string itself as a buffer when it is large and holds little spare room, so a
+	/// whole file is not copied; otherwise it copies them, as insert(std::size_t, std::string_view) does.
+	/// @param offset Where, at most size().
+	/// @param bytes The bytes; taken when they are at least 64 KiB, at most 64 MiB, and their capacity at most an
+	/// eighth (plus 4 KiB) over their size, left as they were otherwise.
+	void insert(std::size_t offset, std::string&& bytes);
 	/// @brief Erases bytes.
 	/// @param offset The first, at most size().
 	/// @param length How many; fewer if the text ends first.
@@ -134,6 +140,11 @@ private:
 	/// @param buffer The buffer.
 	/// @param bytes The bytes.
 	void append(std::uint32_t buffer, std::string_view bytes);
+	/// @brief Records where bytes about to be appended to a buffer have their line feeds.
+	/// @param target The buffer.
+	/// @param base Where the bytes will start in it.
+	/// @param bytes The bytes.
+	static void recordBreaks(Buffer& target, std::size_t base, std::string_view bytes);
 	/// @brief Forgets a piece's use of its buffer, freeing the buffer when nothing uses it.
 	/// @param buffer The buffer.
 	void dropUse(std::uint32_t buffer) noexcept;

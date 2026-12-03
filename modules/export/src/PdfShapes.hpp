@@ -16,7 +16,7 @@ namespace affresco::detail {
 
 /// @brief Appends a number: at most three decimals, no trailing zeros, no exponent, never "-0".
 /// @param out Where it goes, followed by a space.
-/// @param value The number; not finite is written as 0.
+/// @param value The number; not finite, or too large to write in 48 characters, is written as 0.
 void appendNumber(std::string& out, double value);
 /// @brief Appends a transform as the six numbers of a matrix ("a b c d e f ").
 /// @param out Where it goes.

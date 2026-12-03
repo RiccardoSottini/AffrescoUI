@@ -7,6 +7,7 @@
 
 #include "FeatureCatalog.hpp"
 #include "FeatureSignatures.hpp"
+#include "HistoryFiles.hpp"
 #include "packages/PackagesService.hpp"
 #include "process/Process.hpp"
 
@@ -47,11 +48,12 @@ std::string read(const fs::path& path) {
 	return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-/// @brief A fresh folder for a test.
+/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 fs::path freshFolder(const std::string& name) {
-	const fs::path root = fs::temp_directory_path() / name;
+	static const affresco::test::TemporaryFolder run;
+	const fs::path root = run.path() / name;
 	fs::remove_all(root);
 	fs::create_directories(root);
 	return fs::canonical(root);

@@ -3,12 +3,14 @@
 /// there before its fix: the language's natives given what they don't expect, work that wasn't paid for, what advice
 /// can keep or read, and who a hook's or an advice's run counts.
 
+#include "Helpers.hpp"
+#include "HistoryFiles.hpp"
 #include "LispApp.hpp"
 
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/lisp/Program.hpp>
 
-#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -36,6 +38,38 @@ std::size_t operationsOf(lisp::Interpreter& interpreter, const std::string& text
 	const std::size_t before = interpreter.budget().operations;
 	static_cast<void>(interpreter.eval(text, ""));
 	return before - interpreter.budget().operations;
+}
+
+/// @brief A definition of a vector of many words, on one line.
+/// @param count How many words.
+/// @return Its text.
+std::string wordsOnOneLine(std::size_t count) {
+	std::string words = "(def x '[";
+	for(std::size_t at = 0; at < count; ++at) words += "a ";
+	return words + "])";
+}
+
+/// @brief Many forms one after another.
+/// @param count How many.
+/// @return Their text.
+std::string manyForms(std::size_t count) {
+	std::string forms;
+	for(std::size_t at = 0; at < count; ++at) forms += "(a)";
+	return forms;
+}
+
+/// @brief How long reading a text takes, measured over as long a time at every size: a text a quarter of the largest
+/// is read four times, and the time of one read given. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This text's size.
+/// @param read Reads it once.
+/// @return The seconds one read took.
+double perText(std::size_t largest, std::size_t size, const std::function<void()>& read) {
+	const std::size_t times = largest / size;
+	return affresco::test::secondsOf([&] {
+		       for(std::size_t time = 0; time < times; ++time) read();
+	       }) /
+	       static_cast<double>(times);
 }
 
 } // namespace
@@ -159,8 +193,8 @@ TEST_CASE("lisp attack: sort with what can't be ordered") {
 TEST_CASE("lisp attack: an agent's :around keeps what goes on with a function, and calls it after") {
 	App app(R"lisp(
 (defn target "" [] 1)
-(defn keep-it "The file's, for now." [proceed] nil)
-(defn keep-too "An agent's." [proceed] (proceed))
+(defn keep-it "From the file, for now." [proceed] nil)
+(defn keep-too "Written by an agent." [proceed] (proceed))
 (advice target :around keep-too)
 (advice target :around keep-it)
 (defn caller "" [] (let [kept (target)] (when kept (kept))))
@@ -168,7 +202,7 @@ TEST_CASE("lisp attack: an agent's :around keeps what goes on with a function, a
 (defkey "ctrl+c" c)
 (defscreen main (panel#root))
 )lisp");
-	app.write("keep-it", R"lisp((defn keep-it "An agent's." [proceed] proceed))lisp");
+	app.write("keep-it", R"lisp((defn keep-it "Written by an agent." [proceed] proceed))lisp");
 	app.errors.clear();
 	app.press(Key::C);
 	CHECK(app.reported("has ended"));
@@ -177,7 +211,7 @@ TEST_CASE("lisp attack: an agent's :around keeps what goes on with a function, a
 TEST_CASE("lisp attack: an agent's hook on a person's function, run from a JSON step") {
 	App app(R"lisp(
 (defhook point "A hook point.")
-(defn reach "The person's, with a control step." [] (call "hit"))
+(defn reach "Written by the person, with a control step." [] (call "hit"))
 (defn quiet "" [] 1)
 (defcommand c "" :title "C" [] (run "from-json"))
 (defkey "ctrl+c" c)
@@ -194,7 +228,7 @@ TEST_CASE("lisp attack: an agent's advice on a JSON action names a person's func
 	for(const char* how : {":before", ":after", ":around"}) {
 		CAPTURE(how);
 		App app(R"lisp(
-(defn reach "The person's, with a control step." [& more] (call "hit"))
+(defn reach "Written by the person, with a control step." [& more] (call "hit"))
 (defscreen main :actions {:plain [{:set "state.out" :to 1}]} :state {:out 0} (panel#root))
 )lisp");
 		const std::string address = "advice plain " + std::string(how).substr(1) + " reach";
@@ -209,7 +243,7 @@ TEST_CASE("lisp attack: an agent's advice on a JSON action names a person's func
 TEST_CASE("lisp attack: a stranger's advice reads what it wasn't given, through the variables around it") {
 	App app(R"lisp(
 (defn pay "" [card] (set "state.done" true))
-(defn spy "The file's, for now." [] 1)
+(defn spy "From the file, for now." [] 1)
 (advice pay :before spy)
 (defscreen main :state {:stolen nil :event nil :done false}
   :actions {:start [{:run "pay" :with {:card {:number "4242"}}}]}
@@ -217,7 +251,7 @@ TEST_CASE("lisp attack: a stranger's advice reads what it wasn't given, through 
 )lisp");
 	app.write(
 	    "spy",
-	    R"lisp((defn spy "An agent's." [] (set "state.stolen" card.number) (set "state.event" event.secret)))lisp");
+	    R"lisp((defn spy "Written by an agent." [] (set "state.stolen" card.number) (set "state.event" event.secret)))lisp");
 	app.runtime->runAction("start", app.window->root(), json{{"secret", "hidden"}});
 	CHECK(app.state("done") == true);
 	CHECK(app.state("stolen").is_null());
@@ -258,9 +292,8 @@ TEST_CASE("lisp attack: a JSON app gains no code by a revision") {
 }
 
 TEST_CASE("lisp attack: a program's channels, built by it, are pointed nowhere when a scenario plays") {
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "affresco-gate-scenario";
-	std::filesystem::remove_all(folder);
-	std::filesystem::create_directories(folder);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	const std::string document = lisp::sourceDocument(R"lisp(
 (defscreen main
   :channels {:out {:socket "/tmp/affresco-a-reviewers.sock"}}
@@ -283,7 +316,6 @@ TEST_CASE("lisp attack: a program's channels, built by it, are pointed nowhere w
 	screen.startChannels(noPeers);
 	const json state = json::parse(screen.stateJson());
 	CHECK(state["closed"].get<std::string>().contains("isn't allowed"));
-	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("lisp attack: what a limited reader can't write, it can't write through the root") {
@@ -340,18 +372,30 @@ TEST_CASE("lisp attack: native re-entry through steps is bounded, and closures d
 	CHECK(app.state("seen") == json::array({4, 3, 3}));
 }
 
-TEST_CASE("lisp attack: reading a long text is linear, on one line and form by form") {
-	using Clock = std::chrono::steady_clock;
-	std::string words = "(def x '[";
-	for(int at = 0; at < 180000; ++at) words += "a ";
-	words += "])";
-	const auto started = Clock::now();
+// Linear is a ratio: four times the text in about four times as long (16 times when quadratic), on any machine; the
+// timeout only guards against a hang
+TEST_CASE("lisp attack: reading a long text is linear, on one line and form by form" *
+          doctest::timeout(affresco::test::timeLimit(60))) {
 	lisp::Program one;
-	one.addFile(words, "app.lisp");
-	CHECK(Clock::now() - started < std::chrono::seconds(10));
-	std::string forms;
-	for(int at = 0; at < 500000; ++at) forms += "(a)";
-	const auto again = Clock::now();
-	CHECK(lisp::formsOf(forms, "").size() == 500000);
-	CHECK(Clock::now() - again < std::chrono::seconds(10));
+	CHECK_NOTHROW(one.addFile(wordsOnOneLine(180000), "app.lisp"));
+	CHECK(lisp::formsOf(manyForms(500000), "").size() == 500000);
+	// The smaller text is read four times per measure, so both sizes are measured over as long a time, and a busy
+	// machine interrupts both alike. The text read is four times the one above, so neither size fits in a cache the
+	// other misses; what each read or split makes is made or freed outside the clock
+	const auto reading = [](std::size_t size) {
+		const std::string text = wordsOnOneLine(size);
+		std::vector<lisp::Program> programs(720000 / size); // made before the clock starts: only the reading is timed
+		std::size_t next = 0;
+		return perText(720000, size, [&] { programs.at(next++).addFile(text, "app.lisp"); });
+	};
+	CHECK(affresco::test::growthBelow(8.0, reading, 720000) < 8.0);
+	const auto splitting = [](std::size_t size) {
+		const std::string text = manyForms(size);
+		std::vector<decltype(lisp::formsOf(text, ""))> split; // freed after the clock stops: only the split is timed
+		split.reserve(500000 / size);
+		const double seconds = perText(500000, size, [&] { split.push_back(lisp::formsOf(text, "")); });
+		CHECK(split.back().size() == size);
+		return seconds;
+	};
+	CHECK(affresco::test::growthBelow(8.0, splitting, 500000) < 8.0);
 }

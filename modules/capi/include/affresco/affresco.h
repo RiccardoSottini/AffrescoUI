@@ -194,7 +194,11 @@ AFR_API afr_status afr_screen_create_from_file(const char* path, const afr_optio
 AFR_API afr_status afr_screen_create_from_string(const char* json, size_t length, const char* base_directory,
                                                  const afr_options* options, afr_screen** screen);
 
-/** @brief Closes a screen and frees it (embedded: with the host's context current). NULL is ignored. */
+/**
+ * @brief Closes a screen and frees it (embedded: with the host's context current). NULL is ignored. A callback or a
+ * posted task may call it: the screen is then freed when the outermost call into it returns, and is not to be used
+ * after that call.
+ */
 AFR_API void afr_screen_destroy(afr_screen* screen);
 
 /**
@@ -290,7 +294,8 @@ AFR_API afr_status afr_screen_run(afr_screen* screen);
 AFR_API afr_status afr_screen_quit(afr_screen* screen);
 
 /**
- * @brief Headless or embedded: runs posted tasks, timers and deferred work. Headless moves its clock first.
+ * @brief Headless or embedded: runs posted tasks, timers and deferred work. Headless moves its clock first. A callback
+ * or a posted task may call it again: that step runs only the tasks posted since the outer one started.
  * @param screen The screen.
  * @param milliseconds How far to move the clock (0 to 1e9), headless; ignored when embedded.
  */
@@ -368,7 +373,9 @@ AFR_API afr_status afr_screen_render_texture(afr_screen* screen, int width, int 
 AFR_API afr_status afr_screen_render_rgba(afr_screen* screen, int* width, int* height, uint8_t** rgba);
 
 /**
- * @brief Accepts peers (a person's client, the MCP server, other programs) on a local socket.
+ * @brief Accepts peers (a person's client, the MCP server, other programs) on a local socket. The socket directory is
+ * created if missing and made private (POSIX: 0700); one that is a link, or another user's, is refused with
+ * AFR_ERROR_STATE.
  * @param screen The screen.
  * @param name The socket's file name, inside the socket directory (no separators), e.g. "agent.sock".
  * @param author The name its peers' changes are authored as, which the document's "permissions" know them by, e.g.

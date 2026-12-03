@@ -4,6 +4,7 @@
 /// itself the same gets data of its own. Screen::setDataAside() frees a place's names again, its data kept aside.
 
 #include "ScreenFiles.hpp"
+#include "StateFile.hpp"
 
 #include "affresco/Screen.hpp"
 #include "affresco/core/Log.hpp"
@@ -55,7 +56,7 @@ std::optional<std::string> readRecord(const std::filesystem::path& record) {
 /// @param place recordedText() of the place.
 void writeRecord(const std::filesystem::path& record, const std::string& place) {
 	std::error_code error;
-	std::filesystem::create_directories(record.parent_path(), error);
+	makePrivateFolders(record.parent_path(), error); // the place's data folder: the person's own
 	std::ofstream file(record, std::ios::binary | std::ios::trunc);
 	if(!error && file << place << '\n') return;
 	affresco::log(LogLevel::Warning, "AffrescoUI screen: could not record whose data " + record.parent_path().string() +

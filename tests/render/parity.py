@@ -45,8 +45,9 @@ def render(tool, screen, out):
     return None if run.returncode == 0 else (run.stderr or run.stdout).strip()
 
 
-def main():
-    args, build, only, report = sys.argv[1:], "build", None, False
+def parse_arguments(args):
+    """Reads the options: (build, only, report); the usage ends the program on anything else."""
+    build, only, report = "build", None, False
     while args:
         arg = args.pop(0)
         if arg == "--build" and args:
@@ -57,6 +58,31 @@ def main():
             report = True
         else:
             sys.exit(__doc__)
+    return build, only, report
+
+
+def compare_example(tool, name, scratch):
+    """Draws one example's JSON and Lisp entries and compares them, printing the result.
+
+    Returns "same", "different", "error", or None when the example doesn't have both notations."""
+    json_entry = entry_of(os.path.join(EXAMPLES, name, "json"))
+    lisp_entry = entry_of(os.path.join(EXAMPLES, name, "lisp"))
+    if not json_entry or not lisp_entry:
+        return None
+    pictures = [os.path.join(scratch, name + "-json.png"), os.path.join(scratch, name + "-lisp.png")]
+    problem = render(tool, json_entry, pictures[0]) or render(tool, lisp_entry, pictures[1])
+    if problem:
+        print(f"{name}: could not draw: {problem}")
+        return "error"
+    with open(pictures[0], "rb") as first, open(pictures[1], "rb") as second:
+        same = first.read() == second.read()
+    print(f"{name}: {'same' if same else 'DIFFERENT'}")
+    return "same" if same else "different"
+
+
+def main():
+    """Compares every example with both notations (or --only one) and fails on a difference or an error."""
+    build, only, report = parse_arguments(sys.argv[1:])
     tool = os.path.join(build, "affrescoui")
     if not os.path.exists(tool):
         sys.exit("parity: no " + tool + ": build the library first")
@@ -65,21 +91,11 @@ def main():
         for name in sorted(os.listdir(EXAMPLES)):
             if only and name != only:
                 continue
-            json_entry = entry_of(os.path.join(EXAMPLES, name, "json"))
-            lisp_entry = entry_of(os.path.join(EXAMPLES, name, "lisp"))
-            if not json_entry or not lisp_entry:
-                continue
-            pictures = [os.path.join(scratch, name + "-json.png"), os.path.join(scratch, name + "-lisp.png")]
-            problem = render(tool, json_entry, pictures[0]) or render(tool, lisp_entry, pictures[1])
-            if problem:
+            result = compare_example(tool, name, scratch)
+            if result == "error":
                 errors.append(name)
-                print(f"{name}: could not draw: {problem}")
-                continue
-            with open(pictures[0], "rb") as first, open(pictures[1], "rb") as second:
-                same = first.read() == second.read()
-            if not same:
+            elif result == "different":
                 failed.append(name)
-            print(f"{name}: {'same' if same else 'DIFFERENT'}")
     if errors or (failed and not report):
         sys.exit(f"parity: {len(failed)} differ, {len(errors)} could not be drawn")
 

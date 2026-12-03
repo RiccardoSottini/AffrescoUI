@@ -176,6 +176,29 @@ std::string byPattern(std::string_view pattern, const Moment& moment, const Loca
 	return out;
 }
 
+/// @brief A relative time's unit, singular or plural ("day", "days").
+/// @param unit Its name.
+/// @return Its index, or relativeUnitCount if none.
+std::size_t relativeUnitIndex(std::string_view unit) noexcept {
+	static constexpr std::array<std::string_view, relativeUnitCount> units{"year", "month",  "week",  "day",
+	                                                                       "hour", "minute", "second"};
+	if(unit.ends_with('s')) unit.remove_suffix(1);
+	std::size_t index = 0;
+	while(index < units.size() && units[index] != unit) ++index;
+	return index;
+}
+
+/// @brief Writes a relative time's pattern with its number in place of "{0}".
+/// @param text Receives it.
+/// @param pattern The pattern.
+/// @param number The number, formatted.
+void writeRelative(std::string& text, std::string_view pattern, std::string_view number) {
+	text.clear();
+	for(std::size_t i = 0; i < pattern.size(); ++i)
+		if(pattern.substr(i).starts_with("{0}")) text += number, i += 2;
+		else text += pattern[i];
+}
+
 } // namespace
 
 std::string formatDate(const LocaleData& locale, double milliseconds, std::string_view pattern, bool universal) {
@@ -193,12 +216,8 @@ std::string formatTime(const LocaleData& locale, double milliseconds, std::strin
 }
 
 bool formatRelative(const LocaleData& locale, double value, std::string_view unit, std::string& text) {
-	static constexpr std::array<std::string_view, relativeUnitCount> units{"year", "month",  "week",  "day",
-	                                                                       "hour", "minute", "second"};
-	if(unit.ends_with('s')) unit.remove_suffix(1);
-	std::size_t index = 0;
-	while(index < units.size() && units[index] != unit) ++index;
-	if(index == units.size() || !std::isfinite(value)) return false;
+	const std::size_t index = relativeUnitIndex(unit);
+	if(index == relativeUnitCount || !std::isfinite(value)) return false;
 	const RelativeUnit& data = locale.relative[index];
 
 	if(std::trunc(value) == value && std::fabs(value) <= 1) {
@@ -213,11 +232,7 @@ bool formatRelative(const LocaleData& locale, double value, std::string_view uni
 	const auto& patterns = value < 0 ? data.past : data.future;
 	std::string_view pattern = patterns[static_cast<std::size_t>(pluralCategory(locale, size, decimals))];
 	if(pattern.empty()) pattern = patterns[static_cast<std::size_t>(Plural::Other)];
-	const std::string number = formatNumber(locale, size, decimals, decimals);
-	text.clear();
-	for(std::size_t i = 0; i < pattern.size(); ++i)
-		if(pattern.substr(i).starts_with("{0}")) text += number, i += 2;
-		else text += pattern[i];
+	writeRelative(text, pattern, formatNumber(locale, size, decimals, decimals));
 	return true;
 }
 

@@ -4,6 +4,7 @@
 /// the Launcher itself on temporary folders: an app created blank and from an example, listed, duplicated and deleted,
 /// and one exported to a file and installed from it through the packages service.
 
+#include "Helpers.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder
 
 #include <affresco/PackagesProvider.hpp>
@@ -396,7 +397,12 @@ TEST_CASE("launcher: a detached run is started, gives its pid, and takes no inpu
 	    });
 	INFO(report.text());
 	CHECK(report.failed() == 0);
-	for(int i = 0; i < 200 && !fs::exists(touched); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	// Waited for until it shows, up to 10 s (longer in a Debug or sanitizer build; before, 2 s a loaded machine missed)
+	const auto deadline =
+	    std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	                                           std::chrono::duration<double>(affresco::test::timeLimit(10.0)));
+	while(!fs::exists(touched) && std::chrono::steady_clock::now() < deadline)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	CHECK(fs::exists(touched)); // it ran, though nothing waited for it
 }
 #endif

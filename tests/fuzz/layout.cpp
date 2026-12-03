@@ -5,6 +5,10 @@
 ///
 /// The input is a JSON node, put in a screen as the root's only child. A screen that loads is built into a headless
 /// window, laid out at two sizes, and its geometry refreshed each time (detail::GeometryCache, no OpenGL).
+///
+/// Then incremental layout is held to a full pass: edits drawn from the input (children added in their tens, taken,
+/// moved and removed, sizes, visibility, growth, the window's size) are each laid out, recorded, laid out again from
+/// scratch (Window::invalidate()) and compared, bit for bit.
 
 #include "Fuzz.hpp"
 
@@ -13,12 +17,16 @@
 
 #include <affresco/affresco.hpp>
 
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
+#include <random>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -49,6 +57,108 @@ void checkTree(const affresco::Panel& panel) {
 		}
 	}
 	for(const auto& child : panel.children()) checkTree(*child);
+}
+
+/// @brief Every panel of a tree, depth first.
+/// @param panel The tree.
+/// @param out Receives the panels.
+void collect(affresco::Panel& panel, std::vector<affresco::Panel*>& out) {
+	out.push_back(&panel);
+	for(const auto& child : panel.children()) collect(*child, out);
+}
+
+/// @brief A rectangle's bits, so that a NaN compares equal to itself.
+/// @param rect The rectangle.
+/// @param out Receives its four edges' bits.
+void addBits(const affresco::Rect& rect, std::vector<std::uint32_t>& out) {
+	for(const float edge : {rect.left, rect.top, rect.right, rect.bottom})
+		out.push_back(std::bit_cast<std::uint32_t>(edge));
+}
+
+/// @brief What layout gave every panel of a window: frames, bounds, clips, scroll offsets, whether shown.
+/// @param window The window.
+/// @return Their bits, depth first.
+std::vector<std::uint32_t> placed(affresco::Window& window) {
+	std::vector<affresco::Panel*> panels;
+	collect(window.root(), panels);
+	std::vector<std::uint32_t> bits;
+	for(const affresco::Panel* panel : panels) {
+		addBits(panel->frame(), bits);
+		addBits(panel->bounds(), bits);
+		addBits(panel->childClip(), bits);
+		bits.push_back(std::bit_cast<std::uint32_t>(panel->scrollOffset().x));
+		bits.push_back(std::bit_cast<std::uint32_t>(panel->scrollOffset().y));
+		bits.push_back(panel->isShown() ? 1U : 0U);
+	}
+	return bits;
+}
+
+/// @brief A plain panel of a size, as an edit adds.
+/// @param random The edits' generator.
+/// @return The panel.
+std::unique_ptr<affresco::Panel> newPanel(std::mt19937& random) {
+	auto panel = std::make_unique<affresco::Panel>();
+	panel->setSize(affresco::px(static_cast<float>(random() % 200U)), affresco::px(static_cast<float>(random() % 60U)));
+	return panel;
+}
+
+/// @brief Edits a panel of the window, or the window.
+/// @param window The window.
+/// @param random The edits' generator.
+void edit(affresco::Window& window, std::mt19937& random) {
+	std::vector<affresco::Panel*> panels;
+	collect(window.root(), panels);
+	affresco::Panel& panel = *panels[random() % panels.size()];
+	const std::size_t count = panel.children().size();
+	const std::size_t at = count == 0 ? 0 : random() % count;
+	const float length = static_cast<float>(random() % 300U);
+	switch(count == 0 ? random() % 2U * 6U : random() % 10U) {
+	case 0:
+		for(unsigned i = 1U + random() % 24U; i > 0; --i) panel.addChild(newPanel(random));
+		break;
+	case 1:
+		static_cast<void>(panel.takeChild(at));
+		break;
+	case 2:
+		panel.removeChildren(at);
+		break;
+	case 3:
+		panel.moveChild(at, random() % count);
+		break;
+	case 4:
+		panel.insertChild(at, newPanel(random));
+		break;
+	case 5:
+		panel.children()[at]->setVisible(!panel.children()[at]->isVisible());
+		break;
+	case 6:
+		if(random() % 2U == 0) panel.setHeight(affresco::px(length));
+		else panel.setWidth(affresco::px(length));
+		break;
+	case 7:
+		panel.children()[at]->setGrow(static_cast<float>(random() % 3U));
+		break;
+	case 8:
+		window.setSize(100 + static_cast<int>(random() % 800U), 100 + static_cast<int>(random() % 800U));
+		break;
+	default:
+		panel.replaceChild(at, newPanel(random));
+	}
+}
+
+/// @brief Edits the window's tree again and again, and checks each incremental layout against a full one.
+/// @param window The window, laid out.
+/// @param seed Draws the edits.
+void checkIncremental(affresco::Window& window, std::uint32_t seed) {
+	std::mt19937 random(seed);
+	for(int round = 0; round < 12; ++round) {
+		edit(window, random);
+		window.render();
+		const std::vector<std::uint32_t> incremental = placed(window);
+		window.invalidate();
+		window.render();
+		if(placed(window) != incremental) affresco::fuzz::broken("an incremental layout gives a full one's frames");
+	}
 }
 
 } // namespace
@@ -85,5 +195,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		static_cast<void>(cache.refresh(affresco::detail::takeFrame(*window)));
 		checkTree(window->root());
 	}
+
+	std::uint32_t seed = 2166136261U; // FNV-1a of the input: the same input, the same edits
+	for(std::size_t i = 0; i < size; ++i) seed = (seed ^ data[i]) * 16777619U;
+	checkIncremental(*window, seed);
 	return 0;
 }

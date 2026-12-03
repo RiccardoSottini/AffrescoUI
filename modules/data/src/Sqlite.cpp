@@ -142,6 +142,12 @@ std::string Statement::text(int column) const {
 	return {reinterpret_cast<const char*>(value), static_cast<std::size_t>(sqlite3_column_bytes(statement_, column))};
 }
 
+std::string_view Statement::textView(int column) const noexcept {
+	const unsigned char* value = sqlite3_column_text(statement_, column);
+	if(!value) return {};
+	return {reinterpret_cast<const char*>(value), static_cast<std::size_t>(sqlite3_column_bytes(statement_, column))};
+}
+
 std::int64_t Statement::integer(int column) const noexcept { return sqlite3_column_int64(statement_, column); }
 
 bool Statement::isNull(int column) const noexcept { return sqlite3_column_type(statement_, column) == SQLITE_NULL; }

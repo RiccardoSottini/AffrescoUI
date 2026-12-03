@@ -3,8 +3,9 @@
 /// clause and its errors, places kept, aliases of one file only, required files loaded once and only from the app's
 /// folder, the form kept from revisions, and the command line's ns.
 
-#include "../../modules/lisp/src/Machine.hpp"
-#include "../../modules/lisp/src/Namespaces.hpp"
+#include "../../modules/lisp/src/machine/Machine.hpp"
+#include "../../modules/lisp/src/machine/Namespaces.hpp"
+#include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/core/Json.hpp>
@@ -35,12 +36,14 @@ namespace {
 /// The files of an app, by path from its folder.
 using Files = std::map<std::string, std::string>;
 
-/// @brief Writes an app's files into a fresh folder of the system's temporary folder, with an app.json.
+/// @brief Writes an app's files into a fresh folder, in a folder of this run's own (removed when the tests end), with
+/// an app.json.
 /// @param name The folder's name.
 /// @param files The files.
 /// @return The folder.
 std::filesystem::path writeApp(const std::string& name, const Files& files) {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / ("affrescoui-namespaces-" + name);
+	static const affresco::test::TemporaryFolder run;
+	const std::filesystem::path root = run.path() / name;
 	std::filesystem::remove_all(root);
 	const std::filesystem::path app = root / "app";
 	Files all = files;

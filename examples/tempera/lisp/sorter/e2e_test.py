@@ -11,15 +11,15 @@ Usage: e2e_test.py BUILD_DIR
 
 import json
 import os
-import shutil
-import socket
 import subprocess
 import sys
-import tempfile
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPERA = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TEMPERA)))
+
+sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
+from mcp_harness import connect, fail, launch, receive  # noqa: E402  pylint: disable=wrong-import-position
 
 LIVE_SCENARIOS = {"format": "affrescoui-scenarios", "version": 2, "screens": TEMPERA, "screen": "index.screen.lisp",
                   "scenarios": [{"name": "tempera-sorter-live", "steps": [
@@ -32,21 +32,9 @@ LIVE_SCENARIOS = {"format": "affrescoui-scenarios", "version": 2, "screens": TEM
 class StudioPeer:
     """A `studio` peer's connection to the host: one JSON object per line."""
 
-    def __init__(self, path, timeout=20.0):
-        deadline = time.monotonic() + timeout
-        while True:
-            self.socket = socket.socket(socket.AF_UNIX)
-            try:
-                self.socket.connect(path)
-                break
-            except OSError:
-                self.socket.close()
-                if time.monotonic() > deadline:
-                    sys.exit(f"the host never opened {os.path.basename(path)}")
-                time.sleep(0.1)
-        self.socket.settimeout(120)
-        self.stream = self.socket.makefile("rwb")
-        self.stream.readline()  # hello
+    def __init__(self, path):
+        """Connects to the host's studio socket, waiting for the host to open it; reads wait two minutes at most."""
+        self.socket, self.stream = connect(path, read_timeout=120)
         self.next_id = 0
 
     def send(self, message):
@@ -57,10 +45,7 @@ class StudioPeer:
     def until(self, wanted):
         """Reads messages until one that wanted() accepts, and returns it."""
         while True:
-            line = self.stream.readline()
-            if not line:
-                sys.exit("the host closed the studio peer's connection")
-            message = json.loads(line)
+            message = receive(self.stream)
             if wanted(message):
                 return message
 
@@ -89,14 +74,16 @@ def install(build, sockets, studio):
         review = studio.ask({"type": "getDocument"})
         head = next((p["head"] for p in review.get("proposals", []) if p["id"] == proposal), None)
     applied = studio.ask({"type": "accept", "proposal": proposal, "head": head})
-    assert applied.get("type") in ("applied", "done"), applied
+    if applied.get("type") not in ("applied", "done"):
+        fail(applied)
     return reply
 
 
 def check_live(build, work, studio):
     """The live document plays the sorter, history and blame show the install, and undo removes it."""
     live = studio.ask({"type": "getDocument"})
-    assert "slideSorter" in live["document"].get("features", {}), "not installed"
+    if "slideSorter" not in live["document"].get("features", {}):
+        fail("not installed")
     document, scenarios = os.path.join(work, "live.json"), os.path.join(work, "live.scenarios.json")
     with open(document, "w", encoding="utf-8") as file:
         json.dump(live["document"], file)  # its state as declared: the live one holds the feature's own
@@ -107,12 +94,16 @@ def check_live(build, work, studio):
     if run.returncode != 0:
         sys.exit(run.stdout + run.stderr)
     history = studio.ask({"type": "getHistory"})["entries"]
-    assert any("Install slideSorter from app:sinopia" in entry.get("message", "") for entry in history), history
+    if not any("Install slideSorter from app:sinopia" in entry.get("message", "") for entry in history):
+        fail(history)
     blame = studio.ask({"type": "blame", "target": "/features/slideSorter"})
-    assert blame.get("commit", {}).get("author") in ("agent", "studio"), blame
+    if blame.get("commit", {}).get("author") not in ("agent", "studio"):
+        fail(blame)
     undone = studio.ask({"type": "undo"})
-    assert undone.get("type") in ("applied", "done"), undone
-    assert "slideSorter" not in studio.ask({"type": "getDocument"})["document"].get("features", {}), "not undone"
+    if undone.get("type") not in ("applied", "done"):
+        fail(undone)
+    if "slideSorter" in studio.ask({"type": "getDocument"})["document"].get("features", {}):
+        fail("not undone")
 
 
 def main():
@@ -120,23 +111,15 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     build = os.path.abspath(sys.argv[1])
-    work = tempfile.mkdtemp(prefix="afr-ts-")  # short: socket paths are limited to about 100 bytes
-    sockets = os.path.join(work, "s")
-    host = subprocess.Popen([os.path.join(build, "affrescoui_launcher"), os.path.join(TEMPERA, "index.screen.lisp"),
-                             "--socket", sockets, "--data", os.path.join(work, "data"),
-                             "--grant", "files", "--grant", "assistant"],  # what Tempera's app.json asks, unasked
-                            env=dict(os.environ, AFFRESCOUI_SOCKET_DIR=sockets),
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        studio = StudioPeer(os.path.join(sockets, "studio.sock"))
-        reply = install(build, sockets, studio)
-        assert "slide sorter" in reply.get("text", ""), reply
-        check_live(build, work, studio)
+    with launch("afr-ts-") as session:  # short: socket paths are limited to about 100 bytes
+        session.start_host(build, os.path.join(TEMPERA, "index.screen.lisp"),
+                           "--grant", "files", "--grant", "assistant")  # what Tempera's app.json asks, unasked
+        studio = StudioPeer(os.path.join(session.sockets, "studio.sock"))
+        reply = install(build, session.sockets, studio)
+        if "slide sorter" not in reply.get("text", ""):
+            fail(reply)
+        check_live(build, session.work, studio)
         studio.socket.close()
-    finally:
-        host.terminate()
-        host.wait(timeout=10)
-    shutil.rmtree(work, ignore_errors=True)
     print("tempera: the slide sorter installed into Tempera by an agent, reviewed, docked, reordering and undone")
 
 

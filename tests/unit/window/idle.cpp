@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <random>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -42,11 +43,12 @@ affresco::Screen templateScreen(const std::filesystem::path& folder) {
 	return Screen::fromString(text.str(), folder);
 }
 
-/// @brief Runs the event loop for one real second: a thread posts quit() at its end, as the idle benchmark does.
+/// @brief Runs the event loop for some real time: a thread posts quit() at its end, as the idle benchmark does.
 /// @param app The application.
-void runOneSecond(affresco::Application& app) {
-	const std::jthread stopper([&app] {
-		std::this_thread::sleep_for(std::chrono::seconds(1));
+/// @param time How long.
+void runFor(affresco::Application& app, std::chrono::milliseconds time) {
+	const std::jthread stopper([&app, time] {
+		std::this_thread::sleep_for(time);
 		app.post([&app] { app.quit(); });
 	});
 	app.run();
@@ -70,12 +72,42 @@ Counts countsOf(const affresco::Application& app, const affresco::Screen& screen
 	        app.turns(affresco::Application::Wake::Timer)};
 }
 
+/// @brief Runs the event loop until two quarter seconds in a row turn it only for timers and the quit, for at most ten
+/// seconds: onLoad, the first frame and the first timers have done their work, and so has what the system sends a new
+/// window. (Before, one second was taken for that, which a loaded machine could overrun.)
+/// @param app The application.
+/// @param screen The screen.
+/// @param window Its window.
+void settle(affresco::Application& app, const affresco::Screen& screen, const affresco::Window& window) {
+	for(int slice = 0, quiet = 0; slice < 40 && quiet < 2; ++slice) {
+		const Counts before = countsOf(app, screen, window);
+		runFor(app, std::chrono::milliseconds(250));
+		const Counts after = countsOf(app, screen, window);
+		quiet = after.turns - before.turns == after.timers - before.timers + 1 ? quiet + 1 : 0;
+	}
+}
+
+/// @brief Runs the event loop until a fifth of a second turns it only for the timer that quits it, at most twenty
+/// times: what the system sends a new window has come. (Before, one fifth of a second was taken for that.)
+/// @param app The application.
+/// @param window The window.
+void settle(affresco::Application& app, affresco::Window& window) {
+	for(int slice = 0; slice < 20; ++slice) {
+		const std::uint64_t turns = app.turns();
+		window.setTimer(200, [&app] { app.quit(); });
+		app.run();
+		if(app.turns() - turns == 1) return;
+	}
+}
+
 } // namespace
 
 TEST_CASE("idle: an idle second of every template runs no update, draws nothing and wakes only for its timers") {
 	const std::filesystem::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
 	// Channels find no host, so a channel that reconnects takes its retry path, as in the benchmarks
-	const std::filesystem::path noHost = std::filesystem::temp_directory_path() / "affrescoui-idle-no-host";
+	// A name of its own, so parallel runs don't meet; nothing is created there
+	const std::filesystem::path noHost =
+	    std::filesystem::temp_directory_path() / ("affrescoui-idle-no-host-" + std::to_string(std::random_device{}()));
 	for(const std::string& name : templateNames(examples)) {
 		CAPTURE(name);
 		affresco::Application app({nullptr, true}); // hidden windows
@@ -84,11 +116,11 @@ TEST_CASE("idle: an idle second of every template runs no update, draws nothing 
 		screen.setSocketDirectory(noHost);
 		const affresco::Window& window = screen.createWindow(app);
 
-		runOneSecond(app); // settles: onLoad, the first frame and the first timers do their work
+		settle(app, screen, window);
 		const bool timerPending = window.secondsToNextTimer().has_value();
 		const Counts before = countsOf(app, screen, window);
 		const std::string state = screen.stateJson();
-		runOneSecond(app);
+		runFor(app, std::chrono::seconds(1));
 		const Counts after = countsOf(app, screen, window);
 
 		// Every turn but the quit's was a timer due, and few were: a timer that re-arms every frame would show here
@@ -119,8 +151,7 @@ TEST_CASE("idle: a repeating timer turns the event loop once per run, and the tu
 		if(++runs == 5) app.quit();
 		else window.setTimer(40, every);
 	};
-	window.setTimer(200, [&app] { app.quit(); });
-	app.run(); // settles: what the system sends a new window comes now
+	settle(app, window);
 
 	using Wake = affresco::Application::Wake;
 	const std::uint64_t turns = app.turns();

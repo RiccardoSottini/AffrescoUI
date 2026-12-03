@@ -5,6 +5,7 @@
 #include "affresco/automation/Scenarios.hpp"
 
 #include "Headless.hpp" // the render module's headless window and manual clock
+#include "Internal.hpp"
 #include "Player.hpp"
 #include "ScratchFolder.hpp" // the screen module's
 
@@ -18,7 +19,6 @@
 #include <fstream>
 #include <memory>
 #include <optional>
-#include <sstream>
 
 namespace affresco::automation {
 
@@ -29,11 +29,9 @@ namespace {
 /// @return Its text.
 /// @throws std::runtime_error If it can't be read.
 std::string readText(const std::filesystem::path& path) {
-	const std::ifstream file(path, std::ios::binary);
+	std::ifstream file(path, std::ios::binary);
 	if(!file) throw std::runtime_error("could not read " + path.string());
-	std::stringstream text;
-	text << file.rdbuf();
-	return text.str();
+	return detail::readRest(file, path);
 }
 
 /// @brief A whole number of a screen's "window" section, or its default (Screen::createWindow's defaults: 800 x 600,

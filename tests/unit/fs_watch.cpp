@@ -2,6 +2,8 @@
 /// @brief The file watcher: ignore globs, a DirectoryModel's listing and its change ranges as files come and go, and
 /// the `watch` provider's stream, confined to its root.
 
+#include "Helpers.hpp"
+#include "HistoryFiles.hpp"
 #include "Providers.hpp"
 #include "files/Watcher.hpp"
 
@@ -12,11 +14,13 @@
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 using affresco::json;
@@ -25,6 +29,24 @@ using affresco::services::DirectoryModel;
 using affresco::services::globMatches;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
+
+/// @brief How long a test waits for the system at most: ten seconds, scaled as timeLimit() scales a build's times, so a
+/// loaded or instrumented machine waits longer (only a failing wait waits that long).
+constexpr std::chrono::milliseconds longestWait{static_cast<long long>(affresco::test::timeLimit(10.0) * 1000)};
 
 /// @brief An executor whose posted tasks the test runs by hand, on the main thread.
 class PumpedExecutor final : public affresco::Executor {
@@ -40,7 +62,7 @@ public:
 	/// @param done The condition, checked after each batch.
 	/// @param most How long at most.
 	/// @return Whether it held in time.
-	bool pumpUntil(const std::function<bool()>& done, std::chrono::milliseconds most = std::chrono::seconds(10)) {
+	bool pumpUntil(const std::function<bool()>& done, std::chrono::milliseconds most = longestWait) {
 		const auto end = std::chrono::steady_clock::now() + most;
 		while(!done()) {
 			std::vector<std::function<void()>> tasks;
@@ -60,25 +82,11 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Waiting to run.
 };
 
-/// @brief A folder of its own under the system's temporary folder (canonical, as roots are), removed at the end.
-struct TemporaryFolder {
-	std::filesystem::path path; ///< The folder.
-	/// @brief Makes it, empty.
-	/// @param name Its name.
-	explicit TemporaryFolder(const char* name) {
-		const std::filesystem::path made = std::filesystem::temp_directory_path() / name;
-		std::filesystem::remove_all(made);
-		std::filesystem::create_directories(made);
-		path = std::filesystem::canonical(made);
-	}
-	~TemporaryFolder() {
-		std::error_code ignored;
-		std::filesystem::remove_all(path, ignored);
-	}
-	TemporaryFolder(const TemporaryFolder&) = delete;
-	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	TemporaryFolder(TemporaryFolder&&) = delete;
-	TemporaryFolder& operator=(TemporaryFolder&&) = delete;
+/// @brief A new, empty folder of its own under the system's temporary folder (a unique name, so two runs at once
+/// never share it), by its canonical path, as roots are; removed with everything in it at the end.
+struct WatchedFolder {
+	affresco::test::TemporaryFolder made;                                 ///< The folder, removed at the end.
+	std::filesystem::path path = std::filesystem::canonical(made.path()); ///< Its canonical path.
 };
 
 /// @brief Writes a text file.
@@ -126,9 +134,9 @@ private:
 
 /// @brief Waits for a condition, polling.
 /// @param done The condition.
-/// @return Whether it held within 10 seconds.
+/// @return Whether it held within longestWait.
 bool waitFor(const std::function<bool()>& done) {
-	const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+	const auto end = std::chrono::steady_clock::now() + longestWait;
 	while(!done())
 		if(std::chrono::steady_clock::now() > end) return false;
 		else std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -163,23 +171,49 @@ TEST_CASE("fs watch: globs keep their meaning at the edges") {
 	CHECK_FALSE(globMatches(std::string(300, 'a') + "?", std::string(300, 'a')));
 }
 
-TEST_CASE("fs watch: a pathological ignore glob takes linear time") {
+// Linear time is a growth: a name four times as long takes about four times as long to match, where a glob that
+// backtracked would take longer at each size than the run has. A ratio, not a time, so a loaded or instrumented
+// machine passes as an idle one does; the time limit only ends a run that backtracks
+TEST_CASE("fs watch: a pathological ignore glob takes linear time" * doctest::timeout(affresco::test::timeLimit(10))) {
 	// A screen gives the globs (up to 64, of up to 200 bytes): one that backtracked would stall the watcher's thread
 	std::string glob;
 	for(int star = 0; star < 40; ++star) glob += "*a";
 	glob += 'b';
-	const std::string name(150, 'a');
-	std::string deep;
-	for(int level = 0; level < 64; ++level) deep += "a/";
-	const auto started = std::chrono::steady_clock::now();
-	CHECK_FALSE(globMatches(glob, name));
-	CHECK_FALSE(globMatches(glob, "src/" + name));
-	CHECK_FALSE(globMatches("**/a/**/a/**/a/**/b", deep));
-	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(1));
+	const auto deep = [](std::size_t levels) {
+		std::string path;
+		for(std::size_t level = 0; level < levels; ++level) path += "a/";
+		return path;
+	};
+	CHECK_FALSE(globMatches(glob, std::string(150, 'a')));
+	CHECK_FALSE(globMatches(glob, "src/" + std::string(150, 'a')));
+	CHECK_FALSE(globMatches("**/a/**/a/**/a/**/b", deep(64)));
+	const std::vector<std::pair<std::string, std::function<std::string(std::size_t)>>> shapes = {
+	    {glob, [](std::size_t size) { return std::string(size, 'a'); }},
+	    {glob, [](std::size_t size) { return "src/" + std::string(size, 'a'); }},
+	    {"**/a/**/a/**/a/**/b", [&](std::size_t size) { return deep(size / 2U); }}};
+	for(const auto& [pattern, path] : shapes) {
+		CAPTURE(pattern);
+		const double growth = affresco::test::growthBelow(
+		    8.0,
+		    [&](std::size_t size) {
+			    const std::string name = path(size);
+			    bool matched = false;
+			    const double seconds = perRun(600, size, [&] {
+				    return affresco::test::secondsOf([&] { // many times: a single match is microseconds
+					    for(int time = 0; time < 200; ++time) matched = globMatches(pattern, name) || matched;
+				    });
+			    });
+			    CHECK_FALSE(matched);
+			    return seconds;
+		    },
+		    600);
+		CAPTURE(growth);
+		CHECK(growth < 8.0);
+	}
 }
 
 TEST_CASE("fs watch: a directory model lists folders first, by name, and leaves ignored paths out") {
-	const TemporaryFolder folder("affrescoui-fs-watch-list");
+	const WatchedFolder folder;
 	std::filesystem::create_directories(folder.path / "src" / "deep");
 	std::filesystem::create_directories(folder.path / ".git");
 	writeText(folder.path / "b.txt", "b");
@@ -199,10 +233,13 @@ TEST_CASE("fs watch: a directory model lists folders first, by name, and leaves 
 	CHECK_FALSE(model->find(".git"));
 }
 
-// The rows the changes report, applied to the rows before, are the rows after: however the system splits its events
-// (under load one removal can come as several), the ranges say what happened, and no small change is a reset
-TEST_CASE("fs watch: a watched model reports what changes as ranges of rows") {
-	const TemporaryFolder folder("affrescoui-fs-watch-change");
+namespace {
+
+/// @brief Makes small changes in a watched folder of its own, checking after each that the rows its changes report,
+/// applied to the rows before, are the rows after.
+/// @return How many resets it reported.
+std::size_t resetsWhileChanging() {
+	const WatchedFolder folder;
 	std::filesystem::create_directories(folder.path / "old" / "inner");
 	writeText(folder.path / "old" / "inner" / "one.txt", "1");
 	writeText(folder.path / "keep.txt", "k");
@@ -249,11 +286,24 @@ TEST_CASE("fs watch: a watched model reports what changes as ranges of rows") {
 	REQUIRE(executor.pumpUntil([&] { return model->find("made/sub/f.txt").has_value(); }));
 	CHECK(paths(*model) == std::vector<std::string>{"made", "made/sub", "made/sub/f.txt", "keep.txt", "new.txt"});
 	CHECK(rows == paths(*model));
+	return resets;
+}
+
+} // namespace
+
+// The rows the changes report, applied to the rows before, are the rows after: however the system splits its events
+// (under load one removal can come as several), the ranges say what happened, and no small change is a reset. The
+// system may drop events under load, and the watcher then lists the folder again (a reset): a reset only fails the
+// case when it comes on every try, as a model that resets on small changes does, never when the system dropped
+// events once
+TEST_CASE("fs watch: a watched model reports what changes as ranges of rows") {
+	std::size_t resets = resetsWhileChanging();
+	for(int again = 0; again < 2 && resets > 0; ++again) resets = std::min(resets, resetsWhileChanging());
 	CHECK(resets == 0);
 }
 
 TEST_CASE("fs watch: the watch provider streams changes under its root, without ignored ones, at most 4 at once") {
-	const TemporaryFolder folder("affrescoui-fs-watch-provider");
+	const WatchedFolder folder;
 	PumpedExecutor executor;
 	const auto provider = affresco::services::makeWatchProvider();
 	const json configuration = {{"root", "work"}, {"ignore", {"*.tmp"}}, {"debounce", 20}};

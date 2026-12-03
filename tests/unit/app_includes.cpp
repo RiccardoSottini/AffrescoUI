@@ -2,6 +2,8 @@
 /// @brief What a screen may include (Screen.cpp, resolveIncludes()): a plain file of at most 16 MiB, and for an app a
 /// file in its own folder or the "shared" folder beside it, never another file of the person's.
 
+#include "HistoryFiles.hpp"
+
 #include <affresco/affresco.hpp>
 
 #include <doctest/doctest.h>
@@ -44,8 +46,8 @@ std::string refusal(const std::filesystem::path& folder) {
 } // namespace
 
 TEST_CASE("app includes: an app includes its own files and the shared folder's, never another file of the person's") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-app-includes-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	const std::string part = R"({ "strings": { "en": { "hi": "hi" } } })";
 	write(root / "apps" / "shared" / "kit.json", part);
 	write(root / "apps" / "app" / "own.json", part);
@@ -73,12 +75,11 @@ TEST_CASE("app includes: an app includes its own files and the shared folder's, 
 	write(app / "own.json", R"({ "include": ["../../private.json"] })");
 	writeApp(app, "own.json");
 	CHECK(refusal(app).contains("outside the app's folder"));
-	std::filesystem::remove_all(root);
 }
 
 TEST_CASE("app includes: an include that isn't a plain file, or is over 16 MiB, is refused before it is read") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-include-size-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	write(root / "big.json", std::string((16U << 20) + 1, ' '));
 	const auto open = [&](const std::string& include) {
 		try {
@@ -95,5 +96,4 @@ TEST_CASE("app includes: an include that isn't a plain file, or is over 16 MiB, 
 #ifndef _WIN32
 	CHECK(open("/dev/zero").contains("is not a file"));
 #endif
-	std::filesystem::remove_all(root);
 }

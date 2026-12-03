@@ -186,8 +186,10 @@ std::string encodeFrame(Opcode opcode, std::string_view payload, std::optional<s
 	}
 	if(!mask) return frame.append(payload);
 	for(const auto key : *mask) frame += static_cast<char>(key);
+	const std::size_t start = frame.size();
+	frame.resize(start + payload.size()); // filled below, without a size check per byte
 	for(std::size_t i = 0; i < payload.size(); ++i)
-		frame += static_cast<char>(static_cast<std::uint8_t>(payload[i]) ^ (*mask)[i % 4]);
+		frame[start + i] = static_cast<char>(static_cast<std::uint8_t>(payload[i]) ^ (*mask)[i % 4]);
 	return frame;
 }
 
@@ -198,24 +200,42 @@ std::string closePayload(std::uint16_t code, std::string_view reason) {
 	return payload;
 }
 
+void FrameReader::feed(std::string_view bytes) {
+	if(start_ > buffer_.size() / 2) compact(); // the moves stay linear: each byte is moved at most once more than read
+	buffer_.append(bytes);
+}
+
+void FrameReader::compact() {
+	buffer_.erase(0, start_);
+	start_ = 0;
+}
+
 FrameEvent FrameReader::fail(std::uint16_t code, std::string reason) {
 	failed_ = true;
 	buffer_.clear();
+	start_ = 0;
 	message_.clear();
 	return {FrameEvent::Kind::Error, std::move(reason), code};
 }
 
 std::optional<FrameEvent> FrameReader::next() {
 	while(!failed_) {
-		const auto header = readHeader(buffer_);
-		if(!header) return std::nullopt;
+		const std::string_view unread = std::string_view(buffer_).substr(start_);
+		const auto header = readHeader(unread);
+		if(!header) {
+			compact();
+			return std::nullopt;
+		}
 		// message_ is within the limit, so the room left doesn't wrap
 		if(const auto refusal = checkHeader(*header, expectMasked_, maxMessageBytes_ - message_.size()))
 			return fail(refusal->code, refusal->reason);
 		const auto length = static_cast<std::size_t>(header->length);
-		if(buffer_.size() < header->size + length) return std::nullopt;
-		std::string payload = buffer_.substr(header->size, length);
-		buffer_.erase(0, header->size + length);
+		if(unread.size() < header->size + length) {
+			compact();
+			return std::nullopt;
+		}
+		std::string payload(unread.substr(header->size, length));
+		start_ += header->size + length;
 		if(header->masked) unmask(payload, header->mask);
 		if(auto event = frame(static_cast<Opcode>(header->opcode), header->final, std::move(payload))) return event;
 	}

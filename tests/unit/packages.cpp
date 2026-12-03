@@ -153,6 +153,17 @@ TEST_CASE("packages: each check refuses with its place and its reason") {
 	CHECK(with([](json& v) { v["base"]["delta"][0].erase("value"); }).contains("base.delta[0]: missing its value"));
 	CHECK(with([](json& v) { v["base"]["delta"][0]["path"] = "state"; }).contains("base.delta[0].path"));
 	CHECK(with([](json& v) {
+		      v["base"]["delta"] = json::object();
+	      }).contains("base.delta: expected a list of operations"));
+	CHECK(with([](json& v) { v["base"]["delta"][0] = "add"; }).contains("base.delta[0]: expected an operation"));
+	CHECK(with([](json& v) { v["base"]["delta"][0]["from"] = "/a"; }).contains("base.delta[0].from"));
+	CHECK(with([](json& v) {
+		      v["base"]["delta"][1]["path"] = 3;
+	      }).contains("base.delta[1].path: expected a JSON Pointer"));
+	CHECK(with([](json& v) {
+		      v["base"]["delta"][0]["path"] = "/" + std::string(4096, 'a');
+	      }).contains("base.delta[0].path: expected a JSON Pointer of at most 4096 bytes"));
+	CHECK(with([](json& v) {
 		      v["base"]["delta"][0]["path"] = "/nowhere/at/all";
 	      }).contains("base.delta: doesn't apply to the document"));
 	// the base the delta gives must be the one the tree names

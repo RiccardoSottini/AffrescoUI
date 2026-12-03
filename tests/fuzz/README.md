@@ -12,9 +12,10 @@ the cases someone thought of; these keep looking for the ones nobody did.
 | `lisp` | Any text, to the Lisp language (`modules/lisp`): its reader, compiler, macro expansion and machine, built and run at the top level under low limits | Refused only with a `LispError` with a short message; what the notation's reader reads builds to the same tree, key order included, unless it uses a word the language runs; the same text builds to the same tree twice; a program's entries hold its text exactly; the keyword edit leaves every other byte and gives the same definition, or refuses; a built document builds to itself; read as the file an app loads, an `include` form names files and is never an entry of the program. The run's `-timeout` catches what the budget doesn't, and the sanitizers an overflow of the native stack. Written by an agent and run live under a gate, its functions never reach a control primitive, and what an event makes goes when it ends |
 | `expression` | A JSON value (templates, `$` operators) or, if it isn't JSON, the inside of a `{{ }}`, evaluated within a work budget as every update and event is, of 200,000 operations (an update's 10,000,000 take 15 s in this build) | Evaluating gives a value or a `DocumentError`, the only error the runtime catches |
 | `diff_functions` | A byte of options, then two texts cut at a zero byte, to the diff and JSON expression functions (`format/src/functions/ExpressionFunctionsDiff.cpp`): `diffLines`, `applyPatch`, `atPointer`, `formatJson` | Each gives a value or a `DocumentError`; every line number of a diff lies inside its text, and a patch that copies too much gives null |
-| `revision` | A revision's JSON, submitted to a `vcs::Repository` holding the JSON template, then to one holding a program (`/program/...` edits, built and judged) | A revision that isn't applied changes nothing; reverting one that is (directly or after review) restores the document and the state |
+| `revision` | A revision's JSON, submitted to a `vcs::Repository` holding the JSON template, then to one holding a program (`/program/...` edits, built and judged) | A revision that isn't applied changes nothing; reverting one that is (directly or after review) restores the document and the state; run in verify mode (`AFFRESCOUI_VERIFY_UPDATES=1`), no "store check" or "build check" error: a commit stored, and a revision judged, from what is kept of main's head agree with the full work |
 | `undo` | A JSON object `{"revisions", "target", "drop", "keep", "then"}`: up to 8 revisions committed to a `vcs::Repository` holding the JSON template, then to one holding a program, and the undo of `target` with those choices (VERSION_CONTROL.md, "Undo that keeps what came later") | `undoPlan` changes nothing (document, state, head, proposals) and gives the same plan twice; a clean or ready plan lands with its head, any other is refused and the refusal changes nothing; one that lands adds one commit whose undo mark names the target, and leaves a valid document; undoing it again lands nothing new; written to a history folder and opened again, the head and its mark are the same; run in verify mode (`AFFRESCOUI_VERIFY_UPDATES=1`), no "undo check" error: the check that takes the undo just worked out agrees with the full work |
 | `policy` | A JSON object: the JSON template's `permissions` with budgets and data rules (VERSION_CONTROL.md, "Budgets" and "Data rules"), and a `revision` judged as an agent's | Judging changes nothing and gives the same decision twice; what an agent reads never holds a path a data rule says it may never touch |
+| `judge` | A JSON object `{"document", "patch"}` (the JSON template by default; the patch is RFC 6902), judged by one kept `Rules` in verify mode (`AFFRESCOUI_VERIFY_UPDATES=1`): the revision, a state-only revision of what it made, then the way back | Every shortcut of the rules reaches the full judge's verdict and message; the kept `Rules`, its memos warm, judges each change as a fresh one does |
 | `delta` | A JSON object `{"from", "to", "delta"}`, to the history's deltas (`vcs/src/Deltas.hpp`), which a history on disk keeps for each commit and its id doesn't cover | Applying a delta gives a document or throws `json::exception` or `DocumentError`; the delta from `from` to `to` rebuilds `to` exactly |
 | `merge` | A JSON object `{"base", "main", "proposal"}`, to the three-way merge of documents (`vcs/Merge.hpp`), which rebases a peer's proposal and merges a version from outside the history | It gives a document or throws `DocumentError`; every merged key at the top two levels is a key of some side; a document merged with itself gives itself; where two sides are equal it is clean and gives the side that changed |
 | `session` | Lines from two peers, through in-memory channels to `channel::Session`: the agent, or the reviewer (`studio`) when a line starts with `>`. The agent's limits are low (4 KiB a message, 24 messages, 6 changes, none refilled), so inputs reach them | Every answer is one JSON object with a `"type"` |
@@ -48,6 +49,7 @@ the cases someone thought of; these keep looking for the ones nobody did.
 | `lsp` | A language server's result or notification params (the first byte picks which, and whether columns are UTF-16 units), normalised by the `lsp` service (`services/src/lsp/LspProtocol.hpp`); and the bytes as a line whose columns are mapped | Refused with `std::runtime_error`, or what a screen gets is UTF-8, its lists and texts within their limits, every path a file of the folder; a column maps back to where it started |
 | `syntax` | Text in a language the first byte picks, then edits of five bytes each, to the syntax engine (`services/Syntax.hpp`, tree-sitter and its grammars) | It parses within its limits; runs stay on their lines, folds go downwards, bracket pairs read back as pairs; an edited document highlights as a fresh parse of the same text does |
 | `data_models` | `{"models", "next", "query"}` (models with migrations and seeds, the next version of them, a query) or, if it isn't JSON, a CSV text, to the data module's store (`modules/data`) | Refused with `DocumentError` only; a plan changes nothing and agrees with what follow then does; a refused change leaves every record as it was; CSV rows stay within their limits |
+| `data_refresh` | Bytes that choose writes of every kind to a store (inserts, updates, removes, batches, undo, redo, the models followed again, archived records restored, CSV imported) and queries of every shape (`modules/data`) | After each write, every query's results brought up to date by `Store::refresh()` equal a full read by `run()`, with a change that describes them |
 | `migrate` | A version 1 document or patch, to `migrate` and `migratePatch` (`format/Migrate.hpp`), each twice | Refused with `json::parse_error`; otherwise migrated, a changed document declares version 2, and the second migration changes nothing |
 | `feature_manifest` | A feature's manifest (RFC 0004), to `checkManifest` (`format/src/features/FeatureManifest.hpp`), and if it passes, its record composed into the JSON template | Refused with `json::parse_error` or `DocumentError`; a manifest that passes composes into a screen or problems |
 | `app_manifest` | An app's manifest (`app.json`), to `parseApp` (`format/App.hpp`), and the same JSON as a screen to `usedCapabilities` and `undeclaredCapabilities` | Refused with `json::parse_error` or `DocumentError`; a manifest read has an id that is its own `appId`, every path inside the app's folder and a key for every capability; the undeclared capabilities are among the used ones |
@@ -62,6 +64,7 @@ the cases someone thought of; these keep looking for the ones nobody did.
 | `token_file` | The document server's token file (`apps/server/TokenFile.hpp`), `<sha256 hex> <name>` lines, and the tokens peers present | What reads lists valid names only, at most `maxEntries`; `verify()` gives a listed name or nothing |
 | `git_output` | What the git grant's commands print (services' `GitOutput.hpp`, the `gitStatus` and `gitBranches` functions): `status --porcelain=v2 -z`, `for-each-ref`, and the line diff of two texts (core's `diffLines`); the first byte picks which | Within the byte, entry and path limits; every file has a known kind, at most one branch is current, a diff's runs account for every line and keep only equal ones |
 | `key_press` | A key chord, as a screen's `"keys"` and the `press` step write it (`format/src/events/Shortcuts.hpp`) | Normalising twice changes nothing; every press names a key whose shortcut reads back as the same key and modifiers, and types nothing or one printable ASCII character |
+| `strings_message` | A `"strings"` section, a NUL, then parameters (JSON): translations as a revision gives them, and texts and numbers as an expression gives the locale's formats (`format/src/locale/Strings.hpp`, `Locale.hpp`) | A section that passes is checked again message by message and formats in every locale; every format gives a text or throws `DocumentError`; comparing two texts both ways gives opposite orders |
 | `adapters` | Any text, to `convertForeign` (`format/include/affresco/format/Adapters.hpp`): an A2UI message stream or an Adaptive Card, as the screen loader converts it | Refused with `json::parse_error` or `DocumentError`, or not another format's; a conversion is a screen the format accepts, within the limits |
 | `gltf` | A file's bytes, `.gltf` or `.glb`, to the glTF loader (`modules/scene3d/src/gltf/`), without a folder, so only embedded and `data:` buffers are read | Refused with an error, or a model within the limits it was given |
 | `scene` | `{ gltf, scene, animations, time }`: a scene node's scene and clips (`format/src/creative/SceneType.cpp`), the glTF placed as an asset, read at the time | Within its node and material limits; every placed node is in the scene and selects its owner; read back from its JSON it is the same scene |
@@ -73,6 +76,7 @@ the cases someone thought of; these keep looking for the ones nobody did.
 | `tempera_project` | An image editor project file's bytes (`affresco/imaging/Project.hpp`) | A `DocumentError`, or a document whose every tile reads and which saves and loads again within the limits |
 | `image_file` | A PNG or JPEG file's bytes, as the image editor and the `image` step open them (`affresco/imaging/Codec.hpp`), within small limits (512 KiB, 512 on a side, 65,536 pixels): a revision can bring any file as an asset | A decoded image within the limits, or a `DocumentError` |
 | `picks` | A chat request's `"picks"` (any JSON), as the in-process agent reads them (`modules/intelligence/src/Picks.hpp`), against a small program and a small JSON screen: the records end in a model prompt | At most 4 records, each with a node text; the first message's block within 4 picks of 12 KiB; never anything from the document's state |
+| `provider_answer` | What a model's provider answers, as the in-process agent reads it (`modules/intelligence/src/Answers.hpp`): the first line is the key that was sent, the rest the body, read as a turn of both kinds of API, as a model list, as a failed request's body and message, and as the text of a model given no tools | A turn throws `std::runtime_error` only; each call's input is an object and the token counts stay within [0, 2^40]; a failure's text never holds the key; the answer found in a text is an object or nothing |
 | `bencode` | Any bytes, as an editor sends them to the editor server (`modules/net/src/nrepl/Bencode.hpp`), decoded under the server's default limits, and again by a reader given them in two pieces | Refused only as malformed, with a reason; the reader in pieces reads what `decode` reads whole, to the same byte; what decodes encodes to bytes that decode and encode to the same bytes. Nesting never reaches the native stack, and no string is allocated before all its bytes are there |
 
 ## Inventory of untrusted inputs
@@ -114,6 +118,7 @@ of these and what limits them.
 | The document server's token file | Whoever can write its folder | `token_file` |
 | A colour theme or settings file opened with comments | Whoever published the file | `json` (plainJson), `expression` (hexColor, slug) |
 | Key chords a document binds or presses | Whoever wrote the document: a person, an agent or a peer | `key_press` |
+| Translations, and the texts and numbers given to the locale's formats | Whoever wrote the document or the locale file: a person, an agent or a peer | `strings_message` |
 | A document in another format (an A2UI message stream, an Adaptive Card) | Whoever wrote it: an agent, a service, a file | `adapters` |
 | Scenario files and golden images | The project's contributors | `scenarios`, `png` |
 | Screen files read by the `affrescoui` tool and the MCP server | Whoever wrote the file | `cli`, `json` |
@@ -138,7 +143,7 @@ build-fuzz/tests/fuzz/affrescoui_fuzz_session -max_total_time=60 -dict=build-fuz
   build-fuzz/corpus/session build-fuzz/fuzz-corpus/session
 ```
 
-Use `json`, `notation`, `expression`, `diff_functions`, `revision`, `undo`, `delta`, `merge`, `session`, `commands`, `text`, `richtext`, `cli`, `actions`, `layout`, `updates`, `lookups`, `image`, `data_uri`, `path`, `text_model`, `terminal`, `find_pattern`, `search_glob`, `scenarios`, `png`, `http_response`, `sse`, `websocket`, `peer_handshake`, `frames`, `feature_manifest`, `app_manifest`, `package`, `catalog_index`, `signature`, `composition`, `qr_code`, `url`, `oauth`, `history`, `token_file`, `git_output`, `key_press`, `git_policy`, `path_tree`, `gltf`, `scene` or `images` in place of
+Use `json`, `notation`, `lisp`, `expression`, `diff_functions`, `revision`, `undo`, `migrate`, `commands`, `delta`, `merge`, `policy`, `text`, `richtext`, `layout`, `updates`, `cli`, `actions`, `ask_reply`, `lookups`, `image`, `data_uri`, `path`, `text_model`, `terminal`, `find_pattern`, `search_glob`, `scenarios`, `path_tree`, `git_policy`, `git_output`, `png`, `http_response`, `sse`, `websocket`, `peer_handshake`, `bencode`, `nrepl`, `frames`, `dap`, `lsp`, `feature_manifest`, `app_manifest`, `package`, `catalog_index`, `signature`, `composition`, `qr_code`, `url`, `oauth`, `history`, `token_file`, `adapters`, `syntax`, `language_grammar`, `language_tokenizer`, `gltf`, `scene`, `icc`, `tempera_project`, `image_file`, `images`, `audio`, `sound`, `data_models`, `key_press`, `session`, `strings_message` or `picks` in place of
 `session`. `-fork=4 -ignore_crashes=1`
 keeps going after a crash, on 4 cores. A Debug build keeps nlohmann::json's assertions on; whatever the build type,
 the code is compiled `-O1 -g`, as libFuzzer recommends.
@@ -182,12 +187,19 @@ every run tries them again. A broken rule prints
 
 ## CI
 
-The sanitizer job of `.github/workflows/ci.yml` builds every target with the tests, and runs each for 35 seconds on
-every pull request (`.github/workflows/fuzz.sh`, which finds the targets in the build: a new one needs no edit
-there). `.github/workflows/nightly.yml` runs each for 15 minutes on demand (Actions, "Nightly", "Run workflow", for as long
-as you ask) and on a `v*` tag, not every night for now, and keeps the corpus it grew in the Actions cache; every run
-starts from the latest one, so the search goes on where it stopped. A failing input is uploaded as the `fuzz-found`
-artifact, in a folder named after its target.
+The Fuzz job of `.github/workflows/ci.yml` builds every target (clang 18, Debug, address and undefined sanitizers) and
+runs each for 60 seconds, on a pull request with the `full-ci` label only (`.github/workflows/fuzz.sh`, which finds the
+targets in the build: a new one needs no edit there). `.github/workflows/nightly.yml` runs each for 15 minutes on
+demand (Actions, "Nightly", "Run workflow", for as long as you ask) and on a `v*` tag, not every night for now, and
+keeps the corpus it grew in the Actions cache; every run starts from the latest one, so the search goes on where it
+stopped. A failing input is uploaded as the `fuzz-found` artifact, in a folder named after its target.
+
+A fuzz build also has one test per folder of `regressions/` whose target it built, `fuzz/regressions/<target>`, which
+runs the target once on each of the folder's files:
+
+```sh
+ctest --test-dir build-fuzz/tests/fuzz -R fuzz/regressions --output-on-failure
+```
 
 ## Files
 
@@ -199,4 +211,5 @@ artifact, in a folder named after its target.
 | `CMakeLists.txt` | The targets, added when `AFFRESCOUI_BUILD_FUZZERS` is on |
 
 To add a target, for a new kind of input: a `<name>.cpp` with `LLVMFuzzerTestOneInput`, one `affrescoui_fuzzer()`
-line in `CMakeLists.txt`, and its seeds in `corpus.py`; CI finds it in the build.
+line in `CMakeLists.txt`, and its seeds in `corpus.py`; CI finds it in the build. A target without seeds in `corpus.py`
+starts from its `regressions/` folder alone.

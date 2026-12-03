@@ -90,21 +90,13 @@ UserInfoVerifier::UserInfoVerifier(std::string_view userinfo, const std::filesys
     : userinfo_(userinfo), introspection_(std::move(introspection)), executor_(std::make_unique<Inline>()),
       client_(std::make_unique<net::Client>(*executor_, std::move(options))) {
 	allowEndpoint(*client_, userinfo);
-	std::ifstream file(people);
-	if(!file) throw std::runtime_error("can't read the people file " + people.string());
-	std::string line;
-	for(int number = 1; std::getline(file, line); ++number) {
-		if(line.ends_with('\r')) line.pop_back();
-		if(line.empty() || line.starts_with('#')) continue;
-		const std::size_t space = line.find(' ');
-		const std::string subject = line.substr(0, space);
-		const std::string name = space == std::string::npos ? std::string() : line.substr(space + 1);
-		if(!validSubject(subject) || !TokenFile::validName(name) || subjects_.size() >= maxPeople)
-			throw std::runtime_error("the people file's line " + std::to_string(number) +
+	readWordLines(people, "people file", [this](const WordLine& line) {
+		if(!validSubject(line.word) || !TokenFile::validName(line.name) || subjects_.size() >= maxPeople)
+			throw std::runtime_error("the people file's line " + std::to_string(line.number) +
 			                         " isn't \"<subject> <name>\" (or there are too many lines)");
-		subjects_[subject] = name;
-		if(std::ranges::find(people_, name) == people_.end()) people_.push_back(name);
-	}
+		subjects_[line.word] = line.name;
+		if(std::ranges::find(people_, line.name) == people_.end()) people_.push_back(line.name);
+	});
 }
 
 UserInfoVerifier::~UserInfoVerifier() = default;
@@ -112,14 +104,22 @@ UserInfoVerifier::~UserInfoVerifier() = default;
 std::optional<std::string> UserInfoVerifier::verify(std::string_view token) {
 	if(token.empty() || token.size() > 4096) return std::nullopt;
 	const std::array<std::uint8_t, 32> hash = sha256::digest(token);
-	const std::scoped_lock lock(mutex_);
 	const Clock::time_point now = Clock::now();
-	std::erase_if(remembered_, [now](const auto& entry) { return entry.second.second <= now; });
-	if(const auto found = remembered_.find(hash); found != remembered_.end()) return found->second.first;
-	const auto subject = ask(token);
+	{
+		const std::scoped_lock lock(mutex_);
+		std::erase_if(remembered_, [now](const auto& entry) { return entry.second.second <= now; });
+		if(const auto found = remembered_.find(hash); found != remembered_.end()) return found->second.first;
+	}
+	// Asked without mutex_: a remembered token isn't kept waiting for the provider's answer about another
+	std::optional<std::string> subject;
+	{
+		const std::scoped_lock asking(askMutex_);
+		subject = ask(token);
+	}
 	if(!subject) return std::nullopt;
-	const auto person = subjects_.find(*subject);
+	const auto person = subjects_.find(*subject); // subjects_ never changes after the constructor
 	if(person == subjects_.end()) return std::nullopt;
+	const std::scoped_lock lock(mutex_);
 	if(remembered_.size() < maxRemembered) remembered_[hash] = {person->second, now + remembered};
 	return person->second;
 }

@@ -45,6 +45,45 @@ constexpr std::array<std::string_view, 6> names{"gaussian-blur", "sharpen",     
 	return run;
 }
 
+/// @brief Add noise on a tile: each colour moved by noise, scaled by the amount and the pixel's alpha.
+/// @param filter The filter.
+/// @param column The tile's column.
+/// @param row Its row.
+/// @param before The tile's pixels, straight RGBA floats.
+/// @param after Set to the filtered pixels.
+void addNoise(const Filter& filter, int column, int row, const std::vector<float>& before, std::vector<float>& after) {
+	after = before;
+	for(std::size_t at = 0; at < tilePixels; ++at) {
+		const int x = column * tileSize + static_cast<int>(at % tileSize);
+		const int y = row * tileSize + static_cast<int>(at / tileSize);
+		for(int channel = 0; channel < 3; ++channel)
+			after[at * 4 + static_cast<std::size_t>(channel)] +=
+			    filter.amount * before[at * 4 + 3] * kernels::noise(filter.seed, x, y, filter.monochrome ? 0 : channel);
+	}
+}
+
+/// @brief High pass on a tile: the detail the blur took, over a grey of half the pixel's alpha.
+/// @param before The tile's pixels.
+/// @param after The blurred pixels, set to the filtered ones.
+void highPass(const std::vector<float>& before, std::vector<float>& after) {
+	for(std::size_t at = 0; at < after.size(); at += 4)
+		for(std::size_t channel = 0; channel < 3; ++channel)
+			after[at + channel] = before[at + channel] - after[at + channel] + 0.5f * before[at + 3];
+	for(std::size_t at = 3; at < after.size(); at += 4) after[at] = before[at];
+}
+
+/// @brief Unsharp mask on a tile: the detail the blur took added back, by the amount, where it passes the threshold.
+/// @param filter The filter.
+/// @param before The tile's pixels.
+/// @param after The blurred pixels, set to the filtered ones.
+void unsharpMask(const Filter& filter, const std::vector<float>& before, std::vector<float>& after) {
+	for(std::size_t at = 0; at < after.size(); ++at) {
+		const float detail = before[at] - after[at];
+		const bool sharpened = std::abs(detail) * 255.0f >= static_cast<float>(filter.threshold);
+		after[at] = sharpened ? before[at] + filter.amount * detail : before[at];
+	}
+}
+
 } // namespace
 
 std::span<const std::string_view> filterKindNames() noexcept { return names; }
@@ -171,33 +210,11 @@ void FilterRun::filterTile(int column, int row) {
 		kernels::motionBlur(region_, halo_, filter_.angle, filter_.distance, after_);
 		return;
 	}
-	if(filter_.kind == FilterKind::addNoise) {
-		after_ = before_;
-		for(std::size_t at = 0; at < tilePixels; ++at) {
-			const int x = column * tileSize + static_cast<int>(at % tileSize);
-			const int y = row * tileSize + static_cast<int>(at / tileSize);
-			for(int channel = 0; channel < 3; ++channel)
-				after_[at * 4 + static_cast<std::size_t>(channel)] +=
-				    filter_.amount * before_[at * 4 + 3] *
-				    kernels::noise(filter_.seed, x, y, filter_.monochrome ? 0 : channel);
-		}
-		return;
-	}
+	if(filter_.kind == FilterKind::addNoise) return addNoise(filter_, column, row, before_, after_);
 	kernels::gaussianBlur(region_, side, filter_.radius, scratch_);
 	copyCentre(after_);
-	if(filter_.kind == FilterKind::highPass) { // the detail the blur took, over a grey of half the pixel's alpha
-		for(std::size_t at = 0; at < after_.size(); at += 4)
-			for(std::size_t channel = 0; channel < 3; ++channel)
-				after_[at + channel] = before_[at + channel] - after_[at + channel] + 0.5f * before_[at + 3];
-		for(std::size_t at = 3; at < after_.size(); at += 4) after_[at] = before_[at];
-		return;
-	}
-	if(filter_.kind != FilterKind::unsharpMask) return;
-	for(std::size_t at = 0; at < after_.size(); ++at) {
-		const float detail = before_[at] - after_[at];
-		const bool sharpened = std::abs(detail) * 255.0f >= static_cast<float>(filter_.threshold);
-		after_[at] = sharpened ? before_[at] + filter_.amount * detail : before_[at];
-	}
+	if(filter_.kind == FilterKind::highPass) return highPass(before_, after_);
+	if(filter_.kind == FilterKind::unsharpMask) unsharpMask(filter_, before_, after_);
 }
 
 void FilterRun::storeTile(int column, int row, const Tile* selected) {

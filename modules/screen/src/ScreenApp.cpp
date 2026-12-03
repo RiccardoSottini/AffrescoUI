@@ -4,6 +4,7 @@
 
 #include "ScreenFiles.hpp"
 #include "ScreenImpl.hpp"
+#include "StateFile.hpp"
 
 #include "affresco/core/Log.hpp"
 #include "affresco/data/Csv.hpp"
@@ -20,7 +21,6 @@
 #include <cctype>
 #include <fstream>
 #include <span>
-#include <sstream>
 #include <vector>
 
 namespace affresco {
@@ -62,10 +62,9 @@ std::string readWhole(const std::filesystem::path& file, std::uintmax_t most) {
 	if(error) fail(file.string(), "could not be read");
 	if(size > most) fail(file.string(), "larger than " + std::to_string(most) + " bytes");
 	const std::ifstream in(file, std::ios::binary);
-	std::stringstream text;
-	text << in.rdbuf();
+	std::string text = detail::readAll(*in.rdbuf());
 	if(!in) fail(file.string(), "could not be read");
-	return text.str();
+	return text;
 }
 
 /// @brief A file the manifest names, which must be inside the app's folder once links are resolved.
@@ -162,6 +161,50 @@ void includeParts(json& document, const AppFolder& app, const std::filesystem::p
 	if(!includes.empty()) document["include"] = std::move(includes);
 }
 
+/// @brief A name in lower case, for headers and fields that match case aside.
+/// @param name The name.
+/// @return It, in lower case.
+std::string lowered(std::string name) {
+	std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	return name;
+}
+
+/// @brief The CSV columns of a seed's fields: each field by the header that names it, case aside, leaving "id" out.
+/// @param model The collection's model.
+/// @param headers The CSV's first row.
+/// @return The columns, by field.
+json seedColumns(const json& model, const std::vector<std::string>& headers) {
+	json columns = json::object();
+	// Named: items() of the temporary that value() returns would outlive it (C++23 extends it only in newer compilers)
+	const json fields = model.value("fields", json::object());
+	for(const auto& [field, unused] : fields.items())
+		for(const std::string& header : headers)
+			if(lowered(header) == lowered(field)) columns[field] = header;
+	return columns;
+}
+
+/// @brief The records a CSV seed's import stored, each with the id its row's "id" column gives, if any.
+/// @param store The store the rows were imported into.
+/// @param collection The collection.
+/// @param ids The stored records' ids, row by row (the import's report).
+/// @param rows The CSV's rows, its headers first.
+/// @return The records.
+json seedRecords(const data::Store& store, const std::string& collection, const json& ids,
+                 const std::vector<std::vector<std::string>>& rows) {
+	const auto idColumn = std::ranges::find_if(rows.front(), [](const std::string& h) { return lowered(h) == "id"; });
+	const auto column = static_cast<std::size_t>(idColumn - rows.front().begin());
+	json records = json::array();
+	for(std::size_t r = 0; r < ids.size(); ++r) {
+		const auto stored = store.get(collection, ids[r].get<std::string>());
+		if(!stored) continue;
+		json record = stored->fields;
+		if(idColumn != rows.front().end() && column < rows[r + 1].size() && !rows[r + 1][column].empty())
+			record["id"] = rows[r + 1][column];
+		records.push_back(std::move(record));
+	}
+	return records;
+}
+
 /// @brief The records of a CSV seed: its rows imported into a store of its own with the screen's models (all or
 /// none), each cell converted to its field's type; an "id" column gives the records' ids.
 /// @param models The screen's models.
@@ -181,32 +224,51 @@ json csvSeed(const json& models, const std::string& collection, const std::strin
 	store.follow(plain, "seed");
 	const std::vector<std::vector<std::string>> rows = data::parseCsv(text);
 	if(rows.empty()) return json::array();
-	json columns = json::object(); // fields by header, case aside, leaving "id" out
-	const auto lower = [](std::string name) {
-		std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		return name;
-	};
-	// Named: items() of the temporary that value() returns would outlive it (C++23 extends it only in newer compilers)
-	const json fields = models[collection].value("fields", json::object());
-	for(const auto& [field, unused] : fields.items())
-		for(const std::string& header : rows.front())
-			if(lower(header) == lower(field)) columns[field] = header;
+	const json columns = seedColumns(models[collection], rows.front());
 	const json report = data::importCsv(store, text, {collection, columns, ',', true, "seed"}, {});
 	if(report.value("failed", 0) > 0)
 		fail(place,
 		     "row " + report["failures"][0]["row"].dump() + ": " + report["failures"][0]["error"].get<std::string>());
-	const auto idColumn =
-	    std::ranges::find_if(rows.front(), [&lower](const std::string& h) { return lower(h) == "id"; });
-	json records = json::array();
-	for(std::size_t r = 0; r < report["ids"].size(); ++r) {
-		const auto stored = store.get(collection, report["ids"][r].get<std::string>());
-		if(!stored) continue;
-		json record = stored->fields;
-		const auto column = static_cast<std::size_t>(idColumn - rows.front().begin());
-		if(idColumn != rows.front().end() && column < rows[r + 1].size() && !rows[r + 1][column].empty())
-			record["id"] = rows[r + 1][column];
-		records.push_back(std::move(record));
+	return seedRecords(store, collection, report["ids"], rows);
+}
+
+/// @brief The screen's models, for a seed of one of them: the model must be there, an object without a seed of its
+/// own.
+/// @param document The entry screen, its includes merged.
+/// @param collection The seed's collection.
+/// @param place The seed's place, for errors.
+/// @return The models.
+/// @throws ScreenError If the model is missing or has a seed of its own.
+json& seededModels(json& document, const std::string& collection, const std::string& place) {
+	json* model = document.contains("models") ? &document["models"] : nullptr;
+	if(!model || !model->is_object() || !model->contains(collection) || !(*model)[collection].is_object())
+		fail(place, "no model \"" + collection + "\" in the screen or the app's models");
+	if((*model)[collection].contains("seed")) fail(place, "the model has a \"seed\" of its own");
+	return *model;
+}
+
+/// @brief Reads a seed file's records: a CSV's (csvSeed()), else a JSON or Lisp list.
+/// @param models The screen's models.
+/// @param collection The seed's collection.
+/// @param relative The file, as the manifest names it.
+/// @param file The file.
+/// @param place The seed's place, for errors.
+/// @return The records.
+/// @throws ScreenError If the file can't be read or isn't a list, or a CSV record doesn't fit.
+json readSeed(const json& models, const std::string& collection, const std::string& relative,
+              const std::filesystem::path& file, const std::string& place) {
+	const std::string text = readWhole(file, maxPartBytes);
+	json records;
+	try {
+		records =
+		    relative.ends_with(".csv") ? csvSeed(models, collection, text, place) : notation::readDocument(text, file);
+	} catch(const json::parse_error& parse) {
+		fail(place, std::string("invalid JSON: ") + parse.what());
+	} catch(const DocumentError& invalid) {
+		if(std::string_view(invalid.what()).starts_with("AffrescoUI app:")) throw;
+		fail(place, invalid.what());
 	}
+	if(!records.is_array()) fail(place, "expected a list of records");
 	return records;
 }
 
@@ -218,24 +280,10 @@ json csvSeed(const json& models, const std::string& collection, const std::strin
 void giveSeeds(json& document, const AppFolder& app) {
 	for(const auto& [collection, relative] : app.manifest.seed) {
 		const std::string place = "data.seed." + collection;
-		json* model = document.contains("models") ? &document["models"] : nullptr;
-		if(!model || !model->is_object() || !model->contains(collection) || !(*model)[collection].is_object())
-			fail(place, "no model \"" + collection + "\" in the screen or the app's models");
-		if((*model)[collection].contains("seed")) fail(place, "the model has a \"seed\" of its own");
+		json& models = seededModels(document, collection, place);
 		const std::filesystem::path file = inside(app, relative, place);
-		const std::string text = readWhole(file, maxPartBytes);
-		json records;
-		try {
-			records = relative.ends_with(".csv") ? csvSeed(*model, collection, text, place)
-			                                     : notation::readDocument(text, file);
-		} catch(const json::parse_error& parse) {
-			fail(place, std::string("invalid JSON: ") + parse.what());
-		} catch(const DocumentError& invalid) {
-			if(std::string_view(invalid.what()).starts_with("AffrescoUI app:")) throw;
-			fail(place, invalid.what());
-		}
-		if(!records.is_array()) fail(place, "expected a list of records");
-		(*model)[collection]["seed"] = std::move(records);
+		json records = readSeed(models, collection, relative, file, place);
+		models[collection]["seed"] = std::move(records);
 	}
 }
 
@@ -248,7 +296,8 @@ void giveSeeds(json& document, const AppFolder& app) {
 void adoptOldData(const std::filesystem::path& dataDirectory, const std::filesystem::path& entry,
                   const std::filesystem::path& appData) {
 	std::error_code error;
-	std::filesystem::create_directories(appData, error);
+	// The person's data: theirs only
+	detail::makePrivateFolders(appData, error);
 	if(error) return; // the history and state files report it
 	for(const std::string_view old : detail::screenDataSuffixes) {
 		const std::string_view now = old.substr(1); // "<name>.state.json" is the app folder's "state.json"

@@ -8,6 +8,8 @@
 #include "revisions/Budget.hpp"
 #include "revisions/Deltas.hpp"
 #include "revisions/Revisions.hpp"
+#include "revisions/StoreCheck.hpp"
+#include "revisions/TreeHash.hpp"
 #include "history/HistoryStore.hpp" // complete, for history_ (the constructor destroys it if it throws)
 #include "permissions/Permissions.hpp"
 #include "Reasons.hpp"
@@ -126,7 +128,117 @@ void followProgramState(json& state, const json& oldState, const json& newState,
 		}
 }
 
+/// @brief The top-level sections of the document that applied operations change: each operation's "path", and a move's
+/// or a copy's "from"; never "state" (the view's live state); a "test" changes nothing.
+/// @param places The operations applied, their paths resolved.
+/// @return The sections, each once, in the order first changed; std::nullopt if one names the whole document.
+std::optional<std::vector<std::string>> sectionsOf(const json& places) {
+	std::vector<std::string> sections;
+	for(const json& place : places) {
+		const std::string& kind = place["op"].get_ref<const std::string&>();
+		if(kind == "test") continue;
+		for(const char* key : {"path", "from"}) {
+			if(!place.contains(key) || (key == std::string_view("from") && kind != "move" && kind != "copy")) continue;
+			const std::string& pointer = place[key].get_ref<const std::string&>();
+			if(pointer.empty()) return std::nullopt;
+			std::string section = json::json_pointer("/" + pointer.substr(1, pointer.find('/', 1) - 1)).back();
+			if(section != "state" && std::ranges::find(sections, section) == sections.end())
+				sections.push_back(std::move(section));
+		}
+	}
+	return sections;
+}
+
+/// @brief What the last commit stored on this thread wrote out and hashed of its document (testing::lastStore()).
+/// @return It, to set.
+testing::StoreCount& lastStoreCount() noexcept {
+	thread_local testing::StoreCount count;
+	return count;
+}
+
+/// @brief The sections a revision touched, as storeOnMain() takes them.
+/// @param sections Prepared::sections.
+/// @return They, or nullptr for every section.
+const std::vector<std::string>* sectionsIn(const std::optional<std::vector<std::string>>& sections) {
+	return sections ? &*sections : nullptr;
+}
+
+/// @brief A document as its program's state section reads it.
+/// @param tree What the program builds.
+/// @return Its "state", or an empty object if it has none.
+/// @throws DocumentError If it isn't an object.
+const json& programStateOf(const json& tree) {
+	static const json none = json::object();
+	const auto state = tree.find("state");
+	if(state != tree.end() && !state->is_object()) fail("state", "a program's state must be an object");
+	return state == tree.end() ? none : *state;
+}
+
+/// @brief What a program builds of a revision's document before and after it, and the trees built for it, so that
+/// each is copied only where two places keep it.
+struct Builds {
+	json ownBefore;               ///< The tree before, when built here.
+	json ownAfter;                ///< The tree after, when built here and not the one before.
+	const json* before = nullptr; ///< The tree before: ownBefore, main's kept one, or the document itself.
+	const json* after = nullptr;  ///< The tree after: ownAfter, *before (a change of the live state only), or the
+	                              ///< document itself.
+
+	/// @brief The tree before, if it may be moved from: built here, and not the one after too.
+	[[nodiscard]] json* movableBefore() noexcept {
+		return before == &ownBefore && after != before ? &ownBefore : nullptr;
+	}
+	/// @brief The tree after, if it may be moved from: built here.
+	[[nodiscard]] json* movableAfter() noexcept {
+		if(after == &ownAfter) return &ownAfter;
+		return after == &ownBefore ? &ownBefore : nullptr;
+	}
+	/// @brief Whether the tree after is one a program built, not one of the documents.
+	/// @param document The document before.
+	/// @param newDocument The document after.
+	[[nodiscard]] bool built(const json& document, const json& newDocument) const noexcept {
+		return after != &document && after != &newDocument;
+	}
+};
+
+/// @brief A view of a tree, moved from when it may be.
+/// @param movable The tree if it may be moved from, else nullptr.
+/// @param tree The tree.
+/// @param state The live state.
+/// @return detail::view() of it.
+json viewOf(json* movable, const json& tree, const json& state) {
+	return movable ? detail::view(std::move(*movable), state) : detail::view(tree, state);
+}
+
+/// @brief Takes out the empty "assets" a revision's operations made on their way (an asset added to a document
+/// without any), unless the document had it.
+/// @param after The view after the operations.
+/// @param before The view before them.
+void dropMadeAssets(json& after, const json& before) {
+	const auto assets = after.find("assets");
+	if(assets != after.end() && assets->is_object() && assets->empty() && !before.contains("assets"))
+		after.erase("assets");
+}
+
+/// @brief The document a view gives: the view, with the "state" section the document had.
+/// @param view The view.
+/// @param document The document.
+/// @return The document.
+json withStateOf(json view, const json& document) {
+	if(document.contains("state")) view["state"] = document["state"];
+	else view.erase("state");
+	return view;
+}
+
 } // namespace
+
+testing::StoreCount testing::lastStore() noexcept { return lastStoreCount(); }
+
+/// The cache storeOnMain() keeps.
+struct Repository::TreeCache {
+	detail::TreeHash hash; ///< main's head's text, section by section.
+};
+
+void Repository::TreeCacheDeleter::operator()(TreeCache* cache) const noexcept { delete cache; }
 
 Repository::Repository(const DocumentRules& rules, json document) : rules_(rules) {
 	if(!rules_.upgrade(document).empty())
@@ -173,13 +285,51 @@ std::string Repository::idOf(const Commit& commit) {
 	return detail::sha256(object);
 }
 
-// A commit keeps the delta from its first parent; every snapshotInterval-th along first parents keeps its document too
 const Repository::Commit& Repository::store(Commit commit, const json& document, const json* parentDocument) {
-	commit.tree = detail::sha256(document.dump());
+	const std::string text = document.dump();
+	lastStoreCount() = {.serialized = text.size(), .hashed = text.size()};
+	commit.tree = detail::sha256(text);
+	return keep(std::move(commit), document, parentDocument, nullptr);
+}
+
+// Main's head's text is kept by sections (keyed by its tree): a commit writes out and hashes again from its first
+// changed section on; the tree is still sha256(document.dump()), the same bytes hashed in the same order
+const Repository::Commit& Repository::storeOnMain(Commit commit, const json& document,
+                                                  const std::vector<std::string>* sections) {
+	const std::string& parentTree = objects_.at(commit.parents.front()).tree;
+	std::optional<std::string> tree;
+	lastStoreCount() = {};
+	if(sections && sections->empty()) {
+		tree = parentTree; // the live state only: the document is its parent's
+	} else {
+		if(!treeCache_) treeCache_.reset(new TreeCache());
+		detail::TreeHash& cache = treeCache_->hash;
+		if(sections) tree = cache.update(parentTree, document, *sections);
+		if(!tree) tree = cache.fill(document);
+		lastStoreCount() = {.serialized = cache.serialized(), .hashed = cache.hashed()};
+	}
+	if(verifyShortcuts_)
+		if(const std::string full = detail::sha256(document.dump()); full != *tree)
+			affresco::log(LogLevel::Error,
+			              "store check: the tree " + *tree + " worked out by sections, but the document's is " + full);
+	commit.tree = std::move(*tree);
+	return keep(std::move(commit), document, &document_, sections);
+}
+
+// A commit keeps the delta from its first parent; every snapshotInterval-th along first parents keeps its document too
+const Repository::Commit& Repository::keep(Commit commit, const json& document, const json* parentDocument,
+                                           const std::vector<std::string>* sections) {
 	commit.id = idOf(commit);
 	if(const auto known = objects_.find(commit.id); known != objects_.end()) return known->second;
 
-	commit.delta = parentDocument ? detail::delta(*parentDocument, document) : json();
+	if(!parentDocument) commit.delta = json();
+	else if(!sections) commit.delta = detail::delta(*parentDocument, document);
+	else commit.delta = sections->empty() ? json::array() : detail::delta(*parentDocument, document, *sections);
+	if(verifyShortcuts_ && parentDocument && sections)
+		if(const json full = detail::delta(*parentDocument, document); full != commit.delta)
+			affresco::log(LogLevel::Error, "store check: the delta of " + describe(commit) +
+			                                   " worked out by sections is " + commit.delta.dump() + ", but in full " +
+			                                   full.dump());
 	commit.sinceSnapshot = parentDocument ? objects_.at(commit.parents.front()).sinceSnapshot + 1 : 0;
 	commit.snapshot.reset();
 	if(!parentDocument || commit.sinceSnapshot >= snapshotInterval) {
@@ -280,26 +430,49 @@ const json& Repository::rewriteProgramEdit(const json& operation, const json& vi
 	return storage;
 }
 
-void Repository::judgeProgram(Prepared& result, const json& document, json& after) const {
-	if(!document.contains("program") && !result.document.contains("program")) return;
-	json builtBefore, builtAfter;
-	const json& before = judged(document, builtBefore);
-	const json& now = judged(result.document, builtAfter);
-	const json none = json::object();
-	const auto stateIn = [&](const json& tree) -> const json& {
-		const auto state = tree.find("state");
-		if(state != tree.end() && !state->is_object()) fail("state", "a program's state must be an object");
-		return state == tree.end() ? none : *state;
-	};
-	const json& oldState = stateIn(before);
-	const json& newState = stateIn(now);
-	followProgramState(result.state, oldState, newState, result.programState);
+// Main's head's tree is kept (built_, committedBuilt_), so it isn't built again for each revision on it
+const json& Repository::treeOf(const json& document, json& storage) const {
+	const json* kept = &document == &document_                           ? &built_
+	                   : previewing_ && &document == &committedDocument_ ? &committedBuilt_
+	                                                                     : nullptr;
+	if(!kept) return judged(document, storage);
+	const json& tree = kept->is_null() ? document : *kept;
+	if(verifyShortcuts_) {
+		json full;
+		if(judged(document, full) != tree)
+			affresco::log(LogLevel::Error, "build check: the tree kept for main's head isn't what it builds");
+	}
+	return tree;
+}
 
-	result.sourceBefore = std::move(result.before);
-	result.sourceAfter = after;
-	result.before = detail::view(before, result.sourceBefore["state"]);
-	after = detail::view(now, result.state);
-	result.built = std::move(builtAfter); // what the new version shows; null if it builds nothing
+// Each tree is copied only where two places keep it: one built here is moved into its view
+const json* Repository::judgeProgram(Prepared& result, const json& document, const json& newDocument, json& after,
+                                     bool sources) const {
+	if(!document.contains("program") && !newDocument.contains("program")) return nullptr;
+	Builds builds;
+	builds.before = &treeOf(document, builds.ownBefore);
+	const bool same = result.sections && result.sections->empty(); // only the live state: it builds what it built
+	builds.after = same ? builds.before : &judged(newDocument, builds.ownAfter);
+	if(json full; same && verifyShortcuts_ && judged(newDocument, full) != *builds.after)
+		affresco::log(LogLevel::Error, "build check: a change of the live state only changed what the program builds");
+	followProgramState(result.state, programStateOf(*builds.before), programStateOf(*builds.after),
+	                   result.programState);
+
+	json source = std::move(result.before);
+	result.before = viewOf(builds.movableBefore(), *builds.before, source["state"]);
+	if(sources) {
+		result.sourceBefore = std::move(source);
+		result.sourceAfter = std::move(after);
+	}
+	json* const movable = builds.movableAfter();
+	const bool built = builds.built(document, newDocument); // else it builds nothing
+	if(built && !result.documentKept) {                     // what the new version shows; null if it builds nothing
+		result.built = movable ? std::move(*movable) : json(*builds.after);
+		after = detail::view(result.built, result.state);
+		return &result.built;
+	}
+	after = viewOf(movable, *builds.after, result.state);
+	return built && !movable ? builds.after : nullptr;
 }
 
 std::string Repository::hintFor(const json& view, const std::string& path) const {
@@ -381,14 +554,8 @@ void Repository::resolvePaths(json& op, const std::string& kind, const json& vie
 
 // One operation at a time, on the document as rules see it ("/state" is the live state), so "#id" paths find nodes
 // that earlier operations added or moved
-Repository::Prepared Repository::prepare(const json& patch, const json& document, const json& state) const {
-	if(!patch.is_array()) fail("revision.patch", "expected a JSON Patch array");
-	rules_.checkRevision(patch); // before any of it is applied
-
-	detail::RevisionBudget budget(patch); // before any work: a peer's revision may be made to be slow
-	Prepared result;
-	result.before = detail::view(document, state);
-	json after = result.before;
+void Repository::applyPatch(const json& patch, Prepared& result, json& after, detail::RevisionBudget& budget,
+                            json& places) const {
 	for(std::size_t i = 0; i < patch.size(); ++i) {
 		const std::string at = std::format("revision.patch[{}]", i);
 		json rewritten;
@@ -405,28 +572,61 @@ Repository::Prepared Repository::prepare(const json& patch, const json& document
 		   !after.contains("assets"))
 			after["assets"] = json::object();
 		result.patch.push_back(normalise(op, asWritten, after));
+		json place = {{"op", op.value("op", "")}};
+		for(const char* key : {"path", "from"})
+			if(op.contains(key)) place[key] = op[key];
+		places.push_back(std::move(place));
 		budget.spend(after, op, where);
 		apply(after, std::move(op), asWritten, where);
 	}
+}
+
+void Repository::finishPrepared(Prepared& result, const json& document, json& after, const json& places,
+                                const PrepareOptions& options) const {
 	if(!after.is_object() || !after.contains("state") || !after["state"].is_object())
 		fail("revision.patch", "the state must stay an object");
-	if(const auto assets = after.find("assets");
-	   assets != after.end() && assets->is_object() && assets->empty() && !result.before.contains("assets"))
-		after.erase("assets");
+	dropMadeAssets(after, result.before);
 	checkManifest(result.before, after); // every asset names bytes the history holds, of its size and type
 
 	// The document keeps the "state" section it was loaded with; the live state is separate
+	result.sections = sectionsOf(places);
 	result.state = after["state"];
-	result.document = after;
-	if(document.contains("state")) result.document["state"] = document["state"];
-	else result.document.erase("state");
+	const bool unchanged = result.sections && result.sections->empty();
+	if(unchanged && options.keepUnchanged) {
+		result.documentKept = true;
+	} else if(unchanged) {
+		result.document = document; // what the view holds of it, which only the live state changed in
+	} else {
+		result.document = withStateOf(after, document);
+	}
+	if(unchanged && verifyShortcuts_ && withStateOf(after, document) != document)
+		affresco::log(LogLevel::Error, "build check: a change of the live state only changed the document");
 	expectShallowEnough(result.before, after);
 	detail::expectNarrowEnough(result.before, after);
 
-	judgeProgram(result, document, after);
-	judgeChange(result.before, after); // with the live state: the checker reads state paths
-	rules_.validate(result.document);
+	const json& newDocument = result.documentKept ? document : result.document;
+	const json* built = judgeProgram(result, document, newDocument, after, options.sources);
+	judgeChange(result.before, after, changeFrom(places, result.programState)); // with the live state
+	rules_.validateBuilt(newDocument, built);
 	result.after = std::move(after);
+}
+
+Repository::Prepared Repository::prepare(const json& patch, const json& document, const json& state) const {
+	return prepare(patch, document, state, PrepareOptions{});
+}
+
+Repository::Prepared Repository::prepare(const json& patch, const json& document, const json& state,
+                                         const PrepareOptions& options) const {
+	if(!patch.is_array()) fail("revision.patch", "expected a JSON Patch array");
+	rules_.checkRevision(patch); // before any of it is applied
+
+	detail::RevisionBudget budget(patch); // before any work: a peer's revision may be made to be slow
+	Prepared result;
+	result.before = detail::view(document, state);
+	json after = result.before;
+	json places = json::array();
+	applyPatch(patch, result, after, budget, places);
+	finishPrepared(result, document, after, places, options);
 	return result;
 }
 
@@ -454,8 +654,12 @@ const Repository::Commit& Repository::land(Commit commit, json document, json st
 }
 
 DocumentChange Repository::changeOf(const Commit& commit, const Prepared& next) {
+	if(!commit.undo.is_null() || commit.message.starts_with("Restore ")) return {}; // everything
+	return changeFrom(commit.patch, next.programState);
+}
+
+DocumentChange Repository::changeFrom(const json& patch, const std::vector<std::string>& programState) {
 	DocumentChange change;
-	if(!commit.undo.is_null() || commit.message.starts_with("Restore ")) return change; // everything
 	change.everything = false;
 	const auto add = [&change](const json& place) {
 		if(!place.is_string()) return;
@@ -463,11 +667,11 @@ DocumentChange Repository::changeOf(const Commit& commit, const Prepared& next) 
 		if(text == "/state" || text.starts_with("/state/")) change.state.push_back(text.substr(6)); // in the state
 		else change.document.push_back(text);
 	};
-	for(const json& operation : commit.patch) {
+	for(const json& operation : patch) {
 		add(operation.value("path", json()));
 		if(operation.value("op", json()) == "move") add(operation.value("from", json())); // a copy's source stays
 	}
-	change.state.insert(change.state.end(), next.programState.begin(), next.programState.end());
+	change.state.insert(change.state.end(), programState.begin(), programState.end());
 	describeSections(change);
 	return change;
 }
@@ -496,10 +700,18 @@ const Repository::Commit& Repository::landRevision(Commit commit, Prepared& next
 	DocumentChange change = described && !importing_ ? changeOf(commit, next) : DocumentChange{};
 	const bool sameDocument = !change.everything && change.document.empty(); // a change of the live state only
 	endPreview();
+	if(next.documentKept && !sameDocument) { // said to change the document, which is what it was: as a new one
+		next.document = document_;
+		next.built = built_;
+		next.documentKept = false;
+	}
 	commit.parents.insert(commit.parents.begin(), main_.back());
 	commit.number = mainHead().number + 1;
 	recordStateChange(commit, state_, next.state);
-	const Commit& stored = store(std::move(commit), next.document, &document_);
+	const json& newDocument = next.documentKept ? document_ : next.document;
+	const Commit& stored = described && !importing_
+	                           ? storeOnMain(std::move(commit), newDocument, sectionsIn(next.sections))
+	                           : store(std::move(commit), newDocument, &document_);
 
 	main_.push_back(stored.id);
 	json oldState = std::exchange(state_, std::move(next.state));
@@ -538,7 +750,7 @@ std::optional<std::string> Repository::commit(const json& revision) {
 		checkParent(revision);
 		StagedBlobs staged(blobs_);
 		const json run = runOf(revision);
-		Prepared next = prepare(changesOf(revision, staged), mainDocument(), committedState());
+		Prepared next = prepare(changesOf(revision, staged), mainDocument(), committedState(), {.keepUnchanged = true});
 		if(!run.is_null()) rules_.checkRun(next.after, run);
 		if(const Verdict verdict = evaluate(next.before, next.after, author, false);
 		   verdict.kind == Verdict::Kind::Deny)
@@ -580,9 +792,9 @@ std::optional<std::string> Repository::commitOwnInput(const json& revision) {
 	}
 }
 
-void Repository::judgeChange(const json& before, const json& after) const {
+void Repository::judgeChange(const json& before, const json& after, const DocumentChange& change) const {
 	if(ownInput_) rules_.checkOwnChange(before, after);
-	else rules_.checkChange(before, after);
+	else rules_.checkChangeWith(before, after, change);
 }
 
 RevisionResult Repository::submit(const json& revision) { return submitRevision(revision, false, {}); }
@@ -610,7 +822,7 @@ RevisionResult Repository::submitRevision(const json& revision, bool alwaysRevie
 
 		checkParent(revision);
 		const json run = runOf(revision);
-		Prepared next = prepare(changes, mainDocument(), committedState());
+		Prepared next = prepare(changes, mainDocument(), committedState(), {.keepUnchanged = true});
 		if(!run.is_null()) rules_.checkRun(next.after, run);
 		const Verdict verdict = evaluate(next.before, next.after, author, true, run);
 

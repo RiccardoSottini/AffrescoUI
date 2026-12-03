@@ -151,7 +151,9 @@ void addLightGlyph(Lines& lines, const FrameView& view, const Light& light, Vec3
 		for(const Vec3 rim : {u, -u, v, -v}) lines.add(position, base + rim * radius, color);
 	}
 	const float dash = s * 0.4f;
-	const int dashes = std::min(static_cast<int>(std::abs(position.y) / dash), 400);
+	// Clamped as a float: no height, however large, casts out of an int's range; NaN or a negative draws none
+	const float steps = std::abs(position.y) / dash;
+	const int dashes = steps >= 0.0f && steps < 400.0f ? static_cast<int>(steps) : (steps >= 400.0f ? 400 : 0);
 	for(int i = 0; i + 1 < dashes; i += 2) {
 		const auto y = [&](int k) { return position.y - std::copysign(dash * static_cast<float>(k), position.y); };
 		lines.add({position.x, y(i), position.z}, {position.x, y(i + 1), position.z}, color);

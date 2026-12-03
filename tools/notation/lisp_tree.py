@@ -25,11 +25,12 @@ standard library.
 import argparse
 import json
 import os
-import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(ROOT, "examples")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _common import (EXAMPLES, ROOT, default_cli,  # noqa: E402  pylint: disable=wrong-import-position
+                     hidden_environment, run_cli)
+
 # The shared documents an app opens beside its own: the host's two windows and the assistant's end-to-end screen
 SHARED = {"changes": "shared/host/changes.screen.lisp", "permissions": "shared/host/permissions.screen.lisp",
           "e2e": "shared/addons/assistant/e2e.screen.lisp"}
@@ -49,8 +50,7 @@ def apps(examples):
 
 def printed(cli, examples, path):
     """The tree `affrescoui run --print` prints for a file or an app's folder; raises RuntimeError naming the place."""
-    environment = dict(os.environ, AFFRESCOUI_HIDDEN="1")
-    run = subprocess.run([cli, "run", "--print", path], capture_output=True, text=True, env=environment, check=False)
+    run = run_cli([cli, "run", "--print", path], capture_output=True, text=True, env=hidden_environment(), check=False)
     if run.returncode != 0:
         raise RuntimeError(f"{os.path.relpath(path, examples)}: {(run.stderr.strip() or run.stdout.strip())[:400]}")
     return json.loads(run.stdout)
@@ -151,6 +151,7 @@ def dict_members(before, after):
 def list_members(before, after):
     """Two arrays' items, as (index, before, after), in order; an item one lacks is MISSING there."""
     def item(items, at):
+        """An array's item at an index, or MISSING past its end."""
         return items[at] if at < len(items) else MISSING
     return [(at, item(before, at), item(after, at)) for at in range(max(len(before), len(after)))]
 
@@ -247,7 +248,7 @@ def main():
     action.add_argument("--save", metavar="DIR", help="write each app's built document into DIR")
     action.add_argument("--compare", metavar="DIR", help="build again and compare with DIR")
     parser.add_argument("apps", nargs="*", help="the apps (examples/<app>/lisp, or shared); none: every one")
-    parser.add_argument("--cli", default=os.path.join(ROOT, "build", "affrescoui"), help="the built affrescoui")
+    parser.add_argument("--cli", default=default_cli(), help="the built affrescoui")
     parser.add_argument("--json", action="store_true", help="print the comparison as JSON")
     parser.add_argument("--examples", help="the examples' folder (default: the repository's)")
     arguments = parser.parse_args()

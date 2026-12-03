@@ -2,11 +2,14 @@
 /// @brief The pseudo terminal and the `pty` provider: a program's output read back, what is typed, a resize the
 /// program hears, an interrupt it traps, and output split mid-character kept as valid text.
 
+#include "Helpers.hpp"
+#include "HistoryFiles.hpp"
 #include "Providers.hpp"
 #include "process/Pty.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
@@ -71,25 +74,31 @@ public:
 	}
 	/// @brief Waits until the output holds some text.
 	/// @param text The text.
-	/// @param within How long to wait.
+	/// @param within How long to wait on a quick machine, scaled by timeLimit() on a slow or instrumented one.
 	/// @return Whether it did in time.
-	bool waitForOutput(const std::string& text, std::chrono::seconds within = std::chrono::seconds(10)) {
+	bool waitForOutput(const std::string& text, double within = 10.0) {
 		std::unique_lock lock(mutex_);
-		return changed_.wait_for(lock, within, [&] { return output_.contains(text); });
+		return changed_.wait_for(lock, scaled(within), [&] { return output_.contains(text); });
 	}
 	/// @brief Waits for the call to finish or fail.
-	/// @return Its exit code, or std::nullopt if it failed or didn't end within 10 seconds.
+	/// @return Its exit code, or std::nullopt if it failed or didn't end within 10 seconds (scaled by timeLimit()).
 	std::optional<int> waitForEnd() {
 		std::unique_lock lock(mutex_);
-		changed_.wait_for(lock, std::chrono::seconds(10), [&] { return code_ || failure_; });
+		changed_.wait_for(lock, scaled(10.0), [&] { return code_ || failure_; });
 		return code_;
 	}
 	/// @brief The session's id, once the first event came.
 	/// @return The id, or 0.
 	std::uint64_t session() {
 		std::unique_lock lock(mutex_);
-		changed_.wait_for(lock, std::chrono::seconds(10), [&] { return session_ != 0; });
+		changed_.wait_for(lock, scaled(10.0), [&] { return session_ != 0; });
 		return session_;
+	}
+	/// @brief A wait's length on this machine.
+	/// @param seconds Its length on a quick one.
+	/// @return It, scaled by timeLimit().
+	static std::chrono::duration<double> scaled(double seconds) {
+		return std::chrono::duration<double>(affresco::test::timeLimit(seconds));
 	}
 
 private:
@@ -194,15 +203,16 @@ TEST_CASE("pty: a resize reaches the program, and an interrupt reaches its foreg
 	for(int attempt = 0; attempt < 5 && !caught; ++attempt) {
 		REQUIRE_FALSE(
 		    shell.invoke("signal", std::make_shared<TerminalCall>(json{{"session", session}, {"name", "interrupt"}})));
-		caught = open->waitForOutput("caught", std::chrono::seconds(4));
+		caught = open->waitForOutput("caught", 4.0);
 	}
 	CHECK(caught);
 	CHECK(open->waitForEnd() == 3);
 }
 
 TEST_CASE("pty: a terminal opens in a folder inside the service's root, and nowhere else") {
-	const std::filesystem::path root = std::filesystem::canonical(std::filesystem::temp_directory_path()) /
-	                                   ("affresco-pty-" + std::to_string(::getpid()));
+	// A folder of its own, removed even when a check fails (before, a fixed name by the process id, removed at the end)
+	const affresco::test::TemporaryFolder made;
+	const std::filesystem::path root = std::filesystem::canonical(made.path()) / "root";
 	std::filesystem::create_directories(root / "sub");
 	std::filesystem::create_directories(root.parent_path() / (root.filename().string() + "-other"));
 	ShellService shell("pwd", root);
@@ -221,8 +231,6 @@ TEST_CASE("pty: a terminal opens in a folder inside the service's root, and nowh
 	    "open", std::make_shared<TerminalCall>(json{{"cols", 80}, {"rows", 24}, {"folder", "sub"}})));
 	CHECK(inside->waitForEnd() == 0);
 	CHECK(absolute->waitForEnd() == 0);
-	std::filesystem::remove_all(root);
-	std::filesystem::remove_all(root.string() + "-other");
 }
 
 TEST_CASE("pty: a service ends its terminals when it ends, and opens at most 8 at once") {
@@ -234,9 +242,12 @@ TEST_CASE("pty: a service ends its terminals when it ends, and opens at most 8 a
 	}
 	CHECK(shell->invoke("open", std::make_shared<TerminalCall>(json{{"cols", 80}, {"rows", 24}})));
 	for(const auto& call : calls) REQUIRE(call->waitForOutput("up"));
+	// Its terminals never end by themselves: a service that waited for them would never end. Ended in 5 s in a release
+	// build (longer in a Debug or sanitizer one, at most a minute), though ending eight takes about a second
 	const auto started = std::chrono::steady_clock::now();
 	shell.reset();
-	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(5));
+	CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count() <
+	      std::min(affresco::test::timeLimit(5.0), 60.0));
 	for(const auto& call : calls) CHECK_FALSE(call->waitForEnd()); // cancelled, not finished
 }
 

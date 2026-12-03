@@ -6,10 +6,9 @@
 
 #include <affresco/core/Json.hpp>
 
+#include "Helpers.hpp"
 #include "Sha256.hpp" // modules/vcs/src: to forge a history with valid hashes
 
-#include <atomic>
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -17,16 +16,12 @@
 
 namespace affresco::test {
 
-/// @brief A new, empty folder for one test, removed with everything in it when the test ends.
+/// @brief A new, empty folder for one test, removed with everything in it when the test ends. Its name is its own,
+/// also between two runs of the tests at once (affresco::test::uniqueTemporaryPath()).
 class TemporaryFolder {
 public:
 	/// @brief Creates the folder.
-	TemporaryFolder() {
-		static std::atomic<int> count = 0;
-		path_ =
-		    std::filesystem::temp_directory_path() /
-		    ("affrescoui-history-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) +
-			 "-" + std::to_string(count++));
+	TemporaryFolder() : path_(uniqueTemporaryPath("affrescoui-history-test")) {
 		std::filesystem::create_directories(path_);
 	}
 	TemporaryFolder(const TemporaryFolder&) = delete;

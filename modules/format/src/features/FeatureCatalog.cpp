@@ -221,6 +221,34 @@ CatalogPackage readCatalogPackage(const std::string& id, const json& value, cons
 	return package;
 }
 
+/// @brief Reads the publishers an index names, each by its key.
+/// @param index The index, an object.
+/// @param catalog Receives them.
+void readPublishers(const json& index, CatalogIndex& catalog) {
+	const json publishers = index.value("publishers", json::object()); // a copy: value() returns a temporary
+	expect::object(publishers, "catalog.publishers");
+	for(const auto& [key, about] : publishers.items()) {
+		if(!parsePublicKey(key)) fail("catalog.publishers." + key, "expected \"ed25519:<public key>\"");
+		catalog.publishers[key] = about.is_object() ? shortText(about, "name", "catalog.publishers." + key, false) : "";
+	}
+}
+
+/// @brief Reads the packages an index lists, if it lists any, once its features are read.
+/// @param index The index, an object.
+/// @param catalog Receives them; its features already read.
+void readPackages(const json& index, CatalogIndex& catalog) {
+	const auto packages = index.find("packages");
+	if(packages == index.end()) return; // an index of features only, as before
+	expect::object(*packages, "catalog.packages");
+	if(packages->size() > maxCatalogFeatures)
+		fail("catalog.packages", "lists more than " + std::to_string(maxCatalogFeatures) + " packages");
+	for(const auto& [id, package] : packages->items()) {
+		// one id, one entry: a person picks an entry by its id, whichever kind it is
+		if(catalog.features.contains(id)) fail("catalog.packages." + id, "is a feature's name too");
+		catalog.packages[id] = readCatalogPackage(id, package, "catalog.packages." + id);
+	}
+}
+
 /// @brief Reads what an index lists, once its signature is settled.
 /// @param index The index, an object.
 /// @param folder Its folder, canonical.
@@ -237,12 +265,7 @@ CatalogIndex readIndex(const json& index, const std::filesystem::path& folder, s
 	if(!validCatalogName(catalog.name)) fail("catalog.name", "expected lower-case letters, digits and '-'");
 	catalog.updated = shortText(index, "updated", "catalog", false);
 	catalog.folder = folder;
-	const json publishers = index.value("publishers", json::object()); // a copy: value() returns a temporary
-	expect::object(publishers, "catalog.publishers");
-	for(const auto& [key, about] : publishers.items()) {
-		if(!parsePublicKey(key)) fail("catalog.publishers." + key, "expected \"ed25519:<public key>\"");
-		catalog.publishers[key] = about.is_object() ? shortText(about, "name", "catalog.publishers." + key, false) : "";
-	}
+	readPublishers(index, catalog);
 	const auto features = index.find("features");
 	if(features == index.end()) fail("catalog", "missing \"features\"");
 	expect::object(*features, "catalog.features");
@@ -250,16 +273,7 @@ CatalogIndex readIndex(const json& index, const std::filesystem::path& folder, s
 		fail("catalog.features", "lists more than " + std::to_string(maxCatalogFeatures) + " features");
 	for(const auto& [name, feature] : features->items())
 		catalog.features[name] = readFeature(name, feature, "catalog.features." + name);
-	const auto packages = index.find("packages");
-	if(packages == index.end()) return catalog; // an index of features only, as before
-	expect::object(*packages, "catalog.packages");
-	if(packages->size() > maxCatalogFeatures)
-		fail("catalog.packages", "lists more than " + std::to_string(maxCatalogFeatures) + " packages");
-	for(const auto& [id, package] : packages->items()) {
-		// one id, one entry: a person picks an entry by its id, whichever kind it is
-		if(catalog.features.contains(id)) fail("catalog.packages." + id, "is a feature's name too");
-		catalog.packages[id] = readCatalogPackage(id, package, "catalog.packages." + id);
-	}
+	readPackages(index, catalog);
 	return catalog;
 }
 

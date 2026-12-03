@@ -10,6 +10,15 @@ pip install ./bindings/python            # builds libaffresco with CMake (scikit
 AFFRESCOUI_LIBRARY=build/modules/capi/libaffresco.dylib PYTHONPATH=bindings/python python3 ...
 ```
 
+`pip install ./bindings/python` fetches its build backend, pinned by version, into an isolated environment. To fetch
+nothing that isn't pinned by its hash, install the backend first from `build-requirements.txt`, then build without
+isolation (CMake and Ninja then come from the `PATH`, not from PyPI):
+
+```sh
+pip install --require-hashes -r bindings/python/build-requirements.txt
+pip install --no-build-isolation ./bindings/python
+```
+
 ```python
 from affrescoui import Screen
 

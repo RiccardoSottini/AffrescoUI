@@ -21,8 +21,11 @@ target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affre
 	${PROJECT_SOURCE_DIR}/modules/channel/src ${PROJECT_SOURCE_DIR}/modules/screen/src
 	${PROJECT_SOURCE_DIR}/modules/automation/src ${PROJECT_SOURCE_DIR}/modules/net/src
 	${PROJECT_SOURCE_DIR}/modules/services/src
+	${PROJECT_SOURCE_DIR}/modules/lisp/src # its headers include each other by folder: "machine/Namespaces.hpp"
 	${PROJECT_SOURCE_DIR}/apps/shared) # Templates.hpp
-target_compile_definitions(affrescoui_unit_tests PRIVATE
+# DOCTEST_CONFIG_USE_STD_HEADERS: doctest includes <ostream>, which printing a std::string_view a check compares needs
+# (MSVC fails without it where no other header brought it in)
+target_compile_definitions(affrescoui_unit_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS
 	AFFRESCOUI_FONTS_DIR="${PROJECT_SOURCE_DIR}/examples/shared/fonts"
 	AFFRESCOUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/render/fonts")
 target_include_directories(affrescoui_unit_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR})
@@ -48,6 +51,8 @@ target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_PYTHON="${Py
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/DocumentServer.cpp
 	${PROJECT_SOURCE_DIR}/apps/server/TokenFile.cpp ${PROJECT_SOURCE_DIR}/apps/server/UserInfoVerifier.cpp)
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server)
+# host_options.cpp tests the Launcher's command line (apps/host/HostOptions.cpp), which needs no window
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)
@@ -60,6 +65,9 @@ target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/e
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::intelligence)
 target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${PROJECT_SOURCE_DIR}/examples")
 add_test(NAME unit COMMAND affrescoui_unit_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+# The longest test: in a parallel ctest it starts first, beside the scenarios, rather than last once they have ended
+# (ctest runs the costliest first, and a fresh build has no times of its own)
+set_tests_properties(unit PROPERTIES COST 100000)
 
 # Tests that need a window (an OpenGL context), so a display or Xvfb, like the rendering check: timers, review
 # steps, shapes, pictures. Helpers.hpp is shared with the unit tests.
@@ -71,7 +79,7 @@ target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURC
 	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared) # idle.cpp: Templates.hpp
 target_include_directories(affrescoui_window_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR}
 	$<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES> ${AFFRESCOUI_GLAD_INCLUDE_DIRS})
-target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE
+target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE DOCTEST_CONFIG_USE_STD_HEADERS
 	AFFRESCOUI_EXAMPLES_DIRECTORY="${PROJECT_SOURCE_DIR}/examples"
 	AFFRESCOUI_FONTS_DIR="${PROJECT_SOURCE_DIR}/examples/shared/fonts"
 	AFFRESCOUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/render/fonts")

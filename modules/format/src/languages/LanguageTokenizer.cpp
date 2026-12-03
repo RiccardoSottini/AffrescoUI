@@ -51,7 +51,7 @@ struct LanguageTokenizer::Walk {
 		std::vector<ScopeId> scopes;
 		for(std::size_t i = 0; i < out.end.size(); ++i) {
 			if(out.end[i].scope != 0) scopes.push_back(out.end[i].scope);
-			if(out.end[i].contentScope != 0 && !(inEnd && i + 1 == out.end.size()))
+			if(out.end[i].contentScope != 0 && (!inEnd || i + 1 != out.end.size()))
 				scopes.push_back(out.end[i].contentScope);
 		}
 		return scopes;
@@ -85,6 +85,27 @@ struct LanguageTokenizer::Walk {
 		}
 	}
 
+	/// @brief Finds a pattern's next match from the walk's place, counted among its finds.
+	/// @param pattern The pattern.
+	/// @param found Receives the match and its groups.
+	/// @param groups Room for groups.
+	void find(const TextPattern& pattern, Found& found, PatternGroups& groups) {
+		found.match = pattern.find(text, position, groups).match;
+		found.groups = groups.groups();
+		found.from = position;
+		++finds;
+	}
+
+	/// @brief Tells whether a rule's kept find still holds at the walk's place: searched from before it, not anchored,
+	/// and not found behind it.
+	/// @param found The find.
+	/// @param rule Its rule.
+	/// @return true if it needs no new search.
+	[[nodiscard]] bool stillHolds(const Found& found, const LanguageRule& rule) const noexcept {
+		return found.from != none && found.from <= position && !rule.anchored &&
+		       (!found.match || found.match->offset >= position);
+	}
+
 	/// @brief Forgets the finds kept: the regions open changed, so the rules tried did.
 	/// @param count How many rules the new place tries.
 	void forget(std::size_t count) { kept.assign(count, Found{}); }
@@ -106,6 +127,7 @@ std::shared_ptr<const TextPattern> LanguageTokenizer::endOf(const LanguageRule& 
                                                             const std::vector<std::optional<PatternMatch>>& groups) {
 	if(rule.end) return rule.end;
 	std::vector<std::string> texts;
+	texts.reserve(groups.size());
 	for(const std::optional<PatternMatch>& group : groups)
 		texts.emplace_back(group ? text.substr(group->offset, std::min(group->length, maxGroupBytes)) : "");
 	std::string source = withGroups(rule.endSource, texts);
@@ -126,24 +148,16 @@ std::shared_ptr<const TextPattern> LanguageTokenizer::endOf(const LanguageRule& 
 /// @return The winner, or none.
 LanguageTokenizer::Best LanguageTokenizer::earliest(Walk& walk, const Language& language, PatternGroups& groups) {
 	Best best;
-	const auto run = [&](const TextPattern& pattern, Walk::Found& found) {
-		found.match = pattern.find(walk.text, walk.position, groups).match;
-		found.groups = groups.groups();
-		found.from = walk.position;
-		++walk.finds;
-	};
 	const LanguageState& open = walk.out.end;
 	if(!open.empty() && open.back().end) {
-		run(*open.back().end, walk.endFound);
+		walk.find(*open.back().end, walk.endFound, groups);
 		if(walk.endFound.match) best = {&walk.endFound, 0, true};
 	}
 	const LanguageRule& top = language.rules[open.empty() ? 0 : open.back().rule];
 	for(std::size_t i = 0; i < top.candidates.size() && walk.finds < LanguageTokenizer::maxFinds; ++i) {
 		const LanguageRule& rule = language.rules[top.candidates[i]];
 		Walk::Found& found = walk.kept[i];
-		const bool fresh = found.from != none && found.from <= walk.position && !rule.anchored &&
-		                   (!found.match || found.match->offset >= walk.position);
-		if(!fresh) run(*rule.pattern, found);
+		if(!walk.stillHolds(found, rule)) walk.find(*rule.pattern, found, groups);
 		if(found.match && (best.found == nullptr || found.match->offset < best.found->match->offset))
 			best = {&found, top.candidates[i], false};
 	}
@@ -184,7 +198,7 @@ bool LanguageTokenizer::step(Walk& walk) {
 void LanguageTokenizer::closeRegion(Walk& walk, PatternMatch match) {
 	const LanguageFrame frame = walk.out.end.back();
 	const LanguageRule& rule = language_->rules[frame.rule];
-	std::vector<ScopeId> base = walk.path(true);
+	const std::vector<ScopeId> base = walk.path(true);
 	walk.emitMatch(match, base, rule.endCaptures.empty() ? rule.captures : rule.endCaptures, walk.endFound.groups);
 	walk.out.end.pop_back();
 	const LanguageState& open = walk.out.end;

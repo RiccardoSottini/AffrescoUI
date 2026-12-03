@@ -98,16 +98,17 @@ Value slice(const Call& call) {
 /// @return Its position, or -1.
 std::int64_t position(const Call& call) {
 	const Value& where = call[0];
-	if(where.isText()) {
-		const std::size_t i = where.text().find(call[1].toText());
+	const Value& what = call[1];
+	if(where.isText()) { // a text read where it is; another value as its text
+		const std::size_t i = what.isText() ? where.text().find(what.text()) : where.text().find(what.toText());
 		return i == std::string_view::npos ? -1 : static_cast<std::int64_t>(i);
 	}
 	if(where.isList()) {
 		for(std::size_t i = 0; i < where.size(); ++i)
-			if(where.item(i) == call[1]) return static_cast<std::int64_t>(i);
+			if(where.item(i) == what) return static_cast<std::int64_t>(i);
 		return -1;
 	}
-	if(where.isObject()) return where.member(call[1].toText()) ? 0 : -1;
+	if(where.isObject()) return (what.isText() ? where.member(what.text()) : where.member(what.toText())) ? 0 : -1;
 	return -1;
 }
 
@@ -125,8 +126,11 @@ Value indexOf(const Call& call) { return Value::fromInteger(position(call)); }
 /// @param call [object].
 /// @return Its keys in order ([] for anything else).
 Value keys(const Call& call) {
+	const Value& object = call[0];
+	const std::size_t size = object.isObject() ? object.size() : 0;
 	std::vector<Value> result;
-	for(const Value::Field& field : call[0].fields()) result.push_back(Value::fromText(field.key));
+	result.reserve(size);
+	for(std::size_t i = 0; i < size; ++i) result.push_back(Value::fromText(object.keyAt(i)));
 	return Value::fromList(std::move(result));
 }
 
@@ -134,8 +138,11 @@ Value keys(const Call& call) {
 /// @param call [object].
 /// @return Its values, by key ([] for anything else).
 Value values(const Call& call) {
+	const Value& object = call[0];
+	const std::size_t size = object.isObject() ? object.size() : 0;
 	std::vector<Value> result;
-	for(Value::Field& field : call[0].fields()) result.push_back(std::move(field.value));
+	result.reserve(size);
+	for(std::size_t i = 0; i < size; ++i) result.push_back(object.valueAt(i));
 	return Value::fromList(std::move(result));
 }
 
@@ -143,9 +150,12 @@ Value values(const Call& call) {
 /// @param call [object].
 /// @return The entries ([] for anything else).
 Value entries(const Call& call) {
+	const Value& object = call[0];
+	const std::size_t size = object.isObject() ? object.size() : 0;
 	std::vector<Value> result;
-	for(Value::Field& field : call[0].fields())
-		result.push_back(Value::fromObject({{"key", Value::fromText(field.key)}, {"value", std::move(field.value)}}));
+	result.reserve(size);
+	for(std::size_t i = 0; i < size; ++i)
+		result.push_back(Value::fromObject({{"key", Value::fromText(object.keyAt(i))}, {"value", object.valueAt(i)}}));
 	return Value::fromList(std::move(result));
 }
 
@@ -176,7 +186,7 @@ Value merge(const Call& call) {
 	for(const Value& part : call.values()) {
 		if(part.isNull()) continue;
 		if(!part.isObject()) call.fail("expected objects");
-		for(Value::Field& field : part.fields()) fields.push_back(std::move(field));
+		for(std::size_t i = 0; i < part.size(); ++i) fields.push_back({std::string(part.keyAt(i)), part.valueAt(i)});
 	}
 	return Value::fromObject(std::move(fields)); // of equal keys, the later stays
 }

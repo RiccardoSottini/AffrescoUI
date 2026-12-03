@@ -1,35 +1,47 @@
 # lisp: the language (README.md): reader, compiler, machine, its own functions, programs and their pure build
 affrescoui_module(lisp
-	src/Value.cpp
-	src/Reader.cpp
-	src/ReaderForms.cpp
-	src/Compiler.cpp
-	src/CompilerForms.cpp
-	src/CompilerBindings.cpp
-	src/CompilerLowering.cpp
-	src/Definitions.cpp
-	src/Namespaces.cpp
-	src/Hints.cpp
-	src/Machine.cpp
-	src/CoreNumbers.cpp
-	src/CoreCollections.cpp
-	src/CoreText.cpp
-	src/CoreViews.cpp
-	src/Library.cpp
-	src/Prelude.cpp
-	src/PreludeForms.cpp
-	src/PreludeFunctions.cpp
-	src/CoreSequences.cpp
-	src/CoreStrings.cpp
-	src/CoreSets.cpp
-	src/Tree.cpp
-	src/Interpreter.cpp
-	src/Forms.cpp
-	src/FormCache.cpp
-	src/Program.cpp
-	src/TreeParts.cpp
-	src/Rebuild.cpp
-	src/Document.cpp)
+	# reader/: text into forms
+	src/reader/Reader.cpp
+	src/reader/ReaderForms.cpp
+	src/reader/FormCache.cpp
+	# compiler/: forms into instructions
+	src/compiler/Compiler.cpp
+	src/compiler/CompilerForms.cpp
+	src/compiler/CompilerBindings.cpp
+	src/compiler/CompilerLowering.cpp
+	src/compiler/CompilerLoweringCalls.cpp
+	# machine/: values, the heap and the machine
+	src/machine/Value.cpp
+	src/machine/Definitions.cpp
+	src/machine/DefinitionsData.cpp
+	src/machine/Authors.cpp
+	src/machine/Namespaces.cpp
+	src/machine/Hints.cpp
+	src/machine/Machine.cpp
+	src/machine/Tree.cpp
+	src/machine/Interpreter.cpp
+	# natives/: the language's own functions, in C++
+	src/natives/CoreNumbers.cpp
+	src/natives/CoreCollections.cpp
+	src/natives/CoreText.cpp
+	src/natives/CoreViews.cpp
+	src/natives/CoreSequences.cpp
+	src/natives/CoreStrings.cpp
+	src/natives/CoreSets.cpp
+	# library/: the language's functions written in itself
+	src/library/Library.cpp
+	src/library/Prelude.cpp
+	src/library/PreludeForms.cpp
+	src/library/PreludeFunctions.cpp
+	# program/: programs and the documents that hold them
+	src/program/Forms.cpp
+	src/program/Program.cpp
+	src/program/TreeParts.cpp
+	src/program/Rebuild.cpp
+	src/program/Redefine.cpp
+	src/program/Document.cpp
+	src/program/DocumentKeywords.cpp
+	src/program/DocumentOrigins.cpp)
 target_link_libraries(affrescoui_lisp PUBLIC affrescoui::core affrescoui::notation nlohmann_json::nlohmann_json)
 # A program that runs whatever links the language gets the 8 MiB main-thread stack of macOS and Linux, which the depth
 # limits are set against: Windows gives 1 MiB, and MSVC's frames are larger, so 32 nested actions (a program calling

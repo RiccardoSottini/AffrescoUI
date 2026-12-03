@@ -2,6 +2,7 @@
 /// @brief format::Programs: loading a document's program, calling its functions, and the checks by author.
 
 #include "Programs.hpp"
+#include "ProgramScopes.hpp"
 
 #include "Engine.hpp"
 
@@ -139,8 +140,8 @@ void Programs::loadSection(const json& section) {
 	json authors = engine_.versions.programAuthors();
 	creditTheRest(section, authors);
 	creditFeatures(engine_.versions.sourceDocument(), section, authors);
-	if(redefine(section, authors)) return;
-	lisp::Program program = lisp::programOf(section, authors);
+	lisp::Program program = lisp::programOf(section, authors); // built once, whether it is changed in place or not
+	if(redefine(section, program)) return;
 	live_ = loadedInterpreter(program);
 	extensions_ = std::move(extensionsNext_);
 	loaded_ = section;
@@ -172,7 +173,7 @@ bool Programs::redefinable() const {
 	       (!extensions_ || (extensions_->hooks.empty() && extensions_->advice.empty()));
 }
 
-bool Programs::redefine(const json& section, const json& authors) {
+bool Programs::redefine(const json& section, lisp::Program& program) {
 	if(!program_ || !redefinable()) return false;
 	std::shared_ptr<const lisp::BuiltProgram> built;
 	try {
@@ -181,7 +182,6 @@ bool Programs::redefine(const json& section, const json& authors) {
 		return false; // loading it says why
 	}
 	if(!built->extensions.empty() || !built->record) return false;
-	lisp::Program program = lisp::programOf(section, authors);
 	lisp::Limits limits;
 	limits.budget = {lisp::maxBuildOperations, redefinedBytesLeft_}; // what they keep together: one load's
 	bool done = false;

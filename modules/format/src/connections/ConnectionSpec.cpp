@@ -58,32 +58,49 @@ int bounded(const json& value, int low, int high, const std::string& at) {
 	return value.get<int>();
 }
 
+/// @brief Fails unless a header's name is an HTTP token of at most 64 bytes, and not one only sign-in or the client
+/// sets.
+/// @param name The name.
+/// @param place Its place.
+void checkHeaderName(const std::string& name, const std::string& place) {
+	static constexpr std::array<std::string_view, 6> forbidden = {
+	    "Authorization", "Cookie", "Host", "Content-Length", "Transfer-Encoding", "Proxy-Authorization"};
+	const bool token = !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
+		return std::isalnum(static_cast<unsigned char>(c)) || std::string_view("!#$%&'*+-.^_`|~").contains(c);
+	});
+	if(!token) expect::fail(place, "a header name is letters, digits and - (at most 64)");
+	for(const std::string_view banned : forbidden)
+		if(sameName(name, banned))
+			expect::fail(place,
+			             "the header " + std::string(banned) + " can't be declared (sign-in or the client sets it)");
+}
+
+/// @brief Reads a header's value: literal text of at most 4096 bytes, with no control bytes but tabs.
+/// @param text The value.
+/// @param place Its place.
+/// @return It.
+std::string headerValue(const json& text, const std::string& place) {
+	std::string content = expect::string(text, place);
+	const bool control = std::ranges::any_of(content, [](char c) {
+		const auto byte = static_cast<unsigned char>(c);
+		return (byte < 0x20 && c != '\t') || byte == 0x7f;
+	});
+	if(content.size() > 4096 || content.contains("{{") || control)
+		expect::fail(place, "a header's value is literal text on one line, at most 4096 bytes");
+	return content;
+}
+
 /// @brief Reads literal headers: names that are HTTP tokens, values with no control bytes but tabs (a line break or a
 /// NUL would split or cut the request), and none a credential or one the client sets.
 /// @param value name -> text.
 /// @param at Its place.
 /// @return The headers.
 network::Headers readHeaders(const json& value, const std::string& at) {
-	static constexpr std::array<std::string_view, 6> forbidden = {"Authorization", "Cookie", "Host", "Content-Length",
-	                                                              "Transfer-Encoding", "Proxy-Authorization"};
 	network::Headers headers;
 	for(const auto& [name, text] : expect::object(value, at).items()) {
 		const std::string place = concatenate(at, ".", name);
-		const bool token = !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
-			return std::isalnum(static_cast<unsigned char>(c)) || std::string_view("!#$%&'*+-.^_`|~").contains(c);
-		});
-		if(!token) expect::fail(place, "a header name is letters, digits and - (at most 64)");
-		for(const std::string_view banned : forbidden)
-			if(sameName(name, banned))
-				expect::fail(place, "the header " + std::string(banned) + " can't be declared (sign-in or the client sets it)");
-		const std::string content = expect::string(text, place);
-		const bool control = std::ranges::any_of(content, [](char c) {
-			const auto byte = static_cast<unsigned char>(c);
-			return (byte < 0x20 && c != '\t') || byte == 0x7f;
-		});
-		if(content.size() > 4096 || content.contains("{{") || control)
-			expect::fail(place, "a header's value is literal text on one line, at most 4096 bytes");
-		headers.emplace_back(name, content);
+		checkHeaderName(name, place);
+		headers.emplace_back(name, headerValue(text, place));
 	}
 	return headers;
 }

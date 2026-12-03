@@ -280,6 +280,7 @@ bool Repository::loadHistory(detail::HistoryStore& store) {
 		std::swap(imported_, refs.imported);
 		std::swap(document_, document);
 		std::swap(state_, state);
+		knownAuthors_ = {}; // another history: its ids were checked, its deltas only as far as the head's snapshot
 	};
 	exchange();
 	if(upgraded != document_) upgradeHead(std::move(upgraded));

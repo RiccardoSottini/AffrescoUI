@@ -69,16 +69,14 @@ std::string partOf(const json& state, const std::string& path) {
 /// The prefix of a feature's files among a program's (lisp::effectiveProgram(), which the history doesn't link).
 constexpr std::string_view featureFiles = "features/";
 
-/// @brief The program a document runs, as lisp::effectiveProgram() gives it: its own files, and each enabled feature's
-/// program under `features/<name>/<file>`; nothing of a record of the wrong shape.
+/// @brief Goes through the files each enabled feature's record adds to the program a document runs, as
+/// lisp::effectiveProgram() names them (`features/<name>/<file>`); nothing of a record of the wrong shape.
+/// @tparam Each What to call: (file, entries).
 /// @param document The document.
-/// @return `{file: {name: text}}`; null with no `program`.
-json runningProgram(const json& document) {
-	const auto own = document.find("program");
-	if(own == document.end()) return nullptr;
-	json program = *own;
+/// @param each What to call.
+template <class Each> void eachFeatureFile(const json& document, const Each& each) {
 	const auto records = document.find("features");
-	if(!program.is_object() || records == document.end() || !records->is_object()) return program;
+	if(records == document.end() || !records->is_object()) return;
 	for(const auto& [name, record] : records->items()) {
 		if(!record.is_object() || record.value("enabled", json()) != true || name.contains('/')) continue;
 		const auto provides = record.find("provides");
@@ -89,10 +87,30 @@ json runningProgram(const json& document) {
 				named += name;
 				named += '/';
 				named += file;
-				program[named] = entries;
+				each(std::move(named), entries);
 			}
 	}
-	return program;
+}
+
+/// @brief The program a document runs, as lisp::effectiveProgram() gives it: its own files, and each enabled feature's
+/// program under `features/<name>/<file>`.
+/// @param document The document.
+/// @param storage Holds the program when features add to it.
+/// @return `{file: {name: text}}`: the document's own section when no feature adds a file (no copy); null with no
+/// `program`.
+const json& runningProgram(const json& document, json& storage) {
+	const auto own = document.find("program");
+	if(own == document.end()) {
+		storage = nullptr;
+		return storage;
+	}
+	if(!own->is_object()) return *own;
+	bool added = false;
+	eachFeatureFile(document, [&](const std::string&, const json&) { added = true; });
+	if(!added) return *own;
+	storage = *own;
+	eachFeatureFile(document, [&](std::string file, const json& entries) { storage[std::move(file)] = entries; });
+	return storage;
 }
 
 /// @brief The feature a file of a running program belongs to.
@@ -198,6 +216,18 @@ template <class Each> void eachOwnWritten(const std::vector<std::string>& path, 
 	else eachEntryOf("", *files, each);
 }
 
+/// @brief Goes through the definitions a value written at a path holds, reaching them from any level above.
+/// @tparam Each What to call: (file, name, text).
+/// @param path The path's segments: empty for the whole document.
+/// @param value What was written there.
+/// @param each What to call.
+template <class Each> void eachWrittenAt(const std::vector<std::string>& path, const json& value, const Each& each) {
+	if(!path.empty() && path[0] == "features") return eachFeatureWritten(path, value, each);
+	if(path.empty())
+		if(const json* features = below(&value, "features")) eachFeatureWritten({"features"}, *features, each);
+	if(path.empty() || (path[0] == "program" && path.size() <= 3)) eachOwnWritten(path, value, each);
+}
+
 /// @brief Goes through the definitions an operation of a commit's delta writes, reaching them from any level above.
 /// @tparam Each What to call: (file, name, text).
 /// @param op The operation.
@@ -205,11 +235,7 @@ template <class Each> void eachOwnWritten(const std::vector<std::string>& path, 
 template <class Each> void eachWritten(const json& op, const Each& each) {
 	const auto value = op.find("value");
 	if(value == op.end()) return;
-	const std::vector<std::string> path = detail::segmentsOf(op.value("path", ""));
-	if(!path.empty() && path[0] == "features") return eachFeatureWritten(path, *value, each);
-	if(path.empty())
-		if(const json* features = below(&*value, "features")) eachFeatureWritten({"features"}, *features, each);
-	if(path.empty() || (path[0] == "program" && path.size() <= 3)) eachOwnWritten(path, *value, each);
+	eachWrittenAt(detail::segmentsOf(op.value("path", "")), *value, each);
 }
 
 /// @brief The entries a person's commit is credited with, whose author is whoever first wrote that text.
@@ -384,9 +410,9 @@ void Repository::creditFeatures(json& credited) const {
 std::set<std::string> Repository::installedFeatures() const {
 	std::set<std::string> installed;
 	const Commit& screenFile = objects_.at(main_.front());
-	const json rebuilt = screenFile.snapshot ? json() : documentOf(screenFile);
+	json rebuilt;
 	for(const json* document :
-	    {screenFile.snapshot ? screenFile.snapshot.get() : &rebuilt, &mainDocument(), &document_}) {
+	    {screenFile.snapshot ? screenFile.snapshot.get() : &documentAt(screenFile, rebuilt), &mainDocument(), &document_}) {
 		const json* records = below(document, "features");
 		noteRecords(records, installed);
 		const json* own = below(document, "program");
@@ -394,11 +420,9 @@ std::set<std::string> Repository::installedFeatures() const {
 			for(const auto& [file, entries] : own->items())
 				if(const std::string feature = featureOf(file); !feature.empty()) installed.insert(feature);
 	}
-	for(std::size_t n = 1; n < main_.size(); ++n) {
-		const Commit& commit = objects_.at(main_[n]);
-		const json worked = commit.delta.is_null() ? deltaOf(commit) : json(); // only for a history without deltas
-		for(const json& op : commit.delta.is_null() ? worked : commit.delta) noteInstalled(op, installed);
-	}
+	json worked;
+	for(std::size_t n = 1; n < main_.size(); ++n)
+		for(const json& op : deltaAt(objects_.at(main_[n]), worked)) noteInstalled(op, installed);
 	return installed;
 }
 
@@ -461,9 +485,16 @@ json Repository::rebuild(const std::unordered_map<std::string, Commit>& objects,
 }
 
 json Repository::deltaOf(const Commit& commit) const {
+	json storage;
+	return deltaAt(commit, storage);
+}
+
+const json& Repository::deltaAt(const Commit& commit, json& storage) const {
 	if(!commit.delta.is_null()) return commit.delta;
 	// A commit from a history written before deltas keeps its whole document, as its parent does
-	return detail::delta(documentOf(objects_.at(commit.parents.front())), documentOf(commit));
+	json parent, own;
+	storage = detail::delta(documentAt(objects_.at(commit.parents.front()), parent), documentAt(commit, own));
+	return storage;
 }
 
 // The live state isn't in the documents: the commits whose patches reached the path changed it
@@ -488,10 +519,10 @@ CommitInfo Repository::blame(std::string_view target) const {
 	const std::string pointer = resolvePath(head, text, "blame");
 	if(!detail::locate(head, pointer)) fail("blame", "nothing at '" + text + "' on main's head" + hintFor(head, text));
 	detail::Trail trail(head, pointer);
+	json worked; // only for a history without deltas
 	for(std::size_t n = main_.size() - 1; n > 0; --n) {
 		const Commit& commit = objects_.at(main_[n]);
-		const json worked = commit.delta.is_null() ? deltaOf(commit) : json(); // only for a history without deltas
-		if(trail.changedBy(commit.delta.is_null() ? worked : commit.delta)) return info(commit);
+		if(trail.changedBy(deltaAt(commit, worked))) return info(commit);
 	}
 	return info(objects_.at(main_.front())); // unchanged since the screen file
 }
@@ -513,41 +544,45 @@ json Repository::impact(const json& from, const json& to) const {
 	return rules_.impact(judged(before, builtFrom), judged(after, builtTo));
 }
 
-// Newest first: the first commit met that changed an entry, or held it whole, is who last wrote it
+// Newest first: the first commit met that changed an entry, or held it whole, is who last wrote it. What the walks
+// read is all named by historyKey(): kept, the answer is the one they would give again
 json Repository::programAuthors() const {
-	const json program = runningProgram(mainDocument());
+	std::string key = historyKey();
+	if(knownAuthors_.key == key && !knownAuthors_.authors.is_null()) return knownAuthors_.authors;
+	json storage;
+	const json& program = runningProgram(mainDocument(), storage);
 	EntryAuthors authors(program);
+	json worked;
 	for(std::size_t n = main_.size() - 1; n > 0 && authors.missing(); --n) {
 		const Commit& commit = objects_.at(main_[n]);
-		for(const json& op : deltaOf(commit))
+		for(const json& op : deltaAt(commit, worked))
 			authors.creditPath(detail::segmentsOf(op.value("path", "")), commit.author);
 	}
 	authors.creditAll("file"); // as the screen file has them
 	json credited = authors.take();
-	keepFirstWriters(credited);
+	keepFirstWriters(program, credited);
 	creditPreviewed(credited);
 	creditFeatures(credited);
+	knownAuthors_ = {std::move(key), credited};
 	return credited;
 }
 
-
 // A person's restore or revert brings back what someone else wrote, and it stays theirs: whoever first wrote that text
 // on main. One walk over the history, however many entries it answers for
-void Repository::keepFirstWriters(json& credited) const {
-	const json program = runningProgram(mainDocument());
+void Repository::keepFirstWriters(const json& program, json& credited) const {
 	if(!program.is_object()) return; // a static app: no definition to credit
 	FirstWriters writers(program, credited);
 	if(writers.done()) return;
-	const json first = documentOf(objects_.at(main_.front()));
-	if(first.contains("program")) {
-		const json whole = {{"path", ""}, {"value", first}};
-		eachWritten(whole, [&](const std::string& file, const std::string& name, const json& text) {
+	json storage;
+	const json& first = documentAt(objects_.at(main_.front()), storage);
+	if(first.contains("program"))
+		eachWrittenAt({}, first, [&](const std::string& file, const std::string& name, const json& text) {
 			writers.settle(file, name, text, "file");
 		});
-	}
+	json worked;
 	for(std::size_t n = 1; n < main_.size() && !writers.done(); ++n) {
 		const Commit& commit = objects_.at(main_[n]);
-		for(const json& op : deltaOf(commit))
+		for(const json& op : deltaAt(commit, worked))
 			eachWritten(op, [&](const std::string& file, const std::string& name, const json& text) {
 				writers.settle(file, name, text, commit.author);
 			});
@@ -559,7 +594,8 @@ void Repository::keepFirstWriters(json& credited) const {
 void Repository::creditPreviewed(json& credited) const {
 	if(!previewing_) return;
 	const Proposal* shown = findProposal(*previewing_);
-	const json section = runningProgram(document_);
+	json storage;
+	const json& section = runningProgram(document_, storage);
 	if(!shown || !section.is_object()) return;
 	const json& main = mainDocument();
 	for(const auto& [file, entries] : section.items()) {
@@ -568,6 +604,15 @@ void Repository::creditPreviewed(json& credited) const {
 			if(const json* before = entryIn(main, file, name); !before || *before != text)
 				credited[file][name] = shown->author;
 	}
+}
+
+// main's head's id stands for its whole history, the documents and deltas and authors of every commit on main. In a
+// preview, what is shown was worked out when the preview began, which forgets the answers (preview()): the proposal
+// shown is named so that an answer for main isn't taken for it
+std::string Repository::historyKey() const {
+	std::string key = main_.back();
+	if(previewing_) key += " preview " + std::to_string(*previewing_);
+	return key;
 }
 
 } // namespace affresco::vcs

@@ -25,6 +25,24 @@ using namespace affresco::audio;
 
 namespace {
 
+/// @brief A deadline for what a test waits for, scaled for a Debug or sanitizer build: the wait ends when what it waits
+/// for happens, and the deadline is only for a machine that never gets there.
+/// @param seconds How long, in a release build.
+/// @return When to give up.
+std::chrono::steady_clock::time_point deadlineIn(double seconds) {
+	return std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	                                              std::chrono::duration<double>(affresco::test::timeLimit(seconds)));
+}
+
+/// @brief Whether something refused "at once" was: in less than a scaled 2 seconds, where the parser's loops it guards
+/// against went on for hours. A count of the decoder's reads would say it without a clock (see the pull request).
+/// @param started When it started.
+/// @return Whether it ended in time.
+bool atOnce(std::chrono::steady_clock::time_point started) {
+	return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count() <
+	       affresco::test::timeLimit(2.0);
+}
+
 /// @brief An engine the test pulls: 48 kHz, the channels given.
 /// @param executor Where events go, or none.
 /// @param channels Samples per frame.
@@ -305,7 +323,7 @@ TEST_CASE("audio: an encoded stream pushed in chunks decodes on its own thread, 
 		CHECK(stream->push(std::span<const std::uint8_t>(bytes.data() + at, size)));
 	}
 	stream->finish();
-	const auto until = std::chrono::steady_clock::now() + std::chrono::seconds{5};
+	const auto until = deadlineIn(5.0);
 	while(voice->state() == State::Playing && std::chrono::steady_clock::now() < until) {
 		const std::vector<float> out = pull(engine, 480);
 		heard.insert(heard.end(), out.begin(), out.end());
@@ -329,7 +347,8 @@ TEST_CASE("audio: an encoded stream pushed in chunks decodes on its own thread, 
 	options.onEvent = failed.handler();
 	const auto bad = engine.play(garbage, options, error);
 	REQUIRE(bad);
-	for(int i = 0; i < 2000 && !bad->error(); ++i) {
+	const auto failedBy = deadlineIn(5.0);
+	while(!bad->error() && std::chrono::steady_clock::now() < failedBy) {
 		static_cast<void>(pull(engine, 64));
 		std::this_thread::sleep_for(std::chrono::milliseconds{1});
 	}
@@ -375,14 +394,18 @@ TEST_CASE("audio: a voice plays on when its handle goes, and events stop once th
 	options.onEvent = recorder.handler();
 	options.positionInterval = std::chrono::milliseconds{20};
 	std::string error;
+	const auto played = std::chrono::steady_clock::now();
 	static_cast<void>(engine->play(Source::tone(440, 0.05), options, error)); // fire and forget
 	static_cast<void>(pull(*engine, 100));
 	CHECK(engine->voiceCount() == 1);
 	std::this_thread::sleep_for(std::chrono::milliseconds{25});
 	static_cast<void>(pull(*engine, 100)); // a Position, at most every 20 ms
 	static_cast<void>(pull(*engine, 100));
+	// At most one per 20 ms of the time the pulls took: one, unless a loaded machine took 40 ms or more
+	const auto took = std::chrono::steady_clock::now() - played;
 	executor.runPosted();
-	CHECK(recorder.count(EventType::Position) == 1);
+	CHECK(recorder.count(EventType::Position) >= 1);
+	CHECK(recorder.count(EventType::Position) <= static_cast<std::size_t>(took / std::chrono::milliseconds{20}));
 	static_cast<void>(pull(*engine, 4800));
 	CHECK(engine->voiceCount() == 0);
 	const auto kept = engine->play(Source::tone(440, 1), options, error);
@@ -411,7 +434,7 @@ TEST_CASE("audio: the null device plays in real time, without hardware") {
 	std::string error;
 	const auto voice = engine.play(Source::tone(440, 0.1), voiceOptions, error);
 	REQUIRE(voice);
-	const auto until = std::chrono::steady_clock::now() + std::chrono::seconds{5};
+	const auto until = deadlineIn(5.0);
 	while(recorder.count(EventType::Ended) == 0 && std::chrono::steady_clock::now() < until) {
 		std::this_thread::sleep_for(std::chrono::milliseconds{10});
 		executor.runPosted();
@@ -448,13 +471,13 @@ TEST_CASE("audio: a WAV chunk whose size underflows is refused at once, in memor
 	const auto started = std::chrono::steady_clock::now();
 	const auto voice = engine.play(Source::memory(bytes), {}, error);
 	if(voice) static_cast<void>(pull(engine, 4800));
-	const std::filesystem::path file = std::filesystem::temp_directory_path() / "affrescoui-audio-underflow.wav";
+	const affresco::test::TemporaryFolder folder;
+	const std::filesystem::path file = folder.path() / "underflow.wav";
 	std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()),
 	                                             static_cast<std::streamsize>(bytes.size()));
 	const auto fromFile = engine.play(Source::file(file), {}, error);
 	if(fromFile) static_cast<void>(pull(engine, 4800));
-	std::filesystem::remove(file);
-	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds{2});
+	CHECK(atOnce(started));
 }
 
 TEST_CASE("audio: a WAV format chunk past 2 GiB is refused at once, in memory and as a stream") {
@@ -469,7 +492,7 @@ TEST_CASE("audio: a WAV format chunk past 2 GiB is refused at once, in memory an
 	const auto started = std::chrono::steady_clock::now();
 	const auto voice = engine.play(Source::memory(bytes), {}, error);
 	if(voice) static_cast<void>(pull(engine, 4800));
-	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds{2});
+	CHECK(atOnce(started));
 
 	const auto stream = EncodedStream::create(4096);
 	REQUIRE(stream);
@@ -477,7 +500,7 @@ TEST_CASE("audio: a WAV format chunk past 2 GiB is refused at once, in memory an
 	stream->finish();
 	const auto streamed = engine.play(stream, {}, error);
 	REQUIRE(streamed);
-	const auto until = std::chrono::steady_clock::now() + std::chrono::seconds{2};
+	const auto until = deadlineIn(2.0);
 	while(!streamed->error() && std::chrono::steady_clock::now() < until) {
 		static_cast<void>(pull(engine, 64));
 		std::this_thread::sleep_for(std::chrono::milliseconds{1});

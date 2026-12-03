@@ -475,6 +475,17 @@ void Checker::refer(std::string_view kind, const char* sectionName, const std::s
 
 } // namespace checker
 
+bool sameStateShapes(const json& before, const json& after) {
+	static const json none = json::object();
+	const json& old = before.is_object() ? before : none; // as Checker::Checker() reads them
+	const json& now = after.is_object() ? after : none;
+	if(old.size() != now.size()) return false;
+	for(auto was = old.begin(), is = now.begin(); was != old.end(); ++was, ++is)
+		if(was.key() != is.key() || (*was != *is && checker::shapeOfData(*was) != checker::shapeOfData(*is)))
+			return false;
+	return true;
+}
+
 std::optional<std::vector<Finding>> check(const json& document, const json& state,
                                           const std::set<std::string, std::less<>>& nativeActions) {
 	checker::Checker checker(document, state, nativeActions);

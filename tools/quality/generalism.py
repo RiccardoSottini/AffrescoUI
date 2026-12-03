@@ -43,12 +43,61 @@ def read(root, path):
         return file.read().splitlines()
 
 
-def code_of(line):
-    """A C++ or CMake line without its comment: a whole comment line is empty, a trailing one is cut."""
-    stripped = line.strip()
-    if stripped.startswith(("//", "/*", "*", "#")) and not stripped.startswith(("#include", "#if", "#define")):
-        return ""
-    return re.split(r"\s//", line, maxsplit=1)[0]
+# What can hide a comment marker in C++: a raw string's opening (its text runs to ")delimiter\""), a string or a
+# character literal (left as they are), and the two comment markers
+TOKEN = re.compile(r'R"(?P<delimiter>[^()\\\s]{0,16})\(|"(?:\\.|[^"\\])*"?|\'(?:\\[^\']{1,8}|[^\'\\])\'|//|/\*')
+
+
+class CodeReader:
+    """Reads a C++ file's lines in order and gives each one's code, its comments taken out. It remembers what spans
+    lines: a /* ... */ block (a line inside one is a comment, however it starts) and a raw string (its text is code)."""
+
+    def __init__(self):
+        """A reader at the start of a file: in neither a block comment nor a raw string."""
+        self.closing = None  # what ends the block comment ("*/") or the raw string (")delimiter\"") the reader is in
+
+    def code(self, line):
+        """The line without its comments: the code before a //, and none of a /* ... */."""
+        kept, at = [], 0
+        while True:
+            if self.closing is not None:
+                at = self.leave(line, at, kept)
+                if at is None:
+                    return "".join(kept)
+                continue
+            match = TOKEN.search(line, at)
+            if match is None or match[0] == "//":
+                kept.append(line[at:match.start() if match else len(line)])
+                return "".join(kept)
+            kept.append(line[at:match.start() if match[0] == "/*" else match.end()])
+            at = match.end()
+            if match[0] == "/*":
+                self.closing = "*/"
+            elif match["delimiter"] is not None:
+                self.closing = ")" + match["delimiter"] + '"'
+
+    def leave(self, line, at, kept):
+        """Goes to the end of the block comment or raw string the reader is in, keeping a raw string's text: where
+        the line goes on after it, or None if it doesn't end on this line."""
+        end = line.find(self.closing, at)
+        stop = len(line) if end < 0 else end + len(self.closing)
+        if self.closing != "*/":
+            kept.append(line[at:stop])
+        if end < 0:
+            return None
+        self.closing = None
+        return stop
+
+
+def code_lines(root, path):
+    """A C++ or CMake file's lines with their code, as (line number, line, code): the code is the line without its
+    comments, empty for a whole comment line. In CMake a comment is a line that starts with #; in C++ it is what
+    follows // or is between /* and */."""
+    lines = read(root, path)
+    if not path.endswith(CPP):
+        return [(number, line, "" if line.lstrip().startswith("#") else line) for number, line in enumerate(lines, 1)]
+    reader = CodeReader()
+    return [(number, line, reader.code(line)) for number, line in enumerate(lines, 1)]
 
 
 def app_names(root, paths, ordinary):
@@ -70,13 +119,12 @@ def check_sources(root, paths):
                 for path in paths if path.startswith("examples/") and path.endswith(CPP)]
     for path in paths:
         if os.path.basename(path) == "CMakeLists.txt" or path.endswith(".cmake"):
-            for number, line in enumerate(read(root, path), 1):
-                text = code_of(line)
+            for number, _, text in code_lines(root, path):
                 if "affrescoui_launcher" in text and "examples/" in text:
                     findings.append(("host-sources", path, number, text.strip()))
         if path.startswith("apps/host/") and path.endswith(CPP):
-            for number, line in enumerate(read(root, path), 1):
-                if "registerType" in code_of(line):
+            for number, line, text in code_lines(root, path):
+                if "registerType" in text:
                     findings.append(("host-registers-types", path, number, line.strip()))
     return findings
 
@@ -102,22 +150,30 @@ def check_themes(root, paths):
         if not path.startswith("modules/") or path.startswith("modules/themes/"):
             continue
         if path.endswith(CPP) and not path.startswith(REFERENCE):
-            for number, line in enumerate(read(root, path), 1):
-                text = code_of(line)
-                if COLOUR.search(text) or COMPONENTS.search(text):
-                    findings.append(("theme-outside-themes", path, number, text.strip()))
+            findings += theme_in_code(root, path)
         elif path.endswith(".json"):
-            try:
-                document = json.loads("\n".join(read(root, path)))
-            except ValueError:
-                continue
-            if isinstance(document, dict) and isinstance(document.get("components"), dict) and document["components"]:
-                findings.append(("theme-outside-themes", path, 0, "a components section"))
+            findings += theme_in_json(root, path)
         elif os.path.basename(path) == "CMakeLists.txt" and not path.startswith("modules/screen/"):
-            for number, line in enumerate(read(root, path), 1):
-                if THEMES.search(code_of(line)):
-                    findings.append(("links-themes", path, number, line.strip()))
+            findings += [("links-themes", path, number, line.strip()) for number, line, text in code_lines(root, path)
+                         if THEMES.search(text)]
     return findings
+
+
+def theme_in_code(root, path):
+    """theme-outside-themes in a C++ file: a colour value or a component definition in its code."""
+    return [("theme-outside-themes", path, number, text.strip()) for number, _, text in code_lines(root, path)
+            if COLOUR.search(text) or COMPONENTS.search(text)]
+
+
+def theme_in_json(root, path):
+    """theme-outside-themes in a JSON file: a components section that isn't empty."""
+    try:
+        document = json.loads("\n".join(read(root, path)))
+    except ValueError:
+        return []
+    if isinstance(document, dict) and isinstance(document.get("components"), dict) and document["components"]:
+        return [("theme-outside-themes", path, 0, "a components section")]
+    return []
 
 
 def matches(place, finding):

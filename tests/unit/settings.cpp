@@ -12,7 +12,8 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <chrono>
+#include <cstddef>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,20 @@ using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief The items of a resolved menu, its submenus' included.
 /// @param menu The menu.
@@ -230,15 +245,35 @@ TEST_CASE("format: a bad settings section is refused when the screen loads") {
 	CHECK_NOTHROW(load(R"({ "a": { "type": "number", "default": 1 }, "ab.c": { "type": "number", "default": 1 } })"));
 }
 
-TEST_CASE("format: a settings section of many settings is checked in a time that grows with its size") {
+namespace {
+
+/// @brief A screen of many number settings, in a hundred groups.
+/// @param count How many settings.
+/// @return Its text.
+std::string manySettings(std::size_t count) {
 	json screen = json::parse(document("{}"));
 	json& settings = screen["settings"];
-	for(int i = 0; i < 50000; ++i)
-		settings["group" + std::to_string(i % 100) + ".setting" + std::to_string(i)] = {{"type", "number"}, {"default", 1}};
-	const auto start = std::chrono::steady_clock::now();
-	CHECK_NOTHROW((void)affresco::Screen::fromString(screen.dump()));
-	const std::chrono::duration<double> took = std::chrono::steady_clock::now() - start;
-	if(!affresco::test::underSanitizer()) CHECK(took.count() < 5.0); // seconds; before, each setting looked at every other: 50,000 took over 10 s
+	for(std::size_t i = 0; i < count; ++i)
+		settings["group" + std::to_string(i % 100) + ".setting" + std::to_string(i)] = {{"type", "number"},
+		                                                                                {"default", 1}};
+	return screen.dump();
+}
+
+} // namespace
+
+// Before, each setting looked at every other: 50,000 took over 10 s, and four times the settings 16 times as long. The
+// time is a ratio, about 4, so a loaded or instrumented machine proves the same; the timeout only guards against a
+// hang.
+TEST_CASE("format: a settings section of many settings is checked in a time that grows with its size" *
+          doctest::timeout(affresco::test::timeLimit(60))) {
+	CHECK_NOTHROW((void)affresco::Screen::fromString(manySettings(50000)));
+	const auto seconds = [](std::size_t size) {
+		const std::string text = manySettings(size);
+		return perRun(50000, size, [&] {
+			return affresco::test::secondsOf([&] { static_cast<void>(affresco::Screen::fromString(text)); });
+		});
+	};
+	CHECK(affresco::test::growthBelow(8.0, seconds, 50000, 2) < 8.0);
 }
 
 TEST_CASE("format: a bad menus section is refused when the screen loads") {

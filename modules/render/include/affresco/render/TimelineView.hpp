@@ -229,6 +229,7 @@ public:
 	TimelineView();
 
 	/// @brief Sets the tracks, markers and times, kept within the maximums, without firing events.
+	/// Every keyframe, clip and marker time is kept from 0 to maximumDuration, a NaN as 0.
 	/// @param model The timeline.
 	void setModel(TimelineModel model);
 	/// @brief The tracks, markers and times.
@@ -390,6 +391,24 @@ private:
 	void revealRow(std::size_t row);
 	/// @brief Tells the accessibility tree where the playhead and the keyboard are.
 	void describe();
+	/// @brief A left press: scrubs on the ruler, presses a header's button, selects and grabs an item, or starts a
+	/// marquee, in that order of the hit zones.
+	/// @param point Where, relative to the view.
+	/// @param mods The modifier keys held.
+	void pressLeft(Vec2 point, Mods mods);
+	/// @brief A left press on a track's header: toggles its chevron, lock or mute.
+	/// @param point Where, relative to the view.
+	/// @param lanes Where the lanes start.
+	void pressHeader(Vec2 point, float lanes);
+	/// @brief A left press on an item: selects it, then grabs it to move or trim if it is still in the model and
+	/// selected.
+	/// @param item The item.
+	/// @param edge The part of a clip pressed.
+	/// @param shift Whether Shift is down.
+	void pressItem(const TimelineItem& item, TimelineEvent::Edge edge, bool shift);
+	/// @brief A release ending a drag: moves the selection, trims, or selects what the marquee spans.
+	/// @param point Where, relative to the view.
+	void release(Vec2 point);
 
 	TimelineModel model_;                                    ///< See model().
 	double time_ = 0.0;                                      ///< See time().

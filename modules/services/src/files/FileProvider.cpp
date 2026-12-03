@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <cerrno>
 #include <fstream>
-#include <iterator>
 #include <random>
 #include <system_error>
 
@@ -30,16 +29,7 @@ constexpr std::size_t mostAtOnce = 16;                          ///< Calls runni
 /// @param path The file (under the root).
 /// @param call Where its text goes.
 void readFile(const std::filesystem::path& path, Call& call) {
-	std::error_code error;
-	if(!std::filesystem::is_regular_file(path, error)) return call.fail("notFound", "no such file");
-	if(std::filesystem::file_size(path, error) > largestFile || error)
-		return call.fail("tooLarge", "the file is over 8 MiB");
-	std::ifstream file(path, std::ios::binary);
-	std::string text(std::istreambuf_iterator<char>(file), {});
-	if(!file && !file.eof()) return call.fail("failed", "the file couldn't be read");
-	if(text.size() > largestFile) return call.fail("tooLarge", "the file is over 8 MiB");
-	if(!isUtf8(text)) return call.fail("notText", "the file isn't UTF-8 text");
-	call.finish({{"text", std::move(text)}});
+	if(std::optional<std::string> text = readTextFile(path, call)) call.finish({{"text", std::move(*text)}});
 }
 
 #ifndef _WIN32
@@ -141,7 +131,7 @@ void listFolder(const std::filesystem::path& path, const std::stop_token& stop, 
 	json entries = json::array();
 	for(; entry != std::filesystem::directory_iterator() && !stop.stop_requested(); entry.increment(error)) {
 		if(entries.size() == mostEntries) return call.fail("tooLarge", "the folder has over 10000 entries");
-		const std::string name = entry->path().filename().string();
+		const std::string name = genericUtf8(entry->path().filename());
 		if(!isUtf8(name)) continue; // a name the document can't hold
 		const bool file = entry->is_regular_file(error), folder = entry->is_directory(error);
 		entries.push_back({{"name", name},
@@ -176,49 +166,88 @@ public:
 	    : root_(std::move(root)), readOnly_(readOnly), sources_(std::move(sources)), tasks_(mostAtOnce, now) {}
 
 	std::optional<std::string> invoke(const MethodSpec& method, std::shared_ptr<Call> call) override {
-		const json& with = call->arguments();
 		const std::string& name = method.name;
 		if(readOnly_ && name != "read" && name != "list" && name != "stat") return "the service is read-only";
-		// A copy from another root reads its path there; that root is only ever read
-		std::filesystem::path from = root_;
-		if(const std::string source = with.is_object() ? with.value("from", std::string()) : ""; !source.empty()) {
-			const auto granted = sources_.find(source);
-			if(name != "copy" || granted == sources_.end())
-				return "with.from: '" + shortened(source) + "' isn't a folder this service copies from (copyFrom)";
-			from = granted->second;
-		}
+		Target target;
+		if(std::optional<std::string> refused = resolve(name, call->arguments(), target)) return refused;
+		// NOLINTNEXTLINE(bugprone-exception-escape): runGuarded catches what the work throws
+		const bool started = tasks_.run([root = root_, name, target = std::move(target), call](const std::stop_token&) {
+			runGuarded(*call, [&] { work(root, name, target, *call); });
+		});
+		return started ? std::nullopt : std::optional<std::string>("the service is busy (16 calls at once)");
+	}
+
+private:
+	/// @brief Where a call's work happens.
+	struct Target {
+		std::filesystem::path path{}; ///< The path the call names.
+		std::filesystem::path to{};   ///< Where a rename or a copy goes.
+		bool plain = false;           ///< From another root: no link, no execute bit.
+	};
+
+	/// @brief The root a call's path is in: this one, or for a copy, another root it copies from (only ever read).
+	/// @param name The method.
+	/// @param with The arguments.
+	/// @param from Gets the root.
+	/// @return The refusal, or std::nullopt.
+	std::optional<std::string> sourceOf(const std::string& name, const json& with, std::filesystem::path& from) const {
+		from = root_;
+		const std::string source = with.is_object() ? with.value("from", std::string()) : "";
+		if(source.empty()) return std::nullopt;
+		const auto granted = sources_.find(source);
+		if(name != "copy" || granted == sources_.end())
+			return "with.from: '" + shortened(source) + "' isn't a folder this service copies from (copyFrom)";
+		from = granted->second;
+		return std::nullopt;
+	}
+
+	/// @brief Resolves a call's paths under their roots.
+	/// @param name The method.
+	/// @param with The arguments.
+	/// @param target Gets the paths.
+	/// @return The refusal, or std::nullopt.
+	std::optional<std::string> resolve(const std::string& name, const json& with, Target& target) const {
+		std::filesystem::path from;
+		if(std::optional<std::string> refused = sourceOf(name, with, from)) return refused;
 		// An entry's own path (a link is moved, deleted or copied as a link); a text's path follows links
 		const bool entry = name == "rename" || name == "delete" || name == "copy";
 		const std::string relative = with.is_object() ? with.value("path", std::string(".")) : ".";
 		const std::optional<std::filesystem::path> path =
 		    entry ? entryUnderRoot(from, relative) : underRoot(root_, relative);
 		if(!path) return "with.path: must be a path inside the root '" + shortened(relative) + "'";
-		std::optional<std::filesystem::path> to;
+		target.path = *path;
 		if(name == "rename" || name == "copy") {
-			const std::string target = with.value("to", std::string());
-			to = entryUnderRoot(root_, target);
-			if(!to) return "with.to: must be a path inside the root '" + shortened(target) + "'";
+			const std::string to = with.value("to", std::string());
+			const std::optional<std::filesystem::path> under = entryUnderRoot(root_, to);
+			if(!under) return "with.to: must be a path inside the root '" + shortened(to) + "'";
+			target.to = *under;
 		}
-		const bool plain = from != root_; // from another root: no link, no execute bit
-		const bool started = tasks_.run([root = root_, name, path = *path, to, plain, call](const std::stop_token&) {
-			const json& arguments = call->arguments();
-			if(name == "read") readFile(path, *call);
-			else if(name == "write") writeFile(path, arguments.value("text", std::string()), *call);
-			else if(name == "list") listFolder(path, call->stopToken(), *call);
-			else if(name == "mkdir") makeFolder(root, path, *call);
-			else if(name == "rename") moveEntry(root, path, *to, *call);
-			else if(name == "delete") removeEntry(path, {}, call->stopToken(), *call);
-			else if(name == "copy")
-				copyEntry(root, path, *to,
-				          {arguments.value("free", false), arguments.value("merge", false),
-				           arguments.value("exclude", std::vector<std::string>{}), plain},
-				          {}, call->stopToken(), *call);
-			else describeEntry(path, *call);
-		});
-		return started ? std::nullopt : std::optional<std::string>("the service is busy (16 calls at once)");
+		target.plain = from != root_;
+		return std::nullopt;
 	}
 
-private:
+	/// @brief Does a call's work, on a worker thread.
+	/// @param root The root.
+	/// @param name The method.
+	/// @param target Its paths.
+	/// @param call The call.
+	static void work(const std::filesystem::path& root, const std::string& name, const Target& target, Call& call) {
+		const json& arguments = call.arguments();
+		const std::filesystem::path& path = target.path;
+		if(name == "read") readFile(path, call);
+		else if(name == "write") writeFile(path, arguments.value("text", std::string()), call);
+		else if(name == "list") listFolder(path, call.stopToken(), call);
+		else if(name == "mkdir") makeFolder(root, path, call);
+		else if(name == "rename") moveEntry(root, path, target.to, call);
+		else if(name == "delete") removeEntry(path, {}, call.stopToken(), call);
+		else if(name == "copy")
+			copyEntry(root, path, target.to,
+			          {arguments.value("free", false), arguments.value("merge", false),
+			           arguments.value("exclude", std::vector<std::string>{}), target.plain},
+			          {}, call.stopToken(), call);
+		else describeEntry(path, call);
+	}
+
 	std::filesystem::path root_;                                        ///< See the constructor.
 	bool readOnly_;                                                     ///< See the constructor.
 	std::map<std::string, std::filesystem::path, std::less<>> sources_; ///< See the constructor.

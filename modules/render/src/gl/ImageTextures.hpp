@@ -9,6 +9,7 @@
 #include "affresco/render/Geometry.hpp"
 
 #include "detail/ShelfPacker.hpp"
+#include "detail/TextureLimits.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -21,7 +22,8 @@ namespace affresco::gl {
 /// @brief The textures of a window's images, uploaded the first time each is drawn.
 ///
 /// An image at most largestPacked on each side goes to a shared page (pageSize square, RGBA), so that many small
-/// images (icons, thumbnails, avatars) draw from one texture, in one batch; a larger one gets a texture of its own.
+/// images (icons, thumbnails, avatars) draw from one texture, in one batch; a larger one gets a texture of its own, if
+/// the driver allows its size (setLargestSide()): one it doesn't gets no texture, and is not drawn.
 /// Each packed image has a one-texel border repeating its edge, so filtering never mixes in a neighbour. A texture is
 /// freed by the first collect() after its image is gone, and a page once no image on it is alive. Main thread, in the
 /// window's context.
@@ -38,8 +40,11 @@ public:
 
 	/// @brief Where an image is, uploading it the first time.
 	/// @param bitmap The image; shared, so that its texture can be freed once it is gone.
-	/// @return Its texture and coordinates.
+	/// @return Its texture and coordinates; texture 0 if it is larger than the driver allows.
 	[[nodiscard]] Placement place(const Bitmap& bitmap);
+	/// @brief Sets the largest texture side the driver allows (detail::TextureLimits::textureSide).
+	/// @param side In texels.
+	void setLargestSide(int side) noexcept { largestSide_ = side; }
 	/// @brief Frees the textures of images that are gone, and the pages nothing alive is on. Call once per frame.
 	void collect();
 	/// @brief How many textures there are: pages and images of their own.
@@ -69,6 +74,8 @@ private:
 
 	std::unordered_map<std::uint64_t, Entry> entries_; ///< By Bitmap::id().
 	std::vector<std::unique_ptr<Page>> pages_;         ///< Pages; null once freed, so indices stay.
+	int largestSide_ = detail::guaranteedTextureSide;  ///< See setLargestSide().
+	bool warned_ = false;                              ///< An image too large was logged.
 };
 
 } // namespace affresco::gl

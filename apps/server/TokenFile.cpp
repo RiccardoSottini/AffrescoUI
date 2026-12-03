@@ -8,8 +8,16 @@
 #include <algorithm>
 #include <format>
 #include <fstream>
+#include <iostream>
 #include <random>
 #include <stdexcept>
+#include <system_error>
+
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace affresco::server {
 
@@ -36,21 +44,35 @@ std::optional<std::array<std::uint8_t, 32>> fromHex(std::string_view text) {
 
 } // namespace
 
-TokenFile::TokenFile(const std::filesystem::path& path) {
+void readWordLines(const std::filesystem::path& path, std::string_view what,
+                   const std::function<void(const WordLine&)>& each) {
 	std::ifstream file(path);
-	if(!file) throw std::runtime_error("can't read the token file " + path.string());
+	if(!file) throw std::runtime_error("can't read the " + std::string(what) + " " + path.string());
+#ifndef _WIN32
+	std::error_code failed;
+	const auto permissions = std::filesystem::status(path, failed).permissions();
+	using std::filesystem::perms;
+	if(!failed && (permissions & (perms::group_write | perms::others_write)) != perms::none)
+		std::cerr << "affrescoui_server: warning: others than its owner can write the " << what << " " << path.string()
+		          << ", and so say who gets in: make it writable by its owner only (chmod 600)\n";
+#endif
 	std::string line;
 	for(int number = 1; std::getline(file, line); ++number) {
 		if(line.ends_with('\r')) line.pop_back();
 		if(line.empty() || line.starts_with('#')) continue;
 		const std::size_t space = line.find(' ');
-		const auto hash = space == std::string::npos ? std::nullopt : fromHex(std::string_view(line).substr(0, space));
-		const std::string name = space == std::string::npos ? std::string() : line.substr(space + 1);
-		if(!hash || !validName(name) || entries_.size() >= maxEntries)
-			throw std::runtime_error("the token file's line " + std::to_string(number) +
-			                         " isn't \"<sha256 hex> <name>\" (or there are too many lines)");
-		entries_.push_back({*hash, name});
+		each({line.substr(0, space), space == std::string::npos ? std::string() : line.substr(space + 1), number});
 	}
+}
+
+TokenFile::TokenFile(const std::filesystem::path& path) {
+	readWordLines(path, "token file", [this](const WordLine& line) {
+		const auto hash = fromHex(line.word);
+		if(!hash || !validName(line.name) || entries_.size() >= maxEntries)
+			throw std::runtime_error("the token file's line " + std::to_string(line.number) +
+			                         " isn't \"<sha256 hex> <name>\" (or there are too many lines)");
+		entries_.push_back({*hash, line.name});
+	});
 }
 
 // Every entry is compared in full, so the time doesn't say which entry, or how much of one, matched
@@ -84,12 +106,20 @@ std::string TokenFile::add(const std::filesystem::path& path, std::string_view n
 	std::random_device random; // the system's source (e.g. /dev/urandom), not a seeded generator
 	std::string token;
 	for(int i = 0; i < 8; ++i) token += std::format("{:08x}", random());
+	const std::string line = sha256::hex(token) + ' ' + std::string(name) + '\n';
+#ifndef _WIN32
+	// Private from its first byte: created 0600, never readable by others between its creation and the chmod below
+	const int file = ::open(path.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, S_IRUSR | S_IWUSR);
+	if(file < 0) throw std::runtime_error("can't write the token file " + path.string());
+	const bool written = ::write(file, line.data(), line.size()) == static_cast<ssize_t>(line.size());
+	if(::close(file) != 0 || !written) throw std::runtime_error("can't write the token file " + path.string());
+#else
 	{
 		std::ofstream file(path, std::ios::app);
-		if(!file) throw std::runtime_error("can't write the token file " + path.string());
-		file << sha256::hex(token) << ' ' << name << '\n';
+		file << line;
 		if(!file) throw std::runtime_error("can't write the token file " + path.string());
 	}
+#endif
 	std::error_code ignored; // not every file system has POSIX permissions
 	std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
 	                             std::filesystem::perm_options::replace, ignored);

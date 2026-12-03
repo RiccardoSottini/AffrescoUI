@@ -10,6 +10,9 @@
 #include "affresco/scene3d/SceneJson.hpp"
 #include "affresco/scene3d/Viewport.hpp"
 
+#include "../scene/FiniteFloat.hpp"
+#include "../scene/IdIndex.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -59,17 +62,21 @@ std::vector<std::string> clicked(std::vector<std::string> selection, const std::
 }
 
 /// @brief The selected nodes a drag moves: those without a selected ancestor, which moves them already.
-/// @param scene The scene. @param selection The selected ids. @return The ids, in selection order.
-std::vector<std::string> movedRoots(const Scene& scene, const std::vector<std::string>& selection) {
+/// @param scene The scene. @param byId Its nodes by id. @param selection The selected ids.
+/// @return The ids, in selection order.
+std::vector<std::string> movedRoots(const Scene& scene, const detail::IdIndex<Node>& byId,
+                                    const std::vector<std::string>& selection) {
 	std::vector<std::string> roots;
+	const std::set<std::string_view, std::less<>> selected(selection.begin(), selection.end());
+	std::set<std::string_view, std::less<>> added;
 	for(const std::string& id : selection) {
 		bool underAnother = false;
-		const Node* node = scene.node(id);
+		const Node* node = byId.find(id);
 		for(std::size_t depth = 0; node && !node->parent.empty() && depth < scene.nodes.size(); ++depth) {
-			if(std::ranges::find(selection, node->parent) != selection.end()) underAnother = true;
-			node = scene.node(node->parent);
+			if(selected.contains(node->parent)) underAnother = true;
+			node = byId.find(node->parent);
 		}
-		if(!underAnother && scene.node(id) && std::ranges::find(roots, id) == roots.end()) roots.push_back(id);
+		if(!underAnother && byId.find(id) && added.insert(id).second) roots.push_back(id);
 	}
 	return roots;
 }
@@ -107,12 +114,13 @@ json withTransforms(json scene, const std::vector<MovedNode>& nodes) {
 	return scene;
 }
 
-/// @brief A number in an object, or a fallback. @param object It. @param key The member. @param fallback If none.
+/// @brief A finite number in an object, or a fallback. @param object It. @param key The member. @param fallback If
+/// none, or not one a float holds.
 /// @return The number.
 float numberIn(const json& object, const char* key, float fallback) {
 	if(!object.is_object()) return fallback;
 	const auto found = object.find(key);
-	return found != object.end() && found->is_number() ? found->get<float>() : fallback;
+	return found != object.end() ? detail::finiteFloat(*found).value_or(fallback) : fallback;
 }
 
 } // namespace
@@ -241,7 +249,9 @@ void placeMeshes(const json& scene, std::map<std::string, json, std::less<>>& gi
 		if(!id || primitiveNamed(*id)) continue;
 		if(const auto found = given.find(*id); found != given.end() && found->second == mesh) continue;
 		try {
-			assets.setMesh(*id, triangulate(polyMeshFromJson(mesh)));
+			MeshData data = triangulate(polyMeshFromJson(mesh));
+			if(const std::string fault = data.validate(); !fault.empty()) throw DocumentError(fault);
+			assets.setMesh(*id, std::move(data));
 			given[*id] = mesh;
 		} catch(const std::exception& failure) {
 			log(LogLevel::Warning, "scene: the mesh \"" + *id + "\" wasn't placed: " + failure.what());
@@ -464,9 +474,11 @@ void SceneView::beginDrag() {
 	in.gesture = Gesture::Gizmo;
 	in.dragged.clear();
 	const auto worlds = in.scene.worldMatrices();
-	for(const std::string& id : movedRoots(in.scene, in.selection)) {
-		const auto parent = worlds.find(in.scene.node(id)->parent);
-		in.dragged.push_back({id, in.scene.node(id)->transform, parent == worlds.end() ? Mat4{} : parent->second.first});
+	const detail::IdIndex<Node> byId(in.scene.nodes);
+	for(const std::string& id : movedRoots(in.scene, byId, in.selection)) {
+		const Node& node = *byId.find(id); // movedRoots gives only ids of nodes
+		const auto parent = worlds.find(node.parent);
+		in.dragged.push_back({id, node.transform, parent == worlds.end() ? Mat4{} : parent->second.first});
 	}
 	in.transform = {TransformPhase::Preview, in.gizmo->mode, in.axis, {}, {}};
 	for(const DragStart& node : in.dragged) in.transform.nodes.push_back({node.id, node.transform});

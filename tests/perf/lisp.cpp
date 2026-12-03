@@ -1,7 +1,8 @@
 /// @file
 /// @brief The "lisp" workloads (RFC 0005, "Performance"): what a program's function costs in an event and in a binding,
 /// each beside the same thing written as steps or as an expression, a reload when a definition changes, making an
-/// interpreter, building the largest example's program, with and without recording where its nodes come from, and
+/// interpreter, building the largest example's program, with and without recording where its nodes come from, and in
+/// full from its section with no earlier build ("lisp/build-largest-full", the cost a recording build is held to), and
 /// finding where each of its nodes is written; and opening Orrery with a feature written as a program installed.
 
 #include "Bench.hpp"
@@ -9,6 +10,7 @@
 
 #include <affresco/lisp/Document.hpp>
 #include <affresco/lisp/Interpreter.hpp>
+#include <affresco/lisp/Program.hpp>
 
 #include <algorithm>
 #include <array>
@@ -101,7 +103,7 @@ void addStartWorkload(std::vector<Workload>& workloads) {
 
 /// The examples written as programs, each opened by "lisp/open-<app>" (and "lisp/open-<app>-json" beside its JSON
 /// version, where it has one).
-constexpr std::array openedApps{"arcadia", "calamaio", "code-editor", "flow",  "forge", "haven",  "launcher",
+constexpr std::array openedApps{"arcadia", "calamaio", "code-editor", "flow",    "forge",  "haven",   "launcher",
                                 "modello", "orrery",   "sign-in",     "sinopia", "streak", "tempera", "tempo"};
 
 /// @brief "lisp/open-<app>" and "lisp/open-<app>-json": opening each example written as a program and as JSON, as a
@@ -231,9 +233,23 @@ void addSourceWorkloads(Context& context, std::vector<Workload>& workloads) {
 	}
 }
 
-/// @brief "lisp/build-largest" and "lisp/origins-largest": building the largest example's program (builtProgram()),
-/// and finding where its nodes come from (nodeOrigins()), its second, recording build, which should cost about one
-/// build. Each step changes a comment in one definition, so that neither finds the result it kept.
+/// @brief A program's section built in full, as a document's build does when it has no earlier build to start from:
+/// split into entries (lisp::programOf()), then built under a document build's limits, its texts' forms read from the
+/// process's kept forms.
+/// @param section The section.
+/// @return The tree.
+json buildInFull(const json& section) {
+	lisp::Limits limits;
+	limits.budget.operations = lisp::maxBuildOperations;
+	limits.budget.bytes = lisp::maxBuildBytes;
+	lisp::Program program = lisp::programOf(section);
+	return program.build(limits);
+}
+
+/// @brief "lisp/build-largest", "lisp/build-largest-full" and "lisp/origins-largest": building the largest example's
+/// program (builtProgram()), building it in full (buildInFull()), and finding where its nodes come from
+/// (nodeOrigins()), its second, recording build, which should cost about one build in full. Each step of the first and
+/// the last changes a comment in one definition, so that neither finds the result it kept.
 /// @param context The context.
 /// @param workloads Gets them.
 void addOriginWorkloads(const Context& context, std::vector<Workload>& workloads) {
@@ -250,6 +266,9 @@ void addOriginWorkloads(const Context& context, std::vector<Workload>& workloads
 	Workload build{.name = "lisp/build-largest", .unit = "ms", .runs = 15};
 	build.step = [changed] { static_cast<void>(lisp::builtProgram(changed())); };
 	workloads.push_back(std::move(build));
+	Workload full{.name = "lisp/build-largest-full", .unit = "ms", .runs = 15};
+	full.step = [section] { static_cast<void>(buildInFull(*section)); };
+	workloads.push_back(std::move(full));
 	Workload origins{.name = "lisp/origins-largest", .unit = "ms", .runs = 15};
 	origins.step = [changed] {
 		if(lisp::nodeOrigins(changed())->empty()) throw std::runtime_error("lisp: the largest example has no origins");

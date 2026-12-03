@@ -18,6 +18,13 @@ bool loadFunctions(ProcAddressLoader loader) {
 #endif
 }
 
+detail::TextureLimits queryTextureLimits() {
+	GLint texture = 0, renderbuffer = 0;
+	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &texture);
+	glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &renderbuffer);
+	return {detail::textureSideOrGuaranteed(texture), detail::textureSideOrGuaranteed(renderbuffer)};
+}
+
 void beginFrame(int framebufferWidth, int framebufferHeight) {
 	glViewport(0, 0, framebufferWidth, framebufferHeight);
 
@@ -35,8 +42,9 @@ namespace {
 /// @param buffer GL_BACK, or a colour attachment.
 /// @param width In pixels.
 /// @param height In pixels.
-/// @return Tightly packed 8-bit RGB, top row first.
+/// @return Tightly packed 8-bit RGB, top row first; empty for a size below a pixel.
 std::vector<std::uint8_t> readPixels(GLenum buffer, int width, int height) {
+	if(width < 1 || height < 1) return {}; // nothing to read, and no size_t from a negative int
 	const auto columns = static_cast<std::size_t>(width);
 	const auto rows = static_cast<std::size_t>(height);
 	// RGBA: the one format OpenGL ES 3.0 always reads (RGB only if the driver offers it)
@@ -67,16 +75,26 @@ void beginRegion(int framebufferWidth, int framebufferHeight, const PixelRect& r
 
 void endRegion() { glDisable(GL_SCISSOR_TEST); }
 
-Canvas::~Canvas() {
+Canvas::~Canvas() { release(); }
+
+void Canvas::release() noexcept {
 	if(framebuffer_ == 0) return;
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glDeleteFramebuffers(1, &framebuffer_);
 	glDeleteRenderbuffers(1, &color_);
 	if(depthStencil_ != 0) glDeleteRenderbuffers(1, &depthStencil_);
+	framebuffer_ = color_ = depthStencil_ = 0;
+	width_ = height_ = 0;
 }
 
-bool Canvas::resize(int width, int height) {
+// A size the driver refuses would leave the framebuffer incomplete, and every frame drawn into it lost
+bool Canvas::resize(int width, int height, int largestSide) {
 	if(framebuffer_ != 0 && width == width_ && height == height_) return false;
+	if(!detail::fitsTexture(width, height, largestSide)) {
+		const bool held = framebuffer_ != 0;
+		release();
+		return held;
+	}
 	if(framebuffer_ == 0) {
 		glGenRenderbuffers(1, &color_);
 		glGenFramebuffers(1, &framebuffer_);
@@ -108,6 +126,7 @@ void Canvas::storeStencil() const {
 void Canvas::bind() const { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_); }
 
 std::vector<std::uint8_t> Canvas::pixels() const {
+	if(framebuffer_ == 0) return {};
 	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
 	std::vector<std::uint8_t> result = readPixels(GL_COLOR_ATTACHMENT0, width_, height_);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -116,6 +135,7 @@ std::vector<std::uint8_t> Canvas::pixels() const {
 
 // The same size and format: a copy of every pixel as it is
 void Canvas::copyToWindow(unsigned target) const {
+	if(framebuffer_ == 0) return;
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer_);
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
 	glBlitFramebuffer(0, 0, width_, height_, 0, 0, width_, height_, GL_COLOR_BUFFER_BIT, GL_NEAREST);

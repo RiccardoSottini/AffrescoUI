@@ -18,6 +18,9 @@ pictures of its own backend. modules/render/README.md ("Backends") lists what di
 
 The scenarios are in one file per area (scenarios/kanban.json, ...), read in the order of their file names, so changes
 that add scenarios to different areas don't edit the same file.
+
+When the runner's windowing system doesn't start (glfwInit has hung on busy machines), the runner starts itself again
+once, and exits with status 75 if it hangs again; the check then runs it once more, and says so.
 """
 
 import os
@@ -29,6 +32,7 @@ os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a win
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDENS = {"gl41": os.path.join(HERE, "golden"), "gles3": os.path.join(HERE, "golden-gles3")}
 SCENARIOS = os.path.join(HERE, "scenarios")
+HUNG = 75  # the runner's exit status when its windowing system hung twice (runner.cpp's watchdog)
 
 
 def built_backend(build):
@@ -43,8 +47,9 @@ def built_backend(build):
     return "gl41"
 
 
-def main():
-    args, build, backend, only, update = sys.argv[1:], "build", "gl41", None, False
+def parse_arguments(args):
+    """Reads the options: (build, backend, only, update); the usage ends the program on anything else."""
+    build, backend, only, update = "build", "gl41", None, False
     while args:
         arg = args.pop(0)
         if arg == "--build" and args:
@@ -57,24 +62,43 @@ def main():
             update = True
         else:
             sys.exit(__doc__)
+    return build, backend, only, update
 
-    runner = os.path.join(build, "affrescoui_render_runner")
-    if not os.path.exists(runner):
-        sys.exit(f"{runner} not found: build first (cmake --build {build})")
-    if built_backend(build) != backend:
-        sys.exit(f"{build} is built for {built_backend(build)}, not {backend}: pass --backend {built_backend(build)}")
-    golden = GOLDENS[backend]
+
+def prepare_folders(build, golden):
+    """Makes the output and golden folders, and clears the frames an earlier run left; returns the output folder."""
     out = os.path.join(build, "render-check")
     os.makedirs(out, exist_ok=True)
     os.makedirs(golden, exist_ok=True)
     for old in os.listdir(out):  # frames of an earlier run must not pass for this one's
         if old.endswith(".png") or old.endswith(".ppm"):
             os.remove(os.path.join(out, old))
+    return out
 
+
+def run_runner(command):
+    """Runs the runner, once more when its windowing system hung twice (exit status 75); returns its exit status."""
+    status = subprocess.run(command).returncode
+    if status == HUNG:
+        print("check.py: the runner's windowing system didn't start (exit status 75); running it once more", flush=True)
+        status = subprocess.run(command).returncode
+    return status
+
+
+def main():
+    """Plays every scenario (or --only one) with the runner and exits with its status."""
+    build, backend, only, update = parse_arguments(sys.argv[1:])
+    runner = os.path.join(build, "affrescoui_render_runner")
+    if not os.path.exists(runner):
+        sys.exit(f"{runner} not found: build first (cmake --build {build})")
+    if built_backend(build) != backend:
+        sys.exit(f"{build} is built for {built_backend(build)}, not {backend}: pass --backend {built_backend(build)}")
+    golden = GOLDENS[backend]
+    out = prepare_folders(build, golden)
     files = [os.path.join(SCENARIOS, name) for name in sorted(os.listdir(SCENARIOS)) if name.endswith(".json")]
     command = [runner, "--goldens", golden, "--out", out] + (["--update"] if update else [])
     command += (["--only", only] if only else []) + files
-    sys.exit(subprocess.run(command).returncode)
+    sys.exit(run_runner(command))
 
 
 if __name__ == "__main__":

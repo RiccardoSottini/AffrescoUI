@@ -60,6 +60,11 @@ struct Head {
 	std::uint32_t column = 1; ///< Its column, in characters, from 1.
 };
 
+/// @brief Whether a character ends a form's first word: a space, a tab, a line break or a parenthesis.
+/// @param c The character.
+/// @return Whether it does.
+bool endsWord(char c) { return c == ' ' || c == '\n' || c == '\t' || c == '(' || c == ')'; }
+
 /// @brief Reads where a definition's first form starts, past spaces and `;` comments, and its first word. Nothing is
 /// run: it reads characters only.
 /// @param text The definition's text.
@@ -79,9 +84,7 @@ Head headOf(std::string_view text) {
 	}
 	if(i >= text.size()) return head;
 	std::size_t end = ++i;
-	while(end < text.size() && text[end] != ' ' && text[end] != '\n' && text[end] != '\t' && text[end] != '(' &&
-	      text[end] != ')')
-		++end;
+	while(end < text.size() && !endsWord(text[end])) ++end;
 	head.kind = std::string(text.substr(i, end - i));
 	return head;
 }
@@ -239,7 +242,8 @@ json documentSource(const Engine& engine, std::string_view node, std::string_vie
 }
 
 json sourceOf(const Engine& engine, std::string_view at) {
-	const std::string where = cutToCharacter(std::string(at.substr(0, maxAt + 1)), maxAt); // an error's text stays UTF-8
+	const std::string where =
+	    cutToCharacter(std::string(at.substr(0, maxAt + 1)), maxAt); // an error's text stays UTF-8
 	if(at.size() > maxAt) fail(where, "is longer than " + std::to_string(maxAt) + " bytes");
 	if(at.starts_with(programPrefix)) return definitionSource(engine, at);
 
