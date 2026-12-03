@@ -265,20 +265,36 @@ def run_claude(task, host, timeout, model):
         command += ["--model", model]
     process = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=timeout,
                              cwd=os.path.dirname(host.sockets))
+    counts = claude_counts(process.stdout, model)
+    host.settled()
+    return counts
+
+
+def tool_uses(event):
+    """How many tools an assistant event of Claude Code's stream calls."""
+    content = (event.get("message") or {}).get("content") or []
+    return sum(1 for block in content if block.get("type") == "tool_use")
+
+
+def result_tokens(event, counts):
+    """Puts a result event's tokens in and out into the counts (cache writes and reads count as in)."""
+    usage = event.get("usage") or {}
+    counts["tokensIn"] = sum(usage.get(key) or 0 for key in (
+        "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+    counts["tokensOut"] = usage.get("output_tokens")
+
+
+def claude_counts(stream, model):
+    """Claude Code's counts from its stream's events: its model, its tool calls and its tokens in and out."""
     counts = {"toolCalls": 0, "tokensIn": None, "tokensOut": None, "model": model}
-    for line in filter(str.strip, process.stdout.splitlines()):
+    for line in filter(str.strip, stream.splitlines()):
         event = json.loads(line)
         if event.get("type") == "system" and event.get("model"):
             counts["model"] = event["model"]
         elif event.get("type") == "assistant":
-            content = (event.get("message") or {}).get("content") or []
-            counts["toolCalls"] += sum(1 for block in content if block.get("type") == "tool_use")
+            counts["toolCalls"] += tool_uses(event)
         elif event.get("type") == "result":
-            usage = event.get("usage") or {}
-            counts["tokensIn"] = sum(usage.get(key) or 0 for key in (
-                "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
-            counts["tokensOut"] = usage.get("output_tokens")
-    host.settled()
+            result_tokens(event, counts)
     return counts
 
 
@@ -349,45 +365,65 @@ def missing_nodes(mcp, task, after):
     return missing
 
 
+def client_run(task, host, args):
+    """The client's run of a task: its counts, and how many seconds it took."""
+    began = time.monotonic()
+    run = run_oracle if args.client == "oracle" else run_claude
+    counts = run(task, host, args.timeout, *([args.model] if args.client == "claude-code" else []))
+    return counts, time.monotonic() - began
+
+
+def played_after(affrescoui, task, start, end, runs, folder):
+    """The task's scenarios after the client: on the screen it left, or for a `use` task, the runs replayed on the
+    starting screen, where the records are as the host started them."""
+    if task["level"] == "use":
+        return play(affrescoui, task, as_played(start), folder, "after", replayed(task, runs))
+    return play(affrescoui, task, as_played(end), folder, "after")
+
+
+def counted(task, revisions, runs, failures):
+    """Whether the client made as many revisions and runs as the task needs (when it says), a failure added for each
+    that isn't."""
+    if "commits" in task and revisions != task["commits"]:
+        failures.append(f"{revisions} revisions, where the request needs {task['commits']}")
+    if "runs" in task and runs != task["runs"]:
+        failures.append(f"{runs} runs, where the request needs {task['runs']}")
+    return ("commits" not in task or revisions == task["commits"]) and ("runs" not in task or runs == task["runs"])
+
+
+def measure(task, args, mcp, host, folder, result):
+    """One task on a started host: the client's counts, the checks and the time, written into the result as they
+    come (so a failure keeps what came before it)."""
+    affrescoui = os.path.join(args.build, "affrescoui")
+    pointed = bool(args.point and task.get("point"))
+    result["pointed"] = pointed
+    asked = {**task, "request": pointed_request(task, host, mcp)} if pointed else task
+    start = host.document()
+    failed_before = not play(affrescoui, task, as_played(start), folder, "before",
+                             replayed(task, []) if task["level"] == "use" else None)[0]
+    counts, seconds = client_run(asked, host, args)
+    end = host.settled()
+    runs = ran(end)
+    passed, failures = played_after(affrescoui, task, start, end, runs, folder)
+    changed = changed_nodes(mcp, task, start["document"], end["document"])
+    missing = missing_nodes(mcp, task, end["document"])
+    revisions = end["revision"] - start["revision"]
+    result.update(counts, seconds=round(seconds, 2), revisions=revisions, runs=len(runs),
+                  runsAllowed=host.allowed, scenariosPassed=passed, failures=failures, changed=changed,
+                  missing=missing, failedBefore=failed_before)
+    complete = counted(task, revisions, len(runs), failures)
+    result["success"] = (passed and complete and not changed and not missing
+                         and (failed_before or args.client != "oracle"))
+
+
 def run_task(task, args, mcp):
     """One task from a fresh host: the client's counts, the checks and the time, as a result."""
     folder = tempfile.mkdtemp(prefix="aui-")  # short: a socket's path is at most 104 bytes
-    affrescoui = os.path.join(args.build, "affrescoui")
     host = None
     result = {"id": task["id"], "level": task["level"], "success": False}
     try:
-        host = Host(affrescoui, os.path.join(ROOT, task["screen"]), folder)
-        pointed = bool(args.point and task.get("point"))
-        result["pointed"] = pointed
-        asked = {**task, "request": pointed_request(task, host, mcp)} if pointed else task
-        start = host.document()
-        use = task["level"] == "use"
-        failed_before = not play(affrescoui, task, as_played(start), folder, "before",
-                                 replayed(task, []) if use else None)[0]
-        began = time.monotonic()
-        run = run_oracle if args.client == "oracle" else run_claude
-        counts = run(asked, host, args.timeout, *([args.model] if args.client == "claude-code" else []))
-        seconds = time.monotonic() - began
-        end = host.settled()
-        runs = ran(end)
-        if use:  # the runs replayed on the starting screen, where the records are as the host started them
-            passed, failures = play(affrescoui, task, as_played(start), folder, "after", replayed(task, runs))
-        else:
-            passed, failures = play(affrescoui, task, as_played(end), folder, "after")
-        changed = changed_nodes(mcp, task, start["document"], end["document"])
-        missing = missing_nodes(mcp, task, end["document"])
-        revisions = end["revision"] - start["revision"]
-        result.update(counts, seconds=round(seconds, 2), revisions=revisions, runs=len(runs),
-                      runsAllowed=host.allowed, scenariosPassed=passed, failures=failures, changed=changed,
-                      missing=missing, failedBefore=failed_before)
-        if "commits" in task and revisions != task["commits"]:
-            failures.append(f"{revisions} revisions, where the request needs {task['commits']}")
-        if "runs" in task and len(runs) != task["runs"]:
-            failures.append(f"{len(runs)} runs, where the request needs {task['runs']}")
-        counted = ("commits" not in task or revisions == task["commits"]) and ("runs" not in task
-                                                                                or len(runs) == task["runs"])
-        result["success"] = (passed and counted and not changed and not missing
-                             and (failed_before or args.client != "oracle"))
+        host = Host(os.path.join(args.build, "affrescoui"), os.path.join(ROOT, task["screen"]), folder)
+        measure(task, args, mcp, host, folder, result)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as failure:
         result["error"] = str(failure)[:300]
     finally:
@@ -457,44 +493,60 @@ def markdown(paths):
     return "\n".join(rows) + "\n" + pairs(paths)
 
 
-def pairs(paths):
-    """The "Pointing against describing" table: one row per task these results ran both ways, described → pointed
-    in each cell (successes over runs; tokens in and out, tool calls and seconds as medians over runs), then
-    the medians over those tasks. Empty without such a task."""
+PAIR_KEYS = ("tokensIn", "tokensOut", "toolCalls", "seconds")  # the medians the pointing table compares
+
+
+def pointed_ways(paths):
+    """The results of the tasks these results ran both ways, by task, in the order first seen: {False: described
+    runs, True: pointed runs}."""
     ways = {}
     for path in sorted(paths):
         with open(path, encoding="utf-8") as file:
             for result in json.load(file)["tasks"]:
                 if "pointed" in result:
                     ways.setdefault(result["id"], {False: [], True: []})[result["pointed"]].append(result)
-    both = [task for task, runs in ways.items() if runs[False] and runs[True]]
-    if not both:
+    return {task: runs for task, runs in ways.items() if runs[False] and runs[True]}
+
+
+def median_of(values):
+    """The median of the values that aren't None, or None."""
+    values = [value for value in values if value is not None]
+    return statistics.median(values) if values else None
+
+
+def shown(value):
+    """A median as a cell shows it: n/a, a whole number with separators from 100, else as it is."""
+    return "n/a" if value is None else f"{value:,.0f}" if value >= 100 else f"{value:g}"
+
+
+def pair_row(task, runs, medians):
+    """One task's row of the pointing table, described → pointed in each cell; its medians added to `medians`."""
+    cells = [" → ".join(f"{sum(r['success'] for r in runs[way])}/{len(runs[way])}" for way in (False, True))]
+    for key in PAIR_KEYS:
+        values = {way: median_of(r.get(key) for r in runs[way]) for way in (False, True)}
+        for way in (False, True):
+            medians[key][way].append(values[way])
+        cells.append(f"{shown(values[False])} → {shown(values[True])}")
+    return f"| {task} | " + " | ".join(cells) + " |"
+
+
+def pairs(paths):
+    """The "Pointing against describing" table: one row per task these results ran both ways, described → pointed
+    in each cell (successes over runs; tokens in and out, tool calls and seconds as medians over runs), then
+    the medians over those tasks. Empty without such a task."""
+    ways = pointed_ways(paths)
+    if not ways:
         return ""
-    keys = ("tokensIn", "tokensOut", "toolCalls", "seconds")
-
-    def median(values):
-        values = [value for value in values if value is not None]
-        return statistics.median(values) if values else None
-
-    def shown(value):
-        return "n/a" if value is None else f"{value:,.0f}" if value >= 100 else f"{value:g}"
-
     rows = ["", "| Task | Success | Tokens in | Tokens out | Tool calls | Seconds |",
             "|---|---:|---:|---:|---:|---:|"]
-    medians = {key: {False: [], True: []} for key in keys}
-    for task in both:
-        cells = [" → ".join(f"{sum(r['success'] for r in ways[task][way])}/{len(ways[task][way])}"
-                            for way in (False, True))]
-        for key in keys:
-            values = {way: median(r.get(key) for r in ways[task][way]) for way in (False, True)}
-            for way in (False, True):
-                medians[key][way].append(values[way])
-            cells.append(f"{shown(values[False])} → {shown(values[True])}")
-        rows.append(f"| {task} | " + " | ".join(cells) + " |")
-    successes = [" → ".join(f"{sum(r['success'] for t in both for r in ways[t][way])}/"
-                            f"{sum(len(ways[t][way]) for t in both)}" for way in (False, True))]
+    medians = {key: {False: [], True: []} for key in PAIR_KEYS}
+    for task, runs in ways.items():
+        rows.append(pair_row(task, runs, medians))
+    successes = [" → ".join(f"{sum(r['success'] for runs in ways.values() for r in runs[way])}/"
+                            f"{sum(len(runs[way]) for runs in ways.values())}" for way in (False, True))]
     rows.append("| Median | " + " | ".join(successes + [
-        f"{shown(median(medians[key][False]))} → {shown(median(medians[key][True]))}" for key in keys]) + " |")
+        f"{shown(median_of(medians[key][False]))} → {shown(median_of(medians[key][True]))}" for key in PAIR_KEYS])
+        + " |")
     return "\n".join(rows) + "\n"
 
 

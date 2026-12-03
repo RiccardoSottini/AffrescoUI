@@ -77,6 +77,31 @@ void writeString(const std::string& text, std::string& out) {
 	out += '"';
 }
 
+/// @brief Writes a positive number's shortest digits where ECMAScript puts them (RFC 8785, section 3.2.2.3).
+/// @param digits The digits, the first not zero.
+/// @param n Where the point goes: the value is 0.digits × 10^n.
+/// @param out Receives them.
+void writeDigits(const std::string& digits, int n, std::string& out) {
+	const int k = static_cast<int>(digits.size());
+	if(k <= n && n <= 21) {
+		out += digits;
+		out.append(static_cast<std::size_t>(n - k), '0');
+	} else if(0 < n && n <= 21) {
+		out += digits.substr(0, static_cast<std::size_t>(n));
+		out += '.';
+		out += digits.substr(static_cast<std::size_t>(n));
+	} else if(-6 < n && n <= 0) {
+		out += "0.";
+		out.append(static_cast<std::size_t>(-n), '0');
+		out += digits;
+	} else {
+		out += digits[0];
+		if(k > 1) out += '.' + digits.substr(1);
+		out += n - 1 < 0 ? "e-" : "e+";
+		out += std::to_string(std::abs(n - 1));
+	}
+}
+
 /// @brief Writes a number as ECMAScript's Number.prototype.toString() does (RFC 8785, section 3.2.2.3): the shortest
 /// digits that read back as the same double, in plain notation from 1e-6 to below 1e21, else with an exponent.
 /// @param number The number.
@@ -102,25 +127,7 @@ void writeNumber(double number, std::string& out) {
 	int exponent = 0;
 	const std::string_view power = text.substr(e + 1);
 	std::from_chars(power.data() + (power[0] == '+' ? 1 : 0), power.data() + power.size(), exponent);
-	const int k = static_cast<int>(digits.size());
-	const int n = exponent + 1; // the value is 0.digits × 10^n
-	if(k <= n && n <= 21) {
-		out += digits;
-		out.append(static_cast<std::size_t>(n - k), '0');
-	} else if(0 < n && n <= 21) {
-		out += digits.substr(0, static_cast<std::size_t>(n));
-		out += '.';
-		out += digits.substr(static_cast<std::size_t>(n));
-	} else if(-6 < n && n <= 0) {
-		out += "0.";
-		out.append(static_cast<std::size_t>(-n), '0');
-		out += digits;
-	} else {
-		out += digits[0];
-		if(k > 1) out += '.' + digits.substr(1);
-		out += n - 1 < 0 ? "e-" : "e+";
-		out += std::to_string(std::abs(n - 1));
-	}
+	writeDigits(digits, exponent + 1, out); // the value is 0.digits × 10^(exponent + 1)
 }
 
 /// @brief A string's UTF-16 code units, which RFC 8785 sorts names by (UTF-8's byte order differs for characters
@@ -147,26 +154,33 @@ std::u16string utf16(const std::string& text) {
 	return units;
 }
 
+void writeCanonical(const json& value, std::string& out); // below: an object's members are values too
+
+/// @brief Writes an object in canonical form: its members sorted by their names' UTF-16 code units.
+/// @param value The object (its depth is bounded: it was parsed with parseUntrusted()).
+/// @param out Receives it.
+void writeObject(const json& value, std::string& out) {
+	std::vector<std::pair<std::u16string, const json::object_t::value_type*>> members;
+	for(const auto& member : value.get_ref<const json::object_t&>()) members.emplace_back(utf16(member.first), &member);
+	std::ranges::sort(members, {}, &decltype(members)::value_type::first);
+	out += '{';
+	for(std::size_t i = 0; i < members.size(); ++i) {
+		if(i > 0) out += ',';
+		writeString(members[i].second->first, out);
+		out += ':';
+		writeCanonical(members[i].second->second, out);
+	}
+	out += '}';
+}
+
 /// @brief Writes a value in canonical form.
 /// @param value The value (its depth is bounded: it was parsed with parseUntrusted()).
 /// @param out Receives it.
 void writeCanonical(const json& value, std::string& out) {
 	switch(value.type()) {
-	case json::value_t::object: {
-		std::vector<std::pair<std::u16string, const json::object_t::value_type*>> members;
-		for(const auto& member : value.get_ref<const json::object_t&>())
-			members.emplace_back(utf16(member.first), &member);
-		std::ranges::sort(members, {}, &decltype(members)::value_type::first);
-		out += '{';
-		for(std::size_t i = 0; i < members.size(); ++i) {
-			if(i > 0) out += ',';
-			writeString(members[i].second->first, out);
-			out += ':';
-			writeCanonical(members[i].second->second, out);
-		}
-		out += '}';
+	case json::value_t::object:
+		writeObject(value, out);
 		return;
-	}
 	case json::value_t::array:
 		out += '[';
 		for(std::size_t i = 0; i < value.size(); ++i) {

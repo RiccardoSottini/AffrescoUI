@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace affresco::channel {
@@ -48,6 +49,14 @@ public:
 	/// @brief Sends a message to the peer, as one line of JSON.
 	/// @param message One protocol message. Bytes in its strings that aren't UTF-8 are sent as U+FFFD.
 	void send(const json& message);
+	/// @brief Sends a message already written by lineOf(): the same bytes as send() of that message, so a message
+	/// for many peers is written once.
+	/// @param line The message, as lineOf() wrote it.
+	void sendText(std::string_view line);
+	/// @brief Writes a message as send() sends it: one line of JSON, bytes that aren't UTF-8 written as U+FFFD.
+	/// @param message One protocol message.
+	/// @return The line, without a line break.
+	[[nodiscard]] static std::string lineOf(const json& message);
 	/// @brief The name this peer is authored as.
 	[[nodiscard]] const std::string& author() const noexcept { return author_; }
 	/// @brief The usage summaries (VERSION_CONTROL.md, "Usage"): given whether to clear them first, the summary, or
@@ -83,11 +92,18 @@ private:
 		std::string type;    ///< Its "type" ("" if it has none, or one that isn't a string).
 		json id;             ///< Its "id", echoed in the answer (null if none).
 		std::string author;  ///< Who it is authored as (see authorOf()).
+		/// The message itself, which handleChange() may move from, so a revision isn't copied: once it has, nothing
+		/// reads `message` again. nullptr when the message isn't the session's own to move.
+		json* owned = nullptr;
 	};
 
 	/// @brief Handles one message from the peer; malformed or refused ones get an "error" or "rejected" answer.
 	/// @param line The message.
 	void handle(const std::string& line);
+	/// @brief Passes a message handle() read to its group, or relays it; an unknown type gets an "error".
+	/// @param in The message.
+	/// @throws DocumentError, json::exception If it is malformed or refused (handle() answers "rejected").
+	void dispatch(const Incoming& in);
 	/// @brief Holds a message to the peer's limits before it is parsed: one over the message rate or the size gets an
 	/// "error" (without an "id": it isn't read), and costs the app no more.
 	/// @param line The message.
@@ -174,6 +190,22 @@ private:
 	bool handleCommands(const Incoming& in);
 	/// @brief The "review" message: proposals, preview, mode and grants; and the runs, with commands (setCommands()).
 	[[nodiscard]] json reviewState() const;
+	/// @brief The "review" message, for a caller that already read the peer's view and the head.
+	/// @param limited Whether the peer's reads are limited (VersionControl::readable()).
+	/// @param revision Main's head revision.
+	/// @return The message.
+	[[nodiscard]] json reviewState(bool limited, int revision) const;
+	/// @brief A commit's details as a peer may read them: one whose data rules limit its reads never gets the steps it
+	/// ran (`run`) nor what it undid (`undo`), which can quote values those rules hide.
+	/// @param commit The commit.
+	/// @param limited Whether the peer's reads are limited.
+	/// @return toJson(commit), without `run` and `undo` when @p limited.
+	[[nodiscard]] static json commitFor(const CommitInfo& commit, bool limited);
+	/// @brief The newest commits on main a "getHistory" asks for (like `git log -n`), oldest first, as this peer may
+	/// read them (commitFor()).
+	/// @param message The message: its "limit", or all without one.
+	/// @return The entries.
+	[[nodiscard]] json historyOf(const json& message) const;
 	/// @brief Adds what a program's document is written as to a message that carries the document, as `source`: its
 	/// `document` is what it builds, with its definitions. A reader whose reads are limited gets only the masked
 	/// document.
@@ -181,23 +213,23 @@ private:
 	/// @param limited Whether the peer's reads are limited.
 	void addSource(json& message, bool limited) const;
 
-	Channel& channel_;               ///< The transport.
-	VersionControl& versions_;       ///< The document.
-	std::string author_;             ///< See author().
-	std::function<json()> catalog_;  ///< For "getCatalog".
-	ScreenImages* images_ = nullptr; ///< For "render" (may be nullptr).
-	PeerLimits limits_;              ///< What the peer may send.
-	TokenBucket messageRate_;        ///< Messages of any kind.
-	TokenBucket revisionRate_;       ///< Changes.
-	TokenBucket pictureRate_;        ///< Pictures ("render"), at the rate of changes: each draws the whole screen.
-	TokenBucket runRate_;            ///< Command runs (runCommand, undoRun).
+	Channel& channel_;                   ///< The transport.
+	VersionControl& versions_;           ///< The document.
+	std::string author_;                 ///< See author().
+	std::function<json()> catalog_;      ///< For "getCatalog".
+	ScreenImages* images_ = nullptr;     ///< For "render" (may be nullptr).
+	PeerLimits limits_;                  ///< What the peer may send.
+	TokenBucket messageRate_;            ///< Messages of any kind.
+	TokenBucket revisionRate_;           ///< Changes.
+	TokenBucket pictureRate_;            ///< Pictures ("render"), at the rate of changes: each draws the whole screen.
+	TokenBucket runRate_;                ///< Command runs (runCommand, undoRun).
 	CommandService* commands_ = nullptr; ///< The screen's commands (setCommands()), or none.
 	Connection commandsChanged_ = 0;     ///< On commands_->onChanged: the runs in "review".
 	/// Held while commands_ is set: an answer the service gives after a wait holds it weakly and is dropped once the
 	/// session leaves the service (setCommands()), so it never reaches a session that is gone.
 	std::shared_ptr<bool> commandsAlive_;
-	std::vector<int> waitingRuns_;       ///< This peer's runs that wait for a decision: denied when it leaves.
-	bool limited_ = false;           ///< Over a limit now (see overLimit()).
+	std::vector<int> waitingRuns_; ///< This peer's runs that wait for a decision: denied when it leaves.
+	bool limited_ = false;         ///< Over a limit now (see overLimit()).
 	Connection messages_ = 0, decisions_ = 0, commits_ = 0, reviews_ = 0; ///< Disconnected on destruction.
 	UsageSummary usage_;                             ///< For "getUsage" and "clearUsage" (empty: off).
 	std::function<json(const json&)> fileChanges_;   ///< Answers "fileChanges".

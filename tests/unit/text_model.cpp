@@ -1,17 +1,23 @@
 /// @file
 /// @brief Unit tests for render's TextModel: edits, the line index, positions and offsets, undo as operations, change
-/// events, invalid UTF-8, and the cost of a 50 MB text (open, edit, memory).
+/// events, invalid UTF-8, the cost of a 50 MB text (open, edit, memory), and texts handed over by move against copied
+/// ones.
 
 #include "Helpers.hpp"
+#include <affresco/render/TextEditor.hpp>
 #include <affresco/render/TextModel.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <limits>
+#include <random>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 using affresco::TextChange;
@@ -33,6 +39,49 @@ std::vector<std::string> linesOf(const TextModel& model) {
 	}
 	out.push_back(all.substr(start));
 	return out;
+}
+
+/// The line a large source file is made of, in the tests of size.
+constexpr std::string_view kSourceLine =
+    "    const value = compute(first, second) + offset; // a line of a large source file\n";
+
+/// @brief A large source file of whole lines.
+/// @param bytes Its size at most.
+/// @return Its text.
+std::string sourceOf(std::size_t bytes) {
+	std::string text;
+	text.reserve(bytes);
+	while(text.size() + kSourceLine.size() <= bytes) text += kSourceLine;
+	return text;
+}
+
+/// @brief The fastest of a few runs of some work, in seconds.
+/// @param runs How many.
+/// @param work It.
+/// @return The seconds.
+double fastestOf(int runs, const std::function<void()>& work) {
+	double fastest = std::numeric_limits<double>::infinity();
+	for(int run = 0; run < runs; ++run) fastest = std::min(fastest, affresco::test::secondsOf(work));
+	return fastest;
+}
+
+/// @brief Seconds a model takes for each edit of a character, inserted or erased, at lines spread through it.
+/// @param model The model, of more than one line.
+/// @param edits How many.
+/// @return The seconds of one.
+double secondsPerEdit(TextModel& model, int edits) {
+	unsigned seed = 1;
+	const double seconds = affresco::test::secondsOf([&] {
+		for(int i = 0; i < edits; ++i) {
+			seed = seed * 1103515245U + 12345U;
+			const TextPosition at{(seed >> 4U) % (model.lineCount() - 1), 12};
+			model.beginStep(false, at, at);
+			if(i % 2 == 0) model.insert(at, "x");
+			else model.erase(at, {at.line, at.column + 1});
+			model.endStep();
+		}
+	});
+	return seconds / edits;
 }
 
 } // namespace
@@ -186,35 +235,178 @@ TEST_CASE("text model: decoded lines are reused until the text changes") {
 	CHECK(lines.back() == U"bc");
 }
 
-// The narrow test run in speed mode: a 50 MB text opens in a second, an edit costs 50 microseconds, memory 1.5 times
-TEST_CASE("text model: 50 MB opens in 1 s, an edit takes 50 us, memory stays under 1.5 times the text") {
-	using Clock = std::chrono::steady_clock;
-	const std::string line = "    const value = compute(first, second) + offset; // a line of a large source file\n";
-	std::string text;
-	text.reserve(std::size_t{50} << 20);
-	while(text.size() + line.size() <= (std::size_t{50} << 20)) text += line;
-
+// The narrow test run in speed mode: a 50 MB text opens in a second, an edit costs 50 microseconds, memory 1.5 times.
+// The times are ratios, so a loaded or instrumented machine proves the same: opening costs no more than a plain copy
+// and count of the same bytes, and an edit costs about as much in 50 MB as in 5 MB. The timeout only guards a hang.
+TEST_CASE(
+    "text model: 50 MB opens like a scan of its bytes, an edit costs the same at any size, memory stays under 1.5 "
+    "times the text" *
+    doctest::timeout(affresco::test::timeLimit(60))) {
+	const std::string text = sourceOf(std::size_t{50} << 20U);
 	TextModel model;
-	const auto opening = Clock::now();
-	model.assign(text);
-	const double openSeconds = std::chrono::duration<double>(Clock::now() - opening).count();
-	if(affresco::test::timedBuild()) CHECK(openSeconds <= 1.0);
-	CHECK(model.lineCount() == text.size() / line.size() + 1);
+	const double openSeconds = fastestOf(2, [&] { model.assign(text); });
+	CHECK(model.lineCount() == text.size() / kSourceLine.size() + 1);
+	// The scan copies the bytes one by one and notes where each line starts, as the model does: code built as the
+	// model's is, so a Debug or sanitizer build slows both alike
+	std::vector<std::size_t> starts;
+	const double scanSeconds = fastestOf(3, [&] {
+		std::string copy;
+		copy.reserve(text.size());
+		starts = {0};
+		for(const char byte : text) {
+			copy.push_back(byte);
+			if(byte == '\n') starts.push_back(copy.size());
+		}
+	});
+	CHECK(starts.size() == model.lineCount());
+	// About a tenth of it in a release build on a Mac, and up to 1.3 times on CI's Linux runners: a model that
+	// copied each line, or decoded the text as it opened, would take several times as long
+	CHECK(openSeconds <= 2.0 * scanSeconds);
 
 	constexpr int edits = 20000;
-	unsigned seed = 1;
-	const auto editing = Clock::now();
-	for(int i = 0; i < edits; ++i) {
-		seed = seed * 1103515245u + 12345u;
-		const TextPosition at{(seed >> 4) % (model.lineCount() - 1), 12};
-		model.beginStep(false, at, at);
-		if(i % 2 == 0) model.insert(at, "x");
-		else model.erase(at, {at.line, at.column + 1});
-		model.endStep();
+	TextModel small;
+	small.assign(sourceOf(std::size_t{5} << 20U));
+	double editSeconds = std::numeric_limits<double>::infinity();
+	double smallEditSeconds = std::numeric_limits<double>::infinity();
+	for(int run = 0; run < 3; ++run) { // the fastest of each: the same edits, at the same lines
+		editSeconds = std::min(editSeconds, secondsPerEdit(model, edits));
+		smallEditSeconds = std::min(smallEditSeconds, secondsPerEdit(small, edits));
 	}
-	const double editMicroseconds = std::chrono::duration<double, std::micro>(Clock::now() - editing).count() / edits;
-	if(affresco::test::timedBuild()) CHECK(editMicroseconds <= 50.0);
-	MESSAGE("open " << openSeconds << " s, edit " << editMicroseconds << " us, memory "
+	CHECK(editSeconds <= 3.0 * smallEditSeconds);
+	MESSAGE("open " << openSeconds << " s (a scan " << scanSeconds << " s), edit " << editSeconds * 1e6
+	                << " us (in 5 MB " << smallEditSeconds * 1e6 << " us), memory "
 	                << static_cast<double>(model.memory()) / static_cast<double>(text.size()) << "x");
 	CHECK(static_cast<double>(model.memory()) <= 1.5 * static_cast<double>(text.size()));
+}
+
+namespace {
+
+/// @brief A text of lines of seeded random length: ASCII, two-byte and three-byte characters, and optionally tabs and
+/// "\r\n" line ends.
+/// @param size Its bytes, about (a character is not cut).
+/// @param seed The generator's seed.
+/// @param controls Whether it has tabs and "\r".
+std::string sampleText(std::size_t size, std::uint32_t seed, bool controls) {
+	std::mt19937 random(seed);
+	std::string text;
+	text.reserve(size + 4);
+	while(text.size() < size) {
+		const auto pick = static_cast<std::uint32_t>(random() % 40U);
+		if(pick == 0) text += controls ? "\r\n" : "\n";
+		else if(pick == 1) text += controls ? "\t" : "\n";
+		else if(pick == 2) text += "\xC3\xA9";
+		else if(pick == 3) text += "\xE2\x82\xAC";
+		else text.push_back(static_cast<char>('a' + pick % 26));
+	}
+	text.resize(std::min(text.size(), size));
+	return text;
+}
+
+/// @brief The same string with a larger reserve, so its capacity is far over its size.
+/// @param text The text.
+std::string withReserve(const std::string& text) {
+	std::string reserved;
+	reserved.reserve(text.size() * 4 + 65536);
+	reserved = text;
+	return reserved;
+}
+
+/// @brief Checks that two models hold the same text, lines, positions and offsets, and that their memory differs by
+/// no more than the spare room an adopted string may keep.
+/// @param byView The model given its text through a view.
+/// @param byMove The model given its text by moving a string.
+/// @param seed The seed of the positions checked.
+void checkSame(const TextModel& byView, const TextModel& byMove, std::uint32_t seed) {
+	REQUIRE(byMove.text() == byView.text());
+	REQUIRE(byMove.lineCount() == byView.lineCount());
+	CHECK(byMove.longestLine() == byView.longestLine());
+	std::u32string viewLine, moveLine;
+	for(std::size_t line = 0; line < byView.lineCount(); ++line) {
+		byView.line(line, viewLine);
+		byMove.line(line, moveLine);
+		REQUIRE(moveLine == viewLine);
+	}
+	const std::size_t size = byView.size();
+	const std::size_t spare = size / 8 + 4096;
+	CHECK(byMove.memory() <= byView.memory() + spare);
+	CHECK(byView.memory() <= byMove.memory() + spare);
+	std::mt19937 random(seed);
+	for(int i = 0; i < 200; ++i) {
+		const std::size_t offset = size == 0 ? 0 : random() % (size + 1);
+		CHECK(byMove.positionOf(offset) == byView.positionOf(offset));
+		const TextPosition at{random() % (byView.lineCount() + 1), random() % 200};
+		CHECK(byMove.offsetOf(at) == byView.offsetOf(at));
+	}
+}
+
+/// @brief Makes the same edit in a model, as an undo step.
+/// @param model The model.
+void editInStep(TextModel& model) {
+	model.beginStep(false, {}, {});
+	model.insert(model.positionOf(model.size() / 2), "inserted\n\xC3\xA9");
+	const std::size_t from = model.size() / 3;
+	model.erase(model.positionOf(from), model.positionOf(from + std::min<std::size_t>(from, 7)));
+	model.endStep();
+}
+
+} // namespace
+
+TEST_CASE("text model: a text handed over by move is the same as one copied from a view") {
+	std::vector<std::string> texts{"",
+	                               "a",
+	                               sampleText((std::size_t{64} << 10) - 1, 1, false),
+	                               sampleText(std::size_t{64} << 10, 2, false),
+	                               sampleText(std::size_t{1} << 20, 3, false),
+	                               sampleText(std::size_t{1} << 20, 4, true)};
+	// A three-byte sequence cut short across the 64 KiB boundary
+	texts.push_back(std::string((std::size_t{64} << 10) - 1, 'x') + "\xE2\x82" + "after\n" + std::string(70000, 'y'));
+	const std::size_t reserved = texts.size(); // the next is moved in with a large reserve
+	texts.push_back(sampleText(std::size_t{256} << 10, 5, false));
+	std::uint32_t seed = 10;
+	for(std::size_t i = 0; i < texts.size(); ++i) {
+		const std::string& text = texts[i];
+		CAPTURE(text.size());
+		TextModel byView, byMove;
+		byView.assign(std::string_view(text));
+		byMove.assign(i == reserved ? withReserve(text) : std::string(text));
+		checkSame(byView, byMove, ++seed);
+
+		editInStep(byView);
+		editInStep(byMove);
+		checkSame(byView, byMove, ++seed);
+		for(const bool redo : {false, true}) {
+			TextPosition caretView, anchorView, caretMove, anchorMove;
+			CHECK(byView.undo(redo, caretView, anchorView) == byMove.undo(redo, caretMove, anchorMove));
+			CHECK(caretMove == caretView);
+			CHECK(anchorMove == anchorView);
+			checkSame(byView, byMove, ++seed);
+		}
+	}
+}
+
+TEST_CASE("text model: assigning by move picks the moving overload only for an rvalue std::string") {
+	TextModel model;
+	const std::string kept(std::size_t{100} << 10, 'k');
+	model.assign(kept); // an lvalue: viewed, so still whole
+	CHECK(kept.size() == std::size_t{100} << 10);
+	model.assign("literal");
+	CHECK(model.text() == "literal");
+	std::string given(std::size_t{100} << 10, 'g');
+	model.assign(std::move(given));
+	CHECK(model.size() == std::size_t{100} << 10);
+	CHECK(model.lineCount() == 1);
+}
+
+TEST_CASE("text editor: setText by move shows the same text as setText from a view") {
+	for(const std::string& text : {std::string("short\ttext\r\n"), sampleText(std::size_t{1} << 20, 21, true),
+	                               sampleText(std::size_t{1} << 20, 22, false)}) {
+		affresco::TextEditor byView, byMove;
+		byView.setText(std::string_view(text));
+		byMove.setText(std::string(text));
+		REQUIRE(byMove.text() == byView.text());
+		checkSame(byView.model(), byMove.model(), 99);
+		CHECK(byMove.model().undoSteps() == byView.model().undoSteps());
+		byMove.setText(std::string(text)); // the same text again: no edit
+		CHECK(byMove.model().undoSteps() == byView.model().undoSteps());
+	}
 }

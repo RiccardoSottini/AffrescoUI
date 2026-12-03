@@ -66,6 +66,23 @@ std::string escapedBreaks(std::string_view written) {
 	return escaped;
 }
 
+/// @brief Whether a token is a prefix, which stands before the form it applies to: a quote, a backquote, an unquote, a
+/// splice, or one of the reader's forms after '#'.
+/// @param kind The token's kind.
+/// @return true if so.
+bool isPrefix(TokenKind kind) noexcept { return kind >= TokenKind::Quote && kind <= TokenKind::Splice; }
+
+/// @brief Refuses the end of the text where a discarded form, or the form after metadata, is still owed.
+/// @param lexer The lexer.
+/// @param end The end of the text.
+/// @param start Where the `#_` or the `^` is.
+/// @param metadata Whether it is a `^`.
+/// @throws NotationError Always.
+[[noreturn]] void failUnfinished(const Lexer& lexer, const Token& end, std::size_t start, bool metadata) {
+	lexer.fail(end.offset, metadata ? "expected a form after the ^ at " + lexer.placeOf(start)
+	                                : "expected a form to discard after the #_ at " + lexer.placeOf(start));
+}
+
 } // namespace
 
 bool isJsonNumber(std::string_view text) noexcept {
@@ -248,13 +265,12 @@ void Lexer::discardForm(std::size_t start, Skip skip) {
 			// metadata and form are one
 			if(closers.empty()) ++owed;
 		} else if(token.kind == TokenKind::End) {
-			fail(token.offset, skip == Skip::Metadata ? "expected a form after the ^ at " + placeOf(start)
-			                                          : "expected a form to discard after the #_ at " + placeOf(start));
+			failUnfinished(*this, token, start, skip == Skip::Metadata);
 		} else if(token.kind <= TokenKind::CloseMap) { // the brackets come first in TokenKind
 			if(skip == Skip::Metadata && closers.empty() && static_cast<int>(token.kind) % 2 == 1) // a closer
 				fail(token.offset, "metadata (^) stands before a form, and found " + shown(token));
 			discardBrackets(token, closers, owed);
-		} else if(closers.empty() && (token.kind < TokenKind::Quote || token.kind > TokenKind::Splice)) {
+		} else if(closers.empty() && !isPrefix(token.kind)) {
 			--owed; // a prefix applies to the form still owed
 		}
 	}

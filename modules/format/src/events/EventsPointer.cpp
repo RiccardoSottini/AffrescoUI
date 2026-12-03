@@ -84,15 +84,21 @@ void Events::released(Panel& panel, Vec2 at) {
 	bubble(panel, "onRelease", {{"type", "release"}, {"inside", inside}}, &at);
 	if(!inside) return;
 
+	if(keepsClick(panel)) return;
+	Panel* clicked = handlerOwner(&panel, "onClick");
+	if(clicked) bubble(panel, "onClick", {{"type", "click"}}, &at);
+	clickedAgain(panel, clicked, at);
+}
+
+bool Events::keepsClick(Panel& panel) const {
 	// A toggle or slider keeps its click (like a native control): it changed its value
 	const Record* own = engine_.reconciler.recordOf(&panel);
 	const PropertySets sets = own ? own->sets : engine_.types.setsFor(nullptr, panel);
-	if(std::ranges::any_of(sets, [](const auto& set) { return set && set->keepsClicks; }) &&
-	   (!own || !own->handlers.contains("onClick")))
-		return;
-	Panel* clicked = handlerOwner(&panel, "onClick");
-	if(clicked) bubble(panel, "onClick", {{"type", "click"}}, &at);
+	return std::ranges::any_of(sets, [](const auto& set) { return set && set->keepsClicks; }) &&
+	       (!own || !own->handlers.contains("onClick"));
+}
 
+void Events::clickedAgain(Panel& panel, Panel* clicked, Vec2 at) {
 	// The second click on the same panel soon after the first
 	const double time = engine_.now();
 	Panel* handler = clicked ? clicked : handlerOwner(&panel, "onDoubleClick");
@@ -109,32 +115,35 @@ void Events::mouseMove(Panel& panel, const MouseMoveEvent& event) {
 	const Vec2 at = event.position;
 
 	if(press_.source && !press_.dragging &&
-	   std::hypot(at.x - press_.position.x, at.y - press_.position.y) > dragThreshold) {
-		try {
-			const DocumentContext::BudgetScope budget(engine_.document); // the data is evaluated only now
-			Record& source = *engine_.reconciler.recordOf(press_.source);
-			const DragHooks* hooks = dragHooks(&source);
-			if(source.drag.contains("data") || !hooks || !hooks->data)
-				press_.data = engine_.document.evaluate(source.drag.value("data", json()), *source.locals,
-				                                        json::object(), source.path + ".drag");
-			else // the widget says what is under the press, e.g. a tab
-				press_.data = hooks->data(*press_.source, press_.position);
-			if(press_.data.is_null() && hooks && hooks->data) {
-				press_.source = nullptr; // nothing to drag there
-			} else {
-				press_.dragging = true;
-				source.dragging = true;
-				engine_.properties.refresh(*press_.source, source);
-			}
-		} catch(const DocumentError& error) {
-			engine_.report(error.what());
-			press_.source = nullptr;
-		}
-	}
+	   std::hypot(at.x - press_.position.x, at.y - press_.position.y) > dragThreshold)
+		startDrag();
 	if(press_.dragging && engine_.window) dragOver(at);
 
 	bubble(panel, "onDrag", {{"type", "drag"}, {"dx", at.x - press_.position.x}, {"dy", at.y - press_.position.y}},
 	       &at);
+}
+
+void Events::startDrag() {
+	try {
+		const DocumentContext::BudgetScope budget(engine_.document); // the data is evaluated only now
+		Record& source = *engine_.reconciler.recordOf(press_.source);
+		const DragHooks* hooks = dragHooks(&source);
+		if(source.drag.contains("data") || !hooks || !hooks->data)
+			press_.data = engine_.document.evaluate(source.drag.value("data", json()), *source.locals, json::object(),
+			                                        source.path + ".drag");
+		else // the widget says what is under the press, e.g. a tab
+			press_.data = hooks->data(*press_.source, press_.position);
+		if(press_.data.is_null() && hooks && hooks->data) {
+			press_.source = nullptr; // nothing to drag there
+		} else {
+			press_.dragging = true;
+			source.dragging = true;
+			engine_.properties.refresh(*press_.source, source);
+		}
+	} catch(const DocumentError& error) {
+		engine_.report(error.what());
+		press_.source = nullptr;
+	}
 }
 
 void Events::dragOver(Vec2 at) {

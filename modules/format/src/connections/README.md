@@ -16,4 +16,4 @@ segments and the query percent-encoded, and the host must be one the app may con
 provider; the `auth` variable shows each provider's state, never a token. While a proposal is previewed, only a read
 with no `mock` reaches the server.
 
-Tests: `tests/unit/connections.cpp`, `auth.cpp`, `services.cpp`.
+Tests: `tests/unit/connections.cpp`, `connection_limits.cpp` (a refusal for each limit), `auth.cpp`, `services.cpp`.

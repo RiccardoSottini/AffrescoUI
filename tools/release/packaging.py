@@ -18,11 +18,13 @@ library is needed.
 
 import argparse
 import datetime
-import hashlib
 import os
 import re
 import shutil
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sbom import file_hash  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGING = os.path.join(ROOT, "packaging")
@@ -42,15 +44,6 @@ def read_sums(path):
             if found:
                 sums[os.path.basename(found.group(2))] = found.group(1).lower()
     return sums
-
-
-def file_hash(path, algorithm):
-    """A file's hash, in lower-case hexadecimal."""
-    digest = hashlib.new(algorithm)
-    with open(path, "rb") as file:
-        for block in iter(lambda: file.read(1 << 16), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def values(version, sums_path):

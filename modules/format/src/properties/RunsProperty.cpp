@@ -51,6 +51,22 @@ std::shared_ptr<const Font> runFont(const json& run, const Label& label, const P
 	return named;
 }
 
+/// @brief Reads a run object's look: its colour, underline, strike, background and shadow.
+/// @param run The run.
+/// @param reader Reads colours.
+/// @param at Its place, for errors.
+/// @param result Receives them.
+/// @throws DocumentError If one is malformed.
+void readRunLook(const json& run, const PropertyReader& reader, const std::string& at, TextRun& result) {
+	if(run.contains("color")) result.color = reader.color(run["color"], at + ".color");
+	if(run.contains("underline")) result.underline = boolean(run["underline"], at + ".underline");
+	if(run.contains("strike")) result.strike = boolean(run["strike"], at + ".strike");
+	// A null background or shadow is none, so a binding can switch it off
+	if(run.contains("background") && !run["background"].is_null())
+		result.background = reader.color(run["background"], at + ".background");
+	if(run.contains("shadow") && !run["shadow"].is_null()) result.shadow = reader.color(run["shadow"], at + ".shadow");
+}
+
 /// @brief Reads one run: text, or an object with "text" or "icon" and its style.
 /// @param run The run.
 /// @param label The label, whose font a run without "font" is based on.
@@ -72,13 +88,7 @@ TextRun readRun(const json& run, const Label& label, const PropertyReader& reade
 			     "background, shadow or link)");
 	if(run.contains("text")) result.text = codepointsOf(text(run["text"]));
 	if(run.contains("icon")) result.icon = string(run["icon"], at + ".icon");
-	if(run.contains("color")) result.color = reader.color(run["color"], at + ".color");
-	if(run.contains("underline")) result.underline = boolean(run["underline"], at + ".underline");
-	if(run.contains("strike")) result.strike = boolean(run["strike"], at + ".strike");
-	// A null background or shadow is none, so a binding can switch it off
-	if(run.contains("background") && !run["background"].is_null())
-		result.background = reader.color(run["background"], at + ".background");
-	if(run.contains("shadow") && !run["shadow"].is_null()) result.shadow = reader.color(run["shadow"], at + ".shadow");
+	readRunLook(run, reader, at, result);
 	if(run.contains("link")) {
 		result.link = text(run["link"]);
 		if(result.link.size() > linkLimit) fail(at + ".link", std::format("at most {} bytes", linkLimit));

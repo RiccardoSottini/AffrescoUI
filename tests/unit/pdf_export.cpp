@@ -2,18 +2,24 @@
 /// @brief The export module's PDF writer: a known page's structure (objects, cross-reference offsets, trailer), its
 /// fonts (subset, embedded, with widths and a ToUnicode map) and its limits.
 
+#include "../../modules/export/src/PdfShapes.hpp" // by its path: utf16Hex is internal
 #include "Headless.hpp"
 
 #include <affresco/export/PdfDocument.hpp>
+#include <affresco/render/Bitmap.hpp>
 #include <affresco/render/Font.hpp>
+#include <affresco/render/ImageView.hpp>
 #include <affresco/render/Label.hpp>
 #include <affresco/render/Window.hpp>
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <regex>
 #include <stdexcept>
@@ -165,4 +171,76 @@ TEST_CASE("pdf export: limits refuse too many pages and too large a file") {
 	static_cast<void>(once.finish());
 	CHECK_THROWS_AS(static_cast<void>(once.finish()), std::runtime_error);
 	CHECK_THROWS_AS(PdfDocument().addPage(card, {0.0f, 100.0f}), std::runtime_error);
+}
+
+TEST_CASE("pdf export: fonts, image pixels, page content, page size and finishing twice each refuse, saying why") {
+	const ManualClock clock;
+	const auto window = createHeadlessWindow(400, 260, clock);
+	Panel& card = knownPage(*window);
+	auto& image = card.add<affresco::ImageView>();
+	image.setPosition(200_px, 100_px);
+	image.setSize(40_px, 40_px);
+	const std::vector<std::uint8_t> red{255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255};
+	image.setBitmap(affresco::Bitmap::fromPixels(2, 2, red, affresco::Bitmap::Limits{}));
+	window->render();
+	const affresco::Vec2 a4{595.0f, 842.0f};
+
+	affresco::PdfLimits limits;
+	limits.fontBytes = 10U;
+	PdfDocument fonts(limits);
+	fonts.addPage(card, a4); // fonts are subset and counted when the document is finished
+	CHECK_THROWS_WITH_AS(static_cast<void>(fonts.finish()), "PDF fonts larger than their limit (10 bytes)",
+	                     std::runtime_error);
+
+	limits = {};
+	limits.imagePixels = 3U; // the picture has 4
+	CHECK_THROWS_WITH_AS(PdfDocument(limits).addPage(card, a4), "PDF images larger than their limit (3 pixels)",
+	                     std::runtime_error);
+
+	limits = {};
+	limits.contentBytes = 10U;
+	CHECK_THROWS_WITH_AS(PdfDocument(limits).addPage(card, a4), "PDF page content larger than its limit (10 bytes)",
+	                     std::runtime_error);
+
+	const float nan = std::numeric_limits<float>::quiet_NaN();
+	const std::array<affresco::Vec2, 4> wrongSizes{{{nan, 842.0f}, {595.0f, nan}, {0.0f, 0.0f}, {595.0f, 0.0f}}};
+	for(const affresco::Vec2 size : wrongSizes)
+		CHECK_THROWS_WITH_AS(PdfDocument().addPage(card, size), "PDF page size out of range (1 to 14400 points)",
+		                     std::runtime_error);
+
+	PdfDocument twice;
+	twice.addPage(card, a4);
+	CHECK_FALSE(twice.finish().empty());
+	CHECK_THROWS_WITH_AS(static_cast<void>(twice.finish()), "PDF document already finished", std::runtime_error);
+	CHECK_THROWS_WITH_AS(twice.addPage(card, a4), "PDF document already finished", std::runtime_error);
+}
+
+namespace {
+
+/// @brief A code point as UTF-16 hex the way the export wrote it with snprintf("%04X"), to compare with.
+/// @param codepoint The code point.
+/// @return "<...>" with one or two units.
+std::string utf16HexBySnprintf(std::uint32_t codepoint) {
+	std::array<char, 9> unit{};
+	std::string out = "<";
+	if(codepoint >= 0x10000U) {
+		codepoint -= 0x10000U;
+		std::snprintf(unit.data(), unit.size(), "%04X", 0xD800U + (codepoint >> 10U));
+		out += unit.data();
+		codepoint = 0xDC00U + (codepoint & 0x3FFU);
+	}
+	std::snprintf(unit.data(), unit.size(), "%04X", static_cast<unsigned>(codepoint));
+	return out + unit.data() + '>';
+}
+
+} // namespace
+
+TEST_CASE("pdf export: a character is written as UTF-16 hex exactly as snprintf wrote it, past Unicode too") {
+	for(std::uint32_t codepoint = 0; codepoint <= 0x10FFFFU; ++codepoint)
+		if(affresco::detail::utf16Hex(codepoint) != utf16HexBySnprintf(codepoint)) FAIL("U+", codepoint);
+	// Past U+10FFFF, as a damaged font's character map may list: a first unit wider than four digits
+	for(const std::uint32_t codepoint : {0x110000U, 0x40FFFFFU, 0x410FFFFU, 0x7FFFFFFFU, 0xFFFFFFFFU})
+		CHECK(affresco::detail::utf16Hex(codepoint) == utf16HexBySnprintf(codepoint));
+	CHECK(affresco::detail::utf16Hex(0x41U) == "<0041>");
+	CHECK(affresco::detail::utf16Hex(0x1F600U) == "<D83DDE00>");
 }

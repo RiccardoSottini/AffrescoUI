@@ -114,6 +114,11 @@ TEST_CASE("editor commands: toggle comment comments the lines at their smallest 
 	CommandWindow hash("x = 1");
 	hash.editor.toggleComment("#");
 	CHECK(hash.editor.text() == "# x = 1");
+
+	CommandWindow blank("\n  \n");
+	blank.editor.selectRange({0, 0}, {2, 0});
+	blank.editor.toggleComment("//"); // only blank lines: nothing to comment out
+	CHECK(blank.editor.text() == "\n  \n");
 }
 
 TEST_CASE("editor commands: expand to line and split into lines") {

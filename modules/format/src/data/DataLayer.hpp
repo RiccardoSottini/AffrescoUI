@@ -158,6 +158,14 @@ private:
 	/// @param rebuilt Every collection was read again: nothing is marked (the update is full).
 	/// @param changed The collections read again.
 	void runQueries(bool rebuilt, const std::set<std::string, std::less<>>& changed);
+	/// @brief Brings a collection's or a query's results in value_ up to date: record by record
+	/// (data::Store::refresh()) when they were read before, else read whole; an error is reported and the results are
+	/// empty.
+	/// @param name Its name in value_.
+	/// @param query The query.
+	/// @param where Its place, for errors.
+	/// @return Whether the results differ from what value_ held.
+	bool bringUpToDate(const std::string& name, const json& query, const std::string& where);
 	/// @brief Runs one query if its collection changed or its declaration evaluates differently, and marks its results'
 	/// place if they differ; an error is reported and the query is left as it was.
 	/// @param name The query.
@@ -196,6 +204,7 @@ private:
 	bool building_ = false;                                   ///< variable() is running.
 	ReadSet queryReads_;                                      ///< See queryReads().
 	std::map<std::string, json, std::less<>> queryArguments_; ///< Each query's evaluated declaration, last built.
+	std::map<std::string, std::uint64_t, std::less<>> asOf_;  ///< The store's changes() each result in value_ is as of.
 	std::set<std::string, std::less<>> changed_;              ///< The collections changed since they were read.
 	bool allChanged_ = false;                                 ///< Any collection may have changed since.
 	Queries queries_{*this};                                  ///< See Queries.

@@ -105,11 +105,14 @@ public:
 		ready_.notify_one();
 	}
 
-	/// @brief Runs queued tasks until @p done says so, or five seconds pass.
+	/// @brief Runs queued tasks until @p done says so, or thirty seconds pass (scaled as timeLimit() scales a build's
+	/// times). Only a failing wait waits that long: a loaded machine, or Windows refusing a connection, can take
+	/// seconds to do what an idle one does at once.
 	/// @param done Checked before each task.
 	/// @return Whether @p done became true.
 	bool runUntil(const std::function<bool()>& done) {
-		const auto deadline = std::chrono::steady_clock::now() + 5s;
+		const auto deadline =
+		    std::chrono::steady_clock::now() + std::chrono::duration<double>(affresco::test::timeLimit(30.0));
 		while(!done()) {
 			std::unique_lock lock(mutex_);
 			if(!ready_.wait_until(lock, deadline, [this] { return !tasks_.empty(); })) return done();
@@ -170,6 +173,19 @@ struct TemporaryFolder {
 	                             ("aup-" + std::to_string(std::random_device{}())); ///< The folder.
 };
 
+/// @brief Asks again, every 10 ms, until the answer is yes: for what a test can only see by asking, such as a rate
+/// that has refilled.
+/// @param yes Asks, and says whether the answer is yes.
+/// @return Whether it was yes within ten seconds (scaled as timeLimit() scales a build's times).
+bool askUntil(const std::function<bool()>& yes) {
+	const auto deadline =
+	    std::chrono::steady_clock::now() + std::chrono::duration<double>(affresco::test::timeLimit(10.0));
+	while(!yes())
+		if(std::chrono::steady_clock::now() > deadline) return false;
+		else std::this_thread::sleep_for(10ms);
+	return true;
+}
+
 } // namespace
 
 TEST_CASE("channel: a TokenBucket allows a burst, then refills at its rate up to the burst") {
@@ -220,9 +236,11 @@ TEST_CASE("channel: a Session refuses messages over its rate, and logs it once")
 	      std::vector<std::string>{"AffrescoUI: peer 'studio' is over its limits: too many messages: at most 0.001 a second"});
 }
 
+// The burst and the refusals happen before the first change comes back: one a second leaves them a second, where a
+// loaded or instrumented machine can take a tenth of one (the rate is read from the system's clock)
 TEST_CASE("channel: a Session refuses changes over their own rate, and takes them again once it refills") {
 	PeerLimits limits;
-	limits.revisionsPerMinute = 600; // one every 100 ms
+	limits.revisionsPerMinute = 60; // one a second
 	limits.revisionBurst = 2;
 	LimitedPeer peer(limits);
 	const auto change = [&](int id) {
@@ -232,19 +250,20 @@ TEST_CASE("channel: a Session refuses changes over their own rate, and takes the
 	CHECK(change(1)["type"] == "applied");
 	CHECK(change(2)["type"] == "applied");
 	CHECK(change(3) ==
-	      json{{"type", "rejected"}, {"error", "too many changes: at most 600 a minute"}, {"revision", 2}, {"id", 3}});
+	      json{{"type", "rejected"}, {"error", "too many changes: at most 60 a minute"}, {"revision", 2}, {"id", 3}});
 	CHECK(peer.answer(R"({"type": "undo", "id": 4})")["type"] == "rejected"); // undo is a change too
 	CHECK(peer.answer(R"({"type": "getHistory", "id": 5})")["type"] == "history"); // reads aren't
 	CHECK(peer.versions.state()["count"] == 2);
 
-	std::this_thread::sleep_for(150ms);
-	CHECK(change(6)["type"] == "applied");
-	CHECK(peer.versions.state()["count"] == 6);
+	int id = 5; // asked again until it has refilled: each refusal changes nothing
+	CHECK(askUntil([&] { return change(++id)["type"] == "applied"; }));
+	CHECK(peer.versions.state()["count"] == id);
 }
 
+// One a second, for the same reason as the case above
 TEST_CASE("channel: a Session refuses pictures over the rate of changes, which they cost as much as") {
 	PeerLimits limits;
-	limits.revisionsPerMinute = 600; // one every 100 ms
+	limits.revisionsPerMinute = 60; // one a second
 	limits.revisionBurst = 2;
 	CountingImages images;
 	LimitedPeer peer(limits, &images);
@@ -253,15 +272,15 @@ TEST_CASE("channel: a Session refuses pictures over the rate of changes, which t
 	CHECK(picture(1)["type"] == "image");
 	CHECK(picture(2)["type"] == "image");
 	CHECK(picture(3) ==
-	      json{{"type", "rejected"}, {"error", "too many pictures: at most 600 a minute"}, {"revision", 0}, {"id", 3}});
+	      json{{"type", "rejected"}, {"error", "too many pictures: at most 60 a minute"}, {"revision", 0}, {"id", 3}});
 	CHECK(images.drawn == 2); // refused before drawing
 	CHECK(peer.answer(json{{"type", "revision"}, {"id", 4}, {"set", {{"/state/count", 4}}}}.dump())["type"] ==
 	      "applied"); // a rate of their own: changes still go through
 	CHECK(peer.logged == std::vector<std::string>{
-	                         "AffrescoUI: peer 'studio' is over its limits: too many pictures: at most 600 a minute"});
+	                         "AffrescoUI: peer 'studio' is over its limits: too many pictures: at most 60 a minute"});
 
-	std::this_thread::sleep_for(150ms);
-	CHECK(picture(5)["type"] == "image");
+	int id = 5; // asked again until it has refilled: a refusal draws nothing
+	CHECK(askUntil([&] { return picture(id++)["type"] == "image"; }));
 	CHECK(images.drawn == 3);
 }
 
@@ -332,7 +351,8 @@ TEST_CASE("channel: a SocketChannel whose peer stops reading is closed once its 
 	const auto start = std::chrono::steady_clock::now();
 	std::size_t sent = 0;
 	for(; channel.isOpen() && sent < (std::size_t{64} << 20); sent += block.size()) channel.send(block);
-	CHECK(std::chrono::steady_clock::now() - start < 5s);
+	// A send that blocked would never return (the other end never reads): the limit only has to end a run that hangs
+	CHECK(std::chrono::steady_clock::now() - start < std::chrono::duration<double>(affresco::test::timeLimit(30.0)));
 	CHECK_FALSE(channel.isOpen());
 	CHECK(sent < (std::size_t{64} << 20));
 	CHECK(executor.runUntil([&] { return closed; }));

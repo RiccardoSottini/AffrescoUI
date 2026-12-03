@@ -1,0 +1,2 @@
+FAKEKEYfuzzSEED0123456789
+{"choices":[{"message":{"content":null,"tool_calls":[null,{"id":1,"function":{"name":"getSource","arguments":{"path":"/root"}}},{"function":{"arguments":"not json"}}]},"finish_reason":null}],"usage":{"completion_tokens":-5}}

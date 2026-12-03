@@ -99,6 +99,22 @@ float walkVisible(const StrokePoint& from, const StrokePoint& to, const Area& ar
 	return *image;
 }
 
+/// @brief A dab's radius: half the tip's size, scaled by the pressure when the tip says so (never below 5%).
+/// @param tip The tip.
+/// @param pressure The pressure, 0 to 1.
+/// @return The radius, in pixels.
+[[nodiscard]] float dabRadius(const BrushTip& tip, float pressure) noexcept {
+	return tip.size / 2.0f * (tip.pressureSize ? std::max(pressure, 0.05f) : 1.0f);
+}
+
+/// @brief The most a stroke covers a pixel: the tip's opacity, scaled by the pressure when the tip says so.
+/// @param tip The tip.
+/// @param pressure The pressure, 0 to 1.
+/// @return The cap, 0 to 1.
+[[nodiscard]] float dabCap(const BrushTip& tip, float pressure) noexcept {
+	return tip.opacity * (tip.pressureOpacity ? pressure : 1.0f);
+}
+
 } // namespace
 
 void BrushTip::normalize(const Limits& limits) noexcept {
@@ -173,8 +189,8 @@ void Stroke::cancel() {
 }
 
 void Stroke::stamp(float x, float y, float pressure) {
-	const float radius = tip_.size / 2.0f * (tip_.pressureSize ? std::max(pressure, 0.05f) : 1.0f);
-	const float cap = tip_.opacity * (tip_.pressureOpacity ? pressure : 1.0f);
+	const float radius = dabRadius(tip_, pressure);
+	const float cap = dabCap(tip_, pressure);
 	if(cap <= 0.0f) return;
 	if(mode_ == StrokeMode::smudge) {
 		smudgeX_ = lastStamp_ ? x - lastStamp_->x : 0.0f;

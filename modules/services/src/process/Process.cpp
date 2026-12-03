@@ -265,21 +265,20 @@ long startDetached(const Launch& launch) {
 
 #else
 
+#include "process/ExecArguments.hpp"
+
 #include <array>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h> // NOLINT(modernize-deprecated-headers): POSIX's sigset_t and the spawn attributes for signals
 #include <spawn.h>
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
-
-// The environment that posix_spawn passes on: POSIX's own variable, which not every C library's unistd.h declares
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables,readability-redundant-declaration)
-extern char** environ;
 
 namespace affresco::services {
 
@@ -407,6 +406,27 @@ int closeTheRest(posix_spawn_file_actions_t& actions, short& flags) noexcept {
 #endif
 }
 
+/// @brief Sets a spawn's attributes: its flags, a process group of its own (when the flags ask), and the signals as a
+/// new program expects them. The host ignores SIGPIPE, and posix_spawn keeps an ignored signal ignored across exec,
+/// and the spawning thread's mask, unless told otherwise: a child would then live on after writing to a closed pipe,
+/// and could start with signals blocked.
+/// @param attributes The attributes, initialised.
+/// @param flags The spawn flags; the two for signals are added.
+/// @return 0 or an error number.
+int setAttributes(posix_spawnattr_t& attributes, short flags) noexcept {
+	sigset_t defaults;
+	sigset_t none;
+	sigemptyset(&defaults);
+	sigaddset(&defaults, SIGPIPE);
+	sigemptyset(&none);
+	flags = static_cast<short>(flags | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
+	int problem = posix_spawnattr_setflags(&attributes, flags);
+	if(problem == 0) problem = posix_spawnattr_setpgroup(&attributes, 0);
+	if(problem == 0) problem = posix_spawnattr_setsigdefault(&attributes, &defaults);
+	if(problem == 0) problem = posix_spawnattr_setsigmask(&attributes, &none);
+	return problem;
+}
+
 /// @brief The exit code waitpid reported.
 /// @param status Its status.
 /// @return The code, or -1 if a signal ended the child.
@@ -445,29 +465,18 @@ std::unique_ptr<ChildProcess> ChildProcess::start(const Launch& launch) {
 	posix_spawn_file_actions_init(&actions);
 	posix_spawn_file_actions_adddup2(&actions, input[0], STDIN_FILENO);
 	posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
-	const std::string directory = launch.directory.string();
-	int problem = directory.empty() ? 0 : changeDirectory(actions, directory.c_str());
+	ExecArguments exec(launch, launch.environment);
+	int problem = exec.directory.empty() ? 0 : changeDirectory(actions, exec.directory.c_str());
 	short flags = POSIX_SPAWN_SETPGROUP;
 	if(problem == 0) problem = closeTheRest(actions, flags);
 	posix_spawnattr_t attributes;
 	posix_spawnattr_init(&attributes);
-	posix_spawnattr_setflags(&attributes, flags);
-	posix_spawnattr_setpgroup(&attributes, 0);
-
-	const std::string program = launch.program.string();
-	std::vector<std::string> words{program};
-	words.insert(words.end(), launch.arguments.begin(), launch.arguments.end());
-	std::vector<char*> argv, environment;
-	for(std::string& word : words) argv.push_back(word.data());
-	argv.push_back(nullptr);
-	std::vector<std::string> entries = launch.environment.value_or(std::vector<std::string>{});
-	for(std::string& entry : entries) environment.push_back(entry.data());
-	environment.push_back(nullptr);
+	if(problem == 0) problem = setAttributes(attributes, flags);
 
 	auto platform = std::make_unique<Platform>();
 	if(problem == 0)
-		problem = posix_spawn(&platform->pid, program.c_str(), &actions, &attributes, argv.data(),
-		                      launch.environment ? environment.data() : environ);
+		problem =
+		    posix_spawn(&platform->pid, exec.program.c_str(), &actions, &attributes, exec.argv.data(), exec.envp());
 	posix_spawnattr_destroy(&attributes);
 	posix_spawn_file_actions_destroy(&actions);
 	closeDescriptor(input[0]);
@@ -524,8 +533,8 @@ long startDetached(const Launch& launch) {
 	posix_spawn_file_actions_t actions;
 	posix_spawn_file_actions_init(&actions);
 	int problem = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
-	const std::string directory = launch.directory.string();
-	if(problem == 0 && !directory.empty()) problem = changeDirectory(actions, directory.c_str());
+	ExecArguments exec(launch, launch.environment);
+	if(problem == 0 && !exec.directory.empty()) problem = changeDirectory(actions, exec.directory.c_str());
 #ifdef POSIX_SPAWN_SETSID
 	short flags = POSIX_SPAWN_SETSID; // a session of its own: the host's terminal closing doesn't end it
 #else
@@ -537,23 +546,11 @@ long startDetached(const Launch& launch) {
 #endif
 	posix_spawnattr_t attributes;
 	posix_spawnattr_init(&attributes);
-	posix_spawnattr_setflags(&attributes, flags);
-	posix_spawnattr_setpgroup(&attributes, 0);
-
-	const std::string program = launch.program.string();
-	std::vector<std::string> words{program};
-	words.insert(words.end(), launch.arguments.begin(), launch.arguments.end());
-	std::vector<char*> argv, environment;
-	for(std::string& word : words) argv.push_back(word.data());
-	argv.push_back(nullptr);
-	std::vector<std::string> entries = launch.environment.value_or(std::vector<std::string>{});
-	for(std::string& entry : entries) environment.push_back(entry.data());
-	environment.push_back(nullptr);
+	if(problem == 0) problem = setAttributes(attributes, flags);
 
 	pid_t pid = -1;
 	if(problem == 0)
-		problem = posix_spawn(&pid, program.c_str(), &actions, &attributes, argv.data(),
-		                      launch.environment ? environment.data() : environ);
+		problem = posix_spawn(&pid, exec.program.c_str(), &actions, &attributes, exec.argv.data(), exec.envp());
 	posix_spawnattr_destroy(&attributes);
 	posix_spawn_file_actions_destroy(&actions);
 	if(problem != 0) throw std::runtime_error("could not start '" + launch.program.filename().string() + "'");

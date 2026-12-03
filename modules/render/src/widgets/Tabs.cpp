@@ -312,18 +312,10 @@ void Tabs::paintTab(Painter& painter, const Font& font, std::size_t index) const
 	const Rect& f = frame();
 	const Place& place = places_[index];
 	const Tab& tab = tabs_[index];
-	const bool active = tab.id == active_, hovered = index == hovered_;
+	const bool active = tab.id == active_;
 	const float left = std::round(f.left + place.left - scroll_);
 	const Rect area{left, std::min(f.top + tabInset_, f.bottom), left + place.width, f.bottom};
-	if(active) {
-		// The radius rounds the top corners only, so the active tab joins what is under the strip
-		const float radius = std::min({tabRadius_, area.width() / 2.0f, area.height()});
-		if(radius > 0.0f) painter.fillRoundedRect(area, {radius, radius, 0.0f, 0.0f}, activeBackground_);
-		else painter.fillRect(area, activeBackground_);
-		const float lineTop = accentOnTop_ ? area.top : area.bottom - underline;
-		const float lineInset = accentOnTop_ ? radius : 0.0f;
-		painter.fillRect({area.left + lineInset, lineTop, area.right - lineInset, lineTop + underline}, accent_);
-	}
+	if(active) paintActiveBackground(painter, area);
 	const float baseline = std::round(area.top + (area.height() - font.lineHeight()) / 2.0f + font.ascent());
 	const Color label = active ? activeText_ : text_;
 	if(place.icon != 0)
@@ -331,14 +323,30 @@ void Tabs::paintTab(Painter& painter, const Font& font, std::size_t index) const
 		                 tab.iconColor.value_or(label));
 	painter.drawText(tab.italic && italicFont_ ? *italicFont_ : font, place.text,
 	                 {left + padding + place.iconWidth, baseline}, label);
+	paintCloseOrMarker(painter, font, index, area, baseline);
+}
 
-	// The close button when it can be used now, else the marker (kept on the active tab too, if asked)
-	const float buttonLeft = area.right - padding - closeSize, middle = area.top + area.height() / 2.0f;
+void Tabs::paintActiveBackground(Painter& painter, const Rect& area) const {
+	// The radius rounds the top corners only, so the active tab joins what is under the strip
+	const float radius = std::min({tabRadius_, area.width() / 2.0f, area.height()});
+	if(radius > 0.0f) painter.fillRoundedRect(area, {radius, radius, 0.0f, 0.0f}, activeBackground_);
+	else painter.fillRect(area, activeBackground_);
+	const float lineTop = accentOnTop_ ? area.top : area.bottom - underline;
+	const float lineInset = accentOnTop_ ? radius : 0.0f;
+	painter.fillRect({area.left + lineInset, lineTop, area.right - lineInset, lineTop + underline}, accent_);
+}
+
+void Tabs::paintCloseOrMarker(Painter& painter, const Font& font, std::size_t index, const Rect& area,
+                              float baseline) const {
+	const Tab& tab = tabs_[index];
+	const bool active = tab.id == active_, hovered = index == hovered_;
+	const float buttonLeft = area.right - padding - closeSize;
 	if(tab.closable && (hovered || (active && !(keepMarker_ && tab.marker)))) {
 		const std::u32string_view mark(&closeMark, 1);
 		const float x = std::round(buttonLeft + (closeSize - font.measure(mark)) / 2.0f);
 		painter.drawText(font, mark, {x, baseline}, active ? activeText_ : text_);
 	} else if(tab.marker) {
+		const float middle = area.top + area.height() / 2.0f;
 		const float dot = 8.0f, x = buttonLeft + (closeSize - dot) / 2.0f, y = std::round(middle - dot / 2.0f);
 		painter.fillRoundedRect({x, y, x + dot, y + dot}, CornerRadii::all(dot / 2.0f), markerColor_.value_or(accent_));
 	}

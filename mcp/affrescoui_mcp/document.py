@@ -2,6 +2,7 @@
 node by address, a search, and JSON Patch applied to a copy."""
 
 import json
+import unicodedata
 
 
 def compact(value):
@@ -136,7 +137,7 @@ def node_type(node, styles=None):
     """A node's type as the outline writes it: its "type", else its style's (styles may name styles), else "panel";
     "use <component>" for a use."""
     if "use" in node:
-        return "use " + str(node["use"])
+        return "use " + said(node["use"])
     for _ in range(16):  # styles naming styles, as deep as the runtime follows them
         if isinstance(node.get("type"), str):
             return node["type"]
@@ -153,6 +154,16 @@ def short(value, length=24):
     return compact(text[:length] + "..." if len(text) > length else text)
 
 
+def said(value):
+    """A value as an outline line says it: a text as written, anything else as short() writes it (JSON, cut)."""
+    return value if isinstance(value, str) else short(value)
+
+
+def written(value):
+    """A value as the state, models and assets lines write it: a text as written, anything else as compact JSON."""
+    return value if isinstance(value, str) else compact(value)
+
+
 def summary(node, address, styles=None):
     """What an agent needs to know of a node to find and change it, without its styling: its type (unless its id
     starts with it, as given ids do: "#label-blocked"), its text, and what it binds, repeats, shows when, looks like
@@ -166,7 +177,7 @@ def summary(node, address, styles=None):
         if isinstance(node.get(key), str):
             bits.append(f"{key}={node[key]}")
     if isinstance(node.get("repeat"), dict):
-        bits.append(f"repeat {node['repeat'].get('for', 'item')} in {node['repeat'].get('in')}")
+        bits.append(f"repeat {said(node['repeat'].get('for', 'item'))} in {said(node['repeat'].get('in'))}")
     if "when" in node:
         bits.append("when")
     return " ".join(bits)
@@ -223,7 +234,7 @@ def assets_line(document):
     assets = document.get("assets")
     if not isinstance(assets, dict) or not assets:
         return ""
-    return "assets: " + "; ".join(f"{name} ({entry.get('type')}, {entry.get('size')} bytes)"
+    return "assets: " + "; ".join(f"{name} ({written(entry.get('type'))}, {written(entry.get('size'))} bytes)"
                                   for name, entry in sorted(assets.items()) if isinstance(entry, dict))
 
 
@@ -233,15 +244,15 @@ def data_models(document):
     models = document.get("models")
     if not isinstance(models, dict) or not models:
         return ""
-    said = []
+    lines = []
     for name, model in models.items():
         fields = model.get("fields") if isinstance(model, dict) else None
         if not isinstance(fields, dict):
             continue
-        words = [f"{field}: {kind.get('type', '?')}" + (" (required)" if kind.get("required") else "")
+        words = [f"{field}: {written(kind.get('type', '?'))}" + (" (required)" if kind.get("required") else "")
                  for field, kind in fields.items() if isinstance(kind, dict)]
-        said.append(f"{name} v{model.get('version', 1)}: " + ", ".join(words))
-    return "models: " + "; ".join(said) if said else ""
+        lines.append(f"{name} v{written(model.get('version', 1))}: " + ", ".join(words))
+    return "models: " + "; ".join(lines) if lines else ""
 
 
 def definition_kind(text):
@@ -265,6 +276,35 @@ def definitions(document):
     return found
 
 
+OUTLINE_FIRST_MAP = False  # get_screen outline=true with neither depth nor at: the map (outline_map), not the whole
+OUTLINE_MAP = 2400  # characters (about 600 tokens): the most the outline map gives when depth 0 fits in it
+
+
+def header_lines(document):
+    """The lines the whole outline starts with: the state's types, the models and the assets, when the screen declares
+    them, then a program's definitions, one line each."""
+    lines = [line for line in (state_types(document), data_models(document), assets_line(document)) if line]
+    return lines + [f"{address} {kind}".rstrip() for address, kind, _ in definitions(document)]
+
+
+def tree_entries(start, pointer, styles):
+    """A tree's outline lines, parents first, as [level, line, nodes below it]: what outline() cuts at any depth."""
+    entries, ancestors = [], []  # ancestors: the indices of the entries the next node may be inside
+    for node, address, level, _ in walk_nodes(start, pointer):
+        del ancestors[level:]
+        for index in ancestors:
+            entries[index][2] += 1
+        ancestors.append(len(entries))
+        entries.append([level, " " * level + f"{address} {summary(node, address, styles)}".rstrip(), 0])
+    return entries
+
+
+def tree_lines(entries, depth=None):
+    """A tree's lines down to `depth` (all when None), each line at that depth saying how many nodes it hides."""
+    return [line + (f" +{below}" if level == depth and below else "")
+            for level, line, below in entries if depth is None or level <= depth]
+
+
 def outline(document, at=None, depth=None):
     """The node tree, one line per node: its address, then summary(). `at` (a node's address or pointer, found with
     locate) starts it there; `depth` stops it that many levels down, and a node with more inside says how many
@@ -273,23 +313,77 @@ def outline(document, at=None, depth=None):
     definitions, one line each: what a revision changes, since what they build isn't edited itself."""
     starts = [locate(document, at)] if at else trees(document)
     styles = document.get("styles")
-    lines = [[state_types(document), 0]] if not at and state_types(document) else []  # [text, nodes not shown]
-    if not at and data_models(document):
-        lines.append([data_models(document), 0])
-    if not at and assets_line(document):
-        lines.append([assets_line(document), 0])
-    if not at:
-        lines.extend([f"{address} {kind}".rstrip(), 0] for address, kind, _ in definitions(document))
+    lines = [] if at else header_lines(document)
     for pointer, start in starts:
-        cut = None  # the last line at the deepest level shown: what is below it isn't
-        for node, address, level, _ in walk_nodes(start, pointer):
-            if depth is not None and level > depth:
-                cut[1] += 1
-                continue
-            lines.append([" " * level + f"{address} {summary(node, address, styles)}".rstrip(), 0])
-            if depth is not None and level == depth:
-                cut = lines[-1]
-    return "\n".join(text + (f" +{inside}" if inside else "") for text, inside in lines)
+        lines.extend(tree_lines(tree_entries(start, pointer, styles), depth))
+    return "\n".join(lines)
+
+
+def one_line(text):
+    """A document's name as part of one line: a control character or a line or paragraph separator becomes a space."""
+    return "".join(" " if unicodedata.category(c) in ("Cc", "Zl", "Zp") else c for c in str(text))
+
+
+def map_header_lines(document):
+    """header_lines() for the outline map: the state's types as their names only, each type one read away."""
+    lines = header_lines(document)
+    types = document.get("stateTypes")
+    if lines and isinstance(types, dict) and types:
+        lines[0] = "state: " + ", ".join(one_line(key) for key in types) + ' (types: at="/stateTypes")'
+    return lines
+
+
+def components_line(forest):
+    """The components' trees on one line, each by its name and how many nodes it holds: "components: card +12"."""
+    said = [f"{one_line(pointer[len('/components/'):-len('/node')])} +{len(entries)}"
+            for pointer, entries in forest if pointer.startswith("/components/") and entries]
+    return ["components: " + ", ".join(said)] if said else []
+
+
+def map_first_line(depth, deepest, nodes, folded=False):
+    """The outline map's first line: fixed text and numbers only, saying how to read it and go further."""
+    first = (f"outline to depth {depth} of {deepest}, a large screen ({nodes} nodes): +N is how many nodes a line "
+             'hides; outline=true with at="<address>" gives one part whole, depth=<n> goes deeper')
+    return first + ('; a component of the components line: at="/components/<name>/node"' if folded else "")
+
+
+def forest_lines(forest, depth, components=True):
+    """The lines of every tree of a forest (tree_entries() per pointer) down to a depth; without the components'
+    trees when `components` is false."""
+    return [line for pointer, entries in forest if components or not pointer.startswith("/components/")
+            for line in tree_lines(entries, depth)]
+
+
+def outline_map(document, most=OUTLINE_MAP):
+    """The outline an agent reads first: the whole outline when it is at most `most` characters, else, after a line
+    saying so and with the state's types by name only, the outline to the deepest depth from 1 that fits, or depth 0
+    with the components' trees on one line ("components: card +12", when that is shorter than their lines). Nothing
+    is lost: every node is inside a "+N", one outline(at=...) away."""
+    whole = outline(document)
+    if len(whole) <= most:
+        return whole
+    styles = document.get("styles")
+    forest = [(pointer, tree_entries(start, pointer, styles)) for pointer, start in trees(document)]
+    nodes = sum(len(entries) for _, entries in forest)
+    deepest = max((level for _, entries in forest for level, _, _ in entries), default=0)
+    head = map_header_lines(document)
+
+    def mapped(depth, lines, folded=False):
+        return "\n".join([map_first_line(depth, deepest, nodes, folded)] + head + lines)
+
+    for depth in range(max(deepest - 1, 0), 0, -1):
+        text = mapped(depth, forest_lines(forest, depth))
+        if len(text) <= most:
+            return text
+    folded = mapped(0, forest_lines(forest, 0, components=False) + components_line(forest), folded=True)
+    unfolded = mapped(0, forest_lines(forest, 0))
+    return folded if len(folded) <= len(unfolded) else unfolded
+
+
+def first_outline(document):
+    """What get_screen outline=true gives with neither depth nor at: the map when OUTLINE_FIRST_MAP is on (read at
+    each call), else the whole outline."""
+    return outline_map(document) if OUTLINE_FIRST_MAP else outline(document)
 
 
 def locate(document, at):
@@ -324,23 +418,33 @@ def pruned(node, address, depth):
     return {**node, "children": children}
 
 
+def matching_nodes(document, kind, needle, prop, value):
+    """find_nodes' lines for the nodes of every tree that match: as in the outline, with the parent's address."""
+    styles = document.get("styles")
+    found = []
+    for pointer, start in trees(document):
+        for node, address, _, parent in walk_nodes(start, pointer):
+            if matches_kind(node, kind, styles) and matches_text(node, needle) and matches_property(node, prop, value):
+                line = f"{address} {summary(node, address, styles)}".rstrip()
+                found.append(line + (f" in {parent}" if parent else ""))
+    return found
+
+
+def matching_definitions(document, kind, needle):
+    """find_nodes' lines for a program's definitions that match: by form (`kind`) and by their text (`needle`)."""
+    return [f"{address} {form}".rstrip() for address, form, written in definitions(document)
+            if (not kind or kind == form) and (needle is None or needle in written.lower())]
+
+
 def find_nodes(document, kind=None, text=None, prop=None, value=None, limit=20):
     """The nodes that match every criterion given: their type (`kind`, or the component of a use), text (in their
     text, placeholder or tooltip, any case), and a property they have (`prop`), with a value (`value`, compared as
     written). One line each, as in the outline, with the parent's address. A program's definitions match too, by their
     form (`kind`: "defn") and anything in their text, when no property is asked for."""
     needle = text.lower() if isinstance(text, str) else None
-    styles = document.get("styles")
-    found = []
-    for pointer, start in trees(document):
-        for node, address, _, parent in walk_nodes(start, pointer):
-            if not (matches_kind(node, kind, styles) and matches_text(node, needle)
-                    and matches_property(node, prop, value)):
-                continue
-            found.append(f"{address} {summary(node, address, styles)}".rstrip() + (f" in {parent}" if parent else ""))
-    for address, form, written in definitions(document) if not prop and (kind or needle is not None) else ():
-        if (not kind or kind == form) and (needle is None or needle in written.lower()):
-            found.append(f"{address} {form}".rstrip())
+    found = matching_nodes(document, kind, needle, prop, value)
+    if not prop and (kind or needle is not None):
+        found += matching_definitions(document, kind, needle)
     shown = found[:max(1, int(limit))]
     more = f"\n... and {len(found) - len(shown)} more: narrow the search or raise limit" if len(found) > len(shown) \
         else ""

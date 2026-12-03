@@ -1,93 +1,13 @@
 /// @file
-/// @brief Blend modes: the W3C formulas on the CPU, and the same in GLSL.
+/// @brief Blend modes: the W3C formulas on the CPU (BlendFormulas.hpp), and the same in GLSL.
 
 #include "affresco/imaging/Blend.hpp"
 
-#include "Luminosity.hpp"
+#include "BlendFormulas.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 namespace affresco::imaging {
-
-namespace {
-
-/// @brief The separable blend function of a mode, for one channel.
-/// @param mode A separable mode (normal to difference).
-/// @param backdrop The channel below.
-/// @param source The layer's channel.
-[[nodiscard]] float separable(BlendMode mode, float backdrop, float source) noexcept {
-	switch(mode) {
-	case BlendMode::multiply:
-		return backdrop * source;
-	case BlendMode::screen:
-		return backdrop + source - backdrop * source;
-	case BlendMode::overlay:
-		return backdrop <= 0.5f ? 2.0f * backdrop * source : 1.0f - 2.0f * (1.0f - backdrop) * (1.0f - source);
-	case BlendMode::softLight: {
-		if(source <= 0.5f) return backdrop - (1.0f - 2.0f * source) * backdrop * (1.0f - backdrop);
-		const float curve =
-		    backdrop <= 0.25f ? ((16.0f * backdrop - 12.0f) * backdrop + 4.0f) * backdrop : std::sqrt(backdrop);
-		return backdrop + (2.0f * source - 1.0f) * (curve - backdrop);
-	}
-	case BlendMode::darken:
-		return std::min(backdrop, source);
-	case BlendMode::lighten:
-		return std::max(backdrop, source);
-	case BlendMode::difference:
-		return std::abs(backdrop - source);
-	default:
-		return source;
-	}
-}
-
-/// @brief Brings a colour into 0 to 1 keeping its luminosity.
-/// @param color The colour.
-[[nodiscard]] Pixel clipColor(Pixel color) noexcept {
-	const float lum = detail::luminosityOf(color);
-	const float low = std::min({color.red, color.green, color.blue});
-	const float high = std::max({color.red, color.green, color.blue});
-	const auto scale = [&](float factor, float limit) {
-		for(float* channel : {&color.red, &color.green, &color.blue})
-			*channel = lum + (*channel - lum) * factor / std::max(limit, 1e-6f);
-	};
-	if(low < 0.0f) scale(lum, lum - low);
-	if(high > 1.0f) scale(1.0f - lum, high - lum);
-	return color;
-}
-
-/// @brief A colour with another luminosity.
-/// @param color The colour.
-/// @param lum The luminosity.
-[[nodiscard]] Pixel setLuminosity(const Pixel& color, float lum) noexcept {
-	const float shift = lum - detail::luminosityOf(color);
-	return clipColor({color.red + shift, color.green + shift, color.blue + shift, color.alpha});
-}
-
-/// @brief The saturation of a colour: its highest channel less its lowest.
-/// @param color The colour.
-[[nodiscard]] float saturationOf(const Pixel& color) noexcept {
-	return std::max({color.red, color.green, color.blue}) - std::min({color.red, color.green, color.blue});
-}
-
-/// @brief A colour with another saturation, keeping the order of its channels.
-/// @param color The colour.
-/// @param saturation The saturation.
-[[nodiscard]] Pixel setSaturation(Pixel color, float saturation) noexcept {
-	std::array<float*, 3> order{&color.red, &color.green, &color.blue};
-	std::ranges::sort(order, [](const float* left, const float* right) { return *left < *right; });
-	float& low = *order[0];
-	float& middle = *order[1];
-	float& high = *order[2];
-	if(high > low) {
-		middle = (middle - low) * saturation / (high - low);
-		high = saturation;
-	} else middle = high = 0.0f;
-	low = 0.0f;
-	return color;
-}
-
-} // namespace
 
 const std::array<std::string_view, blendModeCount>& blendModeNames() noexcept {
 	static constexpr std::array<std::string_view, blendModeCount> names{
@@ -106,33 +26,11 @@ std::optional<BlendMode> blendModeOf(std::string_view name) noexcept {
 }
 
 Pixel blendColors(BlendMode mode, const Pixel& backdrop, const Pixel& source) noexcept {
-	switch(mode) {
-	case BlendMode::hue:
-		return setLuminosity(setSaturation(source, saturationOf(backdrop)), detail::luminosityOf(backdrop));
-	case BlendMode::saturation:
-		return setLuminosity(setSaturation(backdrop, saturationOf(source)), detail::luminosityOf(backdrop));
-	case BlendMode::color:
-		return setLuminosity(source, detail::luminosityOf(backdrop));
-	case BlendMode::luminosity:
-		return setLuminosity(backdrop, detail::luminosityOf(source));
-	default:
-		return {separable(mode, backdrop.red, source.red), separable(mode, backdrop.green, source.green),
-		        separable(mode, backdrop.blue, source.blue), 1.0f};
-	}
+	return detail::withBlendMode(mode, [&](auto in) { return detail::blendColorsIn<in()>(backdrop, source); });
 }
 
 Pixel blendPixels(const Pixel& backdrop, const Pixel& source, BlendMode mode, float opacity) noexcept {
-	const float sourceAlpha = clamped(source.alpha * opacity);
-	const float backdropAlpha = clamped(backdrop.alpha);
-	const float alpha = sourceAlpha + backdropAlpha * (1.0f - sourceAlpha);
-	if(alpha <= 0.0f) return {};
-	const Pixel mixed = mode == BlendMode::normal ? source : blendColors(mode, backdrop, source);
-	const auto channel = [&](float below, float above, float blended) {
-		const float colour = (1.0f - backdropAlpha) * above + backdropAlpha * blended;
-		return (sourceAlpha * colour + (1.0f - sourceAlpha) * backdropAlpha * below) / alpha;
-	};
-	return {channel(backdrop.red, source.red, mixed.red), channel(backdrop.green, source.green, mixed.green),
-	        channel(backdrop.blue, source.blue, mixed.blue), alpha};
+	return detail::withBlendMode(mode, [&](auto in) { return detail::blendPixelsIn<in()>(backdrop, source, opacity); });
 }
 
 std::string_view blendShaderSource() noexcept {

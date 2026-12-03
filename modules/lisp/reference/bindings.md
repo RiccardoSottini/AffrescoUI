@@ -1,7 +1,7 @@
 # Bindings: the forms a `~form` writes as an expression
 
 A template's `~form` that reads the running app stays in the tree as a binding (`../README.md`, "A `~form` in a top-level
-template"). The compiler writes it as the expression machine's text when it can (`src/CompilerLowering.cpp`), so that it
+template"). The compiler writes it as the expression machine's text when it can (`src/compiler/CompilerLowering.cpp`), so that it
 runs at an expression's speed and reads as one in the JSON; what it can't write is a call of the program's function,
 `{{lisp('name', ...)}}`, which gives the same value more slowly. This page lists what the binding writes as an
 expression since `let` became one, what it refuses, and the functions it leaves as calls on purpose. The rows before

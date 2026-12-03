@@ -214,6 +214,12 @@ void TerminalSessions::write(const TerminalSession& session, std::string_view by
 void TerminalSessions::resize(TerminalSession& session, int rows, int columns) {
 	if(session.model->rows() == rows && session.model->columns() == columns) return;
 	session.model->resize(rows, columns);
+	sendSize(session);
+}
+
+/// @brief Tells a session's pty its screen's size.
+/// @param session The session; nothing is sent before its pty is open.
+void TerminalSessions::sendSize(const TerminalSession& session) {
 	if(!session.pty || !calls_ || !calls_->services()) return;
 	const json with = {{"session", session.pty}, {"cols", session.model->columns()}, {"rows", session.model->rows()}};
 	(void)calls_->services()->invoke(session.service, "resize", std::make_shared<QuietCall>(with));
@@ -222,6 +228,7 @@ void TerminalSessions::resize(TerminalSession& session, int rows, int columns) {
 /// @brief Ends a session's program and forgets it.
 /// @param id The session.
 void TerminalSessions::close(const std::string& id) {
+	queued_.erase(id); // a line for it not run yet isn't run in a terminal of that id made later
 	const auto found = sessions_.find(id);
 	if(found == sessions_.end()) return;
 	found->second->stop.request_stop();
@@ -265,7 +272,7 @@ void TerminalSessions::received(std::uint64_t serial, const json& event) {
 		session->running = true;
 		session->status.clear();
 		send(*session, std::exchange(session->pendingInput, std::string()));
-		resize(*session, session->model->rows(), session->model->columns());
+		sendSize(*session); // the screen's size, which the pty may not have even when the screen kept its own
 	} else if(const auto data = event.find("data"); data != event.end() && data->is_string()) {
 		session->model->write(data->get_ref<const std::string&>());
 		send(*session, session->model->takeOutput());

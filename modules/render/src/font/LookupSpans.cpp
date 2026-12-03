@@ -128,22 +128,27 @@ std::optional<std::size_t> LookupSpans::ligatureSpan(std::size_t subtable) {
 	const Rules components{subtable, Encoding::glyphs, false, {}};
 	std::size_t span = 0;
 	for(std::size_t s = 0; s < *sets; ++s) {
-		const auto setOffset = u16(subtable + 6 + 2 * s);
-		const auto ligatures = setOffset ? u16(subtable + *setOffset) : std::nullopt;
-		if(!setOffset || !ligatures) return std::nullopt;
-		const std::size_t set = subtable + *setOffset;
-		for(std::size_t l = 0; l < *ligatures; ++l) {
+		const auto set = countedAt(subtable, subtable + 6 + 2 * s, 0);
+		if(!set) return std::nullopt;
+		for(std::size_t l = 0; l < set->second; ++l) {
 			if(++rulesRead_ > ruleBudget) return unbounded;
-			const auto offset = u16(set + 2 + 2 * l);
-			const auto count = offset ? u16(set + *offset + 2) : std::nullopt;
-			if(!offset || !count) return std::nullopt;
-			if(*count == 0) return unbounded;
-			const auto live = sequenceLive(components, set + *offset + 4, *count - 1, 1);
+			const auto ligature = countedAt(set->first, set->first + 2 + 2 * l, 2);
+			if(!ligature) return std::nullopt;
+			if(ligature->second == 0) return unbounded;
+			const auto live = sequenceLive(components, ligature->first + 4, ligature->second - 1, 1);
 			if(!live) return std::nullopt;
-			if(*live) span = std::max(span, *count);
+			if(*live) span = std::max(span, ligature->second);
 		}
 	}
 	return span;
+}
+
+std::optional<std::pair<std::size_t, std::size_t>> LookupSpans::countedAt(std::size_t base, std::size_t field,
+                                                                          std::size_t distance) const noexcept {
+	const auto offset = u16(field);
+	const auto count = offset ? u16(base + *offset + distance) : std::nullopt;
+	if(!offset || !count) return std::nullopt;
+	return std::pair<std::size_t, std::size_t>{base + *offset, *count};
 }
 
 std::optional<std::size_t> LookupSpans::reverseChainSpan(std::size_t subtable) {

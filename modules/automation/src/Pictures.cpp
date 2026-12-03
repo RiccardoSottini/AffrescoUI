@@ -9,22 +9,41 @@
 
 #include "affresco/render/Window.hpp"
 
+#include <cstdint>
 #include <fstream>
-#include <iterator>
 #include <optional>
+#include <string>
+#include <system_error>
 #include <vector>
+
+#ifndef _WIN32
+#include <cerrno>
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief Reads a whole file as bytes.
+/// @brief The largest golden image read: far over any picture's (16384 pixels a side, compressed).
+constexpr std::uintmax_t maxGoldenBytes = std::uintmax_t{256} << 20U;
+
+/// @brief Reads a whole file as bytes, its size known first.
 /// @param path The file.
-/// @return Its bytes, or std::nullopt if it can't be read.
-std::optional<std::vector<std::uint8_t>> readBytes(const std::filesystem::path& path) {
+/// @param error Receives why it can't be read.
+/// @return Its bytes, or std::nullopt if it can't be read or is over maxGoldenBytes.
+std::optional<std::vector<std::uint8_t>> readBytes(const std::filesystem::path& path, std::string& error) {
+	std::error_code failed;
+	const std::uintmax_t size = std::filesystem::file_size(path, failed);
+	error = failed ? "it can't be read" : "it is over 256 MiB";
+	if(failed || size > maxGoldenBytes) return std::nullopt;
+	error = "it can't be read";
 	std::ifstream file(path, std::ios::binary);
-	if(!file) return std::nullopt;
-	return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+	std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+	file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size));
+	if(!file || file.peek() != std::ifstream::traits_type::eof()) return std::nullopt; // shorter or longer than said
+	return bytes;
 }
 
 /// @brief Writes a picture as a PNG file.
@@ -32,12 +51,29 @@ std::optional<std::vector<std::uint8_t>> readBytes(const std::filesystem::path& 
 /// @param width In pixels.
 /// @param height In pixels.
 /// @param rgb width * height * 3 bytes.
-/// @return Whether it was written.
+/// @return Whether it was written: never through a link, which would write wherever it points.
 bool writePng(const std::filesystem::path& path, int width, int height, std::span<const std::uint8_t> rgb) {
 	const std::string png = affresco::detail::encodePng(width, height, rgb);
+	if(png.empty()) return false;
+#ifndef _WIN32
+	// Opened without following a link, so one planted after any check can't take the picture elsewhere
+	const int descriptor = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0666);
+	if(descriptor < 0) return false;
+	bool written = true;
+	for(std::size_t offset = 0; written && offset < png.size();) {
+		const ::ssize_t count = ::write(descriptor, png.data() + offset, png.size() - offset);
+		if(count < 0 && errno == EINTR) continue;
+		written = count > 0;
+		offset += written ? static_cast<std::size_t>(count) : 0;
+	}
+	return ::close(descriptor) == 0 && written;
+#else
+	std::error_code failed;
+	if(std::filesystem::is_symlink(std::filesystem::symlink_status(path, failed))) return false;
 	std::ofstream file(path, std::ios::binary | std::ios::trunc);
 	file.write(png.data(), static_cast<std::streamsize>(png.size()));
-	return !png.empty() && static_cast<bool>(file);
+	return static_cast<bool>(file);
+#endif
 }
 
 /// @brief Compares a frame with its golden image, pixel by pixel, and draws what differs: the golden image faded to
@@ -71,8 +107,8 @@ std::size_t comparePixels(std::span<const std::uint8_t> frame, std::span<const s
 void compareWithGolden(const affresco::detail::RgbImage& frame, Picture& picture, const std::filesystem::path& golden,
                        const Options& options) {
 	picture.outcome = Picture::Outcome::Differs;
-	const std::optional<std::vector<std::uint8_t>> file = readBytes(golden);
-	std::string error = "it can't be read";
+	std::string error;
+	const std::optional<std::vector<std::uint8_t>> file = readBytes(golden, error);
 	const std::optional<Pixels> expected = file ? decodePng(*file, error) : std::nullopt;
 	if(!expected) {
 		picture.problem = "golden image " + golden.string() + ": " + error;
@@ -138,10 +174,8 @@ void saveCapture(const affresco::detail::RgbImage& frame, Picture& picture, cons
 	else picture.outcome = Picture::Outcome::Saved;
 }
 
-/// @brief Records a frame as its golden image, or compares it with the one there, as the options' policy says.
-/// @param frame What the window showed.
-/// @param picture The picture: Recorded, Matches, or its problem.
-/// @param options Where golden images are, and when to record them.
+} // namespace
+
 void checkGolden(const affresco::detail::RgbImage& frame, Picture& picture, const Options& options) {
 	if(options.goldens.empty()) {
 		picture.problem = "no golden images folder to compare with (--goldens)";
@@ -161,8 +195,6 @@ void checkGolden(const affresco::detail::RgbImage& frame, Picture& picture, cons
 	}
 	compareWithGolden(frame, picture, golden, options);
 }
-
-} // namespace
 
 Picture takePicture(const Camera& camera, const std::string& name, PictureKind kind, const Options& options) {
 	Picture picture{name, Picture::Outcome::Differs, 0, {}};

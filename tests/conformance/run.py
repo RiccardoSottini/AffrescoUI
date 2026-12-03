@@ -158,10 +158,9 @@ def function_of(result):
     return f"`{tested}`" if tested else "—"
 
 
-def conformance_page(results):
-    """The text of CONFORMANCE.md."""
-    sums = totals(results)
-    lines = [
+def totals_lines(sums):
+    """CONFORMANCE.md's title, introduction, totals table and how to read it."""
+    return [
         "# Conformance",
         "",
         "<!-- Written by tests/conformance/run.py --update: don't edit by hand. -->",
@@ -189,36 +188,51 @@ def conformance_page(results):
         "is **out of scope** when it uses something the language leaves out on purpose (counted without running it); "
         "it was **not run** when its function isn't defined, or the form around it stopped before it. Errors also count "
         "the top-level forms and tests that stopped.",
-        "",
-        "## Out of scope, by reason",
-        "",
-        "| Reason | Assertions |",
-        "|---|---|",
     ]
+
+
+def out_of_scope_lines(sums):
+    """CONFORMANCE.md's out-of-scope table: the assertions per reason, in REASONS' order."""
+    lines = ["", "## Out of scope, by reason", "", "| Reason | Assertions |", "|---|---|"]
     for reason in REASONS:
         if reason in sums["out"]:
             lines.append(f"| {link(reason)} | {sums['out'][reason]} |")
-    lines += ["", "## Failing today", "",
-              "The files with assertions that failed or raised an error, most first: the gaps, in the open.", "",
-              "| File | Function | Failed | Errors | Passed |", "|---|---|---|---|---|"]
+    return lines
+
+
+def failing_lines(results):
+    """CONFORMANCE.md's failing table: the files with assertions that failed or raised an error, most first."""
+    lines = ["", "## Failing today", "",
+             "The files with assertions that failed or raised an error, most first: the gaps, in the open.", "",
+             "| File | Function | Failed | Errors | Passed |", "|---|---|---|---|---|"]
     failing = [r for r in results if not r.get("crashed") and r.get("failed", 0) + r.get("errors", 0) > 0]
     failing.sort(key=lambda r: (-(r.get("failed", 0) + r.get("errors", 0)), r["file"]))
     for result in failing:
         lines.append(f"| `{result['file']}` | {function_of(result)} | {result.get('failed', 0)} | "
                      f"{result.get('errors', 0)} | {result.get('passed', 0)} |")
+    return lines
+
+
+def file_line(result):
+    """One file's row in CONFORMANCE.md's table of every file."""
+    if result.get("crashed"):
+        return f"| `{result['file']}` | | crashed | | | | |"
+    if result.get("exhausted"):
+        return f"| `{result['file']}` | {function_of(result)} | past its budget | | | | |"
+    defined = "yes" if result.get("defined") else ("no" if result.get("tested") else "—")
+    if not result.get("read"):
+        defined = "doesn't read"
+    return (f"| `{result['file']}` | {function_of(result)} | {defined} | {result.get('passed', 0)} | "
+            f"{result.get('failed', 0)} | {result.get('errors', 0)} | {result.get('outOfScope', 0)} |")
+
+
+def conformance_page(results):
+    """The text of CONFORMANCE.md."""
+    sums = totals(results)
+    lines = totals_lines(sums) + out_of_scope_lines(sums) + failing_lines(results)
     lines += ["", "## Every file", "", "| File | Function | Defined | Passed | Failed | Errors | Out of scope |",
               "|---|---|---|---|---|---|---|"]
-    for result in results:
-        if result.get("crashed"):
-            lines.append(f"| `{result['file']}` | | crashed | | | | |")
-        elif result.get("exhausted"):
-            lines.append(f"| `{result['file']}` | {function_of(result)} | past its budget | | | | |")
-        else:
-            defined = "yes" if result.get("defined") else ("no" if result.get("tested") else "—")
-            if not result.get("read"):
-                defined = "doesn't read"
-            lines.append(f"| `{result['file']}` | {function_of(result)} | {defined} | {result.get('passed', 0)} | "
-                         f"{result.get('failed', 0)} | {result.get('errors', 0)} | {result.get('outOfScope', 0)} |")
+    lines += [file_line(result) for result in results]
     return "\n".join(lines) + "\n"
 
 

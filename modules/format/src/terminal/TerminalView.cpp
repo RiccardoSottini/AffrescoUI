@@ -35,6 +35,20 @@ bool sameRun(const TerminalCell& first, const TerminalCell& next) noexcept {
 	       first.background == next.background && first.reverse == next.reverse && first.underline == next.underline;
 }
 
+/// @brief The lines a `scrollback` keeps: read as a float, as number() reads one, but a value no float holds is kept to
+/// the range first, and NaN, no count at all, is as if none were given.
+/// @param value The value.
+/// @param path Its place, for the error.
+/// @return The lines, at most mostScrollbackLines.
+/// @throws DocumentError If it is not a number.
+std::size_t scrollbackOf(const json& value, const std::string& path) {
+	if(!value.is_number()) fail(path, "expected a number");
+	const double given = value.get<double>();
+	if(std::isnan(given)) return defaultScrollbackLines;
+	const float lines = static_cast<float>(std::clamp(given, -1e30, 1e30));
+	return static_cast<std::size_t>(std::clamp(lines, 0.0f, static_cast<float>(mostScrollbackLines)));
+}
+
 } // namespace
 
 /// @brief Applies the node's properties.
@@ -57,9 +71,8 @@ void TerminalView::apply(std::shared_ptr<TerminalSessions> sessions, const json&
 	    values.contains("textColor") ? reader.color(values["textColor"], path + ".textColor") : Color::hex(0xcccccc);
 	cursorColor_ = values.contains("cursorColor") ? reader.color(values["cursorColor"], path + ".cursorColor")
 	                                              : Color::hex(0xaeafad);
-	const float scrollback =
-	    values.contains("scrollback") ? number(values["scrollback"], path + ".scrollback") : defaultScrollbackLines;
-	scrollback_ = static_cast<std::size_t>(std::clamp(scrollback, 0.0f, static_cast<float>(mostScrollbackLines)));
+	scrollback_ = values.contains("scrollback") ? scrollbackOf(values["scrollback"], path + ".scrollback")
+	                                            : defaultScrollbackLines;
 	allowTitle_ = values.contains("allowTitle") && boolean(values["allowTitle"], path + ".allowTitle");
 	if(TerminalSession* shown = session()) configure(*shown->model);
 	invalidate();
@@ -103,9 +116,19 @@ void TerminalView::arrange() {
 	if(id_.empty() || !sessions_) return;
 	if(id_ != attached_) {
 		sessions_->detach(attached_, *this);
-		attached_ = id_;
+		attached_.clear();
 		scrolledBack_ = 0;
-		if(TerminalSession* made = sessions_->attach(id_, service_, *this, rows, columns)) configure(*made->model);
+		if(id_ != tried_) {
+			tried_ = id_;
+			tries_ = 0;
+		}
+		// While mostTerminals are open there is none: it tries again at the next layouts, a few times
+		if(tries_ >= mostAttachTries) return;
+		++tries_;
+		TerminalSession* made = sessions_->attach(id_, service_, *this, rows, columns);
+		if(!made) return;
+		attached_ = id_;
+		configure(*made->model);
 		return;
 	}
 	if(TerminalSession* shown = session()) sessions_->resize(*shown, rows, columns);
@@ -119,12 +142,19 @@ void TerminalView::typed(TerminalSession& session) {
 	invalidatePaint();
 }
 
+/// @brief The session the key being delivered types into: none when it isn't the person's own, since one a step or a
+/// binding presses (Window::pressKey()) never reaches the program, which runs with the person's rights.
+/// @return The session shown, or nullptr if none is or the key isn't the person's own (a view with no window: any key).
+TerminalSession* TerminalView::typedSession() const noexcept {
+	return !window() || window()->routingOwnPress() ? session() : nullptr;
+}
+
 /// @brief Types a key: Control and a letter as its control code, Enter, Tab, the arrows and the other keys
 /// TerminalModel::pressKey() knows as their sequences, Shift+Page Up and Down as scrolling back. Other keys, and
-/// shortcuts, go to the document's keys.
+/// shortcuts, go to the document's keys, and so does a key that isn't the person's own (typedSession()).
 /// @param event The event.
 void TerminalView::keyEvent(const KeyEvent& event) {
-	TerminalSession* shown = session();
+	TerminalSession* shown = typedSession();
 	if(!shown || event.action == Action::Release || isShortcut(event.mods)) return Panel::keyEvent(event);
 	const bool page = event.key == Key::PageUp || event.key == Key::PageDown;
 	if(page && event.mods.shift() && !shown->model->alternateScreen()) {
@@ -140,10 +170,10 @@ void TerminalView::keyEvent(const KeyEvent& event) {
 	Panel::keyEvent(event);
 }
 
-/// @brief Types a character.
+/// @brief Types a character, if it is the person's own (typedSession()).
 /// @param event The event.
 void TerminalView::charEvent(const CharEvent& event) {
-	TerminalSession* shown = session();
+	TerminalSession* shown = typedSession();
 	if(!shown) return Panel::charEvent(event);
 	shown->model->typeCharacter(event.codepoint);
 	typed(*shown);

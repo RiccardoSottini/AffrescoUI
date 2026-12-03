@@ -4,8 +4,8 @@
 /// language doesn't have, the reader's forms after '#', and that no name of the language is a host's step or
 /// expression function but for today's overlaps.
 
-#include "../../modules/lisp/src/Library.hpp"
-#include "../../modules/lisp/src/Machine.hpp"
+#include "../../modules/lisp/src/library/Library.hpp"
+#include "../../modules/lisp/src/machine/Machine.hpp"
 #include "ExpressionFunctions.hpp"
 #include "StepRegistry.hpp"
 

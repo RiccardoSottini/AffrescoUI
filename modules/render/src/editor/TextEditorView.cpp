@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <tuple>
 #include <utility>
 
 namespace affresco {
@@ -491,10 +492,13 @@ void TextEditor::revealCaret() {
 
 float TextEditor::widestLine(const Font& font) const {
 	if(widest_ >= 0.0f && widestFont_ == &font) return widest_;
+	if(widestFont_ != &font) widestMeasured_ = -1.0f;
 	widestFont_ = &font;
 	widest_ = 0.0f;
 	if(lines_.size() <= exactWidth) {
-		for(std::size_t line = 0; line < lines_.size(); ++line) widest_ = std::max(widest_, font.measure(lines_[line]));
+		// Edits keep the measure up to date (keepWidestMeasured()), so typing measures one line, not all of them
+		if(widestMeasured_ < 0.0f) std::tie(widestMeasured_, widestIndex_) = widestOf(0, lines_.size() - 1);
+		widest_ = widestMeasured_;
 		return widest_;
 	}
 	// Measuring every line of a large text would cost more than opening it: a byte is at most one code point

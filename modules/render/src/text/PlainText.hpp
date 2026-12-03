@@ -105,6 +105,19 @@ private:
 	/// @param text The text, starting with the word.
 	/// @return It: 1 for Latin, 0 for none.
 	[[nodiscard]] std::size_t scriptOf(std::u32string_view text) const noexcept;
+	/// @brief A word layOut() met: where it ends and its advance.
+	struct Word {
+		std::size_t end = 0;  ///< Just past its last character; 0 if a character in it isn't plain.
+		float advance = 0.0f; ///< Its characters' advances, added from zero.
+	};
+	/// @brief Lays out one word: each character's entry is chosen by the one after it, which is the next one's row.
+	/// @param text The text.
+	/// @param start Where the word starts.
+	/// @param advances Each character's advance, written for the word's.
+	/// @param buffer As layOut().
+	/// @return The word.
+	[[nodiscard]] Word layOutWord(std::u32string_view text, std::size_t start, std::span<float> advances,
+	                              hb_buffer_t* buffer);
 	/// @brief A script's table, made on first use.
 	/// @param script 1 for Latin, 0 for none.
 	/// @return Its entries: by row (a space, then each character from '!'), then by the column of what follows.

@@ -215,12 +215,11 @@ TEST_CASE("nrepl_protocol: a screen without a program answers with an error") {
 	CHECK(paired.fake.console.requests.empty());
 }
 
-TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
-	Paired paired;
-	paired.fake.console.known = {
-	    {.name = "add-item", .kind = "defn", .doc = "Adds.", .file = "main.lisp", .line = 4, .arguments = {"[a b]"}},
-	    {.name = "add-ons", .kind = "def", .doc = "", .file = "", .line = 0, .arguments = {}},
-	    {.name = "and", .kind = "macro", .doc = "", .file = "", .line = 0, .arguments = {"[& forms]"}}};
+namespace {
+
+/// @brief Checks `completions` and `complete`.
+/// @param paired A paired connection whose program knows add-item, add-ons and and.
+void checkCompletions(Paired& paired) {
 	Value::Dictionary completions = request("completions", "c");
 	completions.emplace("prefix", text("a"));
 	const std::vector<Value> listed = paired.connection.send(Value(completions));
@@ -234,7 +233,11 @@ TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
 	Value::Dictionary complete = request("complete", "k");
 	complete.emplace("symbol", text("add-"));
 	CHECK(paired.connection.send(Value(complete)).front().find("completions")->list().size() == 2U);
+}
 
+/// @brief Checks `lookup`: a name with a file, one without, and an unknown one.
+/// @param paired A paired connection whose program knows add-item, add-ons and and.
+void checkLookup(Paired& paired) {
 	Value::Dictionary lookup = request("lookup", "l");
 	lookup.emplace("sym", text("add-item"));
 	const std::vector<Value> looked = paired.connection.send(Value(lookup));
@@ -252,7 +255,11 @@ TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
 	const std::vector<Value> missing = paired.connection.send(Value(lookup));
 	CHECK(missing.front().find("info")->dictionary().empty());
 	CHECK(statusOf(missing.front()) == std::vector<std::string>{"done", "no-info"});
+}
 
+/// @brief Checks `info`: a known name and an unknown one.
+/// @param paired A paired connection whose program knows add-item, add-ons and and.
+void checkInfo(Paired& paired) {
 	Value::Dictionary infoRequest = request("info", "i");
 	infoRequest.emplace("symbol", text("add-item"));
 	const std::vector<Value> flat = paired.connection.send(Value(infoRequest));
@@ -261,7 +268,11 @@ TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
 	CHECK(textOf(flat.front(), "ns") == "user");
 	infoRequest["symbol"] = text("nothing");
 	CHECK(statusOf(paired.connection.send(Value(infoRequest)).front()) == std::vector<std::string>{"done", "no-info"});
+}
 
+/// @brief Checks `eldoc`: a function, a variable and an unknown name.
+/// @param paired A paired connection whose program knows add-item, add-ons and and.
+void checkEldoc(Paired& paired) {
 	Value::Dictionary eldoc = request("eldoc", "o");
 	eldoc.emplace("sym", text("add-item"));
 	const std::vector<Value> described = paired.connection.send(Value(eldoc));
@@ -276,6 +287,20 @@ TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
 	CHECK(textOf(paired.connection.send(Value(eldoc)).front(), "type") == "variable");
 	eldoc["sym"] = text("nothing");
 	CHECK(statusOf(paired.connection.send(Value(eldoc)).front()) == std::vector<std::string>{"done", "no-eldoc"});
+}
+
+} // namespace
+
+TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
+	Paired paired;
+	paired.fake.console.known = {
+	    {.name = "add-item", .kind = "defn", .doc = "Adds.", .file = "main.lisp", .line = 4, .arguments = {"[a b]"}},
+	    {.name = "add-ons", .kind = "def", .doc = "", .file = "", .line = 0, .arguments = {}},
+	    {.name = "and", .kind = "macro", .doc = "", .file = "", .line = 0, .arguments = {"[& forms]"}}};
+	checkCompletions(paired);
+	checkLookup(paired);
+	checkInfo(paired);
+	checkEldoc(paired);
 }
 
 TEST_CASE("nrepl_protocol: completions stop at 200") {

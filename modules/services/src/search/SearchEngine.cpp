@@ -140,7 +140,7 @@ bool takeFile(const fs::path& path, std::string relative, Walk& walk) {
 /// @return False if maxFiles is reached, so the walk stops.
 bool take(const fs::directory_entry& entry, const PendingFolder& folder, Walk& walk) {
 	std::error_code status;
-	const std::string name = entry.path().filename().string();
+	const std::string name = genericUtf8(entry.path().filename());
 	const fs::file_status kind = entry.symlink_status(status);
 	if(name == ".git" || !isUtf8(name) || status || fs::is_symlink(kind)) return true;
 	const bool isFolder = fs::is_directory(kind);

@@ -2,6 +2,7 @@
 /// @brief affresco::Screen's records: the database file a screen's records live in, and the one-time import of the
 /// records an earlier version of the app kept in its "persist" state file (a model's "importFrom").
 
+#include "ScreenFiles.hpp"
 #include "ScreenImpl.hpp"
 #include "StateFile.hpp"
 #include "StateTypes.hpp"
@@ -10,7 +11,6 @@
 #include "affresco/data/Model.hpp"
 
 #include <fstream>
-#include <sstream>
 
 namespace affresco {
 
@@ -24,11 +24,9 @@ json oldStateOf(const std::filesystem::path& file) {
 	if(file.empty()) return nullptr;
 	const std::ifstream in(file);
 	if(!in) return nullptr;
-	std::stringstream text;
-	text << in.rdbuf();
 	json saved;
 	try {
-		saved = parseUntrusted(text.str());
+		saved = parseUntrusted(detail::readAll(*in.rdbuf()));
 	} catch(const std::exception&) { // not a state file this library wrote: nothing to import
 		return nullptr;
 	}
@@ -93,10 +91,8 @@ void Screen::Impl::keepRejected(const json& rejected) const {
 	json kept = json::object();
 	if(const std::ifstream in(side);
 	   in) { // what an earlier start set aside stays, unless the same place is set aside again
-		std::stringstream text;
-		text << in.rdbuf();
 		try {
-			kept = parseUntrusted(text.str());
+			kept = parseUntrusted(detail::readAll(*in.rdbuf()));
 		} catch(const std::exception&) { // NOLINT(bugprone-empty-catch): not ours: replaced below
 		}
 		if(!kept.is_object()) kept = json::object();
@@ -116,7 +112,7 @@ void Screen::Impl::keepRejected(const json& rejected) const {
 void Screen::setDataFile(const std::filesystem::path& file) {
 	Impl& impl = *impl_;
 	std::error_code error;
-	if(file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), error);
+	if(file.has_parent_path()) detail::makePrivateFolders(file.parent_path(), error); // the person's data
 	auto store = std::make_unique<data::Store>(file);
 	const json oldState = oldStateOf(impl.stateFile);
 	if(importsFrom(impl.repository.document(), *store, oldState)) {

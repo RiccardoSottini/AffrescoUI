@@ -42,7 +42,8 @@ struct IntrospectionClient {
 ///
 /// A token that worked is remembered by its SHA-256 for five minutes (never the token itself), so reconnecting
 /// doesn't ask the provider again; a refused one isn't remembered. verify() is safe on any thread: one question to
-/// the provider at a time, each bounded in time (4 s, within the server's authTimeout) and size (64 KiB).
+/// the provider at a time, each bounded in time (4 s, within the server's authTimeout) and size (64 KiB), and a
+/// remembered token is answered at once, even while another is being asked about.
 class UserInfoVerifier final : public net::TokenVerifier {
 public:
 	static constexpr std::size_t maxPeople = 4096;            ///< Lines of the people file.
@@ -68,7 +69,8 @@ public:
 	UserInfoVerifier(const UserInfoVerifier&) = delete;
 	UserInfoVerifier& operator=(const UserInfoVerifier&) = delete;
 
-	/// @brief Checks a token: remembered, or asked of the provider, then its subject looked up in the people file.
+	/// @brief Checks a token: remembered, or asked of the provider, then its subject looked up in the people file. A
+	/// remembered token is answered while another thread waits for the provider.
 	/// @param token The access token (never logged, never kept).
 	/// @return The person's name, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> verify(std::string_view token) override;
@@ -92,7 +94,8 @@ private:
 	std::vector<std::string> people_;             ///< The names, in the order of the file.
 	std::unique_ptr<Inline> executor_;            ///< The client's executor.
 	std::unique_ptr<net::Client> client_;         ///< Asks the provider.
-	std::mutex mutex_;                            ///< One verify() at a time; guards what follows.
+	std::mutex askMutex_; ///< One question to the provider at a time: held while ask() uses client_.
+	std::mutex mutex_;    ///< Guards remembered_ (what follows) only; never held while asking.
 	std::map<std::array<std::uint8_t, 32>, std::pair<std::string, Clock::time_point>> remembered_; ///< By hash.
 };
 

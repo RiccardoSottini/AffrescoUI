@@ -5,6 +5,8 @@
 
 #include "affresco/scene3d/Mesh.hpp"
 
+#include "../scene/IdIndex.hpp"
+
 #include <algorithm>
 #include <limits>
 
@@ -29,9 +31,10 @@ namespace {
 
 std::optional<PickHit> pickNode(const Scene& scene, const Assets& assets, const Ray& ray) {
 	std::optional<PickHit> best;
+	const detail::IdIndex<Node> byId(scene.nodes);
 	for(const auto& [id, placed] : scene.worldMatrices()) {
 		const auto& [world, visible] = placed;
-		const Node* node = scene.node(id);
+		const Node* node = byId.find(id);
 		const auto mesh = visible && node != nullptr && !node->mesh.empty() ? assets.mesh(node->mesh) : nullptr;
 		if(!mesh) continue;
 		const auto hit = meshHit(*mesh, world, ray, best ? best->distance : std::numeric_limits<float>::infinity());

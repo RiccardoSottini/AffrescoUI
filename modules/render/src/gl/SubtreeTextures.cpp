@@ -20,7 +20,9 @@ SubtreeTextures::Entry* SubtreeTextures::acquire(std::uint64_t id, const Subtree
 	const std::size_t held = found == entries_.end() || !found->second.texture.id() ? 0 : pixelsOf(found->second.area);
 	const bool resized =
 	    held == 0 || found->second.area.width != area.width || found->second.area.height != area.height;
-	if(resized && pixels_ - held + pixelsOf(area) > maxPixels) {
+	const bool refused = resized && (!detail::fitsTexture(area.width, area.height, largestSide_) ||
+	                                 pixels_ - held + pixelsOf(area) > maxPixels);
+	if(refused) {
 		if(found != entries_.end()) {
 			pixels_ -= held;
 			entries_.erase(found);

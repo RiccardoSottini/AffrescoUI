@@ -33,9 +33,8 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lisp_examples  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
+from _common import EXAMPLES, ROOT  # noqa: E402  pylint: disable=wrong-import-position
 
-ROOT = lisp_examples.ROOT
-EXAMPLES = lisp_examples.EXAMPLES
 IDIOMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "idioms")
 DATA_FOLDERS = ("locales", "seed")
 KEEP = re.compile(r";+\s*style:\s*keep,\s*(.*\S)")
@@ -55,6 +54,7 @@ class Atom:
     """A word, a number or a keyword, as written."""
 
     def __init__(self, text, line):
+        """The word `text`, on a line."""
         self.text, self.line, self.last = text, line, line
 
 
@@ -62,6 +62,7 @@ class Text:
     """A string, a pattern or a character: its content never counts."""
 
     def __init__(self, line, last):
+        """A string from its first line to its last."""
         self.line, self.last = line, last
 
 
@@ -69,6 +70,7 @@ class Form:
     """A list, a vector, a map or a set: `opener` is `(`, `[`, `{`, `#{` or `#(`."""
 
     def __init__(self, opener, line):
+        """An empty form opened with `opener` on a line; the reader adds its items."""
         self.opener, self.line, self.last, self.items = opener, line, line, []
 
     def head(self):
@@ -84,6 +86,7 @@ class Prefixed:
     """A form after a reader prefix: `'`, `` ` ``, `~`, `~@`, `@`, `#'`, `#_` or `^`."""
 
     def __init__(self, prefix, form, line):
+        """`form` after `prefix`, on a line (`form` is None when the text ends after the prefix)."""
         self.prefix, self.form, self.line, self.last = prefix, form, line, form.last if form else line
 
 
@@ -94,6 +97,7 @@ class Reader:
     DELIMITERS = set("()[]{}\"; \t\r\n,")
 
     def __init__(self, text):
+        """A reader at the start of a text."""
         self.text, self.at, self.line, self.kept, self.unreasoned = text, 0, 1, {}, []
 
     def forms(self):

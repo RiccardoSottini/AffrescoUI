@@ -33,18 +33,34 @@ json entryOf(const json& command, const json* action) {
 	return entry;
 }
 
+/// @brief The document's "actions" section.
+/// @param document The document.
+/// @return It, or nullptr if there is none.
+const json* actionsOf(const json& document) {
+	const auto actions = document.find("actions");
+	return actions != document.end() ? &*actions : nullptr;
+}
+
+/// @brief A command's value in "actions".
+/// @param actions The "actions" section, or nullptr.
+/// @param name The command.
+/// @return It, or nullptr if there is none.
+const json* actionOf(const json* actions, const std::string& name) {
+	if(!actions || !actions->is_object()) return nullptr;
+	const auto action = actions->find(name);
+	return action != actions->end() ? &*action : nullptr;
+}
+
 } // namespace
 
 json CommandCatalog::list() const {
 	json catalog = json::array();
 	const json* commands = engine_.document.variable("commands");
 	if(!commands || !commands->is_array()) return catalog;
-	const json& document = engine_.versions.document();
-	const json* actions = document.contains("actions") ? &document["actions"] : nullptr;
+	const json* actions = actionsOf(engine_.versions.document());
 	for(const json& command : *commands) {
 		if(catalog.size() == maxCommands) break;
-		const std::string name = command.value("name", std::string());
-		catalog.push_back(entryOf(command, actions && actions->contains(name) ? &(*actions)[name] : nullptr));
+		catalog.push_back(entryOf(command, actionOf(actions, command.value("name", std::string()))));
 	}
 	return catalog;
 }
@@ -61,8 +77,15 @@ bool CommandCatalog::lists(std::string_view name) const {
 }
 
 std::optional<json> CommandCatalog::find(std::string_view name) const {
-	for(json& entry : list())
-		if(entry.value("name", std::string()) == name) return std::move(entry);
+	// list()'s entry of that name, built alone: the same commands are passed over, the same limit counts
+	const json* commands = engine_.document.variable("commands");
+	if(!commands || !commands->is_array()) return std::nullopt;
+	std::size_t seen = 0;
+	for(const json& command : *commands) {
+		if(seen++ == maxCommands) break;
+		if(command.value("name", std::string()) == name)
+			return entryOf(command, actionOf(actionsOf(engine_.versions.document()), std::string(name)));
+	}
 	return std::nullopt;
 }
 

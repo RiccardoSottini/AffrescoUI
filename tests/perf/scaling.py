@@ -104,6 +104,7 @@ def agent_areas(sizes, encoding):
     measured = {"agent/outline": {}, "agent/find": {}, "agent/reread": {}, "tokens/document": {}}
 
     def count(text):
+        """A text's tokens in the encoding."""
         return len(encoding.encode(text, disallowed_special=()))
 
     for size in sizes:
@@ -197,7 +198,8 @@ def record(fitted, baseline, size):
         out.write("\n")
 
 
-def main():
+def parse_arguments():
+    """The command line's options (the usage is the module's docstring)."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build", default=os.path.join(ROOT, "build"), help="the build directory")
     parser.add_argument("--size", choices=("small", "large"), default="small", help="small: pull requests; large: night")
@@ -207,8 +209,12 @@ def main():
     parser.add_argument("--out", help="also write the fitted exponents here, as JSON")
     parser.add_argument("--summary", help="also append the report to this file (e.g. $GITHUB_STEP_SUMMARY)")
     parser.add_argument("--skip", default="", help="leave out the workloads whose names start with these (a, b)")
-    args = parser.parse_args()
+    return parser.parse_args()
 
+
+def measure(args):
+    """Every scaling workload's values, the bench's and the agent areas', by area, metric and n; the program ends when
+    the bench or tiktoken is missing."""
     bench = os.path.join(args.build, "affrescoui_bench")
     if not os.path.exists(bench):
         sys.exit(f"scaling.py: no {bench}: configure with -DAFFRESCOUI_BUILD_BENCHMARKS=ON and build affrescoui_bench")
@@ -219,17 +225,12 @@ def main():
     measured = run_bench(bench, args.size, args.callgrind, [name for name in args.skip.split(",") if name])
     sizes = [64 * 2 ** i for i in range(7 if args.size == "large" else 5)]
     measured.update(agent_areas(sizes, tiktoken.get_encoding("o200k_base")))
-    fitted = fit(measured)
-    with open(BASELINE, encoding="utf-8") as file:
-        baseline = json.load(file)
+    return measured
 
-    if args.out:
-        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-        with open(args.out, "w", encoding="utf-8") as out:
-            json.dump(fitted, out, indent=2)
-    if args.record:
-        record(fitted, baseline, args.size)
-    rows, failures = judge(fitted, baseline, args.size)
+
+def report_and_exit(args, rows, failures):
+    """Prints the report (and appends it to --summary), one annotation per failure, and ends the program with an error
+    when a failure counts: every one, or with --allow only an area with no target."""
     report = table(rows, args.size)
     sys.stdout.write(report)
     if args.summary:
@@ -239,6 +240,21 @@ def main():
         print(f"::error title=Scaling::{failure}")
     if failures and not (args.allow and all("no target" not in failure for failure in failures)):
         sys.exit(f"scaling.py: {len(failures)} failure(s)")
+
+
+def main():
+    """Measures, fits each area's exponent, writes --out and the baseline (--record) when asked, and judges."""
+    args = parse_arguments()
+    fitted = fit(measure(args))
+    with open(BASELINE, encoding="utf-8") as file:
+        baseline = json.load(file)
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as out:
+            json.dump(fitted, out, indent=2)
+    if args.record:
+        record(fitted, baseline, args.size)
+    report_and_exit(args, *judge(fitted, baseline, args.size))
 
 
 if __name__ == "__main__":

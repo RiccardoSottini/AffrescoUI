@@ -38,6 +38,8 @@ def check_wheel(path):
 
 
 def main():
+    """Stages the package's files, builds the wheel and the source archive in --out, checks the wheel, and prints
+    their names."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default=os.path.join(ROOT, "dist"), help="where the wheel and archive go")
     args = parser.parse_args()

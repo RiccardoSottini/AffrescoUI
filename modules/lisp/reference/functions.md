@@ -2,8 +2,8 @@
 
 The everyday functions on numbers, collections and maps, beyond the core the module's page (`../README.md`) lists.
 Each means what it means in Clojure, except for the differences listed at the end. The natives live in
-`src/CoreNumbers.cpp`, `src/CoreSequences.cpp`, `src/CoreCollections.cpp` and `src/PreludeFunctions.cpp`. The
-functions that take functions are written in the language itself (`src/Prelude.cpp`, `src/PreludeFunctions.cpp`), so a
+`src/natives/CoreNumbers.cpp`, `src/natives/CoreSequences.cpp`, `src/natives/CoreCollections.cpp` and `src/library/PreludeFunctions.cpp`. The
+functions that take functions are written in the language itself (`src/library/Prelude.cpp`, `src/library/PreludeFunctions.cpp`), so a
 host's primitive passed to them still goes through the host's gate, with the caller's authors. The editor's word list
 is in `words/Functions.hpp`. The tests are in `tests/unit/lisp_clojure_functions.cpp`.
 

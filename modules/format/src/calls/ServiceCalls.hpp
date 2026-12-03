@@ -130,6 +130,12 @@ private:
 	/// @param stream true for "subscribe".
 	/// @return The call, its job not made yet.
 	[[nodiscard]] Pending read(const Running& s, bool stream) const;
+	/// @brief Reads where a step's call writes ("into", "append", "keep", "loading", "progress") and the steps it runs
+	/// ("onDone", "onEvent" or "do", "onError").
+	/// @param s The step.
+	/// @param stream Whether it subscribes.
+	/// @param call The call, which receives them.
+	static void readTargets(const Running& s, bool stream, Pending& call);
 	/// @brief Applies what a job reported since the last delivery (main thread, through the Executor).
 	/// @param call The call's number.
 	void deliver(std::uint64_t call);

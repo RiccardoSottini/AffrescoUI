@@ -136,8 +136,16 @@ void addPicture(OffscreenImages& images, const RgbImage& before, int scale, json
 ScreenCommands::ScreenCommands(format::Runtime& runtime, RunControl& control, VersionControl& versions,
                                OffscreenImages& images)
     : runtime_(runtime), control_(control), versions_(versions), images_(images) {
-	changed_ = control_.onChanged.connect([this] { onChanged(); });
-	decisions_ = control_.onDecision.connect([this](const RunDecision& decision) { decided(decision); });
+	// The runs changed: what pending() kept is dropped first. A decision changes a run before onChanged fires, and
+	// what it sets off (the run itself) can read pending() in between, so it drops it too
+	changed_ = control_.onChanged.connect([this] {
+		shownRuns_ = {};
+		onChanged();
+	});
+	decisions_ = control_.onDecision.connect([this](const RunDecision& decision) {
+		shownRuns_ = {};
+		decided(decision);
+	});
 }
 
 ScreenCommands::~ScreenCommands() {
@@ -412,19 +420,24 @@ json ScreenCommands::decide(std::string_view reviewer, const json& message) {
 
 json ScreenCommands::pending(std::string_view reader) const {
 	const bool limited = versions_.readable(reader).has_value();
-	json runs = json::array(), grants = json::array();
-	for(const RunRecord& run : control_.runs()) {
-		json entry = toJson(run);
-		if(limited) { // what a run was asked with, and what its steps said, can quote values the reader may not read
-			entry.erase("arguments");
-			entry.erase("errors");
-			if(run.state == RunState::Failed && std::ranges::contains(run.errors, run.reason))
-				entry["reason"] = "the run failed"; // what a step said, as execute() tells it
+	std::optional<json>& shown = shownRuns_[limited ? 1 : 0];
+	if(!shown) {
+		json runs = json::array();
+		for(const RunRecord& run : control_.runs()) {
+			json entry = toJson(run);
+			if(limited) { // what a run was asked with, and what its steps said, can quote values the reader may not read
+				entry.erase("arguments");
+				entry.erase("errors");
+				if(run.state == RunState::Failed && std::ranges::contains(run.errors, run.reason))
+					entry["reason"] = "the run failed"; // what a step said, as execute() tells it
+			}
+			runs.push_back(std::move(entry));
 		}
-		runs.push_back(std::move(entry));
+		shown = std::move(runs);
 	}
+	json grants = json::array(); // never kept: they expire with the clock, which fires no signal
 	for(const Grant& grant : control_.grants()) grants.push_back(toJson(grant));
-	return {{"runs", std::move(runs)}, {"runGrants", std::move(grants)}};
+	return {{"runs", *shown}, {"runGrants", std::move(grants)}};
 }
 
 void ScreenCommands::setAllowed(bool allowed) {

@@ -133,11 +133,23 @@ void RasterView::scrollEvent(const ScrollEvent& event) {
 	play({PointerKind::scroll, event.position, MouseButton::Left, event.offset, mods_});
 }
 
+namespace {
+
+/// @brief Whether a key goes to the type being typed into an image: a press or repeat, without Command or Control,
+/// while typing.
+/// @param shown The image shown, if any.
+/// @param event The key.
+/// @return Whether it does.
+[[nodiscard]] bool typesInto(const editing::ImageDocument* shown, const KeyEvent& event) {
+	return shown != nullptr && editing::typingInto(*shown) && event.action != Action::Release && !event.mods.super() &&
+	       !event.mods.control();
+}
+
+} // namespace
+
 bool RasterView::typeKey(const KeyEvent& event) {
 	editing::ImageDocument* shown = image();
-	if(shown == nullptr || !editing::typingInto(*shown) || event.action == Action::Release || event.mods.super() ||
-	   event.mods.control())
-		return false;
+	if(!typesInto(shown, event)) return false;
 	const bool erase = event.key == Key::Backspace, newline = event.key == Key::Enter || event.key == Key::KeypadEnter;
 	if(event.key == Key::Escape) shown->typing = false; // done typing: the tool's clicks add or pick type again
 	if(erase || newline) type(*shown, erase ? "" : "\n");

@@ -4,31 +4,26 @@
 /// @brief How a screen's files are read and where its data is kept: shared by Screen::fromFile() and
 /// Screen::fromApp().
 
-#include "ScreenSources.hpp"
+#include "ScreenIncludes.hpp"
 #include "affresco/core/Json.hpp"
 
 #include <array>
+#include <cstddef>
 #include <filesystem>
 #include <functional>
-#include <span>
+#include <limits>
+#include <streambuf>
 #include <string>
 #include <string_view>
 
 namespace affresco::detail {
 
-/// @brief Merges a screen's "include" files into it (recursively, at most 8 deep): each section of an included file
-/// comes first and the including file's entries win; root and window come from the including file.
-/// @param document The screen.
-/// @param baseDirectory Where its include paths are resolved from.
-/// @param migrated Set if one of them was written for version 1, and migrated (Migrate.hpp).
-/// @param roots The folders every include must be in once links are resolved (an app's), or none for anywhere.
-/// @param depth Includes inside includes so far.
-/// @param sources Receives which file each entry came from (may be nullptr).
-/// @param file The file this document is (for @p sources): its absolute path, or empty for the screen itself.
-/// @throws ScreenError If an include can't be read, isn't a plain file of at most 16 MiB, or is outside @p roots.
-void resolveIncludes(json& document, const std::filesystem::path& baseDirectory, bool& migrated,
-                     std::span<const std::filesystem::path> roots = {}, int depth = 0, SourceMap* sources = nullptr,
-                     const std::string& file = {});
+/// @brief Reads what is left in a stream, into a string sized once when the stream can say how much that is (a file),
+/// so that a large file is neither copied twice nor grown step by step as `std::stringstream << rdbuf()` does.
+/// @param in The stream's buffer, read from where it is.
+/// @param most The most bytes read: a longer stream gives its first @p most.
+/// @return The bytes read.
+std::string readAll(std::streambuf& in, std::size_t most = std::numeric_limits<std::size_t>::max());
 
 /// @brief The name of a place's data in the data folder: a name the place chose (an app's id, a screen file's name),
 /// bound to the first place that uses it, so that another place with the same name never gets its data or the

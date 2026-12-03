@@ -12,7 +12,6 @@
 
 #include <doctest/doctest.h>
 
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -155,13 +154,14 @@ TEST_CASE("languages: the limits hold: rules, nesting, and the size of an expres
 	CHECK_THROWS_AS((void)LanguageCatalog::read(many), DocumentError);
 }
 
-TEST_CASE("languages: a line that backtracks without end, matches nothing, or opens regions without end stops") {
+// A find that backtracks without end gives up at its steps, so the line comes back, unmatched; without the limit it
+// would take ages. No time is held against a loaded machine: the timeout only guards against that hang.
+TEST_CASE("languages: a line that backtracks without end, matches nothing, or opens regions without end stops" *
+          doctest::timeout(affresco::test::timeLimit(4.0))) {
 	const auto catastrophic = one(R"({"patterns": [{"match": "(a+)+$", "scope": "keyword"}]})")->find("x");
-	const auto started = std::chrono::steady_clock::now();
-	LanguageTokenizer tokenizer(catastrophic);
-	static_cast<void>(tokenizer.tokenize({}, std::string(5000, 'a') + "b"));
-	const std::chrono::duration<double> spent = std::chrono::steady_clock::now() - started;
-	CHECK(spent.count() < affresco::test::timeLimit(1.0));
+	CHECK(paint(catastrophic, {"aaaa"}) == std::vector<std::string>{"kkkk"}); // where it can, the rule matches
+	CHECK(paint(catastrophic, {std::string(5000, 'a') + "b"}) ==
+	      std::vector<std::string>{std::string(5001, '.')}); // here nothing matches, and the line came back
 
 	const auto empty = one(R"({"patterns": [{"match": "(?=a)|", "scope": "keyword"}]})")->find("x");
 	LanguageTokenizer emptyTokenizer(empty);

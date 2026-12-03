@@ -185,7 +185,8 @@ endif()
 
 if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
-	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp)
+	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
+		apps/host/HostOptions.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence) # the assistant's providers
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
@@ -251,6 +252,7 @@ if(AFFRESCOUI_BUILD_TESTS)
 		add_test(NAME cli_lisp_idioms COMMAND Python3::Interpreter
 			${CMAKE_CURRENT_SOURCE_DIR}/tools/notation/lisp_idioms.py --check --self-test)
 		add_test(NAME perf_tokens COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/perf/test_tokens.py)
+		add_test(NAME perf_harness COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/perf/test_harness.py)
 		# The end-to-end tests of the apps written both as JSON and as a Lisp program: each version has its own
 		# (<name> for the JSON, <name>_lisp for the program)
 		foreach(notation json lisp)
@@ -304,17 +306,24 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/scaling_engine.cpp tests/perf/watch.cpp tests/perf/editor.cpp
 		tests/perf/search.cpp tests/perf/forge.cpp tests/perf/canvas.cpp tests/perf/graph.cpp tests/perf/budgets.cpp
 		tests/perf/syntax.cpp
+		tests/perf/data.cpp
 		tests/perf/lisp.cpp
 		tests/perf/tempera.cpp
 		tests/perf/commands.cpp
-		tests/perf/tracking.cpp)
+		tests/perf/tracking.cpp
+		tests/perf/media.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
+	target_sources(affrescoui_bench PRIVATE tests/perf/net.cpp) # its WebSocketFrames.hpp is in modules/net/src
+	target_include_directories(affrescoui_bench PRIVATE modules/net/src)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::lisp)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::imaging)
+	# media.cpp: scene3d's workloads, and audio's when the audio module is built
+	target_link_libraries(affrescoui_bench PRIVATE affrescoui::scene3d $<$<BOOL:${AFFRESCOUI_AUDIO}>:affrescoui::audio>)
+	target_compile_definitions(affrescoui_bench PRIVATE $<$<BOOL:${AFFRESCOUI_AUDIO}>:AFFRESCOUI_BENCH_AUDIO>)
 	target_compile_definitions(affrescoui_bench PRIVATE
 		AFFRESCOUI_EXAMPLES_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/examples"
 		AFFRESCOUI_PERF_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/perf"

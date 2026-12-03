@@ -12,7 +12,9 @@ import threading
 import time
 
 from . import commands
-from .document import apply_patch, changes_since, compact, find_nodes, locate, outline, pruned, source_of
+from . import picks as pointing  # its SOURCE_DEPTH read at each call
+from .document import (apply_patch, changes_since, compact, find_nodes, first_outline, locate, outline, pruned,
+                       source_of)
 from .guide import format_guide
 from .host import NO_UNIX_SOCKETS, Host, default_socket_dir, log
 from .picks import pick_lines, picks_of
@@ -36,6 +38,51 @@ def attachments_of(value):
     return [{key: item[key] for key in keys if key in item and isinstance(item[key], (str, int, float))}
             for item in value[:32] if isinstance(item, dict) and isinstance(item.get("id"), str)]
 
+
+def depth_of(args):
+    """get_screen's `depth`: a whole number, at least 0, or None when not given (or not a number)."""
+    depth = args.get("depth")
+    return max(0, int(depth)) if isinstance(depth, (int, float)) and not isinstance(depth, bool) else None
+
+
+
+def request_of(message, unnamed):
+    """A request the host relays, as wait_for_request gives it: its id (or "r" and the next of the counter
+    `unnamed`), who sent it, its text and where from, and, when given, its options, attachments (metadata only),
+    picks (only on a request the screen sent: a peer's relayed request has none) and repair."""
+    # Only the screen itself says "screen": the host drops the field from what its peers relay
+    request = {"request_id": str(message.get("id") or f"r{next(unnamed)}"),
+               "from": str(message.get("from") or "unknown"), "text": str(message.get("text", "")),
+               "origin": "app" if message.get("source") == "screen" else "studio"}
+    if isinstance(message.get("options"), dict):  # what the chat asks with it, e.g. {"model": "sonnet"}
+        request["options"] = message["options"]
+    attachments = attachments_of(message.get("attachments"))
+    if attachments:  # files the person attached: metadata only; name one in submit_revision's assets
+        request["attachments"] = attachments
+    picks = picks_of(message.get("picks")) if request["origin"] == "app" else []
+    if picks:  # what the person pointed at: start from each one's source.address
+        request["picks"] = picks
+    if message.get("kind") == "repair":  # a change set whose template changed: answer with answer_repair
+        request["kind"], request["repair"] = "repair", message.get("repair")
+    return request
+
+
+def channel_event(request):
+    """A request as the channel event pushed to an agent that listens: its text, with a line per pick and the
+    attachments said after it, and its id, sender, origin, chosen model, picks and attachments in the meta."""
+    meta = {"request_id": request["request_id"], "sender": request["from"], "origin": request["origin"]}
+    if isinstance(request.get("options", {}).get("model"), str):  # the model the chat chose
+        meta["model"] = request["options"]["model"]
+    content = request["text"]
+    if request.get("picks"):
+        meta["picks"] = json.dumps(request["picks"], separators=(",", ":"))
+        content += "\n\n" + "\n".join(pick_lines(request["picks"]))
+    if request.get("attachments"):
+        meta["attachments"] = json.dumps(request["attachments"], separators=(",", ":"))
+        content += "\n\nAttached: " + "; ".join(
+            f"{a.get('name')} ({a.get('type')}, {a.get('size')} bytes, attachment {a.get('id')})"
+            for a in request["attachments"])
+    return {"content": content, "meta": meta}
 
 class UnknownTool(Exception):
     """A tools/call names no tool: the client gets an "unknown tool" error rather than a tool's answer."""
@@ -101,40 +148,13 @@ class Server:
         if message.get("type") == "cancel":
             self.on_cancel(message)
             return
-        # Only the screen itself says "screen": the host drops the field from what its peers relay
-        request = {"request_id": str(message.get("id") or f"r{next(self.unnamed)}"),
-                   "from": str(message.get("from") or "unknown"), "text": str(message.get("text", "")),
-                   "origin": "app" if message.get("source") == "screen" else "studio"}
-        if isinstance(message.get("options"), dict):  # what the chat asks with it, e.g. {"model": "sonnet"}
-            request["options"] = message["options"]
-        attachments = attachments_of(message.get("attachments"))
-        if attachments:  # files the person attached: metadata only; name one in submit_revision's assets
-            request["attachments"] = attachments
-        # What the person pointed at comes only with a request the screen sent: a peer's relayed request has none
-        picks = picks_of(message.get("picks")) if request["origin"] == "app" else []
-        if picks:  # what the person pointed at: start from each one's source.address
-            request["picks"] = picks
-        if message.get("kind") == "repair":  # a change set whose template changed: answer with answer_repair
-            request["kind"], request["repair"] = "repair", message.get("repair")
+        request = request_of(message, self.unnamed)
         with self.arrived:
             self.requests[request["request_id"]] = request
             self.arrived.notify_all()
         log(f"request {request['request_id']} from {request['from']} ({request['origin']}): {request['text']}")
         if self.ready:  # the channel tag has a "source" of its own: the server's name
-            meta = {"request_id": request["request_id"], "sender": request["from"], "origin": request["origin"]}
-            if isinstance(request.get("options", {}).get("model"), str):  # the model the chat chose
-                meta["model"] = request["options"]["model"]
-            content = request["text"]
-            if picks:
-                meta["picks"] = json.dumps(picks, separators=(",", ":"))
-                content += "\n\n" + "\n".join(pick_lines(picks))
-            if attachments:
-                meta["attachments"] = json.dumps(attachments, separators=(",", ":"))
-                content += "\n\nAttached: " + "; ".join(
-                    f"{a.get('name')} ({a.get('type')}, {a.get('size')} bytes, attachment {a.get('id')})"
-                    for a in attachments)
-            self.send({"jsonrpc": "2.0", "method": "notifications/claude/channel",
-                       "params": {"content": content, "meta": meta}})
+            self.send({"jsonrpc": "2.0", "method": "notifications/claude/channel", "params": channel_event(request)})
             self.working(request)
 
     def on_cancel(self, message):
@@ -271,33 +291,43 @@ class Server:
         document = dict(reply.get("document") or {})
         document["state"] = reply.get("state")  # the live state, once (the file's initial state isn't needed)
         info = screen_info(reply)
+        depth = depth_of(args)
+        try:
+            if args.get("outline"):
+                shown = outline(document, args.get("at"), depth) if args.get("at") or depth is not None \
+                    else first_outline(document)
+                return compact(info) + "\n" + shown, False
+            if args.get("at"):
+                return self.read_node(info, document, args, depth)
+        except ValueError as failure:
+            return f"error: {failure}", True
         # A program's document as it is written, when asked for whole: what it builds costs a read and can't be edited
         written = reply.get("source")
         whole = {**written, "state": reply.get("state")} if isinstance(written, dict) and not args.get("built") \
             else document
-        depth = args.get("depth")
-        depth = max(0, int(depth)) if isinstance(depth, (int, float)) and not isinstance(depth, bool) else None
-        lisp = args.get("notation") == "lisp"
-        try:
-            if args.get("outline"):
-                return compact(info) + "\n" + outline(document, args.get("at"), depth), False
-            if args.get("at"):
-                pointer, node = locate(document, args["at"])
-                address = str(args["at"]) if str(args["at"]).startswith("#") else pointer
-                node = pruned(node, address, depth) if depth is not None else node
-                if lisp and pointer.startswith("/program/") and isinstance(node, str):
-                    return compact({**info, "at": pointer}) + "\n" + node, False  # a definition, exactly as written
-                if lisp:
-                    return self.in_lisp({**info, "at": pointer}, node)
-                return compact({**info, "at": pointer, "node": node}), False
-        except ValueError as failure:
-            return f"error: {failure}", True
+        return self.read_whole(info, whole, args)
+
+    def read_node(self, info, document, args, depth):
+        """get_screen's one node at `at`: compact JSON, to a depth if one is given, or in the Lisp notation (a
+        program's definition exactly as written). A ValueError says the address names nothing."""
+        pointer, node = locate(document, args["at"])
+        address = str(args["at"]) if str(args["at"]).startswith("#") else pointer
+        node = pruned(node, address, depth) if depth is not None else node
+        if args.get("notation") != "lisp":
+            return compact({**info, "at": pointer, "node": node}), False
+        if pointer.startswith("/program/") and isinstance(node, str):
+            return compact({**info, "at": pointer}) + "\n" + node, False  # a definition, exactly as written
+        return self.in_lisp({**info, "at": pointer}, node)
+
+    def read_whole(self, info, whole, args):
+        """get_screen's whole document: what changed since the last read, unless it is the first or `full` is asked
+        for; then the document itself, as JSON or in the Lisp notation."""
         if self.seen is not None and not args.get("full"):
             changes = changes_since(self.seen, whole)
             self.seen = whole
             return compact({**info, "changes": changes} if changes else {**info, "unchanged": True}), False
         self.seen = whole
-        if lisp:
+        if args.get("notation") == "lisp":
             return self.in_lisp(info, whole)
         return compact({**info, "document": whole}), False
 
@@ -458,13 +488,15 @@ class Server:
         return (compact(picks) if picks else "nothing is pointed at"), False
 
     def get_source(self, args):
-        """The get_source tool: where a node is written, as one line of JSON, then the definition's text."""
+        """The get_source tool: where a node is written, as one line of JSON, then the definition's text (source_reply:
+        a JSON node to SOURCE_DEPTH, read from getDocument when the host cut its text)."""
         reply = self.host.request({"type": "getSource", "at": args.get("at", "")})
         if reply.get("type") != "source" or not isinstance(reply.get("source"), dict):
             return host_failure(reply)
-        source = dict(reply["source"])
-        text = source.pop("text", "")
-        return compact(source) + (f"\n{text}" if isinstance(text, str) and text else ""), False
+        source, depth = reply["source"], pointing.SOURCE_DEPTH
+        document = self.host.request({"type": "getDocument"}).get("document") \
+            if pointing.needs_document(source, depth) else None
+        return pointing.source_reply(source, document, depth), False
 
     def get_models(self, args):
         """The get_models tool: the data layer's models and how many records each collection holds, never a record."""
@@ -625,10 +657,11 @@ class Server:
 USAGE = "[--socket DIR] [--root DIR]... [--launch PROGRAM [--launch-arg ARG]...]"
 
 
-def main():
-    """Runs the server: `USAGE`, then JSON-RPC lines on stdin until it closes. The launch program and each of its
-    arguments come one per option, never split from a command line, so no shell or parser decides what runs."""
-    args = sys.argv[1:]
+def options(args):
+    """The command line's options, as (socket folder, launch program and its arguments or None, roots); a wrong one
+    ends with the usage. The launch program and each of its arguments come one per option, never split from a command
+    line, so no shell or parser decides what runs."""
+    args = list(args)
     socket_dir = default_socket_dir()
     launch, roots = None, []
     while args:
@@ -643,7 +676,12 @@ def main():
             launch.append(args.pop(0))
         else:
             sys.exit(f"usage: {sys.argv[0]} {USAGE}")
+    return socket_dir, launch, roots
 
+
+def main():
+    """Runs the server: `USAGE` (options()), then JSON-RPC lines on stdin until it closes."""
+    socket_dir, launch, roots = options(sys.argv[1:])
     # MCP's stdio messages are UTF-8 lines ending in \n, whatever the console's code page and line ending. A byte that
     # isn't UTF-8 becomes U+FFFD, so it costs that message, not the server
     sys.stdin.reconfigure(encoding="utf-8", errors="replace")

@@ -14,6 +14,9 @@
 #include <array>
 #include <map>
 #include <set>
+#include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -111,12 +114,14 @@ public:
 	/// @param name The command.
 	void command(const std::string& name) {
 		follow(name);
+		drain();
 		for(int round = 0; round < maxRounds; ++round) {
 			const ProgramFollow program = followProgram(document_, functions_, hooks_);
 			uses_.insert(program.uses.begin(), program.uses.end());
 			writesRecords_ = writesRecords_ || program.writesRecords;
 			const std::size_t before = actions_.size();
 			for(const std::string& run : program.runs) follow(run);
+			drain();
 			if(actions_.size() == before) break;
 		}
 	}
@@ -127,13 +132,41 @@ public:
 	[[nodiscard]] bool writesRecords() const noexcept { return writesRecords_; }
 
 private:
-	/// @brief Follows a name run: the document's action, walked once; else the program's function.
+	/// @brief Follows a name run: the document's action, walked once (by drain(), so a long chain of actions that run
+	/// each other is walked one after the other, not one inside the other); else the program's function.
 	/// @param name The name.
 	void follow(const std::string& name) {
 		functions_.push_back(name); // a function by that name, or the advice on the action
+		const json* action = actionNamed(name);
+		if(action == nullptr || !actions_.insert(name).second) return;
+		waiting_.push_back(action);
+	}
+
+	/// @brief The document's action of a name. A document's object finds a key by reading its keys in order, so past
+	/// a few lookups the actions are indexed once: a long chain of actions costs its length, not its length squared.
+	/// @param name The name.
+	/// @return The action, or nullptr if the document has none of that name.
+	const json* actionNamed(const std::string& name) {
+		static constexpr int lookupsBeforeIndex = 64;
 		const auto actions = document_.find("actions");
-		if(actions == document_.end() || !actions->contains(name) || !actions_.insert(name).second) return;
-		walk((*actions)[name]);
+		if(actions == document_.end() || !actions->is_object()) return nullptr;
+		if(++lookups_ <= lookupsBeforeIndex) {
+			const auto action = actions->find(name);
+			return action == actions->end() ? nullptr : &*action;
+		}
+		if(index_.empty()) // the keys are the document's own, which outlives the walk
+			for(auto it = actions->begin(); it != actions->end(); ++it) index_.emplace(it.key(), &it.value());
+		const auto found = index_.find(name);
+		return found == index_.end() ? nullptr : found->second;
+	}
+
+	/// @brief Walks the actions followed and not walked yet, and those they follow in turn.
+	void drain() {
+		while(!waiting_.empty()) {
+			const json* action = waiting_.back();
+			waiting_.pop_back();
+			walk(*action);
+		}
 	}
 
 	/// @brief Walks a value of steps.
@@ -167,12 +200,15 @@ private:
 		else if(key == "lisp") functions_.push_back(text);
 	}
 
-	const json& document_;                               ///< The document.
-	std::set<std::string> actions_;                      ///< The document's actions walked.
-	std::vector<std::string> functions_;                 ///< The functions run, and the actions whose advice runs.
-	std::set<std::pair<std::string, std::string>> uses_; ///< The uses written out.
-	bool hooks_ = false;                                 ///< A `runHooks` step runs every hook.
-	bool writesRecords_ = false;                         ///< A step writes records.
+	const json& document_;                                    ///< The document.
+	std::set<std::string> actions_;                           ///< The document's actions walked, or waiting to be.
+	std::vector<const json*> waiting_;                        ///< The actions followed and not walked yet.
+	std::unordered_map<std::string_view, const json*> index_; ///< The actions by name, once looked up often enough.
+	int lookups_ = 0;                                         ///< The actions looked up so far.
+	std::vector<std::string> functions_;                      ///< The functions run, and the actions whose advice runs.
+	std::set<std::pair<std::string, std::string>> uses_;      ///< The uses written out.
+	bool hooks_ = false;                                      ///< A `runHooks` step runs every hook.
+	bool writesRecords_ = false;                              ///< A step writes records.
 };
 
 } // namespace

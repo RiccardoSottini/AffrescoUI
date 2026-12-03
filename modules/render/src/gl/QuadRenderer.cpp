@@ -3,6 +3,7 @@
 /// damaged region), the panels' clips, and the batches of quads with their textures.
 
 #include "gl/QuadRenderer.hpp"
+#include "gl/Context.hpp"
 #include "gl/QuadShaders.hpp"
 #include "paint/PaintRecorder.hpp"
 #include "gl/Shader.hpp"
@@ -80,7 +81,10 @@ QuadRenderer::QuadRenderer()
 		                          quadShaders::colorMain})},
           Shader{linkQuadProgram({quadShaders::coverageFunctions, quadShaders::shapeInputs, quadShaders::shapeFunctions,
 		                          quadShaders::colorFunctions, quadShaders::shapeColorMain})}},
-      vertexArray_(VertexArray::create()), vertexBuffer_(Buffer::create()), indexBuffer_(Buffer::create()) {
+      limits_(queryTextureLimits()), vertexArray_(VertexArray::create()), vertexBuffer_(Buffer::create()),
+      indexBuffer_(Buffer::create()) {
+	images_.setLargestSide(limits_.textureSide);
+	subtrees_.setLargestSide(limits_.textureSide);
 	for(Shader& shader : shaders_) {
 		shader.scaleLocation = glGetUniformLocation(shader.program.id(), "uScale");
 		glUseProgram(shader.program.id());
@@ -125,6 +129,7 @@ void QuadRenderer::startFrame(const detail::Frame& frame) {
 	frameWidth_ = frame.width;
 	frameHeight_ = frame.height;
 	pixelScale_ = frameWidth_ > 0 ? static_cast<float>(framebufferWidth_) / static_cast<float>(frameWidth_) : 1.0f;
+	shrinkAfterPeak(); // before the last frame's use is cleared
 	vertices_.clear();
 	batches_.clear();
 	drawCalls_ = 0;
@@ -341,8 +346,9 @@ void QuadRenderer::startText(const Font& font) {
 	useFontPage(font, textPage_);
 }
 void QuadRenderer::replayImage(const detail::PaintRecord& record, const detail::PaintOp& op) {
-	startBatch();
 	const ImageTextures::Placement placed = images_.place(*op.bitmap);
+	if(placed.texture == 0) return; // larger than the driver allows: not drawn, as a surface that failed
+	startBatch();
 	useColorTexture(placed.texture, nullptr, 0);
 	addQuads(record, op, false, &placed.uv);
 }
@@ -460,6 +466,14 @@ Texture QuadRenderer::createTexture(int size, std::span<const std::uint8_t> pixe
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	return texture;
+}
+
+// After a peak (a long list scrolled through at once), frames that draw far less give the memory back
+void QuadRenderer::shrinkAfterPeak() {
+	if(const auto keep = verticesShrink_.note(vertices_.size(), vertices_.capacity()))
+		detail::emptyWithCapacity(vertices_, *keep);
+	if(const auto keep = batchesShrink_.note(batches_.size(), batches_.capacity()))
+		detail::emptyWithCapacity(batches_, *keep);
 }
 
 // The index pattern never changes (0 1 2, 2 3 0 per quad), so it is generated only when the batch outgrows it

@@ -12,7 +12,11 @@ set -eu
 archive=$1 tool=$2 runtime=$3 out=${4:-.}
 here="$(cd "$(dirname "$0")" && pwd)"
 version=$(sed -n 's/^X-AppImage-Version=//p' "$here/affrescoui.desktop")
-appdir="$(mktemp -d)/AffrescoUI.AppDir"
+# The AppDir is put together in a scratch folder, removed however the script ends
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+appdir="$scratch/AffrescoUI.AppDir"
 mkdir -p "$appdir/usr/bin" "$appdir/usr/share/doc/affrescoui" "$appdir/usr/share/applications" \
 	"$appdir/usr/share/icons/hicolor/scalable/apps"
 for program in affrescoui affrescoui_launcher; do

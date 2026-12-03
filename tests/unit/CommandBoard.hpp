@@ -16,13 +16,11 @@
 #include <doctest/doctest.h>
 
 #include <chrono>
-#include <condition_variable>
 #include <fstream>
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
-#include <mutex>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -95,15 +93,10 @@ constexpr const char* boardLisp = R"lisp(
 )lisp";
 
 /// @brief A folder of the test's own, emptied first and removed after. Each board has its own: on Windows a file the
-/// last board's app had open can keep its folder for a moment after it is gone.
+/// last board's app had open can keep its folder for a moment after it is gone, and two runs of the tests at once
+/// never share one.
 struct Folder {
-	/// @brief The next board's number. @return It.
-	static int next() {
-		static int boards = 0;
-		return ++boards;
-	}
-	std::filesystem::path path =
-	    std::filesystem::temp_directory_path() / ("affrescoui-command-e2e-test-" + std::to_string(next())); ///< It.
+	std::filesystem::path path = affresco::test::uniqueTemporaryPath("affrescoui-command-e2e-test"); ///< It.
 	/// @brief Makes it, with "work" inside.
 	Folder() {
 		std::filesystem::remove_all(path);
@@ -155,38 +148,7 @@ inline std::string shownTexts(affresco::Panel* panel) {
 }
 
 /// @brief An executor whose posted tasks the test runs on the main thread; services post to it from their own.
-class PumpedExecutor final : public affresco::Executor {
-public:
-	/// @brief Keeps a task. @param task It.
-	void post(std::function<void()> task) override {
-		const std::scoped_lock lock(mutex_);
-		tasks_.push_back(std::move(task));
-		posted_.notify_all();
-	}
-
-	/// @brief Runs the tasks posted, and those they post, until a condition holds.
-	/// @param done The condition, checked after each batch; none to run only what is posted already.
-	/// @return Whether it held within 10 s.
-	bool pumpUntil(const std::function<bool()>& done = {}) {
-		const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-		while(!done || !done()) {
-			std::vector<std::function<void()>> tasks;
-			{
-				std::unique_lock lock(mutex_);
-				if(!done && tasks_.empty()) return true;
-				if(!posted_.wait_until(lock, end, [this] { return !tasks_.empty(); })) return done();
-				tasks.swap(tasks_);
-			}
-			for(const auto& task : tasks) task();
-		}
-		return true;
-	}
-
-private:
-	std::mutex mutex_;                         ///< Guards tasks_.
-	std::condition_variable posted_;           ///< Told when a task comes.
-	std::vector<std::function<void()>> tasks_; ///< The tasks not run yet.
-};
+using affresco::test::PumpedExecutor;
 
 /// @brief Loads the board app, JSON or Lisp, or another document.
 /// @param folder Where a Lisp program is written.

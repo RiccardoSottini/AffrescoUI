@@ -122,6 +122,17 @@ private:
 	/// @param stream Whether it is a subscription.
 	/// @return Whether it answered.
 	static bool previewed(const Operation& operation, services::Call& call, bool stream);
+	/// @brief A request's answer: the connection is online, and its call finishes with the result. Then it ends.
+	/// @param number The request.
+	/// @param response The answer.
+	/// @param result The declaration's "result", or none.
+	void answered(std::uint64_t number, const network::Response& response,
+	              const std::optional<json::json_pointer>& result);
+	/// @brief A request's failure: the connection's health is noted, a refused token goes to the sign-in, and its call
+	/// fails. Then it ends.
+	/// @param number The request.
+	/// @param failure The failure.
+	void failed(std::uint64_t number, const network::Failure& failure);
 	/// @brief The network handlers of a request: they answer its call, note the connection's health, then end it.
 	/// @param number The request.
 	/// @param result The declaration's "result", or none.

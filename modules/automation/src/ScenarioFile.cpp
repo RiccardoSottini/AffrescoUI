@@ -11,12 +11,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <initializer_list>
+#include <iterator>
 #include <set>
-#include <sstream>
+#include <system_error>
 
 namespace affresco::automation {
 
@@ -116,6 +118,43 @@ void checkNodeExpectation(const json& expect, const std::string& place) {
 	checkNodeClaim(expect, place);
 }
 
+/// @brief Checks an expectation of a value in the data's records: { "data": path, "is": value }.
+/// @param expect The expectation.
+/// @param place Its place.
+/// @throws DocumentError If it is malformed.
+void checkDataExpectation(const json& expect, const std::string& place) {
+	onlyKeys(expect, {"data", "is", "note"}, place);
+	const std::string path = expect["data"].is_string() ? expect["data"].get<std::string>() : "";
+	if(path.starts_with("data.") || !detail::parseStatePath(path))
+		fail(place + ".data", R"(expected a path into the records, without 'data.': "notes[0].title", "notes.length")");
+	if(!expect.contains("is")) fail(place, R"("data" needs "is": the value expected)");
+}
+
+/// @brief Checks an expectation of a picture: { "image": file }.
+/// @param expect The expectation.
+/// @param place Its place.
+/// @throws DocumentError If it is malformed.
+void checkImageExpectation(const json& expect, const std::string& place) {
+	onlyKeys(expect, {"image", "note"}, place);
+	checkFileName(expect["image"], place + ".image");
+}
+
+/// @brief Checks an expectation of a state value: { "state": path, "is": value }.
+/// @param expect The expectation.
+/// @param place Its place.
+/// @throws DocumentError If it is malformed.
+void checkStateExpectation(const json& expect, const std::string& place) {
+	onlyKeys(expect, {"state", "is", "note"}, place);
+	const std::string path = expect["state"].is_string() ? expect["state"].get<std::string>() : "";
+	if(path.starts_with("state.") || path.starts_with("computed."))
+		fail(place + ".state", R"(a path into the live state, without 'state.' ("cards.length"); computed values )"
+		                       "aren't read: expect the text of a node that shows one");
+	if(!detail::parseStatePath(path))
+		fail(place + ".state", "expected a path into the state, as expressions write it without 'state.': "
+		                       R"("cards[0].title", "cards.length")");
+	if(!expect.contains("is")) fail(place, R"("state" needs "is": the value expected)");
+}
+
 /// @brief Checks an expectation: of a state value, of a node, or of a picture.
 /// @param expect The expectation.
 /// @param place Its place.
@@ -126,27 +165,13 @@ void checkExpectation(const json& expect, const std::string& place) {
 	                     static_cast<int>(expect.contains("image")) + static_cast<int>(expect.contains("data"));
 	if(subjects != 1) fail(place, R"(expected exactly one of "state", "data", "node" or "image")");
 	if(expect.contains("data")) {
-		onlyKeys(expect, {"data", "is", "note"}, place);
-		const std::string path = expect["data"].is_string() ? expect["data"].get<std::string>() : "";
-		if(path.starts_with("data.") || !detail::parseStatePath(path))
-			fail(place + ".data",
-			     R"(expected a path into the records, without 'data.': "notes[0].title", "notes.length")");
-		if(!expect.contains("is")) fail(place, R"("data" needs "is": the value expected)");
+		checkDataExpectation(expect, place);
 	} else if(expect.contains("node")) {
 		checkNodeExpectation(expect, place);
 	} else if(expect.contains("image")) {
-		onlyKeys(expect, {"image", "note"}, place);
-		checkFileName(expect["image"], place + ".image");
+		checkImageExpectation(expect, place);
 	} else {
-		onlyKeys(expect, {"state", "is", "note"}, place);
-		const std::string path = expect["state"].is_string() ? expect["state"].get<std::string>() : "";
-		if(path.starts_with("state.") || path.starts_with("computed."))
-			fail(place + ".state", R"(a path into the live state, without 'state.' ("cards.length"); computed values )"
-			                       "aren't read: expect the text of a node that shows one");
-		if(!detail::parseStatePath(path))
-			fail(place + ".state", "expected a path into the state, as expressions write it without 'state.': "
-			                       R"("cards[0].title", "cards.length")");
-		if(!expect.contains("is")) fail(place, R"("state" needs "is": the value expected)");
+		checkStateExpectation(expect, place);
 	}
 }
 
@@ -518,11 +543,22 @@ ScenarioFile ScenarioFile::parse(std::string_view text, const std::filesystem::p
 }
 
 ScenarioFile ScenarioFile::load(const std::filesystem::path& path) {
-	const std::ifstream file(path, std::ios::binary);
+	std::ifstream file(path, std::ios::binary);
 	if(!file) throw DocumentError("AffrescoUI scenarios: could not read " + path.string());
-	std::stringstream text;
-	text << file.rdbuf();
-	return parse(text.str(), path);
+	return parse(detail::readRest(file, path), path);
+}
+
+std::string detail::readRest(std::istream& file, const std::filesystem::path& path) {
+	std::error_code failed;
+	const std::uintmax_t size = std::filesystem::file_size(path, failed);
+	std::string text;
+	if(!failed && size < text.max_size()) {
+		text.resize(static_cast<std::size_t>(size));
+		file.read(text.data(), static_cast<std::streamsize>(size));
+		text.resize(static_cast<std::size_t>(file.gcount()));
+	}
+	if(file) text.append(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()); // grown, or no size
+	return text;
 }
 
 } // namespace affresco::automation

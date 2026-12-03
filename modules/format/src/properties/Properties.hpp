@@ -130,6 +130,11 @@ private:
 	/// @param behaviour Gets what is applied after the look.
 	void readBehaviourKey(const Panel& panel, Record& record, std::string_view key, const KeyValue& property,
 	                      Behaviour& behaviour) const;
+	/// @brief Reads one of the behaviour keys that hold a state path: bind, caret or view.
+	/// @param panel The panel, which must be one that has the key.
+	/// @param record Its record, which gets the path.
+	/// @param property Its slot (Bind, Caret or View), value and place.
+	void readPathKey(const Panel& panel, Record& record, const KeyValue& property) const;
 	/// @brief Reads a state path: a path, or "{{...}}" giving one (e.g. a component's parameter).
 	/// @param record The node's record, for its variables.
 	/// @param value The value.

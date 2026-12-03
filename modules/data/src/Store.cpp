@@ -4,8 +4,12 @@
 #include "StoreImpl.hpp"
 #include "Places.hpp"
 
+#include <affresco/core/Portable.hpp>
+
+#include <algorithm>
 #include <chrono>
 #include <format>
+#include <string_view>
 
 namespace affresco::data {
 
@@ -23,6 +27,7 @@ CREATE TABLE IF NOT EXISTS journal(seq INTEGER PRIMARY KEY, grp INTEGER NOT NULL
 	author TEXT NOT NULL, action TEXT NOT NULL, collection TEXT NOT NULL, id TEXT NOT NULL, recordSeq INTEGER,
 	version INTEGER NOT NULL, before TEXT, after TEXT, state INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS journal_group ON journal(grp);
+CREATE INDEX IF NOT EXISTS journal_redo ON journal(grp) WHERE state = 1;
 CREATE TABLE IF NOT EXISTS migrations(seq INTEGER PRIMARY KEY, collection TEXT NOT NULL, fromVersion INTEGER NOT NULL,
 	toVersion INTEGER NOT NULL, time INTEGER NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL,
 	definition TEXT NOT NULL, modelBefore TEXT NOT NULL, reverted INTEGER NOT NULL DEFAULT 0);
@@ -40,76 +45,6 @@ INSERT OR IGNORE INTO meta(key, value) VALUES('format', '1');
 	throw DataError("notFound", collection + ": no record '" + id + "'");
 }
 
-/// @brief What a field's value is in SQL, appending its parameters: a column for the record's own fields, else
-/// json_extract with the field's path bound.
-/// @param field The field.
-/// @param parameters The parameters so far.
-/// @return The SQL.
-std::string fieldSql(const std::string& field, json& parameters) {
-	if(field == "id" || field == "created" || field == "updated") return field; // the column's constant name
-	parameters.push_back("$." + field); // a name (letters, digits, _): the path is bound, never written into the SQL
-	return std::format("json_extract(body, ?{})", parameters.size() + 1);
-}
-
-/// @brief A condition in SQL.
-/// @param condition The condition.
-/// @param model The collection's model.
-/// @param parameters The parameters so far.
-/// @return The SQL.
-std::string conditionSql(const Condition& condition, const Model& model, json& parameters) {
-	const auto parameter = [&](json value) {
-		parameters.push_back(std::move(value));
-		return std::format("?{}", parameters.size() + 1);
-	};
-	const bool list =
-	    model.fields.contains(condition.field) && model.fields.at(condition.field).type == FieldType::List;
-	if(condition.op == "contains" && list) {
-		parameters.push_back("$." + condition.field);
-		const std::string path = std::format("?{}", parameters.size() + 1);
-		return "EXISTS (SELECT 1 FROM json_each(body, " + path + ") WHERE value = " + parameter(condition.value) + ")";
-	}
-	const std::string value = fieldSql(condition.field, parameters);
-	if(condition.value.is_null() && (condition.op == "==" || condition.op == "!="))
-		return value + (condition.op == "==" ? " IS NULL" : " IS NOT NULL");
-	if(condition.op == "==") return value + " = " + parameter(condition.value);
-	if(condition.op == "!=") return "(" + value + " IS NULL OR " + value + " != " + parameter(condition.value) + ")";
-	if(condition.op == "in") return value + " IN (SELECT value FROM json_each(" + parameter(condition.value) + "))";
-	if(condition.op == "contains") return "instr(" + value + ", " + parameter(condition.value) + ") > 0";
-	if(condition.op == "startsWith") {
-		const std::string start = parameter(condition.value);
-		return "substr(" + value + ", 1, length(" + start + ")) = " + start;
-	}
-	for(const char* op : {"<", "<=", ">", ">="}) // one of these, written from the constant, never from the document
-		if(condition.op == op) return value + " " + op + " " + parameter(condition.value);
-	throw DataError("invalid", "unknown comparison");
-}
-
-/// @brief A filter in SQL.
-/// @param filter The filter.
-/// @param model The collection's model.
-/// @param parameters The parameters so far.
-/// @return The SQL ("1" for none).
-std::string filterSql(const Filter& filter, const Model& model, json& parameters) {
-	std::string sql;
-	for(const Condition& condition : filter.all)
-		sql += (sql.empty() ? "" : " AND ") + conditionSql(condition, model, parameters);
-	for(const std::vector<Filter>& group : filter.any) {
-		std::string either;
-		for(const Filter& inner : group) either += (either.empty() ? "" : " OR ") + filterSql(inner, model, parameters);
-		sql += (sql.empty() ? "(" : " AND (") + either + ")";
-	}
-	return sql.empty() ? "1" : "(" + sql + ")";
-}
-
-/// @brief Binds a query's parameters: the collection first, then the others.
-/// @param statement The statement.
-/// @param collection The collection.
-/// @param parameters The others.
-void bindAll(sql::Statement& statement, const std::string& collection, const json& parameters) {
-	statement.bind(1, collection);
-	for(std::size_t i = 0; i < parameters.size(); ++i) statement.bindValue(static_cast<int>(i + 2), parameters[i]);
-}
-
 /// @brief A field of a collection that may refer to records.
 struct ReferringField {
 	const std::string& collection; ///< The collection it is in.
@@ -124,14 +59,30 @@ struct ReferringField {
 /// @return Their ids (at most 1,000).
 std::vector<std::string> referrers(Store::Impl& impl, const ReferringField& referring, const std::string& id) {
 	const bool list = referring.field.type == FieldType::List;
-	sql::Statement read(
-	    impl.db, list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
-	                    "?2) WHERE value = ?3) LIMIT 1000"
-		              : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
-	read.bind(1, referring.collection).bind(2, "$." + referring.name).bind(3, id);
+	const Prepared read(impl,
+	              list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
+	                     "?2) WHERE value = ?3) LIMIT 1000"
+	                   : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
+	read->bind(1, referring.collection).bind(2, "$." + referring.name).bind(3, id);
 	std::vector<std::string> ids;
-	while(read.step()) ids.push_back(read.text(0));
+	while(read->step()) ids.push_back(read->text(0));
 	return ids;
+}
+
+/// @brief Lets a record's field let go of a record: a single reference is cleared, a list drops the id.
+/// @param body The record's body.
+/// @param field The field.
+/// @param list Whether it is a list of references.
+/// @param id The record let go of.
+void letGo(json& body, const std::string& field, bool list, const std::string& id) {
+	if(!list) {
+		body.erase(field);
+		return;
+	}
+	json kept = json::array();
+	for(const json& item : body[field])
+		if(item != id) kept.push_back(item);
+	body[field] = std::move(kept);
 }
 
 /// @brief Lets the records whose field refers to a record about to be deleted let go of it: a list drops the id, a
@@ -160,13 +111,7 @@ bool releaseReference(Store::Impl& impl, const ReferringField& referring, const 
 		if(!found) continue;
 		Row other = *found;
 		const json before = rowJson(other);
-		if(!list) other.body.erase(referring.name);
-		else {
-			json kept = json::array();
-			for(const json& item : other.body[referring.name])
-				if(item != id) kept.push_back(item);
-			other.body[referring.name] = std::move(kept);
-		}
+		letGo(other.body, referring.name, list, id);
 		other.updated = impl.clock();
 		impl.writeBody(name, other);
 		impl.journal(author, "update", name, referrer, other.sequence, before, rowJson(other));
@@ -182,6 +127,13 @@ json stored(std::string_view text) {
 	} catch(const std::exception&) {
 		throw DataError("io", "data: the store holds a damaged value (its file was changed outside the app)");
 	}
+}
+
+json storedObject(std::string_view text) {
+	json value = stored(text);
+	if(!value.is_object())
+		throw DataError("io", "data: the store holds a damaged value (its file was changed outside the app)");
+	return value;
 }
 
 std::int64_t systemNow() {
@@ -216,16 +168,42 @@ Row rowFrom(const json& value, std::int64_t sequence) {
 
 /* Impl */
 
-Store::Impl::Impl(std::filesystem::path path) : db(path), file(std::move(path)), clock(systemNow) {
+Store::Impl::Impl(std::filesystem::path path)
+    : db(path), file(std::move(path)), clock(systemNow),
+      verify(environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1") { // read once, as the store is made
 	if(!file.empty()) db.run("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;");
 	db.run("PRAGMA page_size=4096; PRAGMA max_page_count=262144;"); // 1 GiB: Limits::databaseBytes
 	db.run(schema);
 	loadModels();
 }
 
+Prepared::Prepared(Store::Impl& impl, std::string_view text) : statements_(impl.statements) {
+	if(const auto kept = statements_.find(text); kept != statements_.end()) kept_ = statements_.extract(kept);
+	if(kept_) {
+		statement_ = kept_.mapped().get();
+		return;
+	}
+	text_ = text;
+	made_ = std::make_unique<sql::Statement>(impl.db, text_);
+	statement_ = made_.get();
+}
+
+Prepared::~Prepared() {
+	statement_->reset();
+	if(kept_) {
+		statements_.insert(std::move(kept_)); // dropped if a nested use put its own back first
+		return;
+	}
+	try {
+		if(statements_.size() >= Store::Impl::maxStatements) statements_.clear();
+		statements_.try_emplace(std::move(text_), std::move(made_));
+	} catch(...) { // NOLINT(bugprone-empty-catch): out of memory: the statement isn't kept, nothing else changes
+	}
+}
+
 void Store::Impl::loadModels() {
 	sql::Statement read(db, "SELECT value FROM meta WHERE key = 'models'");
-	section = read.step() ? stored(read.text(0)) : json::object();
+	section = read.step() ? storedObject(read.textView(0)) : json::object();
 	read.reset();
 	models = parseModels(section);
 }
@@ -237,61 +215,105 @@ const Model& Store::Impl::modelOf(const std::string& collection, const std::stri
 }
 
 std::optional<int> Store::Impl::storedVersion(const std::string& collection) {
-	sql::Statement read(db, "SELECT version FROM collections WHERE name = ?1");
-	read.bind(1, collection);
-	if(!read.step()) return std::nullopt;
-	return static_cast<int>(read.integer(0));
+	const Prepared read(*this, "SELECT version FROM collections WHERE name = ?1");
+	read->bind(1, collection);
+	if(!read->step()) return std::nullopt;
+	return static_cast<int>(read->integer(0));
 }
 
 std::optional<Row> Store::Impl::row(const std::string& collection, const std::string& id) {
-	sql::Statement read(db, "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND id = ?2");
-	read.bind(1, collection).bind(2, id);
-	if(!read.step()) return std::nullopt;
-	return Row{read.integer(0), read.text(1), read.integer(2), read.integer(3), stored(read.text(4))};
+	const Prepared read(*this, "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND id = ?2");
+	read->bind(1, collection).bind(2, id);
+	if(!read->step()) return std::nullopt;
+	return rowAt(*read);
 }
 
 std::vector<Row> Store::Impl::rows(const std::string& collection, std::int64_t after, std::size_t count) {
-	sql::Statement read(db, "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND seq > ?2 "
-	                        "ORDER BY seq LIMIT ?3");
-	read.bind(1, collection).bind(2, after).bind(3, static_cast<std::int64_t>(count));
+	const Prepared read(*this, "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND seq > ?2 "
+	                     "ORDER BY seq LIMIT ?3");
+	read->bind(1, collection).bind(2, after).bind(3, static_cast<std::int64_t>(count));
 	std::vector<Row> result;
-	while(read.step())
-		result.push_back({read.integer(0), read.text(1), read.integer(2), read.integer(3), stored(read.text(4))});
+	while(read->step()) result.push_back(rowAt(*read));
 	return result;
 }
 
-void Store::Impl::writeBody(const std::string& collection, const Row& row) {
-	sql::Statement write(db, "UPDATE records SET body = ?1, updated = ?2 WHERE collection = ?3 AND id = ?4");
-	write.bind(1, row.body.dump()).bind(2, row.updated).bind(3, collection).bind(4, row.id).run();
+void Store::Impl::touch(const std::string& collection, const std::string& id, bool moved,
+                        std::vector<std::string> fields) {
+	touches.push_back({changes, collection, id, moved, std::move(fields)});
+	if(touches.size() <= maxTouches) return;
+	touchesFrom = touches.front().change + 1; // the oldest change may have other writes still kept: not all of them
+	touches.pop_front();
+}
+
+std::optional<std::vector<Store::Impl::Touched>> Store::Impl::touchedSince(const std::string& collection,
+                                                                           std::uint64_t since) const {
+	if(since < touchesFrom || since > changes) return std::nullopt;
+	std::vector<Touched> touched;
+	for(auto it = touches.rbegin(); it != touches.rend() && it->change >= since; ++it) {
+		if(it->id.empty()) return std::nullopt; // the models followed
+		if(it->collection != collection) continue;
+		auto record = std::ranges::find(touched, it->id, &Touched::id);
+		if(record == touched.end()) {
+			if(touched.size() == maxTouched) return std::nullopt;
+			touched.emplace_back().id = it->id;
+			record = std::prev(touched.end());
+		}
+		record->moved = record->moved || it->moved;
+		record->all = record->all || it->fields.empty();
+		if(!record->all) record->fields.insert(record->fields.end(), it->fields.begin(), it->fields.end());
+	}
+	return touched;
+}
+
+void Store::Impl::writeBody(const std::string& collection, const Row& row, std::vector<std::string> fields) {
+	const Prepared write(*this, "UPDATE records SET body = ?1, updated = ?2 WHERE collection = ?3 AND id = ?4");
+	write->bind(1, row.body.dump()).bind(2, row.updated).bind(3, collection).bind(4, row.id).run();
+	touch(collection, row.id, false, std::move(fields));
 }
 
 void Store::Impl::insertRow(const std::string& collection, Row& row) {
 	if(rowCount(collection) >= Limits::records)
 		throw DataError("limit", std::format("{}: at most {} records", collection, Limits::records));
-	sql::Statement write(db, "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
-	                         "?5, ?6)");
-	if(row.sequence > 0) write.bind(1, row.sequence);
-	else write.bindNull(1);
-	write.bind(2, collection).bind(3, row.id).bind(4, row.created).bind(5, row.updated).bind(6, row.body.dump()).run();
+	const Prepared write(*this, "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
+	                      "?5, ?6)");
+	if(row.sequence > 0) write->bind(1, row.sequence);
+	else write->bindNull(1);
+	write->bind(2, collection).bind(3, row.id).bind(4, row.created).bind(5, row.updated).bind(6, row.body.dump()).run();
 	row.sequence = db.lastRow();
+	touch(collection, row.id, true);
 }
 
 void Store::Impl::deleteRow(const std::string& collection, const std::string& id) {
-	sql::Statement write(db, "DELETE FROM records WHERE collection = ?1 AND id = ?2");
-	write.bind(1, collection).bind(2, id).run();
+	const Prepared write(*this, "DELETE FROM records WHERE collection = ?1 AND id = ?2");
+	write->bind(1, collection).bind(2, id).run();
+	touch(collection, id, true);
 }
 
 std::size_t Store::Impl::rowCount(const std::string& collection) {
-	sql::Statement read(db, "SELECT COUNT(*) FROM records WHERE collection = ?1");
-	read.bind(1, collection);
-	return read.step() ? static_cast<std::size_t>(read.integer(0)) : 0;
+	const Prepared read(*this, "SELECT COUNT(*) FROM records WHERE collection = ?1");
+	read->bind(1, collection);
+	return read->step() ? static_cast<std::size_t>(read->integer(0)) : 0;
 }
 
-Record Store::Impl::recordOf(const Model& model, const Row& row) {
-	Record record{row.id, row.created, row.updated, json::object()};
+Record Store::Impl::recordOf(const Model& model, Row row) {
+	Record record{std::move(row.id), row.created, row.updated, json::object()};
 	for(const std::string& name : model.order)
-		if(const auto it = row.body.find(name); it != row.body.end()) record.fields[name] = *it;
+		if(const auto it = row.body.find(name); it != row.body.end()) record.fields[name] = std::move(*it);
 	return record;
+}
+
+json Store::Impl::recordJson(const Model& model, Row row) {
+	json value = json::object();
+	value["id"] = std::move(row.id);
+	value["created"] = row.created;
+	value["updated"] = row.updated;
+	for(const std::string& name : model.order)
+		if(const auto it = row.body.find(name); it != row.body.end()) value[name] = std::move(*it);
+	return value;
+}
+
+Row Store::Impl::rowAt(const sql::Statement& read) {
+	return {read.integer(0), read.text(1), read.integer(2), read.integer(3), storedObject(read.textView(4))};
 }
 
 void Store::Impl::checkLinks(const Model& model, const json& fields, const std::string& id, const std::string& where) {
@@ -309,24 +331,24 @@ void Store::Impl::checkLinks(const Model& model, const json& fields, const std::
 					                                         referred.get<std::string>(), target->to));
 		}
 		if(field.unique) {
-			sql::Statement same(db, "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
-			                        "id != ?4 LIMIT 1");
-			same.bind(1, model.name).bind(2, "$." + name).bindValue(3, *value).bind(4, id);
-			if(same.step())
-				throw DataError("unique", std::format("{}: '{}' already has {}", placeOf(where, name), same.text(0),
+			const Prepared same(*this, "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
+			                     "id != ?4 LIMIT 1");
+			same->bind(1, model.name).bind(2, "$." + name).bindValue(3, *value).bind(4, id);
+			if(same->step())
+				throw DataError("unique", std::format("{}: '{}' already has {}", placeOf(where, name), same->text(0),
 				                                      value->dump()));
 		}
 	}
 }
 
 std::string Store::Impl::nextId(const std::string& collection) {
-	sql::Statement read(db, "SELECT nextId FROM collections WHERE name = ?1");
-	read.bind(1, collection);
-	std::int64_t next = read.step() ? read.integer(0) : 1;
-	read.reset();
+	const Prepared read(*this, "SELECT nextId FROM collections WHERE name = ?1");
+	read->bind(1, collection);
+	std::int64_t next = read->step() ? read->integer(0) : 1;
+	read->reset();
 	while(row(collection, std::to_string(next))) ++next;
-	sql::Statement write(db, "UPDATE collections SET nextId = ?1 WHERE name = ?2");
-	write.bind(1, next + 1).bind(2, collection).run();
+	const Prepared write(*this, "UPDATE collections SET nextId = ?1 WHERE name = ?2");
+	write->bind(1, next + 1).bind(2, collection).run();
 	return std::to_string(next);
 }
 
@@ -378,7 +400,7 @@ Record Store::insert(const std::string& collection, const json& fields, const st
 	impl.journal(author, "insert", collection, id, row.sequence, nullptr, rowJson(row));
 	transaction.commit();
 	notify(collection);
-	return Impl::recordOf(model, row);
+	return Impl::recordOf(model, std::move(row));
 }
 
 Record Store::update(const std::string& collection, const std::string& id, const json& changes,
@@ -397,16 +419,23 @@ Record Store::update(const std::string& collection, const std::string& id, const
 		else merged[name] = value;
 	}
 	const json declared = validateRecord(model, merged, where);
+	std::vector<std::string> written = {"updated"}; // what refresh() checks queries against
+	for(const std::string& name : model.order) {
+		const auto was = row->body.find(name);
+		const auto now = declared.find(name);
+		const bool had = was != row->body.end();
+		if(had != (now != declared.end()) || (had && !sameValue(*was, *now))) written.push_back(name);
+	}
 	sql::Transaction transaction(impl.db);
 	impl.checkLinks(model, declared, id, where);
 	for(const std::string& name : model.order) row->body.erase(name); // the undeclared ones stay, unread
 	for(const auto& [name, value] : declared.items()) row->body[name] = value;
 	row->updated = impl.clock();
-	impl.writeBody(collection, *row);
+	impl.writeBody(collection, *row, std::move(written));
 	impl.journal(author, "update", collection, id, row->sequence, before, rowJson(*row));
 	transaction.commit();
 	notify(collection);
-	return Impl::recordOf(model, *row);
+	return Impl::recordOf(model, std::move(*row));
 }
 
 void Store::remove(const std::string& collection, const std::string& id, const std::string& author) {
@@ -429,46 +458,9 @@ void Store::remove(const std::string& collection, const std::string& id, const s
 std::optional<Record> Store::get(const std::string& collection, const std::string& id) const {
 	const auto model = impl_->models.find(collection);
 	if(model == impl_->models.end()) return std::nullopt;
-	const std::optional<Row> row = impl_->row(collection, id);
+	std::optional<Row> row = impl_->row(collection, id);
 	if(!row) return std::nullopt;
-	return Impl::recordOf(model->second, *row);
-}
-
-std::vector<Record> Store::query(const Query& query) const {
-	const Model& model = impl_->modelOf(query.from, "query");
-	json parameters = json::array();
-	std::string text = "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND " +
-	                   filterSql(query.where, model, parameters) + " ORDER BY ";
-	for(const SortKey& key : query.sort)
-		text += fieldSql(key.field, parameters) + (key.descending ? " DESC, " : " ASC, ");
-	parameters.push_back(static_cast<std::int64_t>(std::min(query.limit, Limits::queryResults)));
-	parameters.push_back(static_cast<std::int64_t>(std::min<std::size_t>(query.offset, 1u << 30)));
-	text += std::format("seq LIMIT ?{} OFFSET ?{}", parameters.size(), parameters.size() + 1);
-	sql::Statement read(impl_->db, text);
-	bindAll(read, query.from, parameters);
-	std::vector<Record> records;
-	while(read.step())
-		records.push_back(Impl::recordOf(
-		    model, {read.integer(0), read.text(1), read.integer(2), read.integer(3), stored(read.text(4))}));
-	return records;
-}
-
-std::size_t Store::count(const Query& query) const {
-	const Model& model = impl_->modelOf(query.from, "query");
-	json parameters = json::array();
-	const std::string text =
-	    "SELECT COUNT(*) FROM records WHERE collection = ?1 AND " + filterSql(query.where, model, parameters);
-	sql::Statement read(impl_->db, text);
-	bindAll(read, query.from, parameters);
-	return read.step() ? static_cast<std::size_t>(read.integer(0)) : 0;
-}
-
-json Store::run(const json& query, const std::string& where) const {
-	const Query parsed = parseQuery(query, impl_->models, where);
-	if(parsed.count) return count(parsed);
-	json records = json::array();
-	for(const Record& record : this->query(parsed)) records.push_back(record.toJson());
-	return records;
+	return Impl::recordOf(model->second, std::move(*row));
 }
 
 std::size_t Store::size(const std::string& collection) const { return impl_->rowCount(collection); }
@@ -485,20 +477,21 @@ json Store::outline() const {
 
 /* LiveQuery */
 
-LiveQuery::LiveQuery(Store& store, json query) : store_(store), query_(std::move(query)) {
-	results_ = store_.run(query_, "query");
+LiveQuery::LiveQuery(Store& store, json query)
+    : store_(store), query_(std::move(query)), results_(store_.run(query_, "query")), since_(store_.changes()) {
 	from_ = query_["from"].get<std::string>();
 	connection_ = store_.onChange.connect([this](const std::string& collection) {
 		if(collection != from_) return;
-		json now;
+		bool differs = false;
 		try {
-			now = store_.run(query_, "query");
-		} catch(const DataError&) {
-			now = json::array(); // its collection is gone from the models
+			differs = !store_.refresh(query_, results_, since_, "query").empty();
+		} catch(const DataError& error) {
+			if(error.code() == "check") throw;   // verify mode: a difference is the test's to see
+			differs = results_ != json::array(); // its collection is gone from the models
+			results_ = json::array();
 		}
-		if(now == results_) return;
-		results_ = std::move(now);
-		onResults.emit(results_);
+		since_ = store_.changes();
+		if(differs) onResults.emit(results_);
 	});
 }
 

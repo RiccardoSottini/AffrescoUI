@@ -56,6 +56,18 @@ void expectList(const json& value, std::size_t count, const std::string& where) 
 	if(!value.is_array() || value.size() != count) malformed(where, std::format("expected a list of {}", count));
 }
 
+/// @brief A key a step needs.
+/// @param step The step.
+/// @param key The key.
+/// @param where The step's place.
+/// @param message The error if it is missing.
+/// @return Its value.
+const json& needed(const json& step, const char* key, const std::string& where, const std::string& message) {
+	const auto it = step.find(key);
+	if(it == step.end()) malformed(where, message);
+	return *it;
+}
+
 /// @brief Reads one step.
 /// @param step The step.
 /// @param where Its place.
@@ -73,15 +85,13 @@ MigrationStep parseStep(const json& step, const std::string& where) {
 		onlyKeys(step, {"convert", "with", "inverse"}, where);
 		read.kind = MigrationStep::Kind::Convert;
 		read.fields = read.into = {fieldName(step["convert"], placeOf(where, "convert"))};
-		if(!step.contains("with")) malformed(where, R"(a convert needs "with": the new value, "{{value * 1000}}")");
-		read.with = step["with"];
+		read.with = needed(step, "with", where, R"(a convert needs "with": the new value, "{{value * 1000}}")");
 		read.inverse = step.value("inverse", json());
 	} else if(step.contains("fill")) {
 		onlyKeys(step, {"fill", "with"}, where);
 		read.kind = MigrationStep::Kind::Fill;
 		read.into = {fieldName(step["fill"], placeOf(where, "fill"))};
-		if(!step.contains("with")) malformed(where, R"(a fill needs "with": the value)");
-		read.with = step["with"];
+		read.with = needed(step, "with", where, R"(a fill needs "with": the value)");
 	} else if(step.contains("drop")) {
 		onlyKeys(step, {"drop"}, where);
 		read.kind = MigrationStep::Kind::Drop;
@@ -99,8 +109,7 @@ MigrationStep parseStep(const json& step, const std::string& where) {
 		read.kind = MigrationStep::Kind::Merge;
 		read.fields = fieldNames(step["merge"], placeOf(where, "merge"));
 		read.into = {fieldName(step.value("into", json()), placeOf(where, "into"))};
-		if(!step.contains("with")) malformed(where, R"(a merge needs "with": the merged value)");
-		read.with = step["with"];
+		read.with = needed(step, "with", where, R"(a merge needs "with": the merged value)");
 		read.inverse = step.value("inverse", json());
 		if(!read.inverse.is_null()) expectList(read.inverse, read.fields.size(), placeOf(where, "inverse"));
 	} else {
@@ -182,6 +191,33 @@ std::vector<Migration> migrationsOf(const Model& model, const std::string& where
 	return migrations;
 }
 
+namespace {
+
+/// @brief Applies a split: one field's value becomes several fields.
+/// @param step The step.
+/// @param fields The record's fields.
+/// @param evaluate The expressions' evaluator.
+void applySplit(const MigrationStep& step, json& fields, const Evaluator& evaluate) {
+	const json value = valueAt(fields, step.fields[0]);
+	const json variables = {{"value", value}, {"record", fields}};
+	std::vector<json> parts;
+	for(const json& with : step.with) parts.push_back(valueOf(with, variables, evaluate));
+	fields.erase(step.fields[0]);
+	for(std::size_t i = 0; i < step.into.size(); ++i) put(fields, step.into[i], std::move(parts[i]));
+}
+
+/// @brief Applies a merge: several fields become one.
+/// @param step The step.
+/// @param fields The record's fields.
+/// @param evaluate The expressions' evaluator.
+void applyMerge(const MigrationStep& step, json& fields, const Evaluator& evaluate) {
+	json merged = valueOf(step.with, {{"value", nullptr}, {"record", fields}}, evaluate);
+	for(const std::string& field : step.fields) fields.erase(field);
+	put(fields, step.into[0], std::move(merged));
+}
+
+} // namespace
+
 void applyStep(const MigrationStep& step, json& fields, const Evaluator& evaluate, const json* archived) {
 	using Kind = MigrationStep::Kind;
 	switch(step.kind) {
@@ -204,21 +240,12 @@ void applyStep(const MigrationStep& step, json& fields, const Evaluator& evaluat
 	case Kind::Drop:
 		fields.erase(step.fields[0]);
 		return;
-	case Kind::Split: {
-		const json value = valueAt(fields, step.fields[0]);
-		const json variables = {{"value", value}, {"record", fields}};
-		std::vector<json> parts;
-		for(const json& with : step.with) parts.push_back(valueOf(with, variables, evaluate));
-		fields.erase(step.fields[0]);
-		for(std::size_t i = 0; i < step.into.size(); ++i) put(fields, step.into[i], std::move(parts[i]));
+	case Kind::Split:
+		applySplit(step, fields, evaluate);
 		return;
-	}
-	case Kind::Merge: {
-		json merged = valueOf(step.with, {{"value", nullptr}, {"record", fields}}, evaluate);
-		for(const std::string& field : step.fields) fields.erase(field);
-		put(fields, step.into[0], std::move(merged));
+	case Kind::Merge:
+		applyMerge(step, fields, evaluate);
 		return;
-	}
 	case Kind::Restore:
 		if(archived && archived->contains(step.into[0])) fields[step.into[0]] = (*archived)[step.into[0]];
 		return;

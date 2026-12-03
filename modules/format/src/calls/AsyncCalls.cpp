@@ -111,7 +111,7 @@ private:
 // NOLINTNEXTLINE(bugprone-exception-escape): cancelAll() only throws if memory runs out, which ends the program anyway
 AsyncCalls::~AsyncCalls() { cancelAll(); }
 
-bool AsyncCalls::start(const Running& s, const std::string& name, const Runtime::AsyncCall& function) {
+AsyncCalls::Pending AsyncCalls::pendingOf(const Running& s, const std::string& name) {
 	const json& step = s.step;
 	Pending call{nullptr,
 	             name,
@@ -129,6 +129,12 @@ bool AsyncCalls::start(const Running& s, const std::string& name, const Runtime:
 	if(step.contains("into")) call.into = s.target("into");
 	if(step.contains("loading")) call.loading = s.target("loading");
 	if(step.contains("progress")) call.progress = s.target("progress");
+	return call;
+}
+
+bool AsyncCalls::start(const Running& s, const std::string& name, const Runtime::AsyncCall& function) {
+	const json& step = s.step;
+	Pending call = pendingOf(s, name);
 	const json arguments = step.contains("with") ? s.value("with") : json::object();
 	const double timeout = step.contains("timeout") ? s.milliseconds("timeout") : 0.0;
 
@@ -152,15 +158,19 @@ bool AsyncCalls::start(const Running& s, const std::string& name, const Runtime:
 		deliver(id);
 		return true;
 	}
+	runOnWorker(id, body, timeout);
+	return true;
+}
+
+void AsyncCalls::runOnWorker(std::uint64_t id, std::function<void()> body, double timeout) {
 	if(!pool_)
 		pool_ = std::make_unique<WorkerPool>(std::clamp(std::thread::hardware_concurrency(), 2U, 4U), maxRunning);
-	if(pending_.size() > maxRunning || !pool_->run(body)) {
+	if(pending_.size() > maxRunning || !pool_->run(std::move(body))) {
 		failCall(id, "too many calls running (at most " + std::to_string(maxRunning) + ")");
-		return true;
+		return;
 	}
 	if(timeout > 0.0 && engine_.window)
 		pending_.at(id).timeout = engine_.scheduler.once(timeout, [this, id] { failCall(id, "timeout"); });
-	return true;
 }
 
 void AsyncCalls::cancel(const std::string& name) {
@@ -195,17 +205,19 @@ void AsyncCalls::deliver(std::uint64_t id) {
 	const Pending& running = it->second;
 	if(progressed && running.progress) write(*running.progress, *progressed, running.where + ".progress");
 	if(partialResult && running.into) write(*running.into, std::move(*partialResult), running.where + ".into");
-	if(finished) {
-		const Pending call = finish(it);
-		if(job.error) {
-			if(call.onError.is_null()) engine_.report(call.where + ".call: " + call.name + ": " + *job.error);
-			else runSteps(call, call.onError, "error", *job.error, call.where + ".onError");
-		} else if(job.result) {
-			if(call.into) write(*call.into, *job.result, call.where + ".into");
-			if(!call.then.is_null()) runSteps(call, call.then, "result", *job.result, call.where + ".then");
-		}
-	}
+	if(finished) ended(finish(it));
 	if(engine_.document.stateChanged()) engine_.reconciler.requestStateUpdate();
+}
+
+void AsyncCalls::ended(const Pending& call) {
+	const Job& job = *call.job;
+	if(job.error) {
+		if(call.onError.is_null()) engine_.report(call.where + ".call: " + call.name + ": " + *job.error);
+		else runSteps(call, call.onError, "error", *job.error, call.where + ".onError");
+	} else if(job.result) {
+		if(call.into) write(*call.into, *job.result, call.where + ".into");
+		if(!call.then.is_null()) runSteps(call, call.then, "result", *job.result, call.where + ".then");
+	}
 }
 
 void AsyncCalls::failCall(std::uint64_t id, const std::string& error) {

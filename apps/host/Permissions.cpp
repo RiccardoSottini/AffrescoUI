@@ -52,6 +52,42 @@ std::string kindName(const AppCapability& capability) {
 	return "audio";
 }
 
+namespace {
+
+/// @brief Gives a screen one capability the person allowed.
+/// @param screen The screen.
+/// @param capability The capability.
+/// @param silent Whether this is a screenshot run, which opens no sound.
+/// @return Why it couldn't be given, or std::nullopt if it was.
+std::optional<std::string> giveCapability(affresco::Screen& screen, const AppCapability& capability, bool silent) {
+	switch(capability.kind) {
+	case AppCapability::Kind::Network:
+		return screen.network().allow(capability.name);
+	case AppCapability::Kind::Folder:
+		screen.services().allowChosenRoot(capability.name, !capability.write);
+		break;
+	case AppCapability::Kind::Program:
+		return affresco::services::grantProgram(screen.services(), capability.name);
+	case AppCapability::Kind::Audio:
+		if(!silent) static_cast<void>(screen.audio()); // nullptr in a build without audio: its steps then say so
+		break;
+	case AppCapability::Kind::Assistant: // the host attaches its agent (host.cpp)
+		break;
+	case AppCapability::Kind::Files:
+		screen.allowFileDialogs(true);
+		break;
+	case AppCapability::Kind::Windows:
+		screen.allowOtherWindows(true);
+		break;
+	case AppCapability::Kind::Channels:
+		screen.allowChannels(true);
+		break;
+	}
+	return std::nullopt;
+}
+
+} // namespace
+
 /// @brief What the prompt screen shows: the app's name and each capability asked, all checked to start (the person
 /// unchecks what they don't want; closing the window allows nothing).
 /// @param app The app.
@@ -130,33 +166,7 @@ void applyGrants(affresco::Screen& screen, const affresco::format::AppManifest& 
 	screen.allowChannels(false);
 	for(const AppCapability& capability : app.capabilities) {
 		if(!allowed.contains(capability.key())) continue;
-		std::optional<std::string> refused;
-		switch(capability.kind) {
-		case AppCapability::Kind::Network:
-			refused = screen.network().allow(capability.name);
-			break;
-		case AppCapability::Kind::Folder:
-			screen.services().allowChosenRoot(capability.name, !capability.write);
-			break;
-		case AppCapability::Kind::Program:
-			refused = affresco::services::grantProgram(screen.services(), capability.name);
-			break;
-		case AppCapability::Kind::Audio:
-			if(!silent) static_cast<void>(screen.audio()); // nullptr in a build without audio: its steps then say so
-			break;
-		case AppCapability::Kind::Assistant: // the host attaches its agent (host.cpp)
-			break;
-		case AppCapability::Kind::Files:
-			screen.allowFileDialogs(true);
-			break;
-		case AppCapability::Kind::Windows:
-			screen.allowOtherWindows(true);
-			break;
-		case AppCapability::Kind::Channels:
-			screen.allowChannels(true);
-			break;
-		}
-		if(refused)
+		if(const std::optional<std::string> refused = giveCapability(screen, capability, silent))
 			std::cerr << "affrescoui_launcher: " << capability.key() << " allowed, but not given: " << *refused << '\n';
 	}
 }

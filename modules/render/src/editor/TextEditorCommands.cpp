@@ -8,9 +8,11 @@
 #include "editor/TextEditorShared.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace affresco {
@@ -63,6 +65,13 @@ void shiftColumn(TextPosition& at, std::size_t line, std::size_t column, long ch
 	at.column = static_cast<std::size_t>(std::max(static_cast<long>(column), static_cast<long>(at.column) + change));
 }
 
+/// @brief A position moved by whole lines.
+/// @param at The position.
+/// @param by Lines down (negative: up).
+TextPosition movedBy(TextPosition at, long by) noexcept {
+	return {static_cast<std::size_t>(static_cast<long>(at.line) + by), at.column};
+}
+
 } // namespace
 
 const std::vector<std::string_view>& TextEditor::commandNames() {
@@ -81,37 +90,60 @@ const std::vector<std::string_view>& TextEditor::commandNames() {
 }
 
 bool TextEditor::runCommand(std::string_view name) {
-	if(name == "expandToLine") {
-		const auto [from, to] = selection();
-		std::size_t end = selectedLines().second + 1;
-		if(hasSelection() && from.column == 0 && to.column == 0) end = to.line + 1; // whole lines: one more
-		clearCursors();
-		anchor_ = {from.line, 0};
-		moveCaret(end < lines_.size() ? Position{end, 0} : Position{lines_.size() - 1, lines_.back().size()}, true);
-	} else if(name == "expandToWord") {
-		if(!hasSelection()) selectWord(caret_);
-	} else if(name == "selectAllOccurrences") {
-		if(!hasSelection()) selectWord(caret_);
-		for(std::size_t before = SIZE_MAX; before != cursors_.size();) {
-			before = cursors_.size();
-			selectNextOccurrence();
-		}
-		onCaretMoved(caret_);
-	} else if(name == "splitIntoLines") {
-		const auto [from, to] = selection();
-		if(from.line == to.line) return true;
-		clearCursors();
-		setSelection(from, {from.line, lines_[from.line].size()});
-		for(std::size_t line = from.line + 1; line <= to.line; ++line)
-			if(line < to.line || to.column > 0)
-				addCursor({{line, 0}, {line, line == to.line ? to.column : lines_[line].size()}});
-		revealCaret();
-		onCaretMoved(caret_);
-	} else if(name == "insertLineBefore" || name == "insertLineAfter") {
-		insertLine(name == "insertLineAfter");
-	} else if(name == "toggleComment") toggleComment("//");
-	else return viewCommand(name) || lineCommand(name) || textCommand(name) || editCommand(name);
-	return true;
+	/// @brief One of the editor's own commands: its name and what it runs.
+	struct Command {
+		std::string_view label{};           ///< Its name.
+		void (*run)(TextEditor&) = nullptr; ///< Runs it.
+	};
+	static constexpr std::array<Command, 7> commands{{
+	    {"expandToLine", [](TextEditor& editor) { editor.expandToLine(); }},
+	    {"expandToWord", [](TextEditor& editor) { editor.expandToWord(); }},
+	    {"selectAllOccurrences", [](TextEditor& editor) { editor.selectAllOccurrences(); }},
+	    {"splitIntoLines", [](TextEditor& editor) { editor.splitIntoLines(); }},
+	    {"insertLineBefore", [](TextEditor& editor) { editor.insertLine(false); }},
+	    {"insertLineAfter", [](TextEditor& editor) { editor.insertLine(true); }},
+	    {"toggleComment", [](TextEditor& editor) { editor.toggleComment("//"); }},
+	}};
+	for(const Command& command : commands) {
+		if(command.label != name) continue;
+		command.run(*this);
+		return true;
+	}
+	return viewCommand(name) || lineCommand(name) || textCommand(name) || editCommand(name);
+}
+
+void TextEditor::expandToLine() {
+	const auto [from, to] = selection();
+	std::size_t end = selectedLines().second + 1;
+	if(hasSelection() && from.column == 0 && to.column == 0) end = to.line + 1; // whole lines: one more
+	clearCursors();
+	anchor_ = {from.line, 0};
+	moveCaret(end < lines_.size() ? Position{end, 0} : Position{lines_.size() - 1, lines_.back().size()}, true);
+}
+
+void TextEditor::expandToWord() {
+	if(!hasSelection()) selectWord(caret_);
+}
+
+void TextEditor::selectAllOccurrences() {
+	if(!hasSelection()) selectWord(caret_);
+	for(std::size_t before = SIZE_MAX; before != cursors_.size();) {
+		before = cursors_.size();
+		selectNextOccurrence();
+	}
+	onCaretMoved(caret_);
+}
+
+void TextEditor::splitIntoLines() {
+	const auto [from, to] = selection();
+	if(from.line == to.line) return;
+	clearCursors();
+	setSelection(from, {from.line, lines_[from.line].size()});
+	for(std::size_t line = from.line + 1; line <= to.line; ++line)
+		if(line < to.line || to.column > 0)
+			addCursor({{line, 0}, {line, line == to.line ? to.column : lines_[line].size()}});
+	revealCaret();
+	onCaretMoved(caret_);
 }
 
 void TextEditor::insertLine(bool after) {
@@ -148,21 +180,27 @@ void TextEditor::selectRange(Position anchor, Position caret) {
 	onCaretMoved(caret_); // even if it was there: a screen asking for it may need the answer
 }
 
+std::pair<bool, std::size_t> TextEditor::commentedAt(std::size_t first, std::size_t last,
+                                                     std::u32string_view mark) const {
+	bool commented = true;
+	std::size_t indent = SIZE_MAX;
+	for(std::size_t line = first; line <= last; ++line) {
+		const std::u32string& text = lines_[line]; // indentOf() reads the same line: still in the cache
+		if(std::ranges::all_of(text, isBlank)) continue;
+		const std::size_t at = indentOf(line);
+		indent = std::min(indent, at);
+		commented = commented && text.compare(at, mark.size(), mark) == 0;
+	}
+	return {commented, indent};
+}
+
 void TextEditor::toggleComment(std::string_view prefix) {
 	if(!editable() || prefix.empty()) return;
 	clearCursors();
 	const std::u32string mark = detail::fromUtf8(prefix);
 	const auto [first, last] = selectedLines();
 	// Comment out unless every non-blank line already starts with the prefix, at the smallest indentation
-	bool commented = true;
-	std::size_t indent = SIZE_MAX;
-	for(std::size_t line = first; line <= last; ++line) {
-		const std::u32string& text = lines_[line];
-		if(std::ranges::all_of(text, isBlank)) continue;
-		const std::size_t at = indentOf(line);
-		indent = std::min(indent, at);
-		commented = commented && text.compare(at, mark.size(), mark) == 0;
-	}
+	const auto [commented, indent] = commentedAt(first, last, mark);
 	if(indent == SIZE_MAX) return; // only blank lines
 	beginEdit(Edit::Other);
 	for(std::size_t line = first; line <= last; ++line) {
@@ -194,69 +232,96 @@ void TextEditor::replaceLines(std::size_t first, std::size_t last, const std::ve
 }
 
 bool TextEditor::lineCommand(std::string_view name) {
-	static const std::set<std::string_view> names = {"duplicateLines", "deleteLines", "moveLinesUp",  "moveLinesDown",
-	                                                 "joinLines",      "sortLines",   "reverseLines", "uniqueLines"};
-	if(!names.contains(name)) return false;
+	/// @brief A command on the selected lines: its name and what it runs, given the first and last of them.
+	struct Command {
+		std::string_view label{};                                     ///< Its name.
+		void (*run)(TextEditor&, std::size_t, std::size_t) = nullptr; ///< Runs it.
+	};
+	static constexpr std::array<Command, 8> commands{{
+	    {"duplicateLines", [](TextEditor& editor, auto first, auto last) { editor.duplicateLines(first, last); }},
+	    {"deleteLines", [](TextEditor& editor, auto first, auto last) { editor.deleteLines(first, last); }},
+	    {"moveLinesUp", [](TextEditor& editor, auto first, auto last) { editor.moveLines(first, last, false); }},
+	    {"moveLinesDown", [](TextEditor& editor, auto first, auto last) { editor.moveLines(first, last, true); }},
+	    {"joinLines", [](TextEditor& editor, auto first, auto last) { editor.joinLines(first, last); }},
+	    {"sortLines",
+		 [](TextEditor& editor, auto first, auto last) { editor.rearrangeLines(first, last, "sortLines"); }},
+	    {"reverseLines",
+		 [](TextEditor& editor, auto first, auto last) { editor.rearrangeLines(first, last, "reverseLines"); }},
+	    {"uniqueLines",
+		 [](TextEditor& editor, auto first, auto last) { editor.rearrangeLines(first, last, "uniqueLines"); }},
+	}};
+	decltype(Command::run) run = nullptr;
+	for(const Command& command : commands)
+		if(command.label == name) run = command.run;
+	if(run == nullptr) return false;
 	if(!editable()) return true;
 	clearCursors();
-	auto [first, last] = selectedLines();
-	const auto range = [this](std::size_t from, std::size_t to) {
-		std::vector<std::u32string> block;
-		for(std::size_t line = from; line <= to; ++line) block.push_back(lines_[line]);
-		return block;
-	};
-	const auto moved = [](Position p, long by) {
-		return Position{static_cast<std::size_t>(static_cast<long>(p.line) + by), p.column};
-	};
-	if(name == "duplicateLines") {
-		std::vector<std::u32string> block = range(first, last);
-		const long size = static_cast<long>(block.size());
-		const std::vector<std::u32string> again = range(first, last); // a vector's own range can't be inserted in it
-		block.insert(block.end(), again.begin(), again.end());
-		replaceLines(first, last, block, moved(anchor_, size), moved(caret_, size));
-	} else if(name == "deleteLines") {
-		beginEdit(Edit::Other);
-		const std::size_t column = caret_.column;
-		if(last + 1 < lines_.size()) erase({first, 0}, {last + 1, 0});
-		else if(first > 0) erase({first - 1, lines_[first - 1].size()}, {last, lines_[last].size()});
-		else erase({0, 0}, {last, lines_[last].size()});
-		const std::size_t line = std::min(first, lines_.size() - 1);
-		caret_ = anchor_ = {line, std::min(column, lines_[line].size())};
-		endEdit();
-	} else if(name == "moveLinesUp" || name == "moveLinesDown") {
-		const bool down = name == "moveLinesDown";
-		if(down ? last + 1 >= lines_.size() : first == 0) return true;
-		std::vector<std::u32string> block = range(first, last);
-		if(down) block.insert(block.begin(), lines_[last + 1]);
-		else block.push_back(lines_[first - 1]);
-		replaceLines(down ? first : first - 1, down ? last + 1 : last, block, moved(anchor_, down ? 1 : -1),
-		             moved(caret_, down ? 1 : -1));
-	} else if(name == "joinLines") {
-		if(first == last) ++last;
-		if(last >= lines_.size()) return true;
-		std::u32string joined = lines_[first];
-		std::size_t at = joined.size();
-		for(std::size_t line = first + 1; line <= last; ++line) {
-			const std::u32string& next = lines_[line];
-			const std::size_t start = std::min(indentOf(line), next.size());
-			while(!joined.empty() && isBlank(joined.back())) joined.pop_back();
-			if(!joined.empty() && start < next.size()) joined += U' ';
-			at = joined.size();
-			joined += next.substr(start);
-		}
-		replaceLines(first, last, {joined}, {first, at}, {first, at});
-	} else {
-		if(first == last) first = 0, last = lines_.size() - 1; // no lines selected: the whole text
-		std::vector<std::u32string> block = range(first, last);
-		if(name == "sortLines") std::ranges::sort(block);
-		else if(name == "reverseLines") std::ranges::reverse(block);
-		else {
-			std::set<std::u32string> seen;
-			std::erase_if(block, [&seen](const std::u32string& line) { return !seen.insert(line).second; });
-		}
-		replaceLines(first, last, block, {first, 0}, {first + block.size() - 1, block.back().size()});
-	}
+	const auto [first, last] = selectedLines();
+	run(*this, first, last);
 	return true;
+}
+
+std::vector<std::u32string> TextEditor::linesIn(std::size_t first, std::size_t last) const {
+	std::vector<std::u32string> block;
+	block.reserve(last - first + 1);
+	for(std::size_t line = first; line <= last; ++line) block.push_back(lines_[line]);
+	return block;
+}
+
+void TextEditor::duplicateLines(std::size_t first, std::size_t last) {
+	std::vector<std::u32string> block = linesIn(first, last);
+	const long size = static_cast<long>(block.size());
+	const std::vector<std::u32string> again = linesIn(first, last); // a vector's own range can't be inserted in it
+	block.insert(block.end(), again.begin(), again.end());
+	replaceLines(first, last, block, movedBy(anchor_, size), movedBy(caret_, size));
+}
+
+void TextEditor::deleteLines(std::size_t first, std::size_t last) {
+	beginEdit(Edit::Other);
+	const std::size_t column = caret_.column;
+	if(last + 1 < lines_.size()) erase({first, 0}, {last + 1, 0});
+	else if(first > 0) erase({first - 1, lines_[first - 1].size()}, {last, lines_[last].size()});
+	else erase({0, 0}, {last, lines_[last].size()});
+	const std::size_t line = std::min(first, lines_.size() - 1);
+	caret_ = anchor_ = {line, std::min(column, lines_[line].size())};
+	endEdit();
+}
+
+void TextEditor::moveLines(std::size_t first, std::size_t last, bool down) {
+	if(down ? last + 1 >= lines_.size() : first == 0) return;
+	std::vector<std::u32string> block = linesIn(first, last);
+	if(down) block.insert(block.begin(), lines_[last + 1]);
+	else block.push_back(lines_[first - 1]);
+	replaceLines(down ? first : first - 1, down ? last + 1 : last, block, movedBy(anchor_, down ? 1 : -1),
+	             movedBy(caret_, down ? 1 : -1));
+}
+
+void TextEditor::joinLines(std::size_t first, std::size_t last) {
+	if(first == last) ++last;
+	if(last >= lines_.size()) return;
+	std::u32string joined = lines_[first];
+	std::size_t at = joined.size();
+	for(std::size_t line = first + 1; line <= last; ++line) {
+		const std::u32string& next = lines_[line];
+		const std::size_t start = std::min(indentOf(line), next.size());
+		while(!joined.empty() && isBlank(joined.back())) joined.pop_back();
+		if(!joined.empty() && start < next.size()) joined += U' ';
+		at = joined.size();
+		joined += next.substr(start);
+	}
+	replaceLines(first, last, {joined}, {first, at}, {first, at});
+}
+
+void TextEditor::rearrangeLines(std::size_t first, std::size_t last, std::string_view how) {
+	if(first == last) first = 0, last = lines_.size() - 1; // no lines selected: the whole text
+	std::vector<std::u32string> block = linesIn(first, last);
+	if(how == "sortLines") std::ranges::sort(block);
+	else if(how == "reverseLines") std::ranges::reverse(block);
+	else {
+		std::set<std::u32string> seen;
+		std::erase_if(block, [&seen](const std::u32string& line) { return !seen.insert(line).second; });
+	}
+	replaceLines(first, last, block, {first, 0}, {first + block.size() - 1, block.back().size()});
 }
 
 bool TextEditor::textCommand(std::string_view name) {

@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -231,7 +232,9 @@ TEST_CASE("surfaces: a picture at a fixed scale draws its surfaces at that scale
 		return std::make_unique<FunctionSurface>([&scales](SurfaceFrame& frame) { scales.push_back(frame.scale); });
 	});
 	view.setSize(affresco::px(40.0f), affresco::px(40.0f));
-	const std::filesystem::path picture = std::filesystem::temp_directory_path() / "affrescoui-surface-scale.ppm";
+	const std::filesystem::path picture =
+	    std::filesystem::temp_directory_path() /
+	    ("affrescoui-surface-scale-" + std::to_string(std::random_device{}()) + ".ppm");
 	REQUIRE(window.saveScreenshot(picture, 2));
 	REQUIRE_FALSE(scales.empty());
 	CHECK(scales.back() == 2.0f);

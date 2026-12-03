@@ -7,11 +7,13 @@
 
 #include <array>
 #include <compare>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace affresco {
@@ -108,6 +110,15 @@ public:
 	/// @brief Replaces the whole text.
 	/// @param utf8 The new text.
 	void assign(std::string_view utf8);
+	/// @brief Replaces the whole text with a string the caller gives away: a large one becomes the text's storage
+	/// without a copy (see assign(std::string_view) for the rest). Only an rvalue std::string picks this overload.
+	/// @param utf8 The new text; it is copied when it is small (under 64 KiB), larger than 64 MiB or holds much spare
+	/// room, and repaired into a new string first if it is not valid UTF-8.
+	template <class String>
+	    requires std::same_as<String, std::string>
+	void assign(String&& utf8) {
+		assignOwned(std::forward<String>(utf8));
+	}
 
 	/* Undo: edits made between beginStep() and endStep() are one step; other edits forget the history */
 
@@ -149,6 +160,21 @@ private:
 	/// @param length Bytes to remove.
 	/// @param utf8 Valid UTF-8 to insert.
 	void replace(std::size_t offset, std::size_t length, std::string_view utf8);
+	/// @brief The same, given the bytes to keep: the text may take the string itself (see detail::PieceTree::insert).
+	/// @param offset Where.
+	/// @param length Bytes to remove.
+	/// @param utf8 Valid UTF-8 to insert.
+	void replace(std::size_t offset, std::size_t length, std::string&& utf8);
+	/// @brief What replace() changes, worked out before it changes anything, and the operation recorded or the history
+	/// forgotten, as an edit outside a step requires.
+	/// @param offset Where.
+	/// @param length Bytes to remove.
+	/// @param utf8 The valid UTF-8 to insert.
+	/// @return The change, its new end included.
+	[[nodiscard]] TextChange prepareReplace(std::size_t offset, std::size_t length, std::string_view utf8);
+	/// @brief assign() of a string the caller gives away.
+	/// @param utf8 The new text.
+	void assignOwned(std::string&& utf8);
 	/// @brief Adds an operation to the step being recorded, joined with the one before it when they touch.
 	/// @param operation The operation.
 	void record(Operation operation);

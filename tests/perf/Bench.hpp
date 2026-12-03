@@ -166,6 +166,11 @@ struct Group {
 /// @return The groups.
 [[nodiscard]] std::vector<Group> engineGroups();
 
+/// @brief The media groups, which need no window (media.cpp): scene3d (world matrices of large scenes) and audio
+/// (voices mixed and a sound rendered on a pulled engine, when the audio module is built).
+/// @return The groups.
+[[nodiscard]] std::vector<Group> mediaGroups();
+
 /// @brief The "history" group's workloads (history.cpp): 10,000 small commits on the Kanban template.
 /// @param context The context.
 /// @return The workloads.
@@ -202,10 +207,20 @@ struct Group {
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> searchWorkloads(Context&);
 
+/// @brief The "data" group's workloads (data.cpp): the data store alone, one record written and its queries brought up
+/// to date over 400 and 10,000 records (with and without a unique field), and one write with a full journal.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> dataWorkloads(Context& context);
+
 /// @brief The "syntax" group's workloads (syntax.cpp): a 100,000-line C++ file parsed and highlighted, and one
 /// keystroke in it parsed again and its screen highlighted, with a budget checked when AFFRESCOUI_PERF_BUDGETS is set.
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> syntaxWorkloads(Context&);
+
+/// @brief The "net" group's workloads (net.cpp): bursts of 10,000 and 400,000 small masked WebSocket frames read by
+/// the server's frame reader, with no socket.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> netWorkloads(Context& /*context*/);
 
 /// @brief The "editor" group's workloads (editor.cpp): typing in 1,000 and 100,000 lines and scrolling 10,000 and
 /// 1,000,000 on hidden windows, each operation drawn, with 99th-percentile budgets checked when AFFRESCOUI_PERF_BUDGETS is set.

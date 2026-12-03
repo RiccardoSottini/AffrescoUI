@@ -6,9 +6,13 @@
 #include "gl/Context.hpp"
 #include "gl/QuadRenderer.hpp"
 
+#include "affresco/core/Log.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string>
+#include <utility>
 
 namespace affresco::gl {
 
@@ -51,8 +55,7 @@ Rect regionOf(const PixelRect& pixels, const detail::Frame& frame, platform::Pix
 class OpenGlRenderer final : public detail::Renderer {
 public:
 	void draw(const detail::Frame& frame, platform::PixelSize size) override {
-		render(screen_, frame, size);
-		screen_.canvas.copyToWindow(output_);
+		if(render(screen_, frame, size)) screen_.canvas.copyToWindow(output_);
 	}
 
 	[[nodiscard]] std::vector<std::uint8_t> readBack(platform::PixelSize size) override {
@@ -72,7 +75,8 @@ public:
 	[[nodiscard]] std::vector<std::uint8_t> drawFromScratch(const detail::Frame& frame,
 	                                                        platform::PixelSize size) override {
 		Canvas canvas;
-		canvas.resize(size.width, size.height);
+		canvas.resize(size.width, size.height, quads_.limits().renderbufferSide);
+		if(!canvas.holds()) return {}; // past the driver's limit: no pixels
 		canvas.addStencil();
 		canvas.bind();
 		beginFrame(size.width, size.height);
@@ -104,7 +108,8 @@ private:
 	/// @param target The target.
 	/// @param frame The frame.
 	/// @param size The target's size, in pixels.
-	void render(Target& target, const detail::Frame& frame, platform::PixelSize size) {
+	/// @return Whether its canvas holds the frame; if not (a size past the driver's limit), see drawWithoutCanvas().
+	bool render(Target& target, const detail::Frame& frame, platform::PixelSize size) {
 		// The text's raster scale is the target's: a screenshot at another scale than the display records again
 		const float pixelScale = static_cast<float>(size.width) / static_cast<float>(std::max(frame.width, 1));
 		const detail::Refreshed refreshed = quads_.refresh(frame, pixelScale);
@@ -112,11 +117,30 @@ private:
 		addDamage(offscreen_, frame, refreshed);
 
 		const int shaders = (refreshed.shapes ? 1 : 0) + (refreshed.color ? 2 : 0);
-		const bool created = target.canvas.resize(size.width, size.height);
+		const bool created = target.canvas.resize(size.width, size.height, quads_.limits().renderbufferSide);
+		if(!target.canvas.holds()) {
+			drawWithoutCanvas(target, frame, refreshed, size);
+			return false;
+		}
 		// The screenshots' canvas always has one, as the frame drawn from scratch it is compared with does: a driver
 		// may round the same quads otherwise (Mesa's llvmpipe on x86 takes its linear path only without one)
 		if(refreshed.transformed || &target == &offscreen_) target.canvas.addStencil();
-		bool full = target.full || created || shaders != target.shaders;
+		target.canvas.bind();
+		drawDamage(target, frame, refreshed, size, target.full || created || shaders != target.shaders);
+		target.full = false;
+		target.damage.reset();
+		target.shaders = shaders;
+		return true;
+	}
+
+	/// @brief Draws a target's damage into its canvas (bound): whole if full or the damage covers most of it.
+	/// @param target The target.
+	/// @param frame The frame.
+	/// @param refreshed What refreshing the geometry found: the shaders the frame needs.
+	/// @param size The target's size, in pixels.
+	/// @param full Whether everything is to be drawn anyway.
+	void drawDamage(const Target& target, const detail::Frame& frame, const detail::Refreshed& refreshed,
+	                platform::PixelSize size, bool full) {
 		std::optional<PixelRect> pixels;
 		if(!full && target.damage) {
 			pixels = pixelsOf(*target.damage, frame, size);
@@ -124,7 +148,6 @@ private:
 			                    (static_cast<float>(size.width) * static_cast<float>(size.height));
 			full = share > fullFrameShare;
 		}
-		target.canvas.bind();
 		if(full) {
 			beginFrame(size.width, size.height);
 			quads_.draw(frame, std::nullopt, refreshed.shapes, refreshed.color);
@@ -133,15 +156,35 @@ private:
 			quads_.draw(frame, regionOf(*pixels, frame, size), refreshed.shapes, refreshed.color);
 			endRegion();
 		}
-		target.full = false;
+	}
+
+	/// @brief A frame whose size has no canvas (below a pixel, or past the driver's largest renderbuffer): the window's
+	/// is drawn whole straight into the window, a screenshot gets no pixels. Past the limit, logged once.
+	/// @param target The target.
+	/// @param frame The frame.
+	/// @param refreshed What refreshing the geometry found.
+	/// @param size The target's size, in pixels.
+	void drawWithoutCanvas(Target& target, const detail::Frame& frame, const detail::Refreshed& refreshed,
+	                       platform::PixelSize size) {
+		target.full = true; // a canvas made later has none of it
 		target.damage.reset();
-		target.shaders = shaders;
+		if(size.width < 1 || size.height < 1) return; // nothing to draw
+		if(!std::exchange(warned_, true))
+			log(LogLevel::Warning, "AffrescoUI: a frame of " + std::to_string(size.width) + "x" +
+			                           std::to_string(size.height) + " pixels is larger than the driver's largest " +
+			                           "renderbuffer (" + std::to_string(quads_.limits().renderbufferSide) +
+			                           "): it is drawn without keeping it");
+		if(&target != &screen_) return;
+		glBindFramebuffer(GL_FRAMEBUFFER, output_);
+		beginFrame(size.width, size.height);
+		quads_.draw(frame, std::nullopt, refreshed.shapes, refreshed.color);
 	}
 
 	QuadRenderer quads_;  ///< Draws the panels.
 	Target screen_;       ///< The window's frames, copied to the window.
 	Target offscreen_;    ///< Screenshots at a fixed scale.
 	unsigned output_ = 0; ///< Where the window's frames are copied: see setOutputFramebuffer().
+	bool warned_ = false; ///< A frame past the driver's largest renderbuffer was logged.
 };
 
 } // namespace

@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -95,6 +96,52 @@ void strokePathLine(Painter& painter, const VectorPath::Contour& contour, Color 
 	painter.fillMesh(mesh, {}, color);
 }
 
+/// @brief Whether a tool drags a marquee: the selection's rectangle and ellipse, and shape.
+/// @param gesture The tool's gesture.
+/// @return true for those.
+[[nodiscard]] bool dragsMarquee(editing::Gesture gesture) noexcept {
+	using editing::Gesture;
+	return gesture == Gesture::selectRectangle || gesture == Gesture::selectEllipse || gesture == Gesture::shape;
+}
+
+/// @brief Whether a tool traces a path of points: the lassos and quick select.
+/// @param gesture The tool's gesture.
+/// @return true for those.
+[[nodiscard]] bool tracesPath(editing::Gesture gesture) noexcept {
+	using editing::Gesture;
+	return gesture == Gesture::lasso || gesture == Gesture::polygonLasso || gesture == Gesture::quickSelect;
+}
+
+/// @brief The box selection-box or layer-box shows: the one being dragged, else the active layer's or the
+/// selection's bounds.
+/// @param image The image.
+/// @return The box (left, top, right, bottom in document pixels), or none when there is nothing to frame.
+[[nodiscard]] std::optional<std::array<float, 4>> shownBox(const editing::ImageDocument& image) {
+	if(image.press.down && image.boxHandle >= 0) return image.boxNow;
+	if(image.settings.gesture == editing::Gesture::layerBox) return editing::activeLayerBox(image);
+	const imaging::Document& document = image.canvas->document();
+	if(!document.hasSelection()) return std::nullopt;
+	const auto [x, y, width, height] = imaging::selectionBounds(document);
+	return std::array<float, 4>{static_cast<float>(x), static_cast<float>(y), static_cast<float>(x + width),
+	                            static_cast<float>(y + height)};
+}
+
+/// @brief A box's eight handles: squares at its corners and the middles of its sides.
+/// @param painter The painter.
+/// @param frame The box, in window units.
+void paintHandles(Painter& painter, const Rect& frame) {
+	constexpr float side = 7.0f; // a handle's square, in window units
+	const float middleX = (frame.left + frame.right) / 2.0f, middleY = (frame.top + frame.bottom) / 2.0f;
+	for(const Vec2 handle : {Vec2{frame.left, frame.top}, Vec2{middleX, frame.top}, Vec2{frame.right, frame.top},
+	                         Vec2{frame.right, middleY}, Vec2{frame.right, frame.bottom}, Vec2{middleX, frame.bottom},
+	                         Vec2{frame.left, frame.bottom}, Vec2{frame.left, middleY}}) {
+		const Rect square{std::round(handle.x - side / 2.0f), std::round(handle.y - side / 2.0f),
+		                  std::round(handle.x + side / 2.0f), std::round(handle.y + side / 2.0f)};
+		painter.fillRect(square, Color{1.0f, 1.0f, 1.0f, 1.0f});
+		painter.strokeRoundedRect(square, {}, 1.0f, underline);
+	}
+}
+
 } // namespace
 
 void RasterView::paint(Painter& painter) const {
@@ -142,13 +189,11 @@ void RasterView::paintOutline(Painter& painter, const editing::ImageDocument& im
 	VectorPath::Contour contour;
 	const bool ellipse = gesture == Gesture::selectEllipse ||
 	                     (gesture == Gesture::shape && image.settings.vector.shape == imaging::ShapeKind::ellipse);
-	if(press.down && !press.pan &&
-	   (gesture == Gesture::selectRectangle || gesture == Gesture::selectEllipse || gesture == Gesture::shape)) {
+	if(press.down && !press.pan && dragsMarquee(gesture)) {
 		const Rect box =
 		    between(toWindow(image, press.boxFrom.x, press.boxFrom.y), toWindow(image, press.boxTo.x, press.boxTo.y));
 		contour = marqueeContour(box, ellipse);
-	} else if(!image.path.empty() &&
-	          (gesture == Gesture::lasso || gesture == Gesture::polygonLasso || gesture == Gesture::quickSelect)) {
+	} else if(!image.path.empty() && tracesPath(gesture)) {
 		for(const imaging::Point& point : image.path) addPoint(contour, toWindow(image, point.x, point.y));
 		if(gesture == Gesture::polygonLasso && hovered_) addPoint(contour, pointer_); // the edge being placed
 	}
@@ -213,18 +258,9 @@ void RasterView::paintAnchors(Painter& painter, const editing::ImageDocument& im
 void RasterView::paintSelectionBox(Painter& painter, const editing::ImageDocument& image) const {
 	if(image.settings.gesture != editing::Gesture::selectionBox && image.settings.gesture != editing::Gesture::layerBox)
 		return;
-	std::array<float, 4> box = image.boxNow;
-	if((!image.press.down || image.boxHandle < 0) && image.settings.gesture == editing::Gesture::layerBox) {
-		const auto layerBox = editing::activeLayerBox(image);
-		if(!layerBox) return;
-		box = *layerBox;
-	} else if(!image.press.down || image.boxHandle < 0) {
-		const imaging::Document& document = image.canvas->document();
-		if(!document.hasSelection()) return;
-		const auto [x, y, width, height] = imaging::selectionBounds(document);
-		box = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(x + width),
-		       static_cast<float>(y + height)};
-	}
+	const auto shown = shownBox(image);
+	if(!shown) return;
+	const std::array<float, 4>& box = *shown;
 	const Rect frame = between(toWindow(image, box[0], box[1]), toWindow(image, box[2], box[3]));
 	const bool turning = image.press.down && image.boxHandle == 9;
 	const double turn = turning ? image.boxAngle * std::numbers::pi / 180.0 : 0.0;
@@ -245,17 +281,7 @@ void RasterView::paintSelectionBox(Painter& painter, const editing::ImageDocumen
 	const Rect circle{knob.x - 4.0f, knob.y - 4.0f, knob.x + 4.0f, knob.y + 4.0f};
 	painter.fillRoundedRect(circle, CornerRadii::all(4.0f), Color{1.0f, 1.0f, 1.0f, 1.0f});
 	painter.strokeRoundedRect(circle, CornerRadii::all(4.0f), 1.0f, underline);
-	if(turning) return;
-	constexpr float side = 7.0f; // a handle's square, in window units
-	const float middleX = (frame.left + frame.right) / 2.0f, middleY = (frame.top + frame.bottom) / 2.0f;
-	for(const Vec2 handle : {Vec2{frame.left, frame.top}, Vec2{middleX, frame.top}, Vec2{frame.right, frame.top},
-	                         Vec2{frame.right, middleY}, Vec2{frame.right, frame.bottom}, Vec2{middleX, frame.bottom},
-	                         Vec2{frame.left, frame.bottom}, Vec2{frame.left, middleY}}) {
-		const Rect square{std::round(handle.x - side / 2.0f), std::round(handle.y - side / 2.0f),
-		                  std::round(handle.x + side / 2.0f), std::round(handle.y + side / 2.0f)};
-		painter.fillRect(square, Color{1.0f, 1.0f, 1.0f, 1.0f});
-		painter.strokeRoundedRect(square, {}, 1.0f, underline);
-	}
+	if(!turning) paintHandles(painter, frame);
 }
 
 void RasterView::paintBrush(Painter& painter, const editing::ImageDocument& image) const {

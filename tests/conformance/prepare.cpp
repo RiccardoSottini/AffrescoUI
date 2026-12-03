@@ -4,10 +4,12 @@
 #include "prepare.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <unordered_map>
 
@@ -209,73 +211,62 @@ private:
 	std::string error_;                ///< See error().
 };
 
-/// @brief The calls the language has no value for, by the word they start with (a list's first word, its namespace
-/// dropped when it is `clojure.core`), and the reason an assertion holding one is out of scope. One row per word.
+// The calls the language has no value for, one list per reason an assertion holding one is out of scope (a key of
+// run.py's REASONS), by the word they start with: a list's first word, its namespace dropped when it is `clojure.core`.
+
+/// Numbers are JSON's: a big integer, a big decimal, a ratio.
+constexpr auto numberCalls = std::to_array<std::string_view>({"bigint", "bigdec", "rationalize"});
+/// A character as its own kind, and whether a value is one: a character reads as a string here.
+constexpr auto characterCalls = std::to_array<std::string_view>({"char", "char?"});
+/// There are no vars: a symbol's var, a var made in a namespace.
+constexpr auto varCalls = std::to_array<std::string_view>({"var", "resolve", "intern"});
+/// Nothing changes a value: atoms made, changed and set; volatiles; a collection changed in place (conj! and
+/// persistent! need a transient).
+constexpr auto mutationCalls = std::to_array<std::string_view>(
+    {"atom", "swap!", "swap-vals!", "reset!", "reset-vals!", "volatile!", "vswap!", "vreset!", "transient"});
+/// Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and the
+/// portability namespace's lazy-seq? (whether a value is a lazy sequence).
+constexpr auto lazinessCalls =
+    std::to_array<std::string_view>({"lazy-seq", "iterate", "cycle", "repeatedly", "realized?", "lazy-seq?"});
+/// The host's: a class, an object, a method as a function; threads, their values and states; a lock.
+constexpr auto hostCalls =
+    std::to_array<std::string_view>({"instance?", "new", "memfn", "future", "future-call", "promise", "deliver",
+	                                 "agent", "send", "send-off", "pmap", "pcalls", "pvalues", "locking"});
+/// The host's arrays.
+constexpr auto arrayCalls = std::to_array<std::string_view>(
+    {"aclone", "aget", "aset", "alength", "amap", "areduce", "make-array", "into-array", "to-array", "to-array-2d",
+	 "object-array", "int-array", "long-array", "short-array", "byte-array", "char-array", "float-array",
+	 "double-array", "boolean-array"});
+/// There is no metadata to read back: metadata read, given, changed and set.
+constexpr auto metadataCalls =
+    std::to_array<std::string_view>({"meta", "with-meta", "vary-meta", "alter-meta!", "reset-meta!"});
+/// One flat space of names per program.
+constexpr auto namespaceCalls = std::to_array<std::string_view>({"in-ns"});
+
+/// @brief One reason and the words of the calls it covers.
+struct CallKind {
+	std::string_view reason{};                    ///< The reason, a key of run.py's REASONS.
+	std::span<const std::string_view> words = {}; ///< The words such a call starts with.
+};
+
+/// @brief Every out-of-scope call's reason, by the word it starts with (the lists above, one row per word).
+/// @return The table, made once.
 const std::unordered_map<std::string_view, std::string_view>& calls() {
-	static const std::unordered_map<std::string_view, std::string_view> table = {
-	    {"bigint", "numbers"},       // a big integer: numbers are JSON's
-	    {"bigdec", "numbers"},       // a big decimal
-	    {"rationalize", "numbers"},  // a ratio
-	    {"char", "characters"},      // a character as its own kind: a character reads as a string here
-	    {"char?", "characters"},     // whether a value is a character
-	    {"var", "vars"},             // there are no vars
-	    {"resolve", "vars"},         // a symbol's var
-	    {"intern", "vars"},          // a var made in a namespace
-	    {"atom", "mutation"},        // nothing changes a value
-	    {"swap!", "mutation"},       // an atom changed
-	    {"swap-vals!", "mutation"},  // an atom changed
-	    {"reset!", "mutation"},      // an atom set
-	    {"reset-vals!", "mutation"}, // an atom set
-	    {"volatile!", "mutation"},   // a volatile
-	    {"vswap!", "mutation"},      // a volatile changed
-	    {"vreset!", "mutation"},     // a volatile set
-	    {"transient", "mutation"},   // a collection changed in place (conj!, persistent! need one)
-	    {"lazy-seq", "laziness"},    // nothing is lazy
-	    {"iterate", "laziness"},     // an infinite sequence
-	    {"cycle", "laziness"},       // an infinite sequence
-	    {"repeatedly", "laziness"},  // an infinite, or impure, sequence
-	    {"realized?", "laziness"},   // whether a lazy value was worked out
-	    {"lazy-seq?", "laziness"},   // the portability namespace's: whether a value is a lazy sequence
-	    {"instance?", "host"},       // a host class
-	    {"new", "host"},             // a host object
-	    {"memfn", "host"},           // a host method as a function
-	    {"future", "host"},          // a thread
-	    {"future-call", "host"},     // a thread
-	    {"promise", "host"},         // a value for threads
-	    {"deliver", "host"},         // a value for threads
-	    {"agent", "host"},           // a thread's state
-	    {"send", "host"},            // a thread's state
-	    {"send-off", "host"},        // a thread's state
-	    {"pmap", "host"},            // threads
-	    {"pcalls", "host"},          // threads
-	    {"pvalues", "host"},         // threads
-	    {"locking", "host"},         // a host lock
-	    {"aclone", "host"},          // a host array
-	    {"aget", "host"},            // a host array
-	    {"aset", "host"},            // a host array
-	    {"alength", "host"},         // a host array
-	    {"amap", "host"},            // a host array
-	    {"areduce", "host"},         // a host array
-	    {"make-array", "host"},      // a host array
-	    {"into-array", "host"},      // a host array
-	    {"to-array", "host"},        // a host array
-	    {"to-array-2d", "host"},     // a host array
-	    {"object-array", "host"},    // a host array
-	    {"int-array", "host"},       // a host array
-	    {"long-array", "host"},      // a host array
-	    {"short-array", "host"},     // a host array
-	    {"byte-array", "host"},      // a host array
-	    {"char-array", "host"},      // a host array
-	    {"float-array", "host"},     // a host array
-	    {"double-array", "host"},    // a host array
-	    {"boolean-array", "host"},   // a host array
-	    {"meta", "metadata"},        // there is no metadata to read back
-	    {"with-meta", "metadata"},   // metadata given
-	    {"vary-meta", "metadata"},   // metadata changed
-	    {"alter-meta!", "metadata"}, // metadata changed
-	    {"reset-meta!", "metadata"}, // metadata set
-	    {"in-ns", "namespaces"},     // one flat space of names per program
-	};
+	static const std::unordered_map<std::string_view, std::string_view> table = [] {
+		const auto kinds = std::to_array<CallKind>({{"numbers", numberCalls},
+		                                            {"characters", characterCalls},
+		                                            {"vars", varCalls},
+		                                            {"mutation", mutationCalls},
+		                                            {"laziness", lazinessCalls},
+		                                            {"host", hostCalls},
+		                                            {"host", arrayCalls},
+		                                            {"metadata", metadataCalls},
+		                                            {"namespaces", namespaceCalls}});
+		std::unordered_map<std::string_view, std::string_view> made;
+		for(const CallKind& kind : kinds)
+			for(const std::string_view word : kind.words) made.emplace(word, kind.reason);
+		return made;
+	}();
 	return table;
 }
 

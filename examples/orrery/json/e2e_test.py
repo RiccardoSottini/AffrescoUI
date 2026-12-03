@@ -15,11 +15,8 @@ import base64
 import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
-import tempfile
-import time
 
 os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a window (CONTRIBUTING.md); =0 shows them
 
@@ -31,65 +28,8 @@ FEATURE = os.path.join(ROOT, "examples", "sinopia", "json", "features", "slide-s
 SCENARIOS = [os.path.join(HERE, name) for name in
              ("index.scenarios.json", "controls.scenarios.json", "tour-strip.scenarios.json")]
 
-
-def connect(path, timeout=20.0):
-    """Connects to a host socket, retrying while the host starts; returns a line reader/writer."""
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            s = socket.socket(socket.AF_UNIX)
-            s.connect(path)
-            stream = s.makefile("rwb")
-            stream.readline()  # hello
-            return s, stream
-        except OSError:
-            s.close()
-            if time.monotonic() > deadline:
-                sys.exit(f"the host never opened {os.path.basename(path)}")
-            time.sleep(0.1)
-
-
-class Mcp:
-    """The MCP server over stdio, as Claude Code runs it."""
-
-    def __init__(self, socket_dir, cli, root):
-        """Starts it on `socket_dir`, with `cli` as its affrescoui tool (the build's under test, not one on the PATH)
-        and `root` within its reach, as the folder of a screen outside the repository must be."""
-        self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "mcp", "affrescoui_mcp.py"),
-                                      "--socket", socket_dir, "--root", root], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
-                                     env=dict(os.environ, AFFRESCOUI_CLI=cli))
-        self.next_id = 0
-        self.call_raw("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                     "clientInfo": {"name": "e2e", "version": "1"}})
-
-    def call_raw(self, method, params):
-        """Sends one JSON-RPC request and returns its result."""
-        self.next_id += 1
-        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method,
-                                          "params": params}) + "\n")
-        self.proc.stdin.flush()
-        while True:
-            line = self.proc.stdout.readline()
-            if not line:
-                sys.exit(f"the MCP server closed during {method}")
-            message = json.loads(line)
-            if message.get("id") == self.next_id:
-                if "error" in message:
-                    sys.exit(f"{method}: {message['error']}")
-                return message["result"]
-
-    def tool(self, name, arguments):
-        """Calls a tool and returns its content list; fails the test on a tool error."""
-        result = self.call_raw("tools/call", {"name": name, "arguments": arguments})
-        if result.get("isError"):
-            sys.exit(f"{name}: {result['content']}")
-        return result["content"]
-
-    def close(self):
-        """Stops the server."""
-        self.proc.stdin.close()
-        self.proc.wait(timeout=10)
+sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
+from mcp_harness import connect, fail, launch, receive  # noqa: E402  pylint: disable=wrong-import-position
 
 
 def copy_without_strip(work):
@@ -136,40 +76,40 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     build = os.path.abspath(sys.argv[1])
-    work = tempfile.mkdtemp(prefix="afr-or-")  # short: socket paths are limited to about 100 bytes
-    sockets, data = os.path.join(work, "s"), os.path.join(work, "data")
-    screen = copy_without_strip(work)
-    strip = os.path.join(os.path.dirname(screen), os.path.basename(SCENARIOS[-1]))
-    env = dict(os.environ, AFFRESCOUI_SOCKET_DIR=sockets)
-    host = subprocess.Popen([os.path.join(build, "affrescoui_launcher"), screen, "--socket", sockets, "--data", data,
-                             "--grant", "assistant"],
-                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        studio, studio_stream = connect(os.path.join(sockets, "studio.sock"))
-        mcp = Mcp(sockets, os.path.join(build, "affrescoui"), work)
+    with launch("afr-or-") as session:  # short: socket paths are limited to about 100 bytes
+        work = session.work
+        screen = copy_without_strip(work)
+        strip = os.path.join(os.path.dirname(screen), os.path.basename(SCENARIOS[-1]))
+        session.start_host(build, screen, "--grant", "assistant")
+        studio, studio_stream = connect(os.path.join(session.sockets, "studio.sock"))
+        mcp = session.mcp(os.path.join(build, "affrescoui"), work)
 
         # 1. The agent reads the screen: the dock the strip goes in, empty
         text = mcp.tool("get_screen", {"at": "#dock"})[0]["text"]
-        assert "bodies.dock" in text, text
+        if "bodies.dock" not in text:
+            fail(text)
         text = mcp.tool("get_contributions", {"file": screen})[0]["text"]
-        assert "bodies.dock" in text and "sky.bodies" in text, text
+        if not ("bodies.dock" in text and "sky.bodies" in text):
+            fail(text)
 
         # 2. It proves Sinopia's slide sorter fits, through Orrery's adapter
         with open(ADAPTER, encoding="utf-8") as f:
             adapter = json.load(f)
         text = mcp.tool("check_composition", {"screen": screen, "feature": FEATURE, "adapter": adapter})[0]["text"]
-        assert "proven" in text and "not proven" not in text, text
+        if not ("proven" in text and "not proven" not in text):
+            fail(text)
 
         # 3. ... and installs it: agents need a reviewer's approval in this screen
         text = mcp.tool("install_feature", {"screen": screen, "feature": FEATURE, "adapter": adapter})[0]["text"]
-        assert "proposed as proposal " in text, text
+        if "proposed as proposal " not in text:
+            fail(text)
         proposal = int(text.split("proposed as proposal ")[1].split()[0].rstrip(".,:;"))
 
         # The studio peer is told of it, with the head it will approve
         studio.settimeout(20)
         head = None
         while head is None:
-            message = json.loads(studio_stream.readline())
+            message = receive(studio_stream)
             for open_proposal in message.get("proposals", []) if message.get("type") == "review" else []:
                 if open_proposal["id"] == proposal:
                     head = open_proposal["head"]
@@ -177,9 +117,11 @@ def main():
         # 4. The agent checks its work on the proposal before anyone reviews it: a picture, and the strip's scenarios
         picture = mcp.tool("render_screen", {"proposal": proposal})[0]
         png = base64.b64decode(picture["data"])
-        assert picture["type"] == "image" and png.startswith(b"\x89PNG"), picture.get("type")
+        if not (picture["type"] == "image" and png.startswith(b"\x89PNG")):
+            fail(picture.get("type"))
         text = mcp.tool("run_scenarios", {"file": strip, "proposal": proposal})[0]["text"]
-        assert "FAILED" not in text and " 0 failed" in text and " 0 passed" not in text, text
+        if not ("FAILED" not in text and " 0 failed" in text and " 0 passed" not in text):
+            fail(text)
 
         # 5. The person approves it, as a studio peer
         studio_stream.write((json.dumps({"type": "accept", "proposal": proposal,
@@ -187,31 +129,31 @@ def main():
         studio_stream.flush()
         reply = {}
         while reply.get("type") != "applied":
-            reply = json.loads(studio_stream.readline())
-            assert reply.get("type") != "rejected", reply
-        assert reply.get("proposal") == proposal, reply
+            reply = receive(studio_stream)
+            if reply.get("type") == "rejected":
+                fail(reply)
+        if reply.get("proposal") != proposal:
+            fail(reply)
 
         # 6. The strip is on main now, with its proof
         text = mcp.tool("get_screen", {"at": "/features/slideSorter"})[0]["text"]
-        assert "app:sinopia" in text and "proof" in text, text
+        if not ("app:sinopia" in text and "proof" in text):
+            fail(text)
         text = mcp.tool("run_scenarios", {"file": strip})[0]["text"]
-        assert "FAILED" not in text, text
-        mcp.close()
+        if "FAILED" in text:
+            fail(text)
         studio.close()
-    finally:
-        host.terminate()
-        host.wait(timeout=10)
+        session.stop()
 
-    # 7. Orrery's own scenarios, headless, on the screen as shipped
-    shots = os.path.join(work, "shots")
-    run = subprocess.run([os.path.join(build, "affrescoui"), "test", *SCENARIOS, "--out", shots],
-                         capture_output=True, text=True)
-    if run.returncode != 0:
-        sys.exit(run.stdout + run.stderr)
+        # 7. Orrery's own scenarios, headless, on the screen as shipped
+        shots = os.path.join(work, "shots")
+        run = subprocess.run([os.path.join(build, "affrescoui"), "test", *SCENARIOS, "--out", shots],
+                             capture_output=True, text=True)
+        if run.returncode != 0:
+            sys.exit(run.stdout + run.stderr)
 
-    # 8. Bodies whose id or parent isn't text still open: the file is the person's to write
-    starts_with_odd_bodies(build, work)
-    shutil.rmtree(work, ignore_errors=True)
+        # 8. Bodies whose id or parent isn't text still open: the file is the person's to write
+        starts_with_odd_bodies(build, work)
     print("orrery: agent install, approval, picture and scenarios passed")
 
 

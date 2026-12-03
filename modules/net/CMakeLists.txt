@@ -7,6 +7,7 @@ affrescoui_module(net
 	src/Tcp.cpp
 	src/Url.cpp
 	# http/: requests over libcurl, on the worker thread, and the streams they read
+	src/http/Body.cpp
 	src/http/Curl.cpp
 	src/http/Http.cpp
 	src/http/Streams.cpp

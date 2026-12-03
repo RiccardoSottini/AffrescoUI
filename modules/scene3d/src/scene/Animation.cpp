@@ -3,8 +3,12 @@
 
 #include "affresco/scene3d/Animation.hpp"
 
+#include "IdIndex.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 
 namespace affresco::scene3d {
 
@@ -126,9 +130,24 @@ float AnimationClip::duration() const noexcept {
 	return last;
 }
 
+namespace {
+
+/// Past this many tracks, a clip finds its nodes in an index (sorting it costs more than a few searches along them).
+constexpr std::size_t indexedTracks = 8;
+
+/// @brief A node of a scene, as the scene's own (changeable) node.
+/// @param scene The scene. @param found One of its nodes, or null. @return It, or null.
+Node* ownNode(Scene& scene, const Node* found) noexcept {
+	return found ? &scene.nodes[static_cast<std::size_t>(found - scene.nodes.data())] : nullptr;
+}
+
+} // namespace
+
 void AnimationClip::apply(Scene& scene, float time) const {
+	std::optional<detail::IdIndex<Node>> byId; // the first node of an id, as Scene::node() finds it
+	if(tracks.size() > indexedTracks) byId.emplace(scene.nodes);
 	for(const Track& track : tracks) {
-		Node* node = scene.node(track.node);
+		Node* node = byId ? ownNode(scene, byId->find(track.node)) : scene.node(track.node);
 		const auto value = node ? track.sample(time) : std::nullopt;
 		if(!value) continue;
 		const Vec3 vector{(*value)[0], (*value)[1], (*value)[2]};

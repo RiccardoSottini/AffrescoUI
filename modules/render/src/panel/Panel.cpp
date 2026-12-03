@@ -3,11 +3,15 @@
 #include "affresco/render/Window.hpp"
 
 #include "paint/RetainedGeometry.hpp"
+#include "panel/ChildMarks.hpp"
 #include "panel/PanelEdges.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
+#include <new>
 #include <ranges>
+#include <span>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -37,9 +41,12 @@ Panel::~Panel() {
 }
 
 Panel& Panel::replaceChild(std::size_t index, std::unique_ptr<Panel> child) {
+	std::unique_ptr<Panel>& slot = children_.at(index);
+	unlist({&slot, 1});
 	child->parent_ = this;
 	child->attachTo(window_);
-	children_.at(index) = std::move(child);
+	slot = std::move(child);
+	edited(index, slot.get());
 	treeChanged();
 	invalidate();
 	return *children_[index];
@@ -51,6 +58,7 @@ Panel& Panel::insertChild(std::size_t index, std::unique_ptr<Panel> child) {
 	child->parent_ = this;
 	child->attachTo(window_);
 	children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(index), std::move(child));
+	edited(index, &ref);
 	treeChanged();
 	invalidate();
 	return ref;
@@ -70,6 +78,8 @@ template <typename Forget> void forgetAll(const Panel& panel, const Forget& forg
 
 std::unique_ptr<Panel> Panel::takeChild(std::size_t index) {
 	if(index >= children_.size()) throw std::out_of_range("Panel::takeChild: no such child");
+	unlist({&children_[index], 1});
+	edited(index, nullptr);
 	std::unique_ptr<Panel> child = std::move(children_[index]);
 	children_.erase(children_.begin() + static_cast<std::ptrdiff_t>(index));
 	if(window_) forgetAll(*child, [this](const Panel& panel) { window_->forget(panel); });
@@ -92,12 +102,15 @@ void Panel::reorderChildren(std::size_t first, std::vector<std::size_t> order) {
 	std::vector<std::unique_ptr<Panel>> moved(count);
 	for(std::size_t i = 0; i < count; ++i) moved[i] = std::move(children_[order[i]]);
 	for(std::size_t i = 0; i < count; ++i) children_[first + i] = std::move(moved[i]);
+	edited(first, nullptr);
 	treeChanged(); // the first panel of an id, depth first, may be another one now
 	invalidate();
 }
 
 void Panel::removeChildren(std::size_t from) {
 	if(from >= children_.size()) return;
+	unlist(std::span(children_).subspan(from));
+	edited(from, nullptr);
 	children_.erase(children_.begin() + static_cast<std::ptrdiff_t>(from), children_.end());
 	treeChanged();
 	invalidate();
@@ -109,6 +122,7 @@ void Panel::moveChild(std::size_t from, std::size_t to) {
 	std::unique_ptr<Panel> child = std::move(children_[from]);
 	children_.erase(children_.begin() + static_cast<std::ptrdiff_t>(from));
 	children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(to), std::move(child));
+	edited(std::min(from, to), nullptr);
 	treeChanged(); // the first panel of an id, depth first, may be another one now
 	invalidate();
 }
@@ -124,6 +138,7 @@ void Panel::adopt(std::unique_ptr<Panel> child) {
 	child->parent_ = this;
 	child->attachTo(window_);
 	children_.push_back(std::move(child));
+	edited(children_.size() - 1U, children_.back().get());
 	treeChanged();
 	invalidate();
 }
@@ -146,6 +161,7 @@ void Panel::invalidate() noexcept {
 		for(Panel* ancestor = parent_; ancestor && ancestor->fitsChildren(); ancestor = ancestor->parent_) {
 			ancestor->measured_.reset();
 			ancestor->layoutDirty_ = true;
+			if(ancestor->parent_) ancestor->parent_->list(*ancestor);
 		}
 	markLayoutDirty();
 	markPaintDirty();
@@ -163,11 +179,80 @@ void Panel::markPaintDirty() noexcept {
 		ancestor->paintBelow_ = true;
 }
 
-// Ancestors already marked have theirs marked too, so the walk stops at the first one
+// Ancestors already marked have theirs marked too, and are listed in their parents: the walk stops at the first one,
+// once this side of it is listed
 void Panel::markLayoutDirty() noexcept {
 	layoutDirty_ = true;
-	for(Panel* ancestor = parent_; ancestor && !ancestor->layoutBelow_; ancestor = ancestor->parent_)
-		ancestor->layoutBelow_ = true;
+	for(Panel* panel = this; panel->parent_; panel = panel->parent_) {
+		Panel& parent = *panel->parent_;
+		parent.list(*panel);
+		if(parent.layoutBelow_) break;
+		parent.layoutBelow_ = true;
+	}
+}
+
+/* Marks (see detail::ChildMarks) */
+
+// A child laid out before that changes may measure differently: a stack can't continue its arrange then. One that
+// fails to be listed (no memory) makes the next walk read every child, which lists again
+void Panel::list(Panel& child) noexcept {
+	if(!marks_) return;
+	detail::ChildMarks& marks = *marks_;
+	if(child.layoutDirty_ && child.layoutPass_ != 0) marks.childChanged = true;
+	if(child.listed_) return;
+	try {
+		marks.listed.push_back(&child);
+		child.listed_ = true;
+	} catch(const std::exception&) {
+		marks.lost = true;
+	}
+}
+
+// Leaving children are flagged, then taken out of both lists in one pass each, so taking many is linear
+void Panel::unlist(std::span<const std::unique_ptr<Panel>> leaving) noexcept {
+	if(!marks_) return;
+	detail::ChildMarks& marks = *marks_;
+	bool anyListed = false;
+	for(const auto& child : leaving) {
+		if(child->countsOverlay_) --marks.overlays;
+		if(child->countsAnchor_) --marks.anchors;
+		child->countsOverlay_ = child->countsAnchor_ = false;
+		anyListed = anyListed || child->listed_;
+		child->leaving_ = true;
+	}
+	const auto left = [](const Panel* panel) { return panel && panel->leaving_; };
+	if(anyListed) std::erase_if(marks.listed, left);
+	std::ranges::replace_if(marks.visiting, left, nullptr); // a walk under way skips them
+	for(const auto& child : leaving) child->leaving_ = child->listed_ = false;
+}
+
+// The edit counts from where it happened: the children before it are the ones the last arrange placed
+void Panel::edited(std::size_t index, Panel* came) {
+	if(!marks_) return;
+	detail::ChildMarks& marks = *marks_;
+	marks.lowestEdit = std::min(marks.lowestEdit, index);
+	if(!came || came->listed_) return;
+	try {
+		marks.listed.push_back(came);
+		came->listed_ = true;
+	} catch(const std::bad_alloc&) {
+		marks.lost = true;
+	}
+}
+
+void Panel::recount(Panel& child) noexcept {
+	detail::ChildMarks& marks = *marks_;
+	const bool overlay = child.isOverlay() || child.overlaysBelow_;
+	if(overlay != child.countsOverlay_) {
+		if(overlay) ++marks.overlays;
+		else --marks.overlays;
+		child.countsOverlay_ = overlay;
+	}
+	if(child.anchorsBelow_ != child.countsAnchor_) {
+		if(child.anchorsBelow_) ++marks.anchors;
+		else --marks.anchors;
+		child.countsAnchor_ = child.anchorsBelow_;
+	}
 }
 
 /* Position */

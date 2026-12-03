@@ -6,8 +6,10 @@
 /// notation's reader reads, a template either builds to the same tree, key order included, or refuses for a word the
 /// language runs. The same text builds to the same tree twice, and again when it records where its nodes are made. A
 /// program's entries hold the whole of its text, and each form's text, its metadata and reader forms with it, reads as
-/// one form. Written by an agent and run live, under a gate that holds the agent to what it may do, its functions never
-/// reach a control primitive, however they try, and what an event makes goes when it ends.
+/// one form. A program of two entries or more, one entry changed, builds in part from the first version's record to
+/// what it builds in full, or refuses with the same message. Written by an agent and run live, under a gate that holds
+/// the agent to what it may do, its functions never reach a control primitive, however they try, and what an event
+/// makes goes when it ends.
 
 #include "Fuzz.hpp"
 
@@ -18,6 +20,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -122,6 +125,93 @@ void recordingBuildsAlike(std::string_view text, const std::optional<json>& tree
 	} catch(const affresco::DocumentError&) {
 	}
 	if(recorded != tree) affresco::fuzz::broken("a build that records its nodes' places builds the same tree");
+}
+
+/// @brief What a build gave, as one value to compare: the tree and what a build says beside it.
+/// @param program The program, built.
+/// @param tree Its tree.
+/// @return It.
+json resultOf(const affresco::lisp::Program& program, const json& tree) {
+	json result = {{"tree", tree}, {"undefined", json::array()}, {"truth", json::array()}};
+	for(const bool truth : {false, true})
+		for(const affresco::lisp::UndefinedName& name : truth ? program.truthTests() : program.undefinedNames())
+			result[truth ? "truth" : "undefined"].push_back(
+			    {name.name, name.file, name.line, name.column, name.definition});
+	for(const affresco::lisp::Extension& extension : program.extensions())
+		result["extensions"].push_back(
+		    {extension.kind, extension.name, extension.targets, extension.doc, extension.author, extension.authors});
+	return result;
+}
+
+/// @brief A later version of a program's entries, one of them changed by the text's size: a comment added, its last
+/// digit changed, or the entry gone.
+/// @param entries The entries.
+/// @param text The text they were split from.
+/// @return The later version.
+std::vector<affresco::lisp::Entry> changedEntries(std::vector<affresco::lisp::Entry> entries, std::string_view text) {
+	const std::size_t which = text.size() % entries.size();
+	std::string& changed = entries[which].text;
+	switch(text.size() / entries.size() % 3) {
+	case 0:
+		changed += "\n; changed";
+		break;
+	case 1:
+		if(const std::size_t digit = changed.find_last_of("0123456789"); digit != std::string::npos)
+			changed[digit] = changed[digit] == '9' ? '0' : static_cast<char>(changed[digit] + 1);
+		break;
+	default:
+		entries.erase(entries.begin() + static_cast<std::ptrdiff_t>(which));
+		break;
+	}
+	return entries;
+}
+
+/// @brief Builds a version of a program, in full or in part from an earlier build's record.
+/// @param entries Its entries.
+/// @param previous The earlier build's record, or nullptr to build in full.
+/// @return What it gave, the error's text if it was refused, or std::nullopt if a limit ran out (a build in part runs
+/// less, so it may finish where the build in full ran out) or the entries make no program.
+std::optional<json> builtFrom(const std::vector<affresco::lisp::Entry>& entries,
+                              const affresco::lisp::BuildRecord* previous) {
+	affresco::lisp::Program program;
+	try {
+		for(const affresco::lisp::Entry& entry : entries) program.addEntry(entry);
+	} catch(const affresco::DocumentError&) {
+		return std::nullopt;
+	}
+	try {
+		const json tree = previous ? program.rebuild(*previous, lowLimits()) : program.build(lowLimits());
+		return resultOf(program, tree);
+	} catch(const affresco::lisp::LispError& error) {
+		if(error.exhausted()) return std::nullopt;
+		return json{{"error", error.what()}};
+	} catch(const affresco::DocumentError& error) {
+		return json{{"error", error.what()}};
+	}
+}
+
+/// @brief A program of two entries or more, one of them changed, builds in part from the first version's record to
+/// what it builds in full (Program::rebuild()), or refuses with the same message.
+/// @param text The text.
+void buildsInPartAlike(std::string_view text) {
+	std::vector<affresco::lisp::Entry> entries;
+	std::shared_ptr<const affresco::lisp::BuildRecord> record;
+	try {
+		if(!affresco::lisp::isProgram(text)) return;
+		affresco::lisp::Program program;
+		program.addFile(text, "fuzz");
+		if(program.entries().size() < 2 || !program.namespaceForms().empty()) return;
+		static_cast<void>(program.build(lowLimits()));
+		record = program.record();
+		entries = changedEntries(program.entries(), text);
+		// NOLINTNEXTLINE(bugprone-empty-catch): a first version that doesn't build has no record to build from
+	} catch(const affresco::DocumentError&) {
+	}
+	if(!record) return;
+	const std::optional<json> whole = builtFrom(entries, nullptr);
+	const std::optional<json> inPart = builtFrom(entries, record.get());
+	if(whole && inPart && *whole != *inPart)
+		affresco::fuzz::broken("a build in part from an earlier build's record gives what a build in full gives");
 }
 
 /// @brief A document holding the text as its entry: its build gives the same tree twice, or refuses, and read as a
@@ -263,6 +353,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	if(tree != built(text)) affresco::fuzz::broken("the same text builds to the same tree");
 	agreesWithTheNotation(text, tree);
 	recordingBuildsAlike(text, tree);
+	buildsInPartAlike(text);
 	entriesKeepTheText(text);
 	keywordEditKeepsTheRest(text);
 	documentsBuildAlike(text);

@@ -5,6 +5,8 @@
 
 #include "gl/GlObjects.hpp"
 
+#include "detail/TextureLimits.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <unordered_map>
@@ -29,7 +31,8 @@ struct SubtreeArea {
 /// @brief The textures of a window's cached subtrees, by their geometry's id (detail::PanelGeometry::id).
 ///
 /// Each is a framebuffer-sized-or-smaller RGBA texture with premultiplied texels, behind a framebuffer object. Their
-/// pixels together stay within maxPixels: a subtree that would pass it is drawn directly instead. A texture not used
+/// pixels together stay within maxPixels, and each is within the driver's largest texture (setLargestSide()): a subtree
+/// that would pass either is drawn directly instead. A texture not used
 /// between two collect() calls is freed (its panel is gone, hidden or no longer cached). Main thread, in the window's
 /// context.
 class SubtreeTextures {
@@ -50,8 +53,11 @@ public:
 	/// @brief A subtree's texture, sized for an area (its old drawing is lost when the size changes), and marked used.
 	/// @param id The subtree's geometry id.
 	/// @param area Where it is drawn.
-	/// @return The entry, or nullptr when it would pass maxPixels.
+	/// @return The entry, or nullptr when it would pass maxPixels or the driver's largest texture.
 	Entry* acquire(std::uint64_t id, const SubtreeArea& area);
+	/// @brief Sets the largest texture side the driver allows (detail::TextureLimits::textureSide).
+	/// @param side In texels.
+	void setLargestSide(int side) noexcept { largestSide_ = side; }
 	/// @brief Frees the textures not used since the last call.
 	void collect();
 
@@ -64,6 +70,7 @@ private:
 
 	std::unordered_map<std::uint64_t, Entry> entries_; ///< By geometry id.
 	std::size_t pixels_ = 0;                           ///< The texels they hold.
+	int largestSide_ = detail::guaranteedTextureSide;  ///< See setLargestSide().
 };
 
 } // namespace affresco::gl

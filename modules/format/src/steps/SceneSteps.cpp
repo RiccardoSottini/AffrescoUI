@@ -98,6 +98,16 @@ struct TransformMove {
 	std::optional<std::optional<float>> value; ///< A typed amount for the running one, or null to follow the pointer.
 };
 
+/// @brief Reads a transform step's typed amount. @param typed Its "value". @param at Its place.
+/// @return The amount, or std::nullopt for null (follow the pointer).
+/// @throws DocumentError If it is neither a number from -1000000 to 1000000 nor null.
+std::optional<float> typedAmount(const json& typed, const std::string& at) {
+	if(typed.is_null()) return std::nullopt;
+	if(!typed.is_number() || !std::isfinite(typed.get<double>()) || std::abs(typed.get<double>()) > 1e6)
+		fail(at, "expected a number from -1000000 to 1000000, or null");
+	return typed.get<float>();
+}
+
 /// @brief Reads a transform step's members. @param s The step. @return What it does.
 /// @throws DocumentError If a member is malformed.
 TransformMove readTransformMove(const Running& s) {
@@ -116,13 +126,7 @@ TransformMove readTransformMove(const Running& s) {
 		if(end != "confirm" && end != "cancel") fail(s.where + ".end", R"(expected "confirm" or "cancel")");
 		move.confirm = end == "confirm";
 	}
-	if(s.step.contains("value")) {
-		const json typed = s.value("value");
-		if(typed.is_null()) move.value = std::optional<float>();
-		else if(!typed.is_number() || !std::isfinite(typed.get<double>()) || std::abs(typed.get<double>()) > 1e6)
-			fail(s.where + ".value", "expected a number from -1000000 to 1000000, or null");
-		else move.value = std::optional<float>(typed.get<float>());
-	}
+	if(s.step.contains("value")) move.value.emplace(typedAmount(s.value("value"), s.where + ".value"));
 	if(move.confirm && move.mode) fail(s.where, "a transform step either starts one (mode) or ends one (end)");
 	return move;
 }

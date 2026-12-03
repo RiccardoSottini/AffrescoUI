@@ -129,6 +129,13 @@ struct Font::Data {
 	/// @return The moved bitmap; for a raster and shift 0, @p unmoved. If it can't be rasterised or placed: @p unmoved,
 	/// remembered so it isn't tried again (its shift then isn't @p shift).
 	[[nodiscard]] const Glyph& fitted(const Glyph& unmoved, unsigned shift) noexcept;
+	/// @brief Makes fitted()'s new bitmap: for a font drawing itself, its drawn pages are started first, and shift 0 is
+	/// a copy of the plain bitmap; otherwise the glyph is rasterised moved.
+	/// @param unmoved The glyph.
+	/// @param shift Quarters of a pixel, 0 to 3.
+	/// @param apart Whether the font draws itself (a scale of 1).
+	/// @return The bitmap; nothing if it can't be rasterised or placed.
+	[[nodiscard]] std::optional<Glyph> movedBitmap(const Glyph& unmoved, unsigned shift, bool apart);
 	/// @brief Starts the drawn pages of a font drawing itself: a fresh page, in which every glyph made at load
 	/// (Latin-1) has a place kept for each of its four bitmaps, in a fixed order. They are rasterised when first drawn,
 	/// into those places: so where a glyph lies in the atlas, which decides how a turned or scaled text's texels are

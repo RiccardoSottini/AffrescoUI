@@ -106,7 +106,7 @@ void readComments(Language& language, const json& value, const std::string& at) 
 		else if(key == "block") {
 			if(!item.is_array() || item.size() != 2) fail(place + ".block", R"(expected a pair, e.g. ["/*", "*/"])");
 			language.blockComment = {shortName(item[0], place + ".block[0]"), shortName(item[1], place + ".block[1]")};
-		} else fail(place + "." + key, "expected line or block");
+		} else fail(std::format("{}.{}", place, key), "expected line or block");
 	}
 }
 
@@ -120,7 +120,7 @@ void readIndent(Language& language, const json& value, const std::string& at) {
 	const std::string place = at + ".indent";
 	object(*found, place);
 	for(const auto& [key, item] : found->items()) {
-		const std::string where = place + "." + key;
+		const std::string where = std::format("{}.{}", place, key);
 		if(key == "increase") language.indentIncrease = compileLanguagePattern(string(item, where), where);
 		else if(key == "decrease") language.indentDecrease = compileLanguagePattern(string(item, where), where);
 		else fail(where, "expected increase or decrease");
@@ -158,8 +158,9 @@ std::shared_ptr<const Language> readLanguage(const std::string& name, const json
 	                                                           "patterns", "repository"};
 	for(const auto& [key, item] : value.items())
 		if(std::ranges::find(known, key) == known.end())
-			fail(at + "." + key, "expected title, aliases, files, comments, brackets, pairs, indent, wordPattern, "
-			                     "patterns or repository");
+			fail(std::format("{}.{}", at, key),
+			     "expected title, aliases, files, comments, brackets, pairs, indent, wordPattern, "
+			     "patterns or repository");
 	auto language = std::make_shared<Language>();
 	language->name = name;
 	language->title = value.contains("title") ? shortName(value["title"], at + ".title") : name;

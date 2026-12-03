@@ -11,6 +11,7 @@ ColorScheme colorScheme() { return ColorScheme::Light; }
 
 bool reducedMotion() { return false; }
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): a sink every platform shares; macOS and Windows keep it
 std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed) {
 	static_cast<void>(changed); // colorScheme() and reducedMotion() never change here
 	return std::make_unique<AppearanceWatch>();
@@ -24,6 +25,7 @@ std::vector<std::uint8_t> clipboardImagePng(std::size_t /*most*/) { return {}; }
 
 bool setClipboardImage(const Bitmap& /*image*/) { return false; }
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): a sink every platform shares; macOS and Windows keep it
 std::unique_ptr<MenuBar> createMenuBar(GLFWwindow* /*window*/, MenuChosen /*chosen*/) { return nullptr; }
 
 } // namespace affresco::platform::desktop

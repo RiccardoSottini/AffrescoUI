@@ -14,8 +14,10 @@
 #include <GLFW/glfw3.h>
 #include <doctest/doctest.h>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
+#include <thread>
 
 namespace {
 
@@ -198,5 +200,42 @@ TEST_CASE(
 	screen.runAction("show", window.root()); // the same window, shown again
 	CHECK(open() == true);
 	window.render();
+	CHECK_FALSE(window.shouldClose());
+}
+
+TEST_CASE("windows section: a closed window sets no timer: an idle second with it closed turns the loop for nothing") {
+	affresco::Application app({nullptr, true});
+	affresco::Screen screen = affresco::Screen::fromString(R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"window": { "title": "main", "width": 200, "height": 120 },
+		"windows": { "audience": { "title": "audience", "width": 160, "height": 100, "image": "card" } },
+		"actions": { "show": [{ "openWindow": "audience" }], "hide": [{ "closeWindow": "audience" }] },
+		"root": { "type": "panel", "color": "#202020", "children": [
+			{ "type": "panel", "id": "card", "snapshot": "card", "color": "#ff0000", "width": 80, "height": 45 }
+		] }
+	})json");
+	affresco::Window& window = screen.createWindow(app);
+	window.render();
+	const auto runOneSecond = [&app] {
+		const std::jthread stopper([&app] {
+			std::this_thread::sleep_for(std::chrono::seconds(1));
+			app.post([&app] { app.quit(); });
+		});
+		static_cast<void>(app.run());
+	};
+	const auto timerTurns = [&app] { return app.turns(affresco::Application::Wake::Timer); };
+
+	screen.runAction("show", window.root());
+	runOneSecond();
+	CHECK(timerTurns() > 0); // open, it is watched
+	screen.runAction("hide", window.root());
+	runOneSecond(); // the screen notices it closed, then stops looking
+	const std::uint64_t closed = timerTurns();
+	runOneSecond();
+	CHECK(timerTurns() == closed);
+	// opened again, it is watched again
+	screen.runAction("show", window.root());
+	runOneSecond();
+	CHECK(timerTurns() > closed);
 	CHECK_FALSE(window.shouldClose());
 }

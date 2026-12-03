@@ -244,11 +244,14 @@ int PseudoTerminal::wait() noexcept {
 
 #else
 
+#include "process/ExecArguments.hpp"
+
 #include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h> // NOLINT(modernize-deprecated-headers): POSIX's sigset_t, sigprocmask
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <termios.h>
@@ -259,10 +262,6 @@ int PseudoTerminal::wait() noexcept {
 #else
 #include <pty.h>
 #endif
-
-// The environment the program gets by default: POSIX's own variable, which not every C library's unistd.h declares
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables,readability-redundant-declaration)
-extern char** environ;
 
 namespace affresco::services {
 
@@ -284,31 +283,6 @@ int exitCode(int status) noexcept { return WIFEXITED(status) ? WEXITSTATUS(statu
 /// @param size The size.
 /// @return It.
 winsize windowSize(TerminalSize size) noexcept { return {size.rows, size.columns, 0, 0}; }
-
-/// @brief The words and environment entries a program is started with, and the pointers execve takes, made before
-/// fork (the child may only call what is safe in a signal handler).
-struct ExecArguments {
-	std::string program;                  ///< The program's path.
-	std::string directory;                ///< Where it starts, or empty.
-	std::vector<std::string> words;       ///< Its name, then its arguments.
-	std::vector<std::string> entries;     ///< Its environment.
-	std::vector<char*> argv, environment; ///< Pointers into the two, each ended by nullptr.
-
-	/// @brief Prepares a launch.
-	/// @param launch The launch.
-	explicit ExecArguments(const Launch& launch)
-	    : program(launch.program.string()), directory(launch.directory.string()), words{program} {
-		words.insert(words.end(), launch.arguments.begin(), launch.arguments.end());
-		if(launch.environment) entries = *launch.environment;
-		else
-			for(char** entry = environ; *entry; ++entry) entries.emplace_back(*entry);
-		entries = withTerm(std::move(entries));
-		for(std::string& word : words) argv.push_back(word.data());
-		argv.push_back(nullptr);
-		for(std::string& entry : entries) environment.push_back(entry.data());
-		environment.push_back(nullptr);
-	}
-};
 
 /// @brief Closes every descriptor from one on, in a child after fork: closefrom where the C library has it, else one
 /// by one.
@@ -346,7 +320,7 @@ struct PseudoTerminal::Platform {
 
 std::unique_ptr<PseudoTerminal> PseudoTerminal::start(const Launch& launch, TerminalSize size) {
 	std::signal(SIGPIPE, SIG_IGN); // a write to a terminal that closed must fail, not end the app
-	ExecArguments exec(launch);
+	ExecArguments exec(launch, withTerm(launch.environment ? *launch.environment : hostEnvironment()));
 	auto platform = std::make_unique<Platform>();
 	std::array<int, 2> wake{-1, -1};
 	if(pipe(wake.data()) != 0) throw std::runtime_error("could not create a pipe");
@@ -355,12 +329,15 @@ std::unique_ptr<PseudoTerminal> PseudoTerminal::start(const Launch& launch, Term
 	for(const int fd : wake) fcntl(fd, F_SETFD, FD_CLOEXEC);
 	winsize window = windowSize(size);
 	const long descriptors = sysconf(_SC_OPEN_MAX);
+	sigset_t none; // the child's mask: fork keeps the calling thread's, and a program starts with none blocked
+	sigemptyset(&none);
 	platform->pid = forkpty(&platform->terminal, nullptr, nullptr, &window);
 	if(platform->pid == 0) { // the child: only what is safe after fork
 		std::signal(SIGPIPE, SIG_DFL);
+		sigprocmask(SIG_SETMASK, &none, nullptr);
 		closeFrom(STDERR_FILENO + 1, descriptors); // none of the host's descriptors (its peers' sockets) reach it
 		if(!exec.directory.empty() && chdir(exec.directory.c_str()) != 0) _exit(127);
-		execve(exec.program.c_str(), exec.argv.data(), exec.environment.data());
+		execve(exec.program.c_str(), exec.argv.data(), exec.envp());
 		_exit(127);
 	}
 	if(platform->pid < 0) throw std::runtime_error("could not start '" + launch.program.filename().string() + "'");

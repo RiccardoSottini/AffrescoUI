@@ -12,6 +12,7 @@
 /// callgrind instruments, and its counts are dumped under the workload's name: run.py reads them.
 
 #include "Bench.hpp"
+#include "InstructionCounter.hpp"
 
 #include <affresco/themes/Themes.hpp>
 
@@ -178,6 +179,24 @@ double median(std::vector<double> values) {
 	return values.size() % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2.0;
 }
 
+/// @brief A percentile of some numbers, by nearest rank.
+/// @param sorted The numbers, sorted; not empty.
+/// @param percent The percentile, from 0 to 100.
+/// @return The smallest number with at least that percent of them at or below it.
+double percentile(const std::vector<double>& sorted, double percent) {
+	const auto rank = static_cast<std::size_t>(std::ceil(percent / 100.0 * static_cast<double>(sorted.size())));
+	return sorted[std::clamp<std::size_t>(rank, 1U, sorted.size()) - 1U];
+}
+
+/// @brief How much measured times vary: their interquartile range over their median.
+/// @param times The times; not empty.
+/// @return (p75 - p25) / median, 0 when the median is 0.
+double spreadOf(std::vector<double> times) {
+	std::ranges::sort(times);
+	const double middle = median(times);
+	return middle > 0.0 ? (percentile(times, 75.0) - percentile(times, 25.0)) / middle : 0.0;
+}
+
 /// @brief Rounds a number for the output.
 /// @param value The number.
 /// @param decimals Decimals to keep.
@@ -198,6 +217,44 @@ double nanosecondsIn(const std::string& unit) {
 	throw std::invalid_argument("unknown unit '" + unit + "'");
 }
 
+/// @brief What a workload's measured runs gave, one entry per run and per operation.
+struct Samples {
+	std::vector<double> times{};        ///< Nanoseconds.
+	std::vector<double> allocations{};  ///< Calls to operator new.
+	std::vector<double> retained{};     ///< Bytes still allocated after the run.
+	std::vector<double> instructions{}; ///< Retired instructions; empty when the counter isn't read.
+
+	/// @brief Reserves room for every run, before the first one.
+	/// @param runs The measured runs.
+	explicit Samples(int runs) {
+		for(std::vector<double>* values : {&times, &allocations, &retained, &instructions})
+			values->reserve(static_cast<std::size_t>(runs)); // their growth would count as the workload's allocations
+	}
+};
+
+/// @brief A workload's result: the medians of its samples, as one JSON object.
+/// @param workload The workload.
+/// @param runs Its measured runs.
+/// @param samples What they gave; not empty.
+/// @param callgrind Whether it ran under callgrind: one run, whose value run.py replaces with instructions.
+/// @return The result, without the workload's own report.
+affresco::json resultOf(const Workload& workload, int runs, const Samples& samples, bool callgrind) {
+	const double unitNanoseconds = nanosecondsIn(workload.unit);
+	affresco::json result{{"name", workload.name},
+	                      {"value", rounded(median(samples.times) / unitNanoseconds, 3)},
+	                      {"unit", workload.unit},
+	                      {"runs", runs},
+	                      {"operations", workload.operations},
+	                      {"allocations", rounded(median(samples.allocations), 2)},
+	                      {"retainedBytes", rounded(median(samples.retained), 1)}};
+	if(!callgrind) { // callgrind's one run has no spread, and its value becomes instructions
+		result["minimum"] = rounded(std::ranges::min(samples.times) / unitNanoseconds, 3);
+		result["spread"] = rounded(spreadOf(samples.times), 3);
+	}
+	if(!samples.instructions.empty()) result["retiredInstructions"] = std::llround(median(samples.instructions));
+	return result;
+}
+
 /// @brief Measures a workload: a warm-up run, then its measured runs.
 /// @param workload The workload.
 /// @param options The options.
@@ -208,29 +265,30 @@ affresco::json measure(const Workload& workload, const Options& options) {
 	if(workload.prepare) workload.prepare();
 	workload.step(); // warm up: caches, compiled expressions, lazily created objects
 
-	std::vector<double> times, allocations, retained;
-	for(std::vector<double>* values : {&times, &allocations, &retained})
-		values->reserve(static_cast<std::size_t>(runs)); // their growth would count as the workload's allocations
+	// The hardware counter is never read under callgrind: that path runs exactly the code it always did.
+	const bool countInstructions = !options.callgrind && affresco::perf::instructionCounterAvailable();
+	Samples samples(runs);
 	for(int run = 0; run < runs; ++run) {
 		if(workload.prepare) workload.prepare();
 		const std::uint64_t allocationsBefore = affresco::bench::allocationCount();
 		const std::int64_t bytesBefore = affresco::bench::liveBytes();
+		const std::uint64_t instructionsBefore =
+		    countInstructions ? affresco::perf::retiredInstructions().value_or(0U) : 0U; // outside the timed span
 		if(options.callgrind) startCounting();
 		const std::int64_t start = now(workload.cpuTime);
 		workload.step();
 		const std::int64_t end = now(workload.cpuTime);
 		if(options.callgrind) stopCounting(workload.name);
-		times.push_back(static_cast<double>(end - start) / operations);
-		allocations.push_back(static_cast<double>(affresco::bench::allocationCount() - allocationsBefore) / operations);
-		retained.push_back(static_cast<double>(affresco::bench::liveBytes() - bytesBefore) / operations);
+		if(countInstructions) {
+			const std::uint64_t instructionsAfter = affresco::perf::retiredInstructions().value_or(instructionsBefore);
+			samples.instructions.push_back(static_cast<double>(instructionsAfter - instructionsBefore) / operations);
+		}
+		samples.times.push_back(static_cast<double>(end - start) / operations);
+		samples.allocations.push_back(static_cast<double>(affresco::bench::allocationCount() - allocationsBefore) /
+		                              operations);
+		samples.retained.push_back(static_cast<double>(affresco::bench::liveBytes() - bytesBefore) / operations);
 	}
-	affresco::json result{{"name", workload.name},
-	                      {"value", rounded(median(times) / nanosecondsIn(workload.unit), 3)},
-	                      {"unit", workload.unit},
-	                      {"runs", runs},
-	                      {"operations", workload.operations},
-	                      {"allocations", rounded(median(allocations), 2)},
-	                      {"retainedBytes", rounded(median(retained), 1)}};
+	affresco::json result = resultOf(workload, runs, samples, options.callgrind);
 	if(workload.report) workload.report(result);
 	return result;
 }
@@ -246,6 +304,8 @@ int runAll(const Options& options, affresco::bench::Context& context) {
 	std::ranges::move(options.scaling.empty() ? affresco::bench::screenGroups()
 	                                          : affresco::bench::scalingScreenGroups(large),
 	                  std::back_inserter(groups));
+	if(options.scaling.empty()) groups.push_back({"net", affresco::bench::netWorkloads});
+	if(options.scaling.empty()) std::ranges::move(affresco::bench::mediaGroups(), std::back_inserter(groups));
 
 	int status = EXIT_SUCCESS;
 	const auto fail = [&status](const std::string& where, const std::exception& error) {

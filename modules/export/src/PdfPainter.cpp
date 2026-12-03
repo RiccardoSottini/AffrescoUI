@@ -82,9 +82,11 @@ void PdfPainter::checkLimit() const {
 
 void PdfPainter::setColor(Color color) {
 	if(const std::string state = resources_.alpha(color.a); !state.empty()) content_ += "/" + state + " gs ";
+	const std::size_t start = content_.size();
 	for(const float channel : {color.r, color.g, color.b}) appendNumber(content_, std::clamp(channel, 0.0f, 1.0f));
+	const std::size_t length = content_.size() - start;
 	content_ += "rg ";
-	for(const float channel : {color.r, color.g, color.b}) appendNumber(content_, std::clamp(channel, 0.0f, 1.0f));
+	content_.append(content_, start, length); // the same three numbers, for stroking
 	content_ += "RG\n";
 }
 
@@ -173,7 +175,10 @@ void PdfPainter::drawText(const Font& font, std::u32string_view text, Vec2 origi
 }
 
 void PdfPainter::drawOutlineGlyphs(const Font& font, const Font::ShapedText& shaped, Vec2 origin) {
-	const std::vector<Font::FaceSource> faces = font.faceSources();
+	// A font's faces are fixed when it loads: asked once a page, not once a run of text
+	auto known = faces_.find(font.id());
+	if(known == faces_.end()) known = faces_.emplace(font.id(), font.faceSources()).first;
+	const std::vector<Font::FaceSource>& faces = known->second;
 	const FontStyle style = font.style();
 	std::optional<std::size_t> current;
 	content_ += "BT\n";

@@ -17,6 +17,8 @@
 #include <cmath>
 #include <filesystem>
 #include <memory>
+#include <string_view>
+#include <utility>
 
 namespace affresco::automation::detail {
 
@@ -26,10 +28,11 @@ namespace {
 /// @param step The step.
 /// @return The kind, or "note" for a step that is only a comment.
 std::string kindOf(const json& step) {
+	// What qualifies a step rather than says what it does
+	static constexpr std::array<std::string_view, 11> qualifiers{"nth",   "note",  "to",   "toNth", "dx",     "dy",
+	                                                             "moves", "event", "with", "as",    "verdict"};
 	for(const auto& [key, value] : step.items())
-		if(key != "nth" && key != "note" && key != "to" && key != "toNth" && key != "dx" && key != "dy" &&
-		   key != "moves" && key != "event" && key != "with" && key != "as" && key != "verdict")
-			return key;
+		if(std::ranges::find(qualifiers, key) == qualifiers.end()) return key;
 	return "note";
 }
 
@@ -82,34 +85,45 @@ void Player::play() {
 }
 
 void Player::playStep(const json& step, std::size_t number) {
-	Screen& screen = stage_.screen;
-	Window& window = stage_.window;
 	if(playPointer(step)) return;
-	if(step.contains("type")) {
-		type(step["type"].get<std::string>());
-	} else if(step.contains("key")) {
-		key(step["key"].get<std::string>());
-	} else if(step.contains("revision")) {
-		std::string error;
-		if(!screen.applyRevision(step["revision"].dump(), &error)) throw StepError("refused: " + error);
-	} else if(step.contains("propose")) {
-		const RevisionResult result = screen.submitRevision(step["propose"].dump());
-		if(result.status == RevisionStatus::Rejected) throw StepError("refused: " + result.error);
-	} else if(step.contains("action")) {
-		screen.runAction(step["action"].get<std::string>(), window.root(), step.value("event", json::object()).dump());
-	} else if(step.contains("command")) {
-		command(step, number);
-	} else if(step.contains("resize")) {
-		window.setSize(step["resize"][0].get<int>(), step["resize"][1].get<int>());
-	} else if(step.contains("wait")) {
-		wait(step["wait"].get<double>());
-	} else if(step.contains("choose")) {
-		choose(step);
-	} else if(step.contains("capture")) {
-		picture(step["capture"].get<std::string>(), true, number);
-	} else if(step.contains("expect")) {
-		expect(step["expect"], number);
-	} // else a step that is only a "note"
+	using Play = void (*)(Player&, const json&, std::size_t);
+	// The first of these keys the step has says what it does, in this order
+	static constexpr std::array<std::pair<const char*, Play>, 11> plays{{
+	    {"type", [](Player& player, const json& at, std::size_t) { player.type(at["type"].get<std::string>()); }},
+	    {"key", [](Player& player, const json& at, std::size_t) { player.key(at["key"].get<std::string>()); }},
+	    {"revision",
+		 [](Player& player, const json& at, std::size_t) {
+		     std::string error;
+		     if(!player.stage_.screen.applyRevision(at["revision"].dump(), &error))
+			     throw StepError("refused: " + error);
+	     }},
+	    {"propose",
+		 [](Player& player, const json& at, std::size_t) {
+		     const RevisionResult result = player.stage_.screen.submitRevision(at["propose"].dump());
+		     if(result.status == RevisionStatus::Rejected) throw StepError("refused: " + result.error);
+	     }},
+	    {"action",
+		 [](Player& player, const json& at, std::size_t) {
+		     player.stage_.screen.runAction(at["action"].get<std::string>(), player.stage_.window.root(),
+			                                at.value("event", json::object()).dump());
+	     }},
+	    {"command", [](Player& player, const json& at, std::size_t index) { player.command(at, index); }},
+	    {"resize",
+		 [](Player& player, const json& at, std::size_t) {
+		     player.stage_.window.setSize(at["resize"][0].get<int>(), at["resize"][1].get<int>());
+	     }},
+	    {"wait", [](Player& player, const json& at, std::size_t) { player.wait(at["wait"].get<double>()); }},
+	    {"choose", [](Player& player, const json& at, std::size_t) { player.choose(at); }},
+	    {"capture", [](Player& player, const json& at,
+		               std::size_t index) { player.picture(at["capture"].get<std::string>(), true, index); }},
+	    {"expect", [](Player& player, const json& at, std::size_t index) { player.expect(at["expect"], index); }},
+	}};
+	for(const auto& [key, play] : plays) {
+		if(step.contains(key)) {
+			play(*this, step, number);
+			return;
+		}
+	} // none: a step that is only a "note"
 }
 
 void Player::copyFixture(const std::string& from, const std::string& name) {

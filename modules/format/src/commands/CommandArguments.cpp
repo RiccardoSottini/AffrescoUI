@@ -51,8 +51,9 @@ bool prefixesForm(notation::TokenKind kind) {
 /// @param first The form's first token.
 /// @return false if the text ends first.
 bool skipForm(notation::Lexer& lexer, const notation::Token& first) {
-	if(prefixesForm(first.kind)) return skipForm(lexer, lexer.next()); // ~(t "title"): the form after it
-	if(!opensForm(first.kind)) return first.kind != notation::TokenKind::End;
+	notation::TokenKind kind = first.kind;
+	while(prefixesForm(kind)) kind = lexer.next().kind; // ~(t "title"): the form after it, however many prefixes
+	if(!opensForm(kind)) return kind != notation::TokenKind::End;
 	for(int depth = 1; depth > 0;) {
 		const notation::Token token = lexer.next();
 		if(token.kind == notation::TokenKind::End) return false;

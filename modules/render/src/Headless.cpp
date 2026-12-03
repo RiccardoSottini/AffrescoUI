@@ -6,6 +6,7 @@
 #include "platform/Platform.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -35,6 +36,11 @@ struct WindowFactory {
 		window.redrawDirty_ = false;
 	}
 
+	/// @brief The draw calls of a window's last frame.
+	/// @param window The window.
+	/// @return The count; 0 for a headless window.
+	static std::size_t drawCalls(const Window& window) { return window.renderer_ ? window.renderer_->drawCalls() : 0; }
+
 	/// @brief A window's next frame, its damage handed over.
 	/// @param window The window.
 	/// @return The frame.
@@ -58,6 +64,22 @@ struct WindowFactory {
 		window.refreshSnapshots();
 		return window.renderer_->drawFromScratch(window.frame(), *size);
 	}
+
+	/// @brief Draws a window's frame offscreen, as Window::saveScreenshot(path, scale) does before writing it.
+	/// @param window The window.
+	/// @param scale Pixels per window unit.
+	/// @return The pixels; empty for a headless window.
+	static std::vector<std::uint8_t> offscreen(Window& window, float scale) {
+		const std::optional<platform::PixelSize> size = scaledSize(window.width_, window.height_, scale);
+		if(!window.renderer_ || !size) return {};
+		window.runDeferred();
+		window.native_->makeCurrent(); // the image is created in it
+		window.updateLayout();
+		window.refreshSnapshots();
+		std::vector<std::uint8_t> pixels = window.renderer_->drawOffscreen(window.frame(), *size);
+		window.clearDamage();
+		return pixels;
+	}
 };
 
 std::unique_ptr<Window> createHeadlessWindow(int width, int height, const Clock& clock, std::string title) {
@@ -78,8 +100,12 @@ std::vector<std::uint8_t> drawFromScratch(Window& window, float scale) {
 	return WindowFactory::fromScratch(window, scale);
 }
 
+std::vector<std::uint8_t> drawOffscreen(Window& window, float scale) { return WindowFactory::offscreen(window, scale); }
+
 Frame takeFrame(Window& window) { return WindowFactory::take(window); }
 
 void renderWithoutPresenting(Window& window) { WindowFactory::renderOnly(window); }
+
+std::size_t lastDrawCalls(const Window& window) { return WindowFactory::drawCalls(window); }
 
 } // namespace affresco::detail

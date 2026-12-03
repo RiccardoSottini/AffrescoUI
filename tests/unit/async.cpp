@@ -3,11 +3,13 @@
 /// and partial results, times out, is cancelled, and changes nothing once its screen is gone; with a fake executor.
 
 #include "Headless.hpp"
+#include "Helpers.hpp"
 
 #include <affresco/affresco.hpp>
 
 #include <doctest/doctest.h>
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -37,9 +39,10 @@ public:
 		posted_.notify_all();
 	}
 	/// @brief Waits until a task was posted.
-	/// @param most How long at most.
+	/// @param most How long at most: a deadline for a loaded or instrumented machine, as it returns at the task.
 	/// @return Whether one was.
-	bool waitForTask(std::chrono::milliseconds most = std::chrono::seconds(5)) {
+	bool waitForTask(std::chrono::milliseconds most =
+	                     std::chrono::milliseconds(static_cast<long long>(affresco::test::timeLimit(30.0) * 1000))) {
 		std::unique_lock lock(mutex_);
 		return posted_.wait_for(lock, most, [this] { return !tasks_.empty(); });
 	}
@@ -108,11 +111,22 @@ TEST_CASE("format: a slow call doesn't hold frames back; its result arrives thro
 
 	screen.runAction("start", window->root());
 	CHECK(stateAt(screen, "/busy") == true);
-	const auto start = std::chrono::steady_clock::now();
+	// Ten frames while the gate holds the call: were a frame to wait for it, the watchdog would open the gate after a
+	// long while and say so. No time limit, so a loaded or instrumented machine proves the same.
+	std::promise<void> rendered;
+	std::atomic<bool> held = false;
+	std::thread watchdog([&gate, &held, done = rendered.get_future()] {
+		if(done.wait_for(std::chrono::duration<double>(affresco::test::timeLimit(30.0))) == std::future_status::ready)
+			return;
+		held = true;
+		gate.open.set_value();
+	});
 	for(int frame = 0; frame < 10; ++frame) window->render();
-	const auto elapsed = std::chrono::steady_clock::now() - start;
-	CHECK(elapsed < std::chrono::milliseconds(50)); // ten frames while the call is still running
-	CHECK(executor.drain() == 0);
+	rendered.set_value();
+	watchdog.join();
+	REQUIRE_FALSE(held);                     // the ten frames came before the call's end
+	CHECK(stateAt(screen, "/busy") == true); // the call still runs
+	CHECK(executor.drain() == 0);            // and nothing of it arrived
 
 	gate.open.set_value();
 	REQUIRE(executor.waitForTask());

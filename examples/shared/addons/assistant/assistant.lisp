@@ -589,15 +589,17 @@ rendering check) models stays nil and the picker hides."
 
 (defn assistant-keep
   "Keeps the conversation with the past ones, newest first and 50 at most, in place of its earlier copy: titled by its
-first request, and dated by its last message."
+first request, and dated by its last message. A new one's id is the time and how many are kept: two may start in
+the same millisecond."
   []
   (let [messages state.assistant.messages
-        id state.assistant.conversation]
+        id state.assistant.conversation
+        fresh (str (text (now)) "-" (count state.assistant.conversations))]
     (when (seq messages)
       (set "state.assistant.conversations"
            (->> state.assistant.conversations
                 (remove #(= (:id %) id))
-                (concat [{:id (if (= id "") (text (now)) id)
+                (concat [{:id (if (= id "") fresh id)
                           :title (assistant-title messages)
                           :time (or-else (:time (last messages)) (now))
                           :count (count (filter assistant-said-text? messages))

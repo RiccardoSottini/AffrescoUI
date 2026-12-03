@@ -6,6 +6,7 @@
 
 #include "Bench.hpp"
 #include "Expression.hpp"
+#include "Reads.hpp"
 
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
@@ -108,18 +109,104 @@ void evaluateTable(const std::vector<json>& table, const ExpressionInputs& input
 	if(size == 0) throw std::logic_error("expressions: nothing evaluated");
 }
 
+/// @brief Evaluates every expression of the table expressionPasses times, recording reads as an update does: one
+/// read set, cleared before each evaluation.
+/// @param table The expressions.
+/// @param inputs What they see.
+/// @throws DocumentError If one is invalid.
+void evaluateTableTracked(const std::vector<json>& table, const ExpressionInputs& inputs) {
+	format::ReadSet reads;
+	format::Context context{inputs.state, inputs.window, inputs.revision, inputs.event, inputs.locals, inputs.globals};
+	context.reads = &reads;
+	std::size_t size = 0; // used, so the evaluations can't be left out
+	for(int pass = 0; pass < expressionPasses; ++pass)
+		for(const json& value : table) {
+			reads.clear();
+			size += format::evaluate(value, context, "bench").size() + reads.paths.size();
+		}
+	if(size == 0) throw std::logic_error("expressions/tracked: nothing evaluated");
+}
+
+/// @brief How many cards "expressions/list-400" filters, maps and counts.
+constexpr int listCards = 400;
+
+/// @brief What "expressions/list-400" sees: a board's cards, 12 fields each, and the filter's inputs.
+struct ListInputs {
+	json state = json::object();   ///< `cards`, `column`, `query`, `owner`.
+	json window = json::object();  ///< window
+	json revision = 0;             ///< revision
+	json event = json::object();   ///< event
+	json globals = json::object(); ///< No globals.
+	format::Scope locals;          ///< No local variables.
+	std::vector<json> values;      ///< The three values evaluated, as a computed value is.
+};
+
+/// @brief Builds a board of listCards cards and the values computed from it.
+/// @return The inputs.
+std::shared_ptr<const ListInputs> listInputs() {
+	auto inputs = std::make_shared<ListInputs>();
+	json cards = json::array();
+	for(int i = 0; i < listCards; ++i)
+		cards.push_back({{"id", "card-" + std::to_string(i)},
+		                 {"title", "Card number " + std::to_string(i) + (i % 7 == 0 ? " urgent" : "")},
+		                 {"c", "column-" + std::to_string(i % 4)},
+		                 {"owner", "person-" + std::to_string(i % 5)},
+		                 {"tag", i % 3 == 0 ? "bug" : "feature"},
+		                 {"points", i % 8},
+		                 {"order", i},
+		                 {"done", i % 6 == 0},
+		                 {"estimate", 0.5 * (i % 10)},
+		                 {"created", 1700000000 + i},
+		                 {"notes", "Some notes about card " + std::to_string(i)},
+		                 {"colour", "#33669" + std::to_string(i % 10)}});
+	inputs->state = {{"cards", std::move(cards)}, {"column", "column-1"}, {"query", "urgent"}, {"owner", "person-2"}};
+	inputs->values = {
+	    "{{filter(state.cards, it.c == state.column && (state.query == '' || contains(it.title, state.query)))}}",
+	    "{{map(state.cards, merge(it, {at: index}))}}", "{{count(state.cards, it.owner == state.owner)}}"};
+	return inputs;
+}
+
+/// @brief Evaluates the three values of "expressions/list-400" once each, with reads recorded and the results turned
+/// into JSON, as a computed value is evaluated.
+/// @param inputs What they see.
+/// @throws DocumentError If one is invalid.
+void evaluateList(const ListInputs& inputs) {
+	format::ReadSet reads;
+	format::Context context{inputs.state, inputs.window, inputs.revision, inputs.event, inputs.locals, inputs.globals};
+	context.reads = &reads;
+	std::size_t size = 0; // used, so the evaluations can't be left out
+	for(const json& value : inputs.values) {
+		reads.clear();
+		size += format::evaluate(value, context, "computed.bench").size() + reads.paths.size();
+	}
+	if(size == 0) throw std::logic_error("expressions/list-400: nothing evaluated");
+}
+
 /// @brief "expressions": every expression of the table, evaluated many times, as a screen does on each update (they
-/// are compiled once, then cached).
-/// @return The workload.
+/// are compiled once, then cached); "expressions/tracked": the same with reads recorded, as an update records them;
+/// "expressions/list-400": a filter, a map and a count over 400 cards of 12 fields, as computed values are evaluated.
+/// @return The workloads.
 std::vector<Workload> expressionWorkloads(Context& /*context*/) {
 	const auto table = std::make_shared<const std::vector<json>>(expressionTable());
 	const auto inputs = std::make_shared<const ExpressionInputs>();
+	std::vector<Workload> workloads;
 	Workload workload{.name = "expressions",
 	                  .unit = "ns",
 	                  .runs = 9,
 	                  .operations = expressionPasses * static_cast<int>(table->size())};
 	workload.step = [table, inputs] { evaluateTable(*table, *inputs); };
-	return single(std::move(workload));
+	workloads.push_back(std::move(workload));
+	Workload tracked{.name = "expressions/tracked",
+	                 .unit = "ns",
+	                 .runs = 9,
+	                 .operations = expressionPasses * static_cast<int>(table->size())};
+	tracked.step = [table, inputs] { evaluateTableTracked(*table, *inputs); };
+	workloads.push_back(std::move(tracked));
+	const std::shared_ptr<const ListInputs> board = listInputs();
+	Workload list{.name = "expressions/list-400", .unit = "ns", .runs = 9, .operations = listCards * 3};
+	list.step = [board] { evaluateList(*board); };
+	workloads.push_back(std::move(list));
+	return workloads;
 }
 
 /// @brief How many paths "fuzzy" filters in one step.
@@ -254,6 +341,7 @@ std::vector<Group> engineGroups() {
 	        {"views", viewWorkloads},
 	        {"watch", watchWorkloads},
 	        {"search", searchWorkloads},
+	        {"data", dataWorkloads},
 	        {"canvas", canvasWorkloads},
 	        {"graph", graphWorkloads},
 	        {"syntax", syntaxWorkloads},

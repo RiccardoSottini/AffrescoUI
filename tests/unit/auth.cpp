@@ -279,6 +279,40 @@ TEST_CASE("auth: a kept refresh token signs in again at the next run, with no br
 	CHECK(identity.grants() == 2); // the device grant, then the refresh
 }
 
+TEST_CASE("auth: a kept sign-in holds its declaration once, and reads back as the same entry") {
+	MockIdentity identity;
+	const auto store = std::make_shared<affresco::MemorySecretStore>();
+	const std::string key = "affrescoui/affrescoui/api";
+	json account;
+	{
+		Shown first(identity, authScreen(identity, "device"), store);
+		identity.approve();
+		REQUIRE(first.run("login", "/me"));
+		account = first.auth()["account"];
+	}
+	const auto kept = store->read(key);
+	REQUIRE(kept);
+	const json secret = json::parse(*kept);
+	CHECK_FALSE(secret.contains("tokenUrl")); // the declaration holds them, once
+	CHECK_FALSE(secret.contains("clientId"));
+	CHECK(secret["declaration"]["tokenUrl"] == identity.provider("device")["tokenUrl"]);
+	{
+		Shown second(identity, authScreen(identity, "device"), store);
+		REQUIRE(second.executor.runUntil([&second] { return second.auth()["state"] == "signedIn"; }));
+		CHECK(second.auth()["account"] == account);
+		CHECK(second.opened.empty());
+	}
+	// one kept by an earlier run, with the copies beside its declaration, reads back the same
+	json older = json::parse(store->read(key).value_or("{}"));
+	older["tokenUrl"] = older["declaration"]["tokenUrl"];
+	older["clientId"] = older["declaration"]["clientId"];
+	REQUIRE(store->write(key, older.dump()));
+	Shown third(identity, authScreen(identity, "device"), store);
+	REQUIRE(third.executor.runUntil([&third] { return third.auth()["state"] == "signedIn"; }));
+	CHECK(third.auth()["account"] == account);
+	CHECK(third.opened.empty());
+}
+
 // Before, a kept sign-in was restored for any screen naming the same token endpoint and client, wherever it sent the
 // tokens and whatever scopes it asked
 TEST_CASE(

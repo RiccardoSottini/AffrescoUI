@@ -4,23 +4,41 @@
 
 #include "Expression.hpp"
 #include "ExpressionFunctions.hpp"
+#include "ExpressionTable.hpp"
 #include "Helpers.hpp"
 #include "Value.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using affresco::json;
 using affresco::format::Value;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief One row of the table: a value, and what evaluating it gives.
 struct Case {
@@ -285,6 +303,14 @@ const std::vector<Case> cases = {
     {"{{1 == 1.0}}", true, {}},
     {"{{[1, 2] == [1, 2]}}", true, {}},
     {"{{{a: 1, b: 2} == {b: 2, a: 1}}}", false, {}},
+    {"{{state.object == ({z: 1, a: 2, m: {k: 'v'}})}}", true, {}}, // read in place and built: the same
+    {"{{({z: 1, a: 2, m: {k: 'v'}}) == state.object}}", true, {}},
+    {"{{state.object == state.object}}", true, {}},
+    {"{{state.object == ({a: 2, z: 1, m: {k: 'v'}})}}", false, {}}, // another order
+    {"{{state.object == ({z: 1, a: 2, m: {k: 'w'}})}}", false, {}},
+    {"{{state.object == ({z: 1, a: 2})}}", false, {}},
+    {"{{state.cards[0] == state.cards[1]}}", false, {}},
+    {"{{{a: 1} == {b: 1}}}", false, {}},
     {"{{'a' != 'b'}}", true, {}},
     {"{{equals(1)}}", {}, "test.$equals: expected 2 arguments"},
     {"{{2 >= 2}}", true, {}},
@@ -593,6 +619,17 @@ const std::vector<Case> cases = {
     {"{{contains(state.cards, {title: 'B', points: 2, done: true})}}", true, {}},
     {"{{indexOf('héllo', 'l')}}", 3, {}},
     {"{{indexOf([1, 2], 3)}}", -1, {}},
+    {"{{contains('a1b', 1)}}", true, {}}, // a number is looked for as its text
+    {"{{indexOf('a1b', 1)}}", 1, {}},
+    {"{{indexOf('x', '')}}", 0, {}},
+    {"{{contains(state.name, 'cødé')}}", true, {}},
+    {"{{indexOf(state.items, 'c')}}", 2, {}},
+    {"{{indexOf(state.scores, 9)}}", 1, {}},
+    {"{{indexOf(state.scores, '9')}}", -1, {}},
+    {"{{contains(state.object, 'm')}}", true, {}},
+    {"{{indexOf(state.object, 'q')}}", -1, {}},
+    {"{{contains(state.object, 1)}}", false, {}},
+    {"{{indexOf({a: 1}, 'a')}}", 0, {}},
     {"{{keys({b: 1, a: 2})}}", J(R"(["b","a"])"), {}},
     {"{{keys([1])}}", J(R"([])"), {}},
     {"{{values({b: 1, a: 2})}}", J(R"([1,2])"), {}},
@@ -634,6 +671,11 @@ const std::vector<Case> cases = {
     {"{{find(state.cards, !it.done)}}", J(R"({"title":"a","points":5,"done":false})"), {}},
     {"{{find([1, 2], it > 5)}}", nullptr, {}},
     {"{{find(null, it)}}", nullptr, {}},
+    {"{{find([0, '', 2, 3])}}", 2, {}}, // no condition: the item itself
+    {"{{find([0, null])}}", nullptr, {}},
+    {"{{find(state.cards)}}", J(R"({"title":"B","points":2,"done":true})"), {}},
+    {"{{filter(state.scores)}}", J(R"([4,9,2])"), {}},
+    {"{{filter([null, false, 'x'])}}", J(R"(["x"])"), {}},
     {"{{some([0, 1], it)}}", true, {}},
     {"{{some(null, it)}}", J(R"([])"), {}},
     {"{{every([1, 2], it)}}", true, {}},
@@ -717,7 +759,23 @@ std::size_t succeeding() {
 	return static_cast<std::size_t>(std::ranges::count_if(cases, [](const Case& c) { return c.error.empty(); }));
 }
 
+/// @brief The keys of an object written in an expression: k0: 0, k1: 1, and so on.
+/// @param count How many.
+/// @return The text between the braces.
+std::string keysUpTo(std::size_t count) {
+	std::string keys;
+	for(std::size_t i = 0; i < count; ++i) keys += (i ? ", k" : "k") + std::to_string(i) + ": " + std::to_string(i);
+	return keys;
+}
+
 } // namespace
+
+std::vector<json> expressionTableValues() {
+	std::vector<json> values;
+	values.reserve(cases.size());
+	for(const Case& c : cases) values.push_back(c.value);
+	return values;
+}
 
 TEST_CASE("format: expressions give their expected result or error") {
 	CHECK(cases.size() >= 280);
@@ -825,13 +883,27 @@ TEST_CASE("format: values are small, cheap to copy, and read JSON in place") {
 
 // An object written in an expression found each of its keys among those before it, when it was read and again each
 // time it was made, and so did merge(): one of a hundred thousand keys took seconds, at each frame that showed it
+// The time is a ratio: four times the keys cost about four times as long (16 times when each key looked at those
+// before it), whatever the machine's load; the timeout only guards against a hang.
 TEST_CASE("format: an object of many keys is made at the cost of its size" *
-          doctest::timeout(affresco::test::timeLimit(5))) {
-	std::string keys;
-	for(int i = 0; i < 100000; ++i) keys += (i ? ", k" : "k") + std::to_string(i) + ": " + std::to_string(i);
+          doctest::timeout(affresco::test::timeLimit(20))) {
+	const std::string keys = keysUpTo(100000);
 	CHECK(evaluate("{{ ({" + keys + "}).k99999 }}") == 99999);                     // made once, when compiled
 	CHECK(evaluate("{{ ({" + keys + ", count: state.count}).k99999 }}") == 99999); // made when evaluated
 	CHECK(evaluate("{{ merge({" + keys + "}, {k5: 'five'}).k5 }}") == "five");
+	for(const auto& [before, after] : {std::pair<std::string, std::string>{"({", "}).k0"},
+	                                   {"({", ", count: state.count}).k0"},
+	                                   {"merge({", "}, {k5: 'five'}).k5"}}) {
+		CAPTURE(before + after);
+		const auto seconds = [&](std::size_t size) {
+			std::string expression = "{{ " + before;
+			expression += keysUpTo(size);
+			expression += after + " }}";
+			return perRun(100000, size,
+			              [&] { return affresco::test::secondsOf([&] { static_cast<void>(evaluate(expression)); }); });
+		};
+		CHECK(affresco::test::growthBelow(8.0, seconds, 100000, 2) < 8.0);
+	}
 
 	// A key written again keeps its first place and takes its last value, among a few keys and among many
 	CHECK(evaluate("{{ {a: 1, b: 2, a: state.count} }}").dump() == R"({"a":3,"b":2})");

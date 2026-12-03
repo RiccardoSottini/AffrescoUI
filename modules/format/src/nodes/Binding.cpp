@@ -86,17 +86,23 @@ json evaluateValue(Machine& machine, const CompiledValue& value, const Place& pl
 	case CompiledValue::Kind::Operator:
 		return machine.run(value.program, place).toJson();
 	case CompiledValue::Kind::Object: {
+		// The keys are a written object's, so each is new: appended to the reserved members, not looked up first
 		json result = json::object();
+		json::object_t& members = result.get_ref<json::object_t&>();
+		members.reserve(value.parts.size());
 		for(std::size_t i = 0; i < value.parts.size(); ++i)
-			result[std::string(value.keys[i])] = evaluateValue(machine, value.parts[i], Place(place, value.keys[i]));
+			members.emplace_back(std::string(value.keys[i]),
+			                     evaluateValue(machine, value.parts[i], Place(place, value.keys[i])));
 		return result;
 	}
 	case CompiledValue::Kind::List:
 		break;
 	}
 	json result = json::array();
+	json::array_t& items = result.get_ref<json::array_t&>();
+	items.reserve(value.parts.size());
 	for(std::size_t i = 0; i < value.parts.size(); ++i)
-		result.push_back(evaluateValue(machine, value.parts[i], Place(place, i)));
+		items.push_back(evaluateValue(machine, value.parts[i], Place(place, i)));
 	return result;
 }
 

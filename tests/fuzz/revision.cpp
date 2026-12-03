@@ -6,7 +6,9 @@
 ///
 /// Besides not crashing, the rules VERSION_CONTROL.md promises must hold:
 /// - a revision that isn't applied changes nothing (revisions are atomic);
-/// - one that is applied, directly or once a reviewer accepts it, is undone exactly by reverting it.
+/// - one that is applied, directly or once a reviewer accepts it, is undone exactly by reverting it;
+/// - in verify mode (`AFFRESCOUI_VERIFY_UPDATES=1`), no "store check" or "build check" error: a commit stored, and a
+///   revision judged, from what was kept of main's head agree with the full work.
 
 #include "Fuzz.hpp"
 
@@ -16,8 +18,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <string>
+#include <string_view>
 
 using affresco::json;
 using affresco::RevisionStatus;
@@ -128,10 +132,15 @@ void judge(affresco::vcs::Repository& repository, const json& revision) {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// @brief Silences the log before the first input, but for a "store check" or "build check" error, and turns verify
+/// mode on.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int*, char***) {
-	affresco::fuzz::silenceLog();
+	affresco::setLogSink([](affresco::LogLevel, std::string_view message) {
+		if(message.contains("store check")) affresco::fuzz::broken("a commit stored by sections is stored as in full");
+		if(message.contains("build check")) affresco::fuzz::broken("what is kept of a build is what a build gives");
+	});
+	::setenv("AFFRESCOUI_VERIFY_UPDATES", "1", 1); // every repository made checks its shorter ways in full too
 	return 0;
 }
 

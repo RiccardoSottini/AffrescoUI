@@ -3,6 +3,7 @@
 /// the "persist" state are built only when read, and again only when a place they read changed.
 
 #include "Headless.hpp"
+#include "HistoryFiles.hpp"
 #include "Templates.hpp"
 
 #include <affresco/Screen.hpp>
@@ -305,9 +306,8 @@ TEST_CASE("update frame: a write of the value a place holds runs no update") {
 }
 
 TEST_CASE("update frame: the state file is written when a persisted place changes, and not built otherwise") {
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "affrescoui-update-frame";
-	std::filesystem::remove_all(folder);
-	std::filesystem::create_directories(folder);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& folder = temporary.path();
 	json document = json::parse(readers);
 	document["persist"] = json::array({"state.dirty"});
 	const std::filesystem::path file = folder / "persist.screen.json";
@@ -329,8 +329,6 @@ TEST_CASE("update frame: the state file is written when a persisted place change
 	window->render();
 	REQUIRE(std::filesystem::exists(stateFile));
 	CHECK(json::parse(readFile(stateFile)) == json{{"/dirty", true}});
-	std::error_code ignored; // Windows keeps a file the screen still has open: the next run empties the folder first
-	std::filesystem::remove_all(folder, ignored);
 }
 
 TEST_CASE("update frame: the keybindings list changes when a panel's keys change, even to as many keys") {

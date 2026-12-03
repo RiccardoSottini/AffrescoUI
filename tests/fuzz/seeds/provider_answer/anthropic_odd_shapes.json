@@ -1,0 +1,2 @@
+FAKEKEYfuzzSEED0123456789
+{"content":[{"type":"text","text":""},7,{"type":"tool_use","id":3,"name":null,"input":[]}],"stop_reason":null,"usage":{"output_tokens":1e300}}

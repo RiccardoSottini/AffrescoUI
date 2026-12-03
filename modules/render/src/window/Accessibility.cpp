@@ -8,6 +8,7 @@
 #include "affresco/render/Label.hpp"
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/TextEditor.hpp"
+#include "affresco/render/TextModel.hpp"
 #include "affresco/render/Window.hpp"
 
 #include <algorithm>
@@ -85,7 +86,9 @@ void readText(const Panel& panel, AccessibleNode& node) {
 		    std::ranges::count_if(node.value, [](char c) { return (static_cast<unsigned char>(c) & 0xC0u) != 0x80u; }));
 		node.selection = std::pair{std::min(from, length), std::min(to, length)};
 	} else if(const auto* editor = dynamic_cast<const TextEditor*>(&panel)) {
-		node.value = capped(editor->text());
+		// Only the start is read, not a copy of the whole file: a byte past the cap is all capped() looks at to cut
+		const TextModel& model = editor->model();
+		node.value = capped(model.textIn({}, model.positionOf(std::min(model.size(), maxAccessibleText + 1))));
 	}
 }
 

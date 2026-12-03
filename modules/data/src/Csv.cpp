@@ -162,15 +162,8 @@ public:
 	/// @return The rows.
 	std::vector<std::vector<std::string>> read(std::string_view text) {
 		for(std::size_t i = 0; i < text.size(); ++i) {
-			const char c = text[i];
-			const bool next = i + 1 < text.size();
-			if(quoted_) quotedCharacter(c, next && text[i + 1] == '"', i);
-			else if(c == '"' && cell_.empty()) quoted_ = true;
-			else if(c == separator_) endCell();
-			else if(c == '\n' || c == '\r') {
-				if(c == '\r' && next && text[i + 1] == '\n') ++i;
-				endRow();
-			} else cell_.push_back(c);
+			if(quoted_) quotedCharacter(text[i], i + 1 < text.size() && text[i + 1] == '"', i);
+			else plainCharacter(text, i);
 		}
 		if(quoted_) throw DataError("invalid", "the CSV has a quote that never closes");
 		if(!cell_.empty() || !row_.empty()) endRow();
@@ -178,6 +171,20 @@ public:
 	}
 
 private:
+	/// @brief A character outside quotes: a quote opening a cell, the separator, the end of a row (\n, \r\n or \r),
+	/// or a character of the cell.
+	/// @param text The text.
+	/// @param i The character's position, moved past the \n of a \r\n.
+	void plainCharacter(std::string_view text, std::size_t& i) {
+		const char c = text[i];
+		if(c == '"' && cell_.empty()) quoted_ = true;
+		else if(c == separator_) endCell();
+		else if(c == '\n' || c == '\r') {
+			if(c == '\r' && i + 1 < text.size() && text[i + 1] == '\n') ++i;
+			endRow();
+		} else cell_.push_back(c);
+	}
+
 	/// @brief A character inside quotes: "" is a quote, a lone quote ends them.
 	/// @param c The character.
 	/// @param quoteNext Whether a quote follows it.

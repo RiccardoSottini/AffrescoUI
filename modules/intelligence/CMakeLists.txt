@@ -18,6 +18,9 @@ affrescoui_module(intelligence
 	src/Picks.cpp         # what the person pointed at, as the agent tells a model of it
 	src/Commands.cpp      # the app's commands, as the agent tells a model of them
 	src/Undo.cpp          # undoing an earlier change, as the agent offers it to a model
+	src/AgentPrompts.cpp  # what the agent tells a model: its rules and its tools
+	src/Answers.cpp       # a model's answer as the agent reads it
+	src/Assets.cpp        # the files a model's revision brings, checked
 	src/Agent.cpp         # the agent inside the host
 	src/Intelligence.cpp) # the settings' natives, assistant.models and HostAssistant
 target_include_directories(affrescoui_intelligence PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)

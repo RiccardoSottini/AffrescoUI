@@ -5,9 +5,13 @@
 
 #include "affresco/render/Events.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 namespace affresco::format {
 
@@ -45,6 +49,34 @@ namespace affresco::format {
 /// @param text The chord as written.
 /// @return The normalised chord, its presses joined by one space.
 [[nodiscard]] std::string normalizeChord(std::string_view text);
+
+/// @brief The chords a document's "keys" and "keyBindings" write, normalised once: every press reads them all, and
+/// normalizeChord() of a written chord never changes, so a revision's new keys are simply new entries.
+/// Invariants: at most maxForms entries (all forgotten when it is full). Main thread only.
+class ChordForms {
+public:
+	static constexpr std::size_t maxForms = 4096; ///< Chords kept, at most.
+
+	/// @brief A chord's normalised form.
+	/// @param written The chord as written.
+	/// @return normalizeChord(written), valid until the next call.
+	[[nodiscard]] const std::string& of(std::string_view written);
+	/// @brief How many chords every ChordForms normalised so far, for tests: a press that finds them all kept adds
+	/// none.
+	/// @return The count.
+	[[nodiscard]] static std::uint64_t normalised() noexcept;
+
+private:
+	/// @brief Hashes a text, so find() takes a std::string_view.
+	struct TextHash {
+		using is_transparent = void; ///< Lets find() take a std::string_view.
+		/// @brief Hashes a text.
+		/// @param text The text.
+		/// @return Its hash.
+		std::size_t operator()(std::string_view text) const noexcept { return std::hash<std::string_view>{}(text); }
+	};
+	std::unordered_map<std::string, std::string, TextHash, std::equal_to<>> forms_; ///< Normal forms, by chord.
+};
 
 /// @brief A normalised chord as people read it: "⌘K ⌘S" on macOS, "Ctrl+K Ctrl+S" elsewhere.
 /// @param chord The chord, as written or as normalizeChord() writes it ("ctrl+backquote" is "⌃`").

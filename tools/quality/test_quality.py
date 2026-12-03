@@ -2,8 +2,12 @@
 python3 -m unittest discover -s tools/quality
 """
 
+import argparse
+import contextlib
+import io
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -129,6 +133,28 @@ class TidyTest(unittest.TestCase):
         changed = ["modules/r/src/Win32.cpp", "modules/r/src/Desktop.hpp", "modules/r/src/Other.cpp"]
         self.assertEqual(tidy.unbuilt(changed, ["modules/r/src/Other.cpp"]), ["modules/r/src/Win32.cpp"])
 
+    def test_a_path_is_outside_the_root_only_under_a_real_parent(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = os.path.join(folder, "root")
+            self.assertEqual(tidy.relative(os.path.join(root, "..cache", "a.cpp"), root), "..cache/a.cpp")
+            self.assertEqual(tidy.relative(os.path.join(root, "..", "a.cpp"), root), None)
+            self.assertEqual(tidy.relative(folder, root), None)
+            self.assertEqual(tidy.relative(os.path.join(root, "modules", "a.cpp"), root), "modules/a.cpp")
+
+    def test_the_compilation_database_is_read_once_while_it_stays_the_same(self):
+        with tempfile.TemporaryDirectory() as build:
+            database = os.path.join(build, "compile_commands.json")
+            with open(database, "w", encoding="utf-8") as file:
+                json.dump([{"directory": build, "file": "modules/a.cpp", "command": "c++ -I/x -c modules/a.cpp"}], file)
+            tidy.read_database.cache_clear()
+            self.assertEqual(tidy.translation_units(build, build, ["modules"]), ["modules/a.cpp"])
+            self.assertEqual(tidy.include_arguments(build), ["--extra-arg=-I/x"])
+            self.assertEqual((tidy.read_database.cache_info().misses, tidy.read_database.cache_info().hits), (1, 1))
+            with open(database, "w", encoding="utf-8") as file:  # rewritten: another size, so read again
+                json.dump([{"directory": build, "file": "modules/b.cpp", "command": "c++ -I/y -c modules/b.cpp"}], file)
+            self.assertEqual(tidy.translation_units(build, build, ["modules"]), ["modules/b.cpp"])
+            self.assertEqual(tidy.read_database.cache_info().misses, 2)
+
     def test_counts_are_sorted_most_first(self):
         findings = [{"module": "vcs"}, {"module": "format"}, {"module": "format"}]
         self.assertEqual(list(tidy.counts(findings, "module").items()), [("format", 2), ("vcs", 1)])
@@ -164,8 +190,9 @@ class ScratchRepository(unittest.TestCase):
 
     def git(self, *arguments):
         """Runs git in the scratch repository."""
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *arguments], cwd=self.root, check=True,
-                       capture_output=True)
+        # Signing off: a developer's global commit.gpgsign would otherwise ask for a key in the middle of the tests
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c",
+                        "tag.gpgsign=false", *arguments], cwd=self.root, check=True, capture_output=True)
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -318,6 +345,99 @@ class RulesFromTheBaseTest(ScratchRepository):
         self.assertIsNone(quality.rule_file(self.root, "HEAD", "tools/quality/missing.json"))
 
 
+class GateTest(ScratchRepository):
+    """quality.gate's setup and its GitHub annotations."""
+
+    def test_a_gate_without_thresholds_stops_with_a_message(self):
+        arguments = argparse.Namespace(base="HEAD", build=self.root, clang_tidy="clang-tidy", jobs=1)
+        root, quality.ROOT = quality.ROOT, self.root  # the scratch repository has no thresholds.json at either end
+        errors = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(errors):
+                self.assertEqual(quality.gate(arguments), 1)
+        finally:
+            quality.ROOT = root
+        self.assertIn("tools/quality/thresholds.json is neither at HEAD nor in the working tree", errors.getvalue())
+
+    def test_an_annotation_escapes_its_properties_and_message(self):
+        self.assertEqual(quality.annotation("modules/a,b.cpp", 3, "clang-tidy: misc-x", "50%\r\nnext: a, b"),
+                         "::error file=modules/a%2Cb.cpp,line=3,title=clang-tidy%3A misc-x::50%25%0D%0Anext: a, b")
+
+
+class RunScriptTest(unittest.TestCase):
+    """run.sh's gate() and coverage(): each stops at its first failing step, though `all` calls them where bash
+    ignores `set -e` (in a `||` list)."""
+
+    def run_function(self, name, stubs, folder):
+        """Runs one function of run.sh the way `all` does, in `folder` with `stubs` (shell code) defined first, and
+        returns its exit status."""
+        with open(os.path.join(quality.HERE, "run.sh"), encoding="utf-8") as file:
+            script = file.read()
+        function = re.search(rf"^{name}\(\) {{\n.*?^}}\n", script, re.M | re.S)[0]
+        program = (f"set -euo pipefail\nroot={folder}\nhere={folder}\nbuild={folder}\nllvm={folder}\njobs=1\n"
+                   f"clang_tidy=clang-tidy\n{stubs}\n{function}\nstatus=0\n{name} || status=$?\nexit $status\n")
+        return subprocess.run(["bash", "-c", program], cwd=folder, capture_output=True).returncode
+
+    def executable(self, path, text):
+        """Writes a shell script that can be run."""
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            file.write("#!/bin/sh\n" + text)
+        os.chmod(path, 0o755)
+
+    def test_coverage_stops_when_the_build_or_the_tests_fail(self):
+        with tempfile.TemporaryDirectory() as folder:
+            marker = os.path.join(folder, "measured")
+            self.executable(os.path.join(folder, "llvm-profdata"), f"touch {marker}\n")
+            self.executable(os.path.join(folder, "affrescoui_unit_tests"), "exit 0\n")
+            self.assertEqual(self.run_function("coverage", "cmake() { return 3; }", folder), 3)
+            self.assertFalse(os.path.exists(marker))
+            self.executable(os.path.join(folder, "affrescoui_unit_tests"), "exit 5\n")
+            self.assertEqual(self.run_function("coverage", "cmake() { return 0; }", folder), 5)
+            self.assertFalse(os.path.exists(marker))
+
+    def test_gate_stops_when_it_has_no_base(self):
+        with tempfile.TemporaryDirectory() as folder:  # not a git repository: no merge base with origin/master
+            marker = os.path.join(folder, "judged")
+            self.executable(os.path.join(folder, "venv", "bin", "python"), f"touch {marker}\n")
+            self.assertNotEqual(self.run_function("gate", "", folder), 0)
+            self.assertFalse(os.path.exists(marker))
+
+
+class GeneralismCodeTest(unittest.TestCase):
+    """generalism.CodeReader: which parts of C++ lines are code."""
+
+    def code(self, *lines):
+        """The code of each line, read in order."""
+        reader = generalism.CodeReader()
+        return [reader.code(line) for line in lines]
+
+    def test_a_star_line_is_a_comment_only_inside_a_block(self):
+        self.assertEqual(self.code('*p = "#ffffff";'), ['*p = "#ffffff";'])
+        self.assertEqual(self.code("/** a colour,", ' * "#ffffff"', " */ int a; /* b */ int c; // d"),
+                         ["", "", " int a;  int c; "])
+
+    def test_a_hash_line_is_code_in_cpp(self):
+        self.assertEqual(self.code('#error "#ffffff"', "#include <a>"), ['#error "#ffffff"', "#include <a>"])
+
+    def test_comment_markers_in_strings_are_text(self):
+        self.assertEqual(self.code('a = "x /* y"; b = "http://z"; // c', "char s = '/'; // d"),
+                         ['a = "x /* y"; b = "http://z"; ', "char s = '/'; "])
+
+    def test_a_raw_string_is_code_across_lines(self):
+        self.assertEqual(self.code('auto s = R"x(', '"#ffffff" // kept', ')x"; // cut'),
+                         ['auto s = R"x(', '"#ffffff" // kept', ')x"; '])
+
+    def test_a_cmake_comment_is_a_hash_line(self):
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "CMakeLists.txt"), "w", encoding="utf-8") as file:
+                file.write("# link affrescoui_themes\nlink(affrescoui_themes) // not a comment in CMake\n")
+            self.assertEqual(generalism.code_lines(root, "CMakeLists.txt"),
+                             [(1, "# link affrescoui_themes", ""),
+                              (2, "link(affrescoui_themes) // not a comment in CMake",
+                               "link(affrescoui_themes) // not a comment in CMake")])
+
+
 class GeneralismTest(ScratchRepository):
     """generalism.check on a scratch repository with one app, Atlas."""
 
@@ -346,11 +466,13 @@ class GeneralismTest(ScratchRepository):
         self.write("examples/atlas/Atlas.cpp", "")
         self.write("CMakeLists.txt", "target_sources(affrescoui_launcher PRIVATE examples/atlas/Atlas.cpp)\n")
         self.write("apps/host/host.cpp", "types.registerType(\"map\", make);\n")
-        self.write("modules/format/d.cpp", "if(app == \"atlas\") {}\nconst char* c = \"#ff0000\";\n")
+        self.write("modules/format/d.cpp", "if(app == \"atlas\") {}\nconst char* c = \"#ff0000\";\n"
+                                           "/* a block\n * \"#00ff00\" in it\n */\n*p = \"#0000ff\";\n")
         self.write("modules/format/e.json", '{"components": {"card": {"node": {}}}}')
         self.write("modules/net/CMakeLists.txt", "target_link_libraries(n PRIVATE affrescoui_themes)\n")
         self.assertEqual(self.findings()[0], ["app-name", "host-registers-types", "host-sources", "links-themes",
-                                              "sources-in-examples", "theme-outside-themes", "theme-outside-themes"])
+                                              "sources-in-examples", "theme-outside-themes", "theme-outside-themes",
+                                              "theme-outside-themes"])
 
     def test_the_allow_list_covers_a_place_and_fails_when_stale(self):
         self.write("CMakeLists.txt", "target_sources(affrescoui_launcher PRIVATE examples/atlas/a.cpp)\n")

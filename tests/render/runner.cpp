@@ -10,6 +10,11 @@
 ///
 /// With AFFRESCOUI_NO_OPENGL=1 in the environment (CI's macOS and Windows runners, which have no OpenGL 4.1), the
 /// scenarios that draw (capture, expect image) are left out, each one named; the others play headless.
+///
+/// A watchdog guards the start of the windowing system, which on a busy machine has been seen to hang in glfwInit for
+/// good: when it isn't up within 120 s (AFFRESCOUI_RUNNER_WATCHDOG, in seconds, changes that), the runner says so and
+/// starts again in the same process, with the same arguments and environment plus AFFRESCOUI_RUNNER_RESTARTED=1. A
+/// second hang, or a hang on Windows, ends it with exit status 75, which check.py answers by running it once more.
 
 #include "surfaces/Surfaces.hpp"
 
@@ -20,15 +25,26 @@
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/services/Grants.hpp>
 
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 #include <iostream>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <random>
 #include <set>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
+
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -68,6 +84,8 @@ public:
 	FolderCopies& operator=(const FolderCopies&) = delete;
 	FolderCopies(FolderCopies&&) = delete;
 	FolderCopies& operator=(FolderCopies&&) = delete;
+	/// @brief The folder that holds the copies. @return It.
+	[[nodiscard]] const std::filesystem::path& base() const noexcept { return base_; }
 	/// @brief Copies the folder once more.
 	/// @return The copy, named "folder" like the original.
 	[[nodiscard]] std::filesystem::path next() {
@@ -80,6 +98,111 @@ public:
 private:
 	std::filesystem::path base_; ///< Where the copies are.
 	std::size_t count_ = 0;      ///< How many there are.
+};
+
+/// The exit status of a runner whose windowing system hung twice: EX_TEMPFAIL, "try again" (check.py does, once).
+constexpr int hungExitStatus = 75;
+
+/// @brief Guards the start of the windowing system: unless disarmed in time, it starts the runner again (once), or
+/// ends it with hungExitStatus. It runs on a thread of its own, since the hang it guards against never returns.
+class Watchdog {
+public:
+	/// @brief Arms it.
+	/// @param argv The runner's arguments, passed again as they are when it starts again (no shell is involved).
+	/// @param leftover A folder of this run's to remove before starting again: a new process makes its own.
+	Watchdog(char** argv, std::filesystem::path leftover)
+	    : state_(std::make_shared<State>()), program_(programPath(argv[0])), argv_(argv),
+	      leftover_(std::move(leftover)) {
+		const std::chrono::duration<double> limit(deadlineSeconds());
+		// Detached: the runner may end while it waits, and nothing of it outlives the process
+		std::thread([state = state_, limit, this] {
+			std::unique_lock lock(state->mutex);
+			if(state->disarmed.wait_for(lock, limit, [&] { return state->done; })) return;
+			restart(limit.count()); // never returns
+		}).detach();
+	}
+	Watchdog(const Watchdog&) = delete;
+	Watchdog& operator=(const Watchdog&) = delete;
+	Watchdog(Watchdog&&) = delete;
+	Watchdog& operator=(Watchdog&&) = delete;
+	/// @brief Disarms it, at the end of the run if not before.
+	~Watchdog() { disarm(); }
+
+	/// @brief Disarms it: the windowing system is up.
+	void disarm() {
+		{
+			const std::scoped_lock lock(state_->mutex);
+			state_->done = true;
+		}
+		state_->disarmed.notify_all();
+	}
+
+private:
+	/// @brief What the watchdog thread and the runner share; the thread keeps it alive after the runner lets go.
+	struct State {
+		std::mutex mutex;                 ///< Guards done.
+		std::condition_variable disarmed; ///< Signalled by disarm().
+		bool done = false;                ///< Whether it is disarmed.
+	};
+
+	/// @brief The deadline: AFFRESCOUI_RUNNER_WATCHDOG's seconds, or 120.
+	/// @return It, in seconds.
+	static double deadlineSeconds() {
+		const std::optional<std::string> text = affresco::environmentVariable("AFFRESCOUI_RUNNER_WATCHDOG");
+		if(!text) return 120.0;
+		try {
+			const double seconds = std::stod(*text);
+			return seconds > 0.0 ? seconds : 120.0;
+		} catch(const std::exception&) {
+			return 120.0;
+		}
+	}
+
+	/// @brief The runner's own program file, found now, before anything could change the working folder.
+	/// @param first argv[0].
+	/// @return /proc/self/exe on Linux; elsewhere argv[0] made absolute.
+	static std::filesystem::path programPath(const char* first) {
+#ifdef __linux__
+		static_cast<void>(first);
+		return "/proc/self/exe";
+#else
+		std::error_code ignored;
+		return std::filesystem::absolute(first == nullptr ? "" : first, ignored);
+#endif
+	}
+
+	/// @brief Says the windowing system hung, then starts the runner again or ends it. Called on the watchdog thread
+	/// while the runner's own is stuck, so it touches nothing the runner uses but stderr and the leftover folder.
+	/// @param seconds The deadline that passed.
+	[[noreturn]] void restart(double seconds) const {
+		const bool again = affresco::environmentVariable("AFFRESCOUI_RUNNER_RESTARTED") != "1";
+		const std::string message = "affrescoui_render_runner: the windowing system didn't start in " +
+		                            std::format("{:g}", seconds) + " s (glfwInit hung); " +
+		                            (again && canRestart ? "starting again\n" : "giving up\n");
+		std::fputs(message.c_str(), stderr);
+		std::fflush(stderr);
+		std::error_code ignored;
+		std::filesystem::remove_all(leftover_, ignored);
+#ifndef _WIN32
+		if(again) {
+			::setenv("AFFRESCOUI_RUNNER_RESTARTED", "1", 1);
+			::execv(program_.c_str(), argv_); // returns only when it failed
+			std::fputs("affrescoui_render_runner: couldn't start again\n", stderr);
+		}
+#endif
+		std::_Exit(hungExitStatus);
+	}
+
+#ifdef _WIN32
+	static constexpr bool canRestart = false; ///< Windows has no exec that keeps the process: it gives up.
+#else
+	static constexpr bool canRestart = true; ///< It starts again with execv.
+#endif
+
+	std::shared_ptr<State> state_;                   ///< Shared with the thread.
+	[[maybe_unused]] std::filesystem::path program_; ///< The runner's program file (not used on Windows).
+	[[maybe_unused]] char** argv_;                   ///< The arguments, as main received them (nor these).
+	std::filesystem::path leftover_;                 ///< Removed before starting again.
 };
 
 /// @brief Prints a report the way check.py always has: "same", "golden" or "FAILED" per picture, and the failures of
@@ -171,7 +294,12 @@ int main(int argc, char** argv) {
 		// shell, sh and git, its example catalogue, and no file dialog. No language server or debug adapter is granted:
 		// the scenarios mirror their answers.
 		const auto copies = std::make_shared<FolderCopies>();
-		options.prepare = [copies](affresco::Screen& screen) {
+		options.pictures = affresco::environmentVariable("AFFRESCOUI_NO_OPENGL") != "1";
+		// Only a run that draws starts the windowing system; the first screen prepared means it is up
+		const std::shared_ptr<Watchdog> watchdog =
+		    options.pictures ? std::make_shared<Watchdog>(argv, copies->base()) : nullptr;
+		options.prepare = [copies, watchdog](affresco::Screen& screen) {
+			if(watchdog) watchdog->disarm();
 			const std::filesystem::path folder = copies->next();
 			screen.services().allowChosenRoot("workspace");
 			screen.services().addRoot("workspace", folder);
@@ -185,7 +313,6 @@ int main(int argc, char** argv) {
 			// The inspector's overlay (inspector.json), without its times so that each picture is the same
 			screen.onAction("inspector:on", [&screen](affresco::Panel&) { screen.setInspector(true, false); });
 		};
-		options.pictures = affresco::environmentVariable("AFFRESCOUI_NO_OPENGL") != "1";
 		std::vector<std::string> files;
 		if(!readArguments(std::vector<std::string_view>(argv + 1, argv + argc), options, files)) return 2;
 		return playAll(files, options) ? EXIT_FAILURE : EXIT_SUCCESS;

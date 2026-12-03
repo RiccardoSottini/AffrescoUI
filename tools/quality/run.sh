@@ -93,10 +93,16 @@ configure() {
 }
 
 # The gate on the changes since $1 (default: the merge base with origin/master).
+#
+# This function and coverage() return at their first failing step, explicitly: `all` calls them in a `||` list, where
+# bash ignores `set -e`, so a failed step would otherwise go on (e.g. to llvm-profdata on a stale build) and pass.
 gate() {
-	local base="${1:-$(git -C "$root" merge-base origin/master HEAD)}"
+	local base="${1:-}"
+	if [ -z "$base" ]; then
+		base=$(git -C "$root" merge-base origin/master HEAD) || return $?
+	fi
 	"$build/venv/bin/python" "$here/quality.py" gate --base "$base" --build "$build" --clang-tidy "$clang_tidy" \
-		--jobs "$jobs"
+		--jobs "$jobs" || return $?
 }
 
 # Builds and runs the unit tests with coverage, then writes coverage.json, coverage.lcov and an HTML report, and
@@ -109,19 +115,19 @@ coverage() {
 	local out="$build/coverage"
 	local tests="$build/affrescoui_unit_tests"
 	local ignore='(_deps|external|tests)/'
-	cmake --build "$build" --target affrescoui_unit_tests -j "$jobs"
-	rm -rf "$out"
-	mkdir -p "$out"
-	LLVM_PROFILE_FILE="$out/unit-%p.profraw" "$tests"
-	"$llvm/llvm-profdata" merge -sparse -o "$out/unit.profdata" "$out"/unit-*.profraw
+	cmake --build "$build" --target affrescoui_unit_tests -j "$jobs" || return $?
+	rm -rf "$out" || return $?
+	mkdir -p "$out" || return $?
+	LLVM_PROFILE_FILE="$out/unit-%p.profraw" "$tests" || return $?
+	"$llvm/llvm-profdata" merge -sparse -o "$out/unit.profdata" "$out"/unit-*.profraw || return $?
 	"$llvm/llvm-cov" export -summary-only -instr-profile "$out/unit.profdata" "$tests" \
-		-ignore-filename-regex="$ignore" >"$out/export.json"
+		-ignore-filename-regex="$ignore" >"$out/export.json" || return $?
 	"$llvm/llvm-cov" export -format=lcov -instr-profile "$out/unit.profdata" "$tests" \
-		-ignore-filename-regex="$ignore" >"$out/coverage.lcov"
+		-ignore-filename-regex="$ignore" >"$out/coverage.lcov" || return $?
 	"$llvm/llvm-cov" show -format=html -output-dir "$out/html" -instr-profile "$out/unit.profdata" "$tests" \
-		-ignore-filename-regex="$ignore" -show-line-counts-or-regions
+		-ignore-filename-regex="$ignore" -show-line-counts-or-regions || return $?
 	"$build/venv/bin/python" "$here/quality.py" coverage --export "$out/export.json" --output "$out/coverage.json" \
-		"${base_option[@]+"${base_option[@]}"}"
+		"${base_option[@]+"${base_option[@]}"}" || return $?
 }
 
 # The whole-repository report, with the coverage if it was measured. Its options, if any, are quality.py report's:

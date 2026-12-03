@@ -11,6 +11,7 @@
 #include <affresco/lisp/Document.hpp>
 #include <affresco/lisp/Program.hpp>
 #include "Composition.hpp"
+#include "HistoryFiles.hpp"
 
 #include <doctest/doctest.h>
 
@@ -78,21 +79,8 @@ json advising() {
 
 /// @brief A folder of its own, removed with everything in it.
 struct TemporaryFolder {
-	std::filesystem::path path = std::filesystem::temp_directory_path() / "affrescoui-features-authority-test"; ///< It.
-	/// @brief Makes it empty.
-	TemporaryFolder() {
-		std::filesystem::remove_all(path);
-		std::filesystem::create_directories(path);
-	}
-	/// @brief Removes it.
-	~TemporaryFolder() {
-		std::error_code ignored;
-		std::filesystem::remove_all(path, ignored);
-	}
-	TemporaryFolder(const TemporaryFolder&) = delete;
-	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	TemporaryFolder(TemporaryFolder&&) = delete;
-	TemporaryFolder& operator=(TemporaryFolder&&) = delete;
+	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
+	std::filesystem::path path = made.path(); ///< The folder.
 };
 
 /// @brief Installs a feature whose function does something, by an agent, scanned or not.

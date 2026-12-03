@@ -142,33 +142,37 @@ bool givesWay(const Panel* panel, const Panel* scope, const Panel* now, const Pa
 } // namespace
 
 void Events::modal(Panel& overlay, bool open) {
-	const Window* window = engine_.window;
-	if(!window) return;
-	if(open) {
-		Panel* focused = window->focusedPanel();
-		modals_.push_back({&overlay, engine_.reconciler.recordOf(focused) ? focused : nullptr});
-		// A "focus" already scheduled inside it, by the steps that opened it, wins over its first focusable node
-		const Panel* scheduled = focusLater_.panel ? focusLater_.panel : focusLater_.scope;
-		if(!focusLater_.pending || focusLater_.cancelled || !within(scheduled, overlay)) focusLater(nullptr, &overlay);
-		return;
-	}
+	if(!engine_.window) return;
+	if(open) modalOpened(overlay);
+	else modalClosed(overlay);
+}
+
+void Events::modalOpened(Panel& overlay) {
+	Panel* focused = engine_.window->focusedPanel();
+	modals_.push_back({&overlay, engine_.reconciler.recordOf(focused) ? focused : nullptr});
+	// A "focus" already scheduled inside it, by the steps that opened it, wins over its first focusable node
+	if(!focusLater_.live() || !within(focusLater_.target(), overlay)) focusLater(nullptr, &overlay);
+}
+
+void Events::modalClosed(Panel& overlay) {
 	const auto it = std::ranges::find(modals_, &overlay, &Modal::overlay);
 	if(it == modals_.end()) return;
 	Panel* previous = it->previous;
 	modals_.erase(it);
-	// A dialog opened from this one, in the same update, has the focus coming: it keeps it, and gives it back where
-	// this one would have when it closes
-	const Panel* coming = focusLater_.panel ? focusLater_.panel : focusLater_.scope;
-	if(focusLater_.pending && !focusLater_.cancelled && !within(coming, overlay))
-		if(const auto next =
-		       std::ranges::find_if(modals_, [coming](const Modal& other) { return within(coming, *other.overlay); });
-		   next != modals_.end()) {
-			if(within(next->previous, overlay)) next->previous = previous;
-			return;
-		}
+	if(handOverFocus(overlay, previous)) return;
 	const bool inside =
-	    (focusLater_.pending && focusLater_.scope == &overlay) || within(window->focusedPanel(), overlay);
+	    (focusLater_.pending && focusLater_.scope == &overlay) || within(engine_.window->focusedPanel(), overlay);
 	if(inside) focusLater(previous, nullptr);
+}
+
+bool Events::handOverFocus(const Panel& overlay, Panel* previous) {
+	const Panel* coming = focusLater_.target();
+	if(!focusLater_.live() || within(coming, overlay)) return false;
+	const auto next =
+	    std::ranges::find_if(modals_, [coming](const Modal& other) { return within(coming, *other.overlay); });
+	if(next == modals_.end()) return false;
+	if(within(next->previous, overlay)) next->previous = previous;
+	return true;
 }
 
 void Events::focusLater(Panel* panel, Panel* scope, int frames) {
@@ -178,25 +182,27 @@ void Events::focusLater(Panel* panel, Panel* scope, int frames) {
 	focusLater_.cancelled = false;
 	if(std::exchange(focusLater_.pending, true)) return; // one is scheduled already, and does this instead
 	const Panel* focusedThen = engine_.window ? engine_.window->focusedPanel() : nullptr; // compared, never used
-	engine_.scheduler.once(0.0, [this, frames, focusedThen] {
-		const auto target = std::exchange(focusLater_, {});
-		if(target.cancelled || !engine_.window) return;
-		if(givesWay(target.panel, target.scope, engine_.window->focusedPanel(), focusedThen)) return;
-		// Deferred tasks run before the frame's layout, which is what shows an overlay just opened
-		if(target.scope && !target.scope->isShown() && target.scope->isVisible() && frames > 0) {
-			focusLater(target.panel, target.scope, frames - 1);
-			return;
-		}
-		Panel* focus = target.panel;
-		if(target.scope && within(engine_.window->focusedPanel(), *target.scope)) return; // already inside: kept
-		if(target.scope) {
-			const std::vector<Panel*> inside = focusables(*target.scope, false);
-			const auto chosen = std::ranges::find_if(
-			    inside, [this](const Panel* candidate) { return autofocused(engine_.reconciler, candidate); });
-			focus = inside.empty() ? target.scope : chosen != inside.end() ? *chosen : inside.front();
-		}
-		engine_.window->setFocus(focus);
-	});
+	engine_.scheduler.once(0.0, [this, frames, focusedThen] { focusScheduled(frames, focusedThen); });
+}
+
+void Events::focusScheduled(int frames, const Panel* focusedThen) {
+	const auto target = std::exchange(focusLater_, {});
+	if(target.cancelled || !engine_.window) return;
+	if(givesWay(target.panel, target.scope, engine_.window->focusedPanel(), focusedThen)) return;
+	// Deferred tasks run before the frame's layout, which is what shows an overlay just opened
+	if(target.scope && !target.scope->isShown() && target.scope->isVisible() && frames > 0) {
+		focusLater(target.panel, target.scope, frames - 1);
+		return;
+	}
+	if(target.scope && within(engine_.window->focusedPanel(), *target.scope)) return; // already inside: kept
+	engine_.window->setFocus(target.scope ? firstFocus(*target.scope) : target.panel);
+}
+
+Panel* Events::firstFocus(Panel& scope) {
+	const std::vector<Panel*> inside = focusables(scope, false);
+	const auto chosen = std::ranges::find_if(
+	    inside, [this](const Panel* candidate) { return autofocused(engine_.reconciler, candidate); });
+	return inside.empty() ? &scope : chosen != inside.end() ? *chosen : inside.front();
 }
 
 void Events::focus(Panel& panel) {
@@ -235,21 +241,25 @@ void Events::focusStep(std::string path) {
 	const Panel* focused = engine_.window->focusedPanel();
 	focusPath_ = path;
 	engine_.scheduler.once(0.0, [this, path = std::move(path), step, scheduled, focused] {
-		if(!engine_.window) return;
-		// A later step wins, unless its node is gone (a delayed step for a field the update removed)
-		if(step != focusSteps_ && findByPath(engine_.window->root(), focusPath_)) return;
-		Panel* panel = findByPath(engine_.window->root(), path);
-		const Panel* now = engine_.window->focusedPanel();
-		if(!panel || (now && now != focused)) return; // a node took the focus after it: it keeps it
-		if(focusLater_.pending && !focusLater_.cancelled) {
-			// A focus scheduled after it, elsewhere (a dialog a later key opened), wins; one before it, or for the
-			// dialog the step's node is in, gives way
-			const Panel* scope = focusLater_.panel ? focusLater_.panel : focusLater_.scope;
-			if(focusSchedules_ != scheduled && scope && !within(panel, *scope)) return;
-			focusLater_.cancelled = true;
-		}
-		focus(*panel);
+		focusStepNow(path, step, scheduled, focused);
 	});
+}
+
+void Events::focusStepNow(const std::string& path, std::uint64_t step, std::uint64_t scheduled, const Panel* focused) {
+	if(!engine_.window) return;
+	// A later step wins, unless its node is gone (a delayed step for a field the update removed)
+	if(step != focusSteps_ && findByPath(engine_.window->root(), focusPath_)) return;
+	Panel* panel = findByPath(engine_.window->root(), path);
+	const Panel* now = engine_.window->focusedPanel();
+	if(!panel || (now && now != focused)) return; // a node took the focus after it: it keeps it
+	if(focusLater_.live()) {
+		// A focus scheduled after it, elsewhere (a dialog a later key opened), wins; one before it, or for the
+		// dialog the step's node is in, gives way
+		const Panel* scope = focusLater_.target();
+		if(focusSchedules_ != scheduled && scope && !within(panel, *scope)) return;
+		focusLater_.cancelled = true;
+	}
+	focus(*panel);
 }
 
 std::vector<Panel*> Events::focusables(Panel& scope, bool list) {

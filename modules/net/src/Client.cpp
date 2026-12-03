@@ -139,7 +139,7 @@ std::unique_ptr<network::Transfer> Client::start(network::Request request, netwo
 	auto url = parseUrl(request.url);
 	if(!url || (url->scheme != "https" && url->scheme != "http"))
 		return refuse("'" + request.url.substr(0, 200) + "' isn't an http or https URL");
-	if(auto error = allowlist_.check(request.url)) return refuse(std::move(*error));
+	if(auto error = allowlist_.check(*url)) return refuse(std::move(*error));
 	if(auto error = checkRequest(request)) return refuse(std::move(*error));
 	if(worker_->jobs() >= options_.maxWaiting) return refuse("Too many requests are waiting");
 	const std::uint64_t id = worker_->submit(std::move(request), std::move(*url), delivery);
@@ -152,8 +152,7 @@ std::unique_ptr<network::WebSocket> Client::connect(std::string url, network::He
 	std::optional<std::string> error;
 	if(!parsed || (parsed->scheme != "wss" && parsed->scheme != "ws"))
 		error = "'" + url.substr(0, 200) + "' isn't a ws or wss URL";
-	else if(auto refused = allowlist_.check(url))
-		error = std::move(refused);
+	else if(auto refused = allowlist_.check(*parsed)) error = std::move(refused);
 	else if(auto badHeader = checkHeaders(headers))
 		error = std::move(badHeader);
 	if(error) return refusedWebSocket(executor_, std::move(handlers), {"refused", std::move(*error), 0, {}});

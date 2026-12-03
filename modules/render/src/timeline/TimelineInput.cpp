@@ -330,71 +330,86 @@ void TimelineView::revealRow(std::size_t row) {
 
 void TimelineView::mouseButtonEvent(const MouseButtonEvent& event) {
 	const Vec2 point{event.position.x - frame().left, event.position.y - frame().top};
-	const float lanes = lanesLeft();
 	if(event.action == Action::Press && event.button == MouseButton::Left) {
-		pressed_ = pointer_ = point;
-		dragDelta_ = 0.0;
-		dragRows_ = 0;
-		snapping_ = snap_ && !event.mods.alt();
-		TimelineEvent::Edge edge = TimelineEvent::Edge::Move;
-		if(onRuler(point, lanes)) {
-			drag_ = Drag::Scrub;
-			findSnapTargets(false);
-			scrubTo(snapAt(camera_.toTime(point.x - lanes), snapping_, model_.fps, snapTargets_, camera_.scale));
-		} else if(point.x < lanes) {
-			drag_ = Drag::None;
-			if(const std::size_t row = rowAt(point.y); row < rows_.size()) {
-				const std::size_t track = rows_[row];
-				const HeaderPart part = headerPart(point.x, lanes, model_.tracks[track].depth, trackButtons_);
-				keyRow_ = row;
-				if(part == HeaderPart::Chevron) toggleExpanded(track);
-				else if(part != HeaderPart::None) toggleFlag(track, part == HeaderPart::Lock);
-			}
-		} else if(const auto item = itemAt(point, edge)) {
-			select(pressedSelection(selectedItems_, *item, event.mods.shift()));
-			drag_ = Drag::None;
-			// The owner may answer the selection with a model that no longer holds the item: then nothing is dragged
-			if(holds(model_, *item)) {
-				keyRow_ = rowOf_[item->track];
-				pressedItem_ = *item;
-				if(isSelected(*item)) {
-					findSnapTargets(true);
-					const std::optional<double> trimmed = grabbedEdge(model_, *item, edge);
-					drag_ = !trimmed ? Drag::Items : edge == TimelineEvent::Edge::Start ? Drag::Start : Drag::End;
-					trimTime_ = trimmed.value_or(trimTime_);
-				}
-			}
-		} else if(point.y >= rulerHeight) {
-			drag_ = Drag::Marquee;
-			pressSelection_ = event.mods.shift() ? selectedItems_ : std::vector<TimelineItem>{};
-		}
-		describe();
-		invalidatePaint();
+		pressLeft(point, event.mods);
 	} else if(event.action == Action::Press) {
 		drag_ = Drag::Pan;
 		pressed_ = point;
 		pressCamera_ = camera_;
 		pressFirstRow_ = firstRow_;
 	} else if(event.action == Action::Release && drag_ != Drag::None) {
-		const Drag drag = std::exchange(drag_, Drag::None);
-		if(drag == Drag::Items) {
-			const double delta = std::exchange(dragDelta_, 0.0);
-			const long rows = std::exchange(dragRows_, 0);
-			if(delta != 0.0 || rows != 0) moveSelection(delta, rows);
-		} else if(drag == Drag::Start || drag == Drag::End) {
-			trim(pressedItem_, drag == Drag::Start ? TimelineEvent::Edge::Start : TimelineEvent::Edge::End, trimTime_);
-		} else if(drag == Drag::Marquee) {
-			const double a = camera_.toTime(pressed_.x - lanes), b = camera_.toTime(point.x - lanes);
-			const auto [first, last] = marqueeRows(pressed_, point, firstRow_, trackHeight_);
-			std::vector<TimelineItem> items = pressSelection_;
-			const std::vector<TimelineItem> found = itemsIn(std::min(a, b), std::max(a, b), first, last);
-			items.insert(items.end(), found.begin(), found.end());
-			select(std::move(items));
-		}
-		snapTargets_.clear();
-		invalidate();
+		release(point);
 	}
 	Panel::mouseButtonEvent(event);
+}
+
+void TimelineView::pressLeft(Vec2 point, Mods mods) {
+	const float lanes = lanesLeft();
+	pressed_ = pointer_ = point;
+	dragDelta_ = 0.0;
+	dragRows_ = 0;
+	snapping_ = snap_ && !mods.alt();
+	TimelineEvent::Edge edge = TimelineEvent::Edge::Move;
+	if(onRuler(point, lanes)) {
+		drag_ = Drag::Scrub;
+		findSnapTargets(false);
+		scrubTo(snapAt(camera_.toTime(point.x - lanes), snapping_, model_.fps, snapTargets_, camera_.scale));
+	} else if(point.x < lanes) {
+		pressHeader(point, lanes);
+	} else if(const auto item = itemAt(point, edge)) {
+		pressItem(*item, edge, mods.shift());
+	} else if(point.y >= rulerHeight) {
+		drag_ = Drag::Marquee;
+		pressSelection_ = mods.shift() ? selectedItems_ : std::vector<TimelineItem>{};
+	}
+	describe();
+	invalidatePaint();
+}
+
+void TimelineView::pressHeader(Vec2 point, float lanes) {
+	drag_ = Drag::None;
+	const std::size_t row = rowAt(point.y);
+	if(row >= rows_.size()) return;
+	const std::size_t track = rows_[row];
+	const HeaderPart part = headerPart(point.x, lanes, model_.tracks[track].depth, trackButtons_);
+	keyRow_ = row;
+	if(part == HeaderPart::Chevron) toggleExpanded(track);
+	else if(part != HeaderPart::None) toggleFlag(track, part == HeaderPart::Lock);
+}
+
+void TimelineView::pressItem(const TimelineItem& item, TimelineEvent::Edge edge, bool shift) {
+	select(pressedSelection(selectedItems_, item, shift));
+	drag_ = Drag::None;
+	// The owner may answer the selection with a model that no longer holds the item: then nothing is dragged
+	if(!holds(model_, item)) return;
+	keyRow_ = rowOf_[item.track];
+	pressedItem_ = item;
+	if(!isSelected(item)) return;
+	findSnapTargets(true);
+	const std::optional<double> trimmed = grabbedEdge(model_, item, edge);
+	drag_ = !trimmed ? Drag::Items : edge == TimelineEvent::Edge::Start ? Drag::Start : Drag::End;
+	trimTime_ = trimmed.value_or(trimTime_);
+}
+
+void TimelineView::release(Vec2 point) {
+	const float lanes = lanesLeft();
+	const Drag drag = std::exchange(drag_, Drag::None);
+	if(drag == Drag::Items) {
+		const double delta = std::exchange(dragDelta_, 0.0);
+		const long rows = std::exchange(dragRows_, 0);
+		if(delta != 0.0 || rows != 0) moveSelection(delta, rows);
+	} else if(drag == Drag::Start || drag == Drag::End) {
+		trim(pressedItem_, drag == Drag::Start ? TimelineEvent::Edge::Start : TimelineEvent::Edge::End, trimTime_);
+	} else if(drag == Drag::Marquee) {
+		const double a = camera_.toTime(pressed_.x - lanes), b = camera_.toTime(point.x - lanes);
+		const auto [first, last] = marqueeRows(pressed_, point, firstRow_, trackHeight_);
+		std::vector<TimelineItem> items = pressSelection_;
+		const std::vector<TimelineItem> found = itemsIn(std::min(a, b), std::max(a, b), first, last);
+		items.insert(items.end(), found.begin(), found.end());
+		select(std::move(items));
+	}
+	snapTargets_.clear();
+	invalidate();
 }
 
 void TimelineView::mouseMoveEvent(const MouseMoveEvent& event) {

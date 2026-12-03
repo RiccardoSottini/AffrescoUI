@@ -34,7 +34,7 @@ open with no restart.
 | `ClaudeCode.hpp` | The claude-code provider: `findClaude`, `claudeArguments`, `claudeEnvironment`, `runClaude` (with no tools), `parseClaudeOutput` |
 | `Copilot.hpp` | The copilot provider: `findCopilot`, `copilotArguments`, `copilotEnvironment`, `copilotInput`, `runCopilot` (with no tools), `parseCopilotOutput` |
 | `Http.hpp` | `HttpSession`: HTTP to one origin from the agent's worker thread, every byte bounded (`net`) |
-| `ScreenQueries.hpp` | The screen as an agent reads it (`outline`, `nodeAt`, `findNodes`) and the format guide by topic (`readFormatGuide(folder)`, `formatGuide`) |
+| `ScreenQueries.hpp` | The screen as an agent reads it (`outline`, `outlineMap`, `nodeAt`, `findNodes`) and the format guide by topic (`readFormatGuide(folder)`, `formatGuide`), each giving the MCP server's text (`tests/intelligence/queries.json`) |
 
 ## The command lines
 
@@ -111,6 +111,10 @@ on that port and receive the screen and the request (its changes would still wai
   Studio often load a model with a 4k context by default; a prompt longer than the context is the server's error,
   said in the chat.
 
+`AgentOptions::outlineMap` (0, off, by default) gives the outline map (`outlineMap()`: the outline at the deepest
+depth that fits in this many characters, with a fixed first line saying how to go deeper) in place of the whole
+outline, for `get_screen`'s outline with neither `at` nor `depth` and for a large screen's first message.
+
 ## One agent answers
 
 When the host's agent and an MCP agent are both connected, a request goes to the last agent connected (the one the
@@ -161,6 +165,8 @@ prompt, which only says when to run a command and that running one never approve
 `tests/unit/intelligence.cpp`, `tests/unit/intelligence_agent.cpp` (a fake network, no real API),
 `tests/unit/intelligence_commands.cpp` (the commands, on the same harness, `tests/unit/AgentHarness.hpp`) and
 `tests/unit/intelligence_picks.cpp` (picks, the first message's sizes on the examples),
+`tests/unit/intelligence_queries.cpp` (every case of `tests/intelligence/queries.json`, the queries the MCP server's
+test runs too, and the `outlineMap` option),
 `tests/unit/intelligence_copilot.cpp` (GitHub Copilot: its arguments, environment, input and output, and a stand-in
 `copilot`), `tests/unit/intelligence_local.cpp` (the Local LLM: presets, the models list, the fallback when tools are
 refused or unused, answers in a fence or after reasoning), the `picks` fuzz target, and `tests/intelligence/e2e_test.py`:

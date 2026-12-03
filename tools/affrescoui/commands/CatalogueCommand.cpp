@@ -151,60 +151,129 @@ void checkGrantedSections(const format::Package& package, const json& base, cons
 	}
 }
 
-/// @brief Checks a package's entry: its file, its base app, its proof, what it adds, its texts and its licence.
-/// @param index The index.
-/// @param id The entry's id.
-/// @param release The release.
-/// @param examples The examples' folder.
-/// @param problems Gets what is wrong.
-void checkPackage(const format::CatalogIndex& index, const std::string& id,
-                  const format::CatalogPackageRelease& release, const fs::path& examples, Problems& problems) {
-	const std::string entry = id + " " + release.release;
-	format::Package package;
-	std::string text;
+/// @brief A package's entry being checked: what it is checked against, and where what is wrong goes.
+struct PackageCheck {
+	const format::CatalogIndex& index;            ///< The index.
+	const std::string& id;                        ///< The entry's id.
+	const format::CatalogPackageRelease& release; ///< The release.
+	const fs::path& examples;                     ///< The examples' folder.
+	Problems& problems;                           ///< Gets what is wrong.
+	std::string entry;                            ///< The entry's id and release, for the lines.
+
+	/// @brief Adds a problem of the entry.
+	/// @param problem What is wrong.
+	void add(const std::string& problem) const { problems.add(entry, problem); }
+};
+
+/// @brief Fetches a package's file and reads it.
+/// @param check The entry.
+/// @param package Gets the package.
+/// @param text Gets the file's text.
+/// @return false, with the problem added, if it can't be fetched or isn't a package.
+bool fetchedPackage(const PackageCheck& check, format::Package& package, std::string& text) {
 	try {
-		text = format::fetchPackage(index, id, release);
+		text = format::fetchPackage(check.index, check.id, check.release);
 		package = format::readPackage(text);
 	} catch(const std::exception& failure) {
-		problems.add(entry, failure.what());
-		return;
+		check.add(failure.what());
+		return false;
 	}
-	if(package.license.empty()) problems.add(entry, "it has no license");
-	for(const std::string& problem : format::scrubProblems(package, privateTexts({examples, index.folder})))
-		problems.add(entry, problem);
-	const std::optional<ExampleApp> app = exampleApp(examples, package.base.app, package.base.notation);
-	if(!app) {
-		problems.add(entry, "its base app " + package.base.app + " isn't in the examples' folder, in the notation " +
-		                        package.base.notation);
-		return;
-	}
-	json summary, base;
+	return true;
+}
+
+/// @brief Checks a package's licence, and that its texts name nothing private.
+/// @param check The entry.
+/// @param package The package.
+void checkPackageTexts(const PackageCheck& check, const format::Package& package) {
+	if(package.license.empty()) check.add("it has no license");
+	for(const std::string& problem : format::scrubProblems(package, privateTexts({check.examples, check.index.folder})))
+		check.add(problem);
+}
+
+/// @brief Inspects a package against its base app, as an app would before installing it.
+/// @param check The entry.
+/// @param app The base app.
+/// @param text The package's file's text.
+/// @param summary Gets the inspection's summary.
+/// @param base Gets the base app's document.
+/// @return false, with the problem added, if it can't be inspected.
+bool inspectedPackage(const PackageCheck& check, const ExampleApp& app, const std::string& text, json& summary,
+                      json& base) {
 	try {
 		const Quiet quiet;
 		// in memory: nothing is kept in the data folder, which only has to be one
-		Screen screen = Screen::fromApp(app->folder, fs::temp_directory_path(), Screen::History::InMemory);
+		Screen screen = Screen::fromApp(app.folder, fs::temp_directory_path(), Screen::History::InMemory);
 		summary = screen.inspectPackage(text, json::object());
 		base = screen.versions().sourceDocument();
 	} catch(const std::exception& failure) {
-		problems.add(entry, std::string("it can't be inspected against its base app: ") + failure.what());
-		return;
+		check.add(std::string("it can't be inspected against its base app: ") + failure.what());
+		return false;
 	}
-	for(const json& problem : summary.value("problems", json::array())) problems.add(entry, problem.get<std::string>());
-	if(release.baseRelease == app->release && summary["base"].value("exact", json()) != true)
-		problems.add(entry, "it names " + package.base.app + "'s current release (" +
-		                        (app->release.empty() ? std::string("none") : app->release) +
-		                        "), but its base isn't that app's tree: pack it again from the app as it is");
+	return true;
+}
+
+/// @brief Checks what the inspection found: its problems, a base that names the app's current release but isn't its
+/// tree, and the capabilities the package adds.
+/// @param check The entry.
+/// @param package The package.
+/// @param app The base app.
+/// @param summary The inspection's summary (not const: a summary without "base" gets a null one, which then throws,
+/// as it always did).
+void checkInspection(const PackageCheck& check, const format::Package& package, const ExampleApp& app, json& summary) {
+	for(const json& problem : summary.value("problems", json::array())) check.add(problem.get<std::string>());
+	if(check.release.baseRelease == app.release && summary["base"].value("exact", json()) != true)
+		check.add("it names " + package.base.app + "'s current release (" +
+		          (app.release.empty() ? std::string("none") : app.release) +
+		          "), but its base isn't that app's tree: pack it again from the app as it is");
 	for(const json& capability : summary.value("capabilities", json::array()))
 		if(capability.value("added", false))
-			problems.add(entry, "it adds the capability " + capability.value("capability", std::string()));
-	if(package.kind == format::PackageKind::App) checkGrantedSections(package, base, entry, problems);
+			check.add("it adds the capability " + capability.value("capability", std::string()));
+}
+
+/// @brief Checks what a package's kind may not do: a whole app may not change the sections only a host grants, and a
+/// package of changes may not use what its base app doesn't.
+/// @param check The entry.
+/// @param package The package.
+/// @param summary The inspection's summary.
+/// @param base The base app's document.
+void checkPackageKind(const PackageCheck& check, const format::Package& package, const json& summary,
+                      const json& base) {
+	if(package.kind == format::PackageKind::App) checkGrantedSections(package, base, check.entry, check.problems);
 	if(package.kind == format::PackageKind::Changes)
 		for(const json& use : summary.value("uses", json::array())) // each {step, use, in}
-			problems.add(entry, "it uses " + use.value("use", std::string()) + " (in " +
-			                        use.value("in", std::string()) + "), which its base app doesn't");
+			check.add("it uses " + use.value("use", std::string()) + " (in " + use.value("in", std::string()) +
+			          "), which its base app doesn't");
+}
+
+/// @brief Checks a package's proof: it has scenarios, and they pass on its document.
+/// @param check The entry.
+/// @param package The package.
+/// @param app The base app.
+void checkPackageProof(const PackageCheck& check, const format::Package& package, const ExampleApp& app) {
 	const json scenarios = package.proof.is_object() ? package.proof.value("scenarios", json()) : json();
-	if(!scenarios.is_array() || scenarios.empty()) problems.add(entry, "it has no proof: list its scenarios in proof");
-	else playProof(scenarios, package.document, app->folder, entry, problems);
+	if(!scenarios.is_array() || scenarios.empty()) check.add("it has no proof: list its scenarios in proof");
+	else playProof(scenarios, package.document, app.folder, check.entry, check.problems);
+}
+
+/// @brief Checks a package's entry: its file, its base app, its proof, what it adds, its texts and its licence.
+/// @param check The entry.
+void checkPackage(const PackageCheck& check) {
+	format::Package package;
+	std::string text;
+	if(!fetchedPackage(check, package, text)) return;
+	checkPackageTexts(check, package);
+	const std::optional<ExampleApp> app = exampleApp(check.examples, package.base.app, package.base.notation);
+	if(!app) {
+		check.add("its base app " + package.base.app + " isn't in the examples' folder, in the notation " +
+		          package.base.notation);
+		return;
+	}
+	json summary;
+	json base;
+	if(!inspectedPackage(check, *app, text, summary, base)) return;
+	checkInspection(check, package, *app, summary);
+	checkPackageKind(check, package, summary, base);
+	checkPackageProof(check, package, *app);
 }
 
 /// @brief Checks a feature's entry: its manifest, its scenarios, its texts and its licence. Its scenarios play on an
@@ -268,7 +337,7 @@ Exit checkCatalogue(const fs::path& folder, const fs::path& examples) {
 	for(const auto& [id, package] : index.packages)
 		for(const format::CatalogPackageRelease& release : package.releases) {
 			++entries;
-			checkPackage(index, id, release, examples, problems);
+			checkPackage({index, id, release, examples, problems, id + " " + release.release});
 		}
 	for(const auto& [name, feature] : index.features)
 		for(const format::CatalogRelease& release : feature.releases) {

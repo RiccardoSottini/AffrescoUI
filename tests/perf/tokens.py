@@ -106,6 +106,17 @@ def reread(mcp, document, edit):
 SCREENS_OWN = ("$schema", "format", "version", "root", "window")
 
 
+def merged_section(key, included, own):
+    """One object section of a screen with an include's: the include's entries first, the screen's winning; "menus"
+    and "strings" one level deeper too (a menu's items, a locale's keys)."""
+    section = dict(own)
+    if key in ("menus", "strings"):  # one level deeper: a locale's keys, a menu's items
+        for name, entries in included.items():
+            if isinstance(entries, dict) and isinstance(section.get(name), dict):
+                section[name] = {**entries, **section[name]}
+    return {**included, **section}
+
+
 def merge_include(document, part):
     """Merges one included file into a screen as the host does (Screen.cpp's mergeInclude): each section of the
     file comes first and the screen's entries win; "strings" merge locale by locale and "menus" menu by menu, so an
@@ -118,12 +129,7 @@ def merge_include(document, part):
         elif key not in document:
             document[key] = value
         elif isinstance(value, dict) and isinstance(document[key], dict):
-            section = dict(document[key])
-            if key in ("menus", "strings"):  # one level deeper: a locale's keys, a menu's items
-                for name, entries in value.items():
-                    if isinstance(entries, dict) and isinstance(section.get(name), dict):
-                        section[name] = {**entries, **section[name]}
-            document[key] = {**value, **section}
+            document[key] = merged_section(key, value, document[key])
         elif key == "persist" and isinstance(value, list) and isinstance(document[key], list):
             document[key] = value + [entry for entry in document[key] if entry not in value]
 
@@ -193,6 +199,8 @@ def counts(root, edits, encoding, cli=None):
         yield f"tokens/{name}/outline", tokens(mcp.outline(document))
         if "depth" in inspect.signature(mcp.outline).parameters:
             yield f"tokens/{name}/outline-depth-2", tokens(mcp.outline(document, depth=2))
+        if hasattr(mcp, "outline_map"):  # the map get_screen gives first, when OUTLINE_FIRST_MAP is on
+            yield f"tokens/{name}/outline-map", tokens(mcp.outline_map(document, mcp.OUTLINE_MAP))
         edit_file = os.path.join(edits, name + ".json")
         if os.path.exists(edit_file):
             with open(edit_file, encoding="utf-8") as file:
@@ -320,13 +328,15 @@ def repeats_along(document, pointer):
 def pick_read(mcp, document, at, source):
     """What an agent reads first for a request that points: the line pick_lines gives for the pick (its type from the
     document, where it is written from the source), then get_source's reply (the source's fields as compact JSON,
-    then its text, as the MCP server gives them)."""
+    then its text, as the MCP server gives them: source_reply(), where the root has it)."""
     found = mcp.find_node(document, at[1:]) if at.startswith("#") else None
     record = {"node": at, "type": mcp.node_type(found[1], document.get("styles")) if found else "element",
               "source": {key: source[key] for key in ("address", "kind", "file", "line", "column", "shared")
                          if key in source}}
     if repeats_along(document, source.get("pointer")):
         record["repeat"] = repeats_along(document, source.get("pointer"))
+    if hasattr(mcp, "source_reply"):
+        return "\n".join(mcp.pick_lines([record])) + "\n" + mcp.source_reply(source, document)
     fields = {key: value for key, value in source.items() if key != "text"}
     return "\n".join(mcp.pick_lines([record])) + "\n" + mcp.compact(fields) + "\n" + source.get("text", "")
 
@@ -348,7 +358,8 @@ def pick_counts(root, mcp, tokens, cli):
         with open(path, encoding="utf-8") as screen:
             document = with_includes(json.load(screen), os.path.dirname(path))
         minified = mcp.compact(document)
-        first = mcp.outline(document) if len(minified.encode("utf-8")) > OUTLINED else minified
+        outlined = mcp.first_outline(document) if hasattr(mcp, "first_outline") else mcp.outline(document)
+        first = outlined if len(minified.encode("utf-8")) > OUTLINED else minified
         name = f"tokens/{pick_name(entry['screen'])}/pick/{entry['at'].lstrip('#')}"
         pick, first_read = tokens(pick_read(mcp, document, entry["at"], source)), tokens(first)
         yield name, pick

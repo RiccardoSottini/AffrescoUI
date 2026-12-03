@@ -24,12 +24,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(ROOT, "examples")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _common import EXAMPLES, ROOT, default_cli, run_cli  # noqa: E402  pylint: disable=wrong-import-position
+
 JSON_FOLDER = os.sep + "json" + os.sep
 LISP_FOLDER = os.sep + "lisp" + os.sep
 SHARED = "shared" + os.sep
@@ -42,8 +42,8 @@ LEFT_OUT = os.path.join("launcher", "json", "starters") + os.sep
 
 def source_files():
     """The files in examples/ the generator reads (paths from there, git's ignored files left out)."""
-    listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "examples"],
-                            cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    listed = run_cli(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "examples"],
+                     cwd=ROOT, check=True, capture_output=True, text=True).stdout
     paths = [os.path.relpath(os.path.join(ROOT, path), EXAMPLES) for path in listed.split("\0") if path]
     return sorted(path for path in paths if os.path.exists(os.path.join(EXAMPLES, path)) and not is_generated(path)
                   and not path.startswith(LEFT_OUT) and not of_program(path, JSON_FOLDER))
@@ -212,7 +212,7 @@ def write_lisp(path, out, cli, loaded):
         source = target + ".json"
         with open(source, "w", encoding="utf-8") as file:
             json.dump(document, file, ensure_ascii=False)
-    subprocess.run([cli, "convert", source, "--to", "lisp", "-o", target], check=True)
+    run_cli([cli, "convert", source, "--to", "lisp", "-o", target], check=True)
     if source == target + ".json":
         os.remove(source)
 
@@ -221,6 +221,7 @@ def lisp_manifest(app, folder, loaded):
     """An app's manifest for its lisp/ folder: the same app, naming its files in the Lisp notation."""
 
     def named(name):
+        """A file's name in the manifest: its Lisp name if it was converted, else as it is."""
         return as_lisp(name) if os.path.normpath(os.path.join(folder, name)) in loaded else name
 
     app["entry"] = named(app.get("entry", "index.screen.json"))
@@ -298,7 +299,7 @@ def main():
     """Writes the lisp/ folders or, with --check, compares them; returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if a lisp/ folder is out of date; write nothing")
-    parser.add_argument("--cli", default=os.path.join(ROOT, "build", "affrescoui"), help="the affrescoui program")
+    parser.add_argument("--cli", default=default_cli(), help="the affrescoui program")
     arguments = parser.parse_args()
     with tempfile.TemporaryDirectory() as scratch:
         write_tree(scratch, arguments.cli)

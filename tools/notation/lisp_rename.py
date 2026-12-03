@@ -32,7 +32,6 @@ import glob
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
@@ -40,8 +39,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lisp_idioms  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
 
 from lisp_idioms import Atom, Form, Prefixed, Text  # noqa: E402  pylint: disable=wrong-import-position
+from _common import ROOT, default_cli, hidden_environment, run_cli  # noqa: E402  pylint: disable=wrong-import-position
 
-ROOT = lisp_idioms.ROOT
 EXAMPLES = lisp_idioms.EXAMPLES
 TASKS = os.path.join(ROOT, "benchmarks", "agents", "tasks")
 # The definitions renamed; every other kind keeps its name (agents, scenarios and the JSON version name them)
@@ -149,21 +148,25 @@ def locals_of(form, found):
         return
     head = form.head()
     if head in PARAMETER_HEADS:
-        for item in form.items[1:]:
-            if isinstance(item, Form) and item.opener == "[":
-                words_bound(item, found)
-                break
-            if isinstance(item, Form) and item.opener == "(" and item.items and isinstance(item.items[0], Form):
-                words_bound(item.items[0], found)  # one arity of several: ([a] ...) ([a b] ...)
+        parameters_of(form, found)
     first = form.items[1] if len(form.items) > 1 else None
     if head in BINDING_HEADS and isinstance(first, Form) and first.opener == "[":
-        for at, item in enumerate(first.items):
-            if at % 2 == 0:
-                words_bound(item, found)
+        for item in first.items[::2]:  # a binding vector's places, not their values
+            words_bound(item, found)
     if head == "catch" and len(form.items) > 2:
         words_bound(form.items[2], found)
     for item in form.items:
         locals_of(item, found)
+
+
+def parameters_of(form, found):
+    """Adds the parameters of a form of PARAMETER_HEADS (its first vector, or each arity's) to a set."""
+    for item in form.items[1:]:
+        if isinstance(item, Form) and item.opener == "[":
+            words_bound(item, found)
+            break
+        if isinstance(item, Form) and item.opener == "(" and item.items and isinstance(item.items[0], Form):
+            words_bound(item.items[0], found)  # one arity of several: ([a] ...) ([a b] ...)
 
 
 class Uses:
@@ -171,6 +174,7 @@ class Uses:
     template that are names to rename but stay, as data (`seen`)."""
 
     def __init__(self, names):
+        """A walker that notes the uses of `names`."""
         self.names, self.found, self.seen, self.strict = names, [], [], False
 
     def note(self, atom):
@@ -219,12 +223,7 @@ class Uses:
     def template(self, form, in_macro):
         """Walks a view's template: data, but for what a `~` runs, `(handler name ...)` and a handler option."""
         if isinstance(form, Prefixed):
-            if form.form is None:
-                return
-            if form.prefix in ("~", "~@", "'"):
-                self.code(form.form, in_macro)
-            else:
-                self.template(form.form, in_macro)
+            self.template_prefixed(form, in_macro)
             return
         if isinstance(form, Atom):
             if form.text in self.names:
@@ -238,28 +237,49 @@ class Uses:
             items = items[2:]
         for at, item in enumerate(items):
             before = items[at - 1] if at else None
-            if isinstance(before, Atom) and before.text == ":keys" and isinstance(item, Form) and item.opener == "{":
-                for place, target in enumerate(item.items):  # a key's value runs: {"mod+enter" save :escape cancel}
-                    if place % 2 and isinstance(target, Atom):
-                        self.note(target)
-                    else:
-                        self.template(target, in_macro)
-                continue
-            if isinstance(before, Atom) and HANDLER_KEYWORD.match(before.text):
-                if isinstance(item, Atom):
-                    self.note(item)
-                    continue
-                if isinstance(item, Form) and item.opener == "[" and item.items and isinstance(item.items[0], Atom):
-                    self.note(item.items[0])
-                    for rest in item.items[1:]:
-                        self.template(rest, in_macro)
-                    continue
-            if (not self.strict and isinstance(before, Atom) and before.text.startswith(":")
-                    and before.text not in DATA_KEYWORDS
-                    and isinstance(item, Atom) and item.text in self.names):
-                self.note(item)  # what a component or a timer runs: `:with {:submit save}`, `:every {:do tick}`
-                continue
-            self.template(item, in_macro)
+            if not (isinstance(before, Atom) and self.option_value(before, item, in_macro)):
+                self.template(item, in_macro)
+
+    def template_prefixed(self, form, in_macro):
+        """Walks a prefixed form of a template: what `~`, `~@` or `'` is before runs, what a `` ` `` is before is
+        data."""
+        if form.form is None:
+            return
+        if form.prefix in ("~", "~@", "'"):
+            self.code(form.form, in_macro)
+        else:
+            self.template(form.form, in_macro)
+
+    def option_value(self, before, item, in_macro):
+        """Walks the value of a template's option `before` when it names what runs (a :keys map, a handler option, a
+        component's or a timer's function); whether it did."""
+        if before.text == ":keys" and isinstance(item, Form) and item.opener == "{":
+            for place, target in enumerate(item.items):  # a key's value runs: {"mod+enter" save :escape cancel}
+                if place % 2 and isinstance(target, Atom):
+                    self.note(target)
+                else:
+                    self.template(target, in_macro)
+            return True
+        if HANDLER_KEYWORD.match(before.text) and self.handler_value(item, in_macro):
+            return True
+        if (not self.strict and before.text.startswith(":") and before.text not in DATA_KEYWORDS
+                and isinstance(item, Atom) and item.text in self.names):
+            self.note(item)  # what a component or a timer runs: `:with {:submit save}`, `:every {:do tick}`
+            return True
+        return False
+
+    def handler_value(self, item, in_macro):
+        """Walks a handler option's value when it names a function (`save`, `[save arguments...]`); whether it
+        did."""
+        if isinstance(item, Atom):
+            self.note(item)
+            return True
+        if isinstance(item, Form) and item.opener == "[" and item.items and isinstance(item.items[0], Atom):
+            self.note(item.items[0])
+            for rest in item.items[1:]:
+                self.template(rest, in_macro)
+            return True
+        return False
 
 
 def strings_of(form, found, top=True):
@@ -291,6 +311,7 @@ class Source:
     """A code file: its path from examples/, its text and its forms."""
 
     def __init__(self, path):
+        """The code file at `path`, from examples/, read."""
         self.path = path
         with open(os.path.join(EXAMPLES, path), encoding="utf-8") as file:
             self.text = file.read()
@@ -314,8 +335,8 @@ def host_taken(cli, names):
         with open(probe, "w", encoding="utf-8") as file:
             file.write(";;; probe.lisp --- which words are taken\n\n(defn probe [] "
                        + " ".join(f"({name})" for name in sorted(names)) + ")\n")
-        run = subprocess.run([cli, "run", "--print", probe], capture_output=True, text=True, check=False,
-                             env=dict(os.environ, AFFRESCOUI_HIDDEN="1"))
+        run = run_cli([cli, "run", "--print", probe], capture_output=True, text=True, check=False,
+                      env=hidden_environment())
     if run.returncode != 0:
         sys.exit(f"lisp_rename: {cli} run --print: {(run.stderr or run.stdout).strip()[:400]}")
     undefined = set(re.findall(r'"([^"]+)" is not defined', run.stderr))
@@ -378,16 +399,40 @@ def tasks_of(app):
     return found
 
 
+def wanted_names(sources):
+    """The names the definitions of some files have that are of a kind to rename and want renaming, each with the
+    files that define it."""
+    wanted = {}
+    for source in sources:
+        for kind, name in definitions_in(source.forms):
+            if kind in RENAMED and needs_rename(name):
+                wanted.setdefault(name, set()).add(source.path)
+    return wanted
+
+
+def named_elsewhere(name, texts, shared_words, outside):
+    """Why a name is left because something else names it: a string of the code (`texts`, (path, Text) pairs), a
+    shared file (`shared_words`), a file the tool doesn't rewrite (`outside`, {path: text}); or None."""
+    naming = next(((path, text) for path, text in texts if named_in(text.written, name)), None)
+    if naming:
+        return f"a string names it: examples/{naming[0]}:{naming[1].line} {naming[1].written[:60]}"
+    if name in shared_words:
+        return "a shared file uses it"
+    files = [os.path.relpath(path, ROOT) for path, text in outside.items() if named_in(text, name)]
+    if files:
+        return "named in " + ", ".join(files[:3]) + (" ..." if len(files) > 3 else "")
+    return None
+
+
 class Plan:
     """What renaming an app does: each name's new name, files and uses, and the names left with their reason."""
 
     def __init__(self, app, cli):
+        """The plan for an app (`shared`: the shared files), the words the host takes asked of the program `cli`."""
         self.app = app
         paths, defining = code_paths(app)
         self.sources = [Source(path) for path in paths]
         shared = [Source(path) for path in lisp_idioms.code_files("shared")] if app != "shared" else []
-        defined_here = [(kind, name, source.path) for source in self.sources if source.path in defining
-                        for kind, name in definitions_in(source.forms)]
         self.defining = [source for source in self.sources if source.path in defining]
         every_name = {name for source in self.sources + shared for _, name in definitions_in(source.forms)}
         locals_found = set()
@@ -395,10 +440,18 @@ class Plan:
             for form in source.forms:
                 locals_of(form, locals_found)
         self.left, self.renames = {}, {}
-        wanted = {}
-        for kind, name, path in defined_here:
-            if kind in RENAMED and needs_rename(name):
-                wanted.setdefault(name, set()).add(path)
+        self.choose(wanted_names(self.defining), every_name, locals_found, cli)
+        self.leave_named_elsewhere(shared)
+        self.uses = self.find_uses()
+        if self.seen:  # a name a template holds where the tool can't tell it runs: left whole, never half renamed
+            for path, atom in self.seen:
+                self.left.setdefault(atom.text, f"{HELD_AS_TEXT}: examples/{path}:{atom.line}")
+                self.renames.pop(atom.text, None)
+            self.uses = self.find_uses()
+
+    def choose(self, wanted, every_name, locals_found, cli):
+        """Puts each wanted name ({name: the files that define it}) in the renames, with its new name, or in the
+        names left, with why; `every_name` is every definition's name, `locals_found` every parameter's and local's."""
         taken = host_taken(cli, {kebab(name) for name in wanted})
         made = {}
         for name in wanted:
@@ -412,13 +465,6 @@ class Plan:
                 self.left[name] = reason
             else:
                 self.renames[name] = new
-        self.leave_named_elsewhere(shared)
-        self.uses = self.find_uses()
-        if self.seen:  # a name a template holds where the tool can't tell it runs: left whole, never half renamed
-            for path, atom in self.seen:
-                self.left.setdefault(atom.text, f"{HELD_AS_TEXT}: examples/{path}:{atom.line}")
-                self.renames.pop(atom.text, None)
-            self.uses = self.find_uses()
 
     @staticmethod
     def refusal(name, new, every_name, locals_found, taken, made):
@@ -440,27 +486,26 @@ class Plan:
         rename (it would call the old name), or a file the tool doesn't rewrite names as a word."""
         texts = [(source.path, text) for source in self.sources for form in source.forms
                  for text in strings_in(form)]
-        shared_words = set()
-        for source in shared:
-            for form in source.forms:
-                walker = Uses(set(self.renames))
-                walker.top(form)
-                shared_words.update(atom.text for atom in walker.found)
+        shared_words = self.used_by(shared)
         outside = outside_files(self.app)
         for path, task in tasks_of(self.app).items():
             outside[path] = task.get("request", "")
         for name in sorted(self.renames):
-            naming = next(((path, text) for path, text in texts if named_in(text.written, name)), None)
-            if naming:
-                self.left[name] = f"a string names it: examples/{naming[0]}:{naming[1].line} {naming[1].written[:60]}"
-            elif name in shared_words:
-                self.left[name] = "a shared file uses it"
-            else:
-                files = [os.path.relpath(path, ROOT) for path, text in outside.items() if named_in(text, name)]
-                if files:
-                    self.left[name] = "named in " + ", ".join(files[:3]) + (" ..." if len(files) > 3 else "")
+            reason = named_elsewhere(name, texts, shared_words, outside)
+            if reason:
+                self.left[name] = reason
             if name in self.left:
                 del self.renames[name]
+
+    def used_by(self, sources):
+        """The names to rename that some files use."""
+        words = set()
+        for source in sources:
+            for form in source.forms:
+                walker = Uses(set(self.renames))
+                walker.top(form)
+                words.update(atom.text for atom in walker.found)
+        return words
 
     def find_uses(self):
         """Every use of each name to rename, by file: {path: [atom]}; and the template words left (self.seen)."""
@@ -604,7 +649,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("app", help="an example written as a program (examples/<app>/lisp), or shared")
     parser.add_argument("--dry-run", action="store_true", help="print the table and change nothing")
-    parser.add_argument("--cli", default=os.path.join(ROOT, "build", "affrescoui"), help="the built affrescoui")
+    parser.add_argument("--cli", default=default_cli(), help="the built affrescoui")
     arguments = parser.parse_args()
     known = lisp_tree_apps()
     if arguments.app not in known:

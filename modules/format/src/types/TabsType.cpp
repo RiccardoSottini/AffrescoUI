@@ -52,6 +52,64 @@ Tab readTab(const json& value, const std::string& path) {
 	return tab;
 }
 
+/// @brief Reads a strip's "tabs": at most maxTabs, past which they are left out.
+/// @param values The node's values.
+/// @param path The node's place, for errors.
+/// @return The tabs, none if not given.
+/// @throws DocumentError If they aren't a list, or a tab isn't one.
+std::vector<Tab> readTabs(const json& values, const std::string& path) {
+	std::vector<Tab> list;
+	if(!values.contains("tabs")) return list;
+	const json& given = values["tabs"];
+	if(!given.is_array()) fail(path + ".tabs", "expected a list of tabs");
+	list.reserve(std::min(given.size(), maxTabs));
+	for(std::size_t i = 0; i < given.size() && i < maxTabs; ++i)
+		list.push_back(readTab(given[i], concatenate(path, ".tabs[", std::to_string(i) + "]")));
+	return list;
+}
+
+/// @brief Sets a strip's font, and the slanted one its italic tabs use.
+/// @param tabs The strip.
+/// @param values The node's values.
+/// @param reader Reads fonts.
+/// @param path The node's place, for errors.
+/// @param italic Whether a tab is italic.
+void applyTabFonts(Tabs& tabs, const json& values, const PropertyReader& reader, const std::string& path, bool italic) {
+	const std::shared_ptr<const Font> named =
+	    values.contains("font") ? reader.font(values["font"], path + ".font") : nullptr;
+	tabs.setFont(named);
+	// Italic tabs: the strip's font slanted, as a rich text run's (none while the strip has no font yet)
+	const Font* base = named ? named.get() : tabs.window() ? tabs.window()->defaultFont() : nullptr;
+	tabs.setItalicFont(italic && base ? reader.fontVariant(named.get(), base->pixelHeight(),
+	                                                       FontStyle{base->style().bold, true}, path + ".tabs")
+	                                  : nullptr);
+}
+
+/// @brief Sets a strip's colours, its accent's edge, its marker and its tabs' shape.
+/// @param tabs The strip.
+/// @param values The node's values.
+/// @param reader Reads colours.
+/// @param path The node's place, for errors.
+void applyTabLook(Tabs& tabs, const json& values, const PropertyReader& reader, const std::string& path) {
+	const auto colorOr = [&](const char* key, Color fallback) {
+		return values.contains(key) ? reader.color(values[key], path + "." + key) : fallback;
+	};
+	tabs.setColors(colorOr("textColor", colors::muted), colorOr("activeTextColor", colors::black),
+	               colorOr("activeBackground", colors::white), colorOr("accentColor", colors::accent));
+	const std::string edge =
+	    values.contains("accentEdge") ? string(values["accentEdge"], path + ".accentEdge") : "bottom";
+	if(edge != "top" && edge != "bottom") fail(path + ".accentEdge", R"(expected "top" or "bottom")");
+	tabs.setAccentOnTop(edge == "top");
+	tabs.setMarkerColor(values.contains("markerColor")
+	                        ? std::optional<Color>(reader.color(values["markerColor"], path + ".markerColor"))
+							: std::nullopt);
+	tabs.setKeepMarker(values.contains("keepMarker") && boolean(values["keepMarker"], path + ".keepMarker"));
+	const auto pixels = [&](const char* key) {
+		return values.contains(key) ? std::clamp(number(values[key], path + "." + key), 0.0f, maxTabShape) : 0.0f;
+	};
+	tabs.setTabShape(pixels("tabRadius"), pixels("tabGap"), pixels("tabInset"));
+}
+
 /// @brief Sets a strip's tabs, font and colours: those the node gives, the defaults for the others.
 /// @param panel The panel, a Tabs.
 /// @param values Its tabs (and the slanted font of those marked italic), font, textColor, activeTextColor,
@@ -61,41 +119,11 @@ Tab readTab(const json& value, const std::string& path) {
 void applyTabs(Panel& panel, const json& values, const PropertyReader& reader, const std::string& path) {
 	auto* tabs = dynamic_cast<Tabs*>(&panel);
 	if(!tabs) return;
-	const auto colorOr = [&](const char* key, Color fallback) {
-		return values.contains(key) ? reader.color(values[key], path + "." + key) : fallback;
-	};
-	std::vector<Tab> list;
-	if(values.contains("tabs")) {
-		const json& given = values["tabs"];
-		if(!given.is_array()) fail(path + ".tabs", "expected a list of tabs");
-		list.reserve(std::min(given.size(), maxTabs));
-		for(std::size_t i = 0; i < given.size() && i < maxTabs; ++i)
-			list.push_back(readTab(given[i], concatenate(path, ".tabs[", std::to_string(i) + "]")));
-	}
+	std::vector<Tab> list = readTabs(values, path);
 	const bool italic = std::ranges::any_of(list, &Tab::italic);
 	tabs->setTabs(std::move(list));
-	const std::shared_ptr<const Font> named =
-	    values.contains("font") ? reader.font(values["font"], path + ".font") : nullptr;
-	tabs->setFont(named);
-	// Italic tabs: the strip's font slanted, as a rich text run's (none while the strip has no font yet)
-	const Font* base = named ? named.get() : tabs->window() ? tabs->window()->defaultFont() : nullptr;
-	tabs->setItalicFont(italic && base ? reader.fontVariant(named.get(), base->pixelHeight(),
-	                                                        FontStyle{base->style().bold, true}, path + ".tabs")
-	                                   : nullptr);
-	tabs->setColors(colorOr("textColor", colors::muted), colorOr("activeTextColor", colors::black),
-	                colorOr("activeBackground", colors::white), colorOr("accentColor", colors::accent));
-	const std::string edge =
-	    values.contains("accentEdge") ? string(values["accentEdge"], path + ".accentEdge") : "bottom";
-	if(edge != "top" && edge != "bottom") fail(path + ".accentEdge", R"(expected "top" or "bottom")");
-	tabs->setAccentOnTop(edge == "top");
-	tabs->setMarkerColor(values.contains("markerColor")
-	                         ? std::optional<Color>(reader.color(values["markerColor"], path + ".markerColor"))
-							 : std::nullopt);
-	tabs->setKeepMarker(values.contains("keepMarker") && boolean(values["keepMarker"], path + ".keepMarker"));
-	const auto pixels = [&](const char* key) {
-		return values.contains(key) ? std::clamp(number(values[key], path + "." + key), 0.0f, maxTabShape) : 0.0f;
-	};
-	tabs->setTabShape(pixels("tabRadius"), pixels("tabGap"), pixels("tabInset"));
+	applyTabFonts(*tabs, values, reader, path, italic);
+	applyTabLook(*tabs, values, reader, path);
 }
 
 /// @brief Shows the active tab: the bound value, else "value".

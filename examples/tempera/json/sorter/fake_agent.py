@@ -11,7 +11,6 @@ Usage: fake_agent.py SOCKET_DIR    (AFFRESCOUI_CLI: affrescoui, which proofs pla
 
 import json
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,41 +18,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 TEMPERA = "examples/tempera/json/index.screen.json"
 SORTER = "examples/sinopia/json/features/slide-sorter"
 
+sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
+from mcp_harness import Mcp, texts  # noqa: E402  pylint: disable=wrong-import-position
 
-class Mcp:
-    """The MCP server over stdio, as an agent's client runs it."""
 
-    def __init__(self, socket_dir):
-        self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "mcp", "affrescoui_mcp.py"),
-                                      "--socket", socket_dir], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
-        self.next_id = 0
-        self.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                 "clientInfo": {"name": "tempera-sorter-agent", "version": "1"}})
-
-    def call(self, method, params):
-        """Sends one JSON-RPC request and returns its result."""
-        self.next_id += 1
-        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method,
-                                          "params": params}) + "\n")
-        self.proc.stdin.flush()
-        while True:
-            line = self.proc.stdout.readline()
-            if not line:
-                sys.exit(f"the MCP server closed during {method}")
-            message = json.loads(line)
-            if message.get("id") == self.next_id:
-                if "error" in message:
-                    sys.exit(f"{method}: {message['error']}")
-                return message["result"]
-
-    def tool(self, name, arguments, failing=False):
-        """Calls a tool and returns its text; exits unless it failed exactly when expected."""
-        result = self.call("tools/call", {"name": name, "arguments": arguments})
-        text = "\n".join(block.get("text", "") for block in result["content"])
-        if bool(result.get("isError")) != failing:
-            sys.exit(f"{name}: {text}")
-        return text
+def ask(mcp, name, arguments, failing=False):
+    """Calls a tool and returns its text; exits unless it failed exactly when expected."""
+    return texts(mcp.tool(name, arguments, failing))
 
 
 def adapter_for(offers):
@@ -75,25 +46,25 @@ def main():
     """Answers one install request."""
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    mcp = Mcp(sys.argv[1])
-    mcp.tool("get_screen", {"outline": True, "depth": 0})  # connects, so the studio peer's request reaches it
+    mcp = Mcp(sys.argv[1], client="tempera-sorter-agent")
+    ask(mcp, "get_screen", {"outline": True, "depth": 0})  # connects, so the studio peer's request reaches it
     print(json.dumps({"ready": True}), flush=True)
-    request = json.loads(mcp.tool("wait_for_request", {"timeout_seconds": 60}))
+    request = json.loads(ask(mcp, "wait_for_request", {"timeout_seconds": 60}))
     if not request.get("request_id") or "slideSorter" not in request.get("text", ""):
         sys.exit(f"unexpected request: {request}")
-    offers = mcp.tool("get_contributions", {"file": TEMPERA, "running": True})
-    if "slideSorter" not in mcp.tool("get_contributions", {"file": "examples/sinopia/json/index.screen.json"}):
+    offers = ask(mcp, "get_contributions", {"file": TEMPERA, "running": True})
+    if "slideSorter" not in ask(mcp, "get_contributions", {"file": "examples/sinopia/json/index.screen.json"}):
         sys.exit("Sinopia offers no slideSorter")
-    bare = mcp.tool("check_composition", {"screen": TEMPERA, "feature": SORTER}, failing=True)
+    bare = ask(mcp, "check_composition", {"screen": TEMPERA, "feature": SORTER}, failing=True)
     if "unmet need pages" not in bare:
         sys.exit(f"the proof without an adapter should name the pages:\n{bare}")
     adapter = adapter_for(offers)
-    mcp.tool("check_composition", {"screen": TEMPERA, "feature": SORTER, "adapter": adapter})
-    installed = mcp.tool("install_feature", {"screen": TEMPERA, "feature": SORTER, "adapter": adapter})
+    ask(mcp, "check_composition", {"screen": TEMPERA, "feature": SORTER, "adapter": adapter})
+    installed = ask(mcp, "install_feature", {"screen": TEMPERA, "feature": SORTER, "adapter": adapter})
     words = installed.splitlines()[-1].split()
     if words[:3] != ["proposed", "as", "proposal"]:
         sys.exit(f"the install should wait for review:\n{installed}")
-    mcp.tool("reply", {"request_id": request["request_id"],
+    ask(mcp, "reply", {"request_id": request["request_id"],
                        "text": f"Proposed the slide sorter in the panels dock with an adapter:\n{installed}"})
     print(json.dumps({"proposal": int(words[3])}), flush=True)
     mcp.proc.stdin.close()

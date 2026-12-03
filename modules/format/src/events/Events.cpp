@@ -87,22 +87,8 @@ void Events::connect(Window& window) {
 // Signals are connected once; handlers read the panel's current record, so later updates need no reconnecting
 void Events::hookUp(Panel& panel, Record& adopted) {
 	Record::Hooks& hooks = adopted.hooks;
-	Reconciler& reconciler = engine_.reconciler;
-	hooks.hover = panel.onHover.connect([this, &panel, &reconciler](bool hovered) {
-		Record* record = reconciler.recordOf(&panel);
-		if(!record) return;
-		record->hovered = hovered;
-		engine_.properties.refresh(panel, *record);
-		fire(panel, hovered ? "onHover" : "onLeave", {{"type", hovered ? "hover" : "leave"}});
-	});
-	hooks.focus = panel.onFocusChanged.connect([this, &panel, &reconciler](bool focused) {
-		Record* record = reconciler.recordOf(&panel);
-		if(!record) return;
-		record->focused = focused;
-		engine_.document.contextChanged();
-		engine_.properties.refresh(panel, *record);
-		fire(panel, focused ? "onFocus" : "onBlur", {{"type", focused ? "focus" : "blur"}});
-	});
+	hooks.hover = panel.onHover.connect([this, &panel](bool hovered) { hoverChanged(panel, hovered); });
+	hooks.focus = panel.onFocusChanged.connect([this, &panel](bool focused) { focusChanged(panel, focused); });
 	hooks.button =
 	    panel.onMouseButton.connect([this, &panel](const MouseButtonEvent& event) { mouseButton(panel, event); });
 	hooks.move = panel.onMouseMove.connect([this, &panel](const MouseMoveEvent& event) { mouseMove(panel, event); });
@@ -110,18 +96,7 @@ void Events::hookUp(Panel& panel, Record& adopted) {
 		bubble(panel, "onScroll", {{"type", "scroll"}, {"dx", event.offset.x}, {"dy", event.offset.y}});
 	});
 	hooks.key = panel.onKey.connect([this, &panel](const KeyEvent& event) { key(panel, event); });
-
-	// The value the user changes: a text area's text, or a widget's (its type's ValueHooks)
-	const auto changed = [this, &panel](const json& value) { valueChanged(panel, value); };
-	if(auto* textArea = dynamic_cast<TextArea*>(&panel)) {
-		hooks.value = textArea->onTextChanged.connect([changed](const std::string& value) { changed(value); });
-	} else {
-		for(const auto& set : adopted.sets) {
-			if(!set || !set->value.listen) continue;
-			hooks.value = set->value.listen(panel, changed);
-			break;
-		}
-	}
+	hooks.value = hookValue(panel, adopted.sets);
 	for(const auto& set : adopted.sets) {
 		if(!set || !set->events.listen) continue;
 		hooks.events = set->events.listen(
@@ -131,6 +106,33 @@ void Events::hookUp(Panel& panel, Record& adopted) {
 	hooks.caret = hookCaret(panel);
 	hooks.view = hookView(panel);
 	hooks.link = hookLink(panel);
+}
+
+void Events::hoverChanged(Panel& panel, bool hovered) {
+	Record* record = engine_.reconciler.recordOf(&panel);
+	if(!record) return;
+	record->hovered = hovered;
+	engine_.properties.refresh(panel, *record);
+	fire(panel, hovered ? "onHover" : "onLeave", {{"type", hovered ? "hover" : "leave"}});
+}
+
+void Events::focusChanged(Panel& panel, bool focused) {
+	Record* record = engine_.reconciler.recordOf(&panel);
+	if(!record) return;
+	record->focused = focused;
+	engine_.document.contextChanged();
+	engine_.properties.refresh(panel, *record);
+	fire(panel, focused ? "onFocus" : "onBlur", {{"type", focused ? "focus" : "blur"}});
+}
+
+// The value the user changes: a text area's text, or a widget's (its type's ValueHooks)
+Connection Events::hookValue(Panel& panel, const PropertySets& sets) {
+	const auto changed = [this, &panel](const json& value) { valueChanged(panel, value); };
+	if(auto* textArea = dynamic_cast<TextArea*>(&panel))
+		return textArea->onTextChanged.connect([changed](const std::string& value) { changed(value); });
+	for(const auto& set : sets)
+		if(set && set->value.listen) return set->value.listen(panel, changed);
+	return 0;
 }
 
 Connection Events::hookLink(Panel& panel) {

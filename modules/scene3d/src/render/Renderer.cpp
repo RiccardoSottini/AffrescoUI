@@ -3,6 +3,8 @@
 /// and the lines are in RendererOverlays.cpp.
 
 #include "RendererInternal.hpp"
+
+#include "../scene/IdIndex.hpp"
 #include "RendererShaders.hpp"
 
 #include "affresco/scene3d/MaterialGraph.hpp"
@@ -116,12 +118,13 @@ void collectItems(FrameView& view, const Assets& assets) {
 	std::set<std::string, std::less<>> selected(view.settings.selection.begin(), view.settings.selection.end());
 	selected.insert(view.settings.outlined.begin(), view.settings.outlined.end());
 	const std::string active = view.settings.selection.empty() ? std::string() : view.settings.selection.back();
+	const detail::IdIndex<Material> materials(view.scene.materials);
 	for(const Node& node : view.scene.nodes) {
 		const auto world = view.worlds.find(node.id);
 		if(node.mesh.empty() || world == view.worlds.end() || !world->second.second) continue;
 		const auto data = assets.mesh(node.mesh);
 		if(!data || data->indices.empty()) continue;
-		DrawItem item{&node, view.scene.material(node.material), world->second.first, data,
+		DrawItem item{&node, materials.find(node.material), world->second.first, data,
 		              data->bounds.transformed(world->second.first)};
 		item.index = static_cast<std::uint32_t>(view.items.size() + 1);
 		item.selected = selected.contains(node.id);

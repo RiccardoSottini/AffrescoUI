@@ -3,6 +3,8 @@
 /// arriving from elsewhere is a proposal, and describing what is defined obeys read masks.
 
 #include "Programs.hpp"
+#include "ProgramForms.hpp"
+#include "ProgramScopes.hpp"
 
 #include "Engine.hpp"
 #include "NodeKeys.hpp"
@@ -26,6 +28,27 @@
 
 namespace affresco::format {
 
+std::string fileHolding(const json& section, const std::string& name) {
+	for(const auto& [file, entries] : section.items())
+		if(entries.is_object() && entries.contains(name)) return file;
+	return "";
+}
+
+std::string headOf(std::string_view text) {
+	constexpr std::string_view space = " \t\r\n,";
+	if(!text.starts_with('(')) return "";
+	const std::size_t start = text.find_first_not_of(space, 1);
+	if(start == std::string_view::npos) return "";
+	const std::size_t end = text.find_first_of(" \t\r\n,()[]{}\"", start);
+	return std::string(text.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start));
+}
+
+std::string addressOf(const std::string& form) {
+	const std::vector<lisp::Entry> entries = lisp::splitEntries(form, "");
+	if(entries.size() != 1) fail("evaluate", "expected one form");
+	return entries.front().name;
+}
+
 namespace {
 
 static_assert(Programs::maxEvaluatedBytes == std::size_t{4} * lisp::maxEntryBytes,
@@ -45,16 +68,6 @@ std::string pointerSegment(std::string_view name) {
 		else segment += c;
 	}
 	return segment;
-}
-
-/// @brief The file of a program's section that holds a definition.
-/// @param section The section.
-/// @param name The definition's address.
-/// @return The file; "" if none does.
-std::string fileHolding(const json& section, const std::string& name) {
-	for(const auto& [file, entries] : section.items())
-		if(entries.is_object() && entries.contains(name)) return file;
-	return "";
 }
 
 /// @brief The operations that set definitions in a program: each in the file that has it, else a given one.
@@ -94,18 +107,6 @@ json definitionPatch(const json& section, const std::vector<std::pair<std::strin
 	                      error.message(), error.exhausted());
 }
 
-/// @brief The symbol a list form starts with.
-/// @param text The form's text.
-/// @return It; "" if it isn't a list or starts with no symbol.
-std::string headOf(std::string_view text) {
-	constexpr std::string_view space = " \t\r\n,";
-	if(!text.starts_with('(')) return "";
-	const std::size_t start = text.find_first_not_of(space, 1);
-	if(start == std::string_view::npos) return "";
-	const std::size_t end = text.find_first_of(" \t\r\n,()[]{}\"", start);
-	return std::string(text.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start));
-}
-
 /// @brief An evaluation that went wrong, and where, if the place is in the text.
 /// @param error The error.
 /// @return It.
@@ -124,15 +125,6 @@ Programs::Evaluated failedAt(const lisp::LispError& error) {
 /// @return It.
 Programs::Evaluated failedWith(std::string why) {
 	return {.printed = {}, .error = std::move(why), .proposal = std::nullopt, .values = {}, .line = 0, .column = 0};
-}
-
-/// @brief The address of a form that defines something.
-/// @param form The form's text.
-/// @return The address.
-std::string addressOf(const std::string& form) {
-	const std::vector<lisp::Entry> entries = lisp::splitEntries(form, "");
-	if(entries.size() != 1) fail("evaluate", "expected one form");
-	return entries.front().name;
 }
 
 /// @brief Reads a text's value as a list of definitions, for what arrives from elsewhere: a Lisp text, or a change set.
@@ -203,72 +195,6 @@ void finish(Engine& engine, const Programs::Evaluated& evaluated, const Pending&
 /// @param why Why.
 /// @return It.
 Programs::Evaluated nothingRan(std::string why) { return failedWith(std::move(why)); }
-
-/// @brief Tells whether a character shows as itself: not a control character but a tab or a line break, and not one
-/// that draws nothing or moves what is drawn around it (a format character: bidirectional controls, zero widths, line
-/// and paragraph separators, tags, variation selectors), or that looks like a space but is a letter (the fillers).
-/// @param c The character.
-/// @return true if it does.
-bool showsAsItself(char32_t c) noexcept {
-	if(c < 0x20U) return c == U'\t' || c == U'\n';
-	if(c < 0xA0U) return c < 0x7FU;
-	constexpr std::array<std::pair<char32_t, char32_t>, 17> hidden{{{0xAD, 0xAD},
-	                                                                {0x34F, 0x34F},
-	                                                                {0x61C, 0x61C},
-	                                                                {0x115F, 0x1160},
-	                                                                {0x17B4, 0x17B5},
-	                                                                {0x180B, 0x180F},
-	                                                                {0x200B, 0x200F},
-	                                                                {0x2028, 0x202E},
-	                                                                {0x2060, 0x206F},
-	                                                                {0x2800, 0x2800},
-	                                                                {0x3164, 0x3164},
-	                                                                {0xFE00, 0xFE0F},
-	                                                                {0xFEFF, 0xFEFF},
-	                                                                {0xFFA0, 0xFFA0},
-	                                                                {0xFFF9, 0xFFFB},
-	                                                                {0xE0000, 0xE007F},
-	                                                                {0xE0100, 0xE01EF}}};
-	return std::ranges::none_of(hidden, [c](const auto& range) { return c >= range.first && c <= range.second; });
-}
-
-/// @brief Reads the character a text has at a place, strictly: no overlong form, no surrogate, nothing past U+10FFFF.
-/// @param text The text, UTF-8.
-/// @param at Where the character starts.
-/// @return It and how many bytes it takes; std::nullopt if it isn't UTF-8.
-std::optional<std::pair<char32_t, std::size_t>> characterAt(std::string_view text, std::size_t at) {
-	const auto lead = static_cast<unsigned char>(text[at]);
-	const std::size_t length = lead < 0x80U ? 1 : lead >= 0xF0U ? 4 : lead >= 0xE0U ? 3 : 2;
-	if((lead >= 0x80U && lead < 0xC2U) || lead > 0xF4U || at + length > text.size()) return std::nullopt;
-	char32_t c = length == 1 ? lead : lead & (0xFFU >> (length + 1));
-	for(std::size_t k = 1; k < length; ++k) {
-		const auto next = static_cast<unsigned char>(text[at + k]);
-		if((next & 0xC0U) != 0x80U) return std::nullopt;
-		c = (c << 6U) | (next & 0x3FU);
-	}
-	constexpr std::array<char32_t, 5> least{0, 0, 0x80, 0x800, 0x10000};
-	if(c < least.at(length) || c > 0x10FFFFU || (c >= 0xD800U && c <= 0xDFFFU)) return std::nullopt;
-	return std::pair(c, length);
-}
-
-} // namespace
-
-std::optional<std::string> hiddenCharacter(std::string_view text) {
-	for(std::size_t i = 0; i < text.size();) {
-		const std::optional<std::pair<char32_t, std::size_t>> read = characterAt(text, i);
-		if(!read) return "the text isn't UTF-8, so it can't be shown as it is, and nothing ran";
-		const auto [c, length] = *read;
-		const bool lineEnd = c == U'\r' && i + 1 < text.size() && text[i + 1] == '\n';
-		if(!lineEnd && !showsAsItself(c))
-			return "the text holds a character that doesn't show (U+" +
-			       std::format("{:04X}", static_cast<unsigned>(c)) +
-			       "), so it can't be shown as it is, and nothing ran";
-		i += length;
-	}
-	return std::nullopt;
-}
-
-namespace {
 
 /// @brief What the person is asked about a text they didn't type.
 /// @param text The text.
@@ -654,42 +580,6 @@ Programs::Evaluated Programs::evaluateFileForms(const std::string& text, const s
 	return ran;
 }
 
-json Programs::describeForm(lisp::Interpreter& interpreter, std::string_view text) {
-	// Whoever's code asks, if it isn't the person's, learns nothing of what a text would do as theirs
-	std::vector<std::string> authors = interpreter.authorsThatRan();
-	if(engine_.authority)
-		authors.insert(authors.end(), engine_.authority->authors.begin(), engine_.authority->authors.end());
-	if(!std::ranges::all_of(authors, [](const std::string& author) { return isPersonsAuthor(author); })) return nullptr;
-	if(text.size() > maxEvaluatedBytes) return nullptr;
-	const std::size_t start = text.find_first_not_of(" \t\r\n,");
-	if(start == std::string_view::npos || text[start] != '(') return nullptr;
-	const std::vector<std::string> callable = interpreter.callableNames();
-	const json section = engine_.versions.sourceDocument().value("program", json::object());
-	json definitions = json::array();
-	std::size_t expressions = 0;
-	try {
-		for(const lisp::FormAt& form : lisp::formsOf(text, std::string(evaluatedName))) {
-			const std::string head = headOf(form.text);
-			if(form.kind.empty() && !interpreter.expandsToDefinition(form.text)) {
-				if(std::ranges::find(callable, head) == callable.end()) return nullptr;
-				++expressions;
-				continue;
-			}
-			const std::string address = form.kind.empty() ? addressOf(form.text) : form.name;
-			std::string holder = fileHolding(section, address);
-			const bool replaces = !holder.empty();
-			definitions.push_back({{"name", address},
-			                       {"kind", form.kind.empty() ? head : form.kind},
-			                       {"file", std::move(holder)},
-			                       {"replaces", replaces}});
-		}
-	} catch(const DocumentError&) { // LispError too: a text that doesn't read whole isn't forms
-		return nullptr;
-	}
-	return {
-	    {"definitions", std::move(definitions)}, {"expressions", expressions}, {"typed", !untyped(std::string(text))}};
-}
-
 std::optional<std::string> Programs::refusalToEvaluate() const {
 	if(engine_.asks.deciding()) return "an agent's reply runs this action: a reply is never the person's input";
 	if(engine_.versions.previewing()) return "a proposal is being previewed: end that first";
@@ -699,141 +589,6 @@ std::optional<std::string> Programs::refusalToEvaluate() const {
 
 void Programs::dismissQuestion() {
 	if(question_ != 0 && engine_.window) engine_.window->dismissConfirmation(std::exchange(question_, 0));
-}
-
-/* Describing */
-
-std::vector<json> Programs::limitedViews(const lisp::Interpreter& interpreter) const {
-	std::vector<json> views;
-	std::vector<std::string> ran = interpreter.authorsThatRan();
-	if(engine_.authority) ran.insert(ran.end(), engine_.authority->authors.begin(), engine_.authority->authors.end());
-	for(const std::string& author : ran)
-		if(std::optional<json> view = engine_.versions.readable(author)) views.push_back(std::move(*view));
-	return views;
-}
-
-namespace {
-
-/// @brief Tells whether a limited reader's view shows a name: a definition, or an action or a key by what it holds.
-/// @param view The view.
-/// @param section The section: "program", "actions" or "keys".
-/// @param name The name.
-/// @return true if it does.
-bool viewShows(const json& view, const char* section, const std::string& name) {
-	const auto found = view.find(section);
-	if(found == view.end() || !found->is_object()) return false;
-	if(std::string_view(section) != "program") return found->contains(name);
-	return !fileHolding(*found, name).empty();
-}
-
-/// @brief Adds what a command says of itself to what is known of it.
-/// @param action The action.
-/// @param out What is known.
-void addCommandFields(const json& action, json& out) {
-	if(!action.is_object()) return;
-	for(const char* key : {"title", "category"})
-		if(action.contains(key)) out[key] = action[key];
-	if(out.value("doc", "").empty() && action.contains("description")) out["doc"] = action["description"];
-}
-
-} // namespace
-
-json Programs::describeName(lisp::Interpreter& interpreter, const std::string& name,
-                            const std::vector<json>& views) const {
-	const json& document = engine_.versions.document();
-	const auto actions = document.find("actions");
-	const bool isAction = actions != document.end() && actions->is_object() && actions->contains(name);
-	const std::optional<lisp::DefinitionInfo> info = interpreter.describe(name);
-	for(const json& view : views) // a limited reader: what its view doesn't show isn't there
-		if(!viewShows(view, info ? "program" : "actions", name)) return nullptr;
-	json out = json::object();
-	if(info) {
-		out = {{"name", info->name}, {"kind", info->kind}, {"doc", info->doc}, {"author", info->author}};
-		if(info->place.file) out["file"] = *info->place.file;
-		out["line"] = info->place.line;
-		if(const std::optional<lisp::Value> global = interpreter.global(name))
-			out["arguments"] = lisp::Interpreter::parametersOf(*global);
-	} else if(isAction) {
-		out = {{"name", name}, {"kind", "action"}};
-	} else {
-		return nullptr;
-	}
-	if(isAction) addCommandFields((*actions)[name], out);
-	return out;
-}
-
-lisp::Value Programs::describePrimitive(std::string_view what, lisp::Interpreter& interpreter,
-                                        std::span<const lisp::Value> arguments) {
-	if(arguments.size() != 1) throw lisp::Refusal("\"" + std::string(what) + "\" takes one name");
-	const json named = interpreter.toTree(arguments[0]);
-	if(what == "describe-form") // anything but a text is no form, not a mistake to stop on
-		return viewOf(interpreter, named.is_string() ? describeForm(interpreter, named.get<std::string>()) : json());
-	if(!named.is_string()) throw lisp::Refusal("\"" + std::string(what) + "\" takes a name");
-	const std::string word = named.get<std::string>();
-	const std::vector<json> views = limitedViews(interpreter);
-	if(what == "apropos") return viewOf(interpreter, aproposOf(interpreter, word, views));
-	if(what == "program-file") return viewOf(interpreter, programFileOf(word, views));
-	if(what != "describe-key") return viewOf(interpreter, describeName(interpreter, word, views));
-	const json& document = engine_.versions.document();
-	const auto keys = document.find("keys");
-	if(keys == document.end() || !keys->is_object() || !keys->contains(word)) return {};
-	for(const json& view : views)
-		if(!viewShows(view, "keys", word)) return {};
-	const json& bound = (*keys)[word];
-	const json runs = bound.is_object() ? bound.value("run", json()) : bound;
-	json out = {{"key", word}, {"runs", runs}};
-	if(runs.is_string()) out["command"] = describeName(interpreter, runs.get<std::string>(), views);
-	return viewOf(interpreter, std::move(out));
-}
-
-json Programs::aproposOf(lisp::Interpreter& interpreter, const std::string& text,
-                         const std::vector<json>& views) const {
-	std::vector<std::string> names = interpreter.definitionNames();
-	const json& document = engine_.versions.document();
-	if(const auto actions = document.find("actions"); actions != document.end() && actions->is_object())
-		for(const auto& [name, action] : actions->items()) names.push_back(name);
-	std::ranges::sort(names);
-	const auto [last, end] = std::ranges::unique(names);
-	names.erase(last, end);
-	json found = json::array();
-	for(const std::string& name : names) {
-		if(!name.contains(text)) continue;
-		if(json described = describeName(interpreter, name, views); !described.is_null())
-			found.push_back(std::move(described));
-	}
-	return found;
-}
-
-json Programs::programFileOf(const std::string& file, const std::vector<json>& views) const {
-	const json& source = engine_.versions.sourceDocument();
-	const auto section = source.find("program");
-	if(section == source.end() || !section->is_object() || !section->contains(file)) return "";
-	std::string text;
-	for(const auto& [name, entry] : (*section)[file].items()) {
-		if(!std::ranges::all_of(views, [&](const json& view) { return viewShows(view, "program", name); })) continue;
-		text += entry.get<std::string>() + "\n\n";
-	}
-	return text;
-}
-
-void Programs::defineLoopPrimitives(lisp::Interpreter& interpreter) {
-	for(const char* word :
-	    {"describe-function", "describe-variable", "describe-key", "apropos", "program-file", "describe-form"})
-		interpreter.definePrimitive(word, {.capability = "read",
-		                                   .pure = false,
-		                                   .call = [this, what = std::string(word)](
-		                                               lisp::Interpreter& in, std::span<const lisp::Value> arguments) {
-			                                   return describePrimitive(what, in, arguments);
-		                                   }});
-	interpreter.definePrimitive(
-	    "run-hooks", {.capability = "step",
-		              .pure = false,
-		              .call = [this](lisp::Interpreter& in, std::span<const lisp::Value> arguments) {
-		                  if(arguments.empty() || arguments[0].kind() != lisp::Kind::String)
-			                  throw lisp::Refusal("\"run-hooks\" takes a hook, then what its functions are given");
-		                  runHookPoint(in, std::string(arguments[0].text()), arguments.subspan(1));
-		                  return lisp::Value();
-	                  }});
 }
 
 } // namespace affresco::format

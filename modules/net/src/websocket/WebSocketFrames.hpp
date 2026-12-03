@@ -87,12 +87,12 @@ public:
 
 	/// @brief Adds received bytes.
 	/// @param bytes The bytes.
-	void feed(std::string_view bytes) { buffer_.append(bytes); }
+	void feed(std::string_view bytes);
 	/// @brief The next event, if the bytes received hold one.
 	/// @return It, or nullopt until more bytes arrive.
 	[[nodiscard]] std::optional<FrameEvent> next();
 	/// @brief How many bytes are held, not yet read into an event.
-	[[nodiscard]] std::size_t buffered() const noexcept { return buffer_.size(); }
+	[[nodiscard]] std::size_t buffered() const noexcept { return buffer_.size() - start_; }
 	/// @brief Raises the longest message, e.g. once the peer has proven who it is. Never lowers it, so a message being
 	/// read stays within it.
 	/// @param messageLimit The longest message, all its fragments together.
@@ -114,10 +114,15 @@ private:
 	/// @param payload Its payload, unmasked.
 	/// @return The close event, or an error for a payload of one byte or a reason that isn't UTF-8.
 	FrameEvent closeFrame(std::string_view payload);
+	/// @brief Drops the bytes already read from the front of the buffer, so it holds only what is still to be read.
+	void compact();
 
 	bool expectMasked_;          ///< See the constructor.
 	std::size_t maxMessageBytes_; ///< See the constructor.
-	std::string buffer_;         ///< Bytes received and not yet read.
+	std::string buffer_;         ///< Bytes received: those from start_ on are not yet read.
+	/// @brief How many bytes at the front of buffer_ are already read. Frames are read by moving it forward and the
+	/// buffer is compacted once, not once per frame, so a burst of small frames costs its size, not its square.
+	std::size_t start_ = 0;
 	std::string message_;        ///< The fragments so far of a message.
 	bool inMessage_ = false;     ///< Whether a message is being read in fragments.
 	bool failed_ = false;        ///< An error was found: nothing more is read.

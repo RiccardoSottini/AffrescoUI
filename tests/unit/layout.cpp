@@ -4,13 +4,15 @@
 
 #include "layout/Flex.hpp"
 #include "layout/Grid.hpp"
+#include "Helpers.hpp"
 
 #include <affresco/render/Geometry.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <chrono>
+#include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <limits>
 #include <vector>
@@ -26,6 +28,20 @@ using affresco::detail::FlexOptions;
 using affresco::detail::FlexPlacement;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 constexpr float none = std::numeric_limits<float>::infinity(); ///< No maximum.
 
@@ -255,19 +271,35 @@ TEST_CASE("layout: grid children take the next free cells, row after row, around
 	}
 }
 
-TEST_CASE("layout: a big grid child among taken rows is placed in a moment, not minutes") {
+TEST_CASE("layout: a big grid child among taken rows is placed in a moment, not minutes" *
+          doctest::timeout(affresco::test::timeLimit(20))) {
 	using affresco::GridCell;
 	using affresco::detail::GridArea;
 	// Two full rows leave no room for a 500 by 500 child: every position is tried, and each try once took the
-	// whole free window again (about 28 seconds for these three children).
-	const std::vector<GridCell> cells{{.column = 1, .row = 500, .columnSpan = 1000},
-	                                  {.column = 1, .row = 1000, .columnSpan = 1000},
-	                                  {.columnSpan = 500, .rowSpan = 500}};
+	// whole free window again (about 28 seconds for these three children). The rows stay at the grid's last, so only
+	// the columns grow: four times the columns take about four times as long, where each try taking the window again
+	// took sixteen. A ratio, so a loaded or instrumented machine proves the same; the timeout only guards a hang.
+	const auto cellsOf = [](std::size_t size) {
+		const int columns = static_cast<int>(size);
+		return std::vector<GridCell>{{.column = 1, .row = 500, .columnSpan = columns},
+		                             {.column = 1, .row = 1000, .columnSpan = columns},
+		                             {.columnSpan = columns / 2, .rowSpan = 500}};
+	};
 	std::vector<GridArea> areas;
-	const auto start = std::chrono::steady_clock::now();
-	CHECK(affresco::detail::placeGridItems(1000, cells, areas) == 1000);
-	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(2));
+	CHECK(affresco::detail::placeGridItems(1000, cellsOf(1000), areas) == 1000);
 	CHECK(areas[2] == GridArea{0, 0, 500, 500}); // no room: it overlaps where it would have started
+	const auto seconds = [&](std::size_t size) {
+		const std::vector<GridCell> cells = cellsOf(size);
+		return perRun(1000, size, [&] { // a placement takes under a millisecond: twenty per measure
+			return affresco::test::secondsOf([&] {
+				for(int time = 0; time < 20; ++time) {
+					std::vector<GridArea> placed;
+					CHECK(affresco::detail::placeGridItems(size, cells, placed) == 1000);
+				}
+			});
+		});
+	};
+	CHECK(affresco::test::growthBelow(8.0, seconds, 1000) < 8.0);
 }
 
 TEST_CASE("layout: grid tracks: pixels, percentages, fractions, content and minmax") {

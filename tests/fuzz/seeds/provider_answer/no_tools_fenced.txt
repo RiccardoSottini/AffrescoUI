@@ -1,0 +1,6 @@
+FAKEKEYfuzzSEED0123456789
+<think>The person wants a board. {"set": not yet}</think>
+Here it is:
+```json
+{"message":"Add the board","set":[{"path":"/root/title","value":"Q4"}]}
+```

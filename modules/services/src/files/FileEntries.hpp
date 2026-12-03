@@ -28,7 +28,8 @@ struct EntryLimits {
 /// and its name appended, so a link is renamed, deleted or copied as a link.
 /// @param root The root (canonical).
 /// @param relative The path, relative to the root; never the root itself, never ending in "." or "..".
-/// @return The entry's path, or std::nullopt if it is the root, absolute, or its folder is outside the root.
+/// @return The entry's path, or std::nullopt if it is the root, absolute, holds a NUL, or its folder is outside the
+/// root.
 [[nodiscard]] std::optional<std::filesystem::path> entryUnderRoot(const std::filesystem::path& root,
                                                                   std::string_view relative);
 

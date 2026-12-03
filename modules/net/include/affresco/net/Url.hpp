@@ -58,6 +58,11 @@ public:
 	/// @param url The URL.
 	/// @return An error for people, or nullopt.
 	[[nodiscard]] std::optional<std::string> check(std::string_view url) const;
+	/// @brief Whether a URL already parsed may be reached: the same check and messages as check(std::string_view),
+	/// without parsing the URL again.
+	/// @param url The URL.
+	/// @return An error for people, or nullopt.
+	[[nodiscard]] std::optional<std::string> check(const Url& url) const;
 	/// @brief Whether a parsed URL may be reached.
 	/// @param url The URL.
 	/// @return Whether its origin is allowed and it is encrypted or on the loopback.

@@ -23,10 +23,12 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <process.h>
 #else
+#include <csignal>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -89,6 +91,34 @@ std::string header(const network::Request& request, const std::string& name) {
 		if(key == name) return value;
 	return "";
 }
+
+#ifndef _WIN32
+/// @brief Writes a stand-in for claude-code that never answers, and starts a program in a session of its own that keeps
+/// its output open for a minute, its process id written to a file once it holds it.
+/// @param program Where the stand-in goes.
+/// @param python python3.
+/// @param holder The file the holder's process id goes in.
+void writeHeldStandIn(const std::filesystem::path& program, const std::filesystem::path& python,
+                      const std::filesystem::path& holder) {
+	{
+		std::ofstream script(program);
+		script << "#!/bin/sh\n"
+		       << python.string() << " -c 'import os, sys, time\nif os.fork() == 0:\n    os.setsid()\n"
+		       << "    open(sys.argv[1], \"w\").write(str(os.getpid()))\n    time.sleep(60)\n' '" << holder.string()
+		       << "' &\nsleep 60\n";
+	}
+	std::filesystem::permissions(program, std::filesystem::perms::owner_all);
+}
+
+/// @brief The process id a holder wrote, if it has.
+/// @param holder Its file.
+/// @return The id, or 0.
+pid_t holderIn(const std::filesystem::path& holder) {
+	std::ifstream file(holder);
+	pid_t pid = 0;
+	return file >> pid ? pid : 0;
+}
+#endif
 
 } // namespace
 
@@ -273,7 +303,8 @@ TEST_CASE("intelligence: the screen queries give the outline, a node, a search a
 	CHECK(intelligence::findNodes(document, "label", "", "", json(), 20).find("2 found") == 0);
 
 	const std::string guide = "# Format\nIntro.\n## Revisions\nEdits.\n```\n## not a heading\n```\n### label\nText.\n";
-	CHECK(intelligence::formatGuide(guide)->find("Topics (pass one as `topic`): Revisions, label.") !=
+	CHECK(intelligence::formatGuide(guide).value_or("").find("Topics (pass one as `topic`, or \"all\" for the whole guide): Revisions, "
+	                                             "label.") !=
 	      std::string::npos);
 	CHECK(intelligence::formatGuide(guide, "revisions")->find("Edits.") != std::string::npos);
 	CHECK_FALSE(intelligence::formatGuide(guide, "nothing").has_value());
@@ -543,22 +574,29 @@ TEST_CASE("intelligence: claude-code past its time ends even when a program it s
 	const std::filesystem::path python = affresco::services::findProgram("python3");
 	if(python.empty()) return; // the stand-in needs python3
 	const DataFolder data;
-	const std::filesystem::path program = data.path / "claude";
-	{
-		// The stand-in starts a program in a session of its own that keeps stdout open, then never answers
-		std::ofstream script(program);
-		script << "#!/bin/sh\n"
-		       << python.string()
-		       << " -c 'import os, time\nif os.fork() == 0:\n    os.setsid()\n    time.sleep(4)\n' &\nsleep 4\n";
+	// The holder must hold the output when the time runs out, so a machine too slow to start it in that time tries
+	// again with more; a minute's holder, and a bound of half that, keep a wait behind it apart from a slow return
+	bool held = false;
+	std::vector<pid_t> started;
+	for(const int milliseconds : {500, 4000, 15000}) {
+		const std::filesystem::path program = data.path / ("claude-" + std::to_string(milliseconds));
+		const std::filesystem::path holding = data.path / ("holder-" + std::to_string(milliseconds));
+		writeHeldStandIn(program, python, holding);
+		const auto start = std::chrono::steady_clock::now();
+		const intelligence::ClaudeAnswer answer =
+		    intelligence::runClaude(program, "haiku", "rules", "input", std::chrono::milliseconds(milliseconds), {});
+		const auto took = std::chrono::steady_clock::now() - start;
+		const pid_t holder = holderIn(holding);
+		if(holder != 0) started.push_back(holder);
+		if(holder == 0 || ::kill(holder, 0) != 0) continue; // it returned before the holder held anything
+		held = true;
+		CHECK_FALSE(answer.ok);
+		CHECK(answer.text.find("didn't answer in time") != std::string::npos);
+		CHECK(took < std::chrono::milliseconds(milliseconds) + std::chrono::seconds(30)); // not behind the holder
+		break;
 	}
-	std::filesystem::permissions(program, std::filesystem::perms::owner_all);
-	const auto start = std::chrono::steady_clock::now();
-	const intelligence::ClaudeAnswer answer =
-	    intelligence::runClaude(program, "haiku", "rules", "input", std::chrono::milliseconds(300), {});
-	const auto took = std::chrono::steady_clock::now() - start;
-	CHECK_FALSE(answer.ok);
-	CHECK(answer.text.find("didn't answer in time") != std::string::npos);
-	CHECK(took < std::chrono::seconds(3)); // not behind the program that left its group
+	CHECK(held);
+	for(const pid_t pid : started) ::kill(pid, SIGKILL);
 }
 #endif
 

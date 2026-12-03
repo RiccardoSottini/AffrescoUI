@@ -3,6 +3,7 @@
 /// revision, what a person types has their authority and what arrives from elsewhere is a proposal, and describing what
 /// is defined obeys read masks. The attacks are written as an attacker would, one per route.
 
+#include "HistoryFiles.hpp"
 #include "LispApp.hpp"
 
 #include <affresco/lisp/Program.hpp>
@@ -327,9 +328,8 @@ TEST_CASE("lisp attack: evaluating while a proposal is previewed is refused") {
 }
 
 TEST_CASE("lisp loop: a change of the program a person made survives a restart of the history") {
-	const std::filesystem::path folder = std::filesystem::temp_directory_path() /
-	                                     ("affresco-own-" + std::to_string(reinterpret_cast<std::uintptr_t>(&kLoop)));
-	std::filesystem::remove_all(folder);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path folder = temporary.path() / "history";
 	const std::string reaches = R"lisp((defn save "Reaches outside." [] (call "hit")))lisp";
 	{
 		App app(kLoop, true);
@@ -344,7 +344,6 @@ TEST_CASE("lisp loop: a change of the program a person made survives a restart o
 		app.press(Key::A);
 		CHECK(app.hits == 1);
 	}
-	std::filesystem::remove_all(folder);
 }
 
 /* init.lisp: what arrives from elsewhere */

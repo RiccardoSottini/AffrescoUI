@@ -1,7 +1,7 @@
 # capi: the C API (include/affresco/affresco.h, README.md here), for C hosts and for bindings in other languages. It is
 # built on the public API of the library (affresco::Screen, Embedding), plus the render module's headless window and
 # manual clock (src/Headless.hpp, not public yet), as automation uses them.
-set(affrescoui_capi_sources src/Common.cpp src/Screen.cpp src/Input.cpp)
+set(affrescoui_capi_sources src/Common.cpp src/Screen.cpp src/Input.cpp src/SocketFolder.cpp)
 affrescoui_module(capi ${affrescoui_capi_sources})
 target_link_libraries(affrescoui_capi PUBLIC affrescoui::affrescoui)
 target_include_directories(affrescoui_capi PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src)

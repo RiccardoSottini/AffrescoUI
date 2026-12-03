@@ -178,6 +178,35 @@ Spread spread(Justify justify, float free, std::size_t count) noexcept {
 	return {};
 }
 
+/// @brief Places one child across its line.
+/// @param item The child.
+/// @param placement Its placement.
+/// @param top Where the line starts across.
+/// @param size How large the line is across.
+/// @param wrapped Whether the container wraps: a child without an alignment then sits at the line's start.
+void placeAcross(const FlexItem& item, FlexPlacement& placement, float top, float size, bool wrapped) noexcept {
+	const std::optional<CrossAlign> align = item.align ? item.align
+	                                        : wrapped  ? std::optional(CrossAlign::Start)
+	                                                   : std::nullopt;
+	if(!align) return;
+	const float own = bounded(item.cross, item.minCross, item.maxCross);
+	switch(*align) {
+	case CrossAlign::Start:
+		placement.crossOffset = top;
+		break;
+	case CrossAlign::Center:
+		placement.crossOffset = top + (size - own) / 2.0f;
+		break;
+	case CrossAlign::End:
+		placement.crossOffset = top + size - own;
+		break;
+	case CrossAlign::Stretch:
+		placement.crossOffset = top;
+		placement.crossSize = bounded(size, item.minCross, item.maxCross);
+		break;
+	}
+}
+
 /// @brief Places a line's children across it.
 /// @param items The line's children.
 /// @param placements Their placements.
@@ -185,30 +214,8 @@ Spread spread(Justify justify, float free, std::size_t count) noexcept {
 /// @param size How large the line is across.
 /// @param wrapped Whether the container wraps: children without an alignment then sit at the line's start.
 void placeAcross(std::span<const FlexItem> items, std::span<FlexPlacement> placements, float top, float size,
-                 bool wrapped) {
-	for(std::size_t i = 0; i < items.size(); ++i) {
-		const FlexItem& item = items[i];
-		const std::optional<CrossAlign> align = item.align ? item.align
-		                                        : wrapped  ? std::optional(CrossAlign::Start)
-		                                                   : std::nullopt;
-		if(!align) continue;
-		const float own = bounded(item.cross, item.minCross, item.maxCross);
-		switch(*align) {
-		case CrossAlign::Start:
-			placements[i].crossOffset = top;
-			break;
-		case CrossAlign::Center:
-			placements[i].crossOffset = top + (size - own) / 2.0f;
-			break;
-		case CrossAlign::End:
-			placements[i].crossOffset = top + size - own;
-			break;
-		case CrossAlign::Stretch:
-			placements[i].crossOffset = top;
-			placements[i].crossSize = bounded(size, item.minCross, item.maxCross);
-			break;
-		}
-	}
+                 bool wrapped) noexcept {
+	for(std::size_t i = 0; i < items.size(); ++i) placeAcross(items[i], placements[i], top, size, wrapped);
 }
 
 /// @brief Grows or shrinks a line's children to fill the container, if they flex that way.
@@ -258,7 +265,7 @@ void placeAlong(const FlexOptions& options, std::span<const FlexItem> items, std
 	float offset = start;
 	for(std::size_t i = 0; i < items.size(); ++i) {
 		placements[i].main = offset;
-		offset += work[i].length + options.gap + extra;
+		offset = nextOffset(offset, work[i].length, options.gap, extra);
 	}
 }
 
@@ -298,6 +305,23 @@ void layoutFlex(const FlexOptions& options, std::span<const FlexItem> items, std
 		lineTop += lineSize + options.lineGap;
 		first = last;
 	}
+}
+
+// What the flexing leaves alone: nothing grows (growLine() needs a share) and nothing shrinks (shrinkLine() too)
+bool placesEachAlone(const FlexOptions& options, std::span<const FlexItem> items) noexcept {
+	if(options.justify != Justify::Start || options.wrap) return false;
+	return std::ranges::none_of(items, [](const FlexItem& item) { return item.grow > 0.0f || item.shrink > 0.0f; });
+}
+
+// layoutFlex() on such a line, for one child: its hypothetical length (not flexed), its size if it has a basis, the
+// start's spread (none: Justify::Start), and the single line's placement across, from 0 with the container's size
+float placeNext(const FlexOptions& options, const FlexItem& item, float offset, FlexPlacement& placement) noexcept {
+	const float length = bounded(item.base, item.minMain, item.maxMain);
+	placement = FlexPlacement{};
+	placement.main = offset;
+	if(item.sized) placement.mainSize = length;
+	placeAcross(item, placement, 0.0f, options.cross, false);
+	return nextOffset(offset, length, options.gap, 0.0f);
 }
 
 } // namespace affresco::detail

@@ -103,12 +103,12 @@ bool typesKey(const Panel* from, const KeyEvent& event, std::string_view name, b
 /// @brief Tells whether a key of a "keys" object starts with a press, so the press may begin or go on with a chord.
 /// @param keys The "keys" object (anything else has none).
 /// @param prefix The press and a space.
-/// @param normalise Whether the keys are as written (the document's) rather than normalised (the records').
+/// @param forms Normalises the keys as written (the document's), or nullptr if they are normalised (the records').
 /// @return true if one does.
-bool startsChord(const json& keys, std::string_view prefix, bool normalise) {
+bool startsChord(const json& keys, std::string_view prefix, ChordForms* forms) {
 	if(!keys.is_object()) return false;
 	return std::ranges::any_of(keys.items(), [&](const auto& entry) {
-		return (normalise ? normalizeChord(entry.key()) : entry.key()).starts_with(prefix);
+		return std::string_view(forms ? forms->of(entry.key()) : entry.key()).starts_with(prefix);
 	});
 }
 
@@ -211,6 +211,18 @@ bool isPersonBinding(const json& binding) {
 	       binding.contains("command") && binding["command"].is_string();
 }
 
+/// @brief The item an arrow key, Home or End moves the focus to in a list.
+/// @param n How many items it has (at least one).
+/// @param here The focused item's place, or none if the focus isn't in it.
+/// @param step -1 back, 1 on, 0 Home or End.
+/// @param key The key.
+/// @return The item's place.
+std::size_t listIndex(std::size_t n, std::optional<std::size_t> here, int step, Key key) {
+	if(key == Key::End || (!here && step < 0)) return n - 1;
+	if(here && step != 0) return (*here + (step > 0 ? 1 : n - 1)) % n;
+	return 0; // Home, or Down and Right with nothing focused in it yet
+}
+
 } // namespace
 
 bool Events::altReleasedAlone(const KeyEvent& event) noexcept {
@@ -231,10 +243,7 @@ bool Events::altReleasedAlone(const KeyEvent& event) noexcept {
 }
 
 bool Events::resolve(Panel* from, const KeyEvent& event) {
-	if(altReleasedAlone(event) && chord_.empty()) { // "alt": Alt pressed and released alone
-		bool waits = false;
-		return runPanelKeys(from, "alt", waits) || runDocumentKeys("alt", waits);
-	}
+	if(altReleasedAlone(event) && chord_.empty()) return runAltAlone(from); // "alt": Alt pressed and released alone
 	if(event.action == affresco::Action::Release) return false;
 	const std::string name = shortcut(event);
 	if(name.empty()) return false;
@@ -244,6 +253,15 @@ bool Events::resolve(Panel* from, const KeyEvent& event) {
 	bool waits = false; // some key starts with this press
 	// The focused panel and its ancestors, then the document's; a focused text input keeps plain keys for typing
 	const bool ran = runPress(from, event, name, press, waits);
+	return settleChord(press, ran, waits, chording);
+}
+
+bool Events::runAltAlone(Panel* from) {
+	bool waits = false;
+	return runPanelKeys(from, "alt", waits) || runDocumentKeys("alt", waits);
+}
+
+bool Events::settleChord(const std::string& press, bool ran, bool waits, bool chording) {
 	if(!ran && waits) chord_ = press; // the press starts a chord, or goes on with one
 	else chord_.clear();              // it ran, or ends a chord, which drops it
 	if(chording || !chord_.empty()) engine_.document.contextChanged();
@@ -275,7 +293,7 @@ bool Events::runPanelKeys(Panel* from, const std::string& press, bool& waits) {
 	for(Panel* p = from; p; p = p->parent()) {
 		const Record* record = engine_.reconciler.recordOf(p);
 		if(!record || !record->keys.is_object()) continue;
-		const bool starts = startsChord(record->keys, press + " ", false);
+		const bool starts = startsChord(record->keys, press + " ", nullptr);
 		waits = waits || starts;
 		// "*" takes any press the node's own keys don't name or begin (a key recorder, a modal keymap)
 		const bool exact = record->keys.contains(press);
@@ -293,15 +311,16 @@ bool Events::runDocumentKeys(const std::string& press, bool& waits) {
 	if(!engine_.window) return false;
 	// The person's own bindings ("keyBindings") first, so one can rebind a key the screen's "keys" name
 	for(const json& binding : personBindings(engine_, document)) {
-		if(!isPersonBinding(binding) || normalizeChord(binding["keys"].get<std::string>()) != press) continue;
+		if(!isPersonBinding(binding) || chordForms_.of(binding["keys"].get_ref<const std::string&>()) != press)
+			continue;
 		if(runBinding({{"do", binding["command"]}}, engine_.window->root(), *noVariables(), press, "keyBindings"))
 			return true;
 	}
 	if(!document.contains("keys") || !document["keys"].is_object()) return false;
-	waits = waits || startsChord(document["keys"], press + " ", true);
+	waits = waits || startsChord(document["keys"], press + " ", &chordForms_);
 	// NOLINTNEXTLINE(readability-use-anyofallof): runs the bindings until one handles the press
 	for(const auto& [written, handler] : document["keys"].items()) {
-		if(normalizeChord(written) != press) continue;
+		if(chordForms_.of(written) != press) continue;
 		const json copy = handler;
 		if(runBinding(copy, engine_.window->root(), *noVariables(), press, "keys." + written)) return true;
 	}
@@ -315,27 +334,29 @@ bool Events::runBinding(const json& handler, Panel& owner, const Scope& locals, 
 		return runShortForm(engine_, handler, owner, event, locals, where);
 	const json bindings = isBindingList(handler) ? handler : json::array({handler});
 	for(std::size_t i = 0; i < bindings.size(); ++i) {
-		const json& binding = bindings[i];
 		const std::string at = isBindingList(handler) ? where + "[" + std::to_string(i) + "]" : where;
-		try {
-			if(binding.contains("when") &&
-			   !truthy(engine_.document.evaluate(binding["when"], locals, event, at + ".when")))
-				continue;
-			const json& run = binding["do"];
-			if(run.is_string() && !commandEnabled(engine_, run.get<std::string>())) continue;
-			Scope scope{&locals, nullptr, json::object(), {}, {}};
-			if(binding.contains("with") && binding["with"].is_object())
-				for(const auto& [key, value] : binding["with"].items())
-					scope.vars[key] =
-					    engine_.document.evaluate(value, locals, event, std::format("{}.with.{}", at, key));
-			engine_.runner.handle(run, owner, event, scope, at + ".do");
-			return true;
-		} catch(const DocumentError& error) {
-			engine_.report(error.what());
-			return true;
-		}
+		if(runOneBinding(bindings[i], owner, locals, event, at)) return true;
 	}
 	return false;
+}
+
+bool Events::runOneBinding(const json& binding, Panel& owner, const Scope& locals, const json& event,
+                           const std::string& at) {
+	try {
+		if(binding.contains("when") && !truthy(engine_.document.evaluate(binding["when"], locals, event, at + ".when")))
+			return false;
+		const json& run = binding["do"];
+		if(run.is_string() && !commandEnabled(engine_, run.get<std::string>())) return false;
+		Scope scope{&locals, nullptr, json::object(), {}, {}};
+		if(binding.contains("with") && binding["with"].is_object())
+			for(const auto& [key, value] : binding["with"].items())
+				scope.vars[key] = engine_.document.evaluate(value, locals, event, std::format("{}.with.{}", at, key));
+		engine_.runner.handle(run, owner, event, scope, at + ".do");
+		return true;
+	} catch(const DocumentError& error) {
+		engine_.report(error.what());
+		return true;
+	}
 }
 
 void Events::key(Panel& panel, const KeyEvent& event) {
@@ -371,24 +392,33 @@ bool Events::keyClick(Panel& panel) {
 
 bool Events::navigate(Panel* from, const KeyEvent& event) {
 	if(event.action == affresco::Action::Release || !engine_.window) return false;
-	const Mods mods = event.mods;
-	if(event.key == Key::Tab) {
-		// a colour picker that took Tab moved to its next part, and keeps the focus
-		if(!keyResolved_ && dynamic_cast<const ColorPicker*>(from)) return false;
-		// Tab and Shift+Tab, in the open modal overlay if any
-		if(tabMovesFocus(from, mods)) return tabFocus(from, mods.shift());
-	}
+	if(event.key == Key::Tab)
+		if(const std::optional<bool> moved = tabKey(from, event.mods)) return *moved;
 	// Shift+F10 or the Menu key: a right click at the focused node's bottom start corner
-	if(from && opensContextMenu(event) && handlerOwner(from, "onContextMenu")) {
-		const Rect area = from->bounds();
-		const Vec2 at{from->rightToLeft() ? area.right : area.left, area.bottom};
-		return bubble(*from, "onContextMenu", {{"type", "contextMenu"}, {"keyboard", true}}, &at);
-	}
+	if(from && opensContextMenu(event) && handlerOwner(from, "onContextMenu")) return keyContextMenu(*from);
 	if(isTextInput(from)) return false; // a text input keeps the other keys for typing
-	const char letter = letterOf(event.key);
+	return letterKey(from, event.key, event.mods);
+}
+
+std::optional<bool> Events::tabKey(Panel* from, Mods mods) {
+	// a colour picker that took Tab moved to its next part, and keeps the focus
+	if(!keyResolved_ && dynamic_cast<const ColorPicker*>(from)) return false;
+	// Tab and Shift+Tab, in the open modal overlay if any
+	if(tabMovesFocus(from, mods)) return tabFocus(from, mods.shift());
+	return std::nullopt;
+}
+
+bool Events::keyContextMenu(Panel& from) {
+	const Rect area = from.bounds();
+	const Vec2 at{from.rightToLeft() ? area.right : area.left, area.bottom};
+	return bubble(from, "onContextMenu", {{"type", "contextMenu"}, {"keyboard", true}}, &at);
+}
+
+bool Events::letterKey(Panel* from, Key key, Mods mods) {
+	const char letter = letterOf(key);
 	if(letter && mods.alt() && !commandHeld(mods)) return pressMnemonic(letter);
 	if(!from || commandHeld(mods) || mods.alt() || mods.shift()) return false;
-	return plainKey(*from, event.key, letter);
+	return plainKey(*from, key, letter);
 }
 
 bool Events::pressMnemonic(char letter) {
@@ -415,13 +445,8 @@ bool Events::tabFocus(Panel* from, bool back) {
 }
 
 bool Events::moveInList(Panel& from, Key key, char letter) {
-	// The nearest "arrows" node: the arrows, Home, End and its mnemonics
-	Panel* list = &from;
 	const Record* listRecord = nullptr;
-	for(; list; list = list->parent()) {
-		listRecord = engine_.reconciler.recordOf(list);
-		if(listRecord && !listRecord->arrows.empty()) break;
-	}
+	Panel* list = arrowsList(from, listRecord);
 	if(!list) return false;
 	if(letter) return clickMnemonic(*list, letter);
 	const std::optional<int> step = arrowStep(listRecord->arrows, key);
@@ -429,13 +454,18 @@ bool Events::moveInList(Panel& from, Key key, char letter) {
 
 	const std::vector<Panel*> items = focusables(*list, true);
 	if(items.empty()) return false;
-	const std::size_t n = items.size();
-	const std::optional<std::size_t> here = positionIn(items, &from);
-	std::size_t next = 0; // Home, or Down and Right with nothing focused in it yet
-	if(key == Key::End || (!here && *step < 0)) next = n - 1;
-	else if(here && *step != 0) next = (*here + (*step > 0 ? 1 : n - 1)) % n;
-	engine_.window->setFocus(items[next]);
+	engine_.window->setFocus(items[listIndex(items.size(), positionIn(items, &from), *step, key)]);
 	return true;
+}
+
+Panel* Events::arrowsList(Panel& from, const Record*& record) const {
+	// The nearest "arrows" node: the arrows, Home, End and its mnemonics
+	Panel* list = &from;
+	for(; list; list = list->parent()) {
+		record = engine_.reconciler.recordOf(list);
+		if(record && !record->arrows.empty()) break;
+	}
+	return list;
 }
 
 bool Events::clickMnemonic(Panel& list, char letter) {

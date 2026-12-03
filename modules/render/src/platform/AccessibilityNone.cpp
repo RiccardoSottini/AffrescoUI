@@ -5,9 +5,6 @@
 
 namespace affresco::platform {
 
-std::unique_ptr<AccessibilityAdapter> createAccessibilityAdapter(Window& window) {
-	static_cast<void>(window);
-	return nullptr;
-}
+std::unique_ptr<AccessibilityAdapter> createAccessibilityAdapter(Window& /*window*/) { return nullptr; }
 
 } // namespace affresco::platform

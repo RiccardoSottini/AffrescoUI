@@ -121,6 +121,19 @@ class Picks(unittest.TestCase):
         del card["repeat"]
         self.assertFalse(tokens.pick_read(StubMcp, document, "#cardTitle", source).split("\n")[0].endswith("repeated"))
 
+    def test_a_pick_reads_get_sources_reply_where_the_server_has_source_reply(self):
+        class Replying(StubMcp):
+            """A server with source_reply: its reply, given the document, follows the pick's line."""
+
+            @staticmethod
+            def source_reply(source, document):
+                return f"reply {source['address']} {len(document['root']['children'])}"
+
+        document = {"root": {"children": [{"type": "label", "id": "cardTitle"}]}}
+        source = {"address": "/root/children/0", "node": "#cardTitle", "text": "{}"}
+        self.assertEqual(tokens.pick_read(Replying, document, "#cardTitle", source).split("\n"),
+                         ["pick #cardTitle label /root/children/0", "reply /root/children/0 1"])
+
     def test_the_table_lists_each_pick_and_the_ratios(self):
         results = []
         for name, pick, first in (("flow-lisp/pick/cardTitle", 200, 4000), ("flow-json/pick/cardTitle", 100, 4000),
@@ -133,6 +146,47 @@ class Picks(unittest.TestCase):
         self.assertIn("Ratio over 3 picks: median 0.050, smallest 0.025, largest 0.300", table)
         self.assertIn("the largest pick: 300 tokens (haven-json alarmCode)", table)
         self.assertEqual(tokens.pick_table([("tokens/flow/outline", 900)]), "")
+
+
+class Letters:
+    """An encoding of one token per character."""
+
+    @staticmethod
+    def encode(text, **_):
+        return list(text)
+
+
+SERVER = """import json
+OUTLINE_MAP = 7
+def compact(value):
+    return json.dumps(value, separators=(",", ":"))
+def outline(document, depth=None):
+    return "outline"
+"""
+
+
+class OutlineMaps(unittest.TestCase):
+    """The outline map's count: per screen, where the root's server has outline_map, at its OUTLINE_MAP."""
+
+    @staticmethod
+    def rows(server):
+        """The rows counts() gives on a root of one screen, with a server of that source."""
+        with tempfile.TemporaryDirectory() as root:
+            for folder in ("mcp", "examples/assets/screens"):
+                os.makedirs(os.path.join(root, folder))
+            with open(os.path.join(root, "mcp", "affrescoui_mcp.py"), "w", encoding="utf-8") as file:
+                file.write(server)
+            with open(os.path.join(root, "SCREEN_FORMAT.md"), "w", encoding="utf-8") as file:
+                file.write("# Format")
+            with open(os.path.join(root, "examples/assets/screens/board.screen.json"), "w", encoding="utf-8") as file:
+                json.dump({"root": {"id": "page"}}, file)
+            return dict(tokens.counts(root, root, Letters))
+
+    def test_counted_at_the_servers_size_and_only_where_it_has_one(self):
+        rows = self.rows(SERVER + "def outline_map(document, most):\n    return 'm' * most\n")
+        self.assertEqual(rows["tokens/board/outline-map"], 7)
+        self.assertEqual(rows["tokens/board/outline"], len("outline"))
+        self.assertNotIn("tokens/board/outline-map", self.rows(SERVER))
 
 
 class Commands(unittest.TestCase):

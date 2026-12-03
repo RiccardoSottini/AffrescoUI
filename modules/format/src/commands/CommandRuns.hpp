@@ -74,6 +74,13 @@ private:
 	/// @param patch What it changed.
 	/// @param outcome Its outcome.
 	static void describe(const json& patch, CommandOutcome& outcome);
+	/// @brief What a run changed in the state, as a JSON Patch: worked out under the places its steps marked when they
+	/// tell (patchUnder()), or else from the whole state; the same either way, which verify mode checks.
+	/// @param before The state before it.
+	/// @param state The state after it.
+	/// @param updatesBefore The reconciler's count of updates before it: an update since took the places marked.
+	/// @return The patch, as json::diff(before, state) gives it.
+	json patchOf(const json& before, const json& state, std::uint64_t updatesBefore);
 
 	Engine& engine_;       ///< The runtime.
 	RunUndo undo_;         ///< What the newest runs changed, for undo.

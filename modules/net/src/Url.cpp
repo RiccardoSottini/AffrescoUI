@@ -186,9 +186,13 @@ std::optional<std::string> OriginAllowlist::check(std::string_view url) const {
 	if(!parsed)
 		return "'" + std::string(url.substr(0, 200)) +
 		       "' isn't a URL this app can open (https, wss, or http and ws on the loopback)";
-	if(!parsed->secure() && !isLoopback(parsed->host))
-		return "'" + parsed->host + "' needs TLS: http:// and ws:// are for the loopback only";
-	if(!admits(*parsed)) return "'" + parsed->authority() + "' isn't a host this app may connect to";
+	return check(*parsed);
+}
+
+std::optional<std::string> OriginAllowlist::check(const Url& url) const {
+	if(!url.secure() && !isLoopback(url.host))
+		return "'" + url.host + "' needs TLS: http:// and ws:// are for the loopback only";
+	if(!admits(url)) return "'" + url.authority() + "' isn't a host this app may connect to";
 	return std::nullopt;
 }
 

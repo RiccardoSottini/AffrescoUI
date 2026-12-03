@@ -567,10 +567,10 @@
 			{ "set": "state.assistant.conversation", "to": "" }
 		],
 		"assistant.keep": [
-			{ "note": "Keeps the conversation with the past ones, newest first and 50 at most, in place of its earlier copy: titled by its first request, on one line, and dated by its last message" },
+			{ "note": "Keeps the conversation with the past ones, newest first and 50 at most, in place of its earlier copy: titled by its first request, on one line, and dated by its last message; a new one's id is the time and how many are kept, two may start in the same millisecond" },
 			{ "if": "{{length(state.assistant.messages) > 0}}", "then": [
 				{ "set": "state.assistant.conversations",
-				  "to": "{{slice(concat([{id: state.assistant.conversation != '' ? state.assistant.conversation : text(now()), title: slice(join(split(find(state.assistant.messages, it.mine == true && length(it.text ?? '') > 0).text ?? find(state.assistant.messages, length(it.text ?? '') > 0).text ?? t('assistant.messages'), '\\n'), ' '), 0, 80), time: slice(state.assistant.messages, -1)[0].time ?? now(), count: count(state.assistant.messages, length(it.text ?? '') > 0), messages: state.assistant.messages}], filter(state.assistant.conversations, it.id != state.assistant.conversation)), 0, 50)}}" }
+				  "to": "{{slice(concat([{id: state.assistant.conversation != '' ? state.assistant.conversation : text(now()) + '-' + text(length(state.assistant.conversations)), title: slice(join(split(find(state.assistant.messages, it.mine == true && length(it.text ?? '') > 0).text ?? find(state.assistant.messages, length(it.text ?? '') > 0).text ?? t('assistant.messages'), '\\n'), ' '), 0, 80), time: slice(state.assistant.messages, -1)[0].time ?? now(), count: count(state.assistant.messages, length(it.text ?? '') > 0), messages: state.assistant.messages}], filter(state.assistant.conversations, it.id != state.assistant.conversation)), 0, 50)}}" }
 			] }
 		],
 		"assistant.new": [

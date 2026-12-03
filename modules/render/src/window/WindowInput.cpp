@@ -54,6 +54,40 @@ template <typename Event> Event inSpaceOf(const Panel& panel, Event event) noexc
 
 } // namespace
 
+/// @brief See its declaration in Window.hpp. A watch notes where forgotten_ stood when it started, so a panel forgotten
+/// before it (whose address a new panel may have taken since) doesn't count.
+class Window::ForgottenWatch {
+public:
+	/// @brief Starts watching.
+	/// @param window The window.
+	explicit ForgottenWatch(Window& window) noexcept : window_(window), start_(window.forgotten_.size()) {
+		++window.watching_;
+	}
+	/// @brief Stops watching; the last watch drops the record.
+	~ForgottenWatch() {
+		if(--window_.watching_ > 0) return;
+		window_.forgotten_.clear();
+		window_.forgottenUncounted_ = false;
+	}
+	ForgottenWatch(const ForgottenWatch&) = delete;
+	ForgottenWatch(ForgottenWatch&&) = delete;
+	ForgottenWatch& operator=(const ForgottenWatch&) = delete;
+	ForgottenWatch& operator=(ForgottenWatch&&) = delete;
+
+	/// @brief Whether a panel was forgotten since this watch started: its pointer may dangle, so it is called no more.
+	/// @param panel The panel; only compared, never read.
+	/// @return true if it was (or if the record ran out of room).
+	[[nodiscard]] bool forgot(const Panel* panel) const noexcept {
+		const auto since = window_.forgotten_.begin() + static_cast<std::ptrdiff_t>(start_);
+		return window_.forgottenUncounted_ ||
+		       std::find(since, window_.forgotten_.end(), panel) != window_.forgotten_.end();
+	}
+
+private:
+	Window& window_;    ///< See ForgottenWatch().
+	std::size_t start_; ///< The size of the record when it started.
+};
+
 /* Input: the platform converts the OS's events to typed events and routes them immediately; tests and automation
    call the same functions */
 
@@ -102,10 +136,11 @@ void Window::pressKey(Panel& target, const KeyEvent& press, char32_t typed) {
 	const bool taken = std::exchange(keyTaken_, false); // the key a binding took that sent this one
 	KeyEvent event = press;
 	event.action = Action::Press;
+	const ForgottenWatch watch(*this); // a handler may destroy the target
 	target.keyEvent(event);
-	if(typed >= 0x20U && !keyTaken_ && target.isShown()) target.charEvent(CharEvent{typed});
+	if(typed >= 0x20U && !keyTaken_ && !watch.forgot(&target) && target.isShown()) target.charEvent(CharEvent{typed});
 	event.action = Action::Release;
-	target.keyEvent(event);
+	if(!watch.forgot(&target)) target.keyEvent(event);
 	keyTaken_ = taken;
 
 	--pressedForScreen_;
@@ -135,7 +170,9 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	if(picking_) { // only the pick hears it: no focus, no capture, no hover
 		pickButton(event, hit);
 	} else {
+		const ForgottenWatch watch(*this);
 		setHovered(hit);
+		if(watch.forgot(hit)) hit = nullptr;        // its hover handlers destroyed it: the button goes to no panel
 		if(asking_) confirmationButton(event, hit); // only the question hears it: the screen under it doesn't
 		else deliverButton(event, hit);
 	}
@@ -145,6 +182,7 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 }
 
 void Window::deliverButton(const MouseButtonEvent& event, Panel* hit) {
+	const ForgottenWatch watch(*this);
 	if(event.action == Action::Press) {
 		if(tooltipShown_ || tooltipTimer_) { // a press dismisses the tooltip until the pointer moves to another panel
 			cancelTimer(std::exchange(tooltipTimer_, 0));
@@ -153,6 +191,7 @@ void Window::deliverButton(const MouseButtonEvent& event, Panel* hit) {
 		}
 		keyInput_ = false;
 		if(event.button == MouseButton::Left) setFocus(hit);
+		if(watch.forgot(hit)) hit = nullptr; // a focus handler destroyed it
 		if(!grabbed_) grabbed_ = hit;
 	}
 
@@ -174,15 +213,20 @@ void Window::routeScroll(const ScrollEvent& event) {
 	++routing_;
 	// The panel under the pointer hears it; the nearest scrollable one (it or an ancestor) scrolls
 	// While picking, it scrolls, so what is off screen can be reached, but no handler of the screen hears it
-	if(Panel* target = panelAt(event.position)) {
-		if(!picking_) target->scrollEvent(inSpaceOf(*target, event));
-		for(Panel* panel = target; panel; panel = panel->parent_)
-			if(panel->scrollContent({-event.offset.x * scrollSpeed, -event.offset.y * scrollSpeed})) break;
-	}
+	if(Panel* target = panelAt(event.position)) scrollFrom(*target, event);
 	if(picking_) pickAt(event.position); // what is under the pointer now
 	else if(!asking_) onScroll(event);
 
 	if(--routing_ == 0) runDeferred();
+}
+
+void Window::scrollFrom(Panel& target, const ScrollEvent& event) {
+	const ForgottenWatch watch(*this);
+	if(!picking_) target.scrollEvent(inSpaceOf(target, event));
+	// A handler that destroyed a panel of the way ends it there: its ancestors may be gone with it
+	const Vec2 offset = event.offset;
+	for(Panel* panel = &target; panel && !watch.forgot(panel); panel = panel->parent_)
+		if(panel->scrollContent({-offset.x * scrollSpeed, -offset.y * scrollSpeed}) || watch.forgot(panel)) break;
 }
 
 void Window::routeCursorEnter(bool entered) {
@@ -247,16 +291,28 @@ void Window::forget(const Panel& panel) noexcept {
 	}
 	if(hovered_ == &panel) hovered_ = nullptr;
 	if(grabbed_ == &panel) grabbed_ = nullptr;
-	if(picking_) {
-		if(picking_->candidate == &panel && picking_->offer(nullptr)) requestLayout(); // the next move finds one
-		if(picking_->pressedOn == &panel) picking_->pressedOn = nullptr;
-		if(picking_->options.start == &panel) picking_->options.start = nullptr;
-	}
+	recordForgotten(panel);
+	if(picking_) forgetInPick(panel);
 	for(PickResult& result : pickResults_)
 		if(result.panel == &panel) result.panel = nullptr;
 	std::erase(overlays_, &panel);
 	std::erase(drawn_, &panel);
 	std::erase(snapshots_, &panel);
+}
+
+void Window::recordForgotten(const Panel& panel) noexcept {
+	if(watching_ == 0) return;
+	try {
+		forgotten_.push_back(&panel);
+	} catch(...) { // no room: every panel counts as forgotten
+		forgottenUncounted_ = true;
+	}
+}
+
+void Window::forgetInPick(const Panel& panel) noexcept {
+	if(picking_->candidate == &panel && picking_->offer(nullptr)) requestLayout(); // the next move finds one
+	if(picking_->pressedOn == &panel) picking_->pressedOn = nullptr;
+	if(picking_->options.start == &panel) picking_->options.start = nullptr;
 }
 
 // Like CSS :hover, a panel counts as hovered while the pointer is over it or over any of its descendants
@@ -268,10 +324,11 @@ void Window::setHovered(Panel* panel) {
 	for(Panel* p = panel; p; p = p->parent_) after.push_back(p);
 	hovered_ = panel;
 
-	for(Panel* p : before) // left: innermost first
-		if(std::ranges::find(after, p) == after.end()) p->hoverEvent(false);
+	const ForgottenWatch watch(*this); // a handler may destroy any panel of either list
+	for(Panel* p : before)             // left: innermost first
+		if(std::ranges::find(after, p) == after.end() && !watch.forgot(p)) p->hoverEvent(false);
 	for(Panel* p : std::views::reverse(after)) // entered: outermost first
-		if(std::ranges::find(before, p) == before.end()) p->hoverEvent(true);
+		if(std::ranges::find(before, p) == before.end() && !watch.forgot(p)) p->hoverEvent(true);
 
 	updateCursor();
 	restartTooltip();

@@ -5,13 +5,17 @@
 /// The fonts are the examples' (AFFRESCOUI_FONTS_DIR: Roboto, JetBrains Mono) and the rendering check's subsets
 /// (AFFRESCOUI_TEST_FONTS_DIR: Noto Sans Arabic and SC, Twemoji), which hold only the characters its screens show.
 
+#include "Helpers.hpp"
+
 #include <affresco/render/Font.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -22,6 +26,20 @@ using affresco::AtlasKind;
 using affresco::Font;
 
 namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
 
 /// @brief The examples' fonts.
 std::filesystem::path fonts() { return AFFRESCOUI_FONTS_DIR; }
@@ -220,8 +238,10 @@ TEST_CASE("fonts: a size too large for an atlas is refused before it reaches Fre
 }
 
 // Each character comes from the other face, so every one is a run of its own, and none has a script of its own: the
-// direction of each used to be looked for in all the runs after it
-TEST_CASE("shaping: text that alternates faces costs in proportion to its length" * doctest::timeout(30)) {
+// direction of each used to be looked for in all the runs after it. In proportion is a ratio: four times the text in
+// about four times as long (16 times before), on any machine; the timeout only guards against a hang.
+TEST_CASE("shaping: text that alternates faces costs in proportion to its length" *
+          doctest::timeout(affresco::test::timeLimit(30))) {
 	const std::array<std::filesystem::path, 1> mono{fonts() / "JetBrainsMono-Regular.ttf"};
 	const auto alone = Font::load(fonts() / "Roboto-Regular.ttf", 16.0f);
 	const auto font = Font::load(fonts() / "Roboto-Regular.ttf", 16.0f, mono);
@@ -230,8 +250,21 @@ TEST_CASE("shaping: text that alternates faces costs in proportion to its length
 	REQUIRE_FALSE(alone->hasGlyph(monoOnly));
 	REQUIRE(font->hasGlyph(monoOnly));
 
-	std::u32string text;
-	for(int i = 0; i < 200000; ++i) text += {robotoOnly, monoOnly};
+	const auto alternating = [&](std::size_t pairs) {
+		std::u32string text;
+		for(std::size_t i = 0; i < pairs; ++i) text += {robotoOnly, monoOnly};
+		return text;
+	};
 	const float pair = font->measure(U"\u2000") + font->measure(U"\u20BF");
-	CHECK(font->measure(text) == doctest::Approx(200000.0f * pair).epsilon(0.01)); // float sums lose a little
+	CHECK(font->measure(alternating(200000)) ==
+	      doctest::Approx(200000.0f * pair).epsilon(0.01)); // float sums lose a little
+	int measured = 0; // each text its own, so none comes from the cache of shaped texts
+	const auto seconds = [&](std::size_t pairs) {
+		return perRun(200000, pairs, [&] {
+			std::u32string text = alternating(pairs);
+			for(const char digit : std::to_string(++measured)) text += static_cast<char32_t>(digit);
+			return affresco::test::secondsOf([&] { static_cast<void>(font->measure(text)); });
+		});
+	};
+	CHECK(affresco::test::growthBelow(8.0, seconds, 200000, 2) < 8.0);
 }

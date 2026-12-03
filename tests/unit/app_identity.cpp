@@ -3,6 +3,8 @@
 /// (Screen::appDataDirectory()): another app that names itself the same gets a data folder of its own, so it never
 /// opens with the first's data, or with the permissions the person gave the first (the host keeps them there).
 
+#include "HistoryFiles.hpp"
+
 #include <affresco/affresco.hpp>
 
 #include <doctest/doctest.h>
@@ -44,8 +46,8 @@ int countStarting(const std::filesystem::path& folder, const std::string& start)
 } // namespace
 
 TEST_CASE("app identity: an app elsewhere with the same id gets a data folder of its own") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-app-identity-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	writeNotes(root / "mine" / "notes");
 	writeNotes(root / "copied" / "notes");
 	const std::filesystem::path data = root / "data", apps = data / "apps";
@@ -76,12 +78,11 @@ TEST_CASE("app identity: an app elsewhere with the same id gets a data folder of
 	std::filesystem::create_directories(apps / "older");
 	CHECK(affresco::Screen::appDataDirectory(data, "older", root / "mine" / "notes") == apps / "older");
 	CHECK(affresco::Screen::appDataDirectory(data, "older", root / "copied" / "notes") != apps / "older");
-	std::filesystem::remove_all(root);
 }
 
 TEST_CASE("app identity: a bare screen elsewhere with the same file name keeps its own data, and adopts none") {
-	const std::filesystem::path root = std::filesystem::temp_directory_path() / "affrescoui-screen-identity-test";
-	std::filesystem::remove_all(root);
+	const affresco::test::TemporaryFolder temporary;
+	const std::filesystem::path& root = temporary.path();
 	const std::string screen = R"({ "format": "affrescoui-screen", "version": 2,
 		"root": { "type": "label", "id": "hello", "text": "hello" } })";
 	write(root / "mine" / "habits.screen.json", screen);
@@ -104,5 +105,4 @@ TEST_CASE("app identity: a bare screen elsewhere with the same file name keeps i
 		const affresco::Screen app = affresco::Screen::fromApp(root / "copied", data);
 	}
 	CHECK(std::filesystem::exists(data / "habits.state.json"));
-	std::filesystem::remove_all(root);
 }

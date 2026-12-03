@@ -8,6 +8,8 @@
 #include "affresco/render/Input.hpp"
 
 #include <cstddef>
+#include <filesystem>
+#include <istream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -28,6 +30,12 @@ inline constexpr std::size_t maxCommandNameBytes = 1024; ///< The name a `comman
 inline constexpr std::size_t maxAuthorBytes = 64;        ///< The author a `command` step runs as.
 inline constexpr std::size_t maxTimerRunsPerWait = 1000000; ///< Timer runs one `wait` allows: one that keeps
                                                             ///< setting itself at no delay would never end.
+
+/// @brief Reads the rest of an open file, its size read in one go (then whatever is past it, should it have grown).
+/// @param file The file, opened in binary mode.
+/// @param path Its path, for its size.
+/// @return Its bytes.
+std::string readRest(std::istream& file, const std::filesystem::path& path);
 
 /// @brief Reports a problem in a scenarios file.
 /// @param place Where: "scenarios[1].steps[3].click".

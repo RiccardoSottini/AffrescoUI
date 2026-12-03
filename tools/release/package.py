@@ -81,6 +81,7 @@ def archive(stage, name, out, windows):
 
 
 def main():
+    """Writes the release archive for --platform from --build's programs in --out, and prints its name."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build", required=True, help="the build folder")
     parser.add_argument("--platform", required=True, help="e.g. macos-universal, linux-x86_64, windows-x86_64")

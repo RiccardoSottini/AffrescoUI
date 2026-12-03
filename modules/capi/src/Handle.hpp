@@ -116,6 +116,12 @@ template <typename Enum> int fromC(const Enum& value) noexcept {
 	return raw;
 }
 
+/// @brief Makes the folder a screen listens in, and makes it private: created if missing, refused unless it is a
+/// directory (not a link) this user owns, then readable only by this user (POSIX: 0700).
+/// @param folder The folder.
+/// @throws Failure AFR_ERROR_STATE if it is a link, not a directory, or another user's.
+void prepareSocketFolder(const std::filesystem::path& folder);
+
 /// @brief The work posted to a headless screen, run in afr_screen_step(): its Executor.
 class TaskQueue final : public Executor {
 public:
@@ -123,13 +129,15 @@ public:
 	/// @param task The task.
 	void post(std::function<void()> task) override;
 
-	/// @brief Runs the tasks queued so far; the ones they post wait for the next call.
+	/// @brief Runs the tasks queued so far; the ones they post wait for the next call. A task may step the screen
+	/// again: that nested run takes only the tasks queued since, and the batch being run is never touched.
 	void run();
 
 private:
 	std::mutex mutex_;                           ///< Guards tasks_.
 	std::vector<std::function<void()>> tasks_;   ///< Queued.
-	std::vector<std::function<void()>> running_; ///< Being run.
+	std::vector<std::function<void()>> running_; ///< Being run by the outermost run(); kept for its capacity.
+	bool runningNow_ = false;                    ///< Whether run() is running running_ (the screen's thread only).
 };
 
 } // namespace affresco::capi
@@ -154,8 +162,40 @@ struct afr_screen {
 	afr_event_callback onEvent = nullptr;             ///< See afr_screen_on_event().
 	void* onEventUser = nullptr;                      ///< Given to onEvent.
 	std::optional<affresco::Screen> screen;           ///< The screen; destroyed first.
+	int depth = 0;                                    ///< How many calls that can call the host back are running.
+	bool destroyRequested = false;                    ///< afr_screen_destroy() came from inside one of them.
 
 	/// @brief Where work for the screen's thread is posted, in its mode.
 	/// @return The executor.
 	[[nodiscard]] affresco::Executor& executor() noexcept;
 };
+
+namespace affresco::capi {
+
+/// @brief Marks a call into a screen that can call the host back (its tasks, on_event, on_action, on_call), so that a
+/// callback may destroy the screen: afr_screen_destroy() then only asks, and the outermost call frees it as it
+/// returns. Declared first in the extern "C" function, so that its destructor is the last thing to touch the handle.
+class Entered {
+public:
+	/// @brief Enters a call.
+	/// @param screen The handle, or NULL (the call refuses it).
+	explicit Entered(afr_screen* screen) noexcept : screen_(screen) {
+		if(screen_ != nullptr) ++screen_->depth;
+	}
+
+	/// @brief Leaves it, freeing the screen if it is the outermost call and a callback asked to destroy it.
+	~Entered() {
+		if(screen_ == nullptr || --screen_->depth > 0 || !screen_->destroyRequested) return;
+		const std::unique_ptr<afr_screen> owned(screen_); // its members go in reverse: the screen before its window
+	}
+
+	Entered(const Entered&) = delete;            ///< Not copied.
+	Entered& operator=(const Entered&) = delete; ///< Not assigned.
+	Entered(Entered&&) = delete;                 ///< Not moved.
+	Entered& operator=(Entered&&) = delete;      ///< Not moved.
+
+private:
+	afr_screen* screen_; ///< The handle; outlives this guard unless this guard frees it.
+};
+
+} // namespace affresco::capi

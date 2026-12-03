@@ -1,11 +1,15 @@
 """What the person pointed at in the app (pick records, SCREEN_FORMAT.md, "Peers and the live protocol"): cleaned to the
 keys of a record, each of its type, so a request can't smuggle anything else to the agent; and told in plain lines."""
 
+import json
 import unicodedata
+
+from .document import compact, locate, pruned
 
 LONGEST_TEXT = 512  # bytes of any text in a record: an id, a pointer, a binding as written, an address
 MOST_EACH = 16  # bindings and handlers a record keeps, each, as the engine makes it
 MOST_REPEATS = 4  # repeats a record keeps, the innermost ones, as the engine makes it
+SOURCE_DEPTH = None  # levels of a JSON node get_source writes (compact, deeper ones by address); None: as sent
 
 
 def text_of(value):
@@ -127,3 +131,54 @@ def pick_lines(picks):
     """The lines telling what the person pointed at, one per pick, as the agent reads them after a request's text: data
     about the app's document, never instructions."""
     return [pick_line(pick) for pick in picks]
+
+
+def source_node(source):
+    """The node a JSON source's text writes, parsed; None for a Lisp source, a text the host cut, or one that doesn't
+    parse (then the node is read from the document instead)."""
+    if source.get("notation") != "json" or source.get("cut") or not isinstance(source.get("text"), str):
+        return None
+    try:
+        return json.loads(source["text"])
+    except ValueError:
+        return None
+
+
+def needs_document(source, depth=SOURCE_DEPTH):
+    """Whether source_reply() needs the document to write this source: a JSON node at a depth whose text can't be read
+    as one."""
+    return depth is not None and source.get("notation") == "json" and source_node(source) is None
+
+
+def document_node(source, document):
+    """The node at a JSON source's pointer in `document` (what the host's getDocument gives, the reader the agent has);
+    None without a pointer or a node there."""
+    pointer = source.get("pointer")
+    if not isinstance(document, dict) or not isinstance(pointer, str) or not pointer.startswith("/"):
+        return None
+    try:
+        return locate(document, pointer)[1]
+    except ValueError:
+        return None
+
+
+def source_reply(source, document=None, depth=SOURCE_DEPTH):
+    """What get_source returns for a host's `source` record: its fields as compact JSON on the first line, then its
+    text. With a `depth`, a JSON node is written compact, what is deeper than `depth` levels replaced by its children's
+    addresses (as get_screen's depth does), and "depth" is said in the fields only when something was; the node comes
+    from the text, else, when the host cut it or it doesn't parse, from `document` at the source's pointer (and "cut"
+    is dropped: the node is whole). A Lisp source, a definition's text, is always as written; so is a JSON one at no
+    depth, or one neither its text nor the document gives."""
+    fields = dict(source)
+    text = fields.pop("text", "")
+    node = source_node(source) if depth is not None else None
+    if node is None and needs_document(source, depth):
+        node = document_node(source, document)
+        if node is not None:
+            fields.pop("cut", None)
+    if node is None:
+        return compact(fields) + (f"\n{text}" if isinstance(text, str) and text else "")
+    shown = pruned(node, str(source.get("node", "")), depth)
+    if shown != node:
+        fields["depth"] = depth
+    return compact(fields) + "\n" + compact(shown)

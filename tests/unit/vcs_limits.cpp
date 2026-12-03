@@ -11,7 +11,6 @@
 
 #include <doctest/doctest.h>
 
-#include <chrono>
 #include <cstddef>
 #include <string>
 
@@ -51,16 +50,29 @@ TEST_CASE("vcs: copies that double a list are refused before they take the memor
 	screen["state"]["list"] = json::array({1});
 	affresco::vcs::Repository repository(rules, screen);
 
-	json patch = json::array();
-	for(int i = 0; i < 40; ++i) patch.push_back({{"op", "copy"}, {"from", "/state/list"}, {"path", "/state/list/-"}});
-	const auto start = std::chrono::steady_clock::now();
-	const affresco::RevisionResult result = repository.submit({{"author", "studio"}, {"patch", patch}});
-	const std::chrono::duration<double> took = std::chrono::steady_clock::now() - start;
-
+	const auto doubling = [](std::size_t copies) {
+		json patch = json::array();
+		for(std::size_t i = 0; i < copies; ++i)
+			patch.push_back({{"op", "copy"}, {"from", "/state/list"}, {"path", "/state/list/-"}});
+		return patch;
+	};
+	const affresco::RevisionResult result = repository.submit({{"author", "studio"}, {"patch", doubling(40)}});
 	CHECK(result.status == RevisionStatus::Rejected);
 	CHECK(result.error.find("(copy /state/list/-): the revision's copies would copy more than 100000 values") !=
 	      std::string::npos);
-	CHECK(took.count() < 10.0); // milliseconds; before, 20 copies took a second and each one more twice as long
+	// Refused before the memory: four times the copies in about four times as long, where each copy more took twice
+	// as long before (20 copies took a second); a ratio, so a loaded or instrumented machine proves the same
+	CHECK(affresco::test::growthBelow(
+	          8.0,
+	          [&](std::size_t copies) {
+		          const json patch = doubling(copies);
+		          return affresco::test::secondsOf([&] {
+			          for(int run = 0; run < 20; ++run)
+				          CHECK(repository.submit({{"author", "studio"}, {"patch", patch}}).status ==
+						        RevisionStatus::Rejected);
+		          });
+	          },
+	          160, 2) < 8.0);
 	CHECK(repository.state() == screen["state"]);
 
 	// A few copies, and copies of large parts, still apply

@@ -10,7 +10,10 @@
 
 namespace affresco {
 class Window;
+namespace detail {
+struct RgbImage;
 }
+} // namespace affresco
 
 namespace affresco::automation::detail {
 
@@ -37,5 +40,12 @@ struct Camera {
 /// @return What became of it; its problem says why when it Differs.
 [[nodiscard]] Picture takePicture(const Camera& camera, const std::string& name, PictureKind kind,
                                   const Options& options);
+
+/// @brief Records a frame as its golden image, or compares it with the one there, as the options' policy says. A
+/// golden image that is a link is never written through, and one over 256 MiB is never read.
+/// @param frame What the window showed.
+/// @param picture The picture: Recorded, Same, or Differs with its problem.
+/// @param options Where golden images are, and when to record them.
+void checkGolden(const affresco::detail::RgbImage& frame, Picture& picture, const Options& options);
 
 } // namespace affresco::automation::detail

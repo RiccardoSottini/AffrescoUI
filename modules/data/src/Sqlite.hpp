@@ -108,6 +108,10 @@ public:
 	/// @param column From 0.
 	/// @return The text ("" for NULL).
 	[[nodiscard]] std::string text(int column) const;
+	/// @brief A column of the current row, as text, without a copy.
+	/// @param column From 0.
+	/// @return The text ("" for NULL), valid until the next step() or reset().
+	[[nodiscard]] std::string_view textView(int column) const noexcept;
 	/// @brief A column of the current row, as an integer.
 	/// @param column From 0.
 	/// @return The integer.

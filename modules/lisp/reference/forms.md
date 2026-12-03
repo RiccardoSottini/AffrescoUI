@@ -1,6 +1,6 @@
 # The everyday forms
 
-The forms people write first in Clojure, each a macro of the language's library (`../src/PreludeForms.cpp`) that expands
+The forms people write first in Clojure, each a macro of the language's library (`../src/library/PreludeForms.cpp`) that expands
 to the special forms and functions the language already has. They mean what they mean in Clojure, but where the table
 says otherwise. A program that defines one of these names (a macro `doseq`, a view `comment`) has its own, as with any
 name of the library.

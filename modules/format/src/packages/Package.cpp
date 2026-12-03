@@ -143,6 +143,27 @@ bool isTree(std::string_view tree) {
 	                           [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
 
+/// @brief Checks one operation of a base's delta: add, remove or replace, with a path and, but for a remove, a value.
+/// @param operation The operation.
+/// @param place Its place.
+/// @throws DocumentError If it isn't one.
+void checkOperation(const json& operation, const std::string& place) {
+	static constexpr auto keys = std::to_array<std::string_view>({"op", "path", "value"});
+	if(!operation.is_object()) refuse(place, "expected an operation");
+	onlyKeys(operation, keys, place);
+	const std::string op = textOf(operation, "op", place + ".op", 7, true);
+	if(op != "add" && op != "remove" && op != "replace")
+		refuse(place + ".op", "expected \"add\", \"remove\" or \"replace\" (a package's delta moves, copies and "
+		                      "tests nothing)");
+	const auto path = operation.find("path");
+	if(path == operation.end() || !path->is_string()) refuse(place + ".path", "expected a JSON Pointer");
+	const auto& pointer = path->get_ref<const std::string&>();
+	if(pointer.size() > maxDeltaPath || (!pointer.empty() && pointer.front() != '/'))
+		refuse(place + ".path", "expected a JSON Pointer of at most 4096 bytes");
+	if((op == "remove") == operation.contains("value"))
+		refuse(place, op == "remove" ? "a remove has no value" : "missing its value");
+}
+
 /// @brief Checks a base's delta: a list of add, remove and replace operations, each with a path and, but for a
 /// remove, a value.
 /// @param delta The delta.
@@ -151,24 +172,7 @@ void checkDelta(const json& delta) {
 	if(!delta.is_array()) refuse("base.delta", "expected a list of operations");
 	if(delta.size() > maxDeltaOperations)
 		refuse("base.delta", "more than " + std::to_string(maxDeltaOperations) + " operations");
-	static constexpr auto keys = std::to_array<std::string_view>({"op", "path", "value"});
-	for(std::size_t i = 0; i < delta.size(); ++i) {
-		const std::string place = "base.delta[" + std::to_string(i) + "]";
-		const json& operation = delta[i];
-		if(!operation.is_object()) refuse(place, "expected an operation");
-		onlyKeys(operation, keys, place);
-		const std::string op = textOf(operation, "op", place + ".op", 7, true);
-		if(op != "add" && op != "remove" && op != "replace")
-			refuse(place + ".op", "expected \"add\", \"remove\" or \"replace\" (a package's delta moves, copies and "
-			                      "tests nothing)");
-		const auto path = operation.find("path");
-		if(path == operation.end() || !path->is_string()) refuse(place + ".path", "expected a JSON Pointer");
-		const auto& pointer = path->get_ref<const std::string&>();
-		if(pointer.size() > maxDeltaPath || (!pointer.empty() && pointer.front() != '/'))
-			refuse(place + ".path", "expected a JSON Pointer of at most 4096 bytes");
-		if((op == "remove") == operation.contains("value"))
-			refuse(place, op == "remove" ? "a remove has no value" : "missing its value");
-	}
+	for(std::size_t i = 0; i < delta.size(); ++i) checkOperation(delta[i], "base.delta[" + std::to_string(i) + "]");
 }
 
 /// @brief Checks that a value is a document the format accepts: an object, nested and sized within its limits.
@@ -205,11 +209,6 @@ std::string bytesOf(const json& entry, const std::string& place, std::size_t mos
 	return std::move(*bytes);
 }
 
-/// @brief Checks a package's app files: within the limits, each inside the app's folder, with a manifest of the base's
-/// app whose entry is among them.
-/// @param files The files.
-/// @param app The base's app id.
-/// @throws DocumentError If they aren't.
 /// @brief Tells whether a path names a file inside the app's folder, with no empty or `.` part.
 /// @param path The path.
 /// @return true if it does.
@@ -218,6 +217,11 @@ bool plainFilePath(const std::string& path) {
 	       !path.contains("/./") && !path.ends_with("/.");
 }
 
+/// @brief Checks a package's app files: within the limits, each inside the app's folder, with a manifest of the base's
+/// app whose entry is among them.
+/// @param files The files.
+/// @param app The base's app id.
+/// @throws DocumentError If they aren't.
 void checkFiles(const json& files, const std::string& app) {
 	if(!files.is_object()) refuse("base.files", "expected the app's files, by path");
 	if(files.size() > maxPackageFiles) refuse("base.files", "more than " + std::to_string(maxPackageFiles) + " files");

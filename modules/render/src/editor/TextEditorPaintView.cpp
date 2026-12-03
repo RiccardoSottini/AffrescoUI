@@ -56,8 +56,15 @@ void TextEditor::forRowsOf(const Layout& layout, std::size_t from, std::size_t t
 }
 
 void TextEditor::paintUnder(Painter& painter, const Font& /*font*/, const Layout& layout) const {
-	const Rect& box = frame();
 	const std::size_t firstLine = rowSpan(layout.first).line, lastLine = rowSpan(layout.last - 1).line;
+	paintDecorationsUnder(painter, layout, firstLine, lastLine);
+	paintMatches(painter, layout, firstLine, lastLine);
+	paintBrackets(painter, layout);
+}
+
+void TextEditor::paintDecorationsUnder(Painter& painter, const Layout& layout, std::size_t firstLine,
+                                       std::size_t lastLine) const {
+	const Rect& box = frame();
 	const auto visible = std::ranges::lower_bound(decorations_, firstLine - std::min(firstLine, decorationSpan_), {},
 	                                              &EditorDecoration::line);
 	for(auto it = visible; it != decorations_.end() && it->line <= lastLine; ++it) {
@@ -73,14 +80,19 @@ void TextEditor::paintUnder(Painter& painter, const Font& /*font*/, const Layout
 			if(from < to) paintColumns(painter, layout, span, row, {from, to}, d.color);
 		});
 	}
+}
 
+void TextEditor::paintMatches(Painter& painter, const Layout& layout, std::size_t firstLine,
+                              std::size_t lastLine) const {
 	findVisibleMatches(firstLine, lastLine + 1);
 	for(const VisibleMatch& m : visibleMatches_)
 		forRowsOf(layout, m.line, m.line, [&](std::size_t row, RowSpan span) {
 			const auto [from, to] = spanColumns(m.column, m.length, span.start, span.end);
 			if(from < to) paintColumns(painter, layout, span, row, {from, to}, matchColor_, matchOutline_ ? -1.0f : 0.0f);
 		});
+}
 
+void TextEditor::paintBrackets(Painter& painter, const Layout& layout) const {
 	if(const auto brackets = matchingBrackets())
 		for(const Position p : {brackets->first, brackets->second})
 			forRowsOf(layout, p.line, p.line, [&](std::size_t row, RowSpan span) {

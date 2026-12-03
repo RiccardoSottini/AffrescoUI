@@ -19,6 +19,7 @@ import json
 import os
 import sys
 import tarfile
+import tempfile
 import unicodedata
 import urllib.request
 
@@ -55,18 +56,33 @@ def read_package(path, digest):
 
 def download(directory):
     """Fetches the packages missing from a directory."""
-    for name in PACKAGES:
+    for name, digest in PACKAGES.items():
         path = os.path.join(directory, f"{name}.tgz")
         if not os.path.exists(path):
-            url = f"https://registry.npmjs.org/cldr-{name}/-/cldr-{name}-{CLDR_VERSION}.tgz"
-            with urllib.request.urlopen(url, timeout=60) as response, open(path, "wb") as file:
-                file.write(response.read(LIMIT))
+            fetch(f"https://registry.npmjs.org/cldr-{name}/-/cldr-{name}-{CLDR_VERSION}.tgz", path, digest)
+
+
+def fetch(url, path, digest):
+    """Downloads a package into a temporary file beside `path`, and makes it `path` only once its SHA-256 is the pinned
+    `digest`: a failed or wrong download leaves nothing behind, so the next run fetches it again."""
+    handle, temporary = tempfile.mkstemp(prefix=f".{os.path.basename(path)}.", dir=os.path.dirname(path) or ".")
+    try:
+        with os.fdopen(handle, "wb") as file, urllib.request.urlopen(url, timeout=60) as response:
+            data = response.read(LIMIT)
+            file.write(data)
+        if hashlib.sha256(data).hexdigest() != digest:
+            sys.exit(f"{url}: SHA-256 differs from the pinned one")
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
 
 
 class Cldr:
     """The packages' JSON files, read on demand."""
 
     def __init__(self, directory):
+        """Reads the packages, each checked against its SHA-256, from `directory`."""
         self.members = {}
         for name, digest in PACKAGES.items():
             self.members.update(read_package(os.path.join(directory, f"{name}.tgz"), digest))
@@ -230,6 +246,7 @@ std::span<const LocaleData> localeData() noexcept {{ return locales; }}
 
 
 def main():
+    """Parses the command line, downloads the missing packages if asked, and writes the locale data."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directory", help="where core.tgz, dates-full.tgz, misc-full.tgz and numbers-full.tgz are")
     parser.add_argument("--download", action="store_true", help="fetch the missing packages from the npm registry")

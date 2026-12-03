@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <fstream>
 #include <stdexcept>
+#include <string_view>
+#include <system_error>
 #include <utility>
 
 namespace affresco::server {
@@ -44,6 +46,24 @@ json error(const std::string& what, const json& id = nullptr) {
 	return {{"type", "error"}, {"message", what}, {"id", id}};
 }
 
+/// @brief A message's id, echoed in its answer.
+/// @param message The message (an object).
+/// @return Its "id", or null if it has none.
+json idOf(const json& message) { return message.contains("id") ? message["id"] : json(nullptr); }
+
+/// @brief Whether an author can name a folder under "people": each "/" segment a name the token file allows, so
+/// never "..", empty or a path of its own.
+/// @param author The author.
+/// @return true if it can.
+bool validAuthor(std::string_view author) noexcept {
+	for(;;) {
+		const std::size_t slash = author.find('/');
+		if(!TokenFile::validName(author.substr(0, slash))) return false;
+		if(slash == std::string_view::npos) return true;
+		author.remove_prefix(slash + 1);
+	}
+}
+
 /// @brief Whether a message type is the server's own rather than its document Session's.
 /// @param type The type.
 bool isServerMessage(const std::string& type) {
@@ -57,6 +77,19 @@ json view(const vcs::Repository& repository) {
 	json document = repository.document();
 	document["state"] = repository.state();
 	return document;
+}
+
+/// @brief Makes a person's folder and their document in it, unless they are there already.
+/// @param directory Their folder.
+/// @param file The document.
+/// @return Whether both are there; false if the disk refuses (e.g. the folder's path is a file).
+bool makePersonal(const std::filesystem::path& directory, const std::filesystem::path& file) {
+	std::error_code failed;
+	std::filesystem::create_directories(directory, failed);
+	const bool exists = !failed && std::filesystem::exists(file, failed);
+	if(failed) return false;
+	if(!exists) std::ofstream(file) << personalDocument().dump(1, '\t') << '\n';
+	return true;
 }
 
 } // namespace
@@ -137,11 +170,19 @@ void DocumentServer::adopt(std::unique_ptr<Channel> socket, std::string author) 
 }
 
 void DocumentServer::handle(Peer& peer, const std::string& line) {
+	try {
+		answer(peer, line);
+	} catch(...) { // a peer's message never ends the server, whatever the disk or a document does
+		peer.socket->send(error("the server couldn't handle that message").dump());
+	}
+}
+
+void DocumentServer::answer(Peer& peer, const std::string& line) {
 	if(line.size() > maxServerMessageBytes) return forward(peer, line); // a revision: the Session holds it to its limits
 	const json message = json::parse(line, nullptr, false);
 	const std::string type = message.is_object() ? text(message, "type") : std::string();
 	if(!isServerMessage(type)) return forward(peer, line);
-	const json id = message.contains("id") ? message["id"] : json(nullptr);
+	const json id = idOf(message);
 	if(!peer.rate.take(channel::TokenBucket::Clock::now())) {
 		peer.socket->send(error("too many messages: at most 20 a second", id).dump());
 		return;
@@ -169,7 +210,7 @@ void DocumentServer::handleServerMessage(Peer& peer, const json& message, const 
 }
 
 void DocumentServer::open(Peer& peer, const json& message) {
-	const json id = message.contains("id") ? message["id"] : json(nullptr);
+	const json id = idOf(message);
 	if(peer.document) {
 		peer.socket->send(error("a connection opens one document; connect again for another", id).dump());
 		return;
@@ -196,17 +237,16 @@ DocumentServer::Document* DocumentServer::find(const std::string& name, const st
 	if(!validDocumentName(bare)) return nullptr;
 	const std::string key = personal ? "~" + author + "/" + bare : bare; // a person reaches only their own
 	if(const auto found = documents_.find(key); found != documents_.end()) return found->second.get();
-	if(!personal || documents_.size() >= maxDocuments) return nullptr;
+	if(!personal || documents_.size() >= maxDocuments || !validAuthor(author)) return nullptr;
 	// One person can't fill the server's documents with their own: theirs are the keys under "~<person>/".
 	const std::string mine = "~" + author.substr(0, author.find('/')) + "/";
 	if(std::ranges::count_if(documents_, [&](const auto& entry) { return entry.first.starts_with(mine); }) >=
 	   static_cast<std::ptrdiff_t>(maxPersonalDocuments))
 		return nullptr;
 	const std::filesystem::path directory = folder_ / "people" / author;
-	std::filesystem::create_directories(directory);
 	const std::filesystem::path file = directory / (bare + ".screen.json");
-	if(!std::filesystem::exists(file)) std::ofstream(file) << personalDocument().dump(1, '\t') << '\n';
 	try {
+		if(!makePersonal(directory, file)) return nullptr;
 		return &load(key, file, directory / (bare + ".history"));
 	} catch(const std::exception&) {
 		return nullptr;
@@ -215,7 +255,7 @@ DocumentServer::Document* DocumentServer::find(const std::string& name, const st
 
 void DocumentServer::lease(Peer& peer, const json& message, const std::string& type) {
 	Document& document = *peer.document;
-	const json id = message.contains("id") ? message["id"] : json(nullptr);
+	const json id = idOf(message);
 	const std::string target = text(message, "target");
 	const std::string holder = std::string(peer.author.substr(0, peer.author.find('/')));
 	if(type == "release") {

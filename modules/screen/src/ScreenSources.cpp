@@ -43,8 +43,8 @@ void SourceMap::claimDocument(const json& document, const std::string& file) {
 	}
 }
 
-void SourceMap::absorb(const SourceMap& part) {
-	for(const auto& [pointer, file] : part.entries_) entries_.try_emplace(pointer, file);
+void SourceMap::absorb(SourceMap&& part) {
+	entries_.merge(std::move(part).entries_); // moves each entry this map doesn't claim yet, as try_emplace() would copy it
 }
 
 void SourceMap::assign(std::string pointer, std::string file) { entries_[std::move(pointer)] = std::move(file); }

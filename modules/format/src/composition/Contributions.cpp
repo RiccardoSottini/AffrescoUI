@@ -378,27 +378,40 @@ void showWindowTitle(Engine& engine) {
 	if(title != engine.window->title()) engine.window->setTitle(title);
 }
 
+namespace {
+
+/// @brief The menu bar a document declares, each menu with its title shown and its items: `[{title, submenu}]`.
+/// @param engine The engine, for the document's menus and titles.
+/// @param document The document.
+/// @return The bar; empty if it declares none.
+/// @throws DocumentError If the bar, a menu of it or its title is malformed.
+json declaredMenuBar(Engine& engine, const json& document) {
+	json bar = json::array();
+	if(!document.contains("window") || !document["window"].is_object() || !document["window"].contains("menuBar"))
+		return bar;
+	const json& menuBar = document["window"]["menuBar"];
+	if(!menuBar.is_array()) expect::fail("window.menuBar", "expected a list of menus");
+	const json* menus = engine.document.variable("menus");
+	for(std::size_t i = 0; i < menuBar.size(); ++i) {
+		const std::string at = "window.menuBar[" + std::to_string(i) + "]";
+		const json& top = expect::object(menuBar[i], at);
+		const std::string& name = expect::string(top.contains("menu") ? top["menu"] : json(), at + ".menu");
+		if(!menus || !menus->contains(name))
+			expect::fail(at + ".menu", "there is no menu '" + name + "' in \"menus\"");
+		if(top.contains("title")) static_cast<void>(expect::string(top["title"], at + ".title"));
+		bar.push_back({{"title", declaredText(engine, top, "title", name, at + ".title")}, {"submenu", (*menus)[name]}});
+	}
+	return bar;
+}
+
+} // namespace
+
 void showMenuBar(Engine& engine) {
 	Window* window = engine.window;
 	const json& document = engine.versions.document();
 	if(!window) return;
 	try {
-		json bar = json::array();
-		if(document.contains("window") && document["window"].is_object() && document["window"].contains("menuBar")) {
-			const json& menuBar = document["window"]["menuBar"];
-			if(!menuBar.is_array()) expect::fail("window.menuBar", "expected a list of menus");
-			const json* menus = engine.document.variable("menus");
-			for(std::size_t i = 0; i < menuBar.size(); ++i) {
-				const std::string at = "window.menuBar[" + std::to_string(i) + "]";
-				const json& top = expect::object(menuBar[i], at);
-				const std::string& name = expect::string(top.contains("menu") ? top["menu"] : json(), at + ".menu");
-				if(!menus || !menus->contains(name))
-					expect::fail(at + ".menu", "there is no menu '" + name + "' in \"menus\"");
-				if(top.contains("title")) static_cast<void>(expect::string(top["title"], at + ".title"));
-				bar.push_back(
-				    {{"title", declaredText(engine, top, "title", name, at + ".title")}, {"submenu", (*menus)[name]}});
-			}
-		}
+		json bar = declaredMenuBar(engine, document);
 		if(bar == engine.menuBar) return;
 		// The bar may list a menu many times; Win32 numbers its items with 16 bits, so the bar keeps to one budget
 		std::vector<MenuItem> items;

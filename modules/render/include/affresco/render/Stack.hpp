@@ -12,6 +12,10 @@
 
 namespace affresco {
 
+namespace detail {
+struct FlexPlacement;
+} // namespace detail
+
 /// @brief The axis a Stack places its children along.
 enum class Direction {
 	Column, ///< One below the other.
@@ -97,6 +101,22 @@ protected:
 	[[nodiscard]] Vec2 fittedSize(Vec2 size, Vec2 reference) override;
 
 private:
+	/// @brief Arranges every child: measures each, lays them out and places them; keeps the line for continuing it.
+	/// @param row Whether the stack is a row.
+	/// @param size Its content size.
+	void arrangeAll(bool row, Vec2 size);
+	/// @brief Continues the last arrange when only children at the end came or went since: the ones before keep their
+	/// places, the ones that came are measured and placed after them.
+	/// @param row Whether the stack is a row.
+	/// @param size Its content size.
+	/// @return false, having changed nothing, if it can't (arrangeAll() then).
+	[[nodiscard]] bool continueArrange(bool row, Vec2 size);
+	/// @brief Gives a child its place: anchors from the start (or the end) and across, and the sizes decided.
+	/// @param child The child.
+	/// @param placement Its placement.
+	/// @param row Whether the stack is a row.
+	static void place(Panel& child, const detail::FlexPlacement& placement, bool row);
+
 	float gap_ = 0.0f;                        ///< See gap().
 	std::optional<float> rowGap_;             ///< See setRowGap().
 	std::optional<float> columnGap_;          ///< See setColumnGap().

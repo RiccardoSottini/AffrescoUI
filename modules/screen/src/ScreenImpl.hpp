@@ -118,6 +118,15 @@ struct Screen::Impl {
 	json saved;                                      ///< What was last loaded or written there.
 	bool saveDue = false; ///< A change wasn't saved yet (a write failed, or came while a picture was drawn).
 
+	/// @brief The document's "persist" list read once: kept until the document's list differs, so save(), which runs
+	/// after every update, doesn't parse it each time.
+	struct PersistedPaths {
+		json list;                                ///< The "persist" list they were built from (null before the first).
+		std::vector<json::json_pointer> pointers; ///< See persisted().
+		std::vector<std::string> keys;            ///< Each pointer as text, as the state file and changes name it.
+	};
+	mutable PersistedPaths persistedPaths; ///< Filled by currentPersistedPaths(); mutable as a cache of the document.
+
 	/// @brief Builds the modules and forwards runtime events and errors to every peer.
 	/// @param document The screen.
 	/// @param baseDirectory Where relative paths are resolved from.
@@ -188,8 +197,12 @@ struct Screen::Impl {
 	/* Persistence */
 
 	/// @brief The "persist" paths as JSON Pointers into the state: "state.habits" is "/habits".
-	/// @return The pointers.
-	std::vector<json::json_pointer> persisted() const;
+	/// @return The pointers, valid until the document's "persist" list changes.
+	[[nodiscard]] const std::vector<json::json_pointer>& persisted() const;
+
+	/// @brief The "persist" paths, rebuilt only when the document's list differs from the one they were built from.
+	/// @return The paths, valid until the document's "persist" list changes.
+	[[nodiscard]] const PersistedPaths& currentPersistedPaths() const;
 
 	/// @brief The persisted part of the live state.
 	/// @return {pointer: value}.

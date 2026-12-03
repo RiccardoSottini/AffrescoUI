@@ -23,6 +23,25 @@ using editor::isWord;
 
 namespace {
 
+/// @brief Whether a text has tabs or "\r", which setText() replaces.
+/// @param utf8 The text.
+[[nodiscard]] bool needsNormalising(std::string_view utf8) noexcept {
+	return utf8.find_first_of("\t\r") != std::string_view::npos;
+}
+
+/// @brief A text with each tab replaced by spaces and each "\r" removed.
+/// @param utf8 The text.
+/// @param tabSize The spaces of a tab.
+[[nodiscard]] std::string normalisedText(std::string_view utf8, std::size_t tabSize) {
+	std::string normalised;
+	normalised.reserve(utf8.size());
+	for(const char c : utf8) {
+		if(c == '\t') normalised.append(tabSize, ' ');
+		else if(c != '\r') normalised.push_back(c);
+	}
+	return normalised;
+}
+
 /// @brief Moves a column back by a character, or by a word: the blanks before it, then a run of word characters or
 /// one other character.
 /// @param text The line.
@@ -77,7 +96,7 @@ void TextEditor::setModel(std::shared_ptr<TextModel> model) {
 	lastEdit_ = Edit::Other;
 	states_.assign(1, 0);
 	if(highlighter_) highlighter_->reset(*model_);
-	widest_ = -1.0f;
+	widest_ = widestMeasured_ = -1.0f;
 	scroll_ = {};
 	rebuildRows();
 	invalidate();
@@ -87,22 +106,28 @@ void TextEditor::setModel(std::shared_ptr<TextModel> model) {
 
 void TextEditor::setText(std::string_view utf8) {
 	// Tabs become spaces and "\r" goes; most texts have neither, and are not copied
-	std::string normalised;
-	if(utf8.find_first_of("\t\r") != std::string_view::npos) {
-		normalised.reserve(utf8.size());
-		for(const char c : utf8) {
-			if(c == '\t') normalised.append(tabSize_, ' ');
-			else if(c != '\r') normalised.push_back(c);
-		}
-		utf8 = normalised;
+	if(!needsNormalising(utf8)) {
+		assignText(utf8, nullptr);
+		return;
 	}
+	std::string normalised = normalisedText(utf8, tabSize_);
+	assignText(normalised, &normalised);
+}
+
+void TextEditor::setOwnedText(std::string utf8) {
+	if(needsNormalising(utf8)) utf8 = normalisedText(utf8, tabSize_);
+	assignText(utf8, &utf8);
+}
+
+void TextEditor::assignText(std::string_view utf8, std::string* owned) {
 	if(model_->equals(utf8)) return;
 	editing_ = true;
 	cursorsMerge_ = false;
 	cursorsPending_ = true;
 	cursorsBefore_ = cursors_;
 	model_->beginStep(false, caret_, anchor_);
-	model_->assign(utf8);
+	if(owned) model_->assign(std::move(*owned)); // utf8 views it: not read after
+	else model_->assign(utf8);
 	model_->endStep();
 	cursors_.clear();
 	recordCursorStep();
@@ -122,7 +147,7 @@ TextEditor::Position TextEditor::clamped(Position at) const noexcept {
 
 void TextEditor::setFont(std::shared_ptr<const Font> font) {
 	font_ = std::move(font);
-	widest_ = -1.0f;
+	widest_ = widestMeasured_ = -1.0f;
 	invalidate();
 }
 
@@ -227,6 +252,7 @@ std::size_t TextEditor::columnAt(std::size_t line, float x) const {
 }
 
 void TextEditor::textChanged(const TextChange& change) {
+	keepWidestMeasured(change); // first: clampScroll() below may measure the widest line again
 	if(states_.size() > change.from.line + 1) states_.resize(change.from.line + 1);
 	if(highlighter_) highlighter_->changed(*model_, change);
 	// Another editor's edit of a shared model (or an outside one) moves the text under this caret
@@ -255,6 +281,32 @@ void TextEditor::textChanged(const TextChange& change) {
 	if(widest_ < 0.0f || !widestFont_) return;
 	for(std::size_t line = change.from.line; line <= change.newEnd.line; ++line)
 		widest_ = std::max(widest_, widestFont_->measure(lines_[line]));
+}
+
+std::pair<float, std::size_t> TextEditor::widestOf(std::size_t first, std::size_t last) const {
+	std::pair<float, std::size_t> widest{0.0f, first};
+	for(std::size_t line = first; line <= last; ++line)
+		if(const float width = widestFont_->measure(lines_[line]); width > widest.first) widest = {width, line};
+	return widest;
+}
+
+void TextEditor::keepWidestMeasured(const TextChange& change) {
+	const std::size_t edited = change.newEnd.line - change.from.line + 1;
+	if(widestMeasured_ < 0.0f || !widestFont_ || lines_.size() > exactWidth || edited > exactWidth) {
+		widestMeasured_ = -1.0f;
+		return;
+	}
+	const auto [editedWidest, editedIndex] = widestOf(change.from.line, change.newEnd.line);
+	const bool rewritten = widestIndex_ >= change.from.line && widestIndex_ <= change.oldEnd.line;
+	if(rewritten && editedWidest < widestMeasured_) {
+		widestMeasured_ = -1.0f; // the widest line got narrower: another may be the widest now
+		return;
+	}
+	if(widestIndex_ > change.oldEnd.line) widestIndex_ = widestIndex_ - change.oldEnd.line + change.newEnd.line;
+	if(rewritten || editedWidest > widestMeasured_) {
+		widestMeasured_ = editedWidest;
+		widestIndex_ = editedIndex;
+	}
 }
 
 /* Text */

@@ -5,54 +5,19 @@
 #include "affresco/render/Bitmap.hpp"
 #include "affresco/render/Window.hpp"
 
+#include "detail/RgbCrop.hpp"
 #include "paint/Renderer.hpp"
 #include "platform/Platform.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace affresco {
-
-namespace {
-
-/// @brief A rectangle of an image, in pixels from its top left corner.
-struct PixelArea {
-	int left = 0;   ///< Its left edge.
-	int top = 0;    ///< Its top edge.
-	int width = 0;  ///< Its width.
-	int height = 0; ///< Its height.
-};
-
-/// @brief Copies a rectangle of tightly packed RGB pixels as opaque RGBA.
-/// @param rgb The whole image, top row first.
-/// @param imageWidth Its width, in pixels.
-/// @param area The rectangle: left, top, width and height in pixels, inside the image.
-/// @return Its pixels, top row first.
-std::vector<std::uint8_t> cropToRgba(std::span<const std::uint8_t> rgb, int imageWidth, const PixelArea& area) {
-	std::vector<std::uint8_t> rgba(static_cast<std::size_t>(area.width) * static_cast<std::size_t>(area.height) * 4);
-	std::size_t out = 0;
-	for(int row = 0; row < area.height; ++row) {
-		std::size_t in = (static_cast<std::size_t>(area.top + row) * static_cast<std::size_t>(imageWidth) +
-		                  static_cast<std::size_t>(area.left)) *
-		                 3;
-		for(int column = 0; column < area.width; ++column, in += 3) {
-			rgba[out++] = rgb[in];
-			rgba[out++] = rgb[in + 1];
-			rgba[out++] = rgb[in + 2];
-			rgba[out++] = 255;
-		}
-	}
-	return rgba;
-}
-
-} // namespace
 
 std::shared_ptr<const Bitmap> Window::renderToImage(Panel& panel, float scale) {
 	if(!renderer_ || !(scale > 0.0f)) return nullptr;
@@ -72,8 +37,8 @@ std::shared_ptr<const Bitmap> Window::drawImage(Panel& panel, float scale, Vec2 
 	const int frameWidth = static_cast<int>(std::ceil(std::max(least.x, area.right)));
 	const int frameHeight = static_cast<int>(std::ceil(std::max(least.y, area.bottom)));
 	const auto pixels = [scale](float units) { return static_cast<int>(std::lround(units * scale)); };
-	const PixelArea crop{std::max(0, pixels(area.left)), std::max(0, pixels(area.top)),
-	                     std::max(1, pixels(area.width())), std::max(1, pixels(area.height()))};
+	const detail::PixelArea crop{std::max(0, pixels(area.left)), std::max(0, pixels(area.top)),
+	                             std::max(1, pixels(area.width())), std::max(1, pixels(area.height()))};
 	const platform::PixelSize size{std::max(pixels(static_cast<float>(frameWidth)), crop.left + crop.width),
 	                               std::max(pixels(static_cast<float>(frameHeight)), crop.top + crop.height)};
 	const Bitmap::Limits limits;
@@ -84,7 +49,9 @@ std::shared_ptr<const Bitmap> Window::drawImage(Panel& panel, float scale, Vec2 
 
 	const detail::Frame frame{panel, {}, nullptr, frameWidth, frameHeight, layoutPass_, paintGeneration_, {}, false};
 	const std::vector<std::uint8_t> rgb = renderer_->drawFromScratch(frame, size);
-	return Bitmap::fromPixels(crop.width, crop.height, cropToRgba(rgb, size.width, crop), limits);
+	const std::vector<std::uint8_t> rgba = detail::cropToRgba(rgb, size.width, crop);
+	if(rgba.empty()) return nullptr; // no pixels: larger than the driver allows
+	return Bitmap::fromPixels(crop.width, crop.height, rgba, limits);
 }
 
 /* Snapshots */

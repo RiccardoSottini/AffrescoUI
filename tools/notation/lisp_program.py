@@ -41,11 +41,11 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _common import ROOT, default_cli, run_cli  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
 
 # The screen's own sections, defscreen main's options in the entry
 SCREEN_OPTIONS = ("window", "strings", "fonts", "persist", "permissions", "theme")
@@ -60,6 +60,8 @@ class Draft:
     """What is being written: the forms, the texts to translate, and the views cut out."""
 
     def __init__(self, cli, lines, avoid):
+        """A draft written with the affrescoui program `cli`, cutting a view out of a child longer than `lines`, and
+        naming no view as one of the names in `avoid`."""
         self.cli = cli
         self.lines = lines
         self.names = set(avoid)
@@ -78,7 +80,7 @@ class Draft:
 
 def run(command, given=None):
     """Runs the affrescoui program; its output."""
-    done = subprocess.run(command, input=given, capture_output=True, text=True)
+    done = run_cli(command, input=given, capture_output=True, text=True)
     if done.returncode != 0:
         sys.exit(f"lisp_program: {' '.join(command[:2])}: {done.stderr.strip()}")
     return done.stdout
@@ -143,6 +145,7 @@ class Writer:
     """Writes values as templates: markers for what is code, filled in once printed."""
 
     def __init__(self, draft, forms):
+        """A writer for a draft, with the Lisp form of each text that has `{{` (`forms`, None where there is none)."""
         self.draft = draft
         self.forms = forms
         self.fills = {}
@@ -190,18 +193,8 @@ class Writer:
         item, index = repeat["for"], repeat.get("index")
         inner = scope + [item] + ([index] if index else [])
         text = self.text_of(self.node(body, inner, parent, depth + 1))
-        source = repeat["in"]
-        if isinstance(source, str) and "{{" not in source and not re.fullmatch(r"[A-Za-z_][\w.]*", source):
-            source = "{{" + source + "}}"  # an expression without its braces
-        source_form = self.forms.get(source) if isinstance(source, str) and "{{" in source else None
-        if isinstance(source, str) and "{{" in source and source_form is None:
-            self.draft.untranslated.append(source)
-        source_text = source_form or (source if isinstance(source, str) else json.dumps(source))
-        options = f" :index {index}" if index else ""
-        if "key" in repeat:
-            key = repeat["key"]
-            translated = self.forms.get(key) if isinstance(key, str) and "{{" in key else None
-            options += " :key " + (translated or json.dumps(key))
+        source_text = self.repeat_source(repeat["in"])
+        options = self.repeat_options(repeat, index)
         used = [name for name in inner if uses([text], name)]
         call = self.view_call(body, text, used, parent) if len(text.split("\n")) > self.draft.lines else None
         body = call or "`" + text.replace("\n", "\n ")
@@ -209,6 +202,25 @@ class Writer:
         mark = self.draft.marker(filling)
         self.fills[mark] = filling
         return mark
+
+    def repeat_source(self, source):
+        """The text of a repeat's list: its form, or, if it has none, as written (a text it can't translate is listed);
+        an expression written without its braces is read as one."""
+        if isinstance(source, str) and "{{" not in source and not re.fullmatch(r"[A-Za-z_][\w.]*", source):
+            source = "{{" + source + "}}"  # an expression without its braces
+        source_form = self.forms.get(source) if isinstance(source, str) and "{{" in source else None
+        if isinstance(source, str) and "{{" in source and source_form is None:
+            self.draft.untranslated.append(source)
+        return source_form or (source if isinstance(source, str) else json.dumps(source))
+
+    def repeat_options(self, repeat, index):
+        """A repeat's ` :index i :key k`, as far as it has them."""
+        options = f" :index {index}" if index else ""
+        if "key" in repeat:
+            key = repeat["key"]
+            translated = self.forms.get(key) if isinstance(key, str) and "{{" in key else None
+            options += " :key " + (translated or json.dumps(key))
+        return options
 
     def maybe_view(self, child, scope, parent, depth):
         """A child as it is, or, if it is long, a call of a view cut out of it."""
@@ -252,6 +264,7 @@ def parse_form(text):
     position = 0
 
     def read():
+        """The form at the position, which it moves past."""
         nonlocal position
         token = tokens[position]
         position += 1
@@ -289,31 +302,45 @@ def pretty(node, column):
     if opening in ("~", "`", "'", "~@"):
         return opening + pretty(inner, column + len(opening))
     closing = {"(": ")", "[": "]", "{": "}"}[opening]
-    if opening == "{":  # a key and its value on a line
-        lines, at = [], 0
-        while at < len(inner):
-            key = flat(inner[at])
-            value = pretty(inner[at + 1], column + 2 + len(key)) if at + 1 < len(inner) else ""
-            lines.append(f"{key} {value}".rstrip())
-            at += 2
-        return "{" + ("\n" + " " * (column + 1)).join(lines) + "}"
+    if opening == "{":
+        return pretty_map(inner, column)
     if opening == "[" or not inner or not isinstance(inner[0], str):
         return opening + ("\n" + " " * (column + 1)).join(pretty(item, column + 1) for item in inner) + closing
     head, rest = inner[0], inner[1:]
     if not rest:
         return text
-    if head in BODY_FORMS or head == "cond":
-        indent = column + 2
-        first = pretty(rest[0], column + len(head) + 2)
-        items = rest[1:]
-        if head == "cond":  # a test and its value on a line
-            pairs = [rest[at:at + 2] for at in range(0, len(rest), 2)]
-            indent = column + len(head) + 2
-            lines = [" ".join(pretty(item, indent) for item in pair) for pair in pairs]
-            return f"({head} " + ("\n" + " " * indent).join(lines) + ")"
-        return f"({head} {first}" + "".join("\n" + " " * indent + pretty(item, indent) for item in items) + ")"
+    if head == "cond":
+        return pretty_cond(rest, column)
+    if head in BODY_FORMS:
+        return pretty_body(head, rest, column)
     indent = column + len(head) + 2
     return f"({head} " + ("\n" + " " * indent).join(pretty(item, indent) for item in rest) + ")"
+
+
+def pretty_map(inner, column):
+    """A map's items laid out from a column, a key and its value on a line."""
+    lines, at = [], 0
+    while at < len(inner):
+        key = flat(inner[at])
+        value = pretty(inner[at + 1], column + 2 + len(key)) if at + 1 < len(inner) else ""
+        lines.append(f"{key} {value}".rstrip())
+        at += 2
+    return "{" + ("\n" + " " * (column + 1)).join(lines) + "}"
+
+
+def pretty_cond(rest, column):
+    """A `cond`'s tests and values laid out from a column, a test and its value on a line."""
+    pairs = [rest[at:at + 2] for at in range(0, len(rest), 2)]
+    indent = column + len("cond") + 2
+    lines = [" ".join(pretty(item, indent) for item in pair) for pair in pairs]
+    return "(cond " + ("\n" + " " * indent).join(lines) + ")"
+
+
+def pretty_body(head, rest, column):
+    """A form with a body (BODY_FORMS) laid out from a column: its first argument beside it, the body two spaces in."""
+    indent = column + 2
+    first = pretty(rest[0], column + len(head) + 2)
+    return f"({head} {first}" + "".join("\n" + " " * indent + pretty(item, indent) for item in rest[1:]) + ")"
 
 
 def laid_out(text, column):
@@ -374,40 +401,55 @@ def member_forms(draft, writer, document):
     """The definitions of the sections written member by member, keys and settings."""
     out = []
     types = document.get("stateTypes", {})
-    for section, head in MEMBER_FORMS.items():
+    for section in MEMBER_FORMS:
         for name, value in document.get(section, {}).items():
-            if section == "state":
-                text = writer.text_of(writer.value(value))
-                if name in types:
-                    text += " :type " + printed(draft, types[name])
-                out.append(definition(head, name, text))
-            elif section == "computed":
-                form = writer.forms.get(value) if isinstance(value, str) and "{{" in value else None
-                if form is None and isinstance(value, str) and "{{" in value:
-                    draft.untranslated.append(value)
-                out.append(definition(head, name, laid_out(form, 2) if form else writer.text_of(writer.value(value))))
-            elif section == "components" and isinstance(value, dict) and set(value) <= {"note", "params", "node"}:
-                params = writer.text_of(writer.value(value.get("params", {})))
-                node = writer.text_of(writer.node(value.get("node", {}), list(value.get("params", {})), name, 1))
-                body = params + "\n`" + node.replace("\n", "\n ")
-                out.append(definition(head, name, body, value.get("note") or f"The {name} component."))
-            elif section == "components":
-                out.append(definition("defpart", name, ":components " + writer.text_of(writer.value({name: value}))))
-            else:
-                out.append(definition(head, name, writer.text_of(writer.value(value))))
+            out.append(member_form(draft, writer, section, name, value, types))
     if document.get("tokens"):
         out.append(definition("deftokens", "tokens", writer.text_of(writer.value(document["tokens"])), "Tokens."))
     for chord, what in document.get("keys", {}).items():
         out.append(definition("defkey", json.dumps(chord), writer.text_of(writer.value(what))))
     for name, setting in document.get("settings", {}).items():
-        options = {key: item for key, item in setting.items() if key not in ("default", "description")}
-        text = literal_code(draft, setting.get("default"))
-        if setting.get("description"):
-            text += " " + json.dumps(setting["description"], ensure_ascii=False)
-        if options:
-            text += ("\n" if len(text) > 60 else " ") + options_text(writer, options)
-        out.append(definition("defcustom", name, text))
+        out.append(setting_form(draft, writer, name, setting))
     return out
+
+
+def member_form(draft, writer, section, name, value, types):
+    """The definition of one member of a section of MEMBER_FORMS; `types` is the document's stateTypes."""
+    head = MEMBER_FORMS[section]
+    if section == "state":
+        text = writer.text_of(writer.value(value))
+        if name in types:
+            text += " :type " + printed(draft, types[name])
+        return definition(head, name, text)
+    if section == "computed":
+        form = writer.forms.get(value) if isinstance(value, str) and "{{" in value else None
+        if form is None and isinstance(value, str) and "{{" in value:
+            draft.untranslated.append(value)
+        return definition(head, name, laid_out(form, 2) if form else writer.text_of(writer.value(value)))
+    if section == "components":
+        return component_form(writer, name, value)
+    return definition(head, name, writer.text_of(writer.value(value)))
+
+
+def component_form(writer, name, value):
+    """A component's `defcomponent`, or a `defpart` when it has more than a note, parameters and a node."""
+    if not (isinstance(value, dict) and set(value) <= {"note", "params", "node"}):
+        return definition("defpart", name, ":components " + writer.text_of(writer.value({name: value})))
+    params = writer.text_of(writer.value(value.get("params", {})))
+    node = writer.text_of(writer.node(value.get("node", {}), list(value.get("params", {})), name, 1))
+    body = params + "\n`" + node.replace("\n", "\n ")
+    return definition("defcomponent", name, body, value.get("note") or f"The {name} component.")
+
+
+def setting_form(draft, writer, name, setting):
+    """A setting's `defcustom`: its default, its description, then its other options."""
+    options = {key: item for key, item in setting.items() if key not in ("default", "description")}
+    text = literal_code(draft, setting.get("default"))
+    if setting.get("description"):
+        text += " " + json.dumps(setting["description"], ensure_ascii=False)
+    if options:
+        text += ("\n" if len(text) > 60 else " ") + options_text(writer, options)
+    return definition("defcustom", name, text)
 
 
 def split_locales(draft, document, folder, locales):
@@ -432,29 +474,10 @@ def draft_program(path, entry, cli, lines, locales=None, defaults=False):
     """The program text for a data file."""
     document = json.loads(run([cli, "convert", path, "--to", "json"]))
     folder = os.path.dirname(os.path.abspath(path))
-    avoid = set()
-    for name in os.listdir(folder):
-        if name.endswith(".lisp"):
-            with open(os.path.join(folder, name), encoding="utf-8") as file:
-                avoid.update(re.findall(r"^\((?:def\w*) ([^\s()]+)", file.read(), re.M))
-    draft = Draft(cli, lines, avoid)
+    draft = Draft(cli, lines, names_defined(folder))
     locale_files = split_locales(draft, document, folder, locales)
-    fallback = {}
-    if defaults:  # what an app including this gives instead: its tokens, its default language
-        for section in ("tokens", "keys"):
-            if section in document:
-                fallback[section] = document.pop(section)
-        if isinstance(document.get("strings"), dict) and "default" in document["strings"]:
-            fallback["strings"] = {"default": document["strings"].pop("default")}
-            if not document["strings"]:
-                document.pop("strings")
-    texts = set()
-    texts_in({key: value for key, value in document.items() if key != "note"}, texts)
-    for value in document.get("root", {}), *(document.get("components", {}).values()):
-        found = []
-        collect_repeats(value, found)
-        texts.update(source if "{{" in source else "{{" + source + "}}" for source in found)
-    forms = translations(draft, sorted(texts))
+    fallback = take_defaults(document) if defaults else {}
+    forms = translations(draft, texts_to_translate(document))
     for form in forms.values():  # a view isn't named as a name a binding reads: it would stand for it
         draft.names.update(word.split(".")[0] for word in re.findall(r"[A-Za-z_$][\w.$?-]*", form or ""))
     writer = Writer(draft, forms)
@@ -462,15 +485,71 @@ def draft_program(path, entry, cli, lines, locales=None, defaults=False):
     if fallback:
         out.insert(0, definition("defdefaults", os.path.basename(path).split(".")[0], options_text(writer, fallback),
                                  "What an app that includes this gives instead, if it gives its own."))
-    handled = set(MEMBER_FORMS) | {"stateTypes", "tokens", "keys", "settings", "note", "root", "screens", "$schema",
-                                   "format", "version", "include"}
     screen_options = SCREEN_OPTIONS if entry else ()
-    rest = {key: value for key, value in document.items() if key not in handled and key not in screen_options}
+    out += part_forms(writer, document, path, screen_options)
+    screens = screen_forms(writer, document, screen_options)
+    includes = document.get("include", [])
+    includes = ([includes] if isinstance(includes, str) else includes) + locale_files
+    parts = [header_of(path, document.get("note", "")), ns_form(path, includes)]
+    parts += [";;; Definitions\n\n" + "\n\n".join(out)] if out else []
+    parts += [";;; Views\n\n" + "\n\n".join(draft.views)] if draft.views else []
+    parts += [";;; The screen\n\n" + "\n\n".join(screens)] if screens else []
+    return "\n\n".join(parts) + "\n", draft.untranslated
+
+
+def names_defined(folder):
+    """The names the programs of a folder define (`(def... name`), which no view is named as."""
+    names = set()
+    for name in os.listdir(folder):
+        if name.endswith(".lisp"):
+            with open(os.path.join(folder, name), encoding="utf-8") as file:
+                names.update(re.findall(r"^\((?:def\w*) ([^\s()]+)", file.read(), re.M))
+    return names
+
+
+def take_defaults(document):
+    """Takes out of a document what an app including it gives instead: its tokens, its keys, its default language."""
+    fallback = {}
+    for section in ("tokens", "keys"):
+        if section in document:
+            fallback[section] = document.pop(section)
+    if isinstance(document.get("strings"), dict) and "default" in document["strings"]:
+        fallback["strings"] = {"default": document["strings"].pop("default")}
+        if not document["strings"]:
+            document.pop("strings")
+    return fallback
+
+
+def texts_to_translate(document):
+    """Every text of a document to translate, sorted: those with `{{` (notes left out), and every repeat's list."""
+    texts = set()
+    texts_in({key: value for key, value in document.items() if key != "note"}, texts)
+    for value in document.get("root", {}), *(document.get("components", {}).values()):
+        found = []
+        collect_repeats(value, found)
+        texts.update(source if "{{" in source else "{{" + source + "}}" for source in found)
+    return sorted(texts)
+
+
+# The sections a draft writes as definitions or leaves out, and so not in its defpart
+HANDLED = set(MEMBER_FORMS) | {"stateTypes", "tokens", "keys", "settings", "note", "root", "screens", "$schema",
+                               "format", "version", "include"}
+
+
+def part_forms(writer, document, path, screen_options):
+    """The `defpart` of what a document has that no definition writes (none if it has nothing more), its overlays cut
+    into views as the root is."""
+    rest = {key: value for key, value in document.items() if key not in HANDLED and key not in screen_options}
     stem = os.path.basename(path).split(".")[0]
     if isinstance(rest.get("overlays"), dict):  # each overlay a node, cut into views as the root is
         rest["overlays"] = {name: writer.maybe_view(node, [], name, 1) for name, node in rest["overlays"].items()}
-    if rest:
-        out.append(definition("defpart", stem, options_text(writer, rest), f"What {stem} adds."))
+    if not rest:
+        return []
+    return [definition("defpart", stem, options_text(writer, rest), f"What {stem} adds.")]
+
+
+def screen_forms(writer, document, screen_options):
+    """The `defscreen`s: main from the root, with the screen's own sections as its options, then the other screens."""
     screens = []
     if "root" in document:
         options = {key: document[key] for key in screen_options if key in document}
@@ -479,17 +558,15 @@ def draft_program(path, entry, cli, lines, locales=None, defaults=False):
         screens.append(definition("defscreen", "main", (option_text + "\n" if option_text else "") + root))
     for name, screen in document.get("screens", {}).items():
         screens.append(definition("defscreen", name, writer.text_of(writer.node(screen, [], name, 0))))
-    note = document.get("note", "")
+    return screens
+
+
+def header_of(path, note):
+    """The draft's first comment: the file's name and the first sentence of its note, then the rest of the note."""
     header = [f";;; {os.path.basename(path)} --- {note.split('. ')[0] if note else 'a part of the app'}"]
     if ". " in note:
         header += [";;;"] + [";;; " + line for line in wrap(note.split(". ", 1)[1], 114)]
-    includes = document.get("include", [])
-    includes = ([includes] if isinstance(includes, str) else includes) + locale_files
-    parts = ["\n".join(header), ns_form(path, includes)]
-    parts += [";;; Definitions\n\n" + "\n\n".join(out)] if out else []
-    parts += [";;; Views\n\n" + "\n\n".join(draft.views)] if draft.views else []
-    parts += [";;; The screen\n\n" + "\n\n".join(screens)] if screens else []
-    return "\n\n".join(parts) + "\n", draft.untranslated
+    return "\n".join(header)
 
 
 def namespace_of(path):
@@ -571,6 +648,7 @@ def bindings_in_place(path, cli):
     untranslated = []
 
     def replace(match):
+        """A string token as the form it means, laid out where it stands, or as it is."""
         token = match.group(0)
         if "{{" not in token:
             return token
@@ -641,6 +719,7 @@ def handlers_in_place(path):
     count = 0
 
     def replace(match):
+        """A handler as a `~(handler f ...)` call, or as it is when it doesn't call a function of the program."""
         nonlocal count
         name, inside = match.group(1), match.group(2) or ""
         pairs = pairs_of(inside) if inside.strip() else []
@@ -681,6 +760,10 @@ def spans(text):
     return stack[0][3]
 
 
+# A node with an id, as a program writes it (`(button#save ...` or `{... :id save`): the id is group 1 or 2
+ID_NODE = re.compile(r"[({](?:[\w-]+#([\w-]+)|\S*\s*:id ([\w-]+))")
+
+
 def split_long(path, most):
     """Cuts the long children of a file's views and components into views of their own, until each is at most `most`
     lines or has no child with an id left to cut; the views it made."""
@@ -689,46 +772,77 @@ def split_long(path, most):
         with open(path, encoding="utf-8") as file:
             text = file.read()
         taken = set(re.findall(r"^\(def\w* ([^\s()]+)", text, re.M)) | TAKEN
-        cut = None
-        for start, end, _, children in spans(text):
-            head = re.match(r"\((defview|defcomponent) (\S+)", text[start:end])
-            if not head or text[start:end].count("\n") + 1 <= most:
-                continue
-            params = re.search(r"\[([^\]]*)\]|\{([^}]*)\}", text[start:end])
-            names = (params.group(1) or "").split() if params and params.group(1) is not None else \
-                [key.lstrip(":") for key in re.findall(r":[\w-]+", params.group(2) or "")] if params else []
-            body = [child for child in children if text[child[0] - 1] == "`" and child[2] == "("]
-            if not body:
-                continue
-            candidates = [child for child in body[0][3] if child[2] in "({" and
-                          re.match(r"[({](?:[\w-]+#[\w-]+|\S*\s*:id [\w-]+)", text[child[0]:child[1]]) and
-                          text[child[0]:child[1]].count("\n") >= 3 and "~" not in text[child[0] - 1:child[0]]]
-            if candidates:
-                cut = (head, names, max(candidates, key=lambda c: c[1] - c[0]))
-                break
+        cut = find_cut(text, most)
         if cut is None:
             return made
-        (head, names, (start, end, _, _)) = cut
-        child = text[start:end]
-        found = re.match(r"[({](?:[\w-]+#([\w-]+)|\S*\s*:id ([\w-]+))", child)
-        base = kebab(found.group(1) or found.group(2))
-        name = base if base not in taken else base + "-view"
-        number = 2
-        while name in taken:
-            name, number = f"{base}-{number}", number + 1
-        column = start - (text.rfind("\n", 0, start) + 1)
-        lines = child.split("\n")
-        child = "\n".join([lines[0]] + [line[column:] if line[:column].strip() == "" else line for line in lines[1:]])
-        used = [param for param in names if uses([child], param)]
-        call = f"~({name}{''.join(' ' + param for param in used)})"
-        view = (f"(defview {name} \"#{found.group(1) or found.group(2)}, in {head.group(2)}.\" [{' '.join(used)}]\n"
-                + "\n".join(("  `" if at == 0 else "   ") + line for at, line in enumerate(child.split("\n"))) + ")")
-        definition_end = next(e for s, e, _, _ in spans(text) if s <= start < e)
-        text = text[:start] + call + text[end:definition_end] + "\n\n" + view + text[definition_end:]
+        text, name = cut_out(text, cut, taken)
         with open(path, "w", encoding="utf-8", newline="\n") as file:
             file.write(text)
         made.append(name)
     return made
+
+
+def find_cut(text, most):
+    """The first view or component of a text longer than `most` lines with a child to cut out: (its head's match, its
+    parameters, the span of its longest such child), or None."""
+    for start, end, _, children in spans(text):
+        form = text[start:end]
+        head = re.match(r"\((defview|defcomponent) (\S+)", form)
+        if not head or form.count("\n") + 1 <= most:
+            continue
+        body = [child for child in children if text[child[0] - 1] == "`" and child[2] == "("]
+        if not body:
+            continue
+        candidates = [child for child in body[0][3] if cuttable(text, child)]
+        if candidates:
+            return head, view_parameters(form), max(candidates, key=lambda c: c[1] - c[0])
+    return None
+
+
+def view_parameters(form):
+    """The parameters of a view's or a component's text: the words of its first [...], or the keys of its first {...}."""
+    params = re.search(r"\[([^\]]*)\]|\{([^}]*)\}", form)
+    if not params:
+        return []
+    if params.group(1) is not None:
+        return params.group(1).split()
+    return [key.lstrip(":") for key in re.findall(r":[\w-]+", params.group(2) or "")]
+
+
+def cuttable(text, child):
+    """Whether a child of a view's body can be a view of its own: a node with an id, of four lines or more, that isn't
+    code (after a ~)."""
+    start, end, opening, _ = child
+    return (opening in "({" and ID_NODE.match(text[start:end]) is not None and text[start:end].count("\n") >= 3
+            and "~" not in text[start - 1:start])
+
+
+def unused_name(base, taken):
+    """A name from `base` that isn't in `taken`: itself, else with -view, else numbered from 2."""
+    name = base if base not in taken else base + "-view"
+    number = 2
+    while name in taken:
+        name, number = f"{base}-{number}", number + 1
+    return name
+
+
+def cut_out(text, cut, taken):
+    """A text with a cut's child replaced by a call of a new view, defined after the form the child was in, and the
+    view's name, which isn't in `taken`."""
+    head, names, (start, end, _, _) = cut
+    child = text[start:end]
+    found = ID_NODE.match(child)
+    node_id = found.group(1) or found.group(2)
+    name = unused_name(kebab(node_id), taken)
+    column = start - (text.rfind("\n", 0, start) + 1)
+    lines = child.split("\n")
+    child = "\n".join([lines[0]] + [line[column:] if line[:column].strip() == "" else line for line in lines[1:]])
+    used = [param for param in names if uses([child], param)]
+    call = f"~({name}{''.join(' ' + param for param in used)})"
+    view = (f"(defview {name} \"#{node_id}, in {head.group(2)}.\" [{' '.join(used)}]\n"
+            + "\n".join(("  `" if at == 0 else "   ") + line for at, line in enumerate(child.split("\n"))) + ")")
+    definition_end = next(e for s, e, _, _ in spans(text) if s <= start < e)
+    return text[:start] + call + text[end:definition_end] + "\n\n" + view + text[definition_end:], name
 
 
 def language_words():
@@ -752,7 +866,7 @@ def main():
     parser.add_argument("--locales", help="write each language of its strings to this folder, beside it, and include it")
     parser.add_argument("--defaults", action="store_true",
                         help="an add-on: its tokens, keys and default language are defaults an app replaces")
-    parser.add_argument("--cli", default=os.path.join(ROOT, "build", "affrescoui"))
+    parser.add_argument("--cli", default=default_cli())
     parser.add_argument("--bindings", action="store_true",
                         help="only rewrite the file's {{...}} texts as Lisp forms, in place (a program or a template)")
     parser.add_argument("--split", type=int, metavar="LINES",

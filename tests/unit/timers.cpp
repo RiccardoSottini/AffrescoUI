@@ -10,8 +10,9 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -19,6 +20,24 @@
 
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
+
+namespace {
+
+/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
+/// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
+/// @param largest The largest size measured.
+/// @param size This size.
+/// @param once Runs the work once and says how many seconds what it measures took.
+/// @return The seconds of one run.
+double perRun(std::size_t largest, std::size_t size, const std::function<double()>& once) {
+	const std::size_t times = std::max<std::size_t>(1, largest / size);
+	double total = 0;
+	for(std::size_t time = 0; time < times; ++time) total += once();
+	return total / static_cast<double>(times);
+}
+
+} // namespace
 
 TEST_CASE("render: a timer cancelled by an earlier one in the same batch doesn't run") {
 	const ManualClock clock;
@@ -84,21 +103,24 @@ TEST_CASE("render: a timer task that throws leaves the window's timers usable") 
 }
 
 // A document can set thousands of timers ("after" in a "forEach"). Before, a frame searched all of them for the next
-// due one, each time: 10,000 timers took 125 ms, and 50,000 more than a second
-TEST_CASE("render: a frame runs many due timers in order, in time that grows with their number") {
-	const ManualClock clock;
-	const auto window = createHeadlessWindow(200, 100, clock);
-
-	constexpr int count = 50000;
-	std::vector<int> ran;
-	ran.reserve(count);
-	for(int i = 0; i < count; ++i) window->setTimer(0.0, [&ran, i] { ran.push_back(i); });
-
-	const auto start = std::chrono::steady_clock::now();
-	window->render();
-	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(1));
-	REQUIRE(ran.size() == count);
-	CHECK(std::ranges::is_sorted(ran)); // earliest first, and in the order they were set when due at the same time
+// due one, each time: 10,000 timers took 125 ms, and 50,000 more than a second. The time is a ratio: four times the
+// timers in about four times as long (16 times before), on any machine; the timeout only guards against a hang.
+TEST_CASE("render: a frame runs many due timers in order, in time that grows with their number" *
+          doctest::timeout(affresco::test::timeLimit(30))) {
+	const auto frameOf = [](std::size_t count) {
+		return perRun(50000, count, [count] {
+			const ManualClock clock;
+			const auto window = createHeadlessWindow(200, 100, clock);
+			std::vector<std::size_t> ran;
+			ran.reserve(count);
+			for(std::size_t i = 0; i < count; ++i) window->setTimer(0.0, [&ran, i] { ran.push_back(i); });
+			const double seconds = affresco::test::secondsOf([&] { window->render(); });
+			REQUIRE(ran.size() == count);
+			CHECK(std::ranges::is_sorted(ran)); // earliest first, and in the order they were set when due at once
+			return seconds;
+		});
+	};
+	CHECK(affresco::test::growthBelow(8.0, frameOf, 50000, 2) < 8.0);
 }
 
 // The window can't cancel a deferred task, so a task of a screen destroyed before the next frame must do nothing
