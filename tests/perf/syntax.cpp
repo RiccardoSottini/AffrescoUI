@@ -36,8 +36,8 @@ std::string generated() {
 	return text;
 }
 
-/// @brief Reads a text kept whole.
-/// @param text The text.
+/// @brief A reader of a text kept whole.
+/// @param text The text, which must outlive the reader.
 services::SyntaxReader readerOf(const std::string& text) {
 	return [&text](std::size_t byte, services::SyntaxPoint) { return std::string_view(text).substr(byte); };
 }

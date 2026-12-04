@@ -4,8 +4,8 @@
 ///
 /// Usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE...
 ///
-/// Each file is one area's (scenarios/kanban.json, ...), or a template's own scenarios (examples/<folder>/
-/// *.scenarios.json). A picture with no golden image yet is recorded from this run; --update records them all.
+/// Each file is one area's (scenarios/kanban.json, ...), or a template's own scenarios (an example folder's
+/// `*.scenarios.json`). A picture with no golden image yet is recorded from this run; --update records them all.
 /// Frames that differ are written to --out with a diff (changed pixels in red). Exits with 1 if anything failed.
 ///
 /// With AFFRESCOUI_NO_OPENGL=1 in the environment (CI's macOS and Windows runners, which have no OpenGL 4.1), the
@@ -287,6 +287,9 @@ std::size_t playAll(const std::vector<std::string>& files, const automation::Opt
 
 } // namespace
 
+/// @brief Plays the scenario files named by the arguments.
+/// @param argc The argument count. @param argv The arguments (see the usage line at the top).
+/// @return 0 if everything passed, 1 if anything failed, 2 on bad arguments.
 int main(int argc, char** argv) {
 	try {
 		automation::Options options;

@@ -30,6 +30,7 @@ namespace {
 
 /// @brief A folder of its own under the system's temporary folder holding the files, removed with the object.
 struct TempFolder {
+	/// @brief Where it is: a random name, so that runs don't meet.
 	std::filesystem::path folder =
 	    std::filesystem::temp_directory_path() / ("aui-bench-search-" + std::to_string(std::random_device{}()));
 
@@ -106,6 +107,7 @@ Workload listingLarge() {
 /// @brief The main thread of a registry: what services post, run when the bench drains it.
 class QueuedExecutor final : public Executor {
 public:
+	/// @brief Queues a task until drain(). @param task The task.
 	void post(std::function<void()> task) override { tasks_.push_back(std::move(task)); }
 	/// @brief Runs what was posted, and what that posts.
 	void drain() {
@@ -126,11 +128,18 @@ public:
 	/// @brief A call with arguments.
 	/// @param arguments Its `with`.
 	explicit CheckedCall(json arguments) : arguments_(std::move(arguments)) {}
+	/// @brief The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// @brief A token that never asks to stop.
 	std::stop_token stopToken() const noexcept override { return {}; }
+	/// @brief Ignores progress.
 	void progress(json /*progress*/) override {}
+	/// @brief Ignores a stream's events.
 	void event(json /*event*/) override {}
+	/// @brief Keeps the result. @param result The result.
 	void finish(json result) override { result_ = std::move(result); }
+	/// @brief Throws the error, which fails the workload. @param code A short code. @param message For people.
+	/// @throws std::runtime_error Always.
 	void fail(std::string code, std::string message, json /*data*/) override {
 		throw std::runtime_error(code + ": " + message);
 	}

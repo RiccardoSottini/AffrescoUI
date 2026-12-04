@@ -93,19 +93,20 @@ private:
 	/// @param screen The screen, not yet built.
 	static void configure(Screen& screen);
 
-	std::filesystem::path examples_, edits_;      ///< See examples() and edits().
+	/// @brief See examples().
+	std::filesystem::path examples_, edits_;      ///< See edits().
 	std::optional<Application> application_;      ///< Started by application().
 	std::vector<std::unique_ptr<Screen>> loaded_; ///< Built or loaded so far; they go before the Application.
 };
 
-/// @brief A group's only workload, moved into its list (a braced list would copy it).
-/// @param workload The workload.
-/// @return A list of one.
 /// @brief How many times longer a time limit is in this run: 100 under valgrind (the callgrind job, tests/perf/ci.sh),
 /// which runs the code about that much slower, else 1. The limits guard against a hang; they aren't what is measured.
 /// @return The factor.
 [[nodiscard]] int slowdown();
 
+/// @brief A group's only workload, moved into its list (a braced list would copy it).
+/// @param workload The workload.
+/// @return A list of one.
 [[nodiscard]] inline std::vector<Workload> single(Workload workload) {
 	std::vector<Workload> workloads;
 	workloads.push_back(std::move(workload));
@@ -209,6 +210,7 @@ struct Group {
 
 /// @brief The "data" group's workloads (data.cpp): the data store alone, one record written and its queries brought up
 /// to date over 400 and 10,000 records (with and without a unique field), and one write with a full journal.
+/// @param context Unused: the store needs no windows.
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> dataWorkloads(Context& context);
 
@@ -238,6 +240,7 @@ struct Group {
 [[nodiscard]] std::vector<Workload> temperaWorkloads(Context&);
 /// @brief The "graph" group's workloads (graph.cpp): a 1,000-node graph set and drawn, and one of its nodes dragged
 /// (a frame per pointer move), on a headless window.
+/// @param context Where the fonts are.
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> graphWorkloads(const Context&);
 

@@ -78,6 +78,7 @@ std::int64_t processTime() {
 
 /// @brief A folder of its own under the system's temporary folder, removed with the object.
 struct TempFolder {
+	/// @brief Where it is: a random name, so that runs don't meet.
 	std::filesystem::path path =
 	    std::filesystem::temp_directory_path() / ("aui-bench-budgets-" + std::to_string(std::random_device{}()));
 

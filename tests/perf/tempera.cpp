@@ -40,7 +40,8 @@ namespace img = affresco::imaging;
 using img::Document, img::Pixel, img::PixelFormat, img::Tile, img::tileSize;
 
 constexpr int side = 20'000;                      ///< The image's width and height.
-constexpr int viewWidth = 1280, viewHeight = 800; ///< The view, in surface pixels.
+/// @brief The view's width, in surface pixels.
+constexpr int viewWidth = 1280, viewHeight = 800; ///< The view's height, in surface pixels.
 constexpr double openBudget = 8000.0;             ///< Opening, in milliseconds.
 constexpr double panBudget = 60.0;                ///< A pan, in milliseconds.
 constexpr double paintBudget = 20.0;              ///< A stroke, in milliseconds.

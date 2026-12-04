@@ -135,6 +135,11 @@ void addKanbanWorkloads(Context& context, std::vector<Workload>& workloads) {
 
 /// @brief The sections, groups and rows of "update/app-50000": 100 x 10 x 25 rows of 2 panels.
 constexpr int appSections = 100, appGroups = 10, appRows = 25;
+/// @var appGroups
+/// @brief The groups of each section.
+/// @var appRows
+/// @brief The rows of each group.
+
 /// @brief The state keys its labels read, spread over the sections, each read by one label.
 constexpr int appPlaces = 400;
 

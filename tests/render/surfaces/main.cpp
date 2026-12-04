@@ -12,6 +12,9 @@
 #include <filesystem>
 #include <iostream>
 
+/// @brief Shows the screen with the surfaces registered, until its window closes.
+/// @param argc The argument count. @param argv The arguments: a screen file, if given.
+/// @return The application's exit status, or 1 if the screen fails to load.
 int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own signature
 	try {
 		const std::filesystem::path file = argc > 1 ? argv[1] : AFFRESCOUI_SURFACES_SCREEN;

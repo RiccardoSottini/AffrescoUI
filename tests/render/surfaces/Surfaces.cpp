@@ -225,10 +225,10 @@ public:
 	/// @param fixedTime If given, the time it draws at.
 	explicit PlasmaSurface(std::optional<double> fixedTime) noexcept : fixedTime_(fixedTime) {}
 
-	/// @brief Makes its program.
+	/// @brief Makes its program. @param setup The size, scale and shader prelude.
 	void prepare(const affresco::SurfaceSetup& setup) override { make(setup.prelude, {plasmaFragment}); }
 
-	/// @brief Draws the waves at this frame's time times "speed".
+	/// @brief Draws the waves at this frame's time times "speed". @param frame The frame, its size and parameters.
 	void render(SurfaceFrame& frame) override {
 		const double time = timeOf(frame, fixedTime_) * number(frame.params(), "speed", 1.0);
 		use(0);
@@ -249,10 +249,11 @@ public:
 	/// @param fixedTime If given, the time it draws at.
 	explicit BlurSurface(std::optional<double> fixedTime) noexcept : fixedTime_(fixedTime) {}
 
-	/// @brief Makes its programs.
+	/// @brief Makes its programs. @param setup The size, scale and shader prelude.
 	void prepare(const affresco::SurfaceSetup& setup) override { make(setup.prelude, {patternFragment, blurFragment}); }
 
 	/// @brief Draws the pattern and blurs it, across then down.
+	/// @param frame The frame, its size, passes and parameters.
 	void render(SurfaceFrame& frame) override {
 		const int width = frame.width, height = frame.height;
 		const affresco::SurfacePass source = frame.pass("source", {width, height});
@@ -364,7 +365,7 @@ public:
 	/// @param fixedTime If given, the time it draws at.
 	explicit CubeSurface(std::optional<double> fixedTime) noexcept : fixedTime_(fixedTime) {}
 
-	/// @brief Makes its program, vertex array and buffer once.
+	/// @brief Makes its program, vertex array and buffer once. @param setup The size, scale and shader prelude.
 	void prepare(const affresco::SurfaceSetup& setup) override {
 		if(program_ != 0) return;
 		program_ = link(setup.prelude, cubeVertex, cubeFragment);
@@ -382,6 +383,7 @@ public:
 	}
 
 	/// @brief Follows the drags since the last frame, then draws the cube with the depth test on.
+	/// @param frame The frame, its size, input and parameters.
 	void render(SurfaceFrame& frame) override {
 		follow(frame);
 		const double turns = timeOf(frame, fixedTime_) * number(frame.params(), "speed", 1.0) / 10.0;

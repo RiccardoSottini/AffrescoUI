@@ -336,6 +336,9 @@ int runAll(const Options& options, affresco::bench::Context& context) {
 
 int affresco::bench::slowdown() { return underValgrind() ? 100 : 1; }
 
+/// @brief Runs the workloads the options choose and prints their results.
+/// @param argc The argument count. @param argv The arguments (see the usage line).
+/// @return 2 on bad options; otherwise it exits with how the run went, without returning.
 int main(int argc, char** argv) {
 	affresco::themes::install(); // the kits' components and tokens, for the workloads that check documents alone
 	// Every message to stderr: stdout carries only the results
