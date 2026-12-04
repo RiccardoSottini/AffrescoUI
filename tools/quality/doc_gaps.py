@@ -185,20 +185,28 @@ def comments_only(base: str) -> int:
         ["git", "diff", "-U0", base, "--", *[f"*{s}" for s in SUFFIXES]],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout
-    bad = 0
+    removed: dict[str, Counter] = {}
+    added: dict[str, Counter] = {}
     path = ""
     for line in diff.splitlines():
-        if line.startswith("+++ "):
-            path = line[6:]
+        if line.startswith("diff --git "):
+            path = line.split(" b/", 1)[-1]
             continue
-        if line.startswith("--- ") or line.startswith("@@") or not line or line[0] not in "+-":
+        if line.startswith(("--- ", "+++ ", "@@")) or not line or line[0] not in "+-":
             continue
-        body = line[1:]
-        code = re.sub(r"\s*//.*$", "", body).strip()
+        code = re.sub(r"\s*//.*$", "", line[1:]).strip()  # a line's code, without its comment
         if code:
-            print(f"{path}: not a comment: {line}")
+            (added if line[0] == "+" else removed).setdefault(path, Counter())[code] += 1
+    bad = 0
+    for name in sorted(set(removed) | set(added)):
+        before, after = removed.get(name, Counter()), added.get(name, Counter())
+        for code in sorted((after - before).elements()):
+            print(f"{name}: code added: {code}")
             bad += 1
-    print(f"doc_gaps: {bad} changed line(s) outside comments" if bad else "doc_gaps: the change touches comments only")
+        for code in sorted((before - after).elements()):
+            print(f"{name}: code removed: {code}")
+            bad += 1
+    print(f"doc_gaps: {bad} line(s) of code changed" if bad else "doc_gaps: the change touches comments only")
     return 1 if bad else 0
 
 
