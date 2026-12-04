@@ -40,8 +40,8 @@ Confirmation pairingQuestion(std::string text) {
 	        .decline = "Refuse"};
 }
 
-/// The program's file an editor's path stands for: the path as the program names its files (from the entry
-/// file's folder, `/` between parts, `..` kept) if the program has it, else the one program file with the same file
+/// The program's file an editor's path stands for: the path as the program names its files (from the entry file's
+/// folder, `/` between parts, parent parts kept) if the program has it, else the one program file with the same file
 /// name, else "". Nothing is read from disk.
 /// @param console The program.
 /// @param folder The entry file's folder, absolute and normal; empty for a screen not opened from a file.

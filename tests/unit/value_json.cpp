@@ -1,6 +1,6 @@
 /// @file
-/// Value::toJson() and evaluating a document write objects straight into their members: the results must be
-/// exactly what setting each key in turn (`result[key] = ...`) built, for every kind of value. A differential test over
+/// Value::toJson() and evaluating a document write objects straight into their members: the results must be exactly
+/// what setting each key in turn (`result[key] = value`) built, for every kind of value. A differential test over
 /// random values and documents, against that reference kept here.
 
 #include "Expression.hpp"

@@ -91,8 +91,8 @@ void checkProofRecord(const json& proof, const std::string& place);
 /// @throws DocumentError If one is malformed.
 void checkAdaptedParts(const json& record, const std::string& place);
 
-/// Why a feature from another app reaches past what it is given: state, computed values, actions or components
-/// of the host (it may use only its own, `app.<need>` and built-ins).
+/// Why a feature from another app reaches past what it is given: state, computed values, actions or components of the
+/// host. It may use only its own, `app.<need>` and built-ins.
 /// @param name The feature.
 /// @param provides What it provides.
 /// @param needs What it needs.

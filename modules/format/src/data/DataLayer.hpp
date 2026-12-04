@@ -26,9 +26,9 @@ namespace affresco::format {
 
 struct Engine;
 
-/// Where the records lie among the places values read (places::data, Reads.hpp): `data.<collection>` and
-/// `data.<query>` read "/~d/<name>" (collections and queries share data's keys), so a change of one collection's
-/// records marks its place, and a query's place is marked only when its results differ.
+/// Where the records lie among the places values read (places::data, Reads.hpp). `data.<collection>` and `data.<query>`
+/// read "/~d/<name>" (collections and queries share data's keys), so a change of one collection's records marks its
+/// place, and a query's place is marked only when its results differ.
 inline constexpr std::string_view dataPlaces = places::data;
 
 /// The place `data.<name>` reads: "/~d/<name>".

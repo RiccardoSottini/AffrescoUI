@@ -34,9 +34,10 @@ Screen loaded(const std::filesystem::path& file) {
 	return Screen::fromString(lisp::jsonText(readFile(file), file), file.parent_path());
 }
 
-/// A program file's path inside its folder, as a key under /program names it: refused if the name is absolute
-/// or climbs out (`..`), if the file (its links followed) is outside the folder, or isn't a regular file of at most
-/// 16 MiB. The key is the document's, so it may name any file: this keeps `source` from reading one it shouldn't.
+/// A program file's path inside its folder, as a key under /program names it, unless refused. It is refused if the name
+/// is absolute or climbs out (`..`), if the file (its links followed) is outside the folder, or isn't a regular file of
+/// at most 16 MiB. The key is the document's, so it may name any file: this keeps `source` from reading one it
+/// shouldn't.
 /// @param folder The program's folder.
 /// @param name The file's name, as the source's `file` gives it.
 /// @return The file's path, or empty if refused.

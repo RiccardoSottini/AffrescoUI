@@ -63,7 +63,7 @@ struct KeyPress {
 /// @return "enter, escape, ..., a-z, 0-9, f1-f12".
 [[nodiscard]] std::string keyNames();
 
-/// Reads a path into the live state, as expressions write it without `state.`: "cards[0].title",
+/// Reads a path into the live state, as expressions write it without the `state` prefix: "cards[0].title",
 /// "cards.length", "board['my-list']". A last segment `length` on a list or a text that has no such key gives its
 /// length.
 /// @param text The path.

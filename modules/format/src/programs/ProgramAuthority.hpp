@@ -60,8 +60,8 @@ inline constexpr std::string_view unknownAuthor = "unknown";
 /// @return The author.
 [[nodiscard]] std::string featureAuthor(std::string_view feature);
 
-/// Tells whether a feature's code may run a step: the flow, writes written out under `state.<feature>`, and
-/// running its own commands, its own definitions and `app.<need>`.
+/// Tells whether a feature's code may run a step. It may run the flow, writes written out under `state.<feature>`, and
+/// its own commands, its own definitions and `app.<need>`.
 /// @param key The step's key.
 /// @param value Its value: the path or the name it is given.
 /// @param feature The feature.
@@ -73,9 +73,9 @@ inline constexpr std::string_view unknownAuthor = "unknown";
 /// @return The feature's name; empty for any other author.
 [[nodiscard]] std::string_view featureOfAuthor(std::string_view author) noexcept;
 
-/// Credits each entry of a feature's files (`features/<name>/...`, lisp::effectiveProgram()) to the feature,
-/// except one version control credits to the app's file (`"file"`) of a feature the document has no installed record
-/// of (installedFeature()): what the app's own file shipped is the app's own code.
+/// Credits each entry of a feature's files to the feature, except one version control credits to the app's file
+/// (`"file"`) of a feature the document has no installed record of (installedFeature()): what the app's own file
+/// shipped is the app's own code. A feature's files are `features/<name>/...` (lisp::effectiveProgram()).
 /// @param source The document, as versioned.
 /// @param section The program.
 /// @param authors `{file: {name: author}}`, changed.

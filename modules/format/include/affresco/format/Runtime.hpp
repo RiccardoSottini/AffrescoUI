@@ -206,8 +206,9 @@ public:
 	/// @param tag "fr-CA" or "fr_CA.UTF-8"; "" for the section's "default", else "en".
 	void setLocale(std::string tag);
 
-	/// Registers a data model the document shows with `"repeat": {"in": "models.<name>"}`: its rows are read
-	/// one at a time, and a change of a row updates only what reads that row. Agents see its count, shape and a sample.
+	/// Registers a data model the document shows by repeating over its name: its rows are read one at a time, and a
+	/// change of a row updates only what reads that row. The document writes `"repeat": {"in": "models.<name>"}`;
+	/// agents see its count, shape and a sample.
 	/// @param name Its name: letters, digits and "_", not starting with a digit.
 	/// @param model The model, or nullptr to remove it.
 	/// @throws std::invalid_argument If the name isn't one.
@@ -264,11 +265,11 @@ public:
 	/// for a picture, which must change nothing the person sees or what runs next.
 	/// @param suspended true to suspend them, false to go back to normal.
 	void setHandlersSuspended(bool suspended) noexcept;
-	/// Turns verify mode on or off: after every partial update, a full pass over the same panels (with
-	/// handlers suspended, leaving no trace) must give the same panels, or onError gets "update check: <place>.
-	/// <property>: a partial update and a full update differ" (the two values go only to the log). For tests and
-	/// fuzzing: it makes every update cost a full one. AFFRESCOUI_VERIFY_UPDATES=1 turns it on when the runtime is
-	/// made. Nothing in a document, a revision, a channel or MCP reaches it.
+	/// Turns verify mode on or off: after every partial update, a full pass over the same panels (with handlers
+	/// suspended, leaving no trace) must give the same panels. Otherwise onError gets
+	/// `update check: <place>.<property>: a partial update and a full update differ` (the two values go only to the
+	/// log). For tests and fuzzing: it makes every update cost a full one. AFFRESCOUI_VERIFY_UPDATES=1 turns it on when
+	/// the runtime is made. Nothing in a document, a revision, a channel or MCP reaches it.
 	/// @param on true to check every partial update.
 	void setVerifyUpdates(bool on) noexcept;
 
@@ -442,9 +443,10 @@ public:
 	Signal<const std::string&> onError; ///< Errors in handlers and deferred changes (also printed on stderr).
 	Signal<const std::string&, const json&> onSend; ///< "send" steps: a channel's name and the message.
 	Signal<const std::string&> onConnect;           ///< "connect" steps: a channel's name.
-	/// "ask" steps, after the event: `{"type": "request", "id", "text", "from": "user", "source": "screen",
-	/// "options"?}`, a request from the screen's own person for the peers. Answer it with receiveReply().
-	/// "cancelAsk" steps send `{"type": "cancel", "request", "from": "user", "source": "screen"}` the same way.
+	/// "ask" steps, after the event: a request from the screen's own person for the peers. Answer it with
+	/// receiveReply(). The request is `{"type": "request", "id", "text", "from": "user", "source": "screen",
+	/// "options"?}`. "cancelAsk" steps send `{"type": "cancel", "request", "from": "user", "source": "screen"}` the
+	/// same way.
 	Signal<const json&> onAsk;
 	Signal<> onUpdated; ///< The panels were brought in line with the document and state.
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.

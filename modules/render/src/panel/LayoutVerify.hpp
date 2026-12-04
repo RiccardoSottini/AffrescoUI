@@ -17,7 +17,7 @@ namespace affresco::detail {
 /// @param on Whether to check every pass.
 void setVerifyLayout(bool on) noexcept;
 
-/// How many differences the verify mode found since the program started: each logged as
+/// How many differences the verify mode found since the program started. Each is logged as
 /// `layout check: <panel id or path>.<property>: incremental <a>, full <b>`.
 /// @return The count.
 [[nodiscard]] std::uint64_t layoutMismatches() noexcept;

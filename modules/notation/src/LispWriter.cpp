@@ -225,10 +225,10 @@ private:
 		close("}", tree, indent);
 	}
 
-	/// Writes a node: `(type#id :key value ... child ...)`. The head is the `type` when it is the first key, a
-	/// word isHeadType() takes and no comment stands on a line of its own before it, else `node`; `#id` follows it
-	/// when the `id` is the key after that and a plain word; every other key keeps its place; the `children`, when
-	/// they are the last key and not empty, follow one per line.
+	/// Writes a node as a list. Its form is `(type#id :key value ... child ...)`. The head is the `type` when it is the
+	/// first key, a word isHeadType() takes and no comment stands on a line of its own before it, else `node`; `#id`
+	/// follows it when the `id` is the key after that and a plain word; every other key keeps its place; the
+	/// `children`, when they are the last key and not empty, follow one per line.
 	/// @param value The object.
 	/// @param tree The comments inside it, or nullptr.
 	void node(const json& value, const CommentTree* tree) {

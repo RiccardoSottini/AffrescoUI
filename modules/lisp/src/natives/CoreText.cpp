@@ -461,8 +461,8 @@ std::string_view withoutControls(std::string_view text) noexcept {
 	return text;
 }
 
-/// `parse-double`: Clojure's forms (`1.5`, `-2e3`, `.5`, `5.`, a suffix `d` or `f`, spaces around), but nil for
-/// `NaN` and `Infinity`, and for a number too large for a double, as JSON has neither.
+/// `parse-double`: Clojure's forms, but nil for `NaN` and `Infinity`, and for a number too large for a double, as JSON
+/// has neither. The forms: `1.5`, `-2e3`, `.5`, `5.`, a suffix `d` or `f`, spaces around.
 /// @param arguments A string.
 /// @return The number, or nil.
 Value parseDouble(Machine& /*machine*/, Arguments arguments) {

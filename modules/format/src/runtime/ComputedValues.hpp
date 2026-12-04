@@ -30,10 +30,10 @@ inline constexpr std::uint64_t computedOrder = 2; ///< See settleOrder.
 /// @return The place.
 [[nodiscard]] std::string computedPlace(std::string_view name);
 
-/// `computed.<name>`: each value is a reader of the state (Tracker), with what its last evaluation read. A place
+/// The values of `computed`: each value is a reader of the state (Tracker), with what its last evaluation read. A place
 /// it read changing makes it stale, not evaluated; it is evaluated when next read, or at the start of the next update
 /// if something has read it, so that its place, "/~c/<name>", is marked before the walk over the panels, and only when
-/// its value differs. What reads it reads that place, not what it read.
+/// its value differs. What reads it reads that place, not what it read. Each is read as `computed.<name>`.
 ///
 /// Invariants: a value is fresh when it isn't stale and was evaluated, or found untouched by an update's changes, at
 /// the state's current version (DocumentContext::stateVersion(), which marks of a global or a variable move too) and,
@@ -61,8 +61,8 @@ public:
 	/// @return Its value.
 	/// @throws DocumentError If there is no such value, it reads itself, or it is invalid.
 	[[nodiscard]] json computed(std::string_view name);
-	/// `computed.<name>` in place: as computed(), without a copy. What reads it reads "/~c/<name>", and reads
-	/// always if the value does.
+	/// A computed value in place: as computed(), without a copy. It is what `computed.<name>` reads; what reads it
+	/// reads "/~c/<name>", and reads always if the value does.
 	/// @param name The computed value.
 	/// @return Its value, valid until it is evaluated again to a different value or the document changes, and at least
 	/// until the evaluation reading it has ended.

@@ -40,8 +40,8 @@ struct Sides {
 	return pointer.substr(0, pointer.find('/'));
 }
 
-/// Tells whether a path is in a feature's program, `/features/<name>/provides/program...`, which is listed on
-/// its own, as the program is.
+/// Tells whether a path is in a feature's program, which is listed on its own, as the program is. Such a path is
+/// `/features/<name>/provides/program...`.
 /// @param path The path.
 /// @return true if it is.
 [[nodiscard]] bool inFeatureProgram(std::string_view path) {

@@ -1,9 +1,10 @@
 #pragma once
 
 /// @file
-/// What composition reads and rewrites of a document's values (Composition.cpp): the exports a feature's parts
-/// name as `app.<name>`, the imports they use, the ids and contribution points of a tree, the same value whatever the
-/// order of its keys, and what each feature's program built, kept while it doesn't change.
+/// What composition reads and rewrites of a document's values (Composition.cpp): the exports a feature's parts name
+/// under `app`, the imports they use, the ids and contribution points of a tree, the same value whatever the order of
+/// its keys, and what each feature's program built, kept while it doesn't change. A part names an export as
+/// `app.<name>`.
 
 #include "FeaturePrograms.hpp"
 
@@ -30,8 +31,8 @@ namespace affresco::format::composing {
 /// @return "expr", or std::nullopt if the text isn't exactly one expression.
 [[nodiscard]] std::optional<std::string> soleExpression(const std::string& value);
 
-/// Replaces `app.<name>` with the exports' expressions in every text of a value: `(expr)` inside "{{...}}",
-/// the bare expression in a path ("in": "app.workspace.files").
+/// Replaces the exports' names with their expressions in every text of a value: `(expr)` inside "{{...}}", the bare
+/// expression in a path ("in": "app.workspace.files"). An export's name is written `app.<name>`.
 /// @param value The value, changed in place.
 /// @param exports The exports, longest names first.
 /// @param room How many bytes the replacements may still add, lowered by what they add.

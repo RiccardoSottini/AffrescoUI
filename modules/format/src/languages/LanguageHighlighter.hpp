@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// Colours an editor's lines in a declared language (Language.hpp): each token in the colour of its innermost
-/// scope that has one (`@syntax.<scope>`, or its nearest parent scope's), with runs painted over them (e.g. a
-/// language server's semantic tokens).
+/// Colours an editor's lines in a declared language (Language.hpp): each token in the colour of its innermost scope
+/// that has one, with runs painted over them. A scope's colour is `@syntax.<scope>`, or its nearest parent scope's; the
+/// runs are, for example, a language server's semantic tokens.
 
 #include "LanguageTokenizer.hpp"
 

@@ -27,8 +27,8 @@ inline constexpr std::size_t maxAnswerScan = std::size_t{256} * 1024;
 /// The most places ("{") an answer's JSON object is looked for from.
 inline constexpr int maxObjectStarts = 16;
 
-/// A model's answer without its reasoning: the `<think>...</think>` blocks some local models write first (one
-/// left open runs to the end).
+/// A model's answer without its reasoning: the think blocks some local models write first (one left open runs to the
+/// end). A block is `<think>...</think>`.
 /// @param text The answer.
 /// @return It.
 [[nodiscard]] std::string withoutThinking(std::string text);

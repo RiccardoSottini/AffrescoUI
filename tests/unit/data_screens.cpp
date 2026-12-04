@@ -1,9 +1,9 @@
 /// @file
-/// The data layer in a screen: `data.<collection>` and declared queries in bindings, the write steps (a refused
-/// write runs onError), undo of the records; the checker finds a binding to a field its model doesn't have; in
-/// version control a view-only revision has data impact none and never touches the store, a transforming model change
-/// is refused without its migration, a destructive one is always reviewed, and reverting a migrating commit brings
-/// the records back; the old "persist" records import once, from a copy in a temporary folder.
+/// The data layer in a screen: collections under `data` and declared queries in bindings, the write steps (a refused
+/// write runs onError), undo of the records; the checker finds a binding to a field its model doesn't have; in version
+/// control a view-only revision has data impact none and never touches the store, a transforming model change is
+/// refused without its migration, a destructive one is always reviewed, and reverting a migrating commit brings the
+/// records back; the old "persist" records import once, from a copy in a temporary folder.
 
 #include "Headless.hpp"
 #include "HistoryFiles.hpp"

@@ -39,9 +39,9 @@ namespace affresco::intelligence {
 /// @return "NAME=value" entries.
 [[nodiscard]] std::vector<std::string> copilotEnvironment();
 
-/// What the command line reads on stdin: the system prompt, then the input, with every "@" that would name a
-/// file or folder (`@/`, `@~`, `@.`, `@\`, `@C:`) broken by a word joiner (U+2060), so the screen's content can't
-/// make it list a file of the person's.
+/// What the command line reads on stdin: the system prompt, then the input, with every "@" that would name a file or
+/// folder broken by a word joiner (U+2060), so the screen's content can't make it list a file of the person's. Those
+/// are `@/`, `@~`, `@.`, `@\` and `@C:`.
 /// @param system The system prompt.
 /// @param input The request, with the screen.
 /// @return The text.

@@ -307,9 +307,9 @@ public:
 	/// @param options The options.
 	void setSignInOptions(net::SignInOptions options);
 
-	/// Registers a data model the screen shows with `"repeat": {"in": "models.<name>"}`: rows the application
-	/// owns, read one at a time; a change of a row updates only what reads it. Agents see its count, shape and a sample
-	/// in the catalog, never every row.
+	/// Registers a data model the screen shows by repeating over its name: rows the application owns, read one at a
+	/// time; a change of a row updates only what reads it. The screen writes `"repeat": {"in": "models.<name>"}`;
+	/// agents see its count, shape and a sample in the catalog, never every row.
 	/// @param name Its name: letters, digits and "_", not starting with a digit.
 	/// @param model The model (e.g. a ListModel), or nullptr to remove it.
 	/// @throws std::invalid_argument If the name isn't one.

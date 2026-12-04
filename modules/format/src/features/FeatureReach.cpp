@@ -91,8 +91,8 @@ std::vector<std::string> pathsWritten(std::string_view text, std::span<const std
 	return found;
 }
 
-/// Tells whether a path of the app is the feature's own: `state.<feature>`, `computed.<feature>` or
-/// `settings.<feature>-...`/`settings.<feature>.<...>`, or below one.
+/// Tells whether a path of the app is one of the feature's own, or below one. The feature's own are `state.<feature>`,
+/// `computed.<feature>` and `settings.<feature>-...`/`settings.<feature>.<...>`.
 /// @param path The path ("state.wordCount.characters").
 /// @param feature The feature.
 /// @return true if it is.

@@ -398,7 +398,7 @@ json readableView(const Policy& policy, const json& view, std::string_view autho
 
 namespace {
 
-/// Tells whether a path may change a program: the app's own, `/program...`, or a feature's,
+/// Tells whether a path may change a program. Such paths are the app's own, `/program...`, or a feature's,
 /// `/features/<name>/provides/program...` or anything above it, which takes or gives the record its program.
 /// @param path The path.
 /// @return true if it may.

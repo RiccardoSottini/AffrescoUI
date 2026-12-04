@@ -60,8 +60,8 @@ struct AdaptedFeature {
 	std::vector<std::string> problems;                             ///< Each with its place.
 };
 
-/// Applies a record's bindings: a slot need's views go to the bound point, an action need becomes the action
-/// `<feature>.adapted.<need>` running the host's, and a data need stands for its expression.
+/// Applies a record's bindings: a slot need's views go to the bound point, an action need becomes an adapted action
+/// running the host's, and a data need stands for its expression. The adapted action is `<feature>.adapted.<need>`.
 /// @param name The feature.
 /// @param record Its record, with "needs" and "bindings".
 /// @param exports The host's exports.

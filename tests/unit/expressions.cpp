@@ -80,7 +80,7 @@ std::string nestedPaths(int depth) {
 /// @return The value.
 json J(std::string_view text) { return json::parse(text); }
 
-/// A computed value or a node, read by name: what a screen's runtime gives for `computed.<name>` and
+/// A computed value or a node, read by name. It is what a screen's runtime gives for `computed.<name>` and
 /// `nodes.<id>`.
 /// @param name The name.
 /// @return The value, or null.

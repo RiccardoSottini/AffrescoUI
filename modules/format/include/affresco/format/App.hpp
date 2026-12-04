@@ -101,7 +101,7 @@ struct AppManifest {
 /// @return The id ("flow", "habit-tracker").
 [[nodiscard]] std::string appId(std::string_view name);
 
-/// Whether a path is one inside an app's folder: relative, no `..` part, no backslash, colon or control
+/// Whether a path is one inside an app's folder: relative, no part that is two dots, no backslash, colon or control
 /// character, at most 1024 bytes.
 /// @param path The path, as the manifest writes it.
 /// @return Whether it is.

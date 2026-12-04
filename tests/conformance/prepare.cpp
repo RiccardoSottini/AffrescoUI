@@ -337,8 +337,8 @@ bool hostSpace(std::string_view word) {
 	return space == "js" || space == "cpp" || (space[0] >= 'A' && space[0] <= 'Z');
 }
 
-/// Whether a word is a host's name: `Long/MAX_VALUE`, `js/Number`, `cpp/jank`, a method `.toString`, a
-/// constructor `String.`.
+/// Whether a word is a host's name: `Long/MAX_VALUE`, `js/Number`, `cpp/jank`, a method `.toString`, a constructor
+/// `String` with a dot after it.
 /// @param word The word.
 /// @param head Whether it is the first word of a list.
 /// @return true if so.

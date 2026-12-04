@@ -101,9 +101,9 @@ std::pair<std::string, std::string> split(const std::string& use) {
 	return {use.substr(0, space), use.substr(space + 1, line == std::string::npos ? line : line - space - 1)};
 }
 
-/// The state a use's arguments read that a revision changes: the first `state.<key>` its arguments name whose
-/// value differs, or the whole state if they name it otherwise (`state[...]`) and any of it differs. A use reads
-/// what it names only: state copied first into other state, or passed in by the caller, isn't followed.
+/// The state a use's arguments read that a revision changes. It is the first `state.<key>` its arguments name whose
+/// value differs, or the whole state if they name it otherwise (`state[...]`) and any of it differs. A use reads what
+/// it names only: state copied first into other state, or passed in by the caller, isn't followed.
 /// @param use The use, "<step> <name>" then its arguments.
 /// @param before The document before the revision.
 /// @param after The document after it.

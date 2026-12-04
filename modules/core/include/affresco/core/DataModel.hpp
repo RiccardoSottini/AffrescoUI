@@ -29,8 +29,9 @@ struct ModelChange {
 	std::size_t count = 0;   ///< How many rows.
 };
 
-/// Rows the application owns, for example the files of a folder or a million log lines, that documents show with
-/// `"repeat": {"in": "models.<name>"}` (format::Runtime::setModel()).
+/// Rows the application owns, for example the files of a folder or a million log lines, that documents show by
+/// repeating over the model's name (format::Runtime::setModel()). A document writes
+/// `"repeat": {"in": "models.<name>"}`.
 ///
 /// The document reads only the rows it shows, by index; agents see the count, the shape and a sample row, never
 /// every row. Tell what changed with onChange, so an update evaluates again only the values that read those rows.

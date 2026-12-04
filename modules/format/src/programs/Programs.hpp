@@ -210,8 +210,8 @@ public:
 	/// The feature whose code leads to the steps now running.
 	/// @return Its name; empty when no feature's code does.
 	[[nodiscard]] std::string featureRunning() const;
-	/// Runs, for a feature's code, an action the app hands it: `app.<need>` is the feature's
-	/// `<name>.adapted.<need>`, run with neither the feature's reach nor the person's authority.
+	/// Runs, for a feature's code, an action the app hands it, with neither the feature's reach nor the person's
+	/// authority. `app.<need>` is the feature's `<name>.adapted.<need>`.
 	/// @param feature The feature.
 	/// @param need The need's name.
 	/// @param run Runs the adapted action, given its name.

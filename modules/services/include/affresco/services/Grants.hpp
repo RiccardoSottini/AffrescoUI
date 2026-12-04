@@ -32,7 +32,7 @@ class ServiceRegistry;
 /// @return The options.
 [[nodiscard]] std::vector<std::string> gitOptions();
 
-/// Whether git arguments are a command the git grant runs: `init`; `status --porcelain=v2 -z --branch
+/// Whether git arguments are a command the git grant runs. The commands: `init`; `status --porcelain=v2 -z --branch
 /// --untracked-files=all`; `commit -F -`; `for-each-ref --format=%(HEAD)%00%(refname:short) refs/heads/`;
 /// `log --format=%H%x00%an%x00%at%x00%s -n N [-- PATH]` (N up to 1000); `show --no-textconv HEAD:PATH`;
 /// `add -- PATH...`; `restore [--staged] -- PATH...` (1 to 1000 paths); `switch [-c] BRANCH`.
@@ -40,14 +40,14 @@ class ServiceRegistry;
 /// @return Why they are refused, or std::nullopt.
 [[nodiscard]] std::optional<std::string> checkGitArguments(const std::vector<std::string>& arguments);
 
-/// Whether a path is one inside a folder: relative, no `..` part, no control character or backslash, at most
-/// 4 KiB.
+/// Whether a path is one inside a folder: relative, no part that is two dots, no control character or backslash, at
+/// most 4 KiB.
 /// @param path The path.
 /// @return Whether it is.
 [[nodiscard]] bool isFolderPath(std::string_view path) noexcept;
 
-/// Whether a name is a branch name git accepts that the git grant switches to: up to 200 characters of
-/// letters, digits and `._/-`, by git's rules on where `.`, `/` and `-` may be.
+/// Whether a name is a branch name git accepts that the git grant switches to: up to 200 characters of letters, digits
+/// and `._/-`, by git's rules on where a dot, a slash and a hyphen may be.
 /// @param name The name.
 /// @return Whether it is.
 [[nodiscard]] bool isBranchName(std::string_view name) noexcept;
@@ -125,7 +125,7 @@ struct AppPrograms {
 [[nodiscard]] std::optional<std::string> grantAppPrograms(ServiceRegistry& services, std::string name,
                                                           AppPrograms programs);
 
-/// Grants a program from a command-line spec: `NAME=PROGRAM ARGUMENT...` (the program found on the PATH
+/// Grants a program from a command-line spec. The spec is `NAME=PROGRAM ARGUMENT...` (the program found on the PATH
 /// unless absolute, the arguments split at spaces); or `NAME` alone: `shell` is the login shell (`-l`), `git` is git
 /// under gitShaper(), any other the program of that name on the PATH (a well-known language server with the arguments
 /// stdioArguments() gives it).

@@ -442,8 +442,8 @@ private:
 	/* Typed state (CheckerTypes.cpp) */
 	/// Reads "stateTypes": what the state may hold gains each declared key and property.
 	void learnTypes();
-	/// Reads "models" and "queries": what `data.<name>` holds, a list of records with their model's fields
-	/// only, so a binding to a field the model doesn't have is found (CheckerData.cpp).
+	/// Reads "models" and "queries": what `data` holds under a name, a list of records with their model's fields only,
+	/// so a binding to a field the model doesn't have is found (CheckerData.cpp). A binding reads it as `data.<name>`.
 	void learnData();
 	/// Reads the program's source: a state path a definition names in a text (`(set "state.files" ...)`, or
 	/// `(str "state.files[" f "]")` for a place it computes) may hold anything, as the checker doesn't run functions to

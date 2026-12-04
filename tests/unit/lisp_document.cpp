@@ -1,6 +1,6 @@
 /// @file
 /// Unit tests for programs in the document (RFC 0005, stage 2; VERSION_CONTROL.md, "Programs"): loading, version
-/// control on `/program/...`, review by what is built, the keyword edit and authors, with the attacks written as an
+/// control under `/program`, review by what is built, the keyword edit and authors, with the attacks written as an
 /// attacker would.
 
 #include "FeatureManifest.hpp"

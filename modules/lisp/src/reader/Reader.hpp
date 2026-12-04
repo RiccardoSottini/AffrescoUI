@@ -97,8 +97,8 @@ private:
 	/// @return The form.
 	/// @throws LispError Where the language doesn't read it.
 	Value hashForm(const Token& token, int depth);
-	/// Reads a function literal, `#(...)` (ReaderForms.cpp): `(fn [% %2 ... & %&] (...))`, as many parameters
-	/// as the highest one its body uses.
+	/// Reads a function literal, `#(...)` (ReaderForms.cpp), as an `fn` form with as many parameters as the highest one
+	/// its body uses. The form is `(fn [% %2 ... & %&] (...))`.
 	/// @param token The `#(` token, its bracket still to read.
 	/// @param depth How many forms hold it.
 	/// @return The `fn` form, at the place of its '#'.
@@ -193,7 +193,7 @@ private:
 	LambdaParameters* lambda_ = nullptr; ///< The function literal being read, if any; it lives on lambda()'s stack.
 };
 
-/// Tells whether a word can be a symbol: ASCII letters, digits and `_ . @ $ - + * / < > = ! ? & %`, not starting
+/// Tells whether a word can be a symbol: ASCII letters, digits, a dot and `_ @ $ - + * / < > = ! ? & %`, not starting
 /// with a digit, or with a sign or a dot and a digit.
 /// @param text The word.
 /// @return true if it can.

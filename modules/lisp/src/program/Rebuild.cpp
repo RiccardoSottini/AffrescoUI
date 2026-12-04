@@ -82,8 +82,8 @@ struct PartBuilt {
 	std::size_t compiled = 0;                          ///< The definitions it loaded.
 };
 
-/// Calls a function with each word of a text, each word's part before a `.` or `/`, and a qualified word's
-/// name after its `/` (`board/render` is the global `render`): what its code may use.
+/// Calls a function with each word of a text, each word's part before a dot or `/`, and a qualified word's name after
+/// its `/` (`board/render` is the global `render`): what its code may use.
 /// @param text The text.
 /// @param function The function.
 void forEachWord(std::string_view text, const std::function<void(std::string_view)>& function) {
