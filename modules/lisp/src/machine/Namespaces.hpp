@@ -26,9 +26,9 @@ namespace affresco::lisp {
 class Machine;
 struct Entry;
 
-/// Aliases by name, to the namespace each stands for.
+/// @brief Aliases by name, to the namespace each stands for.
 using AliasMap = std::map<std::string, std::string, std::less<>>;
-/// Each file's definitions' addresses, by file: what a file's namespace holds (applyNamespaces()).
+/// @brief Each file's definitions' addresses, by file: what a file's namespace holds (applyNamespaces()).
 using DefinitionsByFile = std::map<std::string, std::set<std::string, std::less<>>, std::less<>>;
 
 /// @brief A namespace of the program's files: the file that declares it, and what that file defines.
@@ -121,7 +121,7 @@ struct NamespaceDeclaration {
 	std::vector<Required> required; ///< What it requires, in the order written.
 };
 
-/// The language's namespaces, which a file requires without a file of the program.
+/// @brief The language's namespaces, which a file requires without a file of the program.
 inline constexpr std::array<std::string_view, 3> languageNamespaces = {"clojure.core", "clojure.set", "clojure.string"};
 
 /// @brief Reads an `ns` form: `(ns name "doc"? (:require spec...)...)`.

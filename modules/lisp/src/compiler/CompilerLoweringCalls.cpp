@@ -23,7 +23,8 @@ namespace affresco::lisp {
 
 namespace {
 
-/// The language's functions of one argument that an expression writes as an operator around it: `(inc x)` is `(x + 1)`.
+/// @brief The language's functions of one argument that an expression writes as an operator around it: `(inc x)`
+/// is `(x + 1)`.
 constexpr std::array<AroundOperator, 11> aroundFunctions{{{"inc", "(", " + 1)"},
                                                           {"dec", "(", " - 1)"},
                                                           {"nil?", "(", " == null)"},
@@ -44,7 +45,7 @@ struct SameFunction {
 	std::size_t most = 1;        ///< The most.
 };
 
-/// Those functions.
+/// @brief The language's functions an expression has under its own name, with the same arguments.
 constexpr std::array<SameFunction, 17> sameFunctions{{{"count", "length", 1, 1},
                                                       {"range", "range", 1, 1},
                                                       {"sort", "sort", 1, 1},

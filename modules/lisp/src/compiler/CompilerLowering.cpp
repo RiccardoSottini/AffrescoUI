@@ -30,7 +30,7 @@ struct InfixOperator {
 	std::size_t most = 2;        ///< The most.
 };
 
-/// The language's operators an expression has. Another count of operands is a call of the language's function.
+/// @brief The language's operators an expression has. Another count of operands is a call of the language's function.
 constexpr std::array<InfixOperator, 14> infixOperators{{{"=", "==", 2, 2},
                                                         {"not=", "!=", 2, 2},
                                                         {"<", "<", 2, 2},
@@ -46,7 +46,7 @@ constexpr std::array<InfixOperator, 14> infixOperators{{{"=", "==", 2, 2},
                                                         {"or", "||", 1, 16},
                                                         {"or-else", "??", 2, 16}}};
 
-/// Those operators.
+/// @brief The language's operators of one operand an expression has, written around it: `(not x)` is `!(x)`.
 constexpr std::array<AroundOperator, 3> aroundOperators{{{"not", "!(", ")"},
                                                          {"truthy?", "!(!(", "))"}, // an expression's own truth
                                                          {"-", "-(", ")"}}};
@@ -59,8 +59,8 @@ bool isDescendingSort(const Value& form) {
 	       form.at(2).text() == ">";
 }
 
-/// The functions of `clojure.string` the language also has bare, lowered as those. Not `join`: on nil the function
-/// gives "", the expression an error (reference/bindings.md).
+/// @brief The functions of `clojure.string` the language also has bare, lowered as those. Not `join`: on nil the
+/// function gives "", the expression an error (reference/bindings.md).
 constexpr std::array<std::string_view, 2> sameAsBare = {"lower-case", "upper-case"};
 
 /// @brief A function on each item, and what its function is given, in order: `(reduce (fn [acc x] ...) init list)`.
@@ -71,7 +71,7 @@ struct ItemFunction {
 	std::size_t parameters = 1;            ///< How many the function takes.
 };
 
-/// Those functions.
+/// @brief The functions on each item an expression has, and what it calls their function's parameters.
 constexpr std::array<ItemFunction, 8> itemFunctions{{{"filter", "filter", {"it", "index"}, 2},
                                                      {"remove", "filter", {"it", "index"}, 2},
                                                      {"map", "map", {"it", "index"}, 2},
@@ -99,7 +99,7 @@ std::string membersText(std::string_view members) {
 	return text;
 }
 
-/// What a value the build works out counts for in that text: its own text is known only at the build.
+/// @brief What a value the build works out counts for in that text: its own text is known only at the build.
 constexpr std::size_t workedPartSize = 16;
 
 /// @brief Tells whether a character may stand outside brackets and quotes in one term.

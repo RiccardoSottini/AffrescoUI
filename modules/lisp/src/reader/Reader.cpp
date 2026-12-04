@@ -34,8 +34,8 @@ LispError placed(const notation::NotationError& error, const std::string& file, 
 /// @return true if it is.
 constexpr bool isDigit(char c) noexcept { return c >= '0' && c <= '9'; }
 
-/// @brief Tells whether a character may be in a word the printer writes as a symbol: a letter, a digit, or one of
-/// `_.@$-+*/<>=!?&%`.
+/// @brief Tells whether a character may be in a word the printer writes as a symbol: a letter, a digit, a slash, or
+/// one of `_.@$-+*<>=!?&%`.
 /// @param c The character.
 /// @return true if it may.
 constexpr bool isSymbolCharacter(char c) noexcept {

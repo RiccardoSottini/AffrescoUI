@@ -32,7 +32,7 @@ Value asProperty(Machine& machine, const Value& value) {
 	return machine.heap.string("{{" + pathExpression(value.text()) + "}}");
 }
 
-/// @brief `%symbolic?`: whether one of the values is a name of the running app. @param machine The machine.
+/// @brief `%symbolic?`: whether one of the values is a name of the running app.
 /// @param arguments The values. @return true if one is a symbol.
 Value symbolic(Machine& /*machine*/, Arguments arguments) {
 	return Value::boolean(std::ranges::any_of(arguments, [](const Value& v) { return v.kind() == Kind::Symbol; }));
@@ -54,7 +54,6 @@ Value asName(Machine& machine, Arguments arguments) {
 }
 
 /// @brief `or-else`: the first value that isn't nil, as an expression's `??`.
-/// @param machine The machine.
 /// @param arguments The values, at least one.
 /// @return It, or nil.
 Value orElse(Machine& /*machine*/, Arguments arguments) {
@@ -251,7 +250,6 @@ Problem arityProblem(std::vector<std::int64_t> fixed, std::optional<std::int64_t
 }
 
 /// @brief `%arity`: which clause of a function of many arities takes its arguments (Compiler::arities()).
-/// @param machine The machine.
 /// @param arguments The arguments, a vector; each clause's count, a vector of n, or -(n + 1) for n then '&'; the
 /// function's name, or nil.
 /// @return The clause's index.
@@ -285,8 +283,8 @@ Value repeatTimes(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::vector<Value>(size, arguments[1]));
 }
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%arity", arity},
     {"%as-name", asName},

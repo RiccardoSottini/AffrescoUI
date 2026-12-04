@@ -42,9 +42,9 @@ void needAtLeast(Arguments arguments, std::size_t least, std::string_view functi
 /// @brief An arithmetic operator.
 enum class Arithmetic : std::uint8_t { Add, Subtract, Multiply };
 
-/// The highest integer.
+/// @brief The highest integer.
 constexpr std::int64_t highestInteger = std::numeric_limits<std::int64_t>::max();
-/// The lowest integer.
+/// @brief The lowest integer.
 constexpr std::int64_t lowestInteger = std::numeric_limits<std::int64_t>::min();
 
 /// @brief Tells whether a product of two integers fits one.
@@ -518,8 +518,8 @@ Value shiftLeft(Machine& /*machine*/, Arguments arguments) { return shifted(argu
 /// @brief `bit-shift-right`. @param arguments An integer and how many places. @return It shifted right.
 Value shiftRight(Machine& /*machine*/, Arguments arguments) { return shifted(arguments, false); }
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"*", multiply},
     {"+", add},

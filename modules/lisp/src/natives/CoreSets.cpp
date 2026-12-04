@@ -76,7 +76,7 @@ Value setOfVector(Machine& machine, Arguments arguments) {
 	return asSet(machine, arguments[0], "%set-of");
 }
 
-/// @brief `set?`. @param machine The machine. @param arguments A value. @return Whether it is a set.
+/// @brief `set?`. @param arguments A value. @return Whether it is a set.
 Value isSet(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 1, "set?");
 	return Value::boolean(arguments[0].kind() == Kind::Set);
@@ -255,15 +255,16 @@ Value mapInvert(Machine& machine, Arguments arguments) {
 	return conjMap(machine, pairs);
 }
 
-/// The namespace's functions that take a function, written in the language so that it runs on the machine's stack.
+/// @brief The namespace's functions that take a function, written in the language so that it runs on the machine's
+/// stack.
 constexpr auto library = std::to_array<LibraryEntry>({
     {.name = "clojure.set/select",
 	 .source = R"lisp((defn clojure.set/select [pred xset] (into #{} (filter pred xset))))lisp",
 	 .takesFunctions = true},
 });
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%set", hashSet},
     {"%set-of", setOfVector},

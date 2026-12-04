@@ -17,11 +17,11 @@ namespace affresco::lisp {
 
 namespace {
 
-/// Most values the stack holds: its share of the memory, whatever the call depth.
+/// @brief Most values the stack holds: its share of the memory, whatever the call depth.
 constexpr std::size_t maxStack = std::size_t{1} << 22U;
-/// The stack a run leaves behind it, in values or frames: past this one is given back when its event ends.
+/// @brief The stack a run leaves behind it, in values or frames: past this one is given back when its event ends.
 constexpr std::size_t keptStack = std::size_t{1} << 14U;
-/// Most runs inside runs (a host's primitive calling back, macro expansion): each uses the native stack.
+/// @brief Most runs inside runs (a host's primitive calling back, macro expansion): each uses the native stack.
 constexpr std::size_t maxNestedRuns = 64;
 
 /// @brief Counts a nested run, for as long as it lasts.

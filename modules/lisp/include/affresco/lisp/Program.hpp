@@ -139,8 +139,8 @@ struct NodePlace {
 	std::uint32_t idColumn = 0; ///< The column its id's text starts at.
 };
 
-/// The address under which a file's `(ns ...)` form is kept with its entries (reference/namespaces.md): no definition
-/// has that name, and no revision may add, change or remove it (checkNamespacesKept()).
+/// @brief The address under which a file's `(ns ...)` form is kept with its entries (reference/namespaces.md): no
+/// definition has that name, and no revision may add, change or remove it (checkNamespacesKept()).
 inline constexpr std::string_view namespaceEntry = "ns";
 
 /// @brief A program: its entries, in the order given. What a definition means doesn't depend on where it is (macros are
@@ -298,9 +298,9 @@ private:
 	std::vector<Entry> entries_;                                  ///< See entries().
 	std::map<std::string, std::size_t> names_;                    ///< Where each entry is in entries_, by its name.
 	std::vector<std::pair<std::string, std::string>> namespaces_; ///< See namespaceForms().
-	/// For a program that holds only some of a program's entries (what a build in part loads): each file's definitions
-	/// in the whole program, so that its namespaces hold what the whole program's do; empty otherwise, and load() takes
-	/// them from the entries.
+	/// @brief For a program that holds only some of a program's entries (what a build in part loads): each file's
+	/// definitions in the whole program, so that its namespaces hold what the whole program's do; empty otherwise, and
+	/// load() takes them from the entries.
 	std::map<std::string, std::set<std::string, std::less<>>, std::less<>> definedInWhole_;
 	std::vector<std::pair<std::string, Primitive>> primitives_;   ///< See definePure().
 	std::vector<Extension> extensions_;                           ///< See extensions().

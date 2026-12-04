@@ -68,8 +68,8 @@ struct PartPlan {
 	std::vector<std::optional<std::size_t>> before; ///< Each entry's definition in the record, if it had one.
 	std::vector<bool> changed;  ///< Each entry's text, file or author differs from the record's, or it is new.
 	std::vector<bool> affected; ///< Each entry runs: it changed, or uses one that did, or one that went.
-	/// Each entry is loaded: it runs, it is a macro, its name is the language's or a primitive's (which a library macro
-	/// may call), or what is loaded uses it.
+	/// @brief Each entry is loaded: it runs, it is a macro, its name is the language's or a primitive's (which a
+	/// library macro may call), or what is loaded uses it.
 	std::vector<bool> loaded;
 	std::vector<std::string> removed; ///< The definitions the record has and the program doesn't.
 };

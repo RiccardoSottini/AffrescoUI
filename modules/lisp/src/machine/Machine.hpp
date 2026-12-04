@@ -26,9 +26,9 @@
 
 namespace affresco::lisp {
 
-/// How deep a value is walked (compared, printed): deeper values are an error, not a native stack overflow.
+/// @brief How deep a value is walked (compared, printed): deeper values are an error, not a native stack overflow.
 inline constexpr int maxValueDepth = 1024;
-/// How deep a form is compiled, macro output included.
+/// @brief How deep a form is compiled, macro output included.
 inline constexpr int maxCompileDepth = 512;
 
 /// @brief A definition of the running program.
@@ -109,8 +109,9 @@ public:
 	Machine(Interpreter& owner, const Limits& limits);
 
 	Heap heap; ///< What values point at.
-	/// Gets, as a tree is made, each node with an id written out (Program::recordOrigins()): nullptr, as in every
-	/// ordinary build, records nothing. It points at the recording build's own list, which outlives the build.
+	/// @brief The list that gets, as a tree is made, each node with an id written out (Program::recordOrigins()):
+	/// nullptr, as in every ordinary build, records nothing. It points at the recording build's own list, which
+	/// outlives the build.
 	std::vector<NodeNote>* nodeNotes = nullptr;
 
 	/// @brief The interpreter it serves. @return It.
@@ -473,29 +474,58 @@ private:
 		return top;
 	}
 
+	/// @brief Runs Op::Const: pushes constant a. @param instruction The instruction.
 	void opConst(const Instruction& instruction);
+	/// @brief Runs Op::Local: pushes local a. @param instruction The instruction.
 	void opLocal(const Instruction& instruction);
+	/// @brief Runs Op::SetLocal: pops into local a. @param instruction The instruction.
 	void opSetLocal(const Instruction& instruction);
+	/// @brief Runs Op::Capture: pushes captured value a. @param instruction The instruction.
 	void opCapture(const Instruction& instruction);
+	/// @brief Runs Op::Self: pushes the function being run. @param instruction The instruction.
 	void opSelf(const Instruction& instruction);
+	/// @brief Runs Op::Global: pushes global a. @param instruction The instruction.
 	void opGlobal(const Instruction& instruction);
+	/// @brief Runs Op::Pop: drops the top. @param instruction The instruction.
 	void opPop(const Instruction& instruction);
+	/// @brief Runs Op::Jump: goes to a. @param instruction The instruction.
 	void opJump(const Instruction& instruction);
+	/// @brief Runs Op::JumpIfFalse: pops, and goes to a if it is false. @param instruction The instruction.
 	void opJumpIfFalse(const Instruction& instruction);
+	/// @brief Runs Op::JumpIfFalseKeep: goes to a if the top is false, else pops it.
+	/// @param instruction The instruction.
 	void opJumpIfFalseKeep(const Instruction& instruction);
+	/// @brief Runs Op::JumpIfTrueKeep: goes to a if the top is true, else pops it. @param instruction The instruction.
 	void opJumpIfTrueKeep(const Instruction& instruction);
+	/// @brief Runs Op::JumpIfNotNilKeep: goes to a if the top isn't nil, else pops it.
+	/// @param instruction The instruction.
 	void opJumpIfNotNilKeep(const Instruction& instruction);
+	/// @brief Runs Op::Call: calls with a arguments. @param instruction The instruction.
 	void opCall(const Instruction& instruction);
+	/// @brief Runs Op::TailCall: calls with a arguments, in place of the function being run.
+	/// @param instruction The instruction.
 	void opTailCall(const Instruction& instruction);
+	/// @brief Runs Op::Return: returns the top. @param instruction The instruction.
 	void opReturn(const Instruction& instruction);
+	/// @brief Runs Op::Closure: pushes a closure of function a. @param instruction The instruction.
 	void opClosure(const Instruction& instruction);
+	/// @brief Runs Op::BuildList: replaces the top a values by a list. @param instruction The instruction.
 	void opBuildList(const Instruction& instruction);
+	/// @brief Runs Op::BuildVector: replaces the top a values by a vector. @param instruction The instruction.
 	void opBuildVector(const Instruction& instruction);
+	/// @brief Runs Op::BuildMap: replaces the top 2a values by a map. @param instruction The instruction.
 	void opBuildMap(const Instruction& instruction);
+	/// @brief Runs Op::Splice: marks the top to be spread by the build that takes it.
+	/// @param instruction The instruction.
 	void opSplice(const Instruction& instruction);
+	/// @brief Runs Op::Recur: pops a values into the locals from b. @param instruction The instruction.
 	void opRecur(const Instruction& instruction);
+	/// @brief Runs Op::Throw: raises the top, or raises again a condition a `finally` kept.
+	/// @param instruction The instruction.
 	void opThrow(const Instruction& instruction);
+	/// @brief Runs Op::TryBegin: starts handling a condition at a. @param instruction The instruction.
 	void opTryBegin(const Instruction& instruction);
+	/// @brief Runs Op::TryEnd: ends the last Op::TryBegin. @param instruction The instruction.
 	void opTryEnd(const Instruction& instruction);
 
 	Interpreter& owner_;              ///< See owner().
@@ -514,12 +544,12 @@ private:
 	bool pure_ = false;               ///< See setPure().
 	std::deque<Global> globalCells_;  ///< The cells: their addresses stay.
 	CellIndex globals_;               ///< The cells by name.
-	/// See languageGlobal().
+	/// @brief The language's own cells (languageGlobal()): their addresses stay.
 	std::deque<Global> languageCells_;
 	CellIndex language_;                                       ///< languageCells_ by name.
 	std::array<std::span<const LazyNative>, 8> lazyNatives_{}; ///< See defineLazyNatives(): an empty span is no table.
-	/// The lazy natives made so far: outside the heap, so that one first called in an event's region goes on being
-	/// there when the region goes, and costs no program's budget.
+	/// @brief The lazy natives made so far: outside the heap, so that one first called in an event's region goes on
+	/// being there when the region goes, and costs no program's budget.
 	std::deque<NativeObject> lazyMade_;
 	Namespaces namespaces_;                                               ///< See namespaces().
 	std::vector<std::unique_ptr<Definition>> definitions_;                ///< See definitions().
@@ -537,14 +567,17 @@ private:
 	const AuthorSet* noAuthors_ = nullptr;                                                   ///< See noAuthors().
 };
 
-/// @brief Registers the language's own functions (CoreNumbers.cpp, CoreCollections.cpp, CoreText.cpp).
+/// @brief Registers the language's own functions on numbers and truth (CoreNumbers.cpp).
 /// @param machine The machine.
 void defineNumbers(Machine& machine);
-/// @copydoc defineNumbers
+/// @brief Registers the language's own functions on lists, vectors and maps (CoreCollections.cpp).
+/// @param machine The machine.
 void defineCollections(Machine& machine);
-/// @copydoc defineNumbers
+/// @brief Registers the language's own functions on text (CoreText.cpp).
+/// @param machine The machine.
 void defineText(Machine& machine);
-/// @copydoc defineNumbers
+/// @brief Registers the language's own functions for building views (CoreViews.cpp).
+/// @param machine The machine.
 void defineViews(Machine& machine);
 /// @brief Registers the functions the language writes in itself (Prelude.cpp), as entries of the library
 /// (Library.hpp).

@@ -18,7 +18,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// The helpers, which work at expansion: functions of the library, compiled the first time a macro calls one.
+/// @brief The helpers, which work at expansion: functions of the library, compiled the first time a macro calls one.
 constexpr auto helpers = std::to_array<LibraryEntry>({
     // One step of a threading form: the value as a call's first argument, or its last; a bare word is called
     {.name = "%thread", .source = R"lisp((defn %thread [step value last]
@@ -172,7 +172,7 @@ constexpr auto helpers = std::to_array<LibraryEntry>({
 	 .takesFunctions = true},
 });
 
-/// The forms, each a macro of the library.
+/// @brief The forms, each a macro of the library.
 constexpr auto forms = std::to_array<LibraryEntry>({
     {.name = "->", .source = R"lisp((defmacro -> [value & steps] (%thread-all value steps false)))lisp", .macro = true},
     {.name = "->>",

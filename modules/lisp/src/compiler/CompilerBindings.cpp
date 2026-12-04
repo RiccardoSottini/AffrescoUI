@@ -96,11 +96,11 @@ std::string joinedText(std::string text) {
 
 namespace {
 
-/// The special forms that choose among what they are given: what those read is what they need.
+/// @brief The special forms that choose among what they are given: what those read is what they need.
 constexpr std::array<std::string_view, 5> choosingForms = {"if", "and", "or", "cond", "when"};
 
-/// The special forms a binding compiles as they are written, since what they are given may read the app: the choosing
-/// forms, `fn` and `let`.
+/// @brief The special forms a binding compiles as they are written, since what they are given may read the app: the
+/// choosing forms, `fn` and `let`.
 constexpr std::array<std::string_view, 7> formsCompiledAsWritten = {"if", "and", "or", "cond", "when", "fn", "let"};
 
 /// @brief Looks at a global a function reaches by name: whether it needs the running app itself, and the code it runs,

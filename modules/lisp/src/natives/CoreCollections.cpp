@@ -614,8 +614,8 @@ Value comesBefore(Machine& /*machine*/, Arguments arguments) {
 	throw Problem("a comparator gives a boolean or a number, and gave " + std::string(describeKind(result)));
 }
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%before?", comesBefore},
     {"%drop", patternRest},

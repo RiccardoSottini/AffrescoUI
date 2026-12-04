@@ -28,12 +28,12 @@ namespace affresco::lisp {
 
 namespace {
 
-/// How many a thread keeps once a section with features' files is built: a revision on an app with eight features
-/// judges each feature's program alone (Composition) and the app's effective program before and after, twice for a
-/// proposal's rebase.
+/// @brief How many a thread keeps once a section with features' files is built: a revision on an app with eight
+/// features judges each feature's program alone (Composition) and the app's effective program before and after, twice
+/// for a proposal's rebase.
 constexpr std::size_t keptFeatureBuilds = 24;
 
-/// The prefix of the files a feature's program brings into an effective program.
+/// @brief The prefix of the files a feature's program brings into an effective program.
 constexpr std::string_view featuresPrefix = "features/";
 
 /// @brief How many sections builtProgram() built on this thread (programBuilds()).
@@ -50,7 +50,7 @@ std::size_t& keptLimit() noexcept {
 	return limit;
 }
 
-/// What a program can't build: what is read when a file is, or what only a revision brings.
+/// @brief What a program can't build: what is read when a file is, or what only a revision brings.
 constexpr std::array<std::string_view, 5> unbuildable = {"include", "assets", "features", "program", "$schema"};
 
 } // namespace
@@ -262,8 +262,8 @@ void checkProgramShape(const json& section) {
 
 namespace {
 
-/// How many definitions' places are kept, about 4 MB at most: ten times every example's definitions together. Past
-/// that, the places are forgotten at once, and an error in a definition read before says its line within it.
+/// @brief How many definitions' places are kept, about 4 MB at most: ten times every example's definitions together.
+/// Past that, the places are forgotten at once, and an error in a definition read before says its line within it.
 constexpr std::size_t keptPlaces = 1U << 16U;
 
 /// @brief Where the definitions read from files lately start in them, so that programOf() gives a definition its
@@ -323,7 +323,8 @@ json sourceDocument(std::string_view text, const std::string& file, std::string_
 
 namespace {
 
-/// Lisp files read, kept for the process by their exact text, file and name: an app reads its files each time it opens.
+/// @brief Lisp files read, kept for the process by their exact text, file and name: an app reads its files each time it
+/// opens.
 constexpr std::size_t keptDocumentBytes = 64U << 20U;
 
 /// @brief The Lisp files read lately (readDocument() is pure: the same text, file and name give the same value).

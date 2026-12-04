@@ -491,7 +491,7 @@ void Machine::ensureCompiled(Global& cell) {
 	if(!cell.pending)
 		throw Problem("\"" + notation::Lexer::excerpt(cell.name) + "\" is used while it is being compiled");
 	const std::function<void()> pending = std::exchange(cell.pending, nullptr);
-	/// A use after the compile failed says so, not that it is still being compiled.
+	// A use after the compile failed says so, not that it is still being compiled
 	const auto failed = [&cell](const std::string& message, bool exhausted) {
 		if(cell.state != Global::State::Deferred || cell.pending) return; // something else defined it meanwhile
 		const std::string said =
@@ -516,17 +516,16 @@ const Definition* Machine::definition(std::string_view name) const {
 }
 
 Value Machine::expand(Global& macro, std::span<const Value> arguments, Place place) {
-	/// Keeps macro expansion on its own budget, until it ends.
+	// Keeps macro expansion on its own budget, until it ends
 	class OnMacroBudget {
 	public:
-		/// @brief Goes on the macro budget, unless an expansion around this one already did.
-		/// @param machine The machine.
+		// Puts the machine on the macro budget, unless an expansion around this one already did
 		explicit OnMacroBudget(Machine& machine) : machine_(machine), outer_(!machine.expanding_) {
 			if(!outer_) return;
 			saved_ = std::exchange(machine_.budget_.operations, machine_.macroOperations_);
 			machine_.expanding_ = true;
 		}
-		/// @brief Goes back to the budget it was on.
+		// Goes back to the budget it was on
 		~OnMacroBudget() {
 			if(!outer_) return;
 			machine_.macroOperations_ = std::exchange(machine_.budget_.operations, saved_);

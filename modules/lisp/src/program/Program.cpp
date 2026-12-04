@@ -232,7 +232,7 @@ std::optional<std::string> firstUnquote(std::string_view text) {
 
 namespace {
 
-/// The forms at the top level of a text, counted from its tokens as they come, up to two.
+/// @brief The forms at the top level of a text, counted from its tokens as they come, up to two.
 class TopForms {
 public:
 	/// @brief Takes the next token.
@@ -267,7 +267,7 @@ public:
 	[[nodiscard]] bool startsWithDefinition() const { return isDefinitionWord(head_) || head_ == "ns"; }
 
 private:
-	/// @brief Takes a 'x, `x or ~x: at the top, the form it prefixes is the same form.
+	/// @brief Takes a prefix (a quote, a backquote, `~` or `~@`): at the top, the form it prefixes is the same form.
 	/// @return true once a second form starts.
 	bool prefix() {
 		if(depth_ == 0 && !prefixed_ && ++forms_ == 2) return true;

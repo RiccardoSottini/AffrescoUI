@@ -15,7 +15,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// The functions, in the order they use each other.
+/// @brief The functions, in the order they use each other.
 constexpr auto prelude = std::to_array<LibraryEntry>({
     {.name = "identity", .source = R"lisp((defn identity [x] x))lisp"},
     {.name = "second", .source = R"lisp((defn second [coll] (first (rest coll))))lisp"},

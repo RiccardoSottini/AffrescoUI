@@ -129,8 +129,20 @@ public:
 	[[nodiscard]] const void* pointer() const noexcept { return bits_.pointer; }
 
 private:
-	/// The value's contents.
+	/// @brief The value's contents.
 	union Bits {
+		/// @var boolean
+		/// @brief A Boolean's value.
+		/// @var integer
+		/// @brief An Integer's value.
+		/// @var natural
+		/// @brief An Unsigned's value.
+		/// @var real
+		/// @brief A Float's value.
+		/// @var viewed
+		/// @brief The JSON a view holds.
+		/// @var pointer
+		/// @brief The interpreter's object any other value points at.
 		bool boolean;
 		std::int64_t integer;
 		std::uint64_t natural;
@@ -138,6 +150,8 @@ private:
 		const json* viewed;
 		const void* pointer;
 	};
+	/// @var bits_
+	/// @brief Its contents, read as kind_ and view_ say.
 	Kind kind_ = Kind::Nil; ///< See kind().
 	bool view_ = false;     ///< See isView().
 	Bits bits_{.natural = 0};

@@ -63,7 +63,7 @@ private:
 /// @brief What a build gathers: the tree's parts, each in its order.
 struct BuiltParts {
 	json main = json::object(); ///< `defscreen main`'s properties and `root`.
-	/// Each section's members (`screens`, `actions`, `keys`, `settings`, and what `defstate`, `defcomputed`,
+	/// @brief Each section's members (`screens`, `actions`, `keys`, `settings`, and what `defstate`, `defcomputed`,
 	/// `defpart`, `defdefaults`... add to), each in the order of its definitions.
 	std::map<std::string, Section> sections;
 	std::map<std::string, json> values; ///< What `defpart` gives that isn't a map: a list joins, a value is given once.

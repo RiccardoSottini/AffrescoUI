@@ -162,7 +162,7 @@ Value selectKeys(Machine& machine, Arguments arguments) {
 	return map.made();
 }
 
-/// The functions written in the language, in the order they use each other.
+/// @brief The functions written in the language, in the order they use each other.
 constexpr auto functions = std::to_array<LibraryEntry>({
     {.name = "mapv",
 	 .source = R"lisp((defn mapv [f coll & colls] (apply map f coll colls)))lisp",
@@ -328,8 +328,8 @@ constexpr auto functions = std::to_array<LibraryEntry>({
 	 .takesFunctions = true},
 });
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%group-by", groupBy},
     {"%map-of", mapOfKeys},

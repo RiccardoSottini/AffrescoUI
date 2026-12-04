@@ -88,7 +88,7 @@ std::optional<std::string_view> Machine::resolveQualified(std::string_view word,
 
 namespace {
 
-/// The most specs one `ns` form requires: an app has tens of files.
+/// @brief The most specs one `ns` form requires: an app has tens of files.
 constexpr std::size_t maxRequired = 256;
 
 /// @brief Fails, naming the place.

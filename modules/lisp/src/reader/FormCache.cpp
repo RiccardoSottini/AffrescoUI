@@ -21,9 +21,9 @@ namespace affresco::lisp {
 
 namespace {
 
-/// What the kept texts and their forms cost, at most, in bytes: the largest apps' programs are well under it.
+/// @brief What the kept texts and their forms cost, at most, in bytes: the largest apps' programs are well under it.
 constexpr std::size_t keptBytes = 32U << 20U;
-/// A text longer than this is read each time: one definition that large is rare, and would crowd out the others.
+/// @brief A text longer than this is read each time: one definition that large is rare, and would crowd out the others.
 constexpr std::size_t largestKept = 1U << 20U;
 
 /// @brief A form read once, in a heap of its own that nothing changes afterwards.

@@ -79,9 +79,11 @@ private:
 	};
 	/// @brief What a variable name is.
 	struct Variable {
+		/// @brief Where a name is found: nowhere among the function's, a local, a capture, or the function itself.
 		enum class Kind : std::uint8_t { None, Local, Capture, Self } kind = Kind::None; ///< Where it is.
 		std::uint32_t index = 0;                                                         ///< Its index there.
 	};
+	/// @brief What compiles a special form (specialForms()).
 	using SpecialForm = void (Compiler::*)(const Value&, Position);
 	/// @brief A part of a binding's text: text as it is, or a form the build works out.
 	struct BindingPart {
@@ -459,18 +461,41 @@ private:
 	bool lowerCalledValue(const Value& form, int depth, std::vector<BindingPart>& parts);
 
 	// The special forms (CompilerForms.cpp)
+	/// @brief Compiles `(quote form)`: the form itself, as a constant.
+	/// @param form The form. @param position What can follow it.
 	void formQuote(const Value& form, Position position);
+	/// @brief Compiles a backquoted template: values in a function, the tree with its bindings in a view.
+	/// @param form The form. @param position What can follow it.
 	void formBackquote(const Value& form, Position position);
+	/// @brief Compiles `(if test then else)`. @param form The form. @param position What can follow it.
 	void formIf(const Value& form, Position position);
+	/// @brief Compiles `(do form ...)`: each form, the value of the last.
+	/// @param form The form. @param position What can follow it.
 	void formDo(const Value& form, Position position);
+	/// @brief Compiles `(when test form ...)`: nil when the test is false.
+	/// @param form The form. @param position What can follow it.
 	void formWhen(const Value& form, Position position);
+	/// @brief Compiles `(cond test form ...)`, pairs of a test and a form; `:else` always holds.
+	/// @param form The form. @param position What can follow it.
 	void formCond(const Value& form, Position position);
+	/// @brief Compiles `(and form ...)`: the first false value, or the last; true with none.
+	/// @param form The form. @param position What can follow it.
 	void formAnd(const Value& form, Position position);
+	/// @brief Compiles `(or form ...)`: the first true value, or the last; nil with none.
+	/// @param form The form. @param position What can follow it.
 	void formOr(const Value& form, Position position);
+	/// @brief Compiles `(let [name value ...] form ...)`. @param form The form. @param position What can follow it.
 	void formLet(const Value& form, Position position);
+	/// @brief Compiles `(loop [name value ...] form ...)`, which `recur` goes back to.
+	/// @param form The form. @param position What can follow it.
 	void formLoop(const Value& form, Position position);
+	/// @brief Compiles `(recur value ...)`, in tail position of a loop or a function.
+	/// @param form The form. @param position What can follow it.
 	void formRecur(const Value& form, Position position);
+	/// @brief Compiles `(fn ...)` into a closure. @param form The form. @param position What can follow it.
 	void formFn(const Value& form, Position position);
+	/// @brief Compiles `(try form ... (catch ...) (finally ...))`.
+	/// @param form The form. @param position What can follow it.
 	void formTry(const Value& form, Position position);
 	/// @brief Compiles a try's body and its catch, `(catch name form ...)` or `(catch Class name form ...)`.
 	/// @param form The try.
@@ -484,10 +509,19 @@ private:
 	/// @param end Past the last.
 	/// @param position Where the last is.
 	void compileForms(const Value& form, std::size_t from, std::size_t end, Position position);
+	/// @brief Compiles `(throw value)`. @param form The form. @param position What can follow it.
 	void formThrow(const Value& form, Position position);
+	/// @brief Compiles `(%map key value ...)`, what the reader makes of a map whose keys are worked out.
+	/// @param form The form. @param position What can follow it.
 	void formMap(const Value& form, Position position);
+	/// @brief Refuses a form that goes elsewhere (`catch`, `unquote`, a definition, `include`), saying where.
+	/// @param form The form. @param position What can follow it.
 	void formMisplaced(const Value& form, Position position);
+	/// @brief Compiles `repeat`: a view's nodes for each item of a list, or Clojure's `(repeat n x)`.
+	/// @param form The form. @param position What can follow it.
 	void formRepeat(const Value& form, Position position);
+	/// @brief Compiles `(%view form)`: the form as a view's value.
+	/// @param form The form. @param position What can follow it.
 	void formView(const Value& form, Position position);
 	/// @brief Reads `repeat`'s options after its item's name and its list, `:index name :key form`, and checks the
 	/// names are plain.
@@ -650,8 +684,8 @@ private:
 	bool compilingHead_ = false;  ///< Compiling a call's head: a word there is the function, never a variable.
 	bool functionArgument_ = false; ///< Checking an argument of a function that takes functions (CompilerBindings.cpp).
 	bool symbolic_ = false;         ///< Writing a binding where the locals hold names of the running app.
-	/// The form lowerForm() is writing is a test, whose truth alone is read: a set called there may be written as a
-	/// membership test, where its value, the member, is another than the expression's.
+	/// @brief The form lowerForm() is writing is a test, whose truth alone is read: a set called there may be written
+	/// as a membership test, where its value, the member, is another than the expression's.
 	bool test_ = false;
 	std::vector<Rename> renames_;             ///< The parameters of the functions a binding is writing, innermost last.
 	unsigned itemsRead_ = 0;                  ///< The items the text being written reads (itemBit()), for Rename::uses.

@@ -26,7 +26,7 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// The most arguments a function that takes any number of them is counted against.
+/// @brief The most arguments a function that takes any number of them is counted against.
 constexpr std::size_t any = static_cast<std::size_t>(-1);
 
 /// @brief A count or an index a function is given.
@@ -160,8 +160,7 @@ void needStack(const Value& value, std::string_view function) {
 		              std::string(describeKind(value)));
 }
 
-/// @brief `peek`. @param machine The machine. @param arguments A list, a vector or nil. @return A vector's last item,
-/// a list's first, or nil.
+/// @brief `peek`. @param arguments A list, a vector or nil. @return A vector's last item, a list's first, or nil.
 Value peek(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 1, "peek");
 	const Value& items = arguments[0];
@@ -458,8 +457,7 @@ Value listStar(Machine& machine, Arguments arguments) {
 	return made.empty() ? Value() : machine.heap.sequence(Kind::List, std::move(made));
 }
 
-/// @brief `not-empty`. @param machine The machine. @param arguments A collection, a string or nil. @return It, or nil
-/// when it has nothing.
+/// @brief `not-empty`. @param arguments A collection, a string or nil. @return It, or nil when it has nothing.
 Value notEmpty(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 1, "not-empty");
 	const Value& value = arguments[0];
@@ -538,8 +536,8 @@ Value columns(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%columns", columns},
     {"butlast", butLast},

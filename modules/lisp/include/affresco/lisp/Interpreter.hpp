@@ -87,11 +87,11 @@ struct CallContext {
 	std::string_view primitive;           ///< Its name.
 	std::string_view capability;          ///< The capability it needs, or "".
 	std::span<const std::string> authors; ///< Every author on the stack (Interpreter::authorsOnStack()).
-	/// Every author whose code has run since the outermost call began, those that returned too: what such code gave
-	/// back (a function, a name to run) is in what is running now, so it is what a host weighs authority by.
+	/// @brief Every author whose code has run since the outermost call began, those that returned too: what such code
+	/// gave back (a function, a name to run) is in what is running now, so it is what a host weighs authority by.
 	std::span<const std::string> ran;
 	Place place; ///< The call.
-	/// The text its first argument is, when the code that calls it names it with that text written out there
+	/// @brief The text its first argument is, when the code that calls it names it with that text written out there
 	/// (`(invoke "files.read")`, Program::namedCalls()); else empty. What such code reaches by that name is in its own
 	/// text, so a host may judge it by what was judged of that text, as a step written in a document is.
 	std::string_view named;
@@ -104,10 +104,10 @@ using Gate = std::function<void(const CallContext&)>;
 struct Primitive {
 	std::string capability{}; ///< What it needs, for the gate: "" if it needs nothing.
 	bool pure = false;        ///< It reads and changes nothing outside its arguments, so build code may call it.
-	/// No definition of a program may take its name: code calling it means it in every file, a shared add-on's too
-	/// (an expression's function, `now`), as a definition would replace it for all of them.
+	/// @brief No definition of a program may take its name: code calling it means it in every file, a shared add-on's
+	/// too (an expression's function, `now`), as a definition would replace it for all of them.
 	bool reserved = false;
-	/// What it does. It must not keep its span. It may throw Refusal.
+	/// @brief What it does. It must not keep its span. It may throw Refusal.
 	std::function<Value(Interpreter&, std::span<const Value>)> call{};
 };
 

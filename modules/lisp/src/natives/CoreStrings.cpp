@@ -25,16 +25,16 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// The namespace's functions the language has bare, by their bare names.
+/// @brief The namespace's functions the language has bare, by their bare names.
 constexpr std::array<std::string_view, 3> sameAsBare = {"join", "lower-case", "upper-case"};
 
-/// What the trimming functions take away: spaces, tabs and line breaks.
+/// @brief What the trimming functions take away: spaces, tabs and line breaks.
 constexpr std::string_view spaces = " \t\n\r";
 
-/// What `trim-newline` takes away.
+/// @brief What `trim-newline` takes away.
 constexpr std::string_view lineBreaks = "\n\r";
 
-/// What `#"..."` reads as, in this language: `:id "..."`, a node's id (Reader.cpp).
+/// @brief What `#"..."` reads as, in this language: `:id "..."`, a node's id (Reader.cpp).
 constexpr std::string_view idKeyword = "id";
 
 /// @brief Finds a part in a text in time linear in both, by Knuth, Morris and Pratt's method, so that no text and
@@ -274,7 +274,7 @@ Value replaceFirst(Machine& machine, Arguments arguments) {
 /// @param text The text.
 /// @param separator The separator.
 /// @param limit The limit.
-/// @param lines Each piece before a separator also loses a '\r' it ends with (`split-lines`).
+/// @param lines Each piece before a separator also loses a carriage return it ends with (`split-lines`).
 /// @return The pieces, strings.
 std::vector<Value> pieces(Machine& machine, std::string_view text, std::string_view separator, std::int64_t limit,
                           bool lines) {
@@ -384,7 +384,8 @@ Value reversed(Machine& machine, Arguments arguments) {
 	return machine.heap.string(out);
 }
 
-/// The namespace's own functions, by their globals' names, sorted: made on first use (Machine::defineLazyNatives()).
+/// @brief The namespace's own functions, by their globals' names, sorted: made on first use
+/// (Machine::defineLazyNatives()).
 constexpr auto natives = std::to_array<LazyNative>({
     {"clojure.string/blank?", blank},
     {"clojure.string/capitalize", capitalize},

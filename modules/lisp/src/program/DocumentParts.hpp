@@ -12,7 +12,7 @@
 
 namespace affresco::lisp {
 
-/// How many sections' builds a thread keeps: a revision judges two, a proposal's rebase two more.
+/// @brief How many sections' builds a thread keeps: a revision judges two, a proposal's rebase two more.
 inline constexpr std::size_t keptBuilds = 4;
 
 /// @brief An error about a definition, with no place in a file.

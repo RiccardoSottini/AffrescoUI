@@ -20,15 +20,16 @@ struct AroundOperator {
 	std::string_view close; ///< What it writes after.
 };
 
-/// The longest a binding's text may be once its `let`s' names are written in. Each use of a name writes its value
-/// again, and nested `let`s multiply that, so counting the text made bounds the compiler's work whatever the input.
+/// @brief The longest a binding's text may be once its `let`s' names are written in. Each use of a name writes its
+/// value again, and nested `let`s multiply that, so counting the text made bounds the compiler's work whatever the
+/// input.
 inline constexpr std::size_t maxBindingText = 4000;
 
-/// What a binding says of a form it can't write, which is a choice or a function's work.
+/// @brief What a binding says of a form it can't write, which is a choice or a function's work.
 inline constexpr std::string_view notAnExpression =
     "a value read while the app runs is an expression or a call of a function: define a function for this";
 
-/// The functions on each item that read only the truth of what their function gives, so that its body is a test.
+/// @brief The functions on each item that read only the truth of what their function gives, so that its body is a test.
 /// Not `some`, which gives that value: its body is a test only where the `some` is one.
 inline constexpr std::array<std::string_view, 4> testingItemFunctions = {"filter", "remove", "find", "every?"};
 

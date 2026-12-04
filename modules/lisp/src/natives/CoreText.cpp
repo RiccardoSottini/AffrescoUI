@@ -222,7 +222,7 @@ Value joinedBinding(Machine& machine, Arguments arguments) {
 	return machine.heap.string(joinedText(std::string(text.text())));
 }
 
-/// The most a `format` directive's width or precision may be, so that a short pattern never makes a long text.
+/// @brief The most a `format` directive's width or precision may be, so that a short pattern never makes a long text.
 constexpr std::size_t mostFormatWidth = 1000;
 
 /// @brief A directive of `format`, as `%-05.2f` writes it.
@@ -399,7 +399,7 @@ Value errorData(Machine& /*machine*/, Arguments arguments) {
 	return arguments[0].kind() == Kind::Map ? arguments[0].lookup("data") : Value();
 }
 
-/// The longest text the `parse-` functions read a number from; a longer one is nil.
+/// @brief The longest text the `parse-` functions read a number from; a longer one is nil.
 constexpr std::size_t longestNumber = 40;
 
 /// @brief The text a `parse-` function reads, checked.
@@ -495,8 +495,8 @@ Value parseBoolean(Machine& /*machine*/, Arguments arguments) {
 	return {};
 }
 
-/// Functions made on first use (Machine::defineLazyNatives()), sorted by name: a program that never calls them doesn't
-/// pay for them when the machine starts.
+/// @brief Functions made on first use (Machine::defineLazyNatives()), sorted by name: a program that never calls them
+/// doesn't pay for them when the machine starts.
 constexpr auto lazyNatives = std::to_array<LazyNative>({
     {"%binding", bindingText},
     {"%expression", expressionPart},

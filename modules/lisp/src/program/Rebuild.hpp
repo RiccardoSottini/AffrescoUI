@@ -55,20 +55,21 @@ using NameUsers = std::multimap<std::string_view, std::size_t, std::less<>>; ///
 /// order of their entries).
 struct BuildRecord {
 	std::vector<std::shared_ptr<const DefinitionBuilt>> definitions; ///< Each definition's.
-	/// Each one's place in definitions, by its name: the names are the definitions' own, which the record keeps.
+	/// @brief Each one's place in definitions, by its name: the names are the definitions' own, which the record keeps.
 	NameIndex index;
-	/// By name, the definitions that use it, each name's in their order; the names are the definitions' own.
+	/// @brief By name, the definitions that use it, each name's in their order; the names are the definitions' own.
 	NameUsers users;
 	bool inPart = false; ///< A later build may start from it: see Program::rebuild() for when one may not.
-	/// The program's files' `ns` forms, as file and text, in order (Program::namespaceForms()): a later build starts
-	/// from it only when its own are the same, as names then resolve as they did.
+	/// @brief The program's files' `ns` forms, as file and text, in order (Program::namespaceForms()): a later build
+	/// starts from it only when its own are the same, as names then resolve as they did.
 	std::vector<std::pair<std::string, std::string>> namespaces;
 	bool extensions = false;    ///< The program has hooks or advice.
 	Budget spent;               ///< What the build spent, at most: a build in part adds what it spent to its base's.
 	std::size_t macroSpent = 0; ///< What macro expansion spent, at most, likewise.
 	std::size_t compiled = 0;   ///< The definitions the build loaded and compiled.
 	bool whole = true;          ///< It ran every definition.
-	/// For a build in part: the tree's places, as JSON pointers, that the definitions it ran gave, before or after.
+	/// @brief For a build in part: the tree's places, as JSON pointers, that the definitions it ran gave, before or
+	/// after.
 	std::vector<std::string> touched;
 	std::uint64_t serial = 0; ///< Which build it is, for changedPlaces().
 	std::uint64_t from = 0;   ///< The build it started from, or 0.

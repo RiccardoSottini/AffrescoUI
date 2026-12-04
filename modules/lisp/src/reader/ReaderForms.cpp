@@ -19,7 +19,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// The most parameters a function literal takes, `%` to `%20`.
+/// @brief The most parameters a function literal takes, `%` to `%20`.
 constexpr int mostLambdaParameters = 20;
 
 /// @brief How many bytes a UTF-8 character takes, from its first byte.

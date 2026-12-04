@@ -96,7 +96,7 @@ struct MapObject final : Object {
 	[[nodiscard]] std::size_t find(std::string_view key) const;
 
 private:
-	/// Keys found by a search one by one; past this many, through the index.
+	/// @brief Keys found by a search one by one; past this many, through the index.
 	static constexpr std::size_t searched = 16;
 	mutable std::unique_ptr<std::map<std::string_view, std::uint32_t, std::less<>>> index_; ///< See find().
 };
@@ -106,7 +106,7 @@ private:
 struct SetStorage final : Object {
 	Items* items = nullptr;          ///< The members, in the order they were added. Owned by the heap.
 	std::vector<std::size_t> hashes; ///< Each member's hash (valueHash()), by its position.
-	/// Each member's hash (valueHash()) and its position in items: membership costs a hash and the members whose
+	/// @brief Each member's hash (valueHash()) and its position in items: membership costs a hash and the members whose
 	/// hashes meet, never a walk of the set. Positions past a set's size aren't that set's.
 	std::unordered_multimap<std::size_t, std::uint32_t> index;
 };
@@ -192,7 +192,8 @@ struct Global {
 	std::function<void()> pending;  ///< What compiles it.
 };
 
-/// A CaptureSource::index that stands for the closure being run, which a function inside it captures by its name.
+/// @brief A CaptureSource::index that stands for the closure being run, which a function inside it captures by its
+/// name.
 inline constexpr std::uint32_t selfCapture = 0xFFFFFFFFU;
 
 /// @brief Where a closure's captured value comes from, in the function that makes it.
@@ -384,9 +385,9 @@ private:
 		std::unique_ptr<std::byte[]> bytes; ///< Its storage.
 		std::size_t size = 0;               ///< Its size, in bytes.
 	};
-	/// The first chunk's size; each next one is twice the last, up to largestChunk.
+	/// @brief The first chunk's size; each next one is twice the last, up to largestChunk.
 	static constexpr std::size_t firstChunk = std::size_t{4} << 10U;
-	/// The size chunks grow to: past it an object larger than a chunk has a chunk of its own size.
+	/// @brief The size chunks grow to: past it an object larger than a chunk has a chunk of its own size.
 	static constexpr std::size_t largestChunk = std::size_t{64} << 10U;
 
 	/// @brief Space for an object, after the last one made.

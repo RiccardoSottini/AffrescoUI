@@ -21,10 +21,10 @@ struct LibraryEntry {
 	std::string_view source;     ///< One `(defn name ...)` or `(defmacro name ...)` form.
 	bool macro = false;          ///< A macro of the language: `source` is a `defmacro`.
 	bool takesFunctions = false; ///< A word given to it that names a function is that function, in a binding.
-	/// For a macro, the functions its expansion names by word, separated by spaces: a local or a program's definition
-	/// of one of them where the macro is called is an error, since the expansion would call that instead. Allowed:
-	/// `not`, `=`, `nil?`, `some?`, `map`, `filter`, `mapcat`, written by word so that the expansion lowers to a
-	/// binding the expression machine runs.
+	/// @brief For a macro, the functions its expansion names by word, separated by spaces: a local or a program's
+	/// definition of one of them where the macro is called is an error, since the expansion would call that instead.
+	/// Allowed: `not`, `=`, `nil?`, `some?`, `map`, `filter`, `mapcat`, written by word so that the expansion lowers to
+	/// a binding the expression machine runs.
 	std::string_view uses = {};
 };
 

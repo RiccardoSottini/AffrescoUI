@@ -41,7 +41,9 @@ public:
 	std::optional<ReadForm> next();
 
 private:
+	/// @brief A token of the notation's lexer, which the reader reads forms from.
 	using Token = notation::Token;
+	/// @brief What a token is.
 	using TokenKind = notation::TokenKind;
 
 	/// @brief The parameters a function literal's body has used so far, `%` to `%20` and `%&`.
