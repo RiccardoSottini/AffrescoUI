@@ -18,6 +18,7 @@ blank lines, and exits 1 if it does.
 from __future__ import annotations
 
 import argparse
+import difflib
 import re
 import shutil
 import subprocess
@@ -35,6 +36,8 @@ SKIPPED_PARTS = {"external", "node_modules", "build", "_deps", "out"}
 FALSE_POSITIVES = re.compile(r"Member (TEST|TEST_CASE|SUBCASE|TEST_SUITE)\b|<TEST_CASE>|DOCTEST_")
 RETURN_WARNING = re.compile(r"warning: return type of member (\S+) is not documented")
 WARNING = re.compile(r"^(?P<path>/[^:]+):(?P<line>\d+): warning: (?P<text>.*)$")
+
+SHARED_MEMBER = re.compile(r"^Member \S+ \(variable\) of .* is not documented")
 
 # Words a brief naming its answer starts with: such a brief stands for the @return.
 ANSWER_WORDS = {
@@ -87,7 +90,8 @@ WARN_IF_INCOMPLETE_DOC = YES
 WARN_AS_ERROR = NO
 WARN_LOGFILE = {log}
 QUIET = YES
-ENABLE_PREPROCESSING = NO
+ENABLE_PREPROCESSING = YES
+SEARCH_INCLUDES = NO
 GENERATE_HTML = NO
 GENERATE_LATEX = NO
 GENERATE_XML = NO
@@ -127,6 +131,13 @@ def brief_above(lines: list[str], index: int) -> str | None:
         i -= 1
     match = re.search(r"@brief\s+(.*)", " ".join(block))
     return match[1] if match else None
+
+
+def source_line(path: str, line: int, cache: dict[str, list[str]]) -> str:
+    """One line of a file, read once per file."""
+    if path not in cache:
+        cache[path] = (ROOT / path).read_text(errors="replace").splitlines()
+    return cache[path][line - 1] if 0 < line <= len(cache[path]) else ""
 
 
 def needs_return(path: str, line: int, cache: dict[str, list[str]]) -> bool:
@@ -179,33 +190,30 @@ def file_findings(files: list[Path]) -> list[tuple[str, int, str]]:
     return findings
 
 
+def code_lines(text: str) -> list[str]:
+    """A file's non-blank lines with every comment (`//` and `/* */`) taken out, for comparing code alone."""
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), text, flags=re.DOTALL)
+    lines = (re.sub(r"//.*$", "", line).rstrip() for line in text.splitlines())
+    return [line for line in lines if line.strip()]
+
+
 def comments_only(base: str) -> int:
     """Checks that the diff against a base changes nothing in C and C++ files but comments and blank lines."""
-    diff = subprocess.run(
-        ["git", "diff", "-U0", base, "--", *[f"*{s}" for s in SUFFIXES]],
+    changed = subprocess.run(
+        ["git", "diff", "--name-only", base, "--", *[f"*{s}" for s in SUFFIXES]],
         cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout
-    removed: dict[str, Counter] = {}
-    added: dict[str, Counter] = {}
-    path = ""
-    for line in diff.splitlines():
-        if line.startswith("diff --git "):
-            path = line.split(" b/", 1)[-1]
-            continue
-        if line.startswith(("--- ", "+++ ", "@@")) or not line or line[0] not in "+-":
-            continue
-        code = re.sub(r"\s*//.*$", "", line[1:]).strip()  # a line's code, without its comment
-        if code:
-            (added if line[0] == "+" else removed).setdefault(path, Counter())[code] += 1
+    ).stdout.split()
     bad = 0
-    for name in sorted(set(removed) | set(added)):
-        before, after = removed.get(name, Counter()), added.get(name, Counter())
-        for code in sorted((after - before).elements()):
-            print(f"{name}: code added: {code}")
-            bad += 1
-        for code in sorted((before - after).elements()):
-            print(f"{name}: code removed: {code}")
-            bad += 1
+    for name in changed:
+        shown = subprocess.run(["git", "show", f"{base}:{name}"], cwd=ROOT, capture_output=True, text=True, check=False)
+        before = code_lines(shown.stdout) if shown.returncode == 0 else []
+        after = code_lines((ROOT / name).read_text(errors="replace")) if (ROOT / name).exists() else []
+        if before == after:
+            continue
+        for line in difflib.unified_diff(before, after, lineterm="", n=0):
+            if line[:1] in "+-" and not line.startswith(("+++", "---")):
+                print(f"{name}: code {'added' if line[0] == '+' else 'removed'}: {line[1:].strip()}")
+                bad += 1
     print(f"doc_gaps: {bad} line(s) of code changed" if bad else "doc_gaps: the change touches comments only")
     return 1 if bad else 0
 
@@ -229,6 +237,8 @@ def main() -> int:
             if needs_return(path, line, cache):
                 findings.append((path, line, "hint: if the brief acts, add `@return`"))
             continue
+        if SHARED_MEMBER.search(text) and "///<" in source_line(path, line, cache):
+            continue  # `int a, b; ///< …`: the trailing comment covers every name on the line
         findings.append((path, line, text))
     findings += file_findings(files)
     findings = sorted(set(findings))
