@@ -14,7 +14,7 @@ namespace affresco::format {
 
 struct Engine;
 
-/// The keys of a command, an action written as an object that describes itself.
+/// @brief The keys of a command, an action written as an object that describes itself.
 inline constexpr std::array<std::string_view, 7> commandKeys = {"title",       "category", "icon",     "enablement",
                                                                 "description", "do",       "arguments"};
 

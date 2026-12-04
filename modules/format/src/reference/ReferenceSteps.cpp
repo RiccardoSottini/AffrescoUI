@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys of a step: the steps, then the keys they read.
+/// @brief The keys of a step: the steps, then the keys they read.
 constexpr auto stepTable = std::to_array<KeyReference>({
     {"set", "", R"(`{ "set": "state.current", "to": "{{index}}" }`)", "steps"},
     {"push", "", R"(`{ "push": "state.columns[c].cards", "value": "{{state.draft}}" }`)", "steps"},

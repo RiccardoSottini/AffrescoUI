@@ -53,7 +53,7 @@ private:
 	std::string firstCreated_; ///< The place of the first panel that pass created.
 };
 
-/// Test-only hooks: nothing in a document, a revision, a channel or MCP reaches them.
+/// @brief Test-only hooks: nothing in a document, a revision, a channel or MCP reaches them.
 namespace testing {
 /// @brief Makes the panel with an id read nothing when its values are applied, so a partial update misses it (a read
 /// dropped, as a bug would): verify mode then reports it.

@@ -15,21 +15,21 @@
 
 namespace affresco::format {
 
-/// The value of a package's "format".
+/// @brief The value of a package's "format".
 inline constexpr std::string_view packageFormat = "affrescoui-package";
-/// The largest package read, in bytes.
+/// @brief The largest package read, in bytes.
 inline constexpr std::size_t maxPackageBytes = std::size_t{16} << 20;
-/// The most files in a package's `base.files`.
+/// @brief The most files in a package's `base.files`.
 inline constexpr std::size_t maxPackageFiles = 1024;
-/// The largest file in a package's `base.files`, in bytes once decoded.
+/// @brief The largest file in a package's `base.files`, in bytes once decoded.
 inline constexpr std::size_t maxPackageFileBytes = std::size_t{4} << 20;
-/// The longest name of a package or of its base, and its author, in characters.
+/// @brief The longest name of a package or of its base, and its author, in characters.
 inline constexpr std::size_t maxPackageNameLength = 80;
-/// The longest description of a package, in characters.
+/// @brief The longest description of a package, in characters.
 inline constexpr std::size_t maxPackageDescriptionLength = 2000;
-/// The largest file of trusted publishers the person keeps, in bytes.
+/// @brief The largest file of trusted publishers the person keeps, in bytes.
 inline constexpr std::size_t maxTrustedPublishersBytes = std::size_t{64} << 10;
-/// The most publishers in that file.
+/// @brief The most publishers in that file.
 inline constexpr std::size_t maxTrustedPublishers = 256;
 
 /// @brief What a package holds.

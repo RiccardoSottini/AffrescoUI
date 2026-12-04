@@ -282,7 +282,7 @@ Value applyEdits(const Call& call) {
 	return Value::fromText(std::move(out));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "upper",
 	 .arguments = "text",

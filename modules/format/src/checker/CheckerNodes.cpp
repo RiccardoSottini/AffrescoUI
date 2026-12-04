@@ -15,14 +15,14 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// Visual states whose properties are shown on top of the node's own (SCREEN_FORMAT.md, "Every type").
+/// @brief Visual states whose properties are shown on top of the node's own (SCREEN_FORMAT.md, "Every type").
 constexpr auto visualStates = std::to_array<std::string_view>({"hover", "focused", "dragging", "dragOver", "pressed"});
 
-/// Node keys walkNode() reads before the properties, or that are no values.
+/// @brief Node keys walkNode() reads before the properties, or that are no values.
 constexpr auto nodeKeys = std::to_array<std::string_view>(
     {"type", "id", "note", "slot", "repeat", "with", "let", "check", "use", "children", "point"});
 
-/// The steps the runtime knows, by the key that names each, in the order the runtime looks for them (Steps.cpp).
+/// @brief The steps the runtime knows, by the key that names each, in the order the runtime looks for them (Steps.cpp).
 constexpr auto stepNames = std::to_array<std::string_view>(
     {"set",       "push",          "remove",        "toggle",        "increment", "if",
 	 "forEach",   "while",         "run",           "call",          "cancel",    "emit",
@@ -38,11 +38,11 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
 	 "copyImage"});
 
-/// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
+/// @brief The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
 constexpr auto dataSteps =
     std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
 
-/// Steps whose `onError` sees an `error` of the services' kind, {code, message}.
+/// @brief Steps whose `onError` sees an `error` of the services' kind, {code, message}.
 constexpr auto codedErrorSteps = std::to_array<std::string_view>(
     {"invoke", "request", "subscribe", "signIn", "chooseFolder", "attach", "saveFile", "openFile", "export"});
 
@@ -60,11 +60,11 @@ bool givesCodedErrors(const json& step) {
 	return std::ranges::any_of(codedErrorSteps, [&](std::string_view name) { return step.contains(name); });
 }
 
-/// Steps that change the state at the path their key names.
+/// @brief Steps that change the state at the path their key names.
 constexpr auto stateSteps =
     std::to_array<std::string_view>({"set", "push", "remove", "toggle", "increment", "animate"});
 
-/// Step keys that hold steps, checked after the step's values.
+/// @brief Step keys that hold steps, checked after the step's values.
 constexpr auto nestedSteps = std::to_array<std::string_view>({"then", "else", "do", "onError", "onDone", "onEvent"});
 
 /// @brief Reads a name given as text, with a default.

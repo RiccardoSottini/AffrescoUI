@@ -34,18 +34,18 @@ class Strings;
 struct Scope;
 class ScopeLayer;
 
-/// The key under a list's place that a read of a row's number records: "/items/~i" changes when rows of "/items" are
-/// numbered again after an insert or a removal before them. No JSON Pointer has it ("~" escapes only "0" and "1").
+/// @brief The key under a list's place that a read of a row's number records: "/items/~i" changes when rows of "/items"
+/// are numbered again after an insert or a removal before them. No JSON Pointer has it ("~" escapes only "0" and "1").
 inline constexpr std::string_view indexKey = "~i";
 
 /// @brief Where a scope's item lies (Scope::origin()): a repeat's row is a list's place and the row's number in it,
 /// which an insert or a removal before it changes in place (Scope::renumber()); another item is a place alone.
 struct ItemPlace {
-	/// The number of an item that is no list's row.
+	/// @brief The number of an item that is no list's row.
 	static constexpr std::size_t noRow = static_cast<std::size_t>(-1);
 
-	/// An enclosing scope whose item the list lies in ("column.cards"), so the list moves with that item; null when
-	/// `list` is a whole place. Lifetime: an ancestor of the scope, kept alive by its Scope::keep chain.
+	/// @brief An enclosing scope whose item the list lies in ("column.cards"), so the list moves with that item; null
+	/// when `list` is a whole place. Lifetime: an ancestor of the scope, kept alive by its Scope::keep chain.
 	const Scope* base = nullptr;
 	std::string list{};                 ///< The list's place, after base's origin; the item's place for no row.
 	std::string index{};                ///< The repeat's variable that holds the row's number (empty: none).
@@ -61,14 +61,15 @@ struct ItemPlace {
 struct Scope {
 	const Scope* parent = nullptr;     ///< The enclosing scope, or nullptr.
 	std::shared_ptr<const Scope> keep; ///< Keeps the parent alive when it is shared (null for a scope on the stack).
-	/// This scope's own variables. Mutable for one writer: the reconciler refreshes a repeat's item in place when the
-	/// state it was copied from changes (Reconciler::refreshItems), and the children lists give a row its new number
-	/// (renumber()), for panels that share the scope as const.
+	/// @brief This scope's own variables. Mutable for one writer: the reconciler refreshes a repeat's item in place
+	/// when the state it was copied from changes (Reconciler::refreshItems), and the children lists give a row its new
+	/// number (renumber()), for panels that share the scope as const.
 	mutable json vars = json::object();
 	std::string fromState; ///< A variable whose value lies in the state (a repeat's item), or empty.
 	ItemPlace place;       ///< Where in the state it lies (origin()).
-	/// The number of its layer when its "with" and "let" are tracked (ScopeLayers): a read of one of its variables
-	/// records "/~s/<layer>/<name>" (Reads.hpp, places::scopes), which the layer marks when the value changes. 0: none.
+	/// @brief The number of its layer when its "with" and "let" are tracked (ScopeLayers): a read of one of its
+	/// variables records "/~s/<layer>/<name>" (Reads.hpp, places::scopes), which the layer marks when the value
+	/// changes. 0: none.
 	std::uint32_t layer = 0;
 	const ScopeLayer* tracking = nullptr; ///< The layer when there is one: which variables it tracks.
 	std::shared_ptr<void> hold{};         ///< Gives the layer back when the scope dies (null: no layer).
@@ -209,8 +210,8 @@ struct Context {
 	const NodeLookup* models = nullptr;   ///< A data model's row by its place, "/~m/files/3" (Models.hpp), or none.
 	const VariableLookup* variables = nullptr; ///< Variables built when read (none: only the others).
 	const Strings* strings = nullptr; ///< The translations `t()` reads, and the locale (none: English, no keys).
-	/// `computed.<name>` read in place, valid for the whole evaluation (none: copied from `computed`), so a large
-	/// computed list isn't copied by every value that reads one item of it.
+	/// @brief `computed.<name>` read in place, valid for the whole evaluation (none: copied from `computed`), so a
+	/// large computed list isn't copied by every value that reads one item of it.
 	const VariableLookup* computedValues = nullptr;
 	const ProgramCall* program = nullptr; ///< For the function `lisp` (none: there is no program to call).
 };
@@ -223,8 +224,8 @@ struct Context {
 /// @throws DocumentError If a path, expression or operator is invalid.
 [[nodiscard]] json evaluate(const json& value, const Context& context, const std::string& where);
 
-/// How many compiled expressions the cache holds: one more compile clears it, so a tree compile() returned is valid
-/// only until the next compile.
+/// @brief How many compiled expressions the cache holds: one more compile clears it, so a tree compile() returned is
+/// valid only until the next compile.
 inline constexpr std::size_t compileCacheLimit = 20000;
 
 /// @brief Compiles the inside of a `{{ }}` into an operator tree (cached: each text is parsed once).
@@ -277,7 +278,7 @@ struct Placeholders {
 /// @throws DocumentError If the path doesn't start with "state" or is malformed.
 [[nodiscard]] json::json_pointer statePointer(std::string_view path, const Context& context, const std::string& where);
 
-/// Positions past a list's end that a step may write to; the positions between are filled with null. Without it,
+/// @brief Positions past a list's end that a step may write to; the positions between are filled with null. Without it,
 /// one write to `state.items[2000000000]` would fill the list with two billion nulls.
 inline constexpr std::size_t maxListGap = 10000;
 

@@ -114,7 +114,7 @@ Value ceilNumber(const Call& call) { return numeric(std::ceil(call.number(0)), t
 /// @return Its size.
 Value absolute(const Call& call) { return numeric(std::abs(call.number(0)), call[0].isInteger()); }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "add",
 	 .arguments = "a, b, ...",

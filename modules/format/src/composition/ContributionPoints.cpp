@@ -15,21 +15,21 @@ namespace {
 
 using expect::fail;
 
-/// The keys of a point.
+/// @brief The keys of a point.
 constexpr auto pointKeys = std::to_array<std::string_view>({"slot", "receives", "hooks", "description", "note"});
 
-/// The keys of a need.
+/// @brief The keys of a need.
 constexpr auto needKeys = std::to_array<std::string_view>(
     {"kind", "type", "item", "arguments", "slot", "capability", "description", "note", "optional"});
 
-/// The types a field or an argument can have: JSON Schema's, and "image" (the name of an image the host draws).
+/// @brief The types a field or an argument can have: JSON Schema's, and "image" (the name of an image the host draws).
 constexpr auto fieldTypes =
     std::to_array<std::string_view>({"string", "number", "integer", "boolean", "array", "object", "null", "image"});
 
-/// Longest name a point, a need or a field may have.
+/// @brief Longest name a point, a need or a field may have.
 constexpr std::size_t maxName = 64;
 
-/// Most fields an item, or arguments an action, may have.
+/// @brief Most fields an item, or arguments an action, may have.
 constexpr std::size_t maxFields = 32;
 
 /// @brief Tells whether a list of names holds one.

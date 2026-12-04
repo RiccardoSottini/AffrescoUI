@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The most bytes of the clipboard's text "paste" reads.
+/// @brief The most bytes of the clipboard's text "paste" reads.
 constexpr std::size_t maxPastedBytes = 1U << 20;
 
 /// @brief "paste": the clipboard's text, or with "image" its image under the name "as" gives, only from the person's

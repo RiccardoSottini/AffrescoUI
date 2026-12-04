@@ -13,7 +13,8 @@ namespace affresco::format {
 namespace {
 
 constexpr std::size_t maxValues = 16; ///< The most values remembered: the oldest goes first.
-/// The longest value remembered: as much as `evaluate` takes, so that nothing is lost, and little to compare per key.
+/// @brief The longest value remembered: as much as `evaluate` takes, so that nothing is lost, and little to compare per
+/// key.
 constexpr std::size_t maxTextBytes = std::size_t{4} * lisp::maxEntryBytes;
 
 /// @brief What differs between two texts, as one replacement.

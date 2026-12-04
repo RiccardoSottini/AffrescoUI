@@ -28,7 +28,7 @@ struct UpgradeParts {
 	bool baseKnown = false; ///< A catalogue still lists the installed release, with the record's digest.
 };
 
-/// The most edits an upgrade that drops them names in its message; a count says how many more.
+/// @brief The most edits an upgrade that drops them names in its message; a count says how many more.
 inline constexpr std::size_t maxDroppedEditsNamed = 20;
 
 /// @brief The digest a record keeps of its parts as installed, "installed": its "requires", "provides" and "needs".

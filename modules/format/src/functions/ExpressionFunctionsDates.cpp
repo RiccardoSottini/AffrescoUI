@@ -109,7 +109,7 @@ Value isDate(const Call& call) {
 	return Value::fromBoolean(call[0].isText() && call[0].toText().size() == 10 && dateArgument(call, 0));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "today", .arguments = "", .about = "The local date, 'YYYY-MM-DD'", .apply = today, .changes = true},
     {.name = "addDays",

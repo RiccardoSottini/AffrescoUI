@@ -14,12 +14,12 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys a manifest may have.
+/// @brief The keys a manifest may have.
 constexpr auto manifestKeys =
     std::to_array<std::string_view>({"$schema", "format", "version", "note", "id", "name", "description", "icon",
 	                                 "release", "entry", "themes", "capabilities", "data", "assets"});
 
-/// The kinds of capability, as "capabilities" names them.
+/// @brief The kinds of capability, as "capabilities" names them.
 constexpr auto capabilityKeys = std::to_array<std::string_view>(
     {"network", "folders", "programs", "audio", "assistant", "files", "windows", "channels"});
 

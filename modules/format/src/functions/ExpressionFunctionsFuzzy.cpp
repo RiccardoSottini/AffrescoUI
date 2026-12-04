@@ -21,17 +21,17 @@
 namespace affresco::format::detail {
 namespace {
 
-/// The score of one matched character.
+/// @brief The score of one matched character.
 constexpr int matchScore = 16;
-/// Added for a match at the start of a word: after a space, a separator or a lowercase-to-uppercase change.
+/// @brief Added for a match at the start of a word: after a space, a separator or a lowercase-to-uppercase change.
 constexpr int boundaryBonus = 8;
-/// Added for a match right after the previous one.
+/// @brief Added for a match right after the previous one.
 constexpr int consecutiveBonus = 8;
-/// Added for a match on the text's first character.
+/// @brief Added for a match on the text's first character.
 constexpr int prefixBonus = 8;
-/// Taken for the first character of a gap between matches.
+/// @brief Taken for the first character of a gap between matches.
 constexpr int gapStart = 3;
-/// Taken for each further character of a gap.
+/// @brief Taken for each further character of a gap.
 constexpr int gapExtension = 1;
 
 /// @brief A character in lower case, for ASCII letters (other characters are compared as they are).
@@ -278,7 +278,7 @@ Value fuzzySort(const Call& call) {
 	return Value::fromList(std::move(results));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "fuzzy",
 	 .arguments = "query, text",

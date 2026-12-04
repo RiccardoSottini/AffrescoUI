@@ -167,10 +167,10 @@ json commandsOf(Engine& engine) {
 	return list;
 }
 
-/// Menus open submenus at most this deep, so a menu that contains itself ends.
+/// @brief Menus open submenus at most this deep, so a menu that contains itself ends.
 constexpr int maxMenuDepth = 8;
-/// The menus resolve to at most this many items in all: items that open their own menu again would otherwise multiply
-/// at every level.
+/// @brief The menus resolve to at most this many items in all: items that open their own menu again would otherwise
+/// multiply at every level.
 constexpr std::size_t maxMenuItems = 10000;
 
 /// @brief Tells whether a menu item's "when" holds.
@@ -187,7 +187,7 @@ bool shown(Engine& engine, const json& when, const std::string& where) {
 	}
 }
 
-/// How many more menu items may be made, submenus' included.
+/// @brief How many more menu items may be made, submenus' included.
 struct MenuBudget {
 	std::size_t left = maxMenuItems; ///< Items still allowed.
 	bool full = false;               ///< Whether an item was left out (reported once).
@@ -209,7 +209,7 @@ bool take(Engine& engine, MenuBudget& budget, std::string_view where) {
 	return true;
 }
 
-/// What the menus resolve from, and how many items they may still resolve to.
+/// @brief What the menus resolve from, and how many items they may still resolve to.
 struct MenuSources {
 	const json& menus;                                     ///< The "menus" section.
 	std::unordered_map<std::string, const json*> commands; ///< The `commands` variable's commands, by name.

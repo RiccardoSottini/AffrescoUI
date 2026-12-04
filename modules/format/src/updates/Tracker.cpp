@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The generations a slot goes through before it starts again at 1 (0 never: slot 0's first handle would be 0).
+/// @brief The generations a slot goes through before it starts again at 1 (0 never: slot 0's first handle would be 0).
 constexpr std::uint16_t lastGeneration = (1u << readerGenerationBits) - 1u;
 
 } // namespace

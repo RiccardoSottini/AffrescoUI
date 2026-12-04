@@ -21,17 +21,17 @@
 namespace affresco::format::detail {
 namespace {
 
-/// Most lines of each text diffLines() reads (the rest is left out, and the result says it is truncated).
+/// @brief Most lines of each text diffLines() reads (the rest is left out, and the result says it is truncated).
 constexpr std::size_t mostLines = 200'000;
-/// Most unchanged lines around a change.
+/// @brief Most unchanged lines around a change.
 constexpr std::int64_t mostContext = 10'000;
-/// Most lines diffLines() can be asked to give.
+/// @brief Most lines diffLines() can be asked to give.
 constexpr std::int64_t mostLimit = 100'000;
-/// The longest pointer atPointer() reads.
+/// @brief The longest pointer atPointer() reads.
 constexpr std::size_t longestPointer = 4096;
-/// Most operations of a patch.
+/// @brief Most operations of a patch.
 constexpr std::size_t mostOperations = 10'000;
-/// Most values the copy operations of one patch may copy, in all (a copy of a copy doubles).
+/// @brief Most values the copy operations of one patch may copy, in all (a copy of a copy doubles).
 constexpr std::size_t mostCopied = std::size_t{1} << 22;
 
 /// @brief What diffLines() is asked for.
@@ -490,7 +490,7 @@ Value formatJson(const Call& call) {
 	return Value::fromText(std::move(text));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "diffLines",
 	 .arguments = "original, modified, options?",

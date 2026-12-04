@@ -70,7 +70,7 @@ struct ListState {
 	bool tracked = false;               ///< Whether entries describe the panel's children built from the document.
 	const CompiledNode* node = nullptr; ///< The node they were built from.
 	std::vector<ListEntry> entries{};   ///< One per element of "children", in order.
-	/// The shown rows' keys, after their panels' types (keyName()): how many rows have each.
+	/// @brief The shown rows' keys, after their panels' types (keyName()): how many rows have each.
 	std::unordered_map<std::string, std::size_t> keys{};
 };
 

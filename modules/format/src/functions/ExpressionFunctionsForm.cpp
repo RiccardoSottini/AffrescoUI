@@ -10,7 +10,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// The longest text the form functions read (longer texts are judged on this prefix).
+/// @brief The longest text the form functions read (longer texts are judged on this prefix).
 constexpr std::size_t longestText = 4096;
 
 /// @brief Tells which kinds of characters a text holds.
@@ -102,7 +102,7 @@ Value isEmail(const Call& call) {
 	return Value::fromBoolean(shaped);
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "passwordStrength",
 	 .arguments = "text",

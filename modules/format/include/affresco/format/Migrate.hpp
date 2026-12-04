@@ -18,7 +18,7 @@
 
 namespace affresco::format {
 
-/// The format version this library writes and the newest it reads; it also reads version 1, by migrating it.
+/// @brief The format version this library writes and the newest it reads; it also reads version 1, by migrating it.
 inline constexpr int formatVersion = 2;
 
 /// @brief What a document is, by its "format".

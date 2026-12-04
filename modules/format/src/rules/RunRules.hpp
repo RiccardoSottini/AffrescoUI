@@ -13,9 +13,9 @@
 
 namespace affresco::format {
 
-/// How many rules each list of `permissions.run` may hold.
+/// @brief How many rules each list of `permissions.run` may hold.
 inline constexpr std::size_t maxRunRules = 64;
-/// How long a run rule may be, in bytes.
+/// @brief How long a run rule may be, in bytes.
 inline constexpr std::size_t maxRunRuleBytes = 256;
 
 /// @brief Parses a run rule: `author`, every command, or `author(command)`, the command's name or a prefix ending in

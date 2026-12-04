@@ -20,7 +20,7 @@ Value keyLabelOf(const Call& call) {
 	return Value::fromText(keyLabel(normalizeChord(call[0].toText()), notation));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "keyLabel",
 	 .arguments = "chord, notation?",

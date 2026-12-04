@@ -225,7 +225,7 @@ Value range(const Call& call) {
 	return Value::fromList(std::move(items));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "length",
 	 .arguments = "value",

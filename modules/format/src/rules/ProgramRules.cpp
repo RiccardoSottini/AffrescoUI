@@ -125,7 +125,7 @@ std::vector<DefinitionChange> definitionChanges(const json& before, const json& 
 /// document, then a function of the program, then the application's own.
 struct RunTargets {
 	const json* actions = nullptr; ///< The document's actions, or nullptr.
-	/// Those that may run a control step, or nullptr when that isn't known: then any may.
+	/// @brief Those that may run a control step, or nullptr when that isn't known: then any may.
 	const std::set<std::string>* controlActions = nullptr;
 	std::map<std::string, std::vector<std::string>> advice; ///< The functions that advise each action.
 	std::map<std::string, std::string> features; ///< The feature of each definition in a feature's file.

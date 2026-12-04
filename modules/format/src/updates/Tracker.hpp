@@ -60,9 +60,10 @@ public:
 	/// @param engine The runtime; outlives this object.
 	explicit Tracker(Engine& engine) noexcept : engine_(engine) {}
 
-	/// The rounds of readers marking places other readers read that one update runs before it gives up (a circle).
+	/// @brief The rounds of readers marking places other readers read that one update runs before it gives up (a
+	/// circle).
 	static constexpr int maxRounds = 64;
-	/// The places all readers may record together: past it, a reader reads always (AlwaysReason::TooMany).
+	/// @brief The places all readers may record together: past it, a reader reads always (AlwaysReason::TooMany).
 	static constexpr std::size_t maxEntries = 4'000'000;
 
 	/// @brief Adds a reader, which has read nothing yet.
@@ -152,7 +153,7 @@ private:
 		Tracker& tracker_; ///< The tracker.
 	};
 
-	/// No place in always_.
+	/// @brief No place in always_.
 	static constexpr std::uint32_t noPlace = 0xffffffffu;
 
 	/// @brief A reader's entry, if the handle is still its.

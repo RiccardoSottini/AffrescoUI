@@ -69,11 +69,12 @@ public:
 	/// it was if not, for the caller to load.
 	/// @return true if the program now is the later version.
 	bool redefine(const json& section, lisp::Program& program);
-	/// The most text one evaluation takes: what a file of a person's definitions takes (four of lisp::maxEntryBytes).
+	/// @brief The most text one evaluation takes: what a file of a person's definitions takes (four of
+	/// lisp::maxEntryBytes).
 	static constexpr std::size_t maxEvaluatedBytes = std::size_t{4} << 20U;
-	/// The file a new definition goes in when nothing names one.
+	/// @brief The file a new definition goes in when nothing names one.
 	static constexpr std::string_view defaultFile = "evaluated.lisp";
-	/// What an evaluated text is called in its errors: a place in such an error is one in the text.
+	/// @brief What an evaluated text is called in its errors: a place in such an error is one in the text.
 	static constexpr std::string_view evaluatedName = "evaluated";
 	/// @brief What evaluating a text gave.
 	struct Evaluated {
@@ -240,8 +241,8 @@ private:
 	/// @param section The program.
 	/// @throws DocumentError If it can't be loaded.
 	void loadSection(const json& section);
-	/// The console evaluates as the person through runTyped() (as evaluateConfirmed() does), and looks names up in the
-	/// live program: no other class gets either way in.
+	/// @brief The console evaluates as the person through runTyped() (as evaluateConfirmed() does), and looks names up
+	/// in the live program: no other class gets either way in.
 	friend class RuntimeConsole;
 	/// @brief Where a function is called from: what its steps and reads see.
 	struct Frame {
@@ -569,8 +570,8 @@ private:
 	std::size_t redefinedBytesLeft_ = 0;      ///< What they may still allocate together, of one load's budget.
 	Frame* frame_ = nullptr;                  ///< What the running function is called from.
 	int reading_ = 0;                         ///< Values being read: nothing but reading runs.
-	/// The size of each structured value the running read viewed in place (viewInPlace()), so that a place read again
-	/// is charged again without being walked again. Its keys are never dereferenced, and go when the read ends.
+	/// @brief The size of each structured value the running read viewed in place (viewInPlace()), so that a place read
+	/// again is charged again without being walked again. Its keys are never dereferenced, and go when the read ends.
 	std::unordered_map<const json*, std::size_t> chargedInRead_;
 	mutable WorkBudget ownBudget_;                     ///< With no event or update running (a tool).
 	bool ownInput_ = false;                            ///< What the person's own input asked to evaluate is running.

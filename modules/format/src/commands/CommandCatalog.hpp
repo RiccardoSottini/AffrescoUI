@@ -34,11 +34,11 @@ public:
 	CommandCatalog& operator=(CommandCatalog&&) = delete;
 	~CommandCatalog() = default;
 
-	/// How many commands the catalog lists.
+	/// @brief How many commands the catalog lists.
 	static constexpr std::size_t maxCommands = 1024;
-	/// How long a title may be, in bytes; a longer one is cut at a character.
+	/// @brief How long a title may be, in bytes; a longer one is cut at a character.
 	static constexpr std::size_t maxTitleBytes = 128;
-	/// How long a description may be, in bytes; a longer one is cut at a character.
+	/// @brief How long a description may be, in bytes; a longer one is cut at a character.
 	static constexpr std::size_t maxDescriptionBytes = 512;
 
 	/// @brief The commands, in the order of the `commands` variable (by category, then title), at most maxCommands.
@@ -68,7 +68,7 @@ public:
 
 private:
 	Engine& engine_; ///< The runtime.
-	/// What reach() found, by command, for the head, preview and services in reachKey_.
+	/// @brief What reach() found, by command, for the head, preview and services in reachKey_.
 	mutable std::map<std::string, CommandReach, std::less<>> reaches_;
 	mutable std::string reachKey_; ///< What reaches_ was found for.
 };

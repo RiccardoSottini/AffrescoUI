@@ -79,7 +79,7 @@ public:
 	/// @param document The document, whose ids are taken.
 	explicit NodeNamer(const json& document);
 
-	/// Gets the JSON Pointer of each node named and the id it got.
+	/// @brief Gets the JSON Pointer of each node named and the id it got.
 	using Visit = std::function<void(const std::string& pointer, const std::string& id)>;
 
 	/// @brief Gives an id to a node and to each node inside it that has none.
@@ -115,7 +115,7 @@ private:
 	json styles_;                              ///< The document's "styles", which may give a node its type.
 	std::vector<std::string> documentIds_;     ///< Every id in the document, sorted, each once.
 	std::set<std::string, std::less<>> given_; ///< The ids given out.
-	/// The number to try next after an id that was taken: every number below it is taken too, so a revision that
+	/// @brief The number to try next after an id that was taken: every number below it is taken too, so a revision that
 	/// adds many alike nodes doesn't try "-2", "-3", ... again for each of them.
 	std::map<std::string, int, std::less<>> next_;
 };

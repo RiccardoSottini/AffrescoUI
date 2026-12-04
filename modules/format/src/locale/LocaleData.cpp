@@ -12,7 +12,7 @@ namespace affresco::format::detail {
 namespace {
 
 // clang-format off
-/// Every locale, in the generator's order.
+/// @brief Every locale, in the generator's order.
 constexpr std::array<LocaleData, 10> locales{{
     {.tag = "en",
      .rightToLeft = false,

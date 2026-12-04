@@ -124,7 +124,7 @@ Value signOf(const Call& call) {
 /// @return π.
 Value pi(const Call& /*call*/) { return Value::fromNumber(std::numbers::pi); }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "sin", .arguments = "radians", .about = "The sine of an angle", .takes = Takes::One, .apply = sine},
     {.name = "cos", .arguments = "radians", .about = "The cosine of an angle", .takes = Takes::One, .apply = cosine},

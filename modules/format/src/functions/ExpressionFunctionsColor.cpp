@@ -116,7 +116,7 @@ Value colorList(const Call& call) {
 	return Value::fromList(std::move(channels));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "curve",
 	 .arguments = "points, x, interpolation?",

@@ -21,15 +21,15 @@ namespace affresco::format {
 
 namespace {
 
-/// The write steps, by their first key.
+/// @brief The write steps, by their first key.
 constexpr auto writeSteps =
     std::to_array<std::string_view>({"insert", "update", "delete", "importCsv", "undoData", "redoData"});
 
-/// The sections of the view layer, besides the nodes.
+/// @brief The sections of the view layer, besides the nodes.
 constexpr auto viewSections = std::to_array<const char*>(
     {"styles", "components", "colors", "tokens", "theme", "fonts", "window", "strings", "languages"});
 
-/// The sections of the logic layer (the view-model), besides the nodes' handlers and the state.
+/// @brief The sections of the logic layer (the view-model), besides the nodes' handlers and the state.
 constexpr auto logicSections = std::to_array<const char*>(
     {"actions", "computed", "watch", "keys", "onLoad", "menus", "settings", "queries", "stateTypes"});
 

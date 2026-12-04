@@ -65,10 +65,11 @@ using StepGroupRunner = std::optional<bool> (*)(const Running& step);
 struct StepType {
 	std::string name;              ///< The key that names it in a step, e.g. "set".
 	std::vector<std::string> keys; ///< The other keys it reads, e.g. "to".
-	/// Whether it controls changes or reaches outside the screen: a revision may never add or alter it (Rules), and
-	/// while a proposal is previewed it runs only from the user's input.
+	/// @brief Whether it controls changes or reaches outside the screen: a revision may never add or alter it (Rules),
+	/// and while a proposal is previewed it runs only from the user's input.
 	bool control = false;
-	/// Whether the catalog lists it under "steps"; the review and history steps are listed under "controlSteps" only.
+	/// @brief Whether the catalog lists it under "steps"; the review and history steps are listed under "controlSteps"
+	/// only.
 	bool listed = true;
 };
 

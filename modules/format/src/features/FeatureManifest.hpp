@@ -25,11 +25,11 @@ inline constexpr std::size_t maxCatalogBytes = 8u << 20;  ///< A catalogue's ind
 inline constexpr std::size_t maxCatalogFeatures = 10000;  ///< Features in one index.
 inline constexpr std::string_view manifestFormat = "affrescoui-feature"; ///< A manifest's "format".
 
-/// The sections only a host grants: a feature that provides one is refused (RFC 0004, "Who may install what").
+/// @brief The sections only a host grants: a feature that provides one is refused (RFC 0004, "Who may install what").
 inline constexpr std::array<std::string_view, 5> capabilitySections = {"services", "connections", "channels", "persist",
                                                                        "permissions"};
 
-/// The steps that reach outside the screen or review it: a feature installed by revision can't contain them.
+/// @brief The steps that reach outside the screen or review it: a feature installed by revision can't contain them.
 inline constexpr std::array<std::string_view, 34> controlSteps = {
     "call",          "send",          "connect",       "patch",      "respond",  "accept",   "reject",
     "preview",       "endPreview",    "restore",       "revert",     "undo",     "signIn",   "signOut",
@@ -37,7 +37,7 @@ inline constexpr std::array<std::string_view, 34> controlSteps = {
     "runInTerminal", "clearTerminal", "closeTerminal", "fullscreen", "evaluate", "propose",  "exportChanges",
     "pick",          "unpick",        "allowRun",      "denyRun",    "undoRun",  "paste"};
 
-/// The parts a feature provides and composition merges, written in JSON or built by its program.
+/// @brief The parts a feature provides and composition merges, written in JSON or built by its program.
 inline constexpr std::array<std::string_view, 10> featureParts = {
     "state", "computed", "actions", "components", "styles", "keys", "menus", "settings", "views", "exports"};
 

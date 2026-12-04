@@ -14,7 +14,7 @@ namespace detail {
 
 /// @brief A value written in a document, compiled: what Machine::evaluateDocument() does to it, decided once.
 struct CompiledValue {
-	/// What evaluating it does.
+	/// @brief What evaluating it does.
 	enum class Kind : std::uint8_t {
 		Constant, ///< Gives the value as written (a part of an object or a list that has dynamic parts too).
 		Template, ///< A text with placeholders.

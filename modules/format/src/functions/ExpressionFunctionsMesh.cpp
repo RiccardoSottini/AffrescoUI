@@ -422,7 +422,7 @@ Value meshStats(const Call& call) {
 	    json{{"vertices", mesh.vertices.size()}, {"edges", mesh.edges().size()}, {"faces", mesh.faces.size()}});
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "meshPrimitive",
 	 .arguments = "name",

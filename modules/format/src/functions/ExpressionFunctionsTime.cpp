@@ -61,7 +61,7 @@ Value now(const Call& /*call*/) {
 /// @return The local time as text.
 Value time(const Call& call) { return Value::fromText(formatTime(call.number(0), call[1].toText())); }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "now", .arguments = "", .about = "Milliseconds since 1970 (UTC)", .apply = now, .changes = true},
     {.name = "time",

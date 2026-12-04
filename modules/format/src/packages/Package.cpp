@@ -25,22 +25,22 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys a package may have.
+/// @brief The keys a package may have.
 constexpr auto packageKeys =
     std::to_array<std::string_view>({"$schema", "format", "version", "kind", "name", "release", "description", "author",
 	                                 "license", "engine", "base", "document", "state", "assets", "proof", "signature"});
-/// The keys a package's base may have.
+/// @brief The keys a package's base may have.
 constexpr auto baseKeys =
     std::to_array<std::string_view>({"app", "name", "release", "notation", "tree", "delta", "files"});
-/// The most operations in a base's delta, as in a revision.
+/// @brief The most operations in a base's delta, as in a revision.
 constexpr std::size_t maxDeltaOperations = 100000;
-/// The longest path of an operation in a base's delta.
+/// @brief The longest path of an operation in a base's delta.
 constexpr std::size_t maxDeltaPath = 4096;
-/// The most state keys a package adds, and the longest one.
+/// @brief The most state keys a package adds, and the longest one.
 constexpr std::size_t maxStateKeys = 10000, maxStateKey = 256;
-/// The longest licence and `$schema`.
+/// @brief The longest licence and `$schema`.
 constexpr std::size_t maxLicenseLength = 64, maxSchemaLength = 1024;
-/// The most scenarios in a package's proof.
+/// @brief The most scenarios in a package's proof.
 constexpr std::size_t maxProofScenarios = 1000;
 
 /// @brief Refuses a package.

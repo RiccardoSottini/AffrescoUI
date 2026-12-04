@@ -14,12 +14,12 @@
 
 namespace affresco::format::detail {
 
-/// How many currencies the subset has symbols for.
+/// @brief How many currencies the subset has symbols for.
 inline constexpr std::size_t currencyCount = 14;
-/// How many relative-time units: year, month, week, day, hour, minute, second.
+/// @brief How many relative-time units: year, month, week, day, hour, minute, second.
 inline constexpr std::size_t relativeUnitCount = 7;
 
-/// A plural category (CLDR's cardinal ones), in CLDR's order.
+/// @brief A plural category (CLDR's cardinal ones), in CLDR's order.
 enum class Plural : std::uint8_t { Zero, One, Two, Few, Many, Other };
 
 /// @brief One unit's relative-time words and patterns.
@@ -57,9 +57,9 @@ struct LocaleData {
 	std::array<std::string_view, 4> orList;                      ///< Likewise, with "or".
 };
 
-/// The currencies the subset has symbols for: "USD", "EUR", ...
+/// @brief The currencies the subset has symbols for: "USD", "EUR", ...
 extern const std::array<std::string_view, currencyCount> currencyCodes;
-/// Their usual number of decimals (JPY 0).
+/// @brief Their usual number of decimals (JPY 0).
 extern const std::array<int, currencyCount> currencyDigits;
 
 /// @brief Every locale of the subset.

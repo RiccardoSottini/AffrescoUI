@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The labels of the keys whose names are words, for the mac and pc notations.
+/// @brief The labels of the keys whose names are words, for the mac and pc notations.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 15> wordLabels = {{{"minus", "-"},
                                                                                        {"equal", "="},
                                                                                        {"comma", ","},
@@ -29,7 +29,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 15> wordLabe
                                                                                        {"numpadminus", "Numpad -"},
                                                                                        {"numpadmultiply", "Numpad *"}}};
 
-/// The letters notation's names of the keys whose names are words; other words are written "<name>".
+/// @brief The letters notation's names of the keys whose names are words; other words are written "<name>".
 constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLabels = {{{"enter", "RET"},
                                                                                          {"tab", "TAB"},
                                                                                          {"escape", "ESC"},
@@ -49,10 +49,10 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLa
                                                                                          {"apostrophe", "'"},
                                                                                          {"backslash", "\\"}}};
 
-/// The characters Shift makes of the keys that type one, for the Emacs notation: "M-<" is Alt+Shift+Comma.
+/// @brief The characters Shift makes of the keys that type one, for the Emacs notation: "M-<" is Alt+Shift+Comma.
 constexpr std::string_view plainKeys = "`1234567890-=[]\\;',./", shiftedKeys = "~!@#$%^&*()_+{}|:\"<>?";
 
-/// One normalised press taken apart: "cmd+ctrl+alt+shift+" and the key's name.
+/// @brief One normalised press taken apart: "cmd+ctrl+alt+shift+" and the key's name.
 struct Press {
 	bool cmd = false, ctrl = false, alt = false, shift = false; ///< The modifiers held.
 	std::string key;                                            ///< The key's name: "k", "enter", "f3".

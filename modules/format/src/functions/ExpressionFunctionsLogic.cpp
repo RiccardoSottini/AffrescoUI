@@ -130,7 +130,7 @@ Value callLisp(const Call& call) {
 	return Value::ownJson(call.callProgram(std::string(call[0].text()), std::move(arguments)));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "lisp",
 	 .arguments = "name, ...",

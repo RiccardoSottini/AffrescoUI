@@ -45,10 +45,10 @@ Value scan(const Call& call) {
 	return Value::fromList(std::move(values));
 }
 
-/// What these functions say when their arguments aren't [list, expression, initial?].
+/// @brief What these functions say when their arguments aren't [list, expression, initial?].
 constexpr std::string_view shape = "expected [list, expression, initial?]";
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "reduce",
 	 .arguments = "list, expression, initial?",

@@ -21,16 +21,16 @@ namespace {
 
 using expect::fail;
 
-/// The forms of a binding, by the key that names what it binds to.
+/// @brief The forms of a binding, by the key that names what it binds to.
 constexpr auto bindingForms = std::to_array<std::string_view>({"export", "value", "action", "point", "capability"});
 
-/// The keys of an adapter.
+/// @brief The keys of an adapter.
 constexpr auto adapterKeys = std::to_array<std::string_view>({"format", "version", "feature", "host", "note", "bind"});
 
-/// The names an adapter's expression may start with: the host's exports, and a list function's item and index.
+/// @brief The names an adapter's expression may start with: the host's exports, and a list function's item and index.
 constexpr auto valueRoots = std::to_array<std::string_view>({"app", "it", "index"});
 
-/// A set of names.
+/// @brief A set of names.
 using Names = std::set<std::string, std::less<>>;
 
 /// @brief The form of a binding: the one key of bindingForms it has.

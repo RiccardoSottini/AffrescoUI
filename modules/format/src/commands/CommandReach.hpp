@@ -12,7 +12,7 @@
 
 namespace affresco::format {
 
-/// What every part of commands as tools that isn't built yet answers.
+/// @brief What every part of commands as tools that isn't built yet answers.
 inline constexpr std::string_view notBuiltYet = "not built yet";
 
 /// @brief What a command can reach. It follows the command's `do`, each `run` of a name written out (the document's

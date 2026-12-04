@@ -18,15 +18,15 @@ namespace affresco::format {
 
 namespace {
 
-/// The prefix of the author a feature's definitions run as.
+/// @brief The prefix of the author a feature's definitions run as.
 constexpr std::string_view featurePrefix = "feature:";
 
-/// The steps a feature's code may run that reach nothing but what it is given: the others write its state, or run its
-/// own commands and the actions the app hands it.
+/// @brief The steps a feature's code may run that reach nothing but what it is given: the others write its state, or
+/// run its own commands and the actions the app hands it.
 constexpr auto featureFlow = std::to_array<std::string_view>(
     {"if", "forEach", "while", "stop", "note", "log", "copy", "after", "debounce"});
 
-/// The steps that write state, whose path must be written out under `state.<feature>`.
+/// @brief The steps that write state, whose path must be written out under `state.<feature>`.
 constexpr auto featureWrites = std::to_array<std::string_view>({"set", "toggle", "push", "remove", "increment"});
 
 /// @brief Tells whether a list of names holds one.

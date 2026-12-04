@@ -21,10 +21,10 @@ namespace {
 /// @brief The parts of a screen that do something, each with what it holds.
 using Parts = std::map<std::string, json>;
 
-/// Most lines given; the rest are counted in a last line.
+/// @brief Most lines given; the rest are counted in a last line.
 constexpr std::size_t maxLines = 40;
 
-/// The node keys that run steps or decide what is built, besides the "on…" handlers.
+/// @brief The node keys that run steps or decide what is built, besides the "on…" handlers.
 constexpr std::array nodeBehaviourKeys = {"keys", "every", "check", "when", "repeat", "drag"};
 
 /// @brief Tells whether a node key holds behaviour.

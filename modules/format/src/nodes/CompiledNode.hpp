@@ -95,7 +95,7 @@ struct CompiledProperty {
 	Binding value;                   ///< Its value, compiled (a constant for structural keys).
 	std::size_t evaluated = noValue; ///< Its place among the values an update evaluates; noValue if it is static.
 
-	/// No place: the value as written is used.
+	/// @brief No place: the value as written is used.
 	static constexpr std::size_t noValue = static_cast<std::size_t>(-1);
 };
 
@@ -131,13 +131,15 @@ struct CompiledNode {
 	~CompiledNode() = default;
 
 	json own; ///< The node's keys but "children": what the bindings refer to.
-	/// Its "children" as written, or nullptr: in the document, or in keep. Mutable for CompiledCache::carryOver() only,
-	/// between updates, when the version it pointed into is replaced by one that holds the same node elsewhere.
+	/// @brief Its "children" as written, or nullptr: in the document, or in keep. Mutable for
+	/// CompiledCache::carryOver() only, between updates, when the version it pointed into is replaced by one that holds
+	/// the same node elsewhere.
 	mutable const json* children = nullptr;
 	NodeRef keep; ///< What holds children when the document doesn't (a component's instance).
-	/// Its number in the cache that compiled it, never reused, and the number of the node a dynamic style was chosen
-	/// for: the panels' lists of children built from it read their place by it (childrenPlace()), which stays the same
-	/// when a revision moves the node in the document. Mutable for CompiledCache only, as it compiles the node.
+	/// @brief Its number in the cache that compiled it, never reused, and the number of the node a dynamic style was
+	/// chosen for: the panels' lists of children built from it read their place by it (childrenPlace()), which stays
+	/// the same when a revision moves the node in the document. Mutable for CompiledCache only, as it compiles the
+	/// node.
 	mutable std::uint64_t serial = 0;
 	std::string type = "panel";               ///< "type".
 	bool typeIsText = true;                   ///< false: "type" isn't text, an error where the node is built.
@@ -145,8 +147,8 @@ struct CompiledNode {
 	std::size_t evaluatedCount = 0;           ///< How many values an update evaluates.
 	bool hasId = false;                       ///< It has an "id".
 	bool hasStateBlocks = false;              ///< It has "hover", "pressed", ...
-	/// Applying it reads more than its values, so it is applied on every update: an overlay's "open" written as a
-	/// state path, a "bind", "caret" or "viewport" computed from variables, or an "every" whose period is computed.
+	/// @brief Applying it reads more than its values, so it is applied on every update: an overlay's "open" written as
+	/// a state path, a "bind", "caret" or "viewport" computed from variables, or an "every" whose period is computed.
 	bool alwaysApply = false;
 
 	std::vector<CompiledVariable> with;   ///< "with", in order.

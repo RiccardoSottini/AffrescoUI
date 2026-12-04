@@ -20,8 +20,8 @@ namespace affresco::format::detail {
 namespace {
 
 constexpr std::size_t mostItems = 1'000'000; ///< The most items nested (a tree's most rows).
-/// The deepest a path nests (a tree's deepest): each level is an item and its list of children, two levels of a value,
-/// which nests at most 256 levels deep (an item's own fields one more).
+/// @brief The deepest a path nests (a tree's deepest): each level is an item and its list of children, two levels of a
+/// value, which nests at most 256 levels deep (an item's own fields one more).
 constexpr std::size_t mostDepth = 127;
 
 /// @brief One node of the tree being made.
@@ -142,7 +142,7 @@ Value pathTree(const Call& call) {
 	return TreeMaker(nodes).items(roots);
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "pathTree",
 	 .arguments = "list, key?",

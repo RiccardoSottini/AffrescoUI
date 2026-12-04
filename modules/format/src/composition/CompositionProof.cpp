@@ -28,12 +28,12 @@ namespace {
 
 using expect::fail;
 
-/// The keys of a proof.
+/// @brief The keys of a proof.
 constexpr auto proofKeys =
     std::to_array<std::string_view>({"format", "version", "feature", "release", "source", "host", "base", "adapter",
 	                                 "bindings", "checks", "scenarios", "passed", "unmet"});
 
-/// The roots a feature's paths name that belong to someone: its own under its name, the host's otherwise.
+/// @brief The roots a feature's paths name that belong to someone: its own under its name, the host's otherwise.
 constexpr auto ownedRoots = std::to_array<std::string_view>({"state", "computed"});
 
 /// @brief Adds a check to a proof.

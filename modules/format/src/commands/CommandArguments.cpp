@@ -17,7 +17,7 @@ namespace affresco::format {
 
 namespace {
 
-/// How many bytes of arguments a run may send.
+/// @brief How many bytes of arguments a run may send.
 constexpr std::size_t maxArgumentBytes = std::size_t{64} * 1024U;
 
 /// @brief Tells whether a token opens a form.

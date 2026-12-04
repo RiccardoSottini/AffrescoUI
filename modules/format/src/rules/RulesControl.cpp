@@ -20,7 +20,7 @@ namespace affresco::format {
 
 namespace {
 
-/// Steps that control changes: a revision may never add or alter them (it could otherwise approve itself).
+/// @brief Steps that control changes: a revision may never add or alter them (it could otherwise approve itself).
 /// "ask" and "cancelAsk" reach the agents: the person's request, which an agent may act on, is never a revision's.
 /// "pick" and "unpick" are the person pointing at what an agent then reads: never a revision's to start or drop.
 /// "fullscreen", a step's or an openWindow's, fills the display, where a screen could look like the system.
@@ -46,13 +46,13 @@ bool imageDialog(const json& step) {
 	return name == "save" || (name == "open" && !fromAsset);
 }
 
-/// The most uses of the document's own components one use is expanded through to be scanned; past them, it may run a
-/// control step.
+/// @brief The most uses of the document's own components one use is expanded through to be scanned; past them, it may
+/// run a control step.
 constexpr std::size_t maxExpansions = 64;
 
-/// The most bytes one scan expands the document's components to, over all their uses: as many as the largest document
-/// has. Past them, a use may run a control step. Each use copies its component, and a few MiB used a few thousand times
-/// would be GiBs.
+/// @brief The most bytes one scan expands the document's components to, over all their uses: as many as the largest
+/// document has. Past them, a use may run a control step. Each use copies its component, and a few MiB used a few
+/// thousand times would be GiBs.
 constexpr std::size_t maxExpandedBytes = maxDocumentBytes;
 
 /// @brief Whether a key's string value names an action to run: an event handler ("onClick"), "do", "onLoad", "run".
@@ -411,8 +411,8 @@ std::string_view definitionHead(std::string_view text) {
 	return text.substr(start, end == std::string_view::npos ? text.size() - start : end - start);
 }
 
-/// The most rounds controlsIn() takes to settle what reaches a control step back and forth between the program and the
-/// actions; past them, every action a function runs by name counts as reaching one.
+/// @brief The most rounds controlsIn() takes to settle what reaches a control step back and forth between the program
+/// and the actions; past them, every action a function runs by name counts as reaching one.
 constexpr int maxReachRounds = 16;
 
 /// @brief What a document's program can do, settled back and forth with its actions (controlsIn()).

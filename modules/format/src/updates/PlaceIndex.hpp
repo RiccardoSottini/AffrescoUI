@@ -19,9 +19,9 @@ namespace affresco::format {
 /// @brief A reader's handle (0: none): its slot in the low readerSlotBits bits, a generation above them, so a handle
 /// kept after its reader went away never names the reader that takes its slot next.
 using ReaderId = std::uint32_t;
-/// The bits of a ReaderId that number its slot: about 4 million readers at once.
+/// @brief The bits of a ReaderId that number its slot: about 4 million readers at once.
 inline constexpr unsigned readerSlotBits = 22;
-/// The bits of a ReaderId that hold its generation: the top bit stays free for the index's own use.
+/// @brief The bits of a ReaderId that hold its generation: the top bit stays free for the index's own use.
 inline constexpr unsigned readerGenerationBits = 9;
 
 /// @brief The slot of a reader's handle.
@@ -130,11 +130,11 @@ private:
 		std::size_t operator()(std::string_view key) const noexcept { return std::hash<std::string_view>{}(key); }
 	};
 
-	/// The bit of Entry::reader that marks a read of the list's shape.
+	/// @brief The bit of Entry::reader that marks a read of the list's shape.
 	static constexpr std::uint32_t shapeBit = 1u << 31;
-	/// The root's number.
+	/// @brief The root's number.
 	static constexpr std::uint32_t root = 0;
-	/// The parent of a freed node.
+	/// @brief The parent of a freed node.
 	static constexpr std::uint32_t freed = 0xffffffffu;
 
 	/// @brief The number of a key, kept if it isn't yet.

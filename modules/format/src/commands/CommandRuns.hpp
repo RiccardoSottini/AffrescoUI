@@ -53,10 +53,11 @@ public:
 	/// @return What happened: `refusal` set when it was refused.
 	CommandOutcome undo(int run);
 
-	/// The most errors a run's outcome keeps, and the most bytes each keeps.
+	/// @brief The most errors a run's outcome keeps, and the most bytes each keeps.
 	static constexpr std::size_t maxErrors = 8;
 	static constexpr std::size_t maxErrorBytes = 512; ///< See maxErrors.
-	/// The most operations `changed` holds with their values, and the most bytes it holds (CommandOutcome::changed).
+	/// @brief The most operations `changed` holds with their values, and the most bytes it holds
+	/// (CommandOutcome::changed).
 	static constexpr std::size_t maxChangedOperations = 64;
 	static constexpr std::size_t maxChangedBytes = std::size_t{16} << 10U; ///< See maxChangedOperations.
 

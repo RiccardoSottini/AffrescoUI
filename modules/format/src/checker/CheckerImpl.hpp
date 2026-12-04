@@ -501,8 +501,8 @@ private:
 
 	const json& document_;        ///< The document.
 	const json* types_ = nullptr; ///< Its "stateTypes", if it has them.
-	/// The entries of each large section by name, made on its first lookup: an ordered object finds a key by looking
-	/// at each one, and the document stays as it is while it is checked.
+	/// @brief The entries of each large section by name, made on its first lookup: an ordered object finds a key by
+	/// looking at each one, and the document stays as it is while it is checked.
 	mutable std::map<std::string, Members, std::less<>> entries_;
 	const std::set<std::string, std::less<>>& nativeActions_; ///< Registered actions.
 	Shape state_;                                             ///< What the state may hold, learnt pass by pass.
@@ -511,12 +511,12 @@ private:
 	std::set<Finding> findings_;                              ///< This pass's findings.
 	std::unordered_set<std::string> walked_; ///< Actions and components checked, with their variables' names.
 	std::deque<std::string> names_;          ///< The variables' names numbered so far (nameNumber()).
-	/// The numbers of names_, by the names they view (nameNumber()).
+	/// @brief The numbers of names_, by the names they view (nameNumber()).
 	std::unordered_map<std::string_view, std::uint32_t> nameNumbers_;
 	std::set<std::string, std::less<>> actionsReached_;    ///< Actions a node or handler runs.
 	std::set<std::string, std::less<>> componentsReached_; ///< Components a node uses.
-	/// Computed values checked in this pass. A map, not a JSON object (a vector): a shape read through a reference
-	/// stays where it is while other computed values are added.
+	/// @brief Computed values checked in this pass. A map, not a JSON object (a vector): a shape read through a
+	/// reference stays where it is while other computed values are added.
 	std::map<std::string, Shape, std::less<>> computedShapes_;
 	std::vector<std::string> computing_;                  ///< Computed values being checked (finds circles).
 	std::size_t visits_ = 0;                              ///< Visits so far (maxVisits).

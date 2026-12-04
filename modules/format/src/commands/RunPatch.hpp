@@ -27,7 +27,7 @@ namespace affresco::format {
 [[nodiscard]] std::optional<json> patchUnder(const json& before, const json& after,
                                              std::span<const std::string> places);
 
-/// Test-only: nothing in a document, a revision, a channel or MCP reaches it.
+/// @brief Test-only: nothing in a document, a revision, a channel or MCP reaches it.
 namespace testing {
 /// @brief How many patches patchUnder() has given (not std::nullopt) since the program started: a test checks that
 /// a run took the short way.

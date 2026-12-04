@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys an operation's values come from.
+/// @brief The keys an operation's values come from.
 constexpr std::array<const char*, 3> valueKeys = {"to", "from", "ms"};
 
 /// @brief The name of the sound a step names: its "of", or the only one the screen declares.

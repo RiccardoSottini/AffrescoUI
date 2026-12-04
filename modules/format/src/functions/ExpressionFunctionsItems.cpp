@@ -132,7 +132,7 @@ Value some(const Call& call) { return any(call, true); }
 /// @return Whether it is true for every item.
 Value every(const Call& call) { return any(call, false); }
 
-/// An item's sort key, with the item's position in the list.
+/// @brief An item's sort key, with the item's position in the list.
 using SortKey = std::pair<Value, std::size_t>;
 
 /// @brief Writes the keys that aren't text as JSON text, once, not at every comparison: a list of objects sorts in
@@ -185,10 +185,10 @@ Value sort(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// What these functions say when their arguments aren't [list, expression, ...].
+/// @brief What these functions say when their arguments aren't [list, expression, ...].
 constexpr std::string_view shape = "expected [list, expression]";
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "filter",
 	 .arguments = "list, condition",

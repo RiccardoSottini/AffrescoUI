@@ -46,7 +46,7 @@ struct TypeName {
 	std::string_view says; ///< How a description says it.
 };
 
-/// The names "type" may give.
+/// @brief The names "type" may give.
 constexpr auto typeNames = std::to_array<TypeName>({
     {"string", bit(Kind::Text), "text"},
     {"number", numberKinds, "number"},
@@ -57,7 +57,7 @@ constexpr auto typeNames = std::to_array<TypeName>({
     {"null", bit(Kind::Null), "null"},
 });
 
-/// The keywords a type may have.
+/// @brief The keywords a type may have.
 constexpr auto keywords = std::to_array<std::string_view>(
     {"type", "enum", "const", "properties", "required", "additionalProperties", "items", "minimum", "maximum",
 	 "minLength", "maxLength", "minItems", "maxItems", "description", "title", "default", "examples", "note"});

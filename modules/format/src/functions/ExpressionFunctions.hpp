@@ -111,20 +111,20 @@ private:
 	std::span<const Value> values_; ///< The evaluated arguments.
 };
 
-/// How a function takes its arguments, as an operator.
+/// @brief How a function takes its arguments, as an operator.
 enum class Takes : std::uint8_t {
 	One,  ///< One value directly: `{"$length": x}`, `length(x)`.
 	List, ///< An array of arguments: `{"$max": [a, b]}`, `max(a, b)`.
 };
 
-/// Where the format guide lists a function.
+/// @brief Where the format guide lists a function.
 enum class Group : std::uint8_t {
 	Syntax,    ///< Written as an operator (`+`, `&&`, `c ? a : b`); the guide lists the syntax instead.
 	Functions, ///< "functions:".
 	Items,     ///< "per item": an argument evaluated once per item of a list.
 };
 
-/// No limit on the number of arguments.
+/// @brief No limit on the number of arguments.
 inline constexpr std::size_t unlimited = std::numeric_limits<std::size_t>::max();
 
 /// @brief One row of the registry.
@@ -223,7 +223,8 @@ struct Function {
 
 /* Helpers the tables share */
 
-/// 2^63: doubles from -2^63 up to, not including, this convert to a 64-bit integer. Casting any other is undefined.
+/// @brief 2^63: doubles from -2^63 up to, not including, this convert to a 64-bit integer. Casting any other is
+/// undefined.
 inline constexpr double integerLimit = 9223372036854775808.0;
 
 /// @brief Converts a number to a whole number for a count, an index or a width, saturating at the 64-bit range.

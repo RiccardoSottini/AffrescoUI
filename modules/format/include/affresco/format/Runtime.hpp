@@ -67,8 +67,8 @@ struct UpdateStatistics {
 	std::size_t variablesBuilt = 0;    ///< Variables the host builds that it built.
 	std::size_t alwaysReaders = 0;     ///< Panels it applied that read what no change announces (every update does).
 	bool full = false;                 ///< Whether it evaluated everything rather than what read the changes.
-	/// Why it was full: "revision", "resize", "appearance", "screen", "too many changes", "requested" or "first";
-	/// empty when it wasn't.
+	/// @brief Why it was full: "revision", "resize", "appearance", "screen", "too many changes", "requested" or
+	/// "first"; empty when it wasn't.
 	std::string_view fullReason{};
 };
 
@@ -81,16 +81,17 @@ struct UpdateStatistics {
 class Runtime {
 public:
 	using Action = std::function<void(Panel& sender)>; ///< A native action.
-	/// A native function for "call" steps: takes the step's "with" value, returns what "into" stores. Throwing
+	/// @brief A native function for "call" steps: takes the step's "with" value, returns what "into" stores. Throwing
 	/// std::exception runs the step's "onError" steps (with `error`).
 	using Call = std::function<json(const json& arguments)>;
-	/// A slow native function for "call" steps, run on a worker thread: like Call, and it may report progress and
-	/// partial results, and should stop soon once the call is cancelled (both through @p call).
+	/// @brief A slow native function for "call" steps, run on a worker thread: like Call, and it may report progress
+	/// and partial results, and should stop soon once the call is cancelled (both through @p call).
 	using AsyncCall = std::function<json(const json& arguments, CallProgress& call)>;
 	using Factory = std::function<std::unique_ptr<Panel>()>; ///< Creates a custom node type.
-	/// Applies a custom type's own properties to one of its panels: the node's evaluated values for the names given at
-	/// registration (only those it has; colours and fonts as written, see resolveColor() and font()). Called when they
-	/// change, so a name that is missing means its default. Throwing std::exception reports the error at the node.
+	/// @brief Applies a custom type's own properties to one of its panels: the node's evaluated values for the names
+	/// given at registration (only those it has; colours and fonts as written, see resolveColor() and font()). Called
+	/// when they change, so a name that is missing means its default. Throwing std::exception reports the error at the
+	/// node.
 	using ApplyProperties = std::function<void(Panel& panel, const json& properties)>;
 	using UnhandledAction = std::function<void(const std::string& action, Panel& sender)>; ///< Fallback handler.
 
@@ -441,7 +442,7 @@ public:
 	Signal<const std::string&> onError; ///< Errors in handlers and deferred changes (also printed on stderr).
 	Signal<const std::string&, const json&> onSend; ///< "send" steps: a channel's name and the message.
 	Signal<const std::string&> onConnect;           ///< "connect" steps: a channel's name.
-	/// "ask" steps, after the event: `{"type": "request", "id", "text", "from": "user", "source": "screen",
+	/// @brief "ask" steps, after the event: `{"type": "request", "id", "text", "from": "user", "source": "screen",
 	/// "options"?}`, a request from the screen's own person for the peers. Answer it with receiveReply().
 	/// "cancelAsk" steps send `{"type": "cancel", "request", "from": "user", "source": "screen"}` the same way.
 	Signal<const json&> onAsk;

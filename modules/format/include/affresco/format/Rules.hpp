@@ -314,8 +314,8 @@ private:
 	std::shared_ptr<const SectionRegistry> sections_;  ///< The sections; shared by copies, never changed.
 	const services::Services* services_ = nullptr;     ///< See setServices().
 	const data::Store* data_ = nullptr;                ///< See setData().
-	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the rules are made): every shortcut also runs the full judge, and
-	/// throws std::logic_error ("rules verify: ...") when the two disagree. For tests and fuzzing.
+	/// @brief Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the rules are made): every shortcut also runs the full judge,
+	/// and throws std::logic_error ("rules verify: ...") when the two disagree. For tests and fuzzing.
 	bool verify_ = false;
 	detail::RulesMemos memos_; ///< What the rules remember of the documents they judged last.
 };

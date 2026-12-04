@@ -11,7 +11,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys, in the order of the tables.
+/// @brief The keys, in the order of the tables.
 constexpr auto typeTable = std::to_array<KeyReference>({
     {"bind", R"json({"type": "string",
 		"description": "A state path kept in sync both ways (textarea, editor, toggle, checkbox, slider, split, tabs, list, tree)"})json",

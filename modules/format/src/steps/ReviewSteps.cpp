@@ -11,7 +11,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys of an undo's choice that a step carries: what "revert" and "undoPlan" read with undoOptionsFrom(). A
+/// @brief The keys of an undo's choice that a step carries: what "revert" and "undoPlan" read with undoOptionsFrom(). A
 /// step's "then" is a list of steps, never the protocol's patch, and a step has no "message".
 constexpr std::array undoChoiceKeys = {"drop", "keep", "head"};
 

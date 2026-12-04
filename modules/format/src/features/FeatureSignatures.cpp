@@ -19,7 +19,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The base64url alphabet.
+/// @brief The base64url alphabet.
 constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /// @brief A base64url character's value.
@@ -221,7 +221,7 @@ const std::uint8_t* bytesOf(std::string_view text) noexcept {
 	return reinterpret_cast<const std::uint8_t*>(text.data()); // NOLINT(*-reinterpret-cast): char to byte
 }
 
-/// The order of Ed25519's prime subgroup, L = 2^252 + 27742317777372353535851937790883648493, little-endian.
+/// @brief The order of Ed25519's prime subgroup, L = 2^252 + 27742317777372353535851937790883648493, little-endian.
 constexpr std::array<std::uint8_t, 32> groupOrder = {0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7,
                                                      0xa2, 0xde, 0xf9, 0xde, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
                                                      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10};

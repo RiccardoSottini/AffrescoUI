@@ -25,9 +25,9 @@ struct Value::Storage {
 
 namespace {
 
-/// The longest text a Value holds inline.
+/// @brief The longest text a Value holds inline.
 constexpr std::size_t inlineCapacity = 16;
-/// Fields from which an object being made finds a key by an index instead of looking through those it has.
+/// @brief Fields from which an object being made finds a key by an index instead of looking through those it has.
 constexpr std::size_t indexedFields = 16;
 
 /// @brief An object value's JSON, written straight into its members: fromObject() is the only setter of

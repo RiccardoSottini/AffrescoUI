@@ -26,9 +26,9 @@ using expect::fail;
 
 namespace {
 
-/// The name the steps a revision runs get, as an action, while they are checked.
+/// @brief The name the steps a revision runs get, as an action, while they are checked.
 constexpr const char* runAction = "revisionRun";
-/// The most a revision's "run" steps take, written as JSON.
+/// @brief The most a revision's "run" steps take, written as JSON.
 constexpr std::size_t maxRunBytes = std::size_t{1} << 20;
 
 /// @brief "assets": what each asset of the document is, `name → {"type", "size", "sha256"}` (version control writes

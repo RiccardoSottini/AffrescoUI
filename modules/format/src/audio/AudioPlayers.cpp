@@ -26,7 +26,7 @@ static_assert(AudioPlayers::maxBands == audio::maxSpectrumBands); // "bands" is 
 
 namespace {
 
-/// What a URL's request reads at a time, at most (a chunk of its stream).
+/// @brief What a URL's request reads at a time, at most (a chunk of its stream).
 constexpr std::size_t streamChunkBytes = std::size_t{64} << 10;
 
 /// @brief Whether a path is a folder or inside it, both resolved.

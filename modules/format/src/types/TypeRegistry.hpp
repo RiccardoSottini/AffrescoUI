@@ -128,15 +128,16 @@ using ApplyFunction =
 
 /// @brief A widget's value: what its "bind" mirrors, and what it reports when the user changes it.
 struct ValueHooks {
-	/// The property that holds the value when the node isn't bound, e.g. "checked".
+	/// @brief The property that holds the value when the node isn't bound, e.g. "checked".
 	const char* property = nullptr;
-	/// Shows the value: the bound state value if @p bound is set, else @p properties' value property (or its default).
+	/// @brief Shows the value: the bound state value if @p bound is set, else @p properties' value property (or its
+	/// default).
 	/// @p lastText is the unbound text shown last time, for widgets that set text only when it changes.
 	void (*show)(Panel& panel, const json* bound, const json& properties,
 	             std::optional<std::string>& lastText) = nullptr;
-	/// Connects the panel's signal for a value the user changed; @p changed gets the new value.
+	/// @brief Connects the panel's signal for a value the user changed; @p changed gets the new value.
 	Connection (*listen)(Panel& panel, std::function<void(const json& value)> changed) = nullptr;
-	/// Disconnects what listen() connected.
+	/// @brief Disconnects what listen() connected.
 	void (*stopListening)(Panel& panel, Connection connection) = nullptr;
 };
 
@@ -147,45 +148,46 @@ using EventSink = std::function<void(std::string_view handler, json event)>;
 
 /// @brief A widget's own events besides its value, e.g. a tab's "onClose": run as its node's handlers.
 struct WidgetEvents {
-	/// Connects the panel's signals; @p sink runs a handler of the node. Returns the connections.
+	/// @brief Connects the panel's signals; @p sink runs a handler of the node. Returns the connections.
 	EventConnections (*listen)(Panel& panel, EventSink sink) = nullptr;
-	/// Disconnects what listen() connected.
+	/// @brief Disconnects what listen() connected.
 	void (*stopListening)(Panel& panel, const EventConnections& connections) = nullptr;
 };
 
 /// @brief How a widget takes part in drag and drop besides its node's "drag" and "onDrop".
 struct DragHooks {
-	/// The data of a drag that starts at @p press when the node's "drag" gives none; null: nothing to drag there.
+	/// @brief The data of a drag that starts at @p press when the node's "drag" gives none; null: nothing to drag
+	/// there.
 	json (*data)(const Panel& panel, Vec2 press) = nullptr;
-	/// Shows where a drag over the widget at @p position would drop (nullptr: hides it), and returns the fields the
-	/// drop event gets besides "data", e.g. {"index": 2}.
+	/// @brief Shows where a drag over the widget at @p position would drop (nullptr: hides it), and returns the fields
+	/// the drop event gets besides "data", e.g. {"index": 2}.
 	json (*dropAt)(Panel& panel, const Vec2* position) = nullptr;
-	/// Whether the widget handles a drop on itself (a tab strip reorders): its "onDrop" isn't run for that.
+	/// @brief Whether the widget handles a drop on itself (a tab strip reorders): its "onDrop" isn't run for that.
 	bool ownDrops = false;
 };
 
 /// @brief The properties a kind of panel has besides those of every panel, and how they are applied.
 struct PropertySet {
-	/// Its properties, in the order the catalog lists them. Behaviour keys ("bind", "text", "checked", "autofocus")
-	/// are listed for the catalog; the runtime handles them itself, so apply() never sees them.
+	/// @brief Its properties, in the order the catalog lists them. Behaviour keys ("bind", "text", "checked",
+	/// "autofocus") are listed for the catalog; the runtime handles them itself, so apply() never sees them.
 	std::vector<PropertySpec> properties;
-	/// Applies them; empty for the built-in types whose properties the runtime applies itself, which then only
+	/// @brief Applies them; empty for the built-in types whose properties the runtime applies itself, which then only
 	/// describe them for the catalog.
 	ApplyFunction apply;
-	/// Whether apply() runs on every update (the built-in widgets, whose colours follow the theme), or only when the
-	/// values or the document's appearance (its theme, colours, fonts) changed (an application's types).
+	/// @brief Whether apply() runs on every update (the built-in widgets, whose colours follow the theme), or only when
+	/// the values or the document's appearance (its theme, colours, fonts) changed (an application's types).
 	bool everyUpdate = false;
-	/// For a panel of another type that has these properties too: the built-in widgets give them to subclasses, e.g.
-	/// an application's TextEditor has those of "editor". Null: only panels of its own type.
+	/// @brief For a panel of another type that has these properties too: the built-in widgets give them to subclasses,
+	/// e.g. an application's TextEditor has those of "editor". Null: only panels of its own type.
 	bool (*appliesTo)(const Panel& panel) = nullptr;
-	/// The widget's value, if it has one (it can then "bind").
+	/// @brief The widget's value, if it has one (it can then "bind").
 	ValueHooks value;
-	/// Whether a click on the widget is its own, like a native control's: it changed the widget's value, so it doesn't
-	/// bubble to an ancestor's "onClick" (unless the node has one of its own).
+	/// @brief Whether a click on the widget is its own, like a native control's: it changed the widget's value, so it
+	/// doesn't bubble to an ancestor's "onClick" (unless the node has one of its own).
 	bool keepsClicks = false;
-	/// Its own events, if any.
+	/// @brief Its own events, if any.
 	WidgetEvents events;
-	/// Its part in drag and drop, if any.
+	/// @brief Its part in drag and drop, if any.
 	DragHooks drag;
 
 	/// @brief Finds one of its properties.

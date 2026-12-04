@@ -27,22 +27,22 @@ namespace affresco::format {
 
 namespace {
 
-/// The sections a kind "changes" package never changes: what a revision of a person's app can't change either, or
-/// what reaches beyond the app (its peers, its saved state, its services and servers).
+/// @brief The sections a kind "changes" package never changes: what a revision of a person's app can't change either,
+/// or what reaches beyond the app (its peers, its saved state, its services and servers).
 constexpr auto fixedSections =
     std::to_array<std::string_view>({"permissions", "channels", "persist", "services", "connections"});
-/// The steps that write records, as a JSON action writes them and as a program's code names them.
+/// @brief The steps that write records, as a JSON action writes them and as a program's code names them.
 constexpr auto jsonWrites =
     std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
-/// The program's words for them.
+/// @brief The program's words for them.
 constexpr auto programWrites =
     std::to_array<std::string_view>({"insert", "update-record", "delete", "undoData", "redoData", "importCsv"});
-/// The steps that use a service or a connection.
+/// @brief The steps that use a service or a connection.
 constexpr auto useSteps = std::to_array<std::string_view>({"invoke", "request", "subscribe"});
-/// The sections whose values hold no steps.
+/// @brief The sections whose values hold no steps.
 constexpr auto valueSections =
     std::to_array<std::string_view>({"state", "services", "connections", "program", "assets", "models", "permissions"});
-/// The length of a public key's text: "ed25519:" and 43 characters.
+/// @brief The length of a public key's text: "ed25519:" and 43 characters.
 constexpr std::size_t publicKeyLength = 51;
 
 /// @brief Refuses something about installing a package.

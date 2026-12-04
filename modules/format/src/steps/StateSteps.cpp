@@ -50,7 +50,7 @@ json::json_pointer createdPlace(const json& state, json::json_pointer pointer) {
 	return pointer;
 }
 
-/// The values a comparison of two values looks at before it counts them as different: an equal write of a large
+/// @brief The values a comparison of two values looks at before it counts them as different: an equal write of a large
 /// value isn't worth comparing.
 constexpr std::size_t comparedValues = 4096;
 

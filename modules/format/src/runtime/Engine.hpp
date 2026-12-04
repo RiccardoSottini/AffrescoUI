@@ -85,7 +85,7 @@ struct Engine : VersionObserver {
 	VersionControl& versions;               ///< The document and state.
 	Window* window = nullptr;               ///< Set by Runtime::build().
 	identity::Identity* identity = nullptr; ///< The host's sign-in (Runtime::setIdentity()), or none.
-	/// Expires with the engine: what comes back later from outside (a sign-in finishing) checks it first.
+	/// @brief Expires with the engine: what comes back later from outside (a sign-in finishing) checks it first.
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 
 	TypeRegistry types;                                         ///< Node types: built in, then the application's.
@@ -105,7 +105,7 @@ struct Engine : VersionObserver {
 	json icon;                    ///< The "window.icon" last shown (showIcon() in Reconciler.cpp), or null.
 	ImageCache::Request iconFile; ///< Its file, while it is decoded.
 	Panel unattached;             ///< The sender of steps run without a window (Runtime::runOnce()).
-	/// The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
+	/// @brief The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
 	std::vector<std::string> droppedFiles;
 
 	DocumentContext document;       ///< Colours, fonts, theme, globals, the screen shown.
@@ -121,20 +121,20 @@ struct Engine : VersionObserver {
 	Events events;                  ///< Input.
 	Steps runner;                   ///< Actions.
 	Programs programs;              ///< The document's live program, if it has one.
-	/// Who the steps running now come from, while a program runs them; nullptr for the screen's own
+	/// @brief Who the steps running now come from, while a program runs them; nullptr for the screen's own
 	/// (Programs::checkStep()).
 	const StepAuthority* authority = nullptr;
 	Models models;             ///< The application's data models (their changes reach the others).
 	Connections connections;   ///< The declared connections (RFC 0003), started by "request" and "subscribe".
 	ServiceCalls serviceCalls; ///< Service calls and subscriptions (RFC 0002).
-	/// The terminals `terminal` nodes show and the terminal steps run lines in; shared with the views, which may
+	/// @brief The terminals `terminal` nodes show and the terminal steps run lines in; shared with the views, which may
 	/// outlive the engine (its destructor stops their programs and their calls).
 	std::shared_ptr<TerminalSessions> terminals = std::make_shared<TerminalSessions>(serviceCalls);
 	Asks asks;   ///< The person's requests to the agents ("ask") and their replies.
 	Picks picks; ///< What the person pointed at ("pick") and has neither removed nor sent.
-	/// Which file holds an entry of a JSON document (Runtime::setFileOf()); empty: the files aren't known.
+	/// @brief Which file holds an entry of a JSON document (Runtime::setFileOf()); empty: the files aren't known.
 	std::function<FileOf(std::string_view pointer)> fileOf;
-	/// Opens a web address the person said yes to (Runtime::setWebOpener()); empty: this host opens none.
+	/// @brief Opens a web address the person said yes to (Runtime::setWebOpener()); empty: this host opens none.
 	std::function<bool(const std::string& url)> openWebAddress;
 	std::uint64_t webQuestion = 0;     ///< The openUrl question shown (Window::confirm()'s id), or 0.
 	AsyncCalls calls;                  ///< Slow native calls (last: destroyed first, joining their workers).
@@ -142,7 +142,7 @@ struct Engine : VersionObserver {
 	AudioPlayers audio{*this};         ///< The declared sounds, played by "audio" steps.
 	DataLayer data{*this};             ///< The records: the store following the "models", the `data` variable.
 	SecondWindows otherWindows{*this}; ///< The "windows" section's windows, and the `windows` variable.
-	/// Who may run the commands as peers, and the runs (Runtime::setRunControl()); nullptr: none.
+	/// @brief Who may run the commands as peers, and the runs (Runtime::setRunControl()); nullptr: none.
 	RunControl* runControl = nullptr;
 	Connection runsChanged = 0;           ///< On runControl->onChanged: the `runs` and `runGrants` variables.
 	CommandCatalog commandCatalog{*this}; ///< Main's commands, as tools for peers.

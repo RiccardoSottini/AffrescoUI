@@ -206,10 +206,10 @@ std::size_t distance(std::string_view a, std::string_view b) {
 	return d[a.size() * width + b.size()];
 }
 
-/// The longest name a hint compares: distance() costs the product of the lengths, and a peer chooses them.
+/// @brief The longest name a hint compares: distance() costs the product of the lengths, and a peer chooses them.
 constexpr std::size_t maxHintLength = 64;
 
-/// The most names a hint compares a name with: a peer chooses how many keys the state has.
+/// @brief The most names a hint compares a name with: a peer chooses how many keys the state has.
 constexpr std::size_t maxHintNames = 1000;
 
 /// @brief Finds the name nearest to a mistyped one, if one is near enough to be what was meant.

@@ -38,22 +38,23 @@ inline const Shape single = true; ///< Text, a number or a boolean.
 	return {{"first", true}, {"last", true}, {"rows", true}, {"lines", true}, {"rowHeight", true}};
 }
 
-/// Nodes, steps and values a check visits before giving up, over all its passes: the largest example app takes 1.2
-/// million in two passes, about 0.3 s, so the limit bounds a check at about a second.
+/// @brief Nodes, steps and values a check visits before giving up, over all its passes: the largest example app takes
+/// 1.2 million in two passes, about 0.3 s, so the limit bounds a check at about a second.
 inline constexpr std::size_t maxVisits = 4000000;
-/// Shape nodes a check copies before giving up: a step that writes the state into the state doubles what it may
+/// @brief Shape nodes a check copies before giving up: a step that writes the state into the state doubles what it may
 /// hold, so a few dozen such steps would copy more than memory holds (the largest screens tested copy 40,000).
 inline constexpr std::size_t maxShapeWork = 4000000;
-/// Findings a pass gives a hint ("did you mean ..."): a hint compares the name with every name that exists, so a
+/// @brief Findings a pass gives a hint ("did you mean ..."): a hint compares the name with every name that exists, so a
 /// revision with many findings against a large state would otherwise cost their product. The first are listed.
 inline constexpr std::size_t maxHints = 50;
 inline constexpr int maxPasses = 5;                ///< Passes that learn what steps write, at most.
 inline constexpr int maxDepth = maxNesting;        ///< Nodes and actions inside each other before a branch stops.
 inline constexpr std::string_view openScope = "*"; ///< A variable that lets any name through (callers unknown).
-/// Keys an object has before the checker finds them by name rather than one after another (as an ordered object does).
+/// @brief Keys an object has before the checker finds them by name rather than one after another (as an ordered object
+/// does).
 inline constexpr std::size_t indexedEntries = 16;
 
-/// `$if`, `$and`, `$or` and `$coalesce`: operators that give one of their arguments.
+/// @brief `$if`, `$and`, `$or` and `$coalesce`: operators that give one of their arguments.
 inline constexpr auto choiceOperators = std::to_array<std::string_view>({"$if", "$and", "$or", "$coalesce"});
 
 /// @brief The shape nodes a check may still copy, maxShapeWork in all.
@@ -70,8 +71,8 @@ public:
 private:
 	std::size_t left_ = maxShapeWork; ///< Nodes it may still copy.
 	bool over_ = false;               ///< It copied more.
-	/// The shapes pay() has still to count, kept between calls: it is called for each write, so allocating its own
-	/// would cost an allocation each.
+	/// @brief The shapes pay() has still to count, kept between calls: it is called for each write, so allocating its
+	/// own would cost an allocation each.
 	std::vector<const Shape*> pending_;
 };
 

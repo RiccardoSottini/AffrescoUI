@@ -25,7 +25,7 @@ inline constexpr std::string_view publisherPrefix = "ed25519:";     ///< A publi
 inline constexpr std::string_view secretKeyPrefix = "ed25519-secret:"; ///< A key file's prefix, before the seed.
 inline constexpr std::string_view digestPrefix = "sha512:";         ///< A digest's prefix.
 
-/// A public key: 32 bytes.
+/// @brief A public key: 32 bytes.
 using PublicKey = std::array<std::uint8_t, 32>;
 
 /// @brief Writes bytes as base64url, without padding (RFC 4648, section 5).

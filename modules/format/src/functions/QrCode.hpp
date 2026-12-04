@@ -13,7 +13,7 @@
 
 namespace affresco::format::detail {
 
-/// How much of a code can be lost and still be read.
+/// @brief How much of a code can be lost and still be read.
 enum class QrLevel : std::uint8_t {
 	Low,      ///< L: about 7%.
 	Medium,   ///< M: about 15%.

@@ -112,7 +112,7 @@ struct Mismatch {
 /// @return The description.
 [[nodiscard]] std::string describeType(const json& type, int depth = 0);
 
-/// How deep types may nest inside each other.
+/// @brief How deep types may nest inside each other.
 inline constexpr int maxTypeDepth = 32;
 
 } // namespace affresco::format

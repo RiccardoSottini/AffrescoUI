@@ -39,7 +39,7 @@ inline bool handlerKey(const std::string& key) {
 	return key.size() > 2 && key.starts_with("on") && std::isupper(static_cast<unsigned char>(key[2]));
 }
 
-/// Event handlers a node may have.
+/// @brief Event handlers a node may have.
 inline constexpr std::array<std::string_view, 38> handlerNames = {
     "onClick",  "onDoubleClick", "onContextMenu",  "onPress",        "onRelease",    "onDrag",        "onDrop",
     "onHover",  "onLeave",       "onFocus",        "onBlur",         "onScroll",     "onKey",         "onChange",
@@ -48,14 +48,14 @@ inline constexpr std::array<std::string_view, 38> handlerNames = {
     "onSelect", "onDelete",      "onScrub",        "onKeyframeMove", "onClipChange", "onGutterClick", "onWordHover",
     "onType",   "onTextHover",   "onPopupKey"};
 
-/// Handlers that bubble: when a node has none, its nearest ancestor with one handles the event.
+/// @brief Handlers that bubble: when a node has none, its nearest ancestor with one handles the event.
 inline constexpr std::array<std::string_view, 8> bubbling = {"onClick",   "onDoubleClick", "onContextMenu", "onPress",
                                                              "onRelease", "onDrag",        "onScroll",      "onKey"};
 
-/// Visual states, in order: later ones win when several apply.
+/// @brief Visual states, in order: later ones win when several apply.
 inline constexpr std::array<std::string_view, 5> stateBlocks = {"hover", "focused", "dragging", "dragOver", "pressed"};
 
-/// The node keys that describe structure or behaviour, besides the handlers.
+/// @brief The node keys that describe structure or behaviour, besides the handlers.
 inline constexpr std::array<std::string_view, 17> structureKeys = {
     "children", "repeat", "when",  "let",  "check",   "use",  "with", "bind", "caret",
     "viewport", "keys",   "every", "drag", "context", "note", "slot", "point"};

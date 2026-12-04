@@ -118,7 +118,7 @@ Value setFormKeywordOf(const Call& call) {
 	}
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "formBefore",
 	 .arguments = "text, line, column",

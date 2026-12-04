@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The properties a widget's value hook reads (ValueHooks::show).
+/// @brief The properties a widget's value hook reads (ValueHooks::show).
 constexpr std::array<std::string_view, 3> valueKeys = {"text", "checked", "value"};
 
 /// @brief Tells whether a slot is a behaviour key that readBehaviour() reads.

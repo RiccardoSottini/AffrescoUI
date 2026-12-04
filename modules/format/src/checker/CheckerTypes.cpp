@@ -12,11 +12,11 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// Operators that give true or false.
+/// @brief Operators that give true or false.
 constexpr auto booleanOperators = std::to_array<std::string_view>(
     {"$equals", "$notEquals", "$less", "$greater", "$lessOrEqual", "$greaterOrEqual", "$not"});
 
-/// Operators that give a number.
+/// @brief Operators that give a number.
 constexpr auto numberOperators = std::to_array<std::string_view>({"$subtract", "$multiply", "$divide", "$mod"});
 
 /// @brief Tells whether a value as written holds an expression anywhere: a `{{ }}` or a `$` operator.

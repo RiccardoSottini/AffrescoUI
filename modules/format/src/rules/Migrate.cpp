@@ -19,10 +19,10 @@ namespace affresco::format {
 
 namespace {
 
-/// Styles naming styles that the migration follows to find a node's type, as the runtime allows.
+/// @brief Styles naming styles that the migration follows to find a node's type, as the runtime allows.
 constexpr std::size_t maxStyleDepth = 16;
 
-/// The formats a document can have, with their kinds.
+/// @brief The formats a document can have, with their kinds.
 constexpr std::array<std::pair<std::string_view, DocumentKind>, 5> formats = {
     {{"affrescoui-screen", DocumentKind::Screen},
 	 {"affrescoui-scenarios", DocumentKind::Scenarios},
@@ -30,11 +30,11 @@ constexpr std::array<std::pair<std::string_view, DocumentKind>, 5> formats = {
 	 {"affrescoui-feature", DocumentKind::Feature},
 	 {"affrescoui-catalog", DocumentKind::Catalog}}};
 
-/// The sections only a screen or its include part has: a document without a "format" that has one is a part.
+/// @brief The sections only a screen or its include part has: a document without a "format" that has one is a part.
 constexpr std::array<std::string_view, 7> screenSections = {"root",       "screens", "templates", "overlays",
                                                             "components", "styles",  "actions"};
 
-/// The members of a screen whose values are data, not content: nothing in them is rewritten.
+/// @brief The members of a screen whose values are data, not content: nothing in them is rewritten.
 constexpr std::array<std::string_view, 2> dataSections = {"state", "strings"};
 
 /// @brief Tells whether a character can be part of a name in an expression, or end the path before one.
@@ -158,7 +158,7 @@ public:
 			if(patch[i].is_object()) operation(patch[i], pointer + "/" + std::to_string(i));
 	}
 
-	/// @return What changed.
+	/// @brief What changed, each rewrite in the order it was made.
 	std::vector<Rewrite>& rewrites() noexcept { return rewrites_; }
 
 private:

@@ -24,7 +24,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The sections a feature's declarations join under `<name>.<key>`.
+/// @brief The sections a feature's declarations join under `<name>.<key>`.
 constexpr auto prefixedSections = std::to_array<std::string_view>({"actions", "components", "styles", "settings"});
 
 using composing::cachedBuild;

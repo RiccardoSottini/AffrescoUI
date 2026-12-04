@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The top-level sections, in the order of the table.
+/// @brief The top-level sections, in the order of the table.
 constexpr auto sectionTable = std::to_array<KeyReference>({
     {"version", R"json({"const": 2})json",
 	 "Required. `2` (a file of version 1 is read by migrating it: \"Migrating from version 1\").", "sections"},
@@ -369,7 +369,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
     {"$schema", R"json({"type": "string"})json", "", ""},
 });
 
-/// The shared values: "$defs/v2" entries the other schemas refer to.
+/// @brief The shared values: "$defs/v2" entries the other schemas refer to.
 constexpr auto definitionTable = std::to_array<KeyReference>({
     {"permissionRule", R"json({"type": "string", "pattern": "^[^() ]+(\\((#|/)[^ ]*\\))?$",
 		"description": "\"author\" or \"author(pattern)\", e.g. \"agent(#board)\""})json",

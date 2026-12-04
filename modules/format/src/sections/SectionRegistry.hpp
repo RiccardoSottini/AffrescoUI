@@ -23,7 +23,7 @@ using SectionValidator = void (*)(const json& value, const std::string& name);
 struct SectionType {
 	std::string name;                    ///< Its key in the document.
 	SectionValidator validate = nullptr; ///< Checks its value; null: anything goes (or the runtime checks it).
-	/// Whether a document must have it ("version", "root"); the error then says what is missing.
+	/// @brief Whether a document must have it ("version", "root"); the error then says what is missing.
 	const char* missing = nullptr;
 	bool capability =
 	    false;          ///< It grants a capability (programs to talk to, files to write): a revision can't change it.

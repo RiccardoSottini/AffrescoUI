@@ -23,8 +23,8 @@ namespace affresco::format {
 
 namespace {
 
-/// Format versions this library reads: version 1 is migrated to version 2 when it is read (Migrate.hpp), and what it
-/// wrote two ways is checked in its version 2 form.
+/// @brief Format versions this library reads: version 1 is migrated to version 2 when it is read (Migrate.hpp), and
+/// what it wrote two ways is checked in its version 2 form.
 constexpr std::array<int, 2> supportedVersions = {1, 2};
 
 /// @brief "format": "affrescoui-screen".

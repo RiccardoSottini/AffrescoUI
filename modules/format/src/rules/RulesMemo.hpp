@@ -33,7 +33,7 @@ namespace detail {
 struct RulesMemo {
 	std::mutex mutex;             ///< Held while the memo is read or written.
 	std::uint64_t generation = 0; ///< RulesMemos::generation() when what follows was learnt: stale if it differs.
-	/// The document the memos below are about, without its "state" (null for none): the one copy they share.
+	/// @brief The document the memos below are about, without its "state" (null for none): the one copy they share.
 	json document;
 	bool stateOnlyPasses = false;   ///< A full judge passed a change of `document`'s state only (judgeChange()).
 	bool stateOnlyControls = false; ///< That judge scanned the controls too (checkChange(), not checkOwnChange()).

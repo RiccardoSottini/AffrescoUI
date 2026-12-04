@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys, in the order of the table.
+/// @brief The keys, in the order of the table.
 constexpr auto sceneTable = std::to_array<KeyReference>({
     {"bind", "", "A state path keeping the view (camera and selection), both ways.", "scene"},
     {"view", "",

@@ -12,18 +12,18 @@
 
 namespace affresco::format {
 
-/// The places a read set keeps before it keeps their common place instead (which reads more, never less).
+/// @brief The places a read set keeps before it keeps their common place instead (which reads more, never less).
 inline constexpr std::size_t maxReadPaths = 32;
-/// The places the changes of one update keep before they count as a change of everything.
+/// @brief The places the changes of one update keep before they count as a change of everything.
 inline constexpr std::size_t maxChangedPaths = 64;
 
-/// A key read as "any key": a read set with too many places keeps "/items/~*/id" for "/items/0/id", "/items/1/id"...
-/// No JSON Pointer has it ("~" is always followed by 0 or 1), so it never names a real key.
+/// @brief A key read as "any key": a read set with too many places keeps "/items/~*/id" for "/items/0/id",
+/// "/items/1/id"... No JSON Pointer has it ("~" is always followed by 0 or 1), so it never names a real key.
 inline constexpr std::string_view anyKey = "~*";
-/// The key a repeat reads below a list of the state to read only its shape: "/items/~#" changes when "/items" or a
-/// place around it changes, not when a place inside one item does (the items read that themselves).
+/// @brief The key a repeat reads below a list of the state to read only its shape: "/items/~#" changes when "/items" or
+/// a place around it changes, not when a place inside one item does (the items read that themselves).
 inline constexpr std::string_view shapeKey = "~#";
-/// The start of the key a row's panels read their own item under, in the index only (Reconciler::rowRelative()):
+/// @brief The start of the key a row's panels read their own item under, in the index only (Reconciler::rowRelative()):
 /// "/items/~r5/v" is what row 5 reads of its item, so an insert or a removal before it numbers its reads again in
 /// place (PlaceIndex::shift()) instead of running them. A change of "/items/5/v" meets it as it meets "/items/5/v".
 inline constexpr std::string_view rowKey = "~r";

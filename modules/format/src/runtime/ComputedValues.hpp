@@ -18,9 +18,9 @@ namespace affresco::format {
 
 struct Engine;
 
-/// Where the readers of computed values come among the readers of one update (Reader::order()): the settling of every
-/// value first, so each knows whether it is stale before any is evaluated; the data layer's queries next (DataLayer),
-/// which computed values read; then the values themselves.
+/// @brief Where the readers of computed values come among the readers of one update (Reader::order()): the settling of
+/// every value first, so each knows whether it is stale before any is evaluated; the data layer's queries next
+/// (DataLayer), which computed values read; then the values themselves.
 inline constexpr std::uint64_t settleOrder = 0;
 inline constexpr std::uint64_t queriesOrder = 1;  ///< See settleOrder.
 inline constexpr std::uint64_t computedOrder = 2; ///< See settleOrder.
@@ -170,7 +170,7 @@ private:
 
 	Settle settle_;  ///< See Settle.
 	Engine& engine_; ///< The runtime.
-	/// The values, by name: a map, so a value read in place keeps its address.
+	/// @brief The values, by name: a map, so a value read in place keeps its address.
 	std::map<std::string, Entry, std::less<>> values_;
 	std::vector<std::string> computing_; ///< The values being evaluated (finds circles).
 	ReaderId settleId_ = 0;              ///< settle_'s handle in the tracker, while there are values.

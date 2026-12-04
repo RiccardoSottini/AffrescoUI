@@ -20,7 +20,8 @@ namespace affresco::format {
 
 namespace {
 
-/// The steps the language says itself: a program has `if`, `loop`, a function's end. `stop` is a function's end too.
+/// @brief The steps the language says itself: a program has `if`, `loop`, a function's end. `stop` is a function's end
+/// too.
 constexpr auto unspoken =
     std::to_array<std::string_view>({"if", "forEach", "while", "stop", "note", "lisp", "runHooks"});
 

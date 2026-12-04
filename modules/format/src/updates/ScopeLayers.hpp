@@ -32,7 +32,8 @@ class ScopeLayers;
 /// @brief What evaluating a layer's variables read, as the instance that built it needs it (Builder::instance()).
 struct LayerReads {
 	std::string prefix{}; ///< "/~s/<layer>/" (empty: no layer was made).
-	/// Per variable (its name escaped as a key, its last definition): what it read, the layer's own places expanded.
+	/// @brief Per variable (its name escaped as a key, its last definition): what it read, the layer's own places
+	/// expanded.
 	std::vector<std::pair<std::string, ReadSet>> byName{};
 	ReadSet rows{}; ///< What they read that a repeat's row numbers (its item, its number) or that is read always.
 

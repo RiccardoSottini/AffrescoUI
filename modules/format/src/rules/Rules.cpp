@@ -35,7 +35,7 @@ using expect::fail;
 
 namespace {
 
-/// The most findings a rejected revision lists; it says how many more there are.
+/// @brief The most findings a rejected revision lists; it says how many more there are.
 constexpr std::size_t maxListed = 10;
 
 /// @brief The screen a document builds: itself, or composed with its features (Composition.hpp), its program then the

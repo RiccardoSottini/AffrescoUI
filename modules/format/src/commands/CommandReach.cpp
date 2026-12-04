@@ -24,9 +24,9 @@ namespace affresco::format {
 
 namespace {
 
-/// How many `run`s of the document's own actions the reason of a control step is followed through.
+/// @brief How many `run`s of the document's own actions the reason of a control step is followed through.
 constexpr int maxReasonDepth = 16;
-/// How many rounds between the document's actions and the program's functions the walk takes.
+/// @brief How many rounds between the document's actions and the program's functions the walk takes.
 constexpr int maxRounds = 16;
 
 /// @brief A name for a message: cut short.

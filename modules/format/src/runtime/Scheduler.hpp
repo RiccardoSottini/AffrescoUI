@@ -106,7 +106,7 @@ private:
 	std::map<std::string, std::uint64_t> debounces_;  ///< "debounce" steps waiting, by place.
 	std::map<std::string, std::uint64_t> animations_; ///< "animate" steps running, by state pointer.
 	std::set<std::uint64_t> once_;                    ///< "after", "focus" and "scrollTo" timers waiting.
-	/// Cleared by cancelAll(): the tasks deferred on the window then do nothing.
+	/// @brief Cleared by cancelAll(): the tasks deferred on the window then do nothing.
 	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 

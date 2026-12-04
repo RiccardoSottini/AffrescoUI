@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys of a window's entry.
+/// @brief The keys of a window's entry.
 constexpr std::array<std::string_view, 9> entryKeys{"title",      "width", "height",  "image",  "background",
                                                     "fullscreen", "keys",  "onClick", "onClose"};
 

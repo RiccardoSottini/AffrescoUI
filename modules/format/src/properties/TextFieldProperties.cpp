@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The most characters "maxLength" may ask for.
+/// @brief The most characters "maxLength" may ask for.
 constexpr int longestField = 100000;
 
 /// @brief Reads "accept".

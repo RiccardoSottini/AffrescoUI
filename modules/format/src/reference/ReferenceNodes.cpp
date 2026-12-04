@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys every node has and the label's, in the order of the tables.
+/// @brief The keys every node has and the label's, in the order of the tables.
 constexpr auto commonTable = std::to_array<KeyReference>({
     {"type", "", "{types}, or a type the application registers.", "node"},
     {"id", R"json({"type": "string", "description": "Addresses the node: #id in edits, nodes.id, anchors, focus"})json",

@@ -14,7 +14,8 @@ namespace affresco::format {
 
 namespace {
 
-/// Rows changed at once that are marked one by one; more mark the whole model, which is cheaper than many places.
+/// @brief Rows changed at once that are marked one by one; more mark the whole model, which is cheaper than many
+/// places.
 constexpr std::size_t rowsMarkedOneByOne = 16;
 
 /// @brief Whether a name can be a model's: letters, digits and "_", not starting with a digit.

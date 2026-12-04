@@ -20,7 +20,8 @@ namespace affresco::format {
 
 struct Engine;
 
-/// Where the rows of data models lie among the places values read: "/~m/<name>/<row>" (places::models, Reads.hpp).
+/// @brief Where the rows of data models lie among the places values read: "/~m/<name>/<row>" (places::models,
+/// Reads.hpp).
 inline constexpr std::string_view modelPlaces = places::models;
 
 /// @brief The data model a repeat's "in" names.

@@ -20,31 +20,31 @@ namespace {
 
 using expect::fail;
 
-/// The keys an index may have.
+/// @brief The keys an index may have.
 constexpr auto indexKeys = std::to_array<std::string_view>(
     {"format", "version", "name", "updated", "publishers", "features", "packages", "signature"});
 
-/// The keys of a feature in an index.
+/// @brief The keys of a feature in an index.
 constexpr auto featureKeys = std::to_array<std::string_view>({"title", "description", "releases"});
 
-/// The keys of a release in an index.
+/// @brief The keys of a release in an index.
 constexpr auto releaseKeys =
     std::to_array<std::string_view>({"release", "url", "digest", "publisher", "requires", "size"});
 
-/// The keys of a package in an index.
+/// @brief The keys of a package in an index.
 constexpr auto packageKeys = std::to_array<std::string_view>({"title", "description", "base", "releases"});
 
-/// The keys of a package's release in an index.
+/// @brief The keys of a package's release in an index.
 constexpr auto packageReleaseKeys =
     std::to_array<std::string_view>({"release", "url", "digest", "publisher", "size", "base"});
 
-/// The keys of a package release's base.
+/// @brief The keys of a package release's base.
 constexpr auto packageBaseKeys = std::to_array<std::string_view>({"app", "release"});
 
-/// The most releases one feature may list: older ones belong in another index.
+/// @brief The most releases one feature may list: older ones belong in another index.
 constexpr std::size_t maxReleases = 100;
 
-/// The longest text an index may hold in a name, a title, a URL or a description.
+/// @brief The longest text an index may hold in a name, a title, a URL or a description.
 constexpr std::size_t maxText = 1024;
 
 /// @brief Refuses a key a list doesn't have.

@@ -29,7 +29,7 @@ inline constexpr std::size_t textLimit = 64u << 20;
 /// and the locals is the evaluation. Everything else a Value holds, it owns. Used on one thread at a time.
 class Value {
 public:
-	/// What a value is, as `type()` names it in expressions.
+	/// @brief What a value is, as `type()` names it in expressions.
 	enum class Type : std::uint8_t {
 		Null,    ///< null.
 		Boolean, ///< true or false.
@@ -160,7 +160,7 @@ public:
 	friend bool operator==(const Value& left, const Value& right);
 
 private:
-	/// How a value is held.
+	/// @brief How a value is held.
 	enum class Holding : std::uint8_t {
 		Null,      ///< Nothing.
 		Boolean,   ///< inline_.boolean.
@@ -173,7 +173,7 @@ private:
 		Json,      ///< inline_.data: a JSON text, list, object or large unsigned number; storage_ owns it if it is set.
 	};
 
-	/// What storage_ points at.
+	/// @brief What storage_ points at.
 	struct Storage;
 
 	/// @brief Refers to JSON that storage keeps (or nothing keeps, for borrowed JSON).

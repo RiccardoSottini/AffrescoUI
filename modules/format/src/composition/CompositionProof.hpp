@@ -37,8 +37,8 @@ using ScenarioRunner = std::function<std::vector<ScenarioOutcome>(const json& do
 
 /// @brief What a proof is made from.
 struct ProofInputs {
-	/// The host document as version control keeps it (VersionControl::sourceDocument()): for a program, its `program`
-	/// section without what it builds, which the checks build for themselves; a built tree is refused.
+	/// @brief The host document as version control keeps it (VersionControl::sourceDocument()): for a program, its
+	/// `program` section without what it builds, which the checks build for themselves; a built tree is refused.
 	json host;
 	json manifest;         ///< The feature's manifest, unchecked.
 	json adapter;          ///< The adapter, unchecked, or null.
@@ -56,7 +56,7 @@ struct ProvenComposition {
 	json document; ///< The host's source with the record installed, or null.
 };
 
-/// The refusal of a program's built tree where its source belongs (isBuiltTree()).
+/// @brief The refusal of a program's built tree where its source belongs (isBuiltTree()).
 inline constexpr std::string_view builtTreeProblem = "pass the source document: this one holds what its program built";
 
 /// @brief Tells whether a document is what a program built rather than its source: it has a `program` that builds

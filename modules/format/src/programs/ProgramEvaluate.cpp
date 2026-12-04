@@ -54,7 +54,7 @@ namespace {
 static_assert(Programs::maxEvaluatedBytes == std::size_t{4} * lisp::maxEntryBytes,
               "one evaluation takes what a file of a person's definitions takes");
 
-/// What a text too long to evaluate is told.
+/// @brief What a text too long to evaluate is told.
 constexpr std::string_view textTooLong = "the text is longer than a program's file may be";
 
 /// @brief A JSON Pointer's segment.

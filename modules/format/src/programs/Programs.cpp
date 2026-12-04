@@ -18,16 +18,16 @@ namespace affresco::format {
 
 namespace {
 
-/// The steps any author's code may run: what a revision may add to a handler by itself. The record steps are among them
-/// as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here is a
-/// control step, so a step added later is refused until someone says otherwise.
+/// @brief The steps any author's code may run: what a revision may add to a handler by itself. The record steps are
+/// among them as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here
+/// is a control step, so a step added later is refused until someone says otherwise.
 constexpr auto freeSteps = std::to_array<std::string_view>(
     {"set",      "push",    "remove",    "toggle", "increment", "if",       "forEach",    "while",       "run",
 	 "stop",     "note",    "log",       "focus",  "scrollTo",  "navigate", "edit",       "press",       "after",
 	 "debounce", "animate", "copy",      "emit",   "cancel",    "camera",   "openWindow", "closeWindow", "lisp",
 	 "audio",    "dismiss", "transform", "insert", "update",    "delete",   "undoData",   "redoData",    "runHooks"});
 
-/// The steps that decide on changes: only ever from the person's own input.
+/// @brief The steps that decide on changes: only ever from the person's own input.
 constexpr auto reviewSteps =
     std::to_array<std::string_view>({"accept", "reject", "preview", "endPreview", "restore", "revert", "undo",
 	                                 "evaluate", "allowRun", "denyRun", "undoRun"});
@@ -164,7 +164,7 @@ std::shared_ptr<lisp::Interpreter> Programs::loadedInterpreter(const lisp::Progr
 	return next;
 }
 
-/// The changes made in place before a new interpreter is made instead: what each leaves in the heap stays there.
+/// @brief The changes made in place before a new interpreter is made instead: what each leaves in the heap stays there.
 constexpr int maxRedefinitions = 64;
 
 bool Programs::redefinable() const {

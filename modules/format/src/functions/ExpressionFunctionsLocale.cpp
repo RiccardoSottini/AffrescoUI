@@ -148,7 +148,7 @@ Value sortTextValue(const Call& call) {
 	return Value::fromList(std::move(items));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "t",
 	 .arguments = "'key', {params}",

@@ -101,7 +101,7 @@ struct Record {
 	std::optional<std::string> bind;  ///< State path the value mirrors.
 	std::optional<std::string> caret; ///< State path a text editor writes its caret to.
 	std::optional<std::string> view;  ///< State path a text editor writes what it shows to.
-	/// The values last given to the apply function of its property set that runs only when they change (an
+	/// @brief The values last given to the apply function of its property set that runs only when they change (an
 	/// application's type); there is at most one such set, its type's own.
 	std::optional<json> ownProperties;
 	std::uint64_t ownLooks = 0;          ///< DocumentContext::looks() when ownProperties were applied.
@@ -162,12 +162,12 @@ struct Item {
 inline constexpr int maxActionDepth = 48;               ///< Nested action calls before giving up (recursion guard).
 inline constexpr std::size_t maxLoopIterations = 10000; ///< "while" iterations before giving up.
 inline constexpr int maxComponentDepth = 32;            ///< Components inside components before giving up.
-/// Computed values that read computed values, before giving up: a chain of them recurses once per link.
+/// @brief Computed values that read computed values, before giving up: a chain of them recurses once per link.
 inline constexpr std::size_t maxComputedDepth = 32;
-/// Panels built inside each other before giving up. A document alone stays far below it (maxNesting levels of JSON
-/// hold half as many nodes); a component or a screen that holds itself (an outlet) would recurse without end.
+/// @brief Panels built inside each other before giving up. A document alone stays far below it (maxNesting levels of
+/// JSON hold half as many nodes); a component or a screen that holds itself (an outlet) would recurse without end.
 inline constexpr int maxNodeDepth = maxNesting;
-/// Panels one screen builds before giving up, about 900 MB: components and repeats inside each other multiply (a
+/// @brief Panels one screen builds before giving up, about 900 MB: components and repeats inside each other multiply (a
 /// component that uses another twice, 25 levels down, would build 2^25), and the depth limits don't bound that.
 inline constexpr std::size_t maxPanels = 250000;
 inline constexpr double frameMs = 16.0;           ///< Animation frame period.

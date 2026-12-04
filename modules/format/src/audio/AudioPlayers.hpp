@@ -34,13 +34,13 @@ struct Engine;
 /// stands in: every step reports that the build has no audio.
 class AudioPlayers {
 public:
-	/// The most sounds a section declares.
+	/// @brief The most sounds a section declares.
 	static constexpr std::size_t maxSounds = 32;
-	/// The most "bands" a sound's spectrum has (audio::maxSpectrumBands).
+	/// @brief The most "bands" a sound's spectrum has (audio::maxSpectrumBands).
 	static constexpr std::size_t maxBands = 64;
-	/// The most bytes a URL's stream buffers, and its default.
+	/// @brief The most bytes a URL's stream buffers, and its default.
 	static constexpr std::size_t maxStreamBytes = std::size_t{64} << 20;
-	/// The default of "maxBytes".
+	/// @brief The default of "maxBytes".
 	static constexpr std::size_t defaultStreamBytes = std::size_t{8} << 20;
 
 	/// @brief The players of an engine. The screen's folder (DocumentContext::baseDirectory()) is allowed: its

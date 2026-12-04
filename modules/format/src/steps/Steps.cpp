@@ -15,9 +15,9 @@ namespace affresco::format {
 
 namespace {
 
-/// The steps whose effect stays in the state and the records (or in what is on the screen now): what a run that only
-/// used them changed, undo puts back whole. Any other step (a sound, the clipboard, an event, a window, a service, a
-/// timer) reaches outside them.
+/// @brief The steps whose effect stays in the state and the records (or in what is on the screen now): what a run that
+/// only used them changed, undo puts back whole. Any other step (a sound, the clipboard, an event, a window, a service,
+/// a timer) reaches outside them.
 constexpr auto insideSteps = std::to_array<std::string_view>(
     {"set",    "push",    "remove",    "toggle", "increment", "if",       "forEach", "while", "run",
 	 "stop",   "note",    "log",       "focus",  "scrollTo",  "navigate", "edit",    "press", "lisp",

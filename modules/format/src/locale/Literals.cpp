@@ -15,12 +15,12 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys that hold what a person reads in the items of a list property, such as a tab's "label": items have no type
-/// to carry the catalog's marks.
+/// @brief The keys that hold what a person reads in the items of a list property, such as a tab's "label": items have
+/// no type to carry the catalog's marks.
 constexpr auto itemTextKeys =
     std::to_array<std::string_view>({"label", "title", "text", "tooltip", "tip", "description", "placeholder"});
 
-/// How deep a component's text is followed through the components it uses.
+/// @brief How deep a component's text is followed through the components it uses.
 constexpr int mostComponentDepth = 16;
 
 /// @brief Whether a character is part of a word, as far as telling text from symbols goes: letters of any script, but

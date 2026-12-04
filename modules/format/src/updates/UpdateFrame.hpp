@@ -67,7 +67,7 @@ public:
 private:
 	/// @brief A window-wide value read outside the panels.
 	enum class Part : std::uint8_t { Theme, Locale, Icon, Title, MenuBar, FocusRing };
-	/// How many parts there are.
+	/// @brief How many parts there are.
 	static constexpr std::size_t partCount = 6;
 
 	/// @brief One part as a reader of the tracker.

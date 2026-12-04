@@ -71,7 +71,7 @@ Value keyframeValue(const Call& call) {
 	return result ? Value::fromNumber(*result) : Value{};
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "keyframeValue",
 	 .arguments = "track, time",

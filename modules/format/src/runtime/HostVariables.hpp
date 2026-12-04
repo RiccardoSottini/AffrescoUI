@@ -20,7 +20,7 @@ namespace affresco::format {
 
 struct Engine;
 
-/// The globals of expressions, each built on its first read and kept until its place, "/~g/<name>", is marked.
+/// @brief The globals of expressions, each built on its first read and kept until its place, "/~g/<name>", is marked.
 inline constexpr std::array<std::string_view, 9> globalNames = {"window", "revision", "proposals", "history", "preview",
                                                                 "mode",   "theme",    "locale",    "screen"};
 

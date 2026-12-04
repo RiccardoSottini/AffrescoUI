@@ -18,24 +18,24 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// Variables every expression may read (Expression.cpp, variable()) that a local can't hide, whose contents the
+/// @brief Variables every expression may read (Expression.cpp, variable()) that a local can't hide, whose contents the
 /// checker doesn't follow.
 constexpr auto fixedVariables = std::to_array<std::string_view>({"window", "revision", "event"});
-/// Variables every expression may read that a local can hide, whose contents the checker doesn't follow.
+/// @brief Variables every expression may read that a local can hide, whose contents the checker doesn't follow.
 constexpr auto screenVariables = std::to_array<std::string_view>(
     {"nodes", "proposals", "history", "preview", "mode", "theme", "locale", "screen", "context", "commands",
 	 "keybindings", "menus", "settings", "settingsList", "services", "connections", "auth", "requests",
 	 "peers", "windows", "runs", "runGrants"});
 
-/// List functions whose second argument sees each item as `it` (ExpressionFunctionsItems.cpp), and the folds' as well
-/// as `acc` (ExpressionFunctionsFold.cpp).
+/// @brief List functions whose second argument sees each item as `it` (ExpressionFunctionsItems.cpp), and the folds' as
+/// well as `acc` (ExpressionFunctionsFold.cpp).
 constexpr auto itemOperators = std::to_array<std::string_view>(
     {"$filter", "$map", "$count", "$sum", "$find", "$some", "$every", "$sort", "$reduce", "$scan"});
 
-/// Operators that give their arguments merged: lists joined, objects merged.
+/// @brief Operators that give their arguments merged: lists joined, objects merged.
 constexpr auto mergingOperators = std::to_array<std::string_view>({"$concat", "$merge"});
 
-/// Operators that give a list of single values.
+/// @brief Operators that give a list of single values.
 constexpr auto listOperators = std::to_array<std::string_view>({"$keys", "$split", "$range"});
 
 /// @brief Reads a name in a text path, as the runtime does (letters, digits, '_' and '-').

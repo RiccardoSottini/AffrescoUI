@@ -22,7 +22,7 @@ struct PackageReceiver {
 	json copy = json();  ///< Its source document, or null if the app isn't here.
 	std::string release; ///< The release its manifest names, "" if none.
 	std::vector<std::string> capabilities; ///< The capabilities its manifest declares (AppCapability::key()).
-	/// What a three-way merge of the base, the copy and the package's document can't merge
+	/// @brief What a three-way merge of the base, the copy and the package's document can't merge
 	/// (`[{"path", "reason", "base", "main", "proposal"}]`), or null if it wasn't worked out.
 	json conflicts = json();
 };

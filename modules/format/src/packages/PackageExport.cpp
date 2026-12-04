@@ -23,9 +23,9 @@ namespace affresco::format {
 
 namespace {
 
-/// The most files read while following includes, as the loader reads at most.
+/// @brief The most files read while following includes, as the loader reads at most.
 constexpr std::size_t maxIncludeReads = 1024;
-/// The deepest includes inside includes, as the loader follows.
+/// @brief The deepest includes inside includes, as the loader follows.
 constexpr int maxIncludeDepth = 8;
 
 /// @brief Refuses an export.
@@ -209,7 +209,7 @@ bool isUpperOrDigit(char c) { return (c >= 'A' && c <= 'Z') || (c >= '0' && c <=
 /// @return Whether it can.
 bool isTokenCharacter(char c) { return c != ' ' && c != '\t' && c != '\n' && c != '\r' && c != '"'; }
 
-/// What looks like a credential.
+/// @brief What looks like a credential.
 constexpr std::array<CredentialPattern, 10> credentialPatterns{{
     {"-----BEGIN", "a private key or certificate"},
     {"ghp_", "a code host's token"},

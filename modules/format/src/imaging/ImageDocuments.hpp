@@ -127,7 +127,7 @@ struct ToolSettings {
 	imaging::StrokeMode retouch = imaging::StrokeMode::dodge; ///< retouch: what the brush does to the pixels.
 	bool healing = false; ///< clone: the source's texture is laid in the covered pixels' tone (the healing brush).
 	std::optional<imaging::Point> cloneSource; ///< clone: the point copied from.
-	/// text, shape: what a new type or shape layer starts as (its font, size, shape, stroke); its fill is the
+	/// @brief text, shape: what a new type or shape layer starts as (its font, size, shape, stroke); its fill is the
 	/// foreground colour.
 	imaging::LayerContent vector;
 };
@@ -142,11 +142,11 @@ struct Press {
 	double surfaceY = 0.0;    ///< Where it began on the surface.
 	imaging::CanvasView view; ///< The view when it began.
 	bool pan = false;         ///< Whether it pans the view whatever the tool (the space bar was held).
-	/// The selection mode of what it selects: Shift held adds, Alt subtracts, both intersect, else the tool's.
+	/// @brief The selection mode of what it selects: Shift held adds, Alt subtracts, both intersect, else the tool's.
 	imaging::SelectionMode mode = imaging::SelectionMode::replace;
 	bool shiftHeld = false; ///< Whether Shift was held at the press.
 	bool altHeld = false;   ///< Whether Alt was held at the press.
-	/// A marquee's or crop's corners: from the press to the pointer, a square while Shift is held (not since the
+	/// @brief A marquee's or crop's corners: from the press to the pointer, a square while Shift is held (not since the
 	/// press), from the press as the centre while Alt is.
 	imaging::Point boxFrom;
 	imaging::Point boxTo; ///< @copydoc boxFrom
@@ -202,20 +202,21 @@ struct ImageDocument {
 	std::vector<int> histogram;                            ///< What histogram last counted, by brightness.
 	std::uint64_t thumbnailRevision = ~std::uint64_t{0};   ///< The document revision the thumbnails show.
 	std::uint64_t thumbnailGeneration = ~std::uint64_t{0}; ///< The document the thumbnails show.
-	/// Loads a font of the screen by name, size and style, for type layers; set by the runtime (ImageDocuments).
+	/// @brief Loads a font of the screen by name, size and style, for type layers; set by the runtime (ImageDocuments).
 	std::weak_ptr<const std::function<std::shared_ptr<const Font>(const std::string&, float, FontStyle)>> fonts;
 	int pathAnchor = -1;   ///< path-select: the anchor being dragged, or -1 for the whole path.
 	imaging::Point pathLast; ///< path-select: where the pointer was at the last move of the press.
 	bool typing = false;   ///< text: the canvas types into the active type layer (a press of the tool began it).
 	bool pathMoved = false; ///< pen, path-select: whether the press has changed the path yet (later changes coalesce).
 	std::vector<ImageSnapshot> snapshots; ///< takeSnapshot: the snapshots, the oldest first.
-	/// selection-box, layer-box: the handle pressed (0 to 7 clockwise from the top left, 8 inside to move, 9 the
+	/// @brief selection-box, layer-box: the handle pressed (0 to 7 clockwise from the top left, 8 inside to move, 9 the
 	/// rotation handle above the top), or -1.
 	int boxHandle = -1;
 	std::array<float, 4> boxBefore{}; ///< selection-box, layer-box: the box at the press, left, top, right, bottom.
 	std::array<float, 4> boxNow{};    ///< selection-box, layer-box: the box as the drag makes it.
 	float boxAngle = 0.0f;            ///< selection-box, layer-box: the rotation handle's turn, degrees clockwise.
-	/// layer-box: the active layer's box (activeLayerBox()) and the document revision and layer it was measured at.
+	/// @brief layer-box: the active layer's box (activeLayerBox()) and the document revision and layer it was measured
+	/// at.
 	mutable std::optional<std::array<float, 4>> layerBoxCache;
 	mutable std::uint64_t layerBoxRevision = ~std::uint64_t{0}; ///< @copydoc layerBoxCache
 	mutable std::uint64_t layerBoxLayer = 0;                     ///< @copydoc layerBoxCache

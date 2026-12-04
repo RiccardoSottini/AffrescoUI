@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The names of the keys that aren't letters, digits or function keys.
+/// @brief The names of the keys that aren't letters, digits or function keys.
 constexpr std::array<std::pair<Key, std::string_view>, 40> namedKeys = {{{Key::Enter, "enter"},
                                                                          {Key::KeypadEnter, "enter"},
                                                                          {Key::Escape, "escape"},
@@ -58,17 +58,17 @@ constexpr std::array<std::pair<Key, std::string_view>, 40> namedKeys = {{{Key::E
                                                                          {Key::KeypadSubtract, "numpadminus"},
                                                                          {Key::KeypadMultiply, "numpadmultiply"}}};
 
-/// The modifier keys, in the order a shortcut writes them.
+/// @brief The modifier keys, in the order a shortcut writes them.
 enum Modifier { Command, Control, Alt, Shift }; // NOLINT(cppcoreguidelines-use-enum-class): it indexes held[]
 
-/// "mod" is the platform's own: cmd on macOS, ctrl elsewhere.
+/// @brief "mod" is the platform's own: cmd on macOS, ctrl elsewhere.
 #ifdef __APPLE__
 constexpr Modifier platformModifier = Command;
 #else
 constexpr Modifier platformModifier = Control;
 #endif
 
-/// The names documents give the modifiers.
+/// @brief The names documents give the modifiers.
 constexpr std::array<std::pair<std::string_view, Modifier>, 10> modifierNames = {{{"mod", platformModifier},
                                                                                   {"cmd", Command},
                                                                                   {"command", Command},
@@ -80,7 +80,7 @@ constexpr std::array<std::pair<std::string_view, Modifier>, 10> modifierNames = 
                                                                                   {"option", Alt},
                                                                                   {"shift", Shift}}};
 
-/// Other names documents give keys.
+/// @brief Other names documents give keys.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 14> keyAliases = {{{"return", "enter"},
                                                                                        {"esc", "escape"},
                                                                                        {"backquote", "grave"},

@@ -13,9 +13,9 @@
 
 namespace affresco::format {
 
-/// How many arguments a command may declare.
+/// @brief How many arguments a command may declare.
 inline constexpr std::size_t maxCommandArguments = 32;
-/// How long an argument's name may be, in bytes.
+/// @brief How long an argument's name may be, in bytes.
 inline constexpr std::size_t maxArgumentNameBytes = 64;
 
 /// @brief Tells whether a text may name an argument: 1 to 64 letters, digits, '_' and '-'.

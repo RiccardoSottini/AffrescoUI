@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys that name a sound's source: exactly one of them.
+/// @brief The keys that name a sound's source: exactly one of them.
 constexpr std::array<std::string_view, 4> sourceKeys = {"file", "url", "source", "tone"};
 
 /// @brief Fails unless a value is a number in a range.

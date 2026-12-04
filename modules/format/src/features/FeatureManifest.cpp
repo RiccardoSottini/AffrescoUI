@@ -22,34 +22,35 @@ namespace {
 
 using expect::fail;
 
-/// The keys a manifest may have.
+/// @brief The keys a manifest may have.
 constexpr auto manifestKeys =
     std::to_array<std::string_view>({"format", "version", "name", "release", "title", "description", "license",
                                      "publisher", "homepage", "note", "requires", "provides", "scenarios", "signature", "needs"});
 
-/// The keys a record of the "features" section may have: the manifest's parts the runtime merges, and its origin.
+/// @brief The keys a record of the "features" section may have: the manifest's parts the runtime merges, and its
+/// origin.
 constexpr auto recordKeys = std::to_array<std::string_view>(
     {"release", "title", "source", "digest", "publisher", "enabled", "order", "requires", "provides", "needs", "bindings",
      "proof", "installed"});
 
-/// The keys of "requires".
+/// @brief The keys of "requires".
 constexpr auto requiresKeys =
     std::to_array<std::string_view>({"format", "points", "exports", "models", "services", "connections", "features"});
 
-/// The keys of "provides": the parts, and a program that builds more of them (FeaturePrograms.hpp).
+/// @brief The keys of "provides": the parts, and a program that builds more of them (FeaturePrograms.hpp).
 constexpr auto providesKeys =
     std::to_array<std::string_view>({"state", "computed", "actions", "components", "styles", "keys", "menus",
 	                                 "settings", "views", "exports", "program"});
 
-/// The parts of "provides" that hold data, never steps: a key there named like a control step is a name. A program's
-/// files and addresses are names too: what its code runs is FeaturePrograms' to check.
+/// @brief The parts of "provides" that hold data, never steps: a key there named like a control step is a name. A
+/// program's files and addresses are names too: what its code runs is FeaturePrograms' to check.
 constexpr auto dataParts = std::to_array<std::string_view>({"state", "settings", "styles", "exports", "program"});
 
-/// The keys of an export.
+/// @brief The keys of an export.
 constexpr auto exportKeys =
     std::to_array<std::string_view>({"type", "value", "description", "note", "kind", "item", "arguments"});
 
-/// Longest name a feature, a local declaration or an export may have.
+/// @brief Longest name a feature, a local declaration or an export may have.
 constexpr std::size_t maxNameLength = 64;
 
 /// @brief Tells whether a list of names holds one.

@@ -17,19 +17,19 @@
 
 namespace affresco::format {
 
-/// The slots a point can be: where a contributed view sits.
+/// @brief The slots a point can be: where a contributed view sits.
 inline constexpr std::array<std::string_view, 4> pointSlots = {"dock", "panel", "menu", "toolbar"};
 
-/// The kinds of an export: a plain value, a state path, a list of records, an action, a data model, a surface (a
+/// @brief The kinds of an export: a plain value, a state path, a list of records, an action, a data model, a surface (a
 /// node tree to draw into) or an image the host renders.
 inline constexpr std::array<std::string_view, 7> exportKinds = {"value", "state",   "list", "action",
                                                                 "model", "surface", "image"};
 
-/// The kinds of a need: those of an export, a point's slot, or a capability the host must have.
+/// @brief The kinds of a need: those of an export, a point's slot, or a capability the host must have.
 inline constexpr std::array<std::string_view, 9> needKinds = {"value",   "state", "list", "action",    "model",
                                                               "surface", "image", "slot", "capability"};
 
-/// Most needs one feature may declare.
+/// @brief Most needs one feature may declare.
 inline constexpr std::size_t maxNeeds = 64;
 
 /// @brief Checks the "points" section: `"<point>": { "slot", "receives": [<export>], "hooks": [<hook point>],

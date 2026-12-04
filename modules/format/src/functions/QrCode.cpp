@@ -16,7 +16,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// Error correction codewords per block, by level (L, M, Q, H) and version (1 to 40).
+/// @brief Error correction codewords per block, by level (L, M, Q, H) and version (1 to 40).
 constexpr std::array<std::array<std::uint8_t, 40>, 4> ecPerBlock{{
     {7,  10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28,
      28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30},
@@ -28,7 +28,7 @@ constexpr std::array<std::array<std::uint8_t, 40>, 4> ecPerBlock{{
      30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30},
 }};
 
-/// Error correction blocks, by level (L, M, Q, H) and version (1 to 40).
+/// @brief Error correction blocks, by level (L, M, Q, H) and version (1 to 40).
 constexpr std::array<std::array<std::uint8_t, 40>, 4> blockCounts{{
     {1, 1, 1, 1,  1,  2,  2,  2,  2,  4,  4,  4,  4,  4,  6,  6,  6,  6,  7,  8,
      8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25},
@@ -40,13 +40,13 @@ constexpr std::array<std::array<std::uint8_t, 40>, 4> blockCounts{{
      25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81},
 }};
 
-/// The penalty of a run of five modules of one colour, and of each module more (N1).
+/// @brief The penalty of a run of five modules of one colour, and of each module more (N1).
 constexpr int penaltyRun = 3;
-/// The penalty of a 2 by 2 block of one colour (N2).
+/// @brief The penalty of a 2 by 2 block of one colour (N2).
 constexpr int penaltyBlock = 3;
-/// The penalty of a finder-like pattern (N3).
+/// @brief The penalty of a finder-like pattern (N3).
 constexpr int penaltyFinder = 40;
-/// The penalty of each 5% the dark modules are away from half (N4).
+/// @brief The penalty of each 5% the dark modules are away from half (N4).
 constexpr int penaltyBalance = 10;
 
 /// @brief The row of a level in the tables.
@@ -542,7 +542,7 @@ std::optional<QrCode> encodeQr(std::string_view bytes, QrLevel level, int mask) 
 }
 
 std::string qrPathData(const QrCode& code, std::size_t& commands) {
-	/// A rectangle still growing down: a run of a row, repeated on the rows since.
+	/// @brief A rectangle still growing down: a run of a row, repeated on the rows since.
 	struct Open {
 		int from = 0; ///< Its first column.
 		int to = 0;   ///< The column after its last.

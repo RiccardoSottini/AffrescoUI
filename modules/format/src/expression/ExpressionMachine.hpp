@@ -29,7 +29,7 @@ namespace affresco::format::detail {
 
 /// @brief Where a value is in the document, for errors: "kanban.root.children[2].text.$add[1]".
 struct Place {
-	/// No index.
+	/// @brief No index.
 	static constexpr std::size_t noIndex = std::numeric_limits<std::size_t>::max();
 
 	/// @brief The outermost place.
@@ -53,7 +53,7 @@ struct Place {
 	[[nodiscard]] std::string text() const;
 };
 
-/// What a path starts from.
+/// @brief What a path starts from.
 enum class Root : std::uint8_t {
 	State,    ///< `state`.
 	Window,   ///< `window`.
@@ -66,7 +66,7 @@ enum class Root : std::uint8_t {
 
 /// @brief One key of a path, after the variable.
 struct Key {
-	/// What the key is.
+	/// @brief What the key is.
 	enum class Kind : std::uint8_t {
 		Name,       ///< An object's key (or `length`).
 		Index,      ///< A list's position.
@@ -83,7 +83,7 @@ struct PathKey;
 
 /// @brief An expression or operator, typed.
 struct Node {
-	/// What the node does.
+	/// @brief What the node does.
 	enum class Kind : std::uint8_t {
 		Literal,  ///< Gives `value`.
 		List,     ///< A list of `children`.
@@ -105,7 +105,8 @@ struct Node {
 	std::vector<Node> children;         ///< Operands, items, fields.
 	const Function* function = nullptr; ///< Kind::Call.
 	bool indexed = false;               ///< Kind::Call: arguments are placed "$name[i]" (evaluated ones), else "$name".
-	/// Kind::Get of `state` and names and positions only: the place it reads, known before it runs (`readPlace`).
+	/// @brief Kind::Get of `state` and names and positions only: the place it reads, known before it runs
+	/// (`readPlace`).
 	bool staticRead = false;
 	std::string readPlace; ///< Kind::Get with staticRead: the JSON Pointer noteRead() would build from its keys.
 };
@@ -360,7 +361,7 @@ private:
 
 	const Context& context_;     ///< What paths can see.
 	const Item* item_ = nullptr; ///< The innermost list function's item, if one is running.
-	/// The read memo: the places noteStaticRead() recorded, the first eight; made when one is first recorded.
+	/// @brief The read memo: the places noteStaticRead() recorded, the first eight; made when one is first recorded.
 	mutable std::optional<std::array<std::string, 8>> readMemo_;
 	mutable std::size_t readMemoSize_ = 0;         ///< How many of readMemo_ are recorded.
 	mutable const ReadSet* readMemoFor_ = nullptr; ///< The read set they were recorded into.

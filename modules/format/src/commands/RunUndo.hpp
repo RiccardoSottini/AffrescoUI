@@ -27,7 +27,7 @@ namespace affresco::format {
 /// journal groups they made. Owned by CommandRuns. Main thread only.
 class RunUndo {
 public:
-	/// The most bytes the kept values of all runs take (their JSON text); the oldest runs go first.
+	/// @brief The most bytes the kept values of all runs take (their JSON text); the oldest runs go first.
 	static constexpr std::size_t maxBytes = std::size_t{1} << 20U;
 
 	/// @brief One state path a run changed.

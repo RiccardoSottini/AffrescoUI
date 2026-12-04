@@ -18,10 +18,11 @@ namespace {
 
 using expect::fail;
 
-/// The parts of a record the "installed" digest covers: what the runtime merges into the app.
+/// @brief The parts of a record the "installed" digest covers: what the runtime merges into the app.
 constexpr std::array<std::string_view, 3> digestedParts = {"requires", "provides", "needs"};
 
-/// The keys where a record says where it came from: every upgrade changes them, so they are never an edit dropped.
+/// @brief The keys where a record says where it came from: every upgrade changes them, so they are never an edit
+/// dropped.
 constexpr std::array<std::string_view, 3> originKeys = {"release", "digest", "installed"};
 
 /// @brief Tells whether two records hold the same parts.

@@ -11,12 +11,12 @@
 namespace affresco::format::detail {
 namespace {
 
-/// The most commands and bytes of path data a path node draws (render's VectorPath::Limits, which the format module
-/// doesn't see): a larger code fails here, clearly, rather than not drawing.
+/// @brief The most commands and bytes of path data a path node draws (render's VectorPath::Limits, which the format
+/// module doesn't see): a larger code fails here, clearly, rather than not drawing.
 constexpr std::size_t mostCommands = 16384;
-/// The longest path data a path node draws.
+/// @brief The longest path data a path node draws.
 constexpr std::size_t mostBytes = std::size_t{64} << 10;
-/// The light modules the standard asks around a code, which its viewBox frames.
+/// @brief The light modules the standard asks around a code, which its viewBox frames.
 constexpr int quietZone = 4;
 
 /// @brief `qrCode(text, level?)`: a QR code of a text, as the path data of its dark modules.
@@ -47,7 +47,7 @@ Value qrCode(const Call& call) {
 	return Value::fromObject(std::move(fields));
 }
 
-/// The table.
+/// @brief The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "qrCode",
 	 .arguments = "text, level?",

@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// Most lines given, the last one counting the rest when there are more.
+/// @brief Most lines given, the last one counting the rest when there are more.
 constexpr std::size_t maxLines = 16;
 
 /// @brief The composition problems of a document, or one line saying it can't be composed.

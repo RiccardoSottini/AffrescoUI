@@ -28,23 +28,24 @@ using featurecode::endsWord;
 using featurecode::ownName;
 using featurecode::programPlace;
 
-/// The steps a feature's code may run.
+/// @brief The steps a feature's code may run.
 constexpr auto featureSteps = std::to_array<std::string_view>(
     {"set", "toggle", "push", "remove-state", "after", "debounce", "run", "copy", "log"});
 
-/// The steps among them that write state, whose path must be written out under `state.<feature>`.
+/// @brief The steps among them that write state, whose path must be written out under `state.<feature>`.
 constexpr auto writingSteps = std::to_array<std::string_view>({"set", "toggle", "push", "remove-state"});
 
-/// The definitions whose code runs in the app: their bodies read only what they are given and the feature's own.
+/// @brief The definitions whose code runs in the app: their bodies read only what they are given and the feature's own.
 constexpr auto functionForms = std::to_array<std::string_view>({"defn", "defcommand"});
 
-/// The roots of the app's values a definition may read by name.
+/// @brief The roots of the app's values a definition may read by name.
 constexpr auto valueRoots = std::to_array<std::string_view>({"app.", "state.", "computed.", "settings."});
 
-/// The steps the language says itself, which a program can't name as steps (Programs::defineSteps()).
+/// @brief The steps the language says itself, which a program can't name as steps (Programs::defineSteps()).
 constexpr auto unspokenSteps = std::to_array<std::string_view>({"if", "forEach", "while", "stop", "note", "lisp"});
 
-/// The app's bare values a running program reads by name (Programs' app variables): the app's, never a feature's.
+/// @brief The app's bare values a running program reads by name (Programs' app variables): the app's, never a
+/// feature's.
 constexpr auto appVariables = std::to_array<std::string_view>(
     {"window",       "revision", "proposals",   "history",  "preview",     "mode",  "theme",
 	 "locale",       "screen",   "context",     "commands", "keybindings", "menus", "settings",

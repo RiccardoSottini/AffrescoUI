@@ -12,20 +12,20 @@ namespace affresco::format {
 
 namespace {
 
-/// The most words an id takes from what its node shows.
+/// @brief The most words an id takes from what its node shows.
 constexpr std::size_t maxWords = 3;
 
-/// The longest a word can be: longer ones (a hash, a URL) say little and make long ids.
+/// @brief The longest a word can be: longer ones (a hash, a URL) say little and make long ids.
 constexpr std::size_t maxWordLength = 16;
 
-/// Words that say nothing about a node: the roots of expressions and the commonest functions.
+/// @brief Words that say nothing about a node: the roots of expressions and the commonest functions.
 constexpr std::array<std::string_view, 9> noiseWords = {"state", "computed", "item",  "index", "length",
                                                         "trim",  "upper",    "lower", "event"};
 
-/// Styles naming styles that the namer follows to find a node's type, as the runtime allows.
+/// @brief Styles naming styles that the namer follows to find a node's type, as the runtime allows.
 constexpr std::size_t maxStyleDepth = 16;
 
-/// The node types the format builds in (SCREEN_FORMAT.md, "Every type"): the first word of the ids given here.
+/// @brief The node types the format builds in (SCREEN_FORMAT.md, "Every type"): the first word of the ids given here.
 constexpr std::array<std::string_view, 13> builtInTypes = {"panel",  "label",  "textarea", "editor", "stack",
                                                            "row",    "column", "grid",     "toggle", "checkbox",
                                                            "slider", "outlet", "use"};

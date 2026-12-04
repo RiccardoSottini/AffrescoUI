@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The channels a curves value holds, in order.
+/// @brief The channels a curves value holds, in order.
 constexpr std::array<CurveChannel, curveChannelCount> channels = {CurveChannel::Rgb, CurveChannel::Red,
                                                                   CurveChannel::Green, CurveChannel::Blue};
 

@@ -15,7 +15,8 @@ namespace affresco::format {
 
 namespace {
 
-/// The furthest line or column a step names, past any text's end: a size holds it, and a double counts to it exactly.
+/// @brief The furthest line or column a step names, past any text's end: a size holds it, and a double counts to it
+/// exactly.
 constexpr double furthestPlace = 4503599627370496.0; // 2^52
 
 /// @brief A line or a column a step names, counted from 1, as a count from 0: below 1 as the first, past

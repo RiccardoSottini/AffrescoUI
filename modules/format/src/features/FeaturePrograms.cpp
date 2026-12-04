@@ -24,17 +24,17 @@ using featurecode::headWord;
 using featurecode::ownName;
 using featurecode::programPlace;
 
-/// Longest word after a feature's prefix in a definition's address.
+/// @brief Longest word after a feature's prefix in a definition's address.
 constexpr std::size_t maxWordLength = 64;
 
-/// The definitions whose address is `<feature>-<word>`.
+/// @brief The definitions whose address is `<feature>-<word>`.
 constexpr auto dashedForms = std::to_array<std::string_view>(
     {"defview", "defn", "def", "defmacro", "defstyle", "defcomponent", "defpart", "defcustom", "defhook"});
 
-/// The definitions whose address is written as the form wants: a key's chord, an extension's targets.
+/// @brief The definitions whose address is written as the form wants: a key's chord, an extension's targets.
 constexpr auto writtenForms = std::to_array<std::string_view>({"defkey", "add-hook", "remove-hook", "advice"});
 
-/// The definitions a feature can't hold, and why.
+/// @brief The definitions a feature can't hold, and why.
 constexpr auto refusedForms = std::to_array<std::pair<std::string_view, std::string_view>>(
     {{"defscreen", "a feature has no window: it adds to the app's"},
 	 {"defdefaults", "a feature's members are its own, never defaults for the app"},

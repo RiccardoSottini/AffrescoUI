@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// The keys, in the order of the tables.
+/// @brief The keys, in the order of the tables.
 constexpr auto eventTable = std::to_array<KeyReference>({
     {"onClick", "handler", "Left click, two clicks on the same node, right click (or Shift+F10 or the Menu key on the focused node; "
      "`event.data` is the item under the pointer that a drag would carry, as a tab's `{ \"id\", \"index\" }` or a "
