@@ -76,7 +76,7 @@ struct Press {
 	/// @var alt
 	/// @brief Whether Alt (Option) is held.
 
-	std::string key;                                            ///< The key's name.
+	std::string key; ///< The key's name.
 };
 
 /// @brief Takes a normalised press apart (the reference copy).

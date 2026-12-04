@@ -47,7 +47,7 @@ struct Peers {
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
 	FakeImages images;                                                              ///< For "render".
 	/// @brief What the agent is sent.
-	affresco::test::MemoryChannel agentChannel, studioChannel;                      ///< What the studio is sent.
+	affresco::test::MemoryChannel agentChannel, studioChannel; ///< What the studio is sent.
 	affresco::channel::Session agent{agentChannel, versions, "agent", [] { return json{{"types", json::array()}}; },
 	                                 &images}; ///< May change `#board`, proposes the rest.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, &images}; ///< Changes anything, reviews.

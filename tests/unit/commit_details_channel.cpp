@@ -30,8 +30,8 @@ json limitedScreen() {
 
 /// @brief A screen under version control, with a reviewer and a peer whose reads are limited.
 struct Peers {
-	const affresco::format::Rules rules;                                  ///< The screen format.
-	affresco::vcs::Repository versions{rules, limitedScreen()};           ///< The screen.
+	const affresco::format::Rules rules;                        ///< The screen format.
+	affresco::vcs::Repository versions{rules, limitedScreen()}; ///< The screen.
 	/// @brief What the studio is sent.
 	MemoryChannel studioChannel, viewerChannel;                           ///< What the viewer is sent.
 	affresco::channel::Session studio{studioChannel, versions, "studio"}; ///< Changes anything.

@@ -188,9 +188,9 @@ json fuzzScreen() {
 /// @brief The screen under version control, its three peers and the service. Members are destroyed in reverse
 /// order, so the sessions go before the channels, the service and the repository they use.
 struct Peers {
-	affresco::format::Rules rules;                                  ///< The screen format.
-	affresco::vcs::Repository versions{rules, fuzzScreen()};        ///< The screen.
-	FuzzService service;                                            ///< The commands.
+	affresco::format::Rules rules;                           ///< The screen format.
+	affresco::vcs::Repository versions{rules, fuzzScreen()}; ///< The screen.
+	FuzzService service;                                     ///< The commands.
 	/// @brief What the agent is sent.
 	CheckedChannel agentChannel, studioChannel, guestChannel{true}; ///< What the guest is sent.
 	/// @var studioChannel
