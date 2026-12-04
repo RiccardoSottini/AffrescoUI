@@ -24,6 +24,7 @@ using namespace std::string_literals;
 namespace {
 
 const std::string zeros(40, '0'); ///< An object name.
+/// @brief A porcelain v2 record of a changed file whose path has a space.
 const std::string ordinaryEntry = "1 .M N... 100644 100644 100644 " + zeros + " " + zeros + " src/main file.cpp"s;
 
 /// @brief Joins records the way `-z` ends them, each with a NUL.

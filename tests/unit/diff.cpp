@@ -20,6 +20,7 @@ using affresco::DiffLimits;
 using affresco::diffLines;
 using affresco::diffSequences;
 using affresco::splitLines;
+/// @brief What an edit does: keeps, inserts or deletes.
 using Kind = affresco::DiffEdit::Kind;
 
 namespace {

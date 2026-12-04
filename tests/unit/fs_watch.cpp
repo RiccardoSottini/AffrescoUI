@@ -106,14 +106,20 @@ std::vector<std::string> paths(const DirectoryModel& model) {
 /// @brief A subscription the test reads: its events, collected under a lock.
 class StreamCall final : public affresco::services::Call {
 public:
+	/// @brief The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// @brief The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// @brief Ignores progress.
 	void progress(json) override {}
+	/// @brief Collects an event, under the lock. @param event The event.
 	void event(json event) override {
 		const std::scoped_lock lock(mutex_);
 		events_.push_back(std::move(event));
 	}
+	/// @brief Ignores the end of the subscription.
 	void finish(json) override {}
+	/// @brief Ignores a failure.
 	void fail(std::string, std::string, json) override {}
 	/// @brief The paths the events named so far.
 	/// @return The paths.

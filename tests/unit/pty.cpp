@@ -53,20 +53,26 @@ public:
 	/// @brief A call with arguments.
 	/// @param arguments Its `with`.
 	explicit TerminalCall(json arguments = json::object()) : arguments_(std::move(arguments)) {}
+	/// @brief The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// @brief The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// @brief Ignores progress.
 	void progress(json) override {}
+	/// @brief Keeps the session's id, or adds the output's text, and wakes the waits. @param event The event.
 	void event(json event) override {
 		const std::scoped_lock lock(mutex_);
 		if(event.contains("session")) session_ = event.at("session").get<std::uint64_t>();
 		else output_ += event.at("data").get<std::string>();
 		changed_.notify_all();
 	}
+	/// @brief Keeps the exit code (-2 if none) and wakes the waits. @param result The result.
 	void finish(json result) override {
 		const std::scoped_lock lock(mutex_);
 		code_ = result.value("code", -2);
 		changed_.notify_all();
 	}
+	/// @brief Keeps the failure's code and wakes the waits. @param code A short code.
 	void fail(std::string code, std::string, json) override {
 		const std::scoped_lock lock(mutex_);
 		failure_ = std::move(code);
@@ -115,6 +121,7 @@ private:
 /// @brief An executor that never runs anything: the pty service posts nothing.
 class UnusedExecutor final : public affresco::Executor {
 public:
+	/// @brief Drops the task: nothing is posted.
 	void post(std::function<void()>) override {}
 };
 

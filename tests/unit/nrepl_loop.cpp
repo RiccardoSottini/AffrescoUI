@@ -47,9 +47,11 @@ namespace {
 
 constexpr double answerDelayMs = 600.0; ///< More than the question waits before a yes counts (WindowConfirm.cpp).
 
+/// @brief The app's manifest: its entry is index.screen.lisp.
 constexpr const char* kManifest =
     R"lisp({:format affrescoui-app :version 1 :id nrepl-loop :name "Loop" :entry index.screen.lisp})lisp";
 
+/// @brief The entry file: a screen that includes views.lisp and shows its greeting.
 constexpr const char* kEntry = R"lisp(;;; index.screen.lisp --- a screen for the editor's loop
 
 (include "views.lisp")
@@ -60,6 +62,7 @@ constexpr const char* kEntry = R"lisp(;;; index.screen.lisp --- a screen for the
   (panel#root ~(greeting)))
 )lisp";
 
+/// @brief views.lisp: the greeting view.
 constexpr const char* kViews = R"lisp(;;; views.lisp --- the views
 
 (defview greeting "Says hello." []

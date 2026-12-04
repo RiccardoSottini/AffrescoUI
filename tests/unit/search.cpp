@@ -53,6 +53,7 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 
 /// @brief A folder of its own under the system's temporary folder, removed with the object.
 struct TempFolder {
+	/// @brief Where it is: a random name, so that runs don't meet.
 	std::filesystem::path path =
 	    std::filesystem::temp_directory_path() / ("aui-search-" + std::to_string(std::random_device{}()));
 
@@ -138,6 +139,7 @@ affresco::TextPattern compiled(const char* text, affresco::PatternOptions option
 /// @brief An executor whose posted tasks the test runs by hand, on the main thread (as services.cpp's).
 class PumpedExecutor final : public affresco::Executor {
 public:
+	/// @brief Queues a task for the test to run. @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));

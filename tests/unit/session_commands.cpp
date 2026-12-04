@@ -37,24 +37,28 @@ public:
 	std::vector<Answer> answers = {}; ///< The answers run() was given, to answer later.
 
 	/// @brief Records the call.
+	/// @param author Who asks. @param filter The filter. @param all Whether every command is asked for.
 	/// @return The commands the test gave.
 	[[nodiscard]] json list(std::string_view author, std::string_view filter, bool all) const override {
 		calls.push_back({"list", std::string(author), {{"filter", filter}, {"all", all}}});
 		return {{"type", "commands"}, {"commands", listed}};
 	}
 	/// @brief Records the call, keeps the answer and answers ranAnswer.
+	/// @param author Who runs it. @param message The runCommand. @param answer Gives its answers.
 	void run(std::string_view author, const json& message, Answer answer) override {
 		calls.push_back({"run", std::string(author), message});
 		answers.push_back(answer);
 		answer(ranAnswer);
 	}
 	/// @brief Records the call.
+	/// @param author Who undoes it. @param message The undo.
 	/// @return "undone".
 	json undo(std::string_view author, const json& message) override {
 		calls.push_back({"undo", std::string(author), message});
 		return {{"type", "undone"}, {"run", message["run"]}, {"changed", json::array({1})}, {"changes", 1}};
 	}
 	/// @brief Records the call.
+	/// @param reviewer Who decided. @param message The decision.
 	/// @return "done".
 	json decide(std::string_view reviewer, const json& message) override {
 		calls.push_back({"decide", std::string(reviewer), message});

@@ -168,10 +168,6 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Finds a panel by its accessible label.
-	/// @param in Where to look (it and its descendants), or nullptr.
-	/// @param label The label.
-	/// @return The first found, depth first, or nullptr.
 	/// @brief Finds the first text editor in a panel and its descendants.
 	/// @param in Where to look, or nullptr.
 	/// @return The editor, depth first, or nullptr.
@@ -183,6 +179,10 @@ struct Built {
 		return nullptr;
 	}
 
+	/// @brief Finds a panel by its accessible label.
+	/// @param in Where to look (it and its descendants), or nullptr.
+	/// @param label The label.
+	/// @return The first found, depth first, or nullptr.
 	[[nodiscard]] static const Panel* labelled(const Panel* in, const std::string& label) {
 		if(in == nullptr || in->accessibleLabel() == label) return in;
 		for(const std::unique_ptr<Panel>& child : in->children())

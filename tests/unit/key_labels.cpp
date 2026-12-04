@@ -64,10 +64,18 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLa
 
 /// @brief The characters Shift makes of the keys that type one.
 constexpr std::string_view plainKeys = "`1234567890-=[]\\;',./", shiftedKeys = "~!@#$%^&*()_+{}|:\"<>?";
+/// @var shiftedKeys
+/// @brief What Shift makes of each of plainKeys, in the same order.
 
 /// @brief One normalised press taken apart.
 struct Press {
-	bool cmd = false, ctrl = false, alt = false, shift = false; ///< The modifiers held.
+	/// @brief Whether Command is held.
+	bool cmd = false, ctrl = false, alt = false, shift = false; ///< Whether Shift is held.
+	/// @var ctrl
+	/// @brief Whether Control is held.
+	/// @var alt
+	/// @brief Whether Alt (Option) is held.
+
 	std::string key;                                            ///< The key's name.
 };
 

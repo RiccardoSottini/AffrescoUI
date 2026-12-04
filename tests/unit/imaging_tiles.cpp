@@ -27,9 +27,9 @@ public:
 	/// @brief Gives levels up to and including a level.
 	/// @param levels The highest level it gives.
 	explicit CountingSource(int levels) : levels_(levels) {}
-	/// @brief See TileSource.
+	/// @brief Whether it gives a level: any up to its highest. @param level The level.
 	[[nodiscard]] bool providesLevel(int level) const override { return level <= levels_; }
-	/// @brief See TileSource.
+	/// @brief Paints a tile one colour from its place, and counts the load. @param key The tile. @return The tile.
 	[[nodiscard]] std::shared_ptr<const Tile> load(const TileKey& key) override {
 		++loads;
 		const float shade = static_cast<float>((key.column + key.row) % 4) / 4.0f;

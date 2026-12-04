@@ -33,6 +33,7 @@ namespace {
 /// @brief An executor whose posted tasks the test runs by hand, on its own thread (the main thread).
 class FakeExecutor final : public affresco::Executor {
 public:
+	/// @brief Queues a task for the test to run, and wakes waitForTask(). @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
@@ -59,9 +60,9 @@ public:
 	}
 
 private:
-	std::mutex mutex_;
-	std::condition_variable posted_;
-	std::vector<std::function<void()>> tasks_;
+	std::mutex mutex_;                         ///< Guards tasks_.
+	std::condition_variable posted_;           ///< Signalled when a task is posted.
+	std::vector<std::function<void()>> tasks_; ///< Tasks not yet run.
 };
 
 /// @brief A screen whose "start" action calls "slow", into state.out, with its loading flag, progress and timeout;

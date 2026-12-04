@@ -46,7 +46,7 @@ struct BitReader {
 	std::span<const std::uint8_t> data; ///< The stream.
 	std::size_t position = 0;           ///< In bits.
 
-	/// @brief Reads one bit.
+	/// @brief Reads one bit. @return The bit.
 	std::uint32_t bit() {
 		if(position / 8 >= data.size()) throw std::runtime_error("the deflate stream ends early");
 		const std::uint32_t value = (data[position / 8] >> (position % 8)) & 1;
@@ -55,6 +55,7 @@ struct BitReader {
 	}
 	/// @brief Reads a number stored least significant bit first.
 	/// @param count How many bits.
+	/// @return The number.
 	std::uint32_t bits(int count) {
 		std::uint32_t value = 0;
 		for(int i = 0; i < count; ++i) value |= bit() << i;
@@ -62,6 +63,7 @@ struct BitReader {
 	}
 	/// @brief Reads a Huffman code, most significant bit first.
 	/// @param count How many bits.
+	/// @return The code.
 	std::uint32_t code(int count) {
 		std::uint32_t value = 0;
 		for(int i = 0; i < count; ++i) value = (value << 1) | bit();

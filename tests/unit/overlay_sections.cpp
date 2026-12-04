@@ -45,7 +45,7 @@ struct Overlaid {
 	affresco::Screen screen;                  ///< The screen.
 
 	/// @brief Builds a screen.
-	/// @param screen The screen.
+	/// @param built The screen.
 	explicit Overlaid(affresco::Screen built)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(std::move(built)) {
 		screen.build(*window);

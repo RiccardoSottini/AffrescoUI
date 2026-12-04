@@ -96,6 +96,7 @@ json randomValue(std::mt19937& random, int depth) {
 /// @brief An executor whose posted tasks the test runs by hand, on the main thread.
 class PumpedExecutor final : public affresco::Executor {
 public:
+	/// @brief Queues a task for the test to run. @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));

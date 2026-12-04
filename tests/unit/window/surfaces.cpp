@@ -38,7 +38,7 @@ public:
 	/// @brief A surface.
 	/// @param draw What its render() does.
 	explicit FunctionSurface(std::function<void(SurfaceFrame&)> draw) : draw_(std::move(draw)) {}
-	/// @brief Calls the function.
+	/// @brief Calls the function. @param frame The frame.
 	void render(SurfaceFrame& frame) override { draw_(frame); }
 
 private:

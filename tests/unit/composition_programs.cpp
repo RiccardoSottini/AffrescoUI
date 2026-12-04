@@ -187,11 +187,17 @@ public:
 	/// @brief A call with these arguments.
 	/// @param arguments Its "with".
 	explicit TestCall(json arguments) : arguments_(std::move(arguments)) {}
+	/// @brief The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// @brief The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// @brief Ignores progress.
 	void progress(json /*progress*/) override {}
+	/// @brief Ignores a stream's events.
 	void event(json /*event*/) override {}
+	/// @brief Keeps the result. @param result The result.
 	void finish(json result) override { result_ = std::move(result); }
+	/// @brief Keeps the error as "code: message". @param code A short code. @param message For people.
 	void fail(std::string code, std::string message, json /*data*/) override { error_ = code + ": " + message; }
 	/// @brief Its result, or null.
 	/// @return It.

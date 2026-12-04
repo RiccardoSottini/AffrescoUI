@@ -27,7 +27,9 @@ namespace {
 
 /// @brief Sections, groups in each, keyed rows in each group: 100 x 10 x 25 rows of two panels each, 50,000 panels.
 constexpr int sections = 100;
+/// @brief Groups in each section.
 constexpr int groups = 10;
+/// @brief Keyed rows in each group.
 constexpr int rows = 25;
 /// @brief Places of the state nothing reads.
 constexpr int spare = 400;
@@ -78,6 +80,7 @@ struct Built {
 	affresco::vcs::Repository repository{rules, largeScreen()};                       ///< The document.
 	affresco::format::Runtime runtime{repository, "."};                               ///< The panels.
 	std::vector<std::string> errors;                                                  ///< What it reported.
+	/// @brief Keeps errors listening for the object's life.
 	affresco::Connection listening =
 	    runtime.onError.connect([this](const std::string& message) { errors.push_back(message); });
 

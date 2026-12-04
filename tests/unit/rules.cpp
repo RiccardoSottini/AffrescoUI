@@ -53,7 +53,7 @@ json screenWithActions() {
 	})json");
 }
 
-/// @brief The screen with a node added to #board.
+/// @brief The screen with a node added to `#board`.
 /// @param node The node.
 /// @return The document.
 json withNode(const json& node) {

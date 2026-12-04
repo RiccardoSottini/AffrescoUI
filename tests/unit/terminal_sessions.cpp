@@ -40,11 +40,15 @@ public:
 	std::vector<json> resizes = {};                    ///< Each resize's arguments.
 	std::vector<std::shared_ptr<Call>> opened = {};    ///< Each open's call, kept as a pty keeps it.
 
+	/// @brief Loads nothing: its one pty is fixed. @return No refusals.
 	std::vector<std::string> load(const json& /*section*/) override { return {}; }
+	/// @brief No method spec: nullptr for every name.
 	[[nodiscard]] const affresco::services::MethodSpec* method(std::string_view /*service*/,
 	                                                           std::string_view /*method*/) const override {
 		return nullptr;
 	}
+	/// @brief Records a call: "open" gets a new session, "write" the session's text, "resize" its arguments.
+	/// @param method The method's name. @param call The call. @return std::nullopt: every call starts.
 	std::optional<std::string> invoke(std::string_view /*service*/, std::string_view method,
 	                                  std::shared_ptr<Call> call) override {
 		if(method == "open") {
@@ -57,12 +61,16 @@ public:
 		}
 		return std::nullopt;
 	}
+	/// @brief Starts no subscription: there are no streams. @return Always an error.
 	std::optional<std::string> subscribe(std::string_view /*service*/, std::string_view /*stream*/,
 	                                     std::shared_ptr<Call> /*call*/) override {
 		return "no streams";
 	}
+	/// @brief No service's state: an empty object.
 	[[nodiscard]] json status() const override { return json::object(); }
+	/// @brief Ignores the callback: no state ever changes.
 	void onStatus(std::function<void()> /*callback*/) override {}
+	/// @brief Ignores the handler: the pty sends no requests.
 	void onRequest(affresco::services::RequestHandler /*handler*/) override {}
 
 	/// @brief Everything every session was sent.
@@ -159,20 +167,26 @@ json terminalScreen(const json& children, const json& actions, const json& keys 
 /// @brief Reads no colour, font or image: a terminal's apply() given none.
 class NoReader final : public affresco::format::PropertyReader {
 public:
+	/// @brief Refuses every colour. @param at Where it is, for the error. @throws affresco::DocumentError Always.
 	[[nodiscard]] affresco::Color color(const json& /*value*/, const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no colours here");
 	}
+	/// @brief Refuses every font. @param at Where it is, for the error. @throws affresco::DocumentError Always.
 	[[nodiscard]] std::shared_ptr<const affresco::Font> font(const json& /*value*/,
 	                                                         const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no fonts here");
 	}
+	/// @brief Refuses every variant of a font. @param at Where it is, for the error.
+	/// @throws affresco::DocumentError Always.
 	[[nodiscard]] std::shared_ptr<const affresco::Font> fontVariant(const affresco::Font* /*base*/,
 	                                                                float /*pixelHeight*/,
 	                                                                affresco::FontStyle /*style*/,
 	                                                                const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no fonts here");
 	}
+	/// @brief Refuses to give an image cache. @throws affresco::DocumentError Always.
 	[[nodiscard]] affresco::ImageCache& images() const override { throw affresco::DocumentError("no images here"); }
+	/// @brief Refuses every image file. @param at Where it is, for the error. @throws affresco::DocumentError Always.
 	[[nodiscard]] std::filesystem::path imageFile(const json& /*value*/, const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no images here");
 	}

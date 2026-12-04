@@ -37,7 +37,7 @@ struct Text {
 		REQUIRE(document->parse(reader(), bytes.size()) == services::SyntaxParse::Parsed);
 	}
 
-	/// @brief Reads the text from an offset to its end.
+	/// @brief A reader of the text, from an offset to its end.
 	[[nodiscard]] services::SyntaxReader reader() const {
 		return [this](std::size_t byte, SyntaxPoint) { return std::string_view(bytes).substr(byte); };
 	}
@@ -101,7 +101,7 @@ struct Text {
 	}
 };
 
-/// @brief Compares runs.
+/// @brief Whether two lists of runs are the same, run by run.
 /// @param a One.
 /// @param b The other.
 bool sameSpans(const std::vector<SyntaxSpan>& a, const std::vector<SyntaxSpan>& b) {
@@ -120,6 +120,7 @@ std::vector<SyntaxSpan> spansOf(const std::vector<SyntaxSpan>& spans, std::uint3
 	return out;
 }
 
+/// @brief A short C++ file: an include, comments, a namespace, a struct, a function with a loop and a string.
 const std::string cppSample = R"(#include <vector>
 // A comment
 namespace demo {
@@ -138,6 +139,7 @@ const char* name = "demo";
 } // namespace demo
 )";
 
+/// @brief A short Python file: an import, a class with a method, strings, None and a number.
 const std::string pythonSample = R"(import os
 
 class Greeter:

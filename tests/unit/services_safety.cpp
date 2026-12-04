@@ -45,14 +45,20 @@ public:
 	/// @brief A call with arguments.
 	/// @param arguments Its `with`.
 	explicit RecordedCall(json arguments) : arguments_(std::move(arguments)) {}
+	/// @brief The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// @brief The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// @brief Ignores progress.
 	void progress(json /*progress*/) override {}
+	/// @brief Ignores a stream's events.
 	void event(json /*event*/) override {}
+	/// @brief Keeps the result, under the lock. @param result The result.
 	void finish(json result) override {
 		const std::scoped_lock lock(mutex_);
 		result_ = std::move(result);
 	}
+	/// @brief Keeps the failure's code, under the lock. @param code A short code.
 	void fail(std::string code, std::string /*message*/, json /*data*/) override {
 		const std::scoped_lock lock(mutex_);
 		failure_ = std::move(code);
@@ -81,6 +87,7 @@ private:
 /// @brief An executor that never runs anything: the services tested here post nothing.
 class UnusedExecutor final : public affresco::Executor {
 public:
+	/// @brief Drops the task: nothing is posted.
 	void post(std::function<void()> /*task*/) override {}
 };
 

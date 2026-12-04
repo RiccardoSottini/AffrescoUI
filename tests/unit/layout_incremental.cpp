@@ -29,6 +29,7 @@ public:
 	int arranged = 0; ///< Times laid out.
 
 protected:
+	/// @brief Counts a layout of the panel.
 	void arrange() override { ++arranged; }
 };
 

@@ -81,12 +81,14 @@ struct LimitedPeer {
 /// @brief Pictures that cost nothing: counts how many were drawn.
 class CountingImages final : public affresco::ScreenImages {
 public:
+	/// @brief Draws a one-pixel picture and counts it. @param image Receives it. @return std::nullopt.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& /*request*/,
 	                                                affresco::Image& image) override {
 		++drawn;
 		image = {"png", 1, 1};
 		return std::nullopt;
 	}
+	/// @brief Whether it is drawing: never, as it draws at once.
 	[[nodiscard]] bool rendering() const noexcept override { return false; }
 
 	int drawn = 0; ///< Pictures drawn so far.

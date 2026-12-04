@@ -51,11 +51,16 @@ public:
 	/// @param versions The document; must outlive this object.
 	explicit FakeEvidence(affresco::VersionControl& versions) : versions_(versions) {}
 
+	/// @brief Draws no picture. @return Always an error.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& /*request*/,
 	                                                affresco::Image& /*image*/) override {
 		return "no pictures here";
 	}
+	/// @brief Whether it is drawing: never.
 	[[nodiscard]] bool rendering() const noexcept override { return false; }
+	/// @brief Fills fixed evidence for a proposal: two small pictures, a region, its behaviour, a scenario and a text.
+	/// @param proposal The proposal's id. @param scale Pixels per window unit. @param evidence Receives it.
+	/// @return An error if there is no such proposal, else std::nullopt.
 	[[nodiscard]] std::optional<std::string> evidence(int proposal, int scale, affresco::Evidence& evidence) override {
 		for(const affresco::ProposalInfo& info : versions_.proposals())
 			if(info.id == proposal) {

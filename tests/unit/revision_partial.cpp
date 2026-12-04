@@ -27,6 +27,7 @@ namespace {
 
 /// @brief Groups of the large screen, and labels in each: with the root and the button, 5,002 panels.
 constexpr int groups = 50;
+/// @brief Labels in each group of the large screen.
 constexpr int labels = 99;
 
 /// @brief The large screen: a button, a label of the state, then groups of labels, each with an id.

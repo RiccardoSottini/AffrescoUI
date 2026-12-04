@@ -2,7 +2,7 @@
 /// @brief The four cases of a feature and the app it goes into, each JSON or Lisp: a JSON manifest installs into a
 /// JSON app and into a program, a feature written as a program installs into a program and runs its command there,
 /// and a static app refuses one that holds code. Each case runs with small hosts and features made here, and again
-/// with Sinopia's real slide sorter (examples/sinopia/<notation>/features/slide-sorter). An install shows in history
+/// with Sinopia's real slide sorter (`examples/sinopia/<notation>/features/slide-sorter`). An install shows in history
 /// and blame, undo removes it, and switching it off and on works.
 
 #include "CompositionProof.hpp"

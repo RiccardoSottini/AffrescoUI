@@ -395,7 +395,7 @@ json agentScreen() {
 	})json");
 }
 
-/// @brief A history of agentScreen() with three commits: A appends #fourth, B renames it, C renames #first; a peer
+/// @brief A history of agentScreen() with three commits: A appends `#fourth`, B renames it, C renames `#first`; a peer
 /// for the agent and one for the studio.
 struct AgentFlow {
 	affresco::format::Rules rules;             ///< The format's rules.

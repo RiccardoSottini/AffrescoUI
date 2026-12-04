@@ -37,7 +37,7 @@
 namespace affresco::test {
 
 /// @brief A screen with three nodes and permissions: the studio changes anything and reviews; the agent may change
-/// #board only; nobody may change #statusBar.
+/// `#board` only; nobody may change `#statusBar`.
 /// @return The document.
 inline json permissionsScreen() {
 	return json::parse(R"json({

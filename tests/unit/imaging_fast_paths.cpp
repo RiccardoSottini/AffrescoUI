@@ -160,12 +160,15 @@ public:
 	}
 
 private:
-	/// @brief An image's tile, if there is the image and it has the tile.
+	/// @brief An image's tile, if there is the image and it has the tile. @param image The image, or nullptr.
+	/// @param key The tile.
 	[[nodiscard]] static std::shared_ptr<const Tile> tileOf(const Image* image, const TileKey& key) {
 		return image != nullptr && image->contains(key) ? image->tile(key) : nullptr;
 	}
 
 	/// @brief A layer's own pixel, before its mask and its blend.
+	/// @param layer The layer. @param pixels A pixel layer's tile, or nullptr. @param group A group's own pixels.
+	/// @param backdrop What is below, which an adjustment changes. @param at The pixel's index in the tile.
 	[[nodiscard]] static Pixel sourceOf(const Layer& layer, const Tile* pixels, const Pixel* group,
 	                                    const Pixel& backdrop, std::size_t at) {
 		switch(layer.kind) {
@@ -180,6 +183,8 @@ private:
 	}
 
 	/// @brief Composites a list of layers onto a backdrop.
+	/// @param list The layers' ids, bottom first. @param key The tile. @param backdrop The pixels, changed.
+	/// @param depth How deep in groups the list is; past the deepest kept, nothing is drawn.
 	void compositeList(const std::vector<std::uint64_t>& list, const TileKey& key, std::span<Pixel> backdrop,
 	                   std::size_t depth) {
 		if(depth >= bases_.size()) return;
@@ -194,6 +199,8 @@ private:
 	}
 
 	/// @brief Composites one layer onto a backdrop.
+	/// @param layer The layer. @param key The tile. @param backdrop The pixels, changed.
+	/// @param depth How deep in groups the layer is.
 	void compositeLayer(const Layer& layer, const TileKey& key, std::span<Pixel> backdrop, std::size_t depth) {
 		std::shared_ptr<const Tile> pixels;
 		if(layer.kind == LayerKind::pixel) pixels = tileOf(document_.image(layer.pixels), key);
@@ -226,6 +233,8 @@ private:
 };
 
 /// @brief The reference for flatten(): the same loop over the reference compositor.
+/// @param document The document. @param level The level of detail. @param x The region's left, at that level.
+/// @param y Its top. @param width Its width. @param height Its height. @return Its RGBA bytes, row by row.
 std::vector<std::uint8_t> referenceFlatten(const Document& document, int level, int x, int y, int width, int height) {
 	std::vector<std::uint8_t> out(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4, 0);
 	ReferenceCompositor compositor(document);
@@ -253,6 +262,8 @@ std::vector<std::uint8_t> referenceFlatten(const Document& document, int level, 
 
 /// @brief The reference for thumbnail() of the whole document (image 0): the top level flattened by the reference,
 /// fitted into a square.
+/// @param document The document. @param side The square's side, kept within 8 to 256.
+/// @return The square's RGBA bytes, row by row.
 std::vector<std::uint8_t> referenceThumbnail(const Document& document, int side) {
 	side = std::clamp(side, 8, 256);
 	int level = 0;
@@ -280,6 +291,7 @@ std::vector<std::uint8_t> referenceThumbnail(const Document& document, int side)
 // ---- Random documents ----
 
 /// @brief Whether two floats are the same value: equal (so +0 and -0 are), or both NaN.
+/// @param left A float. @param right Another.
 [[nodiscard]] bool same(float left, float right) { return left == right || (std::isnan(left) && std::isnan(right)); }
 
 /// @brief Whether two tiles hold the same bytes, but for the sign of a NaN half: which NaN's sign an addition keeps
@@ -301,7 +313,7 @@ std::vector<std::uint8_t> referenceThumbnail(const Document& document, int side)
 	return true;
 }
 
-/// @brief Whether two pixels are the same, channel by channel.
+/// @brief Whether two pixels are the same, channel by channel. @param left A pixel. @param right Another.
 [[nodiscard]] bool same(const Pixel& left, const Pixel& right) {
 	return same(left.red, right.red) && same(left.green, right.green) && same(left.blue, right.blue) &&
 	       same(left.alpha, right.alpha);

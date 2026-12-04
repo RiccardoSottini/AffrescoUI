@@ -30,11 +30,14 @@ namespace {
 /// @brief Pictures without a window: a few bytes, the size the scale asks for.
 class FakeImages final : public affresco::ScreenImages {
 public:
+	/// @brief Gives a picture of a few bytes, the size the scale asks for.
+	/// @param request What to draw. @param image Receives the picture. @return std::nullopt.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& request,
 	                                                affresco::Image& image) override {
 		image = {"png", 4 * request.scale, 3 * request.scale};
 		return std::nullopt;
 	}
+	/// @brief Whether it is drawing: never, as it draws at once.
 	[[nodiscard]] bool rendering() const noexcept override { return false; }
 };
 
@@ -43,9 +46,10 @@ struct Peers {
 	affresco::format::Rules rules;                                                  ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
 	FakeImages images;                                                              ///< For "render".
-	affresco::test::MemoryChannel agentChannel, studioChannel;                      ///< What each peer is sent.
+	/// @brief What the agent is sent.
+	affresco::test::MemoryChannel agentChannel, studioChannel;                      ///< What the studio is sent.
 	affresco::channel::Session agent{agentChannel, versions, "agent", [] { return json{{"types", json::array()}}; },
-	                                 &images}; ///< May change #board, proposes the rest.
+	                                 &images}; ///< May change `#board`, proposes the rest.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, &images}; ///< Changes anything, reviews.
 	std::vector<json> relayed; ///< "request" and "reply" messages the sessions handed on.
 

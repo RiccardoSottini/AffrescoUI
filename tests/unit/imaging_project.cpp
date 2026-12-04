@@ -44,6 +44,7 @@ namespace {
 /// @brief Loads bytes as a project.
 /// @param bytes The file.
 /// @param limits The limits.
+/// @return The project. @throws affresco::DocumentError When it is malformed or beyond the limits.
 [[nodiscard]] LoadedProject load(std::vector<std::uint8_t> bytes, const Limits& limits = {}) {
 	return loadProject(std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes)), limits);
 }

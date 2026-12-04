@@ -295,6 +295,7 @@ struct Board {
 	}
 
 	/// @brief A reviewer's decision on a run.
+	/// @param peer The reviewer's channel.
 	/// @param type "allowRun" or "denyRun".
 	/// @param run The run.
 	/// @param always For allowRun: whether to add a grant.

@@ -551,6 +551,9 @@ public:
 	/// @param versions The document; must outlive this object.
 	explicit FakeImages(affresco::VersionControl& versions) : versions_(versions) {}
 
+	/// @brief Keeps the request, then gives a picture, or the error if one is set; it previews the proposal asked for
+	/// while it draws. @param request What to draw. @param image Receives the picture.
+	/// @return The error set, or the preview's, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& request,
 	                                                affresco::Image& image) override {
 		requests.push_back(request);
@@ -565,6 +568,7 @@ public:
 		image = {std::string("\x89PNG\0", 5), 4 * request.scale, 3 * request.scale};
 		return failure;
 	}
+	/// @brief Whether it is drawing a picture now.
 	[[nodiscard]] bool rendering() const noexcept override { return rendering_; }
 
 	std::vector<affresco::ImageRequest> requests; ///< Every request, oldest first.
