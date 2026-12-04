@@ -42,7 +42,7 @@ struct Evidence {
 /// protocol (channel::Session, "render"), which can't depend on the rendering engine. Main thread only.
 class ScreenImages {
 public:
-	/// The largest scale a peer may ask for: a picture's size is bounded by the window's.
+	/// @brief The largest scale a peer may ask for: a picture's size is bounded by the window's.
 	static constexpr int maxScale = 2;
 
 	virtual ~ScreenImages() = default;

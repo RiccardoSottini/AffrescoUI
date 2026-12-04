@@ -86,8 +86,9 @@ private:
 		bool live = true; ///< false once disconnected mid-emission, until the emission ends.
 	};
 
-	/// Connected slots, in order. Only changed outside emissions (a slot disconnected during one is marked), so a
-	/// running slot never moves; a vector, because most signals have one or two slots (a deque's first block is 4 KiB).
+	/// @brief Connected slots, in order. Only changed outside emissions (a slot disconnected during one is marked), so
+	/// a running slot never moves; a vector, because most signals have one or two slots (a deque's first block is 4
+	/// KiB).
 	std::vector<Entry> slots_;
 	std::vector<Entry> connected_; ///< Connected during an emission: joins slots_ when the outermost one ends.
 	Connection nextId_ = 1;        ///< Next id to hand out.

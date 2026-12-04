@@ -24,7 +24,7 @@ namespace affresco::sha256 {
 /// @brief The parts of the hash; not for callers.
 namespace detail {
 
-/// The first 32 bits of the fractional parts of the cube roots of the first 64 primes.
+/// @brief The first 32 bits of the fractional parts of the cube roots of the first 64 primes.
 inline constexpr std::array<std::uint32_t, 64> roundConstants = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -88,7 +88,8 @@ inline void compress(std::array<std::uint32_t, 8>& hash, const char* chunk) {
 	for(std::size_t i = 0; i < 8; ++i) hash[i] += add[i];
 }
 
-/// The hash before any byte: the first 32 bits of the fractional parts of the square roots of the first 8 primes.
+/// @brief The hash before any byte: the first 32 bits of the fractional parts of the square roots of the first 8
+/// primes.
 inline constexpr std::array<std::uint32_t, 8> initialHash = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
                                                              0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
 
@@ -113,7 +114,7 @@ inline std::array<std::uint8_t, 32> portableDigest(std::string_view data) {
 }
 
 #ifdef AFFRESCOUI_SHA256_ARM
-/// Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
+/// @brief Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
 inline constexpr bool hardwareCompression = true;
 
 /// @brief compress(), for consecutive chunks, with the ARMv8 SHA-256 instructions: four rounds per instruction pair,
@@ -146,7 +147,7 @@ inline void compressBlocks(std::array<std::uint32_t, 8>& hash, const char* data,
 	vst1q_u32(hash.data() + 4, efgh);
 }
 #else
-/// Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
+/// @brief Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
 inline constexpr bool hardwareCompression = false;
 
 /// @brief compress(), for consecutive chunks.

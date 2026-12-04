@@ -16,19 +16,19 @@
 
 namespace affresco {
 
-/// The largest asset, in bytes (32 MiB): a song, a large picture.
+/// @brief The largest asset, in bytes (32 MiB): a song, a large picture.
 inline constexpr std::size_t maxAssetBytes = std::size_t{32} << 20;
-/// The most bytes of new assets one revision brings (64 MiB).
+/// @brief The most bytes of new assets one revision brings (64 MiB).
 inline constexpr std::size_t maxRevisionAssetBytes = std::size_t{64} << 20;
-/// The most assets a document has at once.
+/// @brief The most assets a document has at once.
 inline constexpr std::size_t maxAssets = 1000;
-/// The most attachments waiting for a revision at once; the oldest goes first to make room.
+/// @brief The most attachments waiting for a revision at once; the oldest goes first to make room.
 inline constexpr std::size_t maxAttachments = 32;
-/// The most bytes of attachments waiting at once (128 MiB); the oldest go first to make room.
+/// @brief The most bytes of attachments waiting at once (128 MiB); the oldest go first to make room.
 inline constexpr std::size_t maxAttachmentBytes = std::size_t{128} << 20;
-/// The longest asset name.
+/// @brief The longest asset name.
 inline constexpr std::size_t maxAssetName = 100;
-/// What a document writes before an asset's name where it reads a file: `"file": "asset:moon-sea.svg"`.
+/// @brief What a document writes before an asset's name where it reads a file: `"file": "asset:moon-sea.svg"`.
 inline constexpr std::string_view assetScheme = "asset:";
 
 /// @brief One asset of a document: what its "assets" section says of it.
@@ -49,8 +49,8 @@ struct AttachmentInfo {
 	json details = json::object(); ///< `duration` (seconds, audio), `width` and `height` (pictures), when known.
 };
 
-/// A sound described as text, which the audio module renders (audio/Sound.hpp): what an agent writes for a sound, as
-/// it writes an SVG for a picture. Its names end with ".sound.json".
+/// @brief A sound described as text, which the audio module renders (audio/Sound.hpp): what an agent writes for a
+/// sound, as it writes an SVG for a picture. Its names end with ".sound.json".
 inline constexpr std::string_view soundType = "application/vnd.affrescoui.sound+json";
 
 /// @brief What a revision may bring, and the extensions each type's names end with.

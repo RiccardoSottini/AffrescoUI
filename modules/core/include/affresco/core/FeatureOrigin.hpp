@@ -12,8 +12,8 @@
 
 namespace affresco {
 
-/// The keys of a feature's record that say which release it is and where it came from: an install from a catalogue
-/// or a package writes them, and an upgrade takes the new release's.
+/// @brief The keys of a feature's record that say which release it is and where it came from: an install from a
+/// catalogue or a package writes them, and an upgrade takes the new release's.
 inline constexpr std::array<std::string_view, 5> featureOriginKeys = {"release", "source", "digest", "publisher",
                                                                       "installed"};
 

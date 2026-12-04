@@ -60,7 +60,7 @@ public:
 
 	/// @brief The arguments ("with"), already checked against the method's schema.
 	[[nodiscard]] virtual const json& arguments() const noexcept = 0;
-	/// @brief Asks the service to stop: the call was cancelled, timed out, or its screen went away.
+	/// @brief What asks the service to stop: the call was cancelled, timed out, or its screen went away.
 	[[nodiscard]] virtual std::stop_token stopToken() const noexcept = 0;
 	/// @brief Reports progress: {done, total, message}, any of them.
 	/// @param progress The progress.

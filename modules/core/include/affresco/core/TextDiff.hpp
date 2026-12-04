@@ -77,6 +77,12 @@ public:
 private:
 	/// @brief A range of both sequences left to diff.
 	struct Task {
+		/// @var a0
+		/// @brief Where the original's range starts.
+		/// @var a1
+		/// @brief Where the original's range ends.
+		/// @var b0
+		/// @brief Where the modified range starts.
 		std::size_t a0, a1, b0, b1; ///< The ranges.
 		bool equal;                 ///< Only emit them as equal (a common end found earlier).
 	};
@@ -116,6 +122,7 @@ private:
 	/// @brief Turns each change between two kept runs into one deletion then one insertion (the halves of a split can
 	/// leave an insertion before a deletion, or several of each).
 	/// @param edits The runs, in order.
+	/// @return The runs, each change a deletion then an insertion.
 	[[nodiscard]] static std::vector<DiffEdit> changesInOrder(std::vector<DiffEdit> edits) {
 		std::vector<DiffEdit> out;
 		out.reserve(edits.size());
@@ -163,6 +170,16 @@ private:
 
 	/// @brief The two ranges a bisect searches, and the size of its arrays.
 	struct Ranges {
+		/// @var a0
+		/// @brief Where the original's range starts.
+		/// @var a1
+		/// @brief Where the original's range ends.
+		/// @var b0
+		/// @brief Where the modified range starts.
+		/// @var n
+		/// @brief The original range's length.
+		/// @var offset
+		/// @brief Where diagonal 0 is in the arrays: diagonal k is at offset + k.
 		std::size_t a0, a1, b0, b1;    ///< The ranges.
 		std::ptrdiff_t n, m;           ///< Their lengths.
 		std::ptrdiff_t offset, length; ///< Diagonal k is at offset + k in arrays of this length.
@@ -171,6 +188,8 @@ private:
 	/// @brief A search from one end of the ranges.
 	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): bisect() sets every field
 	struct Front {
+		/// @var start
+		/// @brief How far in the lowest diagonal tried is: those below ran off the bottom edge, not tried again.
 		std::vector<std::ptrdiff_t>* furthest; ///< The furthest x on each diagonal.
 		bool backward;                         ///< From the end.
 		std::ptrdiff_t start = 0, end = 0; ///< Diagonals that ran off the bottom or the right edge, not tried again.
@@ -276,6 +295,8 @@ private:
 		return std::pair{r.a0 + static_cast<std::size_t>(forwardX), r.b0 + static_cast<std::size_t>(forwardY)};
 	}
 
+	/// @var a_
+	/// @brief The original sequence.
 	std::span<const std::uint32_t> a_, b_; ///< The sequences.
 	DiffLimits limits_;                    ///< What it may spend.
 	std::size_t budget_;                   ///< Steps left.

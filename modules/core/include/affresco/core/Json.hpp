@@ -28,12 +28,12 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
-/// Deepest nesting accepted from outside the app: far beyond real screens (about 15 levels), shallow enough that the
-/// recursive work done on a value (copying, comparing, evaluating) can't overflow the stack.
+/// @brief Deepest nesting accepted from outside the app: far beyond real screens (about 15 levels), shallow enough that
+/// the recursive work done on a value (copying, comparing, evaluating) can't overflow the stack.
 inline constexpr int maxNesting = 256;
 
-/// Longest number accepted from outside the app, in characters: far more than a double needs (17 digits, a sign, a
-/// point and an exponent). Some platforms' strtod(), which nlohmann::json reads numbers with, stops the program on
+/// @brief Longest number accepted from outside the app, in characters: far more than a double needs (17 digits, a sign,
+/// a point and an exponent). Some platforms' strtod(), which nlohmann::json reads numbers with, stops the program on
 /// certain numbers a few hundred digits long.
 inline constexpr std::size_t maxNumberLength = 40;
 
@@ -96,7 +96,7 @@ public:
 
 private:
 	using Members = std::vector<std::pair<const std::string, json>>; ///< What an ordered_json object stores.
-	/// Members found by a search one by one; past this many, through the hash table.
+	/// @brief Members found by a search one by one; past this many, through the hash table.
 	static constexpr std::size_t searchedMembers = 16;
 
 	/// @brief An object or array being built.
@@ -245,10 +245,10 @@ inline std::string plainJson(std::string_view text) {
 	return out;
 }
 
-/// Deepest a screen's document, or its live state, may become through revisions and steps. maxNesting holds for each
-/// message, not for what messages build: a revision can add a value inside one an earlier revision added, and a step
-/// can wrap a value in itself. This limit stays below maxNesting so that the few levels a message, a history file or
-/// the state file wrap a document in still leave it readable with parseUntrusted().
+/// @brief Deepest a screen's document, or its live state, may become through revisions and steps. maxNesting holds for
+/// each message, not for what messages build: a revision can add a value inside one an earlier revision added, and a
+/// step can wrap a value in itself. This limit stays below maxNesting so that the few levels a message, a history file
+/// or the state file wrap a document in still leave it readable with parseUntrusted().
 inline constexpr int maxDocumentNesting = 200;
 
 /// @brief How deeply a value nests, counted the way parseUntrusted() counts: 0 for text or a number, 1 for a list of

@@ -16,7 +16,7 @@
 
 namespace affresco::network {
 
-/// The most a response body, a server-sent event or a WebSocket message may be, by default: more fails with
+/// @brief The most a response body, a server-sent event or a WebSocket message may be, by default: more fails with
 /// "tooLarge". Large data is a data model (RFC 0002), not a response.
 inline constexpr std::size_t defaultMaxBodyBytes = std::size_t{8} << 20;
 
@@ -28,7 +28,7 @@ enum class Stream {
 	None,   ///< Read whole, then delivered once to Handlers::done.
 	Events, ///< Server-sent events (text/event-stream): each event to Handlers::event.
 	Lines,  ///< One event per line (e.g. newline-delimited JSON): each line to Handlers::event, as its data.
-	/// The body's bytes as they arrive, for a stream of binary data (audio): each chunk of a success to
+	/// @brief The body's bytes as they arrive, for a stream of binary data (audio): each chunk of a success to
 	/// Handlers::event, as an event of type "bytes" with the chunk as its data (at most maxBodyBytes each).
 	Bytes,
 };
@@ -39,7 +39,7 @@ struct Request {
 	std::string url;            ///< https://, or http:// to the loopback only. The host must allow its origin.
 	Headers headers{};          ///< Extra headers (never Host, Content-Length or Transfer-Encoding: the client sets them).
 	std::string body{};         ///< Sent as it is (with a Content-Type header of the caller's).
-	/// The longest the whole request may take, or for a stream, the longest until its response starts.
+	/// @brief The longest the whole request may take, or for a stream, the longest until its response starts.
 	std::chrono::milliseconds timeout{30000};
 	int retries = 0; ///< Retries after a network error, 429, 502, 503 or 504 (for requests that only read).
 	std::chrono::milliseconds retryAfter{500}; ///< The first wait before a retry; doubled each time (Retry-After wins).
@@ -56,8 +56,9 @@ struct Response {
 
 /// @brief Why a request or a connection failed.
 struct Failure {
-	/// "network", "timeout", "cancelled", "status" (a status of 300 or more, not a followed redirect), "refused" (the
-	/// host doesn't allow it, or too many wait), "tooLarge", "protocol" (the server broke the protocol).
+	/// @brief What went wrong: "network", "timeout", "cancelled", "status" (a status of 300 or more, not a followed
+	/// redirect), "refused" (the host doesn't allow it, or too many wait), "tooLarge", "protocol" (the server broke the
+	/// protocol).
 	std::string code;
 	std::string message; ///< For people, in English; never a header's value or a token.
 	int status = 0;      ///< The status for "status", else 0.

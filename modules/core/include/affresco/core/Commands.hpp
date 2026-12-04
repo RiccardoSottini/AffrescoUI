@@ -27,25 +27,25 @@
 
 namespace affresco {
 
-/// The runs a RunControl keeps and the `runs` variable lists, the newest ones (waiting or done).
+/// @brief The runs a RunControl keeps and the `runs` variable lists, the newest ones (waiting or done).
 inline constexpr std::size_t maxKeptRuns = 64;
-/// The runs whose changes are kept for undo, the newest ones.
+/// @brief The runs whose changes are kept for undo, the newest ones.
 inline constexpr std::size_t maxUndoableRuns = 32;
-/// Runs that may wait for a decision at once: RunControl::begin refuses more.
+/// @brief Runs that may wait for a decision at once: RunControl::begin refuses more.
 inline constexpr std::size_t maxWaitingRuns = 16;
-/// How long a run waits for a decision before RunControl::expire refuses it, in milliseconds.
+/// @brief How long a run waits for a decision before RunControl::expire refuses it, in milliseconds.
 inline constexpr std::int64_t runWaitMilliseconds = 120'000;
 
 /// @brief What a command can reach, worked out from its steps (format::Runtime::commandReach()): what decides whether
 /// a peer may run it at all, and whether the person must say yes each time.
 struct CommandReach {
-	/// It reaches a control or review step, a native or unknown action, or a `run` whose name is computed: no peer
-	/// may run it.
+	/// @brief It reaches a control or review step, a native or unknown action, or a `run` whose name is computed: no
+	/// peer may run it.
 	bool control = false;
-	/// The first such thing it reaches, for the reason (e.g. "accept", or "a computed run"); empty when control is
-	/// false.
+	/// @brief The first such thing it reaches, for the reason (e.g. "accept", or "a computed run"); empty when control
+	/// is false.
 	std::string controlStep = {};
-	/// The service uses it reaches that write or run, as lines for the person, e.g. "invoke files.write (writes
+	/// @brief The service uses it reaches that write or run, as lines for the person, e.g. "invoke files.write (writes
 	/// files in 'workspace')": the person says yes to each run, in the window's own question.
 	std::vector<std::string> personUses = {};
 	bool writesRecords = false; ///< It writes records (insert, update, delete, undoData, redoData, importCsv).
@@ -184,14 +184,14 @@ struct CommandOutcome {
 	bool started = false;                 ///< Its steps began to run.
 	bool failed = false;                  ///< It was refused while it ran, and rolled back whole.
 	std::vector<std::string> errors = {}; ///< What its steps reported.
-	/// What it changed in the live state, as a JSON Patch whose paths start with "/state", at most 64 operations and
-	/// 16 KiB; past that, only the paths, and `truncated`.
+	/// @brief What it changed in the live state, as a JSON Patch whose paths start with "/state", at most 64 operations
+	/// and 16 KiB; past that, only the paths, and `truncated`.
 	json changed = json::array();
 	std::size_t changes = 0;       ///< How many state paths and records it changed (what a limited reader is told).
 	bool truncated = false;        ///< `changed` holds only the paths.
 	json records = json::object(); ///< The records it wrote, as counts per collection: never a record.
 	Undoable undoable = Undoable::None; ///< What undo can put back.
-	/// Set when it never started, or was rolled back: why. A run that ran keeps this empty, even with errors.
+	/// @brief Set when it never started, or was rolled back: why. A run that ran keeps this empty, even with errors.
 	std::optional<std::string> refusal = std::nullopt;
 };
 

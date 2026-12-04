@@ -43,8 +43,8 @@ inline std::optional<PermissionRule> parsePermissionRule(std::string_view text) 
 struct ReviewPolicy {
 	int approvals = 1;          ///< Approvals from different reviewers.
 	int behaviourApprovals = 0; ///< Approvals when it changes behaviour (DocumentRules::behaviourLines()), if more.
-	/// Owners per part, like `CODEOWNERS`: a proposal that changes a pattern ("#board", "/colors") needs an approval
-	/// from one of its owners (author or channel names), in the order they were written.
+	/// @brief Owners per part, like `CODEOWNERS`: a proposal that changes a pattern ("#board", "/colors") needs an
+	/// approval from one of its owners (author or channel names), in the order they were written.
 	std::vector<std::pair<std::string, std::vector<std::string>>> owners;
 	std::string grantsLast; ///< How long a "don't ask again" lasts at most ("8h", "7d"); empty: until revoked.
 };

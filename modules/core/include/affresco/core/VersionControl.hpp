@@ -49,10 +49,10 @@ struct CommitInfo {
 	std::string message;              ///< Why.
 	std::string time;                 ///< When (UTC, ISO 8601).
 	int proposal = 0;                 ///< The proposal it merged, if any.
-	/// The steps it ran once on the live screen when it landed (a revision's "run"; a merge carries its branch's), or
-	/// null. Never run again: a restore or a revert is a commit of its own, without them.
+	/// @brief The steps it ran once on the live screen when it landed (a revision's "run"; a merge carries its
+	/// branch's), or null. Never run again: a restore or a revert is a commit of its own, without them.
 	json run = nullptr;
-	/// What it undid, when it is an undo that kept later changes (VERSION_CONTROL.md, "History"), or null.
+	/// @brief What it undid, when it is an undo that kept later changes (VERSION_CONTROL.md, "History"), or null.
 	json undo = nullptr;
 };
 
@@ -71,7 +71,7 @@ struct ProposalInfo {
 	std::vector<std::string> changes;  ///< Its operations as lines for a reviewer: "set #statusBar/color to @topBar".
 	std::string reason;                ///< Why it waits for review.
 	std::string time;                  ///< When it was opened (UTC, ISO 8601).
-	/// Where it conflicts with main since main moved on (`[{"path", "reason", "base", "main", "proposal"}]`, see
+	/// @brief Where it conflicts with main since main moved on (`[{"path", "reason", "base", "main", "proposal"}]`, see
 	/// VERSION_CONTROL.md, "Rebasing"): it can't be accepted until its author pushes again. Empty if it rebased.
 	json conflicts = json::array();
 	std::vector<std::string> approvals =
@@ -79,35 +79,35 @@ struct ProposalInfo {
 	std::string policy = {}; ///< What it needs to merge, e.g. "2 approvals, one from an owner of #board".
 	std::vector<std::string> behaviour =
 	    {}; ///< What it changes in behaviour (actions, steps, events, bindings), as lines.
-	/// The assets it brings or changes, `[{"name", "type", "size"}]`, and those it removes (`"removed": true`).
+	/// @brief The assets it brings or changes, `[{"name", "type", "size"}]`, and those it removes (`"removed": true`).
 	json assets = json::array();
 	json run = json::array(); ///< The steps it runs once when it is accepted (never while it is previewed).
-	/// Why only the person may accept it (assets, "run", the audio section, a source made an asset), as lines; empty
-	/// if any reviewer may (VERSION_CONTROL.md, "Assets").
+	/// @brief Why only the person may accept it (assets, "run", the audio section, a source made an asset), as lines;
+	/// empty if any reviewer may (VERSION_CONTROL.md, "Assets").
 	std::vector<std::string> person = {};
 	json impact = nullptr; ///< The layers it touches (DocumentRules::impact()): view, logic, model, data; or null.
-	/// What a merge left out where it conflicted (`[{"path", "reason", "base", "main", "proposal"}]`, "proposal" being
-	/// the version merged in; VERSION_CONTROL.md, "Rebasing"): main's value stays there. Unlike conflicts, it doesn't
-	/// block the proposal. Empty for a proposal that isn't a merge.
+	/// @brief What a merge left out where it conflicted (`[{"path", "reason", "base", "main", "proposal"}]`, "proposal"
+	/// being the version merged in; VERSION_CONTROL.md, "Rebasing"): main's value stays there. Unlike conflicts, it
+	/// doesn't block the proposal. Empty for a proposal that isn't a merge.
 	json leftOut = json::array();
-	/// What it would undo, when it is an undo waiting for review (VERSION_CONTROL.md, "History"), or null.
+	/// @brief What it would undo, when it is an undo waiting for review (VERSION_CONTROL.md, "History"), or null.
 	json undo = nullptr;
 };
 
 /// @brief How to undo a commit when later commits changed what it changed (VersionControl::undoRevision()): what
 /// to do with each later change that conflicts. Read from a message by undoOptionsFrom().
 struct UndoOptions {
-	/// The conflicts whose later changes are taken out with the commit: a list of their paths, or "all".
+	/// @brief The conflicts whose later changes are taken out with the commit: a list of their paths, or "all".
 	json drop = json::array();
-	/// The conflicts whose later changes stay as they are (the commit's part there is not undone): a list of their
-	/// paths, or "all".
+	/// @brief The conflicts whose later changes stay as they are (the commit's part there is not undone): a list of
+	/// their paths, or "all".
 	json keep = json::array();
-	/// A JSON Patch applied after the undo, in the same commit: e.g. an agent's rebuild of a change it took out.
+	/// @brief A JSON Patch applied after the undo, in the same commit: e.g. an agent's rebuild of a change it took out.
 	json then = json::array();
-	/// The main head the choice was made on (VersionControl::head()'s id): when main moved since, the plan is worked
-	/// out again rather than applied to changes nobody saw. Empty: whatever the head is.
+	/// @brief The main head the choice was made on (VersionControl::head()'s id): when main moved since, the plan is
+	/// worked out again rather than applied to changes nobody saw. Empty: whatever the head is.
 	std::string head;
-	/// The undo commit's message. Empty: one is written for it.
+	/// @brief The undo commit's message. Empty: one is written for it.
 	std::string message;
 
 	/// @brief Tells whether nothing is asked beyond a plain undo.
@@ -197,8 +197,8 @@ struct DocumentChange {
 	std::vector<std::string> state;    ///< Places of the state changed, as JSON Pointers.
 	std::vector<std::string> sections; ///< The document's top-level sections touched ("root", "styles"...).
 	bool everything = true;            ///< Anything may have changed (a restore, an import): the lists say nothing.
-	/// The document the observer saw before (what VersionControl::document() returned), valid only during the call;
-	/// nullptr when it isn't known, which counts as everything.
+	/// @brief The document the observer saw before (what VersionControl::document() returned), valid only during the
+	/// call; nullptr when it isn't known, which counts as everything.
 	const json* before = nullptr;
 };
 
@@ -649,9 +649,9 @@ inline json toJson(const UndoPlan& plan) {
 	        {"warnings", plan.warnings}};
 }
 
-/// Most paths an undo's options may name in "drop" and "keep" together: far more than a person picks by hand.
+/// @brief Most paths an undo's options may name in "drop" and "keep" together: far more than a person picks by hand.
 inline constexpr std::size_t maxUndoPaths = 256;
-/// Longest path an undo's options may name, in bytes.
+/// @brief Longest path an undo's options may name, in bytes.
 inline constexpr std::size_t maxUndoPathBytes = 1024;
 
 namespace detail {
