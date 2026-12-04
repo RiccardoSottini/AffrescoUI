@@ -208,6 +208,9 @@ affresco::cli::Exit runTool(const std::vector<std::string_view>& args) {
 
 } // namespace
 
+/// @brief Runs the command the arguments name.
+/// @param argc The number of arguments. @param argv The arguments.
+/// @return The command's exit code (Exit).
 int main(int argc, char** argv) {
 	try {
 		affresco::themes::install(); // the kits' components and tokens, for the commands that check documents

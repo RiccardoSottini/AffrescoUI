@@ -11,10 +11,10 @@ namespace affresco::cli {
 
 namespace {
 
-/// "$ref"s inside each other before a check stops: a schema that refers to itself without end.
+/// @brief "$ref"s inside each other before a check stops: a schema that refers to itself without end.
 constexpr int maxReferences = 512;
 
-/// The longest string or key a pattern is matched against. std::regex recurses on each character it matches:
+/// @brief The longest string or key a pattern is matched against. std::regex recurses on each character it matches:
 /// libstdc++'s overflows an 8 MiB stack from about 25,000 characters ("{{" and "}}" around them, for the
 /// expression pattern), and under AddressSanitizer from about 22,000, so this leaves twice the room.
 constexpr std::size_t maxPatternInput = 10000;

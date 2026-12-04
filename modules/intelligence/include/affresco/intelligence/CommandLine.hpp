@@ -34,7 +34,7 @@ struct CommandLineRun {
 	std::filesystem::path program;        ///< The command line (found with findCommandLine()).
 	std::vector<std::string> arguments;   ///< After the program.
 	std::vector<std::string> environment; ///< "NAME=value" entries: its whole environment.
-	/// Reads what it printed on stdout into its answer.
+	/// @brief Reads what it printed on stdout into its answer.
 	std::function<CommandLineAnswer(const std::string& output)> parse;
 };
 

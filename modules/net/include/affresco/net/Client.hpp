@@ -20,8 +20,8 @@ class Worker;
 
 /// @brief How a Client connects.
 struct ClientOptions {
-	/// The proxy, e.g. "http://proxy.example.com:3128": nullopt follows the environment (HTTPS_PROXY, NO_PROXY, as
-	/// curl reads them), "" uses none.
+	/// @brief The proxy, e.g. "http://proxy.example.com:3128": nullopt follows the environment (HTTPS_PROXY, NO_PROXY,
+	/// as curl reads them), "" uses none.
 	std::optional<std::string> proxy;
 	std::string caFile{};              ///< A PEM file of extra certificate authorities, or empty for the system's.
 	std::size_t maxPerOrigin = 6;      ///< Requests in flight to one origin; more wait their turn.
@@ -52,9 +52,13 @@ public:
 	Client(Client&&) = delete;
 	Client& operator=(Client&&) = delete;
 
+	/// @copydoc affresco::network::Network::allow
 	std::optional<std::string> allow(std::string_view origin) override;
+	/// @copydoc affresco::network::Network::check
 	[[nodiscard]] std::optional<std::string> check(std::string_view url) const override;
+	/// @copydoc affresco::network::Network::start
 	[[nodiscard]] std::unique_ptr<network::Transfer> start(network::Request request, network::Handlers handlers) override;
+	/// @copydoc affresco::network::Network::connect
 	[[nodiscard]] std::unique_ptr<network::WebSocket> connect(std::string url, network::Headers headers,
 	                                                          network::SocketHandlers handlers) override;
 

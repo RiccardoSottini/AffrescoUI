@@ -12,12 +12,19 @@
 #include <string_view>
 
 extern "C" {
+/// @brief The tree-sitter grammar of C.
 const TSLanguage* tree_sitter_c();
+/// @brief The tree-sitter grammar of C++.
 const TSLanguage* tree_sitter_cpp();
+/// @brief The tree-sitter grammar of JSON.
 const TSLanguage* tree_sitter_json();
+/// @brief The tree-sitter grammar of Python.
 const TSLanguage* tree_sitter_python();
+/// @brief The tree-sitter grammar of JavaScript.
 const TSLanguage* tree_sitter_javascript();
+/// @brief The tree-sitter grammar of TypeScript.
 const TSLanguage* tree_sitter_typescript();
+/// @brief The tree-sitter grammar of Markdown.
 const TSLanguage* tree_sitter_markdown();
 }
 

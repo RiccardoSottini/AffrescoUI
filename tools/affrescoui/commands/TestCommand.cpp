@@ -77,15 +77,15 @@ Exit testScreen(std::span<const std::string_view> args) {
 	if(arguments.positional().empty()) throw UsageError("expected one scenarios file or more");
 	const automation::Options options = optionsOf(arguments);
 
-	/// @brief Silences the library's log for the command's time (a channel that finds no host, the checker's
-	/// warnings: noise next to the report), unless --verbose.
+	// Silences the library's log for the command's time (a channel that finds no host, the checker's warnings: noise
+	// next to the report), unless --verbose. Plain comments: Doxygen would add documentation inside a function's body
+	// to the function's own.
 	struct QuietLog {
-		/// @brief Silences the log.
-		/// @param quiet false to leave it as it is.
+		// Silences the log; false leaves it as it is
 		explicit QuietLog(bool quiet) {
 			if(quiet) setLogSink([](LogLevel, std::string_view) {});
 		}
-		/// @brief Puts the default log back.
+		// Puts the default log back
 		~QuietLog() { setLogSink({}); }
 		QuietLog(const QuietLog&) = delete;
 		QuietLog& operator=(const QuietLog&) = delete;

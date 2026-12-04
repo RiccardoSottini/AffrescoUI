@@ -23,12 +23,12 @@ class OAuthTimer;
 
 /// @brief How a SignIn keeps its tokens and opens the browser.
 struct SignInOptions {
-	/// Where refresh tokens are kept between runs: systemSecretStore() for an application, a MemorySecretStore for a
-	/// test; null keeps them in memory.
+	/// @brief Where refresh tokens are kept between runs: systemSecretStore() for an application, a MemorySecretStore
+	/// for a test; null keeps them in memory.
 	std::shared_ptr<SecretStore> store{};
-	/// Opens a URL in the person's browser; empty opens the system's default one.
+	/// @brief Opens a URL in the person's browser; empty opens the system's default one.
 	std::function<void(const std::string& url)> openBrowser{};
-	/// The application's name, part of each secret's key ("affrescoui/<application>/<provider>").
+	/// @brief The application's name, part of each secret's key ("affrescoui/<application>/<provider>").
 	std::string application = "affrescoui";
 };
 
@@ -52,12 +52,23 @@ public:
 	SignIn(SignIn&&) = delete;
 	SignIn& operator=(SignIn&&) = delete;
 
+	/// @brief Declares the providers a document names; a provider that changed signs out. @param providers By name.
 	void declare(const std::vector<std::pair<std::string, identity::Provider>>& providers) override;
+	/// @brief Starts signing in, or resumes a kept sign-in; returns at once. @param name The provider's name.
+	/// @param done Called once on the main thread: nullopt when signed in, else an error for people.
 	void signIn(const std::string& name, std::function<void(std::optional<std::string> error)> done) override;
+	/// @brief Forgets the tokens, here and in the SecretStore, and stops a sign-in in progress.
+	/// @param name The provider's name.
 	void signOut(const std::string& name) override;
+	/// @brief The access token to send, for the transport only: never shown or logged. @param name The provider's name.
+	/// @return It, or nullopt if not signed in (or it expired).
 	[[nodiscard]] std::optional<std::string> bearer(const std::string& name) const override;
+	/// @brief Takes a server's refusal of the token (401): refreshes once, else signs out.
+	/// @param name The provider's name.
 	void refused(const std::string& name) override;
+	/// @brief Every provider's state, as the "auth" variable shows it; never a token.
 	[[nodiscard]] json status() const override;
+	/// @brief Sets what runs, on the main thread, after a sign-in's state changes. @param callback The callback, or empty.
 	void onStatus(std::function<void()> callback) override;
 
 private:

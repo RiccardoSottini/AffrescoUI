@@ -17,6 +17,7 @@
 
 namespace affresco::server {
 
+/// @brief Runs the client's handlers on its own threads, as verify() waits for them.
 class UserInfoVerifier::Inline final : public Executor {
 public:
 	/// @brief Runs a task at once, on the calling thread (the client's worker).

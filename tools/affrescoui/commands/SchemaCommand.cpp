@@ -12,13 +12,13 @@ namespace affresco::cli {
 
 namespace {
 
-/// The options schema takes that have a value.
+/// @brief The options schema takes that have a value.
 constexpr std::array<std::string_view, 3> schemaOptions = {"-o", "--doc", "--types"};
 
-/// The flags schema takes.
+/// @brief The flags schema takes.
 constexpr std::array<std::string_view, 1> schemaFlags = {"--check"};
 
-/// The smallest document there is: the registries are the screen's, whatever it shows.
+/// @brief The smallest document there is: the registries are the screen's, whatever it shows.
 constexpr std::string_view emptyScreen = R"({"format": "affrescoui-screen", "version": 2, "root": {}})";
 
 /// @brief Writes a generated file, or with --check says whether it is out of date.

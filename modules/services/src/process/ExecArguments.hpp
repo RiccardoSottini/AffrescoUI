@@ -13,9 +13,10 @@
 #include <utility>
 #include <vector>
 
-// The environment a program gets by default: POSIX's own variable, which not every C library's unistd.h declares.
 // With C linkage, as the C libraries that do declare it (glibc, Emscripten) give it, whichever declaration comes first
 extern "C" {
+/// @brief The environment a program gets by default: POSIX's own variable, which not every C library's unistd.h
+/// declares.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables,readability-redundant-declaration)
 extern char** environ;
 }

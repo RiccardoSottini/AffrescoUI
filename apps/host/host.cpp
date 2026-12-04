@@ -560,6 +560,9 @@ int run(const Options& options) {
 
 } // namespace
 
+/// @brief Opens the app named on the command line, or the Launcher, or forgets an app's permissions (--forget).
+/// @param argc The number of arguments. @param argv The arguments.
+/// @return The exit status: 2 for wrong arguments, 1 on an error.
 int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own signature
 	try {
 		const std::optional<Options> options = host::parseArguments(argc, argv, std::cerr);

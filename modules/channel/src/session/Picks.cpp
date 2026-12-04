@@ -12,7 +12,7 @@ namespace affresco::channel {
 
 namespace {
 
-/// The longest `at` a "getSource" may name, in bytes: an id, a pointer or an address is far shorter.
+/// @brief The longest `at` a "getSource" may name, in bytes: an id, a pointer or an address is far shorter.
 constexpr std::size_t longestAt = 512;
 
 /// @brief Reads a "getSource"'s `at`.

@@ -37,7 +37,8 @@ namespace affresco::net {
 /// otherwise the connection closes, and the log says why (never the bytes, which hold the person's code).
 class EditorConnection final : public EditorLink {
 public:
-	/// Called on the main thread once the connection has ended and its peer heard closed(): the owner may destroy it.
+	/// @brief Called on the main thread once the connection has ended and its peer heard closed(): the owner may
+	/// destroy it.
 	using Ended = std::function<void(EditorConnection& connection)>;
 
 	/// @brief Takes an accepted connection; nothing runs until start().
@@ -125,7 +126,7 @@ private:
 /// a factory makes: EditorServer gives it the nREPL protocol's, a test its own. Owned by the main thread.
 class EditorListener {
 public:
-	/// Makes the peer of a new connection, on the main thread.
+	/// @brief Makes the peer of a new connection, on the main thread.
 	using MakePeer = std::function<std::unique_ptr<EditorPeer>(EditorLink& link)>;
 
 	/// @brief Listens and starts the acceptor thread.

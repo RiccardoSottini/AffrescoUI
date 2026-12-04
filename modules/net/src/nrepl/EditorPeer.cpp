@@ -100,8 +100,8 @@ private:
 	std::string asked_;                  ///< The text it shows, or last showed.
 	bool closed_ = false;                ///< The connection went, or is closing.
 	bool running_ = false;               ///< drain() is running: a nested call leaves the work to it.
-	/// Alive while the peer is: an outcome may close the connection, and the wire may destroy the peer inside that
-	/// call (shared, so a weak pointer can see it go).
+	/// @brief Alive while the peer is: an outcome may close the connection, and the wire may destroy the peer inside
+	/// that call (shared, so a weak pointer can see it go).
 	std::shared_ptr<char> alive_ = std::make_shared<char>();
 };
 

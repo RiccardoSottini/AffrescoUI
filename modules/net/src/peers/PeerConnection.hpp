@@ -32,7 +32,8 @@ namespace affresco::net {
 /// writer's bounded queue.
 class PeerConnection final : public Channel {
 public:
-	/// Called once on the reader thread when the opening ends: with the author, or nullopt if the peer was refused.
+	/// @brief Called once on the reader thread when the opening ends: with the author, or nullopt if the peer was
+	/// refused.
 	using Opened = std::function<void(PeerConnection& connection, std::optional<std::string> author)>;
 
 	/// @brief What every connection of a server shares (it may outlive the server: accepted peers do).

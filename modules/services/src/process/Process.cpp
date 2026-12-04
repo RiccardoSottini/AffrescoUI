@@ -304,7 +304,7 @@ void closeDescriptor(int& fd) noexcept {
 /// is left, so a child never stays a zombie while the host runs.
 class Reaper {
 public:
-	/// The most detached children running at once: past it, startDetached() refuses.
+	/// @brief The most detached children running at once: past it, startDetached() refuses.
 	static constexpr std::size_t mostChildren = 64;
 
 	/// @brief The process's reaper. Never destroyed: its thread may still run while the statics are.

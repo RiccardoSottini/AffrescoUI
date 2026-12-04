@@ -77,16 +77,25 @@ public:
 	/// configuration gives them).
 	[[nodiscard]] json catalog() const;
 
+	/// @copydoc affresco::services::Services::load
 	[[nodiscard]] std::vector<std::string> load(const json& section) override;
+	/// @copydoc affresco::services::Services::method
 	[[nodiscard]] const MethodSpec* method(std::string_view service, std::string_view method) const override;
+	/// @copydoc affresco::services::Services::invoke
 	[[nodiscard]] std::optional<std::string> invoke(std::string_view service, std::string_view method,
 	                                                std::shared_ptr<Call> call) override;
+	/// @copydoc affresco::services::Services::subscribe
 	[[nodiscard]] std::optional<std::string> subscribe(std::string_view service, std::string_view stream,
 	                                                   std::shared_ptr<Call> call) override;
+	/// @copydoc affresco::services::Services::status
 	[[nodiscard]] json status() const override;
+	/// @copydoc affresco::services::Services::onStatus
 	void onStatus(std::function<void()> callback) override;
+	/// @copydoc affresco::services::Services::onRequest
 	void onRequest(RequestHandler handler) override;
+	/// @copydoc affresco::services::Services::choosable
 	[[nodiscard]] bool choosable(std::string_view root) const override;
+	/// @copydoc affresco::services::Services::chooseRoot
 	[[nodiscard]] std::optional<std::string> chooseRoot(std::string_view root, std::string_view folder) override;
 
 private:

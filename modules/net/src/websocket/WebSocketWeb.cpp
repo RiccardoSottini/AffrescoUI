@@ -98,6 +98,7 @@ EM_JS(void, affresco_socket_close, (unsigned handle), {
 	state.socket.close(1000);
 });
 
+/// @brief The runtime functions the socket code above calls, which the linker must keep.
 EM_JS_DEPS(affresco_socket, "$UTF8ToString,$stringToNewUTF8,$lengthBytesUTF8,free");
 
 // clang-format on
@@ -106,7 +107,7 @@ namespace affresco::net {
 
 namespace {
 
-/// The longest a connection may take to open.
+/// @brief The longest a connection may take to open.
 constexpr double openTimeoutMilliseconds = 30000;
 
 /// @brief What the browser's callbacks reach: a connection's state.
@@ -166,6 +167,8 @@ public:
 	RefusedSocket(RefusedSocket&&) = delete;
 	RefusedSocket& operator=(RefusedSocket&&) = delete;
 
+	/// @brief Refuses every message: the connection never opened.
+	/// @return false.
 	bool send(std::string_view) override { return false; }
 
 private:
@@ -204,6 +207,9 @@ public:
 	BrowserSocket(BrowserSocket&&) = delete;
 	BrowserSocket& operator=(BrowserSocket&&) = delete;
 
+	/// @brief Queues a text message until the socket opens, or sends it through the browser.
+	/// @param message UTF-8 text.
+	/// @return false if the connection is closed, or the message too large or too much is queued.
 	bool send(std::string_view message) override {
 		if(closed_ || message.size() > network::defaultMaxBodyBytes || !isUtf8(message)) return false;
 		if(!open_) {

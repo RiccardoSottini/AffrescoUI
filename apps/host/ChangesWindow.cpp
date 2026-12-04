@@ -21,24 +21,25 @@ using affresco::json;
 
 namespace {
 
-/// How many applied changes the window lists, newest first.
+/// @brief How many applied changes the window lists, newest first.
 constexpr std::size_t mostCommits = 50;
 
-/// The longest place an app may ask the Source page for: "#id", a JSON Pointer or a definition's address.
+/// @brief The longest place an app may ask the Source page for: "#id", a JSON Pointer or a definition's address.
 constexpr std::size_t mostSourceBytes = 512;
 
-/// The highest line an app may ask the Source page to mark (a definition's text is at most 16 KiB).
+/// @brief The highest line an app may ask the Source page to mark (a definition's text is at most 16 KiB).
 constexpr std::int64_t mostSourceLine = 1'000'000;
 
-/// The longest request the window may send an app's assistant: a plan names at most 64 later changes, each with its
-/// message, far below this.
+/// @brief The longest request the window may send an app's assistant: a plan names at most 64 later changes, each with
+/// its message, far below this.
 constexpr std::size_t mostAskBytes = 32 * 1024;
 
-/// The action an app's assistant starts a request with (examples/shared/addons/assistant): what the host's `--ask`
-/// runs too.
+/// @brief The action an app's assistant starts a request with (examples/shared/addons/assistant): what the host's
+/// `--ask` runs too.
 constexpr const char* assistantAction = "assistant.start";
 
-/// Who the window undoes as: the person's own channel, whose changes to a program's definitions are the person's.
+/// @brief Who the window undoes as: the person's own channel, whose changes to a program's definitions are the
+/// person's.
 constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel;
 
 /// @brief An error for the window to show.
@@ -115,6 +116,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 
 } // namespace
 
+/// @brief What the window holds: the app's screen and window, its own once opened, and what was asked last.
 struct ChangesWindow::Impl {
 	affresco::Application& app;          ///< The application.
 	affresco::Screen& screen;            ///< The app's screen.

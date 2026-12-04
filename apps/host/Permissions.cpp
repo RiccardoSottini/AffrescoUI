@@ -23,7 +23,7 @@ namespace {
 using affresco::json;
 using affresco::format::AppCapability;
 
-/// The longest grants file read, in bytes: far more than 4 kinds of 64 capabilities need.
+/// @brief The longest grants file read, in bytes: far more than 4 kinds of 64 capabilities need.
 constexpr std::size_t maxGrantsBytes = 256 * 1024;
 
 /// @brief The name the prompt screen gives a capability's kind (its "permissions.<kind>" string).

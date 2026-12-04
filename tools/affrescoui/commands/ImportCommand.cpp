@@ -18,7 +18,7 @@ namespace {
 
 namespace adapters = format::adapters;
 
-/// The options `import --from` takes.
+/// @brief The options `import --from` takes.
 constexpr std::array<std::string_view, 6> foreignOptions = {"--from", "-o", "--font", "--title", "--size", "--revisions"};
 
 /// @brief The window size of `--size WIDTHxHEIGHT`.

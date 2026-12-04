@@ -50,11 +50,7 @@ constexpr int largestSide = 1000;                            ///< Columns and ro
 
 } // namespace
 
-/// @brief Takes the text from output that arrives in pieces: a sequence split across two pieces waits for the rest,
-/// and bytes that aren't UTF-8 become U+FFFD, so every event is valid JSON text.
-/// @param carry Bytes left from the piece before; on return, the incomplete sequence at the end of this one.
-/// @param bytes The piece.
-/// @return The text.
+// Every event it gives is valid JSON text
 [[nodiscard]] std::string takeTerminalText(std::string& carry, std::string_view bytes) {
 	std::string input = carry + std::string(bytes), text;
 	carry.clear();

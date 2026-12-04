@@ -28,8 +28,8 @@ using SocketHandle = std::uintptr_t; ///< A Winsock `SOCKET`, without including 
 using SocketHandle = int; ///< A socket's file descriptor.
 #endif
 
-/// The most a SocketChannel holds for a peer that hasn't read it yet, by default: a peer that falls further behind
-/// is disconnected. Pictures of the screen ("render") are the largest messages, a few MiB.
+/// @brief The most a SocketChannel holds for a peer that hasn't read it yet, by default: a peer that falls further
+/// behind is disconnected. Pictures of the screen ("render") are the largest messages, a few MiB.
 inline constexpr std::size_t defaultSendQueueBytes = std::size_t{64} << 20;
 
 /// @brief Whether the program at the other end of a connected local socket runs as this process's user.
@@ -101,7 +101,7 @@ private:
 class SocketServer {
 public:
 	using Connected = std::function<void(std::unique_ptr<Channel>)>; ///< Receives each new connection.
-	/// Decides, on the server's own thread, whether to accept a connection (true) or to close it.
+	/// @brief Decides, on the server's own thread, whether to accept a connection (true) or to close it.
 	using PeerCheck = std::function<bool(SocketHandle)>;
 
 	/// @brief Starts listening.

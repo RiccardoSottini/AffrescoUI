@@ -20,10 +20,10 @@ namespace {
 
 using format::SigningKey;
 
-/// The options sign takes that have a value.
+/// @brief The options sign takes that have a value.
 constexpr std::array<std::string_view, 3> signOptions = {"--key", "--new-key", "-o"};
 
-/// The largest key file read: a key and a line break, with room to spare.
+/// @brief The largest key file read: a key and a line break, with room to spare.
 constexpr std::size_t maxKeyFile = 256;
 
 /// @brief Makes a key file only its owner can read, refusing to replace one.

@@ -23,8 +23,8 @@ namespace affresco::services {
 
 namespace {
 
-using Entry = DirectoryModel::Entry;
-using Kind = DirectoryModel::Kind;
+using Entry = DirectoryModel::Entry; ///< One file or folder.
+using Kind = DirectoryModel::Kind;   ///< What an entry is.
 
 constexpr std::size_t mostJobs = 256; ///< Jobs waiting at most; past them the queue becomes one rescan.
 constexpr std::size_t mostRuns = 64;  ///< Ranges one change emits at most; past them it emits a Reset.

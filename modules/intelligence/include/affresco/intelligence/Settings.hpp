@@ -31,7 +31,7 @@ enum class Kind {
 enum class Tools {
 	Given, ///< The API takes tools: the agent's bounded tool loop (true, the default of the API kinds).
 	None,  ///< None: the model answers with one JSON object a round (false, the default of a command line).
-	/// Tried ("auto"): given, and if the server refuses them or the model calls none in its first answer, the
+	/// @brief Tried ("auto"): given, and if the server refuses them or the model calls none in its first answer, the
 	/// request goes on with the JSON answers, as with None (a local model may lack tool calling).
 	Tried,
 };
@@ -52,7 +52,7 @@ struct Preset {
 struct Model {
 	std::string id;   ///< What the API is sent, e.g. "claude-sonnet-5-5".
 	std::string name; ///< For people, e.g. "Claude Sonnet 5.5".
-	/// When to use it, one line per language (`{"en": ..., "es": ...}`), or null.
+	/// @brief When to use it, one line per language (`{"en": ..., "es": ...}`), or null.
 	affresco::json description;
 };
 
@@ -70,7 +70,7 @@ struct Provider {
 	bool fixedModels = false;   ///< Whether models is the whole choice ("fixedModels"): no live list, no other model.
 	Tools tools = Tools::Given; ///< Whether its model is given tools ("tools": true, false or "auto").
 	std::vector<Preset> presets; ///< Servers its base URL can be set to ("presets"; an openai-compatible one only).
-	/// The longest one answer of the model may take ("timeout", in seconds, 10 to 600; 120 by default): a local
+	/// @brief The longest one answer of the model may take ("timeout", in seconds, 10 to 600; 120 by default): a local
 	/// model loaded on its first request takes longer. A request may take twice this, if that is longer than the
 	/// agent's budget (AgentOptions::budget).
 	std::chrono::seconds timeout{120};

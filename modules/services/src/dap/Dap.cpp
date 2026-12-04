@@ -23,6 +23,7 @@ namespace affresco::services {
 
 namespace {
 
+/// @brief The clock of time-outs and of the output budget.
 using Clock = std::chrono::steady_clock;
 
 constexpr std::size_t mostWaiting = 256;                     ///< Requests waiting for a response, per service.
@@ -346,9 +347,11 @@ private:
 /// @brief The requests a screen may send, by effect: those that only read the program's state may be added by a
 /// revision; those that run or change the program are the screen file's only.
 struct Commands {
+	/// @brief Requests that only read the program's state (effect read).
 	std::vector<std::string_view> reads = {"threads", "stackTrace",         "scopes",      "variables",
 	                                       "source",  "loadedSources",      "completions", "exceptionInfo",
 	                                       "modules", "breakpointLocations"};
+	/// @brief Requests that run, stop or steer the program (effect run).
 	std::vector<std::string_view> runs = {"initialize",
 	                                      "launch",
 	                                      "attach",
@@ -368,7 +371,9 @@ struct Commands {
 	                                      "restartFrame",
 	                                      "goto",
 	                                      "terminateThreads"};
+	/// @brief Requests that change the program's values (effect write).
 	std::vector<std::string_view> writes = {"setVariable", "setExpression"};
+	/// @brief The adapter's events, each a stream to subscribe to (effect read).
 	std::vector<std::string_view> events = {
 	    "events",       "initialized", "stopped",       "continued",      "exited",       "terminated",
 	    "thread",       "output",      "breakpoint",    "module",         "loadedSource", "process",

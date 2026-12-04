@@ -31,8 +31,8 @@ namespace affresco::cli {
 
 namespace {
 
-/// The widest and tallest frame `render` draws, in pixels: the renderbuffer size every desktop OpenGL driver offers
-/// (Apple's and Mesa's llvmpipe have 16,384). A larger one came back black, after allocating gigabytes for it.
+/// @brief The widest and tallest frame `render` draws, in pixels: the renderbuffer size every desktop OpenGL driver
+/// offers (Apple's and Mesa's llvmpipe have 16,384). A larger one came back black, after allocating gigabytes for it.
 constexpr int maxFrameSide = 16384;
 
 /// @brief Reads a whole number from the command line.

@@ -13,13 +13,13 @@ namespace affresco::net {
 
 namespace {
 
-/// The most redirects a request follows.
+/// @brief The most redirects a request follows.
 constexpr int maxRedirects = 5;
-/// The most retries a request makes, whatever it asks.
+/// @brief The most retries a request makes, whatever it asks.
 constexpr int maxRetries = 5;
-/// The longest the loop sleeps without looking at its queue and deadlines.
+/// @brief The longest the loop sleeps without looking at its queue and deadlines.
 constexpr std::chrono::milliseconds longestWait{250};
-/// The longest wait before a retry.
+/// @brief The longest wait before a retry.
 constexpr std::chrono::milliseconds longestRetryWait{std::chrono::hours{1}};
 
 /// @brief Takes the line ending off a header line.

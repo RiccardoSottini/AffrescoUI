@@ -73,7 +73,7 @@ struct KeysRead {
 	}
 };
 
-/// The text written in place in a screen, each with the file it is in.
+/// @brief The text written in place in a screen, each with the file it is in.
 using Literals = std::vector<std::pair<const OwnFile*, format::LiteralText>>;
 
 /// @brief What's written in place in a screen: in each of its files, then in what its program builds.

@@ -30,7 +30,8 @@ public:
 	/// @param service The service.
 	explicit CredentialSecretStore(std::string service) : service_(std::move(service)) {}
 
-	/// @brief Reads a secret (see SecretStore::read).
+	/// @brief Reads a secret (see SecretStore::read). @param key Its key.
+	/// @return It, or nullopt if there is none (or the store can't be read).
 	[[nodiscard]] std::optional<std::string> read(const std::string& key) override {
 		PCREDENTIALW credential = nullptr;
 		if(!CredReadW(target(key).c_str(), CRED_TYPE_GENERIC, 0, &credential)) return std::nullopt;
@@ -39,7 +40,8 @@ public:
 		return secret;
 	}
 
-	/// @brief Keeps a secret, replacing the one under the same key (see SecretStore::write).
+	/// @brief Keeps a secret, replacing the one under the same key (see SecretStore::write). @param key Its key.
+	/// @param secret The secret. @return Whether it was kept.
 	bool write(const std::string& key, const std::string& secret) override {
 		std::wstring name = target(key);
 		std::string blob = secret;
@@ -54,7 +56,7 @@ public:
 		return written;
 	}
 
-	/// @brief Forgets a secret (see SecretStore::erase).
+	/// @brief Forgets a secret (see SecretStore::erase). @param key Its key.
 	void erase(const std::string& key) override { CredDeleteW(target(key).c_str(), CRED_TYPE_GENERIC, 0); }
 
 	/// @brief The store's name for people (see SecretStore::name).

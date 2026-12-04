@@ -23,12 +23,12 @@ namespace affresco::net {
 
 namespace {
 
-/// The longest the acceptor waits to read a refused request, then again to send the refusal (429, 503), before it
-/// closes the connection anyway.
+/// @brief The longest the acceptor waits to read a refused request, then again to send the refusal (429, 503), before
+/// it closes the connection anyway.
 constexpr std::chrono::milliseconds turnAwayTimeout{50};
-/// The most of a refused request the acceptor reads: an upgrade request's headers.
+/// @brief The most of a refused request the acceptor reads: an upgrade request's headers.
 constexpr std::size_t turnAwayRequestBytes = 16384;
-/// Addresses whose rate is tracked; past it, those back to a full burst are forgotten.
+/// @brief Addresses whose rate is tracked; past it, those back to a full burst are forgotten.
 constexpr std::size_t maxTrackedAddresses = 4096;
 
 /// @brief Refuses a connection, and logs why. What the peer has sent of its request is read first, for a short while:

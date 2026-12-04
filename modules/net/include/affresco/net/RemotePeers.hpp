@@ -37,8 +37,9 @@ public:
 
 /// @brief What a PeerServer accepts. The defaults suit a few peers on the loopback, behind a TLS proxy.
 struct PeerServerOptions {
-	/// Origins browsers may connect from, exactly as they send them (e.g. "https://studio.example.com"). A connection
-	/// with an Origin header that isn't listed is refused; one without (a program, not a browser) is not checked.
+	/// @brief Origins browsers may connect from, exactly as they send them (e.g. "https://studio.example.com"). A
+	/// connection with an Origin header that isn't listed is refused; one without (a program, not a browser) is not
+	/// checked.
 	std::vector<std::string> allowedOrigins;
 	std::size_t maxPeers = 32;                  ///< Connections open at once, authenticated or not; more are refused.
 	double connectionsPerSecond = 5.0;          ///< New connections a second from one address; more are refused.
@@ -46,8 +47,8 @@ struct PeerServerOptions {
 	std::chrono::milliseconds authTimeout{5000}; ///< From the connection to its token (header or first message).
 	std::size_t maxMessageBytes = std::size_t{8} << 20; ///< The longest message; a longer one closes the peer (1009).
 	std::size_t maxQueuedBytes = std::size_t{64} << 20; ///< Bytes a peer may have waiting to be sent; more close it.
-	/// Listen on an address other than the loopback. Off by default: put a TLS proxy (e.g. Caddy) in front and keep the
-	/// server on 127.0.0.1, as there is no TLS server code in the library.
+	/// @brief Listen on an address other than the loopback. Off by default: put a TLS proxy (e.g. Caddy) in front and
+	/// keep the server on 127.0.0.1, as there is no TLS server code in the library.
 	bool allowRemote = false;
 };
 
@@ -60,7 +61,7 @@ struct PeerServerOptions {
 /// per address. Threads: an acceptor, plus a reader and a writer per connection; onConnection runs through the executor.
 class PeerServer {
 public:
-	/// Receives each authenticated peer and the author its verifier named, through the executor.
+	/// @brief Receives each authenticated peer and the author its verifier named, through the executor.
 	using Connected = std::function<void(std::unique_ptr<Channel> channel, std::string author)>;
 
 	/// @brief Listens.

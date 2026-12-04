@@ -34,7 +34,7 @@ std::string typeOf(const json& message) {
 	return message.contains("type") && message["type"].is_string() ? message["type"].get<std::string>() : "";
 }
 
-/// The most bytes of the name a peer gives itself (a message's "author"), as many as a role's name may have
+/// @brief The most bytes of the name a peer gives itself (a message's "author"), as many as a role's name may have
 /// (vcs::Roles::maxNameBytes, which this module doesn't link).
 constexpr std::size_t maxAuthorBytes = 64;
 

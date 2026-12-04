@@ -121,7 +121,9 @@ private:
 	std::condition_variable_any noticed_;                ///< Signalled at each change.
 	std::set<std::string> pending_;                      ///< Paths changed since the last batch.
 	bool rescan_ = false;                                ///< Whether the pending batch is a rescan.
-	std::chrono::steady_clock::time_point first_, last_; ///< The pending batch's first and last change.
+	std::chrono::steady_clock::time_point first_, last_; ///< The pending batch's last change.
+	/// @var first_
+	/// @brief The pending batch's first change.
 	std::jthread thread_;                   ///< Hands out batches (before the backend, so it ends after it).
 	std::unique_ptr<WatchBackend> backend_; ///< The platform's backend (last, so it stops first).
 };

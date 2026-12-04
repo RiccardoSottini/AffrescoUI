@@ -24,7 +24,7 @@ using affresco::json;
 
 namespace {
 
-/// The most characters a topic of the guide gives (about 1,800 tokens), as the MCP server's GUIDE_TOPIC.
+/// @brief The most characters a topic of the guide gives (about 1,800 tokens), as the MCP server's GUIDE_TOPIC.
 constexpr std::size_t guideTopic = 6000;
 
 /// @brief One node of a walk.
@@ -493,7 +493,7 @@ std::string componentsLine(const Forest& forest) {
 	return text.empty() ? "" : "components: " + text;
 }
 
-/// @brief The JSON Pointer of the node with an id, like the host's #id paths.
+/// @brief The JSON Pointer of the node with an id, like the host's `#id` paths.
 /// @param document The document.
 /// @param id The id.
 /// @return It, or nullopt.

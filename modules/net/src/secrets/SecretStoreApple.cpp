@@ -39,7 +39,8 @@ public:
 	/// @param service The service.
 	explicit KeychainSecretStore(std::string service) : service_(std::move(service)) {}
 
-	/// @brief Reads a secret (see SecretStore::read).
+	/// @brief Reads a secret (see SecretStore::read). @param key Its key.
+	/// @return It, or nullopt if there is none (or the store can't be read).
 	[[nodiscard]] std::optional<std::string> read(const std::string& key) override {
 		const auto query = base(key);
 		if(!query) return std::nullopt;
@@ -52,7 +53,8 @@ public:
 		                   static_cast<std::size_t>(CFDataGetLength(data.get())));
 	}
 
-	/// @brief Keeps a secret, replacing the one under the same key (see SecretStore::write).
+	/// @brief Keeps a secret, replacing the one under the same key (see SecretStore::write). @param key Its key.
+	/// @param secret The secret. @return Whether it was kept.
 	bool write(const std::string& key, const std::string& secret) override {
 		const Owned<CFDataRef> data(CFDataCreate(nullptr, reinterpret_cast<const UInt8*>(secret.data()),
 		                                         static_cast<CFIndex>(secret.size())));
@@ -67,7 +69,7 @@ public:
 		return SecItemAdd(query.get(), nullptr) == errSecSuccess;
 	}
 
-	/// @brief Forgets a secret (see SecretStore::erase).
+	/// @brief Forgets a secret (see SecretStore::erase). @param key Its key.
 	void erase(const std::string& key) override {
 		if(const auto query = base(key)) SecItemDelete(query.get());
 	}

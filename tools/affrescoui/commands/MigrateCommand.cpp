@@ -19,7 +19,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// The flags migrate takes.
+/// @brief The flags migrate takes.
 constexpr std::array<std::string_view, 2> migrateFlags = {"--check", "--write"};
 
 /// @brief Where a value is in the text, and, for an object member, its key and the member before it.

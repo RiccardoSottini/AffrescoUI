@@ -73,6 +73,7 @@ std::optional<fs::path> freeName(const fs::path& taken, const EntryLimits& limit
 
 } // namespace
 
+/// @copydoc affresco::services::entryUnderRoot(const std::filesystem::path&, std::string_view)
 std::optional<fs::path> entryUnderRoot(const fs::path& root, std::string_view relative) {
 	if(relative.contains('\0')) return std::nullopt; // the system would open a shorter name
 	fs::path given = fs::path(std::u8string(relative.begin(), relative.end())).lexically_normal();

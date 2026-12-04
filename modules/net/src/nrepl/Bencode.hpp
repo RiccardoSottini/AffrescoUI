@@ -75,8 +75,8 @@ struct Limits {
 	std::size_t maxBytes = std::size_t{8} << 20; ///< The longest value, in bytes; a longer one is Malformed.
 	std::size_t maxDepth = 16;                   ///< Lists and dictionaries inside each other, at most.
 	std::size_t maxKeys = 64;                    ///< Entries in one dictionary, at most.
-	/// Values in one message, at most (every integer, string, list, dictionary and key counts): a small value grows
-	/// when it is decoded (`le`, two bytes, is a whole list), so this bounds the memory one message can take.
+	/// @brief Values in one message, at most (every integer, string, list, dictionary and key counts): a small value
+	/// grows when it is decoded (`le`, two bytes, is a whole list), so this bounds the memory one message can take.
 	std::size_t maxValues = std::size_t{1} << 16;
 };
 

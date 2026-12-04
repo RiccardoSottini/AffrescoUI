@@ -12,10 +12,10 @@
 
 namespace affresco::intelligence {
 
-/// The most bytes of a text asset the model writes (an SVG, a JSON file).
+/// @brief The most bytes of a text asset the model writes (an SVG, a JSON file).
 inline constexpr std::size_t maxTextAsset = std::size_t{512} * 1024;
 
-/// The most assets, and run steps, in one revision.
+/// @brief The most assets, and run steps, in one revision.
 inline constexpr std::size_t maxAssets = 8;
 
 /// @brief Whether a list of attachments holds one of an id.

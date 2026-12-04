@@ -17,11 +17,11 @@ namespace affresco::net {
 
 namespace {
 
-/// The most headers a caller may add.
+/// @brief The most headers a caller may add.
 constexpr std::size_t maxRequestHeaders = 100;
-/// The most bytes the headers a caller adds may be.
+/// @brief The most bytes the headers a caller adds may be.
 constexpr std::size_t maxRequestHeaderBytes = std::size_t{64} << 10;
-/// The longest timeout a request may ask for.
+/// @brief The longest timeout a request may ask for.
 constexpr std::chrono::milliseconds longestTimeout{std::chrono::hours{1}};
 
 /// @brief An HTTP request handed to the worker. Destroying it cancels the request.

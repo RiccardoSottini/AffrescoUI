@@ -18,7 +18,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// The flags fmt and ids take.
+/// @brief The flags fmt and ids take.
 constexpr std::array<std::string_view, 1> checkFlag = {"--check"};
 
 /// @brief Writes a file's new text, or with --check says whether it would change.

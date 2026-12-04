@@ -31,10 +31,10 @@ using affresco::json;
 
 namespace {
 
-/// The most bytes of a reply the chat is sent.
+/// @brief The most bytes of a reply the chat is sent.
 constexpr std::size_t maxReply = 4000;
 
-/// The most characters of a tool's result the model is sent.
+/// @brief The most characters of a tool's result the model is sent.
 constexpr std::size_t maxToolResult = 24 * 1024;
 
 /// @brief One answer of a model without tools: its text, or why there is none.
@@ -58,10 +58,10 @@ std::string requestedModel(const json& request) {
 			   : "";
 }
 
-/// The most rounds of reading a model without tools may ask for in one request.
+/// @brief The most rounds of reading a model without tools may ask for in one request.
 constexpr int maxReads = 3;
 
-/// The most times a model without tools may fix a rejected revision (or an answer that couldn't be read) in one
+/// @brief The most times a model without tools may fix a rejected revision (or an answer that couldn't be read) in one
 /// request.
 constexpr int maxRetries = 2;
 

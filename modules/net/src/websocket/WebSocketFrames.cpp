@@ -10,7 +10,7 @@ namespace affresco::net {
 
 namespace {
 
-/// The GUID RFC 6455 appends to the client's key.
+/// @brief The GUID RFC 6455 appends to the client's key.
 constexpr std::string_view handshakeGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 /// @brief A frame's header, once enough bytes are held.

@@ -15,7 +15,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// The options both commands take.
+/// @brief The options both commands take.
 constexpr std::array<std::string_view, 1> dataOption = {"--data"};
 
 /// @brief A screen with its history on disk, opened for one command; what the library logs while it opens is kept,

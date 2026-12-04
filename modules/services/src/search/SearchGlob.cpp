@@ -11,7 +11,7 @@ namespace affresco::services {
 
 namespace {
 
-using Element = Glob::Element;
+using Element = Glob::Element; ///< One element of a segment.
 
 /// @brief Decodes the code point at a byte; an invalid sequence reads as its first byte alone.
 /// @param text UTF-8 text.

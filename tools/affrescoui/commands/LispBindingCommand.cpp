@@ -46,7 +46,7 @@ struct Operator {
 	std::string_view word; ///< The language's word: "=".
 };
 
-/// The operators written as a call of the language's word, operands in order.
+/// @brief The operators written as a call of the language's word, operands in order.
 constexpr std::array<Operator, 13> operators{{{"$equals", "="},
                                               {"$notEquals", "not="},
                                               {"$less", "<"},
@@ -61,7 +61,7 @@ constexpr std::array<Operator, 13> operators{{{"$equals", "="},
                                               {"$coalesce", "or-else"},
                                               {"$not", "not"}}};
 
-/// The expression's functions the language has under another name, with the same arguments.
+/// @brief The expression's functions the language has under another name, with the same arguments.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 5> renamed{
     {{"length", "count"}, {"values", "vals"}, {"upper", "upper-case"}, {"lower", "lower-case"}, {"empty", "empty?"}}};
 

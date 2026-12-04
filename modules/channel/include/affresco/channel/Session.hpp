@@ -92,8 +92,8 @@ private:
 		std::string type;    ///< Its "type" ("" if it has none, or one that isn't a string).
 		json id;             ///< Its "id", echoed in the answer (null if none).
 		std::string author;  ///< Who it is authored as (see authorOf()).
-		/// The message itself, which handleChange() may move from, so a revision isn't copied: once it has, nothing
-		/// reads `message` again. nullptr when the message isn't the session's own to move.
+		/// @brief The message itself, which handleChange() may move from, so a revision isn't copied: once it has,
+		/// nothing reads `message` again. nullptr when the message isn't the session's own to move.
 		json* owned = nullptr;
 	};
 
@@ -225,12 +225,18 @@ private:
 	TokenBucket runRate_;                ///< Command runs (runCommand, undoRun).
 	CommandService* commands_ = nullptr; ///< The screen's commands (setCommands()), or none.
 	Connection commandsChanged_ = 0;     ///< On commands_->onChanged: the runs in "review".
-	/// Held while commands_ is set: an answer the service gives after a wait holds it weakly and is dropped once the
-	/// session leaves the service (setCommands()), so it never reaches a session that is gone.
+	/// @brief Held while commands_ is set: an answer the service gives after a wait holds it weakly and is dropped once
+	/// the session leaves the service (setCommands()), so it never reaches a session that is gone.
 	std::shared_ptr<bool> commandsAlive_;
 	std::vector<int> waitingRuns_; ///< This peer's runs that wait for a decision: denied when it leaves.
 	bool limited_ = false;         ///< Over a limit now (see overLimit()).
-	Connection messages_ = 0, decisions_ = 0, commits_ = 0, reviews_ = 0; ///< Disconnected on destruction.
+	Connection messages_ = 0, decisions_ = 0, commits_ = 0, reviews_ = 0; ///< On onReviewChanged; dropped at the end.
+	/// @var messages_
+	/// @brief On the channel's onMessage; dropped at the end.
+	/// @var decisions_
+	/// @brief On onDecision; dropped at the end.
+	/// @var commits_
+	/// @brief On onCommit; dropped at the end.
 	UsageSummary usage_;                             ///< For "getUsage" and "clearUsage" (empty: off).
 	std::function<json(const json&)> fileChanges_;   ///< Answers "fileChanges".
 	std::function<json()> picks_;                    ///< Answers "getPicks".

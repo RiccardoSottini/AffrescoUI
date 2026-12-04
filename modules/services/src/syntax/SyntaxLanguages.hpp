@@ -22,9 +22,9 @@ struct Predicate {
 	Kind kind = Kind::Match;        ///< See Kind.
 	bool negated = false;           ///< The `not-` form.
 	std::uint32_t capture = 0;      ///< The capture it reads.
-	std::int64_t otherCapture = -1; ///< For #eq? against a capture: that capture; otherwise -1.
-	std::vector<std::string> words; ///< The strings it compares with (one for #eq?).
-	TextPattern pattern;            ///< For #match?: the expression.
+	std::int64_t otherCapture = -1; ///< For `#eq?` against a capture: that capture; otherwise -1.
+	std::vector<std::string> words; ///< The strings it compares with (one for `#eq?`).
+	TextPattern pattern;            ///< For `#match?`: the expression.
 };
 
 /// @brief A compiled query and the predicates of each of its patterns.

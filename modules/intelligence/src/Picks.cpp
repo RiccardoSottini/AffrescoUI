@@ -20,26 +20,26 @@ using affresco::json;
 
 namespace {
 
-/// The most bytes of a text in a record.
+/// @brief The most bytes of a text in a record.
 constexpr std::size_t maxText = 200;
 
-/// The most bytes of an address or a JSON Pointer in a record.
+/// @brief The most bytes of an address or a JSON Pointer in a record.
 constexpr std::size_t maxAddress = 512;
 
-/// The most bindings, and handlers, a record keeps.
+/// @brief The most bindings, and handlers, a record keeps.
 constexpr std::size_t maxEntries = 16;
 
-/// The most repeats a record keeps.
+/// @brief The most repeats a record keeps.
 constexpr std::size_t maxRepeats = 4;
 
-/// The most bytes of a record's line in the block (a record within its bounds is far smaller; only one made of
+/// @brief The most bytes of a record's line in the block (a record within its bounds is far smaller; only one made of
 /// characters JSON escapes comes near).
 constexpr std::size_t maxRecordLine = 3000;
 
-/// The most bytes of a definition's text in the block.
+/// @brief The most bytes of a definition's text in the block.
 constexpr std::size_t maxDefinition = 8000;
 
-/// The most bytes of a JSON document's node in the block.
+/// @brief The most bytes of a JSON document's node in the block.
 constexpr std::size_t maxNode = 4000;
 
 // A pick's part is its line and its definition or node, each with a few words around it: within maxPickBlock

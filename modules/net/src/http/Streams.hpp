@@ -46,7 +46,7 @@ private:
 	std::size_t maxEventBytes_;    ///< See the constructor.
 	EventSink sink_;               ///< Receives each event.
 	std::string pending_;          ///< The line not yet ended.
-	bool afterCarriageReturn_ = false; ///< The last chunk ended in '\r': a '\n' first in this one ends nothing.
+	bool afterCarriageReturn_ = false; ///< The last chunk ended in `'\r'`: a `'\n'` first in this one ends nothing.
 	network::StreamEvent event_;   ///< The event being read.
 	bool hasData_ = false;         ///< Whether event_ has a "data:" line.
 };

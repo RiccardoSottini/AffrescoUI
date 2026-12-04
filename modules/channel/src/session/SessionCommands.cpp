@@ -20,17 +20,17 @@ namespace affresco::channel {
 
 namespace {
 
-/// The command messages.
+/// @brief The command messages.
 constexpr std::array<std::string_view, 6> commandMessages{"getCommands", "runCommand", "undoRun",
                                                           "allowRun",    "denyRun",    "revokeRun"};
 
-/// The longest `filter` of a getCommands, in bytes: it is compared with every command's words.
+/// @brief The longest `filter` of a getCommands, in bytes: it is compared with every command's words.
 constexpr std::size_t maxFilterBytes = 256;
-/// The longest text of a `reason`, a `rule` or a `for`, in bytes.
+/// @brief The longest text of a `reason`, a `rule` or a `for`, in bytes.
 constexpr std::size_t maxTextBytes = 1024;
 
-/// The fields of a "ran" answer that show what a run did to the state or the screen, or its errors (which can quote
-/// values): never for a limited reader.
+/// @brief The fields of a "ran" answer that show what a run did to the state or the screen, or its errors (which can
+/// quote values): never for a limited reader.
 constexpr std::array<std::string_view, 7> shownFields{"changed", "region", "picture", "width",
                                                       "height",  "scale",  "errors"};
 

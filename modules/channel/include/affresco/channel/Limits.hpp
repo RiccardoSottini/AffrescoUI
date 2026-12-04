@@ -13,14 +13,14 @@ namespace affresco::channel {
 /// @brief The limits a Session holds a peer to. The defaults leave room for any real client (an agent sends a few
 /// messages a second, a person's client a few more while they click), and stop one that floods the app.
 struct PeerLimits {
-	/// The largest message a peer may send. A larger one is refused without being parsed (the channel itself
+	/// @brief The largest message a peer may send. A larger one is refused without being parsed (the channel itself
 	/// closes past maxMessageBytes, 96 MiB). A whole screen is tens of KiB, but a revision may bring 64 MiB of assets
 	/// (maxRevisionAssetBytes), 86 MiB in base64: 88 MiB holds one, with its JSON (VERSION_CONTROL.md, "Assets").
 	std::size_t maxMessageBytes = std::size_t{88} << 20;
 	double messagesPerSecond = 100.0; ///< Messages of any kind, on average.
 	double messageBurst = 200.0;      ///< Messages at once, after a quiet time.
-	/// Changes (revision, restore, revert, undo), which rebuild the screen. Pictures ("render") have a rate of their
-	/// own, this one: each draws the whole screen.
+	/// @brief Changes (revision, restore, revert, undo), which rebuild the screen. Pictures ("render") have a rate of
+	/// their own, this one: each draws the whole screen.
 	double revisionsPerMinute = 120.0;
 	double revisionBurst = 30.0; ///< Changes at once, after a quiet time; pictures too.
 	double runsPerMinute = 120.0; ///< Command runs (runCommand, undoRun), which run a command's steps.

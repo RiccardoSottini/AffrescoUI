@@ -16,13 +16,13 @@
 
 namespace affresco::intelligence {
 
-/// The most conflict paths the model may name in drop and keep together (the host's limit too).
+/// @brief The most conflict paths the model may name in drop and keep together (the host's limit too).
 inline constexpr std::size_t maxUndoPaths = 256;
 
-/// What every model is told of undoing an earlier change, with tools or without.
+/// @brief What every model is told of undoing an earlier change, with tools or without.
 extern const char* const undoRules;
 
-/// How a model without tools (claude-code) writes an undo in its answer, and asks for a plan in a reading round.
+/// @brief How a model without tools (claude-code) writes an undo in its answer, and asks for a plan in a reading round.
 extern const char* const undoAnswerRules;
 
 /// @brief The revert_revision tool, mirroring the MCP server's (mcp/affrescoui_mcp/tools.py).

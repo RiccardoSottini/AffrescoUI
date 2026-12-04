@@ -26,6 +26,7 @@ enum class Opcode : std::uint8_t {
 
 /// @brief Encodes bytes in base64 (with padding).
 /// @param bytes The bytes.
+/// @return The base64 text.
 [[nodiscard]] std::string base64(std::string_view bytes);
 
 /// @brief The SHA-1 digest of bytes, used only for the handshake's Sec-WebSocket-Accept (RFC 6455 prescribes it; it

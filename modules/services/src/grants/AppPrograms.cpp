@@ -216,6 +216,7 @@ std::optional<std::string> shapeApp(const AppPrograms& programs, ProcessRun& run
 
 } // namespace
 
+/// @copydoc affresco::services::findAppProgram(const std::filesystem::path&, std::string_view)
 fs::path findAppProgram(const fs::path& folder, std::string_view name) {
 	if(name.empty() || name.contains('/') || name.contains('\\') || name.contains(':') || name.starts_with('.'))
 		return {};
@@ -239,6 +240,7 @@ fs::path findAppProgram(const fs::path& folder, std::string_view name) {
 	return {};
 }
 
+/// @copydoc affresco::services::rootsOverlap(const std::filesystem::path&, const std::filesystem::path&)
 bool rootsOverlap(const fs::path& first, const fs::path& second) {
 	std::error_code error;
 	const fs::path one = fs::weakly_canonical(fs::absolute(first, error), error);

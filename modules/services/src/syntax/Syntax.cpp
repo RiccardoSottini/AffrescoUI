@@ -16,6 +16,7 @@ namespace affresco::services {
 
 namespace {
 
+/// @brief The clock of the parse deadline.
 using Clock = std::chrono::steady_clock;
 
 /// @brief The most edited ranges remembered between parses (more merge into one).
@@ -39,6 +40,7 @@ struct Input {
 /// @param byte Where to read.
 /// @param at The same place as a point.
 /// @param bytes Gets how many bytes the chunk has.
+/// @return The chunk at the byte, or "" past the text's end.
 // NOLINTNEXTLINE(readability-non-const-parameter, misc-const-correctness): tree-sitter's TSInput.read type
 const char* readInput(void* payload, std::uint32_t byte, TSPoint at, std::uint32_t* bytes) {
 	const auto& input = *static_cast<const Input*>(payload);
@@ -67,6 +69,7 @@ struct Found {
 /// @brief Orders points.
 /// @param a One.
 /// @param b The other.
+/// @return true if @p a comes before @p b.
 bool before(TSPoint a, TSPoint b) noexcept { return a.row < b.row || (a.row == b.row && a.column < b.column); }
 
 /// @brief Whether two points are the same.
@@ -146,6 +149,7 @@ struct SyntaxDocument::State {
 	/// @brief Reads a node's text (at most limits.maxPredicateBytes).
 	/// @param read The reader.
 	/// @param node The node.
+	/// @return The text.
 	std::string text(const SyntaxReader& read, TSNode node) const {
 		std::uint32_t byte = ts_node_start_byte(node);
 		const std::uint32_t end = ts_node_end_byte(node);

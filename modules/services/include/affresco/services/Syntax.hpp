@@ -132,7 +132,7 @@ public:
 	[[nodiscard]] bool stale() const noexcept;
 
 	/// @brief The runs of style on some lines.
-	/// @param read Reads the text (predicates such as #match? read nodes).
+	/// @param read Reads the text (predicates such as `#match?` read nodes).
 	/// @param first The first line.
 	/// @param last The last line (included).
 	/// @param out Gets the runs (cleared first), by line, outer first within a line.
@@ -157,7 +157,7 @@ public:
 
 private:
 	struct State;
-	/// @brief Takes the state create() built.
+	/// @brief Takes the state create() built. @param state The parser, tree and queries.
 	explicit SyntaxDocument(std::unique_ptr<State> state);
 	std::unique_ptr<State> state_; ///< The parser, tree and queries.
 };

@@ -18,10 +18,10 @@
 
 namespace host {
 
-/// The person's decisions, by capability key (format::AppCapability::key()): allowed or not.
+/// @brief The person's decisions, by capability key (format::AppCapability::key()): allowed or not.
 using Decisions = std::map<std::string, bool, std::less<>>;
 
-/// The capabilities allowed, by key.
+/// @brief The capabilities allowed, by key.
 using Allowed = std::set<std::string, std::less<>>;
 
 /// @brief Where an app's decisions are kept.

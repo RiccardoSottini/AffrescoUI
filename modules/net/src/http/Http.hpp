@@ -14,9 +14,9 @@
 
 namespace affresco::net {
 
-/// The most the header block of a response may be (all its header lines): more fails with "tooLarge".
+/// @brief The most the header block of a response may be (all its header lines): more fails with "tooLarge".
 inline constexpr std::size_t maxResponseHeaderBytes = std::size_t{64} << 10;
-/// The most header lines a response may have.
+/// @brief The most header lines a response may have.
 inline constexpr std::size_t maxResponseHeaders = 256;
 
 /// @brief Parses a status line ("HTTP/1.1 200 OK").
@@ -40,7 +40,7 @@ inline constexpr std::size_t maxResponseHeaders = 256;
 /// @return Its first value, or nullopt.
 [[nodiscard]] std::optional<std::string> findHeader(const network::Headers& headers, std::string_view name);
 
-/// @brief Whether two ASCII strings are equal without case.
+/// @brief Whether two ASCII strings are equal without case. @param a One. @param b The other.
 [[nodiscard]] bool equalsIgnoringCase(std::string_view a, std::string_view b) noexcept;
 
 /// @brief Whether a comma-separated header value has a token, without case ("Connection: keep-alive, Upgrade").

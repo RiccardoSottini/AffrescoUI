@@ -23,14 +23,14 @@ struct Option {
 	void (*read)(Options&, const char*) = nullptr; ///< Reads it.
 };
 
-/// The switches: each is one argument.
+/// @brief The switches: each is one argument.
 constexpr std::array<Option, 3> switches = {{
     {"--auto-accept", [](Options& options, const char*) { options.mode = affresco::Mode::AcceptEdits; }},
     {"--usage", [](Options& options, const char*) { options.usage = true; }},
     {"--trust-unsigned-catalogue", [](Options& options, const char*) { options.trustUnsignedCatalogue = true; }},
 }};
 
-/// The options that take any value, --mode aside: each is two arguments.
+/// @brief The options that take any value, --mode aside: each is two arguments.
 constexpr std::array<Option, 10> valued = {{
     {"--socket", [](Options& options, const char* value) { options.socketDir = value; }},
     {"--data", [](Options& options, const char* value) { options.dataDir = value; }},

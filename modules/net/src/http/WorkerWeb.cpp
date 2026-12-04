@@ -91,6 +91,7 @@ EM_JS(void, affresco_fetch_abort, (unsigned handle), {
 	state.controller.abort();
 });
 
+/// @brief The runtime functions the fetch code above calls, which the linker must keep.
 EM_JS_DEPS(affresco_fetch, "$UTF8ToString,$stringToNewUTF8,malloc,free");
 
 // clang-format on
@@ -105,9 +106,9 @@ bool start() noexcept { return true; } // the browser's fetch needs no start
 
 namespace {
 
-/// The most retries a request makes, whatever it asks.
+/// @brief The most retries a request makes, whatever it asks.
 constexpr int maxRetries = 5;
-/// The longest wait before a retry.
+/// @brief The longest wait before a retry.
 constexpr std::chrono::milliseconds longestRetryWait{std::chrono::hours{1}};
 
 /// @brief A fetch in flight, as the browser's callbacks find it.

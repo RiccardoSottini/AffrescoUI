@@ -16,6 +16,7 @@
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
+/// @brief The environment posix_spawn passes on to the browser.
 extern char** environ; // NOLINT: POSIX declares it for posix_spawn's callers
 #endif
 

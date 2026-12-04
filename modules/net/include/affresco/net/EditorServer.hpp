@@ -25,10 +25,10 @@ struct EditorServerOptions {
 	std::size_t maxDepth = 16;        ///< Lists and dictionaries inside each other in a message, at most.
 	std::size_t maxKeys = 64;         ///< Keys in one dictionary of a message, at most.
 	double messagesPerSecond = 100.0; ///< Messages a second from one connection; more close it.
-	/// Bytes waiting to be sent to a connection, more close it; bytes of its requests waiting to run, encoded, more
-	/// are refused; and bytes read from it the main thread hasn't taken yet, more pause reading.
+	/// @brief Bytes waiting to be sent to a connection, more close it; bytes of its requests waiting to run, encoded,
+	/// more are refused; and bytes read from it the main thread hasn't taken yet, more pause reading.
 	std::size_t maxQueuedBytes = std::size_t{16} << 20;
-	/// Connections the person refused (No, or Escape) before the server pairs no more until the host restarts; a
+	/// @brief Connections the person refused (No, or Escape) before the server pairs no more until the host restarts; a
 	/// question taken away unanswered, because its editor left or its request went, counts none.
 	std::size_t maxRefusals = 3;
 	std::string version; ///< The host's version, which `describe` reports; "" for none.
@@ -37,14 +37,14 @@ struct EditorServerOptions {
 /// @brief What the host gives an EditorServer: its program, and the person's answer to each pairing question.
 struct EditorHost {
 	ProgramConsole* console = nullptr; ///< The program; outlives the server.
-	/// Asks the person whether to pair a connection, in a question the window draws. @p firstText is the text the
-	/// connection first wants to evaluate, to show; @p answered receives the person's own answer, on the main thread.
-	/// Returns why it could not ask now (no window, a question already open), or nothing if it asked.
+	/// @brief Asks the person whether to pair a connection, in a question the window draws. @p firstText is the text
+	/// the connection first wants to evaluate, to show; @p answered receives the person's own answer, on the main
+	/// thread. Returns why it could not ask now (no window, a question already open), or nothing if it asked.
 	std::function<std::optional<std::string>(std::string firstText, std::function<void(bool accepted)> answered)> pair;
 	std::function<void()> cancelPairing; ///< Takes the question away unanswered: its connection went.
-	/// The program's file an editor's path stands for (e.g. ".../app/src/main.lisp" gives "main.lisp"), or "".
+	/// @brief The program's file an editor's path stands for (e.g. ".../app/src/main.lisp" gives "main.lisp"), or "".
 	std::function<std::string(const std::string& editorPath)> programFile;
-	/// The absolute path a program's file is at, for an editor's "go to definition", or "".
+	/// @brief The absolute path a program's file is at, for an editor's "go to definition", or "".
 	std::function<std::string(const std::string& programFile)> pathOf;
 };
 

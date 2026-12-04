@@ -20,7 +20,7 @@ struct Options {
 	std::string file; ///< The screen file; "" for the Launcher.
 	std::filesystem::path socketDir = affresco::Screen::defaultSocketDirectory(); ///< Where peers connect.
 	std::filesystem::path dataDir = affresco::Screen::defaultDataDirectory();     ///< Where the history is kept.
-	/// For this run only: without --mode, the one a reviewer last chose, which the screen's history keeps.
+	/// @brief For this run only: without --mode, the one a reviewer last chose, which the screen's history keeps.
 	std::optional<affresco::Mode> mode;
 	std::vector<std::string> plugins;    ///< The change sets to apply, in order.
 	bool usage = false;                  ///< Count usage summaries, with the person's consent (off by default).

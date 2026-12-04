@@ -153,6 +153,7 @@ std::string uriOf(const fs::path& root, std::string_view relative) {
 	return uri;
 }
 
+/// @copydoc affresco::services::lsp::pathOfUri(const std::filesystem::path&, std::string_view)
 std::optional<std::string> pathOfUri(const fs::path& root, std::string_view uri) {
 	const auto path = localPath(uri);
 	auto decoded = path ? decodedPath(*path) : std::nullopt;

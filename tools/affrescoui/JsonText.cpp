@@ -11,10 +11,10 @@ namespace affresco::cli {
 
 namespace {
 
-/// The widest a line gets before a value is written on several lines, in columns.
+/// @brief The widest a line gets before a value is written on several lines, in columns.
 constexpr std::size_t lineWidth = 120;
 
-/// The columns a tab counts as, as in the C++ code (.clang-format).
+/// @brief The columns a tab counts as, as in the C++ code (.clang-format).
 constexpr std::size_t tabWidth = 4;
 
 /// @brief Reads JSON text, keeping how it was written.

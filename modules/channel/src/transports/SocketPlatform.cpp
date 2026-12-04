@@ -74,23 +74,15 @@ void shutdownSocket(SocketHandle socket) noexcept {
 	CancelIoEx(reinterpret_cast<HANDLE>(socket), nullptr);
 }
 
-/// @brief Nothing to do: Winsock reports a peer that went away as an error from send(), with no signal.
+// Nothing to do: Winsock reports a peer that went away as an error from send(), with no signal
 void ignoreBrokenPipes(SocketHandle) {}
 
-/// @brief Receives from a connection.
-/// @param socket The socket.
-/// @param data Receives the bytes.
-/// @param size The most to read (one chunk).
-/// @return How many bytes, 0 when the peer closed, less on an error.
+// Reads one chunk at most
 std::ptrdiff_t receive(SocketHandle socket, char* data, std::size_t size) {
 	return recv(socket, data, static_cast<int>(size), 0);
 }
 
-/// @brief Sends on a connection.
-/// @param socket The socket.
-/// @param data The bytes.
-/// @param size How many; more than INT_MAX are sent by the next call.
-/// @return How many bytes were sent, less than 1 on an error.
+// More than INT_MAX bytes are sent by the next call
 std::ptrdiff_t transmit(SocketHandle socket, const char* data, std::size_t size) {
 	constexpr std::size_t most = INT_MAX; // send() takes an int
 	return send(socket, data, static_cast<int>(size < most ? size : most), 0);
@@ -127,10 +119,8 @@ PSID sidOf(std::vector<std::byte>& user) { return reinterpret_cast<TOKEN_USER*>(
 
 } // namespace
 
-/// @brief Whether the process at the other end of a connection runs as this process's user: Winsock gives its
-/// process id, and its token gives its user.
-/// @param socket The connection.
-/// @return false also when the process can't be opened or its token read (e.g. another user's, or an elevated one).
+// Winsock gives the peer's process id, and its token gives its user; false also when the process can't be opened or
+// its token read (e.g. another user's, or an elevated one)
 bool sameUser(SocketHandle socket) {
 	ULONG peer = 0;
 	DWORD size = 0;
@@ -229,8 +219,7 @@ void closeSocket(SocketHandle socket) noexcept { close(socket); }
 /// @param socket The socket.
 void shutdownSocket(SocketHandle socket) noexcept { shutdown(socket, SHUT_RDWR); }
 
-/// @brief Keeps writes to a peer that went away from killing the app (SIGPIPE).
-/// @param socket The socket.
+// Ignores SIGPIPE for the process, and for the socket where the system allows it
 void ignoreBrokenPipes([[maybe_unused]] SocketHandle socket) {
 	std::signal(SIGPIPE, SIG_IGN); // writing to a peer that went away must not kill the app
 #ifdef SO_NOSIGPIPE
@@ -239,27 +228,15 @@ void ignoreBrokenPipes([[maybe_unused]] SocketHandle socket) {
 #endif
 }
 
-/// @brief Receives from a connection.
-/// @param socket The socket.
-/// @param data Receives the bytes.
-/// @param size The most to read.
-/// @return How many bytes, 0 when the peer closed, less on an error.
 std::ptrdiff_t receive(SocketHandle socket, char* data, std::size_t size) {
 	return detail::readDescriptor(socket, data, size);
 }
 
-/// @brief Sends on a connection.
-/// @param socket The socket.
-/// @param data The bytes.
-/// @param size How many.
-/// @return How many bytes were sent, less than 1 on an error.
 std::ptrdiff_t transmit(SocketHandle socket, const char* data, std::size_t size) {
 	return detail::writeDescriptor(socket, data, size);
 }
 
-/// @brief Whether the process at the other end of a connection runs as this process's user (its effective user).
-/// @param socket The connection.
-/// @return false also when the operating system can't say.
+// Compares with this process's effective user
 bool sameUser(SocketHandle socket) {
 #ifdef __linux__
 	ucred peer{};

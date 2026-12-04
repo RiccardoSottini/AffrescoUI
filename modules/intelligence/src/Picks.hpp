@@ -12,10 +12,10 @@
 
 namespace affresco::intelligence {
 
-/// The most picks a request lists that the model is told of.
+/// @brief The most picks a request lists that the model is told of.
 inline constexpr std::size_t maxPicks = 4;
 
-/// The most bytes of one pick's block in the first message: its record, and its definition or node.
+/// @brief The most bytes of one pick's block in the first message: its record, and its definition or node.
 inline constexpr std::size_t maxPickBlock = std::size_t{12} * 1024;
 
 /// @brief The picks of a request, as the model may be told of them: at most maxPicks records, each with only the

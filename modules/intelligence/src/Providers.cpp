@@ -20,7 +20,7 @@ namespace network = affresco::network;
 
 namespace {
 
-/// The Messages API's version header.
+/// @brief The Messages API's version header.
 constexpr const char* anthropicVersion = "2023-06-01";
 
 /// @brief The headers of a provider's requests: its key and content type.
@@ -100,7 +100,7 @@ json openaiTools(const std::vector<ToolSpec>& tools) {
 	return list;
 }
 
-/// The most tokens an answer may report: no real answer writes more (2^40), and a count kept below it can't
+/// @brief The most tokens an answer may report: no real answer writes more (2^40), and a count kept below it can't
 /// overflow the request's sum (AgentRun's written_).
 constexpr long long maxReportedTokens = 1LL << 40;
 

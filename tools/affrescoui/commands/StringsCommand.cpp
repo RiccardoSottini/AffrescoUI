@@ -32,7 +32,7 @@ namespace strings {
 
 namespace {
 
-/// The members of "strings" that aren't languages.
+/// @brief The members of "strings" that aren't languages.
 constexpr std::array<std::string_view, 4> settingKeys = {"default", "locale", "required", "keep"};
 
 } // namespace
@@ -73,10 +73,10 @@ using strings::report;
 using strings::shownName;
 using strings::stringsOf;
 
-/// The options that have no value.
+/// @brief The options that have no value.
 constexpr std::array<std::string_view, 2> stringsFlags = {"--json", "--write"};
 
-/// How deep includes are followed; the library refuses deeper ones when it loads the screen.
+/// @brief How deep includes are followed; the library refuses deeper ones when it loads the screen.
 constexpr int mostIncludeDepth = 32;
 
 /// @brief A change to a file's text.
@@ -501,6 +501,7 @@ Exit split(const App& app, bool write) {
 
 } // namespace
 
+/// @copydoc affresco::cli::requiredStringsProblems(const std::filesystem::path&)
 std::vector<std::string> requiredStringsProblems(const fs::path& file) {
 	const App app = readApp(file);
 	std::vector<std::string> problems;

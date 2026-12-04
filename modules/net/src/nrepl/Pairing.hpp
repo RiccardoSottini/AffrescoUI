@@ -90,8 +90,8 @@ private:
 	std::uint64_t question_ = 0;         ///< The open question's number: a late answer to an older one is ignored.
 	std::string waitingText_;            ///< While WaitingTurn: what to show once it is this connection's turn.
 	std::list<std::function<void()>>::iterator turn_; ///< While WaitingTurn: this connection's entry.
-	/// Alive while this Pairing is: the host's answer callback holds it weakly, and outlives it (shared, so a weak
-	/// pointer can see it go).
+	/// @brief Alive while this Pairing is: the host's answer callback holds it weakly, and outlives it (shared, so a
+	/// weak pointer can see it go).
 	std::shared_ptr<char> alive_ = std::make_shared<char>();
 };
 

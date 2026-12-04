@@ -165,7 +165,7 @@ public:
 	/// @brief Gets one event of a subscription. Main thread.
 	using Events = std::function<void(json event)>;
 
-	/// @brief A call.
+	/// @brief Takes the call's arguments and where its answer goes.
 	/// @param arguments Its params.
 	/// @param stop Its stop token: the screen's call's, or the service's own.
 	/// @param executor The main thread.
@@ -175,14 +175,21 @@ public:
 	    : arguments_(std::move(arguments)), stop_(std::move(stop)), executor_(executor), answer_(std::move(answer)),
 	      events_(std::move(events)) {}
 
+	/// @brief The arguments the inner call was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// @brief Asks the service to stop: the screen's call's token, or the service's own.
 	std::stop_token stopToken() const noexcept override { return stop_; }
+	/// @brief Ignores progress: nothing shows it.
 	void progress(json /*progress*/) override {}
+	/// @brief Posts an event of a subscription to the main thread, until the call ends or is stopped.
+	/// @param event The event.
 	void event(json event) override {
 		if(events_ && !ended_ && !stop_.stop_requested())
 			executor_.post([events = events_, event = std::move(event)]() mutable { events(std::move(event)); });
 	}
+	/// @brief Ends the call with its result. @param result The result.
 	void finish(json result) override { end(std::move(result), {}, {}); }
+	/// @brief Ends the call with an error. @param code A short code. @param message For people.
 	void fail(std::string code, std::string message, json /*data*/) override {
 		end(std::nullopt, std::move(code), std::move(message));
 	}

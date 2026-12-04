@@ -28,15 +28,15 @@ namespace {
 
 using Clock = std::chrono::steady_clock; ///< The clock of deadlines.
 
-/// The longest a connection may take to open (TCP, TLS and the handshake).
+/// @brief The longest a connection may take to open (TCP, TLS and the handshake).
 constexpr std::chrono::milliseconds openTimeout{30000};
-/// The longest the loop sleeps without looking at its queue.
+/// @brief The longest the loop sleeps without looking at its queue.
 constexpr std::chrono::milliseconds longestWait{250};
-/// The longest the closing handshake may hold the thread when the owner closes.
+/// @brief The longest the closing handshake may hold the thread when the owner closes.
 constexpr std::chrono::milliseconds closeTimeout{250};
-/// The most bytes one read of the connection takes once it is open.
+/// @brief The most bytes one read of the connection takes once it is open.
 constexpr std::size_t receiveBytes = 16384;
-/// The most bytes one read takes during the handshake.
+/// @brief The most bytes one read takes during the handshake.
 constexpr std::size_t handshakeReceiveBytes = 4096;
 
 /// @brief Posts a connection's end (from any thread): closed is called once, then nothing more.
@@ -75,6 +75,8 @@ public:
 	RefusedSocket(RefusedSocket&&) = delete;
 	RefusedSocket& operator=(RefusedSocket&&) = delete;
 
+	/// @brief Refuses every message: the connection never opened.
+	/// @return false.
 	bool send(std::string_view /*message*/) override { return false; }
 
 private:
@@ -108,6 +110,9 @@ public:
 	ClientSocket(ClientSocket&&) = delete;
 	ClientSocket& operator=(ClientSocket&&) = delete;
 
+	/// @brief Queues a text message for the connection's thread and wakes it.
+	/// @param message UTF-8 text.
+	/// @return false if the connection is closed, or the message too large or too much is queued.
 	bool send(std::string_view message) override {
 		if(closed_ || message.size() > network::defaultMaxBodyBytes || !isUtf8(message)) return false;
 		{

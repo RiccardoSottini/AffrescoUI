@@ -33,6 +33,7 @@ struct Handle {
 	Handle& operator=(Handle&&) = delete;
 };
 
+/// @brief The changes watched under the root: names, sizes, writes and creations.
 constexpr DWORD watchedChanges = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE |
                                  FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_CREATION;
 

@@ -18,9 +18,10 @@ namespace affresco::net::oauth {
 
 namespace {
 
+/// @brief The JSON type the answers are parsed into.
 using Json = nlohmann::json;
 
-/// The base64url alphabet.
+/// @brief The base64url alphabet.
 constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /// @brief The value of a hex digit.

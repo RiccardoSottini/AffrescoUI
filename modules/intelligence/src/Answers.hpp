@@ -21,10 +21,10 @@ namespace affresco::intelligence {
 /// @return It.
 [[nodiscard]] std::string cut(std::string text, std::size_t size);
 
-/// The most bytes of a model's answer searched for its JSON object.
+/// @brief The most bytes of a model's answer searched for its JSON object.
 inline constexpr std::size_t maxAnswerScan = std::size_t{256} * 1024;
 
-/// The most places ("{") an answer's JSON object is looked for from.
+/// @brief The most places ("{") an answer's JSON object is looked for from.
 inline constexpr int maxObjectStarts = 16;
 
 /// @brief A model's answer without its reasoning: the `<think>...</think>` blocks some local models write first (one

@@ -52,10 +52,10 @@ struct AgentOptions {
 	std::chrono::milliseconds budget{240000}; ///< The longest a request may take.
 	std::chrono::milliseconds screenTimeout{30000}; ///< The longest the screen may take to answer the agent.
 	std::size_t inlineDocument = 32 * 1024;         ///< A screen this large or smaller is sent whole, else its outline.
-	/// The most requests taken in any minute; the rest are answered "too many requests", so a step the screen runs
-	/// on a timer can't keep the provider busy.
+	/// @brief The most requests taken in any minute; the rest are answered "too many requests", so a step the screen
+	/// runs on a timer can't keep the provider busy.
 	std::size_t requestsPerMinute = 6;
-	/// The outline map (outlineMap()) instead of the whole outline, for get_screen's outline with neither at nor
+	/// @brief The outline map (outlineMap()) instead of the whole outline, for get_screen's outline with neither at nor
 	/// depth (this many characters at most) and a large screen's first message (inlineDocument at most); 0: off.
 	std::size_t outlineMap = 0;
 };
@@ -154,7 +154,7 @@ private:
 	std::atomic<bool> cancelled_ = false;                        ///< See cancelled().
 	std::atomic<unsigned long> asked_ = 0;                       ///< Numbers the questions.
 	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< Guards deliveries queued after destruction.
-	/// The servers and models ("<base URL> <model>") that refused tools: later requests go without them (worker
+	/// @brief The servers and models ("<base URL> <model>") that refused tools: later requests go without them (worker
 	/// thread).
 	std::set<std::string> noTools_;
 	std::thread worker_; ///< Works on the jobs.

@@ -20,13 +20,13 @@
 
 namespace affresco::intelligence {
 
-/// The most commands list_commands shows; `filter` narrows the rest.
+/// @brief The most commands list_commands shows; `filter` narrows the rest.
 inline constexpr std::size_t maxCommandLines = 100;
 
-/// The most characters of a description, a default, a value or a reason shown, the rest cut with "…".
+/// @brief The most characters of a description, a default, a value or a reason shown, the rest cut with "…".
 inline constexpr std::size_t maxCommandText = 200;
 
-/// The most operations of a run's changes shown; the rest are counted.
+/// @brief The most operations of a run's changes shown; the rest are counted.
 inline constexpr std::size_t maxChangeLines = 20;
 
 /// @brief The tools that use the app: list_commands and run_command.

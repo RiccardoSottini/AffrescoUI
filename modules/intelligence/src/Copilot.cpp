@@ -22,10 +22,10 @@ using affresco::json;
 
 namespace {
 
-/// The one tool the model may see: no tool has this name, so it sees none.
+/// @brief The one tool the model may see: no tool has this name, so it sees none.
 constexpr const char* noTool = "affrescoui-no-tools";
 
-/// The longest error of the command line's kept in an answer.
+/// @brief The longest error of the command line's kept in an answer.
 constexpr std::size_t maxError = 300;
 
 /// @brief A text cut to a length, marked when cut.

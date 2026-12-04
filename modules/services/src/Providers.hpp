@@ -161,7 +161,9 @@ private:
 
 	std::function<void()> action_;                                                 ///< See the constructor.
 	std::atomic<bool> fired_{false};                                               ///< Whether it ran.
-	std::optional<std::stop_callback<std::function<void()>>> first_, second_;     ///< The watches.
+	std::optional<std::stop_callback<std::function<void()>>> first_, second_;     ///< The watch on the second token.
+	/// @var first_
+	/// @brief The watch on the first token.
 };
 
 } // namespace affresco::services

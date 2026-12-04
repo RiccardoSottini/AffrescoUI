@@ -21,6 +21,7 @@ namespace affresco::services {
 
 namespace {
 
+/// @brief The inotify events watched on each folder: entries made, removed, moved or changed, and the folder's end.
 constexpr std::uint32_t watchedEvents = IN_CREATE | IN_DELETE | IN_MODIFY | IN_MOVED_FROM | IN_MOVED_TO | IN_ATTRIB |
                                         IN_CLOSE_WRITE | IN_DELETE_SELF | IN_ONLYDIR;
 
@@ -144,8 +145,10 @@ private:
 
 	WatchSink sink_;                                         ///< See the constructor.
 	Descriptor inotify_;                                     ///< The inotify instance.
-	std::array<int, 2> stopPipe_{-1, -1};                    ///< Its ends, owned by wake_ and sleep_.
-	std::unique_ptr<Descriptor> wake_, sleep_;               ///< The pipe that wakes the thread to stop.
+	std::array<int, 2> stopPipe_{-1, -1};                    ///< The stop pipe's ends, owned by wake_ and sleep_.
+	std::unique_ptr<Descriptor> wake_, sleep_;               ///< The pipe's end the thread waits on.
+	/// @var wake_
+	/// @brief The pipe's end written to wake the thread to stop.
 	std::unordered_map<int, std::filesystem::path> folders_; ///< Each watch's folder (the thread's once started).
 	std::atomic<bool> complete_{true};                       ///< Whether every folder got a watch.
 	std::jthread thread_;                                    ///< Reads events.

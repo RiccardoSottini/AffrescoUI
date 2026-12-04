@@ -12,8 +12,8 @@ namespace {
 constexpr std::size_t mostAtOnce = 4;                     ///< Calls running at once, per service.
 constexpr std::size_t largestText = std::size_t{4} << 20; ///< A call's text, at most 4 MiB.
 
-/// @brief Reads a text kept whole, in one chunk.
-/// @param text The text.
+/// @brief A reader of a text kept whole, which gives it in one chunk.
+/// @param text The text; it must outlive the reader.
 SyntaxReader readerOf(const std::string& text) {
 	return [&text](std::size_t byte, SyntaxPoint) { return std::string_view(text).substr(byte); };
 }
