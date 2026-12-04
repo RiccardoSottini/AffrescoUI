@@ -54,7 +54,7 @@ bool covered(const Font& font, std::size_t page, const Font::AtlasRegion& region
 	return false;
 }
 
-/// Whether a character draws as '?': the same texels, placed the same way.
+/// Whether a character draws as the question mark does: the same texels, placed the same way.
 /// @param font The font.
 /// @param codepoint The character.
 bool drawsAsQuestionMark(const Font& font, char32_t codepoint) {

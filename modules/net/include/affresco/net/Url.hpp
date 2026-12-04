@@ -27,8 +27,8 @@ struct Url {
 	[[nodiscard]] std::string authority() const;
 };
 
-/// Parses an absolute URL strictly: no user information ('@' before the host), no spaces or control
-/// characters, a port from 1 to 65535, a host of letters, digits, '-', '.' (or an IPv6 address in brackets).
+/// Parses an absolute URL strictly: no user information ('@' before the host), no spaces or control characters, a port
+/// from 1 to 65535, a host of letters, digits, '-' and dots (or an IPv6 address in brackets).
 /// @param text The URL.
 /// @return It, or nullopt if it isn't one of the schemes above or isn't well formed.
 [[nodiscard]] std::optional<Url> parseUrl(std::string_view text);
@@ -79,9 +79,9 @@ private:
 	std::vector<Entry> entries_; ///< In the order added.
 };
 
-/// Percent-encodes a value into one path segment: everything but letters, digits and "-._~" is encoded, so
-/// '/', '?', '#' and ".." can't leave the segment ("../admin" becomes "..%2Fadmin"; "." and ".." alone are encoded
-/// too).
+/// Percent-encodes a value into one path segment: everything but letters, digits and "-._~" is encoded, so nothing in
+/// it can leave the segment. Neither '/', '?', '#' nor ".." can ("../admin" becomes "..%2Fadmin"; "." and ".." alone
+/// are encoded too).
 /// @param value The value.
 /// @return The segment.
 [[nodiscard]] std::string encodeSegment(std::string_view value);

@@ -75,8 +75,8 @@ std::vector<std::u32string> templateText() {
 	return lines;
 }
 
-/// Words of Latin-1: every pair of characters from '!' to U+00FF, then random words of 1 to 12 of them, in
-/// lines of 1 to 6 words.
+/// Words of Latin-1: every pair of characters from the exclamation mark (U+0021) to U+00FF, then random words of 1 to
+/// 12 of them, in lines of 1 to 6 words.
 std::vector<std::u32string> generatedText() {
 	std::vector<std::u32string> lines;
 	std::u32string line;

@@ -173,7 +173,7 @@ std::string contractText(const json& contract) {
 	return text;
 }
 
-/// Tells whether a text can name a hook point: letters, digits, '_', '-' and '.', at most maxName long.
+/// Tells whether a text can name a hook point: letters, digits, '_', '-' and dots, at most maxName long.
 /// @param name The text.
 /// @return true if it can.
 bool hookName(std::string_view name) {

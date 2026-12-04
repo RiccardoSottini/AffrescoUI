@@ -23,8 +23,7 @@ namespace affresco::notation {
 /// The head of a node whose type isn't written as its head (README.md, "Nodes").
 inline constexpr std::string_view untypedHead = "node";
 
-/// Tells whether a character can follow the first one of a bare word: a letter, a digit, '_', '.', '@', '$'
-/// or '-'.
+/// Tells whether a character can follow the first one of a bare word: a letter, a digit, a dot, '_', '@', '$' or '-'.
 /// @param c The character.
 /// @return true if it can.
 [[nodiscard]] constexpr bool isWordCharacter(char c) noexcept {

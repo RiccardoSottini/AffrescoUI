@@ -1,5 +1,6 @@
 /// @file
-/// Expression functions: choices, logic and comparisons (`c ? a : b`, `&&`, `||`, `??`, `!`, `==`, `<`, ...).
+/// Expression functions: choices, logic and comparisons. The operators: `c ? a : b`, `&&`, `||`, `??`, `!`, `==`, `<`
+/// and the like.
 
 #include "ExpressionFunctions.hpp"
 
@@ -8,7 +9,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// `c ? a : b`: evaluates only the branch it gives.
+/// The choice, evaluating only the branch it gives. It is written `c ? a : b`.
 /// @param call [condition, then, else].
 /// @return The branch's value.
 Value choose(const Call& call) { return truthy(call.evaluate(0)) ? call.evaluate(1) : call.evaluate(2); }
@@ -39,7 +40,7 @@ Value either(const Call& call) {
 	return last;
 }
 
-/// `a ?? b`: the first operand that isn't null; later ones aren't evaluated.
+/// The first operand that isn't null; later ones aren't evaluated. It is written `a ?? b`.
 /// @param call The operands.
 /// @return It, or null.
 Value firstPresent(const Call& call) {

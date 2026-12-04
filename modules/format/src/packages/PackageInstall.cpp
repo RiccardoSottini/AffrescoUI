@@ -527,7 +527,8 @@ json readTrustedPublishers(const std::filesystem::path& path) {
 
 namespace {
 
-/// Checks that each of an app's files lands inside its folder: relative, with no root and no `..` or `.` part.
+/// Checks that each of an app's files lands inside its folder: relative, with no root and no part that is one or two
+/// dots.
 /// @param files The files, by path.
 /// @throws DocumentError If one doesn't.
 void checkInstallPaths(const json& files) {

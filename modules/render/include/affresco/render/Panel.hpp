@@ -137,7 +137,7 @@ public:
 		return ref;
 	}
 
-	/// Adds an existing panel as the last child, e.g. one made by a factory.
+	/// Adds an existing panel as the last child, for example one made by a factory.
 	/// @param child The panel; this panel takes ownership.
 	/// @return The child.
 	Panel& addChild(std::unique_ptr<Panel> child);

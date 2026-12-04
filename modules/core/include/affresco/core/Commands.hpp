@@ -315,8 +315,9 @@ public:
 	/// @param message The `undoRun` message: `run`.
 	/// @return "undone" or "rejected".
 	virtual json undo(std::string_view author, const json& message) = 0;
-	/// A reviewer's decision on runs: `allowRun` (`run`, `always`?, `for`?), `denyRun` (`run`, `reason`?)
-	/// or `revokeRun` (`rule`). Never from the runner's own channel, and a personOnly run never from a peer.
+	/// A reviewer's decision on runs: allow, deny or revoke. It is `allowRun` (`run`, `always`?, `for`?), `denyRun`
+	/// (`run`, `reason`?) or `revokeRun` (`rule`). Never from the runner's own channel, and a personOnly run never from
+	/// a peer.
 	/// @param reviewer The peer's author.
 	/// @param message The message.
 	/// @return "done" or "rejected".

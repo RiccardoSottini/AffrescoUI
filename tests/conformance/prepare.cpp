@@ -224,8 +224,8 @@ constexpr auto varCalls = std::to_array<std::string_view>({"var", "resolve", "in
 /// persistent! need a transient).
 constexpr auto mutationCalls = std::to_array<std::string_view>(
     {"atom", "swap!", "swap-vals!", "reset!", "reset-vals!", "volatile!", "vswap!", "vreset!", "transient"});
-/// Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and
-/// the portability namespace's lazy-seq? (whether a value is a lazy sequence).
+/// Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and the
+/// portability namespace's test of whether a value is a lazy sequence. That test is `lazy-seq?` there.
 constexpr auto lazinessCalls =
     std::to_array<std::string_view>({"lazy-seq", "iterate", "cycle", "repeatedly", "realized?", "lazy-seq?"});
 /// The host's: a class, an object, a method as a function; threads, their values and states; a lock.

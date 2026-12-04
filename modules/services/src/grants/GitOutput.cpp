@@ -176,7 +176,7 @@ int count(std::string_view field, char sign) {
 	return value;
 }
 
-/// Reads one `# branch.*` header into the branch.
+/// Reads one branch header into the branch. A branch header is `# branch.*`.
 /// @param header The header, without its `# `.
 /// @param branch The branch so far.
 /// @throws std::runtime_error If it is malformed. Other headers (`# stash`) are skipped.

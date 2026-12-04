@@ -163,7 +163,7 @@ public:
 	/// @throws DocumentError If the section is malformed.
 	[[nodiscard]] FollowReport plan(const json& section, const json* oldState = nullptr) const;
 
-	/// A copy of the store in memory (records, journal, archive and models), e.g. for a preview to change.
+	/// A copy of the store in memory (records, journal, archive and models), for example for a preview to change.
 	/// @return The copy, with the same evaluator and clock.
 	[[nodiscard]] std::unique_ptr<Store> copy() const;
 

@@ -22,7 +22,8 @@ bool nameCharacter(char c) {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.';
 }
 
-/// Replaces every whole `app.<name>` in a text, building the result in one pass.
+/// Replaces every whole export's name in a text, building the result in one pass. An export's name is written
+/// `app.<name>`.
 /// @param text The text.
 /// @param name The export's name ("editor.text").
 /// @param expression What it stands for.

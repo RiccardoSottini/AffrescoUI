@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// The "languages" section: code languages declared in JSON (TextMate-style patterns whose scopes are
-/// coloured by the `@syntax.*` tokens, plus comments, brackets, auto-closing pairs, indentation rules and a word
-/// pattern), read and compiled once per document with limits on every part.
+/// The "languages" section: code languages declared in JSON (TextMate-style patterns whose scopes are coloured by the
+/// tokens under `@syntax`, plus comments, brackets, auto-closing pairs, indentation rules and a word pattern), read and
+/// compiled once per document with limits on every part.
 
 #include "affresco/core/Json.hpp"
 #include "affresco/core/TextPattern.hpp"

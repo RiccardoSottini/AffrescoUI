@@ -107,7 +107,7 @@ struct DeviceCodes {
 /// @return The codes, or an error for people.
 [[nodiscard]] std::variant<DeviceCodes, std::string> readDeviceCodes(std::string_view body);
 
-/// The "error" of a token endpoint's error answer (RFC 6749 §5.2), e.g. "authorization_pending".
+/// The "error" of a token endpoint's error answer (RFC 6749 §5.2), for example "authorization_pending".
 /// @param body The answer's body.
 /// @return It, or empty.
 [[nodiscard]] std::string errorCode(std::string_view body);

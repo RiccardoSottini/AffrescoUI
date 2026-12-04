@@ -42,7 +42,8 @@ public:
 	/// @param form The form.
 	/// @return The code.
 	const Code* templateThunk(const Value& form);
-	/// Compiles `(fn name? "doc"? [params] body...)`, or `(fn name? "doc"? ([params] body...) ...)`.
+	/// Compiles an `fn` form, with one arity or several. Its forms are `(fn name? "doc"? [params] body...)` and
+	/// `(fn name? "doc"? ([params] body...) ...)`.
 	/// @param form The form.
 	/// @return The code of its function, which captures nothing here.
 	/// @throws LispError For a view's function of many arities: a view takes one list of parameters.
@@ -305,8 +306,8 @@ private:
 	/// @param parts Gets the text.
 	/// @return Whether it did.
 	bool lowerLibrary(const Value& form, int depth, std::vector<BindingPart>& parts);
-	/// Writes `(not-empty x)` as `(empty(x) ? null : x)` and `(join sep list)` as `join(list, sep)`: the calls
-	/// whose expression takes their arguments twice or in another order.
+	/// Writes the calls whose expression takes their arguments twice or in another order. `(not-empty x)` becomes
+	/// `(empty(x) ? null : x)` and `(join sep list)` becomes `join(list, sep)`.
 	/// @param form The call.
 	/// @param head The function it calls, as the lowering's tables name it (tableWord()).
 	/// @param depth How deep it is.
@@ -346,8 +347,8 @@ private:
 	/// @param parts Gets the text.
 	/// @return Whether it is one.
 	bool lowerSetGiven(const Value& form, int depth, std::vector<BindingPart>& parts);
-	/// Writes a membership test of a set of constants: `(contains? #{:a :b} x)`, and `(#{:a :b} x)` where its
-	/// value is the expression's, as `contains(['a', 'b'], x)`.
+	/// Writes a membership test of a set of constants as a `contains` call. The tests are `(contains? #{:a :b} x)`, and
+	/// `(#{:a :b} x)` where its value is the expression's; the call is `contains(['a', 'b'], x)`.
 	/// @param form The call.
 	/// @param depth How deep it is.
 	/// @param parts Gets the text.
@@ -422,13 +423,14 @@ private:
 	/// @param form Where.
 	/// @throws LispError Always.
 	[[noreturn]] void failTooLarge(const Value& form) const;
-	/// Writes `(if test then else?)` or `(when test then)` as `(test ? then : else)`, if it is one.
+	/// Writes an `if` or a `when` form as a choice, if it is one. `(if test then else?)` or `(when test then)` becomes
+	/// `(test ? then : else)`.
 	/// @param form The list.
 	/// @param depth How deep it is.
 	/// @param parts Gets the text.
 	/// @return Whether it is.
 	bool lowerIf(const Value& form, int depth, std::vector<BindingPart>& parts);
-	/// Writes `(cond a x b y :else z)` as `(a ? x : (b ? y : z))`, if it is one.
+	/// Writes a `cond` form as nested choices, if it is one. `(cond a x b y :else z)` becomes `(a ? x : (b ? y : z))`.
 	/// @param form The list.
 	/// @param depth How deep it is.
 	/// @param parts Gets the text.

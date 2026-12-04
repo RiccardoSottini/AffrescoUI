@@ -341,8 +341,8 @@ private:
 	FontStyle style_;          ///< See style().
 	float ascent_ = 0.0f;      ///< See ascent().
 	float lineHeight_ = 0.0f;  ///< See lineHeight().
-	/// Latin-1, by codepoint - firstCodepoint, final once loaded (characters the font lacks hold a fallback's
-	/// glyph or '?'). Here rather than in data_, so the lookup glyph() most often makes is one read.
+	/// Latin-1, by codepoint - firstCodepoint, final once loaded (characters the font lacks hold a fallback's glyph or
+	/// a question mark). Here rather than in data_, so the lookup glyph() most often makes is one read.
 	std::array<Glyph, latin1Count> latin1_{};
 	/// The font files, the atlas pages, the glyphs rasterised so far and the shaped text. Lookups add to it from
 	/// const functions: rasterising and shaping on demand change how the font is stored, never what it draws.

@@ -43,8 +43,8 @@ constexpr auto refusedForms = std::to_array<std::pair<std::string_view, std::str
 	 {"include", "a feature's files are all in its record"},
 	 {"ns", "a feature's names are written in full, with its prefix"}});
 
-/// Tells whether a text is a word after a feature's prefix: letters, digits, '_', '-' and '.', starting with a
-/// letter or '_'.
+/// Tells whether a text is a word after a feature's prefix: letters, digits, '_', '-' and dots, starting with a letter
+/// or '_'.
 /// @param word The text.
 /// @return true if it is one, and at most maxWordLength long.
 bool featureWord(std::string_view word) {

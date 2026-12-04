@@ -42,8 +42,8 @@ struct EmbeddedWindowFactory;
 /// An entry of a window's menu bar (Window::setMenuBar()): a menu, a command, or a separator.
 struct MenuItem {
 	std::string title;             ///< What it shows.
-	std::string keyLabel;          ///< Its shortcut as shown (e.g. "Ctrl+S"), or empty. Only shown: the window's own
-	                               ///< key handling runs shortcuts, so they never run twice.
+	std::string keyLabel;          ///< Its shortcut as shown (for example "Ctrl+S"), or empty. Only shown: the window's
+	                               ///< own key handling runs shortcuts, so they never run twice.
 	bool enabled = true;           ///< false greys it out.
 	bool separator = false;        ///< A line between groups; the other fields are ignored.
 	std::vector<MenuItem> submenu; ///< Its items, for a menu (the top level holds menus).
@@ -94,7 +94,7 @@ struct Confirmation {
 	std::string message;            ///< What saying yes does.
 	std::string text;               ///< What it is about, shown whole and as it is, in a box that scrolls and wraps.
 	std::string accept = "OK";      ///< The button that says yes.
-	std::string decline = "Cancel"; ///< The button that says no.
+	std::string decline = "Cancel"; ///< The button that declines.
 };
 
 /// What Window::pick() needs from its caller: which panels it offers, and the words shown with them. It knows

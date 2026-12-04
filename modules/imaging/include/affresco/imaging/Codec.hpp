@@ -41,7 +41,7 @@ struct DecodedImage {
 /// @throws DocumentError when it is too big, not a PNG or JPEG, or broken.
 [[nodiscard]] DecodedImage decodeImageFile(std::span<const std::uint8_t> file, const Limits& limits);
 
-/// Makes an rgba8 image of pixels decoded elsewhere (e.g. an SVG the render module rasterised).
+/// Makes an rgba8 image of pixels decoded elsewhere (for example an SVG the render module rasterised).
 /// @param width Its width.
 /// @param height Its height.
 /// @param rgba Red, green, blue and alpha, straight alpha, top row first: width * height * 4 bytes.

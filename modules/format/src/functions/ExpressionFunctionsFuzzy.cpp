@@ -228,6 +228,7 @@ struct Candidate {
 	std::size_t index = 0;  ///< Its position: the earlier one wins a tie.
 };
 
+/// `fuzzySort`: the items of a list that match a query, best first. It is called as
 /// `fuzzySort(list, query, key?, limit?)`.
 /// @param call [list, query, key?, limit?].
 /// @return The matching items, best first, each as { item, score, ranges, parts, index }.

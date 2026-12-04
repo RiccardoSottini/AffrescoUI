@@ -50,7 +50,7 @@ public:
 	PatternGroups(const PatternGroups&) = delete;
 	PatternGroups& operator=(const PatternGroups&) = delete;
 
-	/// Lowers the backtracking steps of each find, e.g. to keep a line's colouring short.
+	/// Lowers the backtracking steps of each find, for example to keep a line's colouring short.
 	/// @param steps The steps, at most TextPattern::maxSteps (more is that).
 	void setStepLimit(std::uint32_t steps) noexcept;
 	/// The groups of the last match: [0] the whole match, then each group, none for a group that took no part.

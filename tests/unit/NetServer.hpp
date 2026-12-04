@@ -78,7 +78,7 @@ public:
 	LocalServer(LocalServer&&) = delete;
 	LocalServer& operator=(LocalServer&&) = delete;
 
-	/// The server's origin, e.g. "http://127.0.0.1:50123".
+	/// The server's origin, for example "http://127.0.0.1:50123".
 	/// @param scheme "http" or "ws".
 	[[nodiscard]] std::string origin(const std::string& scheme = "http") const {
 		return scheme + "://127.0.0.1:" + std::to_string(listener_ ? listener_->port() : 0);

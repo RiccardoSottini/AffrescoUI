@@ -43,7 +43,7 @@ struct Color {
 	/// @return The colour.
 	[[nodiscard]] constexpr Color withAlpha(float alpha) const noexcept { return {r, g, b, alpha}; }
 
-	/// Blends two colours, e.g. for transitions.
+	/// Blends two colours, for example for transitions.
 	/// @param from The colour at 0.
 	/// @param to The colour at 1.
 	/// @param t How far along, 0 to 1.

@@ -215,7 +215,7 @@ std::string bytesOf(const json& entry, const std::string& place, std::size_t mos
 	return std::move(*bytes);
 }
 
-/// Tells whether a path names a file inside the app's folder, with no empty or `.` part.
+/// Tells whether a path names a file inside the app's folder, with no empty part and no part that is one dot.
 /// @param path The path.
 /// @return true if it does.
 bool plainFilePath(const std::string& path) {

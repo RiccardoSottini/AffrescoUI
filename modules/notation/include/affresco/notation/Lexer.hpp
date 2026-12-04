@@ -59,7 +59,7 @@ struct SourceComment {
 /// @return true if it does.
 [[nodiscard]] constexpr bool isDelimiter(char c) noexcept { return std::string_view(" \t\r\n,()[]{}\";").contains(c); }
 
-/// Tells whether a text is a JSON number: `-?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)?`.
+/// Tells whether a text is a JSON number. The pattern is `-?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)?`.
 /// @param text The text.
 /// @return true if it is.
 [[nodiscard]] bool isJsonNumber(std::string_view text) noexcept;
@@ -165,7 +165,8 @@ private:
 	/// Moves past a key or an id, or a `#_`, at the next character.
 	/// @return Whether it is a `#_`.
 	bool nameOrDiscard();
-	/// Moves past a reader form's '#' (`#(`, `#{`, `#?(`, `#?@(`), up to its bracket, if the text has one here.
+	/// Moves past a reader form's '#', up to its bracket, if the text has one here. The forms are `#(`, `#{`, `#?(` and
+	/// `#?@(`.
 	/// @return Its kind, or std::nullopt.
 	std::optional<TokenKind> hashFormAt();
 	/// Moves past a token only language text has, if the next character starts one: a reader form after a '#',

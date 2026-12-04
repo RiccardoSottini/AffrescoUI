@@ -34,7 +34,7 @@ struct GizmoSettings {
 	GizmoAxis active = GizmoAxis::None;    ///< The handle being dragged or constrained to, drawn highlighted.
 	float pixels = 90.0f;                  ///< Its handles' length on screen, in window units.
 	std::optional<Vec3> pivot;             ///< Where it turns and scales about, in the scene's frame, if not the
-	                                       ///< selection's centre (e.g. a 3D cursor).
+	                                       ///< selection's centre (for example a 3D cursor).
 	bool individual = false;               ///< Each node turns and scales about its own origin instead.
 	bool view = false;                     ///< Along the camera's axes (right, up, towards the eye) instead.
 	bool gimbal = false;                   ///< Around the active node's Euler axes (x, then y, then z) instead.

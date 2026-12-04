@@ -442,7 +442,7 @@ private:
 			}
 	}
 
-	/// Merges a feature's computed values as one object, `computed.<name>.<key>`.
+	/// Merges a feature's computed values as one object under its name. Each is read as `computed.<name>.<key>`.
 	/// @param name The feature.
 	/// @param computed Its computed values, each one "{{...}}".
 	void mergeComputed(const std::string& name, const json& computed) {

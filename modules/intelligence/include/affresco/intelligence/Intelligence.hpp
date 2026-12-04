@@ -1,10 +1,10 @@
 #pragma once
 
 /// @file
-/// Intelligence for a host: the natives of a settings screen (the `intelligence.*` calls, for example the AffrescoUI
-/// Launcher's Settings, examples/shared/addons/intelligence) and the agent an app's assistant talks to (ProviderAgent),
-/// which answers with the provider the person set up. A host attaches it only to an app the person allowed the
-/// `assistant` capability (SCREEN_FORMAT.md, "Apps: app.json").
+/// Intelligence for a host: the natives of a settings screen (the calls under `intelligence`, for example the
+/// AffrescoUI Launcher's Settings, examples/shared/addons/intelligence) and the agent an app's assistant talks to
+/// (ProviderAgent), which answers with the provider the person set up. A host attaches it only to an app the person
+/// allowed the `assistant` capability (SCREEN_FORMAT.md, "Apps: app.json").
 
 #include "affresco/intelligence/Agent.hpp"
 #include "affresco/intelligence/Http.hpp"

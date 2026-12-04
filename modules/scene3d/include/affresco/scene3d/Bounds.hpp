@@ -84,7 +84,7 @@ struct Ray {
 /// @return The distance along the ray (at least 0), or nothing if parallel or behind.
 [[nodiscard]] std::optional<float> intersect(const Ray& ray, const Plane& plane) noexcept;
 
-/// The closest points of a ray and a line, e.g. to drag along an axis.
+/// The closest points of a ray and a line, for example to drag along an axis.
 /// @param ray The ray.
 /// @param point A point on the line.
 /// @param direction The line's direction, of length 1.

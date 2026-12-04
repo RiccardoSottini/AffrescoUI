@@ -164,7 +164,7 @@ int compareKeys(const SortKey& a, const SortKey& b, const std::vector<std::strin
 	return text(a).compare(text(b));
 }
 
-/// `sort(list, key?, 'desc'?)`: stable; numbers by size, texts alphabetically.
+/// `sort`: stable; numbers by size, texts alphabetically. It is called as `sort(list, key?, 'desc'?)`.
 /// @param call [list, key?, direction?].
 /// @return The items, sorted by the key's value (by themselves without one).
 Value sort(const Call& call) {

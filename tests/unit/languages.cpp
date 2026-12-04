@@ -73,7 +73,8 @@ std::vector<std::string> paint(const std::shared_ptr<const Language>& language, 
 	return painted;
 }
 
-/// The letter a text of a line is painted in, '?' if it isn't one letter, '!' if the line lacks it.
+/// The letter a text of a line is painted in, or a sign. The sign is '?' if it isn't one letter, '!' if the line lacks
+/// it.
 /// @param lines The lines.
 /// @param painted Their letters (paint()).
 /// @param line The line.

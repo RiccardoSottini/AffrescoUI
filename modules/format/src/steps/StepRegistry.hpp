@@ -36,7 +36,7 @@ struct Running {
 	/// @param key The key, e.g. "to".
 	/// @return The evaluated value.
 	[[nodiscard]] json value(const char* key) const { return value(step[key], where + "." + key); }
-	/// The state path the step changes, e.g. "set": "state.count" is /count.
+	/// The state path the step changes, for example "set": "state.count" is /count.
 	/// @param key The key holding the path.
 	/// @return The pointer into the state.
 	[[nodiscard]] json::json_pointer target(const char* key) const;
@@ -63,8 +63,8 @@ using StepGroupRunner = std::optional<bool> (*)(const Running& step);
 
 /// One kind of step.
 struct StepType {
-	std::string name;              ///< The key that names it in a step, e.g. "set".
-	std::vector<std::string> keys; ///< The other keys it reads, e.g. "to".
+	std::string name;              ///< The key that names it in a step, for example "set".
+	std::vector<std::string> keys; ///< The other keys it reads, for example "to".
 	/// Whether it controls changes or reaches outside the screen: a revision may never add or alter it (Rules),
 	/// and while a proposal is previewed it runs only from the user's input.
 	bool control = false;

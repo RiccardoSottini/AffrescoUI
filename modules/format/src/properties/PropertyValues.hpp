@@ -39,7 +39,7 @@ namespace affresco::format {
 /// @throws DocumentError If it is something else.
 [[nodiscard]] std::pair<Align, Align> alignments(const json& value, const std::string& path);
 
-/// Reads a cursor name, e.g. "hand".
+/// Reads a cursor name, for example "hand".
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @return The cursor.
@@ -53,7 +53,7 @@ namespace affresco::format {
 /// @throws DocumentError If it is something else.
 [[nodiscard]] bool overflowVisible(const json& value, const std::string& path);
 
-/// Reads an overlay placement, e.g. "below".
+/// Reads an overlay placement, for example "below".
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @return The placement.

@@ -176,8 +176,8 @@ private:
 /// @return The problem, or an empty string if it holds.
 [[nodiscard]] std::string checkNode(Panel& root, const json& expect);
 
-/// Finds the n-th node a target names: "#id" (shown only, or any), or { "role", "name"? } (shown only: hidden
-/// nodes aren't in the accessibility tree).
+/// Finds the n-th node a target names: "#id" (shown only, or any), or an object of "role" and an optional "name" (shown
+/// only: hidden nodes aren't in the accessibility tree).
 /// @param root Where to look.
 /// @param target "#id" or { "role", "name"? }, as the file was checked.
 /// @param nth How many matches to skip.

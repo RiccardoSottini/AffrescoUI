@@ -124,7 +124,7 @@ struct NamespaceDeclaration {
 /// The language's namespaces, which a file requires without a file of the program.
 inline constexpr std::array<std::string_view, 3> languageNamespaces = {"clojure.core", "clojure.set", "clojure.string"};
 
-/// Reads an `ns` form: `(ns name "doc"? (:require spec...)...)`.
+/// Reads an `ns` form. Its shape is `(ns name "doc"? (:require spec...)...)`.
 /// @param form The form, its head `ns`.
 /// @param file The file it is in, for errors.
 /// @return What it says.

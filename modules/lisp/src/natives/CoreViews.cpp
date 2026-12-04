@@ -53,7 +53,7 @@ Value asName(Machine& machine, Arguments arguments) {
 	return machine.heap.symbol("(" + std::string(text.substr(2, text.size() - 4)) + ")");
 }
 
-/// `or-else`: the first value that isn't nil, as an expression's `??`.
+/// `or-else`: the first value that isn't nil. It works as an expression's `??`.
 /// @param arguments The values, at least one.
 /// @return It, or nil.
 Value orElse(Machine& /*machine*/, Arguments arguments) {

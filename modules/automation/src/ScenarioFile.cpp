@@ -37,7 +37,7 @@ void onlyKeys(const json& value, std::initializer_list<std::string_view> allowed
 			fail(place.empty() ? key : std::format("{}.{}", place, key), "unknown key here");
 }
 
-/// Checks a node found by what it is to a person: { "role", "name"? }.
+/// Checks a node found by what it is to a person: an object of "role" and an optional "name".
 /// @param target The object.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -48,7 +48,7 @@ void checkByRole(const json& target, const std::string& place) {
 	if(target.contains("name") && !target["name"].is_string()) fail(place + ".name", "expected a string");
 }
 
-/// Checks a target: [x, y] in window units, "#id", or { "role", "name"? }.
+/// Checks a target: [x, y] in window units, "#id", or an object of "role" and an optional "name".
 /// @param target The target.
 /// @param place Its place.
 /// @throws DocumentError If it is none of them.

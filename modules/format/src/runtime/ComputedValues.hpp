@@ -25,7 +25,8 @@ inline constexpr std::uint64_t settleOrder = 0;
 inline constexpr std::uint64_t queriesOrder = 1;  ///< See settleOrder.
 inline constexpr std::uint64_t computedOrder = 2; ///< See settleOrder.
 
-/// The place of `computed.<name>` among the places values read: "/~c/<name>" (places::computed).
+/// The place of a computed value among the places values read: "/~c/<name>" (places::computed). It is what
+/// `computed.<name>` reads.
 /// @param name The computed value.
 /// @return The place.
 [[nodiscard]] std::string computedPlace(std::string_view name);
@@ -56,7 +57,7 @@ public:
 	ComputedValues(ComputedValues&&) = delete;
 	ComputedValues& operator=(ComputedValues&&) = delete;
 
-	/// `computed.<name>`: kept, or evaluated if it is stale.
+	/// A computed value: kept, or evaluated if it is stale. It is what `computed.<name>` reads.
 	/// @param name The computed value.
 	/// @return Its value.
 	/// @throws DocumentError If there is no such value, it reads itself, or it is invalid.

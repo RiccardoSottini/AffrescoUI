@@ -223,7 +223,7 @@ public:
 	/// @return false if they don't fit in the room left (the voice is paused, or decodes slower than they arrive),
 	/// or after finish().
 	bool push(std::span<const std::uint8_t> bytes);
-	/// Adds bytes, all or none (e.g. a network chunk as text).
+	/// Adds bytes, all or none (for example a network chunk as text).
 	/// @param bytes The bytes.
 	/// @return As push().
 	bool push(std::string_view bytes);

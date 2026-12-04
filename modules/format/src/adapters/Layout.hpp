@@ -127,7 +127,7 @@ private:
 /// @param name The name.
 /// @return The key.
 [[nodiscard]] std::string stateKey(std::string_view name);
-/// A list of names as a state path below `state.`: `state.model.user.name`.
+/// A list of names as a state path below the `state` prefix, for example `state.model.user.name`.
 /// @param segments The names (each made a stateKey()).
 /// @return The path.
 [[nodiscard]] std::string statePath(const std::vector<std::string>& segments);

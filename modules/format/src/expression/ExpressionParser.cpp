@@ -111,7 +111,7 @@ private:
 		Parser& parser_; ///< The parser.
 	};
 
-	/// condition ? then : else (right-associative, lowest precedence).
+	/// Parses a choice: right-associative, lowest precedence. It is written `condition ? then : else`.
 	/// @return The node.
 	json ternary() {
 		const Nesting nesting(*this); // every ( [ { and argument passes here
@@ -123,7 +123,7 @@ private:
 		return node("$if", json::array({std::move(condition), std::move(then), std::move(otherwise)}));
 	}
 
-	/// a ?? b: the first that isn't null.
+	/// Parses the operator that gives the first operand that isn't null. It is written `a ?? b`.
 	/// @return The node.
 	json coalesce() {
 		json left = disjunction();

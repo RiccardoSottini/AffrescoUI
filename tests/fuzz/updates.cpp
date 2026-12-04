@@ -29,7 +29,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 
 namespace {
 
-/// Runs one step, [name, event, joins?]: the action, with its event (a refusal is a document's answer).
+/// Runs one step: the action, with its event (a refusal is a document's answer). A step is [name, event, joins?].
 /// @param screen The screen.
 /// @param window Its window.
 /// @param step The step.

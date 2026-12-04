@@ -27,7 +27,7 @@ namespace affresco::net::nrepl {
 /// @return The text, or "" when the key is absent or not a byte string.
 [[nodiscard]] std::string_view textOf(const bencode::Value& request, std::string_view key) noexcept;
 
-/// A request's first text among two keys (e.g. `sym` or `symbol`).
+/// A request's first text among two keys (for example `sym` or `symbol`).
 /// @param request The request. @param first The key tried first. @param second The key tried next.
 /// @return The text, or "".
 [[nodiscard]] std::string_view textOf(const bencode::Value& request, std::string_view first,

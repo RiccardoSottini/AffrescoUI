@@ -61,7 +61,7 @@ float within(const json& value, const std::string& at, float low, float high) {
 	return read;
 }
 
-/// Whether a name is one an asset may have: letters, digits, '-', '_' and '.', which its ids are prefixed with.
+/// Whether a name is one an asset may have: letters, digits, '-', '_' and dots, which its ids are prefixed with.
 /// @param name The name. @return Whether it is.
 bool assetName(const std::string& name) {
 	return !name.empty() && name.size() <= maxAssetName && std::ranges::all_of(name, [](char c) {

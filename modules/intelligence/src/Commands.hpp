@@ -39,9 +39,9 @@ inline constexpr std::size_t maxChangeLines = 20;
 /// @return It.
 [[nodiscard]] std::string oneLine(const std::string& text);
 
-/// A `commands` answer as list_commands gives it: `<n> commands` (`, <m> shown` when cut), then one line a
-/// command, `name(argument: type, argument?: type = default)  description  [ask]`, at most maxCommandLines. Never
-/// throws.
+/// A `commands` answer as list_commands gives it: `<n> commands` (`, <m> shown` when cut), then one line a command, at
+/// most maxCommandLines. A command's line is `name(argument: type, argument?: type = default)  description  [ask]`.
+/// Never throws.
 /// @param answer The answer.
 /// @return The lines.
 [[nodiscard]] std::string commandList(const affresco::json& answer);

@@ -169,7 +169,7 @@ public:
 	[[nodiscard]] const std::vector<FoldRange>& folds() const noexcept { return folds_; }
 	/// The rows shown: the lines, plus the extra rows of wrapped lines, minus the folded lines.
 	[[nodiscard]] std::size_t rowCount() const noexcept;
-	/// Sets the scroll offset (kept inside the content), e.g. to follow another editor.
+	/// Sets the scroll offset (kept inside the content), for example to follow another editor.
 	/// @param offset Pixels scrolled right and down.
 	void setScroll(Vec2 offset);
 	/// Pixels scrolled right and down.

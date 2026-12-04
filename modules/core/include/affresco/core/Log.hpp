@@ -95,7 +95,7 @@ inline LogSink& logSink() {
 
 } // namespace detail
 
-/// Sends the library's log messages to a sink of the application, e.g. its own log file or console.
+/// Sends the library's log messages to a sink of the application, for example its own log file or console.
 ///
 /// Call it before the application starts (it is not synchronised with messages logged at the same time). The sink
 /// may be called from any thread that logs.

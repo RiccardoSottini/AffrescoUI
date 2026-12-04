@@ -116,8 +116,8 @@ private:
 	/// that makes it when it runs.
 	/// @throws LispError If it isn't closed, or holds the same item twice.
 	Value setOf(const Token& token, int depth);
-	/// Reads a reader conditional, `#?(...)` or `#?@(...)` (ReaderForms.cpp): pairs of a platform's keyword and
-	/// a form, every form read and the first after `:affresco` or `:default` chosen.
+	/// Reads a reader conditional (ReaderForms.cpp): pairs of a platform's keyword and a form, every form read and the
+	/// first after `:affresco` or `:default` chosen. It is `#?(...)` or `#?@(...)`.
 	/// @param token The `#?` or `#?@` token, its bracket still to read.
 	/// @param depth How many forms hold it.
 	/// @return The form chosen, or std::nullopt if none is.
@@ -193,8 +193,8 @@ private:
 	LambdaParameters* lambda_ = nullptr; ///< The function literal being read, if any; it lives on lambda()'s stack.
 };
 
-/// Tells whether a word can be a symbol: ASCII letters, digits, a dot and `_ @ $ - + * / < > = ! ? & %`, not starting
-/// with a digit, or with a sign or a dot and a digit.
+/// Tells whether a word can be a symbol: ASCII letters, digits, dots and signs, not starting with a digit, or with a
+/// sign or a dot and a digit. The signs are `_ @ $ - + * / < > = ! ? & %`.
 /// @param text The word.
 /// @return true if it can.
 [[nodiscard]] bool isSymbolWord(std::string_view text) noexcept;

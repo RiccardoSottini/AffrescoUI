@@ -54,7 +54,7 @@ private:
 		while(at_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[at_]))) ++at_;
 	}
 
-	/// Reads a name, keyword or selector: letters, digits, '_', '-', '.', '=' and ':'.
+	/// Reads a name, keyword or selector: letters, digits, dots, '_', '-', '=' and ':'.
 	/// @return It ("" if none).
 	// NOLINTNEXTLINE(bugprone-exception-escape): the word starts inside the text, so substr doesn't throw
 	std::string_view word() noexcept {

@@ -55,7 +55,7 @@ public:
 	/// @param size The framebuffer's size.
 	virtual void draw(const Frame& frame, platform::PixelSize size) = 0;
 
-	/// Reads the window's back buffer, e.g. after draw().
+	/// Reads the window's back buffer, for example after draw().
 	/// @param size The framebuffer's size.
 	/// @return Tightly packed 8-bit RGB, top row first.
 	[[nodiscard]] virtual std::vector<std::uint8_t> readBack(platform::PixelSize size) = 0;

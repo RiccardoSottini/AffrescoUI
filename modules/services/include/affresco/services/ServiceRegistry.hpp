@@ -57,7 +57,7 @@ public:
 	/// @throws std::runtime_error If the path isn't absolute.
 	void allowProcess(std::string name, const std::filesystem::path& program, std::vector<std::string> arguments = {},
 	                  std::optional<std::vector<std::string>> environment = std::nullopt, ProcessShaper shape = {});
-	/// Names a program declarations may start, with every part of its grant (e.g. ProcessGrant::detach).
+	/// Names a program declarations may start, with every part of its grant (for example ProcessGrant::detach).
 	/// @param name The name.
 	/// @param grant The grant; its program an absolute path.
 	/// @throws std::runtime_error If the path isn't absolute.

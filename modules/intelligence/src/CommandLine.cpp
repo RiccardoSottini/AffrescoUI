@@ -47,9 +47,9 @@ struct EmptyFolder {
 	}
 };
 
-/// An environment with a program's folder first on its PATH, unless PATH has it already: a program found where
-/// its installer put it, outside the host's PATH (often short for an app opened from the desktop), finds what sits
-/// beside it, such as the `node` an npm install's `#!/usr/bin/env node` asks for.
+/// An environment with a program's folder first on its PATH, unless PATH has it already: a program found where its
+/// installer put it, outside the host's PATH (often short for an app opened from the desktop), finds what sits beside
+/// it. An example is the `node` an npm install's `#!/usr/bin/env node` asks for.
 /// @param environment "NAME=value" entries.
 /// @param program The program.
 /// @return The entries.

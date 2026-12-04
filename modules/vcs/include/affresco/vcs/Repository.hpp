@@ -59,8 +59,8 @@ public:
 	/// What openHistory() found.
 	struct OpenedHistory {
 		bool loaded = false;            ///< The history was read from the folder; otherwise a new one started there.
-		std::string memoryOnly;         ///< Why changes aren't written, e.g. another program holds the lock; empty if
-		                                ///< they are.
+		std::string memoryOnly;         ///< Why changes aren't written, for example another program holds the lock;
+		                                ///< empty if they are.
 		std::filesystem::path setAside; ///< Where the old history went, if it began with another version of the
 		                                ///< document (the screen file changed): a new one starts.
 	};
@@ -307,8 +307,8 @@ private:
 		/// What undoes its change to the live state: JSON Patch on "/state". Null if it changed none, or if it
 		/// was read from disk (the live state starts again with every run, so only the document is reverted then).
 		json stateUndo;
-		/// The parts of the live state it changed, as it left them: `[{"path", "value"?}]`, no value for a part
-		/// it removed. A revert needs them as they are, as it needs the parts of the document.
+		/// The parts of the live state it changed, as it left them, with no value for a part it removed. They are
+		/// `[{"path", "value"?}]`. A revert needs them as they are, as it needs the parts of the document.
 		json stateAfter;
 		json run; ///< The steps it runs once when it lands on main (the revision's "run"), or null; the id covers it.
 		bool ownInput = false; ///< The person's own input made it (commitOwnInput()); the id covers it.

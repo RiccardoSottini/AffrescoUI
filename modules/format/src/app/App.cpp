@@ -102,8 +102,8 @@ bool isHostName(std::string_view host) {
 	});
 }
 
-/// Whether a text is an origin the host can allow: http, https, ws or wss, then a host (letters, digits, '.',
-/// '-', and "*." first for any subdomain) and an optional port; no path.
+/// Whether a text is an origin the host can allow: http, https, ws or wss, then a host (letters, digits, dots and '-',
+/// and "*" with a dot first for any subdomain) and an optional port; no path.
 /// @param origin The text.
 /// @return Whether it is.
 bool isOrigin(std::string_view origin) {

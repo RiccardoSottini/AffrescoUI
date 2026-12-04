@@ -65,7 +65,8 @@ public:
 	/// @throws DocumentError If a step fails, or nobody handles the action.
 	void runNamedAction(const std::string& name, Panel& sender, const json& event, const Scope& locals,
 	                    const std::string& where);
-	/// Runs `app.<need>` for a feature's code: the action the app hands it, `<feature>.adapted.<need>`.
+	/// Runs, for a feature's code, the action the app hands it. The code names it `app.<need>`; it is
+	/// `<feature>.adapted.<need>`.
 	/// @param name The action.
 	/// @param sender The panel it comes from.
 	/// @param event The event.

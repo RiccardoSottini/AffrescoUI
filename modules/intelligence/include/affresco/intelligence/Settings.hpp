@@ -50,8 +50,8 @@ struct Preset {
 
 /// A model a provider offers.
 struct Model {
-	std::string id;   ///< What the API is sent, e.g. "claude-sonnet-5-5".
-	std::string name; ///< For people, e.g. "Claude Sonnet 5.5".
+	std::string id;   ///< What the API is sent, for example "claude-sonnet-5-5".
+	std::string name; ///< For people, for example "Claude Sonnet 5.5".
 	/// When to use it, one line per language (`{"en": ..., "es": ...}`), or null.
 	affresco::json description;
 };

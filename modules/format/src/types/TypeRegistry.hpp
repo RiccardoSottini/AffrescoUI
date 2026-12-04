@@ -73,7 +73,7 @@ public:
 	/// @throws DocumentError If it isn't a font of the document.
 	[[nodiscard]] virtual std::shared_ptr<const Font> font(const json& value, const std::string& at) const = 0;
 
-	/// A font of "fonts" in another size or style, e.g. for a bold run of rich text.
+	/// A font of "fonts" in another size or style, for example for a bold run of rich text.
 	/// @param base A font of "fonts", or nullptr for "default".
 	/// @param pixelHeight The size, in pixels.
 	/// @param style The style.
@@ -164,8 +164,8 @@ struct DragHooks {
 	/// The data of a drag that starts at @p press when the node's "drag" gives none; null: nothing to drag
 	/// there.
 	json (*data)(const Panel& panel, Vec2 press) = nullptr;
-	/// Shows where a drag over the widget at @p position would drop (nullptr: hides it), and returns the fields
-	/// the drop event gets besides "data", e.g. {"index": 2}.
+	/// Shows where a drag over the widget at @p position would drop (nullptr: hides it), and returns the fields the
+	/// drop event gets besides "data", for example {"index": 2}.
 	json (*dropAt)(Panel& panel, const Vec2* position) = nullptr;
 	/// Whether the widget handles a drop on itself (a tab strip reorders): its "onDrop" isn't run for that.
 	bool ownDrops = false;

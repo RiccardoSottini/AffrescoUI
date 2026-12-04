@@ -24,7 +24,7 @@ struct Window::Asking {
 	Panel* card = nullptr;              ///< The question's box, in the middle.
 	TextEditor* text = nullptr;         ///< What it is about, read only.
 	Label* accept = nullptr;            ///< The button that says yes.
-	Label* decline = nullptr;           ///< The button that says no.
+	Label* decline = nullptr;           ///< The button that declines.
 	Panel* pressedOn = nullptr;         ///< The button a click began on, while it lasts.
 	std::optional<Key> pressedKey;      ///< The answering key pressed while it was shown, until let go.
 	double shownAt = 0.0;               ///< When it was shown, by the window's clock: a yes waits a moment.

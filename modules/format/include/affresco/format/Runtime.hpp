@@ -395,7 +395,7 @@ public:
 	/// @throws DocumentError If there is no such colour.
 	[[nodiscard]] Color color(std::string_view name) const;
 
-	/// Reads a colour as the document writes it, e.g. in a custom type's properties.
+	/// Reads a colour as the document writes it, for example in a custom type's properties.
 	/// @param value "#rgb", "#rrggbb", "#rrggbbaa", "@name" (from "colors", in the current theme) or "transparent".
 	/// @return The colour.
 	/// @throws DocumentError If it is not a colour.

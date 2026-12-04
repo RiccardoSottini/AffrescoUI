@@ -53,7 +53,7 @@ public:
 	/// (the rendering check).
 	/// @param show true (the default) to show them.
 	void setShowStatistics(bool show) { showStatistics_ = show; }
-	/// Shows or hides the overlay while it stays on, e.g. while a picture is drawn for a peer.
+	/// Shows or hides the overlay while it stays on, for example while a picture is drawn for a peer.
 	/// @param visible false to hide it.
 	void setVisible(bool visible) const;
 	/// Brings the overlay up to date with the panel under the pointer.

@@ -59,7 +59,8 @@ struct Composition {
 /// or std::nullopt.
 [[nodiscard]] std::optional<std::string> findFeatureNode(const json& document, std::string_view id);
 
-/// The state an enabled feature declares, by feature: what the live state must have at `state.<name>`.
+/// The state an enabled feature declares, by feature: what the live state must have under each feature's name.
+/// Expressions read it as `state.<name>`.
 /// @param document The document.
 /// @return `{ "<name>": <its initial state> }` for each enabled feature that provides state: its `provides.state`, or
 /// the `defstate` of its program.

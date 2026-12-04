@@ -92,7 +92,8 @@ private:
 	/// @return The row.
 	[[nodiscard]] Built imageSet(const json& element, const std::string& at, int depth);
 
-	/// Builds an input: Input.Text, Number, Date, Time, Toggle and ChoiceSet, bound to `state.inputs.<id>`.
+	/// Builds an input: Input.Text, Number, Date, Time, Toggle and ChoiceSet, bound to its id under `state.inputs`. The
+	/// binding is `state.inputs.<id>`.
 	/// @param type The input's type ("Input.Text"...).
 	/// @param element The element.
 	/// @param at Its place, for errors and warnings.

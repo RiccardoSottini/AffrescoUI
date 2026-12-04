@@ -77,7 +77,7 @@ std::string nameOr(const json& object, const char* key, const char* fallback) {
 	return it != object.end() && it->is_string() ? it->get<std::string>() : fallback;
 }
 
-/// Collects the text literals an expression may give as its result: `on ? 'chipOn' : 'chip'` gives both.
+/// Collects the text literals an expression may give as its result. A choice, `on ? 'chipOn' : 'chip'`, gives both.
 /// @param tree The compiled expression.
 /// @param names Receives them.
 void resultLiterals(const json& tree, std::vector<std::string>& names) {

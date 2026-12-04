@@ -31,7 +31,7 @@ struct Engine;
 /// place, and a query's place is marked only when its results differ.
 inline constexpr std::string_view dataPlaces = places::data;
 
-/// The place `data.<name>` reads: "/~d/<name>".
+/// The place a name under `data` reads: "/~d/<name>".
 /// @param name A collection or a query.
 /// @return The place.
 [[nodiscard]] std::string dataPlace(std::string_view name);

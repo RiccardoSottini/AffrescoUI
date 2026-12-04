@@ -135,7 +135,7 @@ private:
 	/// @param record Its record, which gets the path.
 	/// @param property Its slot (Bind, Caret or View), value and place.
 	void readPathKey(const Panel& panel, Record& record, const KeyValue& property) const;
-	/// Reads a state path: a path, or "{{...}}" giving one (e.g. a component's parameter).
+	/// Reads a state path: a path, or "{{...}}" giving one (for example a component's parameter).
 	/// @param record The node's record, for its variables.
 	/// @param value The value.
 	/// @param at Its place, for errors.

@@ -51,7 +51,7 @@ private:
 	XmlTag tag();
 	/// Reads one attribute into a tag. @param tag The tag.
 	void attribute(XmlTag& tag);
-	/// Reads a name here (letters, digits, '-', '_', ':', '.').
+	/// Reads a name here (letters, digits, dots, '-', '_' and ':').
 	/// @return The name, empty if none starts here.
 	std::string_view name();
 	/// Skips whitespace.

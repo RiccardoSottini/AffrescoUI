@@ -105,7 +105,8 @@ void pathsIn(const json& tree, std::vector<std::vector<std::string>>& paths, int
 	for(const json& item : tree) pathsIn(item, paths, depth + 1);
 }
 
-/// Tells whether `app.<names...>` reads a host export: some leading names, joined by dots, name one.
+/// Tells whether a path after `app` reads a host export: some leading names, joined by dots, name one. The path is
+/// written `app.<names...>`.
 /// @param names The names after "app".
 /// @param exports The host's exports.
 /// @return true if it does.
@@ -297,7 +298,7 @@ std::string bindingWhy(const json& need, const json& binding, const json& host) 
 	return {};
 }
 
-/// Applies an action need's binding: the action `adapted.<need>` running the host's.
+/// Applies an action need's binding: an adapted action running the host's. The action is `adapted.<need>`.
 /// @param need The need.
 /// @param binding Its binding.
 /// @param exports The host's exports.

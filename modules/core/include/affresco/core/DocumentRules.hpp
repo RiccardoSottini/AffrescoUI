@@ -112,7 +112,7 @@ public:
 	/// @throws DocumentError If it can't be done.
 	virtual void rewriteOperation([[maybe_unused]] const json& document, [[maybe_unused]] json& operation) const {}
 
-	/// Checks changes the format forbids for everyone (e.g. editing the permissions).
+	/// Checks changes the format forbids for everyone (for example editing the permissions).
 	/// @param before The document now, with the live state as its "state".
 	/// @param after The document after the change, with the live state after it.
 	/// @throws DocumentError If the change is forbidden.

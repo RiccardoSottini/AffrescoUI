@@ -194,7 +194,7 @@ void parseTypeKeys(Field& field, const json& definition, const std::string& wher
 	field.of = std::make_shared<const Field>(std::move(item));
 }
 
-/// Reads one pair of bounds of a field, e.g. minLength and maxLength.
+/// Reads one pair of bounds of a field, for example minLength and maxLength.
 /// @param definition The field's definition.
 /// @param keys The two keys, the lower first.
 /// @param takes Whether the field's type takes each.

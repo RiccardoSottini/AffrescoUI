@@ -44,13 +44,13 @@ public:
 	/// @param runs The runs.
 	void setOverlay(std::vector<SyntaxHighlighter::Overlay> runs);
 
-	/// Tags it with its owner, e.g. the node key that installed it.
+	/// Tags it with its owner, for example the node key that installed it.
 	/// @param owner Any address; nullptr for none.
 	void setOwner(const void* owner) noexcept { owner_ = owner; }
 	/// Its tag (setOwner()).
 	[[nodiscard]] const void* owner() const noexcept { return owner_; }
 
-	/// The scopes at a place, outermost first, e.g. to tell a comment or a string from code.
+	/// The scopes at a place, outermost first, for example to tell a comment or a string from code.
 	/// @param model The text.
 	/// @param line The line.
 	/// @param column The column, in code points.
