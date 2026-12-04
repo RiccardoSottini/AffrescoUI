@@ -33,7 +33,7 @@ using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 using affresco::test::MemoryChannel;
 
-/// The board app: six commands, each meeting another rule.
+/// @brief The board app: six commands, each meeting another rule.
 constexpr const char* boardJson = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -62,7 +62,7 @@ constexpr const char* boardJson = R"json({
 	"root": { "type": "label", "id": "title", "text": "{{length(state.cards)}} cards" }
 })json";
 
-/// The same app in Lisp.
+/// @brief The same app in Lisp.
 constexpr const char* boardLisp = R"lisp(
 (defcommand moveCard "Moves a card to another column." :title "Move card"
   :arguments {:card {:type string} :to {:enum [todo doing done]}}
@@ -120,7 +120,7 @@ inline void writeText(const std::filesystem::path& path, const std::string& text
 	file << text;
 }
 
-/// The time a question must be shown before a press says yes to it, in milliseconds, and a little more.
+/// @brief The time a question must be shown before a press says yes to it, in milliseconds, and a little more.
 constexpr double answerDelayMs = 600.0;
 
 /// @brief A panel of the window's question that is a button with a name.

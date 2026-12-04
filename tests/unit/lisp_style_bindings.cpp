@@ -23,7 +23,8 @@ using lisprows::with;
 
 namespace {
 
-/// The states the rows run on, as the language writes them: `x` is the state's map, its paths `x.xs`, `x.filter`...
+/// @brief The states the rows run on, as the language writes them: `x` is the state's map, its paths `x.xs`,
+/// `x.filter`...
 constexpr std::array<std::string_view, 4> states = {
     R"({:xs [{:tag "a" :ref "r1" :done true :order 2 :title "A"} {:tag "b" :ref "r2" :done false :order 1 :title "B"}]
         :filter "a" :selected {:title "S" :i 1} :query "q" :view "board" :kind "text" :count 0 :tags []})",

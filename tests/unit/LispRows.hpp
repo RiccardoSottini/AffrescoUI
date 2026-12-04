@@ -54,7 +54,7 @@ inline std::string bindingError(const std::string& form) {
 	return "";
 }
 
-/// The values each row runs on, as the language writes them: one of each kind, and the edges of truth.
+/// @brief The values each row runs on, as the language writes them: one of each kind, and the edges of truth.
 inline constexpr std::array<std::string_view, 14> values = {"nil", "true", "false", "0",       "1",  "-1",    "2.0",
                                                             "1.5", "\"\"", "\"a\"", "\" a \"", "[]", "[1 2]", "{}"};
 

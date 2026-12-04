@@ -19,22 +19,22 @@ namespace {
 /// @brief A library of one component, "greeting", and one token, "brand.accent", standing for another theme.
 class OneComponentLibrary final : public affresco::ComponentLibrary {
 public:
-	/// @copydoc affresco::ComponentLibrary::component
+	/// @brief The component "greeting", or nullptr for any other name. @param name Its name.
 	[[nodiscard]] const json* component(std::string_view name) const override {
 		return name == "greeting" ? &components_["greeting"] : nullptr;
 	}
-	/// @copydoc affresco::ComponentLibrary::components
+	/// @brief Every component: name → definition.
 	[[nodiscard]] const json& components() const override { return components_; }
-	/// @copydoc affresco::ComponentLibrary::tokens
+	/// @brief Every design token: name → description.
 	[[nodiscard]] const json& tokens() const override { return tokens_; }
-	/// @copydoc affresco::ComponentLibrary::tokenDefaults
+	/// @brief The tokens as a document's `tokens` section. @param themed true for both variants of each colour.
 	[[nodiscard]] const json& tokenDefaults(bool themed) const override { return themed ? themed_ : plain_; }
 
 private:
-	/// Name → definition.
+	/// @brief Name → definition.
 	json components_ = json::parse(R"({"greeting": {"params": {"name": "you"},
 		"node": {"type": "label", "text": "Hello, {{name}}"}}})");
-	/// Name → description.
+	/// @brief Name → description.
 	json tokens_ = json::parse(R"({"brand.accent": {"dark": "#ff8800", "light": "#cc6600", "about": "Accents"}})");
 	json plain_ = json::parse(R"({"brand.accent": "#ff8800"})");                                ///< Base values.
 	json themed_ = json::parse(R"({"brand.accent": {"dark": "#ff8800", "light": "#cc6600"}})"); ///< Both variants.

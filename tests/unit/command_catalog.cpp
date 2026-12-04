@@ -53,7 +53,7 @@ json screenWith(const json& actions) {
 	        {"root", {{"type", "column"}, {"id", "root"}}}};
 }
 
-/// The board's commands in JSON: a typed one, one with a list of names, one with none, and a plain action.
+/// @brief The board's commands in JSON: a typed one, one with a list of names, one with none, and a plain action.
 const char* const boardActions = R"json({
 	"move": [{ "set": "state.done", "to": true }],
 	"move-card": { "title": "Move card", "category": "Board", "description": "Moves a card to another column.",
@@ -66,7 +66,7 @@ const char* const boardActions = R"json({
 		"do": "move" }
 })json";
 
-/// The same commands in Lisp.
+/// @brief The same commands in Lisp.
 const char* const boardProgram = R"lisp(
 (defstate done false "Whether the work is done.")
 (defn move "Moves." [] (set "state.done" true))

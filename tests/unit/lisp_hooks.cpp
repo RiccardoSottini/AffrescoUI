@@ -13,7 +13,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// The person's commands: `save` reaches outside, runs a hook point, and reaches outside again.
+/// @brief The person's commands: `save` reaches outside, runs a hook point, and reaches outside again.
 constexpr const char* kBase = R"lisp(
 (defhook after-save "Runs after a save.")
 (defn save "The persons: reaches outside." [path] (call "hit") path)

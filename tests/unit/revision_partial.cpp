@@ -25,7 +25,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// Groups of the large screen, and labels in each: with the root and the button, 5,002 panels.
+/// @brief Groups of the large screen, and labels in each: with the root and the button, 5,002 panels.
 constexpr int groups = 50;
 constexpr int labels = 99;
 

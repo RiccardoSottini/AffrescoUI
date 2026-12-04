@@ -81,7 +81,7 @@ private:
 	std::filesystem::path path_; ///< The folder.
 };
 
-/// How many commits the large history has.
+/// @brief How many commits the large history has.
 constexpr int largeHistory = 10'000;
 
 /// @brief "history/commit/<n>": 100 more small commits on a history of n, per commit: their cost doesn't grow with
@@ -157,7 +157,7 @@ Workload undoIndependentWorkload(const json& document, int commits) {
 	return workload;
 }
 
-/// How many parts the conflicting undo's commit changed that later commits changed again.
+/// @brief How many parts the conflicting undo's commit changed that later commits changed again.
 constexpr int conflictingParts = 8;
 
 /// @brief "history/undoPlan/conflicts/10000": the plan of an undo of revision 1, 9,999 commits back, which set 8

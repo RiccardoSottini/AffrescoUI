@@ -20,7 +20,8 @@ using commandboard::shownTexts;
 
 namespace {
 
-/// A board whose labels read every review global, the runs, the grants and the peers, one of them shown by a `when`.
+/// @brief A board whose labels read every review global, the runs, the grants and the peers, one of them shown by a
+/// `when`.
 constexpr const char* reviewBoard = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,

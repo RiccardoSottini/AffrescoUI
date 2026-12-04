@@ -50,8 +50,8 @@ namespace {
 
 namespace automation = affresco::automation;
 
-/// The public key of Forge's example catalogue's publisher (examples/forge/json/catalog, its README). Its private half was
-/// discarded once the catalogue was signed, so nothing more can be signed with it.
+/// @brief The public key of Forge's example catalogue's publisher (examples/forge/json/catalog, its README). Its
+/// private half was discarded once the catalogue was signed, so nothing more can be signed with it.
 constexpr std::string_view examplePublisher = "ed25519:wvzomDMyk9aPCGQCvTzNPugq4saaDmJdO_8LaeLFYQc";
 
 /// @brief A surface that fails: it raises a GL error (surfaces.json shows that nothing else changes).
@@ -100,7 +100,8 @@ private:
 	std::size_t count_ = 0;      ///< How many there are.
 };
 
-/// The exit status of a runner whose windowing system hung twice: EX_TEMPFAIL, "try again" (check.py does, once).
+/// @brief The exit status of a runner whose windowing system hung twice: EX_TEMPFAIL, "try again" (check.py does,
+/// once).
 constexpr int hungExitStatus = 75;
 
 /// @brief Guards the start of the windowing system: unless disarmed in time, it starts the runner again (once), or

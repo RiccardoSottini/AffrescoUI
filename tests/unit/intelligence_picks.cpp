@@ -91,7 +91,7 @@ struct Folder {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
-	/// The folder.
+	/// @brief The folder.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-picks-" + std::to_string(_getpid()) + "-" + std::to_string(nextFolder()));

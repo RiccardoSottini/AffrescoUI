@@ -52,7 +52,7 @@ bool showsLabelStarting(const affresco::Panel& panel, const std::string& start) 
 	return std::ranges::any_of(panel.children(), [&](const auto& child) { return showsLabelStarting(*child, start); });
 }
 
-/// The Launcher's two versions: its JSON, and its program.
+/// @brief The Launcher's two versions: its JSON, and its program.
 constexpr std::array<const char*, 2> notations = {"json", "lisp"};
 
 /// @brief Plays scenarios on the Launcher, headless, with a host's grants.

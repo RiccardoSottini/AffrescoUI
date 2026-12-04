@@ -22,7 +22,7 @@
 
 namespace {
 
-/// The engine's limits: small, so that inputs reach them.
+/// @brief The engine's limits: small, so that inputs reach them.
 constexpr double maxSeconds = 2;
 
 /// @brief Pulls the engine until the voice stops, checking every sample and the spectrum after each block.

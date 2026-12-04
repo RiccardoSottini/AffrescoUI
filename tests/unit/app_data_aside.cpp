@@ -16,7 +16,7 @@ namespace {
 
 using affresco::json;
 
-/// A screen that keeps a draft ("persist").
+/// @brief A screen that keeps a draft ("persist").
 constexpr const char* draftScreen = R"({ "format": "affrescoui-screen", "version": 2, "state": { "draft": "" },
 	"persist": ["state.draft"], "root": { "type": "label", "id": "draft", "text": "{{state.draft}}" } })";
 

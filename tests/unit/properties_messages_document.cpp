@@ -17,7 +17,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// A panel with a gradient, a label with runs and an editor, each read as the document gives it.
+/// @brief A panel with a gradient, a label with runs and an editor, each read as the document gives it.
 constexpr const char* kScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"root": { "id": "root", "children": [

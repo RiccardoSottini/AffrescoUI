@@ -36,7 +36,7 @@ namespace {
 constexpr int shiftKey = 0x0001;   ///< GLFW_MOD_SHIFT.
 constexpr int controlKey = 0x0002; ///< GLFW_MOD_CONTROL.
 
-/// The modifier of "mod" keys: Cmd on macOS, Ctrl elsewhere.
+/// @brief The modifier of "mod" keys: Cmd on macOS, Ctrl elsewhere.
 #ifdef __APPLE__
 constexpr int modKey = 0x0008; // GLFW_MOD_SUPER (Cmd)
 #else
@@ -55,7 +55,7 @@ std::filesystem::path screenFile() {
 /// @brief The screen in a headless window, with an agent connected in the process, its panel open.
 struct Built {
 	affresco::test::MemoryChannel agent; ///< What the agent is sent; it outlives the screen.
-	/// The folder of its "persist" state: unique to this process, so parallel runs don't meet.
+	/// @brief The folder of its "persist" state: unique to this process, so parallel runs don't meet.
 	std::filesystem::path data = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-assistant-lisp-" + std::to_string(_getpid()));

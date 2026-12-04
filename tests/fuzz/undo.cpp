@@ -36,7 +36,7 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// Most revisions an input commits before the undo: enough for later changes on later changes, and quick.
+/// @brief Most revisions an input commits before the undo: enough for later changes on later changes, and quick.
 constexpr std::size_t maxRevisions = 8;
 
 /// @brief What an undo must not change unless it lands.
@@ -243,7 +243,7 @@ void judge(const affresco::format::Rules& rules, const json& document, const jso
 	checkOnDisk(rules, document, revisions, target, options);
 }
 
-/// A program with a few definitions that use each other, for the revisions on `/program/...`.
+/// @brief A program with a few definitions that use each other, for the revisions on `/program/...`.
 constexpr const char* kProgram = R"lisp(
 (def greeting "A value." "Hello")
 (defn helper "Only a function." [n] (inc n))

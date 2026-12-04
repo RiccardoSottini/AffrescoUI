@@ -20,7 +20,7 @@ using affresco::notation::Notation;
 
 namespace {
 
-/// Longest error message the reader gives, without its place: what it quotes of the text is cut short.
+/// @brief Longest error message the reader gives, without its place: what it quotes of the text is cut short.
 constexpr std::size_t maxMessage = 256;
 
 /// @brief Writes a value in the Lisp notation and checks that it reads back the same, and is written the same again.

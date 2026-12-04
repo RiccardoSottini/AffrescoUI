@@ -18,7 +18,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// The person's editor: a key evaluates the text in the state, and the function it runs shows the result.
+/// @brief The person's editor: a key evaluates the text in the state, and the function it runs shows the result.
 constexpr const char* kLoop = R"lisp(
 (defn shown "Shows what was evaluated." [result error] (set "state.result" result) (set "state.error" error))
 (defcommand eval-it "Evaluates the text." :title "Eval" [] (evaluate state.text :file "init.lisp" :then shown))

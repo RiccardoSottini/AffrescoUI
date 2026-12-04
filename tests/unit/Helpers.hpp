@@ -91,8 +91,9 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Posted, not yet run.
 };
 
-/// Whether this build runs under a sanitizer, which checks memory or threads but slows the code down: timing checks
-/// skip it. UndefinedBehaviorSanitizer, which barely slows anything, isn't counted: its timing checks keep running.
+/// @brief Whether this build runs under a sanitizer, which checks memory or threads but slows the code down: timing
+/// checks skip it. UndefinedBehaviorSanitizer, which barely slows anything, isn't counted: its timing checks keep
+/// running.
 /// @return True under AddressSanitizer or ThreadSanitizer (GCC or clang), or MemorySanitizer (clang).
 constexpr bool underSanitizer() {
 #if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
@@ -119,9 +120,9 @@ constexpr bool timedBuild() {
 #endif
 }
 
-/// The time limit of a test that checks its cost grows no faster than its size: the seconds given in an optimised
-/// build, 24 times as many in a debug or sanitized one, which runs up to 40 times slower (where the cost the test
-/// guards against takes many minutes).
+/// @brief The time limit of a test that checks its cost grows no faster than its size: the seconds given in an
+/// optimised build, 24 times as many in a debug or sanitized one, which runs up to 40 times slower (where the cost the
+/// test guards against takes many minutes).
 /// @param seconds The limit in an optimised build.
 /// @return The limit in this build.
 constexpr double timeLimit(double seconds) {

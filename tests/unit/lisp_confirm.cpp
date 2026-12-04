@@ -18,7 +18,7 @@ using lispapp::App;
 
 namespace {
 
-/// A person's editor: its commands on the person's keys, the buffer bound to the state, evaluation that asks.
+/// @brief A person's editor: its commands on the person's keys, the buffer bound to the state, evaluation that asks.
 constexpr const char* kEditor = R"lisp(
 (defn shown "Shows what was evaluated." [result error proposal]
   (set "state.result" result) (set "state.error" error) (set "state.proposal" proposal))

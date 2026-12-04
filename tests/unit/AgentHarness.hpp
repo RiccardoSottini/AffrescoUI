@@ -119,7 +119,7 @@ struct DataFolder {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
-	/// The folder.
+	/// @brief The folder.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-agent-" + std::to_string(_getpid()));
@@ -141,11 +141,11 @@ struct Harness {
 	std::vector<json> undos;                  ///< The undoPlan and revert messages among what was sent.
 	std::vector<int> headsSeen;               ///< main's head when each of them arrived.
 	json plan = json::object();               ///< The screen's answer to undoPlan, as its plan.
-	/// The screen's answer to a revert: applied by default (main moves one revision further).
+	/// @brief The screen's answer to a revert: applied by default (main moves one revision further).
 	std::function<json(const json&)> undoVerdict = [](const json&) { return json{{"type", "applied"}}; };
-	/// The screen's answer to getCommands and runCommand, if set; without it the screen doesn't answer them.
+	/// @brief The screen's answer to getCommands and runCommand, if set; without it the screen doesn't answer them.
 	std::function<json(const json&)> commands;
-	/// The screen's document.
+	/// @brief The screen's document.
 	json document = {
 	    {"root", {{"id", "page"}, {"children", {{{"id", "title"}, {"type", "label"}, {"text", "Tasks"}}}}}}};
 	int claudeRuns = 0;                     ///< Times claude-code ran.
@@ -153,7 +153,7 @@ struct Harness {
 	std::vector<std::string> claudeModels;  ///< The model of each run.
 	std::vector<std::string> claudeAnswers; ///< What it answers, in turn.
 	std::vector<std::string> claudeInputs;  ///< Its system prompt and input, each time it ran.
-	/// Runs instead of answering from claudeAnswers, if set: given the run's "stopped" check (worker thread).
+	/// @brief Runs instead of answering from claudeAnswers, if set: given the run's "stopped" check (worker thread).
 	std::function<intelligence::ClaudeAnswer(const std::function<bool()>&)> claudeRun;
 	std::unique_ptr<intelligence::ProviderAgent> agent; ///< The agent.
 

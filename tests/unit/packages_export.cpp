@@ -31,7 +31,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// A secret-looking text in a stray file of the folder: generated test data only.
+/// @brief A secret-looking text in a stray file of the folder: generated test data only.
 constexpr std::string_view strayKey = "sk-qqqqqqqqqqqqqqqqqqqqqqqq";
 
 /// @brief Writes an app: an entry that includes a part (which includes another, from its own folder) and the shared

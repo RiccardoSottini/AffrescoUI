@@ -91,7 +91,7 @@ struct Folder {
 		std::filesystem::create_directories((path / name).parent_path());
 		std::ofstream(path / name, std::ios::binary) << text;
 	}
-	/// The folder.
+	/// @brief The folder.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-nrepl-loop-" + std::to_string(_getpid()));

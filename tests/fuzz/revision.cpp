@@ -74,7 +74,7 @@ void checkRevert(affresco::vcs::Repository& repository, const Snapshot& before) 
 	if(!Snapshot(repository).sameValues(before)) affresco::fuzz::broken("reverting a commit restores what it changed");
 }
 
-/// A program with something of each kind of definition, for the revisions on `/program/...`.
+/// @brief A program with something of each kind of definition, for the revisions on `/program/...`.
 constexpr const char* kProgram = R"lisp(
 (defn save "Reaches outside." [] (call "x"))
 (defn helper "Only a function." [n] (inc n))
@@ -90,8 +90,8 @@ constexpr const char* kProgram = R"lisp(
 (defscreen main :state {:n 1} :permissions {:allow ["studio"] :reviewers ["studio"]} (column#list (label#a :text "A")))
 )lisp";
 
-/// A feature's record that holds a program, for the revisions on `/features/...`: its own state, a function and a
-/// command; the revisions add what reaches a step it may not run, for the run-time check (Programs::checkStep()).
+/// @brief A feature's record that holds a program, for the revisions on `/features/...`: its own state, a function and
+/// a command; the revisions add what reaches a step it may not run, for the run-time check (Programs::checkStep()).
 constexpr const char* kFeature = R"json({
   "release": "1.0.0", "source": "revision", "enabled": true, "order": 0,
   "provides": {"program": {"feature.lisp": {

@@ -25,7 +25,7 @@ using commandrun::screen;
 
 namespace {
 
-/// The words a refusal of the runner's code holds.
+/// @brief The words a refusal of the runner's code holds.
 constexpr const char* ledHere = "code by \"agent/x\" led here";
 
 /// @brief Whether a run was refused while it ran, with a reason holding a text, and rolled back.
@@ -45,7 +45,7 @@ json goScreen(const json& steps, json actions = json::object()) {
 	return screen({{"n", 0}, {"after", false}}, actions);
 }
 
-/// The person's program: what the peer's runs try to reach through it.
+/// @brief The person's program: what the peer's runs try to reach through it.
 constexpr const char* program = R"lisp(
 (defn hit-it "Reaches the application." [] (call "hit"))
 (defn noted "Notes it." [] (set "state.noted" true))

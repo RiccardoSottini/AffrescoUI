@@ -25,7 +25,7 @@ namespace reference {
 // The reference copies below behave as the library's functions did, so that a refactor of the library's can be
 // compared with them. Don't change what they give: they are the specification.
 
-/// The labels of the keys whose names are words, for the mac and pc notations.
+/// @brief The labels of the keys whose names are words, for the mac and pc notations.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 15> wordLabels = {{{"minus", "-"},
                                                                                        {"equal", "="},
                                                                                        {"comma", ","},
@@ -42,7 +42,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 15> wordLabe
                                                                                        {"numpadminus", "Numpad -"},
                                                                                        {"numpadmultiply", "Numpad *"}}};
 
-/// The letters notation's names of the keys whose names are words.
+/// @brief The letters notation's names of the keys whose names are words.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLabels = {{{"enter", "RET"},
                                                                                          {"tab", "TAB"},
                                                                                          {"escape", "ESC"},
@@ -62,10 +62,10 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLa
                                                                                          {"apostrophe", "'"},
                                                                                          {"backslash", "\\"}}};
 
-/// The characters Shift makes of the keys that type one.
+/// @brief The characters Shift makes of the keys that type one.
 constexpr std::string_view plainKeys = "`1234567890-=[]\\;',./", shiftedKeys = "~!@#$%^&*()_+{}|:\"<>?";
 
-/// One normalised press taken apart.
+/// @brief One normalised press taken apart.
 struct Press {
 	bool cmd = false, ctrl = false, alt = false, shift = false; ///< The modifiers held.
 	std::string key;                                            ///< The key's name.

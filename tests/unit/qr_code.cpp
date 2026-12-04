@@ -107,7 +107,7 @@ json evaluate(const std::string& expression) {
 	return affresco::format::evaluate("{{" + expression + "}}", context, "test");
 }
 
-/// The rows of "Affresca" at level M with mask 0, checked module for module against an independent encoder.
+/// @brief The rows of "Affresca" at level M with mask 0, checked module for module against an independent encoder.
 constexpr auto referenceRows = std::to_array<std::string_view>({
     "111111100110001111111", "100000101011001000001", "101110100110001011101", "101110100101001011101",
     "101110101001101011101", "100000100111001000001", "111111101010101111111", "000000000110000000000",

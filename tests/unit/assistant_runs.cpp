@@ -39,7 +39,7 @@ std::vector<std::string> screens() { return {"assistant.screen.json", "assistant
 /// panel open.
 struct Built {
 	affresco::test::MemoryChannel agent; ///< What the agent is sent; it outlives the screen.
-	/// The folder of its "persist" state: unique to this process, so parallel runs don't meet.
+	/// @brief The folder of its "persist" state: unique to this process, so parallel runs don't meet.
 	std::filesystem::path data = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-assistant-runs-" + std::to_string(_getpid()));

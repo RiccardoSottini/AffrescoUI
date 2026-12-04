@@ -33,7 +33,7 @@ using affresco::json;
 
 namespace {
 
-/// The files of an app, by path from its folder.
+/// @brief The files of an app, by path from its folder.
 using Files = std::map<std::string, std::string>;
 
 /// @brief Writes an app's files into a fresh folder, in a folder of this run's own (removed when the tests end), with

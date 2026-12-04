@@ -22,7 +22,7 @@ using affresco::json;
 
 namespace {
 
-/// The operations one input may evaluate: a fiftieth of an update's (operationsPerEvent), as the lisp target's.
+/// @brief The operations one input may evaluate: a fiftieth of an update's (operationsPerEvent), as the lisp target's.
 constexpr std::size_t fuzzOperations = 200000;
 
 /// @brief Evaluates a value as a screen would, with the JSON template's state.

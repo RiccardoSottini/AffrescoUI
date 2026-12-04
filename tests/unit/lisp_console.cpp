@@ -25,7 +25,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// The screen's own file: a key that runs what an editor may define.
+/// @brief The screen's own file: a key that runs what an editor may define.
 constexpr const char* kMain = R"lisp(
 (defn shown "Shows a value." [v] (set "state.out" v))
 (defcommand run-fresh "Runs fresh." :title "F" [] (fresh))
@@ -33,7 +33,7 @@ constexpr const char* kMain = R"lisp(
 (defscreen main :state {:out nil} (panel#root))
 )lisp";
 
-/// A second file of the program, with a namespace of its own.
+/// @brief A second file of the program, with a namespace of its own.
 constexpr const char* kTools = R"lisp((defn tool "A tool." [a b] (+ a b))
 (defn other "Another." [] 2)
 )lisp";

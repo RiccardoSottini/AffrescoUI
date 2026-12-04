@@ -214,33 +214,33 @@ private:
 // The calls the language has no value for, one list per reason an assertion holding one is out of scope (a key of
 // run.py's REASONS), by the word they start with: a list's first word, its namespace dropped when it is `clojure.core`.
 
-/// Numbers are JSON's: a big integer, a big decimal, a ratio.
+/// @brief Numbers are JSON's: a big integer, a big decimal, a ratio.
 constexpr auto numberCalls = std::to_array<std::string_view>({"bigint", "bigdec", "rationalize"});
-/// A character as its own kind, and whether a value is one: a character reads as a string here.
+/// @brief A character as its own kind, and whether a value is one: a character reads as a string here.
 constexpr auto characterCalls = std::to_array<std::string_view>({"char", "char?"});
-/// There are no vars: a symbol's var, a var made in a namespace.
+/// @brief There are no vars: a symbol's var, a var made in a namespace.
 constexpr auto varCalls = std::to_array<std::string_view>({"var", "resolve", "intern"});
-/// Nothing changes a value: atoms made, changed and set; volatiles; a collection changed in place (conj! and
+/// @brief Nothing changes a value: atoms made, changed and set; volatiles; a collection changed in place (conj! and
 /// persistent! need a transient).
 constexpr auto mutationCalls = std::to_array<std::string_view>(
     {"atom", "swap!", "swap-vals!", "reset!", "reset-vals!", "volatile!", "vswap!", "vreset!", "transient"});
-/// Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and the
-/// portability namespace's lazy-seq? (whether a value is a lazy sequence).
+/// @brief Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and
+/// the portability namespace's lazy-seq? (whether a value is a lazy sequence).
 constexpr auto lazinessCalls =
     std::to_array<std::string_view>({"lazy-seq", "iterate", "cycle", "repeatedly", "realized?", "lazy-seq?"});
-/// The host's: a class, an object, a method as a function; threads, their values and states; a lock.
+/// @brief The host's: a class, an object, a method as a function; threads, their values and states; a lock.
 constexpr auto hostCalls =
     std::to_array<std::string_view>({"instance?", "new", "memfn", "future", "future-call", "promise", "deliver",
 	                                 "agent", "send", "send-off", "pmap", "pcalls", "pvalues", "locking"});
-/// The host's arrays.
+/// @brief The host's arrays.
 constexpr auto arrayCalls = std::to_array<std::string_view>(
     {"aclone", "aget", "aset", "alength", "amap", "areduce", "make-array", "into-array", "to-array", "to-array-2d",
 	 "object-array", "int-array", "long-array", "short-array", "byte-array", "char-array", "float-array",
 	 "double-array", "boolean-array"});
-/// There is no metadata to read back: metadata read, given, changed and set.
+/// @brief There is no metadata to read back: metadata read, given, changed and set.
 constexpr auto metadataCalls =
     std::to_array<std::string_view>({"meta", "with-meta", "vary-meta", "alter-meta!", "reset-meta!"});
-/// One flat space of names per program.
+/// @brief One flat space of names per program.
 constexpr auto namespaceCalls = std::to_array<std::string_view>({"in-ns"});
 
 /// @brief One reason and the words of the calls it covers.

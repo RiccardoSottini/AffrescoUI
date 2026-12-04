@@ -19,9 +19,9 @@ using affresco::RunVerdict;
 
 namespace {
 
-/// A time to start the tests' clock at: milliseconds since 1970.
+/// @brief A time to start the tests' clock at: milliseconds since 1970.
 constexpr std::int64_t startTime = 1'800'000'000'000;
-/// A minute, in milliseconds.
+/// @brief A minute, in milliseconds.
 constexpr std::int64_t minute = 60'000;
 
 /// @brief Parses a run rule, `author` or `author(command)`, as the format would.
@@ -70,7 +70,7 @@ public:
 
 	affresco::RunRules run; ///< The run rules every read gives.
 	mutable int reads = 0;  ///< How often the permissions were read.
-	/// Read the document as if it had no `permissions` section, while the repository still sees one (so that the
+	/// @brief Read the document as if it had no `permissions` section, while the repository still sees one (so that the
 	/// runner may not review, and the last rows of the table are reached).
 	bool unconfigured = false;
 

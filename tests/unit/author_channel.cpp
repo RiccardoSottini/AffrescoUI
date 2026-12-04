@@ -17,7 +17,7 @@ using affresco::test::MemoryChannel;
 
 namespace {
 
-/// The refusal of a name over the bounds.
+/// @brief The refusal of a name over the bounds.
 constexpr const char* refusal = "author: at most 64 bytes, no control characters";
 
 /// @brief A screen under version control, and a channel for a peer.

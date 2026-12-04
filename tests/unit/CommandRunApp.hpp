@@ -52,7 +52,7 @@ public:
 	std::vector<Finished> finished = {}; ///< The finish() calls.
 	int allowed = 0;                     ///< The allow() calls.
 	int denied = 0;                      ///< The deny() calls.
-	/// What stateDenial() says, given the runner and the state before and after; empty: nothing is refused.
+	/// @brief What stateDenial() says, given the runner and the state before and after; empty: nothing is refused.
 	std::function<std::optional<std::string>(std::string_view, const json&, const json&)> denial = {};
 
 	/// @brief Allows everything.
@@ -116,11 +116,12 @@ class Unchecked final : public affresco::DocumentRules {
 public:
 	/// @brief Checks nothing.
 	void validate(const json& /*document*/) const override {}
-	/// @copydoc DocumentRules::findNode
+	/// @brief Finds a node by id, as the format's rules do. @param document The document.
+	/// @param id The id, without '#'. @return The node's JSON Pointer, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override {
 		return rules_.findNode(document, id);
 	}
-	/// @copydoc DocumentRules::permissions
+	/// @brief The document's permission rules, as the format reads them. @param document The document.
 	[[nodiscard]] affresco::Permissions permissions(const json& document) const override {
 		return rules_.permissions(document);
 	}

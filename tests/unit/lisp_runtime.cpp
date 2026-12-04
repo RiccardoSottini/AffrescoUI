@@ -38,7 +38,7 @@ namespace {
 
 using lispapp::App;
 
-/// What every attack's program starts from: the person's commands on keys, reaching the application's function.
+/// @brief What every attack's program starts from: the person's commands on keys, reaching the application's function.
 constexpr const char* kBase = R"lisp(
 (defn save "The persons own: reaches outside." [] (call "hit"))
 (defcommand a "Runs save." :title "A" [] (save))

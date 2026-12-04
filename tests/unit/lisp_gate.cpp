@@ -27,7 +27,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// A text of 1 MiB, doubled from one character.
+/// @brief A text of 1 MiB, doubled from one character.
 constexpr const char* kMegabyte = "(reduce (fn [text _] (str text text)) \"x\" (range 20))";
 
 /// @brief What a text costs to evaluate.
@@ -306,7 +306,7 @@ TEST_CASE("lisp attack: a program's channels, built by it, are pointed nowhere w
 	/// @brief Runs what is posted, at once.
 	class NoPeers final : public affresco::Executor {
 	public:
-		/// @copydoc Executor::post
+		/// @brief Runs the task at once. @param task The task.
 		void post(std::function<void()> task) override { task(); }
 	} noPeers;
 	const affresco::detail::ManualClock clock;

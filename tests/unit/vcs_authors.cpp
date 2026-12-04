@@ -86,7 +86,7 @@ void applied(Repository& repository, const json& revision) {
 	REQUIRE(repository.submit(revision).status == RevisionStatus::Applied);
 }
 
-/// One step of the series: what it does to a repository.
+/// @brief One step of the series: what it does to a repository.
 using Step = std::function<void(Repository&)>;
 
 /// @brief The series: program edits by two authors, a person's restore and a revert, a feature installed and its

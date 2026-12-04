@@ -32,7 +32,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// The program the second app "notes" is: the corpus's packages are made for its base (corpus.py, package_seeds()).
+/// @brief The program the second app "notes" is: the corpus's packages are made for its base (corpus.py,
+/// package_seeds()).
 constexpr const char* programScreen = R"json({"format": "affrescoui-screen", "version": 2,
 	"state": {"title": "Notes", "columns": ["To do", "Done"]},
 	"program": {"app.lisp": {"count": "(defn count [] 1)"}},

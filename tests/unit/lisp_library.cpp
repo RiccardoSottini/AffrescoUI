@@ -78,7 +78,7 @@ std::string textOf(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// A macro of the language only these tests define: its expansion calls `not` by word.
+/// @brief A macro of the language only these tests define: its expansion calls `not` by word.
 constexpr auto testMacro = std::to_array<lisp::LibraryEntry>({
     {.name = "test-unless",
 	 .source = "(defmacro test-unless [test & body] `(if (not ~test) (do ~@body)))",

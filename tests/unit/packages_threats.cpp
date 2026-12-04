@@ -27,7 +27,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// A person's app: a command that saves through a function with a control step, and one that runs a helper.
+/// @brief A person's app: a command that saves through a function with a control step, and one that runs a helper.
 constexpr const char* personsApp = R"lisp(
 (defn helper "Mine." [] 1)
 (defn save "Saves, through the application." [what] (call "hit"))
@@ -48,7 +48,7 @@ std::optional<format::AppManifest> notesApp() {
 	return app;
 }
 
-/// The author of the packages below.
+/// @brief The author of the packages below.
 constexpr const char* plugin = "plugin:helper-pack";
 
 /// @brief A package of kind "changes" from a base to a version of it: generated test data only.

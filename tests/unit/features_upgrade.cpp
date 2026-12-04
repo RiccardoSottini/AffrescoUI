@@ -176,17 +176,17 @@ public:
 	/// @brief A call with arguments.
 	/// @param arguments Its `with`.
 	explicit RecordedCall(json arguments) : arguments_(std::move(arguments)) {}
-	/// @copydoc affresco::services::Call::arguments
+	/// @brief The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
-	/// @copydoc affresco::services::Call::stopToken
+	/// @brief A token that never asks to stop.
 	std::stop_token stopToken() const noexcept override { return {}; }
-	/// @copydoc affresco::services::Call::progress
+	/// @brief Ignores progress.
 	void progress(json /*progress*/) override {}
-	/// @copydoc affresco::services::Call::event
+	/// @brief Ignores a stream's events.
 	void event(json /*event*/) override {}
-	/// @copydoc affresco::services::Call::finish
+	/// @brief Keeps the result in #answer. @param result The result.
 	void finish(json result) override { answer.result = std::move(result); }
-	/// @copydoc affresco::services::Call::fail
+	/// @brief Keeps the error's code and message in #answer. @param code A short code. @param message For people.
 	void fail(std::string code, std::string message, json /*data*/) override {
 		answer.code = std::move(code);
 		answer.message = std::move(message);

@@ -25,11 +25,11 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// Sections, groups in each, keyed rows in each group: 100 x 10 x 25 rows of two panels each, 50,000 panels.
+/// @brief Sections, groups in each, keyed rows in each group: 100 x 10 x 25 rows of two panels each, 50,000 panels.
 constexpr int sections = 100;
 constexpr int groups = 10;
 constexpr int rows = 25;
-/// Places of the state nothing reads.
+/// @brief Places of the state nothing reads.
 constexpr int spare = 400;
 
 /// @brief The screen: sections of groups of keyed rows, each row a panel and a label, and spare places of the state.

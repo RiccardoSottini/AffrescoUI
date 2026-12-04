@@ -55,7 +55,7 @@ json readFixture(const std::filesystem::path& path) {
 	return affresco::parseUntrusted(text.str());
 }
 
-/// The fixtures, by name.
+/// @brief The fixtures, by name.
 constexpr std::string_view fixtureNames[] = {"board.screen.json", "board.scenarios.json", "board.changes.json",
                                              "feature.json", "catalog.json"};
 

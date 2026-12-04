@@ -67,9 +67,9 @@ struct Peers {
 	affresco::format::Rules rules;                                               ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::fuzz::jsonTemplate()}; ///< The screen.
 	CheckedChannel agentChannel, studioChannel;                                  ///< What each peer is sent.
-	/// May propose; asks for /actions. Its limits are low enough for inputs to cross them.
+	/// @brief May propose; asks for /actions. Its limits are low enough for inputs to cross them.
 	affresco::channel::Session agent{agentChannel, versions, "agent", {}, nullptr, fuzzLimits(10, 6)};
-	/// Changes anything and reviews.
+	/// @brief Changes anything and reviews.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, nullptr, fuzzLimits(1000, 1000)};
 };
 
@@ -83,7 +83,7 @@ bool boundedAuthor(std::string_view author) {
 	       std::ranges::none_of(author, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; });
 }
 
-/// Temporary, until the commit check is fast again: the full check on commit is slower than its budget, and many
+/// @brief Temporary, until the commit check is fast again: the full check on commit is slower than its budget, and many
 /// changes in one input outlasted libFuzzer's time per input in the fuzz build. Restore 24 messages for the agent
 /// (fuzzLimits) and every line when it is fast again.
 constexpr int maxLines = 12;

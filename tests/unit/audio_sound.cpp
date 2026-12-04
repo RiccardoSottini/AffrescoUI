@@ -20,7 +20,7 @@ namespace audio = affresco::audio;
 
 namespace {
 
-/// A bar of drums and a melody line: what an agent might write.
+/// @brief A bar of drums and a melody line: what an agent might write.
 constexpr const char* groove = R"({ "tempo": 120, "tracks": [
 	{ "instrument": "kick", "steps": "x...x...x...x..." },
 	{ "instrument": "hat", "steps": "..x...x...x...x.", "volume": 0.5, "pan": 0.4 },

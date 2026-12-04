@@ -13,7 +13,7 @@ using lispapp::App;
 
 namespace {
 
-/// A person's editor, its commands on the person's keys, the buffer bound to the state.
+/// @brief A person's editor, its commands on the person's keys, the buffer bound to the state.
 constexpr const char* kEditor = R"lisp(
 (def word "A word that gives a value." 5)
 (defn shown "Shows what was evaluated." [result error proposal]

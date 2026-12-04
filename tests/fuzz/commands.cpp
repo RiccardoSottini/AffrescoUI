@@ -32,11 +32,11 @@ using affresco::json;
 
 namespace {
 
-/// The largest `arguments` the peers may send, in bytes: small, so inputs reach it.
+/// @brief The largest `arguments` the peers may send, in bytes: small, so inputs reach it.
 constexpr std::size_t maxArgumentBytes = 512;
-/// How many lines of an input are delivered.
+/// @brief How many lines of an input are delivered.
 constexpr int maxLines = 32;
-/// What a run's steps read and said, which a limited reader must never be sent.
+/// @brief What a run's steps read and said, which a limited reader must never be sent.
 constexpr const char* secret = "s3cret-value";
 
 /// @brief A Channel kept in memory that checks every message a session sends, and drops it.

@@ -23,7 +23,7 @@
 namespace affresco::bench {
 namespace {
 
-/// How many labels the bindings' screens have.
+/// @brief How many labels the bindings' screens have.
 constexpr int labels = 100;
 
 /// @brief A program: what events and bindings run, and a screen of labels bound to a function.
@@ -84,7 +84,7 @@ std::string programOfMany() {
 	return text + "(defscreen main (panel#root))\n";
 }
 
-/// How many interpreters "lisp/start" makes in a step.
+/// @brief How many interpreters "lisp/start" makes in a step.
 constexpr int starts = 1000;
 
 /// @brief "lisp/start": making an interpreter, the language's own functions with it, as every build and every host
@@ -101,8 +101,8 @@ void addStartWorkload(std::vector<Workload>& workloads) {
 	workloads.push_back(std::move(start));
 }
 
-/// The examples written as programs, each opened by "lisp/open-<app>" (and "lisp/open-<app>-json" beside its JSON
-/// version, where it has one).
+/// @brief The examples written as programs, each opened by "lisp/open-<app>" (and "lisp/open-<app>-json" beside its
+/// JSON version, where it has one).
 constexpr std::array openedApps{"arcadia", "calamaio", "code-editor", "flow",    "forge",  "haven",   "launcher",
                                 "modello", "orrery",   "sign-in",     "sinopia", "streak", "tempera", "tempo"};
 

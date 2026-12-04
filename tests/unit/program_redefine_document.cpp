@@ -15,7 +15,7 @@ using lispapp::App;
 
 namespace {
 
-/// What each test starts from: the person's commands on keys, one through a macro.
+/// @brief What each test starts from: the person's commands on keys, one through a macro.
 constexpr const char* kProgram = R"lisp(
 (defmacro twice "Gives its value twice." [x] `(str ~x ~x))
 (defn show "" [] (set "state.got" "one"))

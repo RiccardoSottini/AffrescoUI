@@ -553,7 +553,7 @@ TEST_CASE("audio: a voice's spectrum is of what it last played, and all 0 unless
 TEST_CASE("audio: an equaliser turns its band's frequencies up or down, and leaves the others") {
 	Engine engine(manual());
 	std::string error;
-	/// The peak of a tone through an equaliser, once the filter has settled.
+	/// @brief The peak of a tone through an equaliser, once the filter has settled.
 	const auto peakThrough = [&](float frequency, std::vector<EqualizerBand> bands) {
 		const auto voice = engine.play(Source::tone(frequency, 1, 0.25F), {}, error);
 		REQUIRE(voice);

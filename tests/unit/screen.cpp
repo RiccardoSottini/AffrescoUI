@@ -92,7 +92,7 @@ struct TemporaryFolder {
 		std::filesystem::remove_all(path, ignored);
 	}
 
-	/// The folder: unique to this process, so parallel runs don't meet.
+	/// @brief The folder: unique to this process, so parallel runs don't meet.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-unit-" + std::to_string(_getpid()));

@@ -41,7 +41,7 @@ std::vector<std::string> linesOf(const TextModel& model) {
 	return out;
 }
 
-/// The line a large source file is made of, in the tests of size.
+/// @brief The line a large source file is made of, in the tests of size.
 constexpr std::string_view kSourceLine =
     "    const value = compute(first, second) + offset; // a line of a large source file\n";
 

@@ -18,9 +18,9 @@
 
 namespace {
 
-/// Temporary, until the commit check is fast again: each scenario loads the template, whose full check is slower than
-/// its budget, so a file of many scenarios outlasted libFuzzer's time per input in the fuzz build (a template's file
-/// of 28 took 76 s). Play every scenario when it is fast again.
+/// @brief Temporary, until the commit check is fast again: each scenario loads the template, whose full check is slower
+/// than its budget, so a file of many scenarios outlasted libFuzzer's time per input in the fuzz build (a template's
+/// file of 28 took 76 s). Play every scenario when it is fast again.
 constexpr std::size_t playedScenarios = 2;
 
 /// @brief The JSON template's text, which every scenario plays on.

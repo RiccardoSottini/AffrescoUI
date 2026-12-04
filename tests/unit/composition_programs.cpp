@@ -229,8 +229,8 @@ std::shared_ptr<TestCall> composeThroughService(affresco::vcs::Repository& repos
 	return call;
 }
 
-/// The record a proof of the picker into the JSON host gave before proofs took a program's source, byte for byte:
-/// installed records carry it, so a JSON host's must not change.
+/// @brief The record a proof of the picker into the JSON host gave before proofs took a program's source, byte for
+/// byte: installed records carry it, so a JSON host's must not change.
 constexpr std::string_view recordBeforeText = R"json(
 	{
 		"release": "1.0.0",

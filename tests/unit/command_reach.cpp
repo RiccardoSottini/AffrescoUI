@@ -31,29 +31,29 @@ public:
 		specs_["write"] = {
 		    .name = "write", .effect = services::Effect::Write, .arguments = {}, .about = "writes a file"};
 	}
-	/// @copydoc Services::load
+	/// @brief Loads nothing: its services are fixed. @return No refusals.
 	[[nodiscard]] std::vector<std::string> load(const json& /*section*/) override { return {}; }
-	/// @copydoc Services::method
+	/// @brief A method of `files`, or nullptr. @param service The service's name. @param name The method's name.
 	[[nodiscard]] const services::MethodSpec* method(std::string_view service, std::string_view name) const override {
 		if(service != "files") return nullptr;
 		const auto it = specs_.find(std::string(name));
 		return it == specs_.end() ? nullptr : &it->second;
 	}
-	/// @copydoc Services::invoke
+	/// @brief Starts no call. @return Always an error.
 	[[nodiscard]] std::optional<std::string> invoke(std::string_view /*service*/, std::string_view /*name*/,
 	                                                std::shared_ptr<services::Call> /*call*/) override {
 		return "not here";
 	}
-	/// @copydoc Services::subscribe
+	/// @brief Starts no subscription: there are no streams. @return Always an error.
 	[[nodiscard]] std::optional<std::string> subscribe(std::string_view /*service*/, std::string_view /*stream*/,
 	                                                   std::shared_ptr<services::Call> /*call*/) override {
 		return "no streams";
 	}
-	/// @copydoc Services::status
+	/// @brief No service's state: an empty object.
 	[[nodiscard]] json status() const override { return json::object(); }
-	/// @copydoc Services::onStatus
+	/// @brief Ignores the callback: no state ever changes.
 	void onStatus(std::function<void()> /*callback*/) override {}
-	/// @copydoc Services::onRequest
+	/// @brief Ignores the handler: no service sends requests.
 	void onRequest(services::RequestHandler /*handler*/) override {}
 
 private:

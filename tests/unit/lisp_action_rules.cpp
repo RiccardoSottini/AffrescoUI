@@ -62,7 +62,7 @@ struct Fixture {
 	Repository repository; ///< The history.
 };
 
-/// The only rule the apps that moved from JSON kept: agents' changes to the actions are reviewed.
+/// @brief The only rule the apps that moved from JSON kept: agents' changes to the actions are reviewed.
 constexpr const char* kAskActions = R"p({:ask ["agent(/actions)"] :reviewers ["studio"]})p";
 
 } // namespace

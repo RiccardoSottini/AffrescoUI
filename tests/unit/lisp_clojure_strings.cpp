@@ -56,7 +56,7 @@ std::string errorOf(std::string_view text) {
 /// @return true if it does.
 bool failsSaying(std::string_view text, std::string_view says) { return errorOf(text).contains(says); }
 
-/// What `split`, `replace` and `replace-first` say when given a regular expression.
+/// @brief What `split`, `replace` and `replace-first` say when given a regular expression.
 constexpr std::string_view regularExpression = "a regular expression (#\"...\") isn't in this language";
 
 /// @brief Calls a function of the language on texts, outside any program, timing it.

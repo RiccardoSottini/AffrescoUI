@@ -15,7 +15,7 @@ using affresco::json;
 
 namespace {
 
-/// How many links the chains have: far more than a thread's stack would take, one inside the other.
+/// @brief How many links the chains have: far more than a thread's stack would take, one inside the other.
 constexpr int links = 100000;
 
 } // namespace

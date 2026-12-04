@@ -145,7 +145,7 @@ json screenTemplate(const std::string& name) {
 	return document;
 }
 
-/// The templates (examples/templates.json).
+/// @brief The templates (examples/templates.json).
 constexpr auto templates = std::to_array<const char*>(
     {"kanban", "smart-home", "music-player", "code-editor", "habit-tracker", "sign-in", "launcher"});
 
@@ -489,7 +489,7 @@ TEST_CASE("checker: limits keep a hostile document cheap") {
 
 namespace {
 
-/// Keys in each wide object, and items in each long list, of the tests below: enough that looking through those
+/// @brief Keys in each wide object, and items in each long list, of the tests below: enough that looking through those
 /// before each one costs seconds.
 constexpr int wideCount = 100000;
 
@@ -571,7 +571,7 @@ void checkWide(const std::vector<WideCase>& cases) {
 	}
 }
 
-/// The screen's root, for documents whose sections are what is checked.
+/// @brief The screen's root, for documents whose sections are what is checked.
 const std::string panel = R"("root": {"type": "panel", "id": "main"})";
 
 } // namespace

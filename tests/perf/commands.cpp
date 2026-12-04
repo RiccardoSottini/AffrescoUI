@@ -24,7 +24,7 @@ namespace affresco::bench {
 
 namespace {
 
-/// The cards on the board, in its three sizes.
+/// @brief The cards on the board, in its three sizes.
 constexpr std::array<int, 3> boardSizes = {100, 400, 1600};
 
 /// @brief A peer's end of a channel: keeps the last message the screen sent, and counts what it was sent.

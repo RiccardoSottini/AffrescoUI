@@ -49,8 +49,8 @@ void judgeBoth(const affresco::format::Rules& kept, const json& before, const js
 	CHECK(corpus::outcomeOf([&] { kept.validate(after); }) == valid);
 }
 
-/// One document in how many the corpus tests judge: in eight, in 24 under a sanitizer, which runs them many times
-/// slower (AFFRESCOUI_FULL_CORPUS=1 judges all of them).
+/// @brief One document in how many the corpus tests judge: in eight, in 24 under a sanitizer, which runs them many
+/// times slower (AFFRESCOUI_FULL_CORPUS=1 judges all of them).
 constexpr std::size_t sampleEvery = affresco::test::underSanitizer() ? 24 : 8;
 
 } // namespace

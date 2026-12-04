@@ -23,7 +23,7 @@ using affresco::format::detail::pluralCategory;
 
 namespace {
 
-/// 2026-03-14 15:09:26 UTC, in milliseconds since 1970.
+/// @brief 2026-03-14 15:09:26 UTC, in milliseconds since 1970.
 constexpr double saturdayAfternoon = 1773500966000.0;
 
 /// @brief Makes the parameters of a message.

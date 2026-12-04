@@ -33,7 +33,7 @@ namespace audio = affresco::audio;
 
 namespace {
 
-/// A picture an agent could write: a moon over the sea, at night.
+/// @brief A picture an agent could write: a moon over the sea, at night.
 constexpr const char* moonSea =
     R"(<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">)"
     R"(<rect width="40" height="30" fill="#0b1640"/><circle cx="28" cy="8" r="5" fill="#f4f1c9"/>)"

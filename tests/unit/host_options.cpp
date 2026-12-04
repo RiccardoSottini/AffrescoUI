@@ -14,7 +14,7 @@
 
 namespace {
 
-/// The usage the Launcher prints for an argument it doesn't know.
+/// @brief The usage the Launcher prints for an argument it doesn't know.
 constexpr const char* usage =
     "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "

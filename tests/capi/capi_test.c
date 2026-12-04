@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The C API's test, compiled as C11: every function of affresco/affresco.h, headless, in a hidden window and
- * embedded in a context of its own, plus the argument checks. Usage: affrescoui_capi_test <scratch folder>.
+ * embedded in a context of its own, plus the argument checks. Usage: `affrescoui_capi_test <scratch folder>`.
  */
 
 #ifndef _WIN32
@@ -63,7 +63,7 @@ typedef struct Seen {
 	afr_screen* quit; /**< A screen the task quits, or NULL. */
 } Seen;
 
-/** @brief A native action: counts it. */
+/** @brief A native action: counts it. @param user The Seen. @param action Its name. @param sender The node's id. */
 static void onAction(void* user, const char* action, const char* sender) {
 	Seen* seen = (Seen*)user;
 	CHECK(strcmp(action, "hostAction") == 0);
@@ -71,12 +71,15 @@ static void onAction(void* user, const char* action, const char* sender) {
 	++seen->actions;
 }
 
-/** @brief An event: counts the ones named "clicked". */
+/** @brief An event: counts the ones named "clicked". @param user The Seen. @param event The event, as JSON. */
 static void onEvent(void* user, const char* event) {
 	if(strstr(event, "clicked") != NULL) ++((Seen*)user)->events;
 }
 
-/** @brief The native function "double": returns twice its n. */
+/**
+ * @brief The native function "double": returns twice its n.
+ * @param user The Seen. @param arguments Its arguments, as JSON. @param call Where the answer goes.
+ */
 static void onDouble(void* user, const char* arguments, afr_call* call) {
 	const char* n = strstr(arguments, "\"n\":");
 	const int value = n != NULL ? atoi(n + 4) : 0;
@@ -87,21 +90,24 @@ static void onDouble(void* user, const char* arguments, afr_call* call) {
 	++((Seen*)user)->calls;
 }
 
-/** @brief The native function "broken": fails. */
+/**
+ * @brief The native function "broken": fails.
+ * @param user The Seen. @param arguments Unread. @param call The call it fails.
+ */
 static void onBroken(void* user, const char* arguments, afr_call* call) {
 	(void)arguments;
 	CHECK_OK(afr_call_fail(call, "no disk"));
 	++((Seen*)user)->calls;
 }
 
-/** @brief A posted task: counts itself, and quits a window screen if asked. */
+/** @brief A posted task: counts itself, and quits a window screen if asked. @param user The Seen. */
 static void task(void* user) {
 	Seen* seen = (Seen*)user;
 	++seen->tasks;
 	if(seen->quit != NULL) CHECK_OK(afr_screen_quit(seen->quit));
 }
 
-/** @brief Clicks at a point. */
+/** @brief Clicks at a point. @param screen The screen. @param x Across, in window units. @param y Down. */
 static void click(afr_screen* screen, double x, double y) {
 	CHECK_OK(afr_screen_mouse(screen, AFR_MOUSE_ENTER, x, y, 0, 0));
 	CHECK_OK(afr_screen_mouse(screen, AFR_MOUSE_MOVE, x, y, 0, 0));
@@ -109,7 +115,10 @@ static void click(afr_screen* screen, double x, double y) {
 	CHECK_OK(afr_screen_mouse(screen, AFR_MOUSE_RELEASE, x, y, 0, 0));
 }
 
-/** @brief Checks that the state at a path is some JSON text. */
+/**
+ * @brief Checks that the state at a path is some JSON text.
+ * @param screen The screen. @param path The path. @param expected The JSON text it should be.
+ */
 static void expectState(afr_screen* screen, const char* path, const char* expected) {
 	char* json = NULL;
 	CHECK_OK(afr_screen_get_state(screen, path, &json));
@@ -171,7 +180,7 @@ static void testGlobals(void) {
 	afr_screen_destroy(screen);
 }
 
-/** @brief The state, revisions and document calls. */
+/** @brief The state, revisions and document calls. @param screen A screen of the test's document. */
 static void testState(afr_screen* screen) {
 	char* json = NULL;
 	expectState(screen, "count", "1");
@@ -201,7 +210,7 @@ static void testState(afr_screen* screen) {
 	CHECK(afr_screen_replace_document(screen, "[1]", 3) != AFR_OK);
 }
 
-/** @brief Registers the callbacks. */
+/** @brief Registers the callbacks. @param screen The screen. @param seen What they count into. */
 static void registerCallbacks(afr_screen* screen, Seen* seen) {
 	CHECK_OK(afr_screen_on_action(screen, "hostAction", onAction, seen));
 	CHECK(afr_screen_on_action(screen, "hostAction", NULL, seen) == AFR_ERROR_ARGUMENT);
@@ -211,7 +220,10 @@ static void registerCallbacks(afr_screen* screen, Seen* seen) {
 	CHECK(afr_screen_on_call(screen, NULL, onBroken, seen) == AFR_ERROR_ARGUMENT);
 }
 
-/** @brief Input: the clicks reach the callbacks, keys, text and scrolling are taken, bad input is refused. */
+/**
+ * @brief Input: the clicks reach the callbacks, keys, text and scrolling are taken, bad input is refused.
+ * @param screen A screen with the callbacks registered. @param seen What they count into.
+ */
 static void testInput(afr_screen* screen, Seen* seen) {
 	click(screen, 10, 10);
 	CHECK(seen->actions == 1 && strcmp(seen->sender, "go") == 0);
@@ -239,7 +251,10 @@ static void testInput(afr_screen* screen, Seen* seen) {
 	CHECK(afr_screen_post(screen, NULL, NULL) == AFR_ERROR_ARGUMENT);
 }
 
-/** @brief Draws a picture and checks its size, and that the first button shows at the top left. */
+/**
+ * @brief Draws a picture and checks its size, and that the first button shows at the top left.
+ * @param screen The screen. @param width The width it should have, in pixels. @param height Its height.
+ */
 static void testPicture(afr_screen* screen, int width, int height) {
 	int w = 0, h = 0;
 	uint8_t* rgba = NULL;
@@ -253,7 +268,10 @@ static void testPicture(afr_screen* screen, int width, int height) {
 	CHECK(afr_screen_render_rgba(screen, NULL, &h, &rgba) == AFR_ERROR_ARGUMENT);
 }
 
-/** @brief A headless screen from a file: everything but the window and the host's context. */
+/**
+ * @brief A headless screen from a file: everything but the window and the host's context.
+ * @param folder The scratch folder: the file and the sockets go there.
+ */
 static void testHeadless(const char* folder) {
 	char path[1024];
 	snprintf(path, sizeof path, "%s/test.screen.json", folder);
@@ -314,7 +332,7 @@ static void testWindow(void) {
 	afr_screen_destroy(screen);
 }
 
-/** @brief Looks GL functions up for the embedded screen. */
+/** @brief Looks GL functions up for the embedded screen. @param name The function's name. @return Its address. */
 static void* loadGl(const char* name) {
 	GLFWglproc proc = glfwGetProcAddress(name);
 	void* address; /* ISO C has no cast from a function pointer to an object pointer: copy its bytes */
@@ -375,10 +393,10 @@ typedef struct Reentry {
 	int destroyed;      /**< Whether the action destroyed the screen. */
 } Reentry;
 
-/** @brief A task posted from inside a task: counts itself. */
+/** @brief A task posted from inside a task: counts itself. @param user The Reentry. */
 static void innerTask(void* user) { ++((Reentry*)user)->inner; }
 
-/** @brief A task that posts another and steps the screen again, inside the step running it. */
+/** @brief A task that posts another and steps the screen again, inside the step running it. @param user The Reentry. */
 static void steppingTask(void* user) {
 	Reentry* reentry = (Reentry*)user;
 	++reentry->outer;
@@ -387,7 +405,10 @@ static void steppingTask(void* user) {
 	CHECK(reentry->inner == 1); /* the nested step ran the task posted since */
 }
 
-/** @brief A native action that destroys its own screen. */
+/**
+ * @brief A native action that destroys its own screen.
+ * @param user The Reentry. @param action Unread. @param sender Unread.
+ */
 static void destroyingAction(void* user, const char* action, const char* sender) {
 	(void)action;
 	(void)sender;
@@ -396,7 +417,10 @@ static void destroyingAction(void* user, const char* action, const char* sender)
 	reentry->destroyed = 1;
 }
 
-/** @brief A headless screen of the test document, whose native action is "hostAction"; NULL if it fails. */
+/**
+ * @brief A headless screen of the test document, whose native action is "hostAction"; NULL if it fails.
+ * @param socketDirectory The socket folder, or NULL for the default.
+ */
 static afr_screen* headlessScreen(const char* socketDirectory) {
 	afr_options options;
 	CHECK_OK(afr_options_init(&options));
@@ -430,7 +454,10 @@ static void testReentry(void) {
 }
 
 #ifndef _WIN32
-/** @brief The socket folder: a link to a folder is refused; a folder of this user's at 0755 works and ends at 0700. */
+/**
+ * @brief The socket folder: a link to a folder is refused; a folder of this user's at 0755 works and ends at 0700.
+ * @param scratch The scratch folder, where both are made.
+ */
 static void testSocketFolder(const char* scratch) {
 	char folder[1024], link[1024], socket[1100];
 	snprintf(folder, sizeof folder, "%s/private", scratch);
@@ -458,7 +485,10 @@ static void testSocketFolder(const char* scratch) {
 }
 #endif
 
-/** @brief Runs the tests. @return 0 if they all pass. */
+/**
+ * @brief Runs the tests.
+ * @param argc 2. @param argv The program, then the scratch folder. @return 0 if they all pass.
+ */
 int main(int argc, char** argv) {
 	if(argc != 2) {
 		fprintf(stderr, "usage: affrescoui_capi_test <scratch folder>\n");

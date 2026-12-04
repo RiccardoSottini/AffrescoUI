@@ -23,7 +23,7 @@ namespace intelligence = affresco::intelligence;
 
 namespace {
 
-/// The most tokens a provider's count is read as.
+/// @brief The most tokens a provider's count is read as.
 constexpr long long mostTokens = 1LL << 40;
 
 /// @brief Reads a body as an answer of one kind, checking what it reads to.

@@ -153,7 +153,7 @@ TEST_CASE("format: the camera step snaps to a view, frames, switches the project
 	auto* scene = dynamic_cast<SceneView*>(screen.find("viewport"));
 	REQUIRE(scene);
 
-	/// Runs an action and lets the step's deferred move run.
+	/// @brief Runs an action and lets the step's deferred move run.
 	const auto press = [&](const char* action) {
 		screen.runAction(action, *scene);
 		clock.advance(1);
@@ -234,7 +234,7 @@ TEST_CASE("format: the transform step moves the selection with the pointer, and 
 	REQUIRE(screen.applyRevision(R"({"set": {"/state/view/selection": ["cube"]}})", &error));
 	window->render();
 
-	/// Runs an action and lets the step's deferred work run.
+	/// @brief Runs an action and lets the step's deferred work run.
 	const auto press = [&](const char* action) {
 		screen.runAction(action, *scene);
 		clock.advance(1);
@@ -245,7 +245,7 @@ TEST_CASE("format: the transform step moves the selection with the pointer, and 
 	press("grab");
 	CHECK(scene->transforming());
 	window->routeMouseMove({middle.x + 60.0f, middle.y});
-	/// Where the last report moved the cube to: a preview is drawn and reported, and the document applies it.
+	/// @brief Where the last report moved the cube to: a preview is drawn and reported, and the document applies it.
 	const auto moved = [&] { return state(screen)["moved"]["nodes"][0]["translation"]; };
 	CHECK(moved()[0].get<double>() > 0.5);
 	CHECK(moved()[1].get<double>() == doctest::Approx(0.0)); // held to x

@@ -76,7 +76,7 @@ public:
 	std::vector<affresco::ConsoleRequest> requests; ///< Every evaluate() call.
 	std::size_t lookups = 0;                        ///< Calls of names() and describe().
 	std::vector<affresco::ConsoleName> known;       ///< The names it knows, sorted.
-	/// What evaluate() gives; by default each request's text as its one value.
+	/// @brief What evaluate() gives; by default each request's text as its one value.
 	std::function<affresco::ConsoleResult(const affresco::ConsoleRequest&)> answer;
 
 	/// @brief Has it a program. @return program.

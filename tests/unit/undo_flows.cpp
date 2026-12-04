@@ -91,7 +91,7 @@ struct Peer {
 /// @return `{file: {name: text}}`.
 json programOf(const affresco::VersionControl& versions) { return versions.sourceDocument()["program"]; }
 
-/// A program of three definitions, a command with keywords, and a screen.
+/// @brief A program of three definitions, a command with keywords, and a screen.
 constexpr const char* program = R"lisp((def greeting "The greeting." "Hello")
 (def farewell "The farewell." "Bye")
 (defcommand save "Saves." :title "Save" :category "File" [] nil)

@@ -22,7 +22,7 @@ using affresco::json;
 
 namespace {
 
-/// Bytes shaped as UTF-8 that no decoder gives: an overlong form (E0 80 80), a surrogate (ED A0 80), and
+/// @brief Bytes shaped as UTF-8 that no decoder gives: an overlong form (E0 80 80), a surrogate (ED A0 80), and
 /// U+110000 (F4 90 80 80).
 constexpr std::string_view shapedOnly = "a\xE0\x80\x80"
                                         "b\xED\xA0\x80"

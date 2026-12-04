@@ -30,7 +30,7 @@ using affresco::json;
 
 namespace {
 
-/// Longest error message, without its place: what it quotes of the text is cut short.
+/// @brief Longest error message, without its place: what it quotes of the text is cut short.
 constexpr std::size_t maxMessage = 512;
 
 /// @brief Low limits, so that inputs reach them and each run stays short.

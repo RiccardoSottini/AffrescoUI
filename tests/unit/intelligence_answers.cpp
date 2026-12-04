@@ -26,7 +26,7 @@ using agentharness::toolUse;
 
 namespace {
 
-/// The most tokens an answer's count is read as (Providers.cpp's bound).
+/// @brief The most tokens an answer's count is read as (Providers.cpp's bound).
 constexpr long long maxReported = 1LL << 40;
 
 /// @brief A Messages API answer reporting a count of tokens written.

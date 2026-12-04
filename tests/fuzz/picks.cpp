@@ -16,7 +16,7 @@ using affresco::json;
 
 namespace {
 
-/// The most bytes of the block: its header, then 4 picks of at most 12 KiB each and a line break.
+/// @brief The most bytes of the block: its header, then 4 picks of at most 12 KiB each and a line break.
 constexpr std::size_t mostBlock = 64 + affresco::intelligence::maxPicks * (affresco::intelligence::maxPickBlock + 1);
 
 /// @brief A small document with a program, built nodes and a state that a pick must never bring.

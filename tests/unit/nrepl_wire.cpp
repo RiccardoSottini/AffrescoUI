@@ -70,8 +70,8 @@ struct Wire {
 	std::unique_ptr<EditorListener> listener; ///< The wire under test (destroyed before the records).
 };
 
-/// How long a wait the wire must not make may take, at most: half the shortest one it could make (a write may wait
-/// 10 s, a read 60 s). A loaded or instrumented machine is still far within it, and a wait still far beyond it.
+/// @brief How long a wait the wire must not make may take, at most: half the shortest one it could make (a write may
+/// wait 10 s, a read 60 s). A loaded or instrumented machine is still far within it, and a wait still far beyond it.
 constexpr auto promptly = 5s;
 
 /// @brief Sends bytes from a client. @param client It. @param bytes They.

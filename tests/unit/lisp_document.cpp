@@ -29,7 +29,7 @@ namespace notation = affresco::notation;
 
 namespace {
 
-/// A program: a function, a command with a comment, a shortcut whose address holds a slash, and a screen.
+/// @brief A program: a function, a command with a comment, a shortcut whose address holds a slash, and a screen.
 constexpr const char* kProgram = R"lisp(;;; app.lisp --- the fixture
 
 ;; The rooms.
@@ -51,7 +51,7 @@ constexpr const char* kProgram = R"lisp(;;; app.lisp --- the fixture
   (column#list ~@(map card rooms) (label#title :text "Hello")))
 )lisp";
 
-/// A screen's permissions that send agents' changes to review.
+/// @brief A screen's permissions that send agents' changes to review.
 constexpr const char* kGoverned = R"lisp((defn card "One." [] `(label#title :text "Hello"))
 (defn helper "Only a function." [] 1)
 (defcommand save "Saves." :title "Save" [] nil)

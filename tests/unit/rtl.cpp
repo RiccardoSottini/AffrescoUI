@@ -29,7 +29,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// A label whose shown text (its icon's character, a space and the text) the test reads.
+/// @brief A label whose shown text (its icon's character, a space and the text) the test reads.
 struct ShownLabel : Label {
 	using Label::Label;
 	using Label::shown;

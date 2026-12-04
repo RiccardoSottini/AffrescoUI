@@ -104,7 +104,7 @@ void addAsset(json& package, const std::string& name, const std::string& bytes) 
 	package["base"]["delta"].push_back({{"op", "remove"}, {"path", "/assets"}});
 }
 
-/// A small SVG: generated test data only.
+/// @brief A small SVG: generated test data only.
 constexpr std::string_view dot = R"(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>)";
 
 } // namespace

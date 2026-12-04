@@ -616,7 +616,7 @@ TEST_CASE("lisp: a program is split into entries, its text kept exactly") {
 
 namespace {
 
-/// A program with a definition of each kind, for the tests of what it builds.
+/// @brief A program with a definition of each kind, for the tests of what it builds.
 constexpr const char* roomsProgram = R"lisp(
 (defn card "One room." [room]
   `(panel :id ~(str "room-" (:id room))

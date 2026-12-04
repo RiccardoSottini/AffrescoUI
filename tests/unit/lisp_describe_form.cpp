@@ -12,7 +12,7 @@ using lispapp::App;
 
 namespace {
 
-/// The person's commands that ask about texts, on their keys.
+/// @brief The person's commands that ask about texts, on their keys.
 constexpr const char* kAsks = R"lisp(
 (defn helper "Is there already." [] 1)
 (defcommand look "Asks about a definition and an expression." :title "L" []

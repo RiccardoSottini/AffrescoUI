@@ -27,10 +27,10 @@ using featureapp::wordCount;
 
 namespace {
 
-/// The feature's file, as the program that runs names it (lisp::effectiveProgram()).
+/// @brief The feature's file, as the program that runs names it (lisp::effectiveProgram()).
 constexpr const char* featureFile = "features/wordCount/feature.lisp";
 
-/// What the run-time check says, the start of it.
+/// @brief What the run-time check says, the start of it.
 constexpr const char* ledHere = R"(the feature "wordCount" led here)";
 
 /// @brief An app whose own program holds the feature's file, as the program that runs names it: no composition

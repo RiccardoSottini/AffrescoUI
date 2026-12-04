@@ -25,7 +25,7 @@ using affresco::Screen;
 
 namespace {
 
-/// A screen with one title, whose agent's changes wait for review.
+/// @brief A screen with one title, whose agent's changes wait for review.
 constexpr const char* appScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"permissions": { "reviewers": ["studio"], "ask": ["agent"] },
@@ -103,7 +103,7 @@ void writeText(const std::filesystem::path& file, const std::string& text) {
 	std::ofstream(file, std::ios::binary) << text;
 }
 
-/// A program whose card is a definition of its own, and an action that asks the host for a source.
+/// @brief A program whose card is a definition of its own, and an action that asks the host for a source.
 constexpr const char* lispApp = R"lisp((defview card "A card." []
   `(column#card :width 120 :height 40
      (label#cardTitle :text "Card" :width 120 :height 20)))
@@ -156,7 +156,8 @@ json askForSource(Screen& screen, affresco::Window& window, const host::ChangesW
 	return stateOf(*changes.opened());
 }
 
-/// A screen with a title and a subtitle, which the person's studio changes directly, and an agent only by proposal.
+/// @brief A screen with a title and a subtitle, which the person's studio changes directly, and an agent only by
+/// proposal.
 constexpr const char* twoLabelsScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"permissions": { "allow": ["studio"], "ask": ["agent"] },
@@ -165,7 +166,8 @@ constexpr const char* twoLabelsScreen = R"json({
 		{ "id": "title", "type": "label", "text": "One" },
 		{ "id": "subtitle", "type": "label", "text": "Small" }] } })json";
 
-/// The same, with an assistant: the action an app's assistant starts a request with, which keeps what it was asked.
+/// @brief The same, with an assistant: the action an app's assistant starts a request with, which keeps what it was
+/// asked.
 constexpr const char* assistantScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"permissions": { "allow": ["studio"], "ask": ["agent"] },

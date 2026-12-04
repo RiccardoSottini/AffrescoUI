@@ -32,7 +32,7 @@ using agentharness::Harness;
 
 namespace {
 
-/// What a fake server answers: a body or a failure.
+/// @brief What a fake server answers: a body or a failure.
 using Answer = std::variant<std::string, network::Failure>;
 
 /// @brief A Chat Completions answer with text only, no tool call.

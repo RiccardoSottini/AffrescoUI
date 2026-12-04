@@ -23,7 +23,7 @@
 namespace affresco::bench {
 namespace {
 
-/// The nodes of each chain in a scene: well within a scene's depth limit (64).
+/// @brief The nodes of each chain in a scene: well within a scene's depth limit (64).
 constexpr std::size_t chainLength = 16;
 
 /// @brief A scene shaped like a large glTF import: half its nodes in chains (each under the one before), half side
@@ -70,13 +70,13 @@ std::vector<Workload> sceneWorkloads(Context& /*context*/) {
 
 #ifdef AFFRESCOUI_BENCH_AUDIO
 
-/// The frames of one mixed block, as a device asks for them.
+/// @brief The frames of one mixed block, as a device asks for them.
 constexpr std::size_t blockFrames = 512;
-/// The voices mixed at once.
+/// @brief The voices mixed at once.
 constexpr std::size_t mixedVoices = 32;
-/// The seconds mixed in a step.
+/// @brief The seconds mixed in a step.
 constexpr std::size_t mixedSeconds = 10;
-/// Frames per second of the mix.
+/// @brief Frames per second of the mix.
 constexpr std::uint32_t sampleRate = 48000;
 
 /// @brief Blocks of 512 frames in some seconds at 48 kHz. @param seconds Them. @return The blocks.

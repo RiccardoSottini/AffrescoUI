@@ -51,7 +51,7 @@ struct DataFolder {
 		std::filesystem::remove_all(path, ignored);
 	}
 
-	/// The folder: unique to this process.
+	/// @brief The folder: unique to this process.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-intelligence-" + std::to_string(_getpid()));

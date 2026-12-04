@@ -20,7 +20,7 @@ using affresco::json;
 
 namespace {
 
-/// The most replies one input plays: past a request's 256, so the oldest go.
+/// @brief The most replies one input plays: past a request's 256, so the oldest go.
 constexpr std::size_t mostReplies = 300;
 
 /// @brief A screen that asks, and copies the "requests" variable into its state.
