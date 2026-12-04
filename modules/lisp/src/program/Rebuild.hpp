@@ -47,8 +47,8 @@ struct DefinitionBuilt {
 using NameIndex = std::flat_map<std::string_view, std::size_t, std::less<>>;      ///< Places by name (sorted arrays).
 using NameUsers = std::flat_multimap<std::string_view, std::size_t, std::less<>>; ///< Users by name (sorted arrays).
 #else
-using NameIndex = std::map<std::string_view, std::size_t, std::less<>>;      ///< Places by name (no <flat_map> here).
-using NameUsers = std::multimap<std::string_view, std::size_t, std::less<>>; ///< Users by name (no <flat_map> here).
+using NameIndex = std::map<std::string_view, std::size_t, std::less<>>;      ///< Places by name (no `<flat_map>` here).
+using NameUsers = std::multimap<std::string_view, std::size_t, std::less<>>; ///< Users by name (no `<flat_map>` here).
 #endif
 
 /// @brief What a build kept of each definition, in the order the build ran them (macros, then the rest, each in the

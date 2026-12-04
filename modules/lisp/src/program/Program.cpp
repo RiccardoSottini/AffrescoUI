@@ -297,7 +297,8 @@ private:
 
 	std::size_t depth_ = 0; ///< How deep in brackets the tokens are.
 	std::size_t forms_ = 0; ///< The forms started at the top level.
-	bool prefixed_ = false; ///< After 'x, `x or ~x at the top: the form it prefixes is the same form.
+	bool prefixed_ = false; ///< After a prefix (a quote, a backquote, `~` or `~@`) at the top: the form it prefixes is
+	                        ///< the same form.
 	bool wantHead_ = false; ///< The token after the first form's own "(".
 	std::string_view head_; ///< The first form's head.
 };
