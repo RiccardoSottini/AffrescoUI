@@ -61,12 +61,18 @@ bool same(const TokenizedLine& a, const TokenizedLine& b) {
 
 } // namespace
 
+/// @brief Silences the log and loads the shipped languages before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	static_cast<void>(shipped());
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: tokenizes the input's text, line by line, in the language its first byte picks.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	if(size == 0) return 0;
 	const std::shared_ptr<const Language>& language = shipped()[data[0] % shipped().size()];

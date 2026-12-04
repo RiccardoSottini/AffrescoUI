@@ -155,11 +155,17 @@ affresco::TextPosition run(affresco::TextModel& model, Reader& reader) {
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: runs the input's commands on a text model, then undoes and redoes them all.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	Reader reader{affresco::fuzz::text(data, size)};
 	affresco::TextModel model;

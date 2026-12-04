@@ -44,6 +44,10 @@ void checkModel(TerminalModel& model) {
 
 } // namespace
 
+/// @brief libFuzzer's entry point: writes the input to a terminal that its first three bytes shape.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::string_view input = affresco::fuzz::text(data, size);
 	if(input.size() < 3) return 0;

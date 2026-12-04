@@ -51,11 +51,17 @@ void check(const affresco::services::GlobList& globs, const affresco::services::
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: compiles the input's glob list and ignore rules, then matches its paths.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::string_view input = affresco::fuzz::text(data, size);
 	const std::string_view list = until(input), ignore = until(input);

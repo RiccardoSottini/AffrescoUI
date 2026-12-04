@@ -319,7 +319,8 @@ inline void unfilter(std::vector<std::uint8_t>& data, std::size_t stride, std::s
 
 /// @brief What a PNG's chunks say: its header's numbers and its compressed image data.
 struct Chunks {
-	std::uint32_t width = 0, height = 0; ///< In pixels.
+	/// @brief The width, in pixels.
+	std::uint32_t width = 0, height = 0; ///< The height, in pixels.
 	std::size_t channels = 0;            ///< 3 (RGB) or 4 (RGBA).
 	std::vector<std::uint8_t> data;      ///< The IDAT chunks, joined.
 };

@@ -27,8 +27,8 @@ using affresco::services::SyntaxSpan;
 
 constexpr std::size_t maxEdits = 32; ///< Edits applied from one input, at most.
 
-/// @brief Reads a text kept whole, a few bytes at a time (as an editor's chunks are).
-/// @param text The text.
+/// @brief A reader of a text kept whole that gives a few bytes at a time (as an editor's chunks are).
+/// @param text The text, which must outlive the reader.
 affresco::services::SyntaxReader readerOf(const std::string& text) {
 	return [&text](std::size_t byte, SyntaxPoint) { return std::string_view(text).substr(byte, 7); };
 }
@@ -87,11 +87,17 @@ bool same(const std::vector<SyntaxSpan>& a, const std::vector<SyntaxSpan>& b) {
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: parses the input's text in the language its first byte picks, again after each edit.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	if(size == 0) return 0;
 	const std::vector<std::string> languages = SyntaxDocument::languages();

@@ -89,11 +89,17 @@ void checkDrawn(std::u32string_view text) {
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: shapes, measures, wraps and draws the input's text.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const float width = size > 0 ? 8.0f + static_cast<float>(data[0]) * 4.0f : 240.0f;
 	const std::u32string text = affresco::detail::fromUtf8(affresco::fuzz::text(data, size));

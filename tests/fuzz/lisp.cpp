@@ -296,10 +296,6 @@ void heldToItsAuthority(std::string_view text) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point: builds the input and runs it at the top level.
-/// @param data The input.
-/// @param size Its size.
-/// @return 0.
 namespace {
 
 /// @brief The forms at a position of any text: what is found is in the text, and a form evaluated for its value by an
@@ -346,6 +342,10 @@ void formsHold(std::string_view text) {
 
 } // namespace
 
+/// @brief libFuzzer's entry point: builds the input as Lisp and holds its reader, compiler and templates to each other.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const std::string_view text = affresco::fuzz::text(data, size);
 	formsHold(text);

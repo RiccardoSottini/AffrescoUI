@@ -93,7 +93,8 @@ public:
 		    {"type", "commands"},
 		    {"commands", json::array({{{"name", "shown"}, {"run", "ask"}}, {{"name", "hidden"}, {"run", "allow"}}})}};
 	}
-	/// @brief Keeps the run waiting.
+	/// @brief Keeps the run waiting, once its author and arguments are checked.
+	/// @param author The runner, checked by checkAuthor().
 	/// @param message The runCommand, as the session checked it.
 	/// @param answer Gives its answers.
 	void run(std::string_view author, const json& message, Answer answer) override {
@@ -124,6 +125,8 @@ public:
 		}
 	}
 	/// @brief Undoes nothing.
+	/// @param author The runner, checked by checkAuthor().
+	/// @param message The undo; its "run" is answered.
 	/// @return "undone".
 	json undo(std::string_view author, const json& message) override {
 		checkAuthor(author);
@@ -188,7 +191,11 @@ struct Peers {
 	affresco::format::Rules rules;                                  ///< The screen format.
 	affresco::vcs::Repository versions{rules, fuzzScreen()};        ///< The screen.
 	FuzzService service;                                            ///< The commands.
-	CheckedChannel agentChannel, studioChannel, guestChannel{true}; ///< What each peer is sent.
+	/// @brief What the agent is sent.
+	CheckedChannel agentChannel, studioChannel, guestChannel{true}; ///< What the guest is sent.
+	/// @var studioChannel
+	/// @brief What the studio is sent.
+
 	affresco::channel::Session agent{agentChannel, versions, "agent", {}, nullptr, fuzzLimits()};    ///< Runs.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, nullptr, fuzzLimits()}; ///< Reviews.
 	affresco::channel::Session guest{guestChannel, versions, "guest", {}, nullptr, fuzzLimits()};    ///< Reads little.

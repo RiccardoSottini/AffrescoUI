@@ -51,11 +51,17 @@ void playOut(affresco::audio::Engine& engine, affresco::audio::Voice& voice, boo
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: decodes the bytes after the first, which chooses how they arrive.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	namespace audio = affresco::audio;
 	if(size == 0) return 0;

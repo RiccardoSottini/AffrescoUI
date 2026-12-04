@@ -132,11 +132,17 @@ void compareTexts(const Arguments& arguments) {
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: checks the input's "strings" section and formats each message with its parameters.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const std::string_view input = affresco::fuzz::text(data, size);
 	const std::size_t split = std::min(input.find('\0'), input.size());

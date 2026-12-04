@@ -66,7 +66,8 @@ affresco::channel::PeerLimits fuzzLimits(double burst, double changes) {
 struct Peers {
 	affresco::format::Rules rules;                                               ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::fuzz::jsonTemplate()}; ///< The screen.
-	CheckedChannel agentChannel, studioChannel;                                  ///< What each peer is sent.
+	/// @brief What the agent is sent.
+	CheckedChannel agentChannel, studioChannel;                                  ///< What the studio is sent.
 	/// @brief May propose; asks for /actions. Its limits are low enough for inputs to cross them.
 	affresco::channel::Session agent{agentChannel, versions, "agent", {}, nullptr, fuzzLimits(10, 6)};
 	/// @brief Changes anything and reviews.

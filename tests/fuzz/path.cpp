@@ -31,11 +31,17 @@ void checkMesh(const std::vector<affresco::MeshVertex>& mesh) {
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: parses the input as path data, then flattens and meshes it.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const unsigned first = size > 0 ? data[0] : 0u;
 	const std::string_view text = affresco::fuzz::text(data, size);

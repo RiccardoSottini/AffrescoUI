@@ -16,11 +16,17 @@
 #include <string>
 #include <string_view>
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: reads the input as a chord: its presses, what each types and its label.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	using namespace affresco::format;
 	const std::string_view text = affresco::fuzz::text(data, size);

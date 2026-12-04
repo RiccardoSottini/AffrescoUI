@@ -14,11 +14,17 @@
 #include <span>
 #include <stdexcept>
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: decodes the input as an image file.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	constexpr affresco::Bitmap::Limits limits{.fileBytes = std::size_t{512} << 10, .side = 512, .pixels = 65'536};
 	try {

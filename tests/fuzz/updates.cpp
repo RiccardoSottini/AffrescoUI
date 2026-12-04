@@ -19,6 +19,8 @@
 #include <optional>
 #include <string>
 
+/// @brief Silences the log and turns verify mode on before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	::setenv("AFFRESCOUI_VERIFY_UPDATES", "1", 1); // every screen made checks its updates
@@ -45,6 +47,10 @@ bool runStep(affresco::Screen& screen, affresco::Window& window, const affresco:
 
 } // namespace
 
+/// @brief libFuzzer's entry point: runs the input's screen and steps, every update held to a full pass.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const affresco::json input = affresco::fuzz::untrusted(affresco::fuzz::text(data, size));
 	if(!input.is_object() || !input.contains("screen") || !input["screen"].is_object()) return 0;

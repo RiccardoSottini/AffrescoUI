@@ -48,11 +48,17 @@ void play(affresco::format::Runtime& runtime, json reply, const std::string& id)
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: plays the input's JSON as one reply or more to a request the screen just sent.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const json input = affresco::fuzz::untrusted(affresco::fuzz::text(data, size));
 	if(input.is_discarded()) return 0;

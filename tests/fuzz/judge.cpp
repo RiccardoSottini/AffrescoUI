@@ -68,11 +68,17 @@ const affresco::format::Rules& keptRules() {
 
 } // namespace
 
+/// @brief Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// @brief libFuzzer's entry point: judges the input's revision, a state-only one of what it made, and the way back.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const json input = affresco::fuzz::untrusted(affresco::fuzz::text(data, size));
 	if(!input.is_object()) return 0;

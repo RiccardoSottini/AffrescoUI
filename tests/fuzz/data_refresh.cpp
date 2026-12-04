@@ -12,6 +12,10 @@
 #include <cstdint>
 #include <cstdio>
 
+/// @brief libFuzzer's entry point: the input's bytes choose writes to a store, each one's queries held to a full read.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::size_t read = 0;
 	const auto pick = [&](std::uint32_t bound) -> std::uint32_t {
