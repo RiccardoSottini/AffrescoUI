@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
@@ -105,7 +106,8 @@ ENABLE_PREPROCESSING = YES
 SEARCH_INCLUDES = NO
 GENERATE_HTML = NO
 GENERATE_LATEX = NO
-GENERATE_XML = NO
+GENERATE_XML = YES
+XML_PROGRAMLISTING = NO
 """
         )
         quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
@@ -115,6 +117,7 @@ GENERATE_XML = NO
         else:
             sys.exit("doc_gaps: doxygen failed three times; run it on fewer paths")
         text = log.read_text(errors="replace")
+        cut = cut_briefs(Path(folder) / "out" / "xml")
     findings = []
     for line in text.splitlines():
         match = WARNING.match(line)
@@ -124,7 +127,7 @@ GENERATE_XML = NO
         if not path.is_relative_to(ROOT):
             continue
         findings.append((str(path.relative_to(ROOT)), int(match["line"]), match["text"]))
-    return findings
+    return findings + cut
 
 
 def brief_above(lines: list[str], index: int) -> str | None:
@@ -186,28 +189,36 @@ def needs_return(path: str, line: int, cache: dict[str, list[str]]) -> bool:
 ABBREVIATION = re.compile(r"\b(e\.g|i\.e|etc|vs|cf|approx|incl|resp|no)\.$", re.IGNORECASE)
 
 
-def brief_cut(block: list[str]) -> str | None:
-    """Why autobrief would cut a block's brief too early, if it would: a full stop inside a code span, or after an
-    abbreviation, in a brief of several lines (Doxygen ends it at a '.' followed by a space, a backtick or '<')."""
-    paragraph = []
-    for text in (re.sub(r"^\s*///\s?", "", line).strip() for line in block):
-        if not paragraph and (not text or NAMING_COMMANDS.match(text)):
+def cut_briefs(xml: Path) -> list[tuple[str, int, str]]:
+    """The briefs autobrief cut mid-sentence, from Doxygen's XML: one that ends at an abbreviation or a `?`, or whose
+    description goes on with punctuation (Doxygen ends a brief at the first `.`, `?` or `!` followed by a space, a
+    backtick, a quote or `<`, even inside a code span or quotes)."""
+    found = []
+    for file in sorted(xml.glob("*.xml")):
+        try:
+            root = ET.parse(file).getroot()
+        except ET.ParseError:
             continue
-        if not text or text.startswith("@"):
-            break
-        paragraph.append(text)
-    if len(paragraph) < 2:
-        return None  # a brief of one line is never cut
-    body = " ".join(paragraph).split(" @")[0] + " "
-    match = re.search(r"\.(?=[\s`<])", body)
-    if match is None:
-        return None
-    cut = body[: match.start() + 1]
-    if cut.count("`") % 2 == 1 or body[match.end() : match.end() + 1] == "`":
-        return "the brief ends inside a code span (a `.` in backticks): reword its first sentence"
-    if ABBREVIATION.search(cut):
-        return "the brief ends at an abbreviation: write it out (for example, that is)"
-    return None
+        for element in root.iter():
+            location = element.find("location") if element.tag in ("memberdef", "compounddef") else None
+            if location is None or not (ROOT / location.get("file", "")).is_file():
+                continue  # Doxygen writes paths relative to the folder it runs in, the repository
+            brief = "".join(element.find("briefdescription").itertext()).strip()
+            paragraph = element.find("detaileddescription/para")
+            after = (paragraph.text or "").lstrip() if paragraph is not None else ""
+            if not brief:
+                continue
+            if ABBREVIATION.search(brief):
+                reason = f"the brief ends at an abbreviation ('{brief[-20:]}'): write it out (for example)"
+            elif brief.endswith("?") or after[:1] in tuple(",;:)]}.<>?") or (
+                after[:1] in ("'", '"') and brief.count(after[0]) % 2 == 1  # a quote the brief left open
+            ):
+                reason = f"autobrief cuts the brief at '{brief[-20:]}': reword its first sentence"
+            else:
+                continue
+            path = (ROOT / location.get("file")).resolve().relative_to(ROOT)
+            found.append((str(path), int(location.get("line", "1")), reason))
+    return found
 
 
 def file_findings(files: list[Path]) -> list[tuple[str, int, str]]:
@@ -242,9 +253,7 @@ def file_findings(files: list[Path]) -> list[tuple[str, int, str]]:
                         findings.append((path, number, "the block names what it documents but gives no sentence"))
                 elif first.startswith("@") and not LEADING_COMMANDS.match(first):
                     findings.append((path, number, "the block doesn't start with its brief sentence"))
-                cut = brief_cut(block)
-                if cut:
-                    findings.append((path, number, cut))
+
             previous = line
     return findings
 
