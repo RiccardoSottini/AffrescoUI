@@ -83,7 +83,7 @@ constexpr std::array<std::string_view, 8> entryKeys{"width",  "height", "format"
 	return limits;
 }
 
-/// @brief Reads one tool: {"gesture": <a gesture>, ...options}; the options are checked by setting them.
+/// @brief Reads one tool: `{"gesture": gesture, ...options}`; the options are checked by setting them.
 /// @param name The document's name for it.
 /// @param value Its object.
 /// @param limits The image's limits.
