@@ -193,6 +193,7 @@ private:
 
 /// @brief Makes canvases of a model, for Screen::registerSurface.
 /// @param model The model, held weakly.
+/// @return The factory.
 [[nodiscard]] SurfaceFactory canvasSurfaceFactory(std::weak_ptr<CanvasModel> model);
 
 } // namespace affresco::imaging

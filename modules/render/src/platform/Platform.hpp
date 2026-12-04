@@ -114,6 +114,7 @@ public:
 	/// @brief Shows what was drawn into the back buffer.
 	virtual void present() = 0;
 	/// @brief Looks the context's OpenGL functions up.
+	/// @return The loader.
 	[[nodiscard]] virtual ProcAddressLoader procAddressLoader() const = 0;
 	/// @brief Wakes the event loop, so it works out again how long it may sleep. Main thread only (Window::setTimer()):
 	/// outside Platform::waitEvents() the loop works out its wait before it sleeps anyway, so only a wait under way

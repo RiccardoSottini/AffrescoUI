@@ -13,6 +13,7 @@ namespace {
 /// @param id The image's id.
 /// @param column The column.
 /// @param row The row.
+/// @return The key.
 [[nodiscard]] std::uint64_t pack(std::uint64_t id, int column, int row) noexcept {
 	return (id << 40) ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(column)) << 20) ^
 	       static_cast<std::uint32_t>(row);

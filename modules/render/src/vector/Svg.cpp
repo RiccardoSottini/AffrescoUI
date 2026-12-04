@@ -159,6 +159,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 
 /// @brief Reads a stop's offset: a number or a percentage, clamped to [0, 1].
 /// @param text The value.
+/// @return The offset.
 [[nodiscard]] float offsetOf(std::string_view text) {
 	const bool percent = text.ends_with('%');
 	if(percent) text.remove_suffix(1);

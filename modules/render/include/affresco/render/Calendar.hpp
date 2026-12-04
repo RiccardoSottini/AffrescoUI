@@ -106,6 +106,7 @@ private:
 	[[nodiscard]] int screenColumn(int column) const noexcept;
 	/// @brief Keeps a day within the range.
 	/// @param day The day.
+	/// @return The day, or the nearest end of the range.
 	[[nodiscard]] CivilDate clamped(CivilDate day) const noexcept;
 	/// @brief Handles a key that moves the cursor.
 	/// @param event The key.

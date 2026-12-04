@@ -24,6 +24,7 @@ constexpr cmsUInt32Number grayWithExtras =
 constexpr cmsCIExyY d65{0.3127, 0.3290, 1.0};
 
 /// @brief Builds a curve of the sRGB transfer function (IEC 61966-2-1).
+/// @return The curve, or null if Little CMS can't build it.
 [[nodiscard]] cmsToneCurve* srgbCurve() noexcept {
 	const std::array<cmsFloat64Number, 5> parameters{2.4, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045};
 	return cmsBuildParametricToneCurve(nullptr, 4, parameters.data());

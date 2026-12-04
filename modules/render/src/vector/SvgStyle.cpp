@@ -49,6 +49,7 @@ constexpr std::size_t listLimit = 64;    ///< The most numbers in a list.
 /// @brief Reads an opacity, clamped to [0, 1].
 /// @param text The value.
 /// @param fallback What it is when the value isn't a number.
+/// @return The opacity.
 [[nodiscard]] float opacityOf(std::string_view text, float fallback) {
 	return std::clamp(svgNumber(text).value_or(fallback), 0.0f, 1.0f);
 }

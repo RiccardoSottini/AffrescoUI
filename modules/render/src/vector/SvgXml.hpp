@@ -47,10 +47,12 @@ private:
 	/// @return true if skipped.
 	bool skip(std::string_view start, std::string_view end);
 	/// @brief Reads a tag, from its '<'.
+	/// @return The tag.
 	XmlTag tag();
 	/// @brief Reads one attribute into a tag. @param tag The tag.
 	void attribute(XmlTag& tag);
 	/// @brief Reads a name here (letters, digits, '-', '_', ':', '.').
+	/// @return The name, empty if none starts here.
 	std::string_view name();
 	/// @brief Skips whitespace.
 	void skipSpace() noexcept;

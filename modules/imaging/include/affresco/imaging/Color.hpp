@@ -105,6 +105,7 @@ public:
 	void apply(std::span<Pixel> pixels) const noexcept;
 	/// @brief Converts one pixel.
 	/// @param pixel The pixel.
+	/// @return The pixel, converted.
 	[[nodiscard]] Pixel apply(Pixel pixel) const noexcept;
 	/// @brief The conversion sampled on a cube, for the GPU: red fastest, then green, then blue; three floats each.
 	/// @param side Points per edge, 2 to 65.

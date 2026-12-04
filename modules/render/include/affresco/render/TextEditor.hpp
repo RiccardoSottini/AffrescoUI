@@ -647,6 +647,7 @@ private:
 	void moveRows(long rows, bool extend);
 	/// @brief Clamps a position to the text.
 	/// @param at The position.
+	/// @return The nearest position in the text.
 	[[nodiscard]] Position clamped(Position at) const noexcept;
 
 	/* Rows (TextEditorView.cpp): with neither wrap nor folds, a row is a line and rows_ is null */

@@ -34,6 +34,7 @@ using BlobMap = std::unordered_map<TileKey, Blob, TileKeyHash>;
 
 /// @brief Reads a big-endian 32-bit number.
 /// @param bytes At least 4 bytes.
+/// @return The number.
 [[nodiscard]] std::uint32_t read32(std::span<const std::uint8_t> bytes) noexcept {
 	return static_cast<std::uint32_t>(bytes[0]) << 24 | static_cast<std::uint32_t>(bytes[1]) << 16 |
 	       static_cast<std::uint32_t>(bytes[2]) << 8 | bytes[3];
@@ -69,6 +70,7 @@ public:
 
 	/// @brief Inflates a tile: null when absent or damaged.
 	/// @param key Which.
+	/// @return The tile, or null.
 	[[nodiscard]] std::shared_ptr<const Tile> load(const TileKey& key) override {
 		const auto found = blobs_.find(key);
 		if(key.level != 0 || found == blobs_.end()) return nullptr;

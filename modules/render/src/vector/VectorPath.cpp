@@ -104,6 +104,7 @@ public:
 	}
 
 	/// @brief Ends the current contour and hands every contour over.
+	/// @return The contours.
 	[[nodiscard]] std::vector<VectorPath::Contour> take() {
 		finish();
 		return std::move(contours_);

@@ -48,6 +48,7 @@ struct LoadedProject {
 /// @param file The file, kept by the document's images until they let go of it.
 /// @param limits Its size (projectFileBytes, manifestBytes), the image's, the layers', the groups' depth and the
 /// profile's.
+/// @return The document, its working space and its tile count.
 /// @throws DocumentError when it is malformed or beyond the limits.
 [[nodiscard]] LoadedProject loadProject(std::shared_ptr<const std::vector<std::uint8_t>> file, const Limits& limits);
 

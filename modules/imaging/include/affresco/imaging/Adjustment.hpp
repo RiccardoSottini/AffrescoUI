@@ -106,6 +106,7 @@ enum class AdjustmentShader : std::uint8_t { perChannel, byLuminosity, hueSatura
 /// @brief Applies an adjustment to a colour (the CPU reference); alpha is kept.
 /// @param adjustment The adjustment.
 /// @param pixel The colour.
+/// @return The colour, adjusted.
 [[nodiscard]] Pixel adjustPixel(const Adjustment& adjustment, const Pixel& pixel) noexcept;
 /// @brief The GLSL of hue/saturation: `vec3 adjustHueSaturation(vec3 color, vec3 hueSaturationLightness)`, the
 /// same as adjustPixel(), hue in degrees.

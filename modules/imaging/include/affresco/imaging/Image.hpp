@@ -152,6 +152,7 @@ private:
 	[[nodiscard]] std::shared_ptr<const Tile> loadOrMake(const TileKey& key) const;
 	/// @brief Makes a mip tile from the four below it.
 	/// @param key Which, level 1 or more.
+	/// @return The tile.
 	[[nodiscard]] std::shared_ptr<const Tile> makeMip(const TileKey& key) const;
 	/// @brief Puts a tile in the cache and drops the least recently used beyond the budget.
 	/// @param key Which.

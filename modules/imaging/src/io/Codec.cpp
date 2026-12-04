@@ -157,6 +157,7 @@ void checkSize(const stb::Header& header, const Limits& limits) {
 /// @param format rgba8 or rgba16f.
 /// @param column Its column.
 /// @param row Its row.
+/// @return The tile, or null.
 [[nodiscard]] std::shared_ptr<const Tile> tileOf(const stb::Decoded& decoded, PixelFormat format, int column, int row) {
 	const auto tile = std::make_shared<Tile>(format);
 	const int left = column * tileSize, top = row * tileSize;

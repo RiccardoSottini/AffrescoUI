@@ -130,6 +130,7 @@ private:
 	/// @param buffer The buffer.
 	/// @param start Its first byte.
 	/// @param length Its bytes.
+	/// @return The piece.
 	[[nodiscard]] Piece makePiece(std::uint32_t buffer, std::size_t start, std::size_t length);
 	/// @brief A new node holding a piece, reusing a freed one.
 	/// @param piece The piece.
