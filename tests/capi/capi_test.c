@@ -5,7 +5,7 @@
  */
 
 #ifndef _WIN32
-#define _POSIX_C_SOURCE 200809L /* lstat, mkdir, symlink: the socket folder's checks */
+#define _POSIX_C_SOURCE 200809L /**< For lstat, mkdir and symlink: the socket folder's checks. */
 #endif
 
 #include <affresco/affresco.h>

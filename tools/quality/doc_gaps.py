@@ -35,7 +35,8 @@ SKIPPED_PARTS = {"external", "node_modules", "build", "_deps", "out"}
 SKIPPED_FOLDERS = ("tests/render/forge/folder/",)
 
 # Doxygen sees the test framework's macros as undocumented functions: a test's name is its documentation.
-FALSE_POSITIVES = re.compile(r"Member (TEST|TEST_CASE|SUBCASE|TEST_SUITE)\b|<TEST_CASE>|DOCTEST_")
+# Emscripten's EM_JS defines a JavaScript function, which Doxygen reads as a C++ one with the wrong parameters.
+FALSE_POSITIVES = re.compile(r"Member (TEST|TEST_CASE|SUBCASE|TEST_SUITE)\b|<TEST_CASE>|DOCTEST_|\bEM_JS(_DEPS)?\b")
 RETURN_WARNING = re.compile(r"warning: return type of member (\S+) is not documented")
 WARNING = re.compile(r"^(?P<path>/[^:]+):(?P<line>\d+): warning: (?P<text>.*)$")
 
