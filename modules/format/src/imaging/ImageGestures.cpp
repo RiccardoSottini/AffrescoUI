@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the gestures on the canvas, each pointer event becoming a stroke, a selection, a fill, a
+/// format::editing: the gestures on the canvas, each pointer event becoming a stroke, a selection, a fill, a
 /// gradient, a pick or a change of view.
 
 #include "ImageDocuments.hpp"
@@ -17,15 +17,15 @@ namespace {
 
 using imaging::Point;
 
-/// @brief How near the first corner a click closes a polygon, in surface pixels.
+/// How near the first corner a click closes a polygon, in surface pixels.
 constexpr double closeDistance = 6.0;
 /// @var maximumZoom
-/// @brief The largest zoom the gestures set.
+/// The largest zoom the gestures set.
 
-/// @brief The smallest zoom the gestures set.
+/// The smallest zoom the gestures set.
 constexpr double minimumZoom = 1.0 / 64.0, maximumZoom = 64.0;
 
-/// @brief The image the paint gestures change: the selection in quick mask, otherwise the active layer's pixels.
+/// The image the paint gestures change: the selection in quick mask, otherwise the active layer's pixels.
 /// @param image The image; its message says why when there is none.
 /// @return The image's id, or std::nullopt.
 [[nodiscard]] std::optional<std::uint64_t> paintTarget(ImageDocument& image) {
@@ -43,7 +43,7 @@ constexpr double minimumZoom = 1.0 / 64.0, maximumZoom = 64.0;
 	return layer->pixels;
 }
 
-/// @brief Zooms by a factor, keeping a document point where it is on the screen.
+/// Zooms by a factor, keeping a document point where it is on the screen.
 /// @param image The image.
 /// @param at The point.
 /// @param factor The factor.
@@ -55,7 +55,7 @@ void zoomAt(ImageDocument& image, Point at, double factor) {
 	view.zoom = zoom;
 }
 
-/// @brief What a press of the clone stamp does before it paints: a right click sets the source, and with no source
+/// What a press of the clone stamp does before it paints: a right click sets the source, and with no source
 /// set it only says how to set one.
 /// @param image The image.
 /// @param at Where.
@@ -75,7 +75,7 @@ bool pressCloneSource(ImageDocument& image, Point at) {
 	return false;
 }
 
-/// @brief The step name of a stroke of the paint tools, as the History panel shows it.
+/// The step name of a stroke of the paint tools, as the History panel shows it.
 /// @param settings The tool settings.
 /// @return It.
 [[nodiscard]] const char* strokeName(const ToolSettings& settings) noexcept {
@@ -91,7 +91,7 @@ bool pressCloneSource(ImageDocument& image, Point at) {
 	return "Brush";
 }
 
-/// @brief Starts a brush, eraser or clone stroke.
+/// Starts a brush, eraser or clone stroke.
 /// @param image The image.
 /// @param at Where.
 /// @return Whether the screen should hear of it.
@@ -117,7 +117,7 @@ bool startStroke(ImageDocument& image, Point at) {
 	return false;
 }
 
-/// @brief The selection mode of a press: Shift held adds, Alt subtracts, both intersect.
+/// The selection mode of a press: Shift held adds, Alt subtracts, both intersect.
 /// @param mods The keys held.
 /// @param tool The tool's mode, when neither is held.
 /// @return The mode.
@@ -128,7 +128,7 @@ bool startStroke(ImageDocument& image, Point at) {
 	return tool;
 }
 
-/// @brief Sets a marquee's corners from the press to a point: a square while Shift is held, from the press as the
+/// Sets a marquee's corners from the press to a point: a square while Shift is held, from the press as the
 /// centre while Alt is (a key held since the press only chose the selection mode); a crop with a ratio keeps it.
 /// @param press The press.
 /// @param mods The keys held now.
@@ -150,7 +150,7 @@ void stretchBox(Press& press, affresco::Mods mods, Point at, float ratio) noexce
 	press.boxTo = {press.start.x + dx, press.start.y + dy};
 }
 
-/// @brief Adds a point to the lasso or polygon, or closes the polygon at its first corner.
+/// Adds a point to the lasso or polygon, or closes the polygon at its first corner.
 /// @param image The image.
 /// @param at Where.
 /// @return Whether the screen should hear of it.
@@ -173,7 +173,7 @@ bool addCorner(ImageDocument& image, Point at) {
 	return image.settings.gesture == Gesture::polygonLasso;
 }
 
-/// @brief Picks the foreground colour (the background's with the right button) from the flattened document.
+/// Picks the foreground colour (the background's with the right button) from the flattened document.
 /// @param image The image.
 /// @param at Where.
 /// @return Whether a colour was picked.
@@ -187,7 +187,7 @@ bool pickColour(ImageDocument& image, Point at) {
 	return true;
 }
 
-/// @brief Selects with the magic wand from the pixel clicked.
+/// Selects with the magic wand from the pixel clicked.
 /// @param document The document.
 /// @param settings The tool settings: the sampling.
 /// @param mode The selection mode.
@@ -200,7 +200,7 @@ bool clickWand(imaging::Document& document, const ToolSettings& settings, imagin
 	return true;
 }
 
-/// @brief Adds points to the quick-selection stroke up to a point, a quarter of the brush apart along the way.
+/// Adds points to the quick-selection stroke up to a point, a quarter of the brush apart along the way.
 /// @param image The image.
 /// @param at Where.
 void addQuickPoint(ImageDocument& image, Point at) {
@@ -219,7 +219,7 @@ void addQuickPoint(ImageDocument& image, Point at) {
 	}
 }
 
-/// @brief Selects what the quick-selection stroke found, in the press's mode, and clears the stroke.
+/// Selects what the quick-selection stroke found, in the press's mode, and clears the stroke.
 /// @param image The image.
 void closeQuickSelection(ImageDocument& image) {
 	imaging::Document& document = image.canvas->document();
@@ -231,7 +231,7 @@ void closeQuickSelection(ImageDocument& image) {
 	                image.press.mode);
 }
 
-/// @brief The selection's bounds as a box, left, top, right, bottom (all zero without a selection).
+/// The selection's bounds as a box, left, top, right, bottom (all zero without a selection).
 /// @param document The document.
 [[nodiscard]] std::array<float, 4> selectionBox(const imaging::Document& document) {
 	const auto [x, y, width, height] = imaging::selectionBounds(document);
@@ -239,7 +239,7 @@ void closeQuickSelection(ImageDocument& image) {
 	        static_cast<float>(y + height)};
 }
 
-/// @brief The turn about a box's centre from one point to another, degrees clockwise (the rotation handle's drag).
+/// The turn about a box's centre from one point to another, degrees clockwise (the rotation handle's drag).
 /// @param box The box, left, top, right, bottom.
 /// @param from Where the drag began.
 /// @param to Where it is.
@@ -249,7 +249,7 @@ void closeQuickSelection(ImageDocument& image) {
 	return static_cast<float>(std::remainder(turn * 180.0 / std::numbers::pi, 360.0));
 }
 
-/// @brief selection-box's and layer-box's press: picks the handle of the box pressed on (the selection's, or the
+/// selection-box's and layer-box's press: picks the handle of the box pressed on (the selection's, or the
 /// active layer's pixels'), or inside it to move it.
 /// @param image The image; its message says why when there is no box.
 /// @param at Where.
@@ -276,7 +276,7 @@ bool pressSelectionBox(ImageDocument& image, Point at) {
 	return image.boxHandle >= 0;
 }
 
-/// @brief Fills with the paint bucket from the pixel clicked.
+/// Fills with the paint bucket from the pixel clicked.
 /// @param image The image; its message says why when nothing can be filled.
 /// @param at Where, in document pixels.
 void clickFill(ImageDocument& image, Point at) {
@@ -287,7 +287,7 @@ void clickFill(ImageDocument& image, Point at) {
 	                static_cast<int>(std::floor(at.y)), settings.foreground, settings.sample, settings.opacity);
 }
 
-/// @brief The topmost visible pixel layer with paint at a place, among some layers and the groups' layers.
+/// The topmost visible pixel layer with paint at a place, among some layers and the groups' layers.
 /// @param document The document.
 /// @param layers The layers, the bottom one first.
 /// @param x The place's column.
@@ -306,7 +306,7 @@ void clickFill(ImageDocument& image, Point at) {
 	return 0;
 }
 
-/// @brief move with autoSelect: makes the topmost layer painted under the press the active one.
+/// move with autoSelect: makes the topmost layer painted under the press the active one.
 /// @param document The document.
 /// @param at Where, in document pixels.
 /// @return Whether the active layer changed.
@@ -318,7 +318,7 @@ bool pickLayer(imaging::Document& document, Point at) {
 	return true;
 }
 
-/// @brief Pans the view by how far the pointer moved since the press.
+/// Pans the view by how far the pointer moved since the press.
 /// @param image The image.
 /// @param event The event.
 void panView(ImageDocument& image, const imaging::CanvasPointer& event) {
@@ -327,14 +327,14 @@ void panView(ImageDocument& image, const imaging::CanvasPointer& event) {
 	image.view.y = withinReach(press.view.y - (event.pointer.position.y - press.surfaceY) / press.view.zoom);
 }
 
-/// @brief Whether a tool's press goes to pressVector(): type, pen and path selection.
+/// Whether a tool's press goes to pressVector(): type, pen and path selection.
 /// @param gesture The tool's gesture.
 /// @return true for those.
 [[nodiscard]] bool pressesVector(Gesture gesture) noexcept {
 	return gesture == Gesture::text || gesture == Gesture::pen || gesture == Gesture::pathSelect;
 }
 
-/// @brief Whether a tool paints a stroke: paint, erase, clone and retouch.
+/// Whether a tool paints a stroke: paint, erase, clone and retouch.
 /// @param gesture The tool's gesture.
 /// @return true for those.
 [[nodiscard]] bool paintsStroke(Gesture gesture) noexcept {
@@ -342,7 +342,7 @@ void panView(ImageDocument& image, const imaging::CanvasPointer& event) {
 	       gesture == Gesture::retouch;
 }
 
-/// @brief Ends the stroke a painting tool's press began.
+/// Ends the stroke a painting tool's press began.
 /// @param image The image.
 /// @return Whether there was one.
 bool finishStroke(ImageDocument& image) {
@@ -352,7 +352,7 @@ bool finishStroke(ImageDocument& image) {
 	return true;
 }
 
-/// @brief quick-select's, selection-box's and layer-box's press: the stroke's first point, or the box's handle.
+/// quick-select's, selection-box's and layer-box's press: the stroke's first point, or the box's handle.
 /// @param image The image.
 /// @param at Where, in document pixels.
 /// @return Whether the screen should hear of it.
@@ -370,7 +370,7 @@ bool pressSelecting(ImageDocument& image, Point at) {
 	}
 }
 
-/// @brief quick-select's, selection-box's and layer-box's drag: the stroke goes on, or the box follows the handle.
+/// quick-select's, selection-box's and layer-box's drag: the stroke goes on, or the box follows the handle.
 /// @param image The image.
 /// @param at Where, in document pixels.
 /// @return Whether the screen should hear of it.
@@ -386,7 +386,7 @@ bool dragSelecting(ImageDocument& image, Point at) {
 	return true;
 }
 
-/// @brief quick-select's, selection-box's and layer-box's release: selects what the stroke found, or transforms the
+/// quick-select's, selection-box's and layer-box's release: selects what the stroke found, or transforms the
 /// selection or the layer as the box was dragged.
 /// @param image The image.
 /// @param at Where, in document pixels.
@@ -407,7 +407,7 @@ bool releaseSelecting(ImageDocument& image, Point at) {
 	return true;
 }
 
-/// @brief What a tool does when a button goes down.
+/// What a tool does when a button goes down.
 /// @param image The image.
 /// @param at Where, in document pixels.
 /// @return Whether the screen should hear of it.
@@ -434,7 +434,7 @@ bool pressTool(ImageDocument& image, Point at) {
 	}
 }
 
-/// @brief What a tool does as the pointer moves with a button down.
+/// What a tool does as the pointer moves with a button down.
 /// @param image The image.
 /// @param event The event.
 /// @return Whether the screen should hear of it.
@@ -463,7 +463,7 @@ bool dragTool(ImageDocument& image, const imaging::CanvasPointer& event) {
 	}
 }
 
-/// @brief A marquee's selection, or none for a click without a drag (kept for reselect).
+/// A marquee's selection, or none for a click without a drag (kept for reselect).
 /// @param image The image: its document, the marquee's shape in its settings, and the press's selection mode.
 /// @param from One corner of the box.
 /// @param at The opposite corner.
@@ -483,7 +483,7 @@ void selectShape(ImageDocument& image, Point from, Point at) {
 		                imaging::ellipseCoverage(document.width(), document.height(), from, at), mode);
 }
 
-/// @brief Draws the gradient from the press to a point.
+/// Draws the gradient from the press to a point.
 /// @param image The image.
 /// @param at Where the button went up.
 void drawGradient(ImageDocument& image, Point at) {
@@ -497,7 +497,7 @@ void drawGradient(ImageDocument& image, Point at) {
 	                      settings.opacity, settings.gradientOptions);
 }
 
-/// @brief Selects inside the lasso's path, if it has an area, and clears the path.
+/// Selects inside the lasso's path, if it has an area, and clears the path.
 /// @param image The image.
 void closeLasso(ImageDocument& image) {
 	imaging::Document& document = image.canvas->document();
@@ -508,7 +508,7 @@ void closeLasso(ImageDocument& image) {
 	image.path.clear();
 }
 
-/// @brief Crops to the box dragged, as a marquee's: a square while Shift is held, from the centre while Alt is.
+/// Crops to the box dragged, as a marquee's: a square while Shift is held, from the centre while Alt is.
 /// @param image The image.
 void cropToDrag(ImageDocument& image) {
 	const Point from = image.press.boxFrom, at = image.press.boxTo;
@@ -518,7 +518,7 @@ void cropToDrag(ImageDocument& image) {
 	     static_cast<int>(std::lround(std::max(from.y, at.y) - top)));
 }
 
-/// @brief What a tool does when the button goes up.
+/// What a tool does when the button goes up.
 /// @param image The image.
 /// @param at Where, in document pixels.
 /// @return Whether the screen should hear of it.
@@ -550,7 +550,7 @@ bool releaseTool(ImageDocument& image, Point at) {
 	}
 }
 
-/// @brief The press a button going down begins.
+/// The press a button going down begins.
 /// @param image The image.
 /// @param event The press.
 /// @param at Where, in document pixels.
@@ -571,7 +571,7 @@ bool releaseTool(ImageDocument& image, Point at) {
 	        at};
 }
 
-/// @brief Stretches the press's box to the pointer, crop's to its ratio.
+/// Stretches the press's box to the pointer, crop's to its ratio.
 /// @param image The image.
 /// @param event The move or release.
 /// @param at Where, in document pixels.

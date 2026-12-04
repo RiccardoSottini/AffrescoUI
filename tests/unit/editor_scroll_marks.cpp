@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's scroll bar marks: which rows they mark and in what colour, that they follow the
+/// Unit tests for the editor's scroll bar marks: which rows they mark and in what colour, that they follow the
 /// text and the query, and the editor node's `scrollMarks` key.
 
 #include "Headless.hpp"
@@ -25,9 +25,9 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A headless window holding one editor with ten lines.
+/// A headless window holding one editor with ten lines.
 struct MarkWindow {
-	/// @brief Opens the window and adds the editor.
+	/// Opens the window and adds the editor.
 	MarkWindow() {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
 		editor.setText("a\nb\nc\nb\ne\nf\ng\nh\ni\nj");
@@ -37,7 +37,7 @@ struct MarkWindow {
 		window->render();
 	}
 
-	/// @brief The rows marked.
+	/// The rows marked.
 	[[nodiscard]] std::vector<std::size_t> rows() const {
 		std::vector<std::size_t> marked;
 		for(const TextEditor::ScrollMark& mark : editor.scrollMarkList()) marked.push_back(mark.row);

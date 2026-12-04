@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes checkManifest (format/src/features/FeatureManifest.hpp): a feature's manifest is untrusted input (RFC
+/// Fuzzes checkManifest (format/src/features/FeatureManifest.hpp): a feature's manifest is untrusted input (RFC
 /// 0004).
 ///
 /// Any text is refused with json::parse_error or DocumentError, or is a manifest whose record composes into the JSON
@@ -16,7 +16,7 @@
 
 using affresco::json;
 
-/// @brief libFuzzer's entry point: checks the input as a manifest and, if it passes, composes it.
+/// libFuzzer's entry point: checks the input as a manifest and, if it passes, composes it.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

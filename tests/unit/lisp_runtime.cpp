@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a document's live program (RFC 0005, stage 3; SECURITY.md, "The Lisp language"): handlers and
+/// Unit tests for a document's live program (RFC 0005, stage 3; SECURITY.md, "The Lisp language"): handlers and
 /// bindings call functions, and the attacks on the checks by author, written as an attacker would, one per route. An
 /// attack passes when the application's function was never called (`hits`) and the reason names who and what.
 
@@ -38,7 +38,7 @@ namespace {
 
 using lispapp::App;
 
-/// @brief What every attack's program starts from: the person's commands on keys, reaching the application's function.
+/// What every attack's program starts from: the person's commands on keys, reaching the application's function.
 constexpr const char* kBase = R"lisp(
 (defn save "The persons own: reaches outside." [] (call "hit"))
 (defcommand a "Runs save." :title "A" [] (save))
@@ -891,22 +891,22 @@ TEST_CASE("lisp runtime: a bare word naming a variable of the running app reads 
 
 namespace {
 
-/// @brief The numbers of the objects gone, in the order they went, written without allocating so that a destructor
+/// The numbers of the objects gone, in the order they went, written without allocating so that a destructor
 /// can't throw.
 struct Gone {
 	std::array<int, 8> numbers{}; ///< The numbers: the first `count` of them.
 	std::size_t count = 0;        ///< How many went.
-	/// @brief The numbers written so far. @return They, in the order they went.
+	/// The numbers written so far. @return They, in the order they went.
 	[[nodiscard]] std::vector<int> list() const {
 		return {numbers.begin(), std::next(numbers.begin(), static_cast<std::ptrdiff_t>(count))};
 	}
 };
 
-/// @brief An object that writes down when it goes: what a heap destroys, and in what order.
+/// An object that writes down when it goes: what a heap destroys, and in what order.
 struct Counted final : lisp::Object {
 	Gone* gone = nullptr; ///< Gets its number when it goes.
 	int number = 0;       ///< Its number.
-	/// @brief Writes its number down.
+	/// Writes its number down.
 	~Counted() override {
 		if(gone == nullptr || gone->count == gone->numbers.size()) return;
 		*std::next(gone->numbers.begin(), static_cast<std::ptrdiff_t>(gone->count)) = number;
@@ -919,12 +919,12 @@ struct Counted final : lisp::Object {
 	Counted& operator=(Counted&&) = delete;
 };
 
-/// @brief An object larger than any chunk the heap makes for its objects.
+/// An object larger than any chunk the heap makes for its objects.
 struct Large final : lisp::Object {
 	std::array<std::byte, std::size_t{200} << 10U> bytes{}; ///< Its size.
 };
 
-/// @brief Makes a Counted object in a heap.
+/// Makes a Counted object in a heap.
 /// @param heap The heap.
 /// @param number Its number.
 /// @param gone Gets its number when it goes.

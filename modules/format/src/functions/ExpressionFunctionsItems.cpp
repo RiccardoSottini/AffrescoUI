@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of a list and an expression evaluated once per item, which sees the item as `it` and
+/// Expression functions of a list and an expression evaluated once per item, which sees the item as `it` and
 /// its position as `index`: filter, map, count, sum, find, some, every, sort.
 
 #include "ExpressionFunctions.hpp"
@@ -14,7 +14,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief Evaluates the list, the first argument.
+/// Evaluates the list, the first argument.
 /// @param call [list, expression, ...].
 /// @return The list, or std::nullopt if it is null (each function then gives its own empty result).
 /// @throws DocumentError If it is neither a list nor null.
@@ -25,7 +25,7 @@ std::optional<Value> listOf(const Call& call) {
 	return list;
 }
 
-/// @brief The expression's value for an item already read, or the item itself if there is no expression.
+/// The expression's value for an item already read, or the item itself if there is no expression.
 /// @param call [list, expression?, ...].
 /// @param item The item.
 /// @param index Its position.
@@ -34,7 +34,7 @@ Value valueFor(const Call& call, const Value& item, std::size_t index) {
 	return call.size() < 2 ? item : call.evaluateFor(1, item, index);
 }
 
-/// @brief The expression's value for one item, or the item itself if there is no expression.
+/// The expression's value for one item, or the item itself if there is no expression.
 /// @param call [list, expression?, ...].
 /// @param list The list.
 /// @param index The item's position.
@@ -44,7 +44,7 @@ Value each(const Call& call, const Value& list, std::size_t index) {
 	return valueFor(call, item, index);
 }
 
-/// @brief `filter(list, condition)`.
+/// `filter(list, condition)`.
 /// @param call [list, condition].
 /// @return The items for which it is true.
 Value filter(const Call& call) {
@@ -57,7 +57,7 @@ Value filter(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// @brief `map(list, expression)`.
+/// `map(list, expression)`.
 /// @param call [list, expression].
 /// @return Its value for every item.
 Value map(const Call& call) {
@@ -68,7 +68,7 @@ Value map(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// @brief `count(list, condition?)`.
+/// `count(list, condition?)`.
 /// @param call [list, condition?].
 /// @return How many items it is true for (all of them without one).
 Value count(const Call& call) {
@@ -81,7 +81,7 @@ Value count(const Call& call) {
 	return Value::fromInteger(n);
 }
 
-/// @brief `sum(list, expression?)`.
+/// `sum(list, expression?)`.
 /// @param call [list, expression?].
 /// @return The sum of the expression's values (of the items without one).
 Value sum(const Call& call) {
@@ -98,7 +98,7 @@ Value sum(const Call& call) {
 	return numeric(total, integral);
 }
 
-/// @brief `find(list, condition)`.
+/// `find(list, condition)`.
 /// @param call [list, condition].
 /// @return The first item it is true for, or null.
 Value find(const Call& call) {
@@ -110,7 +110,7 @@ Value find(const Call& call) {
 	return {};
 }
 
-/// @brief `some(list, condition)` or `every(list, condition)`.
+/// `some(list, condition)` or `every(list, condition)`.
 /// @param call [list, condition].
 /// @param some true for some, false for every.
 /// @return Whether it is true for some item, or for every one; [] for a null list.
@@ -122,20 +122,20 @@ Value any(const Call& call, bool some) {
 	return Value::fromBoolean(!some);
 }
 
-/// @brief `some(list, condition)`.
+/// `some(list, condition)`.
 /// @param call [list, condition].
 /// @return Whether it is true for some item.
 Value some(const Call& call) { return any(call, true); }
 
-/// @brief `every(list, condition)`.
+/// `every(list, condition)`.
 /// @param call [list, condition].
 /// @return Whether it is true for every item.
 Value every(const Call& call) { return any(call, false); }
 
-/// @brief An item's sort key, with the item's position in the list.
+/// An item's sort key, with the item's position in the list.
 using SortKey = std::pair<Value, std::size_t>;
 
-/// @brief Writes the keys that aren't text as JSON text, once, not at every comparison: a list of objects sorts in
+/// Writes the keys that aren't text as JSON text, once, not at every comparison: a list of objects sorts in
 /// n log n, not n log n dumps.
 /// @param keys The keys.
 /// @return The texts by the items' positions (they stay beside the keys as these move while sorting), "" for a key
@@ -148,7 +148,7 @@ std::vector<std::string> keyTexts(const std::vector<SortKey>& keys) {
 	return texts;
 }
 
-/// @brief Compares two sort keys: numbers by size, anything else by its text.
+/// Compares two sort keys: numbers by size, anything else by its text.
 /// @param a A key.
 /// @param b Another.
 /// @param texts The keys' texts, from keyTexts().
@@ -164,7 +164,7 @@ int compareKeys(const SortKey& a, const SortKey& b, const std::vector<std::strin
 	return text(a).compare(text(b));
 }
 
-/// @brief `sort(list, key?, 'desc'?)`: stable; numbers by size, texts alphabetically.
+/// `sort(list, key?, 'desc'?)`: stable; numbers by size, texts alphabetically.
 /// @param call [list, key?, direction?].
 /// @return The items, sorted by the key's value (by themselves without one).
 Value sort(const Call& call) {
@@ -185,10 +185,10 @@ Value sort(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// @brief What these functions say when their arguments aren't [list, expression, ...].
+/// What these functions say when their arguments aren't [list, expression, ...].
 constexpr std::string_view shape = "expected [list, expression]";
 
-/// @brief The table.
+/// The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "filter",
 	 .arguments = "list, condition",

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the tests of a document's live program share (RFC 0005): a screen on a program, on a headless window.
+/// What the tests of a document's live program share (RFC 0005): a screen on a program, on a headless window.
 
 #include "Headless.hpp"
 
@@ -31,15 +31,15 @@ namespace lisp = affresco::lisp;
 
 constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
 
-/// @brief A document's rules with the scan of what a revision adds to the triggers taken off: it is the first line
+/// A document's rules with the scan of what a revision adds to the triggers taken off: it is the first line
 /// against these attacks, and these tests are of the second, which has to hold by itself, so an attacker's definitions
 /// land as the real commits of the real author that a gap in the scan would let through.
 class WithoutTheScan final : public affresco::DocumentRules {
 public:
-	/// @brief Sets it up.
+	/// Sets it up.
 	/// @param scan Whether to run the scan after all.
 	explicit WithoutTheScan(bool scan) : scan_(scan) {}
-	/// @brief Gives the rules the host's services, which judge the uses of them a revision adds.
+	/// Gives the rules the host's services, which judge the uses of them a revision adds.
 	/// @param services They.
 	void setServices(const affresco::services::Services* services) noexcept { rules_.setServices(services); }
 	/// @copydoc affresco::DocumentRules::validate
@@ -74,7 +74,7 @@ private:
 	bool scan_;                     ///< See the constructor.
 };
 
-/// @brief A screen on a program, on a headless window; the file on disk holds its text, so its author is the app's own.
+/// A screen on a program, on a headless window; the file on disk holds its text, so its author is the app's own.
 struct App {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -84,7 +84,7 @@ struct App {
 	int hits = 0;                             ///< How many times the application's function ran.
 	std::vector<std::string> errors;          ///< What was reported.
 
-	/// @brief Builds a screen on a program.
+	/// Builds a screen on a program.
 	/// @param text The program.
 	/// @param scan Whether revisions are scanned for new ways to reach control steps.
 	explicit App(const std::string& text, bool scan = false)
@@ -100,7 +100,7 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Presses Ctrl and a key, the person's own input.
+	/// Presses Ctrl and a key, the person's own input.
 	/// @param key The key.
 	void press(Key key) const {
 		window->routeKey({key, 0, affresco::Action::Press, affresco::Mods{controlKey}});
@@ -108,7 +108,7 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Types a text, a key at a time, as the person does, into what has the focus.
+	/// Types a text, a key at a time, as the person does, into what has the focus.
 	/// @param text The text.
 	void type(const std::string& text) const {
 		for(const char c : text) {
@@ -122,13 +122,13 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Lets what was deferred from an event happen: a revision, an evaluation.
+	/// Lets what was deferred from an event happen: a revision, an evaluation.
 	void settle() const {
 		window->render();
 		window->render();
 	}
 
-	/// @brief Moves the clock on, with frames: timers fire by themselves.
+	/// Moves the clock on, with frames: timers fire by themselves.
 	/// @param ms How long.
 	void wait(double ms) {
 		clock.advance(ms);
@@ -136,14 +136,14 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const {
 		return repository.state().contains(key) ? repository.state()[key] : json();
 	}
 
-	/// @brief A revision that sets a definition, by an author, which must apply.
+	/// A revision that sets a definition, by an author, which must apply.
 	/// @param name The definition's address.
 	/// @param text Its text.
 	/// @param author Who writes it.
@@ -151,7 +151,7 @@ struct App {
 		commit({{"author", author}, {"message", "m"}, {"set", {{"/program/app.lisp/" + name, text}}}});
 	}
 
-	/// @brief Commits a revision, which must apply.
+	/// Commits a revision, which must apply.
 	/// @param revision The revision.
 	void commit(const json& revision) {
 		const std::optional<std::string> error = repository.commit(revision);
@@ -159,7 +159,7 @@ struct App {
 		REQUIRE_FALSE(error.has_value());
 	}
 
-	/// @brief Tells whether a reason was reported holding a text.
+	/// Tells whether a reason was reported holding a text.
 	/// @param text The text.
 	/// @return true if it was.
 	[[nodiscard]] bool reported(const std::string& text) const {

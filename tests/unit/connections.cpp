@@ -1,5 +1,5 @@
 /// @file
-/// @brief Connections (RFC 0003): a screen requests the operations it declares from a local server, with loading and
+/// Connections (RFC 0003): a screen requests the operations it declares from a local server, with loading and
 /// error states; revisions may use declared operations but never add them, and a previewed proposal sends nothing
 /// that writes.
 
@@ -27,7 +27,7 @@ using affresco::test::ThreadExecutor;
 
 namespace {
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.
@@ -35,7 +35,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).at(json::json_pointer(pointer));
 }
 
-/// @brief A screen with one connection to a server: "get" reads an item, "miss" a path the server doesn't have, "save"
+/// A screen with one connection to a server: "get" reads an item, "miss" a path the server doesn't have, "save"
 /// writes without a mock and "saveMock" with one.
 /// @param origin The server's origin.
 /// @return The screen's text.

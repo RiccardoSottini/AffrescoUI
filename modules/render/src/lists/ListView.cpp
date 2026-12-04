@@ -1,5 +1,5 @@
 /// @file
-/// @brief ListView: rows from a model, the selection, the keyboard, type-to-find, and drawing the rows in view.
+/// ListView: rows from a model, the selection, the keyboard, type-to-find, and drawing the rows in view.
 
 #include "affresco/render/ListView.hpp"
 #include "affresco/render/Font.hpp"
@@ -26,7 +26,7 @@ constexpr std::size_t maxTyped = 64;     ///< The most bytes type-to-find keeps.
 constexpr float scrollBarWidth = 4.0f;   ///< The scroll bar's thumb, in pixels.
 constexpr float minimumThumb = 16.0f;    ///< The shortest thumb, in pixels.
 
-/// @brief Whether text starts with a prefix, ignoring the case of ASCII letters.
+/// Whether text starts with a prefix, ignoring the case of ASCII letters.
 /// @param text UTF-8 text.
 /// @param prefix UTF-8 text.
 /// @return true if it does.
@@ -38,7 +38,7 @@ constexpr float minimumThumb = 16.0f;    ///< The shortest thumb, in pixels.
 	return true;
 }
 
-/// @brief Sorts ids and drops the repeats, for the selection's binary searches.
+/// Sorts ids and drops the repeats, for the selection's binary searches.
 /// @param ids The ids.
 void sortUnique(std::vector<std::string>& ids) {
 	std::ranges::sort(ids);
@@ -46,7 +46,7 @@ void sortUnique(std::vector<std::string>& ids) {
 	ids.erase(first, last);
 }
 
-/// @brief Draws a rectangle's outline.
+/// Draws a rectangle's outline.
 /// @param painter Where.
 /// @param area The rectangle.
 /// @param width The line's width.
@@ -58,7 +58,7 @@ void outline(Painter& painter, const Rect& area, float width, Color color) {
 	painter.fillRect({area.right - width, area.top, area.right, area.bottom}, color);
 }
 
-/// @brief An item's id, safely.
+/// An item's id, safely.
 /// @param model The model, or nullptr.
 /// @param index The item's index.
 /// @return Its id, or "" when there is no such item.
@@ -66,7 +66,7 @@ void outline(Painter& painter, const Rect& area, float width, Color color) {
 	return model && index < model->size() ? model->item(index).id : std::string();
 }
 
-/// @brief The items a list keeps by id across a change of model: its cursor, its anchor and its top row.
+/// The items a list keeps by id across a change of model: its cursor, its anchor and its top row.
 struct KeptItems {
 	std::size_t cursor = 0;             ///< The cursor's item, or the model's size.
 	std::size_t anchor = 0;             ///< The anchor's item, or the model's size.
@@ -74,7 +74,7 @@ struct KeptItems {
 	std::vector<std::string> selection; ///< The selected ids still in the model, sorted, without repeats.
 };
 
-/// @brief Finds a list's items by id in a new model, in one pass (an id found twice: its last item).
+/// Finds a list's items by id in a new model, in one pass (an id found twice: its last item).
 /// @param model The new model, or nullptr.
 /// @param ids The cursor's, the anchor's and the top row's ids ("": none).
 /// @param selection The selected ids, sorted.
@@ -95,7 +95,7 @@ struct KeptItems {
 	return kept;
 }
 
-/// @brief The row a key moving up goes to.
+/// The row a key moving up goes to.
 /// @param row The cursor's row, or count when it has none.
 /// @param count The rows.
 /// @param by How many rows the key moves.
@@ -104,7 +104,7 @@ struct KeptItems {
 	return row >= count || row < by ? 0 : row - by;
 }
 
-/// @brief The row a key moving down goes to.
+/// The row a key moving down goes to.
 /// @param row The cursor's row, or count when it has none.
 /// @param count The rows; at least one.
 /// @param by How many rows the key moves.
@@ -113,7 +113,7 @@ struct KeptItems {
 	return row >= count ? 0 : std::min(row + by, count - 1);
 }
 
-/// @brief The row a navigation key moves the cursor to.
+/// The row a navigation key moves the cursor to.
 /// @param key The key.
 /// @param row The cursor's row, or count when it has none.
 /// @param count The rows; at least one.

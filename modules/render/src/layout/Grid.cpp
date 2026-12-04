@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::placeGridItems, detail::sizeTracks and detail::trackStarts.
+/// detail::placeGridItems, detail::sizeTracks and detail::trackStarts.
 
 #include "layout/Grid.hpp"
 
@@ -12,14 +12,14 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief Which cells are taken, row after row; it grows a row at a time.
+/// Which cells are taken, row after row; it grows a row at a time.
 class Occupancy {
 public:
-	/// @brief An empty grid of some columns.
+	/// An empty grid of some columns.
 	/// @param columns At least 1.
 	explicit Occupancy(std::size_t columns) : columns_(columns) {}
 
-	/// @brief Whether a cell is taken (rows past the end aren't).
+	/// Whether a cell is taken (rows past the end aren't).
 	/// @param row Its row.
 	/// @param column Its column.
 	/// @return true if a child has it.
@@ -27,7 +27,7 @@ public:
 		return row < rows() && taken_[row * columns_ + column] != 0;
 	}
 
-	/// @brief Takes an area's cells.
+	/// Takes an area's cells.
 	/// @param area The area.
 	void take(const GridArea& area) {
 		if(rows() < area.row + area.rowSpan) taken_.resize((area.row + area.rowSpan) * columns_, 0);
@@ -37,9 +37,9 @@ public:
 			std::fill_n(taken_.begin() + static_cast<std::ptrdiff_t>(row * columns_ + area.column), area.columnSpan, 1);
 	}
 
-	/// @brief The rows that have a taken cell, or come before one.
+	/// The rows that have a taken cell, or come before one.
 	[[nodiscard]] std::size_t rows() const noexcept { return taken_.size() / columns_; }
-	/// @brief The grid's columns.
+	/// The grid's columns.
 	[[nodiscard]] std::size_t columns() const noexcept { return columns_; }
 
 private:
@@ -47,7 +47,7 @@ private:
 	std::vector<unsigned char> taken_; ///< Row after row; 1 where taken.
 };
 
-/// @brief A child's cells before placement: its spans within the grid, and where it asked to be (or not).
+/// A child's cells before placement: its spans within the grid, and where it asked to be (or not).
 /// @param cell What it asked for.
 /// @param columns The grid's columns.
 /// @return Its area, with column and row 0 where it didn't ask.
@@ -63,17 +63,17 @@ GridArea requested(const GridCell& cell, std::size_t columns) {
 	return area;
 }
 
-/// @brief The first taken cell of each column at or below a row that only moves down, found by scanning each column
+/// The first taken cell of each column at or below a row that only moves down, found by scanning each column
 /// once: so a search costs at most the grid's cells, however big the area it looks for.
 class TakenBelow {
 public:
-	/// @brief Nothing looked at yet.
+	/// Nothing looked at yet.
 	/// @param occupancy The taken cells; they don't change while this lives.
 	/// @param columns The grid's columns.
 	TakenBelow(const Occupancy& occupancy, std::size_t columns)
 	    : occupancy_(occupancy), next_(columns, std::numeric_limits<std::size_t>::max()) {}
 
-	/// @brief Whether a column is free for some rows.
+	/// Whether a column is free for some rows.
 	/// @param column The column.
 	/// @param row The first row, never less than in an earlier call.
 	/// @param span How many rows.
@@ -92,14 +92,14 @@ private:
 	std::vector<std::size_t> next_; ///< Per column, its first taken row from where last looked (max: not yet).
 };
 
-/// @brief Where findFree() looks.
+/// Where findFree() looks.
 struct FreeSearch {
 	bool fixedColumn = false; ///< Whether the area's column stays as it is.
 	bool fixedRow = false;    ///< Whether the area's row stays as it is.
 	GridArea from;            ///< Where to start scanning, row then column.
 };
 
-/// @brief Finds the first column of a row where an area fits.
+/// Finds the first column of a row where an area fits.
 /// @param taken The taken cells below the rows looked at so far.
 /// @param area The area: its spans.
 /// @param row The row, never less than in an earlier call.
@@ -116,7 +116,7 @@ std::optional<std::size_t> freeColumn(TakenBelow& taken, const GridArea& area, s
 	return std::nullopt;
 }
 
-/// @brief Finds the first free position for an area, scanning rows from the search's row and columns from its column.
+/// Finds the first free position for an area, scanning rows from the search's row and columns from its column.
 /// @param occupancy The taken cells.
 /// @param area The area; its column and row are set.
 /// @param search Where to look.
@@ -139,7 +139,7 @@ void findFree(const Occupancy& occupancy, GridArea& area, const FreeSearch& sear
 	}
 }
 
-/// @brief The smallest a track may be, before its content is known.
+/// The smallest a track may be, before its content is known.
 /// @param bound Its minimum.
 /// @param available The grid's size.
 /// @return In pixels.
@@ -156,14 +156,14 @@ float fixedSize(const TrackSize& bound, float available) noexcept {
 	return 0.0f;
 }
 
-/// @brief One track while it is sized.
+/// One track while it is sized.
 struct Sizing {
 	float base = 0.0f;  ///< Its size so far.
 	float limit = 0.0f; ///< What it may grow to before fractions share the rest.
 	float flex = 0.0f;  ///< Its shares, if its maximum is a Fraction.
 };
 
-/// @brief Widens the content tracks that children spanning several tracks need more room from.
+/// Widens the content tracks that children spanning several tracks need more room from.
 /// @param tracks The tracks.
 /// @param sizing Their sizes so far.
 /// @param contents What the children need.
@@ -188,7 +188,7 @@ void fitSpanningContent(std::span<const Track> tracks, std::span<Sizing> sizing,
 	}
 }
 
-/// @brief Sizes the content tracks: as large as the largest child in each (its minimum, its maximum, or both), then
+/// Sizes the content tracks: as large as the largest child in each (its minimum, its maximum, or both), then
 /// wider where children spanning several tracks need it.
 /// @param tracks The declared tracks (those past them are content tracks).
 /// @param sizing Every track, the fixed sizes set.
@@ -212,7 +212,7 @@ void fitContent(std::span<const Track> tracks, std::span<Sizing> sizing, std::sp
 	fitSpanningContent(tracks, sizing, spanning, gap);
 }
 
-/// @brief Grows the tracks below their limit equally into the room left over (the fraction tracks wait).
+/// Grows the tracks below their limit equally into the room left over (the fraction tracks wait).
 /// @param sizing The tracks.
 /// @param free The room left over.
 void growToLimits(std::span<Sizing> sizing, float free) {
@@ -232,7 +232,7 @@ void growToLimits(std::span<Sizing> sizing, float free) {
 	}
 }
 
-/// @brief The size of one fraction: the room the other tracks leave, over the shares of the flexible ones.
+/// The size of one fraction: the room the other tracks leave, over the shares of the flexible ones.
 /// @param sizing The tracks.
 /// @param inflexible Which fraction tracks keep their minimum.
 /// @param room The grid's size less the gaps.
@@ -247,7 +247,7 @@ std::optional<float> fractionSize(std::span<const Sizing> sizing, const std::vec
 	return leftover / shares;
 }
 
-/// @brief Marks the flexible fraction tracks whose minimum is more than their share: they keep it.
+/// Marks the flexible fraction tracks whose minimum is more than their share: they keep it.
 /// @param sizing The tracks.
 /// @param inflexible Which fraction tracks keep their minimum; updated.
 /// @param fraction The size of one fraction.
@@ -262,7 +262,7 @@ bool markTooSmall(std::span<const Sizing> sizing, std::vector<bool>& inflexible,
 	return tooSmall;
 }
 
-/// @brief Shares the room left over among the fraction tracks; a track whose minimum is more than its share keeps its
+/// Shares the room left over among the fraction tracks; a track whose minimum is more than its share keeps its
 /// minimum and leaves the others the rest.
 /// @param sizing The tracks.
 /// @param room The grid's size less the gaps.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Watcher: globs, and the debouncing every platform's backend shares.
+/// Watcher: globs, and the debouncing every platform's backend shares.
 
 #include "files/Watcher.hpp"
 
@@ -13,22 +13,22 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief A state the text read so far can be in: at the start of one of the glob's tokens.
+/// A state the text read so far can be in: at the start of one of the glob's tokens.
 constexpr unsigned char reached = 1;
-/// @brief A `**` entered without reading anything inside it yet: only then may the `/` after it be skipped.
+/// A `**` entered without reading anything inside it yet: only then may the `/` after it be skipped.
 constexpr unsigned char entered = 2;
 
-/// @brief The states of one glob, one byte per position: on the stack for the globs screens give (at most 200 bytes).
+/// The states of one glob, one byte per position: on the stack for the globs screens give (at most 200 bytes).
 class GlobStates {
 public:
-	/// @brief Room for the states of a glob.
+	/// Room for the states of a glob.
 	/// @param glob The glob.
 	/// @throws std::bad_alloc For a glob longer than the room on the stack, if memory runs out.
 	explicit GlobStates(std::string_view glob) {
 		if(glob.size() >= small_.size()) large_.resize(glob.size() + 1);
 	}
 
-	/// @brief The states, one per position of the glob and one past its end.
+	/// The states, one per position of the glob and one past its end.
 	/// @return Their first.
 	unsigned char* data() noexcept { return large_.empty() ? small_.data() : large_.data(); }
 
@@ -37,7 +37,7 @@ private:
 	std::vector<unsigned char> large_;       ///< The states of a long one; empty for a short one.
 };
 
-/// @brief The width of the token at a position of a glob.
+/// The width of the token at a position of a glob.
 /// @param glob The glob.
 /// @param at The token's position.
 /// @return 2 for `**`, else 1.
@@ -46,7 +46,7 @@ std::size_t tokenWidth(std::string_view glob, std::size_t at) noexcept {
 	return glob.substr(at).starts_with("**") ? 2 : 1;
 }
 
-/// @brief Adds the states reachable without reading: past a `*` or `**` (both match nothing), and past the `/` after
+/// Adds the states reachable without reading: past a `*` or `**` (both match nothing), and past the `/` after
 /// a `**` just entered ("a/**/b" matches "a/b").
 /// @param glob The glob.
 /// @param states Its states.
@@ -60,7 +60,7 @@ void close(std::string_view glob, unsigned char* states) noexcept {
 	}
 }
 
-/// @brief Whether a state stays where it is on a byte: in a `**`, or in a `*` on anything but a slash.
+/// Whether a state stays where it is on a byte: in a `**`, or in a `*` on anything but a slash.
 /// @param glob The glob.
 /// @param states Its states.
 /// @param at The state.
@@ -70,7 +70,7 @@ bool stays(std::string_view glob, const unsigned char* states, std::size_t at, c
 	       (tokenWidth(glob, at) == 2 || byte != '/');
 }
 
-/// @brief Whether the state before a position moves to it on a byte: past a `?` (anything but a slash) or the same
+/// Whether the state before a position moves to it on a byte: past a `?` (anything but a slash) or the same
 /// byte.
 /// @param glob The glob.
 /// @param states Its states.
@@ -82,7 +82,7 @@ bool arrives(std::string_view glob, const unsigned char* states, std::size_t at,
 	return token != '*' && (token == '?' ? byte != '/' : token == byte);
 }
 
-/// @brief Reads one byte of the text: each state stays (in a `*` or `**`) or moves past the token the byte matches.
+/// Reads one byte of the text: each state stays (in a `*` or `**`) or moves past the token the byte matches.
 /// Positions go from last to first, so each reads its predecessor before that is overwritten.
 /// @param glob The glob.
 /// @param states Its states, updated.
@@ -99,7 +99,7 @@ bool step(std::string_view glob, unsigned char* states, char byte) noexcept {
 	return any;
 }
 
-/// @brief Matches a glob against a text from their starts (`*` and `?` stop at `/`, `**` doesn't). The glob runs as
+/// Matches a glob against a text from their starts (`*` and `?` stop at `/`, `**` doesn't). The glob runs as
 /// a set of states, one per position, so the time is the glob's length times the text's, whatever the glob: a
 /// backtracking matcher takes exponential time on globs such as "*a*a*a*a*a*b", which screens could give.
 /// @param glob The glob.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The parts of vcs::Repository that several agents at once add (VERSION_CONTROL.md, "Roles" and "Leases"):
+/// The parts of vcs::Repository that several agents at once add (VERSION_CONTROL.md, "Roles" and "Leases"):
 /// who is connected, the parts they lease, and the roles a reviewer gives.
 
 #include "affresco/vcs/Repository.hpp"
@@ -12,17 +12,17 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief The key a lease probe adds to an object, to see whether the author may change it at all.
+/// The key a lease probe adds to an object, to see whether the author may change it at all.
 constexpr const char* probeKey = "affrescoLeaseProbe";
 
-/// @brief Sets a pointer back when it goes out of scope (Repository::submitFrom()).
+/// Sets a pointer back when it goes out of scope (Repository::submitFrom()).
 class Restore {
 public:
-	/// @brief Sets a pointer for a while.
+	/// Sets a pointer for a while.
 	/// @param slot The pointer.
 	/// @param value Its value meanwhile.
 	Restore(const void*& slot, const void* value) noexcept : slot_(slot), saved_(slot) { slot_ = value; }
-	/// @brief Sets it back.
+	/// Sets it back.
 	~Restore() { slot_ = saved_; }
 	Restore(const Restore&) = delete;            ///< Not copied.
 	Restore& operator=(const Restore&) = delete; ///< Not copied.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Strings: the "strings" section checked and read, the locale's fallback chain, and keys translated.
+/// Strings: the "strings" section checked and read, the locale's fallback chain, and keys translated.
 
 #include "Strings.hpp"
 
@@ -10,7 +10,7 @@
 namespace affresco::format {
 namespace {
 
-/// @brief A tag lowercased, for comparing tags: "fr-CA" and "fr-ca" are one.
+/// A tag lowercased, for comparing tags: "fr-CA" and "fr-ca" are one.
 /// @param tag The tag.
 /// @return It, lowercase.
 std::string lowerTag(std::string_view tag) {
@@ -19,7 +19,7 @@ std::string lowerTag(std::string_view tag) {
 	return lower;
 }
 
-/// @brief Tells whether a key of the section names a locale: letters, digits and '-', at most 35.
+/// Tells whether a key of the section names a locale: letters, digits and '-', at most 35.
 /// @param tag The key.
 /// @return Whether.
 bool validTag(std::string_view tag) noexcept {
@@ -27,7 +27,7 @@ bool validTag(std::string_view tag) noexcept {
 	       std::ranges::all_of(tag, [](unsigned char c) { return std::isalnum(c) != 0 || c == '-'; });
 }
 
-/// @brief Checks one locale's table.
+/// Checks one locale's table.
 /// @param table Key → message.
 /// @param at Its place.
 void checkTable(const json& table, const std::string& at) {
@@ -43,7 +43,7 @@ void checkTable(const json& table, const std::string& at) {
 	}
 }
 
-/// @brief The key a call of `t` translates, when it is written out.
+/// The key a call of `t` translates, when it is written out.
 /// @param arguments The call's arguments, as lowered.
 /// @return The key, or nullptr if an expression gives it (or there is none).
 const std::string* literalKey(const json& arguments) {
@@ -53,7 +53,7 @@ const std::string* literalKey(const json& arguments) {
 	return &key["$value"].get_ref<const std::string&>();
 }
 
-/// @brief The parameters the messages of a key read, in every locale that has it.
+/// The parameters the messages of a key read, in every locale that has it.
 /// @param section The "strings" section.
 /// @param name The key.
 /// @param read Where the parameters go.
@@ -68,7 +68,7 @@ bool readParameters(const json& section, const std::string& name, std::vector<st
 	return found;
 }
 
-/// @brief Checks the parameters a call of `t` gives against those its key's messages read.
+/// Checks the parameters a call of `t` gives against those its key's messages read.
 /// @param name The key.
 /// @param read The parameters they read.
 /// @param fields The parameters given.

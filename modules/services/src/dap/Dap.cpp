@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `dap` provider: a debug adapter the host granted (a program, or a loopback port one listens on), spoken
+/// The `dap` provider: a debug adapter the host granted (a program, or a loopback port one listens on), spoken
 /// to in the Debug Adapter Protocol over Content-Length frames. Each request waits for the response that names its
 /// `seq`, within a timeout, and a stopped call sends `cancel`; events reach the streams subscribed to them, and the
 /// adapter's own requests (`runInTerminal`, `startDebugging`) go to the screen.
@@ -23,7 +23,7 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief The clock of time-outs and of the output budget.
+/// The clock of time-outs and of the output budget.
 using Clock = std::chrono::steady_clock;
 
 constexpr std::size_t mostWaiting = 256;                     ///< Requests waiting for a response, per service.
@@ -32,10 +32,10 @@ constexpr std::size_t largestOutbox = std::size_t{16} << 20; ///< Bytes waiting 
 constexpr FrameLimits dapFrames{std::size_t{8} << 10, std::size_t{4} << 20}; ///< Headers 8 KiB, a message 4 MiB.
 constexpr auto disconnectGrace = std::chrono::seconds(3); ///< How long an adapter may take to exit after `disconnect`.
 
-/// @brief The reverse requests passed to the screen; any other is answered "not supported" at once.
+/// The reverse requests passed to the screen; any other is answered "not supported" at once.
 constexpr std::array<std::string_view, 2> reverseRequests = {"runInTerminal", "startDebugging"};
 
-/// @brief A request waiting for its response.
+/// A request waiting for its response.
 struct Waiting {
 	std::shared_ptr<Call> call;                                       ///< The call.
 	std::string command;                                              ///< Its command, to bound the response.
@@ -43,7 +43,7 @@ struct Waiting {
 	std::unique_ptr<std::stop_callback<std::function<void()>>> watch; ///< Sends `cancel` when it stops.
 };
 
-/// @brief What the service's threads and the responders it hands out share; responders keep it by weak pointer.
+/// What the service's threads and the responders it hands out share; responders keep it by weak pointer.
 struct Link {
 	std::mutex mutex;                        ///< Guards everything below.
 	std::condition_variable wake;            ///< The writer and the sweeper wait on it.
@@ -56,7 +56,7 @@ struct Link {
 	std::map<std::int64_t, Waiting> waiting; ///< Requests by `seq`.
 	std::multimap<std::string, std::shared_ptr<Call>, std::less<>> streams; ///< Subscriptions by event ("events": all).
 
-	/// @brief Queues a message with the next `seq`; the caller holds the mutex.
+	/// Queues a message with the next `seq`; the caller holds the mutex.
 	/// @param message The message, without its `seq`.
 	/// @return Its `seq`, or 0 if the link is closed or the outbox is full.
 	std::int64_t sendLocked(json message) {
@@ -71,7 +71,7 @@ struct Link {
 		wake.notify_all();
 		return seq;
 	}
-	/// @brief Queues a message with the next `seq`.
+	/// Queues a message with the next `seq`.
 	/// @param message The message.
 	/// @return As sendLocked().
 	std::int64_t send(json message) {
@@ -80,10 +80,10 @@ struct Link {
 	}
 };
 
-/// @brief One `dap` service: its adapter, a writer, a reader and a sweeper thread, and the requests waiting.
+/// One `dap` service: its adapter, a writer, a reader and a sweeper thread, and the requests waiting.
 class DapService final : public Service {
 public:
-	/// @brief Starts the threads on a transport.
+	/// Starts the threads on a transport.
 	/// @param transport The adapter's stream.
 	/// @param timeout How long a request may wait for its response.
 	/// @param context What the service works with.
@@ -94,7 +94,7 @@ public:
 		sweeper_ = std::jthread([this] { sweepLoop(); });
 	}
 
-	/// @brief Closes the link, ends the adapter and joins the threads. The calls waiting hear nothing more.
+	/// Closes the link, ends the adapter and joins the threads. The calls waiting hear nothing more.
 	~DapService() override {
 		std::map<std::int64_t, Waiting> waiting;
 		{
@@ -142,7 +142,7 @@ public:
 	}
 
 private:
-	/// @brief Watches a call's stop token: when it stops, the request is forgotten and, if the adapter can, cancelled.
+	/// Watches a call's stop token: when it stops, the request is forgotten and, if the adapter can, cancelled.
 	/// @param seq The request's `seq`.
 	/// @param stop Its stop token.
 	void watch(std::int64_t seq, const std::stop_token& stop) {
@@ -164,7 +164,7 @@ private:
 		// else it was answered or stopped already, and the callback ends here
 	}
 
-	/// @brief Writes the outbox to the adapter until the link closes.
+	/// Writes the outbox to the adapter until the link closes.
 	void writeLoop() {
 		for(;;) {
 			std::string bytes;
@@ -180,7 +180,7 @@ private:
 		}
 	}
 
-	/// @brief Times requests out, and ends an adapter that outstays its `disconnect`, until the link closes.
+	/// Times requests out, and ends an adapter that outstays its `disconnect`, until the link closes.
 	void sweepLoop() {
 		for(;;) {
 			std::vector<Waiting> late;
@@ -203,7 +203,7 @@ private:
 		}
 	}
 
-	/// @brief Reads the adapter's messages until it ends or breaks the protocol.
+	/// Reads the adapter's messages until it ends or breaks the protocol.
 	void readLoop() {
 		std::array<char, 65536> buffer{};
 		std::vector<std::string> bodies;
@@ -226,7 +226,7 @@ private:
 		               : "the debug adapter ended unexpectedly");
 	}
 
-	/// @brief Handles one message from the adapter.
+	/// Handles one message from the adapter.
 	/// @param body The message.
 	/// @return Why it is malformed, or std::nullopt.
 	std::optional<std::string> handle(const std::string& body) {
@@ -238,7 +238,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Ends a request with its response.
+	/// Ends a request with its response.
 	/// @param response The response.
 	void answer(dap::Response response) {
 		std::optional<Waiting> answered;
@@ -257,7 +257,7 @@ private:
 		call.finish(dap::boundResponse(answered->command, std::move(response.body), context_.grant.root));
 	}
 
-	/// @brief Delivers an event to its subscribers: those of its name get its body, those of "events" `{event, body}`.
+	/// Delivers an event to its subscribers: those of its name get its body, those of "events" `{event, body}`.
 	/// Output events pass within the budget; the first to pass after some were dropped says how many.
 	/// @param event The event.
 	void deliver(dap::Event event) {
@@ -274,7 +274,7 @@ private:
 		publish(event.event, dap::boundEvent(event.event, std::move(event.body), context_.grant.root));
 	}
 
-	/// @brief Gives an event to its subscribers.
+	/// Gives an event to its subscribers.
 	/// @param name The event's name.
 	/// @param body Its body.
 	void publish(const std::string& name, const json& body) {
@@ -291,7 +291,7 @@ private:
 		for(const std::shared_ptr<Call>& subscriber : all) subscriber->event({{"event", name}, {"body", body}});
 	}
 
-	/// @brief Hands a reverse request the screen may answer to it (the others are refused at once); its answer is sent
+	/// Hands a reverse request the screen may answer to it (the others are refused at once); its answer is sent
 	/// back, if the link still exists.
 	/// @param request The request.
 	void request(dap::Request request) {
@@ -311,7 +311,7 @@ private:
 		    });
 	}
 
-	/// @brief Closes the link once: the requests waiting end ("ended"), and the subscriptions finish if the adapter
+	/// Closes the link once: the requests waiting end ("ended"), and the subscriptions finish if the adapter
 	/// ended as asked, or fail with the reason. The service reports Stopped or Failed, so a crash is said once.
 	/// @param reason Why, or empty for an end that was asked for.
 	void close(const std::string& reason) {
@@ -344,14 +344,14 @@ private:
 	std::jthread sweeper_;                                  ///< Times requests out.
 };
 
-/// @brief The requests a screen may send, by effect: those that only read the program's state may be added by a
+/// The requests a screen may send, by effect: those that only read the program's state may be added by a
 /// revision; those that run or change the program are the screen file's only.
 struct Commands {
-	/// @brief Requests that only read the program's state (effect read).
+	/// Requests that only read the program's state (effect read).
 	std::vector<std::string_view> reads = {"threads", "stackTrace",         "scopes",      "variables",
 	                                       "source",  "loadedSources",      "completions", "exceptionInfo",
 	                                       "modules", "breakpointLocations"};
-	/// @brief Requests that run, stop or steer the program (effect run).
+	/// Requests that run, stop or steer the program (effect run).
 	std::vector<std::string_view> runs = {"initialize",
 	                                      "launch",
 	                                      "attach",
@@ -371,16 +371,16 @@ struct Commands {
 	                                      "restartFrame",
 	                                      "goto",
 	                                      "terminateThreads"};
-	/// @brief Requests that change the program's values (effect write).
+	/// Requests that change the program's values (effect write).
 	std::vector<std::string_view> writes = {"setVariable", "setExpression"};
-	/// @brief The adapter's events, each a stream to subscribe to (effect read).
+	/// The adapter's events, each a stream to subscribe to (effect read).
 	std::vector<std::string_view> events = {
 	    "events",       "initialized", "stopped",       "continued",      "exited",       "terminated",
 	    "thread",       "output",      "breakpoint",    "module",         "loadedSource", "process",
 	    "capabilities", "invalidated", "progressStart", "progressUpdate", "progressEnd"};
 };
 
-/// @brief The `dap` provider.
+/// The `dap` provider.
 class DapProvider final : public Provider {
 public:
 	std::string_view name() const override { return "dap"; }

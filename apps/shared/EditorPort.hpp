@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The `.nrepl-port` file in an app's folder, where an nREPL client (CIDER, Calva, Conjure) finds the port of
+/// The `.nrepl-port` file in an app's folder, where an nREPL client (CIDER, Calva, Conjure) finds the port of
 /// the host's editor server (Screen::listenEditor(), `--nrepl`), and the line the clients look for on the terminal.
 
 #include <cstdint>
@@ -11,14 +11,14 @@
 #include <string>
 #include <system_error>
 
-/// @brief While it lives, keeps a file `.nrepl-port` in a folder, holding only the port in digits, and removes it when
+/// While it lives, keeps a file `.nrepl-port` in a folder, holding only the port in digits, and removes it when
 /// it goes if the file still holds that port (another host may have taken the folder since). It never writes through
 /// a symbolic link: it writes a file of its own beside it and renames it over the name, which replaces a stale file or
 /// a link rather than following it. A folder it can't write to leaves no file, said once on the error stream; the
 /// server listens all the same. Main thread only.
 class EditorPort {
 public:
-	/// @brief Says on the standard output where the server listens, as the clients' own servers do, and writes the
+	/// Says on the standard output where the server listens, as the clients' own servers do, and writes the
 	/// file.
 	/// @param folder The app's folder (its entry file's).
 	/// @param port The port listened on, on 127.0.0.1.
@@ -33,7 +33,7 @@ public:
 		}
 	}
 
-	/// @brief Removes the file, if it still holds this port and is a file of its own (not a link put there since).
+	/// Removes the file, if it still holds this port and is a file of its own (not a link put there since).
 	~EditorPort() {
 		if(file_.empty()) return;
 		std::error_code error;
@@ -47,7 +47,7 @@ public:
 	EditorPort& operator=(EditorPort&&) = delete;
 
 private:
-	/// @brief Writes the port into a new file beside the name, then renames it over the name.
+	/// Writes the port into a new file beside the name, then renames it over the name.
 	/// @return Whether the file holds the port.
 	[[nodiscard]] bool write() const {
 		std::error_code error;
@@ -74,7 +74,7 @@ private:
 		return false;
 	}
 
-	/// @brief The start of a small file.
+	/// The start of a small file.
 	/// @param file The file.
 	/// @return Its first 32 bytes, or "" if it can't be read.
 	[[nodiscard]] static std::string read(const std::filesystem::path& file) {

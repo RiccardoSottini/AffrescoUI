@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Verify: the check that a partial update gives what a full one gives.
+/// format::Verify: the check that a partial update gives what a full one gives.
 
 #include "Verify.hpp"
 #include "Engine.hpp"
@@ -19,30 +19,30 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief One property of one panel, as written down.
+/// One property of one panel, as written down.
 struct Property {
 	std::string name;  ///< The property.
 	std::string value; ///< Its value, as text.
 };
 
-/// @brief A panel as written down.
+/// A panel as written down.
 struct Written {
 	const Panel* panel = nullptr;     ///< The panel.
 	std::string place;                ///< Its node's place in the document.
 	std::vector<Property> properties; ///< What it shows and holds.
 };
 
-/// @brief Writes a value down, whatever bytes its strings hold (the state may hold bytes that aren't UTF-8).
+/// Writes a value down, whatever bytes its strings hold (the state may hold bytes that aren't UTF-8).
 /// @param value The value.
 /// @return It as text.
 std::string text(const json& value) { return value.dump(-1, ' ', false, json::error_handler_t::replace); }
 
-/// @brief Writes a colour down.
+/// Writes a colour down.
 /// @param color The colour.
 /// @return It as text.
 std::string text(const Color& color) { return std::format("{},{},{},{}", color.r, color.g, color.b, color.a); }
 
-/// @brief Writes a panel tree down, depth first: each record's place, type, key and values; its shown, disabled and
+/// Writes a panel tree down, depth first: each record's place, type, key and values; its shown, disabled and
 /// focus flags; each panel's visibility and colour; a label's text and text colour; the children in order.
 /// @param panel The subtree's root.
 /// @param reconciler The records.
@@ -75,7 +75,7 @@ void write(const Panel& panel, Reconciler& reconciler, const std::string& place,
 	for(const auto& child : panel.children()) write(*child, reconciler, at, out);
 }
 
-/// @brief A difference between a partial update and a full one.
+/// A difference between a partial update and a full one.
 struct Difference {
 	std::string place;    ///< The node's place.
 	std::string property; ///< What differs.
@@ -83,7 +83,7 @@ struct Difference {
 	std::string full;     ///< And after the full one.
 };
 
-/// @brief Whether a property's value is what a secret field holds, which the log mustn't show.
+/// Whether a property's value is what a secret field holds, which the log mustn't show.
 /// @param panel The panel.
 /// @param property The property.
 /// @return Whether it is.
@@ -92,7 +92,7 @@ bool hidden(const Panel* panel, const std::string& property) {
 	return area && area->secret() && (property == "text" || property.starts_with("values["));
 }
 
-/// @brief How a property of a panel differs between two writings of it, its values masked if a secret field holds them.
+/// How a property of a panel differs between two writings of it, its values masked if a secret field holds them.
 /// @param a The writing after the partial update.
 /// @param x The property there, or nullptr if it has none there.
 /// @param y The property after the full pass, or nullptr; one of the two is given.
@@ -103,7 +103,7 @@ Difference propertyDifference(const Written& a, const Property* x, const Propert
 	return Difference{a.place, name, x ? x->value : "none", y ? y->value : "none"};
 }
 
-/// @brief The first difference between two writings of the same panel.
+/// The first difference between two writings of the same panel.
 /// @param a After the partial update.
 /// @param b After the full pass.
 /// @return It, or std::nullopt if they are the same.
@@ -121,7 +121,7 @@ std::optional<Difference> panelDifference(const Written& a, const Written& b) {
 	return std::nullopt;
 }
 
-/// @brief The first difference between two writings of the same panels.
+/// The first difference between two writings of the same panels.
 /// @param partial After the partial update.
 /// @param full After the full pass.
 /// @return It, or std::nullopt if they are the same.
@@ -133,7 +133,7 @@ std::optional<Difference> firstDifference(const std::vector<Written>& partial, c
 	return std::nullopt;
 }
 
-/// @brief The test-only id whose reads are dropped (testing::dropReadsOf()).
+/// The test-only id whose reads are dropped (testing::dropReadsOf()).
 /// @return It.
 std::string& dropped() noexcept {
 	static std::string id;

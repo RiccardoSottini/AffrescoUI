@@ -1,5 +1,5 @@
 /// @file
-/// @brief Application: the windowing system, the windows and the event loop. The windowing system is a
+/// Application: the windowing system, the windows and the event loop. The windowing system is a
 /// platform::Platform (GLFW) and drawing a detail::Renderer (OpenGL): nothing here calls either directly.
 
 #include "affresco/render/Application.hpp"
@@ -30,10 +30,10 @@ namespace {
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): the one-Application rule needs a global
 bool instanceAlive = false; ///< Only one Application may exist.
 
-/// @brief The windows an Application owns.
+/// The windows an Application owns.
 using Windows = std::vector<std::unique_ptr<Window>>;
 
-/// @brief Renders every window that is still open (if something changed in it), and hides those asked to close.
+/// Renders every window that is still open (if something changed in it), and hides those asked to close.
 /// @param windows The windows.
 /// @return Whether any is still open.
 bool renderOpenWindows(const Windows& windows) {
@@ -50,7 +50,7 @@ bool renderOpenWindows(const Windows& windows) {
 }
 
 #ifndef __EMSCRIPTEN__ // the browser runs the loop, and takes no screenshots
-/// @brief How long until the first timer of any open window is due. A closed window's timers wait until it opens again
+/// How long until the first timer of any open window is due. A closed window's timers wait until it opens again
 /// (renderOpenWindows() runs none of them), so counting them would wake the loop for nothing, over and over.
 /// @param windows The windows.
 /// @return Seconds, or nothing if no open window has a timer.
@@ -63,7 +63,7 @@ std::optional<double> secondsToNextTimer(const Windows& windows) {
 	return wait;
 }
 
-/// @brief How long the loop may sleep: until the first timer of an open window is due (secondsToNextTimer()), and no
+/// How long the loop may sleep: until the first timer of an open window is due (secondsToNextTimer()), and no
 /// longer than what is left before a screenshot.
 /// @param windows The windows.
 /// @param capped Whether a screenshot is due.
@@ -75,7 +75,7 @@ std::optional<double> loopTimeout(const Windows& windows, bool capped, double se
 	return std::min(timer.value_or(1e9), std::max(0.0, secondsLeft));
 }
 
-/// @brief Saves a frame of each window: the first to @p path, the others to "<path>.1", "<path>.2" and so on.
+/// Saves a frame of each window: the first to @p path, the others to "<path>.1", "<path>.2" and so on.
 /// @param windows The windows.
 /// @param path The first file.
 /// @return Whether every frame was saved.

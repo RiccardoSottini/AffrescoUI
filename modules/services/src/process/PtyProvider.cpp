@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `pty` provider: a granted program on a terminal of its own, its output streamed as text, what is typed
+/// The `pty` provider: a granted program on a terminal of its own, its output streamed as text, what is typed
 /// written to it, resized and signalled.
 
 #include "Providers.hpp"
@@ -30,7 +30,7 @@ constexpr std::size_t mostPending = std::size_t{1} << 20;    ///< Bytes typed bu
 constexpr std::size_t bytesPerSecond = std::size_t{4} << 20; ///< Output streamed, at most 4 MiB a second.
 constexpr int largestSide = 1000;                            ///< Columns and rows, at most 1000.
 
-/// @brief The length of the UTF-8 sequence a lead byte starts.
+/// The length of the UTF-8 sequence a lead byte starts.
 /// @param lead The byte.
 /// @return 1 to 4, or 0 if it can't start one.
 [[nodiscard]] std::size_t sequenceLength(unsigned char lead) noexcept {
@@ -41,7 +41,7 @@ constexpr int largestSide = 1000;                            ///< Columns and ro
 	return 0;
 }
 
-/// @brief Whether every byte continues a UTF-8 sequence (10xxxxxx).
+/// Whether every byte continues a UTF-8 sequence (10xxxxxx).
 /// @param bytes The bytes.
 /// @return Whether they do.
 [[nodiscard]] bool continues(std::string_view bytes) noexcept {
@@ -74,7 +74,7 @@ constexpr int largestSide = 1000;                            ///< Columns and ro
 
 namespace {
 
-/// @brief A terminal's size from a call's arguments.
+/// A terminal's size from a call's arguments.
 /// @param with The arguments: {cols, rows}, each 1..1000 (the schema checked them).
 /// @return The size; 80 by 24 where one is missing.
 [[nodiscard]] TerminalSize sizeOf(const json& with) {
@@ -84,7 +84,7 @@ namespace {
 	return {side("cols", 80), side("rows", 24)};
 }
 
-/// @brief The folder an `open` call asks its terminal to start in: inside the root, given from it or absolute.
+/// The folder an `open` call asks its terminal to start in: inside the root, given from it or absolute.
 /// @param root The service's root (canonical), or empty.
 /// @param folder The folder asked for.
 /// @return Its canonical path, or std::nullopt if there is no root, or it holds a NUL, leaves the root or isn't a
@@ -107,10 +107,10 @@ namespace {
 	return inside;
 }
 
-/// @brief One open terminal: its program, the call it streams to, and the threads that read it and write to it.
+/// One open terminal: its program, the call it streams to, and the threads that read it and write to it.
 class Session {
 public:
-	/// @brief Starts the threads.
+	/// Starts the threads.
 	/// @param id Its id, sent as the first event {session}.
 	/// @param terminal The terminal.
 	/// @param call The `open` call: its events {data}, and its result {code}.
@@ -119,7 +119,7 @@ public:
 		writer_ = std::jthread([this](const std::stop_token& stop) { writeAll(stop); });
 		reader_ = std::jthread([this, id](const std::stop_token& stop) { readAll(id, stop); });
 	}
-	/// @brief Stops both threads and ends the program (the call is cancelled), then waits for them.
+	/// Stops both threads and ends the program (the call is cancelled), then waits for them.
 	~Session() {
 		reader_.request_stop(); // first, so the reader sees a stop, not an end, and the call is cancelled
 		writer_.request_stop();
@@ -130,7 +130,7 @@ public:
 	Session(Session&&) = delete;
 	Session& operator=(Session&&) = delete;
 
-	/// @brief Queues what is typed.
+	/// Queues what is typed.
 	/// @param bytes The bytes.
 	/// @return false if over 1 MiB would be waiting.
 	[[nodiscard]] bool type(std::string_view bytes) {
@@ -142,13 +142,13 @@ public:
 		wake_.notify_one();
 		return true;
 	}
-	/// @brief The terminal.
+	/// The terminal.
 	[[nodiscard]] PseudoTerminal& terminal() noexcept { return *terminal_; }
-	/// @brief Whether the program ended and its call finished.
+	/// Whether the program ended and its call finished.
 	[[nodiscard]] bool done() const noexcept { return done_; }
 
 private:
-	/// @brief Writes what is typed, in order, until the session ends.
+	/// Writes what is typed, in order, until the session ends.
 	/// @param stop Says it ends.
 	void writeAll(const std::stop_token& stop) {
 		while(true) {
@@ -161,7 +161,7 @@ private:
 			if(!terminal_->write(bytes)) return;
 		}
 	}
-	/// @brief Streams the output as events {data}, then finishes the call with {code}.
+	/// Streams the output as events {data}, then finishes the call with {code}.
 	/// @param id The session's id.
 	/// @param stop Says the session ends.
 	void readAll(std::uint64_t id, const std::stop_token& stop) {
@@ -197,10 +197,10 @@ private:
 	std::jthread reader_;                      ///< Streams the output (last, so it is joined first).
 };
 
-/// @brief One `pty` service: a program and the terminals it runs on. Main thread only.
+/// One `pty` service: a program and the terminals it runs on. Main thread only.
 class PtyService final : public Service {
 public:
-	/// @brief Serves a program.
+	/// Serves a program.
 	/// @param launch What each terminal starts.
 	explicit PtyService(Launch launch) : launch_(std::move(launch)) {}
 
@@ -222,7 +222,7 @@ public:
 	}
 
 private:
-	/// @brief Opens a terminal for an `open` call.
+	/// Opens a terminal for an `open` call.
 	/// @param call The call.
 	/// @return A reason it was refused, or std::nullopt.
 	std::optional<std::string> open(std::shared_ptr<Call> call) {
@@ -245,7 +245,7 @@ private:
 		sessions_.emplace(id, std::make_unique<Session>(id, std::move(terminal), std::move(call)));
 		return std::nullopt;
 	}
-	/// @brief The signal a name asks for (the schema allows only these four).
+	/// The signal a name asks for (the schema allows only these four).
 	/// @param name "interrupt", "terminate", "hangup" or "kill".
 	/// @return The signal.
 	[[nodiscard]] static TerminalSignal signalNamed(std::string_view name) noexcept {
@@ -260,7 +260,7 @@ private:
 	std::map<std::uint64_t, std::unique_ptr<Session>> sessions_; ///< The open terminals (last, so they end first).
 };
 
-/// @brief The schema of a method's arguments: an object with these properties, all required.
+/// The schema of a method's arguments: an object with these properties, all required.
 /// @param properties The properties.
 /// @return The schema.
 [[nodiscard]] json argumentsOf(json properties) {
@@ -272,7 +272,7 @@ private:
 	        {"additionalProperties", false}};
 }
 
-/// @brief The `pty` provider.
+/// The `pty` provider.
 class PtyProvider final : public Provider {
 public:
 	std::string_view name() const override { return "pty"; }

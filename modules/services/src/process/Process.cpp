@@ -1,5 +1,5 @@
 /// @file
-/// @brief ChildProcess, once for Windows (a job object, CreateProcessW with a quoted command line) and once for POSIX
+/// ChildProcess, once for Windows (a job object, CreateProcessW with a quoted command line) and once for POSIX
 /// (a process group, posix_spawn). Neither goes through a shell.
 
 #include "process/Process.hpp"
@@ -21,14 +21,14 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Closes a handle if it is open, and forgets it.
+/// Closes a handle if it is open, and forgets it.
 /// @param handle The handle; nullptr afterwards.
 void closeHandle(HANDLE& handle) noexcept {
 	if(handle && handle != INVALID_HANDLE_VALUE) CloseHandle(handle);
 	handle = nullptr;
 }
 
-/// @brief Converts UTF-8 to the UTF-16 Windows takes.
+/// Converts UTF-8 to the UTF-16 Windows takes.
 /// @param text UTF-8 text.
 /// @return The text in UTF-16.
 /// @throws std::runtime_error If @p text isn't valid UTF-8.
@@ -42,7 +42,7 @@ std::wstring widen(std::string_view text) {
 	return wide;
 }
 
-/// @brief Quotes one argument the way CommandLineToArgvW and the C runtime read it back: in quotes, with the
+/// Quotes one argument the way CommandLineToArgvW and the C runtime read it back: in quotes, with the
 /// backslashes before a quote doubled.
 /// @param argument The argument, in UTF-16.
 /// @return It, quoted.
@@ -62,7 +62,7 @@ std::wstring quote(const std::wstring& argument) {
 	return quoted + L"\"";
 }
 
-/// @brief The command line for a launch: the program, then each argument, quoted.
+/// The command line for a launch: the program, then each argument, quoted.
 /// @param launch The launch.
 /// @return The command line.
 std::wstring commandLine(const Launch& launch) {
@@ -71,7 +71,7 @@ std::wstring commandLine(const Launch& launch) {
 	return line;
 }
 
-/// @brief The environment block CreateProcessW takes: "NAME=value" entries, each ended by a NUL, then one more.
+/// The environment block CreateProcessW takes: "NAME=value" entries, each ended by a NUL, then one more.
 /// @param entries The entries.
 /// @return The block.
 std::wstring environmentBlock(const std::vector<std::string>& entries) {
@@ -80,7 +80,7 @@ std::wstring environmentBlock(const std::vector<std::string>& entries) {
 	return block + L'\0';
 }
 
-/// @brief Creates a pipe whose @p childEnd the child inherits, while the parent's end stays private.
+/// Creates a pipe whose @p childEnd the child inherits, while the parent's end stays private.
 /// @param childEnd Receives the child's end.
 /// @param parentEnd Receives the parent's end.
 /// @param childReads Whether the child reads the pipe (its stdin) or writes it (its stdout).
@@ -95,7 +95,7 @@ bool makePipe(HANDLE& childEnd, HANDLE& parentEnd, bool childReads) noexcept {
 	return SetHandleInformation(parentEnd, HANDLE_FLAG_INHERIT, 0) != 0;
 }
 
-/// @brief An inheritable copy of this process's stderr, so the child logs where the app does.
+/// An inheritable copy of this process's stderr, so the child logs where the app does.
 /// @return The copy, or nullptr if this process has no stderr.
 HANDLE inheritableStandardError() noexcept {
 	const HANDLE error = GetStdHandle(STD_ERROR_HANDLE);
@@ -105,7 +105,7 @@ HANDLE inheritableStandardError() noexcept {
 	return DuplicateHandle(self, error, self, &copy, 0, TRUE, DUPLICATE_SAME_ACCESS) ? copy : nullptr;
 }
 
-/// @brief Creates a job object that ends every process in it when it is closed or terminated.
+/// Creates a job object that ends every process in it when it is closed or terminated.
 /// @return The job, or nullptr on failure.
 HANDLE makeJob() noexcept {
 	HANDLE job = CreateJobObjectW(nullptr, nullptr);
@@ -116,7 +116,7 @@ HANDLE makeJob() noexcept {
 	return job;
 }
 
-/// @brief Starts the program inside @p job, suspended until it is in the job, with only @p standard inherited.
+/// Starts the program inside @p job, suspended until it is in the job, with only @p standard inherited.
 /// @param launch What to start.
 /// @param job The job.
 /// @param standard The child's stdin, stdout and stderr (stderr may be nullptr); all inheritable.
@@ -161,9 +161,9 @@ HANDLE startInJob(const Launch& launch, HANDLE job, std::array<HANDLE, 3> standa
 
 } // namespace
 
-/// @brief The child, the job holding it and everything it starts, and the parent's ends of its pipes.
+/// The child, the job holding it and everything it starts, and the parent's ends of its pipes.
 struct ChildProcess::Platform {
-	/// @brief Closes every handle still open; closing the job ends anything still in it.
+	/// Closes every handle still open; closing the job ends anything still in it.
 	~Platform() {
 		for(HANDLE* handle : {&toChild, &fromChild, &process, &job}) closeHandle(*handle);
 	}
@@ -284,7 +284,7 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Creates a pipe whose ends programs started later don't inherit.
+/// Creates a pipe whose ends programs started later don't inherit.
 /// @param ends Receives the read end, then the write end.
 /// @return false if the pipe couldn't be created.
 bool makePipe(std::array<int, 2>& ends) noexcept {
@@ -293,21 +293,21 @@ bool makePipe(std::array<int, 2>& ends) noexcept {
 	return true;
 }
 
-/// @brief Closes a descriptor if it is open, and forgets it.
+/// Closes a descriptor if it is open, and forgets it.
 /// @param fd The descriptor; -1 afterwards.
 void closeDescriptor(int& fd) noexcept {
 	if(fd >= 0) close(fd);
 	fd = -1;
 }
 
-/// @brief The detached children not yet reaped: one thread polls them all (never a thread per run) and ends once none
+/// The detached children not yet reaped: one thread polls them all (never a thread per run) and ends once none
 /// is left, so a child never stays a zombie while the host runs.
 class Reaper {
 public:
-	/// @brief The most detached children running at once: past it, startDetached() refuses.
+	/// The most detached children running at once: past it, startDetached() refuses.
 	static constexpr std::size_t mostChildren = 64;
 
-	/// @brief The process's reaper. Never destroyed: its thread may still run while the statics are.
+	/// The process's reaper. Never destroyed: its thread may still run while the statics are.
 	/// @return It.
 	static Reaper& instance() {
 		// NOLINTNEXTLINE(cppcoreguidelines-owning-memory): it lives as long as the process
@@ -315,7 +315,7 @@ public:
 		return *reaper;
 	}
 
-	/// @brief Whether another child may start.
+	/// Whether another child may start.
 	/// @return Whether fewer than mostChildren are running.
 	bool roomForOne() {
 		const std::scoped_lock lock(mutex_);
@@ -323,7 +323,7 @@ public:
 		return children_.size() < mostChildren;
 	}
 
-	/// @brief Watches a child, starting the thread if it isn't running.
+	/// Watches a child, starting the thread if it isn't running.
 	/// @param pid The child.
 	void add(pid_t pid) {
 		const std::scoped_lock lock(mutex_);
@@ -334,7 +334,7 @@ public:
 	}
 
 private:
-	/// @brief Collects the children that ended. The mutex is held.
+	/// Collects the children that ended. The mutex is held.
 	void reap() {
 		std::erase_if(children_, [](pid_t pid) {
 			int status = 0;
@@ -343,7 +343,7 @@ private:
 		});
 	}
 
-	/// @brief The thread: reaps four times a second until no child is left.
+	/// The thread: reaps four times a second until no child is left.
 	void run() {
 		while(true) {
 			std::this_thread::sleep_for(std::chrono::milliseconds(250));
@@ -361,7 +361,7 @@ private:
 	bool running_ = false;          ///< Whether the thread runs.
 };
 
-/// @brief Sets the child's working directory. posix_spawn_file_actions_addchdir is POSIX 2024's name: macOS has it from
+/// Sets the child's working directory. posix_spawn_file_actions_addchdir is POSIX 2024's name: macOS has it from
 /// 26 on (and deprecates the _np one), but the release still runs on macOS 13.3, which has only the _np one; glibc has
 /// the _np one since 2.29.
 /// @param actions The file actions.
@@ -379,7 +379,7 @@ int changeDirectory(posix_spawn_file_actions_t& actions, const char* directory) 
 #endif
 }
 
-/// @brief Gives the child only its stdin, stdout and stderr: none of the host's other descriptors (its peers' sockets
+/// Gives the child only its stdin, stdout and stderr: none of the host's other descriptors (its peers' sockets
 /// among them), close-on-exec or not.
 /// @param actions The file actions, after the dup2s.
 /// @param flags The spawn flags, to which it may add one.
@@ -406,7 +406,7 @@ int closeTheRest(posix_spawn_file_actions_t& actions, short& flags) noexcept {
 #endif
 }
 
-/// @brief Sets a spawn's attributes: its flags, a process group of its own (when the flags ask), and the signals as a
+/// Sets a spawn's attributes: its flags, a process group of its own (when the flags ask), and the signals as a
 /// new program expects them. The host ignores SIGPIPE, and posix_spawn keeps an ignored signal ignored across exec,
 /// and the spawning thread's mask, unless told otherwise: a child would then live on after writing to a closed pipe,
 /// and could start with signals blocked.
@@ -427,16 +427,16 @@ int setAttributes(posix_spawnattr_t& attributes, short flags) noexcept {
 	return problem;
 }
 
-/// @brief The exit code waitpid reported.
+/// The exit code waitpid reported.
 /// @param status Its status.
 /// @return The code, or -1 if a signal ended the child.
 int exitCode(int status) noexcept { return WIFEXITED(status) ? WEXITSTATUS(status) : -1; }
 
 } // namespace
 
-/// @brief The child, the leader of a process group holding everything it starts, and the parent's ends of its pipes.
+/// The child, the leader of a process group holding everything it starts, and the parent's ends of its pipes.
 struct ChildProcess::Platform {
-	/// @brief Closes the descriptors still open.
+	/// Closes the descriptors still open.
 	~Platform() {
 		closeDescriptor(toChild);
 		closeDescriptor(fromChild);

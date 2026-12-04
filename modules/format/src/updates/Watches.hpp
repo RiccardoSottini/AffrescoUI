@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Watches: the document's "watch" handlers, run after the update in which their value changed.
+/// format::Watches: the document's "watch" handlers, run after the update in which their value changed.
 
 #include "Tracker.hpp"
 
@@ -21,7 +21,7 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief The values the document's "watch" handlers saw last, and running the handlers whose value changed.
+/// The values the document's "watch" handlers saw last, and running the handlers whose value changed.
 ///
 /// Each watched path is a reader of the state (Tracker) with what its lookup read: it is looked up, compared and
 /// copied again only after an update whose changes reach what it read, or a full update.
@@ -30,39 +30,39 @@ struct Engine;
 /// in the order of the document's "watch". Callers: the update frame. Main thread only.
 class Watches {
 public:
-	/// @brief The watches of an engine's document.
+	/// The watches of an engine's document.
 	/// @param engine The runtime; outlives this object, and its tracker outlives it too (Engine's order).
 	explicit Watches(Engine& engine) : engine_(engine) {}
-	/// @brief Removes the readers from the tracker.
+	/// Removes the readers from the tracker.
 	~Watches();
 	Watches(const Watches&) = delete;
 	Watches& operator=(const Watches&) = delete;
 	Watches(Watches&&) = delete;
 	Watches& operator=(Watches&&) = delete;
 
-	/// @brief Runs the "watch" handlers whose values changed since the last update, and remembers the values.
+	/// Runs the "watch" handlers whose values changed since the last update, and remembers the values.
 	/// @param root The window's root, which sends them.
 	void watch(Panel& root);
 
 private:
-	/// @brief One watched path, a reader: due once a place its lookup read changed.
+	/// One watched path, a reader: due once a place its lookup read changed.
 	class Entry final : public Reader {
 	public:
-		/// @brief A path not looked up yet.
+		/// A path not looked up yet.
 		/// @param watched The path.
 		explicit Entry(std::string watched) : path(std::move(watched)) {}
-		/// @brief What it read changed: it is looked up again after the update.
+		/// What it read changed: it is looked up again after the update.
 		/// @param changes The update's changes.
 		void update(const StateChanges& changes) override {
 			static_cast<void>(changes);
 			due = true;
 		}
-		/// @brief Last of all: it only notes that it is due.
+		/// Last of all: it only notes that it is due.
 		/// @return The highest order.
 		[[nodiscard]] std::uint64_t order() const noexcept override {
 			return std::numeric_limits<std::uint64_t>::max();
 		}
-		/// @brief "watch.<path>".
+		/// "watch.<path>".
 		/// @return The name.
 		[[nodiscard]] std::string name() const override { return "watch." + path; }
 
@@ -73,10 +73,10 @@ private:
 		bool due = false;  ///< What it read changed since.
 	};
 
-	/// @brief Follows the document's "watch": an entry per path, in its order, keeping what was seen of the others.
+	/// Follows the document's "watch": an entry per path, in its order, keeping what was seen of the others.
 	/// @param section The "watch" section.
 	void follow(const json& section);
-	/// @brief Looks a path up again, with what it reads, and runs its handler if its value changed.
+	/// Looks a path up again, with what it reads, and runs its handler if its value changed.
 	/// @param entry The path.
 	/// @param handler Its handler.
 	/// @param root The window's root, which sends it.

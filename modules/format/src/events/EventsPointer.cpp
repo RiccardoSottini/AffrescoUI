@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Events, the pointer: presses, releases, clicks and double clicks, drag and drop.
+/// format::Events, the pointer: presses, releases, clicks and double clicks, drag and drop.
 
 #include "Events.hpp"
 #include "Engine.hpp"
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The drag hooks of a panel's widget, if it has them.
+/// The drag hooks of a panel's widget, if it has them.
 /// @param record The panel's record, or nullptr.
 /// @return Its hooks, or nullptr.
 const DragHooks* dragHooks(const Record* record) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Locales: the one the computer's user chose (CFLocale on macOS, the user's locale name on Windows, the
+/// Locales: the one the computer's user chose (CFLocale on macOS, the user's locale name on Windows, the
 /// environment elsewhere).
 
 #include "affresco/format/Locale.hpp"
@@ -23,7 +23,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The locale the computer's user chose in the system's settings (macOS and Windows).
+/// The locale the computer's user chose in the system's settings (macOS and Windows).
 /// @return Its tag, or std::nullopt where the system has none to give.
 std::optional<std::string> settingsLocale() {
 #ifdef __APPLE__

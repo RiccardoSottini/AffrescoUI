@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen's records: the database file a screen's records live in, and the one-time import of the
+/// affresco::Screen's records: the database file a screen's records live in, and the one-time import of the
 /// records an earlier version of the app kept in its "persist" state file (a model's "importFrom").
 
 #include "ScreenFiles.hpp"
@@ -16,7 +16,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief The state an earlier version of the app kept on disk, as a state object: the file holds
+/// The state an earlier version of the app kept on disk, as a state object: the file holds
 /// `{"/habits": [...], "/nextId": 3}`, one JSON Pointer per persisted path.
 /// @param file The state file.
 /// @return The state, or null if there is none.
@@ -39,7 +39,7 @@ json oldStateOf(const std::filesystem::path& file) {
 	return state;
 }
 
-/// @brief Whether following the models will import records from an old state: a model with "importFrom" whose
+/// Whether following the models will import records from an old state: a model with "importFrom" whose
 /// collection the store doesn't hold yet, and whose path the old state has.
 /// @param document The document.
 /// @param store The store.

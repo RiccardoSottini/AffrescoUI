@@ -1,5 +1,5 @@
 /// @file
-/// @brief What an entry's text reads to, kept for the process (TopLevel.hpp, readEntry()): a document's program is read
+/// What an entry's text reads to, kept for the process (TopLevel.hpp, readEntry()): a document's program is read
 /// by its split, by its build and by the interpreter that runs it, and again each time the app opens. Reading is pure
 /// (the same text, file and place give the same form), so each text is read once and its form copied into the heap that
 /// asks, which costs a fraction of reading it: no lexing, no escapes, no numbers to parse.
@@ -21,22 +21,22 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief What the kept texts and their forms cost, at most, in bytes: the largest apps' programs are well under it.
+/// What the kept texts and their forms cost, at most, in bytes: the largest apps' programs are well under it.
 constexpr std::size_t keptBytes = 32U << 20U;
-/// @brief A text longer than this is read each time: one definition that large is rare, and would crowd out the others.
+/// A text longer than this is read each time: one definition that large is rare, and would crowd out the others.
 constexpr std::size_t largestKept = 1U << 20U;
 
-/// @brief A form read once, in a heap of its own that nothing changes afterwards.
+/// A form read once, in a heap of its own that nothing changes afterwards.
 struct Kept {
 	Heap heap;             ///< Owns the form; nothing is made in it once it is kept.
 	Value form;            ///< The form.
 	std::size_t bytes = 0; ///< What its key and its form cost, counted against keptBytes.
 };
 
-/// @brief The forms kept, by their text and its place, least recently used first to go.
+/// The forms kept, by their text and its place, least recently used first to go.
 class KeptForms {
 public:
-	/// @brief Finds a form.
+	/// Finds a form.
 	/// @param key Its key.
 	/// @return It, or null.
 	std::shared_ptr<const Kept> find(const std::string& key) {
@@ -47,7 +47,7 @@ public:
 		return found->second.first;
 	}
 
-	/// @brief Keeps a form, letting the least recently used go past keptBytes.
+	/// Keeps a form, letting the least recently used go past keptBytes.
 	/// @param key Its key.
 	/// @param kept The form.
 	void keep(const std::string& key, std::shared_ptr<const Kept> kept) {
@@ -72,21 +72,21 @@ private:
 	std::size_t bytes_ = 0; ///< What they cost.
 };
 
-/// @brief The process's forms. @return Them.
+/// The process's forms. @return Them.
 KeptForms& keptForms() {
 	static KeptForms forms;
 	return forms;
 }
 
-/// @brief Copies forms read by the reader into a heap: a symbol, a keyword or a string with its place, a list, a
+/// Copies forms read by the reader into a heap: a symbol, a keyword or a string with its place, a list, a
 /// vector, a set or a map of copies, and anything else as it is. The places of one entry's form all name the same file,
 /// so the file is kept in the heap once per copy, not once per node (Heap::file() searches the heap's files).
 class Copier {
 public:
-	/// @brief A copier into a heap. @param to The heap, which outlives the copier.
+	/// A copier into a heap. @param to The heap, which outlives the copier.
 	explicit Copier(Heap& to) : to_(to) {}
 
-	/// @brief Copies a form.
+	/// Copies a form.
 	/// @param form The form.
 	/// @return The copy.
 	Value copy(const Value& form) {
@@ -115,7 +115,7 @@ public:
 	}
 
 private:
-	/// @brief Copies a list's, a vector's or a set's items, in order.
+	/// Copies a list's, a vector's or a set's items, in order.
 	/// @param form The form.
 	/// @return The copies.
 	std::vector<Value> items(const Value& form) {
@@ -125,7 +125,7 @@ private:
 		return copies;
 	}
 
-	/// @brief A place in the heap: the same line and column, its file kept there, exactly as Heap::file() keeps it.
+	/// A place in the heap: the same line and column, its file kept there, exactly as Heap::file() keeps it.
 	/// @param place The place.
 	/// @return It.
 	Place placeIn(Place place) {
@@ -143,10 +143,10 @@ private:
 	const std::string* kept_ = nullptr; ///< The same file kept in to_.
 };
 
-/// @brief Copies a form into a heap (Copier). @param to The heap. @param form The form. @return The copy.
+/// Copies a form into a heap (Copier). @param to The heap. @param form The form. @return The copy.
 Value copied(Heap& to, const Value& form) { return Copier(to).copy(form); }
 
-/// @brief Reads an entry's one form.
+/// Reads an entry's one form.
 /// @param heap Where.
 /// @param text The text.
 /// @param file Its file.
@@ -161,7 +161,7 @@ std::pair<Value, bool> readOne(Heap& heap, std::string_view text, const std::str
 	return {read->form, true};
 }
 
-/// @brief Reads an entry's one form into a heap of its own, measuring what it costs as it is made: a text of nested
+/// Reads an entry's one form into a heap of its own, measuring what it costs as it is made: a text of nested
 /// brackets makes many objects per byte.
 /// @param text The text.
 /// @param file Its file.
@@ -180,7 +180,7 @@ std::shared_ptr<Kept> readKept(std::string_view text, const std::string& file, s
 	return made;
 }
 
-/// @brief An entry's one form, from the process's kept forms, read and kept there the first time. A form that would
+/// An entry's one form, from the process's kept forms, read and kept there the first time. A form that would
 /// crowd out the others is read each time, not kept.
 /// @param text The text, at most largestKept long.
 /// @param file Its file.

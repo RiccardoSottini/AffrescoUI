@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The language's further functions written as plain words (Words.hpp): those beyond the core, on numbers,
+/// The language's further functions written as plain words (Words.hpp): those beyond the core, on numbers,
 /// collections and sequences.
 
 #include <array>
@@ -9,7 +9,7 @@
 
 namespace affresco::notation {
 
-/// @brief The plain words of the language's further functions (modules/lisp/reference/functions.md). The form is
+/// The plain words of the language's further functions (modules/lisp/reference/functions.md). The form is
 /// std::to_array<std::string_view>({...}), which tools/notation/lisp_program.py reads; Words.hpp's isLanguageWord()
 /// reads it too. Those with a '?', a '!' or a '*' aren't plain words, and are on none of the lists.
 // clang-format off

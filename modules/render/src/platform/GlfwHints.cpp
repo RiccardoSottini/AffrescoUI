@@ -1,5 +1,5 @@
 /// @file
-/// @brief The GLFW platform's hints for the windows it creates (their context, scale and graphics API), the unit scale
+/// The GLFW platform's hints for the windows it creates (their context, scale and graphics API), the unit scale
 /// they start with, their icon's pixels, and the display a window is on.
 
 #include "platform/GlfwHints.hpp"
@@ -17,7 +17,7 @@
 
 namespace affresco::platform {
 
-/// @brief Asks GLFW for the context of this build's backend, with a stencil and no depth buffer, in the windows created
+/// Asks GLFW for the context of this build's backend, with a stencil and no depth buffer, in the windows created
 /// next.
 void hintContext() {
 #ifdef AFFRESCOUI_GLES3
@@ -39,7 +39,7 @@ void hintContext() {
 	glfwWindowHint(GLFW_STENCIL_BITS, 8);
 }
 
-/// @brief Whether the windowing system's coordinates are pixels, whatever the display's scale (Win32, X11): there a
+/// Whether the windowing system's coordinates are pixels, whatever the display's scale (Win32, X11): there a
 /// window unit is unitScale() pixels, converted at the edge by GlfwWindow. Elsewhere (Cocoa, Wayland, the web, the
 /// null platform of headless runs) GLFW already speaks in units and scales the framebuffer itself.
 /// @return true on Win32 and X11.
@@ -51,7 +51,7 @@ bool unitsArePixels() {
 #endif
 }
 
-/// @brief The unit scale a new window starts with: the primary display's, where it opens (GlfwWindow corrects it if
+/// The unit scale a new window starts with: the primary display's, where it opens (GlfwWindow corrects it if
 /// the window lands on another display).
 /// @param scalesUnits Whether window units are scaled here (unitsArePixels()).
 /// @return Pixels per window unit; exactly 1 where units aren't scaled.
@@ -64,13 +64,13 @@ float startingUnitScale(bool scalesUnits) {
 	return unitScale(x);
 }
 
-/// @brief Leaves the scaling of the windows created next to GlfwWindow: GLFW_SCALE_TO_MONITOR stays off (its default,
+/// Leaves the scaling of the windows created next to GlfwWindow: GLFW_SCALE_TO_MONITOR stays off (its default,
 /// said here so no earlier hint changes it), as GlfwWindow sizes Win32 and X11 windows by the rounded unit scale
 /// itself and keeps them in units when the scale changes. GLFW_SCALE_FRAMEBUFFER keeps its default (on), which gives
 /// Cocoa and Wayland windows their framebuffer at the display's scale.
 void hintScale() { glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_FALSE); }
 
-/// @brief Tells GLFW, before it starts, which of the system's graphics APIs ANGLE draws with: Metal on macOS,
+/// Tells GLFW, before it starts, which of the system's graphics APIs ANGLE draws with: Metal on macOS,
 /// Direct3D 11 on Windows. Other EGLs (Mesa's) ignore it, and the gl41 backend doesn't use EGL.
 void hintAngle() {
 #if defined(AFFRESCOUI_GLES3) && defined(__APPLE__)
@@ -81,7 +81,7 @@ void hintAngle() {
 }
 
 #ifndef __EMSCRIPTEN__
-/// @brief A window icon's pixels as GLFW takes them: RGBA, not premultiplied, at most 256 pixels a side (each pixel
+/// A window icon's pixels as GLFW takes them: RGBA, not premultiplied, at most 256 pixels a side (each pixel
 /// the average of a square of the image's), so the X11 property stays small whatever the image.
 /// @param icon The image.
 /// @param pixels Receives the pixels; the result points into them.
@@ -112,7 +112,7 @@ GLFWimage iconImage(const Bitmap& icon, std::vector<std::uint8_t>& pixels) {
 }
 #endif
 
-/// @brief The display that holds the most of a window, or the primary one. All in the windowing system's screen
+/// The display that holds the most of a window, or the primary one. All in the windowing system's screen
 /// coordinates (the window's size from GLFW as it is, like the displays'), so no window units here.
 /// @param window The window.
 /// @return The display, or nullptr if there is none.

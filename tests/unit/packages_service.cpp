@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `packages` service (PackagesService.cpp): an app the person changed exported as one package, reviewed
+/// The `packages` service (PackagesService.cpp): an app the person changed exported as one package, reviewed
 /// and installed as a new app, every refusal leaving the writable root as it was and naming roots, never paths.
 
 #include "HistoryFiles.hpp"
@@ -23,7 +23,7 @@ namespace detail = affresco::detail;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const fs::path& path, const std::string& text) {
@@ -31,7 +31,7 @@ void write(const fs::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief Reads a whole file.
+/// Reads a whole file.
 /// @param path The file.
 /// @return Its text, "" if there is none.
 std::string read(const fs::path& path) {
@@ -39,7 +39,7 @@ std::string read(const fs::path& path) {
 	return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
+/// A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 fs::path freshFolder(const std::string& name) {
@@ -50,7 +50,7 @@ fs::path freshFolder(const std::string& name) {
 	return fs::canonical(root);
 }
 
-/// @brief Writes an app "notes" of one label: generated test data only.
+/// Writes an app "notes" of one label: generated test data only.
 /// @param folder Its folder.
 void writeNotes(const fs::path& folder) {
 	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
@@ -63,14 +63,14 @@ void writeNotes(const fs::path& folder) {
 	write(folder / "build.cpp", "// left out of every copy\n");
 }
 
-/// @brief The folders of a test: examples (notes), the person's apps (a copy of notes) and the host's data.
+/// The folders of a test: examples (notes), the person's apps (a copy of notes) and the host's data.
 struct Folders {
 	fs::path top = {};      ///< All of them.
 	fs::path examples = {}; ///< The examples' root.
 	fs::path apps = {};     ///< The person's apps' root, writable.
 	fs::path data = {};     ///< The host's data folder.
 
-	/// @brief The grant the Launcher gets.
+	/// The grant the Launcher gets.
 	/// @return It.
 	[[nodiscard]] affresco::PackagesGrant grant() const {
 		affresco::PackagesGrant grant;
@@ -81,7 +81,7 @@ struct Folders {
 	}
 };
 
-/// @brief Makes the folders: the person's copy of notes changed by one commit, its window closed.
+/// Makes the folders: the person's copy of notes changed by one commit, its window closed.
 /// @param name The test's folder.
 /// @return Them.
 Folders changedCopy(const std::string& name) {
@@ -102,7 +102,7 @@ Folders changedCopy(const std::string& name) {
 	return folders;
 }
 
-/// @brief The failure a call of the service ends with.
+/// The failure a call of the service ends with.
 /// @param work The call.
 /// @return Its code and message, or two empty texts if it succeeded.
 std::pair<std::string, std::string> failure(const std::function<void()>& work) {
@@ -114,13 +114,13 @@ std::pair<std::string, std::string> failure(const std::function<void()>& work) {
 	return {};
 }
 
-/// @brief The arguments of an export of the person's copy.
+/// The arguments of an export of the person's copy.
 /// @return Them.
 json exportArguments() {
 	return {{"root", "apps"}, {"app", "my-notes"}, {"name", "Notes that count two"}, {"description", "Two."}};
 }
 
-/// @brief The schema of a method of the service.
+/// The schema of a method of the service.
 /// @param method Its name.
 /// @return Its arguments' schema.
 json argumentsOf(const std::string& method) {

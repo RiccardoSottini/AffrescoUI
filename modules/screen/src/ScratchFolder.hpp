@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::ScratchFolder: a new folder only this user can open, removed with everything in it.
+/// detail::ScratchFolder: a new folder only this user can open, removed with everything in it.
 
 #include <filesystem>
 #include <random>
@@ -10,11 +10,11 @@
 
 namespace affresco::detail {
 
-/// @brief A new folder only this user can open, for files a call writes and reads back (a drawn frame); removed with
+/// A new folder only this user can open, for files a call writes and reads back (a drawn frame); removed with
 /// everything in it. Used by the screen's pictures and by automation.
 class ScratchFolder {
 public:
-	/// @brief Creates the folder in the system's temporary directory, under a random name nobody can take first.
+	/// Creates the folder in the system's temporary directory, under a random name nobody can take first.
 	ScratchFolder() {
 		std::error_code error;
 		const std::filesystem::path temporary = std::filesystem::temp_directory_path(error);
@@ -33,7 +33,7 @@ public:
 			path_.clear();
 		}
 	}
-	/// @brief Removes the folder and what is in it.
+	/// Removes the folder and what is in it.
 	~ScratchFolder() {
 		std::error_code error; // nothing to do about a folder that can't be removed
 		if(!path_.empty()) std::filesystem::remove_all(path_, error);
@@ -43,7 +43,7 @@ public:
 	ScratchFolder(ScratchFolder&&) = delete;
 	ScratchFolder& operator=(ScratchFolder&&) = delete;
 
-	/// @brief The folder, or an empty path if it couldn't be created.
+	/// The folder, or an empty path if it couldn't be created.
 	[[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
 private:

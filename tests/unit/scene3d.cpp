@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene3d module: maths, TRS and the node hierarchy, primitives, the scene as JSON, and the glTF loader on
+/// The scene3d module: maths, TRS and the node hierarchy, primitives, the scene as JSON, and the glTF loader on
 /// Modello's samples and on malformed files.
 
 #include <affresco/scene3d/Gltf.hpp>
@@ -19,14 +19,14 @@ using namespace affresco::scene3d;
 
 namespace {
 
-/// @brief Whether two vectors are within a tolerance. @param a One. @param b The other. @param tolerance It.
+/// Whether two vectors are within a tolerance. @param a One. @param b The other. @param tolerance It.
 /// @return true if so.
 bool near(Vec3 a, Vec3 b, float tolerance = 1e-4f) { return length(a - b) <= tolerance; }
 
-/// @brief The bytes of a text. @param text It. @return Them.
+/// The bytes of a text. @param text It. @return Them.
 std::vector<std::uint8_t> bytesOf(std::string_view text) { return {text.begin(), text.end()}; }
 
-/// @brief A sample model's path. @param relative E.g. "BoxAnimated/BoxAnimated.glb". @return The path.
+/// A sample model's path. @param relative E.g. "BoxAnimated/BoxAnimated.glb". @return The path.
 std::filesystem::path sample(const char* relative) {
 	return std::filesystem::path(AFFRESCOUI_MODELLO_SAMPLES) / relative;
 }

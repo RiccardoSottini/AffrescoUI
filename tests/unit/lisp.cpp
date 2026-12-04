@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the Lisp language (modules/lisp): evaluation, closures, macros, tail calls at great depth,
+/// Unit tests for the Lisp language (modules/lisp): evaluation, closures, macros, tail calls at great depth,
 /// limits, purity, programs, what a host sees, and that every example's Lisp file builds to the notation reader's exact
 /// tree.
 
@@ -26,7 +26,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text and prints the result.
+/// Evaluates a text and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -34,7 +34,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief The error a text gives when it is evaluated.
+/// The error a text gives when it is evaluated.
 /// @param text The text.
 /// @param limits The limits.
 /// @return The error, or an empty one if it ran.
@@ -48,7 +48,7 @@ lisp::LispError errorOf(std::string_view text, const lisp::Limits& limits = {}) 
 	return {"", 0, 0, "", "it ran"};
 }
 
-/// @brief The error a program's build gives.
+/// The error a program's build gives.
 /// @param text The text.
 /// @param limits The limits.
 /// @return The error, or an empty one if it built.
@@ -61,7 +61,7 @@ lisp::LispError buildError(std::string_view text, const lisp::Limits& limits = {
 	return {"", 0, 0, "", "it built"};
 }
 
-/// @brief Reads a file's text.
+/// Reads a file's text.
 /// @param file The file.
 /// @return Its bytes.
 std::string textOf(const std::filesystem::path& file) {
@@ -616,7 +616,7 @@ TEST_CASE("lisp: a program is split into entries, its text kept exactly") {
 
 namespace {
 
-/// @brief A program with a definition of each kind, for the tests of what it builds.
+/// A program with a definition of each kind, for the tests of what it builds.
 constexpr const char* roomsProgram = R"lisp(
 (defn card "One room." [room]
   `(panel :id ~(str "room-" (:id room))
@@ -641,7 +641,7 @@ constexpr const char* roomsProgram = R"lisp(
 (advice toggle :around another)
 )lisp";
 
-/// @brief The tree roomsProgram builds.
+/// The tree roomsProgram builds.
 /// @return The tree.
 json roomsTree() {
 	return json::parse(R"({

@@ -1,11 +1,11 @@
 /// @file
-/// @brief Conan's test of the AffrescoUI package: parses a document with the library's JSON and prints it.
+/// Conan's test of the AffrescoUI package: parses a document with the library's JSON and prints it.
 
 #include <affresco/core/Json.hpp>
 
 #include <iostream>
 
-/// @brief Parses a small document and checks it.
+/// Parses a small document and checks it.
 /// @return 0 if the document reads back, 1 otherwise.
 int main() {
 	const affresco::json document = affresco::json::parse(R"({"title": "Groceries"})");

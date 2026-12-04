@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for `describe-form`: what a text would define if the person evaluated it, told only to the
+/// Unit tests for `describe-form`: what a text would define if the person evaluated it, told only to the
 /// person's own code, and nothing changed by asking.
 
 #include "LispApp.hpp"
@@ -12,7 +12,7 @@ using lispapp::App;
 
 namespace {
 
-/// @brief The person's commands that ask about texts, on their keys.
+/// The person's commands that ask about texts, on their keys.
 constexpr const char* kAsks = R"lisp(
 (defn helper "Is there already." [] 1)
 (defcommand look "Asks about a definition and an expression." :title "L" []

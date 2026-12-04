@@ -1,5 +1,5 @@
 /// @file
-/// @brief The build of a later version of a program in part (Rebuild.hpp, Program::rebuild()): only the definitions
+/// The build of a later version of a program in part (Rebuild.hpp, Program::rebuild()): only the definitions
 /// that changed run, and those that use them; what the others gave is taken from the earlier build's record.
 ///
 /// Where it can't be sure it gives what a build in full gives, it builds in full. That is when a macro, a hook or an
@@ -41,7 +41,7 @@ namespace {
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): a thread's own count, read by its tests
 thread_local RebuildStatistics statistics; ///< See rebuildStatistics().
 
-/// @brief A map by name from pairs already sorted by name (and unique, for a map): linear, keeping equal names' order.
+/// A map by name from pairs already sorted by name (and unique, for a map): linear, keeping equal names' order.
 /// @param sorted The pairs, sorted by name.
 /// @return The map.
 template <class Map> Map sortedInto(const std::vector<std::pair<std::string_view, std::size_t>>& sorted) {
@@ -63,18 +63,18 @@ template <class Map> Map sortedInto(const std::vector<std::pair<std::string_view
 #endif
 }
 
-/// @brief What a build in part runs and loads, by the program's entries.
+/// What a build in part runs and loads, by the program's entries.
 struct PartPlan {
 	std::vector<std::optional<std::size_t>> before; ///< Each entry's definition in the record, if it had one.
 	std::vector<bool> changed;  ///< Each entry's text, file or author differs from the record's, or it is new.
 	std::vector<bool> affected; ///< Each entry runs: it changed, or uses one that did, or one that went.
-	/// @brief Each entry is loaded: it runs, it is a macro, its name is the language's or a primitive's (which a
+	/// Each entry is loaded: it runs, it is a macro, its name is the language's or a primitive's (which a
 	/// library macro may call), or what is loaded uses it.
 	std::vector<bool> loaded;
 	std::vector<std::string> removed; ///< The definitions the record has and the program doesn't.
 };
 
-/// @brief What a build in part ran.
+/// What a build in part ran.
 struct PartBuilt {
 	std::vector<std::optional<DefinitionBuilt>> built; ///< By entry, what each that ran gave.
 	Budget spent;                                      ///< What it spent.
@@ -82,7 +82,7 @@ struct PartBuilt {
 	std::size_t compiled = 0;                          ///< The definitions it loaded.
 };
 
-/// @brief Calls a function with each word of a text, each word's part before a `.` or `/`, and a qualified word's
+/// Calls a function with each word of a text, each word's part before a `.` or `/`, and a qualified word's
 /// name after its `/` (`board/render` is the global `render`): what its code may use.
 /// @param text The text.
 /// @param function The function.
@@ -101,7 +101,7 @@ void forEachWord(std::string_view text, const std::function<void(std::string_vie
 	}
 }
 
-/// @brief The other entries a text names: a view's expression calls a function by its name, which its compiled code
+/// The other entries a text names: a view's expression calls a function by its name, which its compiled code
 /// doesn't hold, yet what it compiles to depends on whether the function is defined; a build in part loads each, and
 /// builds again what names one that changed or went.
 /// @param text An entry's text.
@@ -118,7 +118,7 @@ std::vector<std::string> entryWords(std::string_view text, std::string_view own,
 	return {found.begin(), found.end()};
 }
 
-/// @brief Marks the entries that run: those that changed, and those that use one that changed or went, over and over.
+/// Marks the entries that run: those that changed, and those that use one that changed or went, over and over.
 /// @param previous The record.
 /// @param entries The entries.
 /// @param names Each entry's place, by its name.
@@ -146,7 +146,7 @@ void markAffected(const BuildRecord& previous, const std::vector<Entry>& entries
 	}
 }
 
-/// @brief Calls a function with each name an entry may use: a changed entry's every word, another's uses and words as
+/// Calls a function with each name an entry may use: a changed entry's every word, another's uses and words as
 /// the record has them.
 /// @param previous The record.
 /// @param entries The entries.
@@ -163,7 +163,7 @@ void forEachUse(const BuildRecord& previous, const std::vector<Entry>& entries, 
 	}
 }
 
-/// @brief Marks the entries to load: those that run, the macros, those named as the language's own, and what they
+/// Marks the entries to load: those that run, the macros, those named as the language's own, and what they
 /// use, over and over: a changed entry's every word, another's uses as the record has them.
 /// @param previous The record.
 /// @param entries The entries.
@@ -194,7 +194,7 @@ void markLoaded(const BuildRecord& previous, const std::vector<Entry>& entries,
 	}
 }
 
-/// @brief Notes what the record had of an entry, and whether it changed.
+/// Notes what the record had of an entry, and whether it changed.
 /// @param previous The record.
 /// @param entry The entry.
 /// @param at Its place.
@@ -214,7 +214,7 @@ bool markChange(const BuildRecord& previous, const Entry& entry, std::size_t at,
 	return !was || was->kind == kind || !previous.extensions; // a hook's function may be no more
 }
 
-/// @brief Works out what a build in part runs and loads.
+/// Works out what a build in part runs and loads.
 /// @param previous The record.
 /// @param entries The program's entries.
 /// @param names Each entry's place, by its name.
@@ -242,7 +242,7 @@ std::optional<PartPlan> planPart(const BuildRecord& previous, const std::vector<
 	return plan;
 }
 
-/// @brief Whether every definition loaded uses only what was loaded of the program's entries: a macro's expansion may
+/// Whether every definition loaded uses only what was loaded of the program's entries: a macro's expansion may
 /// use what its call's words don't say.
 /// @param machine The machine.
 /// @param names Each entry's place, by its name.
@@ -255,7 +255,7 @@ bool usesOnlyLoaded(const Machine& machine, const std::map<std::string, std::siz
 	return true;
 }
 
-/// @brief What a machine's build found: its truth tests, or the names it uses that nothing defines.
+/// What a machine's build found: its truth tests, or the names it uses that nothing defines.
 /// @param machine The machine.
 /// @param truth Its truth tests; else its undefined names.
 /// @return Them, in the order found.
@@ -273,7 +273,7 @@ std::vector<UndefinedName> foundIn(const Machine& machine, bool truth) {
 	return found;
 }
 
-/// @brief Runs the definitions a plan says, in a fresh interpreter that has loaded what they need.
+/// Runs the definitions a plan says, in a fresh interpreter that has loaded what they need.
 /// @param program What it loads: the entries the plan loads, with the program's ns forms.
 /// @param entries The program's entries.
 /// @param names Each entry's place, by its name.
@@ -324,7 +324,7 @@ std::optional<PartBuilt> runPart(const Program& program, const std::vector<Entry
 	});
 }
 
-/// @brief The definitions of a build in part, in the order a build in full runs them: the macros, then the rest, each
+/// The definitions of a build in part, in the order a build in full runs them: the macros, then the rest, each
 /// in the order of their entries; those that ran as they gave now, the others as the record has them.
 /// @param previous The record.
 /// @param plan The plan.
@@ -345,7 +345,7 @@ std::vector<std::shared_ptr<const DefinitionBuilt>> inBuildOrder(const BuildReco
 	return ordered;
 }
 
-/// @brief Indexes a record's definitions: each one's place, and who uses each name.
+/// Indexes a record's definitions: each one's place, and who uses each name.
 /// @param record The record.
 void indexRecord(BuildRecord& record) {
 	using Place = std::pair<std::string_view, std::size_t>;
@@ -368,7 +368,7 @@ void indexRecord(BuildRecord& record) {
 	record.users = sortedInto<NameUsers>(users);
 }
 
-/// @brief Escapes a name for a JSON pointer.
+/// Escapes a name for a JSON pointer.
 /// @param name The name.
 /// @return It escaped.
 std::string pointerPart(std::string_view name) {
@@ -522,7 +522,7 @@ json Program::rebuild(const BuildRecord& previous, const Limits& limits) {
 
 namespace {
 
-/// @brief Whether what a record's build spent leaves some of the limits for a build in part.
+/// Whether what a record's build spent leaves some of the limits for a build in part.
 /// @param previous The record. @param limits The limits.
 /// @return true if so.
 bool leavesBudget(const BuildRecord& previous, const Limits& limits) {
@@ -530,7 +530,7 @@ bool leavesBudget(const BuildRecord& previous, const Limits& limits) {
 	       previous.macroSpent < limits.macroOperations;
 }
 
-/// @brief Whether a name is one of the language's or a primitive's: a library macro anywhere may call it.
+/// Whether a name is one of the language's or a primitive's: a library macro anywhere may call it.
 /// @param primitives The program's primitives. @param name The name.
 /// @return true if so.
 bool shadowsName(const std::vector<std::pair<std::string, Primitive>>& primitives, std::string_view name) {
@@ -542,7 +542,7 @@ bool shadowsName(const std::vector<std::pair<std::string, Primitive>>& primitive
 	       std::ranges::any_of(primitives, [name](const auto& primitive) { return primitive.first == name; });
 }
 
-/// @brief The places a build in part could have changed: what the definitions that ran gave, before and now, and
+/// The places a build in part could have changed: what the definitions that ran gave, before and now, and
 /// what those that went gave.
 /// @param previous The record. @param plan The plan. @param definitions The build's definitions.
 /// @param names Each entry's place, by its name.
@@ -562,7 +562,7 @@ std::vector<std::string> placesTouched(const BuildRecord& previous, const PartPl
 	return places;
 }
 
-/// @brief Drops a map's entries whose names aren't among some.
+/// Drops a map's entries whose names aren't among some.
 /// @param map The map, by name. @param names The names to keep (sorted here).
 template <typename Map> void keepOnly(Map& map, std::vector<std::string_view>& names) {
 	std::ranges::sort(names);

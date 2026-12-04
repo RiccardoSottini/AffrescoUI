@@ -1,5 +1,5 @@
 /// @file
-/// @brief An undo of a peer's run updates only what reads the places it puts back: a partial update, never a full one,
+/// An undo of a peer's run updates only what reads the places it puts back: a partial update, never a full one,
 /// that verify mode (a full pass after every partial update) finds no difference with, for state values, lists, keys
 /// added or removed, and records written beside them.
 
@@ -19,7 +19,7 @@ using commandrun::json;
 
 namespace {
 
-/// @brief A screen whose labels read the state's values, a list, a key a run adds and the notes' records.
+/// A screen whose labels read the state's values, a list, a key a run adds and the notes' records.
 /// @param steps What its command does.
 /// @return The document.
 json undoScreen(const json& steps) {
@@ -35,22 +35,22 @@ json undoScreen(const json& steps) {
 	return document;
 }
 
-/// @brief An app with verify mode on.
+/// An app with verify mode on.
 struct CheckedApp {
 	bool verify = start(); ///< Verify mode, on as the runtime started.
 	App app;               ///< The app.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param document The document.
 	explicit CheckedApp(const json& document) : app(document) { affresco::test::verifyNextRuntimes(false); }
 
-	/// @brief Turns verify mode on for the runtime made next.
+	/// Turns verify mode on for the runtime made next.
 	/// @return true.
 	static bool start() {
 		affresco::test::verifyNextRuntimes(true);
 		return true;
 	}
-	/// @brief What a label shows.
+	/// What a label shows.
 	/// @param id Its id.
 	/// @return Its text.
 	[[nodiscard]] std::string shown(const char* id) const {

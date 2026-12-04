@@ -1,5 +1,5 @@
 /// @file
-/// @brief A feature's code that builds its parts deeply: the steps it writes as data are checked at every depth, so
+/// A feature's code that builds its parts deeply: the steps it writes as data are checked at every depth, so
 /// nesting can't carry a step past the check that keeps a feature's code from the person's authority.
 
 #include "FeatureApp.hpp"
@@ -17,7 +17,7 @@ using featureapp::wordCount;
 
 namespace {
 
-/// @brief The problems composing the app with the word count gives, one definition added.
+/// The problems composing the app with the word count gives, one definition added.
 /// @param address The definition's address.
 /// @param text Its text.
 /// @return Each problem, joined by newlines.
@@ -32,7 +32,7 @@ std::string problemsWith(const std::string& address, const std::string& text) {
 	return found;
 }
 
-/// @brief A part whose action nests a step inside `levels` conditions, each built by the feature's own function.
+/// A part whose action nests a step inside `levels` conditions, each built by the feature's own function.
 /// @param step The innermost step, as Lisp data.
 /// @param levels How many conditions hold it.
 /// @return The definitions to add: the function and the part, by address.

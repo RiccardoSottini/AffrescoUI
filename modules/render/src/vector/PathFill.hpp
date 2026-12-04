@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief vector::appendFill: the public fill within a share of the work, for drawings of many paths (SVG icons) that
+/// vector::appendFill: the public fill within a share of the work, for drawings of many paths (SVG icons) that
 /// bound their work as a whole.
 
 #include "affresco/render/VectorPath.hpp"
@@ -12,7 +12,7 @@
 
 namespace affresco::vector {
 
-/// @brief appendFill() within a share of the work: each of its passes, the inside and the fringe, ends past
+/// appendFill() within a share of the work: each of its passes, the inside and the fringe, ends past
 /// @p workLimit edge visits (appendFill() gives each meshWorkLimit).
 /// @param contours The contours, in window units; each is closed.
 /// @param rule Which points are inside.

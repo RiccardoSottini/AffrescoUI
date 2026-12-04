@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The unit scale: how many pixels a window unit is, on windowing systems whose own coordinates are pixels
+/// The unit scale: how many pixels a window unit is, on windowing systems whose own coordinates are pixels
 /// (Win32, X11), and the conversions between units and pixels at that scale. Pure arithmetic, so it is tested without
 /// a window (tests/unit/unit_scale.cpp); only platform/GlfwPlatform.cpp and GlfwHints.cpp use it.
 ///
@@ -13,7 +13,7 @@
 
 namespace affresco::platform {
 
-/// @brief The unit scale for a display's content scale: rounded to the nearest quarter and kept between 1 and 4.
+/// The unit scale for a display's content scale: rounded to the nearest quarter and kept between 1 and 4.
 /// Quarters, because the engine rasterises text and pictures at quarter scales (1.25, 1.5, 1.75 ...); 1 at least, so
 /// nothing is drawn smaller than one pixel per unit; 4 at most, the largest scale displays offer.
 /// @param contentScale The display's content scale (1.5 for a display set to 150%); not a number counts as 1.
@@ -23,7 +23,7 @@ namespace affresco::platform {
 	return std::clamp(std::round(contentScale * 4.0f) / 4.0f, 1.0f, 4.0f);
 }
 
-/// @brief A length in window units as pixels, rounded to the nearest pixel.
+/// A length in window units as pixels, rounded to the nearest pixel.
 /// @param units The length in window units.
 /// @param scale The unit scale (unitScale()).
 /// @return The length in pixels; units itself at a scale of 1.
@@ -32,7 +32,7 @@ namespace affresco::platform {
 	return static_cast<int>(std::lround(static_cast<double>(units) * static_cast<double>(scale)));
 }
 
-/// @brief A length in pixels as window units, rounded to the nearest unit (a window the user dragged to an odd pixel
+/// A length in pixels as window units, rounded to the nearest unit (a window the user dragged to an odd pixel
 /// count is the nearest whole number of units, and stays that over any number of round trips).
 /// @param pixels The length in pixels.
 /// @param scale The unit scale (unitScale()).
@@ -42,7 +42,7 @@ namespace affresco::platform {
 	return static_cast<int>(std::lround(static_cast<double>(pixels) / static_cast<double>(scale)));
 }
 
-/// @brief A position in pixels (the pointer's, from the windowing system) in window units, not rounded.
+/// A position in pixels (the pointer's, from the windowing system) in window units, not rounded.
 /// @param pixels The coordinate in pixels.
 /// @param scale The unit scale (unitScale()).
 /// @return The coordinate in window units; at a scale of 1, the same float the coordinate always gave.

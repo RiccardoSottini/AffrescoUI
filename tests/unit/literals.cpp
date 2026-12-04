@@ -1,5 +1,5 @@
 /// @file
-/// @brief The text a person reads: finding what a document writes in place, messages that show it as written, and
+/// The text a person reads: finding what a document writes in place, messages that show it as written, and
 /// titles outside the nodes following the language.
 
 #include "Checker.hpp"
@@ -19,7 +19,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief The texts a document writes in place, through the vocabulary of its own screen.
+/// The texts a document writes in place, through the vocabulary of its own screen.
 /// @param text The document.
 /// @return What was found.
 std::vector<format::LiteralText> literalsIn(const std::string& text) {
@@ -30,7 +30,7 @@ std::vector<format::LiteralText> literalsIn(const std::string& text) {
 	                            strings.value("keep", json::array()));
 }
 
-/// @brief The places of what was found.
+/// The places of what was found.
 /// @param found What was found.
 /// @return The pointers, sorted.
 std::vector<std::string> placesOf(const std::vector<format::LiteralText>& found) {

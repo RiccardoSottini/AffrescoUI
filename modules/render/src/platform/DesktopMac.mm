@@ -1,5 +1,5 @@
 /// @file
-/// @brief The desktop helpers on macOS (Cocoa, ARC): the colour scheme from the user's defaults, the Dock icon, and the
+/// The desktop helpers on macOS (Cocoa, ARC): the colour scheme from the user's defaults, the Dock icon, and the
 /// menu bar at the top of the screen. The bar belongs to the app, so each window keeps its menus and shows them when it
 /// gets the focus. Items carry no key equivalents: the window's key handling runs shortcuts, so a shortcut never runs
 /// twice.
@@ -17,13 +17,13 @@
 #include <cstring>
 #include <utility>
 
-/// @brief The target of a window's menu items: an item's tag is its index in the actions.
+/// The target of a window's menu items: an item's tag is its index in the actions.
 @interface AffrescoMenuTarget : NSObject {
 @public
 	std::vector<std::function<void()>> actions;     ///< What each item does.
 	affresco::platform::desktop::MenuChosen chosen; ///< Runs it.
 }
-/// @brief Runs a chosen item.
+/// Runs a chosen item.
 /// @param item The item.
 - (void)choose:(NSMenuItem*)item;
 @end
@@ -39,12 +39,12 @@ namespace affresco::platform::desktop {
 
 namespace {
 
-/// @brief NSString from UTF-8.
+/// NSString from UTF-8.
 /// @param text The text.
 /// @return It.
 NSString* string(const std::string& text) { return [NSString stringWithUTF8String:text.c_str()] ?: @""; }
 
-/// @brief The app's own menu (Hide, Quit...), first in every bar as on every Mac app.
+/// The app's own menu (Hide, Quit...), first in every bar as on every Mac app.
 /// @return The menu's item.
 NSMenuItem* applicationMenu() {
 	NSString* name = NSRunningApplication.currentApplication.localizedName ?: @"";
@@ -67,10 +67,10 @@ NSMenuItem* applicationMenu() {
 	return item;
 }
 
-/// @brief A menu bar on macOS.
+/// A menu bar on macOS.
 class MacMenuBar final : public MenuBar {
 public:
-	/// @brief An empty bar.
+	/// An empty bar.
 	/// @param window The GLFW window.
 	/// @param chosen Runs chosen items.
 	MacMenuBar(GLFWwindow* window, MenuChosen chosen)
@@ -78,7 +78,7 @@ public:
 		target_->chosen = std::move(chosen);
 	}
 
-	/// @brief Gives the app back GLFW's menu if this bar is shown.
+	/// Gives the app back GLFW's menu if this bar is shown.
 	~MacMenuBar() override {
 		target_->chosen = nullptr;
 		target_->actions.clear();
@@ -105,7 +105,7 @@ public:
 	void activate() override { NSApp.mainMenu = menu_ ? menu_ : original_; }
 
 private:
-	/// @brief Builds an item, and its submenu.
+	/// Builds an item, and its submenu.
 	/// @param item The item.
 	/// @return It.
 	NSMenuItem* build(const MenuItem& item) {
@@ -145,11 +145,11 @@ bool reducedMotion() { return NSWorkspace.sharedWorkspace.accessibilityDisplaySh
 
 namespace {
 
-/// @brief The two observers of the appearance: the interface style's and the accessibility options'. Removed when
+/// The two observers of the appearance: the interface style's and the accessibility options'. Removed when
 /// destroyed, so no notification reaches a platform that has gone.
 class MacAppearanceWatch final : public AppearanceWatch {
 public:
-	/// @brief Starts observing.
+	/// Starts observing.
 	/// @param changed Called on the main queue after each change.
 	explicit MacAppearanceWatch(std::function<void()> changed) {
 		void (^announce)(NSNotification*) = ^(NSNotification*) {
@@ -166,7 +166,7 @@ public:
 		                 queue:NSOperationQueue.mainQueue
 		            usingBlock:announce];
 	}
-	/// @brief Stops observing.
+	/// Stops observing.
 	~MacAppearanceWatch() override {
 		[NSDistributedNotificationCenter.defaultCenter removeObserver:theme_];
 		[NSWorkspace.sharedWorkspace.notificationCenter removeObserver:motion_];

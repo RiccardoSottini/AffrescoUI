@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::OpenGlRenderer: draws a window's frames with OpenGL 4.1 core, through a gl::QuadRenderer, into canvases
+/// gl::OpenGlRenderer: draws a window's frames with OpenGL 4.1 core, through a gl::QuadRenderer, into canvases
 /// that keep what was drawn, so a frame draws only where something changed.
 
 #include "gl/OpenGlRenderer.hpp"
@@ -18,11 +18,11 @@ namespace affresco::gl {
 
 namespace {
 
-/// @brief A frame drawn only where it changed gives way to a full frame when the change covers more of the window
+/// A frame drawn only where it changed gives way to a full frame when the change covers more of the window
 /// than this: drawing everything then costs about the same, and needs no culling.
 constexpr float fullFrameShare = 0.6f;
 
-/// @brief The pixels a region of the window covers, rounded out and a pixel wider on each side, so every pixel a quad
+/// The pixels a region of the window covers, rounded out and a pixel wider on each side, so every pixel a quad
 /// touching the region could change is in it.
 /// @param region The region, in window units.
 /// @param frame The frame (its size, in window units).
@@ -38,7 +38,7 @@ PixelRect pixelsOf(const Rect& region, const detail::Frame& frame, platform::Pix
 	return {left, size.height - bottom, std::max(right - left, 0), std::max(bottom - top, 0)};
 }
 
-/// @brief The region of the window some pixels cover: what a frame drawn in them must replay.
+/// The region of the window some pixels cover: what a frame drawn in them must replay.
 /// @param pixels The pixels.
 /// @param frame The frame.
 /// @param size The framebuffer's size.
@@ -51,7 +51,7 @@ Rect regionOf(const PixelRect& pixels, const detail::Frame& frame, platform::Pix
 	        static_cast<float>(pixels.x + pixels.width) * unitsX, static_cast<float>(top + pixels.height) * unitsY};
 }
 
-/// @brief The OpenGL renderer: a QuadRenderer for the panels, and canvases for the window and for screenshots.
+/// The OpenGL renderer: a QuadRenderer for the panels, and canvases for the window and for screenshots.
 class OpenGlRenderer final : public detail::Renderer {
 public:
 	void draw(const detail::Frame& frame, platform::PixelSize size) override {
@@ -85,7 +85,7 @@ public:
 	}
 
 private:
-	/// @brief A canvas, and what changed since it was last drawn.
+	/// A canvas, and what changed since it was last drawn.
 	struct Target {
 		Canvas canvas;              ///< What was drawn.
 		std::optional<Rect> damage; ///< What changed since, in window units.
@@ -93,7 +93,7 @@ private:
 		int shaders = -1;           ///< The shaders its pixels were drawn with: shapes (1), colour glyphs (2).
 	};
 
-	/// @brief Adds what changed to a target.
+	/// Adds what changed to a target.
 	/// @param target The target.
 	/// @param frame The frame, with what the window knows changed.
 	/// @param refreshed What refreshing the geometry found changed.
@@ -103,7 +103,7 @@ private:
 		target.full = target.full || frame.damageAll;
 	}
 
-	/// @brief Brings a target up to date: the frame's geometry refreshed, the damage given to every target, then this
+	/// Brings a target up to date: the frame's geometry refreshed, the damage given to every target, then this
 	/// one drawn where it changed, or whole when it is new, most of it changed, or the frame needs other shaders.
 	/// @param target The target.
 	/// @param frame The frame.
@@ -133,7 +133,7 @@ private:
 		return true;
 	}
 
-	/// @brief Draws a target's damage into its canvas (bound): whole if full or the damage covers most of it.
+	/// Draws a target's damage into its canvas (bound): whole if full or the damage covers most of it.
 	/// @param target The target.
 	/// @param frame The frame.
 	/// @param refreshed What refreshing the geometry found: the shaders the frame needs.
@@ -158,7 +158,7 @@ private:
 		}
 	}
 
-	/// @brief A frame whose size has no canvas (below a pixel, or past the driver's largest renderbuffer): the window's
+	/// A frame whose size has no canvas (below a pixel, or past the driver's largest renderbuffer): the window's
 	/// is drawn whole straight into the window, a screenshot gets no pixels. Past the limit, logged once.
 	/// @param target The target.
 	/// @param frame The frame.

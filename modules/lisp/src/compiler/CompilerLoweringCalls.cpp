@@ -1,5 +1,5 @@
 /// @file
-/// @brief The calls in a binding's form written as the expression machine's text (Compiler.hpp): a set's membership,
+/// The calls in a binding's form written as the expression machine's text (Compiler.hpp): a set's membership,
 /// a member of a value, the language's own functions the expressions have under another name (`count` is `length`) and
 /// the program's functions, called as `lisp('name', ...)`.
 
@@ -23,7 +23,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief The language's functions of one argument that an expression writes as an operator around it: `(inc x)`
+/// The language's functions of one argument that an expression writes as an operator around it: `(inc x)`
 /// is `(x + 1)`.
 constexpr std::array<AroundOperator, 11> aroundFunctions{{{"inc", "(", " + 1)"},
                                                           {"dec", "(", " - 1)"},
@@ -37,7 +37,7 @@ constexpr std::array<AroundOperator, 11> aroundFunctions{{{"inc", "(", " + 1)"},
                                                           {"true?", "(", " == true)"},
                                                           {"false?", "(", " == false)"}}};
 
-/// @brief One of the language's functions that an expression has under its own name, with the same arguments.
+/// One of the language's functions that an expression has under its own name, with the same arguments.
 struct SameFunction {
 	std::string_view word;       ///< The language's word.
 	std::string_view expression; ///< The expression's function.
@@ -45,7 +45,7 @@ struct SameFunction {
 	std::size_t most = 1;        ///< The most.
 };
 
-/// @brief The language's functions an expression has under its own name, with the same arguments.
+/// The language's functions an expression has under its own name, with the same arguments.
 constexpr std::array<SameFunction, 17> sameFunctions{{{"count", "length", 1, 1},
                                                       {"range", "range", 1, 1},
                                                       {"sort", "sort", 1, 1},
@@ -64,7 +64,7 @@ constexpr std::array<SameFunction, 17> sameFunctions{{{"count", "length", 1, 1},
                                                       {"clojure.string/split", "split", 2, 2},
                                                       {"clojure.string/includes?", "contains", 2, 2}}};
 
-/// @brief Tells whether a set's member is one an expression's list holds as the set does, `=` being `==` for it: nil,
+/// Tells whether a set's member is one an expression's list holds as the set does, `=` being `==` for it: nil,
 /// a number, a text, a keyword (the text of its name) or a boolean.
 /// @param member The member.
 /// @return true if it is.
@@ -83,7 +83,7 @@ bool isConstantMember(const Value& member) {
 	}
 }
 
-/// @brief The members of a set the reader made, as an expression's list: `#{:a :b}` is `['a', 'b']`.
+/// The members of a set the reader made, as an expression's list: `#{:a :b}` is `['a', 'b']`.
 /// @param machine The machine, which writes each member.
 /// @param set The form.
 /// @param truthful Whether to leave out nil and `false`: called as a function, the set gives them, which are no truth.
@@ -103,7 +103,7 @@ std::optional<std::string> setListText(Machine& machine, const Value& set, bool 
 	return text + "]";
 }
 
-/// @brief Tells whether a form is a set with a number among its members.
+/// Tells whether a form is a set with a number among its members.
 /// @param set The form.
 /// @return true if it is.
 bool holdsNumber(const Value& set) {

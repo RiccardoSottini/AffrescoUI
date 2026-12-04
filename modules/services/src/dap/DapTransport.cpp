@@ -1,5 +1,5 @@
 /// @file
-/// @brief DapTransport (DapTransport.hpp): a granted program's pipes, or a loopback TCP connection (POSIX for now).
+/// DapTransport (DapTransport.hpp): a granted program's pipes, or a loopback TCP connection (POSIX for now).
 
 #include "dap/DapTransport.hpp"
 
@@ -21,13 +21,13 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief A granted program's stdin and stdout.
+/// A granted program's stdin and stdout.
 class ProcessTransport final : public DapTransport {
 public:
-	/// @brief Starts the program.
+	/// Starts the program.
 	/// @param launch What to start.
 	explicit ProcessTransport(const Launch& launch) : child_(ChildProcess::start(launch)) {}
-	/// @brief Ends the adapter, so no debug adapter outlives its session.
+	/// Ends the adapter, so no debug adapter outlives its session.
 	~ProcessTransport() override { (void)child_->end(); }
 	ProcessTransport(const ProcessTransport&) = delete;
 	ProcessTransport& operator=(const ProcessTransport&) = delete;
@@ -44,10 +44,10 @@ private:
 };
 
 #ifndef _WIN32
-/// @brief A TCP connection to the loopback address.
+/// A TCP connection to the loopback address.
 class SocketTransport final : public DapTransport {
 public:
-	/// @brief Connects.
+	/// Connects.
 	/// @param port The port on 127.0.0.1.
 	/// @throws std::runtime_error If nothing listens there.
 	explicit SocketTransport(std::uint16_t port) : socket_(::socket(AF_INET, SOCK_STREAM, 0)) {
@@ -66,7 +66,7 @@ public:
 			throw std::runtime_error("no debug adapter listens on 127.0.0.1:" + std::to_string(port));
 		}
 	}
-	/// @brief Stops the reader, then closes the connection (the adapter keeps running: it wasn't started here).
+	/// Stops the reader, then closes the connection (the adapter keeps running: it wasn't started here).
 	~SocketTransport() override {
 		(void)end();
 		::close(socket_);

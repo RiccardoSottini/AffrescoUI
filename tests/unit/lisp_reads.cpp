@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what a binding that calls a program's function records (SCREEN_FORMAT.md, "Writing an app as
+/// Unit tests for what a binding that calls a program's function records (SCREEN_FORMAT.md, "Writing an app as
 /// a program"): its function reads the running app through `%read`, the lookup an expression's path takes, so the
 /// binding is evaluated again only when a place it read changes. Each case is a small program, a change of the state,
 /// and the counters of the update that followed, checked in verify mode, where a read left unrecorded is a difference.
@@ -18,7 +18,7 @@ using lispapp::json;
 
 namespace {
 
-/// @brief The actions every program here has: each sets the place its name says to the event's `v`, but `keep`, which
+/// The actions every program here has: each sets the place its name says to the event's `v`, but `keep`, which
 /// keeps what the function `same` gives in `state.kept`.
 constexpr const char* actions = R"lisp(
   :actions {:count [{:set "state.count" :to "{{event.v}}"}]
@@ -28,11 +28,11 @@ constexpr const char* actions = R"lisp(
             :box-x [{:set "state.box.inner.x" :to "{{event.v}}"}]
             :keep [{:set "state.kept" :to "{{lisp('same')}}"}]})lisp";
 
-/// @brief A program's screen, in verify mode: after each partial update a full pass must give the same panels.
+/// A program's screen, in verify mode: after each partial update a full pass must give the same panels.
 struct Checked {
 	App app; ///< The app.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param definitions The program's definitions.
 	/// @param state Its state, as Lisp.
 	/// @param body The screen's root.
@@ -42,7 +42,7 @@ struct Checked {
 		REQUIRE(app.errors.empty());
 	}
 
-	/// @brief Runs one of the actions, and the update that follows.
+	/// Runs one of the actions, and the update that follows.
 	/// @param action Its name.
 	/// @param event Its event.
 	/// @return What the update did.
@@ -54,7 +54,7 @@ struct Checked {
 		return app.runtime->lastUpdate();
 	}
 
-	/// @brief A label's text.
+	/// A label's text.
 	/// @param id Its id.
 	/// @return It.
 	[[nodiscard]] std::string text(const char* id) const {

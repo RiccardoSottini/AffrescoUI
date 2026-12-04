@@ -1,5 +1,5 @@
 /// @file
-/// @brief Client: checking each request on the calling thread, then handing it to the worker (HTTP) or to a
+/// Client: checking each request on the calling thread, then handing it to the worker (HTTP) or to a
 /// connection thread (WebSocket).
 
 #include "affresco/net/Client.hpp"
@@ -17,23 +17,23 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief The most headers a caller may add.
+/// The most headers a caller may add.
 constexpr std::size_t maxRequestHeaders = 100;
-/// @brief The most bytes the headers a caller adds may be.
+/// The most bytes the headers a caller adds may be.
 constexpr std::size_t maxRequestHeaderBytes = std::size_t{64} << 10;
-/// @brief The longest timeout a request may ask for.
+/// The longest timeout a request may ask for.
 constexpr std::chrono::milliseconds longestTimeout{std::chrono::hours{1}};
 
-/// @brief An HTTP request handed to the worker. Destroying it cancels the request.
+/// An HTTP request handed to the worker. Destroying it cancels the request.
 class HttpTransfer final : public network::Transfer {
 public:
-	/// @brief Holds the request.
+	/// Holds the request.
 	/// @param worker The worker (held weakly: the Client may go first).
 	/// @param id The request's number.
 	/// @param delivery Its delivery.
 	HttpTransfer(std::weak_ptr<Worker> worker, std::uint64_t id, std::shared_ptr<RequestDelivery> delivery) noexcept
 	    : worker_(std::move(worker)), id_(id), delivery_(std::move(delivery)) {}
-	/// @brief Cancels the request: no handler is called afterwards.
+	/// Cancels the request: no handler is called afterwards.
 	~HttpTransfer() override {
 		delivery_->cancel();
 		if(const auto worker = worker_.lock()) worker->cancel(id_);
@@ -49,13 +49,13 @@ private:
 	std::shared_ptr<RequestDelivery> delivery_; ///< See the constructor.
 };
 
-/// @brief A request that failed before it started: its failure is posted, like any other.
+/// A request that failed before it started: its failure is posted, like any other.
 class FailedTransfer final : public network::Transfer {
 public:
-	/// @brief Holds the delivery the failure was posted to.
+	/// Holds the delivery the failure was posted to.
 	/// @param delivery The delivery.
 	explicit FailedTransfer(std::shared_ptr<RequestDelivery> delivery) noexcept : delivery_(std::move(delivery)) {}
-	/// @brief Stops the failure from being delivered, if it hasn't been.
+	/// Stops the failure from being delivered, if it hasn't been.
 	~FailedTransfer() override { delivery_->cancel(); }
 	FailedTransfer(const FailedTransfer&) = delete;
 	FailedTransfer& operator=(const FailedTransfer&) = delete;
@@ -66,14 +66,14 @@ private:
 	std::shared_ptr<RequestDelivery> delivery_; ///< See the constructor.
 };
 
-/// @brief Whether a character may be in an HTTP token (a header name).
+/// Whether a character may be in an HTTP token (a header name).
 /// @param c The character.
 bool isTokenCharacter(char c) noexcept {
 	if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) return true;
 	return std::string_view{"!#$%&'*+-.^_`|~"}.contains(c);
 }
 
-/// @brief Whether a header is one the transport sets, which a caller may not.
+/// Whether a header is one the transport sets, which a caller may not.
 /// @param name The name.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr(0, n) never throws
 bool isTransportHeader(std::string_view name) noexcept {
@@ -87,7 +87,7 @@ bool isTransportHeader(std::string_view name) noexcept {
 	return startsWith("proxy-") || startsWith("sec-websocket-");
 }
 
-/// @brief Checks a request's method, timeout and body before it is sent.
+/// Checks a request's method, timeout and body before it is sent.
 /// @param request The request (its retries are clamped).
 /// @return An error, or nullopt.
 std::optional<std::string> checkRequest(network::Request& request) {

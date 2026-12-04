@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the tests of the forms a binding writes as an expression share (modules/lisp/reference/bindings.md): a
+/// What the tests of the forms a binding writes as an expression share (modules/lisp/reference/bindings.md): a
 /// binding's text, its error, and each row run both ways, as the program's function and as the expression, over values
 /// of every kind.
 
@@ -25,7 +25,7 @@ namespace lisprows {
 using affresco::json;
 namespace lisp = affresco::lisp;
 
-/// @brief What a program builds.
+/// What a program builds.
 /// @param text The program.
 /// @return The tree.
 inline json built(const std::string& text) {
@@ -34,7 +34,7 @@ inline json built(const std::string& text) {
 	return program.build();
 }
 
-/// @brief What a binding's form builds: `(defscreen main (node :x ~form))`'s `x`.
+/// What a binding's form builds: `(defscreen main (node :x ~form))`'s `x`.
 /// @param form The form.
 /// @param definitions Definitions it uses.
 /// @return The value.
@@ -42,7 +42,7 @@ inline json binding(const std::string& form, const std::string& definitions = ""
 	return built(definitions + "\n(defscreen main (node :x ~" + form + "))")["root"]["x"];
 }
 
-/// @brief The message of the error a binding's build gives.
+/// The message of the error a binding's build gives.
 /// @param form The binding's form.
 /// @return The message, or "" if it builds.
 inline std::string bindingError(const std::string& form) {
@@ -54,11 +54,11 @@ inline std::string bindingError(const std::string& form) {
 	return "";
 }
 
-/// @brief The values each row runs on, as the language writes them: one of each kind, and the edges of truth.
+/// The values each row runs on, as the language writes them: one of each kind, and the edges of truth.
 inline constexpr std::array<std::string_view, 14> values = {"nil", "true", "false", "0",       "1",  "-1",    "2.0",
                                                             "1.5", "\"\"", "\"a\"", "\" a \"", "[]", "[1 2]", "{}"};
 
-/// @brief Writes each `x` in a row's form as another word.
+/// Writes each `x` in a row's form as another word.
 /// @param form The form, its value `x` written alone or before a path (`x.title`).
 /// @param word The word.
 /// @return The form.
@@ -72,7 +72,7 @@ inline std::string with(const std::string& form, const std::string& word) {
 	return text;
 }
 
-/// @brief Writes a text as the language's string.
+/// Writes a text as the language's string.
 /// @param text The text.
 /// @return The string, in quotes.
 inline std::string lispString(const std::string& text) {
@@ -84,13 +84,13 @@ inline std::string lispString(const std::string& text) {
 	return written + "\"";
 }
 
-/// @brief What a row gave on one value, run one way.
+/// What a row gave on one value, run one way.
 struct Outcome {
 	bool failed = false; ///< Whether it reported an error.
 	json value;          ///< What it gave, if not.
 };
 
-/// @brief Runs rows on a value both ways: as the program's function `(defn row [x] form)`, called as `lisp('row', v)`,
+/// Runs rows on a value both ways: as the program's function `(defn row [x] form)`, called as `lisp('row', v)`,
 /// and as the expression the row's binding is written as.
 /// @param rows The rows' forms.
 /// @param value The value, as the language writes it.
@@ -134,7 +134,7 @@ inline std::vector<std::pair<Outcome, Outcome>> runBothWays(const std::vector<st
 	return outcomes;
 }
 
-/// @brief Where each row's expression gives another value than its function, or an error, where the function gives a
+/// Where each row's expression gives another value than its function, or an error, where the function gives a
 /// value. Where the function gives an error the expression may give a value: the binding is wrong either way, and the
 /// rows before this package do the same (`(inc "a")` is "a1").
 /// @param rows The rows.
@@ -154,7 +154,7 @@ inline std::vector<std::string> disagreements(const std::vector<std::string>& ro
 	return found;
 }
 
-/// @brief A row and the values its expression disagrees on.
+/// A row and the values its expression disagrees on.
 struct Row {
 	std::string form;    ///< The form, its value `x`.
 	std::string differs; ///< The values, each after a space, as disagreements() gives them.

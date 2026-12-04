@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window's timers, and the timers and deferred tasks a screen sets on its window, on a headless window and a
+/// Window's timers, and the timers and deferred tasks a screen sets on its window, on a headless window and a
 /// clock the tests move by hand (they once needed a real window, and slept).
 
 #include "Headless.hpp"
@@ -23,7 +23,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.

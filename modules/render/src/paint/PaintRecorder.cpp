@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::PaintRecorder: clipped quads and batch steps, recorded the way the renderer used to draw them.
+/// detail::PaintRecorder: clipped quads and batch steps, recorded the way the renderer used to draw them.
 
 #include "paint/PaintRecorder.hpp"
 
@@ -15,24 +15,24 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief Converts to a normalized 16-bit integer.
+/// Converts to a normalized 16-bit integer.
 /// @param value In [0, 1]; clamped.
 /// @return In [0, 65535].
 std::uint16_t toUnorm16(float value) noexcept {
 	return static_cast<std::uint16_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 65535.0f));
 }
 
-/// @brief The longest radius, outline or blur a vertex holds, in window units.
+/// The longest radius, outline or blur a vertex holds, in window units.
 constexpr float longestShapeLength = 65535.0f / 16.0f;
 
-/// @brief Converts a shape's length to the vertex's sixteenths of a window unit.
+/// Converts a shape's length to the vertex's sixteenths of a window unit.
 /// @param value In window units; clamped to [0, longestShapeLength].
 /// @return In [0, 65535].
 std::uint16_t toSixteenths(float value) noexcept {
 	return static_cast<std::uint16_t>(std::lround(std::clamp(value, 0.0f, longestShapeLength) * 16.0f));
 }
 
-/// @brief The part of a rectangle inside another one.
+/// The part of a rectangle inside another one.
 /// @param rect The rectangle.
 /// @param clip The other one.
 /// @return The intersection; empty (right <= left or bottom <= top) if they don't overlap.
@@ -41,19 +41,19 @@ Rect intersect(const Rect& rect, const Rect& clip) noexcept {
 	        std::min(rect.bottom, clip.bottom)};
 }
 
-/// @brief A mesh's quad clipped to a rectangle: a convex polygon (4 corners cut by 4 edges is at most 8; the room
+/// A mesh's quad clipped to a rectangle: a convex polygon (4 corners cut by 4 edges is at most 8; the room
 /// past that keeps a quad that isn't convex in bounds).
 struct MeshPolygon {
 	std::array<MeshVertex, 12> corners{}; ///< Its corners, in order around it.
 	std::size_t count = 0;                ///< How many there are.
 
-	/// @brief Adds a corner, unless it is full. @param corner The corner.
+	/// Adds a corner, unless it is full. @param corner The corner.
 	void add(const MeshVertex& corner) noexcept {
 		if(count < corners.size()) corners[count++] = corner;
 	}
 };
 
-/// @brief Cuts a polygon along a line, keeping the side where @p distance isn't negative (Sutherland-Hodgman).
+/// Cuts a polygon along a line, keeping the side where @p distance isn't negative (Sutherland-Hodgman).
 /// @param polygon The polygon.
 /// @param distance How far a point is inside the line.
 /// @return What is kept, with the coverage interpolated at the new corners.
@@ -73,7 +73,7 @@ template <typename Distance> MeshPolygon cut(const MeshPolygon& polygon, Distanc
 	return kept;
 }
 
-/// @brief Clips a mesh's quad to a rectangle.
+/// Clips a mesh's quad to a rectangle.
 /// @param corners The quad.
 /// @param clip The rectangle.
 /// @return What is inside it.
@@ -86,13 +86,13 @@ MeshPolygon clipQuad(const std::array<MeshVertex, 4>& corners, const Rect& clip)
 	return cut(polygon, [&](Vec2 point) { return clip.bottom - point.y; });
 }
 
-/// @brief Where the points of a rectangle fall along a gradient filling it, as in CSS.
+/// Where the points of a rectangle fall along a gradient filling it, as in CSS.
 struct GradientPlace {
 	Vec2 centre; ///< The rectangle's centre.
 	Vec2 step;   ///< Linear: the position's change per unit right and down. Radial: the ellipse's scales.
 	bool radial; ///< Whether it is radial.
 
-	/// @brief Places a gradient in a rectangle.
+	/// Places a gradient in a rectangle.
 	/// @param gradient The gradient.
 	/// @param rect The rectangle, not empty.
 	GradientPlace(const Gradient& gradient, const Rect& rect) noexcept
@@ -113,7 +113,7 @@ struct GradientPlace {
 		step = {static_cast<float>(across / length), static_cast<float>(down / length)};
 	}
 
-	/// @brief The position of a point.
+	/// The position of a point.
 	/// @param point The point.
 	/// @return Its position along the gradient: 0 at the start, 1 at the end, beyond them outside.
 	[[nodiscard]] float at(Vec2 point) const noexcept {
@@ -122,7 +122,7 @@ struct GradientPlace {
 	}
 };
 
-/// @brief A rectangle as a polygon.
+/// A rectangle as a polygon.
 /// @param area The rectangle.
 /// @return Its corners, clockwise from the top left.
 MeshPolygon polygonOf(const Rect& area) noexcept {
@@ -134,7 +134,7 @@ MeshPolygon polygonOf(const Rect& area) noexcept {
 	return result;
 }
 
-/// @brief The area of a polygon (shoelace).
+/// The area of a polygon (shoelace).
 /// @param polygon The polygon.
 /// @return Its area; 0 for a line or a point, which a cut along an edge leaves.
 float areaOf(const MeshPolygon& polygon) noexcept {
@@ -147,7 +147,7 @@ float areaOf(const MeshPolygon& polygon) noexcept {
 	return std::abs(twice) / 2.0f;
 }
 
-/// @brief A gradient's stops ready to be mixed in straight alpha, as CSS mixes them premultiplied: a transparent
+/// A gradient's stops ready to be mixed in straight alpha, as CSS mixes them premultiplied: a transparent
 /// stop takes the colour of its neighbour on each side (two stops at one place), so a fade to transparent doesn't
 /// darken through black.
 /// @param stops The stops, sorted.
@@ -167,7 +167,7 @@ std::vector<GradientStop> fadingStops(std::span<const GradientStop> stops) {
 	return result;
 }
 
-/// @brief Cuts a piece of a linear gradient where its colour stops change, each part mixing two stops' colours
+/// Cuts a piece of a linear gradient where its colour stops change, each part mixing two stops' colours
 /// linearly (before the first stop and after the last, one colour). Each stop's line cuts what is left, so
 /// neighbouring parts share their corners exactly.
 /// @param piece The piece.
@@ -196,7 +196,7 @@ void linearParts(const Rect& piece, const GradientPlace& place, std::span<const 
 	}
 }
 
-/// @brief Cuts a piece of a radial gradient into cells, about one every 12 units along each side (at most 12), small
+/// Cuts a piece of a radial gradient into cells, about one every 12 units along each side (at most 12), small
 /// enough that the colours sampled at their corners, mixed, look the same.
 /// @param piece The piece.
 /// @param place Where its points fall along the gradient.

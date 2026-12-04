@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the person pointed at, as the in-process agent reads it (modules/intelligence/src/Picks.hpp): a
+/// What the person pointed at, as the in-process agent reads it (modules/intelligence/src/Picks.hpp): a
 /// request's picks kept to their bounds, a first message that starts from the element and the definition that built
 /// it instead of the whole screen, the rules for it only when there are picks, and the bytes it saves on the examples.
 /// Driven like intelligence_agent.cpp, with a stand-in screen and claude-code answering from a list.
@@ -37,10 +37,10 @@ namespace intelligence = affresco::intelligence;
 
 namespace {
 
-/// @brief An Executor safe from any thread, run by the test's thread.
+/// An Executor safe from any thread, run by the test's thread.
 class Tasks final : public affresco::Executor {
 public:
-	/// @brief Queues a task.
+	/// Queues a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		{
@@ -49,7 +49,7 @@ public:
 		}
 		wake_.notify_all();
 	}
-	/// @brief Runs tasks until a condition holds or ten seconds pass.
+	/// Runs tasks until a condition holds or ten seconds pass.
 	/// @param done The condition, asked between tasks.
 	/// @return Whether the condition holds.
 	bool runUntil(const std::function<bool()>& done) {
@@ -73,25 +73,25 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< Waiting.
 };
 
-/// @brief The next number of a folder, so that two alive at once are apart.
+/// The next number of a folder, so that two alive at once are apart.
 /// @return It.
 int nextFolder() {
 	static int count = 0;
 	return ++count;
 }
 
-/// @brief A data folder of its own, removed after the test.
+/// A data folder of its own, removed after the test.
 struct Folder {
-	/// @brief Creates it.
+	/// Creates it.
 	Folder() { std::filesystem::create_directories(path); }
 	Folder(const Folder&) = delete;
 	Folder& operator=(const Folder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~Folder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
-	/// @brief The folder.
+	/// The folder.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-picks-" + std::to_string(_getpid()) + "-" + std::to_string(nextFolder()));
@@ -100,7 +100,7 @@ struct Folder {
 #endif
 };
 
-/// @brief The agent on claude-code, with a stand-in screen that answers it with a document.
+/// The agent on claude-code, with a stand-in screen that answers it with a document.
 struct Bench {
 	Folder data;                                        ///< intelligence.json.
 	Tasks tasks;                                        ///< The "main thread".
@@ -114,17 +114,17 @@ struct Bench {
 	std::size_t inlineDocument = std::size_t{32} * 1024;           ///< The agent's option.
 	std::unique_ptr<intelligence::ProviderAgent> agent; ///< The agent.
 
-	/// @brief Takes the document; start() starts the agent.
+	/// Takes the document; start() starts the agent.
 	/// @param screen The screen's document.
 	explicit Bench(json screen) : document(std::move(screen)) {}
 	Bench(const Bench&) = delete;
 	Bench& operator=(const Bench&) = delete;
 	Bench(Bench&&) = delete;
 	Bench& operator=(Bench&&) = delete;
-	/// @brief Stops the agent before the rest goes.
+	/// Stops the agent before the rest goes.
 	~Bench() = default;
 
-	/// @brief Starts the agent.
+	/// Starts the agent.
 	void start() {
 		intelligence::Settings settings;
 		settings.provider = "claude-code";
@@ -147,7 +147,7 @@ struct Bench {
 		agent->onMessage.connect([this](const std::string& line) { answer(json::parse(line)); });
 	}
 
-	/// @brief The stand-in screen answers what the agent sent.
+	/// The stand-in screen answers what the agent sent.
 	/// @param message The message.
 	void answer(const json& message) {
 		sent.push_back(message);
@@ -165,7 +165,7 @@ struct Bench {
 		agent->send(reply.dump());
 	}
 
-	/// @brief The person asks from the screen's chat, with what they pointed at; waits for the final reply.
+	/// The person asks from the screen's chat, with what they pointed at; waits for the final reply.
 	/// @param text The request.
 	/// @param picks Its "picks", or null for none.
 	/// @return The final reply.
@@ -184,18 +184,18 @@ struct Bench {
 		return *finalReply();
 	}
 
-	/// @brief The first message of the last request.
+	/// The first message of the last request.
 	/// @return It.
 	[[nodiscard]] const std::string& first() const { return inputs.front(); }
 };
 
-/// @brief Whether a text holds another.
+/// Whether a text holds another.
 /// @param text The text.
 /// @param part The other.
 /// @return Whether it does.
 bool has(const std::string& text, const std::string& part) { return text.contains(part); }
 
-/// @brief A program of many definitions, larger than the agent's inlineDocument when @p padding is large: a board
+/// A program of many definitions, larger than the agent's inlineDocument when @p padding is large: a board
 /// whose card title is built by one definition among them.
 /// @param padding How many filler definitions.
 /// @return The document.
@@ -218,7 +218,7 @@ json boardProgram(int padding) {
 	return document;
 }
 
-/// @brief A JSON screen with a card title among many other nodes.
+/// A JSON screen with a card title among many other nodes.
 /// @param padding How many other nodes.
 /// @return The document.
 json boardDocument(int padding) {
@@ -235,7 +235,7 @@ json boardDocument(int padding) {
 	return document;
 }
 
-/// @brief The pick of the card title in the board program.
+/// The pick of the card title in the board program.
 /// @return The record.
 json cardPick() {
 	return {{"id", "pick-3"},
@@ -256,7 +256,7 @@ json cardPick() {
 	          {"shared", false}}}};
 }
 
-/// @brief The pick of the card title in the JSON board.
+/// The pick of the card title in the JSON board.
 /// @return The record.
 json jsonPick() {
 	return {{"node", "#cardTitle"},
@@ -267,7 +267,7 @@ json jsonPick() {
 	        {"source", {{"address", "#cardTitle"}, {"file", "board.json"}, {"shared", false}}}};
 }
 
-/// @brief The address of the definition that writes a node, as a type and its id ("(label#cardTitle"), not one that
+/// The address of the definition that writes a node, as a type and its id ("(label#cardTitle"), not one that
 /// only names it.
 /// @param document The program's document.
 /// @param node The node's address ("#cardTitle").

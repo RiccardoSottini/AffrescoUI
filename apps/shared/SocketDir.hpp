@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Where the examples meet: the host listens there, its clients and the MCP server (mcp/affrescoui_mcp.py)
+/// Where the examples meet: the host listens there, its clients and the MCP server (mcp/affrescoui_mcp.py)
 /// connect there. The default folder is affresco::Screen::defaultSocketDirectory(); these check and create it.
 
 #include <filesystem>
@@ -29,21 +29,21 @@
 
 #ifdef _WIN32
 
-/// @brief Closes a Windows handle when it goes out of scope.
+/// Closes a Windows handle when it goes out of scope.
 struct HandleCloser {
-	/// @brief Closes it.
+	/// Closes it.
 	/// @param handle The handle.
 	void operator()(HANDLE handle) const noexcept { CloseHandle(handle); }
 };
 
-/// @brief Frees memory Windows allocated with LocalAlloc when it goes out of scope.
+/// Frees memory Windows allocated with LocalAlloc when it goes out of scope.
 struct LocalMemoryFreer {
-	/// @brief Frees it.
+	/// Frees it.
 	/// @param memory The memory.
 	void operator()(void* memory) const noexcept { LocalFree(memory); }
 };
 
-/// @brief Reads one kind of information about this process's access token.
+/// Reads one kind of information about this process's access token.
 /// @param kind TokenUser (who the process runs as) or TokenOwner (who it makes the owner of new files).
 /// @return The TOKEN_USER or TOKEN_OWNER it holds; empty if it can't be read.
 inline std::vector<std::byte> processToken(TOKEN_INFORMATION_CLASS kind) {
@@ -57,7 +57,7 @@ inline std::vector<std::byte> processToken(TOKEN_INFORMATION_CLASS kind) {
 	return buffer;
 }
 
-/// @brief Whether this user owns a file: its owner is the user this process runs as, or the owner the process gives
+/// Whether this user owns a file: its owner is the user this process runs as, or the owner the process gives
 /// new files (the Administrators group when it runs elevated, so a folder an elevated run created passes there too).
 /// @param file The file or directory.
 /// @return true if so; false if it belongs to someone else or its owner can't be read.
@@ -74,7 +74,7 @@ inline bool ownedByThisUser(const std::filesystem::path& file) {
 	       (!newFileOwner.empty() && EqualSid(owner, reinterpret_cast<const TOKEN_OWNER*>(newFileOwner.data())->Owner));
 }
 
-/// @brief Lets only this user use a directory and what is created in it, like chmod 700: it drops the access the
+/// Lets only this user use a directory and what is created in it, like chmod 700: it drops the access the
 /// directory inherits from its parents, so no other user can connect to the sockets in it.
 /// @param dir The directory.
 /// @throws std::runtime_error If its access can't be set (a file system without access lists, such as FAT).
@@ -100,7 +100,7 @@ inline void restrictToThisUser(const std::filesystem::path& dir) {
 
 #endif
 
-/// @brief Refuses a socket directory another user could control: one they made first (a path in /tmp is easy to guess)
+/// Refuses a socket directory another user could control: one they made first (a path in /tmp is easy to guess)
 /// or one --socket or AFFRESCOUI_SOCKET_DIR points to in a shared place.
 /// @param dir The directory; nothing is checked if it doesn't exist yet.
 /// @throws std::runtime_error If it is a symbolic link (or a junction), not a directory, or not owned by this user.
@@ -120,7 +120,7 @@ inline void checkSocketDir(const std::filesystem::path& dir) {
 		                         " is not a directory owned by this user: remove it or pass --socket DIR");
 }
 
-/// @brief Creates the socket directory, accessible only to this user.
+/// Creates the socket directory, accessible only to this user.
 /// @param dir The directory.
 /// @throws std::runtime_error If it exists but another user could control it, or (on Windows) can't be made private.
 inline void createSocketDir(const std::filesystem::path& dir) {

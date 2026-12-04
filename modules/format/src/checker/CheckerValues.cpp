@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's reading of values: expressions, operators and paths, the variables they see, and what
+/// The checker's reading of values: expressions, operators and paths, the variables they see, and what
 /// steps write into the state.
 
 #include "CheckerImpl.hpp"
@@ -18,27 +18,27 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// @brief Variables every expression may read (Expression.cpp, variable()) that a local can't hide, whose contents the
+/// Variables every expression may read (Expression.cpp, variable()) that a local can't hide, whose contents the
 /// checker doesn't follow.
 constexpr auto fixedVariables = std::to_array<std::string_view>({"window", "revision", "event"});
-/// @brief Variables every expression may read that a local can hide, whose contents the checker doesn't follow.
+/// Variables every expression may read that a local can hide, whose contents the checker doesn't follow.
 constexpr auto screenVariables = std::to_array<std::string_view>(
     {"nodes", "proposals", "history", "preview", "mode", "theme", "locale", "screen", "context", "commands",
 	 "keybindings", "menus", "settings", "settingsList", "services", "connections", "auth", "requests",
 	 "peers", "windows", "runs", "runGrants"});
 
-/// @brief List functions whose second argument sees each item as `it` (ExpressionFunctionsItems.cpp), and the folds' as
+/// List functions whose second argument sees each item as `it` (ExpressionFunctionsItems.cpp), and the folds' as
 /// well as `acc` (ExpressionFunctionsFold.cpp).
 constexpr auto itemOperators = std::to_array<std::string_view>(
     {"$filter", "$map", "$count", "$sum", "$find", "$some", "$every", "$sort", "$reduce", "$scan"});
 
-/// @brief Operators that give their arguments merged: lists joined, objects merged.
+/// Operators that give their arguments merged: lists joined, objects merged.
 constexpr auto mergingOperators = std::to_array<std::string_view>({"$concat", "$merge"});
 
-/// @brief Operators that give a list of single values.
+/// Operators that give a list of single values.
 constexpr auto listOperators = std::to_array<std::string_view>({"$keys", "$split", "$range"});
 
-/// @brief Reads a name in a text path, as the runtime does (letters, digits, '_' and '-').
+/// Reads a name in a text path, as the runtime does (letters, digits, '_' and '-').
 /// @param text The path.
 /// @param i Where the name starts; moved past it.
 /// @return The name, or std::nullopt if there is none.
@@ -50,7 +50,7 @@ std::optional<std::string> nameAt(std::string_view text, std::size_t& i) {
 	return std::string(text.substr(start, i - start));
 }
 
-/// @brief Finds the ']' that closes a '[', past any brackets inside.
+/// Finds the ']' that closes a '[', past any brackets inside.
 /// @param text The path.
 /// @param open Where the '[' is.
 /// @return Where its ']' is, or std::nullopt.
@@ -63,19 +63,19 @@ std::optional<std::size_t> closingBracket(std::string_view text, std::size_t ope
 	return std::nullopt;
 }
 
-/// @brief Tells whether a value is a `$` operator: an object with one key starting with '$'.
+/// Tells whether a value is a `$` operator: an object with one key starting with '$'.
 /// @param value The value.
 /// @return true for `{"$clamp": [...]}`.
 bool isOperator(const json& value) {
 	return value.is_object() && value.size() == 1 && value.begin().key().starts_with('$');
 }
 
-/// @brief Tells whether a value may hold an expression: an object, a list, or text with `{{`.
+/// Tells whether a value may hold an expression: an object, a list, or text with `{{`.
 /// @param value The value.
 /// @return false for numbers, booleans, null and plain text, which refer to nothing.
 bool mayHoldExpression(const json& value) { return value.is_structured() || (value.is_string() && isDynamic(value)); }
 
-/// @brief Takes the place out of a load error, which a finding gives on its own.
+/// Takes the place out of a load error, which a finding gives on its own.
 /// @param error The error: "AffrescoUI screen: <place>: <problem>".
 /// @param place The place.
 /// @return The problem.
@@ -86,7 +86,7 @@ std::string problemOf(const DocumentError& error, const std::string& place) {
 	return std::string(text);
 }
 
-/// @brief What a value written at the end of a path creates where nothing was.
+/// What a value written at the end of a path creates where nothing was.
 /// @param keys The path.
 /// @param i The first key not there yet.
 /// @param value What is written.
@@ -101,7 +101,7 @@ Shape created(const std::vector<PathKey>& keys, std::size_t i, const Shape& valu
 	return fields;
 }
 
-/// @brief Tells whether a list that had no known items has some now, anywhere in a shape.
+/// Tells whether a list that had no known items has some now, anywhere in a shape.
 /// @param before The shape before a write.
 /// @param after The shape after it.
 /// @return true if items appeared: reads of them may now find what they didn't.
@@ -120,7 +120,7 @@ bool itemsAppeared(const Shape& before, const Shape& after) {
 	});
 }
 
-/// @brief Records a write at the end of its path.
+/// Records a write at the end of its path.
 /// @param at The shape there.
 /// @param value What is written.
 /// @param change How.
@@ -138,7 +138,7 @@ Learning assignHere(Shape& at, const Shape& value, Change change, Work& work) {
 	return learnt;
 }
 
-/// @brief The shape of what some operators give, whatever their arguments.
+/// The shape of what some operators give, whatever their arguments.
 /// @param name The operator.
 /// @return The shape, or std::nullopt for the others.
 std::optional<Shape> fixedResult(std::string_view name) {
@@ -179,7 +179,7 @@ std::optional<Shape> fixedResult(std::string_view name) {
 	return std::nullopt;
 }
 
-/// @brief Records a write in what the state may hold.
+/// Records a write in what the state may hold.
 /// @param at The shape at keys[i].
 /// @param keys The path.
 /// @param i The key reached.
@@ -206,7 +206,7 @@ Learning assign(Shape& at, const std::vector<PathKey>& keys, std::size_t i, cons
 	return Learning::more;
 }
 
-/// @brief Checks a translation's key and parameters against the document's "strings" (Strings.hpp).
+/// Checks a translation's key and parameters against the document's "strings" (Strings.hpp).
 /// @param document The document.
 /// @param raw The `$t` operator's argument.
 /// @return The problem, or empty text.

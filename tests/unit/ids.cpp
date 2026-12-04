@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for node ids (D15): readable ids for nodes without one, ids for the nodes a revision adds (in
+/// Unit tests for node ids (D15): readable ids for nodes without one, ids for the nodes a revision adds (in
 /// the commit), duplicate ids reported by the checker, and the hints of a revision whose path finds nothing.
 
 #include "Helpers.hpp"
@@ -19,7 +19,7 @@ using affresco::test::permissionsScreen;
 
 namespace {
 
-/// @brief A screen whose nodes mostly have no id: labels, a bound field, a repeat, a component and its uses.
+/// A screen whose nodes mostly have no id: labels, a bound field, a repeat, a component and its uses.
 /// @return The document.
 json unnamedScreen() {
 	return json::parse(R"json({

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Flexible and grid layout as pure functions (render's layout/Flex and layout/Grid): tables of sizes in,
+/// Flexible and grid layout as pure functions (render's layout/Flex and layout/Grid): tables of sizes in,
 /// tables of expected rectangles out.
 
 #include "layout/Flex.hpp"
@@ -29,7 +29,7 @@ using affresco::detail::FlexPlacement;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -45,7 +45,7 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 
 constexpr float none = std::numeric_limits<float>::infinity(); ///< No maximum.
 
-/// @brief Lays a row out and turns each placement into the rectangle a Stack would give the child.
+/// Lays a row out and turns each placement into the rectangle a Stack would give the child.
 /// @param options The row.
 /// @param items Its children.
 /// @return Their rectangles, relative to the row; a child the row doesn't place across sits at the top.
@@ -64,13 +64,13 @@ std::vector<Rect> rowRects(const FlexOptions& options, const std::vector<FlexIte
 	return rects;
 }
 
-/// @brief A child of a given width and height.
+/// A child of a given width and height.
 /// @param width Its own width.
 /// @param height Its own height.
 /// @return The child.
 FlexItem item(float width, float height = 10.0f) { return {.base = width, .cross = height}; }
 
-/// @brief One row of a table: the container, its children and the rectangles expected.
+/// One row of a table: the container, its children and the rectangles expected.
 struct FlexCase {
 	const char* name;            ///< What it shows.
 	FlexOptions options;         ///< The row.
@@ -78,7 +78,7 @@ struct FlexCase {
 	std::vector<Rect> expected;  ///< Their rectangles.
 };
 
-/// @brief Checks each case of a table.
+/// Checks each case of a table.
 /// @param cases The table.
 void checkFlex(const std::vector<FlexCase>& cases) {
 	for(const FlexCase& c : cases) {
@@ -95,7 +95,7 @@ void checkFlex(const std::vector<FlexCase>& cases) {
 	}
 }
 
-/// @brief A child that grows.
+/// A child that grows.
 /// @param width Its own width.
 /// @param grow Its share.
 /// @param maximum Its maximum width.
@@ -104,7 +104,7 @@ FlexItem growing(float width, float grow, float maximum = none) {
 	return {.base = width, .maxMain = maximum, .cross = 10.0f, .grow = grow};
 }
 
-/// @brief A child that shrinks.
+/// A child that shrinks.
 /// @param width Its own width.
 /// @param shrink Its factor.
 /// @param minimum Its minimum width.
@@ -113,7 +113,7 @@ FlexItem shrinking(float width, float shrink, float minimum = 0.0f) {
 	return {.base = width, .minMain = minimum, .cross = 10.0f, .shrink = shrink};
 }
 
-/// @brief A child placed across.
+/// A child placed across.
 /// @param width Its own width.
 /// @param height Its own height.
 /// @param align Where it sits.

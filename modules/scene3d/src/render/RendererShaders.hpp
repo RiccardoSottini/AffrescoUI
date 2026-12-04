@@ -1,13 +1,13 @@
 #pragma once
 
 /// @file
-/// @brief The renderer's shaders: fixed source, in the common subset of GLSL 4.10 and GLSL ES 3.00, each placed
+/// The renderer's shaders: fixed source, in the common subset of GLSL 4.10 and GLSL ES 3.00, each placed
 /// after the surface's prelude. A material graph's function (compileMaterialGraph()) goes between pbrHead and pbrMain,
 /// after `#define GRAPH`; nothing else is ever inserted.
 
 namespace affresco::scene3d::detail::shaders {
 
-/// @brief A mesh vertex in world space, for the PBR, solid and id programs.
+/// A mesh vertex in world space, for the PBR, solid and id programs.
 constexpr const char* meshVertex = R"(
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
@@ -27,7 +27,7 @@ void main() {
 }
 )";
 
-/// @brief A position alone: the shadow map, the outline mask and the wireframe.
+/// A position alone: the shadow map, the outline mask and the wireframe.
 constexpr const char* positionVertex = R"(
 layout(location = 0) in vec3 position;
 uniform mat4 model;
@@ -35,7 +35,7 @@ uniform mat4 viewProjection;
 void main() { gl_Position = viewProjection * model * vec4(position, 1.0); }
 )";
 
-/// @brief One colour, as given (premultiplied by the caller): the id pass, the mask and the wireframe.
+/// One colour, as given (premultiplied by the caller): the id pass, the mask and the wireframe.
 constexpr const char* flatFragment = R"(
 precision highp float;
 uniform vec4 flatColor;
@@ -43,14 +43,14 @@ layout(location = 0) out vec4 color;
 void main() { color = flatColor; }
 )";
 
-/// @brief Nothing: the shadow map only needs depth.
+/// Nothing: the shadow map only needs depth.
 constexpr const char* depthFragment = R"(
 precision highp float;
 layout(location = 0) out vec4 color;
 void main() { color = vec4(1.0); }
 )";
 
-/// @brief The PBR fragment's inputs, uniforms and helpers.
+/// The PBR fragment's inputs, uniforms and helpers.
 constexpr const char* pbrHead = R"(
 precision highp float;
 in vec3 worldPosition;
@@ -158,7 +158,7 @@ vec3 encodeSrgb(vec3 c) {
 }
 )";
 
-/// @brief The PBR fragment's main: the material, the lights, then exposure, tone mapping and sRGB, premultiplied.
+/// The PBR fragment's main: the material, the lights, then exposure, tone mapping and sRGB, premultiplied.
 constexpr const char* pbrMain = R"(
 void main() {
 	vec4 base = baseColorFactor;
@@ -203,7 +203,7 @@ void main() {
 }
 )";
 
-/// @brief A triangle over the whole viewport from gl_VertexID; ndc is -1..1.
+/// A triangle over the whole viewport from gl_VertexID; ndc is -1..1.
 constexpr const char* fullscreenVertex = R"(
 out vec2 ndc;
 void main() {
@@ -213,7 +213,7 @@ void main() {
 }
 )";
 
-/// @brief The floor grid (y = 0) by casting a ray per pixel: minor and major lines, the x and z axes (z in
+/// The floor grid (y = 0) by casting a ray per pixel: minor and major lines, the x and z axes (z in
 /// depthAxisColor: blue, or green in a Z-up scene, where it is y), fading away.
 constexpr const char* gridFragment = R"(
 precision highp float;
@@ -265,7 +265,7 @@ void main() {
 }
 )";
 
-/// @brief The selection outline: where the mask is empty but a neighbour isn't; brighter around the active node.
+/// The selection outline: where the mask is empty but a neighbour isn't; brighter around the active node.
 constexpr const char* outlineFragment = R"(
 precision highp float;
 in vec2 ndc;
@@ -294,7 +294,7 @@ void main() {
 }
 )";
 
-/// @brief Coloured lines: the gizmo, light and camera markers, the box being dragged.
+/// Coloured lines: the gizmo, light and camera markers, the box being dragged.
 constexpr const char* lineVertex = R"(
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec4 lineColor;
@@ -306,7 +306,7 @@ void main() {
 }
 )";
 
-/// @brief A line's colour, premultiplied.
+/// A line's colour, premultiplied.
 constexpr const char* lineFragment = R"(
 precision highp float;
 in vec4 vertexColor;

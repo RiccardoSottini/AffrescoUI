@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes sound descriptions (audio/Sound.hpp): an agent writes them, so their text can hold anything. A
+/// Fuzzes sound descriptions (audio/Sound.hpp): an agent writes them, so their text can hold anything. A
 /// description that reads is rendered for a second, at the start and past its end, and every sample must be finite
 /// and within -1 to 1.
 
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-/// @brief libFuzzer's entry point: reads the input as a sound description and renders a second of it at three places.
+/// libFuzzer's entry point: reads the input as a sound description and renders a second of it at three places.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

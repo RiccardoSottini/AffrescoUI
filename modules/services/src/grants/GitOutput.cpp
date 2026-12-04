@@ -1,5 +1,5 @@
 /// @file
-/// @brief git's status and branch list, read strictly (GitOutput.hpp).
+/// git's status and branch list, read strictly (GitOutput.hpp).
 
 #include "affresco/services/GitOutput.hpp"
 
@@ -14,12 +14,12 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Fails a read.
+/// Fails a read.
 /// @param what What is wrong.
 /// @throws std::runtime_error Always.
 [[noreturn]] void malformed(const std::string& what) { throw std::runtime_error("git's output is malformed: " + what); }
 
-/// @brief Splits a text at one character, the way git ends its records: the last piece must be empty (each record
+/// Splits a text at one character, the way git ends its records: the last piece must be empty (each record
 /// ended), and there are at most `most` records.
 /// @param text The text.
 /// @param separator The character that ends each record.
@@ -38,7 +38,7 @@ std::vector<std::string_view> records(std::string_view text, char separator, std
 	return pieces;
 }
 
-/// @brief Splits a record at its first `count` spaces: the fields before them, and the rest (a path, which may hold
+/// Splits a record at its first `count` spaces: the fields before them, and the rest (a path, which may hold
 /// spaces).
 /// @param record The record.
 /// @param count The fields before the rest.
@@ -56,7 +56,7 @@ std::vector<std::string_view> fields(std::string_view record, std::size_t count)
 	return parts;
 }
 
-/// @brief Whether every character of a field is one of a set.
+/// Whether every character of a field is one of a set.
 /// @param field The field.
 /// @param allowed The set.
 /// @return Whether it is.
@@ -64,7 +64,7 @@ bool only(std::string_view field, std::string_view allowed) noexcept {
 	return std::ranges::all_of(field, [allowed](char c) { return allowed.contains(c); });
 }
 
-/// @brief Checks a field: a length and a set of characters.
+/// Checks a field: a length and a set of characters.
 /// @param field The field.
 /// @param sizes The lengths it may have (one or two).
 /// @param allowed Its characters.
@@ -80,7 +80,7 @@ constexpr std::string_view octal = "01234567";               ///< A file mode's 
 constexpr std::string_view hexadecimal = "0123456789abcdef"; ///< An object name's characters.
 constexpr std::string_view states = ".MTADRCU";              ///< git's X and Y letters.
 
-/// @brief Checks a path git reported: not empty, within the limit, no NUL (already split off), relative.
+/// Checks a path git reported: not empty, within the limit, no NUL (already split off), relative.
 /// @param path The path.
 /// @param limits The limits.
 /// @return It.
@@ -90,7 +90,7 @@ std::string checkedPath(std::string_view path, const GitOutputLimits& limits) {
 	return std::string(path);
 }
 
-/// @brief What an entry's two letters say happened to it.
+/// What an entry's two letters say happened to it.
 /// @param index The X letter (the index against HEAD).
 /// @param worktree The Y letter (the working tree against the index).
 /// @return The kind (GitOutput.hpp).
@@ -106,7 +106,7 @@ std::string_view kindOf(char index, char worktree) {
 	}
 }
 
-/// @brief Builds a file's entry.
+/// Builds a file's entry.
 /// @param path Its path.
 /// @param original A rename's or copy's old path, else "".
 /// @param letters The XY letters ("??" untracked, "!!" ignored, "UU"... unmerged).
@@ -125,7 +125,7 @@ json fileEntry(std::string path, std::string original, std::string_view letters,
 	        {"unstaged", unstaged}};
 }
 
-/// @brief Reads an ordinary (`1`) or renamed or copied (`2`) entry.
+/// Reads an ordinary (`1`) or renamed or copied (`2`) entry.
 /// @param record The record, without its `1 ` or `2 `.
 /// @param renamed Whether it is a `2` entry.
 /// @param original The `2` entry's old path (its own record), else empty.
@@ -149,7 +149,7 @@ json changedEntry(std::string_view record, bool renamed, std::string_view origin
 	                 parts[0], std::string(kindOf(parts[0][0], parts[0][1])));
 }
 
-/// @brief Reads an unmerged (`u`) entry.
+/// Reads an unmerged (`u`) entry.
 /// @param record The record, without its `u `.
 /// @param limits The limits.
 /// @return The entry.
@@ -163,7 +163,7 @@ json unmergedEntry(std::string_view record, const GitOutputLimits& limits) {
 	return fileEntry(checkedPath(parts.back(), limits), "", parts[0], "unmerged");
 }
 
-/// @brief Reads a count from `# branch.ab +A -B`.
+/// Reads a count from `# branch.ab +A -B`.
 /// @param field `+A` or `-B`.
 /// @param sign The sign it starts with.
 /// @return A or B.
@@ -176,7 +176,7 @@ int count(std::string_view field, char sign) {
 	return value;
 }
 
-/// @brief Reads one `# branch.*` header into the branch.
+/// Reads one `# branch.*` header into the branch.
 /// @param header The header, without its `# `.
 /// @param branch The branch so far.
 /// @throws std::runtime_error If it is malformed. Other headers (`# stash`) are skipped.

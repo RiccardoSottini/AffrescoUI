@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes pathTree (format/src/functions/ExpressionFunctionsPaths.cpp): a file explorer feeds it the names a
+/// Fuzzes pathTree (format/src/functions/ExpressionFunctionsPaths.cpp): a file explorer feeds it the names a
 /// folder holds, and whoever made the folder chose them.
 ///
 /// The input is paths, one per line; a line starting with `+` is a folder whose children aren't listed yet
@@ -24,7 +24,7 @@ namespace {
 constexpr std::size_t maxLines = 256; ///< Paths in one input, at most.
 constexpr std::size_t mostDepth = 127; ///< The deepest a path nests, pathTree's limit (deeper is refused).
 
-/// @brief A path as pathTree normalises it: the parts between slashes, empty ones left out.
+/// A path as pathTree normalises it: the parts between slashes, empty ones left out.
 /// @param path The path.
 /// @return It, or empty if it has no part.
 std::string normalised(std::string_view path) {
@@ -38,7 +38,7 @@ std::string normalised(std::string_view path) {
 	return id;
 }
 
-/// @brief Checks a list of the tree's items, and their children.
+/// Checks a list of the tree's items, and their children.
 /// @param items The items.
 /// @param parent Their parent's id ("" at the top).
 /// @param seen The ids met so far.
@@ -58,7 +58,7 @@ void check(const json& items, const std::string& parent, std::set<std::string>& 
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The document's chords, normalised once (ChordForms, src/events/Shortcuts.hpp): a press normalises the "keys"
+/// The document's chords, normalised once (ChordForms, src/events/Shortcuts.hpp): a press normalises the "keys"
 /// and "keyBindings" it reads only the first time, and a revision's new keys are seen at the next press.
 
 #include "Headless.hpp"
@@ -22,13 +22,13 @@ namespace {
 
 constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
 
-/// @brief A screen on a headless window, laid out and settled.
+/// A screen on a headless window, laid out and settled.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const std::string& text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -36,7 +36,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Presses and releases a key, then draws.
+	/// Presses and releases a key, then draws.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(affresco::Key key, int mods = 0) const {
@@ -45,12 +45,12 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Reads state.n.
+	/// Reads state.n.
 	/// @return It.
 	[[nodiscard]] int n() const { return json::parse(screen.stateJson())["n"].get<int>(); }
 };
 
-/// @brief A screen whose "keys" are written in several ways.
+/// A screen whose "keys" are written in several ways.
 constexpr std::string_view screenText = R"json({ "format": "affrescoui-screen", "version": 2, "state": { "n": 0 },
 	"actions": { "add": [{ "increment": "state.n", "by": 1 }], "addTen": [{ "increment": "state.n", "by": 10 }] },
 	"keys": { "Ctrl + S": "add", "ctrl+K  Ctrl+A": "addTen", "Shift+Ctrl+Z": "add", "F5": "add" },

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The sources: files, bytes in memory, generators and tones, and the two streams, with their readers.
+/// The sources: files, bytes in memory, generators and tones, and the two streams, with their readers.
 
 #include "Buffers.hpp"
 #include "Decoders.hpp"
@@ -16,17 +16,17 @@ namespace affresco::audio {
 
 namespace {
 
-/// @brief Frames a PCM stream's reader takes from its ring at a time, before converting them.
+/// Frames a PCM stream's reader takes from its ring at a time, before converting them.
 constexpr std::size_t stageFrames = 256;
 
-/// @brief A file, opened by each voice that plays it.
+/// A file, opened by each voice that plays it.
 class FileSource final : public Source {
 public:
-	/// @brief The file.
+	/// The file.
 	/// @param path Where it is.
 	/// @param hint Its encoding.
 	FileSource(std::filesystem::path path, Encoding hint) : path_(std::move(path)), hint_(hint) {}
-	/// @brief Opens a decoder on it.
+	/// Opens a decoder on it.
 	/// @param output The engine's format.
 	/// @param limits The engine's limits.
 	/// @param error Receives why it can't.
@@ -40,15 +40,15 @@ private:
 	Encoding hint_;              ///< Its encoding.
 };
 
-/// @brief Encoded bytes in memory, shared by the voices that play them.
+/// Encoded bytes in memory, shared by the voices that play them.
 class MemorySource final : public Source {
 public:
-	/// @brief The bytes.
+	/// The bytes.
 	/// @param bytes Them.
 	/// @param hint Their encoding.
 	MemorySource(std::vector<std::uint8_t> bytes, Encoding hint)
 	    : bytes_(std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes))), hint_(hint) {}
-	/// @brief Opens a decoder on them.
+	/// Opens a decoder on them.
 	/// @param output The engine's format.
 	/// @param limits The engine's limits.
 	/// @param error Receives why it can't.
@@ -62,10 +62,10 @@ private:
 	Encoding hint_;                                          ///< Their encoding.
 };
 
-/// @brief Calls a generator for each block.
+/// Calls a generator for each block.
 class GeneratorReader final : public detail::Reader {
 public:
-	/// @brief A reader of a generator.
+	/// A reader of a generator.
 	/// @param generate The function.
 	/// @param output The engine's format.
 	/// @param length Frames in all, if known.
@@ -73,7 +73,7 @@ public:
 	GeneratorReader(Generator generate, const Format& output, std::optional<std::uint64_t> length, bool seekable)
 	    : generate_(std::move(generate)), format_(output), length_(length), seekable_(seekable) {}
 
-	/// @brief Asks the generator for frames.
+	/// Asks the generator for frames.
 	/// @param out Room for them.
 	/// @param frames How many.
 	/// @return What it made; fewer than asked is its end.
@@ -90,7 +90,7 @@ public:
 		at_ += made;
 		return {made, made < frames ? detail::ReadStatus::End : detail::ReadStatus::Ok};
 	}
-	/// @brief Goes to a frame, for a generator that computes from it.
+	/// Goes to a frame, for a generator that computes from it.
 	/// @param frame The frame.
 	/// @return Whether it can.
 	bool seek(std::uint64_t frame) override {
@@ -98,11 +98,11 @@ public:
 		at_ = frame;
 		return true;
 	}
-	/// @brief See the constructor.
+	/// See the constructor.
 	[[nodiscard]] bool seekable() const override { return seekable_; }
-	/// @brief See the constructor.
+	/// See the constructor.
 	[[nodiscard]] std::optional<std::uint64_t> length() const override { return length_; }
-	/// @brief Why it failed.
+	/// Why it failed.
 	[[nodiscard]] const char* failure() const override { return failed_ ? "the generator failed" : nullptr; }
 
 private:
@@ -114,16 +114,16 @@ private:
 	bool failed_ = false;                 ///< It threw.
 };
 
-/// @brief A generator, opened by each voice that plays it.
+/// A generator, opened by each voice that plays it.
 class GeneratorSource final : public Source {
 public:
-	/// @brief The generator.
+	/// The generator.
 	/// @param generate The function.
 	/// @param seconds How long, if known.
 	/// @param seekable Whether frames come from their index.
 	GeneratorSource(Generator generate, std::optional<double> seconds, bool seekable)
 	    : generate_(std::move(generate)), seconds_(seconds), seekable_(seekable) {}
-	/// @brief A reader of it.
+	/// A reader of it.
 	/// @param output The engine's format.
 	/// @param limits The engine's limits (unused: a voice ends at Limits::seconds).
 	/// @param error Unused.
@@ -141,10 +141,10 @@ private:
 	bool seekable_;                 ///< See the constructor.
 };
 
-/// @brief Reads a PCM stream's ring, converting its rate and channels to the engine's.
+/// Reads a PCM stream's ring, converting its rate and channels to the engine's.
 class PcmReader final : public detail::Reader {
 public:
-	/// @brief A reader of a ring.
+	/// A reader of a ring.
 	/// @param ring The ring.
 	/// @param input The stream's format.
 	/// @param output The engine's format.
@@ -160,12 +160,12 @@ public:
 	PcmReader& operator=(const PcmReader&) = delete;
 	PcmReader(PcmReader&&) = delete;
 	PcmReader& operator=(PcmReader&&) = delete;
-	/// @brief Frees the converter.
+	/// Frees the converter.
 	~PcmReader() override {
 		if(converting_ && ready_) ma_data_converter_uninit(&converter_, nullptr);
 	}
 
-	/// @brief Takes frames from the ring, converted.
+	/// Takes frames from the ring, converted.
 	/// @param out Room for them.
 	/// @param frames How many.
 	/// @return What it took; Starving while more may come.
@@ -194,7 +194,7 @@ public:
 		const bool empty = staged_ == 0 && ring_->available() == 0;
 		return {made, done && empty ? detail::ReadStatus::End : detail::ReadStatus::Starving};
 	}
-	/// @brief Why it failed.
+	/// Why it failed.
 	[[nodiscard]] const char* failure() const override {
 		return converting_ && !ready_ ? "the stream's format couldn't be converted" : nullptr;
 	}

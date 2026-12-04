@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Debug Adapter Protocol's messages (DapProtocol.hpp): read, bounded, placed and completed.
+/// The Debug Adapter Protocol's messages (DapProtocol.hpp): read, bounded, placed and completed.
 
 #include "dap/DapProtocol.hpp"
 
@@ -14,7 +14,7 @@ namespace affresco::services::dap {
 
 namespace {
 
-/// @brief Cuts text to at most a size, on a UTF-8 character's boundary.
+/// Cuts text to at most a size, on a UTF-8 character's boundary.
 /// @param text The text.
 /// @param most The size.
 /// @return The text, cut.
@@ -26,7 +26,7 @@ std::string cut(std::string text, std::size_t most) {
 	return text;
 }
 
-/// @brief Cuts a string member of an object, if there is one.
+/// Cuts a string member of an object, if there is one.
 /// @param object The object.
 /// @param key The member.
 /// @param most Its largest size.
@@ -38,7 +38,7 @@ void cutMember(json& object, const char* key, std::size_t most) {
 	if(text.size() > most) *found = cut(std::move(text), most);
 }
 
-/// @brief Cuts a list member of an object to a number of items; `truncated` says it was.
+/// Cuts a list member of an object to a number of items; `truncated` says it was.
 /// @param object The object.
 /// @param key The member.
 /// @param most How many items at most.
@@ -55,7 +55,7 @@ json* cutList(json& object, const char* key, std::size_t most) {
 	return &*found;
 }
 
-/// @brief Bounds a `variables` (or `scopes`) list: its names, values and types cut.
+/// Bounds a `variables` (or `scopes`) list: its names, values and types cut.
 /// @param list The list.
 void boundVariables(json& list) {
 	for(json& variable : list) {
@@ -66,7 +66,7 @@ void boundVariables(json& list) {
 	}
 }
 
-/// @brief Bounds a `stackTrace` answer's frames: their names cut, their sources placed.
+/// Bounds a `stackTrace` answer's frames: their names cut, their sources placed.
 /// @param frames The frames.
 /// @param root The granted folder.
 void boundFrames(json& frames, const std::filesystem::path& root) {
@@ -76,7 +76,7 @@ void boundFrames(json& frames, const std::filesystem::path& root) {
 	}
 }
 
-/// @brief Bounds a list of breakpoints: their messages cut, their sources placed.
+/// Bounds a list of breakpoints: their messages cut, their sources placed.
 /// @param breakpoints The breakpoints.
 /// @param root The granted folder.
 void boundBreakpoints(json& breakpoints, const std::filesystem::path& root) {
@@ -86,7 +86,7 @@ void boundBreakpoints(json& breakpoints, const std::filesystem::path& root) {
 	}
 }
 
-/// @brief Replaces `${workspaceFolder}` in every text of a value.
+/// Replaces `${workspaceFolder}` in every text of a value.
 /// @param value The value (changed in place).
 /// @param folder The folder's path.
 /// @param depth How deep the walk is (it stops at 32).
@@ -103,7 +103,7 @@ void substituteFolder(json& value, const std::string& folder, int depth = 0) {
 	}
 }
 
-/// @brief Why the adapter refused a request: the `format` of the body's `error`, else the response's `message`,
+/// Why the adapter refused a request: the `format` of the body's `error`, else the response's `message`,
 /// else a sentence naming the command.
 /// @param message The response message.
 /// @param response The response read from it.
@@ -117,7 +117,7 @@ std::string refusal(const json& message, const Response& response) {
 	return reason;
 }
 
-/// @brief Reads the members every response has.
+/// Reads the members every response has.
 /// @param message The message.
 /// @return The response, or why it is malformed.
 Message readResponse(const json& message) {
@@ -137,7 +137,7 @@ Message readResponse(const json& message) {
 	return response;
 }
 
-/// @brief Reads the members an event has besides those every message has.
+/// Reads the members an event has besides those every message has.
 /// @param message The message.
 /// @return The event, or why it is malformed.
 Message readEvent(const json& message) {
@@ -146,7 +146,7 @@ Message readEvent(const json& message) {
 	return Event{event->get<std::string>(), message.value("body", json())};
 }
 
-/// @brief Reads the members a reverse request (from the adapter) has besides those every message has.
+/// Reads the members a reverse request (from the adapter) has besides those every message has.
 /// @param message The message.
 /// @param seq Its sequence number.
 /// @return The request, or why it is malformed.
@@ -228,7 +228,7 @@ void place(json& source, const std::filesystem::path& root) {
 
 namespace {
 
-/// @brief Places the source of each item of a list that has one.
+/// Places the source of each item of a list that has one.
 /// @param list The list.
 /// @param root The granted folder.
 void placeEach(json& list, const std::filesystem::path& root) {
@@ -236,7 +236,7 @@ void placeEach(json& list, const std::filesystem::path& root) {
 		if(item.is_object() && item.contains("source")) place(item["source"], root);
 }
 
-/// @brief Bounds the lists of a response about the program's state: threads, frames, scopes and variables.
+/// Bounds the lists of a response about the program's state: threads, frames, scopes and variables.
 /// @param command The request's command.
 /// @param body The body (changed in place).
 /// @param root The granted folder.
@@ -301,7 +301,7 @@ json boundEvent(std::string_view event, json body, const std::filesystem::path& 
 
 namespace {
 
-/// @brief Makes a relative `source.path` of a request's arguments absolute, under the granted folder.
+/// Makes a relative `source.path` of a request's arguments absolute, under the granted folder.
 /// @param arguments The arguments (changed in place).
 /// @param root The granted folder (canonical), or empty.
 /// @return Why the request is refused (a relative path with no folder, or one that leaves it), or std::nullopt.
@@ -320,7 +320,7 @@ std::optional<std::string> resolveSourcePath(json& arguments, const std::filesys
 	return std::nullopt;
 }
 
-/// @brief Makes a `variables` or `stackTrace` request ask for one page at most, so an answer stays bounded.
+/// Makes a `variables` or `stackTrace` request ask for one page at most, so an answer stays bounded.
 /// @param command The command.
 /// @param arguments Its arguments (changed in place).
 void limitPage(std::string_view command, json& arguments) {

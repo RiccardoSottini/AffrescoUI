@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief How a screen's files are read and where its data is kept: shared by Screen::fromFile() and
+/// How a screen's files are read and where its data is kept: shared by Screen::fromFile() and
 /// Screen::fromApp().
 
 #include "ScreenIncludes.hpp"
@@ -18,14 +18,14 @@
 
 namespace affresco::detail {
 
-/// @brief Reads what is left in a stream, into a string sized once when the stream can say how much that is (a file),
+/// Reads what is left in a stream, into a string sized once when the stream can say how much that is (a file),
 /// so that a large file is neither copied twice nor grown step by step as `std::stringstream << rdbuf()` does.
 /// @param in The stream's buffer, read from where it is.
 /// @param most The most bytes read: a longer stream gives its first @p most.
 /// @return The bytes read.
 std::string readAll(std::streambuf& in, std::size_t most = std::numeric_limits<std::size_t>::max());
 
-/// @brief The name of a place's data in the data folder: a name the place chose (an app's id, a screen file's name),
+/// The name of a place's data in the data folder: a name the place chose (an app's id, a screen file's name),
 /// bound to the first place that uses it, so that another place with the same name never gets its data or the
 /// person's decisions. The record holds the place, absolute with its links followed; one without a record (new, or
 /// kept before names were bound) is recorded as this place's.
@@ -37,13 +37,13 @@ std::string readAll(std::streambuf& in, std::size_t most = std::numeric_limits<s
 std::string boundDataName(const std::function<std::filesystem::path(const std::string&)>& recordOf,
                           const std::string& name, const std::filesystem::path& location);
 
-/// @brief What fromFile() keeps of a screen file in the data folder, each after its name (stateLocation()):
+/// What fromFile() keeps of a screen file in the data folder, each after its name (stateLocation()):
 /// "habits.history", "habits.state.json", ... Its `<name>.location` record is beside them.
 inline constexpr std::array<std::string_view, 7> screenDataSuffixes = {
     ".history",         ".state.json", ".state.json.before-data.json", ".data.sqlite", ".data.sqlite-wal",
     ".data.sqlite-shm", ".usage.json"};
 
-/// @brief Where a screen file's data on disk is kept: its "persist" state and its history.
+/// Where a screen file's data on disk is kept: its "persist" state and its history.
 /// @param dataDirectory The data folder (Screen::defaultDataDirectory()).
 /// @param screenFile The screen file.
 /// @param suffix What is kept: ".state.json" or ".history".
@@ -53,7 +53,7 @@ inline constexpr std::array<std::string_view, 7> screenDataSuffixes = {
 std::filesystem::path stateLocation(const std::filesystem::path& dataDirectory, const std::filesystem::path& screenFile,
                                     std::string_view suffix);
 
-/// @brief The name a change set records as its template: the screen file's name, with its folder for an index screen
+/// The name a change set records as its template: the screen file's name, with its folder for an index screen
 /// ("flow/index.screen.json"), whose own name says nothing.
 /// @param screenFile The screen file.
 /// @return The name.

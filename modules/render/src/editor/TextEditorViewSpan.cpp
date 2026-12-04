@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's view: the lines its visible rows show, for "Top", "Bot" and "42%" indicators, scroll bars
+/// TextEditor's view: the lines its visible rows show, for "Top", "Bot" and "42%" indicators, scroll bars
 /// and minimaps outside it.
 
 #include "affresco/render/TextEditor.hpp"
@@ -11,7 +11,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief A count of rows, from a float that may be past any count (a huge frame, a tiny line height) or NaN.
+/// A count of rows, from a float that may be past any count (a huge frame, a tiny line height) or NaN.
 /// @param rows The rows, as a float.
 /// @param count The most it can be.
 /// @return It, between 0 and count: converting a float past size_t's range is undefined.

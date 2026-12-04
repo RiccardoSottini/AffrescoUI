@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief FontCache: fonts by file, size and fallbacks, within a bound; the least recently used that nothing uses go
+/// FontCache: fonts by file, size and fallbacks, within a bound; the least recently used that nothing uses go
 /// first.
 
 #include "affresco/render/Font.hpp"
@@ -16,7 +16,7 @@
 
 namespace affresco {
 
-/// @brief Loads fonts and keeps them for the next time the same file, size and fallbacks are asked for (e.g. by the
+/// Loads fonts and keeps them for the next time the same file, size and fallbacks are asked for (for example by the
 /// next revision of a screen), within a bound.
 ///
 /// **The bound.** It keeps at most Limits::fonts fonts and Limits::bytes bytes: their atlas pages, glyphs and shaped
@@ -32,24 +32,24 @@ namespace affresco {
 /// Main thread only, like the fonts.
 class FontCache {
 public:
-	/// @brief How much a cache keeps of the fonts nothing else uses.
+	/// How much a cache keeps of the fonts nothing else uses.
 	struct Limits {
 		std::size_t fonts = 32;                     ///< Fonts.
 		std::size_t bytes = std::size_t{128} << 20; ///< Bytes of their atlases, glyphs, shaped text and files.
 	};
 
-	/// @brief A cache with the default limits, adding systemFonts() if AFFRESCOUI_SYSTEM_FONTS is 1.
+	/// A cache with the default limits, adding systemFonts() if AFFRESCOUI_SYSTEM_FONTS is 1.
 	FontCache();
-	/// @brief A cache.
+	/// A cache.
 	/// @param limits Its limits.
 	/// @param systemFallbacks Fallbacks added after every font's own; one that can't be read or used is left out.
 	explicit FontCache(Limits limits, std::vector<std::filesystem::path> systemFallbacks = {});
-	/// @brief Drops its fonts; those still in use live on.
+	/// Drops its fonts; those still in use live on.
 	~FontCache();
 	FontCache(const FontCache&) = delete;            ///< Owns its fonts.
 	FontCache& operator=(const FontCache&) = delete; ///< Owns its fonts.
 
-	/// @brief Returns the font for a file, size and fallbacks: kept from before, or loaded now.
+	/// Returns the font for a file, size and fallbacks: kept from before, or loaded now.
 	/// @param path As Font::load().
 	/// @param pixelHeight As Font::load().
 	/// @param fallbacks As Font::load().
@@ -60,26 +60,26 @@ public:
 	                                               std::span<const std::filesystem::path> fallbacks = {},
 	                                               FontStyle style = {});
 
-	/// @brief How many fonts it keeps now.
+	/// How many fonts it keeps now.
 	[[nodiscard]] std::size_t size() const noexcept { return fonts_.size(); }
-	/// @brief How many bytes the fonts it keeps hold, as the bound counts them.
+	/// How many bytes the fonts it keeps hold, as the bound counts them.
 	[[nodiscard]] std::size_t bytes() const noexcept;
-	/// @brief Its limits.
+	/// Its limits.
 	[[nodiscard]] const Limits& limits() const noexcept { return limits_; }
 
-	/// @brief The system's fonts for the scripts and symbols common fonts lack (Chinese, Japanese, Korean, Arabic,
+	/// The system's fonts for the scripts and symbols common fonts lack (Chinese, Japanese, Korean, Arabic,
 	/// Devanagari, symbols and colour emoji in COLR form), those of a fixed list that exist on this machine.
 	/// @return Their files, in the order they are asked.
 	[[nodiscard]] static std::vector<std::filesystem::path> systemFonts();
 
 private:
-	/// @brief A font and what it was loaded from.
+	/// A font and what it was loaded from.
 	struct Entry {
 		std::string key;                  ///< File, size, style and fallbacks.
 		std::shared_ptr<const Font> font; ///< The font.
 	};
 
-	/// @brief Drops the least recently used fonts nothing else uses, until the cache is within its limits.
+	/// Drops the least recently used fonts nothing else uses, until the cache is within its limits.
 	void trim();
 
 	Limits limits_;                                      ///< See limits().

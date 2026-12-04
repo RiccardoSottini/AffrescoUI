@@ -1,5 +1,5 @@
 /// @file
-/// @brief Comparing two versions of the models (Changes.hpp).
+/// Comparing two versions of the models (Changes.hpp).
 
 #include "affresco/data/Changes.hpp"
 
@@ -11,13 +11,13 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief One change found inside a field.
+/// One change found inside a field.
 struct Found {
 	std::string text; ///< What it is.
 	ChangeClass kind; ///< Its class.
 };
 
-/// @brief Compares an optional bound: a lower one widens when it falls, an upper one when it rises.
+/// Compares an optional bound: a lower one widens when it falls, an upper one when it rises.
 /// @param name The bound's name.
 /// @param before It before.
 /// @param after It after.
@@ -35,7 +35,7 @@ void compareBound(std::string_view name, const std::optional<T>& before, const s
 
 void compareField(const Field& before, const Field& after, std::vector<Found>& found);
 
-/// @brief Compares the fields of two objects (or two models).
+/// Compares the fields of two objects (or two models).
 /// @param before The fields before.
 /// @param after The fields after.
 /// @param prefix The path of the object: "" or "meta.".
@@ -65,7 +65,7 @@ void compareFields(const std::map<std::string, Field>& before, const std::map<st
 				  ChangeClass::Destructive}});
 }
 
-/// @brief Compares what a field requires of its values: required, unique and its bounds.
+/// Compares what a field requires of its values: required, unique and its bounds.
 /// @param before It before.
 /// @param after It after.
 /// @param found Where changes go.
@@ -84,7 +84,7 @@ void compareConstraints(const Field& before, const Field& after, std::vector<Fou
 	compareBound("maxItems", before.maxItems, after.maxItems, false, found);
 }
 
-/// @brief Compares the values a field takes: an enum's, a reference's target and what deleting it does, a default.
+/// Compares the values a field takes: an enum's, a reference's target and what deleting it does, a default.
 /// @param before It before.
 /// @param after It after.
 /// @param found Where changes go.
@@ -101,7 +101,7 @@ void compareValues(const Field& before, const Field& after, std::vector<Found>& 
 	if(before.defaultValue != after.defaultValue) found.push_back({"changes its default", ChangeClass::Compatible});
 }
 
-/// @brief Compares two definitions of one field.
+/// Compares two definitions of one field.
 /// @param before It before.
 /// @param after It after.
 /// @param found Where changes go.
@@ -127,7 +127,7 @@ void compareField(const Field& before, const Field& after, std::vector<Found>& f
 	}
 }
 
-/// @brief The fields the new migrations of a model move away (renamed, split or merged) or drop.
+/// The fields the new migrations of a model move away (renamed, split or merged) or drop.
 /// @param before The model before.
 /// @param after The model after.
 /// @param moved Fields moved away.
@@ -142,7 +142,7 @@ void explained(const Model& before, const Model& after, std::set<std::string>& m
 		}
 }
 
-/// @brief Compares two versions of one collection's model.
+/// Compares two versions of one collection's model.
 /// @param before It before.
 /// @param after It after.
 /// @param diff Where changes go.

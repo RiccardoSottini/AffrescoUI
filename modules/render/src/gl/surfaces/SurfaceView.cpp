@@ -1,5 +1,5 @@
 /// @file
-/// @brief SurfaceView: the panel that shows a GpuSurface. Its state is shared with the renderer (gl::Surfaces), which
+/// SurfaceView: the panel that shows a GpuSurface. Its state is shared with the renderer (gl::Surfaces), which
 /// draws the surface when that state's version changes.
 
 #include "affresco/render/GpuSurface.hpp"

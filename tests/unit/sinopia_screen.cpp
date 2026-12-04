@@ -1,5 +1,5 @@
 /// @file
-/// @brief Sinopia's screen (examples/sinopia): it listens for an agent, so its permissions send an agent's changes to
+/// Sinopia's screen (examples/sinopia): it listens for an agent, so its permissions send an agent's changes to
 /// review and let only the Studio review them.
 
 #include <affresco/affresco.hpp>
@@ -15,7 +15,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Sinopia's screen as a repository holds it: its Lisp program, every file the entry includes.
+/// Sinopia's screen as a repository holds it: its Lisp program, every file the entry includes.
 /// @return It.
 json sinopiaScreen() {
 	affresco::Screen screen =
@@ -24,7 +24,7 @@ json sinopiaScreen() {
 	return screen.versions().sourceDocument();
 }
 
-/// @brief A revision that switches the theme.
+/// A revision that switches the theme.
 /// @param author Its author.
 /// @return It.
 json switchTheme(const std::string& author) {

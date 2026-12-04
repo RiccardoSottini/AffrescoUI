@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Everything in AffrescoUI. Each module can also be included on its own: affresco/core (the interfaces between
+/// Everything in AffrescoUI. Each module can also be included on its own: affresco/core (the interfaces between
 /// modules), affresco/render, affresco/format, affresco/vcs, affresco/channel.
 
 #include "affresco/core/Channel.hpp"

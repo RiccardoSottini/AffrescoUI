@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The VersionControl and VersionObserver interfaces: a live document under version control.
+/// The VersionControl and VersionObserver interfaces: a live document under version control.
 
 #include "affresco/core/Assets.hpp"
 #include "affresco/core/Json.hpp"
@@ -16,21 +16,21 @@
 
 namespace affresco {
 
-/// @brief What happened to a submitted revision.
+/// What happened to a submitted revision.
 enum class RevisionStatus {
 	Applied,  ///< Committed on main: the document changed.
 	Proposed, ///< Waiting for a reviewer, on a proposal branch.
 	Rejected, ///< Nothing changed; RevisionResult::error says why.
 };
 
-/// @brief How much a reviewer is asked.
+/// How much a reviewer is asked.
 enum class Mode {
 	Default,     ///< The rules decide; a change no rule allows waits for review.
 	AcceptEdits, ///< A change that would wait only because no rule allows it is applied. Ask and deny rules still hold.
 	Plan,        ///< Authors who aren't reviewers can only propose: their allow rules and grants are suspended.
 };
 
-/// @brief The outcome of VersionControl::submit.
+/// The outcome of VersionControl::submit.
 struct RevisionResult {
 	RevisionStatus status; ///< Applied, proposed or rejected.
 	int revision = 0;      ///< main's revision number after the call.
@@ -39,7 +39,7 @@ struct RevisionResult {
 	std::string error;     ///< When rejected: why.
 };
 
-/// @brief A commit: one version of the document, named by its SHA-256.
+/// A commit: one version of the document, named by its SHA-256.
 struct CommitInfo {
 	std::string id;                   ///< 64 hex digits; any unique prefix of 4 or more names it (Git shows 7).
 	int number = 0;                   ///< Its revision number: the position on main, 0 being the document as loaded.
@@ -49,14 +49,14 @@ struct CommitInfo {
 	std::string message;              ///< Why.
 	std::string time;                 ///< When (UTC, ISO 8601).
 	int proposal = 0;                 ///< The proposal it merged, if any.
-	/// @brief The steps it ran once on the live screen when it landed (a revision's "run"; a merge carries its
+	/// The steps it ran once on the live screen when it landed (a revision's "run"; a merge carries its
 	/// branch's), or null. Never run again: a restore or a revert is a commit of its own, without them.
 	json run = nullptr;
-	/// @brief What it undid, when it is an undo that kept later changes (VERSION_CONTROL.md, "History"), or null.
+	/// What it undid, when it is an undo that kept later changes (VERSION_CONTROL.md, "History"), or null.
 	json undo = nullptr;
 };
 
-/// @brief An open proposal: a branch waiting for review, like a pull request.
+/// An open proposal: a branch waiting for review, like a pull request.
 struct ProposalInfo {
 	int id = 0;                        ///< For accept(), reject() and preview().
 	std::string branch;                ///< "proposal/<id>".
@@ -71,7 +71,7 @@ struct ProposalInfo {
 	std::vector<std::string> changes;  ///< Its operations as lines for a reviewer: "set #statusBar/color to @topBar".
 	std::string reason;                ///< Why it waits for review.
 	std::string time;                  ///< When it was opened (UTC, ISO 8601).
-	/// @brief Where it conflicts with main since main moved on (`[{"path", "reason", "base", "main", "proposal"}]`, see
+	/// Where it conflicts with main since main moved on (`[{"path", "reason", "base", "main", "proposal"}]`, see
 	/// VERSION_CONTROL.md, "Rebasing"): it can't be accepted until its author pushes again. Empty if it rebased.
 	json conflicts = json::array();
 	std::vector<std::string> approvals =
@@ -79,38 +79,38 @@ struct ProposalInfo {
 	std::string policy = {}; ///< What it needs to merge, e.g. "2 approvals, one from an owner of #board".
 	std::vector<std::string> behaviour =
 	    {}; ///< What it changes in behaviour (actions, steps, events, bindings), as lines.
-	/// @brief The assets it brings or changes, `[{"name", "type", "size"}]`, and those it removes (`"removed": true`).
+	/// The assets it brings or changes, `[{"name", "type", "size"}]`, and those it removes (`"removed": true`).
 	json assets = json::array();
 	json run = json::array(); ///< The steps it runs once when it is accepted (never while it is previewed).
-	/// @brief Why only the person may accept it (assets, "run", the audio section, a source made an asset), as lines;
+	/// Why only the person may accept it (assets, "run", the audio section, a source made an asset), as lines;
 	/// empty if any reviewer may (VERSION_CONTROL.md, "Assets").
 	std::vector<std::string> person = {};
 	json impact = nullptr; ///< The layers it touches (DocumentRules::impact()): view, logic, model, data; or null.
-	/// @brief What a merge left out where it conflicted (`[{"path", "reason", "base", "main", "proposal"}]`, "proposal"
+	/// What a merge left out where it conflicted (`[{"path", "reason", "base", "main", "proposal"}]`, "proposal"
 	/// being the version merged in; VERSION_CONTROL.md, "Rebasing"): main's value stays there. Unlike conflicts, it
 	/// doesn't block the proposal. Empty for a proposal that isn't a merge.
 	json leftOut = json::array();
-	/// @brief What it would undo, when it is an undo waiting for review (VERSION_CONTROL.md, "History"), or null.
+	/// What it would undo, when it is an undo waiting for review (VERSION_CONTROL.md, "History"), or null.
 	json undo = nullptr;
 };
 
-/// @brief How to undo a commit when later commits changed what it changed (VersionControl::undoRevision()): what
+/// How to undo a commit when later commits changed what it changed (VersionControl::undoRevision()): what
 /// to do with each later change that conflicts. Read from a message by undoOptionsFrom().
 struct UndoOptions {
-	/// @brief The conflicts whose later changes are taken out with the commit: a list of their paths, or "all".
+	/// The conflicts whose later changes are taken out with the commit: a list of their paths, or "all".
 	json drop = json::array();
-	/// @brief The conflicts whose later changes stay as they are (the commit's part there is not undone): a list of
+	/// The conflicts whose later changes stay as they are (the commit's part there is not undone): a list of
 	/// their paths, or "all".
 	json keep = json::array();
-	/// @brief A JSON Patch applied after the undo, in the same commit: e.g. an agent's rebuild of a change it took out.
+	/// A JSON Patch applied after the undo, in the same commit: e.g. an agent's rebuild of a change it took out.
 	json then = json::array();
-	/// @brief The main head the choice was made on (VersionControl::head()'s id): when main moved since, the plan is
+	/// The main head the choice was made on (VersionControl::head()'s id): when main moved since, the plan is
 	/// worked out again rather than applied to changes nobody saw. Empty: whatever the head is.
 	std::string head;
-	/// @brief The undo commit's message. Empty: one is written for it.
+	/// The undo commit's message. Empty: one is written for it.
 	std::string message;
 
-	/// @brief Tells whether nothing is asked beyond a plain undo.
+	/// Tells whether nothing is asked beyond a plain undo.
 	/// @return true if every field is empty.
 	[[nodiscard]] bool empty() const {
 		const auto none = [](const json& list) { return list.is_null() || (list.is_array() && list.empty()); };
@@ -118,7 +118,7 @@ struct UndoOptions {
 	}
 };
 
-/// @brief What undoing a commit would do, worked out before it is done (VersionControl::undoPlan()), for the person
+/// What undoing a commit would do, worked out before it is done (VersionControl::undoPlan()), for the person
 /// who chooses. Its JSON (toJson()) crosses the live protocol as it is, in the "undoPlan" answer:
 ///
 /// | Key | Value |
@@ -153,13 +153,13 @@ struct UndoPlan {
 	std::vector<std::string> warnings; ///< A feature that would be left out, steps it ran once that aren't undone.
 };
 
-/// @brief What VersionControl::attach did: the attachment, or why it was refused.
+/// What VersionControl::attach did: the attachment, or why it was refused.
 struct Attached {
 	AttachmentInfo attachment; ///< When attached.
 	std::string error;         ///< Why not; empty when attached.
 };
 
-/// @brief A reviewer's "don't ask again": an allow rule that lasts until a reviewer revokes it. It is kept with the
+/// A reviewer's "don't ask again": an allow rule that lasts until a reviewer revokes it. It is kept with the
 /// history: in memory, or on disk for a screen opened from a file.
 struct Grant {
 	std::string rule;         ///< e.g. "agent(#board)".
@@ -169,7 +169,7 @@ struct Grant {
 	std::string expires = {}; ///< When it stops allowing (UTC, ISO 8601); empty: until a reviewer revokes it.
 };
 
-/// @brief A reviewer accepting a proposal.
+/// A reviewer accepting a proposal.
 struct Approval {
 	std::string reviewer;      ///< Who accepts: the merge commit's committer. Never the proposal's own author.
 	std::string head;          ///< The head commit the reviewer saw (7+ characters); refused if the branch moved since.
@@ -177,7 +177,7 @@ struct Approval {
 	std::string duration = {}; ///< How long the grants last ("30m", "8h", "7d"); empty: as the review policy says.
 };
 
-/// @brief A reviewer's decision on a proposal.
+/// A reviewer's decision on a proposal.
 struct Decision {
 	int proposal;                     ///< The proposal's id.
 	std::optional<std::string> error; ///< std::nullopt: accepted and merged; otherwise why it was rejected.
@@ -185,7 +185,7 @@ struct Decision {
 	std::string commit;               ///< When merged: the merge commit.
 };
 
-/// @brief What a new version changed, where the version control can tell: the places of the document and of the
+/// What a new version changed, where the version control can tell: the places of the document and of the
 /// state it changed and the sections of the document it touched, or everything.
 ///
 /// Built by the version control from a patch it has checked, never by a peer, and never sent to one. It only lets
@@ -197,20 +197,20 @@ struct DocumentChange {
 	std::vector<std::string> state;    ///< Places of the state changed, as JSON Pointers.
 	std::vector<std::string> sections; ///< The document's top-level sections touched ("root", "styles"...).
 	bool everything = true;            ///< Anything may have changed (a restore, an import): the lists say nothing.
-	/// @brief The document the observer saw before (what VersionControl::document() returned), valid only during the
+	/// The document the observer saw before (what VersionControl::document() returned), valid only during the
 	/// call; nullptr when it isn't known, which counts as everything.
 	const json* before = nullptr;
 };
 
-/// @brief Told when the working copy of a VersionControl changes. There is one observer: the renderer.
+/// Told when the working copy of a VersionControl changes. There is one observer: the renderer.
 class VersionObserver {
 public:
 	virtual ~VersionObserver() = default;
 
-	/// @brief The document or the state was replaced (commit, preview, restore, import).
+	/// The document or the state was replaced (commit, preview, restore, import).
 	/// @throws DocumentError To refuse the new version: it is rolled back, and this is called again for the old one.
 	virtual void documentChanged() = 0;
-	/// @brief The document or the state was replaced, with what the new version changed. By default the same as
+	/// The document or the state was replaced, with what the new version changed. By default the same as
 	/// documentChanged(), which observers that can't use the detail keep. (A name of its own: an overload would be
 	/// hidden in every observer that overrides only documentChanged().)
 	/// @param change What changed.
@@ -220,11 +220,11 @@ public:
 		documentChanged();
 	}
 
-	/// @brief Only the proposals changed.
+	/// Only the proposals changed.
 	virtual void proposalsChanged() = 0;
 };
 
-/// @brief Version control for a live document: content-addressed commits, proposals and approvals.
+/// Version control for a live document: content-addressed commits, proposals and approvals.
 ///
 /// Commits are content-addressed (SHA-256) and chained by their parents. "main" is the live branch; it only grows,
 /// so the history is an audit log that can't be rewritten. A change the permission rules don't allow becomes a
@@ -241,43 +241,43 @@ class VersionControl {
 public:
 	virtual ~VersionControl() = default;
 
-	/// @brief Sets who is told about changes to the working copy.
+	/// Sets who is told about changes to the working copy.
 	/// @param observer The observer, or nullptr to stop.
 	virtual void setObserver(VersionObserver* observer) = 0;
 
 	/* Working copy */
 
-	/// @brief The document: main's head, or the proposal being previewed.
+	/// The document: main's head, or the proposal being previewed.
 	[[nodiscard]] virtual const json& document() const = 0;
-	/// @brief The document as versioned: its `program` as text, without what that builds, which document() has too.
+	/// The document as versioned: its `program` as text, without what that builds, which document() has too.
 	/// @return It; for a document that builds nothing, document() itself.
 	[[nodiscard]] virtual const json& sourceDocument() const { return document(); }
-	/// @brief Who last wrote each definition of the document's `program`: the author of the commit on main that last
+	/// Who last wrote each definition of the document's `program`: the author of the commit on main that last
 	/// changed it, "file" for what the file on disk had. For a host to give a live interpreter
 	/// (lisp::programOf(section, authors)).
 	/// @return `{file: {name: author}}`, empty without a program.
 	[[nodiscard]] virtual json programAuthors() const { return json::object(); }
-	/// @brief The live state: changed freely by actions, patched by revisions.
+	/// The live state: changed freely by actions, patched by revisions.
 	[[nodiscard]] virtual json& state() = 0;
-	/// @brief The live state.
+	/// The live state.
 	[[nodiscard]] virtual const json& state() const = 0;
-	/// @brief main's head.
+	/// main's head.
 	[[nodiscard]] virtual CommitInfo head() const = 0;
 
 	/* Assets (VERSION_CONTROL.md, "Assets"): files revisions bring, kept with the history. By default there are none.
 	 */
 
-	/// @brief The working copy's assets (the proposal's while one is previewed).
+	/// The working copy's assets (the proposal's while one is previewed).
 	/// @return Them, sorted by name.
 	[[nodiscard]] virtual std::vector<AssetInfo> assets() const { return {}; }
-	/// @brief An asset's bytes, as the working copy names it.
+	/// An asset's bytes, as the working copy names it.
 	/// @param name The asset's name (without "asset:").
 	/// @return Its bytes (checked against their SHA-256), or nullptr if the working copy has no such asset or its
 	/// bytes can't be read.
 	[[nodiscard]] virtual std::shared_ptr<const std::string> assetBytes([[maybe_unused]] std::string_view name) const {
 		return nullptr;
 	}
-	/// @brief Keeps a file the person gave the app as an attachment, which a revision may then name. Only the person's
+	/// Keeps a file the person gave the app as an attachment, which a revision may then name. Only the person's
 	/// own input (an `attach` step, a drop, the host) calls it: never a revision or a peer.
 	/// @param name The file's own name (made a valid asset name).
 	/// @param type Its media type, one of assetTypes().
@@ -288,7 +288,7 @@ public:
 	                        [[maybe_unused]] std::string bytes, [[maybe_unused]] json details) {
 		return {{}, "this document keeps no attachments"};
 	}
-	/// @brief An attachment still waiting.
+	/// An attachment still waiting.
 	/// @param id Its id.
 	/// @return It, or std::nullopt if there is none (it expired, or never was).
 	[[nodiscard]] virtual std::optional<AttachmentInfo> attachment([[maybe_unused]] std::string_view id) const {
@@ -297,21 +297,21 @@ public:
 
 	/* Changes */
 
-	/// @brief Applies, proposes or rejects a revision, following the permission rules and the mode.
+	/// Applies, proposes or rejects a revision, following the permission rules and the mode.
 	/// @param revision The revision.
 	/// @return What happened.
 	virtual RevisionResult submit(const json& revision) = 0;
-	/// @brief As submit(), but it always becomes a proposal, whatever the rules would let it do: what arrives from
+	/// As submit(), but it always becomes a proposal, whatever the rules would let it do: what arrives from
 	/// elsewhere.
 	/// @param revision The revision.
 	/// @return As submit().
 	virtual RevisionResult propose(const json& revision) { return submit(revision); }
 
-	/// @brief Commits a revision from the application itself: not reviewed, but deny rules apply. Ends any preview.
+	/// Commits a revision from the application itself: not reviewed, but deny rules apply. Ends any preview.
 	/// @param revision The revision.
 	/// @return The error, or std::nullopt if committed.
 	virtual std::optional<std::string> commit(const json& revision) = 0;
-	/// @brief commit() of a change of a document's program that the person made by their own input: evaluating a form,
+	/// commit() of a change of a document's program that the person made by their own input: evaluating a form,
 	/// undoing that. It may do what only the person may: change what reaches a control step. Everything else holds:
 	/// deny rules, what no revision may change, and what its text may build. Every path must be under /program/. Only
 	/// the host's own code calls this, after checking that it is the person's input; no peer has a way to it.
@@ -319,27 +319,27 @@ public:
 	/// @return Why it was refused; std::nullopt if it landed.
 	virtual std::optional<std::string> commitOwnInput(const json& revision) { return commit(revision); }
 
-	/// @brief Finds a commit, like `git rev-parse`.
+	/// Finds a commit, like `git rev-parse`.
 	/// @param revision A number on main, a commit id or prefix, "main", "HEAD", "HEAD~n" or "proposal/<id>".
 	/// @return The commit.
 	/// @throws DocumentError If there is no such commit, or the prefix is ambiguous.
 	[[nodiscard]] virtual CommitInfo resolve(const json& revision) const = 0;
 
-	/// @brief Builds a revision that brings the whole document back to a commit, like `git restore --source`.
+	/// Builds a revision that brings the whole document back to a commit, like `git restore --source`.
 	/// @param revision The commit to go back to.
 	/// @param author The new revision's author.
 	/// @return The revision, for submit() or commit().
 	/// @throws DocumentError If there is no such commit or the document already matches it.
 	[[nodiscard]] virtual json restoreRevision(const json& revision, std::string_view author) const = 0;
 
-	/// @brief Builds a revision that undoes one commit on main and keeps everything after it, like `git revert`.
+	/// Builds a revision that undoes one commit on main and keeps everything after it, like `git revert`.
 	/// @param revision The commit to undo.
 	/// @param author The new revision's author.
 	/// @return The revision, for submit() or commit().
 	/// @throws DocumentError If it isn't on main, or later commits changed the same parts (a conflict).
 	[[nodiscard]] virtual json revertRevision(const json& revision, std::string_view author) const = 0;
 
-	/// @brief Works out what undoing one commit on main would do, and what the person must choose first, without
+	/// Works out what undoing one commit on main would do, and what the person must choose first, without
 	/// changing anything (UndoPlan). The default can't plan: its outcome is "blocked".
 	/// @param revision The commit to undo.
 	/// @param author Who would undo it (whose permissions apply).
@@ -354,7 +354,7 @@ public:
 		return plan;
 	}
 
-	/// @brief Builds a revision that undoes one commit on main and keeps the later changes the options keep, in one
+	/// Builds a revision that undoes one commit on main and keeps the later changes the options keep, in one
 	/// commit. The default only does a plain undo, as revertRevision().
 	/// @param revision The commit to undo.
 	/// @param author The new revision's author.
@@ -367,13 +367,13 @@ public:
 		return revertRevision(revision, author);
 	}
 
-	/// @brief Compares two commits' documents, like `git diff`.
+	/// Compares two commits' documents, like `git diff`.
 	/// @param from The older commit.
 	/// @param to The newer commit.
 	/// @return A JSON Patch from one to the other.
 	/// @throws DocumentError If either commit is unknown.
 	[[nodiscard]] virtual json diff(const json& from, const json& to) const = 0;
-	/// @brief The layers the change from one commit to another touches (DocumentRules::impact()): view, logic, model
+	/// The layers the change from one commit to another touches (DocumentRules::impact()): view, logic, model
 	/// and data. The default has none.
 	/// @param from The older commit.
 	/// @param to The newer commit.
@@ -384,7 +384,7 @@ public:
 		return nullptr;
 	}
 
-	/// @brief Finds the commit on main that last changed a node or a value, like `git blame`.
+	/// Finds the commit on main that last changed a node or a value, like `git blame`.
 	/// @param target A node ("#board", or "#board/text" inside it) or a path ("/colors/accent"); "/state/..." paths
 	/// find the last commit whose patch changed that part of the live state.
 	/// @return The commit (revision 0 if nothing changed it since the document was loaded).
@@ -396,29 +396,29 @@ public:
 
 	/* Review */
 
-	/// @brief The open proposals, oldest first.
+	/// The open proposals, oldest first.
 	[[nodiscard]] virtual std::vector<ProposalInfo> proposals() const = 0;
 
-	/// @brief What accepting a proposal would change now ("/state/..." paths for the live state).
+	/// What accepting a proposal would change now ("/state/..." paths for the live state).
 	/// @param proposal The proposal's id.
 	/// @return A JSON Patch from main's head.
 	/// @throws DocumentError If there is no such proposal or it no longer applies.
 	[[nodiscard]] virtual json proposalDiff(int proposal) const = 0;
 
-	/// @brief Merges a proposal into main; onDecision fires. It stays open if the approval itself is refused.
+	/// Merges a proposal into main; onDecision fires. It stays open if the approval itself is refused.
 	/// @param proposal The proposal's id.
 	/// @param approval Who accepts, what they saw, and whether to stop asking for changes like it.
 	/// @return The error, or std::nullopt if merged, or if the approval was counted and the proposal waits for the
 	/// others its review policy asks (ProposalInfo::approvals and ProposalInfo::reason say which).
 	virtual std::optional<std::string> accept(int proposal, const Approval& approval) = 0;
 
-	/// @brief Closes a proposal without merging it; its author is told why.
+	/// Closes a proposal without merging it; its author is told why.
 	/// @param proposal The proposal's id.
 	/// @param reason What to do differently.
 	/// @return false if there is no such proposal.
 	virtual bool reject(int proposal, std::string_view reason) = 0;
 
-	/// @brief Settles one part a merge left out of a proposal (ProposalInfo::leftOut), as the person chooses: their
+	/// Settles one part a merge left out of a proposal (ProposalInfo::leftOut), as the person chooses: their
 	/// value (the proposal gains the operation that sets that part to it, a commit by the proposal's own author, and
 	/// its head moves, so an approval of the head before is refused) or main's (the part just stops being listed).
 	/// @param proposal The proposal's id.
@@ -432,52 +432,52 @@ public:
 		return "AffrescoUI screen: this version control leaves nothing out of a proposal";
 	}
 
-	/// @brief Shows a proposal live, as accepting it would, until endPreview() or a commit.
+	/// Shows a proposal live, as accepting it would, until endPreview() or a commit.
 	/// @param proposal The proposal's id.
 	/// @return The error, or std::nullopt.
 	virtual std::optional<std::string> preview(int proposal) = 0;
-	/// @brief Goes back to main's head after preview().
+	/// Goes back to main's head after preview().
 	virtual void endPreview() = 0;
-	/// @brief The proposal being previewed, if any.
+	/// The proposal being previewed, if any.
 	[[nodiscard]] virtual std::optional<int> previewing() const = 0;
 
-	/// @brief Tells whether an author may review.
+	/// Tells whether an author may review.
 	/// @param author The author's full name.
 	/// @return true for a reviewer.
 	[[nodiscard]] virtual bool mayReview(std::string_view author) const = 0;
 
-	/// @brief Sets how much reviewers are asked. Proposals already open stay until someone decides.
+	/// Sets how much reviewers are asked. Proposals already open stay until someone decides.
 	/// @param mode The mode.
 	virtual void setMode(Mode mode) = 0;
-	/// @brief How much reviewers are asked.
+	/// How much reviewers are asked.
 	[[nodiscard]] virtual Mode mode() const = 0;
 
-	/// @brief The "don't ask again" grants, oldest first.
+	/// The "don't ask again" grants, oldest first.
 	[[nodiscard]] virtual std::vector<Grant> grants() const = 0;
-	/// @brief Withdraws a grant.
+	/// Withdraws a grant.
 	/// @param rule The grant's rule.
 	/// @return false if there is no such grant.
 	virtual bool revokeGrant(std::string_view rule) = 0;
 
 	/* History */
 
-	/// @brief main's commits, oldest first, like `git log --first-parent --reverse`.
+	/// main's commits, oldest first, like `git log --first-parent --reverse`.
 	[[nodiscard]] virtual std::vector<CommitInfo> log() const = 0;
 
-	/// @brief Exports a change set ("plugin"), portable to other copies of the same document.
+	/// Exports a change set ("plugin"), portable to other copies of the same document.
 	/// @param from Commits on main after this one are included.
 	/// @param name The change set's name.
 	/// @return The change set.
 	/// @throws DocumentError If @p from is not on main.
 	[[nodiscard]] virtual json exportChanges(const json& from, std::string_view name) const = 0;
 
-	/// @brief Applies a change set on top of the current document, all or nothing.
+	/// Applies a change set on top of the current document, all or nothing.
 	/// @param changes A change set from exportChanges().
 	/// @return The error, or std::nullopt if every revision applied.
 	virtual std::optional<std::string> importChanges(const json& changes) = 0;
 
 	/* Data rules (VERSION_CONTROL.md, "Data rules") */
-	/// @brief The document as an author may read it, if its data rules limit what it reads.
+	/// The document as an author may read it, if its data rules limit what it reads.
 	/// @param author The author.
 	/// @return The document with the live state as its "state", the parts it may not read left out; std::nullopt if
 	/// it reads everything (the default).
@@ -487,21 +487,21 @@ public:
 
 	/* Several agents at once (VERSION_CONTROL.md, "Roles" and "Leases"). A connection is any address unique while it
 	 * is connected, e.g. its session's; leases end with it. By default nothing is kept and every request is refused. */
-	/// @brief A peer connected.
+	/// A peer connected.
 	/// @param connection The connection.
 	/// @param author Who it is authored as (its channel).
 	virtual void join([[maybe_unused]] const void* connection, [[maybe_unused]] std::string_view author) {}
-	/// @brief A peer went away: its leases end.
+	/// A peer went away: its leases end.
 	/// @param connection The connection.
 	virtual void leave([[maybe_unused]] const void* connection) {}
-	/// @brief As submit(), for a connected peer: the leases it holds don't stop it, everyone else's do.
+	/// As submit(), for a connected peer: the leases it holds don't stop it, everyone else's do.
 	/// @param connection The connection.
 	/// @param revision The revision.
 	/// @return As submit().
 	virtual RevisionResult submitFrom([[maybe_unused]] const void* connection, const json& revision) {
 		return submit(revision);
 	}
-	/// @brief Takes or renews a lease on a part of the document for a connected peer.
+	/// Takes or renews a lease on a part of the document for a connected peer.
 	/// @param connection The connection.
 	/// @param holder Who holds it (the author the peer writes as).
 	/// @param target "#id" or a JSON Pointer.
@@ -512,14 +512,14 @@ public:
 	                                         [[maybe_unused]] std::string_view target, [[maybe_unused]] int seconds) {
 		return std::string("leases aren't kept for this document");
 	}
-	/// @brief Ends a lease the connection holds.
+	/// Ends a lease the connection holds.
 	/// @param connection The connection.
 	/// @param target The target, as leased.
 	/// @return false if it held none there.
 	virtual bool release([[maybe_unused]] const void* connection, [[maybe_unused]] std::string_view target) {
 		return false;
 	}
-	/// @brief A reviewer ends whoever's lease on a target.
+	/// A reviewer ends whoever's lease on a target.
 	/// @param target The target, as leased.
 	/// @param by The reviewer.
 	/// @return Why it was refused, or std::nullopt.
@@ -527,7 +527,7 @@ public:
 	                                            [[maybe_unused]] std::string_view by) {
 		return std::string("leases aren't kept for this document");
 	}
-	/// @brief A reviewer gives an author a role ("role:<name>" in rules) for this run, or takes it away ("").
+	/// A reviewer gives an author a role ("role:<name>" in rules) for this run, or takes it away ("").
 	/// @param author The author or channel.
 	/// @param role The role, or "".
 	/// @param by The reviewer, never of the author's own channel.
@@ -537,7 +537,7 @@ public:
 	                                           [[maybe_unused]] std::string_view by) {
 		return std::string("roles aren't kept for this document");
 	}
-	/// @brief Who is connected and with which role, and the leases running: `{"peers": [{"author", "role"}],
+	/// Who is connected and with which role, and the leases running: `{"peers": [{"author", "role"}],
 	/// "leases": [{"target", "holder", "seconds"}], "roles": {author: role}}`. onReviewChanged tells when it changes.
 	/// @return It, or an empty object.
 	[[nodiscard]] virtual json coordination() const { return json::object(); }
@@ -549,14 +549,14 @@ public:
 	Signal<> onReviewChanged;           ///< Proposals, preview, mode or grants changed.
 };
 
-/// @brief The name of a mode.
+/// The name of a mode.
 /// @param mode The mode.
 /// @return "default", "acceptEdits" or "plan".
 inline std::string toString(Mode mode) {
 	return mode == Mode::AcceptEdits ? "acceptEdits" : mode == Mode::Plan ? "plan" : "default";
 }
 
-/// @brief Reads a mode's name.
+/// Reads a mode's name.
 /// @param name "default", "acceptEdits" or "plan".
 /// @return The mode, or std::nullopt.
 inline std::optional<Mode> modeFromString(std::string_view name) {
@@ -566,7 +566,7 @@ inline std::optional<Mode> modeFromString(std::string_view name) {
 	return std::nullopt;
 }
 
-/// @brief Converts a commit to its live-protocol JSON.
+/// Converts a commit to its live-protocol JSON.
 /// @param c The commit.
 /// @return `{"id", "short", "number", "parents", "author", "committer", "message", "time", "proposal"}`, "run"
 /// when it ran steps, and "undo" when it is an undo that kept later changes.
@@ -585,7 +585,7 @@ inline json toJson(const CommitInfo& c) {
 	return commit;
 }
 
-/// @brief Converts a proposal to its live-protocol JSON.
+/// Converts a proposal to its live-protocol JSON.
 /// @param p The proposal.
 /// @return `{"id", "branch", "author", "message", "base", "head", "short", "commits", "operations", "touches",
 /// "remember", "changes", "reason", "time", "conflicts", "approvals", "policy", "behaviour", "assets", "run",
@@ -618,7 +618,7 @@ inline json toJson(const ProposalInfo& p) {
 	return proposal;
 }
 
-/// @brief Converts a grant to its live-protocol JSON.
+/// Converts a grant to its live-protocol JSON.
 /// @param g The grant.
 /// @return `{"rule", "grantedBy", "proposal", "time", "expires"}` ("expires" only for a grant that expires).
 inline json toJson(const Grant& g) {
@@ -627,7 +627,7 @@ inline json toJson(const Grant& g) {
 	return grant;
 }
 
-/// @brief Converts an undo's plan to its live-protocol JSON (the table in UndoPlan's description).
+/// Converts an undo's plan to its live-protocol JSON (the table in UndoPlan's description).
 /// @param plan The plan.
 /// @return `{"of", "head", "outcome", "blocked", "untouched", "later", "laterMore", "conflicts", "conflictsMore",
 /// "gone", "state", "changes", "impact", "proposals", "warnings"}`.
@@ -649,14 +649,14 @@ inline json toJson(const UndoPlan& plan) {
 	        {"warnings", plan.warnings}};
 }
 
-/// @brief Most paths an undo's options may name in "drop" and "keep" together: far more than a person picks by hand.
+/// Most paths an undo's options may name in "drop" and "keep" together: far more than a person picks by hand.
 inline constexpr std::size_t maxUndoPaths = 256;
-/// @brief Longest path an undo's options may name, in bytes.
+/// Longest path an undo's options may name, in bytes.
 inline constexpr std::size_t maxUndoPathBytes = 1024;
 
 namespace detail {
 
-/// @brief Reads an undo's "drop" or "keep": a list of conflict paths, or "all".
+/// Reads an undo's "drop" or "keep": a list of conflict paths, or "all".
 /// @param value The value.
 /// @param where Where it is, for the error ("revert.drop").
 /// @param count The paths read so far in the message, increased by this list's.
@@ -676,7 +676,7 @@ inline json undoPathsFrom(const json& value, const std::string& where, std::size
 	return value;
 }
 
-/// @brief Reads a text key of an undo's options.
+/// Reads a text key of an undo's options.
 /// @param message The message.
 /// @param key The key.
 /// @param where Where the message is, for the error.
@@ -690,7 +690,7 @@ inline std::string undoTextFrom(const json& message, const char* key, std::strin
 
 } // namespace detail
 
-/// @brief Reads an undo's options from a message or a step: its "drop", "keep", "then", "head" and "message".
+/// Reads an undo's options from a message or a step: its "drop", "keep", "then", "head" and "message".
 /// @param message The message (an object; other keys are ignored).
 /// @param where Where it is, for errors ("revert").
 /// @return The options; empty if it names none.

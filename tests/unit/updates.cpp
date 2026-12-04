@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fine-grained updates: after any series of state changes, the panels updated only where the changes are read
+/// Fine-grained updates: after any series of state changes, the panels updated only where the changes are read
 /// are those a full build of the same document and state gives (a differential test over random scenarios).
 
 #include "Headless.hpp"
@@ -19,7 +19,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A board: nested keyed and unkeyed repeats, "when", "let", a computed value, and values read whole.
+/// A board: nested keyed and unkeyed repeats, "when", "let", a computed value, and values read whole.
 constexpr const char* board = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -57,7 +57,7 @@ constexpr const char* board = R"json({
 	] }] }
 })json";
 
-/// @brief Writes a panel tree down: each panel's id, frame, visibility, colour and label text, depth first.
+/// Writes a panel tree down: each panel's id, frame, visibility, colour and label text, depth first.
 /// @param panel The subtree's root.
 /// @param out Gets the text.
 void describe(const affresco::Panel& panel, std::string& out) {
@@ -71,7 +71,7 @@ void describe(const affresco::Panel& panel, std::string& out) {
 	out += "]";
 }
 
-/// @brief The tree a full build of the same document and state gives.
+/// The tree a full build of the same document and state gives.
 /// @param screen The screen updated incrementally.
 /// @param clock The clock.
 /// @return describe() of it.
@@ -87,7 +87,7 @@ std::string builtAgain(const affresco::Screen& screen, const ManualClock& clock)
 	return out;
 }
 
-/// @brief Runs one random change of the board's state.
+/// Runs one random change of the board's state.
 /// @param screen The screen.
 /// @param sender A panel to send it from.
 /// @param random The generator.
@@ -117,7 +117,7 @@ void change(affresco::Screen& screen, affresco::Panel& sender, std::mt19937& ran
 	}
 }
 
-/// @brief Checks random changes of a board: after each update, the panels are those a full build gives.
+/// Checks random changes of a board: after each update, the panels are those a full build gives.
 /// @param document The board.
 /// @param seeds The random runs.
 void checkUpdates(const std::string& document, unsigned seeds) {

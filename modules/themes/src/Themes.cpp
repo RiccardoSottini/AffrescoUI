@@ -1,5 +1,5 @@
 /// @file
-/// @brief The shipped kits and themes (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
+/// The shipped kits and themes (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
 
 #include "affresco/themes/Themes.hpp"
 
@@ -12,7 +12,7 @@ namespace affresco::themes {
 
 namespace {
 
-/// @brief Adds a file's section to the library's, refusing a name another file already defines.
+/// Adds a file's section to the library's, refusing a name another file already defines.
 /// @param into The library's section.
 /// @param file The file's contents.
 /// @param section "components" or "tokens".
@@ -26,10 +26,10 @@ void merge(json& into, const json& file, const char* section, std::string_view p
 	}
 }
 
-/// @brief The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens.
+/// The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens.
 class EmbeddedLibrary final : public ComponentLibrary {
 public:
-	/// @brief Reads every embedded file.
+	/// Reads every embedded file.
 	/// @throws DocumentError If one is malformed or two define one name.
 	EmbeddedLibrary() {
 		for(const EmbeddedFile& file : embeddedFiles()) {
@@ -66,7 +66,7 @@ private:
 	json tokens_ = json::object();     ///< Name → {dark, light, about} or {value, about}.
 	json plain_ = json::object();      ///< tokenDefaults(false).
 	json themed_ = json::object();     ///< tokenDefaults(true).
-	/// @brief Each component by name, found in log time (a use looks its component up each time it is built).
+	/// Each component by name, found in log time (a use looks its component up each time it is built).
 	std::map<std::string, const json*, std::less<>> byName_;
 };
 

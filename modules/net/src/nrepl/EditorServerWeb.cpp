@@ -1,5 +1,5 @@
 /// @file
-/// @brief EditorServer (affresco/net/EditorServer.hpp) in a browser, in place of the nrepl/ sources
+/// EditorServer (affresco/net/EditorServer.hpp) in a browser, in place of the nrepl/ sources
 /// (cmake/AffrescoUIWeb.cmake): a page can't listen on a port, so it never listens.
 
 #include "affresco/net/EditorServer.hpp"
@@ -9,7 +9,7 @@
 
 namespace affresco::net {
 
-/// @brief Nothing: there is no listener in a browser.
+/// Nothing: there is no listener in a browser.
 struct EditorServer::Impl {
 	EditorHost host;             ///< The program and the pairing question.
 	EditorServerOptions options; ///< The port and the limits.

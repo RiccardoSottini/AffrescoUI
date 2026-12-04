@@ -1,5 +1,5 @@
 /// @file
-/// @brief The search engine (affresco/services/Search.hpp): one thread walks the folder, then several match its files.
+/// The search engine (affresco/services/Search.hpp): one thread walks the folder, then several match its files.
 
 #include "affresco/services/Search.hpp"
 
@@ -26,13 +26,13 @@ constexpr std::size_t previewBefore = 40;                 ///< Bytes kept before
 constexpr std::size_t binaryProbe = 8192;                 ///< The bytes looked at for a NUL.
 constexpr std::size_t mostOutput = std::size_t{64} << 20; ///< A replaced text, at most 64 MiB.
 
-/// @brief A file to match.
+/// A file to match.
 struct Candidate {
 	fs::path path;        ///< Where it is.
 	std::string relative; ///< Relative to the root, with '/'.
 };
 
-/// @brief What decides whether a walked path is searched.
+/// What decides whether a walked path is searched.
 struct Filters {
 	GlobList include;      ///< See SearchQuery::include.
 	GlobList exclude;      ///< See SearchQuery::exclude.
@@ -40,7 +40,7 @@ struct Filters {
 	bool gitignore = true; ///< Whether they count.
 };
 
-/// @brief What the matching threads share.
+/// What the matching threads share.
 struct Shared {
 	const TextPattern& pattern;                      ///< What they look for.
 	const SearchQuery& query;                        ///< The limits.
@@ -56,12 +56,12 @@ struct Shared {
 	std::atomic<bool> truncated{false};              ///< maxResults was reached.
 };
 
-/// @brief Whether a byte continues a code point.
+/// Whether a byte continues a code point.
 /// @param byte The byte.
 /// @return Whether it is 10xxxxxx.
 bool continuation(char byte) noexcept { return (static_cast<unsigned char>(byte) & 0xC0) == 0x80; }
 
-/// @brief The byte after the code point at a byte.
+/// The byte after the code point at a byte.
 /// @param text The text.
 /// @param at The byte.
 /// @return The next code point's first byte, or past the end.
@@ -71,7 +71,7 @@ std::size_t nextCodePoint(std::string_view text, std::size_t at) noexcept {
 	return at;
 }
 
-/// @brief A relative path one name deeper.
+/// A relative path one name deeper.
 /// @param base The folder ("" for the root).
 /// @param name The name.
 /// @return The path.
@@ -79,7 +79,7 @@ std::string joined(const std::string& base, std::string_view name) {
 	return base.empty() ? std::string(name) : base + '/' + std::string(name);
 }
 
-/// @brief Reads a folder's .gitignore, if it has one and it is a plain file: a FIFO would block the walk, and a link
+/// Reads a folder's .gitignore, if it has one and it is a plain file: a FIFO would block the walk, and a link
 /// may point out of the root, which the walk never leaves.
 /// @param folder The folder.
 /// @param relative It, relative to the root.
@@ -95,7 +95,7 @@ void readIgnore(const fs::path& folder, const std::string& relative, IgnoreRules
 	rules.add(relative, text);
 }
 
-/// @brief Whether a walked path is left out by "exclude" or a .gitignore.
+/// Whether a walked path is left out by "exclude" or a .gitignore.
 /// @param filters The filters.
 /// @param relative The path, relative to the root.
 /// @param folder Whether it is a folder.
@@ -105,14 +105,14 @@ bool excluded(const Filters& filters, std::string_view relative, bool folder) {
 	return filters.exclude.matches(names, folder) || (filters.gitignore && filters.ignore.ignored(names, folder));
 }
 
-/// @brief A folder waiting to be walked.
+/// A folder waiting to be walked.
 struct PendingFolder {
 	fs::path path;         ///< The folder.
 	std::string relative;  ///< It, relative to the root.
 	std::size_t depth = 0; ///< How deep it is below the start.
 };
 
-/// @brief One walk of the folders: what decides which files it takes, and where they go.
+/// One walk of the folders: what decides which files it takes, and where they go.
 struct Walk {
 	Filters& filters;                     ///< The filters; the walked folders' .gitignore rules are added.
 	const SearchQuery& query;             ///< The limits.
@@ -120,7 +120,7 @@ struct Walk {
 	std::vector<PendingFolder> pending{}; ///< The folders still to walk.
 };
 
-/// @brief Takes a walked file if "include" lets it in.
+/// Takes a walked file if "include" lets it in.
 /// @param path The file.
 /// @param relative It, relative to the root.
 /// @param walk The walk.
@@ -132,7 +132,7 @@ bool takeFile(const fs::path& path, std::string relative, Walk& walk) {
 	return true;
 }
 
-/// @brief Takes one entry of a walked folder: a folder to walk later, or a file to match. Links, special files and
+/// Takes one entry of a walked folder: a folder to walk later, or a file to match. Links, special files and
 /// names that aren't UTF-8 are left out.
 /// @param entry The entry.
 /// @param folder The folder it is in.
@@ -151,7 +151,7 @@ bool take(const fs::directory_entry& entry, const PendingFolder& folder, Walk& w
 	return true;
 }
 
-/// @brief Walks a folder, depth first without recursion, gathering the files to match.
+/// Walks a folder, depth first without recursion, gathering the files to match.
 /// @param start The folder, relative to the root too.
 /// @param walk The walk.
 /// @param stop Stops the walk.
@@ -169,7 +169,7 @@ bool collect(PendingFolder start, Walk& walk, const std::stop_token& stop) {
 	return true;
 }
 
-/// @brief Reads a file to match.
+/// Reads a file to match.
 /// @param path The file.
 /// @param maxBytes The largest it may be.
 /// @param text Gets its bytes.
@@ -185,7 +185,7 @@ bool readText(const fs::path& path, std::uintmax_t maxBytes, std::string& text) 
 	return text.find('\0') >= binaryProbe;
 }
 
-/// @brief Fills a match's preview: its line, or the part around it in a long line.
+/// Fills a match's preview: its line, or the part around it in a long line.
 /// @param line The line, without its '\n'.
 /// @param column The match's first byte in it.
 /// @param match Gets text and at; its length is cut to the preview.
@@ -206,7 +206,7 @@ void preview(std::string_view line, std::size_t column, SearchMatch& match) {
 	match.length = std::min(match.length, shown.size() - match.at);
 }
 
-/// @brief Matches one file's text, empty matches left out.
+/// Matches one file's text, empty matches left out.
 /// @param text The text.
 /// @param shared The threads' shared state; reaching maxResults stops them.
 /// @param file Gets the matches.
@@ -239,7 +239,7 @@ void matchText(std::string_view text, Shared& shared, SearchFile& file) {
 	}
 }
 
-/// @brief One matching thread: takes files until none is left or it is stopped.
+/// One matching thread: takes files until none is left or it is stopped.
 /// @param shared The threads' shared state.
 void work(Shared& shared) {
 	std::string text;
@@ -265,7 +265,7 @@ void work(Shared& shared) {
 	}
 }
 
-/// @brief How many threads match.
+/// How many threads match.
 /// @param query The query.
 /// @param files The files to match.
 /// @return At least 1, at most SearchQuery::mostThreads and the files.
@@ -275,7 +275,7 @@ std::size_t threadCount(const SearchQuery& query, std::size_t files) noexcept {
 	return std::max<std::size_t>(1, std::min<std::size_t>(wanted, files));
 }
 
-/// @brief A query made ready to run: its compiled pattern and globs, and its folder.
+/// A query made ready to run: its compiled pattern and globs, and its folder.
 struct Prepared {
 	TextPattern pattern;  ///< The pattern.
 	Filters filters;      ///< The globs, and the .gitignore rules of the folders above the folder.
@@ -283,7 +283,7 @@ struct Prepared {
 	std::string relative; ///< It, relative to the root ("" for the root).
 };
 
-/// @brief Reads the .gitignore files of the folders between the root and a folder below it, the folder left out.
+/// Reads the .gitignore files of the folders between the root and a folder below it, the folder left out.
 /// @param root The root, canonical.
 /// @param relative The folder, relative to the root.
 /// @param rules Gets their rules.
@@ -294,7 +294,7 @@ void readIgnoresAbove(const fs::path& root, const std::string& relative, IgnoreR
 		readIgnore(root / above, above, rules);
 }
 
-/// @brief Compiles a query's pattern and globs, and finds its folder inside the root.
+/// Compiles a query's pattern and globs, and finds its folder inside the root.
 /// @param root The root.
 /// @param query The query.
 /// @param prepared Gets the compiled query.

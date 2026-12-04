@@ -1,5 +1,5 @@
 /// @file
-/// @brief OAuthTimer: tasks run on the main thread after a delay (OAuthTimer.hpp).
+/// OAuthTimer: tasks run on the main thread after a delay (OAuthTimer.hpp).
 
 #include "oauth/OAuthTimer.hpp"
 

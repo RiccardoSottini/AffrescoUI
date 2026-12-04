@@ -1,5 +1,5 @@
 /// @file
-/// @brief Incremental layout: a pass lays out only what changed (and what that moves), and gives exactly the frames a
+/// Incremental layout: a pass lays out only what changed (and what that moves), and gives exactly the frames a
 /// full pass gives, whatever the changes.
 
 #include "Headless.hpp"
@@ -23,17 +23,17 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A panel that counts how often a pass lays it out (arrange() runs once per layout of the panel).
+/// A panel that counts how often a pass lays it out (arrange() runs once per layout of the panel).
 class Counted final : public Panel {
 public:
 	int arranged = 0; ///< Times laid out.
 
 protected:
-	/// @brief Counts a layout of the panel.
+	/// Counts a layout of the panel.
 	void arrange() override { ++arranged; }
 };
 
-/// @brief Every panel of a tree, depth first.
+/// Every panel of a tree, depth first.
 /// @param panel The tree.
 /// @param out Receives the panels.
 void collect(Panel& panel, std::vector<Panel*>& out) {
@@ -41,14 +41,14 @@ void collect(Panel& panel, std::vector<Panel*>& out) {
 	for(const auto& child : panel.children()) collect(*child, out);
 }
 
-/// @brief The frames, bounds and visibility of every panel of a tree.
+/// The frames, bounds and visibility of every panel of a tree.
 struct Snapshot {
 	std::vector<Rect> frames; ///< Each panel's frame.
 	std::vector<Rect> bounds; ///< Each panel's bounds.
 	std::vector<bool> shown;  ///< Each panel's isShown().
 };
 
-/// @brief Takes a snapshot.
+/// Takes a snapshot.
 /// @param panels The panels.
 /// @return Their layout results.
 Snapshot snapshot(const std::vector<Panel*>& panels) {

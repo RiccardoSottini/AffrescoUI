@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "tabs" node type: a Tabs strip, its tabs and colours, the active tab as its value, its close and move
+/// The "tabs" node type: a Tabs strip, its tabs and colours, the active tab as its value, its close and move
 /// events, and its part in drag and drop (reordering, and tabs dragged between strips).
 
 #include "NodeKeys.hpp"
@@ -25,7 +25,7 @@ namespace {
 constexpr std::size_t maxTabs = 10'000; ///< The most tabs a strip reads (untrusted input).
 constexpr float maxTabShape = 64.0f;       ///< The largest tab radius, gap or inset read, in pixels.
 
-/// @brief Reads one tab: a string (its id and label) or {id, label, marker, closable, icon, iconColor, italic}.
+/// Reads one tab: a string (its id and label) or {id, label, marker, closable, icon, iconColor, italic}.
 /// @param value The tab.
 /// @param path Its place, for errors.
 /// @return The tab.
@@ -52,7 +52,7 @@ Tab readTab(const json& value, const std::string& path) {
 	return tab;
 }
 
-/// @brief Reads a strip's "tabs": at most maxTabs, past which they are left out.
+/// Reads a strip's "tabs": at most maxTabs, past which they are left out.
 /// @param values The node's values.
 /// @param path The node's place, for errors.
 /// @return The tabs, none if not given.
@@ -68,7 +68,7 @@ std::vector<Tab> readTabs(const json& values, const std::string& path) {
 	return list;
 }
 
-/// @brief Sets a strip's font, and the slanted one its italic tabs use.
+/// Sets a strip's font, and the slanted one its italic tabs use.
 /// @param tabs The strip.
 /// @param values The node's values.
 /// @param reader Reads fonts.
@@ -85,7 +85,7 @@ void applyTabFonts(Tabs& tabs, const json& values, const PropertyReader& reader,
 	                                  : nullptr);
 }
 
-/// @brief Sets a strip's colours, its accent's edge, its marker and its tabs' shape.
+/// Sets a strip's colours, its accent's edge, its marker and its tabs' shape.
 /// @param tabs The strip.
 /// @param values The node's values.
 /// @param reader Reads colours.
@@ -110,7 +110,7 @@ void applyTabLook(Tabs& tabs, const json& values, const PropertyReader& reader, 
 	tabs.setTabShape(pixels("tabRadius"), pixels("tabGap"), pixels("tabInset"));
 }
 
-/// @brief Sets a strip's tabs, font and colours: those the node gives, the defaults for the others.
+/// Sets a strip's tabs, font and colours: those the node gives, the defaults for the others.
 /// @param panel The panel, a Tabs.
 /// @param values Its tabs (and the slanted font of those marked italic), font, textColor, activeTextColor,
 /// activeBackground, accentColor, accentEdge, markerColor and keepMarker, tabRadius, tabGap and tabInset, if given.
@@ -126,7 +126,7 @@ void applyTabs(Panel& panel, const json& values, const PropertyReader& reader, c
 	applyTabLook(*tabs, values, reader, path);
 }
 
-/// @brief Shows the active tab: the bound value, else "value".
+/// Shows the active tab: the bound value, else "value".
 /// Its last text is not used.
 /// @param panel The panel, a Tabs.
 /// @param bound The bound state value, or nullptr.
@@ -138,7 +138,7 @@ void showActive(Panel& panel, const json* bound, const json& properties, std::op
 	tabs->setActive(value.is_string() || value.is_number() ? text(value) : std::string());
 }
 
-/// @brief Reports the tab the user picked.
+/// Reports the tab the user picked.
 /// @param panel The panel, a Tabs.
 /// @param changed Gets its id.
 /// @return The connection.
@@ -148,14 +148,14 @@ Connection listenToTabs(Panel& panel, std::function<void(const json&)> changed) 
 	return tabs->onActivated.connect([changed = std::move(changed)](const std::string& id) { changed(json(id)); });
 }
 
-/// @brief Disconnects listenToTabs().
+/// Disconnects listenToTabs().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToTabs(Panel& panel, Connection connection) {
 	if(auto* tabs = dynamic_cast<Tabs*>(&panel)) tabs->onActivated.disconnect(connection);
 }
 
-/// @brief Runs "onClose" and "onMove" for the strip's close and move signals.
+/// Runs "onClose" and "onMove" for the strip's close and move signals.
 /// @param panel The panel, a Tabs.
 /// @param sink Runs a handler.
 /// @return The connections.
@@ -173,7 +173,7 @@ EventConnections listenToTabEvents(Panel& panel, EventSink sink) {
 	return {close, move, 0, 0};
 }
 
-/// @brief Disconnects listenToTabEvents().
+/// Disconnects listenToTabEvents().
 /// @param panel The panel.
 /// @param connections The connections.
 void stopListeningToTabEvents(Panel& panel, const EventConnections& connections) {
@@ -183,7 +183,7 @@ void stopListeningToTabEvents(Panel& panel, const EventConnections& connections)
 	tabs->onMoved.disconnect(connections[1]);
 }
 
-/// @brief The data of a tab dragged out of its strip: its id and place.
+/// The data of a tab dragged out of its strip: its id and place.
 /// @param panel The panel, a Tabs.
 /// @param press Where the drag started.
 /// @return {"id", "index"}, or null off the tabs.
@@ -195,7 +195,7 @@ json dragData(const Panel& panel, Vec2 press) {
 	return {{"id", tabs->tabs()[index].id}, {"index", static_cast<std::int64_t>(index)}};
 }
 
-/// @brief Shows where a tab dragged from elsewhere would go.
+/// Shows where a tab dragged from elsewhere would go.
 /// @param panel The panel, a Tabs.
 /// @param position The pointer, or nullptr to hide the indicator.
 /// @return {"index"}: the place in the strip.

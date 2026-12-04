@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Events, the keys: bindings and chords ("keys"), "onKey", and moving the focus with the keyboard.
+/// format::Events, the keys: bindings and chords ("keys"), "onKey", and moving the focus with the keyboard.
 
 #include "Events.hpp"
 #include "Engine.hpp"
@@ -23,7 +23,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Runs a key handler's short form ("ctrl+s": "save"), unless it names a disabled command: then the key falls
+/// Runs a key handler's short form ("ctrl+s": "save"), unless it names a disabled command: then the key falls
 /// through, as it does past a disabled binding.
 /// @param engine The runtime.
 /// @param handler The handler.
@@ -39,7 +39,7 @@ bool runShortForm(Engine& engine, const json& handler, Panel& owner, const json&
 	return true;
 }
 
-/// @brief Tells whether a key moves along a vertical list: the up and down arrows, page up and down, Home and End.
+/// Tells whether a key moves along a vertical list: the up and down arrows, page up and down, Home and End.
 /// @param key The key.
 /// @return true if it does.
 bool movesVertically(Key key) {
@@ -47,12 +47,12 @@ bool movesVertically(Key key) {
 	       key == Key::End;
 }
 
-/// @brief Tells whether a key is the left or the right arrow.
+/// Tells whether a key is the left or the right arrow.
 /// @param key The key.
 /// @return true if it is.
 bool isHorizontal(Key key) { return key == Key::Left || key == Key::Right; }
 
-/// @brief Tells whether an arrow key goes along an "arrows" node's axis.
+/// Tells whether an arrow key goes along an "arrows" node's axis.
 /// @param arrows Its "arrows": "vertical", "horizontal", or both ways.
 /// @param key The key.
 /// @return true if it does.
@@ -63,7 +63,7 @@ bool alongArrows(std::string_view arrows, Key key) {
 	return vertical || isHorizontal(key);
 }
 
-/// @brief Whether a focused list, table, tree or slider, or an item inside an "arrows" node, moves with this key, which
+/// Whether a focused list, table, tree or slider, or an item inside an "arrows" node, moves with this key, which
 /// it then keeps from the screen's "keys" (as a text input keeps the keys it types).
 /// @param reconciler The records, to find an "arrows" node above the panel.
 /// @param panel The focused panel, or nullptr.
@@ -81,14 +81,14 @@ bool movesWith(Reconciler& reconciler, const Panel* panel, const KeyEvent& event
 	return false;
 }
 
-/// @brief Tells whether a panel is a text input, which keeps the keys it types.
+/// Tells whether a panel is a text input, which keeps the keys it types.
 /// @param panel The panel, or nullptr.
 /// @return true if it is.
 bool isTextInput(const Panel* panel) {
 	return dynamic_cast<const TextArea*>(panel) || dynamic_cast<const TextEditor*>(panel) || typesIntoImage(panel);
 }
 
-/// @brief Tells whether a focused text input types a key, which the document's "keys" then leave to it: a plain key,
+/// Tells whether a focused text input types a key, which the document's "keys" then leave to it: a plain key,
 /// outside a chord, that isn't Escape or a function key.
 /// @param from The focused panel, or nullptr.
 /// @param event The key.
@@ -100,7 +100,7 @@ bool typesKey(const Panel* from, const KeyEvent& event, std::string_view name, b
 	       name != "escape" && (event.key < Key::F1 || event.key > Key::F25);
 }
 
-/// @brief Tells whether a key of a "keys" object starts with a press, so the press may begin or go on with a chord.
+/// Tells whether a key of a "keys" object starts with a press, so the press may begin or go on with a chord.
 /// @param keys The "keys" object (anything else has none).
 /// @param prefix The press and a space.
 /// @param forms Normalises the keys as written (the document's), or nullptr if they are normalised (the records').
@@ -112,7 +112,7 @@ bool startsChord(const json& keys, std::string_view prefix, ChordForms* forms) {
 	});
 }
 
-/// @brief The letter of a key from A to Z, for mnemonics.
+/// The letter of a key from A to Z, for mnemonics.
 /// @param key The key.
 /// @return 'a' to 'z', or '\0' for any other key.
 char letterOf(Key key) {
@@ -120,7 +120,7 @@ char letterOf(Key key) {
 	return static_cast<char>('a' + (static_cast<int>(key) - static_cast<int>(Key::A)));
 }
 
-/// @brief The step a key takes in an "arrows" node.
+/// The step a key takes in an "arrows" node.
 /// @param axis Its "arrows": "vertical", "horizontal", or both ways.
 /// @param key The key.
 /// @return 1 forward, -1 back, 0 for Home and End, or std::nullopt for a key that doesn't move.
@@ -132,7 +132,7 @@ std::optional<int> arrowStep(std::string_view axis, Key key) {
 	return std::nullopt;
 }
 
-/// @brief Where a panel, or its nearest ancestor in the list, is in a list of panels.
+/// Where a panel, or its nearest ancestor in the list, is in a list of panels.
 /// @param panels The list.
 /// @param from The panel, or nullptr.
 /// @return Its index, or std::nullopt if neither it nor an ancestor is there.
@@ -143,12 +143,12 @@ std::optional<std::size_t> positionIn(const std::vector<Panel*>& panels, const P
 	return std::nullopt;
 }
 
-/// @brief Tells whether a command key is held: Cmd, or Ctrl.
+/// Tells whether a command key is held: Cmd, or Ctrl.
 /// @param mods The modifiers.
 /// @return true if one is.
 bool commandHeld(Mods mods) { return mods.super() || mods.control(); }
 
-/// @brief Tells whether Tab moves the focus: without Cmd, Ctrl or Alt, and not in a code editor (it indents).
+/// Tells whether Tab moves the focus: without Cmd, Ctrl or Alt, and not in a code editor (it indents).
 /// @param from The focused panel, or nullptr.
 /// @param mods The modifiers.
 /// @return true if it does.
@@ -156,12 +156,12 @@ bool tabMovesFocus(const Panel* from, Mods mods) {
 	return !commandHeld(mods) && !mods.alt() && !dynamic_cast<const TextEditor*>(from);
 }
 
-/// @brief Tells whether a key clicks a focusable node: Enter, the keypad's Enter or Space.
+/// Tells whether a key clicks a focusable node: Enter, the keypad's Enter or Space.
 /// @param key The key.
 /// @return true if it does.
 bool clicksWith(Key key) { return key == Key::Enter || key == Key::KeypadEnter || key == Key::Space; }
 
-/// @brief Tells whether a key opens the focused node's context menu: Shift+F10 or the Menu key, alone.
+/// Tells whether a key opens the focused node's context menu: Shift+F10 or the Menu key, alone.
 /// @param event The key.
 /// @return true if it does.
 bool opensContextMenu(const KeyEvent& event) {
@@ -170,7 +170,7 @@ bool opensContextMenu(const KeyEvent& event) {
 	return (event.key == Key::F10 && mods.shift()) || (event.key == Key::Menu && !mods.shift());
 }
 
-/// @brief Finds the node a mnemonic letter clicks: shown and not disabled, in a scope but not in a modal overlay
+/// Finds the node a mnemonic letter clicks: shown and not disabled, in a scope but not in a modal overlay
 /// nested in it, lists included.
 /// @param reconciler The records.
 /// @param scope The scope.
@@ -187,7 +187,7 @@ Panel* findMnemonic(Reconciler& reconciler, const Panel& scope, Panel& panel, ch
 	return nullptr;
 }
 
-/// @brief The person's own key bindings: the list at the state path the document's "keyBindings" names.
+/// The person's own key bindings: the list at the state path the document's "keyBindings" names.
 /// @param engine The engine, which evaluates the path.
 /// @param document The document.
 /// @return The list; empty without "keyBindings", or when it holds no list (an error is reported).
@@ -203,7 +203,7 @@ json personBindings(Engine& engine, const json& document) {
 	}
 }
 
-/// @brief Tells whether an item of the person's key bindings is one: keys and a command, both text.
+/// Tells whether an item of the person's key bindings is one: keys and a command, both text.
 /// @param binding The item.
 /// @return true if it is.
 bool isPersonBinding(const json& binding) {
@@ -211,7 +211,7 @@ bool isPersonBinding(const json& binding) {
 	       binding.contains("command") && binding["command"].is_string();
 }
 
-/// @brief The item an arrow key, Home or End moves the focus to in a list.
+/// The item an arrow key, Home or End moves the focus to in a list.
 /// @param n How many items it has (at least one).
 /// @param here The focused item's place, or none if the focus isn't in it.
 /// @param step -1 back, 1 on, 0 Home or End.

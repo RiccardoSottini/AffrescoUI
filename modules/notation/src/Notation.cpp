@@ -1,5 +1,5 @@
 /// @file
-/// @brief The notations (Notation.hpp): which one a file is written in, and reading and writing in either.
+/// The notations (Notation.hpp): which one a file is written in, and reading and writing in either.
 
 #include "affresco/notation/Notation.hpp"
 

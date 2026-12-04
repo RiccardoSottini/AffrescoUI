@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for images and icons in screens, on a headless window: the "image" node (a file, decoded at once
+/// Unit tests for images and icons in screens, on a headless window: the "image" node (a file, decoded at once
 /// without an event loop; an image the host names; fit), files only from the screen's folder unless the host allows
 /// more, the "icon" property of labels, looked up by name in the font and its fallbacks, and "snapshot" (a node drawn
 /// into a named image), where it is refused; and the window's icon ("window.icon"), under the image node's rules.
@@ -26,12 +26,12 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief The rendering check's screens, whose images/ folder the test screen uses.
+/// The rendering check's screens, whose images/ folder the test screen uses.
 std::filesystem::path screens() { return std::filesystem::path(AFFRESCOUI_TEST_FONTS_DIR).parent_path() / "screens"; }
-/// @brief The examples' fonts.
+/// The examples' fonts.
 std::filesystem::path fonts() { return AFFRESCOUI_FONTS_DIR; }
 
-/// @brief A screen with images (a file, a named one) and labels with icons, laid out on a headless window.
+/// A screen with images (a file, a named one) and labels with icons, laid out on a headless window.
 /// @return The document.
 json imageScreen() {
 	const std::string roboto = (fonts() / "Roboto-Regular.ttf").string(), lucide = (fonts() / "Lucide.ttf").string();
@@ -51,7 +51,7 @@ json imageScreen() {
 		    {{"type", "label"}, {"id", "iconOnly"}, {"icon", "search"}, {"fitText", true}}}}}}};
 }
 
-/// @brief A panel of the screen, as a type.
+/// A panel of the screen, as a type.
 /// @tparam T The panel's type.
 /// @param screen The screen.
 /// @param id Its id.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's brushes (stamps, flow, spacing, pressure, eraser, clone, masks) and fills (gradient,
+/// The imaging module's brushes (stamps, flow, spacing, pressure, eraser, clone, masks) and fills (gradient,
 /// paint bucket, Edit > Fill).
 
 #include "affresco/core/Json.hpp"
@@ -12,7 +12,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A hard tip of a size.
+/// A hard tip of a size.
 /// @param size Its diameter.
 [[nodiscard]] BrushTip hardTip(float size) {
 	BrushTip tip;
@@ -20,10 +20,10 @@ namespace {
 	return tip;
 }
 
-/// @brief The colour the strokes paint unless they say otherwise.
+/// The colour the strokes paint unless they say otherwise.
 constexpr Pixel red{1.0f, 0.0f, 0.0f, 1.0f};
 
-/// @brief Lays a stroke's points and finishes it.
+/// Lays a stroke's points and finishes it.
 /// @param stroke The stroke.
 /// @param points Its points.
 /// @return The stamps laid.
@@ -33,7 +33,7 @@ std::size_t lay(Stroke& stroke, std::initializer_list<StrokePoint> points) {
 	return stroke.stamps();
 }
 
-/// @brief Paints a dab or a line in one stroke.
+/// Paints a dab or a line in one stroke.
 /// @param document The document.
 /// @param target The image.
 /// @param tip The tip.
@@ -46,7 +46,7 @@ std::size_t stroke(Document& document, std::uint64_t target, const BrushTip& tip
 	return lay(stroke, points);
 }
 
-/// @brief Erases a dab or a line in one stroke.
+/// Erases a dab or a line in one stroke.
 /// @param document The document.
 /// @param target The image.
 /// @param tip The tip.

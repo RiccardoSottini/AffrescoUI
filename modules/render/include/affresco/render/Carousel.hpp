@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Carousel: pages shown one at a time, with previous and next arrows and a row of dots.
+/// Carousel: pages shown one at a time, with previous and next arrows and a row of dots.
 
 #include "affresco/render/Panel.hpp"
 
@@ -10,7 +10,7 @@
 
 namespace affresco {
 
-/// @brief Its children are pages, shown one at a time: the others are placed beside it, outside the carousel, where
+/// Its children are pages, shown one at a time: the others are placed beside it, outside the carousel, where
 /// clipping hides them (they draw nothing, take no clicks and no focus).
 ///
 /// The carousel keeps a gutter on each side for its arrows and a strip below for one dot per page; clicking an arrow
@@ -19,44 +19,44 @@ namespace affresco {
 /// owner's: the carousel reports what the user asks for (onIndexChanged) after showing it.
 class Carousel : public Panel {
 public:
-	/// @brief An empty carousel with arrows and dots.
+	/// An empty carousel with arrows and dots.
 	Carousel();
-	/// @brief Shows a page, without firing onIndexChanged.
+	/// Shows a page, without firing onIndexChanged.
 	/// @param index From 0; one past the last shows the last.
 	void setIndex(std::size_t index);
-	/// @brief The page shown.
+	/// The page shown.
 	/// @return Its index, 0 with no pages.
 	[[nodiscard]] std::size_t index() const noexcept { return index_; }
-	/// @brief The number of pages: visible children that aren't overlays.
+	/// The number of pages: visible children that aren't overlays.
 	/// @return The count.
 	[[nodiscard]] std::size_t pageCount() const noexcept;
-	/// @brief Whether turning past the last page goes to the first, and back.
+	/// Whether turning past the last page goes to the first, and back.
 	/// @param loop True to loop.
 	void setLoop(bool loop) noexcept { loop_ = loop; }
-	/// @brief Shows or hides the arrows and their gutters.
+	/// Shows or hides the arrows and their gutters.
 	/// @param arrows True to show them.
 	void setArrows(bool arrows);
-	/// @brief Shows or hides the dots and their strip.
+	/// Shows or hides the dots and their strip.
 	/// @param dots True to show them.
 	void setDots(bool dots);
-	/// @brief Sets the colours of the arrows and the dots.
+	/// Sets the colours of the arrows and the dots.
 	/// @param arrow The arrows.
 	/// @param dot The other pages' dots.
 	/// @param activeDot The page shown's dot.
 	void setColors(Color arrow, Color dot, Color activeDot);
-	/// @brief Turns the page by a step, as the user does, firing onIndexChanged if it changes.
+	/// Turns the page by a step, as the user does, firing onIndexChanged if it changes.
 	/// @param step -1 for the previous page, +1 for the next.
 	void turn(int step);
-	/// @brief Where a point falls: an arrow (-1 or +1, in reading order), a dot (its page index + 2), or 0.
+	/// Where a point falls: an arrow (-1 or +1, in reading order), a dot (its page index + 2), or 0.
 	/// @param position In window units.
 	/// @return The code.
 	[[nodiscard]] int controlAt(Vec2 position) const noexcept;
 
 	Signal<std::size_t> onIndexChanged; ///< The user turned to a page (its index).
 
-	/// @brief The width of an arrow's gutter.
+	/// The width of an arrow's gutter.
 	static constexpr float gutter = 28.0f;
-	/// @brief The height of the dots' strip.
+	/// The height of the dots' strip.
 	static constexpr float strip = 20.0f;
 
 protected:
@@ -67,13 +67,13 @@ protected:
 	void paint(Painter& painter) const override;
 
 private:
-	/// @brief The pages, in order.
+	/// The pages, in order.
 	/// @return Visible children that aren't overlays.
 	[[nodiscard]] std::vector<Panel*> pages() const;
-	/// @brief Shows a page and reports it if it changed.
+	/// Shows a page and reports it if it changed.
 	/// @param index The page.
 	void choose(std::size_t index);
-	/// @brief The area the page shown takes, inside the gutters and above the strip.
+	/// The area the page shown takes, inside the gutters and above the strip.
 	/// @return In the carousel's own units, from its top-left corner.
 	[[nodiscard]] Rect pageArea() const noexcept;
 

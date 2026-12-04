@@ -1,5 +1,5 @@
 /// @file
-/// @brief The form the window/accessibility_*.cpp tests read through each platform's API: a label, a button, a
+/// The form the window/accessibility_*.cpp tests read through each platform's API: a label, a button, a
 /// checkbox, a slider and a text field, each with a role and a name.
 
 #pragma once
@@ -12,7 +12,7 @@
 
 namespace affresco::test {
 
-/// @brief A window's panels, with a role each.
+/// A window's panels, with a role each.
 struct Form {
 	affresco::Label* title = nullptr;    ///< A label.
 	affresco::Panel* button = nullptr;   ///< A button, counting presses.
@@ -22,7 +22,7 @@ struct Form {
 	int presses = 0;                     ///< How often the button was pressed.
 };
 
-/// @brief Places a panel.
+/// Places a panel.
 /// @param panel The panel.
 /// @param x Its left edge, in window units.
 /// @param y Its top edge.
@@ -33,7 +33,7 @@ inline void place(affresco::Panel& panel, float x, float y, float width, float h
 	panel.setSize(affresco::px(width), affresco::px(height));
 }
 
-/// @brief Fills a window with a form.
+/// Fills a window with a form.
 /// @param window The window.
 /// @param form Where to keep the panels.
 inline void build(affresco::Window& window, Form& form) {

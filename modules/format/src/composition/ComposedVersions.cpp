@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::ComposedVersions.
+/// format::ComposedVersions.
 
 #include "ComposedVersions.hpp"
 #include "Composition.hpp"

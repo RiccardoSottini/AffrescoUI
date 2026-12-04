@@ -1,5 +1,5 @@
 /// @file
-/// @brief ServiceRegistry: providers and grants, declarations checked against them, lazy start and restart.
+/// ServiceRegistry: providers and grants, declarations checked against them, lazy start and restart.
 
 #include "affresco/services/ServiceRegistry.hpp"
 
@@ -18,13 +18,13 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief The clock of restarts and their back-off.
+/// The clock of restarts and their back-off.
 using Clock = std::chrono::steady_clock;
 
-/// @brief The keys of a declaration that are the registry's, not the provider's.
+/// The keys of a declaration that are the registry's, not the provider's.
 constexpr std::array<std::string_view, 3> sharedKeys{"provider", "start", "restart"};
 
-/// @brief Lists a map's keys for a message: "a, b", or "none".
+/// Lists a map's keys for a message: "a, b", or "none".
 /// @param map The map.
 /// @return The list.
 template <typename Map> std::string listNames(const Map& map) {
@@ -33,7 +33,7 @@ template <typename Map> std::string listNames(const Map& map) {
 	return names.empty() ? "none" : names;
 }
 
-/// @brief Whether a configuration holds a binding (`{{ }}`) anywhere: configurations are literal.
+/// Whether a configuration holds a binding (`{{ }}`) anywhere: configurations are literal.
 /// @param value The configuration.
 /// @return Whether it does.
 bool holdsBinding(const json& value) {
@@ -44,7 +44,7 @@ bool holdsBinding(const json& value) {
 	return false;
 }
 
-/// @brief Whether a service's name is a word: a letter, then letters, digits or `_`, at most 64.
+/// Whether a service's name is a word: a letter, then letters, digits or `_`, at most 64.
 /// @param name The name.
 /// @return Whether it is.
 bool isWord(std::string_view name) noexcept {
@@ -54,7 +54,7 @@ bool isWord(std::string_view name) noexcept {
 	return std::ranges::all_of(name, [&letter](char c) { return letter(c) || (c >= '0' && c <= '9') || c == '_'; });
 }
 
-/// @brief Reads a declaration's `start` and `restart`.
+/// Reads a declaration's `start` and `restart`.
 /// @param place "services.<name>", for messages.
 /// @param declaration The declaration.
 /// @param startOnLoad Receives whether it starts on load.
@@ -80,7 +80,7 @@ std::optional<std::string> readLife(const std::string& place, const json& declar
 	return std::nullopt;
 }
 
-/// @brief Finds a declaration's provider by its `provider` key.
+/// Finds a declaration's provider by its `provider` key.
 /// @param providers The registered providers, by name.
 /// @param place "services.<name>", for messages.
 /// @param declaration The declaration.
@@ -98,7 +98,7 @@ std::optional<std::string> findProvider(const std::map<std::string, std::unique_
 	       " (registered: " + listNames(providers) + ")";
 }
 
-/// @brief A declaration's configuration: every key but the registry's own.
+/// A declaration's configuration: every key but the registry's own.
 /// @param declaration The declaration.
 /// @return The provider's keys.
 json configurationOf(const json& declaration) {
@@ -108,7 +108,7 @@ json configurationOf(const json& declaration) {
 	return configuration;
 }
 
-/// @brief The methods a provider offers for a configuration, by name.
+/// The methods a provider offers for a configuration, by name.
 /// @param provider The provider.
 /// @param configuration The service's configuration.
 /// @return The methods.
@@ -121,7 +121,7 @@ std::map<std::string, MethodSpec, std::less<>> methodsOf(const Provider& provide
 	return methods;
 }
 
-/// @brief Whether a failed service may start again: it has restarts left and has waited long enough.
+/// Whether a failed service may start again: it has restarts left and has waited long enough.
 /// @param restarts How often it was restarted.
 /// @param times `restart.times`.
 /// @param after `restart.after`, in ms.
@@ -132,7 +132,7 @@ bool mayRestart(int restarts, int times, int after, Clock::time_point failedAt) 
 	return restarts < times && waited.count() >= after;
 }
 
-/// @brief Sets a context's report and request so they run on the main thread, and not at all once the registry
+/// Sets a context's report and request so they run on the main thread, and not at all once the registry
 /// has ended: a service reports from its own threads, and may outlive neither.
 /// @param context The context, whose executor is the main thread.
 /// @param alive Expires when the registry ends.
@@ -157,7 +157,7 @@ void postToMainThread(ServiceContext& context, const std::weak_ptr<bool>& alive,
 	};
 }
 
-/// @brief The spec to hand a service: a listed method's, or the unlisted one under its real name.
+/// The spec to hand a service: a listed method's, or the unlisted one under its real name.
 /// @param spec What method() found.
 /// @param name The method's name.
 /// @return The spec.
@@ -167,7 +167,7 @@ MethodSpec named(const MethodSpec& spec, std::string_view name) {
 	return copy;
 }
 
-/// @brief Why a service can't use its root for reading only. A read-only root binds the providers that only read it;
+/// Why a service can't use its root for reading only. A read-only root binds the providers that only read it;
 /// the others (process, pty, jsonrpc, dap, lsp) run programs there, which could write, so they can't use it.
 /// @param place Where the declaration is, for the message.
 /// @param provider The provider's name.
@@ -187,7 +187,7 @@ std::optional<std::string> readOnlyProblem(const std::string& place, std::string
 
 } // namespace
 
-/// @brief One declared service: its provider, configuration and grant, and its life.
+/// One declared service: its provider, configuration and grant, and its life.
 struct ServiceRegistry::Entry {
 	std::string name;                                       ///< Its name.
 	Provider* provider = nullptr;                           ///< Its provider, or nullptr if refused for want of one.

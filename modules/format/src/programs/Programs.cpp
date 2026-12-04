@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Programs: loading a document's program, calling its functions, and the checks by author.
+/// format::Programs: loading a document's program, calling its functions, and the checks by author.
 
 #include "Programs.hpp"
 #include "ProgramScopes.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The steps any author's code may run: what a revision may add to a handler by itself. The record steps are
+/// The steps any author's code may run: what a revision may add to a handler by itself. The record steps are
 /// among them as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here
 /// is a control step, so a step added later is refused until someone says otherwise.
 constexpr auto freeSteps = std::to_array<std::string_view>(
@@ -27,12 +27,12 @@ constexpr auto freeSteps = std::to_array<std::string_view>(
 	 "debounce", "animate", "copy",      "emit",   "cancel",    "camera",   "openWindow", "closeWindow", "lisp",
 	 "audio",    "dismiss", "transform", "insert", "update",    "delete",   "undoData",   "redoData",    "runHooks"});
 
-/// @brief The steps that decide on changes: only ever from the person's own input.
+/// The steps that decide on changes: only ever from the person's own input.
 constexpr auto reviewSteps =
     std::to_array<std::string_view>({"accept", "reject", "preview", "endPreview", "restore", "revert", "undo",
 	                                 "evaluate", "allowRun", "denyRun", "undoRun"});
 
-/// @brief Credits the entries of a program no author is known for, so that none runs as if nobody wrote it.
+/// Credits the entries of a program no author is known for, so that none runs as if nobody wrote it.
 /// @param section The section.
 /// @param authors The authors.
 void creditTheRest(const json& section, json& authors) {
@@ -164,7 +164,7 @@ std::shared_ptr<lisp::Interpreter> Programs::loadedInterpreter(const lisp::Progr
 	return next;
 }
 
-/// @brief The changes made in place before a new interpreter is made instead: what each leaves in the heap stays there.
+/// The changes made in place before a new interpreter is made instead: what each leaves in the heap stays there.
 constexpr int maxRedefinitions = 64;
 
 bool Programs::redefinable() const {

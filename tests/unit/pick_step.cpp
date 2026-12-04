@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "pick" and "unpick" steps, "picks" on "ask", and Runtime::source() (SCREEN_FORMAT.md, "Pointing at a
+/// The "pick" and "unpick" steps, "picks" on "ask", and Runtime::source() (SCREEN_FORMAT.md, "Pointing at a
 /// node"): the person points at an element after a press of their own, the engine keeps a record of where it is
 /// written, never of the app's data, and the agents get it with a request or read it with "getPicks" and
 /// "getSource".
@@ -29,7 +29,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen whose person points at its nodes: a title, a repeat, a component of its own, a kit's component,
+/// A screen whose person points at its nodes: a title, a repeat, a component of its own, a kit's component,
 /// a node without an id, and a label showing a value no record may carry.
 constexpr const char* pointingScreen = R"json({
 	"format": "affrescoui-screen",
@@ -61,21 +61,21 @@ constexpr const char* pointingScreen = R"json({
 	] }] }
 })json";
 
-/// @brief A screen in a headless window that the person points at, the agent's channel first: it outlives the screen.
+/// A screen in a headless window that the person points at, the agent's channel first: it outlives the screen.
 struct Pointing {
 	affresco::test::MemoryChannel agent;      ///< What the agent is sent.
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param made The screen, loaded.
 	explicit Pointing(affresco::Screen made) : window(createHeadlessWindow(400, 400, clock)), screen(std::move(made)) {
 		screen.build(*window);
 		settle();
 	}
 
-	/// @brief Lets what an event deferred happen.
+	/// Lets what an event deferred happen.
 	void settle() {
 		for(int i = 0; i < 3; ++i) {
 			clock.advance(20.0);
@@ -84,7 +84,7 @@ struct Pointing {
 		}
 	}
 
-	/// @brief The n-th panel with an id, in the order of the tree.
+	/// The n-th panel with an id, in the order of the tree.
 	/// @param id The id.
 	/// @param n Which, from 0.
 	/// @return It, or nullptr.
@@ -94,7 +94,7 @@ struct Pointing {
 		return n < found.size() ? found[n] : nullptr;
 	}
 
-	/// @brief Clicks a panel's middle, the person's own press.
+	/// Clicks a panel's middle, the person's own press.
 	/// @param target The panel.
 	void click(const Panel* target) {
 		REQUIRE(target);
@@ -105,7 +105,7 @@ struct Pointing {
 		settle();
 	}
 
-	/// @brief Presses the button that starts a pick, then clicks a panel.
+	/// Presses the button that starts a pick, then clicks a panel.
 	/// @param target The panel.
 	void point(const Panel* target) {
 		click(panel("pointButton"));
@@ -113,7 +113,7 @@ struct Pointing {
 		click(target);
 	}
 
-	/// @brief Presses and lets go of a key.
+	/// Presses and lets go of a key.
 	/// @param key The key.
 	void type(Key key) {
 		window->routeKey({key, 0, Action::Press, Mods{}});
@@ -121,11 +121,11 @@ struct Pointing {
 		settle();
 	}
 
-	/// @brief The screen's state.
+	/// The screen's state.
 	/// @return It.
 	[[nodiscard]] const json& state() { return screen.versions().state(); }
 
-	/// @brief The agent's answer to a message.
+	/// The agent's answer to a message.
 	/// @param message The message.
 	/// @return The last message the agent was sent.
 	json answer(const json& message) {
@@ -135,7 +135,7 @@ struct Pointing {
 	}
 
 private:
-	/// @brief Collects the panels with an id, depth first.
+	/// Collects the panels with an id, depth first.
 	/// @param at Where to look.
 	/// @param id The id.
 	/// @param found What was found.
@@ -145,7 +145,7 @@ private:
 	}
 };
 
-/// @brief A folder of files for a screen that includes others, removed when it goes.
+/// A folder of files for a screen that includes others, removed when it goes.
 struct Folder {
 	Folder() = default;                        ///< A folder named after this object, made by the first write.
 	Folder(const Folder&) = delete;            ///< One folder, removed once.
@@ -156,7 +156,7 @@ struct Folder {
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 	                             ("affrescoui-pick-" + std::to_string(reinterpret_cast<std::uintptr_t>(this))); ///< It.
 
-	/// @brief Writes a file.
+	/// Writes a file.
 	/// @param name Its path inside the folder.
 	/// @param text Its text.
 	/// @return Its path.
@@ -167,14 +167,14 @@ struct Folder {
 		return file;
 	}
 
-	/// @brief Removes it.
+	/// Removes it.
 	~Folder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
 };
 
-/// @brief A program for a screen: a view in its own file, a button that points, and a definition an agent may change.
+/// A program for a screen: a view in its own file, a button that points, and a definition an agent may change.
 constexpr const char* pointingProgram = R"lisp((include "parts.lisp" "../shared/bits.lisp")
 
 (defstate pointed nil)
@@ -194,7 +194,7 @@ constexpr const char* pointingProgram = R"lisp((include "parts.lisp" "../shared/
     ~(badge))))
 )lisp";
 
-/// @brief A Lisp screen in a folder, with a file of its own and a shared one.
+/// A Lisp screen in a folder, with a file of its own and a shared one.
 /// @param folder The folder.
 /// @return The screen, loaded.
 affresco::Screen lispScreen(const Folder& folder) {

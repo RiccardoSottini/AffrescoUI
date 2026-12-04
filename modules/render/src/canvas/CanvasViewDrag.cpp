@@ -1,5 +1,5 @@
 /// @file
-/// @brief CanvasView: dragging the selection. The box a move or a resize makes, what Shift does to it, and snapping it
+/// CanvasView: dragging the selection. The box a move or a resize makes, what Shift does to it, and snapping it
 /// to the items near it, the grid and the guides.
 
 #include "canvas/CanvasViewInternals.hpp"
@@ -13,14 +13,14 @@ namespace {
 constexpr std::size_t maximumTargets = 1024; ///< Items a drag snaps to, at most (the nearest ones are queried).
 constexpr float targetPixels = 400.0f;       ///< How far around a dragged rectangle, in screen units, it looks.
 
-/// @brief The edges a resize handle moves.
+/// The edges a resize handle moves.
 /// @param handle 0 to 7 clockwise from the top-left.
 [[nodiscard]] constexpr SnapEdges edgesOf(int handle) noexcept {
 	return {handle == 0 || handle == 6 || handle == 7, handle <= 2, handle >= 2 && handle <= 4,
 	        handle >= 4 && handle <= 6};
 }
 
-/// @brief A box with some of its edges moved.
+/// A box with some of its edges moved.
 /// @param from The box, in world units.
 /// @param delta How far the edges move.
 /// @param edges The edges that move: all of them for a move.
@@ -41,7 +41,7 @@ constexpr float targetPixels = 400.0f;       ///< How far around a dragged recta
 	return rect;
 }
 
-/// @brief A box resized by a corner with its proportions kept, as Shift does: both sides grow by the larger of their
+/// A box resized by a corner with its proportions kept, as Shift does: both sides grow by the larger of their
 /// two factors, from the corner that stays.
 /// @param from The box at the press.
 /// @param rect The box the pointer made.
@@ -59,13 +59,13 @@ constexpr float targetPixels = 400.0f;       ///< How far around a dragged recta
 	return kept;
 }
 
-/// @brief What Shift held at the press does to a drag.
+/// What Shift held at the press does to a drag.
 struct ShiftDrag {
 	bool locked = false;    ///< A move stays on the axis it went furthest along.
 	bool keepShape = false; ///< A corner resize keeps its proportions.
 };
 
-/// @brief What Shift does to a drag: a move keeps to one axis, a corner resize keeps its proportions.
+/// What Shift does to a drag: a move keeps to one axis, a corner resize keeps its proportions.
 /// @param shift Whether Shift was held at the press.
 /// @param move Whether the drag moves the selection.
 /// @param resize Whether it resizes it.
@@ -76,7 +76,7 @@ struct ShiftDrag {
 	return {shift && move, shift && resize && corner};
 }
 
-/// @brief The box a drag makes before snapping, with what Shift does to it.
+/// The box a drag makes before snapping, with what Shift does to it.
 /// @param from The box at the press.
 /// @param delta How far the pointer went, in world units.
 /// @param edges The edges that move.
@@ -91,7 +91,7 @@ struct ShiftDrag {
 	return shift.keepShape ? proportional(from, rect, edges) : rect;
 }
 
-/// @brief A snapped box with the axis a Shift move holds still put back where it was.
+/// A snapped box with the axis a Shift move holds still put back where it was.
 /// @param snapped The snapped box.
 /// @param unsnapped The box before snapping.
 /// @param delta How far the pointer went: the axis it went less far along is held still.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The JSON values of the creative controls: colours as "#rrggbbaa", gradients and curve points.
+/// The JSON values of the creative controls: colours as "#rrggbbaa", gradients and curve points.
 
 #include "CreativeValues.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief A finite number of a JSON value.
+/// A finite number of a JSON value.
 /// @param value The value.
 /// @return The number, or std::nullopt when it isn't a finite number.
 [[nodiscard]] std::optional<double> finiteNumber(const json& value) {
@@ -19,7 +19,7 @@ namespace {
 	return std::isfinite(number) ? std::optional(number) : std::nullopt;
 }
 
-/// @brief Reads one stop of a gradient.
+/// Reads one stop of a gradient.
 /// @param value { "at": 0..1, "color": hex }.
 /// @return The stop, or std::nullopt when it isn't one.
 [[nodiscard]] std::optional<GradientStop> stopFromJson(const json& value) {

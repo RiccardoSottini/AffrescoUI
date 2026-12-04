@@ -1,5 +1,5 @@
 /// @file
-/// @brief The SVG decoder's paint and transforms, which agents' pictures use: linear and radial gradients (in the
+/// The SVG decoder's paint and transforms, which agents' pictures use: linear and radial gradients (in the
 /// shape's box and in user space, with stops, opacity and href), and rotate, skew and matrix transforms.
 
 #include <affresco/render/Bitmap.hpp>
@@ -14,14 +14,14 @@
 
 namespace {
 
-/// @brief Decodes an SVG.
+/// Decodes an SVG.
 /// @param svg The document.
 /// @return The picture (twice the document's size).
 std::shared_ptr<const affresco::Bitmap> draw(const std::string& svg) {
 	return affresco::Bitmap::decode({reinterpret_cast<const std::uint8_t*>(svg.data()), svg.size()}, {});
 }
 
-/// @brief A pixel: red, green, blue, alpha (premultiplied).
+/// A pixel: red, green, blue, alpha (premultiplied).
 /// @param bitmap The picture.
 /// @param x Across.
 /// @param y Down.

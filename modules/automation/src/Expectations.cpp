@@ -1,5 +1,5 @@
 /// @file
-/// @brief The expectations of state values and nodes: what `expect` reads, and how it says what differs.
+/// The expectations of state values and nodes: what `expect` reads, and how it says what differs.
 
 #include "Internal.hpp"
 #include "Player.hpp"
@@ -22,7 +22,7 @@ namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief A value as a problem shows it: JSON, cut short.
+/// A value as a problem shows it: JSON, cut short.
 /// @param value The value.
 /// @return At most 80 characters of it.
 std::string shown(const json& value) {
@@ -31,7 +31,7 @@ std::string shown(const json& value) {
 	return text;
 }
 
-/// @brief Reads a path segment as an index into a list.
+/// Reads a path segment as an index into a list.
 /// @param segment The segment.
 /// @return The index, or std::nullopt unless it is one to nine digits.
 std::optional<std::size_t> indexOf(const std::string& segment) {
@@ -41,7 +41,7 @@ std::optional<std::size_t> indexOf(const std::string& segment) {
 	return std::stoul(segment);
 }
 
-/// @brief Follows a path into a value.
+/// Follows a path into a value.
 /// @param value Where to start.
 /// @param segments The path's segments.
 /// @return The value there, or std::nullopt if there is none.
@@ -64,7 +64,7 @@ std::optional<json> follow(const json& value, const std::vector<std::string>& se
 	return *at;
 }
 
-/// @brief Finds the n-th panel with an id in tree order.
+/// Finds the n-th panel with an id in tree order.
 /// @param panel Where to search.
 /// @param id The id.
 /// @param n How many matches to skip; counts down.
@@ -77,7 +77,7 @@ Panel* findById(Panel& panel, std::string_view id, long long& n, bool shownOnly)
 	return nullptr;
 }
 
-/// @brief A node's text: a label's, a text field's or an editor's.
+/// A node's text: a label's, a text field's or an editor's.
 /// @param panel The node.
 /// @return The text, or std::nullopt if it has none.
 std::optional<std::string> textOf(const Panel& panel) {
@@ -86,7 +86,7 @@ std::optional<std::string> textOf(const Panel& panel) {
 	return std::nullopt;
 }
 
-/// @brief Tells whether a panel is the one under the pointer, or holds it.
+/// Tells whether a panel is the one under the pointer, or holds it.
 /// @param panel The panel.
 /// @return true if it is hovered.
 bool isHovered(const Panel& panel) {
@@ -95,10 +95,10 @@ bool isHovered(const Panel& panel) {
 	return false;
 }
 
-/// @brief Reads a property every panel has.
+/// Reads a property every panel has.
 using Reader = json (*)(const Panel&);
 
-/// @brief The properties every panel has. Positions and sizes are the panel's whole area in window units, before
+/// The properties every panel has. Positions and sizes are the panel's whole area in window units, before
 /// clipping, from the last layout.
 constexpr std::array<std::pair<std::string_view, Reader>, 18> everyPanel = {{
     {"color", [](const Panel& panel) { return json(panel.color().toHex()); }},
@@ -121,7 +121,7 @@ constexpr std::array<std::pair<std::string_view, Reader>, 18> everyPanel = {{
     {"disabled", [](const Panel& panel) { return json(panel.accessibleState().disabled); }},
 }};
 
-/// @brief Reads a property that every panel has, or that its kind of panel has.
+/// Reads a property that every panel has, or that its kind of panel has.
 /// @param panel The node.
 /// @param name A name isReadableProperty() accepts.
 /// @return The value, or std::nullopt if this node hasn't that property.
@@ -138,7 +138,7 @@ std::optional<json> propertyOf(const Panel& panel, std::string_view name) {
 	return std::nullopt;
 }
 
-/// @brief Compares what a node has with what was expected: numbers within a hundredth (positions and sizes are
+/// Compares what a node has with what was expected: numbers within a hundredth (positions and sizes are
 /// fractions of pixels), colours whatever their case, the rest exactly.
 /// @param actual What it has.
 /// @param expected What was expected.

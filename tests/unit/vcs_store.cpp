@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for storing a commit by what changed: main's head kept as section texts (detail::TreeHash) gives
+/// Unit tests for storing a commit by what changed: main's head kept as section texts (detail::TreeHash) gives
 /// the tree sha256(document.dump()) and the delta detail::delta() gives, for every example and a large board; a
 /// commit of the live state writes nothing out, one of a node writes out its section only; and a long history stored
 /// so reads back from disk the documents it was given.
@@ -38,7 +38,7 @@ using affresco::vcs::detail::TreeHash;
 
 namespace {
 
-/// @brief A random JSON value, with what dump() must escape.
+/// A random JSON value, with what dump() must escape.
 /// @param random The generator.
 /// @param depth How deep it may nest.
 /// @return The value.
@@ -69,7 +69,7 @@ json randomValue(std::mt19937& random, int depth) {
 	}
 }
 
-/// @brief Changes a value somewhere inside it: a member or item replaced, added or taken out.
+/// Changes a value somewhere inside it: a member or item replaced, added or taken out.
 /// @param value The value.
 /// @param random The generator.
 void nudge(json& value, std::mt19937& random) {
@@ -92,7 +92,7 @@ void nudge(json& value, std::mt19937& random) {
 	}
 }
 
-/// @brief Changes a document as a revision may: inside some of its top-level sections, or a section added, taken out
+/// Changes a document as a revision may: inside some of its top-level sections, or a section added, taken out
 /// or moved to the end.
 /// @param document The document.
 /// @param random The generator.
@@ -138,7 +138,7 @@ std::vector<std::string> changeSections(json& document, std::mt19937& random) {
 	return sections;
 }
 
-/// @brief Checks 300 random changes of a document: the tree worked out from the sections kept is the tree of its
+/// Checks 300 random changes of a document: the tree worked out from the sections kept is the tree of its
 /// text, and the delta of those sections is the whole delta.
 /// @param document The document to start from.
 /// @param seed The seed.
@@ -160,14 +160,14 @@ void checkChanges(json document, std::uint32_t seed) {
 	}
 }
 
-/// @brief The document of an example app, as the Launcher opens it (its parts, models and seed records in).
+/// The document of an example app, as the Launcher opens it (its parts, models and seed records in).
 /// @param folder The app's folder.
 /// @return The document.
 json appDocument(const std::filesystem::path& folder) {
 	return json::parse(affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory).documentJson());
 }
 
-/// @brief The Kanban template with as many cards, as the bench makes it (tests/perf/screens.cpp, kanbanWithCards()).
+/// The Kanban template with as many cards, as the bench makes it (tests/perf/screens.cpp, kanbanWithCards()).
 /// @param cards How many.
 /// @return The document.
 json kanbanWithCards(std::size_t cards) {
@@ -187,7 +187,7 @@ json kanbanWithCards(std::size_t cards) {
 	return document;
 }
 
-/// @brief A screen with a logo, a list of labels and a live state, that "studio" may change.
+/// A screen with a logo, a list of labels and a live state, that "studio" may change.
 /// @return The document.
 json logoScreen() {
 	return json::parse(R"({
@@ -202,7 +202,7 @@ json logoScreen() {
 	})");
 }
 
-/// @brief Collects the errors logged while it lives, and turns verify mode on for the repositories made meanwhile.
+/// Collects the errors logged while it lives, and turns verify mode on for the repositories made meanwhile.
 class Errors {
 public:
 	Errors() {
@@ -217,14 +217,14 @@ public:
 		affresco::setLogSink(nullptr);
 		affresco::test::verifyNextRuntimes(false);
 	}
-	/// @brief The errors logged so far.
+	/// The errors logged so far.
 	[[nodiscard]] const std::vector<std::string>& errors() const noexcept { return errors_; }
 
 private:
 	std::vector<std::string> errors_; ///< The errors, in order.
 };
 
-/// @brief Submits a revision by "studio" that must land.
+/// Submits a revision by "studio" that must land.
 /// @param repository The repository.
 /// @param revision The revision, without its author.
 void land(Repository& repository, json revision) {

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::TerminalSessions: the screen's terminals, each one's screen (TerminalModel.hpp) and pty, kept by
+/// format::TerminalSessions: the screen's terminals, each one's screen (TerminalModel.hpp) and pty, kept by
 /// the ids the `terminal` nodes and steps give them; their programs run on a service of the `pty` provider.
 
 #include "TerminalModel.hpp"
@@ -22,10 +22,10 @@ namespace affresco::format {
 class ServiceCalls;
 class TerminalView;
 
-/// @brief The most terminals a screen keeps open.
+/// The most terminals a screen keeps open.
 constexpr std::size_t mostTerminals = 16;
 
-/// @brief One terminal: its screen, its pty, and the view that shows it, if one does.
+/// One terminal: its screen, its pty, and the view that shows it, if one does.
 struct TerminalSession {
 	std::unique_ptr<TerminalModel> model; ///< The screen and scrollback.
 	std::string service;                  ///< The service its program runs on (the first view's `service`).
@@ -40,14 +40,14 @@ struct TerminalSession {
 	std::string pendingInput;             ///< Typed before the pty was open, at most mostPendingOutput bytes.
 };
 
-/// @brief The open terminals, by id. Main thread only; the engine owns it, and the views share it.
+/// The open terminals, by id. Main thread only; the engine owns it, and the views share it.
 class TerminalSessions final : public std::enable_shared_from_this<TerminalSessions> {
 public:
-	/// @brief No terminals yet.
+	/// No terminals yet.
 	/// @param calls The engine's service calls: their services run the programs, their executor (the main thread's)
 	/// takes the programs' output; without one no program starts.
 	explicit TerminalSessions(ServiceCalls& calls) : calls_(&calls) {}
-	/// @brief Ends every program.
+	/// Ends every program.
 	~TerminalSessions() {
 		for(auto& [id, session] : sessions_) session->stop.request_stop();
 	}
@@ -59,7 +59,7 @@ public:
 	TerminalSession* attach(const std::string& id, const std::string& service, TerminalView& view, int rows,
 	                        int columns);
 	void detach(const std::string& id, const TerminalView& view) noexcept;
-	/// @brief A session.
+	/// A session.
 	/// @param id Its id.
 	/// @return It, or nullptr.
 	[[nodiscard]] TerminalSession* find(const std::string& id) noexcept {

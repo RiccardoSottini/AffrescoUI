@@ -1,5 +1,5 @@
 /// @file
-/// @brief audio::Engine: the miniaudio device (or none), the mix, and the thread that posts the voices' events.
+/// audio::Engine: the miniaudio device (or none), the mix, and the thread that posts the voices' events.
 
 #include "Shared.hpp"
 
@@ -93,15 +93,15 @@ void Shared::gather() {
 
 namespace {
 
-/// @brief A reader that has nothing: what a voice keeps once its engine is gone.
+/// A reader that has nothing: what a voice keeps once its engine is gone.
 class ClosedReader final : public Reader {
 public:
-	/// @brief Nothing more.
+	/// Nothing more.
 	/// @return 0 frames, at the end.
 	ReadResult read(float* /*out*/, std::size_t /*frames*/) override { return {0, ReadStatus::End}; }
 };
 
-/// @brief miniaudio's data callback: mixes the engine's voices into the device's buffer.
+/// miniaudio's data callback: mixes the engine's voices into the device's buffer.
 /// @param device The device; its user data is the engine's state.
 /// @param output Room for frames, in the engine's format.
 /// @param input Unused (playback only).
@@ -115,7 +115,7 @@ void mixInto(ma_device* device, void* output, const void* input, ma_uint32 frame
 
 } // namespace detail
 
-/// @brief The output: a miniaudio context and device (System or Null), and the thread that gathers events.
+/// The output: a miniaudio context and device (System or Null), and the thread that gathers events.
 struct Engine::Device {
 	Output output = Output::Manual; ///< See Engine::output().
 	std::string name = "manual";    ///< See Engine::deviceName().
@@ -130,7 +130,7 @@ struct Engine::Device {
 	Device& operator=(const Device&) = delete;
 	Device(Device&&) = delete;
 	Device& operator=(Device&&) = delete;
-	/// @brief Stops the device, then the event thread.
+	/// Stops the device, then the event thread.
 	~Device() {
 		close();
 		if(events.joinable()) {
@@ -143,7 +143,7 @@ struct Engine::Device {
 		}
 	}
 
-	/// @brief Stops and closes the device, if open.
+	/// Stops and closes the device, if open.
 	void close() noexcept {
 		if(device) ma_device_uninit(device.get());
 		device.reset();
@@ -151,7 +151,7 @@ struct Engine::Device {
 		context.reset();
 	}
 
-	/// @brief Opens and starts a device.
+	/// Opens and starts a device.
 	/// @param state The engine's state: its format is set to the device's.
 	/// @param options The engine's options.
 	/// @param null The null backend, else the system's.
@@ -193,7 +193,7 @@ struct Engine::Device {
 		return {};
 	}
 
-	/// @brief Starts the thread that gathers events while any voice exists.
+	/// Starts the thread that gathers events while any voice exists.
 	/// @param state The engine's state.
 	/// @param interval How often.
 	void startEvents(detail::Shared& state, std::chrono::milliseconds interval) {

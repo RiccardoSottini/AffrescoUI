@@ -1,5 +1,5 @@
 /// @file
-/// @brief SignIn (SignIn.hpp): the providers, their states and tokens, the browser flow and refresh. The device flow
+/// SignIn (SignIn.hpp): the providers, their states and tokens, the browser flow and refresh. The device flow
 /// is in OAuthDevice.cpp.
 
 #include "oauth/OAuthSignIn.hpp"
@@ -13,20 +13,20 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief The seconds since the epoch of a time.
+/// The seconds since the epoch of a time.
 /// @param time The time.
 /// @return The seconds.
 long long epochSeconds(std::chrono::system_clock::time_point time) {
 	return std::chrono::duration_cast<std::chrono::seconds>(time.time_since_epoch()).count();
 }
 
-/// @brief A sign-in an earlier run kept.
+/// A sign-in an earlier run kept.
 struct Kept {
 	std::string refreshToken; ///< Its refresh token.
 	std::string account;      ///< The account it named.
 };
 
-/// @brief A provider's whole declaration, which a kept sign-in is bound to: its flow, endpoints, client, scopes, issuer
+/// A provider's whole declaration, which a kept sign-in is bound to: its flow, endpoints, client, scopes, issuer
 /// and the place its tokens go.
 /// @param provider The provider.
 /// @return It, as JSON.
@@ -36,7 +36,7 @@ json declarationOf(const identity::Provider& provider) {
 	        {"issuer", provider.issuer},     {"sentTo", provider.sentTo}};
 }
 
-/// @brief Reads the sign-in an earlier run kept, if it was with the same provider, declared the same way: another
+/// Reads the sign-in an earlier run kept, if it was with the same provider, declared the same way: another
 /// screen that names the same token endpoint and client but sends the tokens elsewhere, or asks other scopes, signs in
 /// again.
 /// @param store Where it was kept.

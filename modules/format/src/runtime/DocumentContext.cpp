@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::DocumentContext: colours, fonts, the theme, the globals, computed values and navigation.
+/// format::DocumentContext: colours, fonts, the theme, the globals, computed values and navigation.
 
 #include "DocumentContext.hpp"
 #include "Engine.hpp"
@@ -18,7 +18,7 @@ namespace {
 
 constexpr std::size_t fallbackLimit = 8; ///< Fallback fonts one font may name.
 
-/// @brief Reads a font's "fallback": the files of the fonts it names, in order. A fallback's own fallbacks are not
+/// Reads a font's "fallback": the files of the fonts it names, in order. A fallback's own fallbacks are not
 /// followed, and its size is not used: its glyphs are drawn at the size of the font that names it.
 /// @param fonts The "fonts" section.
 /// @param font The font's entry.
@@ -46,7 +46,7 @@ std::vector<std::filesystem::path> fallbackFiles(const json& fonts, const json& 
 	return files;
 }
 
-/// @brief Reads a font's "size": a number, or "@name" of a number token (in the base theme: fonts don't switch).
+/// Reads a font's "size": a number, or "@name" of a number token (in the base theme: fonts don't switch).
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @param tokens The number tokens.
@@ -61,7 +61,7 @@ float fontSize(const json& value, const std::string& path, const NumberTable& to
 	return number(value, path);
 }
 
-/// @brief Reads a hex colour.
+/// Reads a hex colour.
 /// @param hex The value.
 /// @param at Its place, for errors.
 /// @return The colour.

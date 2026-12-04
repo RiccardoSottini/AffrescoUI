@@ -1,5 +1,5 @@
 /// @file
-/// @brief A small PNG decoder (RFC 2083) with its own inflate (RFC 1950 and 1951), after zlib's "puff": canonical
+/// A small PNG decoder (RFC 2083) with its own inflate (RFC 1950 and 1951), after zlib's "puff": canonical
 /// Huffman codes, decoded through a lookup table for codes of up to 10 bits and bit by bit for the rest. The rendering
 /// check decodes every golden image, so speed matters; every refusal and its message is the bit-by-bit decoder's,
 /// which the `png` fuzz target keeps as its reference (tests/fuzz/PngReference.hpp) and compares with.
@@ -16,7 +16,7 @@ namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief Why a stream or file can't be read; caught at the boundary and turned into an error message.
+/// Why a stream or file can't be read; caught at the boundary and turned into an error message.
 class Malformed : public std::runtime_error {
 public:
 	using std::runtime_error::runtime_error;
@@ -26,30 +26,30 @@ constexpr int maxCodeLength = 15;     ///< Deflate's longest Huffman code.
 constexpr int lengthSymbols = 286;    ///< Literal/length symbols deflate can use (0-285).
 constexpr int distanceSymbols = 30;   ///< Distance symbols deflate can use (0-29).
 
-/// @brief Base lengths of length symbols 257-285 (RFC 1951, 3.2.5).
+/// Base lengths of length symbols 257-285 (RFC 1951, 3.2.5).
 constexpr std::array<int, 29> lengthBase = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
                                             31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258};
-/// @brief Extra bits of length symbols 257-285.
+/// Extra bits of length symbols 257-285.
 constexpr std::array<int, 29> lengthExtra = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
                                              2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
-/// @brief Base distances of distance symbols 0-29.
+/// Base distances of distance symbols 0-29.
 constexpr std::array<int, 30> distanceBase = {1,   2,   3,   4,   5,   7,    9,    13,   17,   25,   33,   49,   65,    97,    129,
                                               193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
-/// @brief Extra bits of distance symbols 0-29.
+/// Extra bits of distance symbols 0-29.
 constexpr std::array<int, 30> distanceExtra = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                                6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
-/// @brief The order code length code lengths come in (RFC 1951, 3.2.7).
+/// The order code length code lengths come in (RFC 1951, 3.2.7).
 constexpr std::array<int, 19> codeLengthOrder = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
 
-/// @brief Reads a stream least significant bit first, as deflate packs it, through a 64-bit buffer refilled by bytes.
+/// Reads a stream least significant bit first, as deflate packs it, through a 64-bit buffer refilled by bytes.
 /// Bits past the ones counted are either zero or the stream's own next bits, so looking ahead never invents a bit.
 class Bits {
 public:
-	/// @brief Reads from bytes.
+	/// Reads from bytes.
 	/// @param bytes The stream; must outlive the reader.
 	explicit Bits(std::span<const std::uint8_t> bytes) : bytes_(bytes) {}
 
-	/// @brief Fills the buffer with as many whole bytes as fit (at least 57 bits unless the stream ends first).
+	/// Fills the buffer with as many whole bytes as fit (at least 57 bits unless the stream ends first).
 	void refill() noexcept {
 		if(bytes_.size() - next_ >= 8) {
 			// One 8-byte load: the bytes that don't fully fit are loaded again by the next refill, at the same places.
@@ -64,22 +64,22 @@ public:
 			buffer_ |= std::uint64_t{bytes_[next_]} << count_;
 	}
 
-	/// @brief The bits ahead, the next one in the lowest bit; only the lowest available() are counted.
+	/// The bits ahead, the next one in the lowest bit; only the lowest available() are counted.
 	/// @return The buffer.
 	[[nodiscard]] std::uint64_t peek() const noexcept { return buffer_; }
 
-	/// @brief How many bits the buffer holds now.
+	/// How many bits the buffer holds now.
 	/// @return The count.
 	[[nodiscard]] unsigned available() const noexcept { return count_; }
 
-	/// @brief Consumes bits already in the buffer.
+	/// Consumes bits already in the buffer.
 	/// @param count How many, at most available().
 	void drop(unsigned count) noexcept {
 		buffer_ >>= count;
 		count_ -= count;
 	}
 
-	/// @brief Reads a number of bits.
+	/// Reads a number of bits.
 	/// @param count How many, up to 16.
 	/// @return Them, the first read in the lowest bit.
 	/// @throws Malformed If the stream ends first.
@@ -92,14 +92,14 @@ public:
 		return value;
 	}
 
-	/// @brief Skips to the next whole byte, as a stored block starts.
+	/// Skips to the next whole byte, as a stored block starts.
 	void alignToByte() noexcept { drop(count_ % 8); }
 
-	/// @brief The whole bytes left, from the next one; only after alignToByte().
+	/// The whole bytes left, from the next one; only after alignToByte().
 	/// @return Them.
 	[[nodiscard]] std::span<const std::uint8_t> rest() const noexcept { return bytes_.subspan(next_ - count_ / 8); }
 
-	/// @brief Skips whole bytes; only after alignToByte().
+	/// Skips whole bytes; only after alignToByte().
 	/// @param count How many, at most rest().size().
 	void skip(std::size_t count) noexcept {
 		next_ = next_ - count_ / 8 + count;
@@ -107,7 +107,7 @@ public:
 		count_ = 0;
 	}
 
-	/// @brief The stream's size.
+	/// The stream's size.
 	/// @return In bytes.
 	[[nodiscard]] std::size_t size() const noexcept { return bytes_.size(); }
 
@@ -118,11 +118,11 @@ private:
 	std::size_t next_ = 0;                ///< The next byte to load.
 };
 
-/// @brief A canonical Huffman code: a table that decodes the codes of up to tableBits bits in one lookup, and how many
+/// A canonical Huffman code: a table that decodes the codes of up to tableBits bits in one lookup, and how many
 /// codes each length has with the symbols in code order, for the longer codes and the stream's last bits.
 class Huffman {
 public:
-	/// @brief Builds the code from each symbol's code length.
+	/// Builds the code from each symbol's code length.
 	/// @param lengths 0 (unused) to 15, per symbol.
 	/// @throws Malformed If the lengths overfill the code space.
 	explicit Huffman(std::span<const int> lengths) : symbols_(lengths.size()) {
@@ -142,7 +142,7 @@ public:
 		fillTable(lengths);
 	}
 
-	/// @brief Reads one symbol.
+	/// Reads one symbol.
 	/// @param bits The stream.
 	/// @return The symbol.
 	/// @throws Malformed If no code matches, or the stream ends first.
@@ -158,13 +158,13 @@ private:
 	static constexpr unsigned tableBits = 10;                             ///< The longest code one lookup decodes.
 	static constexpr std::size_t tableSize = std::size_t{1} << tableBits; ///< Entries in the table.
 
-	/// @brief What a table entry decodes to.
+	/// What a table entry decodes to.
 	struct Entry {
 		std::uint16_t symbol = 0; ///< The symbol.
 		std::uint8_t length = 0;  ///< Its code's length; 0 when the code is longer than tableBits, or none.
 	};
 
-	/// @brief Gives every code of up to tableBits bits its entries: one for each value of the bits after it. Codes are
+	/// Gives every code of up to tableBits bits its entries: one for each value of the bits after it. Codes are
 	/// numbered as the canonical walk numbers them, and reversed, since the stream sends a code's first bit lowest.
 	/// @param lengths Each symbol's code length.
 	void fillTable(std::span<const int> lengths) noexcept {
@@ -183,7 +183,7 @@ private:
 		}
 	}
 
-	/// @brief Reads one symbol a bit at a time: the codes longer than the table's, a code the table doesn't have, and
+	/// Reads one symbol a bit at a time: the codes longer than the table's, a code the table doesn't have, and
 	/// the stream's last bits. Fails as a bit-by-bit reader would: at the first bit the stream lacks, or after 15 bits.
 	/// @param bits The stream, refilled.
 	/// @return The symbol.
@@ -211,10 +211,10 @@ private:
 	std::array<Entry, tableSize> table_{};        ///< The codes of up to tableBits bits, by the bits that start them.
 };
 
-/// @brief Inflates deflate blocks into a buffer of a known size.
+/// Inflates deflate blocks into a buffer of a known size.
 class Inflater {
 public:
-	/// @brief Reads a stream.
+	/// Reads a stream.
 	/// @param bits The deflate data.
 	/// @param expected The size the output must have.
 	Inflater(Bits& bits, std::size_t expected) : bits_(bits), expected_(expected) {
@@ -223,7 +223,7 @@ public:
 		out_.resize(bits.size() >= expected / mostPerByte ? expected : bits.size() * mostPerByte);
 	}
 
-	/// @brief Inflates every block.
+	/// Inflates every block.
 	/// @return The output.
 	/// @throws Malformed If the data is malformed or gives another size.
 	std::vector<std::uint8_t> run() {
@@ -245,7 +245,7 @@ public:
 private:
 	static constexpr std::size_t mostPerByte = 1032; ///< The most output one byte of deflate data can give.
 
-	/// @brief Makes room for more output, never past the expected size.
+	/// Makes room for more output, never past the expected size.
 	/// @param count How many bytes.
 	/// @return Where they go.
 	/// @throws Malformed If they would go past the expected size.
@@ -257,7 +257,7 @@ private:
 		return out_.data() + written_;
 	}
 
-	/// @brief An uncompressed block.
+	/// An uncompressed block.
 	void stored() {
 		bits_.alignToByte();
 		const int lengthLow = bits_.read(8);
@@ -276,7 +276,7 @@ private:
 		bits_.skip(size);
 	}
 
-	/// @brief A block with deflate's fixed codes.
+	/// A block with deflate's fixed codes.
 	void fixed() {
 		static const std::pair<Huffman, Huffman> fixedCodes = [] {
 			std::array<int, 288> lengths{};
@@ -291,7 +291,7 @@ private:
 		codes(fixedCodes.first, fixedCodes.second);
 	}
 
-	/// @brief A block with its own codes, which come first, themselves Huffman-coded.
+	/// A block with its own codes, which come first, themselves Huffman-coded.
 	void dynamic() {
 		const int literals = bits_.read(5) + 257, distances = bits_.read(5) + 1, codeLengths = bits_.read(4) + 4;
 		if(literals > lengthSymbols || distances > distanceSymbols) throw Malformed("a block with too many codes");
@@ -307,7 +307,7 @@ private:
 		codes(literal, distance);
 	}
 
-	/// @brief Reads a block's code lengths, which repeat themselves with the symbols 16 to 18.
+	/// Reads a block's code lengths, which repeat themselves with the symbols 16 to 18.
 	/// @param lengthCode The code they are written in.
 	/// @param total How many there are: the literal/length codes', then the distance codes'.
 	/// @return The code lengths.
@@ -330,7 +330,7 @@ private:
 		return lengths;
 	}
 
-	/// @brief Decodes literals and back-references until the end of the block.
+	/// Decodes literals and back-references until the end of the block.
 	/// @param literal The literal/length code.
 	/// @param distance The distance code.
 	void codes(const Huffman& literal, const Huffman& distance) {
@@ -352,7 +352,7 @@ private:
 		}
 	}
 
-	/// @brief Repeats output that came before: in one copy when the two don't overlap, else a byte at a time, as each
+	/// Repeats output that came before: in one copy when the two don't overlap, else a byte at a time, as each
 	/// byte copied may be one the reference itself wrote.
 	/// @param back How far back it starts, at most the output so far.
 	/// @param length How many bytes.
@@ -373,7 +373,7 @@ private:
 	std::size_t written_ = 0;       ///< How many bytes of out_ are output.
 };
 
-/// @brief Reads a big-endian 32-bit number (PNG's and zlib's order).
+/// Reads a big-endian 32-bit number (PNG's and zlib's order).
 /// @param bytes At least 4 bytes.
 /// @return The number.
 std::uint32_t bigEndian(std::span<const std::uint8_t> bytes) {
@@ -381,7 +381,7 @@ std::uint32_t bigEndian(std::span<const std::uint8_t> bytes) {
 	       std::uint32_t{bytes[3]};
 }
 
-/// @brief The Adler-32 checksum that ends a zlib stream.
+/// The Adler-32 checksum that ends a zlib stream.
 /// @param data The data.
 /// @return Its checksum.
 std::uint32_t adler32(std::span<const std::uint8_t> data) {
@@ -400,7 +400,7 @@ std::uint32_t adler32(std::span<const std::uint8_t> data) {
 	return (b << 16) | a;
 }
 
-/// @brief Paeth's predictor (PNG filter 4).
+/// Paeth's predictor (PNG filter 4).
 /// @param left The byte to the left.
 /// @param up The byte above.
 /// @param corner The byte above to the left.
@@ -412,7 +412,7 @@ int paeth(int left, int up, int corner) {
 	return toUp <= toCorner ? up : corner;
 }
 
-/// @brief Undoes one row's filter, in place: each byte is a difference from what the filter predicts from the
+/// Undoes one row's filter, in place: each byte is a difference from what the filter predicts from the
 /// bytes before it (the pixel to the left, the one above, and the one above the left one, 0 outside the image).
 /// @param filter The row's filter: 0 None, 1 Sub, 2 Up, 3 Average, 4 Paeth.
 /// @param row The row, without its filter byte.
@@ -441,7 +441,7 @@ void unfilterRow(int filter, std::span<std::uint8_t> row, std::span<const std::u
 	}
 }
 
-/// @brief Undoes the row filters, in place.
+/// Undoes the row filters, in place.
 /// @param data The rows, each after its filter byte.
 /// @param stride Bytes per row, without the filter byte.
 /// @param channels Bytes per pixel.
@@ -460,14 +460,14 @@ void unfilter(std::vector<std::uint8_t>& data, std::size_t stride, std::size_t c
 	}
 }
 
-/// @brief What a PNG's chunks say: its header's numbers and its compressed image data.
+/// What a PNG's chunks say: its header's numbers and its compressed image data.
 struct Chunks {
 	std::uint32_t width = 0, height = 0; ///< In pixels.
 	std::size_t channels = 0;            ///< 3 (RGB) or 4 (RGBA).
 	std::vector<std::uint8_t> data;      ///< The IDAT chunks, joined.
 };
 
-/// @brief Reads a PNG's header chunk (IHDR) into its numbers.
+/// Reads a PNG's header chunk (IHDR) into its numbers.
 /// @param body The chunk's data.
 /// @param chunks Receives the size and the channels.
 /// @throws Malformed If it isn't an 8-bit RGB or RGBA image without interlacing.
@@ -481,7 +481,7 @@ void readHeader(std::span<const std::uint8_t> body, Chunks& chunks) {
 	chunks.channels = body[9] == 2 ? 3 : 4;
 }
 
-/// @brief Checks a picture's size against the pixel limit.
+/// Checks a picture's size against the pixel limit.
 /// @param chunks Its header.
 /// @throws Malformed If a side is 0, or it has more pixels than the limit.
 void checkSize(const Chunks& chunks) {
@@ -492,7 +492,7 @@ void checkSize(const Chunks& chunks) {
 		                " pixels, more than " + std::to_string(maxPicturePixels));
 }
 
-/// @brief Reads a PNG's chunks.
+/// Reads a PNG's chunks.
 /// @param file The file.
 /// @return Its header and image data.
 /// @throws Malformed If it isn't a PNG of the kind decodePng() reads.
@@ -519,7 +519,7 @@ Chunks readChunks(std::span<const std::uint8_t> file) {
 	return chunks;
 }
 
-/// @brief Decompresses a zlib stream, throwing.
+/// Decompresses a zlib stream, throwing.
 /// @param stream The stream.
 /// @param expected The size it must give.
 /// @return The bytes.

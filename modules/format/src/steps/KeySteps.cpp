@@ -1,5 +1,5 @@
 /// @file
-/// @brief The step that presses keys for the user, as a keyboard sends them: press.
+/// The step that presses keys for the user, as a keyboard sends them: press.
 
 #include "Engine.hpp"
 #include "Shortcuts.hpp"
@@ -18,7 +18,7 @@ namespace {
 constexpr std::size_t maxTimes = 1000;    ///< The most times a press repeats.
 constexpr std::size_t maxPresses = 10000; ///< The most presses one step sends, its chord times "times".
 
-/// @brief "press": a chord ("ctrl+x ctrl+s"), each press sent to the panel as the keyboard would, "times" over.
+/// "press": a chord ("ctrl+x ctrl+s"), each press sent to the panel as the keyboard would, "times" over.
 /// Bindings don't hear these presses, so a binding can press the keys it stands for without running itself.
 /// @param s The step.
 void press(const Running& s) {
@@ -49,7 +49,7 @@ void press(const Running& s) {
 		for(const KeyEvent& event : presses) engine.events.press(*panel, event, typedBy(event));
 }
 
-/// @brief Runs a key step.
+/// Runs a key step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runKeyStep(const Running& s) {

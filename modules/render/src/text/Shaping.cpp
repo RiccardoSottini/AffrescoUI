@@ -1,5 +1,5 @@
 /// @file
-/// @brief Font::Data's shaping: text split into runs of one face and one script, each shaped by HarfBuzz, cached
+/// Font::Data's shaping: text split into runs of one face and one script, each shaped by HarfBuzz, cached
 /// by word and by line.
 
 #include "font/FontData.hpp"
@@ -14,14 +14,14 @@ namespace {
 
 constexpr char32_t variationSelectorEmoji = 0xFE0F; ///< Asks for the colour (emoji) form of the character before.
 
-/// @brief Whether a script is one of its own, rather than shared (Common: digits, punctuation, emoji) or taken from
+/// Whether a script is one of its own, rather than shared (Common: digits, punctuation, emoji) or taken from
 /// the character before (Inherited: marks).
 /// @param script The script.
 bool isOwnScript(hb_script_t script) noexcept {
 	return script != HB_SCRIPT_COMMON && script != HB_SCRIPT_INHERITED && script != HB_SCRIPT_UNKNOWN;
 }
 
-/// @brief Whether a character belongs to the cluster before it, whichever face has it: marks, joiners and variation
+/// Whether a character belongs to the cluster before it, whichever face has it: marks, joiners and variation
 /// selectors.
 /// @param unicode HarfBuzz's Unicode data.
 /// @param codepoint The character.
@@ -38,7 +38,7 @@ bool joinsPrevious(hb_unicode_funcs_t* unicode, char32_t codepoint) noexcept {
 	}
 }
 
-/// @brief Whether a text has a character of a right-to-left script.
+/// Whether a text has a character of a right-to-left script.
 /// @param unicode HarfBuzz's Unicode data.
 /// @param text The text.
 bool hasRightToLeft(hb_unicode_funcs_t* unicode, std::u32string_view text) noexcept {
@@ -49,14 +49,14 @@ bool hasRightToLeft(hb_unicode_funcs_t* unicode, std::u32string_view text) noexc
 	});
 }
 
-/// @brief Whether a character is a decimal digit, in any script (0-9, Arabic-Indic, ...).
+/// Whether a character is a decimal digit, in any script (0-9, Arabic-Indic, ...).
 /// @param unicode HarfBuzz's Unicode data.
 /// @param codepoint The character.
 bool isDigit(hb_unicode_funcs_t* unicode, char32_t codepoint) noexcept {
 	return hb_unicode_general_category(unicode, codepoint) == HB_UNICODE_GENERAL_CATEGORY_DECIMAL_NUMBER;
 }
 
-/// @brief Whether a character goes on a number: a digit, or a separator between two digits (1,234.5; 12:30; ١٢٫٥).
+/// Whether a character goes on a number: a digit, or a separator between two digits (1,234.5; 12:30; ١٢٫٥).
 /// @param unicode HarfBuzz's Unicode data.
 /// @param text The text.
 /// @param index The character's place, after the number's first digit.
@@ -66,7 +66,7 @@ bool continuesNumber(hb_unicode_funcs_t* unicode, std::u32string_view text, std:
 	return separators.contains(text[index]) && index + 1 < text.size() && isDigit(unicode, text[index + 1]);
 }
 
-/// @brief Empties shaped text and sizes it for a text.
+/// Empties shaped text and sizes it for a text.
 /// @param shaped The shaped text.
 /// @param length The text's code points.
 void reset(Font::ShapedText& shaped, std::size_t length) {
@@ -76,7 +76,7 @@ void reset(Font::ShapedText& shaped, std::size_t length) {
 	shaped.width = 0.0f;
 }
 
-/// @brief The level of a strong or neutral run: left to right is raised to 2 in a right-to-left line (I1, I2).
+/// The level of a strong or neutral run: left to right is raised to 2 in a right-to-left line (I1, I2).
 /// @param rightToLeft Whether the run goes right to left.
 /// @param base Whether the line does.
 std::uint8_t levelOf(bool rightToLeft, bool base) noexcept {

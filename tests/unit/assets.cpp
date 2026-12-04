@@ -1,5 +1,5 @@
 /// @file
-/// @brief Assets, run steps and attachments (VERSION_CONTROL.md, "Assets"): assets stored, addressed and checked in
+/// Assets, run steps and attachments (VERSION_CONTROL.md, "Assets"): assets stored, addressed and checked in
 /// the history, reverted and restored; "asset:" read by image nodes, sounds and the image step; "run" only when a
 /// proposal is merged; attachments from the file dialog and drops; the review rules (only the person accepts, whatever
 /// the rules, mode or grants say); and the bounds on names, types and sizes. Every file here is made by the test: an
@@ -33,13 +33,13 @@ namespace audio = affresco::audio;
 
 namespace {
 
-/// @brief A picture an agent could write: a moon over the sea, at night.
+/// A picture an agent could write: a moon over the sea, at night.
 constexpr const char* moonSea =
     R"(<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">)"
     R"(<rect width="40" height="30" fill="#0b1640"/><circle cx="28" cy="8" r="5" fill="#f4f1c9"/>)"
     R"(<rect y="20" width="40" height="10" fill="#123a6b"/></svg>)";
 
-/// @brief A tenth of a second of a 440 Hz tone, as a WAV file's bytes.
+/// A tenth of a second of a 440 Hz tone, as a WAV file's bytes.
 /// @return The bytes.
 std::string toneWav() {
 	const std::vector<std::uint8_t> bytes =
@@ -47,7 +47,7 @@ std::string toneWav() {
 	return {bytes.begin(), bytes.end()};
 }
 
-/// @brief Base64 of bytes (RFC 4648, padded).
+/// Base64 of bytes (RFC 4648, padded).
 /// @param bytes The bytes.
 /// @return The text.
 std::string base64(const std::string& bytes) {
@@ -65,7 +65,7 @@ std::string base64(const std::string& bytes) {
 	return text;
 }
 
-/// @brief A screen with an image node, a sound and an image to edit, under permission rules.
+/// A screen with an image node, a sound and an image to edit, under permission rules.
 /// @return The document.
 json assetScreen() {
 	json screen = affresco::test::permissionsScreen();
@@ -74,7 +74,7 @@ json assetScreen() {
 	return screen;
 }
 
-/// @brief A revision bringing the SVG.
+/// A revision bringing the SVG.
 /// @param author Its author.
 /// @return It.
 json svgRevision(const std::string& author) {
@@ -83,7 +83,7 @@ json svgRevision(const std::string& author) {
 	        {"assets", json::array({{{"name", "moon-sea.svg"}, {"type", "image/svg+xml"}, {"text", moonSea}}})}};
 }
 
-/// @brief The error a revision's assets give, or "".
+/// The error a revision's assets give, or "".
 /// @param assets The revision's assets.
 /// @return The error.
 std::string assetError(const json& assets) {

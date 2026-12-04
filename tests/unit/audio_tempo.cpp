@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tempo (examples/tempo) on a Manual audio engine: a song that names a sound of its own plays it instead of
+/// Tempo (examples/tempo) on a Manual audio engine: a song that names a sound of its own plays it instead of
 /// the beat, and the next song without one goes back to the beat. The song's sound is a tone here, standing in for
 /// the `asset:` file a reviewed proposal links (the asset store is the library's, tested with it). Songs are records
 /// of the data layer (the `playlists` model), so a song's sound is a field the proposal's run-once `update` writes.
@@ -24,7 +24,7 @@ namespace audio = affresco::audio;
 
 namespace {
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value, or null.
@@ -32,7 +32,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).value(json::json_pointer(pointer), json());
 }
 
-/// @brief Tempo's folder: a program (RFC 0005), whose lisp folder is its source.
+/// Tempo's folder: a program (RFC 0005), whose lisp folder is its source.
 /// @return The folder.
 std::filesystem::path tempoFolder() { return std::filesystem::path(AFFRESCOUI_EXAMPLES_ASSETS) / "tempo" / "lisp"; }
 

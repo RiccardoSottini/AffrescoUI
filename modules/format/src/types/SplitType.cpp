@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "split" node type: a Split, its axis, minimum sizes and sashes, and its sizes as its value.
+/// The "split" node type: a Split, its axis, minimum sizes and sashes, and its sizes as its value.
 
 #include "NodeKeys.hpp"
 #include "TypeRegistry.hpp"
@@ -21,7 +21,7 @@ namespace {
 constexpr std::size_t maxPanes = 1000;    ///< The most sizes a split reads (untrusted input).
 constexpr double maxPixels = 1'000'000.0; ///< The largest size or sash a split takes.
 
-/// @brief Reads a list of pixel sizes, or one number for every pane.
+/// Reads a list of pixel sizes, or one number for every pane.
 /// @param value An array of numbers, or a number.
 /// @param path Its place, for errors.
 /// @return The sizes, each within 0 to maxPixels (at most maxPanes).
@@ -39,7 +39,7 @@ std::vector<float> pixels(const json& value, const std::string& path) {
 	return sizes;
 }
 
-/// @brief Sets a split's axis, default and minimum sizes and its sashes: those the node gives, the defaults for the
+/// Sets a split's axis, default and minimum sizes and its sashes: those the node gives, the defaults for the
 /// others.
 /// @param panel The panel, a Split.
 /// @param values Its direction, defaultSizes, minSize, sashSize, sashColor and sashActiveColor, if given.
@@ -65,7 +65,7 @@ void applySplit(Panel& panel, const json& values, const PropertyReader& reader, 
 	               colorOr("sashActiveColor", colors::accent));
 }
 
-/// @brief Shows a split's sizes: its bound value, else "value"; nothing (or not a list) keeps the defaults.
+/// Shows a split's sizes: its bound value, else "value"; nothing (or not a list) keeps the defaults.
 /// Its last text is not used: a split shows sizes.
 /// @param panel The panel, a Split.
 /// @param bound The bound state value, or nullptr.
@@ -82,7 +82,7 @@ void showSizes(Panel& panel, const json* bound, const json& properties, std::opt
 	split->setSizes(std::move(sizes));
 }
 
-/// @brief Reports sizes the user picked, as whole pixels.
+/// Reports sizes the user picked, as whole pixels.
 /// @param panel The panel, a Split.
 /// @param changed Gets the sizes.
 /// @return The connection.
@@ -96,7 +96,7 @@ Connection listenToSplit(Panel& panel, std::function<void(const json&)> changed)
 	});
 }
 
-/// @brief Disconnects listenToSplit().
+/// Disconnects listenToSplit().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToSplit(Panel& panel, Connection connection) {

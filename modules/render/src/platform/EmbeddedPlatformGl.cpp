@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::SavedState and gl::EmbeddedTarget: the OpenGL side of an embedding. What the library changes in the
+/// gl::SavedState and gl::EmbeddedTarget: the OpenGL side of an embedding. What the library changes in the
 /// host's context is saved first and restored after; its frames go into a texture of its own, drawn over the host's
 /// framebuffer with premultiplied alpha.
 
@@ -15,7 +15,7 @@ namespace affresco::gl {
 
 namespace {
 
-/// @brief A triangle that covers the viewport, its corners from gl_VertexID, and the texture's coordinates. After
+/// A triangle that covers the viewport, its corners from gl_VertexID, and the texture's coordinates. After
 /// shaderPrelude(), like every shader, so that it compiles on OpenGL ES too.
 constexpr const char* compositeVertex = R"(out vec2 coordinates;
 void main() {
@@ -25,14 +25,14 @@ void main() {
 }
 )";
 
-/// @brief Samples the texture as it is: its colours are already multiplied by alpha.
+/// Samples the texture as it is: its colours are already multiplied by alpha.
 constexpr const char* compositeFragment = R"(in vec2 coordinates;
 uniform sampler2D picture;
 out vec4 color;
 void main() { color = texture(picture, coordinates); }
 )";
 
-/// @brief Enables or disables a capability.
+/// Enables or disables a capability.
 /// @param capability The capability.
 /// @param enabled Whether it is enabled.
 void setEnabled(GLenum capability, GLboolean enabled) {
@@ -40,7 +40,7 @@ void setEnabled(GLenum capability, GLboolean enabled) {
 	else glDisable(capability);
 }
 
-/// @brief Reads one integer of state.
+/// Reads one integer of state.
 /// @param name The state's name.
 /// @return Its value.
 GLint integer(GLenum name) noexcept {

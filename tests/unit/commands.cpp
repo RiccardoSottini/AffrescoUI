@@ -1,5 +1,5 @@
 /// @file
-/// @brief Commands and keybindings (src/Contributions.hpp, the runtime's key resolution): bindings with "when",
+/// Commands and keybindings (src/Contributions.hpp, the runtime's key resolution): bindings with "when",
 /// lists of bindings, chords, enablement, and the context, commands and keybindings variables; and what the checker
 /// finds in "keys".
 
@@ -21,7 +21,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Presses a key with Control held, as the user would.
+/// Presses a key with Control held, as the user would.
 /// @param window The window.
 /// @param key The key.
 void pressControl(affresco::Window& window, affresco::Key key) {
@@ -29,7 +29,7 @@ void pressControl(affresco::Window& window, affresco::Key key) {
 	window.routeKey({key, 0, affresco::Action::Release, {0x0002}});
 }
 
-/// @brief Presses a key with no modifier.
+/// Presses a key with no modifier.
 /// @param window The window.
 /// @param key The key.
 void press(affresco::Window& window, affresco::Key key) {
@@ -37,7 +37,7 @@ void press(affresco::Window& window, affresco::Key key) {
 	window.routeKey({key, 0, affresco::Action::Release, {}});
 }
 
-/// @brief A screen with commands and keys, built on a headless window.
+/// A screen with commands and keys, built on a headless window.
 /// @param keys The document's "keys".
 /// @return The screen's document.
 std::string document(const std::string& keys) {
@@ -59,12 +59,12 @@ std::string document(const std::string& keys) {
 	})json";
 }
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief The checker's findings on a document, one line each.
+/// The checker's findings on a document, one line each.
 /// @param document The document.
 /// @return The lines.
 std::vector<std::string> findings(const json& document) {
@@ -76,7 +76,7 @@ std::vector<std::string> findings(const json& document) {
 	return lines;
 }
 
-/// @brief Whether any line contains a text.
+/// Whether any line contains a text.
 /// @param lines The lines.
 /// @param text The text.
 /// @return true if one does.

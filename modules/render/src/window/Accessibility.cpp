@@ -1,5 +1,5 @@
 /// @file
-/// @brief The accessibility tree (affresco/render/Accessibility.hpp): roles, names, values, states and actions read
+/// The accessibility tree (affresco/render/Accessibility.hpp): roles, names, values, states and actions read
 /// from the panels, and the actions an assistive technology asks for.
 
 #include "affresco/render/Accessibility.hpp"
@@ -19,16 +19,16 @@ namespace affresco {
 
 namespace {
 
-/// @brief The roles a person presses, which also take the focus.
+/// The roles a person presses, which also take the focus.
 constexpr std::array<std::string_view, 11> pressableRoles{
     "button", "checkbox", "switch", "tab", "treeitem", "menuitem", "link", "option", "radio", "combobox", "listitem"};
 
-/// @brief Whether a panel's role is one whose text is its value, not its name.
+/// Whether a panel's role is one whose text is its value, not its name.
 /// @param role The role.
 /// @return Whether it is.
 bool holdsValue(std::string_view role) { return role == "textbox" || role == "slider"; }
 
-/// @brief Appends the texts of the shown labels under a panel, separated by spaces.
+/// Appends the texts of the shown labels under a panel, separated by spaces.
 /// @param panel The panel.
 /// @param out Where to append.
 void appendTexts(const Panel& panel, std::string& out) {
@@ -46,7 +46,7 @@ void appendTexts(const Panel& panel, std::string& out) {
 	}
 }
 
-/// @brief Cuts UTF-8 text to at most maxAccessibleText bytes, at a code point's start.
+/// Cuts UTF-8 text to at most maxAccessibleText bytes, at a code point's start.
 /// @param text The text.
 /// @return It, or its beginning.
 std::string capped(std::string text) {
@@ -57,7 +57,7 @@ std::string capped(std::string text) {
 	return text;
 }
 
-/// @brief The AccessibleAction flags a role and a state allow.
+/// The AccessibleAction flags a role and a state allow.
 /// @param role The role.
 /// @param node The element, with its range and state filled.
 /// @return The flags.
@@ -75,7 +75,7 @@ std::uint8_t actionsOf(std::string_view role, const AccessibleNode& node) {
 	return static_cast<std::uint8_t>(flags);
 }
 
-/// @brief Fills a text field's value and selection.
+/// Fills a text field's value and selection.
 /// @param panel The panel.
 /// @param node Its element.
 void readText(const Panel& panel, AccessibleNode& node) {
@@ -92,7 +92,7 @@ void readText(const Panel& panel, AccessibleNode& node) {
 	}
 }
 
-/// @brief Fills an element from its panel, its children aside.
+/// Fills an element from its panel, its children aside.
 /// @param panel The panel.
 /// @param role Its role, not empty.
 /// @return The element.
@@ -115,7 +115,7 @@ AccessibleNode element(const Panel& panel, std::string role) {
 	return node;
 }
 
-/// @brief Adds the elements under a panel to a node, skipping panels without a role.
+/// Adds the elements under a panel to a node, skipping panels without a role.
 /// @param panel The panel.
 /// @param node Where to add them.
 /// @param count The elements made so far, at most maxAccessibleNodes.
@@ -135,7 +135,7 @@ void addChildren(const Panel& panel, AccessibleNode& node, std::size_t& count) {
 	}
 }
 
-/// @brief Appends the shown panels under a panel, itself included, that have a role and a name.
+/// Appends the shown panels under a panel, itself included, that have a role and a name.
 /// @param panel The panel.
 /// @param role The role.
 /// @param name The name, or empty for any.
@@ -146,7 +146,7 @@ void find(Panel& panel, std::string_view role, std::string_view name, std::vecto
 	for(const auto& child : panel.children()) find(*child, role, name, out);
 }
 
-/// @brief Clicks a panel at its centre, as the pointer would: a move, a press and a release.
+/// Clicks a panel at its centre, as the pointer would: a move, a press and a release.
 /// @param window Its window.
 /// @param panel The panel.
 void click(Window& window, const Panel& panel) {
@@ -157,7 +157,7 @@ void click(Window& window, const Panel& panel) {
 	window.routeMouseButton({.button = MouseButton::Left, .action = Action::Release, .mods = {}, .position = centre});
 }
 
-/// @brief Moves a slider by a step (a twentieth of its range when it has none), telling its listeners.
+/// Moves a slider by a step (a twentieth of its range when it has none), telling its listeners.
 /// @param slider The slider.
 /// @param up true to raise it.
 void step(Slider& slider, bool up) {

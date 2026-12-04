@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Steps: running handlers, actions and steps; and Running, how a step reads its values.
+/// format::Steps: running handlers, actions and steps; and Running, how a step reads its values.
 
 #include "Steps.hpp"
 #include "Engine.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The steps whose effect stays in the state and the records (or in what is on the screen now): what a run that
+/// The steps whose effect stays in the state and the records (or in what is on the screen now): what a run that
 /// only used them changed, undo puts back whole. Any other step (a sound, the clipboard, an event, a window, a service,
 /// a timer) reaches outside them.
 constexpr auto insideSteps = std::to_array<std::string_view>(
@@ -23,7 +23,7 @@ constexpr auto insideSteps = std::to_array<std::string_view>(
 	 "stop",   "note",    "log",       "focus",  "scrollTo",  "navigate", "edit",    "press", "lisp",
 	 "cancel", "dismiss", "transform", "insert", "update",    "delete",   "runHooks"});
 
-/// @brief Tells whether a step's effect reaches outside the state and the records.
+/// Tells whether a step's effect reaches outside the state and the records.
 /// @param step The step (an object).
 /// @return true if one of its keys is a step that does.
 bool reachesOutside(const json& step) {

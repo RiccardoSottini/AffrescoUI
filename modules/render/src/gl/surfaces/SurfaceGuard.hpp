@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief gl::GlState and gl::SurfaceGuard: the OpenGL state a surface may change, saved before it draws and restored
+/// gl::GlState and gl::SurfaceGuard: the OpenGL state a surface may change, saved before it draws and restored
 /// after, so the window's drawing carries on as if it hadn't.
 
 #include <glad/glad.h>
@@ -10,7 +10,7 @@
 
 namespace affresco::gl {
 
-/// @brief The OpenGL state the window's drawing relies on, as one value.
+/// The OpenGL state the window's drawing relies on, as one value.
 struct GlState {
 	std::array<GLint, 2> framebuffers{};      ///< Draw and read framebuffer bindings.
 	std::array<GLint, 4> viewport{};          ///< The viewport.
@@ -35,21 +35,21 @@ struct GlState {
 	GLint activeTexture = 0;                  ///< The active texture unit.
 	GLint unpackAlignment = 0;                ///< Pixel upload row alignment.
 
-	/// @brief Reads the current context's state.
+	/// Reads the current context's state.
 	/// @return It.
 	[[nodiscard]] static GlState capture();
-	/// @brief Sets the current context's state to this.
+	/// Sets the current context's state to this.
 	void restore() const;
-	/// @brief Equal when every member is.
+	/// Equal when every member is.
 	bool operator==(const GlState&) const noexcept = default;
 };
 
-/// @brief Saves the state on construction and restores it on destruction (exceptions included).
+/// Saves the state on construction and restores it on destruction (exceptions included).
 class SurfaceGuard {
 public:
-	/// @brief Saves the state.
+	/// Saves the state.
 	SurfaceGuard() : saved_(GlState::capture()) {}
-	/// @brief Restores the state saved.
+	/// Restores the state saved.
 	~SurfaceGuard() { saved_.restore(); }
 	SurfaceGuard(const SurfaceGuard&) = delete;
 	SurfaceGuard& operator=(const SurfaceGuard&) = delete;

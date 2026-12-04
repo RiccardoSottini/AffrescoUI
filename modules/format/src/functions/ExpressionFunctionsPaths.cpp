@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of paths: pathTree, which nests a flat list of paths into a tree's items, as a file
+/// Expression functions of paths: pathTree, which nests a flat list of paths into a tree's items, as a file
 /// explorer shows a folder.
 
 #include "ExpressionFunctions.hpp"
@@ -20,11 +20,11 @@ namespace affresco::format::detail {
 namespace {
 
 constexpr std::size_t mostItems = 1'000'000; ///< The most items nested (a tree's most rows).
-/// @brief The deepest a path nests (a tree's deepest): each level is an item and its list of children, two levels of a
+/// The deepest a path nests (a tree's deepest): each level is an item and its list of children, two levels of a
 /// value, which nests at most 256 levels deep (an item's own fields one more).
 constexpr std::size_t mostDepth = 127;
 
-/// @brief One node of the tree being made.
+/// One node of the tree being made.
 struct PathNode {
 	std::string id;                    ///< Its path, without empty parts: "src/app".
 	std::string label;                 ///< Its last part: "app".
@@ -32,7 +32,7 @@ struct PathNode {
 	std::vector<std::size_t> children; ///< Its children, by index.
 };
 
-/// @brief The path an item gives.
+/// The path an item gives.
 /// @param item The item: a text, or an object with a text under the key.
 /// @param key The key.
 /// @return The path, or std::nullopt if it gives none.
@@ -44,7 +44,7 @@ std::optional<std::string> pathOf(const Value& item, std::string_view key) {
 	return std::string(path->text());
 }
 
-/// @brief Whether a node is a folder: it has children, or its item says it may (`children` or `expandable`).
+/// Whether a node is a folder: it has children, or its item says it may (`children` or `expandable`).
 /// @param node The node.
 /// @return true if it is.
 bool isFolder(const PathNode& node) {
@@ -55,14 +55,14 @@ bool isFolder(const PathNode& node) {
 	return (children && children->isList()) || (expandable && truthy(*expandable));
 }
 
-/// @brief Makes the tree's items from the nodes.
+/// Makes the tree's items from the nodes.
 class TreeMaker {
 public:
-	/// @brief Prepares the nodes.
+	/// Prepares the nodes.
 	/// @param nodes The nodes.
 	explicit TreeMaker(std::vector<PathNode>& nodes) noexcept : nodes_(nodes) {}
 
-	/// @brief Sorts nodes as a file explorer does: folders first, then by name in any case.
+	/// Sorts nodes as a file explorer does: folders first, then by name in any case.
 	/// @param indices The nodes' indices.
 	void sort(std::vector<std::size_t>& indices) const {
 		std::ranges::stable_sort(indices, [this](std::size_t a, std::size_t b) {
@@ -73,7 +73,7 @@ public:
 		});
 	}
 
-	/// @brief The items of nodes, and of their descendants.
+	/// The items of nodes, and of their descendants.
 	/// @param indices The nodes' indices, in order.
 	/// @return The items.
 	Value items(std::vector<std::size_t>& indices) const {
@@ -85,7 +85,7 @@ public:
 	}
 
 private:
-	/// @brief A node's item: its id, label and children, and the other fields of the item given for it.
+	/// A node's item: its id, label and children, and the other fields of the item given for it.
 	/// @param node The node.
 	/// @return The item.
 	Value item(PathNode& node) const {
@@ -103,7 +103,7 @@ private:
 	std::vector<PathNode>& nodes_; ///< The nodes.
 };
 
-/// @brief `pathTree(list, key?)`.
+/// `pathTree(list, key?)`.
 /// @param call [list, key?].
 /// @return The tree's items: { id, label, children, ...the item's other fields }, folders first, then by name.
 Value pathTree(const Call& call) {
@@ -142,7 +142,7 @@ Value pathTree(const Call& call) {
 	return TreeMaker(nodes).items(roots);
 }
 
-/// @brief The table.
+/// The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "pathTree",
 	 .arguments = "list, key?",

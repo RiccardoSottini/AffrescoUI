@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::stepKeys(): the reference of the steps.
+/// format::stepKeys(): the reference of the steps.
 ///
 /// Each entry is a key: the schema of its value and its row in SCREEN_FORMAT.md (Reference.hpp). Which keys exist,
 /// and in what order, the registries decide; ReferenceTest checks this table against them.
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys of a step: the steps, then the keys they read.
+/// The keys of a step: the steps, then the keys they read.
 constexpr auto stepTable = std::to_array<KeyReference>({
     {"set", "", R"(`{ "set": "state.current", "to": "{{index}}" }`)", "steps"},
     {"push", "", R"(`{ "push": "state.columns[c].cards", "value": "{{state.draft}}" }`)", "steps"},

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module on the GPU: tile residency within a budget, least recently used first; the canvas's view
+/// The imaging module on the GPU: tile residency within a budget, least recently used first; the canvas's view
 /// and mip level; and the canvas compositor against the CPU reference (every blend mode, masks, clipping, groups,
 /// adjustments, a coarser mip level and a budget too small for the tiles), in a hidden window's context. Without a
 /// display the GPU cases say so and pass.
@@ -29,22 +29,22 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A resident tile of a given size.
+/// A resident tile of a given size.
 /// @param texture Its texture.
 /// @param bytes Its size.
 [[nodiscard]] Resident resident(unsigned texture, std::size_t bytes) { return Resident{texture, 1, bytes}; }
 
-/// @brief A key of image 7's level-0 tile in a column.
+/// A key of image 7's level-0 tile in a column.
 /// @param column The column.
 [[nodiscard]] ResidentKey keyAt(int column) { return ResidentKey{7, TileKey{0, column, 0}}; }
 
-/// @brief A frame whose passes are textures and framebuffers of its own, freed with it.
+/// A frame whose passes are textures and framebuffers of its own, freed with it.
 class TestFrame final : public affresco::SurfaceFrame {
 public:
 	using affresco::SurfaceFrame::SurfaceFrame;
 	TestFrame(const TestFrame&) = delete;
 	TestFrame& operator=(const TestFrame&) = delete;
-	/// @brief Frees the passes.
+	/// Frees the passes.
 	~TestFrame() override {
 		for(const auto& [name, pass] : passes_) {
 			glDeleteFramebuffers(1, &pass.second.framebuffer);
@@ -52,7 +52,7 @@ public:
 		}
 	}
 
-	/// @brief A pass by name, made (or remade at another size) on first use.
+	/// A pass by name, made (or remade at another size) on first use.
 	/// @param name Its name.
 	/// @param spec Its size and format.
 	[[nodiscard]] affresco::SurfacePass pass(std::string_view name, const affresco::PassSpec& spec) override {
@@ -80,7 +80,7 @@ private:
 	std::map<std::string, std::pair<affresco::PassSpec, affresco::SurfacePass>> passes_; ///< The passes, by name.
 };
 
-/// @brief A hidden window's context, or none without a display.
+/// A hidden window's context, or none without a display.
 /// @param application Where the application goes.
 /// @return Whether there is a context.
 [[nodiscard]] bool openContext(std::optional<affresco::Application>& application) {
@@ -94,7 +94,7 @@ private:
 	}
 }
 
-/// @brief Draws a canvas at a size and reads it back.
+/// Draws a canvas at a size and reads it back.
 /// @param surface The canvas, prepared.
 /// @param width The surface's width.
 /// @param height Its height.
@@ -119,14 +119,14 @@ private:
 	return flipped;
 }
 
-/// @brief How far the GPU's pixels are from the CPU's.
+/// How far the GPU's pixels are from the CPU's.
 struct Difference {
 	int largest = 0;        ///< The largest difference of a channel, in 8-bit steps.
 	std::size_t pixels = 0; ///< Pixels with a channel more than 3 steps off.
 	std::string worst;      ///< Where the largest difference is, and both pixels there, for a failure's message.
 };
 
-/// @brief How far the GPU's premultiplied pixels are from the CPU's straight ones, premultiplied.
+/// How far the GPU's premultiplied pixels are from the CPU's straight ones, premultiplied.
 /// @param gpu The GPU's.
 /// @param cpu The CPU's.
 [[nodiscard]] Difference differenceOf(const std::vector<std::uint8_t>& gpu, const std::vector<std::uint8_t>& cpu) {
@@ -150,7 +150,7 @@ struct Difference {
 	return difference;
 }
 
-/// @brief Compares a canvas of a document at a zoom with the CPU compositor's, at the level it draws from.
+/// Compares a canvas of a document at a zoom with the CPU compositor's, at the level it draws from.
 /// @param model The model.
 /// @param zoom The zoom (1 or a power of 1/2).
 /// @return How far the GPU's pixels are from the CPU's.
@@ -168,7 +168,7 @@ struct Difference {
 	return differenceOf(gpu, flatten(document, level, 0, 0, width, height));
 }
 
-/// @brief Paints a rectangle of an image with a colour that changes across it.
+/// Paints a rectangle of an image with a colour that changes across it.
 /// @param image The image.
 /// @param box Its left, top, right and bottom.
 /// @param from The colour at the left.
@@ -184,7 +184,7 @@ void paint(Image& image, std::array<int, 4> box, const Pixel& from, const Pixel&
 		}
 }
 
-/// @brief A document of 300 × 200 (two columns of tiles, the second cut) with a painted bottom layer.
+/// A document of 300 × 200 (two columns of tiles, the second cut) with a painted bottom layer.
 /// @param limits The limits.
 [[nodiscard]] std::unique_ptr<Document> painted(const Limits& limits = {}) {
 	auto document = std::make_unique<Document>(300, 200, limits);
@@ -193,7 +193,7 @@ void paint(Image& image, std::array<int, 4> box, const Pixel& from, const Pixel&
 	return document;
 }
 
-/// @brief Adds a pixel layer painted over a box.
+/// Adds a pixel layer painted over a box.
 /// @param document The document.
 /// @param name Its name.
 /// @param box Its box.

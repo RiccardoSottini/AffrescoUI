@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::catalog(): the catalog built from the registries.
+/// format::catalog(): the catalog built from the registries.
 
 #include "Catalog.hpp"
 #include "Engine.hpp"
@@ -8,7 +8,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The names of a map's entries, in its order.
+/// The names of a map's entries, in its order.
 /// @param map The map.
 /// @return The names.
 json names(const auto& map) {
@@ -17,7 +17,7 @@ json names(const auto& map) {
 	return list;
 }
 
-/// @brief The property names of a type, in catalog order.
+/// The property names of a type, in catalog order.
 /// @param type The type.
 /// @return The names.
 json propertyNames(const NodeType& type) {
@@ -26,7 +26,7 @@ json propertyNames(const NodeType& type) {
 	return list;
 }
 
-/// @brief The properties of a type that a person reads, which belong in the language files.
+/// The properties of a type that a person reads, which belong in the language files.
 /// @param type The type.
 /// @return The names.
 json visibleTextNames(const NodeType& type) {
@@ -36,7 +36,7 @@ json visibleTextNames(const NodeType& type) {
 	return list;
 }
 
-/// @brief The node types, with their properties and what they are.
+/// The node types, with their properties and what they are.
 /// @param registry The types.
 /// @return {name: {"properties", "about"}}, with "text" naming the properties a person reads, if it has any.
 json typesOf(const TypeRegistry& registry) {
@@ -48,7 +48,7 @@ json typesOf(const TypeRegistry& registry) {
 	return types;
 }
 
-/// @brief The steps the catalog lists under "steps", and the control steps, in registration order.
+/// The steps the catalog lists under "steps", and the control steps, in registration order.
 /// @param registry The steps.
 /// @return {"steps", "controlSteps"}.
 json stepsOf(const StepRegistry& registry) {

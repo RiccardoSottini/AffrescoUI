@@ -1,5 +1,5 @@
 /// @file
-/// @brief A template's `~form` that needs the running app (Compiler.hpp). What can be known at the build is worked out
+/// A template's `~form` that needs the running app (Compiler.hpp). What can be known at the build is worked out
 /// at the build; a form that reads a path, or names what nothing defines, stays in the tree as a binding: the
 /// expression machine's own text when it can be (CompilerLowering.cpp), a call of the program's function otherwise
 /// (`lisp('name', ...)`). In a template that builds a view, a local may hold a name of the running app (a symbol:
@@ -35,7 +35,7 @@ std::string expressionText(std::string_view text) {
 
 namespace {
 
-/// @brief Moves past a string in quotes inside a placeholder, as the expression machine reads one: a backslash
+/// Moves past a string in quotes inside a placeholder, as the expression machine reads one: a backslash
 /// escapes the character after it.
 /// @param text The text.
 /// @param at Where its opening quote is.
@@ -49,7 +49,7 @@ std::size_t closingQuote(std::string_view text, std::size_t at) noexcept {
 	return text.size();
 }
 
-/// @brief Whether a text is one placeholder and nothing else, as the expression machine finds a placeholder's end
+/// Whether a text is one placeholder and nothing else, as the expression machine finds a placeholder's end
 /// (quotes and braces inside it skipped): its value is then the expression's, not text.
 /// @param text The text, without spaces around it.
 /// @return true if so.
@@ -65,7 +65,7 @@ bool isWholePlaceholder(std::string_view text) noexcept {
 	return false;
 }
 
-/// @brief Whether a character is a space, as the C library counts one.
+/// Whether a character is a space, as the C library counts one.
 /// @param c The character.
 /// @return true if it is.
 constexpr bool space(char c) noexcept {
@@ -96,14 +96,14 @@ std::string joinedText(std::string text) {
 
 namespace {
 
-/// @brief The special forms that choose among what they are given: what those read is what they need.
+/// The special forms that choose among what they are given: what those read is what they need.
 constexpr std::array<std::string_view, 5> choosingForms = {"if", "and", "or", "cond", "when"};
 
-/// @brief The special forms a binding compiles as they are written, since what they are given may read the app: the
+/// The special forms a binding compiles as they are written, since what they are given may read the app: the
 /// choosing forms, `fn` and `let`.
 constexpr std::array<std::string_view, 7> formsCompiledAsWritten = {"if", "and", "or", "cond", "when", "fn", "let"};
 
-/// @brief Looks at a global a function reaches by name: whether it needs the running app itself, and the code it runs,
+/// Looks at a global a function reaches by name: whether it needs the running app itself, and the code it runs,
 /// which is looked at next.
 /// @param global The global.
 /// @param waiting Gets the code it runs.
@@ -161,7 +161,7 @@ bool Compiler::isItemOrLocal(std::string_view written) {
 
 namespace {
 
-/// @brief Tells whether a word names a function the program defines (a defn, a defcommand or a defview).
+/// Tells whether a word names a function the program defines (a defn, a defcommand or a defview).
 /// @param global The word's global, or null.
 /// @param definition Its definition, or null.
 /// @return true if it does.
@@ -234,7 +234,7 @@ bool Compiler::isLiveFunction(const Value& form, int depth) {
 
 namespace {
 
-/// @brief Gathers the names a pattern binds: `x`, `[a [b c] & more]`, `{:keys [a] :as m}`, `{a :a}`.
+/// Gathers the names a pattern binds: `x`, `[a [b c] & more]`, `{:keys [a] :as m}`, `{a :a}`.
 /// @param pattern The pattern.
 /// @param depth How deep it is.
 /// @param names Gets them.

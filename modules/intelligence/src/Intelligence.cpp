@@ -1,5 +1,5 @@
 /// @file
-/// @brief The settings' natives and the host's agent (Intelligence.hpp).
+/// The settings' natives and the host's agent (Intelligence.hpp).
 
 #include "affresco/intelligence/Intelligence.hpp"
 
@@ -23,7 +23,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief What the natives share.
+/// What the natives share.
 struct Shared {
 	std::filesystem::path dataDir;             ///< Where intelligence.json is.
 	Catalog catalog;                           ///< The providers.
@@ -32,7 +32,7 @@ struct Shared {
 	std::map<std::string, std::string> staged; ///< Keys typed and not yet saved, by provider. Memory only.
 };
 
-/// @brief A text argument.
+/// A text argument.
 /// @param arguments The arguments.
 /// @param key Its name.
 /// @return It, or "".
@@ -42,13 +42,13 @@ std::string argument(const json& arguments, const char* key) {
 			   : "";
 }
 
-/// @brief Whether the settings offer a provider: providers.json shows it, or the options show hidden ones too.
+/// Whether the settings offer a provider: providers.json shows it, or the options show hidden ones too.
 /// @param shared The natives' parts.
 /// @param provider The provider.
 /// @return true if they do.
 bool offered(const Shared& shared, const Provider& provider) { return provider.shown || shared.options.hidden; }
 
-/// @brief A provider named in the arguments.
+/// A provider named in the arguments.
 /// @param shared The natives' parts.
 /// @param arguments The arguments.
 /// @return It.
@@ -59,7 +59,7 @@ const Provider& providerOf(const Shared& shared, const json& arguments) {
 	return *provider;
 }
 
-/// @brief A key as pasted: without the spaces around it; refused if it holds what a key can't.
+/// A key as pasted: without the spaces around it; refused if it holds what a key can't.
 /// @param key The key.
 /// @return It.
 /// @throws std::runtime_error If it isn't one (the message doesn't quote it).
@@ -74,7 +74,7 @@ std::string cleanKey(std::string key) {
 	return key;
 }
 
-/// @brief A URL without the "/" it ends with.
+/// A URL without the "/" it ends with.
 /// @param url The URL.
 /// @return It.
 std::string withoutSlash(std::string url) {
@@ -82,7 +82,7 @@ std::string withoutSlash(std::string url) {
 	return url;
 }
 
-/// @brief Whether a provider can run here: a command line only if it is installed.
+/// Whether a provider can run here: a command line only if it is installed.
 /// @param shared The natives' parts.
 /// @param provider The provider.
 /// @return Whether it can.
@@ -93,7 +93,7 @@ bool available(const Shared& shared, const Provider& provider) {
 	return shared.options.claudeInstalled ? shared.options.claudeInstalled() : findClaude().has_value();
 }
 
-/// @brief intelligence.test for a command line: it is asked to say OK.
+/// intelligence.test for a command line: it is asked to say OK.
 /// @param shared The natives' parts.
 /// @param endpoint The provider in use (claude-code or copilot) and its model.
 /// @param stopped Whether the test was cancelled.
@@ -117,7 +117,7 @@ json commandLineTest(const Shared& shared, const Endpoint& endpoint, const std::
 	                              : answer.text}};
 }
 
-/// @brief A provider's fallback models.
+/// A provider's fallback models.
 /// @param provider The provider.
 /// @return `[{ id, name, description? }]`.
 json fallbackOf(const Provider& provider) {
@@ -130,7 +130,7 @@ json fallbackOf(const Provider& provider) {
 	return list;
 }
 
-/// @brief A provider's presets: the servers its base URL can be set to.
+/// A provider's presets: the servers its base URL can be set to.
 /// @param provider The provider.
 /// @return `[{ id, name, baseUrl }]`.
 json presetsOf(const Provider& provider) {
@@ -140,7 +140,7 @@ json presetsOf(const Provider& provider) {
 	return list;
 }
 
-/// @brief What intelligence.providers answers.
+/// What intelligence.providers answers.
 /// @param shared The natives' parts.
 /// @return It.
 json providersJson(const Shared& shared) {
@@ -174,7 +174,7 @@ json providersJson(const Shared& shared) {
 	        {"providers", list}};
 }
 
-/// @brief The base URL a save chooses (a compatible server's only), and its key: a key saved for one server never goes
+/// The base URL a save chooses (a compatible server's only), and its key: a key saved for one server never goes
 /// to another, so a new base URL (the saved one, else the catalogue's) erases it, before anything else is saved.
 /// @param shared The natives' parts.
 /// @param provider The provider.
@@ -195,7 +195,7 @@ void chooseBaseUrl(const Shared& shared, const Provider& provider, ProviderChoic
 	choice.baseUrl = cleaned == defaultUrl ? "" : cleaned;
 }
 
-/// @brief The model a save chooses, if it names one: at most 200 bytes, and one of the provider's when its models
+/// The model a save chooses, if it names one: at most 200 bytes, and one of the provider's when its models
 /// are fixed.
 /// @param provider The provider.
 /// @param choice Its saved choice, whose model is set.
@@ -209,7 +209,7 @@ void chooseModel(const Provider& provider, ProviderChoice& choice, const json& a
 	if(!model.empty()) choice.model = model;
 }
 
-/// @brief The key a save keeps: the one it gives, else the one staged for the provider (which is dropped either way).
+/// The key a save keeps: the one it gives, else the one staged for the provider (which is dropped either way).
 /// @param shared The natives' parts.
 /// @param provider The provider.
 /// @param arguments The save's arguments.
@@ -223,7 +223,7 @@ std::string keyToSave(Shared& shared, const Provider& provider, const json& argu
 	return key;
 }
 
-/// @brief Keeps a save's key in the key store, for the provider's endpoint as the save leaves it (a command line
+/// Keeps a save's key in the key store, for the provider's endpoint as the save leaves it (a command line
 /// takes no key).
 /// @param shared The natives' parts.
 /// @param provider The provider.
@@ -238,7 +238,7 @@ void keepKey(const Shared& shared, const Provider& provider, const Settings& set
 		throw std::runtime_error("the key couldn't be kept in " + shared.options.keys->name());
 }
 
-/// @brief intelligence.save, in this order: the base URL (a new one erases the old key first), the model, the key,
+/// intelligence.save, in this order: the base URL (a new one erases the old key first), the model, the key,
 /// then the settings.
 /// @param shared The natives' parts.
 /// @param arguments `{ provider, model?, baseUrl?, key? }`.
@@ -257,7 +257,7 @@ json save(Shared& shared, const json& arguments) {
 	return providersJson(shared);
 }
 
-/// @brief Readies the endpoint a models list is asked of: the base URL given (an openai-compatible provider's) in
+/// Readies the endpoint a models list is asked of: the base URL given (an openai-compatible provider's) in
 /// place of the saved one, checked, then the key saved for it.
 /// @param shared The natives' parts.
 /// @param provider The provider.
@@ -274,7 +274,7 @@ std::optional<std::string> readyToList(const Shared& shared, const Provider& pro
 	return std::nullopt;
 }
 
-/// @brief A provider's live models list.
+/// A provider's live models list.
 /// @param shared The natives' parts.
 /// @param endpoint The provider, with the base URL asked and its key.
 /// @param origin The base URL's origin.
@@ -293,7 +293,7 @@ json liveModels(const Shared& shared, const Endpoint& endpoint, const std::strin
 	return list;
 }
 
-/// @brief intelligence.models, on a worker thread.
+/// intelligence.models, on a worker thread.
 /// @param shared The natives' parts.
 /// @param arguments `{ provider, baseUrl? }`: a base URL given (an openai-compatible provider's, not yet saved) is
 /// asked instead of the saved one, with the key only if it was saved for that origin.
@@ -324,7 +324,7 @@ json models(const Shared& shared, const json& arguments, affresco::CallProgress&
 	return fallback(failed);
 }
 
-/// @brief How long a test waits for its answer: a minute, or 90 s for a provider whose answers take longer (a local
+/// How long a test waits for its answer: a minute, or 90 s for a provider whose answers take longer (a local
 /// model loaded on its first request); the settings' call waits 100 s.
 /// @param provider The provider.
 /// @return It.
@@ -332,7 +332,7 @@ std::chrono::milliseconds testTimeout(const Provider& provider) {
 	return provider.timeout > std::chrono::seconds(120) ? std::chrono::seconds(90) : std::chrono::seconds(60);
 }
 
-/// @brief The endpoint intelligence.test asks: the provider the form shows, with its model and base URL (not yet
+/// The endpoint intelligence.test asks: the provider the form shows, with its model and base URL (not yet
 /// saved), else the provider in use.
 /// @param shared The natives' parts.
 /// @param arguments `{ provider?, model?, baseUrl? }`.
@@ -358,7 +358,7 @@ std::optional<Endpoint> testEndpoint(const Shared& shared, const json& arguments
 	return endpoint;
 }
 
-/// @brief intelligence.test, on a worker thread: one tiny request to the provider the form shows (or the one in use).
+/// intelligence.test, on a worker thread: one tiny request to the provider the form shows (or the one in use).
 /// @param shared The natives' parts.
 /// @param arguments `{ provider?, model?, baseUrl? }`: a base URL given is asked instead of the saved one, with the
 /// key only if it was saved for that origin, as intelligence.models does.

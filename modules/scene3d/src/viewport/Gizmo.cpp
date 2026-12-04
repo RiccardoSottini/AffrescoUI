@@ -1,5 +1,5 @@
 /// @file
-/// @brief Gizmo maths (Gizmo.hpp).
+/// Gizmo maths (Gizmo.hpp).
 
 #include "affresco/scene3d/Gizmo.hpp"
 
@@ -11,11 +11,11 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief The modes by name.
+/// The modes by name.
 constexpr std::array<std::pair<GizmoMode, const char*>, 3> modeNames{
     {{GizmoMode::Translate, "translate"}, {GizmoMode::Rotate, "rotate"}, {GizmoMode::Scale, "scale"}}};
 
-/// @brief The axes by name.
+/// The axes by name.
 constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis::None, "none"},
                                                                       {GizmoAxis::X, "x"},
                                                                       {GizmoAxis::Y, "y"},
@@ -25,12 +25,12 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
                                                                       {GizmoAxis::ZX, "zx"},
                                                                       {GizmoAxis::View, "view"}}};
 
-/// @brief An axis's index. @param axis X, Y or Z. @return 0, 1 or 2, or -1 for the others.
+/// An axis's index. @param axis X, Y or Z. @return 0, 1 or 2, or -1 for the others.
 [[nodiscard]] int axisIndex(GizmoAxis axis) noexcept {
 	return axis == GizmoAxis::X ? 0 : axis == GizmoAxis::Y ? 1 : axis == GizmoAxis::Z ? 2 : -1;
 }
 
-/// @brief A plane's two axes. @param axis XY, YZ or ZX. @return Their indices, or {-1, -1}.
+/// A plane's two axes. @param axis XY, YZ or ZX. @return Their indices, or {-1, -1}.
 [[nodiscard]] std::pair<int, int> planeAxes(GizmoAxis axis) noexcept {
 	if(axis == GizmoAxis::XY) return {0, 1};
 	if(axis == GizmoAxis::YZ) return {1, 2};
@@ -38,12 +38,12 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return {-1, -1};
 }
 
-/// @brief Rounds to a step. @param value It. @param step 0 for none. @return The value.
+/// Rounds to a step. @param value It. @param step 0 for none. @return The value.
 [[nodiscard]] float snapped(float value, float step) noexcept {
 	return step > 0.0f ? std::round(value / step) * step : value;
 }
 
-/// @brief Where a ray crosses the plane through the gizmo's origin. @param origin The point. @param normal The
+/// Where a ray crosses the plane through the gizmo's origin. @param origin The point. @param normal The
 /// plane's normal. @param ray The ray. @return The point, or nothing.
 [[nodiscard]] std::optional<Vec3> onPlane(Vec3 origin, Vec3 normal, const Ray& ray) noexcept {
 	const Vec3 n = normalize(normal);
@@ -52,7 +52,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return ray.at(*t);
 }
 
-/// @brief How far along a ray it passes near an axis line, if near enough. @param gizmo The gizmo. @param index The
+/// How far along a ray it passes near an axis line, if near enough. @param gizmo The gizmo. @param index The
 /// axis. @param ray The ray. @param tolerance How near. @return The distance along the ray, or nothing.
 [[nodiscard]] std::optional<float> nearAxis(const Gizmo& gizmo, int index, const Ray& ray, float tolerance) noexcept {
 	const Vec3 a = gizmo.axis(index);
@@ -64,7 +64,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return s;
 }
 
-/// @brief How far along a ray it crosses a plane handle's square, if it does. @param gizmo The gizmo.
+/// How far along a ray it crosses a plane handle's square, if it does. @param gizmo The gizmo.
 /// @param axis The plane. @param ray The ray. @return The distance along the ray, or nothing.
 [[nodiscard]] std::optional<float> onPlaneHandle(const Gizmo& gizmo, GizmoAxis axis, const Ray& ray) noexcept {
 	const auto [i, j] = planeAxes(axis);
@@ -76,7 +76,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return length(*hit - ray.origin);
 }
 
-/// @brief How far along a ray it crosses a rotation ring, if it does. @param gizmo The gizmo. @param index The axis.
+/// How far along a ray it crosses a rotation ring, if it does. @param gizmo The gizmo. @param index The axis.
 /// @param ray The ray. @param tolerance How near. @return The distance along the ray, or nothing.
 [[nodiscard]] std::optional<float> onRing(const Gizmo& gizmo, int index, const Ray& ray, float tolerance) noexcept {
 	const auto hit = onPlane(gizmo.origin, gizmo.axis(index), ray);
@@ -84,7 +84,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return length(*hit - ray.origin);
 }
 
-/// @brief The handles worth testing for a mode. @param mode It. @return Them.
+/// The handles worth testing for a mode. @param mode It. @return Them.
 [[nodiscard]] std::array<GizmoAxis, 7> handlesOf(GizmoMode mode) noexcept {
 	if(mode == GizmoMode::Rotate)
 		return {GizmoAxis::X,    GizmoAxis::Y,    GizmoAxis::Z,   GizmoAxis::None,
@@ -92,7 +92,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return {GizmoAxis::X, GizmoAxis::Y, GizmoAxis::Z, GizmoAxis::XY, GizmoAxis::YZ, GizmoAxis::ZX, GizmoAxis::View};
 }
 
-/// @brief How far along a ray it meets one handle. @param gizmo The gizmo. @param handle It. @param ray The ray.
+/// How far along a ray it meets one handle. @param gizmo The gizmo. @param handle It. @param ray The ray.
 /// @return The distance, or nothing if it misses.
 [[nodiscard]] std::optional<float> handleDistance(const Gizmo& gizmo, GizmoAxis handle, const Ray& ray) noexcept {
 	const float tolerance = gizmo.size * 0.1f;
@@ -108,12 +108,12 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return onPlaneHandle(gizmo, handle, ray);
 }
 
-/// @brief The unit vector along a world axis. @param k 0, 1 or 2. @return It.
+/// The unit vector along a world axis. @param k 0, 1 or 2. @return It.
 [[nodiscard]] Vec3 worldAxis(int k) noexcept {
 	return Vec3{k == 0 ? 1.0f : 0.0f, k == 1 ? 1.0f : 0.0f, k == 2 ? 1.0f : 0.0f};
 }
 
-/// @brief A translation drag in a plane: one of the gizmo's, or the view's (snapped along the world's axes).
+/// A translation drag in a plane: one of the gizmo's, or the view's (snapped along the world's axes).
 /// @param gizmo The gizmo. @param axis The plane, or View. @param start The press's ray. @param current The ray now.
 /// @param step The snap. @return The offset, or nothing.
 [[nodiscard]] std::optional<Vec3> planeTranslation(const Gizmo& gizmo, GizmoAxis axis, const Ray& start,
@@ -131,7 +131,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return result;
 }
 
-/// @brief A translation drag. @param gizmo The gizmo. @param axis The constraint. @param start The press's ray.
+/// A translation drag. @param gizmo The gizmo. @param axis The constraint. @param start The press's ray.
 /// @param current The ray now. @param step The snap. @return The offset, or nothing.
 [[nodiscard]] std::optional<Vec3> translation(const Gizmo& gizmo, GizmoAxis axis, const Ray& start, const Ray& current,
                                               float step) noexcept {
@@ -143,7 +143,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return a * snapped(*t1 - *t0, step);
 }
 
-/// @brief A rotation drag. @param gizmo The gizmo. @param axis X, Y, Z or View. @param start The press's ray.
+/// A rotation drag. @param gizmo The gizmo. @param axis X, Y, Z or View. @param start The press's ray.
 /// @param current The ray now. @param step The snap. @return The rotation, or nothing.
 [[nodiscard]] std::optional<Quat> rotation(const Gizmo& gizmo, GizmoAxis axis, const Ray& start, const Ray& current,
                                            float step) noexcept {
@@ -156,7 +156,7 @@ constexpr std::array<std::pair<GizmoAxis, const char*>, 8> axisNames{{{GizmoAxis
 	return Quat::fromAxisAngle(a, snapped(angle, step));
 }
 
-/// @brief A scale drag. @param gizmo The gizmo. @param axis The constraint. @param start The press's ray.
+/// A scale drag. @param gizmo The gizmo. @param axis The constraint. @param start The press's ray.
 /// @param current The ray now. @param step The snap. @return The factors, or nothing.
 [[nodiscard]] std::optional<Vec3> scaling(const Gizmo& gizmo, GizmoAxis axis, const Ray& start, const Ray& current,
                                           float step) noexcept {

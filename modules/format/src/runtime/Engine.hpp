@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Engine: the runtime's composition root, which owns its registries and subsystems.
+/// format::Engine: the runtime's composition root, which owns its registries and subsystems.
 ///
 /// The runtime is split into subsystems, each a class with its own header that says what it does, what it keeps true
 /// and who calls it:
@@ -61,13 +61,13 @@
 
 namespace affresco::format {
 
-/// @brief The runtime's state: its registries and subsystems, and what the application registered. It observes the
+/// The runtime's state: its registries and subsystems, and what the application registered. It observes the
 /// VersionControl.
 ///
 /// Subsystems reach each other through it. Declaration order is construction order: the registries first, then the
 /// subsystems, which only keep a reference to the engine while it is built. Main thread only.
 struct Engine : VersionObserver {
-	/// @brief Sets the runtime up: registers the built-in types and steps.
+	/// Sets the runtime up: registers the built-in types and steps.
 	/// @param runtime The public object, for its signals.
 	/// @param vcs The document and state; outlive the engine.
 	/// @param baseDirectory Where font paths are resolved from.
@@ -77,7 +77,7 @@ struct Engine : VersionObserver {
 	Engine& operator=(const Engine&) = delete;
 	Engine(Engine&&) = delete;
 	Engine& operator=(Engine&&) = delete;
-	/// @brief Stops listening to the version control, which outlives the engine, detaches its image documents and ends
+	/// Stops listening to the version control, which outlives the engine, detaches its image documents and ends
 	/// its terminals' programs.
 	~Engine() override;
 
@@ -85,7 +85,7 @@ struct Engine : VersionObserver {
 	VersionControl& versions;               ///< The document and state.
 	Window* window = nullptr;               ///< Set by Runtime::build().
 	identity::Identity* identity = nullptr; ///< The host's sign-in (Runtime::setIdentity()), or none.
-	/// @brief Expires with the engine: what comes back later from outside (a sign-in finishing) checks it first.
+	/// Expires with the engine: what comes back later from outside (a sign-in finishing) checks it first.
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 
 	TypeRegistry types;                                         ///< Node types: built in, then the application's.
@@ -105,7 +105,7 @@ struct Engine : VersionObserver {
 	json icon;                    ///< The "window.icon" last shown (showIcon() in Reconciler.cpp), or null.
 	ImageCache::Request iconFile; ///< Its file, while it is decoded.
 	Panel unattached;             ///< The sender of steps run without a window (Runtime::runOnce()).
-	/// @brief The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
+	/// The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
 	std::vector<std::string> droppedFiles;
 
 	DocumentContext document;       ///< Colours, fonts, theme, globals, the screen shown.
@@ -121,20 +121,20 @@ struct Engine : VersionObserver {
 	Events events;                  ///< Input.
 	Steps runner;                   ///< Actions.
 	Programs programs;              ///< The document's live program, if it has one.
-	/// @brief Who the steps running now come from, while a program runs them; nullptr for the screen's own
+	/// Who the steps running now come from, while a program runs them; nullptr for the screen's own
 	/// (Programs::checkStep()).
 	const StepAuthority* authority = nullptr;
 	Models models;             ///< The application's data models (their changes reach the others).
 	Connections connections;   ///< The declared connections (RFC 0003), started by "request" and "subscribe".
 	ServiceCalls serviceCalls; ///< Service calls and subscriptions (RFC 0002).
-	/// @brief The terminals `terminal` nodes show and the terminal steps run lines in; shared with the views, which may
+	/// The terminals `terminal` nodes show and the terminal steps run lines in; shared with the views, which may
 	/// outlive the engine (its destructor stops their programs and their calls).
 	std::shared_ptr<TerminalSessions> terminals = std::make_shared<TerminalSessions>(serviceCalls);
 	Asks asks;   ///< The person's requests to the agents ("ask") and their replies.
 	Picks picks; ///< What the person pointed at ("pick") and has neither removed nor sent.
-	/// @brief Which file holds an entry of a JSON document (Runtime::setFileOf()); empty: the files aren't known.
+	/// Which file holds an entry of a JSON document (Runtime::setFileOf()); empty: the files aren't known.
 	std::function<FileOf(std::string_view pointer)> fileOf;
-	/// @brief Opens a web address the person said yes to (Runtime::setWebOpener()); empty: this host opens none.
+	/// Opens a web address the person said yes to (Runtime::setWebOpener()); empty: this host opens none.
 	std::function<bool(const std::string& url)> openWebAddress;
 	std::uint64_t webQuestion = 0;     ///< The openUrl question shown (Window::confirm()'s id), or 0.
 	AsyncCalls calls;                  ///< Slow native calls (last: destroyed first, joining their workers).
@@ -142,38 +142,38 @@ struct Engine : VersionObserver {
 	AudioPlayers audio{*this};         ///< The declared sounds, played by "audio" steps.
 	DataLayer data{*this};             ///< The records: the store following the "models", the `data` variable.
 	SecondWindows otherWindows{*this}; ///< The "windows" section's windows, and the `windows` variable.
-	/// @brief Who may run the commands as peers, and the runs (Runtime::setRunControl()); nullptr: none.
+	/// Who may run the commands as peers, and the runs (Runtime::setRunControl()); nullptr: none.
 	RunControl* runControl = nullptr;
 	Connection runsChanged = 0;           ///< On runControl->onChanged: the `runs` and `runGrants` variables.
 	CommandCatalog commandCatalog{*this}; ///< Main's commands, as tools for peers.
 	CommandRuns commandRuns{*this};       ///< Runs them as their runners, and undoes runs.
 
 	/* VersionObserver (EngineVersions.cpp) */
-	/// @brief Re-reads colours and fonts, then reconciles.
+	/// Re-reads colours and fonts, then reconciles.
 	void documentChanged() override;
-	/// @brief As documentChanged(), doing only what the change needs: a change of the state only is an update of what
+	/// As documentChanged(), doing only what the change needs: a change of the state only is an update of what
 	/// reads it; otherwise each part that reads sections of the document reads them again only if the change touched
 	/// one, the compiled nodes of what didn't change are kept, and every panel is reconciled.
 	/// @param change What changed.
 	void documentChangedWith(const DocumentChange& change) override;
-	/// @brief Has each part that reads sections of the document read again those a revision changed, keeps the
+	/// Has each part that reads sections of the document read again those a revision changed, keeps the
 	/// compiled nodes of what didn't change, and moves the state's version on (documentChangedWith()).
 	/// @param change What changed: some sections, with the document of before.
 	void readChangedSections(const DocumentChange& change);
-	/// @brief Marks what the review shows changed (the review globals and the `peers`, `runs` and `runGrants`
+	/// Marks what the review shows changed (the review globals and the `peers`, `runs` and `runGrants`
 	/// variables) and schedules an update of what reads them only: a proposal, a decision or a run never changes the
 	/// document, so nothing else is evaluated again.
 	void proposalsChanged() override;
 
-	/// @brief Logs an error (stderr unless the application set a log sink) and fires onError.
+	/// Logs an error (stderr unless the application set a log sink) and fires onError.
 	/// @param message The error.
 	void report(const std::string& message);
-	/// @brief Reports what a section of the screen can't use: what the host chose not to give (a folder, a program, the
+	/// Reports what a section of the screen can't use: what the host chose not to give (a folder, a program, the
 	/// network, a host to connect to) is logged as information, since the app runs without it and shows it as refused;
 	/// anything else (a declaration that is wrong) is reported as an error.
 	/// @param message What is refused.
 	void reportRefused(const std::string& message);
-	/// @brief Seconds on the window's clock, which its timers read too (a steady clock before build()).
+	/// Seconds on the window's clock, which its timers read too (a steady clock before build()).
 	/// @return Now.
 	[[nodiscard]] double now() const noexcept;
 };

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The data module's store: a bad record never gets in, the journal undoes and redoes, queries select, sort
+/// The data module's store: a bad record never gets in, the journal undoes and redoes, queries select, sort
 /// and count, and live queries tell when their results change; CSV rows import with their failures reported.
 
 #include "HistoryFiles.hpp"
@@ -22,7 +22,7 @@ using affresco::data::Store;
 
 namespace {
 
-/// @brief A field of a stored record, or null if there is no such record.
+/// A field of a stored record, or null if there is no such record.
 /// @param store The store.
 /// @param collection The collection.
 /// @param id The record.
@@ -34,7 +34,7 @@ json fieldOf(const affresco::data::Store& store, const std::string& collection, 
 	return record ? record->fields.value(field, json()) : json();
 }
 
-/// @brief Generated test models: notes with tags and a folder they refer to.
+/// Generated test models: notes with tags and a folder they refer to.
 const json& models() {
 	static const json value = json::parse(R"json({
 	"folders": { "version": 1, "fields": { "name": { "type": "string", "required": true, "unique": true } },
@@ -53,7 +53,7 @@ const json& models() {
 	return value;
 }
 
-/// @brief A store following the test models, in memory, on a clock that counts.
+/// A store following the test models, in memory, on a clock that counts.
 /// @param store The store.
 void follow(Store& store) {
 	static std::int64_t now = 1000;
@@ -61,7 +61,7 @@ void follow(Store& store) {
 	(void)store.follow(models(), "test");
 }
 
-/// @brief The error code of what a call throws.
+/// The error code of what a call throws.
 /// @param call The call.
 /// @return The code, or "" if it throws nothing.
 template <typename Call> std::string codeOf(Call call) {

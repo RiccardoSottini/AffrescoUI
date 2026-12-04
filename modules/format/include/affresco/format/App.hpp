@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Apps (SCREEN_FORMAT.md, "Apps: app.json"): an app is a folder of files that a stock host runs, described by
+/// Apps (SCREEN_FORMAT.md, "Apps: app.json"): an app is a folder of files that a stock host runs, described by
 /// its `app.json`: its name and icon, the screen it opens, its own kits and themes, the capabilities it asks the person
 /// for, its data models and seed data, and its assets. The manifest is untrusted input: parseApp() checks it whole.
 
@@ -16,12 +16,12 @@
 
 namespace affresco::format {
 
-/// @brief The longest app.json read, in bytes.
+/// The longest app.json read, in bytes.
 inline constexpr std::size_t maxAppManifestBytes = std::size_t{256} * 1024;
 
-/// @brief One thing an app asks the person to allow.
+/// One thing an app asks the person to allow.
 struct AppCapability {
-	/// @brief What it reaches.
+	/// What it reaches.
 	enum class Kind {
 		Network,   ///< Servers at an origin ("https://api.example.com"): the screen's `connections`.
 		Folder,    ///< A folder of the person's, by the root name the screen's `services` use ("workspace").
@@ -37,19 +37,19 @@ struct AppCapability {
 	std::string why;           ///< What the app does with it, shown to the person when it asks.
 	bool write = false;        ///< For a folder: written, not only read.
 
-	/// @brief The name the person's decision is remembered by: "network:https://api.example.com", "folder:workspace",
+	/// The name the person's decision is remembered by: "network:https://api.example.com", "folder:workspace",
 	/// "program:git", "audio", "assistant", "files", "windows" or "channels". A folder written is another capability
 	/// than the same folder read.
 	/// @return The key.
 	[[nodiscard]] std::string key() const;
 
-	/// @brief Whether it is a program that runs whatever command it is given: a shell or an interpreter ("shell",
+	/// Whether it is a program that runs whatever command it is given: a shell or an interpreter ("shell",
 	/// "sh", "bash", "python3.12", "node.exe", ...), which lets the app do anything the person may.
 	/// @return Whether it is.
 	[[nodiscard]] bool runsAnyCommand() const;
 };
 
-/// @brief An app's manifest, as parseApp() read it.
+/// An app's manifest, as parseApp() read it.
 struct AppManifest {
 	std::string id;                                        ///< Its id: [a-z0-9-], at most 64; its data is kept by it.
 	std::string name;                                      ///< Its name, shown by the host.
@@ -64,7 +64,7 @@ struct AppManifest {
 	std::vector<std::string> assets;                       ///< Its other files and folders, shipped with it.
 };
 
-/// @brief Reads and checks an app's manifest: `{"format": "affrescoui-app", "version": 1, "id", "name",
+/// Reads and checks an app's manifest: `{"format": "affrescoui-app", "version": 1, "id", "name",
 /// "description", "icon", "release", "entry", "themes", "capabilities", "data": {"models", "seed"}, "assets"}`,
 /// every path relative and inside the app's folder, every capability with a reason, the release three numbers.
 /// @param manifest The manifest.
@@ -72,7 +72,7 @@ struct AppManifest {
 /// @throws DocumentError "AffrescoUI app: <place>: <problem>" if it isn't one.
 [[nodiscard]] AppManifest parseApp(const json& manifest);
 
-/// @brief The capabilities a screen uses: its `connections`' origins (their sign-in's too), its `services`' roots and
+/// The capabilities a screen uses: its `connections`' origins (their sign-in's too), its `services`' roots and
 /// `process` programs, its `audio`, the assistant if a step anywhere is an `ask`, files if one shows a file dialog
 /// (`saveFile`, `openFile`, `export`, an image's open or save), its other `windows`, and its `channels`. Each has no
 /// reason.
@@ -80,13 +80,13 @@ struct AppManifest {
 /// @return Them, each once, in that order.
 [[nodiscard]] std::vector<AppCapability> usedCapabilities(const json& document);
 
-/// @brief The capabilities a screen uses that its app doesn't declare (a folder declared written covers it read).
+/// The capabilities a screen uses that its app doesn't declare (a folder declared written covers it read).
 /// @param manifest The app.
 /// @param document Its screen, its includes merged.
 /// @return Their keys (AppCapability::key()), empty if every one is declared.
 [[nodiscard]] std::vector<std::string> undeclaredCapabilities(const AppManifest& manifest, const json& document);
 
-/// @brief The manifest of a screen opened without one (a bare `.screen.json`): the id and name it is given, its
+/// The manifest of a screen opened without one (a bare `.screen.json`): the id and name it is given, its
 /// entry, and each capability it uses, with no reason.
 /// @param id The id: the screen's name, made fit for one (appId()).
 /// @param name Its name.
@@ -95,25 +95,25 @@ struct AppManifest {
 /// @return The manifest.
 [[nodiscard]] AppManifest manifestOf(std::string id, std::string name, std::string entry, const json& document);
 
-/// @brief Makes a name fit for an app's id: lower case, every other character than a letter, a digit or '-' a '-',
+/// Makes a name fit for an app's id: lower case, every other character than a letter, a digit or '-' a '-',
 /// at most 64 characters; "app" if nothing is left.
 /// @param name The name ("Flow", "habit tracker").
 /// @return The id ("flow", "habit-tracker").
 [[nodiscard]] std::string appId(std::string_view name);
 
-/// @brief Whether a path is one inside an app's folder: relative, no `..` part, no backslash, colon or control
+/// Whether a path is one inside an app's folder: relative, no `..` part, no backslash, colon or control
 /// character, at most 1024 bytes.
 /// @param path The path, as the manifest writes it.
 /// @return Whether it is.
 [[nodiscard]] bool insideApp(std::string_view path);
 
-/// @brief Whether a folder is one notation of an example: an app written twice is kept as `<example>/json` and
+/// Whether a folder is one notation of an example: an app written twice is kept as `<example>/json` and
 /// `<example>/lisp`, beside the `shared` folder of the examples and its own `assets`.
 /// @param folder The folder.
 /// @return Whether it is named so.
 [[nodiscard]] bool isNotationFolder(const std::filesystem::path& folder);
 
-/// @brief The assets a screen's folder reads beside its own files: `<example>/assets`, which an example's two notations
+/// The assets a screen's folder reads beside its own files: `<example>/assets`, which an example's two notations
 /// have in common.
 /// @param folder The screen's folder.
 /// @return The folder, or empty if the screen's isn't a notation folder (isNotationFolder()).

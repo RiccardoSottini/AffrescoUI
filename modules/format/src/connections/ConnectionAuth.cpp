@@ -1,5 +1,5 @@
 /// @file
-/// @brief A connection's "auth" read and applied (ConnectionAuth.hpp).
+/// A connection's "auth" read and applied (ConnectionAuth.hpp).
 
 #include "ConnectionAuth.hpp"
 #include "SectionRegistry.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether a URL is http:// to the loopback. The host is compared whole: what follows it must be a port, a
+/// Whether a URL is http:// to the loopback. The host is compared whole: what follows it must be a port, a
 /// path, a query or nothing, so "http://localhost.example.com" and "http://127.0.0.1.example.com" are not.
 /// @param url The URL.
 /// @return Whether it reaches only this machine.
@@ -26,7 +26,7 @@ bool isLoopbackUrl(std::string_view url) {
 	});
 }
 
-/// @brief Reads one of a provider's URLs: literal https:// (http:// on the loopback), with no fragment, user name or
+/// Reads one of a provider's URLs: literal https:// (http:// on the loopback), with no fragment, user name or
 /// spaces, at most 2048 bytes.
 /// @param value The value.
 /// @param at Its place.
@@ -40,7 +40,7 @@ std::string readEndpoint(const json& value, const std::string& at) {
 	return url;
 }
 
-/// @brief Reads a short printable word (a client id, a scope): no spaces, quotes or controls.
+/// Reads a short printable word (a client id, a scope): no spaces, quotes or controls.
 /// @param value The value.
 /// @param limit Its largest size.
 /// @param at Its place.
@@ -55,7 +55,7 @@ std::string readWord(const json& value, std::size_t limit, const std::string& at
 	return word;
 }
 
-/// @brief Reads a provider's flow and checks that it has the URLs that flow needs.
+/// Reads a provider's flow and checks that it has the URLs that flow needs.
 /// @param value The provider's declaration.
 /// @param at Its place.
 /// @return "browser" (the default) or "device".
@@ -69,7 +69,7 @@ std::string readFlow(const json& value, const std::string& at) {
 	return flow;
 }
 
-/// @brief Reads a provider's scopes: at most 32 words.
+/// Reads a provider's scopes: at most 32 words.
 /// @param value The value.
 /// @param at Its place.
 /// @return The scopes.

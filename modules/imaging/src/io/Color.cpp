@@ -1,5 +1,5 @@
 /// @file
-/// @brief Colour management through Little CMS 2, on its default context (thread-safe for transforms): profiles are
+/// Colour management through Little CMS 2, on its default context (thread-safe for transforms): profiles are
 /// opened from memory, checked before use, and every transform works in place on RGBA floats, so alpha is never
 /// touched.
 
@@ -16,21 +16,21 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief A grey pixel with three channels after it (green, blue, alpha), as floats: a grey profile's RGBA layout.
+/// A grey pixel with three channels after it (green, blue, alpha), as floats: a grey profile's RGBA layout.
 constexpr cmsUInt32Number grayWithExtras =
     FLOAT_SH(1) | COLORSPACE_SH(PT_GRAY) | EXTRA_SH(3) | CHANNELS_SH(1) | BYTES_SH(4);
 
-/// @brief The CIE xyY of D65, the white of sRGB and P3.
+/// The CIE xyY of D65, the white of sRGB and P3.
 constexpr cmsCIExyY d65{0.3127, 0.3290, 1.0};
 
-/// @brief Builds a curve of the sRGB transfer function (IEC 61966-2-1).
+/// Builds a curve of the sRGB transfer function (IEC 61966-2-1).
 /// @return The curve, or null if Little CMS can't build it.
 [[nodiscard]] cmsToneCurve* srgbCurve() noexcept {
 	const std::array<cmsFloat64Number, 5> parameters{2.4, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045};
 	return cmsBuildParametricToneCurve(nullptr, 4, parameters.data());
 }
 
-/// @brief Names a profile built here.
+/// Names a profile built here.
 /// @param profile The profile.
 /// @param name Its description.
 void describe(cmsHPROFILE profile, const char* name) noexcept {
@@ -40,7 +40,7 @@ void describe(cmsHPROFILE profile, const char* name) noexcept {
 	cmsMLUfree(text);
 }
 
-/// @brief An RGB profile from primaries and a curve for all three channels.
+/// An RGB profile from primaries and a curve for all three channels.
 /// @param primaries Red, green and blue, xyY.
 /// @param curve The transfer function, freed here.
 /// @param name Its description.
@@ -52,7 +52,7 @@ void describe(cmsHPROFILE profile, const char* name) noexcept {
 	return profile;
 }
 
-/// @brief What a profile's colour space is, or nothing for the unsupported.
+/// What a profile's colour space is, or nothing for the unsupported.
 /// @param profile The profile.
 [[nodiscard]] std::optional<ColorModel> modelOf(cmsHPROFILE profile) noexcept {
 	switch(static_cast<cmsUInt32Number>(cmsGetColorSpace(profile))) {
@@ -67,13 +67,13 @@ void describe(cmsHPROFILE profile, const char* name) noexcept {
 	}
 }
 
-/// @brief The pixel layout Little CMS reads or writes for a model.
+/// The pixel layout Little CMS reads or writes for a model.
 /// @param model RGB or grey.
 [[nodiscard]] cmsUInt32Number layoutOf(ColorModel model) noexcept {
 	return model == ColorModel::gray ? grayWithExtras : TYPE_RGBA_FLT;
 }
 
-/// @brief Little CMS's number for an intent.
+/// Little CMS's number for an intent.
 /// @param intent The intent.
 [[nodiscard]] cmsUInt32Number intentOf(RenderingIntent intent) noexcept {
 	switch(intent) {
@@ -89,7 +89,7 @@ void describe(cmsHPROFILE profile, const char* name) noexcept {
 	return INTENT_PERCEPTUAL;
 }
 
-/// @brief Whether a profile's class and connection space are ones we convert through.
+/// Whether a profile's class and connection space are ones we convert through.
 /// @param profile The profile.
 [[nodiscard]] bool usable(cmsHPROFILE profile) noexcept {
 	// Read as numbers: a profile's header may hold any 32 bits, which an enum variable mustn't (undefined behaviour)

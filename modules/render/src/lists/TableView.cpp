@@ -1,5 +1,5 @@
 /// @file
-/// @brief TableView: sorting the rows, the header, resizing columns and drawing the cells.
+/// TableView: sorting the rows, the header, resizing columns and drawing the cells.
 
 #include "affresco/render/TableView.hpp"
 #include "affresco/render/Font.hpp"
@@ -21,7 +21,7 @@ namespace {
 constexpr float edgeReach = 4.0f;              ///< How near a header's right edge, in pixels, a press resizes.
 constexpr std::u32string_view ellipsis = U"…"; ///< Ends a cell's text cut short.
 
-/// @brief A cell as a number, for sorting.
+/// A cell as a number, for sorting.
 /// @param text UTF-8 text.
 /// @return Its value when the whole text is a finite number, else NaN.
 [[nodiscard]] double numberOf(const std::string& text) noexcept {
@@ -32,7 +32,7 @@ constexpr std::u32string_view ellipsis = U"…"; ///< Ends a cell's text cut sho
 	return whole ? value : std::numeric_limits<double>::quiet_NaN();
 }
 
-/// @brief An item's cell.
+/// An item's cell.
 /// @param item The item.
 /// @param cell The cell's index.
 /// @return Its text, or empty when the item has fewer cells.

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief readNumber: strtod() for text from outside the app, which never reads a number longer than
+/// readNumber: strtod() for text from outside the app, which never reads a number longer than
 /// maxNumberLength.
 
 #include "affresco/core/Json.hpp"
@@ -11,7 +11,7 @@
 
 namespace affresco {
 
-/// @brief Reads the number text starts with, as std::strtod() does, unless it is longer than maxNumberLength.
+/// Reads the number text starts with, as std::strtod() does, unless it is longer than maxNumberLength.
 ///
 /// Some platforms' strtod() stops the program on certain numbers a few hundred digits long, so every number read
 /// from a document, a peer or a file is bounded first, as JSON's are. The number's extent is measured generously
@@ -37,7 +37,7 @@ namespace affresco {
 	return std::strtod(text, end);
 }
 
-/// @brief Whether a whole text is short enough to be read as a number by strtod(), stof() or stod().
+/// Whether a whole text is short enough to be read as a number by strtod(), stof() or stod().
 /// @param text The text.
 /// @return Whether it is at most maxNumberLength characters.
 [[nodiscard]] constexpr bool numberLengthFits(std::string_view text) noexcept { return text.size() <= maxNumberLength; }

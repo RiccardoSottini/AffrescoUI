@@ -1,5 +1,5 @@
 /// @file
-/// @brief Menus and settings (src/Contributions.hpp, src/Settings.hpp): the menus variable (groups, separators,
+/// Menus and settings (src/Contributions.hpp, src/Settings.hpp): the menus variable (groups, separators,
 /// "when", submenus, titles and keys from the commands), the settings section (defaults, checked writes, reset by
 /// "remove"), the settings and settingsList variables, the settingsPage component, and what the checker finds.
 
@@ -23,7 +23,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -37,7 +37,7 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief The items of a resolved menu, its submenus' included.
+/// The items of a resolved menu, its submenus' included.
 /// @param menu The menu.
 /// @return How many.
 std::size_t itemsIn(const json& menu) {
@@ -46,7 +46,7 @@ std::size_t itemsIn(const json& menu) {
 	return total;
 }
 
-/// @brief A screen with commands, keys, menus and settings.
+/// A screen with commands, keys, menus and settings.
 /// @param menus The document's "menus".
 /// @param root The root node.
 /// @return The screen's document.
@@ -79,7 +79,7 @@ std::string document(const std::string& menus, const std::string& root = R"({ "t
 	})json";
 }
 
-/// @brief The menus most tests use: groups, an order, a hidden item and a submenu.
+/// The menus most tests use: groups, an order, a hidden item and a submenu.
 constexpr const char* fileMenus = R"({
 	"file": {
 		"save": { "run": "save", "group": "2_save" },
@@ -91,12 +91,12 @@ constexpr const char* fileMenus = R"({
 	"recent": { "clear": { "run": "add", "title": "Clear" } }
 })";
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief Runs an action from the root.
+/// Runs an action from the root.
 /// @param screen The screen.
 /// @param name The action.
 void run(affresco::Screen& screen, std::string_view name) {
@@ -104,7 +104,7 @@ void run(affresco::Screen& screen, std::string_view name) {
 	screen.runAction(name, *screen.find("root"));
 }
 
-/// @brief The checker's findings on a document, one line each.
+/// The checker's findings on a document, one line each.
 /// @param document The document.
 /// @return The lines.
 std::vector<std::string> findings(const json& document) {
@@ -116,7 +116,7 @@ std::vector<std::string> findings(const json& document) {
 	return lines;
 }
 
-/// @brief Whether any line contains a text.
+/// Whether any line contains a text.
 /// @param lines The lines.
 /// @param text The text.
 /// @return true if one does.
@@ -247,7 +247,7 @@ TEST_CASE("format: a bad settings section is refused when the screen loads") {
 
 namespace {
 
-/// @brief A screen of many number settings, in a hundred groups.
+/// A screen of many number settings, in a hundred groups.
 /// @param count How many settings.
 /// @return Its text.
 std::string manySettings(std::size_t count) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a gradient, a label's runs and an editor's view refuse, each with its place and the same words: the
+/// What a gradient, a label's runs and an editor's view refuse, each with its place and the same words: the
 /// messages of the functions split to read more simply, kept as they were.
 
 #include "Headless.hpp"
@@ -17,7 +17,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A panel with a gradient, a label with runs and an editor, each read as the document gives it.
+/// A panel with a gradient, a label with runs and an editor, each read as the document gives it.
 constexpr const char* kScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"root": { "id": "root", "children": [

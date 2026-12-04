@@ -1,5 +1,5 @@
 /// @file
-/// @brief Modello's budgets (examples/modello): a 200,000-triangle scene orbited, each frame drawn by the "scene"
+/// Modello's budgets (examples/modello): a 200,000-triangle scene orbited, each frame drawn by the "scene"
 /// surface without being presented (a hidden window: a display is needed, as for the "frame" workloads), and a click's
 /// picking, a ray through a pixel tested against every mesh on the CPU.
 ///
@@ -43,7 +43,7 @@ constexpr int height = 720;                   ///< The window's height.
 constexpr double frameBudget = 1000.0 / 60.0; ///< An orbited frame, 99th percentile, in milliseconds.
 constexpr double pickBudget = 8.0;            ///< A pick, 99th percentile, in milliseconds.
 
-/// @brief A grid of side by side spheres of 4,096 triangles each (200,704 in all) sharing one mesh, under a sun.
+/// A grid of side by side spheres of 4,096 triangles each (200,704 in all) sharing one mesh, under a sun.
 /// @return The scene.
 scene3d::Scene heavyScene() {
 	scene3d::Scene scene;
@@ -66,7 +66,7 @@ scene3d::Scene heavyScene() {
 	return scene;
 }
 
-/// @brief A window filled by the "scene" surface (the root's one child), with the camera in the state and an action
+/// A window filled by the "scene" surface (the root's one child), with the camera in the state and an action
 /// that moves it.
 /// @param scene The scene.
 /// @param camera Where the camera starts.
@@ -87,7 +87,7 @@ json benchDocument(const scene3d::Scene& scene, const scene3d::OrbitCamera& came
 	                                     {"params", params}}})}}}};
 }
 
-/// @brief The 99th percentile of some durations, in milliseconds.
+/// The 99th percentile of some durations, in milliseconds.
 /// @param durations The durations; reordered.
 /// @return It.
 double percentile99(std::vector<double>& durations) {
@@ -96,7 +96,7 @@ double percentile99(std::vector<double>& durations) {
 	return *at;
 }
 
-/// @brief Times operations one by one, prints their 99th percentile and checks it against a budget when budgets are on.
+/// Times operations one by one, prints their 99th percentile and checks it against a budget when budgets are on.
 /// @param name The workload, for the line and the error.
 /// @param budget The budget in milliseconds.
 /// @param operation One operation.
@@ -115,7 +115,7 @@ void timed(const std::string& name, double budget, const std::function<void()>& 
 		                         std::to_string(budget) + " ms");
 }
 
-/// @brief Orbits the camera a step at a time, as a drag does, each step drawn.
+/// Orbits the camera a step at a time, as a drag does, each step drawn.
 /// @param app The windowing system.
 /// @param assets The meshes.
 /// @param scene The scene.
@@ -138,7 +138,7 @@ void orbiting(affresco::Application& app, const std::shared_ptr<scene3d::Assets>
 		throw std::runtime_error("modello/orbit-200k: drew " + std::to_string(probe->stats.triangles) + " triangles");
 }
 
-/// @brief Picks through pixels spread over the view, as clicks do.
+/// Picks through pixels spread over the view, as clicks do.
 /// @param assets The meshes.
 /// @param scene The scene.
 void picking(const scene3d::Assets& assets, const scene3d::Scene& scene) {
@@ -157,7 +157,7 @@ void picking(const scene3d::Assets& assets, const scene3d::Scene& scene) {
 
 } // namespace
 
-/// @brief Runs both workloads.
+/// Runs both workloads.
 /// @return 0, or 1 if one failed or was over its budget.
 int main() {
 	try {

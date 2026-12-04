@@ -1,5 +1,5 @@
 /// @file
-/// @brief Composition's sameValue(): the same value whatever the order of its keys, as two values written out as JSON
+/// Composition's sameValue(): the same value whatever the order of its keys, as two values written out as JSON
 /// and read back compare, without writing them out; a text that isn't UTF-8 is refused as writing it out refuses it.
 
 #include "CompositionValues.hpp"
@@ -17,7 +17,7 @@ using affresco::format::composing::sameValue;
 
 namespace {
 
-/// @brief What sameValue() told before: both values written out and read back, then compared.
+/// What sameValue() told before: both values written out and read back, then compared.
 /// @param a One.
 /// @param b The other.
 /// @return true if they are equal so.

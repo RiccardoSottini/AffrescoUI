@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's widest line, kept through edits instead of measured again: after every kind of
+/// Unit tests for the editor's widest line, kept through edits instead of measured again: after every kind of
 /// edit, the horizontal scroll range is the one a fresh measure of every line gives, in a headless window.
 
 #include "Headless.hpp"
@@ -28,10 +28,10 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A headless window with two editors of one font: one edited through its model, the other given the whole
+/// A headless window with two editors of one font: one edited through its model, the other given the whole
 /// text each time, its widest line measured afresh.
 struct WidestWindow {
-	/// @brief Opens the window, sizes the editors and gives the edited one its text.
+	/// Opens the window, sizes the editors and gives the edited one its text.
 	/// @param text The text.
 	explicit WidestWindow(const std::string& text) {
 		for(TextEditor* editor : {&edited, &fresh}) {
@@ -43,14 +43,14 @@ struct WidestWindow {
 		window->render();
 	}
 
-	/// @brief The furthest an editor scrolls to the right: the widest line less the text's width.
+	/// The furthest an editor scrolls to the right: the widest line less the text's width.
 	/// @param editor The editor.
 	static float furthest(TextEditor& editor) {
 		editor.setScroll({1.0e7f, 0.0f});
 		return editor.scroll().x;
 	}
 
-	/// @brief The furthest the fresh editor scrolls with the edited one's text, every line measured again.
+	/// The furthest the fresh editor scrolls with the edited one's text, every line measured again.
 	float measuredAgain() {
 		fresh.setText(model->text());
 		fresh.setFont(font); // forgets what it measured
@@ -66,7 +66,7 @@ struct WidestWindow {
 	TextEditor& fresh = window->root().add<TextEditor>();             ///< The editor that measures every line.
 };
 
-/// @brief A line of seeded random length and letters.
+/// A line of seeded random length and letters.
 /// @param random The generator.
 std::string randomLine(std::mt19937& random) {
 	std::string line(random() % 160, 'x');
@@ -74,7 +74,7 @@ std::string randomLine(std::mt19937& random) {
 	return line;
 }
 
-/// @brief The line of a model that measures widest in a font.
+/// The line of a model that measures widest in a font.
 /// @param model The model.
 /// @param font The font.
 std::size_t widestOf(const TextModel& model, const affresco::Font& font) {
@@ -91,7 +91,7 @@ std::size_t widestOf(const TextModel& model, const affresco::Font& font) {
 	return widest;
 }
 
-/// @brief Makes one seeded random edit: an insert, an erase, a paste of several lines, or the widest line cut short.
+/// Makes one seeded random edit: an insert, an erase, a paste of several lines, or the widest line cut short.
 /// @param model The model.
 /// @param font The font.
 /// @param random The generator.

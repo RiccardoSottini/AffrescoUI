@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the inspector (modules/screen/src/pictures/Inspector.cpp, VERSION_CONTROL.md "Inspector"),
+/// Unit tests for the inspector (modules/screen/src/pictures/Inspector.cpp, VERSION_CONTROL.md "Inspector"),
 /// headless: off by default, reviewers only, bindings as written and never a value, the statistics it reads and an
 /// event trace that never holds a typed character.
 
@@ -31,7 +31,7 @@ using affresco::test::permissionsScreen;
 
 namespace {
 
-/// @brief A screen with a secret in its state, shown by a bound label.
+/// A screen with a secret in its state, shown by a bound label.
 constexpr const char* secretScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "password": "hunter2", "count": 0 },
@@ -42,7 +42,7 @@ constexpr const char* secretScreen = R"json({
 	] }
 })json";
 
-/// @brief A screen's document and runtime, built in a headless window.
+/// A screen's document and runtime, built in a headless window.
 struct Built {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the runtime.
@@ -50,14 +50,14 @@ struct Built {
 	affresco::vcs::Repository repository{rules, json::parse(secretScreen)};           ///< The document.
 	affresco::format::Runtime runtime{repository, "."};                               ///< The panels.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	Built() {
 		runtime.build(*window);
 		window->render();
 	}
 };
 
-/// @brief What the overlay says.
+/// What the overlay says.
 /// @param window Its window.
 /// @return The information's text, or "" with no overlay.
 std::string overlayText(const affresco::Window& window) {
@@ -68,7 +68,7 @@ std::string overlayText(const affresco::Window& window) {
 	return "";
 }
 
-/// @brief Whether the trace has a line.
+/// Whether the trace has a line.
 /// @param inspector The inspector.
 /// @param line The line.
 /// @return true if it has.

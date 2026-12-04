@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Reconciler: building panels and keeping them in line with the document.
+/// format::Reconciler: building panels and keeping them in line with the document.
 
 #include "Reconciler.hpp"
 #include "Engine.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Writes what panels read of the items of the rows they lie in under the rows' keys (rowKey), for the index:
+/// Writes what panels read of the items of the rows they lie in under the rows' keys (rowKey), for the index:
 /// an insert or a removal before a row numbers those reads again in place (Tracker::shift()). A row's number is read
 /// under its row's key too, so that only the rows numbered again run.
 /// @param locals The panels' variables, the rows' scopes among them (innermost first).

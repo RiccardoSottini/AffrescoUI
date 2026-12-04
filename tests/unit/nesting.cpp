@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the depth limit on what revisions and steps build (maxDocumentNesting): each message is
+/// Unit tests for the depth limit on what revisions and steps build (maxDocumentNesting): each message is
 /// limited, and so is the screen that many of them build up.
 
 #include "Helpers.hpp"
@@ -17,7 +17,7 @@ using affresco::maxDocumentNesting;
 
 namespace {
 
-/// @brief Lists inside lists.
+/// Lists inside lists.
 /// @param depth How many levels (0: the number 0).
 /// @return E.g. [[0]] for 2.
 json listsNested(int depth) {
@@ -30,7 +30,7 @@ json listsNested(int depth) {
 	return value;
 }
 
-/// @brief The JSON Pointer of the innermost item of listsNested(depth), below a key.
+/// The JSON Pointer of the innermost item of listsNested(depth), below a key.
 /// @param key The key the lists are under.
 /// @param depth How many levels of lists.
 /// @return E.g. "/state/a/0/0" for "/state/a", 2.
@@ -40,7 +40,7 @@ std::string innermost(const std::string& key, int depth) {
 	return pointer;
 }
 
-/// @brief A screen whose "wrap" action puts the value of state.box inside a new object, one level deeper each time.
+/// A screen whose "wrap" action puts the value of state.box inside a new object, one level deeper each time.
 constexpr const char* wrappingScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,

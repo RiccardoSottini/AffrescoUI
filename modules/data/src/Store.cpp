@@ -1,5 +1,5 @@
 /// @file
-/// @brief data::Store: opening the database, records, queries and what agents see (Store.hpp).
+/// data::Store: opening the database, records, queries and what agents see (Store.hpp).
 
 #include "StoreImpl.hpp"
 #include "Places.hpp"
@@ -15,7 +15,7 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief The tables. Every text that reaches SQLite is a constant like this one; values are always bound.
+/// The tables. Every text that reaches SQLite is a constant like this one; values are always bound.
 constexpr const char* schema = R"sql(
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS collections(name TEXT PRIMARY KEY, version INTEGER NOT NULL, nextId INTEGER NOT NULL,
@@ -38,21 +38,21 @@ CREATE INDEX IF NOT EXISTS archive_lookup ON archive(migration, id);
 INSERT OR IGNORE INTO meta(key, value) VALUES('format', '1');
 )sql";
 
-/// @brief Fails with an unknown record.
+/// Fails with an unknown record.
 /// @param collection The collection.
 /// @param id The record.
 [[noreturn]] void notFound(const std::string& collection, const std::string& id) {
 	throw DataError("notFound", collection + ": no record '" + id + "'");
 }
 
-/// @brief A field of a collection that may refer to records.
+/// A field of a collection that may refer to records.
 struct ReferringField {
 	const std::string& collection; ///< The collection it is in.
 	const std::string& name;       ///< The field.
 	const Field& field;            ///< Its definition.
 };
 
-/// @brief The records whose field refers to a record.
+/// The records whose field refers to a record.
 /// @param impl The store.
 /// @param referring The field.
 /// @param id The record referred to.
@@ -69,7 +69,7 @@ std::vector<std::string> referrers(Store::Impl& impl, const ReferringField& refe
 	return ids;
 }
 
-/// @brief Lets a record's field let go of a record: a single reference is cleared, a list drops the id.
+/// Lets a record's field let go of a record: a single reference is cleared, a list drops the id.
 /// @param body The record's body.
 /// @param field The field.
 /// @param list Whether it is a list of references.
@@ -85,7 +85,7 @@ void letGo(json& body, const std::string& field, bool list, const std::string& i
 	body[field] = std::move(kept);
 }
 
-/// @brief Lets the records whose field refers to a record about to be deleted let go of it: a list drops the id, a
+/// Lets the records whose field refers to a record about to be deleted let go of it: a list drops the id, a
 /// single reference is cleared, if the field's "onDelete" is "nullify"; else the delete is refused.
 /// @param impl The store.
 /// @param referring The field.

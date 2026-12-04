@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's reader (Reader.hpp). It descends one call per form and refuses a form before it would nest
+/// The language's reader (Reader.hpp). It descends one call per form and refuses a form before it would nest
 /// deeper than maxNesting, so the stack it uses is bounded whatever the text.
 
 #include "reader/Reader.hpp"
@@ -18,7 +18,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief Makes a LispError of a NotationError, with the file and the text's own first line and column.
+/// Makes a LispError of a NotationError, with the file and the text's own first line and column.
 /// @param error The error.
 /// @param file The file.
 /// @param line The text's first line.
@@ -29,12 +29,12 @@ LispError placed(const notation::NotationError& error, const std::string& file, 
 	return {file, at, error.line() == 1 ? error.column() + column - 1 : error.column(), "", error.message()};
 }
 
-/// @brief Tells whether a character is a decimal digit.
+/// Tells whether a character is a decimal digit.
 /// @param c The character.
 /// @return true if it is.
 constexpr bool isDigit(char c) noexcept { return c >= '0' && c <= '9'; }
 
-/// @brief Tells whether a character may be in a word the printer writes as a symbol: a letter, a digit, a slash, or
+/// Tells whether a character may be in a word the printer writes as a symbol: a letter, a digit, a slash, or
 /// one of `_.@$-+*<>=!?&%`.
 /// @param c The character.
 /// @return true if it may.

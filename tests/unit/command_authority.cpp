@@ -1,5 +1,5 @@
 /// @file
-/// @brief A command a peer runs executes under the runner's authority, never the person's: every control and review
+/// A command a peer runs executes under the runner's authority, never the person's: every control and review
 /// step, and every native action, is refused wherever the run reaches it (another action, a program's function,
 /// advice, a hook, a pressed button, a data step's callback) and whenever (a timer, a debounce, a service's answer),
 /// even with no check before the run; the same commands still work for the person.
@@ -25,10 +25,10 @@ using commandrun::screen;
 
 namespace {
 
-/// @brief The words a refusal of the runner's code holds.
+/// The words a refusal of the runner's code holds.
 constexpr const char* ledHere = "code by \"agent/x\" led here";
 
-/// @brief Whether a run was refused while it ran, with a reason holding a text, and rolled back.
+/// Whether a run was refused while it ran, with a reason holding a text, and rolled back.
 /// @param outcome What happened.
 /// @param text The text.
 /// @return true if so.
@@ -36,7 +36,7 @@ bool refusedWith(const affresco::CommandOutcome& outcome, const std::string& tex
 	return outcome.started && outcome.failed && outcome.refusal && outcome.refusal->contains(text);
 }
 
-/// @brief A JSON screen with one command, "go", doing some steps, and a state counter.
+/// A JSON screen with one command, "go", doing some steps, and a state counter.
 /// @param steps What "go" does.
 /// @param actions Other actions.
 /// @return The document.
@@ -45,7 +45,7 @@ json goScreen(const json& steps, json actions = json::object()) {
 	return screen({{"n", 0}, {"after", false}}, actions);
 }
 
-/// @brief The person's program: what the peer's runs try to reach through it.
+/// The person's program: what the peer's runs try to reach through it.
 constexpr const char* program = R"lisp(
 (defn hit-it "Reaches the application." [] (call "hit"))
 (defn noted "Notes it." [] (set "state.noted" true))

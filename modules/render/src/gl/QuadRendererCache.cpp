@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::QuadRenderer's cached subtrees (Panel::setCached()): each drawn into a texture of its own when it
+/// gl::QuadRenderer's cached subtrees (Panel::setCached()): each drawn into a texture of its own when it
 /// changes, and as one quad of that texture in every frame.
 
 #include "gl/QuadRenderer.hpp"
@@ -16,7 +16,7 @@ namespace affresco::gl {
 
 namespace {
 
-/// @brief Where a rectangle lies in the framebuffer, in whole pixels holding it, cut to the framebuffer.
+/// Where a rectangle lies in the framebuffer, in whole pixels holding it, cut to the framebuffer.
 /// @param reach The rectangle, in window units.
 /// @param scale Pixels per window unit, across and down.
 /// @param framebufferWidth The framebuffer's width, in pixels.

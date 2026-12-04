@@ -1,5 +1,5 @@
 /// @file
-/// @brief The grants a host makes from its command line (Grants.hpp).
+/// The grants a host makes from its command line (Grants.hpp).
 
 #include "affresco/services/Grants.hpp"
 #include "affresco/services/ServiceRegistry.hpp"
@@ -22,7 +22,7 @@ namespace {
 constexpr std::size_t longestSpec = 4096; ///< A spec, at most 4 KiB.
 constexpr std::size_t mostArguments = 32; ///< A spec's arguments, at most.
 
-/// @brief Whether a name is one a grant can have: 1 to 64 letters, digits, `_` and `-`.
+/// Whether a name is one a grant can have: 1 to 64 letters, digits, `_` and `-`.
 /// @param name The name.
 /// @return Whether it is.
 bool isGrantName(std::string_view name) noexcept {
@@ -31,7 +31,7 @@ bool isGrantName(std::string_view name) noexcept {
 	});
 }
 
-/// @brief Splits a text at spaces.
+/// Splits a text at spaces.
 /// @param text The text.
 /// @return Its words, none empty.
 std::vector<std::string> words(std::string_view text) {
@@ -44,7 +44,7 @@ std::vector<std::string> words(std::string_view text) {
 	return out;
 }
 
-/// @brief A program by name or path: an absolute path as it is, else found on the PATH.
+/// A program by name or path: an absolute path as it is, else found on the PATH.
 /// @param name The name or path.
 /// @return Its absolute path, or empty.
 std::filesystem::path programOf(std::string_view name) {

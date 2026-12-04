@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for text beyond Latin-1: UTF-8 decoding (render's src/detail/Utf8.hpp), glyphs rasterised on
+/// Unit tests for text beyond Latin-1: UTF-8 decoding (render's src/detail/Utf8.hpp), glyphs rasterised on
 /// demand into atlas pages, fallback fonts, and the "fallback" key of a screen's "fonts".
 ///
 /// The fonts are the examples' (AFFRESCOUI_FONTS_DIR): Roboto has Latin, Greek and Cyrillic but no arrows or check
@@ -26,11 +26,11 @@ using affresco::json;
 
 namespace {
 
-/// @brief The examples' fonts.
+/// The examples' fonts.
 /// @return Their folder.
 std::filesystem::path fonts() { return AFFRESCOUI_FONTS_DIR; }
 
-/// @brief Loads Roboto, with or without JetBrains Mono as its fallback.
+/// Loads Roboto, with or without JetBrains Mono as its fallback.
 /// @param pixelHeight The size.
 /// @param withFallback Whether to add the fallback.
 /// @return The font.
@@ -41,7 +41,7 @@ std::shared_ptr<const Font> roboto(float pixelHeight, bool withFallback) {
 	                               : std::span<const std::filesystem::path>());
 }
 
-/// @brief Whether a region of an atlas page has any coverage.
+/// Whether a region of an atlas page has any coverage.
 /// @param font The font.
 /// @param page The page.
 /// @param region The region.
@@ -54,7 +54,7 @@ bool covered(const Font& font, std::size_t page, const Font::AtlasRegion& region
 	return false;
 }
 
-/// @brief Whether a character draws as '?': the same texels, placed the same way.
+/// Whether a character draws as '?': the same texels, placed the same way.
 /// @param font The font.
 /// @param codepoint The character.
 bool drawsAsQuestionMark(const Font& font, char32_t codepoint) {
@@ -64,7 +64,7 @@ bool drawsAsQuestionMark(const Font& font, char32_t codepoint) {
 	       glyph.advance == question.advance;
 }
 
-/// @brief A screen whose default font names fallbacks.
+/// A screen whose default font names fallbacks.
 /// @param fallback The "fallback" value.
 /// @return The document.
 json screenWithFallback(const json& fallback) {

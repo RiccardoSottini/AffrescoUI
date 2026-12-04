@@ -1,5 +1,5 @@
 /// @file
-/// @brief A headless Window (no display, no OpenGL): layout, input routing, mouse capture, hover, scrolling, focus,
+/// A headless Window (no display, no OpenGL): layout, input routing, mouse capture, hover, scrolling, focus,
 /// tooltips and timers, on a clock the tests move by hand.
 
 #include "Headless.hpp"
@@ -29,7 +29,7 @@ using namespace affresco::literals;
 
 namespace {
 
-/// @brief Presses and releases the left button at a point, as the user would.
+/// Presses and releases the left button at a point, as the user would.
 /// @param window The window.
 /// @param at Where.
 void click(Window& window, Vec2 at) {
@@ -37,7 +37,7 @@ void click(Window& window, Vec2 at) {
 		window.routeMouseButton({MouseButton::Left, action, {}, at});
 }
 
-/// @brief A panel of a fixed size at a position.
+/// A panel of a fixed size at a position.
 /// @param parent Where to add it.
 /// @param x Left, in pixels.
 /// @param y Top, in pixels.

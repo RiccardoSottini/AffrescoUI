@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::literalTexts(): the text a person reads that a document writes in place.
+/// format::literalTexts(): the text a person reads that a document writes in place.
 
 #include "affresco/format/Literals.hpp"
 
@@ -15,15 +15,15 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys that hold what a person reads in the items of a list property, such as a tab's "label": items have
+/// The keys that hold what a person reads in the items of a list property, such as a tab's "label": items have
 /// no type to carry the catalog's marks.
 constexpr auto itemTextKeys =
     std::to_array<std::string_view>({"label", "title", "text", "tooltip", "tip", "description", "placeholder"});
 
-/// @brief How deep a component's text is followed through the components it uses.
+/// How deep a component's text is followed through the components it uses.
 constexpr int mostComponentDepth = 16;
 
-/// @brief Whether a character is part of a word, as far as telling text from symbols goes: letters of any script, but
+/// Whether a character is part of a word, as far as telling text from symbols goes: letters of any script, but
 /// not punctuation, symbols, icons in private areas or emoji.
 /// @param c The code point.
 /// @return Whether it is.
@@ -35,7 +35,7 @@ constexpr int mostComponentDepth = 16;
 	return c < 0x1F000 || c >= 0x20000;          // emoji and pictographs
 }
 
-/// @brief Whether a text has a word in it.
+/// Whether a text has a word in it.
 /// @param text The text, as UTF-8.
 /// @return Whether it does.
 [[nodiscard]] bool hasWords(std::string_view text) {
@@ -51,7 +51,7 @@ constexpr int mostComponentDepth = 16;
 	return false;
 }
 
-/// @brief A member's name as a JSON Pointer writes it.
+/// A member's name as a JSON Pointer writes it.
 /// @param name The name.
 /// @return It, escaped as RFC 6901 says.
 [[nodiscard]] std::string token(std::string_view name) {
@@ -64,7 +64,7 @@ constexpr int mostComponentDepth = 16;
 	return escaped;
 }
 
-/// @brief The text outside a value's expressions.
+/// The text outside a value's expressions.
 /// @param value The value.
 /// @return It.
 [[nodiscard]] std::string outsideExpressions(std::string_view value) {
@@ -80,7 +80,7 @@ constexpr int mostComponentDepth = 16;
 	return outside;
 }
 
-/// @brief A part of a key: anything a key can't hold in a `t('...')` becomes '-'.
+/// A part of a key: anything a key can't hold in a `t('...')` becomes '-'.
 /// @param word The word.
 /// @return It.
 [[nodiscard]] std::string keyPart(std::string_view word) {
@@ -90,13 +90,13 @@ constexpr int mostComponentDepth = 16;
 	return part;
 }
 
-/// @brief What a search through one file adds to.
+/// What a search through one file adds to.
 struct Search {
 	const TextVocabulary& vocabulary; ///< What says which values a person reads.
 	const json& keep;                 ///< Texts to leave.
 	std::vector<LiteralText>& found;  ///< What it found.
 
-	/// @brief Looks at one value that a person reads.
+	/// Looks at one value that a person reads.
 	/// @param value The value.
 	/// @param pointer Where it is.
 	/// @param key The key it would get.
@@ -108,7 +108,7 @@ struct Search {
 		found.push_back({pointer, keyPart(key), text, text.contains("{{")});
 	}
 
-	/// @brief Looks through the items of a list property.
+	/// Looks through the items of a list property.
 	/// @param list The value.
 	/// @param pointer Where it is.
 	/// @param key The start of the keys.
@@ -125,7 +125,7 @@ struct Search {
 		}
 	}
 
-	/// @brief Looks through a node's own values.
+	/// Looks through a node's own values.
 	/// @param node The node, or a state block of it.
 	/// @param type Its type.
 	/// @param pointer Where it is.
@@ -141,7 +141,7 @@ struct Search {
 		}
 	}
 
-	/// @brief Looks through what a node gives the component it uses.
+	/// Looks through what a node gives the component it uses.
 	/// @param node The node.
 	/// @param component The component.
 	/// @param pointer Where the node is.
@@ -159,7 +159,7 @@ struct Search {
 		}
 	}
 
-	/// @brief Looks through one node: what it says, and what it gives the component it uses.
+	/// Looks through one node: what it says, and what it gives the component it uses.
 	/// @param node The node.
 	/// @param pointer Where it is.
 	void lookAtNode(const json& node, const std::string& pointer) const {
@@ -179,7 +179,7 @@ struct Search {
 		lookInNode(node, type, pointer, key);
 	}
 
-	/// @brief Looks at some members of an object.
+	/// Looks at some members of an object.
 	/// @param object The object.
 	/// @param names The members.
 	/// @param pointer Where it is.
@@ -192,7 +192,7 @@ struct Search {
 				look(*member, std::format("{}/{}", pointer, name), std::format("{}.{}", key, name));
 	}
 
-	/// @brief Looks through the titles of a document's menus.
+	/// Looks through the titles of a document's menus.
 	/// @param menus Its "menus".
 	void lookAtMenus(const json& menus) const {
 		if(!menus.is_object()) return;
@@ -203,7 +203,7 @@ struct Search {
 					              std::format("menu.{}.{}", menu, name));
 	}
 
-	/// @brief Looks through what a document declares outside its nodes.
+	/// Looks through what a document declares outside its nodes.
 	/// @param document The document.
 	void lookOutsideNodes(const json& document) const {
 		if(const auto window = document.find("window"); window != document.end() && window->is_object()) {
@@ -221,7 +221,7 @@ struct Search {
 	}
 };
 
-/// @brief Adds the names a value shows as they are ("{{label}}", "Hi {{name}}"): a name inside a larger expression may
+/// Adds the names a value shows as they are ("{{label}}", "Hi {{name}}"): a name inside a larger expression may
 /// be anything, such as the key in `t(key)`.
 /// @param value The value.
 /// @param names Where they go.
@@ -240,7 +240,7 @@ void addNamesRead(std::string_view value, std::set<std::string, std::less<>>& na
 	}
 }
 
-/// @brief Adds the names a node passes on to the text parameters of the component it uses.
+/// Adds the names a node passes on to the text parameters of the component it uses.
 /// @param node The node.
 /// @param use The component.
 /// @param vocabulary What is known so far.
@@ -255,7 +255,7 @@ void addNamesGiven(const json& node, const std::string& use, const TextVocabular
 			addNamesRead(value.get_ref<const std::string&>(), names);
 }
 
-/// @brief Adds what a component's node shows, through its own properties and the components it uses, to a set of the
+/// Adds what a component's node shows, through its own properties and the components it uses, to a set of the
 /// names read there.
 /// @param node The component's node, or one inside it.
 /// @param vocabulary What is known so far.
@@ -275,7 +275,7 @@ void addNamesShown(const json& node, const TextVocabulary& vocabulary, std::set<
 		for(const json& child : *children) addNamesShown(child, vocabulary, names, depth + 1);
 }
 
-/// @brief Reads the marks the catalog's types carry.
+/// Reads the marks the catalog's types carry.
 /// @param catalog The catalog.
 /// @param vocabulary Where they go.
 void readTypeMarks(const json& catalog, TextVocabulary& vocabulary) {
@@ -286,7 +286,7 @@ void readTypeMarks(const json& catalog, TextVocabulary& vocabulary) {
 			for(const json& property : *text) vocabulary.types[name].insert(property.get<std::string>());
 }
 
-/// @brief Adds the parameters that reach what a person reads, one step further through the components.
+/// Adds the parameters that reach what a person reads, one step further through the components.
 /// @param components The document's components.
 /// @param vocabulary What is known so far, which receives them.
 /// @return Whether it found any new one.

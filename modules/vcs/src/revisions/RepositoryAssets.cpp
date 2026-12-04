@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository's assets: files a revision brings, named in the document's "assets" section and kept as
+/// vcs::Repository's assets: files a revision brings, named in the document's "assets" section and kept as
 /// blobs by their SHA-256; the steps a revision runs once ("run"); why only the person accepts either; and the
 /// attachments the person gives the app (VERSION_CONTROL.md, "Assets").
 
@@ -22,10 +22,10 @@ using expect::fail;
 
 namespace {
 
-/// @brief The most steps one revision runs once.
+/// The most steps one revision runs once.
 constexpr std::size_t maxRunSteps = 1000;
 
-/// @brief A document's assets section.
+/// A document's assets section.
 /// @param view A document or a view of one.
 /// @return Its "assets" object, or an empty one.
 const json& manifestOf(const json& view) {
@@ -34,7 +34,7 @@ const json& manifestOf(const json& view) {
 	return it != view.end() && it->is_object() ? *it : none;
 }
 
-/// @brief A size for people: "4.2 MB", "820 KB", "96 bytes".
+/// A size for people: "4.2 MB", "820 KB", "96 bytes".
 /// @param bytes The size.
 /// @return The text.
 std::string sizeText(std::size_t bytes) {
@@ -43,7 +43,7 @@ std::string sizeText(std::size_t bytes) {
 	return std::to_string(bytes) + " bytes";
 }
 
-/// @brief Makes a file's own name a valid asset name: lowercase, other characters as '-', at most 100 bytes, its
+/// Makes a file's own name a valid asset name: lowercase, other characters as '-', at most 100 bytes, its
 /// extension kept ("My Beat (take 2).WAV" gives "my-beat-take-2-.wav").
 /// @param name The file's name.
 /// @return The asset name ("file" plus the extension if nothing is left).

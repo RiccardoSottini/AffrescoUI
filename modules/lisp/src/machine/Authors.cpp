@@ -1,5 +1,5 @@
 /// @file
-/// @brief Who wrote what (Machine.hpp): the sets of authors a value or a frame carries, made once each.
+/// Who wrote what (Machine.hpp): the sets of authors a value or a frame carries, made once each.
 
 #include "machine/Machine.hpp"
 

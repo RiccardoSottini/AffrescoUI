@@ -1,5 +1,5 @@
 /// @file
-/// @brief The text nREPL clients evaluate for themselves (modules/net/src/nrepl/ClientForms.hpp): each kind
+/// The text nREPL clients evaluate for themselves (modules/net/src/nrepl/ClientForms.hpp): each kind
 /// recognised with and without leading comments and white space, answered without the program, and what must not be
 /// recognised.
 
@@ -24,18 +24,18 @@ using affresco::net::nrepl::recogniseClientForm;
 
 namespace {
 
-/// @brief The same text, bare and behind leading comments and white space. @param text It. @return Both.
+/// The same text, bare and behind leading comments and white space. @param text It. @return Both.
 std::array<std::string, 3> spellings(std::string_view text) {
 	return {std::string(text), "  \n\t" + std::string(text) + "  \n",
 	        "; the client's own\n ;; again\n" + std::string(text) + " ; trailing"};
 }
 
-/// @brief An eval request. @param id Its id. @param code Its text. @return It.
+/// An eval request. @param id Its id. @param code Its text. @return It.
 Value evalRequest(std::string_view id, std::string_view code) {
 	return dictionary({{"op", text("eval")}, {"id", text(id)}, {"code", text(code)}});
 }
 
-/// @brief Checks every spelling of a form (spellings()): its kind, and its name or how far back it reaches when given.
+/// Checks every spelling of a form (spellings()): its kind, and its name or how far back it reaches when given.
 /// @param form The form. @param kind Its kind, or nullopt to leave it unchecked. @param name Its name, or empty.
 /// @param back How far back it reaches, or 0.
 void checkRecognised(std::string_view form, std::optional<ClientFormKind> kind, std::string_view name = {},

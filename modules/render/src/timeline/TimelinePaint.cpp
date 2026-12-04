@@ -1,5 +1,5 @@
 /// @file
-/// @brief TimelineView's drawing: the ruler and its ticks, the rows' headers, clips and keyframes, the play range,
+/// TimelineView's drawing: the ruler and its ticks, the rows' headers, clips and keyframes, the play range,
 /// the markers, and over the children the dragged clips, the marquee and the playhead.
 
 #include "timeline/TimelineShared.hpp"
@@ -27,7 +27,7 @@ using timeline::tickLimit;
 
 namespace {
 
-/// @brief The view's colours.
+/// The view's colours.
 struct Palette {
 	Color background; ///< The lanes.
 	Color header;     ///< The ruler and the headers' column.
@@ -36,7 +36,7 @@ struct Palette {
 	Color accent;     ///< The selection, the playhead and the buttons that are on.
 };
 
-/// @brief What drawing a frame needs of the view, gathered once so the parts below are free functions.
+/// What drawing a frame needs of the view, gathered once so the parts below are free functions.
 struct Scene {
 	Painter& painter;                     ///< Where to draw.
 	const TimelineModel& model;           ///< The timeline.
@@ -53,18 +53,18 @@ struct Scene {
 	double trimTime;                      ///< Where that edge is.
 	bool buttons;                         ///< Whether the headers show their mute and lock buttons.
 
-	/// @brief Where a time is on screen.
+	/// Where a time is on screen.
 	/// @param time In seconds.
 	/// @return In window units.
 	[[nodiscard]] float x(double time) const noexcept { return laneLeft + camera.toX(time); }
 
-	/// @brief Whether an item is selected.
+	/// Whether an item is selected.
 	/// @param item The item.
 	/// @return true if it is.
 	[[nodiscard]] bool selected(const TimelineItem& item) const { return std::ranges::binary_search(chosen, item); }
 };
 
-/// @brief A row in view.
+/// A row in view.
 struct RowBox {
 	std::size_t track; ///< The track it shows.
 	std::size_t row;   ///< Its row among all.
@@ -73,13 +73,13 @@ struct RowBox {
 	float middle;      ///< Its middle.
 };
 
-/// @brief The baseline that centres a line of text on a height.
+/// The baseline that centres a line of text on a height.
 /// @param font The font.
 /// @param middle The height.
 /// @return The baseline.
 float centredBaseline(const Font& font, float middle) { return middle - font.lineHeight() * 0.5f + font.ascent(); }
 
-/// @brief Draws the ruler, the headers' column and the play range's strip on the ruler.
+/// Draws the ruler, the headers' column and the play range's strip on the ruler.
 /// @param scene The frame.
 void paintRuler(const Scene& scene) {
 	const Rect& f = scene.frame;
@@ -96,7 +96,7 @@ void paintRuler(const Scene& scene) {
 		                       scene.colors.accent.withAlpha(0.35f));
 }
 
-/// @brief Draws the ruler's ticks, labelled and small.
+/// Draws the ruler's ticks, labelled and small.
 /// @param scene The frame.
 /// @param format How the labels read.
 /// @param width The lanes' width.
@@ -126,7 +126,7 @@ void paintTicks(const Scene& scene, TimeFormat format, float width) {
 	}
 }
 
-/// @brief Draws a row's lane: every other one shaded, the line under it and the keyboard's mark.
+/// Draws a row's lane: every other one shaded, the line under it and the keyboard's mark.
 /// @param scene The frame.
 /// @param box The row.
 /// @param focused Whether the keyboard is on it.
@@ -141,7 +141,7 @@ void paintLane(const Scene& scene, const RowBox& box, bool focused) {
 	if(focused) scene.painter.fillRect({f.left, box.top, f.left + 3.0f, box.bottom}, colors.accent);
 }
 
-/// @brief Draws a group's chevron: down when it is open, right when it is closed.
+/// Draws a group's chevron: down when it is open, right when it is closed.
 /// @param scene The frame.
 /// @param box The group's row.
 /// @param indent Where its header starts.
@@ -165,7 +165,7 @@ void paintChevron(const Scene& scene, const RowBox& box, float indent, bool expa
 	scene.painter.fillMesh(quads, {f.left, f.top}, scene.colors.text);
 }
 
-/// @brief Draws a track's mute and lock buttons, right of its header, where they fit.
+/// Draws a track's mute and lock buttons, right of its header, where they fit.
 /// @param scene The frame.
 /// @param box The track's row.
 /// @param track The track.
@@ -188,7 +188,7 @@ void paintButtons(const Scene& scene, const RowBox& box, const TimelineTrack& tr
 	}
 }
 
-/// @brief Draws a track's header: its chevron, its label unless a child is the header, and its buttons.
+/// Draws a track's header: its chevron, its label unless a child is the header, and its buttons.
 /// @param scene The frame.
 /// @param box The track's row.
 /// @param hasHeader Whether a child is the header.
@@ -203,7 +203,7 @@ void paintHeader(const Scene& scene, const RowBox& box, bool hasHeader) {
 	if(scene.buttons) paintButtons(scene, box, track);
 }
 
-/// @brief Draws a track's clips, but not the dragged ones, which paintOver draws where they go.
+/// Draws a track's clips, but not the dragged ones, which paintOver draws where they go.
 /// @param scene The frame.
 /// @param box The track's row.
 void paintClips(const Scene& scene, const RowBox& box) {
@@ -231,7 +231,7 @@ void paintClips(const Scene& scene, const RowBox& box) {
 	}
 }
 
-/// @brief Adds a diamond, a linear keyframe, to a mesh while it has room.
+/// Adds a diamond, a linear keyframe, to a mesh while it has room.
 /// @param scene The frame.
 /// @param centre Its centre, in window units.
 /// @param mesh The mesh.
@@ -248,7 +248,7 @@ void addDiamond(const Scene& scene, Vec2 centre, std::vector<MeshVertex>& mesh) 
 	appendFill(diamond.flatten({}, 0.25f), FillRule::nonZero, mesh);
 }
 
-/// @brief Draws a track's keyframes over its clips: a square holds, a circle eases, a diamond is linear.
+/// Draws a track's keyframes over its clips: a square holds, a circle eases, a diamond is linear.
 /// @param scene The frame.
 /// @param box The track's row.
 void paintKeyframes(const Scene& scene, const RowBox& box) {
@@ -280,7 +280,7 @@ void paintKeyframes(const Scene& scene, const RowBox& box) {
 	if(!chosen.empty()) scene.painter.fillMesh(chosen, {f.left, f.top}, colors.accent.withAlpha(fade));
 }
 
-/// @brief Dims the lanes outside the play range and draws the markers, on the ruler and across the lanes.
+/// Dims the lanes outside the play range and draws the markers, on the ruler and across the lanes.
 /// @param scene The frame.
 void paintMarkers(const Scene& scene) {
 	const Rect& f = scene.frame;
@@ -305,7 +305,7 @@ void paintMarkers(const Scene& scene) {
 	}
 }
 
-/// @brief What drawing the dragged clips needs of the view.
+/// What drawing the dragged clips needs of the view.
 struct Dragged {
 	const TimelineModel& model;          ///< The timeline.
 	const TimelineCamera& camera;        ///< The time mapping.
@@ -323,7 +323,7 @@ struct Dragged {
 	Color accent;                        ///< The selection's colour.
 };
 
-/// @brief The row a dragged clip goes to: its own moved by the drag, unless that is out of range or locked.
+/// The row a dragged clip goes to: its own moved by the drag, unless that is out of range or locked.
 /// @param drag The drag.
 /// @param track The clip's track.
 /// @return The row.
@@ -336,7 +336,7 @@ std::size_t draggedRow(const Dragged& drag, std::size_t track) {
 	return row;
 }
 
-/// @brief Draws the clips being dragged where they are going, over everything.
+/// Draws the clips being dragged where they are going, over everything.
 /// @param painter Where to draw.
 /// @param drag The drag.
 void paintDragged(Painter& painter, const Dragged& drag) {

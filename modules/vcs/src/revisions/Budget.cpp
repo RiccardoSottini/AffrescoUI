@@ -1,5 +1,5 @@
 /// @file
-/// @brief What preparing one revision may cost.
+/// What preparing one revision may cost.
 
 #include "revisions/Budget.hpp"
 
@@ -14,7 +14,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief Counts the values in a value (itself, and everything inside it), without counting much past a limit.
+/// Counts the values in a value (itself, and everything inside it), without counting much past a limit.
 /// @param value The value.
 /// @param limit The most worth counting.
 /// @return How many, or a number above @p limit if there are more.
@@ -34,7 +34,7 @@ std::size_t countValues(const json& value, std::size_t limit) {
 	return count;
 }
 
-/// @brief The most members any object in a value has. Walks without recursion.
+/// The most members any object in a value has. Walks without recursion.
 /// @param value The value.
 /// @return 0 if it holds no object.
 std::size_t widestObject(const json& value) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The board app of the commands-as-tools tests (command_e2e.cpp, command_attacks.cpp), in JSON and in Lisp, built
+/// The board app of the commands-as-tools tests (command_e2e.cpp, command_attacks.cpp), in JSON and in Lisp, built
 /// in a headless window with two peers connected over in-memory channels: an agent and a reviewer, "studio".
 
 #pragma once
@@ -33,7 +33,7 @@ using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 using affresco::test::MemoryChannel;
 
-/// @brief The board app: six commands, each meeting another rule.
+/// The board app: six commands, each meeting another rule.
 constexpr const char* boardJson = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -62,7 +62,7 @@ constexpr const char* boardJson = R"json({
 	"root": { "type": "label", "id": "title", "text": "{{length(state.cards)}} cards" }
 })json";
 
-/// @brief The same app in Lisp.
+/// The same app in Lisp.
 constexpr const char* boardLisp = R"lisp(
 (defcommand moveCard "Moves a card to another column." :title "Move card"
   :arguments {:card {:type string} :to {:enum [todo doing done]}}
@@ -92,17 +92,17 @@ constexpr const char* boardLisp = R"lisp(
   (label#title :text ~(str (count state.cards) " cards")))
 )lisp";
 
-/// @brief A folder of the test's own, emptied first and removed after. Each board has its own: on Windows a file the
+/// A folder of the test's own, emptied first and removed after. Each board has its own: on Windows a file the
 /// last board's app had open can keep its folder for a moment after it is gone, and two runs of the tests at once
 /// never share one.
 struct Folder {
 	std::filesystem::path path = affresco::test::uniqueTemporaryPath("affrescoui-command-e2e-test"); ///< It.
-	/// @brief Makes it, with "work" inside.
+	/// Makes it, with "work" inside.
 	Folder() {
 		std::filesystem::remove_all(path);
 		std::filesystem::create_directories(path / "work");
 	}
-	/// @brief Removes it.
+	/// Removes it.
 	~Folder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -113,17 +113,17 @@ struct Folder {
 	Folder& operator=(Folder&&) = delete;
 };
 
-/// @brief Writes a text file. @param path Where. @param text What.
+/// Writes a text file. @param path Where. @param text What.
 inline void writeText(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream file(path, std::ios::binary);
 	REQUIRE(file.is_open());
 	file << text;
 }
 
-/// @brief The time a question must be shown before a press says yes to it, in milliseconds, and a little more.
+/// The time a question must be shown before a press says yes to it, in milliseconds, and a little more.
 constexpr double answerDelayMs = 600.0;
 
-/// @brief A panel of the window's question that is a button with a name.
+/// A panel of the window's question that is a button with a name.
 /// @param panel Where to look.
 /// @param name The name.
 /// @return It, or nullptr.
@@ -135,7 +135,7 @@ inline affresco::Panel* button(affresco::Panel* panel, const std::string& name) 
 	return nullptr;
 }
 
-/// @brief The texts the window's question shows, joined.
+/// The texts the window's question shows, joined.
 /// @param panel Where to look.
 /// @return Each label's and text box's text, a line each.
 inline std::string shownTexts(affresco::Panel* panel) {
@@ -147,10 +147,10 @@ inline std::string shownTexts(affresco::Panel* panel) {
 	return texts;
 }
 
-/// @brief An executor whose posted tasks the test runs on the main thread; services post to it from their own.
+/// An executor whose posted tasks the test runs on the main thread; services post to it from their own.
 using affresco::test::PumpedExecutor;
 
-/// @brief Loads the board app, JSON or Lisp, or another document.
+/// Loads the board app, JSON or Lisp, or another document.
 /// @param folder Where a Lisp program is written.
 /// @param lisp Whether to load the Lisp one.
 /// @param document Another document instead of the board, JSON or Lisp (starting with "("), or empty.
@@ -163,7 +163,7 @@ inline affresco::Screen load(const Folder& folder, bool lisp, const std::string&
 	                                  affresco::Screen::History::InMemory);
 }
 
-/// @brief The board app built in a headless window, an agent and a reviewer connected.
+/// The board app built in a headless window, an agent and a reviewer connected.
 struct Board {
 	Folder folder;                                  ///< Its files ("work") and data.
 	MemoryChannel agent;                            ///< The agent's channel; outlives the screen.
@@ -176,7 +176,7 @@ struct Board {
 	std::vector<std::string> errors;                ///< What the screen reported.
 	int nextId = 0;                                 ///< The last message id sent.
 
-	/// @brief Loads, builds and connects it.
+	/// Loads, builds and connects it.
 	/// @param lisp Whether to load the Lisp app.
 	/// @param document Another document instead of the board, JSON or Lisp (starting with "("), or empty.
 	explicit Board(bool lisp = false, const std::string& document = {})
@@ -194,7 +194,7 @@ struct Board {
 		screen.connect(studio, "studio");
 	}
 
-	/// @brief Sends a message as a peer, and gives the first answer to it.
+	/// Sends a message as a peer, and gives the first answer to it.
 	/// @param peer Who sends it.
 	/// @param message It, without an id.
 	/// @return The answer with its id; a "none" type if there was none.
@@ -205,7 +205,7 @@ struct Board {
 		return answer(peer, nextId);
 	}
 
-	/// @brief The first answer a peer was sent to a message, after an earlier one if given.
+	/// The first answer a peer was sent to a message, after an earlier one if given.
 	/// @param peer Its channel.
 	/// @param id The message's id.
 	/// @param after How many answers to that id to pass over.
@@ -216,7 +216,7 @@ struct Board {
 		return {{"type", "none"}};
 	}
 
-	/// @brief Asks the agent to run a command, the arguments given.
+	/// Asks the agent to run a command, the arguments given.
 	/// @param command Its name.
 	/// @param arguments Its arguments.
 	/// @param author A full name's part after "agent/", or empty.
@@ -227,7 +227,7 @@ struct Board {
 		return ask(agent, std::move(message));
 	}
 
-	/// @brief The command entries a peer lists.
+	/// The command entries a peer lists.
 	/// @param peer Who asks.
 	/// @return name → entry.
 	std::map<std::string, json> commands(MemoryChannel& peer) {
@@ -237,7 +237,7 @@ struct Board {
 		return found;
 	}
 
-	/// @brief The runs the last review message a peer heard lists.
+	/// The runs the last review message a peer heard lists.
 	/// @param peer Its channel.
 	/// @return They, oldest first; none if it heard none.
 	static json runs(const MemoryChannel& peer) {
@@ -246,12 +246,12 @@ struct Board {
 		return json::array();
 	}
 
-	/// @brief A state value.
+	/// A state value.
 	/// @param key Its key in `state`.
 	/// @return It.
 	[[nodiscard]] json state(const std::string& key) const { return json::parse(screen.stateJson()).at(key); }
 
-	/// @brief A card's column.
+	/// A card's column.
 	/// @param id The card.
 	/// @return Its column; "" if there is no such card.
 	[[nodiscard]] std::string column(const std::string& id) const {
@@ -260,7 +260,7 @@ struct Board {
 		return "";
 	}
 
-	/// @brief Clicks one of the window question's buttons with the person's own mouse, once it has been shown long
+	/// Clicks one of the window question's buttons with the person's own mouse, once it has been shown long
 	/// enough for a press to count.
 	/// @param name The button's name.
 	void press(const std::string& name) {
@@ -277,7 +277,7 @@ struct Board {
 		executor.pumpUntil();
 	}
 
-	/// @brief Runs one of the app's own actions or functions, as the person's input would.
+	/// Runs one of the app's own actions or functions, as the person's input would.
 	/// @param name It.
 	void act(const std::string& name) {
 		screen.runAction(name, window->root(), "{}");
@@ -285,7 +285,7 @@ struct Board {
 		executor.pumpUntil();
 	}
 
-	/// @brief Presses and lets go of a key, the person's own input.
+	/// Presses and lets go of a key, the person's own input.
 	/// @param key It.
 	void key(affresco::Key key) {
 		window->routeKey({key, 0, affresco::Action::Press, affresco::Mods{}});
@@ -294,7 +294,7 @@ struct Board {
 		executor.pumpUntil();
 	}
 
-	/// @brief A reviewer's decision on a run.
+	/// A reviewer's decision on a run.
 	/// @param peer The reviewer's channel.
 	/// @param type "allowRun" or "denyRun".
 	/// @param run The run.
@@ -307,7 +307,7 @@ struct Board {
 		return ask(peer, std::move(message));
 	}
 
-	/// @brief Lets time pass on the window's clock, a frame a second.
+	/// Lets time pass on the window's clock, a frame a second.
 	/// @param seconds How long.
 	void wait(int seconds) {
 		for(int second = 0; second < seconds; ++second) {

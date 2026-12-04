@@ -1,5 +1,5 @@
 /// @file
-/// @brief Components and "let" as tracked layers: a parameter's change reaches only what reads it, re-evaluated in
+/// Components and "let" as tracked layers: a parameter's change reaches only what reads it, re-evaluated in
 /// place; siblings are left alone and no component is built again.
 
 #include "Headless.hpp"
@@ -25,7 +25,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Turns verify mode on or off for the runtimes made next (it is read as one starts).
+/// Turns verify mode on or off for the runtimes made next (it is read as one starts).
 /// @param on Whether it is on.
 /// @return @p on.
 bool verifying(bool on) {
@@ -33,7 +33,7 @@ bool verifying(bool on) {
 	return on;
 }
 
-/// @brief A screen built in a headless window, its errors gathered.
+/// A screen built in a headless window, its errors gathered.
 struct Built {
 	bool verify = false;                                                              ///< Verify mode, as it started.
 	ManualClock clock;                                                                ///< The window's time.
@@ -44,7 +44,7 @@ struct Built {
 	std::vector<std::string> errors;                                                  ///< What onError got.
 	affresco::Connection listening;                                                   ///< Gathers them.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param document The document.
 	/// @param checked Whether every partial update is checked against a full one (verify mode).
 	explicit Built(const json& document, bool checked = false)
@@ -54,23 +54,23 @@ struct Built {
 		runtime.build(*window);
 		window->render();
 	}
-	/// @brief Runs an action, then the update it queued.
+	/// Runs an action, then the update it queued.
 	/// @param action The action.
 	/// @param event Its event.
 	void run(const char* action, const json& event = json::object()) {
 		runtime.runAction(action, window->root(), event);
 		window->routeKey({affresco::Key::Unknown, 0, affresco::Action::Release, {}}); // runs what was deferred
 	}
-	/// @brief Sets a place of the state, then runs the update it queued.
+	/// Sets a place of the state, then runs the update it queued.
 	/// @param path The place ("state.a.b").
 	/// @param value Its value.
 	void set(const std::string& path, const json& value) { run("set", {{"path", path}, {"value", value}}); }
-	/// @brief What the last update cost.
+	/// What the last update cost.
 	/// @return It.
 	[[nodiscard]] const affresco::format::UpdateStatistics& last() const { return runtime.lastUpdate(); }
 };
 
-/// @brief Writes a panel tree down: each panel's id, visibility and label text, depth first.
+/// Writes a panel tree down: each panel's id, visibility and label text, depth first.
 /// @param panel The subtree's root.
 /// @param out Gets the text.
 void describe(const affresco::Panel& panel, std::string& out) {
@@ -81,7 +81,7 @@ void describe(const affresco::Panel& panel, std::string& out) {
 	out += ']';
 }
 
-/// @brief Whether a screen's panels are those a full build of its document and state gives.
+/// Whether a screen's panels are those a full build of its document and state gives.
 /// @param built The screen.
 /// @return true if they are.
 bool asBuiltAgain(const Built& built) {
@@ -95,7 +95,7 @@ bool asBuiltAgain(const Built& built) {
 	return kept == full;
 }
 
-/// @brief The texts of the labels below a panel, depth first.
+/// The texts of the labels below a panel, depth first.
 /// @param panel The panel.
 /// @param out Gets them.
 void texts(const affresco::Panel& panel, std::vector<std::string>& out) {
@@ -103,7 +103,7 @@ void texts(const affresco::Panel& panel, std::vector<std::string>& out) {
 	for(const auto& child : panel.children()) texts(*child, out);
 }
 
-/// @brief The texts of a screen's labels, depth first.
+/// The texts of a screen's labels, depth first.
 /// @param built The screen.
 /// @return They.
 std::vector<std::string> texts(const Built& built) {
@@ -112,7 +112,7 @@ std::vector<std::string> texts(const Built& built) {
 	return out;
 }
 
-/// @brief A screen: a column of children, the components and the state given, and a "set" action.
+/// A screen: a column of children, the components and the state given, and a "set" action.
 /// @param children The column's children.
 /// @param components The components.
 /// @param state The state.
@@ -127,7 +127,7 @@ json screen(json children, json components, json state) {
 	return document;
 }
 
-/// @brief 400 uses of a component that shows its parameter, each passed its own key of the state.
+/// 400 uses of a component that shows its parameter, each passed its own key of the state.
 /// @param value What each use passes, "{}" standing for its key ("state.keys.k7").
 /// @return The document.
 json parameterScreen(const std::string& value = "{{{}}}") {

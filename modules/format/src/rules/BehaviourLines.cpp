@@ -1,5 +1,5 @@
 /// @file
-/// @brief Rules::behaviourLines(): what a change does to a screen's behaviour, as lines a reviewer reads. A review
+/// Rules::behaviourLines(): what a change does to a screen's behaviour, as lines a reviewer reads. A review
 /// policy may ask more approvals for such a change, and a proposal's evidence lists them (VERSION_CONTROL.md).
 
 #include "ProgramRules.hpp"
@@ -18,16 +18,16 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The parts of a screen that do something, each with what it holds.
+/// The parts of a screen that do something, each with what it holds.
 using Parts = std::map<std::string, json>;
 
-/// @brief Most lines given; the rest are counted in a last line.
+/// Most lines given; the rest are counted in a last line.
 constexpr std::size_t maxLines = 40;
 
-/// @brief The node keys that run steps or decide what is built, besides the "on…" handlers.
+/// The node keys that run steps or decide what is built, besides the "on…" handlers.
 constexpr std::array nodeBehaviourKeys = {"keys", "every", "check", "when", "repeat", "drag"};
 
-/// @brief Tells whether a node key holds behaviour.
+/// Tells whether a node key holds behaviour.
 /// @param key The key.
 /// @return true for "onClick" and the like, and for nodeBehaviourKeys.
 bool isBehaviourKey(std::string_view key) {
@@ -35,7 +35,7 @@ bool isBehaviourKey(std::string_view key) {
 	return std::ranges::find(nodeBehaviourKeys, key) != nodeBehaviourKeys.end();
 }
 
-/// @brief Collects the bindings of a value: its strings that hold "{{".
+/// Collects the bindings of a value: its strings that hold "{{".
 /// @param value The value.
 /// @param into Gets them, in order.
 void collectBindings(const json& value, json& into) {
@@ -45,7 +45,7 @@ void collectBindings(const json& value, json& into) {
 		for(const json& item : value) collectBindings(item, into);
 }
 
-/// @brief Collects a node's behaviour: its handlers and steps, and its bindings (its children have their own).
+/// Collects a node's behaviour: its handlers and steps, and its bindings (its children have their own).
 /// @param node The node.
 /// @param pointer Where it is.
 /// @param parts Gets them.
@@ -62,7 +62,7 @@ void collectNode(const json& node, const std::string& pointer, Parts& parts) {
 	if(!bindings.empty()) parts["the bindings of " + name] = std::move(bindings);
 }
 
-/// @brief Collects the behaviour of a whole screen.
+/// Collects the behaviour of a whole screen.
 /// @param document The screen.
 /// @return Its parts, by the name a reviewer reads.
 Parts partsOf(const json& document) {

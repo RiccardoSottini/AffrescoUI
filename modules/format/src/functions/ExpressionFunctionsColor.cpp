@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of colours and the creative controls' values: curve, gradientColor, hexColor,
+/// Expression functions of colours and the creative controls' values: curve, gradientColor, hexColor,
 /// colorList.
 
 #include "ExpressionFunctions.hpp"
@@ -18,7 +18,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief A curve's value at an input: curve(points, x, interpolation?).
+/// A curve's value at an input: curve(points, x, interpolation?).
 /// @param call The points (a list of [x, y], or a curves value with "points"), the input and the interpolation
 /// ("monotone", the default, "linear" or "bezier").
 /// @return The output, 0 to 1.
@@ -37,7 +37,7 @@ Value curve(const Call& call) {
 	return Value::fromNumber(evaluateCurve(points, interpolation, call.number(1)));
 }
 
-/// @brief A gradient's colour at a position: gradientColor(gradient, at).
+/// A gradient's colour at a position: gradientColor(gradient, at).
 /// @param call The gradient (a gradient value) and the position, 0 to 1.
 /// @return The colour, "#rrggbbaa".
 Value gradientColor(const Call& call) {
@@ -46,7 +46,7 @@ Value gradientColor(const Call& call) {
 	return Value::fromText(colorToJson(sampleGradient(gradient.stops, call.number(1))));
 }
 
-/// @brief A colour written in hex, in one form.
+/// A colour written in hex, in one form.
 /// @param value The text.
 /// @return "#rrggbb" or "#rrggbbaa" in lower case ("#rgb" and "#rgba" spelt out), or empty if the text isn't in one
 /// of those four forms.
@@ -65,7 +65,7 @@ std::string hexForm(std::string_view value) {
 	return full;
 }
 
-/// @brief A colour as a list of channels, written in hex.
+/// A colour as a list of channels, written in hex.
 /// @param list 3 or 4 numbers from 0 to 1 (red, green, blue and alpha), kept in that range.
 /// @return "#rrggbb" or "#rrggbbaa", or empty if the list isn't 3 or 4 finite numbers.
 std::string hexOfChannels(const Value& list) {
@@ -82,7 +82,7 @@ std::string hexOfChannels(const Value& list) {
 	return text;
 }
 
-/// @brief A colour given as hex text or as a list of channels, in one hex form.
+/// A colour given as hex text or as a list of channels, in one hex form.
 /// @param value The text or the list.
 /// @return "#rrggbb" or "#rrggbbaa", or empty if the value is neither.
 std::string hexOf(const Value& value) {
@@ -91,7 +91,7 @@ std::string hexOf(const Value& value) {
 	return {};
 }
 
-/// @brief A colour as one hex form: hexColor(value).
+/// A colour as one hex form: hexColor(value).
 /// @param call [value]: hex text, or a list of 3 or 4 numbers from 0 to 1 (a scene material's baseColor).
 /// @return "#rrggbb" or "#rrggbbaa" in lower case ("#rgb" and "#rgba" spelt out), or null if the value isn't one.
 Value hexColor(const Call& call) {
@@ -100,7 +100,7 @@ Value hexColor(const Call& call) {
 	return Value::fromText(std::move(text));
 }
 
-/// @brief A colour as a list of channels: colorList(value).
+/// A colour as a list of channels: colorList(value).
 /// @param call [value]: a colour as hexColor takes one.
 /// @return [red, green, blue, alpha], each from 0 to 1 to four decimals (alpha 1 when the colour has none), or null if
 /// the value isn't a colour.
@@ -116,7 +116,7 @@ Value colorList(const Call& call) {
 	return Value::fromList(std::move(channels));
 }
 
-/// @brief The table.
+/// The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "curve",
 	 .arguments = "points, x, interpolation?",

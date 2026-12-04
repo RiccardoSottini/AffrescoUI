@@ -1,5 +1,5 @@
 /// @file
-/// @brief Property tests for the vcs module: random revisions from seeded generators, and what must hold for every
+/// Property tests for the vcs module: random revisions from seeded generators, and what must hold for every
 /// one of them (a revert restores, a restore matches, a change set replays main, permissions follow the effect).
 ///
 /// The generators use std::mt19937 and take numbers from it by `%`, not through a distribution: the engine's output
@@ -29,19 +29,19 @@ namespace {
 constexpr std::uint32_t seeds = 20;      ///< Seeds each property is tried with.
 constexpr int revisionsPerSeed = 12;     ///< Random revisions in each history.
 
-/// @brief Random revisions of permissionsScreen(), as the studio would send them.
+/// Random revisions of permissionsScreen(), as the studio would send them.
 class RevisionGenerator {
 public:
-	/// @brief Starts a sequence.
+	/// Starts a sequence.
 	/// @param seed The seed: the same one gives the same revisions.
 	explicit RevisionGenerator(std::uint32_t seed) : random_(seed) {}
 
-	/// @brief A number below a bound.
+	/// A number below a bound.
 	/// @param bound The bound (more than 0).
 	/// @return 0 to bound - 1.
 	std::uint32_t below(std::uint32_t bound) { return static_cast<std::uint32_t>(random_() % bound); }
 
-	/// @brief A random value: a number, a text, a flag, or a small object holding them.
+	/// A random value: a number, a text, a flag, or a small object holding them.
 	/// @return The value.
 	json value() {
 		switch(below(4)) {
@@ -52,7 +52,7 @@ public:
 		}
 	}
 
-	/// @brief The next revision. Every one applies to the document as the earlier ones left it.
+	/// The next revision. Every one applies to the document as the earlier ones left it.
 	/// @return The revision, authored by "studio".
 	json next() {
 		json edits;
@@ -80,7 +80,7 @@ public:
 	}
 
 private:
-	/// @brief A random colour.
+	/// A random colour.
 	/// @return E.g. "#0a7f3c".
 	std::string color() {
 		static constexpr std::string_view digits = "0123456789abcdef";
@@ -94,7 +94,7 @@ private:
 	int added_ = 0;                   ///< Labels added so far (for new ids).
 };
 
-/// @brief Applies a revision, which must apply.
+/// Applies a revision, which must apply.
 /// @param repository The repository.
 /// @param revision The revision.
 void applyRevision(affresco::vcs::Repository& repository, const json& revision) {
@@ -104,7 +104,7 @@ void applyRevision(affresco::vcs::Repository& repository, const json& revision) 
 	REQUIRE(result.status == RevisionStatus::Applied);
 }
 
-/// @brief The decision on a revision submitted to a new repository of permissionsScreen().
+/// The decision on a revision submitted to a new repository of permissionsScreen().
 /// @param revision The revision.
 /// @return Applied, Proposed or Rejected.
 RevisionStatus decisionOn(const json& revision) {
@@ -113,7 +113,7 @@ RevisionStatus decisionOn(const json& revision) {
 	return repository.submit(revision).status;
 }
 
-/// @brief One effect, a value set on a node or in the state, spelled as several different revisions.
+/// One effect, a value set on a node or in the state, spelled as several different revisions.
 struct Effect {
 	std::string id;      ///< The node's id ("" for the state).
 	std::string pointer; ///< Its JSON Pointer, or the state's ("/state").
@@ -121,7 +121,7 @@ struct Effect {
 	std::string key;     ///< The property, or the state key.
 	json value;          ///< What it is set to.
 
-	/// @brief The effect, spelled in every way the format allows.
+	/// The effect, spelled in every way the format allows.
 	/// @return Revisions without an author.
 	[[nodiscard]] std::vector<json> spellings() const {
 		const std::string place = pointer + "/" + key;

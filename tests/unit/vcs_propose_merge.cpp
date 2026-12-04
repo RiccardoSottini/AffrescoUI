@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a merge opened as a proposal (vcs::Repository::proposeMerge()): what merges cleanly is its
+/// Unit tests for a merge opened as a proposal (vcs::Repository::proposeMerge()): what merges cleanly is its
 /// patch, each conflict is left out and listed instead of blocking it, and it is judged and kept as any proposal is.
 
 #include "Helpers.hpp"
@@ -21,7 +21,7 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// @brief A node of the permissions screen's root, by id.
+/// A node of the permissions screen's root, by id.
 /// @param document The document.
 /// @param id The node's id.
 /// @return The node.
@@ -32,7 +32,7 @@ json& nodeOf(json& document, const std::string& id) {
 	return document;
 }
 
-/// @brief The screen as loaded, with the board's colour and the title changed: the version merged in.
+/// The screen as loaded, with the board's colour and the title changed: the version merged in.
 /// @param title The title it gives.
 /// @return The version.
 json theirs(const std::string& title) {
@@ -42,14 +42,14 @@ json theirs(const std::string& title) {
 	return version;
 }
 
-/// @brief A merge request by an agent, based on the screen as loaded.
+/// A merge request by an agent, based on the screen as loaded.
 /// @param version The version merged in.
 /// @return The request.
 Repository::MergeRequest requestOf(json version) {
 	return {permissionsScreen(), std::move(version), "agent", "Merge a shared version", false};
 }
 
-/// @brief Moves main on: the studio changes the title.
+/// Moves main on: the studio changes the title.
 /// @param repository The repository.
 void moveMain(Repository& repository) {
 	REQUIRE(repository.submit({{"author", "studio"}, {"set", {{"#title/text", "Today"}}}}).status ==

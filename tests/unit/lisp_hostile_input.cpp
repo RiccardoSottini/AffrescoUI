@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of the Lisp language on hostile input: the reader on text built to break it (numbers that fit
+/// Unit tests of the Lisp language on hostile input: the reader on text built to break it (numbers that fit
 /// nothing, characters past Unicode, bytes that aren't UTF-8, huge tokens, deep discards, conditionals and metadata),
 /// and every function that makes a large value charging the bytes budget before it allocates.
 #include <affresco/lisp/Interpreter.hpp>
@@ -12,7 +12,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text and prints the result.
+/// Evaluates a text and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -20,7 +20,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief The error a text gives when it is evaluated.
+/// The error a text gives when it is evaluated.
 /// @param text The text.
 /// @return The error, or an empty one if it ran.
 lisp::LispError errorOf(std::string_view text) {
@@ -33,7 +33,7 @@ lisp::LispError errorOf(std::string_view text) {
 	return {"", 0, 0, "", "it ran"};
 }
 
-/// @brief The error a text gives under a small bytes budget, so that a function making a large value meets it.
+/// The error a text gives under a small bytes budget, so that a function making a large value meets it.
 /// @param text The text.
 /// @return The error, or an empty one if it ran.
 lisp::LispError errorWithin(std::string_view text) {

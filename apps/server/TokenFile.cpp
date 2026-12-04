@@ -1,5 +1,5 @@
 /// @file
-/// @brief TokenFile: hashed tokens in a file.
+/// TokenFile: hashed tokens in a file.
 
 #include "TokenFile.hpp"
 
@@ -23,7 +23,7 @@ namespace affresco::server {
 
 namespace {
 
-/// @brief Reads 64 hex digits.
+/// Reads 64 hex digits.
 /// @param text The digits.
 /// @return The 32 bytes, or std::nullopt if they aren't 64 hex digits.
 std::optional<std::array<std::uint8_t, 32>> fromHex(std::string_view text) {

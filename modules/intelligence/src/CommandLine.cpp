@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the command-line providers share (CommandLine.hpp), run by the services module's runProgram(): an
+/// What the command-line providers share (CommandLine.hpp), run by the services module's runProgram(): an
 /// argument vector, no shell, its own process group, only stdin, stdout and stderr inherited.
 
 #include "affresco/intelligence/CommandLine.hpp"
@@ -16,11 +16,11 @@ namespace affresco::intelligence {
 
 namespace {
 
-/// @brief An empty folder of its own in the temporary folder, removed with it.
+/// An empty folder of its own in the temporary folder, removed with it.
 struct EmptyFolder {
 	std::filesystem::path path; ///< The folder, or empty if it couldn't be made.
 
-	/// @brief Makes it, with a random name.
+	/// Makes it, with a random name.
 	/// @param tag A short word in its name, e.g. "claude".
 	explicit EmptyFolder(const std::string& tag) {
 		std::random_device random;
@@ -40,14 +40,14 @@ struct EmptyFolder {
 	EmptyFolder& operator=(const EmptyFolder&) = delete;
 	EmptyFolder(EmptyFolder&&) = delete;
 	EmptyFolder& operator=(EmptyFolder&&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~EmptyFolder() {
 		std::error_code error;
 		if(!path.empty()) std::filesystem::remove_all(path, error);
 	}
 };
 
-/// @brief An environment with a program's folder first on its PATH, unless PATH has it already: a program found where
+/// An environment with a program's folder first on its PATH, unless PATH has it already: a program found where
 /// its installer put it, outside the host's PATH (often short for an app opened from the desktop), finds what sits
 /// beside it, such as the `node` an npm install's `#!/usr/bin/env node` asks for.
 /// @param environment "NAME=value" entries.

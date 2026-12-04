@@ -1,5 +1,5 @@
 /// @file
-/// @brief SignIn's device flow (RFC 8628): codes for the person to type elsewhere, then polls until they did.
+/// SignIn's device flow (RFC 8628): codes for the person to type elsewhere, then polls until they did.
 
 #include "oauth/OAuthSignIn.hpp"
 

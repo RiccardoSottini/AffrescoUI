@@ -1,5 +1,5 @@
 /// @file
-/// @brief PieceTree: the treap's split and merge, buffers shared by pieces, and the line index.
+/// PieceTree: the treap's split and merge, buffers shared by pieces, and the line index.
 
 #include "PieceTree.hpp"
 

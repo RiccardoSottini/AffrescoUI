@@ -1,5 +1,5 @@
 /// @file
-/// @brief The desktop kit's dock (modules/themes/components/dock.json): areas showing their active panel with the use's
+/// The desktop kit's dock (modules/themes/components/dock.json): areas showing their active panel with the use's
 /// children, a panel moved from an area's menu, collapsed and maximised areas, edges resized by dragging and from the
 /// keyboard in either writing direction; and components whose slots get the use's children in every place.
 
@@ -19,7 +19,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Presses and releases a key.
+/// Presses and releases a key.
 /// @param window The window.
 /// @param key The key.
 void press(affresco::Window& window, affresco::Key key) {
@@ -27,7 +27,7 @@ void press(affresco::Window& window, affresco::Key key) {
 	window.routeKey({key, 0, affresco::Action::Release, {}});
 }
 
-/// @brief Clicks the middle of a panel, as the user would.
+/// Clicks the middle of a panel, as the user would.
 /// @param window The window.
 /// @param panel The panel.
 void clickOn(affresco::Window& window, const affresco::Panel& panel) {
@@ -37,7 +37,7 @@ void clickOn(affresco::Window& window, const affresco::Panel& panel) {
 		window.routeMouseButton({affresco::MouseButton::Left, action, {}, middle});
 }
 
-/// @brief Drags the pointer from one place to another with the left button, in a few moves.
+/// Drags the pointer from one place to another with the left button, in a few moves.
 /// @param window The window.
 /// @param from Where the button goes down.
 /// @param to Where it comes up.
@@ -50,7 +50,7 @@ void drag(affresco::Window& window, affresco::Vec2 from, affresco::Vec2 to) {
 	window.routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, to});
 }
 
-/// @brief The first panel under another, depth first, with a role and an accessible name.
+/// The first panel under another, depth first, with a role and an accessible name.
 /// @param panel Where to look.
 /// @param role The role.
 /// @param label The name.
@@ -62,7 +62,7 @@ const affresco::Panel* findAccessible(const affresco::Panel& panel, std::string_
 	return nullptr;
 }
 
-/// @brief How many shown panels under another, itself included, have a role.
+/// How many shown panels under another, itself included, have a role.
 /// @param panel Where to count.
 /// @param role The role.
 /// @return Their number.
@@ -73,12 +73,12 @@ int countRole(const affresco::Panel& panel, std::string_view role) {
 	return count;
 }
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief Lays a built screen out twice, running what waits for the next turn.
+/// Lays a built screen out twice, running what waits for the next turn.
 /// @param window The window.
 /// @param clock Its clock.
 void settle(affresco::Window& window, ManualClock& clock) {
@@ -87,7 +87,7 @@ void settle(affresco::Window& window, ManualClock& clock) {
 	window.render();
 }
 
-/// @brief A dock filling an 800 by 500 window: panels A and B at the left, C at the right and D at the bottom, each
+/// A dock filling an 800 by 500 window: panels A and B at the left, C at the right and D at the bottom, each
 /// area showing a label with its panel's id.
 /// @param dir The writing direction.
 /// @return The document.
@@ -107,20 +107,20 @@ std::string dockScreen(std::string_view dir = "ltr") {
 	})json";
 }
 
-/// @brief Builds a screen in a headless 800 by 500 window and lays it out.
+/// Builds a screen in a headless 800 by 500 window and lays it out.
 struct Docked {
 	ManualClock clock;                                                    ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(800, 500, clock); ///< The window.
 	affresco::Screen screen;                                              ///< The screen.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param document The document.
 	explicit Docked(const std::string& document) : screen(affresco::Screen::fromString(document)) {
 		screen.build(*window);
 		settle(*window, clock);
 	}
 
-	/// @brief The area showing a panel (the region named after it).
+	/// The area showing a panel (the region named after it).
 	/// @param title The panel's title, or the area's when it has none.
 	/// @return It.
 	const affresco::Panel& area(std::string_view title) const {
@@ -129,7 +129,7 @@ struct Docked {
 		return *found;
 	}
 
-	/// @brief Clicks a button of an area.
+	/// Clicks a button of an area.
 	/// @param title The area's region name.
 	/// @param button The button's name.
 	void click(std::string_view title, std::string_view button) {

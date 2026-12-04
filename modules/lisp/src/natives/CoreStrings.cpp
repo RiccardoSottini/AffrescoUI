@@ -1,5 +1,5 @@
 /// @file
-/// @brief The functions of `clojure.string` (Machine.hpp, defineStrings()), written `str/join` with its alias: native
+/// The functions of `clojure.string` (Machine.hpp, defineStrings()), written `str/join` with its alias: native
 /// functions registered as `clojure.string/<name>`. Those the language also has bare are the same functions under the
 /// namespace's names. Positions and lengths are in characters (Characters.hpp), and no function takes a regular
 /// expression: a match is a string.
@@ -25,23 +25,23 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// @brief The namespace's functions the language has bare, by their bare names.
+/// The namespace's functions the language has bare, by their bare names.
 constexpr std::array<std::string_view, 3> sameAsBare = {"join", "lower-case", "upper-case"};
 
-/// @brief What the trimming functions take away: spaces, tabs and line breaks.
+/// What the trimming functions take away: spaces, tabs and line breaks.
 constexpr std::string_view spaces = " \t\n\r";
 
-/// @brief What `trim-newline` takes away.
+/// What `trim-newline` takes away.
 constexpr std::string_view lineBreaks = "\n\r";
 
-/// @brief What `#"..."` reads as, in this language: `:id "..."`, a node's id (Reader.cpp).
+/// What `#"..."` reads as, in this language: `:id "..."`, a node's id (Reader.cpp).
 constexpr std::string_view idKeyword = "id";
 
-/// @brief Finds a part in a text in time linear in both, by Knuth, Morris and Pratt's method, so that no text and
+/// Finds a part in a text in time linear in both, by Knuth, Morris and Pratt's method, so that no text and
 /// part a program gives make `replace` or `split` slow. The part is never empty.
 class Search {
 public:
-	/// @brief Prepares a search, spending what it costs.
+	/// Prepares a search, spending what it costs.
 	/// @param machine The machine, whose budget it spends.
 	/// @param text The text, which must outlive the search.
 	/// @param part The part, not empty, which must outlive the search.
@@ -56,7 +56,7 @@ public:
 		}
 	}
 
-	/// @brief The next place the part starts, overlapping the last one found unless restartAt() says otherwise.
+	/// The next place the part starts, overlapping the last one found unless restartAt() says otherwise.
 	/// @return Its offset in bytes, or npos when there is none.
 	[[nodiscard]] std::size_t next() noexcept {
 		while(at_ < text_.size()) {
@@ -71,7 +71,7 @@ public:
 		return std::string_view::npos;
 	}
 
-	/// @brief Continues from an offset with nothing matched: after a match that is replaced, so none overlap.
+	/// Continues from an offset with nothing matched: after a match that is replaced, so none overlap.
 	/// @param at The offset, at or after the last one next() reached.
 	void restartAt(std::size_t at) noexcept {
 		at_ = at;
@@ -86,7 +86,7 @@ private:
 	std::size_t matched_ = 0;         ///< How much of the part the bytes before at_ end with.
 };
 
-/// @brief Refuses a regular expression where a match should be: `#"..."` reads as `:id "..."`.
+/// Refuses a regular expression where a match should be: `#"..."` reads as `:id "..."`.
 /// @param arguments The arguments.
 /// @param at Where the match is.
 /// @throws Problem If it is the keyword `:id`.
@@ -95,7 +95,7 @@ void refuseRegularExpression(Arguments arguments, std::size_t at) {
 		throw Problem("a regular expression (#\"...\") isn't in this language: give the text to match, as a string");
 }
 
-/// @brief The texts of a function's first arguments, checked.
+/// The texts of a function's first arguments, checked.
 /// @param arguments The arguments.
 /// @param texts How many must be strings, first.
 /// @param most How many it may have in all.
@@ -107,7 +107,7 @@ void checkTexts(Arguments arguments, std::size_t texts, std::size_t most, std::s
 		throw Problem(std::string(usage));
 }
 
-/// @brief A whole number given as a position or a limit.
+/// A whole number given as a position or a limit.
 /// @param value The value.
 /// @param usage What the function takes, its error.
 /// @return Its value.
@@ -118,12 +118,12 @@ std::int64_t wholeArgument(const Value& value, std::string_view usage) {
 	return *whole;
 }
 
-/// @brief Whether a character is a space, a tab or a line break.
+/// Whether a character is a space, a tab or a line break.
 /// @param c The character.
 /// @return true if it is.
 bool isSpace(char c) noexcept { return spaces.contains(c); }
 
-/// @brief `blank?`. @param machine The machine. @param arguments A string or nil. @return Whether it has only spaces.
+/// `blank?`. @param machine The machine. @param arguments A string or nil. @return Whether it has only spaces.
 Value blank(Machine& machine, Arguments arguments) {
 	if(arguments.size() != 1 || (!arguments[0].isNil() && arguments[0].kind() != Kind::String))
 		throw Problem("\"str/blank?\" takes a string or nil");
@@ -131,7 +131,7 @@ Value blank(Machine& machine, Arguments arguments) {
 	return Value::boolean(std::ranges::all_of(arguments[0].text(), isSpace));
 }
 
-/// @brief `capitalize`: as `upper-case` and `lower-case` change case, ASCII letters only.
+/// `capitalize`: as `upper-case` and `lower-case` change case, ASCII letters only.
 /// @param machine The machine.
 /// @param arguments A string.
 /// @return It with its first character upper case and the rest lower.
@@ -146,21 +146,21 @@ Value capitalize(Machine& machine, Arguments arguments) {
 	return machine.heap.string(text);
 }
 
-/// @brief `starts-with?`. @param machine The machine. @param arguments A string and a part. @return Whether it does.
+/// `starts-with?`. @param machine The machine. @param arguments A string and a part. @return Whether it does.
 Value startsWith(Machine& machine, Arguments arguments) {
 	checkTexts(arguments, 2, 2, "\"str/starts-with?\" takes a string and a part");
 	machine.spendText(arguments[1].text().size());
 	return Value::boolean(arguments[0].text().starts_with(arguments[1].text()));
 }
 
-/// @brief `ends-with?`. @param machine The machine. @param arguments A string and a part. @return Whether it does.
+/// `ends-with?`. @param machine The machine. @param arguments A string and a part. @return Whether it does.
 Value endsWith(Machine& machine, Arguments arguments) {
 	checkTexts(arguments, 2, 2, "\"str/ends-with?\" takes a string and a part");
 	machine.spendText(arguments[1].text().size());
 	return Value::boolean(arguments[0].text().ends_with(arguments[1].text()));
 }
 
-/// @brief `includes?`. @param machine The machine. @param arguments A string and a part. @return Whether it has it.
+/// `includes?`. @param machine The machine. @param arguments A string and a part. @return Whether it has it.
 Value includes(Machine& machine, Arguments arguments) {
 	checkTexts(arguments, 2, 2, "\"str/includes?\" takes a string and a part");
 	if(arguments[1].text().empty()) return Value::boolean(true);
@@ -168,7 +168,7 @@ Value includes(Machine& machine, Arguments arguments) {
 	return Value::boolean(search.next() != std::string_view::npos);
 }
 
-/// @brief `index-of`.
+/// `index-of`.
 /// @param machine The machine.
 /// @param arguments A string, a part and maybe a position to look from, in characters (a negative one is 0).
 /// @return Where the part first starts, in characters, or nil.
@@ -191,7 +191,7 @@ Value indexOf(Machine& machine, Arguments arguments) {
 	                      static_cast<std::int64_t>(charactersIn(text.substr(start, found - start))));
 }
 
-/// @brief `last-index-of`.
+/// `last-index-of`.
 /// @param machine The machine.
 /// @param arguments A string, a part and maybe the last position it may start at, in characters.
 /// @return Where the part last starts, in characters, or nil.
@@ -221,7 +221,7 @@ Value lastIndexOf(Machine& machine, Arguments arguments) {
 	return last ? Value::integer(static_cast<std::int64_t>(*last)) : Value();
 }
 
-/// @brief What `replace` and `replace-first` share.
+/// What `replace` and `replace-first` share.
 /// @param machine The machine.
 /// @param arguments A string, the text to match and its replacement.
 /// @param every Every match, or only the first.
@@ -256,18 +256,18 @@ Value replaced(Machine& machine, Arguments arguments, bool every, std::string_vi
 	return machine.heap.string(out);
 }
 
-/// @brief `replace`. @param machine The machine. @param arguments A string, a match, a replacement. @return It.
+/// `replace`. @param machine The machine. @param arguments A string, a match, a replacement. @return It.
 Value replace(Machine& machine, Arguments arguments) {
 	return replaced(machine, arguments, true, "\"str/replace\" takes a string, the text to match and a replacement");
 }
 
-/// @brief `replace-first`. @param machine The machine. @param arguments A string, a match, a replacement. @return It.
+/// `replace-first`. @param machine The machine. @param arguments A string, a match, a replacement. @return It.
 Value replaceFirst(Machine& machine, Arguments arguments) {
 	return replaced(machine, arguments, false,
 	                "\"str/replace-first\" takes a string, the text to match and a replacement");
 }
 
-/// @brief A text's pieces between a separator, as Clojure's `split` gives them: with a limit above 0, at most that
+/// A text's pieces between a separator, as Clojure's `split` gives them: with a limit above 0, at most that
 /// many and all kept; with 0, the empty ones at the end dropped; below 0, all of them. An empty separator is between
 /// every two characters, and an empty text is one empty piece.
 /// @param machine The machine.
@@ -308,7 +308,7 @@ std::vector<Value> pieces(Machine& machine, std::string_view text, std::string_v
 	return found;
 }
 
-/// @brief `split`.
+/// `split`.
 /// @param machine The machine.
 /// @param arguments A string, a separator (a string) and maybe a limit.
 /// @return The pieces, a vector.
@@ -320,13 +320,13 @@ Value split(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, pieces(machine, arguments[0].text(), arguments[1].text(), limit, false));
 }
 
-/// @brief `split-lines`. @param machine The machine. @param arguments A string. @return Its lines, at "\n" or "\r\n".
+/// `split-lines`. @param machine The machine. @param arguments A string. @return Its lines, at "\n" or "\r\n".
 Value splitLines(Machine& machine, Arguments arguments) {
 	checkTexts(arguments, 1, 1, "\"str/split-lines\" takes a string");
 	return machine.heap.sequence(Kind::Vector, pieces(machine, arguments[0].text(), "\n", 0, true));
 }
 
-/// @brief What the trimming functions share.
+/// What the trimming functions share.
 /// @param machine The machine.
 /// @param arguments A string.
 /// @param away The characters to take away.
@@ -346,28 +346,28 @@ Value trimmed(Machine& machine, Arguments arguments, std::string_view away, bool
 	return machine.heap.string(text);
 }
 
-/// @brief `trim`. @param machine The machine. @param arguments A string. @return It without spaces around it.
+/// `trim`. @param machine The machine. @param arguments A string. @return It without spaces around it.
 Value trim(Machine& machine, Arguments arguments) {
 	return trimmed(machine, arguments, spaces, true, true, "\"str/trim\" takes a string");
 }
 
-/// @brief `triml`. @param machine The machine. @param arguments A string. @return It without spaces before it.
+/// `triml`. @param machine The machine. @param arguments A string. @return It without spaces before it.
 Value trimLeft(Machine& machine, Arguments arguments) {
 	return trimmed(machine, arguments, spaces, true, false, "\"str/triml\" takes a string");
 }
 
-/// @brief `trimr`. @param machine The machine. @param arguments A string. @return It without spaces after it.
+/// `trimr`. @param machine The machine. @param arguments A string. @return It without spaces after it.
 Value trimRight(Machine& machine, Arguments arguments) {
 	return trimmed(machine, arguments, spaces, false, true, "\"str/trimr\" takes a string");
 }
 
-/// @brief `trim-newline`. @param machine The machine. @param arguments A string. @return It without line breaks after
+/// `trim-newline`. @param machine The machine. @param arguments A string. @return It without line breaks after
 /// it.
 Value trimNewline(Machine& machine, Arguments arguments) {
 	return trimmed(machine, arguments, lineBreaks, false, true, "\"str/trim-newline\" takes a string");
 }
 
-/// @brief `reverse`, of a text. @param machine The machine. @param arguments A string. @return Its characters in the
+/// `reverse`, of a text. @param machine The machine. @param arguments A string. @return Its characters in the
 /// other order, each kept whole.
 Value reversed(Machine& machine, Arguments arguments) {
 	checkTexts(arguments, 1, 1, "\"str/reverse\" takes a string");
@@ -384,7 +384,7 @@ Value reversed(Machine& machine, Arguments arguments) {
 	return machine.heap.string(out);
 }
 
-/// @brief The namespace's own functions, by their globals' names, sorted: made on first use
+/// The namespace's own functions, by their globals' names, sorted: made on first use
 /// (Machine::defineLazyNatives()).
 constexpr auto natives = std::to_array<LazyNative>({
     {"clojure.string/blank?", blank},

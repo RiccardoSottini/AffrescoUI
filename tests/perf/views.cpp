@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "views" workloads: a tree of 100,000 items opened and closed, a list of 100,000 rows scrolled and
+/// The "views" workloads: a tree of 100,000 items opened and closed, a list of 100,000 rows scrolled and
 /// drawn, and a table of 100,000 rows sorted and scrolled, on a headless window (no display needed).
 
 #include "Bench.hpp"
@@ -19,16 +19,16 @@ namespace {
 
 constexpr std::size_t itemCount = 100'000; ///< Items in the tree's folder and in the list.
 
-/// @brief A headless window and its clock, kept as long as the workloads that use them.
+/// A headless window and its clock, kept as long as the workloads that use them.
 struct HeadlessView {
 	detail::ManualClock clock;      ///< The window's clock.
 	std::unique_ptr<Window> window; ///< 800 by 600.
 
-	/// @brief Opens the window.
+	/// Opens the window.
 	HeadlessView() : window(detail::createHeadlessWindow(800, 600, clock)) {}
 };
 
-/// @brief Items: with a folder, one root holding the rest; without, a flat list.
+/// Items: with a folder, one root holding the rest; without, a flat list.
 /// @param folder Whether the first item holds the others.
 /// @return The model.
 std::shared_ptr<const ItemList> manyItems(bool folder) {
@@ -43,7 +43,7 @@ std::shared_ptr<const ItemList> manyItems(bool folder) {
 	return std::make_shared<const ItemList>(std::move(items));
 }
 
-/// @brief A flat table model: each item a name and a number in a shuffled order, so sorting moves every row.
+/// A flat table model: each item a name and a number in a shuffled order, so sorting moves every row.
 /// @return The model.
 std::shared_ptr<const ItemList> manyRows() {
 	std::vector<ListItem> items;
@@ -56,7 +56,7 @@ std::shared_ptr<const ItemList> manyRows() {
 	return std::make_shared<const ItemList>(std::move(items));
 }
 
-/// @brief Adds the table workloads: a sort by numbers reversed and back, and a scroll drawn each time.
+/// Adds the table workloads: a sort by numbers reversed and back, and a scroll drawn each time.
 /// @param workloads Where they go.
 void addTableWorkloads(std::vector<Workload>& workloads) {
 	const auto tableView = std::make_shared<HeadlessView>();

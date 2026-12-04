@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::AudioPlayers on the audio module: each declared sound's voice, its source (a file in an allowed
+/// format::AudioPlayers on the audio module: each declared sound's voice, its source (a file in an allowed
 /// folder, a URL through the host's network, a source the host named, a tone), its state and its actions.
 
 #include "AudioPlayers.hpp"
@@ -26,10 +26,10 @@ static_assert(AudioPlayers::maxBands == audio::maxSpectrumBands); // "bands" is 
 
 namespace {
 
-/// @brief What a URL's request reads at a time, at most (a chunk of its stream).
+/// What a URL's request reads at a time, at most (a chunk of its stream).
 constexpr std::size_t streamChunkBytes = std::size_t{64} << 10;
 
-/// @brief Whether a path is a folder or inside it, both resolved.
+/// Whether a path is a folder or inside it, both resolved.
 /// @param path The path.
 /// @param folder The folder.
 /// @return Whether it is.
@@ -38,7 +38,7 @@ bool isInside(const std::filesystem::path& path, const std::filesystem::path& fo
 	return !relative.empty() && *relative.begin() != "..";
 }
 
-/// @brief A path resolved: absolute, links followed, so that a link out of an allowed folder is seen.
+/// A path resolved: absolute, links followed, so that a link out of an allowed folder is seen.
 /// @param path The path.
 /// @return It, resolved.
 std::filesystem::path resolved(const std::filesystem::path& path) {
@@ -47,12 +47,12 @@ std::filesystem::path resolved(const std::filesystem::path& path) {
 	return error ? std::filesystem::absolute(path, error).lexically_normal() : out;
 }
 
-/// @brief A number of seconds as the state shows it: to the millisecond.
+/// A number of seconds as the state shows it: to the millisecond.
 /// @param seconds The seconds.
 /// @return Them, rounded.
 double milliseconds(double seconds) { return std::round(seconds * 1000) / 1000; }
 
-/// @brief A value read as a number in a range.
+/// A value read as a number in a range.
 /// @param value The value.
 /// @param at Its place.
 /// @param low The least.
@@ -65,7 +65,7 @@ double numberIn(const json& value, const std::string& at, double low, double hig
 	return value.get<double>();
 }
 
-/// @brief The bands of an "eq" operation's "to": a list of {frequency, gain, q}.
+/// The bands of an "eq" operation's "to": a list of {frequency, gain, q}.
 /// @param value The list.
 /// @param at Its place.
 /// @return The bands.
@@ -89,9 +89,9 @@ std::vector<audio::EqualizerBand> equalizerOf(const json& value, const std::stri
 
 } // namespace
 
-/// @brief The players, the sources the host named, and the folders files may come from.
+/// The players, the sources the host named, and the folders files may come from.
 struct AudioPlayers::Impl {
-	/// @brief One declared sound.
+	/// One declared sound.
 	struct Player {
 		json spec;                                    ///< Its declaration.
 		std::shared_ptr<audio::Voice> voice;          ///< Once a step needed it.
@@ -113,7 +113,7 @@ struct AudioPlayers::Impl {
 		KeptAuthority authority; ///< Who the step that last played it came from: its actions run so.
 	};
 
-	/// @brief The players of an engine.
+	/// The players of an engine.
 	/// @param self The public object.
 	/// @param engine The runtime.
 	Impl(AudioPlayers& self, Engine& engine) : owner(self), runtime(engine) {}
@@ -128,7 +128,7 @@ struct AudioPlayers::Impl {
 	std::uint64_t generation = 0;                                               ///< The last voice made.
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true);                 ///< Expires with this.
 
-	/// @brief The declaration of a sound in the document, or null.
+	/// The declaration of a sound in the document, or null.
 	/// @param name The sound.
 	/// @return It.
 	[[nodiscard]] const json* declaration(std::string_view name) const {
@@ -139,7 +139,7 @@ struct AudioPlayers::Impl {
 		return found == sounds->end() ? nullptr : &*found;
 	}
 
-	/// @brief The player of a declared sound, made with its declaration's settings at first.
+	/// The player of a declared sound, made with its declaration's settings at first.
 	/// @param name The sound.
 	/// @param where The step's place.
 	/// @return It.
@@ -156,7 +156,7 @@ struct AudioPlayers::Impl {
 		return players.emplace(name, std::move(made)).first->second;
 	}
 
-	/// @brief Keeps a transfer until the current task returns (never destroyed inside its own handler).
+	/// Keeps a transfer until the current task returns (never destroyed inside its own handler).
 	/// @param transfer It.
 	void retire(std::unique_ptr<network::Transfer> transfer) {
 		if(!transfer) return;
@@ -167,7 +167,7 @@ struct AudioPlayers::Impl {
 		});
 	}
 
-	/// @brief Forgets a player's voice and stream: the next play makes them again.
+	/// Forgets a player's voice and stream: the next play makes them again.
 	/// @param player The player.
 	void drop(Player& player) {
 		if(player.voice) player.voice->stop();
@@ -177,7 +177,7 @@ struct AudioPlayers::Impl {
 		retire(std::move(player.transfer));
 	}
 
-	/// @brief A player's spectrum for its state: its "bands", all 0 unless it plays.
+	/// A player's spectrum for its state: its "bands", all 0 unless it plays.
 	/// @param player The player, with "bands".
 	/// @return The bands, each 0 to 1 to three decimals.
 	static json spectrumOf(const Player& player) {
@@ -188,7 +188,7 @@ struct AudioPlayers::Impl {
 		return bands;
 	}
 
-	/// @brief Writes a player's state to its "into" path.
+	/// Writes a player's state to its "into" path.
 	/// @param name The sound.
 	/// @param player The player.
 	void publish(const std::string& name, const Player& player) {
@@ -220,7 +220,7 @@ struct AudioPlayers::Impl {
 		}
 	}
 
-	/// @brief Runs the action "<sound>:<what>" with an event, if the screen has it.
+	/// Runs the action "<sound>:<what>" with an event, if the screen has it.
 	/// @param name The sound.
 	/// @param what started, ended, underrun or error.
 	/// @param event The event.
@@ -236,7 +236,7 @@ struct AudioPlayers::Impl {
 		if(runtime.document.stateChanged()) runtime.reconciler.requestStateUpdate();
 	}
 
-	/// @brief Takes an event of a player's voice, on the main thread.
+	/// Takes an event of a player's voice, on the main thread.
 	/// @param name The sound.
 	/// @param voiceGeneration The voice's generation.
 	/// @param event The event.
@@ -285,7 +285,7 @@ struct AudioPlayers::Impl {
 		}
 	}
 
-	/// @brief The source of a declared file, if it is inside an allowed folder.
+	/// The source of a declared file, if it is inside an allowed folder.
 	/// @param file The path as the declaration writes it.
 	/// @param error Receives why not.
 	/// @return The source, or null.
@@ -325,7 +325,7 @@ struct AudioPlayers::Impl {
 		return audio::Source::file(path, audio::encodingOf(file));
 	}
 
-	/// @brief Starts a URL's request, its bytes pushed into a stream as they arrive.
+	/// Starts a URL's request, its bytes pushed into a stream as they arrive.
 	/// @param name The sound.
 	/// @param player The player.
 	/// @param error Receives why it can't.
@@ -375,7 +375,7 @@ struct AudioPlayers::Impl {
 		return player.stream;
 	}
 
-	/// @brief The source a declaration names.
+	/// The source a declaration names.
 	/// @param name The sound.
 	/// @param player The player.
 	/// @param error Receives why it has none.
@@ -398,7 +398,7 @@ struct AudioPlayers::Impl {
 		return found->second;
 	}
 
-	/// @brief Makes a player's voice, unless it has one.
+	/// Makes a player's voice, unless it has one.
 	/// @param name The sound.
 	/// @param player The player.
 	/// @return Why it can't, or nothing.
@@ -429,7 +429,7 @@ struct AudioPlayers::Impl {
 		return std::nullopt;
 	}
 
-	/// @brief Plays a player, from a time if given; a stream that ended starts again from its source.
+	/// Plays a player, from a time if given; a stream that ended starts again from its source.
 	/// @param name The sound.
 	/// @param player The player.
 	/// @param from Seconds, or null.
@@ -447,7 +447,7 @@ struct AudioPlayers::Impl {
 		return std::nullopt;
 	}
 
-	/// @brief Runs one of a player's control operations (volume, pan, rate, eq, loop); any other does nothing.
+	/// Runs one of a player's control operations (volume, pan, rate, eq, loop); any other does nothing.
 	/// @param player The player.
 	/// @param operation The operation.
 	/// @param to Its value.
@@ -474,7 +474,7 @@ struct AudioPlayers::Impl {
 		}
 	}
 
-	/// @brief Runs one operation on a player.
+	/// Runs one operation on a player.
 	/// @param name The sound.
 	/// @param operation The operation.
 	/// @param step The step's values.

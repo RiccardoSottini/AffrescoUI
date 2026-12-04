@@ -1,5 +1,5 @@
 /// @file
-/// @brief The built-in languages (SyntaxLanguages.hpp): their grammars and queries, compiled once on first use, and
+/// The built-in languages (SyntaxLanguages.hpp): their grammars and queries, compiled once on first use, and
 /// the query predicates the engine understands.
 
 #include "syntax/SyntaxLanguages.hpp"
@@ -12,19 +12,19 @@
 #include <string_view>
 
 extern "C" {
-/// @brief The tree-sitter grammar of C.
+/// The tree-sitter grammar of C.
 const TSLanguage* tree_sitter_c();
-/// @brief The tree-sitter grammar of C++.
+/// The tree-sitter grammar of C++.
 const TSLanguage* tree_sitter_cpp();
-/// @brief The tree-sitter grammar of JSON.
+/// The tree-sitter grammar of JSON.
 const TSLanguage* tree_sitter_json();
-/// @brief The tree-sitter grammar of Python.
+/// The tree-sitter grammar of Python.
 const TSLanguage* tree_sitter_python();
-/// @brief The tree-sitter grammar of JavaScript.
+/// The tree-sitter grammar of JavaScript.
 const TSLanguage* tree_sitter_javascript();
-/// @brief The tree-sitter grammar of TypeScript.
+/// The tree-sitter grammar of TypeScript.
 const TSLanguage* tree_sitter_typescript();
-/// @brief The tree-sitter grammar of Markdown.
+/// The tree-sitter grammar of Markdown.
 const TSLanguage* tree_sitter_markdown();
 }
 
@@ -34,7 +34,7 @@ namespace {
 
 #include "SyntaxQueries.inc"
 
-/// @brief A language as built in: names, extensions, grammar and query texts.
+/// A language as built in: names, extensions, grammar and query texts.
 struct Entry {
 	std::string_view name;                    ///< Its name.
 	std::vector<std::string_view> aliases;    ///< Other names for it.
@@ -45,7 +45,7 @@ struct Entry {
 	std::string_view brackets;                ///< Its bracket query.
 };
 
-/// @brief The languages.
+/// The languages.
 const std::vector<Entry>& entries() {
 	static const std::vector<Entry> all = {
 	    {"c", {}, {".c", ".h"}, tree_sitter_c, c_highlights, c_folds, c_brackets},
@@ -88,7 +88,7 @@ const std::vector<Entry>& entries() {
 	return all;
 }
 
-/// @brief Text in lower case (ASCII).
+/// Text in lower case (ASCII).
 /// @param text The text.
 std::string lower(std::string_view text) {
 	std::string out(text);
@@ -96,7 +96,7 @@ std::string lower(std::string_view text) {
 	return out;
 }
 
-/// @brief Reads a predicate's arguments after its first capture: another capture, or words.
+/// Reads a predicate's arguments after its first capture: another capture, or words.
 /// @param query The query.
 /// @param steps Its steps.
 /// @param count How many.
@@ -113,7 +113,7 @@ void readArguments(const TSQuery* query, const TSQueryPredicateStep* steps, std:
 	}
 }
 
-/// @brief Reads one predicate (its steps up to a Done step) into a check.
+/// Reads one predicate (its steps up to a Done step) into a check.
 /// @param query The query.
 /// @param steps Its steps.
 /// @param count How many.
@@ -141,7 +141,7 @@ bool readPredicate(const TSQuery* query, const TSQueryPredicateStep* steps, std:
 	return name == "any-of?" && check.otherCapture < 0;
 }
 
-/// @brief Compiles a query and reads its predicates.
+/// Compiles a query and reads its predicates.
 /// @param language The grammar.
 /// @param text The query (none if blank or only comments).
 /// @param query Gets it.
@@ -168,7 +168,7 @@ void compile(const TSLanguage* language, std::string_view text, Query& query) {
 	}
 }
 
-/// @brief Builds a language's grammar and queries.
+/// Builds a language's grammar and queries.
 /// @param entry The language.
 /// @return The grammar; a query that fails to compile keeps its error.
 std::unique_ptr<Grammar> build(const Entry& entry) {

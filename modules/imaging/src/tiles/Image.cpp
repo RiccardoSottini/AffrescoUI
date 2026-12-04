@@ -1,5 +1,5 @@
 /// @file
-/// @brief Image: copy-on-write tiles, the cache of loaded tiles and mips, and versions.
+/// Image: copy-on-write tiles, the cache of loaded tiles and mips, and versions.
 
 #include "affresco/imaging/Image.hpp"
 
@@ -16,7 +16,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief Tiles needed to cover a length at a level.
+/// Tiles needed to cover a length at a level.
 /// @param length The length in pixels at level 0.
 /// @param level The level.
 /// @return At least 1.
@@ -25,16 +25,16 @@ namespace {
 	return (scaled + tileSize - 1) / tileSize;
 }
 
-/// @brief The memory a cached tile takes.
+/// The memory a cached tile takes.
 /// @param tile The tile, or null.
 [[nodiscard]] std::size_t bytesOf(const std::shared_ptr<const Tile>& tile) noexcept {
 	return tile ? tile->memoryBytes() : sizeof(Tile);
 }
 
-/// @brief Half a tile's side: a child tile fills a quadrant of its mip.
+/// Half a tile's side: a child tile fills a quadrant of its mip.
 constexpr int halfTile = tileSize / 2;
 
-/// @brief One pixel of a mip: the alpha-weighted mean of the four pixels it covers (a mask's plain mean). Every
+/// One pixel of a mip: the alpha-weighted mean of the four pixels it covers (a mask's plain mean). Every
 /// path that makes a mip computes its pixels here, in this order, so they agree to the bit.
 /// @tparam format The child's format (and the mip's).
 /// @param read Reads a child's pixel: read(x, y).
@@ -55,7 +55,7 @@ template <PixelFormat format, typename Read> [[nodiscard]] Pixel averaged(const 
 	return {sum.red * scale, sum.green * scale, sum.blue * scale, sum.alpha * 0.25f};
 }
 
-/// @brief The byte offset of a pixel in a tile.
+/// The byte offset of a pixel in a tile.
 /// @tparam format The tile's format.
 /// @param x Its column.
 /// @param y Its row.
@@ -63,7 +63,7 @@ template <PixelFormat format> [[nodiscard]] constexpr std::size_t offsetOf(int x
 	return (static_cast<std::size_t>(y) * tileSize + static_cast<std::size_t>(x)) * bytesPerPixel(format);
 }
 
-/// @brief Downsamples a child into its quadrant of a mip of the same format, reading and writing its bytes directly.
+/// Downsamples a child into its quadrant of a mip of the same format, reading and writing its bytes directly.
 /// @tparam format The format.
 /// @param child The child.
 /// @param tile The mip, changed.
@@ -78,7 +78,7 @@ template <PixelFormat format> void downsampleQuadrant(const Tile& child, Tile& t
 			detail::writePixel<format>(to + offsetOf<format>(left + x, top + y), averaged<format>(read, x, y));
 }
 
-/// @brief Fills a child's quadrant of a mip of the same format when every pixel of the child is the same: the one
+/// Fills a child's quadrant of a mip of the same format when every pixel of the child is the same: the one
 /// pixel they all average to, computed once, its bytes copied over the quadrant.
 /// @tparam format The format.
 /// @param child The child, uniform.
@@ -97,7 +97,7 @@ template <PixelFormat format> void fillQuadrant(const Tile& child, Tile& tile, i
 			std::memcpy(to + offsetOf<format>(left + x, top + y), first, size);
 }
 
-/// @brief Downsamples a child of another format than its mip's (only a caller of downsample() can give one), through
+/// Downsamples a child of another format than its mip's (only a caller of downsample() can give one), through
 /// Tile::pixel() and Tile::setPixel(): the child's pixels read in its format, weighted as the mip's.
 /// @param child The child.
 /// @param format The mip's format.

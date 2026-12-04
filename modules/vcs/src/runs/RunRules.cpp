@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Runs, the rules: who may run which command (the rules of `permissions.run`, the mode, the reviewers and
+/// vcs::Runs, the rules: who may run which command (the rules of `permissions.run`, the mode, the reviewers and
 /// the grants, in the order VERSION_CONTROL.md, "Running commands", gives), and a run's state changes judged by the
 /// runner's data rules.
 
@@ -16,14 +16,14 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief The system's clock.
+/// The system's clock.
 /// @return Milliseconds since 1970 (UTC).
 std::int64_t systemMilliseconds() {
 	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
 	    .count();
 }
 
-/// @brief Tells whether a run rule covers a runner and a command.
+/// Tells whether a run rule covers a runner and a command.
 /// @param rule The rule: its author "*", a channel or a full name (a `role:` author covers nobody); its pattern
 /// empty, the command's name, or a prefix ending in '*'.
 /// @param author The runner.
@@ -36,7 +36,7 @@ bool covers(const PermissionRule& rule, std::string_view author, std::string_vie
 	return pattern.ends_with('*') && command.starts_with(pattern.substr(0, pattern.size() - 1));
 }
 
-/// @brief The first rule of a list that covers a runner and a command.
+/// The first rule of a list that covers a runner and a command.
 /// @param rules The rules, in the order written.
 /// @param author The runner.
 /// @param command The command's name.
@@ -48,7 +48,7 @@ const PermissionRule* firstCovering(const std::vector<PermissionRule>& rules, st
 	return found == rules.end() ? nullptr : &*found;
 }
 
-/// @brief Why a command no peer may run is denied.
+/// Why a command no peer may run is denied.
 /// @param command The command's name.
 /// @param reach What it reaches.
 /// @return e.g. "'export' reaches the control step \"call\", which only the person may run".
@@ -61,7 +61,7 @@ std::string controlReason(std::string_view command, const CommandReach& reach) {
 	return "'" + std::string(command) + "' reaches " + what + ", which only the person may run";
 }
 
-/// @brief Why a command waits for the person's yes.
+/// Why a command waits for the person's yes.
 /// @param command The command's name.
 /// @param uses What it reaches that writes or runs.
 /// @return e.g. "'export' needs the person's yes each time: invoke files.write (writes files in 'workspace')".

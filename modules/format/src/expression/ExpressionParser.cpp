@@ -1,5 +1,5 @@
 /// @file
-/// @brief The expression parser: precedence climbing over the text, building the operator tree.
+/// The expression parser: precedence climbing over the text, building the operator tree.
 
 #include "ExpressionParser.hpp"
 
@@ -22,7 +22,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief Makes an operator node.
+/// Makes an operator node.
 /// @param name E.g. "$add".
 /// @param arguments Its arguments.
 /// @return `{name: arguments}`.
@@ -32,16 +32,16 @@ json node(std::string_view name, json arguments) {
 	return result;
 }
 
-/// @brief Parses the inside of a `{{ }}` (JS-style) into operator nodes. Literals are `{"$value": x}`, paths
+/// Parses the inside of a `{{ }}` (JS-style) into operator nodes. Literals are `{"$value": x}`, paths
 /// `{"$get": [root, key, ...]}`, where a string key is a name and anything else is evaluated.
 class Parser {
 public:
-	/// @brief Prepares to parse.
+	/// Prepares to parse.
 	/// @param text The expression.
 	/// @param where Its place in the document, for errors.
 	Parser(std::string_view text, const std::string& where) : text_(text), where_(where) {}
 
-	/// @brief Parses the whole text.
+	/// Parses the whole text.
 	/// @return The operator tree.
 	/// @throws DocumentError If it isn't a valid expression.
 	json parse() {
@@ -52,19 +52,19 @@ public:
 	}
 
 private:
-	/// @brief Reports a syntax error with its column.
+	/// Reports a syntax error with its column.
 	/// @param message What is wrong.
 	[[noreturn]] void error(const std::string& message) const {
 		const std::string shown = text_.size() > 80 ? std::string(text_.substr(0, 77)) + "..." : std::string(text_);
 		fail(where_, "in {{" + shown + "}}: " + message + " (at column " + std::to_string(position_ + 1) + ")");
 	}
 
-	/// @brief Skips whitespace.
+	/// Skips whitespace.
 	void skip() {
 		while(position_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[position_]))) ++position_;
 	}
 
-	/// @brief Consumes a token if it comes next.
+	/// Consumes a token if it comes next.
 	/// @param token The token.
 	/// @return true if it was there.
 	bool accept(std::string_view token) {
@@ -74,13 +74,13 @@ private:
 		return true;
 	}
 
-	/// @brief Consumes a token that must come next.
+	/// Consumes a token that must come next.
 	/// @param token The token.
 	void expect(std::string_view token) {
 		if(!accept(token)) error("expected '" + std::string(token) + "'");
 	}
 
-	/// @brief Joins a chain of the same operator into one node: `a && b && c` is one $and.
+	/// Joins a chain of the same operator into one node: `a && b && c` is one $and.
 	/// @param name The operator.
 	/// @param left The left side (maybe already that operator).
 	/// @param right The right side.
@@ -94,15 +94,15 @@ private:
 		return node(name, json::array({std::move(left), std::move(right)}));
 	}
 
-	/// @brief Counts how deeply the rules being parsed nest, so `((((...))))` fails instead of overflowing the stack.
+	/// Counts how deeply the rules being parsed nest, so `((((...))))` fails instead of overflowing the stack.
 	class Nesting {
 	public:
-		/// @brief Enters one level.
+		/// Enters one level.
 		/// @param parser The parser.
 		explicit Nesting(Parser& parser) : parser_(parser) {
 			if(++parser_.depth_ > maxNesting) parser_.error("nested too deeply");
 		}
-		/// @brief Leaves it.
+		/// Leaves it.
 		~Nesting() { --parser_.depth_; }
 		Nesting(const Nesting&) = delete;
 		Nesting& operator=(const Nesting&) = delete;
@@ -111,7 +111,7 @@ private:
 		Parser& parser_; ///< The parser.
 	};
 
-	/// @brief condition ? then : else (right-associative, lowest precedence).
+	/// condition ? then : else (right-associative, lowest precedence).
 	/// @return The node.
 	json ternary() {
 		const Nesting nesting(*this); // every ( [ { and argument passes here
@@ -123,7 +123,7 @@ private:
 		return node("$if", json::array({std::move(condition), std::move(then), std::move(otherwise)}));
 	}
 
-	/// @brief a ?? b: the first that isn't null.
+	/// a ?? b: the first that isn't null.
 	/// @return The node.
 	json coalesce() {
 		json left = disjunction();
@@ -131,7 +131,7 @@ private:
 		return left;
 	}
 
-	/// @brief a || b.
+	/// a || b.
 	/// @return The node.
 	json disjunction() {
 		json left = conjunction();
@@ -139,7 +139,7 @@ private:
 		return left;
 	}
 
-	/// @brief a && b.
+	/// a && b.
 	/// @return The node.
 	json conjunction() {
 		json left = equality();
@@ -147,7 +147,7 @@ private:
 		return left;
 	}
 
-	/// @brief a == b, a != b.
+	/// a == b, a != b.
 	/// @return The node.
 	json equality() {
 		json left = comparison();
@@ -158,7 +158,7 @@ private:
 		}
 	}
 
-	/// @brief a < b, a <= b, a > b, a >= b.
+	/// a < b, a <= b, a > b, a >= b.
 	/// @return The node.
 	json comparison() {
 		json left = additive();
@@ -173,7 +173,7 @@ private:
 		}
 	}
 
-	/// @brief a + b (numbers add, text joins), a - b.
+	/// a + b (numbers add, text joins), a - b.
 	/// @return The node.
 	json additive() {
 		json left = multiplicative();
@@ -184,7 +184,7 @@ private:
 		}
 	}
 
-	/// @brief a * b, a / b, a % b.
+	/// a * b, a / b, a % b.
 	/// @return The node.
 	json multiplicative() {
 		json left = unary();
@@ -196,7 +196,7 @@ private:
 		}
 	}
 
-	/// @brief !a, -a.
+	/// !a, -a.
 	/// @return The node.
 	json unary() {
 		const Nesting nesting(*this); // !!!!x
@@ -205,7 +205,7 @@ private:
 		return postfix();
 	}
 
-	/// @brief a.key, a[index].
+	/// a.key, a[index].
 	/// @return The node.
 	json postfix() {
 		json value = primary();
@@ -226,7 +226,7 @@ private:
 		}
 	}
 
-	/// @brief Reads a name.
+	/// Reads a name.
 	/// @param keyName Whether it follows a '.', where it may start with a digit.
 	/// @return The name.
 	std::string name(bool keyName) {
@@ -240,7 +240,7 @@ private:
 		return std::string(text_.substr(start, position_ - start));
 	}
 
-	/// @brief A number literal: digits, maybe with a fraction (a '-' before it is an operator).
+	/// A number literal: digits, maybe with a fraction (a '-' before it is an operator).
 	/// @return The number: an integer, or a double with a fraction.
 	json number() {
 		const std::size_t start = position_;
@@ -262,7 +262,7 @@ private:
 		error("number '" + digits + "' is too large");
 	}
 
-	/// @brief Literals, `( )`, `[ ]`, `{ }`, `@colors`, function calls and variables.
+	/// Literals, `( )`, `[ ]`, `{ }`, `@colors`, function calls and variables.
 	/// @return The node.
 	json primary() {
 		skip();
@@ -288,7 +288,7 @@ private:
 		return node("$get", json::array({identifier}));
 	}
 
-	/// @brief A colour name, such as `@accent`, which stays text.
+	/// A colour name, such as `@accent`, which stays text.
 	/// @return The node.
 	json colour() {
 		const std::size_t start = position_++;
@@ -298,7 +298,7 @@ private:
 		return node("$value", std::string(text_.substr(start, position_ - start)));
 	}
 
-	/// @brief A list literal, after its '[': its items are evaluated one by one.
+	/// A list literal, after its '[': its items are evaluated one by one.
 	/// @return The node.
 	json list() {
 		json items = json::array();
@@ -310,7 +310,7 @@ private:
 		return items;
 	}
 
-	/// @brief An object literal, after its '{': `{ name: value, 'any key': value }`.
+	/// An object literal, after its '{': `{ name: value, 'any key': value }`.
 	/// @return The node.
 	json object() {
 		json fields = json::object();
@@ -335,7 +335,7 @@ private:
 		return node("$object", std::move(fields));
 	}
 
-	/// @brief Reads a quoted string, with \\ escapes.
+	/// Reads a quoted string, with \\ escapes.
 	/// @param quote ' or ".
 	/// @return Its text.
 	std::string quoted(char quote) {
@@ -355,7 +355,7 @@ private:
 		return result;
 	}
 
-	/// @brief A function call, after its '(': `length(x)` is `{"$length": x}`, `max(a, b)` is `{"$max": [a, b]}` (the
+	/// A function call, after its '(': `length(x)` is `{"$length": x}`, `max(a, b)` is `{"$max": [a, b]}` (the
 	/// registry, ExpressionFunctions.hpp, says which takes one value).
 	/// @param function Its name.
 	/// @return The node.

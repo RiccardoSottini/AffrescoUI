@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes parseUntrusted (core/Json.hpp), which reads every message, revision and change set from outside, and
+/// Fuzzes parseUntrusted (core/Json.hpp), which reads every message, revision and change set from outside, and
 /// plainJson, which makes settings files' comments and trailing commas plain JSON.
 ///
 /// Any text either parses or throws json::parse_error or DocumentError. What parses nests at most maxNesting levels,
@@ -18,7 +18,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Measures how deep a value nests, without recursion (the point is to check the limit, not to rely on it).
+/// Measures how deep a value nests, without recursion (the point is to check the limit, not to rely on it).
 /// @param value The value.
 /// @return How many arrays and objects the deepest item is inside, counting itself: 0 for a scalar, 1 for `[1]`.
 int depthOf(const json& value) {
@@ -36,7 +36,7 @@ int depthOf(const json& value) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point: parses the input with and without comments, and made plain.
+/// libFuzzer's entry point: parses the input with and without comments, and made plain.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

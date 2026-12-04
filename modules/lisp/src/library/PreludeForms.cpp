@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's everyday forms (Machine.hpp, defineForms()): the threading forms, `if-let` and its kin,
+/// The language's everyday forms (Machine.hpp, defineForms()): the threading forms, `if-let` and its kin,
 /// `case`, `for`, `doseq`, `letfn` and the others (reference/forms.md), each a macro of the library (Library.hpp)
 /// that expands to the special forms and functions the language already has. The helpers whose names start with `%`
 /// do a macro's work at expansion, so each macro is a line or two.
@@ -18,7 +18,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief The helpers, which work at expansion: functions of the library, compiled the first time a macro calls one.
+/// The helpers, which work at expansion: functions of the library, compiled the first time a macro calls one.
 constexpr auto helpers = std::to_array<LibraryEntry>({
     // One step of a threading form: the value as a call's first argument, or its last; a bare word is called
     {.name = "%thread", .source = R"lisp((defn %thread [step value last]
@@ -172,7 +172,7 @@ constexpr auto helpers = std::to_array<LibraryEntry>({
 	 .takesFunctions = true},
 });
 
-/// @brief The forms, each a macro of the library.
+/// The forms, each a macro of the library.
 constexpr auto forms = std::to_array<LibraryEntry>({
     {.name = "->", .source = R"lisp((defmacro -> [value & steps] (%thread-all value steps false)))lisp", .macro = true},
     {.name = "->>",

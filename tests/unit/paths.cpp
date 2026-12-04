@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for vector paths: parsing SVG path data within limits (VectorPath), flattening, the meshes that
+/// Unit tests for vector paths: parsing SVG path data within limits (VectorPath), flattening, the meshes that
 /// fill (both rules) and stroke (joins, caps, dashes) them, SVG icons decoded as images, and the format's `path` node.
 
 #include "Headless.hpp"
@@ -33,12 +33,12 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Flattens a path at its own size.
+/// Flattens a path at its own size.
 /// @param data Its path data.
 /// @return Its contours.
 std::vector<VectorPath::Contour> contoursOf(std::string_view data) { return VectorPath::parse(data).flatten({}); }
 
-/// @brief The parse error of path data that should be refused.
+/// The parse error of path data that should be refused.
 /// @param data The data.
 /// @return The error text.
 std::string refusal(std::string_view data) {
@@ -51,7 +51,7 @@ std::string refusal(std::string_view data) {
 	return {};
 }
 
-/// @brief The coverage a mesh gives a point: the largest of the fully covered quads (coverage 1) that hold it.
+/// The coverage a mesh gives a point: the largest of the fully covered quads (coverage 1) that hold it.
 /// @param mesh The mesh, 4 vertices a quad.
 /// @param point The point.
 /// @return 1 if a fully covered quad holds it, otherwise 0.
@@ -74,7 +74,7 @@ float coverageAt(std::span<const MeshVertex> mesh, affresco::Vec2 point) {
 	return 0.0f;
 }
 
-/// @brief The area a mesh covers, summing its quads' areas.
+/// The area a mesh covers, summing its quads' areas.
 /// @param mesh The mesh, 4 vertices a quad.
 /// @return The area.
 double areaOf(std::span<const MeshVertex> mesh) {
@@ -90,7 +90,7 @@ double areaOf(std::span<const MeshVertex> mesh) {
 	return area;
 }
 
-/// @brief The colour of the band that covers a point fully (skipping quads with no area, which draw nothing).
+/// The colour of the band that covers a point fully (skipping quads with no area, which draw nothing).
 /// @param bands The bands.
 /// @param point The point.
 /// @return Its colour, or transparent if no band covers it.
@@ -103,7 +103,7 @@ affresco::Color bandAt(const std::vector<affresco::GradientBand>& bands, affresc
 	return affresco::colors::transparent;
 }
 
-/// @brief A screen with one path node, "mark".
+/// A screen with one path node, "mark".
 constexpr std::string_view markScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,

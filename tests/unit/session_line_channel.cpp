@@ -1,5 +1,5 @@
 /// @file
-/// @brief A message written once for many peers (Session::lineOf() and sendText()) reaches each with the bytes
+/// A message written once for many peers (Session::lineOf() and sendText()) reaches each with the bytes
 /// Session::send() gives it: one line of JSON, with bytes that aren't UTF-8 written as U+FFFD.
 
 #include "Helpers.hpp"
@@ -18,16 +18,16 @@ using affresco::json;
 
 namespace {
 
-/// @brief A peer's end of a channel that keeps every line as it was sent, byte for byte.
+/// A peer's end of a channel that keeps every line as it was sent, byte for byte.
 class RawChannel final : public affresco::Channel {
 public:
-	/// @brief Keeps a line. @param message It.
+	/// Keeps a line. @param message It.
 	void send(std::string_view message) override { lines.emplace_back(message); }
 
 	std::vector<std::string> lines; ///< Every line sent, oldest first.
 };
 
-/// @brief The messages compared: plain, nested, non-ASCII, and with bytes that aren't UTF-8.
+/// The messages compared: plain, nested, non-ASCII, and with bytes that aren't UTF-8.
 /// @return The messages.
 std::vector<json> messages() {
 	return {

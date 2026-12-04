@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::TreeHash: a document's tree, worked out again from the sections that changed.
+/// detail::TreeHash: a document's tree, worked out again from the sections that changed.
 
 #include "revisions/TreeHash.hpp"
 

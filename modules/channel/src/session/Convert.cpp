@@ -1,5 +1,5 @@
 /// @file
-/// @brief channel::Session's "convert" message: a value written in another notation (the notation module), so that a
+/// channel::Session's "convert" message: a value written in another notation (the notation module), so that a
 /// peer can read and write documents in the Lisp notation while the protocol and the history stay JSON.
 
 #include "affresco/channel/Session.hpp"

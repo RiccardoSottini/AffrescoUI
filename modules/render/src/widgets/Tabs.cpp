@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tabs: places the tabs, scrolls the strip, reorders by dragging, closes, and draws.
+/// Tabs: places the tabs, scrolls the strip, reorders by dragging, closes, and draws.
 
 #include "affresco/render/Tabs.hpp"
 #include "affresco/render/Font.hpp"
@@ -22,11 +22,11 @@ constexpr float dragThreshold = 4.0f; ///< Pixels the pointer moves before a pre
 constexpr float underline = 2.0f;     ///< The active tab's line, in pixels.
 constexpr char32_t closeMark = U'×'; ///< What the close button shows.
 
-/// @brief Whether a tab has room for a close button or a marker.
+/// Whether a tab has room for a close button or a marker.
 /// @param tab The tab.
 [[nodiscard]] bool hasButton(const Tab& tab) noexcept { return tab.closable || tab.marker; }
 
-/// @brief Whether a mouse button event is the left button doing something.
+/// Whether a mouse button event is the left button doing something.
 /// @param event The event.
 /// @param action What it should do.
 /// @return true if it is.
@@ -34,13 +34,13 @@ constexpr bool isLeft(const MouseButtonEvent& event, Action action) noexcept {
 	return event.button == MouseButton::Left && event.action == action;
 }
 
-/// @brief Where a moved tab goes, from where it was dropped: the place counts the moved tab, the result doesn't.
+/// Where a moved tab goes, from where it was dropped: the place counts the moved tab, the result doesn't.
 /// @param to The place it was dropped at, among all the tabs.
 /// @param from Where it was.
 /// @return Its index once moved.
 constexpr std::size_t withoutMoved(std::size_t to, std::size_t from) noexcept { return to > from ? to - 1 : to; }
 
-/// @brief The tab a key moves the active one to.
+/// The tab a key moves the active one to.
 /// @param key The key.
 /// @param active The active tab's index, or count if there is none.
 /// @param count How many tabs there are; at least one.

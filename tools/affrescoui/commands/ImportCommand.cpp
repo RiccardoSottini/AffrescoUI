@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui import --from a2ui|adaptive-cards`: a screen file written from another format's document
+/// `affrescoui import --from a2ui|adaptive-cards`: a screen file written from another format's document
 /// (SCREEN_FORMAT.md, "Other formats"); without `--from`, `import` applies a change set (HistoryCommands.cpp).
 
 #include "Cli.hpp"
@@ -18,10 +18,10 @@ namespace {
 
 namespace adapters = format::adapters;
 
-/// @brief The options `import --from` takes.
+/// The options `import --from` takes.
 constexpr std::array<std::string_view, 6> foreignOptions = {"--from", "-o", "--font", "--title", "--size", "--revisions"};
 
-/// @brief The window size of `--size WIDTHxHEIGHT`.
+/// The window size of `--size WIDTHxHEIGHT`.
 /// @param size The value.
 /// @param options Where it goes.
 /// @throws UsageError If it isn't two numbers from 64 to 8192.
@@ -40,7 +40,7 @@ void readSize(const std::string& size, adapters::Options& options) {
 		throw UsageError("--size expects each side from 64 to 8192");
 }
 
-/// @brief Converts a document in another format.
+/// Converts a document in another format.
 /// @param from "a2ui" or "adaptive-cards".
 /// @param file The document.
 /// @param options How the screen is written.
@@ -61,12 +61,12 @@ adapters::Converted convert(const std::string& from, const std::filesystem::path
 	}
 }
 
-/// @brief Writes JSON the way AffrescoUI files are written.
+/// Writes JSON the way AffrescoUI files are written.
 /// @param path The file.
 /// @param value The value.
 void writeJson(const std::filesystem::path& path, const json& value) { writeFile(path, printText(parseText(value.dump()))); }
 
-/// @brief `import --from`: writes the screen, and says what had no equivalent.
+/// `import --from`: writes the screen, and says what had no equivalent.
 /// @param args The arguments.
 /// @return Success.
 Exit importForeign(std::span<const std::string_view> args) {

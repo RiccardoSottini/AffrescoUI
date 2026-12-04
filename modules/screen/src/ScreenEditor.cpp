@@ -1,5 +1,5 @@
 /// @file
-/// @brief Screen::listenEditor(): the nREPL server for the screen's program (net::EditorServer), with the question in
+/// Screen::listenEditor(): the nREPL server for the screen's program (net::EditorServer), with the question in
 /// which the person pairs each connection and the mapping between an editor's paths and the program's files.
 
 #include "ScreenImpl.hpp"
@@ -18,7 +18,7 @@
 #include <vector>
 
 #ifndef AFFRESCOUI_VERSION
-/// @brief The library's version, empty unless the build sets it (modules/screen/CMakeLists.txt).
+/// The library's version, empty unless the build sets it (modules/screen/CMakeLists.txt).
 #define AFFRESCOUI_VERSION ""
 #endif
 
@@ -26,7 +26,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief The question in which the person pairs an editor's connection.
+/// The question in which the person pairs an editor's connection.
 /// @param text The text the connection first wants to evaluate, shown whole.
 /// @return The question.
 Confirmation pairingQuestion(std::string text) {
@@ -40,7 +40,7 @@ Confirmation pairingQuestion(std::string text) {
 	        .decline = "Refuse"};
 }
 
-/// @brief The program's file an editor's path stands for: the path as the program names its files (from the entry
+/// The program's file an editor's path stands for: the path as the program names its files (from the entry
 /// file's folder, `/` between parts, `..` kept) if the program has it, else the one program file with the same file
 /// name, else "". Nothing is read from disk.
 /// @param console The program.

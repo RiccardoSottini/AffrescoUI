@@ -1,5 +1,5 @@
 /// @file
-/// @brief Mesh data: bounds, normals, validation, edges and ray casts (Mesh.hpp).
+/// Mesh data: bounds, normals, validation, edges and ray casts (Mesh.hpp).
 
 #include "affresco/scene3d/Mesh.hpp"
 
@@ -31,7 +31,7 @@ void MeshData::computeNormals() {
 
 namespace {
 
-/// @brief What isn't finite in a mesh, or nothing. @param mesh It. @return E.g. "a normal isn't finite", or "".
+/// What isn't finite in a mesh, or nothing. @param mesh It. @return E.g. "a normal isn't finite", or "".
 const char* nonFinite(const MeshData& mesh) noexcept {
 	for(const Vec3& position : mesh.positions)
 		if(!isFinite(position)) return "a position isn't finite";

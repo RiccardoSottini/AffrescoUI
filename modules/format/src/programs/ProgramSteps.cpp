@@ -1,5 +1,5 @@
 /// @file
-/// @brief The way out of a program: its primitives, each a step or a read (Programs.hpp), and the step `lisp`, which
+/// The way out of a program: its primitives, each a step or a read (Programs.hpp), and the step `lisp`, which
 /// runs a function from a handler. One rule set governs both: a primitive makes the step and runs it as a handler
 /// would.
 
@@ -20,12 +20,12 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The steps the language says itself: a program has `if`, `loop`, a function's end. `stop` is a function's end
+/// The steps the language says itself: a program has `if`, `loop`, a function's end. `stop` is a function's end
 /// too.
 constexpr auto unspoken =
     std::to_array<std::string_view>({"if", "forEach", "while", "stop", "note", "lisp", "runHooks"});
 
-/// @brief The word of the language a step is, for the two the language has for something else.
+/// The word of the language a step is, for the two the language has for something else.
 /// @param step The step's key.
 /// @return The word.
 std::string wordOfStep(std::string_view step) {
@@ -34,7 +34,7 @@ std::string wordOfStep(std::string_view step) {
 	return std::string(step);
 }
 
-/// @brief The capability a step's primitive needs.
+/// The capability a step's primitive needs.
 /// @param step The step's key.
 /// @return "review", "control" or "step".
 std::string_view capabilityOf(std::string_view step) {
@@ -42,12 +42,12 @@ std::string_view capabilityOf(std::string_view step) {
 	return kind == StepKind::Review ? "review" : kind == StepKind::Control ? "control" : "step";
 }
 
-/// @brief Tells whether a step's first value is the function it runs later, with the arguments after it.
+/// Tells whether a step's first value is the function it runs later, with the arguments after it.
 /// @param step The step's key.
 /// @return true for `after` and `debounce`.
 bool schedules(std::string_view step) { return step == "after" || step == "debounce"; }
 
-/// @brief Tells whether a step's key holds steps, where a function runs: `then`, `do`, `onDone`...
+/// Tells whether a step's key holds steps, where a function runs: `then`, `do`, `onDone`...
 /// @param key The key.
 /// @return true if it does.
 bool holdsSteps(std::string_view key) {
@@ -55,14 +55,14 @@ bool holdsSteps(std::string_view key) {
 	return handler || key == "then" || key == "else" || key == "do" || key == "loading";
 }
 
-/// @brief Tells whether a value is a function.
+/// Tells whether a value is a function.
 /// @param value The value.
 /// @return true if it is.
 bool isFunction(const lisp::Value& value) {
 	return value.kind() == lisp::Kind::Function || value.kind() == lisp::Kind::Native;
 }
 
-/// @brief A dotted word's path as an expression's: a member that is a number is an index, as in a binding
+/// A dotted word's path as an expression's: a member that is a number is an index, as in a binding
 /// (`state.frames.0.id` reads `state.frames[0].id`).
 /// @param word The word.
 /// @return The path.
@@ -84,7 +84,7 @@ std::string indexedPath(std::string_view word) {
 	return path;
 }
 
-/// @brief Runs a "lisp" step.
+/// Runs a "lisp" step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runProgramStep(const Running& s) {

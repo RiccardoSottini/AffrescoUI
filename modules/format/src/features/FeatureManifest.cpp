@@ -1,5 +1,5 @@
 /// @file
-/// @brief Feature manifests: releases and ranges, the manifest's shape, the "features", "exports" and "imports"
+/// Feature manifests: releases and ranges, the manifest's shape, the "features", "exports" and "imports"
 /// sections (rfcs/0004-features.md).
 
 #include "FeatureManifest.hpp"
@@ -22,38 +22,38 @@ namespace {
 
 using expect::fail;
 
-/// @brief The keys a manifest may have.
+/// The keys a manifest may have.
 constexpr auto manifestKeys =
     std::to_array<std::string_view>({"format", "version", "name", "release", "title", "description", "license",
                                      "publisher", "homepage", "note", "requires", "provides", "scenarios", "signature", "needs"});
 
-/// @brief The keys a record of the "features" section may have: the manifest's parts the runtime merges, and its
+/// The keys a record of the "features" section may have: the manifest's parts the runtime merges, and its
 /// origin.
 constexpr auto recordKeys = std::to_array<std::string_view>(
     {"release", "title", "source", "digest", "publisher", "enabled", "order", "requires", "provides", "needs", "bindings",
      "proof", "installed"});
 
-/// @brief The keys of "requires".
+/// The keys of "requires".
 constexpr auto requiresKeys =
     std::to_array<std::string_view>({"format", "points", "exports", "models", "services", "connections", "features"});
 
-/// @brief The keys of "provides": the parts, and a program that builds more of them (FeaturePrograms.hpp).
+/// The keys of "provides": the parts, and a program that builds more of them (FeaturePrograms.hpp).
 constexpr auto providesKeys =
     std::to_array<std::string_view>({"state", "computed", "actions", "components", "styles", "keys", "menus",
 	                                 "settings", "views", "exports", "program"});
 
-/// @brief The parts of "provides" that hold data, never steps: a key there named like a control step is a name. A
+/// The parts of "provides" that hold data, never steps: a key there named like a control step is a name. A
 /// program's files and addresses are names too: what its code runs is FeaturePrograms' to check.
 constexpr auto dataParts = std::to_array<std::string_view>({"state", "settings", "styles", "exports", "program"});
 
-/// @brief The keys of an export.
+/// The keys of an export.
 constexpr auto exportKeys =
     std::to_array<std::string_view>({"type", "value", "description", "note", "kind", "item", "arguments"});
 
-/// @brief Longest name a feature, a local declaration or an export may have.
+/// Longest name a feature, a local declaration or an export may have.
 constexpr std::size_t maxNameLength = 64;
 
-/// @brief Tells whether a list of names holds one.
+/// Tells whether a list of names holds one.
 /// @param names The names.
 /// @param name The name.
 /// @return true if it does.
@@ -61,17 +61,17 @@ template<std::size_t N> bool among(const std::array<std::string_view, N>& names,
 	return std::ranges::find(names, name) != names.end();
 }
 
-/// @brief Tells whether a character can start an identifier.
+/// Tells whether a character can start an identifier.
 /// @param c The character.
 /// @return true for an ASCII letter or '_'.
 bool identifierStart(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
 
-/// @brief Tells whether a character can go on an identifier.
+/// Tells whether a character can go on an identifier.
 /// @param c The character.
 /// @return true for an ASCII letter, digit or '_'.
 bool identifierPart(char c) { return identifierStart(c) || (c >= '0' && c <= '9'); }
 
-/// @brief Tells whether a text is one identifier, as expressions read them.
+/// Tells whether a text is one identifier, as expressions read them.
 /// @param text The text.
 /// @return true if it is, and at most maxNameLength long.
 bool identifier(std::string_view text) {
@@ -79,7 +79,7 @@ bool identifier(std::string_view text) {
 	       std::ranges::all_of(text.substr(1), identifierPart);
 }
 
-/// @brief Tells whether a text is identifiers joined by dots ("editor.text"), the way settings and exports are named.
+/// Tells whether a text is identifiers joined by dots ("editor.text"), the way settings and exports are named.
 /// @param text The text.
 /// @return true if it is.
 bool dottedName(std::string_view text) {
@@ -92,7 +92,7 @@ bool dottedName(std::string_view text) {
 	}
 }
 
-/// @brief Tells whether a text can be a local declaration's name: an identifier, then letters, digits, '_', '.' or
+/// Tells whether a text can be a local declaration's name: an identifier, then letters, digits, '_', '.' or
 /// '-' ("toggle", "status-strong").
 /// @param text The text.
 /// @return true if it can.
@@ -101,7 +101,7 @@ bool localName(std::string_view text) {
 	       std::ranges::all_of(text.substr(1), [](char c) { return identifierPart(c) || c == '.' || c == '-'; });
 }
 
-/// @brief Refuses a key a part doesn't know.
+/// Refuses a key a part doesn't know.
 /// @param value The part (an object).
 /// @param keys The keys it may have.
 /// @param place Its place.
@@ -114,7 +114,7 @@ void knownKeys(const json& value, const std::array<std::string_view, N>& keys, c
 			     key == "program" ? "a feature's program goes in its \"provides\"" : "unknown key");
 }
 
-/// @brief Reads an object of names, each checked.
+/// Reads an object of names, each checked.
 /// @param value The value.
 /// @param place Its place.
 /// @param valid Whether a name is allowed.
@@ -126,7 +126,7 @@ void checkNames(const json& value, const std::string& place, bool (*valid)(std::
 		if(!valid(key)) fail(concatenate(place, ".", key), std::format("must be {}", what));
 }
 
-/// @brief Reads a list of distinct strings.
+/// Reads a list of distinct strings.
 /// @param value The value.
 /// @param place Its place.
 /// @throws DocumentError If it isn't one.
@@ -141,7 +141,7 @@ void checkStringList(const json& value, const std::string& place) {
 	}
 }
 
-/// @brief Reads a type as exports write it: a JSON Schema type name, or a list of them.
+/// Reads a type as exports write it: a JSON Schema type name, or a list of them.
 /// @param value The value.
 /// @param place Its place.
 /// @throws DocumentError If it isn't one.
@@ -154,7 +154,7 @@ void checkTypeName(const json& value, const std::string& place) {
 	fail(place, "expected a type: string, number, integer, boolean, array, object or null");
 }
 
-/// @brief Checks "requires".
+/// Checks "requires".
 /// @param needs The part.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -188,7 +188,7 @@ void checkRequires(const json& needs, const std::string& place) {
 	}
 }
 
-/// @brief Checks the ids of a view's nodes: each in the feature's namespace ("wordCount-label").
+/// Checks the ids of a view's nodes: each in the feature's namespace ("wordCount-label").
 /// @param node A node.
 /// @param prefix The namespace's prefix ("wordCount-").
 /// @param place Its place.
@@ -203,7 +203,7 @@ void checkViewIds(const json& node, const std::string& prefix, const std::string
 			checkViewIds((*children)[index], prefix, std::format("{}.children[{}]", place, index));
 }
 
-/// @brief Checks "provides.menus": `"<menu>": { "items": { "<item>": {...} } }`, or the items directly.
+/// Checks "provides.menus": `"<menu>": { "items": { "<item>": {...} } }`, or the items directly.
 /// @param menus The part.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -219,7 +219,7 @@ void checkProvidedMenus(const json& menus, const std::string& place) {
 	}
 }
 
-/// @brief Checks "provides.program": `{ "<file>": { "<definition's address>": "<its text>" } }`, its shape and limits
+/// Checks "provides.program": `{ "<file>": { "<definition's address>": "<its text>" } }`, its shape and limits
 /// only (lisp::checkProgramShape()); what it builds is composition's to check (FeaturePrograms.hpp).
 /// @param program The part.
 /// @param place The place of "provides".
@@ -232,7 +232,7 @@ void checkFeatureProgram(const json& program, const std::string& place) {
 	}
 }
 
-/// @brief Checks the names of "provides"' named parts: its state and computed values identifiers, its actions,
+/// Checks the names of "provides"' named parts: its state and computed values identifiers, its actions,
 /// components and styles local names, and each computed value a text.
 /// @param provides The part.
 /// @param place Its place.
@@ -250,7 +250,7 @@ void checkProvidedNames(const json& provides, const std::string& place) {
 			checkNames(*declared, place + "." + part, localName, "a local name");
 }
 
-/// @brief Checks "provides".
+/// Checks "provides".
 /// @param provides The part.
 /// @param feature The feature's name.
 /// @param place Its place.
@@ -279,7 +279,7 @@ void checkProvides(const json& provides, const std::string& feature, const std::
 		         " is a control step: a feature that uses one is installed by the host, not by a revision");
 }
 
-/// @brief Collects the control steps in a value: objects with a key that names one.
+/// Collects the control steps in a value: objects with a key that names one.
 /// @param value The value.
 /// @param place Its place.
 /// @param found Receives "place: 'step'" for each.
@@ -298,7 +298,7 @@ void collectControlSteps(const json& value, const std::string& place, std::vecto
 	}
 }
 
-/// @brief Refuses a value too big or too deep for a manifest.
+/// Refuses a value too big or too deep for a manifest.
 /// @param value The manifest or record.
 /// @param place Its place.
 /// @throws DocumentError If it is.
@@ -309,7 +309,7 @@ void checkLimits(const json& value, const std::string& place) {
 		fail(place, std::format("nests deeper than {} levels", maxDocumentNesting));
 }
 
-/// @brief Checks a manifest's "signature": `{ "publisher": "ed25519:<key>", "value": "<signature>" }` (their
+/// Checks a manifest's "signature": `{ "publisher": "ed25519:<key>", "value": "<signature>" }` (their
 /// encodings are FeatureSignatures' to check).
 /// @param signature The part.
 /// @param place Its place.
@@ -325,7 +325,7 @@ void checkSignatureShape(const json& signature, const std::string& place) {
 	expect::string(signature["value"], place + ".value");
 }
 
-/// @brief Reads a text key if it is there.
+/// Reads a text key if it is there.
 /// @param object The object.
 /// @param key The key.
 /// @param place The object's place.
@@ -334,7 +334,7 @@ void optionalText(const json& object, const char* key, const std::string& place)
 	if(const auto value = object.find(key); value != object.end()) expect::string(*value, place + "." + key);
 }
 
-/// @brief Checks what names a manifest: its format, version, name, release and texts.
+/// Checks what names a manifest: its format, version, name, release and texts.
 /// @param manifest The manifest, an object.
 /// @param place Its place.
 /// @throws DocumentError If one of them is missing or wrong.
@@ -354,7 +354,7 @@ void checkManifestIdentity(const json& manifest, const std::string& place) {
 		optionalText(manifest, key, place);
 }
 
-/// @brief The release a range names, without its operator.
+/// The release a range names, without its operator.
 /// @param range The range, e.g. "^1.2.0".
 /// @return Its release, e.g. "1.2.0".
 [[nodiscard]] std::string_view rangeRelease(std::string_view range) noexcept {
@@ -363,7 +363,7 @@ void checkManifestIdentity(const json& manifest, const std::string& place) {
 	return range;
 }
 
-/// @brief Checks a record's "installed" digest (FeatureUpgrade.hpp): "sha256:" and 64 lower-case hex digits.
+/// Checks a record's "installed" digest (FeatureUpgrade.hpp): "sha256:" and 64 lower-case hex digits.
 /// @param installed The value.
 /// @param place The record's place.
 /// @throws DocumentError If it has another shape.

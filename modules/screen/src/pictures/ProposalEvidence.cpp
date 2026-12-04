@@ -1,5 +1,5 @@
 /// @file
-/// @brief OffscreenImages::evidence(): what a proposal does, drawn and played by the host itself, so an author can't
+/// OffscreenImages::evidence(): what a proposal does, drawn and played by the host itself, so an author can't
 /// supply or fake any of it (VERSION_CONTROL.md, "Evidence").
 
 #include "pictures/OffscreenImages.hpp"
@@ -34,7 +34,7 @@ std::array<int, 4> changedRegion(const RgbImage& before, const RgbImage& after) 
 
 namespace {
 
-/// @brief Collects the text of every node with an id, depth first.
+/// Collects the text of every node with an id, depth first.
 /// @param node A node.
 /// @param texts Receives `id -> node`, in order.
 void collectTexts(const json& node, std::vector<std::pair<std::string, const json*>>& texts) {
@@ -45,7 +45,7 @@ void collectTexts(const json& node, std::vector<std::pair<std::string, const jso
 		for(const json& child : node["children"]) collectTexts(child, texts);
 }
 
-/// @brief One changed text, for a diff view.
+/// One changed text, for a diff view.
 /// @param id The node.
 /// @param original Its text on main, or nullptr.
 /// @param modified Its text in the proposal, or nullptr.

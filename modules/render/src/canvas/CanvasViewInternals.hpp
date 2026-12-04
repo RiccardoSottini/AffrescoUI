@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What a CanvasView keeps out of its public header: the spatial index and the storage reused frame to
+/// What a CanvasView keeps out of its public header: the spatial index and the storage reused frame to
 /// frame, shared by CanvasView.cpp (content and painting) and CanvasViewInput.cpp (the pointer and the keys).
 
 #include "canvas/Rulers.hpp"
@@ -20,7 +20,7 @@
 
 namespace affresco {
 
-/// @brief The index and the scratch storage of a CanvasView.
+/// The index and the scratch storage of a CanvasView.
 struct CanvasView::Internals {
 	SpatialIndex index;                                          ///< The model items' rectangles.
 	std::vector<Rect> bounds;                                    ///< The model items' rectangles, as indexed.
@@ -46,7 +46,7 @@ constexpr float readablePixels = 6.0f; ///< Text shorter than this on screen dra
 constexpr float fitMargin = 40.0f;     ///< The margin fit() leaves, in screen units.
 constexpr float stepZoom = 1.25f;      ///< The zoom factor of a key press.
 
-/// @brief A rectangle with its edges in order.
+/// A rectangle with its edges in order.
 /// @param a One corner.
 /// @param b The opposite corner.
 /// @return The rectangle.
@@ -54,14 +54,14 @@ constexpr float stepZoom = 1.25f;      ///< The zoom factor of a key press.
 	return {a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y, a.x < b.x ? b.x : a.x, a.y < b.y ? b.y : a.y};
 }
 
-/// @brief Whether two rectangles meet, edges included.
+/// Whether two rectangles meet, edges included.
 /// @param a One.
 /// @param b The other.
 [[nodiscard]] constexpr bool meet(const Rect& a, const Rect& b) noexcept {
 	return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
 }
 
-/// @brief The smallest rectangle around two.
+/// The smallest rectangle around two.
 /// @param a One.
 /// @param b The other.
 [[nodiscard]] constexpr Rect united(const Rect& a, const Rect& b) noexcept {
@@ -69,7 +69,7 @@ constexpr float stepZoom = 1.25f;      ///< The zoom factor of a key press.
 	        a.bottom > b.bottom ? a.bottom : b.bottom};
 }
 
-/// @brief Maps a rectangle inside one group box to the same place inside another: how a move or resize of the
+/// Maps a rectangle inside one group box to the same place inside another: how a move or resize of the
 /// selection carries each selected item.
 /// @param rect The item's rectangle.
 /// @param from The group box at the press.
@@ -82,7 +82,7 @@ constexpr float stepZoom = 1.25f;      ///< The zoom factor of a key press.
 	        to.left + (rect.right - from.left) * scaleX, to.top + (rect.bottom - from.top) * scaleY};
 }
 
-/// @brief Where a selection handle is, on a group box on screen.
+/// Where a selection handle is, on a group box on screen.
 /// @param box The box, in window units.
 /// @param handle 0 to 7 clockwise from the top-left, 8 for rotation.
 /// @return The handle's centre.

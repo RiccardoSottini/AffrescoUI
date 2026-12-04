@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for CivilDate and TimeOfDay (affresco/render/CivilDate.hpp): leap years, day counts both ways
+/// Unit tests for CivilDate and TimeOfDay (affresco/render/CivilDate.hpp): leap years, day counts both ways
 /// over four centuries, month arithmetic with clamped days, weekdays, the range's ends and ISO 8601 text.
 
 #include <affresco/render/CivilDate.hpp>

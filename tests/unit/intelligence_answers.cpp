@@ -1,5 +1,5 @@
 /// @file
-/// @brief A provider's answer is untrusted input (modules/intelligence, Providers.cpp): any server, a local one
+/// A provider's answer is untrusted input (modules/intelligence, Providers.cpp): any server, a local one
 /// included, may send fields of any type. A valid answer of an odd shape is read (arguments as an object, a numeric
 /// id, a null stop reason), a field of the wrong type reads as "" or {}, the token counts are bounded so the limit on
 /// what a request spends always holds, and the agent sends the host only a revision's edits, whatever the model
@@ -26,10 +26,10 @@ using agentharness::toolUse;
 
 namespace {
 
-/// @brief The most tokens an answer's count is read as (Providers.cpp's bound).
+/// The most tokens an answer's count is read as (Providers.cpp's bound).
 constexpr long long maxReported = 1LL << 40;
 
-/// @brief A Messages API answer reporting a count of tokens written.
+/// A Messages API answer reporting a count of tokens written.
 /// @param count The count, as JSON text (any value).
 /// @return The tokens it is read as.
 long long anthropicCount(const std::string& count) {
@@ -39,7 +39,7 @@ long long anthropicCount(const std::string& count) {
 	    .outputTokens;
 }
 
-/// @brief A Chat Completions answer reporting a count of tokens written.
+/// A Chat Completions answer reporting a count of tokens written.
 /// @param count The count, as JSON text (any value).
 /// @return The tokens it is read as.
 long long openaiCount(const std::string& count) {
@@ -50,7 +50,7 @@ long long openaiCount(const std::string& count) {
 	    .outputTokens;
 }
 
-/// @brief A Chat Completions answer that calls one tool.
+/// A Chat Completions answer that calls one tool.
 /// @param name The tool.
 /// @param arguments Its arguments, as the server sends them (a JSON text, or an object).
 /// @param tokens The tokens it reports.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Screen::fileChanges(): a change as a reviewer reads it, file by file (VERSION_CONTROL.md, "The changes, file
+/// Screen::fileChanges(): a change as a reviewer reads it, file by file (VERSION_CONTROL.md, "The changes, file
 /// by file"): each file's entries before and after, printed in a notation, with what the change does besides.
 
 #include "ScreenImpl.hpp"
@@ -19,11 +19,11 @@ namespace affresco {
 
 namespace {
 
-/// @brief The longest text a file's side may print to, in bytes: past it, the file is listed without its text or
+/// The longest text a file's side may print to, in bytes: past it, the file is listed without its text or
 /// counts.
 constexpr std::size_t mostFileText = 4U << 20;
 
-/// @brief What a request names: the two sides of a change.
+/// What a request names: the two sides of a change.
 struct Sides {
 	json before;      ///< The document before it.
 	json after;       ///< The document after it.
@@ -31,7 +31,7 @@ struct Sides {
 	json description; ///< Who, what and how it stands.
 };
 
-/// @brief A path's first member.
+/// A path's first member.
 /// @param pointer The path.
 /// @return Its key, as written in the pointer.
 [[nodiscard]] std::string_view sectionOf(std::string_view pointer) {
@@ -40,7 +40,7 @@ struct Sides {
 	return pointer.substr(0, pointer.find('/'));
 }
 
-/// @brief Tells whether a path is in a feature's program, `/features/<name>/provides/program...`, which is listed on
+/// Tells whether a path is in a feature's program, `/features/<name>/provides/program...`, which is listed on
 /// its own, as the program is.
 /// @param path The path.
 /// @return true if it is.
@@ -53,7 +53,7 @@ struct Sides {
 	return rest.starts_with(program) && (rest.size() == program.size() || rest[program.size()] == '/');
 }
 
-/// @brief The paths a patch touches, without assets and programs, which are listed on their own.
+/// The paths a patch touches, without assets and programs, which are listed on their own.
 /// @param patch The patch.
 /// @return The paths, as written.
 [[nodiscard]] std::set<std::string> touchedPaths(const json& patch) {
@@ -69,7 +69,7 @@ struct Sides {
 	return paths;
 }
 
-/// @brief Whether project() leaves a member out: the document's assets and program, listed on their own, and the live
+/// Whether project() leaves a member out: the document's assets and program, listed on their own, and the live
 /// state but for what the change touches (at, above or below it).
 /// @param pointer The path of the value the member is in.
 /// @param key The member's key.
@@ -86,7 +86,7 @@ bool leftOut(const std::string& pointer, const std::string& key, const std::stri
 	return std::ranges::none_of(touched, near);
 }
 
-/// @brief A file's part of a document, in the document's order. The live state is left out but for what the change
+/// A file's part of a document, in the document's order. The live state is left out but for what the change
 /// touches: it is the running app's and not what the file says, and it can be large.
 /// @param value The value.
 /// @param pointer Its path.
@@ -109,7 +109,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	}
 }
 
-/// @brief Splits a text into lines.
+/// Splits a text into lines.
 /// @param text The text.
 /// @return Its lines, views into it.
 [[nodiscard]] std::vector<std::string_view> linesOf(std::string_view text) {
@@ -122,7 +122,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return lines;
 }
 
-/// @brief Prints a value as the file would be read.
+/// Prints a value as the file would be read.
 /// @param value The value.
 /// @param lisp Whether in the Lisp notation.
 /// @return The text; nothing for an empty side.
@@ -133,7 +133,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return text;
 }
 
-/// @brief What a request names, with the documents on both sides.
+/// What a request names, with the documents on both sides.
 /// @param versions The version control.
 /// @param committed main's head as a document, its live state in it.
 /// @param request `proposal`, or `from` and `to`.
@@ -177,7 +177,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return sides;
 }
 
-/// @brief The assets a patch brings or removes, for a commit (a proposal's say so themselves).
+/// The assets a patch brings or removes, for a commit (a proposal's say so themselves).
 /// @param patch The patch.
 /// @return `[{"name", "removed"}]`.
 [[nodiscard]] json assetsOfPatch(const json& patch) {
@@ -192,7 +192,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return assets;
 }
 
-/// @brief One file's row: its counts and, when asked for, its texts.
+/// One file's row: its counts and, when asked for, its texts.
 /// @param shown The name to show.
 /// @param original The file's text before the change.
 /// @param modified Its text after it.
@@ -222,7 +222,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return row;
 }
 
-/// @brief A program's file as a reviewer reads it: its definitions' texts, comments and all, one after another.
+/// A program's file as a reviewer reads it: its definitions' texts, comments and all, one after another.
 /// @param program The program.
 /// @param file The file.
 /// @return The text; nothing if the program has no such file.
@@ -236,7 +236,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return text;
 }
 
-/// @brief The rows of the program's files a change touches: the app's own, and its features', each a
+/// The rows of the program's files a change touches: the app's own, and its features', each a
 /// `features/<name>/<file>` (lisp::effectiveProgram()).
 /// @param sides The two sides.
 /// @param wanted The file to give the text of.
@@ -253,7 +253,7 @@ void addProgramRows(const Sides& sides, const std::string& wanted, json& files) 
 	}
 }
 
-/// @brief What a side of a change builds, as a reviewer reads it: the tree without the source or the live state.
+/// What a side of a change builds, as a reviewer reads it: the tree without the source or the live state.
 /// @param rules The rules.
 /// @param side The side, its live state in it.
 /// @param lisp Whether in the Lisp notation.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: images of one panel's subtree (Window::renderToImage(), what slide thumbnails
+/// Tests that need a window: images of one panel's subtree (Window::renderToImage(), what slide thumbnails
 /// and a presenter's audience view are made from), and second windows that share the first one's OpenGL context and
 /// font (Application::createWindow(..., sharing), Screen::createWindow(app, sharing)), and nodes drawn into the named
 /// images that image nodes show ("snapshot").
@@ -21,7 +21,7 @@
 
 namespace {
 
-/// @brief A screen with a dark ground, a red board with a white square in its corner, and a blue panel outside it.
+/// A screen with a dark ground, a red board with a white square in its corner, and a blue panel outside it.
 constexpr const char* boardScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 1,
@@ -36,7 +36,7 @@ constexpr const char* boardScreen = R"json({
 	] }
 })json";
 
-/// @brief A screen with a red card, a white square in its corner, drawn out of the layout into the image "thumb" at
+/// A screen with a red card, a white square in its corner, drawn out of the layout into the image "thumb" at
 /// twice its size, and an image node showing that image.
 constexpr const char* snapshotScreen = R"json({
 	"format": "affrescoui-screen",
@@ -53,7 +53,7 @@ constexpr const char* snapshotScreen = R"json({
 	] }
 })json";
 
-/// @brief A pixel of an image.
+/// A pixel of an image.
 /// @param image The image.
 /// @param x Its column.
 /// @param y Its row, from the top.

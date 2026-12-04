@@ -1,5 +1,5 @@
 /// @file
-/// @brief Loading a glTF file: limits, buffers (GLB chunk, `data:` URIs, safe relative files), images, and the
+/// Loading a glTF file: limits, buffers (GLB chunk, `data:` URIs, safe relative files), images, and the
 /// calls into GltfConvert.cpp that turn it into a Scene.
 
 #include "GltfInternal.hpp"
@@ -19,26 +19,26 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief Frees a cgltf_data and the buffers it loaded.
+/// Frees a cgltf_data and the buffers it loaded.
 struct CgltfFree {
-	/// @brief Frees it. @param data It, or null.
+	/// Frees it. @param data It, or null.
 	void operator()(cgltf_data* data) const noexcept { cgltf_free(data); }
 };
 
-/// @brief Bytes the parser may allocate per byte of the file: 8 times the most measured over the example and test
+/// Bytes the parser may allocate per byte of the file: 8 times the most measured over the example and test
 /// files (5.65, a small .gltf), so a file that needs far more (a long list of empty objects) is refused.
 constexpr std::size_t parseBytesPerFileByte = 46;
-/// @brief Bytes the parser may always allocate, however small the file.
+/// Bytes the parser may always allocate, however small the file.
 constexpr std::size_t parseBytesFloor = std::size_t{64} << 20;
 
-/// @brief Counts what the parser allocates, never less (a high-water mark of the total), and refuses past a cap.
+/// Counts what the parser allocates, never less (a high-water mark of the total), and refuses past a cap.
 /// It must outlive the cgltf_data parsed with it; what it allocates is freed with plain free().
 struct ParseMemory {
 	std::size_t cap = 0;     ///< The most bytes, in all.
 	std::size_t used = 0;    ///< Allocated so far.
 	bool refused = false;    ///< Whether an allocation went past the cap.
 
-	/// @brief cgltf's allocator. @param user The ParseMemory. @param size The bytes. @return They, or null.
+	/// cgltf's allocator. @param user The ParseMemory. @param size The bytes. @return They, or null.
 	static void* allocate(void* user, cgltf_size size) noexcept {
 		auto& memory = *static_cast<ParseMemory*>(user);
 		if(size > memory.cap - memory.used) {
@@ -51,10 +51,10 @@ struct ParseMemory {
 	}
 };
 
-/// @brief The extensions this loader reads; others used by a file are named in a warning.
+/// The extensions this loader reads; others used by a file are named in a warning.
 constexpr std::array<std::string_view, 2> supportedExtensions{"KHR_lights_punctual", "KHR_materials_emissive_strength"};
 
-/// @brief A cgltf result in words. @param result It. @return E.g. "invalid JSON".
+/// A cgltf result in words. @param result It. @return E.g. "invalid JSON".
 [[nodiscard]] const char* resultText(cgltf_result result) noexcept {
 	switch(result) {
 	case cgltf_result_data_too_short:
@@ -74,13 +74,13 @@ constexpr std::array<std::string_view, 2> supportedExtensions{"KHR_lights_punctu
 	}
 }
 
-/// @brief Fails if a count is over its limit. @param count It. @param limit The limit. @param what Names it.
+/// Fails if a count is over its limit. @param count It. @param limit The limit. @param what Names it.
 void checkCount(std::size_t count, std::size_t limit, const char* what) {
 	if(count > limit)
 		throw GltfError("glTF: " + std::to_string(count) + " " + what + ", more than " + std::to_string(limit));
 }
 
-/// @brief Checks the counts of everything against the limits, before anything is read.
+/// Checks the counts of everything against the limits, before anything is read.
 /// @param data The parsed file. @param limits The limits.
 void checkCounts(const cgltf_data& data, const GltfLimits& limits) {
 	checkCount(data.nodes_count, limits.nodes, "nodes");
@@ -99,14 +99,14 @@ void checkCounts(const cgltf_data& data, const GltfLimits& limits) {
 	checkCount(bytes, limits.bufferBytes, "bytes in buffers");
 }
 
-/// @brief Whether `count` items of `size` bytes, after `offset`, end within `end`, without wrapping around.
+/// Whether `count` items of `size` bytes, after `offset`, end within `end`, without wrapping around.
 /// @param offset The first byte. @param count The items. @param size The bytes of each. @param end The bytes there are.
 /// @return true if so.
 [[nodiscard]] bool fits(std::size_t offset, std::size_t count, std::size_t size, std::size_t end) noexcept {
 	return offset <= end && (size == 0 || count <= (end - offset) / size);
 }
 
-/// @brief Whether an accessor's elements lie within its buffer view. @param accessor It. @return true if so.
+/// Whether an accessor's elements lie within its buffer view. @param accessor It. @return true if so.
 [[nodiscard]] bool viewFits(const cgltf_accessor& accessor) noexcept {
 	const cgltf_buffer_view* view = accessor.buffer_view;
 	if(view == nullptr || accessor.count == 0) return true;
@@ -115,7 +115,7 @@ void checkCounts(const cgltf_data& data, const GltfLimits& limits) {
 	       view->size - accessor.offset - accessor.stride * (accessor.count - 1);
 }
 
-/// @brief Whether a sparse accessor's indices and values lie within their buffer views. @param accessor It.
+/// Whether a sparse accessor's indices and values lie within their buffer views. @param accessor It.
 /// @return true if so, or if it isn't sparse.
 [[nodiscard]] bool sparseFits(const cgltf_accessor& accessor) noexcept {
 	const cgltf_accessor_sparse& sparse = accessor.sparse;
@@ -127,7 +127,7 @@ void checkCounts(const cgltf_data& data, const GltfLimits& limits) {
 	            sparse.values_buffer_view->size);
 }
 
-/// @brief Whether data at `offset` in a buffer view starts on a multiple of `size` in memory, as glTF requires (cgltf
+/// Whether data at `offset` in a buffer view starts on a multiple of `size` in memory, as glTF requires (cgltf
 /// reads it through typed pointers). @param view The view, or null. @param offset The offset in it. @param size The
 /// component's bytes. @return true if so, or if there's no loaded view.
 [[nodiscard]] bool aligned(const cgltf_buffer_view* view, std::size_t offset, std::size_t size) noexcept {
@@ -136,7 +136,7 @@ void checkCounts(const cgltf_data& data, const GltfLimits& limits) {
 	return start % size == 0;
 }
 
-/// @brief Whether an accessor's data, and its sparse indices and values, are aligned to their components.
+/// Whether an accessor's data, and its sparse indices and values, are aligned to their components.
 /// @param accessor It. @return true if so.
 [[nodiscard]] bool accessorAligned(const cgltf_accessor& accessor) noexcept {
 	const std::size_t size = cgltf_component_size(accessor.component_type);
@@ -148,7 +148,7 @@ void checkCounts(const cgltf_data& data, const GltfLimits& limits) {
 	       aligned(sparse.values_buffer_view, sparse.values_byte_offset, size);
 }
 
-/// @brief Checks that every accessor's data lies within its buffer views, aligned to its components.
+/// Checks that every accessor's data lies within its buffer views, aligned to its components.
 ///
 /// cgltf_validate does the same sums unchecked, so a huge stride or count wraps them around to a small size that
 /// passes, and the reads then run far past the buffer. A buffer view's own sum can't wrap: cgltf parses its offset and
@@ -161,7 +161,7 @@ void checkRanges(const cgltf_data& data) {
 	}
 }
 
-/// @brief A relative file in a directory, refusing one whose real path (after links) leaves it.
+/// A relative file in a directory, refusing one whose real path (after links) leaves it.
 /// @param directory The directory, not empty. @param uri The percent-decoded URI.
 /// @return The path. @throws GltfError If refused.
 [[nodiscard]] std::filesystem::path safeFile(const std::filesystem::path& directory, std::string_view uri) {
@@ -176,7 +176,7 @@ void checkRanges(const cgltf_data& data) {
 	return file;
 }
 
-/// @brief The percent-decoded copy of a URI. @param uri It. @return The decoded text.
+/// The percent-decoded copy of a URI. @param uri It. @return The decoded text.
 [[nodiscard]] std::string decodedUri(const char* uri) {
 	std::string text(uri);
 	text.push_back('\0');
@@ -185,7 +185,7 @@ void checkRanges(const cgltf_data& data) {
 	return text;
 }
 
-/// @brief The bytes of a `data:` URI with base64 content.
+/// The bytes of a `data:` URI with base64 content.
 /// @param options The parse options (cgltf allocates with them). @param uri The URI. @param size The bytes wanted, or
 /// 0 for all the text holds. @param maxBytes The largest accepted.
 /// @return The bytes, malloc'd (as cgltf frees them). @throws GltfError If malformed or too large.
@@ -208,7 +208,7 @@ void checkRanges(const cgltf_data& data) {
 	return {bytes, size};
 }
 
-/// @brief Loads one buffer's bytes.
+/// Loads one buffer's bytes.
 /// @param options The parse options. @param data The file. @param buffer The buffer. @param directory Where
 /// relative files are. @param limits The limits.
 void loadBuffer(const cgltf_options& options, const cgltf_data& data, cgltf_buffer& buffer,
@@ -239,7 +239,7 @@ void loadBuffer(const cgltf_options& options, const cgltf_data& data, cgltf_buff
 	buffer.data_free_method = cgltf_data_free_method_memory_free;
 }
 
-/// @brief Names the extensions a file uses that this loader doesn't read. @param context The load.
+/// Names the extensions a file uses that this loader doesn't read. @param context The load.
 void warnExtensions(detail::GltfContext& context) {
 	for(std::size_t i = 0; i < context.data.extensions_used_count; ++i) {
 		const std::string_view name(context.data.extensions_used[i]);
@@ -248,7 +248,7 @@ void warnExtensions(detail::GltfContext& context) {
 	}
 }
 
-/// @brief The encoded bytes of an image, from a buffer view, a `data:` URI or a relative file.
+/// The encoded bytes of an image, from a buffer view, a `data:` URI or a relative file.
 /// @param context The load. @param image The image.
 /// @return The bytes. @throws GltfError If they can't be had.
 [[nodiscard]] std::vector<std::uint8_t> imageBytes(const detail::GltfContext& context, const cgltf_image& image) {
@@ -270,7 +270,7 @@ void warnExtensions(detail::GltfContext& context) {
 	return detail::readLimited(safeFile(context.directory, decodedUri(image.uri)), context.limits.fileBytes);
 }
 
-/// @brief Decodes a PNG or JPEG image (nothing else: Bitmap also reads SVG) into straight-alpha RGBA.
+/// Decodes a PNG or JPEG image (nothing else: Bitmap also reads SVG) into straight-alpha RGBA.
 /// @param bytes The file. @param limits The limits. @param srgb Whether it holds colour.
 /// @return The texture. @throws std::runtime_error If it can't be decoded.
 [[nodiscard]] TextureData decodeImage(std::span<const std::uint8_t> bytes, const GltfLimits& limits, bool srgb) {

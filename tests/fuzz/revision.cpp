@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes a revision submitted to a vcs::Repository loaded with the JSON template, as a peer's "revision"
+/// Fuzzes a revision submitted to a vcs::Repository loaded with the JSON template, as a peer's "revision"
 /// message is: compact edits or JSON Patch, judged by the template's permission rules; the same revision on a
 /// document that holds a program, whose every edit is built; and on one whose feature holds a program too, for the
 /// revisions that add, change and remove `/features/<name>` records with programs.
@@ -28,18 +28,18 @@ using affresco::RevisionStatus;
 
 namespace {
 
-/// @brief A document and its state, to compare with later.
+/// A document and its state, to compare with later.
 struct Snapshot {
 	std::string document; ///< The document, as JSON text (so the order of keys counts).
 	std::string state;    ///< The live state, likewise.
 	int head;             ///< main's revision number.
 
-	/// @brief Takes one.
+	/// Takes one.
 	/// @param repository The repository.
 	explicit Snapshot(const affresco::vcs::Repository& repository)
 	    : document(repository.document().dump()), state(repository.state().dump()), head(repository.head().number) {}
 
-	/// @brief Tells whether two snapshots hold the same values, whatever the order of their keys.
+	/// Tells whether two snapshots hold the same values, whatever the order of their keys.
 	/// @param other Another snapshot.
 	/// @return true if the documents and the states are equal.
 	[[nodiscard]] bool sameValues(const Snapshot& other) const {
@@ -48,7 +48,7 @@ struct Snapshot {
 	}
 };
 
-/// @brief Submits a revision as a Session does: a malformed one is refused.
+/// Submits a revision as a Session does: a malformed one is refused.
 /// @param repository The repository.
 /// @param revision The revision.
 /// @return What happened.
@@ -60,7 +60,7 @@ affresco::RevisionResult submit(affresco::vcs::Repository& repository, const jso
 	}
 }
 
-/// @brief Reverts main's head as the reviewer, and checks that this brings back what was there before it.
+/// Reverts main's head as the reviewer, and checks that this brings back what was there before it.
 /// @param repository The repository, its head just applied.
 /// @param before The repository before that.
 void checkRevert(affresco::vcs::Repository& repository, const Snapshot& before) {
@@ -74,7 +74,7 @@ void checkRevert(affresco::vcs::Repository& repository, const Snapshot& before) 
 	if(!Snapshot(repository).sameValues(before)) affresco::fuzz::broken("reverting a commit restores what it changed");
 }
 
-/// @brief A program with something of each kind of definition, for the revisions on `/program/...`.
+/// A program with something of each kind of definition, for the revisions on `/program/...`.
 constexpr const char* kProgram = R"lisp(
 (defn save "Reaches outside." [] (call "x"))
 (defn helper "Only a function." [n] (inc n))
@@ -90,7 +90,7 @@ constexpr const char* kProgram = R"lisp(
 (defscreen main :state {:n 1} :permissions {:allow ["studio"] :reviewers ["studio"]} (column#list (label#a :text "A")))
 )lisp";
 
-/// @brief A feature's record that holds a program, for the revisions on `/features/...`: its own state, a function and
+/// A feature's record that holds a program, for the revisions on `/features/...`: its own state, a function and
 /// a command; the revisions add what reaches a step it may not run, for the run-time check (Programs::checkStep()).
 constexpr const char* kFeature = R"json({
   "release": "1.0.0", "source": "revision", "enabled": true, "order": 0,
@@ -99,7 +99,7 @@ constexpr const char* kFeature = R"json({
     "tally-bump": "(defn tally-bump \"Counts.\" [] (set \"state.tally.n\" 1))",
     "tally.go": "(defcommand tally.go \"Counts.\" :title \"Tally\" [] (tally-bump))"}}}})json";
 
-/// @brief The program's document with a feature whose record holds a program.
+/// The program's document with a feature whose record holds a program.
 /// @return It.
 json featureDocument() {
 	json document = affresco::lisp::sourceDocument(kProgram, "app.lisp");
@@ -107,7 +107,7 @@ json featureDocument() {
 	return document;
 }
 
-/// @brief Submits a revision to a repository, and checks what VERSION_CONTROL.md promises of it.
+/// Submits a revision to a repository, and checks what VERSION_CONTROL.md promises of it.
 /// @param repository The repository, which it changes.
 /// @param revision The revision.
 void judge(affresco::vcs::Repository& repository, const json& revision) {
@@ -132,7 +132,7 @@ void judge(affresco::vcs::Repository& repository, const json& revision) {
 
 } // namespace
 
-/// @brief Silences the log before the first input, but for a "store check" or "build check" error, and turns verify
+/// Silences the log before the first input, but for a "store check" or "build check" error, and turns verify
 /// mode on.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int*, char***) {
@@ -144,7 +144,7 @@ extern "C" int LLVMFuzzerInitialize(int*, char***) {
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: the input is the revision's JSON text.
+/// libFuzzer's entry point: the input is the revision's JSON text.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

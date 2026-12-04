@@ -1,5 +1,5 @@
 /// @file
-/// @brief The edit of one keyword's value in an entry's text (Document.hpp), by tokens, so that the rest of the text
+/// The edit of one keyword's value in an entry's text (Document.hpp), by tokens, so that the rest of the text
 /// stays as it was written.
 
 #include <affresco/lisp/Document.hpp>
@@ -50,14 +50,14 @@ std::size_t formEnd(Lexer& lexer, Token first, const std::string& where) {
 
 namespace {
 
-/// @brief A value's place in a text.
+/// A value's place in a text.
 struct Span {
 	std::size_t start = 0;           ///< Where it starts.
 	std::size_t end = 0;             ///< Where it ends.
 	TokenKind kind = TokenKind::End; ///< Its first token.
 };
 
-/// @brief Finds a key among the pairs a lexer is at: `:key value`, until something that isn't a key.
+/// Finds a key among the pairs a lexer is at: `:key value`, until something that isn't a key.
 /// @param lexer The lexer, before the first pair.
 /// @param first The token after it, or the first of the pairs.
 /// @param key The key.
@@ -78,7 +78,7 @@ std::optional<Span> findKey(Lexer& lexer, Token first, std::string_view key, con
 	return found;
 }
 
-/// @brief Moves past what comes before a definition form's options: its head, its name, its docstring, and for
+/// Moves past what comes before a definition form's options: its head, its name, its docstring, and for
 /// `defcustom` its value.
 /// @param lexer The lexer, at the start of the entry's text.
 /// @param where The entry's address, for errors.
@@ -100,7 +100,7 @@ Token firstOption(Lexer& lexer, const std::string& where) {
 	return token.kind == TokenKind::String ? lexer.next() : token;
 }
 
-/// @brief Finds a keyword's value in one form, by tokens: among a definition form's options (firstOption()), or a
+/// Finds a keyword's value in one form, by tokens: among a definition form's options (firstOption()), or a
 /// map's pairs when `maps` is true; each further keyword inside the map that is the previous one's value.
 /// @param form The form's text.
 /// @param keywords The keywords, without their ':'; at least one.
@@ -132,7 +132,7 @@ std::optional<Span> keywordIn(std::string_view form, std::span<const std::string
 	return span;
 }
 
-/// @brief Refuses text that isn't exactly one form.
+/// Refuses text that isn't exactly one form.
 /// @param value The text.
 /// @param where The entry's address, for errors.
 /// @throws LispError If it isn't.

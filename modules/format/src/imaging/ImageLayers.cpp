@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's history and layer operations: undo, redo, history, clearHistory, the
+/// format::editing: the "image" step's history and layer operations: undo, redo, history, clearHistory, the
 /// snapshots (takeSnapshot, restoreSnapshot, deleteSnapshot), addLayer, deleteLayer, duplicateLayer, selectLayer,
 /// addMask, deleteMask, moveLayer and setLayer.
 
@@ -15,24 +15,24 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief Any step or position past a list's length is the same as its end, so one this far can't overflow a sum.
+/// Any step or position past a list's length is the same as its end, so one this far can't overflow a sum.
 constexpr double farthest = 1e9;
 
-/// @brief undo: takes back the last step.
+/// undo: takes back the last step.
 /// @param image The image.
 void undo(ImageDocument& image, const json&, Window*) {
 	settle(image);
 	image.canvas->document().undo();
 }
 
-/// @brief redo: does again the step last taken back.
+/// redo: does again the step last taken back.
 /// @param image The image.
 void redo(ImageDocument& image, const json&, Window*) {
 	settle(image);
 	image.canvas->document().redo();
 }
 
-/// @brief history: goes to a place in the history (0 before the first step; past the last means the last).
+/// history: goes to a place in the history (0 before the first step; past the last means the last).
 /// @param image The image.
 /// @param with position.
 void goToStep(ImageDocument& image, const json& with, Window*) {
@@ -41,10 +41,10 @@ void goToStep(ImageDocument& image, const json& with, Window*) {
 	image.canvas->document().goTo(static_cast<std::size_t>(position));
 }
 
-/// @brief The most snapshots an image keeps: each holds its tiles alive.
+/// The most snapshots an image keeps: each holds its tiles alive.
 constexpr std::size_t mostSnapshots = 16;
 
-/// @brief A structure whose images are copies sharing their tiles (written again, a tile is copied first), so that
+/// A structure whose images are copies sharing their tiles (written again, a tile is copied first), so that
 /// later edits of either leave the other as it is.
 /// @param structure The structure.
 /// @return The copy.
@@ -61,7 +61,7 @@ constexpr std::size_t mostSnapshots = 16;
 	return copy;
 }
 
-/// @brief takeSnapshot: keeps the layers as they are under a name, to restore later; another document's are dropped.
+/// takeSnapshot: keeps the layers as they are under a name, to restore later; another document's are dropped.
 /// @param image The image.
 /// @param with name ("Snapshot n" by default).
 /// @throws DocumentError If the image already keeps the most snapshots.
@@ -75,7 +75,7 @@ void takeSnapshot(ImageDocument& image, const json& with, Window* /*window*/) {
 	image.snapshots.push_back({name, copiedStructure(image.canvas->document().structure()), generation});
 }
 
-/// @brief The snapshot an argument names, of this document.
+/// The snapshot an argument names, of this document.
 /// @param image The image.
 /// @param with index (0 the oldest).
 /// @return Its place in the list.
@@ -88,7 +88,7 @@ void takeSnapshot(ImageDocument& image, const json& with, Window* /*window*/) {
 	return static_cast<std::size_t>(index);
 }
 
-/// @brief restoreSnapshot: puts the layers back as a snapshot kept them, as one step.
+/// restoreSnapshot: puts the layers back as a snapshot kept them, as one step.
 /// @param image The image.
 /// @param with index (0 the oldest).
 /// @throws DocumentError If there is no such snapshot.
@@ -100,7 +100,7 @@ void restoreSnapshot(ImageDocument& image, const json& with, Window* /*window*/)
 	                                         [&](imaging::Structure& changed) { changed = std::move(restored); });
 }
 
-/// @brief deleteSnapshot: forgets a snapshot.
+/// deleteSnapshot: forgets a snapshot.
 /// @param image The image.
 /// @param with index (0 the oldest).
 /// @throws DocumentError If there is no such snapshot.
@@ -108,14 +108,14 @@ void deleteSnapshot(ImageDocument& image, const json& with, Window* /*window*/) 
 	image.snapshots.erase(image.snapshots.begin() + static_cast<std::ptrdiff_t>(snapshotOf(image, with)));
 }
 
-/// @brief clearHistory: forgets every step, so the image as it is can't be undone.
+/// clearHistory: forgets every step, so the image as it is can't be undone.
 /// @param image The image.
 void clearHistory(ImageDocument& image, const json&, Window*) {
 	settle(image);
 	image.canvas->document().clearHistory();
 }
 
-/// @brief addLayer: adds a pixel layer, a group or an adjustment layer above the active one.
+/// addLayer: adds a pixel layer, a group or an adjustment layer above the active one.
 /// @param image The image.
 /// @param with kind ("pixel", "group" or an adjustment's kind), name.
 /// @throws DocumentError If the kind is unknown or the name too long.
@@ -137,7 +137,7 @@ void addLayer(ImageDocument& image, const json& with, Window*) {
 	}
 }
 
-/// @brief Makes an operation that settles, finds the layer of "id" and does one thing to it.
+/// Makes an operation that settles, finds the layer of "id" and does one thing to it.
 /// @tparam Body What it does: void(imaging::Document&, std::uint64_t).
 /// @return The runner.
 template <auto Body> [[nodiscard]] constexpr ImageOperationRunner onLayer() {
@@ -147,7 +147,7 @@ template <auto Body> [[nodiscard]] constexpr ImageOperationRunner onLayer() {
 	};
 }
 
-/// @brief moveLayer: moves a layer into a group, onto another's place in the list, or a step up or down.
+/// moveLayer: moves a layer into a group, onto another's place in the list, or a step up or down.
 /// @param image The image.
 /// @param with id; then "into" (a group's id: it goes in at the top), "onto" (the id of the layer whose place it
 /// takes) or "by" (+1 up, -1 down).
@@ -184,7 +184,7 @@ void moveLayer(ImageDocument& image, const json& with, Window*) {
 	document.moveLayer(id, layer.parent, static_cast<std::size_t>(std::max(0L, index + by + (by > 0 ? 1 : 0))));
 }
 
-/// @brief The history step's name of a change of a layer's settings.
+/// The history step's name of a change of a layer's settings.
 /// @param with The settings changed.
 /// @param blend Whether the blend mode changes.
 /// @return The name.
@@ -196,7 +196,7 @@ void moveLayer(ImageDocument& image, const json& with, Window*) {
 	                                     : "Layer Properties";
 }
 
-/// @brief setLayer: changes a layer's settings; a slider's changes (opacity, an adjustment) coalesce into one step.
+/// setLayer: changes a layer's settings; a slider's changes (opacity, an adjustment) coalesce into one step.
 /// @param image The image.
 /// @param with id, and any of name, visible, opacity (0 to 100), blend, lockPixels, lockPosition, lockAll, clipped,
 /// maskEnabled, adjustment.
@@ -230,23 +230,23 @@ void setLayer(ImageDocument& image, const json& with, Window*) {
 	    sliding);
 }
 
-/// @brief deleteLayer's body.
+/// deleteLayer's body.
 /// @param document The document.
 /// @param id The layer.
 void deleteLayer(imaging::Document& document, std::uint64_t id) { document.deleteLayer(id); }
-/// @brief duplicateLayer's body.
+/// duplicateLayer's body.
 /// @param document The document.
 /// @param id The layer.
 void duplicateLayer(imaging::Document& document, std::uint64_t id) { document.duplicateLayer(id); }
-/// @brief selectLayer's body.
+/// selectLayer's body.
 /// @param document The document.
 /// @param id The layer.
 void selectLayer(imaging::Document& document, std::uint64_t id) { document.setActive(id); }
-/// @brief addMask's body.
+/// addMask's body.
 /// @param document The document.
 /// @param id The layer.
 void addMask(imaging::Document& document, std::uint64_t id) { document.addMask(id); }
-/// @brief deleteMask's body.
+/// deleteMask's body.
 /// @param document The document.
 /// @param id The layer.
 void deleteMask(imaging::Document& document, std::uint64_t id) { document.deleteMask(id); }

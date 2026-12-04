@@ -1,5 +1,5 @@
 /// @file
-/// @brief Globals and definitions (Machine.hpp): what the definition forms mean, and who wrote what.
+/// Globals and definitions (Machine.hpp): what the definition forms mean, and who wrote what.
 
 #include "compiler/Compiler.hpp"
 #include "machine/Definitions.hpp"
@@ -26,7 +26,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief The forms that define one member of a section of the document, and that section.
+/// The forms that define one member of a section of the document, and that section.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 6> sectionForms{{{"defstate", "state"},
                                                                                      {"defcomputed", "computed"},
                                                                                      {"defstyle", "styles"},
@@ -34,7 +34,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 6> sectionFo
                                                                                      {"defmenu", "menus"},
                                                                                      {"deftokens", "tokens"}}};
 
-/// @brief Adds a cell.
+/// Adds a cell.
 /// @param cells Where cells live.
 /// @param names The cells by name.
 /// @param name Its name, new.
@@ -46,7 +46,7 @@ Global& addCell(std::deque<Global>& cells, CellIndex& names, std::string_view na
 	return made;
 }
 
-/// @brief Tells whether a form was written where a program can see it: read from a program's text, not made by code
+/// Tells whether a form was written where a program can see it: read from a program's text, not made by code
 /// or read from the language's own (Library.cpp reads an entry as "<library>").
 /// @param form The form.
 /// @return true if so.
@@ -55,7 +55,7 @@ bool isWrittenByProgram(const Value& form) noexcept {
 	return place.line != 0 && place.file && *place.file != "<library>";
 }
 
-/// @brief A library macro's expansion, each list and vector the macro made given the call's place, so that an error in
+/// A library macro's expansion, each list and vector the macro made given the call's place, so that an error in
 /// the code it gives names where the call is written, never a line of the library. The forms the call was given keep
 /// their own places and aren't walked.
 /// @param machine The machine, whose budget each list or vector walked spends from.
@@ -85,7 +85,7 @@ std::string_view sectionOfForm(std::string_view head) noexcept {
 
 namespace {
 
-/// @brief The definition forms, besides the sections' (sectionForms), and how many items they need at least.
+/// The definition forms, besides the sections' (sectionForms), and how many items they need at least.
 constexpr std::array<std::pair<std::string_view, std::size_t>, 14> definitionForms{{{"def", 3},
                                                                                     {"defscreen", 3},
                                                                                     {"defkey", 3},
@@ -101,7 +101,7 @@ constexpr std::array<std::pair<std::string_view, std::size_t>, 14> definitionFor
                                                                                     {"advice", 3},
                                                                                     {"defhook", 2}}};
 
-/// @brief The definition forms that hold code or data of their own, and how many items they need at least.
+/// The definition forms that hold code or data of their own, and how many items they need at least.
 /// @param head A form's head.
 /// @return The least items, or 0 if it is no such form.
 std::size_t leastItems(std::string_view head) noexcept {
@@ -178,7 +178,7 @@ void setPending(Global& global, std::function<void()> pending, bool macro) {
 
 namespace {
 
-/// @brief Refuses a name no definition may have.
+/// Refuses a name no definition may have.
 /// @param form The form.
 /// @param name The name.
 void checkName(const Value& form, const std::string& name) {
@@ -188,7 +188,7 @@ void checkName(const Value& form, const std::string& name) {
 	if(name.starts_with('%')) failDefinition(form, name, "a name starting with % is the language's own");
 }
 
-/// @brief The name of an extension: its head and the words it joins, past any docstring.
+/// The name of an extension: its head and the words it joins, past any docstring.
 /// @param form The form: `(add-hook hook function)`, `(advice target :how function)`.
 /// @param head Its head.
 /// @return The name: "add-hook after-save save-all".
@@ -202,7 +202,7 @@ std::string extensionName(const Value& form, const std::string& head) {
 	return name;
 }
 
-/// @brief Refuses a definition form that misses items, or whose name no definition may have.
+/// Refuses a definition form that misses items, or whose name no definition may have.
 /// @param machine The machine.
 /// @param form The form.
 /// @param head Its head.
@@ -220,7 +220,7 @@ void checkDefinable(const Machine& machine, const Value& form, const std::string
 		        "it for every file, a shared add-on's too; name yours otherwise");
 }
 
-/// @brief Refuses a top-level form of a program that is no definition: `include` and `ns`, which only a file an app
+/// Refuses a top-level form of a program that is no definition: `include` and `ns`, which only a file an app
 /// loads from its folder holds, and a form without a name.
 /// @param form The form.
 /// @param head Its head's word.
@@ -563,7 +563,7 @@ Value Machine::expand(Global& macro, std::span<const Value> arguments, Place pla
 
 namespace {
 
-/// @brief A set's authors' names, sorted: worked out the first time, then kept with the set, which is interned and
+/// A set's authors' names, sorted: worked out the first time, then kept with the set, which is interned and
 /// lasts as long as the machine, as the names do.
 /// @param set The set.
 /// @param names The authors' names, by number.

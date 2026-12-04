@@ -1,5 +1,5 @@
 /// @file
-/// @brief WebSocket connections in a browser (cmake/AffrescoUIWeb.cmake): the browser's WebSocket in place of
+/// WebSocket connections in a browser (cmake/AffrescoUIWeb.cmake): the browser's WebSocket in place of
 /// WebSocketClient.cpp, on the main thread, with the same limits (each message at most defaultMaxBodyBytes and valid
 /// UTF-8, the send queue and the undelivered messages bounded).
 ///
@@ -23,7 +23,7 @@
 
 // clang-format off
 
-/// @brief Opens a browser WebSocket; what happens goes to the affresco_socket_* functions below, under its handle.
+/// Opens a browser WebSocket; what happens goes to the affresco_socket_* functions below, under its handle.
 /// @param handle The connection's number (never 0).
 /// @param url The ws:// or wss:// URL.
 /// @param maxBytes The largest message it takes: a larger one closes it (1009).
@@ -73,7 +73,7 @@ EM_JS(void, affresco_socket_open, (unsigned handle, const char* url, double maxB
 	};
 });
 
-/// @brief Sends a text message on an open connection.
+/// Sends a text message on an open connection.
 /// @param handle The connection.
 /// @param message The message.
 /// @param maxQueued The most bytes the browser may hold unsent, this message included.
@@ -87,7 +87,7 @@ EM_JS(int, affresco_socket_send, (unsigned handle, const char* message, double m
 	return 1;
 });
 
-/// @brief Closes a connection: nothing more is told about it.
+/// Closes a connection: nothing more is told about it.
 /// @param handle The connection.
 EM_JS(void, affresco_socket_close, (unsigned handle), {
 	const sockets = globalThis.affrescoSockets;
@@ -98,7 +98,7 @@ EM_JS(void, affresco_socket_close, (unsigned handle), {
 	state.socket.close(1000);
 });
 
-/// @brief The runtime functions the socket code above calls, which the linker must keep.
+/// The runtime functions the socket code above calls, which the linker must keep.
 EM_JS_DEPS(affresco_socket, "$UTF8ToString,$stringToNewUTF8,$lengthBytesUTF8,free");
 
 // clang-format on
@@ -107,10 +107,10 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief The longest a connection may take to open.
+/// The longest a connection may take to open.
 constexpr double openTimeoutMilliseconds = 30000;
 
-/// @brief What the browser's callbacks reach: a connection's state.
+/// What the browser's callbacks reach: a connection's state.
 class SocketEvents {
 public:
 	SocketEvents() = default;
@@ -120,26 +120,26 @@ public:
 	SocketEvents& operator=(SocketEvents&&) = delete;
 	virtual ~SocketEvents() = default;
 
-	/// @brief The connection opened.
+	/// The connection opened.
 	virtual void opened() = 0;
-	/// @brief A message came.
+	/// A message came.
 	/// @param message The message (UTF-8, bounded).
 	/// @return false if too many wait to be handled: the connection closes.
 	virtual bool message(std::string message) = 0;
-	/// @brief The connection closed.
+	/// The connection closed.
 	/// @param code The close code (1000 is clean; 1009 a message over the limit).
 	/// @param timedOut Whether it closed because it didn't open in time.
 	virtual void closed(int code, bool timedOut) = 0;
 };
 
-/// @brief The open connections, by handle.
+/// The open connections, by handle.
 /// @return The map.
 std::unordered_map<std::uint32_t, SocketEvents*>& sockets() {
 	static std::unordered_map<std::uint32_t, SocketEvents*> map;
 	return map;
 }
 
-/// @brief Posts a connection's end: closed is called once, then nothing more.
+/// Posts a connection's end: closed is called once, then nothing more.
 /// @param executor The main thread.
 /// @param delivery The delivery.
 /// @param failure Why, or nullopt for a clean close.
@@ -154,20 +154,20 @@ void postClosed(Executor& executor, const std::shared_ptr<SocketDelivery>& deliv
 	});
 }
 
-/// @brief A connection that was refused before it started.
+/// A connection that was refused before it started.
 class RefusedSocket final : public network::WebSocket {
 public:
-	/// @brief Holds the delivery its end was posted to.
+	/// Holds the delivery its end was posted to.
 	/// @param delivery The delivery.
 	explicit RefusedSocket(std::shared_ptr<SocketDelivery> delivery) noexcept : delivery_(std::move(delivery)) {}
-	/// @brief Stops the end from being delivered, if it hasn't been.
+	/// Stops the end from being delivered, if it hasn't been.
 	~RefusedSocket() override { delivery_->cancel(); }
 	RefusedSocket(const RefusedSocket&) = delete;
 	RefusedSocket& operator=(const RefusedSocket&) = delete;
 	RefusedSocket(RefusedSocket&&) = delete;
 	RefusedSocket& operator=(RefusedSocket&&) = delete;
 
-	/// @brief Refuses every message: the connection never opened.
+	/// Refuses every message: the connection never opened.
 	/// @return false.
 	bool send(std::string_view) override { return false; }
 
@@ -175,10 +175,10 @@ private:
 	std::shared_ptr<SocketDelivery> delivery_; ///< See the constructor.
 };
 
-/// @brief A connection through the browser's WebSocket.
+/// A connection through the browser's WebSocket.
 class BrowserSocket final : public network::WebSocket, SocketEvents {
 public:
-	/// @brief Starts connecting.
+	/// Starts connecting.
 	/// @param executor The main thread.
 	/// @param options The client's options.
 	/// @param url The URL.
@@ -196,7 +196,7 @@ public:
 		affresco_socket_open(handle_, address.c_str(), static_cast<double>(network::defaultMaxBodyBytes),
 		                     openTimeoutMilliseconds);
 	}
-	/// @brief Closes the connection; no handler is called afterwards.
+	/// Closes the connection; no handler is called afterwards.
 	~BrowserSocket() override {
 		delivery_->cancel();
 		sockets().erase(handle_);
@@ -207,7 +207,7 @@ public:
 	BrowserSocket(BrowserSocket&&) = delete;
 	BrowserSocket& operator=(BrowserSocket&&) = delete;
 
-	/// @brief Queues a text message until the socket opens, or sends it through the browser.
+	/// Queues a text message until the socket opens, or sends it through the browser.
 	/// @param message UTF-8 text.
 	/// @return false if the connection is closed, or the message too large or too much is queued.
 	bool send(std::string_view message) override {
@@ -281,7 +281,7 @@ private:
 	bool closed_ = false;                      ///< It ended: send() refuses.
 };
 
-/// @brief The connection of a handle, if it is still open.
+/// The connection of a handle, if it is still open.
 /// @param handle The handle.
 /// @return It, or nullptr.
 SocketEvents* socketOf(std::uint32_t handle) {
@@ -293,13 +293,13 @@ SocketEvents* socketOf(std::uint32_t handle) {
 
 } // namespace affresco::net
 
-/// @brief A browser WebSocket opened.
+/// A browser WebSocket opened.
 /// @param handle The connection.
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_socket_opened(std::uint32_t handle) {
 	if(auto* socket = affresco::net::socketOf(handle)) socket->opened();
 }
 
-/// @brief A browser WebSocket received a text message.
+/// A browser WebSocket received a text message.
 /// @param handle The connection.
 /// @param message The message.
 /// @return 0 if it can't be taken: the connection closes.
@@ -308,7 +308,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int affresco_socket_message(std::uint32_t handle
 	return socket && socket->message(message) ? 1 : 0;
 }
 
-/// @brief A browser WebSocket closed (or couldn't open).
+/// A browser WebSocket closed (or couldn't open).
 /// @param handle The connection.
 /// @param code Its close code.
 /// @param timedOut Non-zero if it didn't open in time.

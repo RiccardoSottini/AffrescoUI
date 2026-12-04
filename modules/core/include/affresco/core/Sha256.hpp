@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief SHA-256 (FIPS 180-4): small, with no dependency. Commits and documents are named by it, PKCE (RFC 7636)
+/// SHA-256 (FIPS 180-4): small, with no dependency. Commits and documents are named by it, PKCE (RFC 7636)
 /// hashes its verifier with it, and a server keeps its peers' tokens hashed with it.
 
 #include <algorithm>
@@ -21,10 +21,10 @@
 
 namespace affresco::sha256 {
 
-/// @brief The parts of the hash; not for callers.
+/// The parts of the hash; not for callers.
 namespace detail {
 
-/// @brief The first 32 bits of the fractional parts of the cube roots of the first 64 primes.
+/// The first 32 bits of the fractional parts of the cube roots of the first 64 primes.
 inline constexpr std::array<std::uint32_t, 64> roundConstants = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -35,13 +35,13 @@ inline constexpr std::array<std::uint32_t, 64> roundConstants = {
     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
 
-/// @brief Rotates right.
+/// Rotates right.
 /// @param x The word.
 /// @param n The number of bits.
 /// @return The rotated word.
 inline constexpr std::uint32_t rotr(std::uint32_t x, unsigned n) { return (x >> n) | (x << (32u - n)); }
 
-/// @brief Pads a message to a multiple of 64 bytes: a 1 bit, zeros, then the length in bits (big-endian).
+/// Pads a message to a multiple of 64 bytes: a 1 bit, zeros, then the length in bits (big-endian).
 /// @param data The message.
 /// @return The padded message.
 inline std::string padded(std::string_view data) {
@@ -56,7 +56,7 @@ inline std::string padded(std::string_view data) {
 	return message;
 }
 
-/// @brief Adds one 64-byte chunk to the hash: its message schedule, then the 64 rounds of the compression function.
+/// Adds one 64-byte chunk to the hash: its message schedule, then the 64 rounds of the compression function.
 /// @param hash The hash so far, updated.
 /// @param chunk The chunk's first byte.
 inline void compress(std::array<std::uint32_t, 8>& hash, const char* chunk) {
@@ -88,12 +88,12 @@ inline void compress(std::array<std::uint32_t, 8>& hash, const char* chunk) {
 	for(std::size_t i = 0; i < 8; ++i) hash[i] += add[i];
 }
 
-/// @brief The hash before any byte: the first 32 bits of the fractional parts of the square roots of the first 8
+/// The hash before any byte: the first 32 bits of the fractional parts of the square roots of the first 8
 /// primes.
 inline constexpr std::array<std::uint32_t, 8> initialHash = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
                                                              0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
 
-/// @brief Writes a hash as its 32 bytes, big-endian.
+/// Writes a hash as its 32 bytes, big-endian.
 /// @param hash The hash.
 /// @return The digest.
 inline std::array<std::uint8_t, 32> bytesOf(const std::array<std::uint32_t, 8>& hash) {
@@ -102,7 +102,7 @@ inline std::array<std::uint8_t, 32> bytesOf(const std::array<std::uint32_t, 8>& 
 	return bytes;
 }
 
-/// @brief Hashes bytes with the portable code only, padding a copy of the whole message: the reference the faster
+/// Hashes bytes with the portable code only, padding a copy of the whole message: the reference the faster
 /// paths are tested against.
 /// @param data The bytes.
 /// @return The 32 bytes of the digest.
@@ -114,10 +114,10 @@ inline std::array<std::uint8_t, 32> portableDigest(std::string_view data) {
 }
 
 #ifdef AFFRESCOUI_SHA256_ARM
-/// @brief Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
+/// Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
 inline constexpr bool hardwareCompression = true;
 
-/// @brief compress(), for consecutive chunks, with the ARMv8 SHA-256 instructions: four rounds per instruction pair,
+/// compress(), for consecutive chunks, with the ARMv8 SHA-256 instructions: four rounds per instruction pair,
 /// and the message schedule four words at a time.
 /// @param hash The hash so far, updated.
 /// @param data The first chunk's first byte.
@@ -147,10 +147,10 @@ inline void compressBlocks(std::array<std::uint32_t, 8>& hash, const char* data,
 	vst1q_u32(hash.data() + 4, efgh);
 }
 #else
-/// @brief Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
+/// Whether compressBlocks() uses the processor's SHA-256 instructions (known when compiling).
 inline constexpr bool hardwareCompression = false;
 
-/// @brief compress(), for consecutive chunks.
+/// compress(), for consecutive chunks.
 /// @param hash The hash so far, updated.
 /// @param data The first chunk's first byte.
 /// @param chunks How many 64-byte chunks follow.
@@ -161,11 +161,11 @@ inline void compressBlocks(std::array<std::uint32_t, 8>& hash, const char* data,
 
 } // namespace detail
 
-/// @brief SHA-256 fed in pieces: the hash of everything given to update(), whatever the pieces. A copy carries on from
+/// SHA-256 fed in pieces: the hash of everything given to update(), whatever the pieces. A copy carries on from
 /// where the original was, so a hash can be resumed from a point kept earlier.
 class Hasher {
 public:
-	/// @brief Adds bytes after those given so far.
+	/// Adds bytes after those given so far.
 	/// @param data The bytes.
 	/// @return This hasher.
 	Hasher& update(std::string_view data) {
@@ -188,7 +188,7 @@ public:
 		return *this;
 	}
 
-	/// @brief The digest of the bytes given so far; the hasher can go on after it.
+	/// The digest of the bytes given so far; the hasher can go on after it.
 	/// @return The 32 bytes of the digest.
 	[[nodiscard]] std::array<std::uint8_t, 32> digest() const {
 		Hasher last = *this;
@@ -202,7 +202,7 @@ public:
 		return detail::bytesOf(last.hash_);
 	}
 
-	/// @brief The digest of the bytes given so far, as hex.
+	/// The digest of the bytes given so far, as hex.
 	/// @return 64 lowercase hex digits.
 	[[nodiscard]] std::string hex() const {
 		static constexpr std::string_view digits = "0123456789abcdef";
@@ -221,14 +221,14 @@ private:
 	std::uint64_t length_ = 0;                                ///< Bytes given so far.
 };
 
-/// @brief Hashes bytes.
+/// Hashes bytes.
 /// @param data The bytes.
 /// @return The 32 bytes of the digest.
 [[nodiscard]] inline std::array<std::uint8_t, 32> digest(std::string_view data) {
 	return Hasher().update(data).digest();
 }
 
-/// @brief Hashes bytes, as hex.
+/// Hashes bytes, as hex.
 /// @param data The bytes.
 /// @return 64 lowercase hex digits.
 [[nodiscard]] inline std::string hex(std::string_view data) { return Hasher().update(data).hex(); }

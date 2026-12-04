@@ -1,5 +1,5 @@
 /// @file
-/// @brief appendStroke: contours cut into dashes, then each segment, join and cap drawn as a convex polygon with a
+/// appendStroke: contours cut into dashes, then each segment, join and cap drawn as a convex polygon with a
 /// fading fringe on its outer edges.
 
 #include "affresco/render/VectorPath.hpp"
@@ -20,23 +20,23 @@ using vector::times;
 namespace {
 
 constexpr std::size_t polygonLimit = 64; ///< The most corners a piece of stroke has (a circle's).
-/// @brief The most ends of dashes and gaps a stroke walks. Dashes of no length draw nothing with butt caps, so a
+/// The most ends of dashes and gaps a stroke walks. Dashes of no length draw nothing with butt caps, so a
 /// pattern of them would never fill the mesh: past this, about a frame's time, the dashes end. Real dashes fill it long
 /// before.
 constexpr std::size_t dashWorkLimit = std::size_t{1} << 20;
 
-/// @brief Draws convex polygons into a mesh: fan quads inside, fringe quads on the edges asked for.
+/// Draws convex polygons into a mesh: fan quads inside, fringe quads on the edges asked for.
 class PolygonWriter {
 public:
-	/// @brief Prepares to write.
+	/// Prepares to write.
 	/// @param mesh Where the quads go.
 	/// @param feather How wide the fringes are.
 	PolygonWriter(std::vector<MeshVertex>& mesh, float feather) : mesh_(mesh), feather_(feather) {}
 
-	/// @brief Tells whether the mesh holds as many quads as it may, or a piece didn't fit (no later piece is drawn).
+	/// Tells whether the mesh holds as many quads as it may, or a piece didn't fit (no later piece is drawn).
 	[[nodiscard]] bool full() const noexcept { return stopped_ || vector::meshIsFull(mesh_, meshQuadLimit); }
 
-	/// @brief Draws a convex polygon.
+	/// Draws a convex polygon.
 	/// @param corners Its corners, in order around it (either way), at most polygonLimit.
 	/// @param fringed For each edge (from corner i to corner i + 1), whether it gets a fringe.
 	void polygon(std::span<const Vec2> corners, std::span<const bool> fringed) {
@@ -52,7 +52,7 @@ public:
 		if(feathered) fringe(corners.first(count), fringed);
 	}
 
-	/// @brief Draws a circle (a polygon fine enough for its size), fringed all round.
+	/// Draws a circle (a polygon fine enough for its size), fringed all round.
 	/// @param center Its centre. @param radius Its radius.
 	void circle(Vec2 center, float radius) {
 		const float step = radius > 0.25f ? 2.0f * std::acos(1.0f - 0.25f / radius) : std::numbers::pi_v<float>;
@@ -70,7 +70,7 @@ public:
 	}
 
 private:
-	/// @brief Fills a convex polygon with a fan of quads from its first corner.
+	/// Fills a convex polygon with a fan of quads from its first corner.
 	/// @param corners Its corners, at least 3.
 	void fan(std::span<const Vec2> corners) {
 		for(std::size_t index = 1; index + 1 < corners.size(); ++index)
@@ -78,7 +78,7 @@ private:
 			                         MeshVertex{corners[index + 1]}});
 	}
 
-	/// @brief The outward normals of a convex polygon's edges.
+	/// The outward normals of a convex polygon's edges.
 	/// @param corners Its corners, at least 3 and at most polygonLimit.
 	/// @return Per edge (from corner i to corner i + 1), its normal pointing out of the polygon.
 	[[nodiscard]] static std::array<Vec2, polygonLimit> outwardNormals(std::span<const Vec2> corners) {
@@ -94,7 +94,7 @@ private:
 		return normals;
 	}
 
-	/// @brief Draws the fringes of a convex polygon's edges, fading out from them.
+	/// Draws the fringes of a convex polygon's edges, fading out from them.
 	/// @param corners Its corners, at least 3 and at most polygonLimit.
 	/// @param fringed For each edge, whether it gets a fringe.
 	void fringe(std::span<const Vec2> corners, std::span<const bool> fringed) {
@@ -111,7 +111,7 @@ private:
 		}
 	}
 
-	/// @brief Where a fringe's outer corner is: its edge's normal, averaged with the neighbour's if that has a fringe.
+	/// Where a fringe's outer corner is: its edge's normal, averaged with the neighbour's if that has a fringe.
 	/// @param normal The edge's outward normal. @param neighbour The neighbouring edge's (or @p normal again).
 	/// @return The offset from the corner.
 	[[nodiscard]] Vec2 offset(Vec2 normal, Vec2 neighbour) const noexcept {
@@ -124,19 +124,19 @@ private:
 	bool stopped_ = false;          ///< Whether a piece didn't fit.
 };
 
-/// @brief Strokes open and closed runs of points.
+/// Strokes open and closed runs of points.
 class Stroker {
 public:
-	/// @brief Prepares to stroke.
+	/// Prepares to stroke.
 	/// @param style The stroke; it must outlive this object. @param mesh Where the quads go.
 	/// @param feather How wide the edges' fringes are.
 	Stroker(const StrokeStyle& style, std::vector<MeshVertex>& mesh, float feather)
 	    : style_(style), half_(style.width / 2.0f), writer_(mesh, feather) {}
 
-	/// @brief Tells whether the mesh is full, so that nothing more is drawn.
+	/// Tells whether the mesh is full, so that nothing more is drawn.
 	[[nodiscard]] bool full() const noexcept { return writer_.full(); }
 
-	/// @brief Strokes a run of points.
+	/// Strokes a run of points.
 	/// @param points Its points, no two in a row equal.
 	/// @param closed Whether it is a loop.
 	void run(std::span<const Vec2> points, bool closed) {
@@ -156,7 +156,7 @@ public:
 	}
 
 private:
-	/// @brief Draws a segment's rectangle; its ends get a fringe where they end the stroke with a butt cap.
+	/// Draws a segment's rectangle; its ends get a fringe where they end the stroke with a butt cap.
 	/// @param from Its start. @param to Its end.
 	/// @param startsStroke Whether it starts an open run. @param endsStroke Whether it ends one.
 	void segment(Vec2 from, Vec2 to, bool startsStroke, bool endsStroke) {
@@ -167,7 +167,7 @@ private:
 		writer_.polygon(corners, fringed);
 	}
 
-	/// @brief Draws the join at @p corner between the segments from @p before and to @p after.
+	/// Draws the join at @p corner between the segments from @p before and to @p after.
 	/// @param before The first segment's start. @param corner Where they meet. @param after The second's end.
 	void join(Vec2 before, Vec2 corner, Vec2 after) {
 		const Vec2 in = vector::normalized(minus(corner, before)), out = vector::normalized(minus(after, corner));
@@ -190,7 +190,7 @@ private:
 		writer_.polygon(std::array{corner, a, b}, std::array{false, true, false});
 	}
 
-	/// @brief Draws a cap at an end of an open run.
+	/// Draws a cap at an end of an open run.
 	/// @param end The end point.
 	/// @param away The direction out of the run there.
 	void cap(Vec2 end, Vec2 away) {
@@ -203,7 +203,7 @@ private:
 		}
 	}
 
-	/// @brief Draws a run of no length: a dot for round and square caps, nothing for butt ones (like SVG).
+	/// Draws a run of no length: a dot for round and square caps, nothing for butt ones (like SVG).
 	/// @param point Where it is.
 	void dot(Vec2 point) {
 		if(style_.cap == LineCap::round) writer_.circle(point, half_);
@@ -219,7 +219,7 @@ private:
 	PolygonWriter writer_;     ///< Draws the pieces.
 };
 
-/// @brief The dash pattern to walk, or an empty one for a solid stroke: an odd list repeated, a broken one ignored.
+/// The dash pattern to walk, or an empty one for a solid stroke: an odd list repeated, a broken one ignored.
 /// @param dash The pattern.
 /// @param totalLength The length of the contour to dash (a pattern too fine for it is ignored too).
 [[nodiscard]] std::vector<float> dashPattern(const std::vector<float>& dash, float totalLength) {
@@ -234,7 +234,7 @@ private:
 	return pattern;
 }
 
-/// @brief Copies a run of points, each point that repeats the one before it left out.
+/// Copies a run of points, each point that repeats the one before it left out.
 /// @param points The points.
 /// @param run Where the run goes, replacing what it held.
 void withoutRepeats(std::span<const Vec2> points, std::vector<Vec2>& run) {
@@ -243,7 +243,7 @@ void withoutRepeats(std::span<const Vec2> points, std::vector<Vec2>& run) {
 		if(run.empty() || !(run.back() == point)) run.push_back(point);
 }
 
-/// @brief Cuts a contour into its dashes and strokes each, within the work left to the stroke.
+/// Cuts a contour into its dashes and strokes each, within the work left to the stroke.
 /// @param stroker What draws them.
 /// @param contour The contour, with two points at least.
 /// @param pattern The dash pattern (even, valid).
@@ -280,7 +280,7 @@ void strokeDashes(Stroker& stroker, const VectorPath::Contour& contour, std::spa
 	if(phase % 2 == 0 && current.size() > 1) draw();
 }
 
-/// @brief The length of a contour, closed or not. @param contour The contour.
+/// The length of a contour, closed or not. @param contour The contour.
 [[nodiscard]] float lengthOf(const VectorPath::Contour& contour) {
 	float total = 0.0f;
 	const std::size_t count = contour.points.size();
@@ -290,7 +290,7 @@ void strokeDashes(Stroker& stroker, const VectorPath::Contour& contour, std::spa
 	return total;
 }
 
-/// @brief Tells whether a stroke draws anything that can be measured: a positive, finite width along finite points.
+/// Tells whether a stroke draws anything that can be measured: a positive, finite width along finite points.
 /// @param contours The contours.
 /// @param style The stroke.
 /// @return true if it does.
@@ -298,7 +298,7 @@ bool strokable(std::span<const VectorPath::Contour> contours, const StrokeStyle&
 	return style.width > 0.0f && std::isfinite(style.width) && vector::finite(contours);
 }
 
-/// @brief Strokes one contour, whole or cut into its dashes.
+/// Strokes one contour, whole or cut into its dashes.
 /// @param stroker What draws it.
 /// @param contour The contour, with a point at least.
 /// @param style The stroke.

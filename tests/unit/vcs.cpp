@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the vcs module: commits, reverts, permission rules, review and change sets.
+/// Unit tests for the vcs module: commits, reverts, permission rules, review and change sets.
 ///
 /// The documents are screens, judged by the format's own rules (format::Rules), as in the app.
 

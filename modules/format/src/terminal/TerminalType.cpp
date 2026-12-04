@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `terminal` node (TerminalView.hpp): a VT terminal showing a session of the engine's terminals
+/// The `terminal` node (TerminalView.hpp): a VT terminal showing a session of the engine's terminals
 /// (TerminalSessions.hpp), whose program runs on a service of the `pty` provider.
 
 #include "TerminalView.hpp"
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Applies a terminal's properties.
+/// Applies a terminal's properties.
 /// @param panel The panel, a TerminalView.
 /// @param values Its evaluated properties.
 /// @param reader Reads the colours and the font, and has the engine's terminals.

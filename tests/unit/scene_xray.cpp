@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene node's `xray` (see-through surfaces) and `lighting` (the scene's lights or a studio light): read
+/// The scene node's `xray` (see-through surfaces) and `lighting` (the scene's lights or a studio light): read
 /// into the viewport's settings, bounded, and refused when malformed, naming the key.
 
 #include "Headless.hpp"
@@ -20,7 +20,7 @@ using affresco::scene3d::viewportSettingsFromJson;
 
 namespace {
 
-/// @brief A screen with a scene of a cube, with more of the scene node's keys.
+/// A screen with a scene of a cube, with more of the scene node's keys.
 /// @param extra The keys, as JSON members after a comma (or empty). @return The document.
 std::string xrayScreen(const std::string& extra) {
 	return R"json({ "format": "affrescoui-screen", "version": 2,

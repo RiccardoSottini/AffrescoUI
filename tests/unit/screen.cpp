@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the screen module that need no window: its paths (the default socket directory, where
+/// Unit tests for the screen module that need no window: its paths (the default socket directory, where
 /// "persist" state is kept) and loading a screen from its text.
 
 #include <affresco/Screen.hpp>
@@ -29,10 +29,10 @@ using affresco::json;
 
 namespace {
 
-/// @brief Sets an environment variable for one test, and puts the old value back after it.
+/// Sets an environment variable for one test, and puts the old value back after it.
 class ScopedVariable {
 public:
-	/// @brief Sets it.
+	/// Sets it.
 	/// @param name The variable.
 	/// @param value Its value for the test; empty to unset it.
 	ScopedVariable(std::string name, const std::string& value) : name_(std::move(name)) {
@@ -43,14 +43,14 @@ public:
 	ScopedVariable(const ScopedVariable&) = delete;
 	ScopedVariable& operator=(const ScopedVariable&) = delete;
 
-	/// @brief Puts the old value back.
+	/// Puts the old value back.
 	~ScopedVariable() {
 		if(old_) set(*old_);
 		else set({});
 	}
 
 private:
-	/// @brief Reads the variable.
+	/// Reads the variable.
 	/// @return Its value, if it is set.
 	[[nodiscard]] std::optional<std::string> get() const {
 #ifdef _WIN32
@@ -65,7 +65,7 @@ private:
 		return std::string(value);
 	}
 
-	/// @brief Sets or unsets the variable.
+	/// Sets or unsets the variable.
 	/// @param value The value; empty to unset it.
 	void set(const std::string& value) const noexcept {
 #ifdef _WIN32
@@ -80,19 +80,19 @@ private:
 	std::optional<std::string> old_; ///< Its value before the test, if it had one.
 };
 
-/// @brief A folder of its own for one test, removed after it.
+/// A folder of its own for one test, removed after it.
 struct TemporaryFolder {
-	/// @brief Creates it.
+	/// Creates it.
 	TemporaryFolder() { std::filesystem::create_directories(path); }
 	TemporaryFolder(const TemporaryFolder&) = delete;
 	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	/// @brief Removes it and what is in it.
+	/// Removes it and what is in it.
 	~TemporaryFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
 
-	/// @brief The folder: unique to this process, so parallel runs don't meet.
+	/// The folder: unique to this process, so parallel runs don't meet.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-unit-" + std::to_string(_getpid()));
@@ -101,7 +101,7 @@ struct TemporaryFolder {
 #endif
 };
 
-/// @brief Writes a file, creating its folder.
+/// Writes a file, creating its folder.
 /// @param file The file.
 /// @param content What it holds.
 void write(const std::filesystem::path& file, const std::string& content) {
@@ -109,7 +109,7 @@ void write(const std::filesystem::path& file, const std::string& content) {
 	std::ofstream(file) << content;
 }
 
-/// @brief A screen whose state holds a value nested in @p depth lists.
+/// A screen whose state holds a value nested in @p depth lists.
 /// @param depth How many lists.
 /// @return The screen's text.
 std::string screenNestedIn(std::size_t depth) {

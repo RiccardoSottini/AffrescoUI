@@ -1,5 +1,5 @@
 /// @file
-/// @brief The catalog's one command (Runtime::command(), what a run's arguments are checked against) is exactly the
+/// The catalog's one command (Runtime::command(), what a run's arguments are checked against) is exactly the
 /// list's entry of that name, built alone: over every command of a large app, past the list's limit, and for a name
 /// that isn't one.
 
@@ -25,7 +25,7 @@ using affresco::json;
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 
-/// @brief A document built on a headless window.
+/// A document built on a headless window.
 struct App {
 	ManualClock clock;                                                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< The window.
@@ -33,7 +33,7 @@ struct App {
 	affresco::vcs::Repository repository;                                             ///< The history.
 	affresco::format::Runtime runtime;                                                ///< The running screen.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param document The document.
 	/// @param folder Its folder.
 	App(const json& document, const std::filesystem::path& folder)
@@ -43,7 +43,7 @@ struct App {
 	}
 };
 
-/// @brief Checks that each command of an app's list is what command() finds by its name.
+/// Checks that each command of an app's list is what command() finds by its name.
 /// @param runtime The app.
 /// @return How many commands were compared.
 std::size_t compareEachCommand(const affresco::format::Runtime& runtime) {
@@ -57,15 +57,15 @@ std::size_t compareEachCommand(const affresco::format::Runtime& runtime) {
 	return listed.size();
 }
 
-/// @brief A data folder of its own, unique to this run, removed afterwards.
+/// A data folder of its own, unique to this run, removed afterwards.
 struct DataFolder {
-	/// @brief Makes the folder's name.
+	/// Makes the folder's name.
 	DataFolder()
 	    : path(std::filesystem::temp_directory_path() /
 		       ("affrescoui-command-find-test-" + std::to_string(std::random_device{}()))) {}
 	DataFolder(const DataFolder&) = delete;
 	DataFolder& operator=(const DataFolder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~DataFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);

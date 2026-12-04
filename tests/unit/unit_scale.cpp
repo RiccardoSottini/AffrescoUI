@@ -1,5 +1,5 @@
 /// @file
-/// @brief The unit scale (render's platform/UnitScale.hpp): a display's content scale rounded to a quarter and kept
+/// The unit scale (render's platform/UnitScale.hpp): a display's content scale rounded to a quarter and kept
 /// between 1 and 4, window units to pixels and back on Win32 and X11, and the identity at a scale of 1.
 
 #include "platform/UnitScale.hpp"

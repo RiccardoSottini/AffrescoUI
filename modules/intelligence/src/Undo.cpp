@@ -1,5 +1,5 @@
 /// @file
-/// @brief Undoing an earlier change, as the in-process agent offers it to a model (Undo.hpp).
+/// Undoing an earlier change, as the in-process agent offers it to a model (Undo.hpp).
 
 #include "Undo.hpp"
 
@@ -23,7 +23,7 @@ const char* const undoAnswerRules =
 
 namespace {
 
-/// @brief Whether a drop or keep choice is a list of paths or "all", counting its paths.
+/// Whether a drop or keep choice is a list of paths or "all", counting its paths.
 /// @param choice The choice.
 /// @param paths Increased by its paths.
 /// @return Whether it is.
@@ -36,7 +36,7 @@ bool isPaths(const json& choice, std::size_t& paths) {
 	return true;
 }
 
-/// @brief Why the undo's choices can't be sent, if they can't: drop and keep, each a list of paths or "all", at most
+/// Why the undo's choices can't be sent, if they can't: drop and keep, each a list of paths or "all", at most
 /// maxUndoPaths paths together, and then, a list of operations.
 /// @param input The model's arguments, an object.
 /// @return The reason, naming the choice, or nullopt.

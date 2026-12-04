@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for programs in the document (RFC 0005, stage 2; VERSION_CONTROL.md, "Programs"): loading, version
+/// Unit tests for programs in the document (RFC 0005, stage 2; VERSION_CONTROL.md, "Programs"): loading, version
 /// control on `/program/...`, review by what is built, the keyword edit and authors, with the attacks written as an
 /// attacker would.
 
@@ -29,7 +29,7 @@ namespace notation = affresco::notation;
 
 namespace {
 
-/// @brief A program: a function, a command with a comment, a shortcut whose address holds a slash, and a screen.
+/// A program: a function, a command with a comment, a shortcut whose address holds a slash, and a screen.
 constexpr const char* kProgram = R"lisp(;;; app.lisp --- the fixture
 
 ;; The rooms.
@@ -51,19 +51,19 @@ constexpr const char* kProgram = R"lisp(;;; app.lisp --- the fixture
   (column#list ~@(map card rooms) (label#title :text "Hello")))
 )lisp";
 
-/// @brief A screen's permissions that send agents' changes to review.
+/// A screen's permissions that send agents' changes to review.
 constexpr const char* kGoverned = R"lisp((defn card "One." [] `(label#title :text "Hello"))
 (defn helper "Only a function." [] 1)
 (defcommand save "Saves." :title "Save" [] nil)
 (defscreen main :permissions {:allow ["studio"] :reviewers ["studio"]} (column#list (label#locked :text "x" :locked true) ~(card)))
 )lisp";
 
-/// @brief A path of the fixture's only file.
+/// A path of the fixture's only file.
 /// @param name The definition's address, escaped.
 /// @return Its JSON Pointer.
 std::string at(const std::string& name) { return "/program/app.lisp/" + name; }
 
-/// @brief A revision that sets one path.
+/// A revision that sets one path.
 /// @param path The path.
 /// @param value The value.
 /// @param author Its author.
@@ -72,18 +72,18 @@ json setting(const std::string& path, const json& value, const std::string& auth
 	return {{"author", author}, {"message", "m"}, {"set", {{path, value}}}};
 }
 
-/// @brief A repository on a program.
+/// A repository on a program.
 struct Fixture {
-	/// @brief Loads a text as the document of the file "app.lisp".
+	/// Loads a text as the document of the file "app.lisp".
 	/// @param text The text.
 	explicit Fixture(const char* text = kProgram) : repository(rules, lisp::sourceDocument(text, "app.lisp")) {}
-	/// @brief The text of a definition.
+	/// The text of a definition.
 	/// @param name Its address.
 	/// @return The text.
 	std::string text(const std::string& name) const {
 		return repository.sourceDocument()["program"]["app.lisp"].at(name).get<std::string>();
 	}
-	/// @brief Submits a revision that must be refused.
+	/// Submits a revision that must be refused.
 	/// @param revision The revision.
 	/// @param reason What its reason holds.
 	/// @return The reason.
@@ -555,13 +555,13 @@ TEST_CASE("lisp document: history on disk, and a history written by hand is judg
 
 namespace {
 
-/// @brief Rules that let anything through, as whoever wrote a history by hand wouldn't have been stopped.
+/// Rules that let anything through, as whoever wrote a history by hand wouldn't have been stopped.
 class AnythingGoes final : public affresco::DocumentRules {
 public:
-	/// @brief Nothing is checked.
+	/// Nothing is checked.
 	/// @param document The document.
 	void validate([[maybe_unused]] const json& document) const override {}
-	/// @brief No node is found.
+	/// No node is found.
 	/// @param document The document.
 	/// @param id The id.
 	/// @return Nothing.
@@ -569,11 +569,11 @@ public:
 	                                                  [[maybe_unused]] std::string_view id) const override {
 		return std::nullopt;
 	}
-	/// @brief No rules.
+	/// No rules.
 	/// @param document The document.
 	/// @return None.
 	[[nodiscard]] affresco::Permissions permissions([[maybe_unused]] const json& document) const override { return {}; }
-	/// @brief Nothing is forbidden.
+	/// Nothing is forbidden.
 	/// @param before The document before.
 	/// @param after The document after.
 	void checkChange([[maybe_unused]] const json& before, [[maybe_unused]] const json& after) const override {}

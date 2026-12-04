@@ -1,5 +1,5 @@
 /// @file
-/// @brief Screens written in the Lisp notation load as the same document as their JSON: a real template converted
+/// Screens written in the Lisp notation load as the same document as their JSON: a real template converted
 /// whole, and an app whose entry and one include are Lisp while its other files stay JSON.
 
 #include <affresco/affresco.hpp>
@@ -19,10 +19,10 @@ using affresco::notation::Notation;
 
 namespace {
 
-/// @brief A copy of two example folders in a folder of its own, removed when the test ends.
+/// A copy of two example folders in a folder of its own, removed when the test ends.
 class Copy {
 public:
-	/// @brief Copies `examples/<app>` and `examples/shared`, which its apps include from, side by side.
+	/// Copies `examples/<app>` and `examples/shared`, which its apps include from, side by side.
 	/// @param app The app's folder name.
 	explicit Copy(const std::string& app) {
 		const std::filesystem::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
@@ -35,15 +35,15 @@ public:
 	}
 	Copy(const Copy&) = delete;            ///< One owner of the folder.
 	Copy& operator=(const Copy&) = delete; ///< One owner of the folder.
-	/// @brief Removes the folder.
+	/// Removes the folder.
 	~Copy() {
 		std::error_code ignored;
 		std::filesystem::remove_all(root_, ignored);
 	}
 
-	/// @brief The app's JSON folder in the copy. @return It.
+	/// The app's JSON folder in the copy. @return It.
 	[[nodiscard]] const std::filesystem::path& app() const noexcept { return app_; }
-	/// @brief A data folder inside the copy, for the screens loaded from files. @return It.
+	/// A data folder inside the copy, for the screens loaded from files. @return It.
 	[[nodiscard]] std::filesystem::path data() const { return root_ / "data"; }
 
 private:
@@ -51,7 +51,7 @@ private:
 	std::filesystem::path app_;  ///< The app's folder in it.
 };
 
-/// @brief Reads a file.
+/// Reads a file.
 /// @param file The file.
 /// @return Its value, in the notation its name says.
 json readFile(const std::filesystem::path& file) {
@@ -61,14 +61,14 @@ json readFile(const std::filesystem::path& file) {
 	return affresco::notation::readDocument(text.str(), file);
 }
 
-/// @brief Writes a value to a file, in the Lisp notation.
+/// Writes a value to a file, in the Lisp notation.
 /// @param file The file.
 /// @param value The value.
 void writeLisp(const std::filesystem::path& file, const json& value) {
 	std::ofstream(file, std::ios::binary) << affresco::notation::write(value, Notation::Lisp);
 }
 
-/// @brief Loads an app's entry screen as the host does, keeping nothing on disk.
+/// Loads an app's entry screen as the host does, keeping nothing on disk.
 /// @param folder The app's folder.
 /// @return Its document as loaded (its includes, kits, models and seeds merged in), as JSON text.
 std::string loadedApp(const std::filesystem::path& folder) {

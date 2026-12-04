@@ -1,5 +1,5 @@
 /// @file
-/// @brief Colour-space conversions: sRGB transfer curve, HSV, HSL, OKLab (Björn Ottosson's matrices), OKLCH and
+/// Colour-space conversions: sRGB transfer curve, HSV, HSL, OKLab (Björn Ottosson's matrices), OKLCH and
 /// gamut mapping by chroma bisection.
 
 #include "affresco/render/ColorSpaces.hpp"
@@ -14,15 +14,15 @@ namespace affresco::color {
 
 namespace {
 
-/// @brief Below this chroma or saturation the hue is meaningless and reported as 0.
+/// Below this chroma or saturation the hue is meaningless and reported as 0.
 constexpr double tinyChroma = 1e-9;
 
-/// @brief Clamps to 0..1, mapping not a number to 0.
+/// Clamps to 0..1, mapping not a number to 0.
 /// @param value The value.
 /// @return The clamped value.
 [[nodiscard]] double unit(double value) noexcept { return std::isnan(value) ? 0.0 : std::clamp(value, 0.0, 1.0); }
 
-/// @brief Wraps a hue into 0..360.
+/// Wraps a hue into 0..360.
 /// @param hue Degrees, any value (not a number becomes 0).
 /// @return The same angle within 0..360.
 [[nodiscard]] double wrapHue(double hue) noexcept {
@@ -31,7 +31,7 @@ constexpr double tinyChroma = 1e-9;
 	return wrapped < 0.0 ? wrapped + 360.0 : wrapped;
 }
 
-/// @brief The hue of an RGB colour, shared by HSV and HSL.
+/// The hue of an RGB colour, shared by HSV and HSL.
 /// @param srgb The colour.
 /// @param largest Its largest component.
 /// @param spread Its largest minus its smallest component (above 0).
@@ -48,7 +48,7 @@ constexpr double tinyChroma = 1e-9;
 	return wrapHue(sector * 60.0);
 }
 
-/// @brief The RGB of a pure hue scaled by chroma, plus a common offset (shared by HSV and HSL).
+/// The RGB of a pure hue scaled by chroma, plus a common offset (shared by HSV and HSL).
 /// @param hue Degrees.
 /// @param chroma Largest minus smallest component.
 /// @param offset Added to every component.
@@ -80,12 +80,12 @@ constexpr double tinyChroma = 1e-9;
 	return {out.red + offset, out.green + offset, out.blue + offset};
 }
 
-/// @brief Three components, for the OKLab matrices.
+/// Three components, for the OKLab matrices.
 using Triple = std::array<double, 3>;
-/// @brief A 3x3 matrix, by rows.
+/// A 3x3 matrix, by rows.
 using Matrix = std::array<Triple, 3>;
 
-/// @brief Multiplies a matrix by a column.
+/// Multiplies a matrix by a column.
 /// @param matrix The matrix.
 /// @param column The column.
 /// @return The product.
@@ -97,7 +97,7 @@ using Matrix = std::array<Triple, 3>;
 	return out;
 }
 
-/// @brief The inverse of a 3x3 matrix (by cofactors), so each OKLab matrix and its inverse agree to the last bit.
+/// The inverse of a 3x3 matrix (by cofactors), so each OKLab matrix and its inverse agree to the last bit.
 /// @param m The matrix, which must be invertible.
 /// @return Its inverse.
 [[nodiscard]] constexpr Matrix inverse(const Matrix& m) noexcept {
@@ -117,21 +117,21 @@ using Matrix = std::array<Triple, 3>;
 	return out;
 }
 
-/// @brief Linear sRGB to the LMS cone response (Björn Ottosson's OKLab M1).
+/// Linear sRGB to the LMS cone response (Björn Ottosson's OKLab M1).
 constexpr Matrix linearToCone{{
     {0.4122214708, 0.5363325363, 0.0514459929},
     {0.2119034982, 0.6806995451, 0.1073969566},
     {0.0883024619, 0.2817188376, 0.6299787005},
 }};
-/// @brief The cube-rooted cone response to OKLab (Björn Ottosson's OKLab M2).
+/// The cube-rooted cone response to OKLab (Björn Ottosson's OKLab M2).
 constexpr Matrix coneToLab{{
     {0.2104542553, 0.7936177850, -0.0040720468},
     {1.9779984951, -2.4285922050, 0.4505937099},
     {0.0259040371, 0.7827717662, -0.8086757660},
 }};
-/// @brief OKLab back to the cube-rooted cone response.
+/// OKLab back to the cube-rooted cone response.
 constexpr Matrix labToCone = inverse(coneToLab);
-/// @brief The cone response back to linear sRGB.
+/// The cone response back to linear sRGB.
 constexpr Matrix coneToLinear = inverse(linearToCone);
 
 } // namespace

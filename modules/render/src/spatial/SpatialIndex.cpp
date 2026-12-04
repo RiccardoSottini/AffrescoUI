@@ -1,5 +1,5 @@
 /// @file
-/// @brief SpatialIndex: building the grid and querying it.
+/// SpatialIndex: building the grid and querying it.
 
 #include "spatial/SpatialIndex.hpp"
 
@@ -9,7 +9,7 @@
 namespace affresco {
 namespace {
 
-/// @brief Whether a rectangle can be indexed: finite, and not inverted.
+/// Whether a rectangle can be indexed: finite, and not inverted.
 /// @param rect The rectangle.
 /// @return true if it can.
 bool indexable(const Rect& rect) noexcept {
@@ -17,7 +17,7 @@ bool indexable(const Rect& rect) noexcept {
 	       std::isfinite(rect.bottom) && rect.right >= rect.left && rect.bottom >= rect.top;
 }
 
-/// @brief Whether two rectangles meet, edges included.
+/// Whether two rectangles meet, edges included.
 /// @param a One.
 /// @param b The other.
 /// @return true if they meet.
@@ -25,7 +25,7 @@ bool meet(const Rect& a, const Rect& b) noexcept {
 	return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
 }
 
-/// @brief A cell number along one axis, clipped to the grid.
+/// A cell number along one axis, clipped to the grid.
 /// @param position The coordinate, relative to the grid's start.
 /// @param cellSize The cell size.
 /// @param cells The cells along the axis (at least 1).
@@ -36,7 +36,7 @@ std::uint32_t cellOf(float position, float cellSize, std::uint32_t cells) noexce
 	return std::min(static_cast<std::uint32_t>(std::min(cell, 4.0e9f)), cells - 1);
 }
 
-/// @brief Calls @p visit with the number of each cell of a block, row after row.
+/// Calls @p visit with the number of each cell of a block, row after row.
 /// @param range The block (a SpatialIndex::CellRange).
 /// @param columns The grid's columns.
 /// @param visit What to call.

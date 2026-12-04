@@ -1,5 +1,5 @@
 /// @file
-/// @brief Writing a package from an app and its history (README.md here): the package built from a version's parts,
+/// Writing a package from an app and its history (README.md here): the package built from a version's parts,
 /// the app's files its manifest reaches, and the scan for what must never be shared.
 
 #include "affresco/format/PackageFiles.hpp"
@@ -23,12 +23,12 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The most files read while following includes, as the loader reads at most.
+/// The most files read while following includes, as the loader reads at most.
 constexpr std::size_t maxIncludeReads = 1024;
-/// @brief The deepest includes inside includes, as the loader follows.
+/// The deepest includes inside includes, as the loader follows.
 constexpr int maxIncludeDepth = 8;
 
-/// @brief Refuses an export.
+/// Refuses an export.
 /// @param place The file or place.
 /// @param problem What is wrong.
 /// @throws DocumentError Always.
@@ -36,7 +36,7 @@ constexpr int maxIncludeDepth = 8;
 	throw DocumentError("AffrescoUI package: " + place + ": " + problem);
 }
 
-/// @brief Whether a path is inside a folder, both canonical.
+/// Whether a path is inside a folder, both canonical.
 /// @param path The path.
 /// @param folder The folder.
 /// @return Whether it is.
@@ -45,7 +45,7 @@ bool within(const std::filesystem::path& path, const std::filesystem::path& fold
 	return end == folder.end();
 }
 
-/// @brief Whether bytes are text a JSON string holds as it is: UTF-8, with no NUL.
+/// Whether bytes are text a JSON string holds as it is: UTF-8, with no NUL.
 /// @param bytes The bytes.
 /// @return Whether they are.
 bool isText(const std::string& bytes) {
@@ -58,16 +58,16 @@ bool isText(const std::string& bytes) {
 	}
 }
 
-/// @brief Collects the files of an app's folder: each reached once, read and checked.
+/// Collects the files of an app's folder: each reached once, read and checked.
 class FileCollector {
 public:
-	/// @brief Starts on an app's folder.
+	/// Starts on an app's folder.
 	/// @param folder The folder, canonical.
 	/// @param shared The shared folders beside it, canonical (their files are left out).
 	FileCollector(std::filesystem::path folder, std::vector<std::filesystem::path> shared)
 	    : folder_(std::move(folder)), shared_(std::move(shared)) {}
 
-	/// @brief Adds a file, or a folder's files (recursively).
+	/// Adds a file, or a folder's files (recursively).
 	/// @param path The path, absolute or relative to the app's folder.
 	/// @param named How the app names it, for errors.
 	/// @return The file's canonical path, or nothing for a shared one or a folder.
@@ -99,7 +99,7 @@ public:
 		return real;
 	}
 
-	/// @brief Adds a screen part and, transitively, the files it includes, as the loader resolves them: each from the
+	/// Adds a screen part and, transitively, the files it includes, as the loader resolves them: each from the
 	/// folder of the file that includes it.
 	/// @param path The part, relative to the app's folder.
 	/// @param named How the app names it, relative to its folder ("parts/../look.json"), for errors.
@@ -132,19 +132,19 @@ public:
 		}
 	}
 
-	/// @brief The files collected.
+	/// The files collected.
 	/// @return `{path: {"text"} | {"data"}}`.
 	[[nodiscard]] json files() const { return files_; }
 
 private:
-	/// @brief A path relative to the app's folder, '/'-separated.
+	/// A path relative to the app's folder, '/'-separated.
 	/// @param path The path, absolute.
 	/// @return It.
 	[[nodiscard]] std::string relative(const std::filesystem::path& path) const {
 		return path.lexically_relative(folder_).generic_string();
 	}
 
-	/// @brief Reads a file into its entry.
+	/// Reads a file into its entry.
 	/// @param file The file, canonical.
 	/// @param name Its name in the package.
 	/// @return `{"text"}` or `{"data"}`.
@@ -170,7 +170,7 @@ private:
 	std::vector<std::filesystem::path> parts_;  ///< The screen parts read, so each is followed once.
 };
 
-/// @brief The shared folders beside an app's folder: `../shared`, and for one notation of an example `../../shared`.
+/// The shared folders beside an app's folder: `../shared`, and for one notation of an example `../../shared`.
 /// @param folder The app's folder, canonical.
 /// @return Those that are there, canonical.
 std::vector<std::filesystem::path> sharedFolders(const std::filesystem::path& folder) {
@@ -186,7 +186,7 @@ std::vector<std::filesystem::path> sharedFolders(const std::filesystem::path& fo
 	return result;
 }
 
-/// @brief A credential's look: a prefix, and how many characters of a kind follow it.
+/// A credential's look: a prefix, and how many characters of a kind follow it.
 struct CredentialPattern {
 	std::string_view prefix;         ///< What it starts with.
 	std::string_view kind;           ///< What it looks like, for the message.
@@ -194,22 +194,22 @@ struct CredentialPattern {
 	bool (*accepts)(char) = nullptr; ///< That kind (nullptr for none).
 };
 
-/// @brief Whether a character is an ASCII letter or digit.
+/// Whether a character is an ASCII letter or digit.
 /// @param c The character.
 /// @return Whether it is.
 bool isAlnum(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 
-/// @brief Whether a character is an ASCII capital or digit.
+/// Whether a character is an ASCII capital or digit.
 /// @param c The character.
 /// @return Whether it is.
 bool isUpperOrDigit(char c) { return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 
-/// @brief Whether a character can be part of a token: not a space, a line break or a quote.
+/// Whether a character can be part of a token: not a space, a line break or a quote.
 /// @param c The character.
 /// @return Whether it can.
 bool isTokenCharacter(char c) { return c != ' ' && c != '\t' && c != '\n' && c != '\r' && c != '"'; }
 
-/// @brief What looks like a credential.
+/// What looks like a credential.
 constexpr std::array<CredentialPattern, 10> credentialPatterns{{
     {"-----BEGIN", "a private key or certificate"},
     {"ghp_", "a code host's token"},
@@ -223,7 +223,7 @@ constexpr std::array<CredentialPattern, 10> credentialPatterns{{
     {"Bearer ", "a bearer token", 20, isTokenCharacter},
 }};
 
-/// @brief What a credential-looking text in some text looks like.
+/// What a credential-looking text in some text looks like.
 /// @param text The text.
 /// @return What it looks like ("a private key", ...), or nothing.
 std::optional<std::string_view> credentialIn(std::string_view text) {
@@ -239,17 +239,17 @@ std::optional<std::string_view> credentialIn(std::string_view text) {
 	return std::nullopt;
 }
 
-/// @brief Scans a value's texts and keys for what must never be shared.
+/// Scans a value's texts and keys for what must never be shared.
 class Scrubber {
 public:
-	/// @brief Starts a scan.
+	/// Starts a scan.
 	/// @param privateTexts The texts the package must not hold.
 	explicit Scrubber(std::span<const std::string> privateTexts) {
 		for(const std::string& text : privateTexts)
 			if(text.size() >= 4) private_.push_back(text);
 	}
 
-	/// @brief Scans a value.
+	/// Scans a value.
 	/// @param value The value.
 	/// @param place Its place ("" for the package).
 	void scan(const json& value, const std::string& place) {
@@ -279,12 +279,12 @@ public:
 		}
 	}
 
-	/// @brief The problems found.
+	/// The problems found.
 	/// @return One line each.
 	[[nodiscard]] std::vector<std::string> problems() && { return std::move(problems_); }
 
 private:
-	/// @brief Checks one text.
+	/// Checks one text.
 	/// @param text The text.
 	/// @param place Its place.
 	/// @return Whether it holds something it mustn't.

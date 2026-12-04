@@ -1,5 +1,5 @@
 /// @file
-/// @brief The migration from format version 1 to 2 (Migrate.hpp; SCREEN_FORMAT.md, "Migrating from version 1"): each
+/// The migration from format version 1 to 2 (Migrate.hpp; SCREEN_FORMAT.md, "Migrating from version 1"): each
 /// fixture in tests/migrate/v1 becomes its counterpart in tests/migrate/v2, twice changes nothing, the loader reads
 /// version 1, and a revision with a removed key is refused with a hint.
 
@@ -24,7 +24,7 @@ using namespace affresco::format;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -38,13 +38,13 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief The folder of the migration fixtures, next to the rendering check's (tests/render/fonts).
+/// The folder of the migration fixtures, next to the rendering check's (tests/render/fonts).
 /// @return tests/migrate.
 std::filesystem::path fixtures() {
 	return std::filesystem::path(AFFRESCOUI_TEST_FONTS_DIR).parent_path().parent_path() / "migrate";
 }
 
-/// @brief Reads a fixture.
+/// Reads a fixture.
 /// @param path Its path.
 /// @return Its JSON.
 json readFixture(const std::filesystem::path& path) {
@@ -55,11 +55,11 @@ json readFixture(const std::filesystem::path& path) {
 	return affresco::parseUntrusted(text.str());
 }
 
-/// @brief The fixtures, by name.
+/// The fixtures, by name.
 constexpr std::string_view fixtureNames[] = {"board.screen.json", "board.scenarios.json", "board.changes.json",
                                              "feature.json", "catalog.json"};
 
-/// @brief A scenario whose one revision sets many keys in the compact form, two of them renamed by the migration.
+/// A scenario whose one revision sets many keys in the compact form, two of them renamed by the migration.
 /// @param count How many keys, past 2000.
 /// @return The scenario.
 json compactEdits(std::size_t count) {

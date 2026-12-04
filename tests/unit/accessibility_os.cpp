@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the window hands each platform's accessibility API (render's Accessibility, format's
+/// What the window hands each platform's accessibility API (render's Accessibility, format's
 /// AccessibilityProperties.cpp): ids that last, values and ranges, a text field's selection, the states "expanded",
 /// "selected", "disabled" and "live", the actions each element allows, and doing them. The platform's own API is read
 /// back in tests/unit/window/accessibility_*.cpp.
@@ -18,7 +18,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a slider, a checkbox, a field, a tree item that expands, a tab, a toast and a disabled button.
+/// A screen with a slider, a checkbox, a field, a tree item that expands, a tab, a toast and a disabled button.
 constexpr const char* statesScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "volume": 4, "dark": false, "name": "Ada", "open": false, "saved": 0 },
@@ -36,13 +36,13 @@ constexpr const char* statesScreen = R"json({
 	] }] }
 })json";
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const char* text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -50,11 +50,11 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief The live state.
+	/// The live state.
 	/// @return It.
 	[[nodiscard]] json state() const { return json::parse(screen.stateJson()); }
 
-	/// @brief The element of a node, read from the window's tree.
+	/// The element of a node, read from the window's tree.
 	/// @param id The node's id.
 	/// @return Its element; one without a panel if it isn't in the tree.
 	[[nodiscard]] affresco::AccessibleNode element(const std::string& id) {
@@ -66,7 +66,7 @@ struct Built {
 	}
 };
 
-/// @brief Whether an element allows an action.
+/// Whether an element allows an action.
 /// @param node The element.
 /// @param action The action.
 /// @return Whether its flags have it.

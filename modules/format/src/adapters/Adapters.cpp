@@ -1,5 +1,5 @@
 /// @file
-/// @brief Telling formats apart, and converting whichever one a file is in (Adapters.hpp).
+/// Telling formats apart, and converting whichever one a file is in (Adapters.hpp).
 
 #include "affresco/format/Adapters.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::format::adapters {
 
 namespace {
 
-/// @brief Whether a value is one A2UI message: an object whose only key is a message's name.
+/// Whether a value is one A2UI message: an object whose only key is a message's name.
 /// @param value The value.
 /// @return Whether it is.
 // NOLINTNEXTLINE(bugprone-exception-escape): key() throws only off an object, which the size check rules out

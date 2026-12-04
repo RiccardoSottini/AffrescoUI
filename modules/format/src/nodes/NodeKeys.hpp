@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the keys of a node mean (structure, handlers, state blocks), and the scope and easing helpers the
+/// What the keys of a node mean (structure, handlers, state blocks), and the scope and easing helpers the
 /// runtime's subsystems share.
 
 #include "affresco/core/Json.hpp"
@@ -27,19 +27,19 @@ using expect::number;
 using expect::object;
 using expect::string;
 
-/// @brief Reads a text property; numbers and booleans from bindings are shown as text.
+/// Reads a text property; numbers and booleans from bindings are shown as text.
 /// @param value The value.
 /// @return The text.
 inline std::string text(const json& value) { return toText(value); }
 
-/// @brief Tells whether a node key is an event handler: "on" and a capital letter ("onClick", "onDrop").
+/// Tells whether a node key is an event handler: "on" and a capital letter ("onClick", "onDrop").
 /// @param key The key.
 /// @return true for handlers.
 inline bool handlerKey(const std::string& key) {
 	return key.size() > 2 && key.starts_with("on") && std::isupper(static_cast<unsigned char>(key[2]));
 }
 
-/// @brief Event handlers a node may have.
+/// Event handlers a node may have.
 inline constexpr std::array<std::string_view, 38> handlerNames = {
     "onClick",  "onDoubleClick", "onContextMenu",  "onPress",        "onRelease",    "onDrag",        "onDrop",
     "onHover",  "onLeave",       "onFocus",        "onBlur",         "onScroll",     "onKey",         "onChange",
@@ -48,26 +48,26 @@ inline constexpr std::array<std::string_view, 38> handlerNames = {
     "onSelect", "onDelete",      "onScrub",        "onKeyframeMove", "onClipChange", "onGutterClick", "onWordHover",
     "onType",   "onTextHover",   "onPopupKey"};
 
-/// @brief Handlers that bubble: when a node has none, its nearest ancestor with one handles the event.
+/// Handlers that bubble: when a node has none, its nearest ancestor with one handles the event.
 inline constexpr std::array<std::string_view, 8> bubbling = {"onClick",   "onDoubleClick", "onContextMenu", "onPress",
                                                              "onRelease", "onDrag",        "onScroll",      "onKey"};
 
-/// @brief Visual states, in order: later ones win when several apply.
+/// Visual states, in order: later ones win when several apply.
 inline constexpr std::array<std::string_view, 5> stateBlocks = {"hover", "focused", "dragging", "dragOver", "pressed"};
 
-/// @brief The node keys that describe structure or behaviour, besides the handlers.
+/// The node keys that describe structure or behaviour, besides the handlers.
 inline constexpr std::array<std::string_view, 17> structureKeys = {
     "children", "repeat", "when",  "let",  "check",   "use",  "with", "bind", "caret",
     "viewport", "keys",   "every", "drag", "context", "note", "slot", "point"};
 
-/// @brief Tells whether a node key describes structure or behaviour, so it is never evaluated or applied as a property.
+/// Tells whether a node key describes structure or behaviour, so it is never evaluated or applied as a property.
 /// @param key The key.
 /// @return true for children, repeat, when, let, handlers, ...
 inline bool structural(const std::string& key) {
 	return std::ranges::find(structureKeys, key) != structureKeys.end() || handlerKey(key);
 }
 
-/// @brief Joins three pieces of text, allocating once: places for errors ("root", ".", "color") are built on every
+/// Joins three pieces of text, allocating once: places for errors ("root", ".", "color") are built on every
 /// update, so this is cheaper than chained + or std::format.
 /// @param first The first piece.
 /// @param second The second piece.
@@ -82,7 +82,7 @@ inline std::string concatenate(std::string_view first, std::string_view second, 
 	return result;
 }
 
-/// @brief Eases an animation's progress.
+/// Eases an animation's progress.
 /// @param easing "linear", "in", "out" or "inOut".
 /// @param t Progress, 0 to 1.
 /// @return The eased progress.
@@ -93,14 +93,14 @@ inline double ease(const std::string& easing, double t) {
 	return t;
 }
 
-/// @brief The scope with no variables.
+/// The scope with no variables.
 /// @return It (shared, never changed).
 inline const SharedScope& noVariables() {
 	static const SharedScope none = std::make_shared<Scope>();
 	return none;
 }
 
-/// @brief A copy of a scope chain as one shared scope, for work that runs later (timers).
+/// A copy of a scope chain as one shared scope, for work that runs later (timers).
 /// @param scope The scope.
 /// @return The copy.
 inline SharedScope snapshot(const Scope& scope) {
@@ -111,7 +111,7 @@ inline SharedScope snapshot(const Scope& scope) {
 	return extend(nullptr, std::move(vars));
 }
 
-/// @brief An empty JSON object, shared, for values that are often absent.
+/// An empty JSON object, shared, for values that are often absent.
 /// @return It (never changed).
 inline const json& emptyObject() {
 	static const json none = json::object();

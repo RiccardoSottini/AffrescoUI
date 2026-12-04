@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen::Impl: how the screen's modules are put together, its "persist" state file and its peers.
+/// affresco::Screen::Impl: how the screen's modules are put together, its "persist" state file and its peers.
 
 #include "ScreenImpl.hpp"
 #include "StateFile.hpp"
@@ -132,7 +132,7 @@ json Screen::Impl::persistedState() {
 
 namespace {
 
-/// @brief Reads a whole file at its size, in one buffer: the bytes a stream copied through `rdbuf()` would give (the
+/// Reads a whole file at its size, in one buffer: the bytes a stream copied through `rdbuf()` would give (the
 /// same text mode), without its copies.
 /// @param file The file.
 /// @return Its text; empty when it can't be opened.

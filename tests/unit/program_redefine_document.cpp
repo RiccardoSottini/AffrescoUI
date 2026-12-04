@@ -1,5 +1,5 @@
 /// @file
-/// @brief A document's program changed by a revision, in place or in a new interpreter: the program is built once,
+/// A document's program changed by a revision, in place or in a new interpreter: the program is built once,
 /// with its authors, and runs as a fresh load of the same document does.
 
 #include "LispApp.hpp"
@@ -15,7 +15,7 @@ using lispapp::App;
 
 namespace {
 
-/// @brief What each test starts from: the person's commands on keys, one through a macro.
+/// What each test starts from: the person's commands on keys, one through a macro.
 constexpr const char* kProgram = R"lisp(
 (defmacro twice "Gives its value twice." [x] `(str ~x ~x))
 (defn show "" [] (set "state.got" "one"))
@@ -30,7 +30,7 @@ constexpr const char* kProgram = R"lisp(
 (defscreen main :state {:got ""} (panel#root))
 )lisp";
 
-/// @brief The program with one definition's text replaced.
+/// The program with one definition's text replaced.
 /// @param from The text replaced.
 /// @param to Its replacement.
 /// @return The program.

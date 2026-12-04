@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes partial updates in verify mode: any screen, and any series of its actions run with any event values,
+/// Fuzzes partial updates in verify mode: any screen, and any series of its actions run with any event values,
 /// must give after every update the panels a full pass gives (format::Verify), or the run aborts.
 ///
 /// The input is a JSON object: "screen", a screen document, and "steps", a list of [action name, event value] pairs
@@ -19,7 +19,7 @@
 #include <optional>
 #include <string>
 
-/// @brief Silences the log and turns verify mode on before the first input.
+/// Silences the log and turns verify mode on before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
@@ -29,7 +29,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 
 namespace {
 
-/// @brief Runs one step, [name, event, joins?]: the action, with its event (a refusal is a document's answer).
+/// Runs one step, [name, event, joins?]: the action, with its event (a refusal is a document's answer).
 /// @param screen The screen.
 /// @param window Its window.
 /// @param step The step.
@@ -47,7 +47,7 @@ bool runStep(affresco::Screen& screen, affresco::Window& window, const affresco:
 
 } // namespace
 
-/// @brief libFuzzer's entry point: runs the input's screen and steps, every update held to a full pass.
+/// libFuzzer's entry point: runs the input's screen and steps, every update held to a full pass.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

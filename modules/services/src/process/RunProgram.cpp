@@ -1,5 +1,5 @@
 /// @file
-/// @brief runProgram() (affresco/services/Program.hpp), on ChildProcess.
+/// runProgram() (affresco/services/Program.hpp), on ChildProcess.
 
 #include "process/Process.hpp"
 
@@ -18,7 +18,7 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Reads what a child writes until it closes its output, it is ended, or the output passes a limit.
+/// Reads what a child writes until it closes its output, it is ended, or the output passes a limit.
 /// @param child The child.
 /// @param output Receives what it wrote.
 /// @param maxOutput Bytes of output, at most.

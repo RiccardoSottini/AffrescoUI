@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Connections: requests built from their declarations, WebSocket messages and actions, previews
+/// format::Connections: requests built from their declarations, WebSocket messages and actions, previews
 /// answered from mocks.
 
 #include "Connections.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Percent-encodes a text for a URL path segment or a query (RFC 3986: only unreserved characters stay).
+/// Percent-encodes a text for a URL path segment or a query (RFC 3986: only unreserved characters stay).
 /// @param text The text.
 /// @return It, encoded.
 std::string encode(std::string_view text) {
@@ -39,7 +39,7 @@ std::string encode(std::string_view text) {
 	return out;
 }
 
-/// @brief A scalar as text for a URL: a string as it is, a number or a boolean written out, a list or an object as
+/// A scalar as text for a URL: a string as it is, a number or a boolean written out, a list or an object as
 /// JSON.
 /// @param value The value.
 /// @return The text.
@@ -47,7 +47,7 @@ std::string text(const json& value) {
 	return value.is_string() ? value.get<std::string>() : value.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-/// @brief Evaluates a declared value with the call's arguments as its only variables: a declaration can't read the
+/// Evaluates a declared value with the call's arguments as its only variables: a declaration can't read the
 /// state, so what leaves the machine is only what a step passed in `with`.
 /// @param value The value ("{{project}}", or an object holding templates).
 /// @param with The arguments.
@@ -62,7 +62,7 @@ json evaluateWith(const json& value, const json& with, const std::string& at) {
 	return evaluate(value, context, at);
 }
 
-/// @brief Fills a path's `{name}` placeholders with the arguments, each one path segment ("a/b" becomes "a%2Fb", and
+/// Fills a path's `{name}` placeholders with the arguments, each one path segment ("a/b" becomes "a%2Fb", and
 /// "." or ".." can't climb).
 /// @param path The declared path.
 /// @param with The arguments.
@@ -88,7 +88,7 @@ std::string expandPath(const std::string& path, const json& with, const std::str
 	return out;
 }
 
-/// @brief Writes an object as `name=value&...`, skipping null values.
+/// Writes an object as `name=value&...`, skipping null values.
 /// @param values The object.
 /// @return The text.
 std::string formEncode(const json& values) {
@@ -101,7 +101,7 @@ std::string formEncode(const json& values) {
 	return out;
 }
 
-/// @brief Reads a body: JSON if it is, else its text; empty is null.
+/// Reads a body: JSON if it is, else its text; empty is null.
 /// @param body The body.
 /// @return The value.
 json parseBody(const std::string& body) {
@@ -115,7 +115,7 @@ json parseBody(const std::string& body) {
 	}
 }
 
-/// @brief The part of a response a declaration's "result" names, or the whole of it.
+/// The part of a response a declaration's "result" names, or the whole of it.
 /// @param body The response body.
 /// @param result The pointer, or none.
 /// @return The result (null if the body has no such part).
@@ -128,7 +128,7 @@ json pick(json body, const std::optional<json::json_pointer>& result) {
 	}
 }
 
-/// @brief Whether a message's type can name an action: 1 to 64 letters, digits, '_' or '-'.
+/// Whether a message's type can name an action: 1 to 64 letters, digits, '_' or '-'.
 /// @param type The type.
 /// @return Whether it can.
 bool actionType(const std::string& type) {
@@ -139,7 +139,7 @@ bool actionType(const std::string& type) {
 	});
 }
 
-/// @brief Reads a message received on a socket, if it names an action.
+/// Reads a message received on a socket, if it names an action.
 /// @param text The message.
 /// @return It, when it is a JSON object whose "type" can name an action other than "open", "closed" and "error";
 /// else nothing.
@@ -239,7 +239,7 @@ void Connections::authChanged() {
 	}
 }
 
-/// @brief services::Services::method(): a connection's method, as its declaration gives it.
+/// services::Services::method(): a connection's method, as its declaration gives it.
 /// @param service The connection's name.
 /// @param name The method's name.
 /// @return The method, or nullptr for an unknown connection or method.
@@ -250,7 +250,7 @@ const services::MethodSpec* Connections::method(std::string_view service, std::s
 	return found == live->second.methods.end() ? nullptr : &found->second;
 }
 
-/// @brief services::Services::invoke(): starts a request on a connection.
+/// services::Services::invoke(): starts a request on a connection.
 /// @param service The connection's name.
 /// @param name The method's name.
 /// @param call Where the result goes.
@@ -260,7 +260,7 @@ std::optional<std::string> Connections::invoke(std::string_view service, std::st
 	return start(service, name, call, false);
 }
 
-/// @brief services::Services::subscribe(): listens to a connection's stream.
+/// services::Services::subscribe(): listens to a connection's stream.
 /// @param service The connection's name.
 /// @param name The stream's name.
 /// @param call Where its messages go.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief affrescoui_server: the document server, headless (apps/server/README.md).
+/// affrescoui_server: the document server, headless (apps/server/README.md).
 ///
 ///   affrescoui_server --folder DIR [--listen 127.0.0.1:7420] [--allow-remote] [--origin URL]...
 ///                     [--introspect URL --client FILE --people FILE | --userinfo URL --people FILE]
@@ -32,10 +32,10 @@
 
 namespace {
 
-/// @brief The main thread's queue: tasks posted from any thread run in order on the thread that calls run().
+/// The main thread's queue: tasks posted from any thread run in order on the thread that calls run().
 class MainLoop final : public affresco::Executor {
 public:
-	/// @brief Queues a task.
+	/// Queues a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		{
@@ -44,7 +44,7 @@ public:
 		}
 		ready_.notify_one();
 	}
-	/// @brief Runs tasks until stop().
+	/// Runs tasks until stop().
 	void run() {
 		for(;;) {
 			std::function<void()> task;
@@ -58,7 +58,7 @@ public:
 			task();
 		}
 	}
-	/// @brief Makes run() return.
+	/// Makes run() return.
 	void stop() {
 		{
 			const std::scoped_lock lock(mutex_);
@@ -74,7 +74,7 @@ private:
 	bool stopped_ = false;                     ///< See stop().
 };
 
-/// @brief The command line.
+/// The command line.
 struct Options {
 	std::filesystem::path folder;              ///< --folder.
 	std::string listen = "127.0.0.1:7420";     ///< --listen.
@@ -86,7 +86,7 @@ struct Options {
 	affresco::net::PeerServerOptions server;   ///< --allow-remote, --origin.
 };
 
-/// @brief Sets the option a flag that takes a value names.
+/// Sets the option a flag that takes a value names.
 /// @param options The options.
 /// @param flag The flag, as "--folder".
 /// @param value Its value.
@@ -104,7 +104,7 @@ bool setValue(Options& options, const std::string& flag, const std::string& valu
 	return true;
 }
 
-/// @brief Reads the command line.
+/// Reads the command line.
 /// @param arguments The arguments, without the program's name.
 /// @return The options, or std::nullopt after printing the usage.
 std::optional<Options> parse(const std::vector<std::string>& arguments) {
@@ -128,13 +128,13 @@ std::optional<Options> parse(const std::vector<std::string>& arguments) {
 	return std::nullopt;
 }
 
-/// @brief Who checks the tokens: the token file, a provider, or both.
+/// Who checks the tokens: the token file, a provider, or both.
 struct Verifiers {
 	std::shared_ptr<affresco::server::TokenFile> tokens{};          ///< The token file; null if there is none.
 	std::shared_ptr<affresco::server::UserInfoVerifier> userinfo{}; ///< The provider; null if there is none.
 };
 
-/// @brief Makes the verifiers the options ask for: the token file (always, unless people sign in with a provider and
+/// Makes the verifiers the options ask for: the token file (always, unless people sign in with a provider and
 /// there is none), and the provider's, through introspection or userinfo.
 /// @param options The options.
 /// @return Them.
@@ -157,7 +157,7 @@ Verifiers makeVerifiers(const Options& options) {
 	return {tokens, userinfo};
 }
 
-/// @brief Stops a loop on SIGINT or SIGTERM (POSIX; the main thread has them blocked, so they come to sigwait).
+/// Stops a loop on SIGINT or SIGTERM (POSIX; the main thread has them blocked, so they come to sigwait).
 /// @param loop The loop.
 /// @return The thread waiting for them, to keep while the loop runs; none on Windows, where the process is ended.
 std::jthread waitForSignals(MainLoop& loop) {
@@ -177,7 +177,7 @@ std::jthread waitForSignals(MainLoop& loop) {
 #endif
 }
 
-/// @brief Serves until SIGINT or SIGTERM (POSIX), or until the process is ended (Windows).
+/// Serves until SIGINT or SIGTERM (POSIX), or until the process is ended (Windows).
 /// @param options The options.
 /// @return The exit status.
 int serve(const Options& options) {
@@ -206,7 +206,7 @@ int serve(const Options& options) {
 
 } // namespace
 
-/// @brief Serves the documents, or adds a token.
+/// Serves the documents, or adds a token.
 /// @param argc The argument count.
 /// @param argv The arguments.
 /// @return The exit status.

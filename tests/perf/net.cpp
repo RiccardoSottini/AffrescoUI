@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "net" workloads: a burst of small masked WebSocket frames, as a peer sends them, read by the server's
+/// The "net" workloads: a burst of small masked WebSocket frames, as a peer sends them, read by the server's
 /// frame reader from one buffer: 10,000 frames and 400,000. Reading is linear in the bytes, so the larger burst takes
 /// about forty times the smaller one, not the square of it. No window, no socket.
 
@@ -18,12 +18,12 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief A burst of frames and the reader's count of what it read.
+/// A burst of frames and the reader's count of what it read.
 struct Burst {
 	std::string bytes{};    ///< The frames, one after another.
 	std::size_t frames = 0; ///< How many.
 
-	/// @brief Encodes the frames: each a masked text frame "hi", as a client sends it.
+	/// Encodes the frames: each a masked text frame "hi", as a client sends it.
 	/// @param count How many.
 	explicit Burst(std::size_t count) : frames(count) {
 		const std::string frame = net::encodeFrame(net::Opcode::Text, "hi", std::array<std::uint8_t, 4>{1, 2, 3, 4});
@@ -31,7 +31,7 @@ struct Burst {
 		for(std::size_t i = 0; i < count; ++i) bytes += frame;
 	}
 
-	/// @brief Feeds the whole burst to a server-side reader and reads every frame.
+	/// Feeds the whole burst to a server-side reader and reads every frame.
 	/// @throws std::runtime_error If it reads another number of messages.
 	void read() const {
 		net::FrameReader reader(true, std::size_t{1} << 20);

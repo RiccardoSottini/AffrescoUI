@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes what the affrescoui tool reads from a screen file (tools/affrescoui), which people, agents and CI run
+/// Fuzzes what the affrescoui tool reads from a screen file (tools/affrescoui), which people, agents and CI run
 /// on files nobody reviewed: the text reader and printer behind `fmt` and `ids`, the places `ids` writes ids at, and
 /// the schema check behind `check`.
 ///
@@ -26,7 +26,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief The screen format's schema, read once from AFFRESCOUI_FUZZ_SCHEMA (CMakeLists.txt), as `check` builds it in.
+/// The screen format's schema, read once from AFFRESCOUI_FUZZ_SCHEMA (CMakeLists.txt), as `check` builds it in.
 /// @return The schema, ready to check with.
 affresco::cli::Schema& screenSchema() {
 	static affresco::cli::Schema schema = [] {
@@ -39,7 +39,7 @@ affresco::cli::Schema& screenSchema() {
 	return schema;
 }
 
-/// @brief Finds, in the text tree, each node `ids` would name, as the command does before it writes the ids.
+/// Finds, in the text tree, each node `ids` would name, as the command does before it writes the ids.
 /// @param tree The text tree.
 /// @param document The same document, as the library reads it.
 /// @return Whether the namer named them (else it threw what `ids` reports as a failure).
@@ -57,7 +57,7 @@ bool findNamedNodes(affresco::cli::TextValue& tree, json document) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

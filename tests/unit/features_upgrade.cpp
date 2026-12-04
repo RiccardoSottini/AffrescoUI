@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a feature's lifecycle through the `features` service: an upgrade keeps what was edited in
+/// Unit tests for a feature's lifecycle through the `features` service: an upgrade keeps what was edited in
 /// place (a three-way merge whose conflicts it lists), drops edits only in a proposal that names them when the base
 /// release is gone, refuses as before, and `remove`, `enable`, `disable` and `status`; and a proof from the service
 /// on a program's source. Each upgrade runs on a JSON feature and on a feature written as a program, from catalogues
@@ -33,7 +33,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief One kind of feature the upgrades run on: its host, its first release, and the parts the tests change.
+/// One kind of feature the upgrades run on: its host, its first release, and the parts the tests change.
 struct Variant {
 	std::string label;          ///< For the report.
 	json host;                  ///< The app it installs into.
@@ -48,7 +48,7 @@ struct Variant {
 	json removableLocal;        ///< The person's value there.
 };
 
-/// @brief Forge's word count package, unsigned, with a style nothing uses (a part a release can remove).
+/// Forge's word count package, unsigned, with a style nothing uses (a part a release can remove).
 /// @return Its manifest.
 json jsonFeature() {
 	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/forge/json/features/word-count/feature.json");
@@ -59,7 +59,7 @@ json jsonFeature() {
 	return manifest;
 }
 
-/// @brief A JSON app with the status bar and the export the word count needs.
+/// A JSON app with the status bar and the export the word count needs.
 /// @return The document.
 json jsonHost() {
 	return json::parse(R"json({
@@ -74,7 +74,7 @@ json jsonHost() {
 	})json");
 }
 
-/// @brief The word count written as a program: its state, a computed value, three views and a part.
+/// The word count written as a program: its state, a computed value, three views and a part.
 /// @return Its manifest.
 json programFeature() {
 	const json definitions = {
@@ -97,7 +97,7 @@ json programFeature() {
 	        {"provides", {{"program", {{"feature.lisp", definitions}}}}}};
 }
 
-/// @brief An app written as a program, with the status bar point and the export the word count needs.
+/// An app written as a program, with the status bar point and the export the word count needs.
 /// @return Its source.
 json programHost() {
 	return json::parse(R"json({
@@ -113,7 +113,7 @@ json programHost() {
 	})json");
 }
 
-/// @brief The two kinds of feature.
+/// The two kinds of feature.
 /// @return A JSON feature in a JSON app, and a feature with a program in a program.
 std::vector<Variant> variants() {
 	constexpr std::string_view program = "/provides/program/feature.lisp/";
@@ -130,7 +130,7 @@ std::vector<Variant> variants() {
 		 R"((defview wordCount-badge "A badge, here." [] `(label#wordCount-badge :text "!")))"}};
 }
 
-/// @brief A later release of a manifest, with changes.
+/// A later release of a manifest, with changes.
 /// @param manifest The manifest.
 /// @param changes `{pointer: value}`; a null value removes it.
 /// @return Release 1.1.0.
@@ -144,13 +144,13 @@ json released(json manifest, const json& changes) {
 	return manifest;
 }
 
-/// @brief An executor whose tasks the test runs by hand.
+/// An executor whose tasks the test runs by hand.
 class QueuedExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task.
+	/// Queues a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override { tasks_.push_back(std::move(task)); }
-	/// @brief Runs every task queued, and those they queue.
+	/// Runs every task queued, and those they queue.
 	void run() {
 		while(!tasks_.empty()) {
 			const std::function<void()> task = std::move(tasks_.front());
@@ -163,30 +163,30 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< The tasks, in order.
 };
 
-/// @brief How a call to the service ended.
+/// How a call to the service ended.
 struct Answer {
 	json result;         ///< What it finished with, or null.
 	std::string code;    ///< Why it failed ("refused", "rejected"), or "".
 	std::string message; ///< The failure's message.
 };
 
-/// @brief A call the test reads.
+/// A call the test reads.
 class RecordedCall final : public affresco::services::Call {
 public:
-	/// @brief A call with arguments.
+	/// A call with arguments.
 	/// @param arguments Its `with`.
 	explicit RecordedCall(json arguments) : arguments_(std::move(arguments)) {}
 	/// @copydoc affresco::services::Call::arguments
 	const json& arguments() const noexcept override { return arguments_; }
 	/// @copydoc affresco::services::Call::stopToken
 	std::stop_token stopToken() const noexcept override { return {}; }
-	/// @brief Ignores progress.
+	/// Ignores progress.
 	void progress(json /*progress*/) override {}
-	/// @brief Ignores a stream's events.
+	/// Ignores a stream's events.
 	void event(json /*event*/) override {}
 	/// @copydoc affresco::services::Call::finish
 	void finish(json result) override { answer.result = std::move(result); }
-	/// @brief Keeps the error's code and message in #answer. @param code A short code. @param message For people.
+	/// Keeps the error's code and message in #answer. @param code A short code. @param message For people.
 	void fail(std::string code, std::string message, json /*data*/) override {
 		answer.code = std::move(code);
 		answer.message = std::move(message);
@@ -198,7 +198,7 @@ private:
 	json arguments_; ///< See the constructor.
 };
 
-/// @brief A host with a signed catalogue of the feature, the feature installed from it.
+/// A host with a signed catalogue of the feature, the feature installed from it.
 struct Installed {
 	SigningKey key = SigningKey::generate();               ///< The publisher.
 	Catalog catalog;                                       ///< Its catalogue.
@@ -206,7 +206,7 @@ struct Installed {
 	format::Rules rules;                                   ///< The document rules.
 	std::unique_ptr<affresco::vcs::Repository> repository; ///< The document.
 
-	/// @brief Installs a feature's first release.
+	/// Installs a feature's first release.
 	/// @param variant The kind of feature.
 	explicit Installed(const Variant& variant) {
 		catalog.add(variant.release, key);
@@ -218,14 +218,14 @@ struct Installed {
 		REQUIRE(installed.result["status"] == "applied");
 	}
 
-	/// @brief Publishes another release.
+	/// Publishes another release.
 	/// @param manifest Its manifest.
 	void publish(const json& manifest) {
 		catalog.add(manifest, key);
 		features.addCatalog(catalog.publish(key));
 	}
 
-	/// @brief Edits the installed record in place, as a person in the studio would.
+	/// Edits the installed record in place, as a person in the studio would.
 	/// @param pointer A pointer inside the record.
 	/// @param value Its new value.
 	void edit(const std::string& pointer, const json& value) const {
@@ -234,7 +234,7 @@ struct Installed {
 		REQUIRE_MESSAGE(result.status == RevisionStatus::Applied, result.error);
 	}
 
-	/// @brief The installed record.
+	/// The installed record.
 	/// @return It, or null.
 	[[nodiscard]] json record() const {
 		const json& document = repository->sourceDocument();
@@ -243,7 +243,7 @@ struct Installed {
 				   : json();
 	}
 
-	/// @brief Calls a method of the `features` service and runs what it queues.
+	/// Calls a method of the `features` service and runs what it queues.
 	/// @param method The method.
 	/// @param arguments Its arguments.
 	/// @return How it ended.
@@ -263,18 +263,18 @@ struct Installed {
 		return recorded->answer;
 	}
 
-	/// @brief Upgrades the feature through the service.
+	/// Upgrades the feature through the service.
 	/// @return How it ended.
 	[[nodiscard]] Answer upgrade() const { return call("upgrade", {{"name", "wordCount"}}); }
 
-	/// @brief Undoes the last commit on main.
+	/// Undoes the last commit on main.
 	void undo() const {
 		const affresco::RevisionResult result = repository->submit(repository->revertRevision("HEAD", "studio"));
 		REQUIRE_MESSAGE(result.status == RevisionStatus::Applied, result.error);
 	}
 };
 
-/// @brief A value at a pointer inside a record.
+/// A value at a pointer inside a record.
 /// @param record The record.
 /// @param pointer The pointer.
 /// @return It, or null.
@@ -283,7 +283,7 @@ json at(const json& record, const std::string& pointer) {
 	return record.contains(path) ? record[path] : json();
 }
 
-/// @brief The last commit's message.
+/// The last commit's message.
 /// @param installed The host.
 /// @return It.
 std::string lastMessage(const Installed& installed) { return installed.repository->log().back().message; }

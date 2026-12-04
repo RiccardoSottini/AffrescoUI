@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the live protocol's "getPicks" and "getSource" (channel::Session): the answers carry what
+/// Unit tests for the live protocol's "getPicks" and "getSource" (channel::Session): the answers carry what
 /// the host's callbacks give, a host without them refuses, a malformed "at" is refused before the host is asked, and a
 /// peer whose reads are limited is refused both.
 
@@ -18,14 +18,14 @@ using affresco::test::MemoryChannel;
 
 namespace {
 
-/// @brief A screen under version control, and a peer connected to it.
+/// A screen under version control, and a peer connected to it.
 struct Peer {
 	affresco::format::Rules rules;                                                  ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
 	MemoryChannel channel;                                                          ///< What the peer receives.
 };
 
-/// @brief A pick record as the engine makes one.
+/// A pick record as the engine makes one.
 /// @return The record.
 json pickRecord() {
 	return {{"id", "pick-3"},
@@ -39,7 +39,7 @@ json pickRecord() {
 	        {"source", {{"address", "#cardTitle"}, {"file", "board.json"}, {"shared", false}}}};
 }
 
-/// @brief Sends one message and gives its answer.
+/// Sends one message and gives its answer.
 /// @param channel The peer's channel.
 /// @param message The message, as JSON text.
 /// @return The last message the peer received.
@@ -49,7 +49,7 @@ json answerTo(MemoryChannel& channel, const std::string& message) {
 	return channel.sent.back();
 }
 
-/// @brief Tells whether an answer is a rejection whose error says @p text.
+/// Tells whether an answer is a rejection whose error says @p text.
 /// @param answer The answer.
 /// @param text Part of the error.
 /// @return true if it is.

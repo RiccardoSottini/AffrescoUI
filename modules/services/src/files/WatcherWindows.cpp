@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Windows watch backend: ReadDirectoryChangesW over the whole tree, overlapped, on a thread of its own
+/// The Windows watch backend: ReadDirectoryChangesW over the whole tree, overlapped, on a thread of its own
 /// that an event wakes to stop. A lost buffer is a rescan.
 
 #include "files/Watcher.hpp"
@@ -17,13 +17,13 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief A handle, closed when it goes.
+/// A handle, closed when it goes.
 struct Handle {
 	HANDLE value = nullptr; ///< The handle, or nullptr.
-	/// @brief Takes a handle.
+	/// Takes a handle.
 	/// @param handle It (INVALID_HANDLE_VALUE counts as none).
 	explicit Handle(HANDLE handle) noexcept : value(handle == INVALID_HANDLE_VALUE ? nullptr : handle) {}
-	/// @brief Closes it.
+	/// Closes it.
 	~Handle() {
 		if(value) CloseHandle(value);
 	}
@@ -33,14 +33,14 @@ struct Handle {
 	Handle& operator=(Handle&&) = delete;
 };
 
-/// @brief The changes watched under the root: names, sizes, writes and creations.
+/// The changes watched under the root: names, sizes, writes and creations.
 constexpr DWORD watchedChanges = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE |
                                  FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_CREATION;
 
-/// @brief The root opened for listing, and the thread that reads its changes.
+/// The root opened for listing, and the thread that reads its changes.
 class DirectoryChangesBackend final : public WatchBackend {
 public:
-	/// @brief Opens the root and starts reading.
+	/// Opens the root and starts reading.
 	/// @param root The folder.
 	/// @param sink Where changes go.
 	/// @throws std::runtime_error If the folder can't be opened.
@@ -53,7 +53,7 @@ public:
 		if(!folder_.value || !done_.value || !stop_.value) throw std::runtime_error("the folder can't be watched");
 		thread_ = std::jthread([this] { read(); });
 	}
-	/// @brief Wakes the thread and joins it.
+	/// Wakes the thread and joins it.
 	~DirectoryChangesBackend() override {
 		SetEvent(stop_.value);
 		if(thread_.joinable()) thread_.join();
@@ -64,7 +64,7 @@ public:
 	DirectoryChangesBackend& operator=(DirectoryChangesBackend&&) = delete;
 
 private:
-	/// @brief Reads changes until stopped.
+	/// Reads changes until stopped.
 	void read() {
 		std::vector<DWORD> buffer(16 * 1024); // 64 KiB, DWORD-aligned as ReadDirectoryChangesW wants
 		const DWORD size = static_cast<DWORD>(buffer.size() * sizeof(DWORD));
@@ -90,7 +90,7 @@ private:
 			else handle(reinterpret_cast<const char*>(buffer.data()), bytes);
 		}
 	}
-	/// @brief Handles a buffer of FILE_NOTIFY_INFORMATION records.
+	/// Handles a buffer of FILE_NOTIFY_INFORMATION records.
 	/// @param bytes The records.
 	/// @param length Their size.
 	void handle(const char* bytes, DWORD length) {

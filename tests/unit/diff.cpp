@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for core's TextDiff: the scripts it finds cover both texts, are as short as possible (checked
+/// Unit tests for core's TextDiff: the scripts it finds cover both texts, are as short as possible (checked
 /// against a dynamic-programming longest common subsequence on small random sequences), keep their shape, and stay
 /// correct when the cost limits cut the search short.
 
@@ -20,12 +20,12 @@ using affresco::DiffLimits;
 using affresco::diffLines;
 using affresco::diffSequences;
 using affresco::splitLines;
-/// @brief What an edit does: keeps, inserts or deletes.
+/// What an edit does: keeps, inserts or deletes.
 using Kind = affresco::DiffEdit::Kind;
 
 namespace {
 
-/// @brief Checks that a script is well formed for two sequences and rebuilds both from it.
+/// Checks that a script is well formed for two sequences and rebuilds both from it.
 /// @param edits The script.
 /// @param a The original.
 /// @param b The modified sequence.
@@ -55,7 +55,7 @@ std::size_t checkScript(const std::vector<DiffEdit>& edits, const std::vector<st
 	return kept;
 }
 
-/// @brief The length of the longest common subsequence, by dynamic programming.
+/// The length of the longest common subsequence, by dynamic programming.
 /// @param a One sequence.
 /// @param b The other.
 std::size_t longestCommon(const std::vector<std::uint32_t>& a, const std::vector<std::uint32_t>& b) {
@@ -68,7 +68,7 @@ std::size_t longestCommon(const std::vector<std::uint32_t>& a, const std::vector
 	return row[0];
 }
 
-/// @brief A random sequence over a small alphabet, so that it shares much with another.
+/// A random sequence over a small alphabet, so that it shares much with another.
 /// @param random The generator.
 /// @param length Its length.
 /// @param alphabet How many different elements.

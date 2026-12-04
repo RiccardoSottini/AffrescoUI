@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's caret styles: a thin bar before the character, a box over it, or a bar under it.
+/// TextEditor's caret styles: a thin bar before the character, a box over it, or a bar under it.
 
 #include "affresco/render/TextEditor.hpp"
 

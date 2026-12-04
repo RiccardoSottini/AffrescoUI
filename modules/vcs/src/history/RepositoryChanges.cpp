@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository's log and change sets: exporting a range of commits, and checking, trying and importing
+/// vcs::Repository's log and change sets: exporting a range of commits, and checking, trying and importing
 /// change sets (VERSION_CONTROL.md, "Change sets: customisations as plugins").
 
 #include "affresco/vcs/Repository.hpp"
@@ -16,7 +16,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief A change set as the current format writes it: a version 1 one's patches upgraded (DocumentRules::
+/// A change set as the current format writes it: a version 1 one's patches upgraded (DocumentRules::
 /// upgradeRevision()), a current one as it is.
 /// @param rules The format's rules.
 /// @param changes The change set, checked.
@@ -31,7 +31,7 @@ json currentChanges(const DocumentRules& rules, const json& changes) {
 	return current;
 }
 
-/// @brief Replays a commit's operations on the state on a scratch document holding only a state: "set" as "add", and
+/// Replays a commit's operations on the state on a scratch document holding only a state: "set" as "add", and
 /// an operation that doesn't apply there (one the history made on another state than the base's) left out.
 /// @param scratch {"state": ...}, changed in place.
 /// @param patch The commit's operations, as submitted.
@@ -50,7 +50,7 @@ void replayOnState(json& scratch, const json& patch) {
 	}
 }
 
-/// @brief The members of an object whose keys another object hasn't.
+/// The members of an object whose keys another object hasn't.
 /// @param value The object (anything else has none).
 /// @param other The other (anything else has no key).
 /// @return Them, as an object.
@@ -62,7 +62,7 @@ json keysNotIn(const json& value, const json& other) {
 	return result;
 }
 
-/// @brief The keys of an object that another object hasn't.
+/// The keys of an object that another object hasn't.
 /// @param value The object.
 /// @param other The other.
 /// @return Them, as a list.

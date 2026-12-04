@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for detail::ScreenCommands, the screen's commands as tools, over a fake run control: the order of
+/// Unit tests for detail::ScreenCommands, the screen's commands as tools, over a fake run control: the order of
 /// a run's checks, the reviewers' decisions, the person's question, undo, and what a limited reader is shown. The run
 /// control's own rules are tested through the real stack in command_e2e.cpp.
 
@@ -34,7 +34,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A run control that records what it was asked, judges as a test says, and lists what a test gives it.
+/// A run control that records what it was asked, judges as a test says, and lists what a test gives it.
 class FakeRunControl final : public affresco::RunControl {
 public:
 	affresco::RunJudgement judgement = {affresco::RunVerdict::Allow, ""}; ///< What judge() gives.
@@ -44,19 +44,19 @@ public:
 	std::vector<RunRecord> kept = {};                                     ///< What runs() gives.
 	int begun = 0;                                                        ///< The last run begun.
 
-	/// @brief The test's judgement.
+	/// The test's judgement.
 	/// @return judgement.
 	[[nodiscard]] affresco::RunJudgement judge(std::string_view /*author*/, std::string_view /*command*/,
 	                                           const affresco::CommandReach& /*reach*/) const override {
 		return judgement;
 	}
-	/// @brief Begins the next run.
+	/// Begins the next run.
 	/// @return Its number.
 	Begun begin(std::string_view /*author*/, std::string_view /*command*/, const json& /*arguments*/,
 	            std::string_view /*title*/, affresco::RunVerdict /*verdict*/, std::string_view /*reason*/) override {
 		return {++begun, ""};
 	}
-	/// @brief Records the call and tells who listens.
+	/// Records the call and tells who listens.
 	/// @param run The run.
 	/// @param reviewer Who allows it.
 	/// @return std::nullopt.
@@ -66,7 +66,7 @@ public:
 		onDecision({run, true, std::string(reviewer), ""});
 		return std::nullopt;
 	}
-	/// @brief Records the call and tells who listens.
+	/// Records the call and tells who listens.
 	/// @param run The run.
 	/// @param reason Why.
 	/// @return std::nullopt.
@@ -75,25 +75,25 @@ public:
 		onDecision({run, false, "", std::string(reason)});
 		return std::nullopt;
 	}
-	/// @brief Records the call.
+	/// Records the call.
 	/// @param run The run.
 	/// @param state How it ended.
 	void finish(int run, RunState state, std::string_view /*reason*/, std::size_t /*changes*/,
 	            std::vector<std::string> /*errors*/, affresco::Undoable /*undoable*/) override {
 		finished.emplace_back(run, state);
 	}
-	/// @brief What the test gave.
+	/// What the test gave.
 	/// @return kept.
 	[[nodiscard]] std::vector<RunRecord> runs() const override { return kept; }
-	/// @brief No grants.
+	/// No grants.
 	/// @return Nothing.
 	[[nodiscard]] std::vector<affresco::Grant> grants() const override { return {}; }
-	/// @brief Revokes nothing.
+	/// Revokes nothing.
 	/// @return false.
 	bool revoke(std::string_view /*rule*/) override { return false; }
-	/// @brief Expires nothing.
+	/// Expires nothing.
 	void expire(std::int64_t /*now*/) override {}
-	/// @brief Refuses nothing.
+	/// Refuses nothing.
 	/// @return std::nullopt.
 	[[nodiscard]] std::optional<std::string> stateDenial(std::string_view /*author*/, const json& /*before*/,
 	                                                     const json& /*after*/) const override {
@@ -101,7 +101,7 @@ public:
 	}
 };
 
-/// @brief The test screen, whose agent reads only the count.
+/// The test screen, whose agent reads only the count.
 /// @return The document.
 json limitedScreen() {
 	json document = affresco::test::permissionsScreen();
@@ -109,7 +109,7 @@ json limitedScreen() {
 	return document;
 }
 
-/// @brief The test screen with a command, "bump", that adds one to the count.
+/// The test screen with a command, "bump", that adds one to the count.
 /// @return The document.
 json bumpScreen() {
 	json document = limitedScreen();
@@ -118,7 +118,7 @@ json bumpScreen() {
 	return document;
 }
 
-/// @brief A button of the window's question, by its name.
+/// A button of the window's question, by its name.
 /// @param panel Where to look.
 /// @param name The name.
 /// @return It, or nullptr.
@@ -130,7 +130,7 @@ affresco::Panel* questionButton(affresco::Panel* panel, std::string_view name) {
 	return nullptr;
 }
 
-/// @brief A run of the agent's, kept by the run control.
+/// A run of the agent's, kept by the run control.
 /// @param id Its number.
 /// @param author Its runner.
 /// @param state Where it is.
@@ -146,7 +146,7 @@ RunRecord record(int id, std::string author, RunState state) {
 	return run;
 }
 
-/// @brief A screen's runtime, pictures and commands, built in a headless window or not.
+/// A screen's runtime, pictures and commands, built in a headless window or not.
 struct Fixture {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the runtime.
@@ -158,18 +158,18 @@ struct Fixture {
 	affresco::detail::ScreenCommands commands{runtime, control, repository, images};  ///< Under test.
 	std::vector<json> answers;                                                        ///< What run() answered.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param build Whether to build the screen in the window.
 	/// @param document The screen.
 	explicit Fixture(bool build = true, json document = limitedScreen()) : repository(rules, std::move(document)) {
 		if(build) runtime.build(*window);
 	}
 
-	/// @brief The count in the runtime's state.
+	/// The count in the runtime's state.
 	/// @return It.
 	[[nodiscard]] int count() const { return repository.state().at("count").get<int>(); }
 
-	/// @brief Clicks a button of the window's question with the person's own mouse, once shown long enough.
+	/// Clicks a button of the window's question with the person's own mouse, once shown long enough.
 	/// @param name The button's name.
 	void press(std::string_view name) {
 		clock.advance(600.0);
@@ -184,7 +184,7 @@ struct Fixture {
 		window->render();
 	}
 
-	/// @brief Runs a command as @p author.
+	/// Runs a command as @p author.
 	/// @param author The runner.
 	/// @param message The runCommand, as the session checked it.
 	/// @return The first answer.

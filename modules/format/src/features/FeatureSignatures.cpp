@@ -1,5 +1,5 @@
 /// @file
-/// @brief Signatures of feature packages and catalogues: base64url, canonical JSON (RFC 8785), Ed25519 and SHA-512
+/// Signatures of feature packages and catalogues: base64url, canonical JSON (RFC 8785), Ed25519 and SHA-512
 /// with Monocypher.
 
 #include "FeatureSignatures.hpp"
@@ -19,10 +19,10 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The base64url alphabet.
+/// The base64url alphabet.
 constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-/// @brief A base64url character's value.
+/// A base64url character's value.
 /// @param c The character.
 /// @return Its value (0 to 63), or -1 if it isn't one.
 int sextet(char c) noexcept {
@@ -34,7 +34,7 @@ int sextet(char c) noexcept {
 	return -1;
 }
 
-/// @brief Writes a string as RFC 8785 does: only `"`, `\` and the control characters are escaped, the short forms
+/// Writes a string as RFC 8785 does: only `"`, `\` and the control characters are escaped, the short forms
 /// where JSON has them, else `\\u00xx` in lower case.
 /// @param text The string (valid UTF-8: the parser checked it).
 /// @param out Receives it, quoted.
@@ -77,7 +77,7 @@ void writeString(const std::string& text, std::string& out) {
 	out += '"';
 }
 
-/// @brief Writes a positive number's shortest digits where ECMAScript puts them (RFC 8785, section 3.2.2.3).
+/// Writes a positive number's shortest digits where ECMAScript puts them (RFC 8785, section 3.2.2.3).
 /// @param digits The digits, the first not zero.
 /// @param n Where the point goes: the value is 0.digits × 10^n.
 /// @param out Receives them.
@@ -102,7 +102,7 @@ void writeDigits(const std::string& digits, int n, std::string& out) {
 	}
 }
 
-/// @brief Writes a number as ECMAScript's Number.prototype.toString() does (RFC 8785, section 3.2.2.3): the shortest
+/// Writes a number as ECMAScript's Number.prototype.toString() does (RFC 8785, section 3.2.2.3): the shortest
 /// digits that read back as the same double, in plain notation from 1e-6 to below 1e21, else with an exponent.
 /// @param number The number.
 /// @param out Receives it.
@@ -130,7 +130,7 @@ void writeNumber(double number, std::string& out) {
 	writeDigits(digits, exponent + 1, out); // the value is 0.digits × 10^(exponent + 1)
 }
 
-/// @brief A string's UTF-16 code units, which RFC 8785 sorts names by (UTF-8's byte order differs for characters
+/// A string's UTF-16 code units, which RFC 8785 sorts names by (UTF-8's byte order differs for characters
 /// beyond U+FFFF).
 /// @param text Valid UTF-8.
 /// @return Its code units.
@@ -156,7 +156,7 @@ std::u16string utf16(const std::string& text) {
 
 void writeCanonical(const json& value, std::string& out); // below: an object's members are values too
 
-/// @brief Writes an object in canonical form: its members sorted by their names' UTF-16 code units.
+/// Writes an object in canonical form: its members sorted by their names' UTF-16 code units.
 /// @param value The object (its depth is bounded: it was parsed with parseUntrusted()).
 /// @param out Receives it.
 void writeObject(const json& value, std::string& out) {
@@ -173,7 +173,7 @@ void writeObject(const json& value, std::string& out) {
 	out += '}';
 }
 
-/// @brief Writes a value in canonical form.
+/// Writes a value in canonical form.
 /// @param value The value (its depth is bounded: it was parsed with parseUntrusted()).
 /// @param out Receives it.
 void writeCanonical(const json& value, std::string& out) {
@@ -206,7 +206,7 @@ void writeCanonical(const json& value, std::string& out) {
 	}
 }
 
-/// @brief What a signature covers: the canonical form of a document without its "signature".
+/// What a signature covers: the canonical form of a document without its "signature".
 /// @param document The document, an object.
 /// @return The bytes.
 std::string signedBytes(json document) {
@@ -214,19 +214,19 @@ std::string signedBytes(json document) {
 	return canonicalJson(document);
 }
 
-/// @brief A byte view of text, for Monocypher.
+/// A byte view of text, for Monocypher.
 /// @param text The text.
 /// @return Its bytes.
 const std::uint8_t* bytesOf(std::string_view text) noexcept {
 	return reinterpret_cast<const std::uint8_t*>(text.data()); // NOLINT(*-reinterpret-cast): char to byte
 }
 
-/// @brief The order of Ed25519's prime subgroup, L = 2^252 + 27742317777372353535851937790883648493, little-endian.
+/// The order of Ed25519's prime subgroup, L = 2^252 + 27742317777372353535851937790883648493, little-endian.
 constexpr std::array<std::uint8_t, 32> groupOrder = {0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7,
                                                      0xa2, 0xde, 0xf9, 0xde, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
                                                      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10};
 
-/// @brief Tells whether a point's encoding has its y at or above the field's prime, 2^255 - 19: another encoding of a
+/// Tells whether a point's encoding has its y at or above the field's prime, 2^255 - 19: another encoding of a
 /// point that has a canonical one, which a strict verifier never takes.
 /// @param point The 32 bytes, little-endian, the top bit x's sign.
 /// @return true if y >= 2^255 - 19.
@@ -237,7 +237,7 @@ bool isNonCanonicalPoint(std::span<const std::uint8_t, 32> point) noexcept {
 	return point[0] >= 0xedU;
 }
 
-/// @brief Tells whether a point has a small order (it divides 8): multiplied by a multiple of 8, it gives the identity.
+/// Tells whether a point has a small order (it divides 8): multiplied by a multiple of 8, it gives the identity.
 /// X25519 clears a scalar's three low bits, so the shared secret of any scalar with such a point, on its Montgomery
 /// form, is all zeros, and with a point of the prime subgroup (or of mixed order) it never is. The identity, y = -1
 /// and the points of order 4 and 8 map to u = 0, 1 or a point of order 8 there.
@@ -253,7 +253,7 @@ bool hasSmallOrder(std::span<const std::uint8_t, 32> point) noexcept {
 	return std::ranges::all_of(shared, [](std::uint8_t byte) { return byte == 0; });
 }
 
-/// @brief Tells whether a signature's scalar S is below the group's order: the one encoding a strict verifier takes.
+/// Tells whether a signature's scalar S is below the group's order: the one encoding a strict verifier takes.
 /// @param scalar S, little-endian.
 /// @return true if S < L.
 bool isCanonicalScalar(std::span<const std::uint8_t, 32> scalar) noexcept {

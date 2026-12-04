@@ -1,5 +1,5 @@
 /// @file
-/// @brief Numbers a document gives a node type, out of every range a size or a count holds: each is clamped or
+/// Numbers a document gives a node type, out of every range a size or a count holds: each is clamped or
 /// refused, never converted out of range (undefined behaviour, which the sanitizer job reports).
 
 #include "Headless.hpp"

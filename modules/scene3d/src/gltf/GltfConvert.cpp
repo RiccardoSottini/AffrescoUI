@@ -1,5 +1,5 @@
 /// @file
-/// @brief Turning a loaded, validated glTF file into a Scene: materials, meshes, nodes, lights, cameras, animations.
+/// Turning a loaded, validated glTF file into a Scene: materials, meshes, nodes, lights, cameras, animations.
 
 #include "GltfInternal.hpp"
 
@@ -11,18 +11,18 @@ namespace affresco::scene3d::detail {
 
 namespace {
 
-/// @brief A name, or a made-up one if the file has none. @param name The file's, or null. @param kind E.g. "Node".
+/// A name, or a made-up one if the file has none. @param name The file's, or null. @param kind E.g. "Node".
 /// @param index Its index. @return The name.
 [[nodiscard]] std::string nameOr(const char* name, std::string_view kind, std::size_t index) {
 	return name != nullptr && *name != '\0' ? std::string(name) : std::string(kind) + " " + std::to_string(index);
 }
 
-/// @brief Whether some floats are all finite. @param values Them. @return true if so.
+/// Whether some floats are all finite. @param values Them. @return true if so.
 [[nodiscard]] bool allFinite(std::span<const float> values) noexcept {
 	return std::ranges::all_of(values, [](float value) { return std::isfinite(value); });
 }
 
-/// @brief Whether an accessor can be read; warns if not. @param context The load. @param accessor It, or null.
+/// Whether an accessor can be read; warns if not. @param context The load. @param accessor It, or null.
 /// @param where Names it in the warning. @return true if it can be read.
 [[nodiscard]] bool readable(GltfContext& context, const cgltf_accessor* accessor, const std::string& where) {
 	if(accessor == nullptr) return false;
@@ -37,14 +37,14 @@ namespace {
 	return true;
 }
 
-/// @brief An accessor's elements as floats. @param accessor It. @return count * components floats.
+/// An accessor's elements as floats. @param accessor It. @return count * components floats.
 [[nodiscard]] std::vector<float> floats(const cgltf_accessor& accessor) {
 	std::vector<float> values(accessor.count * cgltf_num_components(accessor.type));
 	if(!values.empty()) static_cast<void>(cgltf_accessor_unpack_floats(&accessor, values.data(), values.size()));
 	return values;
 }
 
-/// @brief The accessor of an attribute. @param primitive It. @param type The kind. @param index Its set (0).
+/// The accessor of an attribute. @param primitive It. @param type The kind. @param index Its set (0).
 /// @return It, or null.
 [[nodiscard]] const cgltf_accessor* attribute(const cgltf_primitive& primitive, cgltf_attribute_type type,
                                               int index = 0) noexcept {
@@ -54,12 +54,12 @@ namespace {
 	return nullptr;
 }
 
-/// @brief Fails when a running total passes its limit. @param total It. @param limit The limit. @param what Names it.
+/// Fails when a running total passes its limit. @param total It. @param limit The limit. @param what Names it.
 void checkTotal(std::size_t total, std::size_t limit, const char* what) {
 	if(total > limit) throw GltfError("glTF: more than " + std::to_string(limit) + " " + what);
 }
 
-/// @brief Whether a vertex attribute is there, of a type, one per vertex, and readable.
+/// Whether a vertex attribute is there, of a type, one per vertex, and readable.
 /// @param context The load. @param accessor The attribute, or null. @param type Its type. @param count The vertices.
 /// @param what Names it in a warning. @return Whether to read it.
 [[nodiscard]] bool usable(GltfContext& context, const cgltf_accessor* accessor, cgltf_type type, std::size_t count,
@@ -68,7 +68,7 @@ void checkTotal(std::size_t total, std::size_t limit, const char* what) {
 	       readable(context, accessor, what);
 }
 
-/// @brief Reads a primitive's indices, or numbers its vertices in order when it has none.
+/// Reads a primitive's indices, or numbers its vertices in order when it has none.
 /// @param context The load. @param primitive It. @param count Its vertices. @param where Names it in warnings.
 /// @param indices Receives the indices. @return false when its indices are unreadable (a warning says why).
 [[nodiscard]] bool readIndices(GltfContext& context, const cgltf_primitive& primitive, std::size_t count,
@@ -85,7 +85,7 @@ void checkTotal(std::size_t total, std::size_t limit, const char* what) {
 	return true;
 }
 
-/// @brief Reads a primitive's vertices and indices; the counts are checked first.
+/// Reads a primitive's vertices and indices; the counts are checked first.
 /// @param primitive It. @param position Its positions, readable. @param totals Vertices and indices so far.
 /// @param context The load, with its limits. @param where Names it in warnings.
 /// @return The mesh, or nothing (a warning says why).
@@ -117,7 +117,7 @@ void checkTotal(std::size_t total, std::size_t limit, const char* what) {
 	return mesh;
 }
 
-/// @brief Converts one primitive into an asset.
+/// Converts one primitive into an asset.
 /// @param context The load. @param primitive It. @param id Its mesh id. @param totals Vertices and indices so far.
 /// @return true if it was added.
 bool convertPrimitive(GltfContext& context, const cgltf_primitive& primitive, const std::string& id,
@@ -145,7 +145,7 @@ bool convertPrimitive(GltfContext& context, const cgltf_primitive& primitive, co
 	return true;
 }
 
-/// @brief A node's transform; the identity, with a warning, if it isn't finite or can't be decomposed.
+/// A node's transform; the identity, with a warning, if it isn't finite or can't be decomposed.
 /// @param context The load. @param node The node. @param id Its id. @return The transform.
 [[nodiscard]] Transform nodeTransform(GltfContext& context, const cgltf_node& node, const std::string& id) {
 	Transform transform;
@@ -168,7 +168,7 @@ bool convertPrimitive(GltfContext& context, const cgltf_primitive& primitive, co
 	return transform;
 }
 
-/// @brief A KHR_lights_punctual light. @param light The file's. @return Ours.
+/// A KHR_lights_punctual light. @param light The file's. @return Ours.
 [[nodiscard]] Light convertLight(const cgltf_light& light) noexcept {
 	Light out;
 	out.type = light.type == cgltf_light_type_point  ? LightType::Point
@@ -182,7 +182,7 @@ bool convertPrimitive(GltfContext& context, const cgltf_primitive& primitive, co
 	return out;
 }
 
-/// @brief A camera's lens. @param camera The file's. @return Ours.
+/// A camera's lens. @param camera The file's. @return Ours.
 [[nodiscard]] Lens convertCamera(const cgltf_camera& camera) noexcept {
 	Lens lens;
 	if(camera.type == cgltf_camera_type_orthographic) {
@@ -198,7 +198,7 @@ bool convertPrimitive(GltfContext& context, const cgltf_primitive& primitive, co
 	return lens;
 }
 
-/// @brief The track of one animation channel, or nothing (a warning says why).
+/// The track of one animation channel, or nothing (a warning says why).
 /// @param context The load. @param channel It. @param keys The keys so far.
 /// @return The track.
 [[nodiscard]] std::optional<Track> convertChannel(GltfContext& context, const cgltf_animation_channel& channel,

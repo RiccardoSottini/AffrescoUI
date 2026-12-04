@@ -1,5 +1,5 @@
 /// @file
-/// @brief ImageView: showing an image, fitted to the panel.
+/// ImageView: showing an image, fitted to the panel.
 
 #include "affresco/render/ImageView.hpp"
 #include "affresco/core/Log.hpp"

@@ -1,5 +1,5 @@
 /// @file
-/// @brief A closed window's timers: they wait while it is closed, without keeping the event loop awake, and run once it
+/// A closed window's timers: they wait while it is closed, without keeping the event loop awake, and run once it
 /// opens again (the host's changes window has a timer every half second, and stays open but hidden once closed).
 
 #include <affresco/affresco.hpp>

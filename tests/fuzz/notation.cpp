@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the Lisp notation (modules/notation): its reader on any text, and its writer on any JSON value.
+/// Fuzzes the Lisp notation (modules/notation): its reader on any text, and its writer on any JSON value.
 ///
 /// Any text either reads or throws a NotationError whose message stays short, and what reads nests at most maxNesting
 /// levels. What reads is written as text that reads back as the same value, key order included, and is canonical:
@@ -20,10 +20,10 @@ using affresco::notation::Notation;
 
 namespace {
 
-/// @brief Longest error message the reader gives, without its place: what it quotes of the text is cut short.
+/// Longest error message the reader gives, without its place: what it quotes of the text is cut short.
 constexpr std::size_t maxMessage = 256;
 
-/// @brief Writes a value in the Lisp notation and checks that it reads back the same, and is written the same again.
+/// Writes a value in the Lisp notation and checks that it reads back the same, and is written the same again.
 /// @param value The value, at most maxNesting deep.
 void roundTrips(const json& value) {
 	const std::string text = affresco::notation::write(value, Notation::Lisp);
@@ -37,7 +37,7 @@ void roundTrips(const json& value) {
 	if(affresco::notation::write(back, Notation::Lisp) != text) affresco::fuzz::broken("the writer is canonical");
 }
 
-/// @brief Formats a text that reads: the tree is the same, a comment stays in the text, and twice is once.
+/// Formats a text that reads: the tree is the same, a comment stays in the text, and twice is once.
 /// @param text The text.
 /// @param value What it reads as.
 void formats(std::string_view text, const json& value) {
@@ -51,7 +51,7 @@ void formats(std::string_view text, const json& value) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point: reads the input as Lisp, and as JSON, and writes what reads.
+/// libFuzzer's entry point: reads the input as Lisp, and as JSON, and writes what reads.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

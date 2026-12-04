@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The AffrescoUI C API: load a screen document, read and change its state, answer its actions and calls,
+ * The AffrescoUI C API: load a screen document, read and change its state, answer its actions and calls,
  * and show it in a window of its own, headless, or inside the host application's OpenGL context. C11; usable from
  * C++ and from any language with a C foreign function interface (the Python binding uses ctypes).
  *
@@ -38,7 +38,7 @@
 #include <stdint.h>
 
 /** @def AFR_API
- * @brief Exports or imports the C API's functions, as the library is built or used (static: nothing). */
+ * Exports or imports the C API's functions, as the library is built or used (static: nothing). */
 #if defined(_WIN32) && defined(AFR_SHARED)
 #ifdef AFR_BUILDING
 #define AFR_API __declspec(dllexport)
@@ -55,14 +55,14 @@
 extern "C" {
 #endif
 
-/** @brief The version of this header: a library with the same major version and at least this minor one fits. */
+/** The version of this header: a library with the same major version and at least this minor one fits. */
 #define AFR_VERSION_MAJOR 0
 #define AFR_VERSION_MINOR 1 /**< See AFR_VERSION_MAJOR. */
 #define AFR_VERSION_PATCH 0 /**< See AFR_VERSION_MAJOR. */
-/** @brief The version packed as afr_version() returns it. */
+/** The version packed as afr_version() returns it. */
 #define AFR_VERSION ((AFR_VERSION_MAJOR << 16) | (AFR_VERSION_MINOR << 8) | AFR_VERSION_PATCH)
 
-/** @brief What a function did. */
+/** What a function did. */
 /* NOLINTNEXTLINE(cppcoreguidelines-use-enum-class): a C API */
 typedef enum afr_status {
 	AFR_OK = 0,              /**< It succeeded. */
@@ -74,7 +74,7 @@ typedef enum afr_status {
 	AFR_ERROR_INTERNAL = 6   /**< Anything else (out of memory, OpenGL); see afr_last_error(). */
 } afr_status;
 
-/** @brief Where a screen is shown. */
+/** Where a screen is shown. */
 /* NOLINTNEXTLINE(cppcoreguidelines-use-enum-class): a C API */
 typedef enum afr_mode {
 	AFR_MODE_WINDOW = 0, /**< In a window of its own, run by afr_screen_run(). */
@@ -83,7 +83,7 @@ typedef enum afr_mode {
 	AFR_MODE_EMBEDDED = 2 /**< Inside the host's current OpenGL context: afr_screen_frame(). */
 } afr_mode;
 
-/** @brief A mouse event's kind. */
+/** A mouse event's kind. */
 /* NOLINTNEXTLINE(cppcoreguidelines-use-enum-class): a C API */
 typedef enum afr_mouse_action {
 	AFR_MOUSE_MOVE = 0,    /**< The pointer moved. */
@@ -93,7 +93,7 @@ typedef enum afr_mouse_action {
 	AFR_MOUSE_LEAVE = 4    /**< The pointer left the screen. */
 } afr_mouse_action;
 
-/** @brief A key event's kind (GLFW's values). */
+/** A key event's kind (GLFW's values). */
 /* NOLINTNEXTLINE(cppcoreguidelines-use-enum-class): a C API */
 typedef enum afr_key_action {
 	AFR_KEY_RELEASE = 0, /**< The key went up. */
@@ -101,7 +101,7 @@ typedef enum afr_key_action {
 	AFR_KEY_REPEAT = 2   /**< The key is held, and repeats. */
 } afr_key_action;
 
-/** @brief Modifier bits (GLFW's values). */
+/** Modifier bits (GLFW's values). */
 /* NOLINTNEXTLINE(cppcoreguidelines-use-enum-class): a C API */
 enum {
 	AFR_MOD_SHIFT = 0x1,   /**< Shift. */
@@ -110,10 +110,10 @@ enum {
 	AFR_MOD_SUPER = 0x8    /**< Command, or the Windows key. */
 };
 
-/** @brief Looks an OpenGL function of the host's context up by name (glfwGetProcAddress and the like). */
+/** Looks an OpenGL function of the host's context up by name (glfwGetProcAddress and the like). */
 typedef void* (*afr_gl_loader)(const char* name);
 
-/** @brief How a screen is created. Fill it with afr_options_init(), then change what you need. */
+/** How a screen is created. Fill it with afr_options_init(), then change what you need. */
 typedef struct afr_options {
 	size_t size;                  /**< sizeof(afr_options), set by afr_options_init(): lets the struct grow. */
 	afr_mode mode;                /**< Where it is shown (AFR_MODE_WINDOW). */
@@ -130,14 +130,14 @@ typedef struct afr_options {
 	const char* const* native_actions;
 } afr_options;
 
-/** @brief A screen: a document, its state and what shows it. Opaque. */
+/** A screen: a document, its state and what shows it. Opaque. */
 typedef struct afr_screen afr_screen;
 
-/** @brief A native call in progress: answer it with afr_call_return() or afr_call_fail(). Opaque. */
+/** A native call in progress: answer it with afr_call_return() or afr_call_fail(). Opaque. */
 typedef struct afr_call afr_call;
 
 /**
- * @brief Runs when the document runs a native action the host registered.
+ * Runs when the document runs a native action the host registered.
  * @param user What was given with it.
  * @param action The action's name.
  * @param sender The id of the panel that ran it, or "" if it has none.
@@ -145,14 +145,14 @@ typedef struct afr_call afr_call;
 typedef void (*afr_action_callback)(void* user, const char* action, const char* sender);
 
 /**
- * @brief Runs for each event the screen reports: a revision applied, a proposal, an action run (as JSON text).
+ * Runs for each event the screen reports: a revision applied, a proposal, an action run (as JSON text).
  * @param user What was given with it.
  * @param event_json The event, a JSON object.
  */
 typedef void (*afr_event_callback)(void* user, const char* event_json);
 
 /**
- * @brief Runs when the document calls a native function the host registered (its grant).
+ * Runs when the document calls a native function the host registered (its grant).
  * @param user What was given with it.
  * @param arguments_json The arguments, JSON text.
  * @param call Answer with afr_call_return() or afr_call_fail() before returning; no answer returns null.
@@ -160,28 +160,28 @@ typedef void (*afr_event_callback)(void* user, const char* event_json);
 typedef void (*afr_call_callback)(void* user, const char* arguments_json, afr_call* call);
 
 /**
- * @brief A task afr_screen_post() runs on the screen's thread.
+ * A task afr_screen_post() runs on the screen's thread.
  * @param user What was given with it.
  */
 typedef void (*afr_task)(void* user);
 
-/** @brief The library's version: (major << 16) | (minor << 8) | patch. */
+/** The library's version: (major << 16) | (minor << 8) | patch. */
 AFR_API uint32_t afr_version(void);
 
-/** @brief Why the last call on this thread failed, or "" after a success. Valid until the next call on the thread. */
+/** Why the last call on this thread failed, or "" after a success. Valid until the next call on the thread. */
 AFR_API const char* afr_last_error(void);
 
 /**
- * @brief Frees what the library returned through a `char**` or `uint8_t**`. NULL is ignored.
+ * Frees what the library returned through a `char**` or `uint8_t**`. NULL is ignored.
  * @param memory What it returned.
  */
 AFR_API void afr_free(void* memory);
 
-/** @brief Sets the defaults, and size. @param options The options. */
+/** Sets the defaults, and size. @param options The options. */
 AFR_API afr_status afr_options_init(afr_options* options);
 
 /**
- * @brief Loads a screen from a file, its history kept on disk beside it (or as the options say).
+ * Loads a screen from a file, its history kept on disk beside it (or as the options say).
  * @param path The file's path, UTF-8.
  * @param options The options, or NULL for the defaults.
  * @param screen Receives the screen.
@@ -189,7 +189,7 @@ AFR_API afr_status afr_options_init(afr_options* options);
 AFR_API afr_status afr_screen_create_from_file(const char* path, const afr_options* options, afr_screen** screen);
 
 /**
- * @brief Loads a screen from JSON text, its history in memory.
+ * Loads a screen from JSON text, its history in memory.
  * @param json The document.
  * @param length Its length in bytes.
  * @param base_directory Where relative paths in it are resolved (fonts, images), or NULL for the current directory.
@@ -200,7 +200,7 @@ AFR_API afr_status afr_screen_create_from_string(const char* json, size_t length
                                                  const afr_options* options, afr_screen** screen);
 
 /**
- * @brief Closes a screen and frees it (embedded: with the host's context current). NULL is ignored. A callback or a
+ * Closes a screen and frees it (embedded: with the host's context current). NULL is ignored. A callback or a
  * posted task may call it: the screen is then freed when the outermost call into it returns, and is not to be used
  * after that call.
  * @param screen The screen, or NULL.
@@ -208,7 +208,7 @@ AFR_API afr_status afr_screen_create_from_string(const char* json, size_t length
 AFR_API void afr_screen_destroy(afr_screen* screen);
 
 /**
- * @brief Replaces the whole document, as a revision by "application" (the rules decide, as for any revision).
+ * Replaces the whole document, as a revision by "application" (the rules decide, as for any revision).
  * @param screen The screen.
  * @param json The new document.
  * @param length Its length in bytes.
@@ -216,7 +216,7 @@ AFR_API void afr_screen_destroy(afr_screen* screen);
 AFR_API afr_status afr_screen_replace_document(afr_screen* screen, const char* json, size_t length);
 
 /**
- * @brief Reads the state, or a part of it.
+ * Reads the state, or a part of it.
  * @param screen The screen.
  * @param path "items.0.title" (dots), "/items/0/title" (a JSON Pointer), or "" for the whole state.
  * @param json Receives the value as JSON text; free it with afr_free().
@@ -224,7 +224,7 @@ AFR_API afr_status afr_screen_replace_document(afr_screen* screen, const char* j
 AFR_API afr_status afr_screen_get_state(afr_screen* screen, const char* path, char** json);
 
 /**
- * @brief Sets a value of the state, as a revision by "application".
+ * Sets a value of the state, as a revision by "application".
  * @param screen The screen.
  * @param path As for afr_screen_get_state(); not "".
  * @param json The value, JSON text.
@@ -233,7 +233,7 @@ AFR_API afr_status afr_screen_get_state(afr_screen* screen, const char* path, ch
 AFR_API afr_status afr_screen_set_state(afr_screen* screen, const char* path, const char* json, size_t length);
 
 /**
- * @brief Submits a revision: {"author", "message", "patch": [...]} or {"set": {"/state/a": 1}} (SCREEN_FORMAT.md).
+ * Submits a revision: {"author", "message", "patch": [...]} or {"set": {"/state/a": 1}} (SCREEN_FORMAT.md).
  * @param screen The screen.
  * @param json The revision.
  * @param length Its length in bytes.
@@ -243,7 +243,7 @@ AFR_API afr_status afr_screen_set_state(afr_screen* screen, const char* path, co
 AFR_API afr_status afr_screen_submit_revision(afr_screen* screen, const char* json, size_t length, char** result_json);
 
 /**
- * @brief Answers an action the document runs by name ("onClick": "name", or a {"call": "name"} step) when the
+ * Answers an action the document runs by name ("onClick": "name", or a {"call": "name"} step) when the
  * document has no action of that name.
  * @param screen The screen.
  * @param name The action's name.
@@ -253,7 +253,7 @@ AFR_API afr_status afr_screen_submit_revision(afr_screen* screen, const char* js
 AFR_API afr_status afr_screen_on_action(afr_screen* screen, const char* name, afr_action_callback callback, void* user);
 
 /**
- * @brief Reports every event of the screen (one listener; another call replaces it, NULL removes it).
+ * Reports every event of the screen (one listener; another call replaces it, NULL removes it).
  * @param screen The screen.
  * @param callback What runs, on the screen's thread.
  * @param user Given to it.
@@ -261,7 +261,7 @@ AFR_API afr_status afr_screen_on_action(afr_screen* screen, const char* name, af
 AFR_API afr_status afr_screen_on_event(afr_screen* screen, afr_event_callback callback, void* user);
 
 /**
- * @brief Grants the document a native function by name, and answers it.
+ * Grants the document a native function by name, and answers it.
  * @param screen The screen.
  * @param name The function's name.
  * @param callback What runs, on the screen's thread.
@@ -270,7 +270,7 @@ AFR_API afr_status afr_screen_on_event(afr_screen* screen, afr_event_callback ca
 AFR_API afr_status afr_screen_on_call(afr_screen* screen, const char* name, afr_call_callback callback, void* user);
 
 /**
- * @brief Answers a native call with a value.
+ * Answers a native call with a value.
  * @param call The call, inside its callback.
  * @param json The value, JSON text.
  * @param length Its length in bytes.
@@ -278,14 +278,14 @@ AFR_API afr_status afr_screen_on_call(afr_screen* screen, const char* name, afr_
 AFR_API afr_status afr_call_return(afr_call* call, const char* json, size_t length);
 
 /**
- * @brief Answers a native call with an error, which the document's action sees.
+ * Answers a native call with an error, which the document's action sees.
  * @param call The call, inside its callback.
  * @param message Why, UTF-8.
  */
 AFR_API afr_status afr_call_fail(afr_call* call, const char* message);
 
 /**
- * @brief Queues a task for the screen's thread: it runs inside afr_screen_run(), afr_screen_step() or a frame.
+ * Queues a task for the screen's thread: it runs inside afr_screen_run(), afr_screen_step() or a frame.
  * Safe to call from any thread.
  * @param screen The screen.
  * @param task The task.
@@ -293,14 +293,14 @@ AFR_API afr_status afr_call_fail(afr_call* call, const char* message);
  */
 AFR_API afr_status afr_screen_post(afr_screen* screen, afr_task task, void* user);
 
-/** @brief Window: shows the window and runs until it is closed or afr_screen_quit(). @param screen The screen. */
+/** Window: shows the window and runs until it is closed or afr_screen_quit(). @param screen The screen. */
 AFR_API afr_status afr_screen_run(afr_screen* screen);
 
-/** @brief Window: makes afr_screen_run() return. @param screen The screen. */
+/** Window: makes afr_screen_run() return. @param screen The screen. */
 AFR_API afr_status afr_screen_quit(afr_screen* screen);
 
 /**
- * @brief Headless or embedded: runs posted tasks, timers and deferred work. Headless moves its clock first. A callback
+ * Headless or embedded: runs posted tasks, timers and deferred work. Headless moves its clock first. A callback
  * or a posted task may call it again: that step runs only the tasks posted since the outer one started.
  * @param screen The screen.
  * @param milliseconds How far to move the clock (0 to 1e9), headless; ignored when embedded.
@@ -308,7 +308,7 @@ AFR_API afr_status afr_screen_quit(afr_screen* screen);
 AFR_API afr_status afr_screen_step(afr_screen* screen, double milliseconds);
 
 /**
- * @brief Sends a mouse event. Coordinates are in window units, from the top left.
+ * Sends a mouse event. Coordinates are in window units, from the top left.
  * @param screen The screen.
  * @param action What happened.
  * @param x Where, horizontally.
@@ -320,7 +320,7 @@ AFR_API afr_status afr_screen_mouse(afr_screen* screen, afr_mouse_action action,
                                     int modifiers);
 
 /**
- * @brief Sends a key event.
+ * Sends a key event.
  * @param screen The screen.
  * @param key A GLFW key code (GLFW_KEY_*; -1 for an unknown key).
  * @param action What happened.
@@ -329,7 +329,7 @@ AFR_API afr_status afr_screen_mouse(afr_screen* screen, afr_mouse_action action,
 AFR_API afr_status afr_screen_key(afr_screen* screen, int key, afr_key_action action, int modifiers);
 
 /**
- * @brief Sends typed text, one character event per code point.
+ * Sends typed text, one character event per code point.
  * @param screen The screen.
  * @param utf8 The text.
  * @param length Its length in bytes (at most 65536).
@@ -337,7 +337,7 @@ AFR_API afr_status afr_screen_key(afr_screen* screen, int key, afr_key_action ac
 AFR_API afr_status afr_screen_text(afr_screen* screen, const char* utf8, size_t length);
 
 /**
- * @brief Sends a scroll (wheel or trackpad) at a point.
+ * Sends a scroll (wheel or trackpad) at a point.
  * @param screen The screen.
  * @param x Where, in window units.
  * @param y Where, in window units.
@@ -347,7 +347,7 @@ AFR_API afr_status afr_screen_text(afr_screen* screen, const char* utf8, size_t 
 AFR_API afr_status afr_screen_scroll(afr_screen* screen, double x, double y, double dx, double dy);
 
 /**
- * @brief Embedded: draws the screen over the host's framebuffer, its whole size, premultiplied alpha.
+ * Embedded: draws the screen over the host's framebuffer, its whole size, premultiplied alpha.
  * @param screen The screen.
  * @param width The framebuffer's width, in pixels.
  * @param height Its height, in pixels.
@@ -357,7 +357,7 @@ AFR_API afr_status afr_screen_scroll(afr_screen* screen, double x, double y, dou
 AFR_API afr_status afr_screen_frame(afr_screen* screen, int width, int height, float scale, uint32_t framebuffer);
 
 /**
- * @brief Embedded: draws the screen into a texture the library owns (RGBA8, premultiplied alpha, first row at the
+ * Embedded: draws the screen into a texture the library owns (RGBA8, premultiplied alpha, first row at the
  * bottom), valid until the next call or afr_screen_destroy().
  * @param screen The screen.
  * @param width In pixels.
@@ -368,7 +368,7 @@ AFR_API afr_status afr_screen_frame(afr_screen* screen, int width, int height, f
 AFR_API afr_status afr_screen_render_texture(afr_screen* screen, int width, int height, float scale, uint32_t* texture);
 
 /**
- * @brief Renders a picture from scratch and reads it back. Headless and window: at the options' scale (whole);
+ * Renders a picture from scratch and reads it back. Headless and window: at the options' scale (whole);
  * embedded: at the last frame's scale.
  * @param screen The screen.
  * @param width Receives its width in pixels (window width times the scale).
@@ -379,7 +379,7 @@ AFR_API afr_status afr_screen_render_texture(afr_screen* screen, int width, int 
 AFR_API afr_status afr_screen_render_rgba(afr_screen* screen, int* width, int* height, uint8_t** rgba);
 
 /**
- * @brief Accepts peers (a person's client, the MCP server, other programs) on a local socket. The socket directory is
+ * Accepts peers (a person's client, the MCP server, other programs) on a local socket. The socket directory is
  * created if missing and made private (POSIX: 0700); one that is a link, or another user's, is refused with
  * AFR_ERROR_STATE.
  * @param screen The screen.

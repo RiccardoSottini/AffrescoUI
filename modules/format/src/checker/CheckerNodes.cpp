@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's walk of nodes (components, styles, repeat, variables, properties, references) and of
+/// The checker's walk of nodes (components, styles, repeat, variables, properties, references) and of
 /// behaviour (handlers, steps, actions run with their callers' variables).
 
 #include "Library.hpp"
@@ -15,14 +15,14 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// @brief Visual states whose properties are shown on top of the node's own (SCREEN_FORMAT.md, "Every type").
+/// Visual states whose properties are shown on top of the node's own (SCREEN_FORMAT.md, "Every type").
 constexpr auto visualStates = std::to_array<std::string_view>({"hover", "focused", "dragging", "dragOver", "pressed"});
 
-/// @brief Node keys walkNode() reads before the properties, or that are no values.
+/// Node keys walkNode() reads before the properties, or that are no values.
 constexpr auto nodeKeys = std::to_array<std::string_view>(
     {"type", "id", "note", "slot", "repeat", "with", "let", "check", "use", "children", "point"});
 
-/// @brief The steps the runtime knows, by the key that names each, in the order the runtime looks for them (Steps.cpp).
+/// The steps the runtime knows, by the key that names each, in the order the runtime looks for them (Steps.cpp).
 constexpr auto stepNames = std::to_array<std::string_view>(
     {"set",       "push",          "remove",        "toggle",        "increment", "if",
 	 "forEach",   "while",         "run",           "call",          "cancel",    "emit",
@@ -38,36 +38,36 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
 	 "copyImage"});
 
-/// @brief The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
+/// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
 constexpr auto dataSteps =
     std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
 
-/// @brief Steps whose `onError` sees an `error` of the services' kind, {code, message}.
+/// Steps whose `onError` sees an `error` of the services' kind, {code, message}.
 constexpr auto codedErrorSteps = std::to_array<std::string_view>(
     {"invoke", "request", "subscribe", "signIn", "chooseFolder", "attach", "saveFile", "openFile", "export"});
 
-/// @brief Whether a step writes records (DataSteps.cpp).
+/// Whether a step writes records (DataSteps.cpp).
 /// @param step The step.
 /// @return true if it does.
 bool writesData(const json& step) {
 	return std::ranges::any_of(dataSteps, [&](std::string_view name) { return step.contains(name); });
 }
 
-/// @brief Whether a step's `onError` sees `{code, message}`: a service's, a connection's, a sign-in's, a folder's.
+/// Whether a step's `onError` sees `{code, message}`: a service's, a connection's, a sign-in's, a folder's.
 /// @param step The step.
 /// @return true if it does.
 bool givesCodedErrors(const json& step) {
 	return std::ranges::any_of(codedErrorSteps, [&](std::string_view name) { return step.contains(name); });
 }
 
-/// @brief Steps that change the state at the path their key names.
+/// Steps that change the state at the path their key names.
 constexpr auto stateSteps =
     std::to_array<std::string_view>({"set", "push", "remove", "toggle", "increment", "animate"});
 
-/// @brief Step keys that hold steps, checked after the step's values.
+/// Step keys that hold steps, checked after the step's values.
 constexpr auto nestedSteps = std::to_array<std::string_view>({"then", "else", "do", "onError", "onDone", "onEvent"});
 
-/// @brief Reads a name given as text, with a default.
+/// Reads a name given as text, with a default.
 /// @param object An object.
 /// @param key The key.
 /// @param fallback Used when the key is missing or not text.
@@ -77,7 +77,7 @@ std::string nameOr(const json& object, const char* key, const char* fallback) {
 	return it != object.end() && it->is_string() ? it->get<std::string>() : fallback;
 }
 
-/// @brief Collects the text literals an expression may give as its result: `on ? 'chipOn' : 'chip'` gives both.
+/// Collects the text literals an expression may give as its result: `on ? 'chipOn' : 'chip'` gives both.
 /// @param tree The compiled expression.
 /// @param names Receives them.
 void resultLiterals(const json& tree, std::vector<std::string>& names) {
@@ -95,7 +95,7 @@ void resultLiterals(const json& tree, std::vector<std::string>& names) {
 	}
 }
 
-/// @brief The names a reference may give: the name itself, the names in a list, or those an expression may choose.
+/// The names a reference may give: the name itself, the names in a list, or those an expression may choose.
 /// @param value The reference.
 /// @return The names; none for text built around an expression (`"@{{card.tag}}Soft"`), which can't be known.
 std::vector<std::string> candidateNames(const json& value) {
@@ -115,14 +115,14 @@ std::vector<std::string> candidateNames(const json& value) {
 	return names;
 }
 
-/// @brief What a property refers to by name.
+/// What a property refers to by name.
 struct Reference {
 	std::string_view kind;   ///< For messages: "color".
 	const char* section;     ///< Where the names are defined: "colors".
 	std::string_view prefix; ///< Written before the name: "@" (a colour without it is "#rrggbb" or "transparent").
 };
 
-/// @brief Tells what a property refers to.
+/// Tells what a property refers to.
 /// @param key The property.
 /// @return Colours for "color" and "...Color", fonts for "font", styles for "style"; else nothing.
 std::optional<Reference> referenceOf(std::string_view key) {
@@ -134,7 +134,7 @@ std::optional<Reference> referenceOf(std::string_view key) {
 	return std::nullopt;
 }
 
-/// @brief Tells whether a property may refer to anything: plain text and numbers don't, unless they name something.
+/// Tells whether a property may refer to anything: plain text and numbers don't, unless they name something.
 /// @param key The property.
 /// @param value Its value.
 /// @return true for objects, lists, expressions, and names of actions, paths, styles, fonts and colours.
@@ -145,7 +145,7 @@ bool mayReferTo(const std::string& key, const json& value) {
 	       referenceOf(key).has_value();
 }
 
-/// @brief Tells whether a step's key is what the step writes, or where: those are read by walkWrite().
+/// Tells whether a step's key is what the step writes, or where: those are read by walkWrite().
 /// @param kind The step.
 /// @param key A key of it.
 /// @return true for the target of a state step, "to" of set, "value" of push and "into", "loading" and
@@ -158,7 +158,7 @@ bool writtenKey(std::string_view kind, std::string_view key) {
 	       (kind == "openFile" && key == kind);
 }
 
-/// @brief Tells whether a component's node has a `{"slot": true}` for the use's children, as the runtime looks for
+/// Tells whether a component's node has a `{"slot": true}` for the use's children, as the runtime looks for
 /// it (not inside nodes that use components themselves).
 /// @param node The node.
 /// @param depth Nodes inside each other so far.
@@ -173,7 +173,7 @@ bool hasSlot(const json& node, int depth = 0) {
 	});
 }
 
-/// @brief Finds which step a step object is.
+/// Finds which step a step object is.
 /// @param step The step.
 /// @return The key that names it, the first the runtime looks for; std::nullopt if it has none.
 std::optional<std::string_view> stepKind(const json& step) {

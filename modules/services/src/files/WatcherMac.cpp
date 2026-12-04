@@ -1,5 +1,5 @@
 /// @file
-/// @brief The macOS watch backend: one FSEvents stream over the root, with file-level events, on a dispatch queue.
+/// The macOS watch backend: one FSEvents stream over the root, with file-level events, on a dispatch queue.
 
 #include "files/Watcher.hpp"
 
@@ -12,10 +12,10 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief An FSEvents stream and its queue, stopped and released when it goes.
+/// An FSEvents stream and its queue, stopped and released when it goes.
 class EventStreamBackend final : public WatchBackend {
 public:
-	/// @brief Starts the stream.
+	/// Starts the stream.
 	/// @param root The folder.
 	/// @param sink Where changes go.
 	/// @param latency How long FSEvents may hold events back.
@@ -42,7 +42,7 @@ public:
 			throw std::runtime_error("the folder can't be watched");
 		}
 	}
-	/// @brief Stops the stream; no callback runs after.
+	/// Stops the stream; no callback runs after.
 	~EventStreamBackend() override {
 		FSEventStreamStop(stream_);
 		release();
@@ -53,14 +53,14 @@ public:
 	EventStreamBackend& operator=(EventStreamBackend&&) = delete;
 
 private:
-	/// @brief Invalidates and releases the stream, then waits for the queue to drain and releases it.
+	/// Invalidates and releases the stream, then waits for the queue to drain and releases it.
 	void release() noexcept {
 		FSEventStreamInvalidate(stream_);
 		FSEventStreamRelease(stream_);
 		dispatch_sync_f(queue_, nullptr, [](void*) {});
 		dispatch_release(queue_);
 	}
-	/// @brief FSEvents' callback, on the queue.
+	/// FSEvents' callback, on the queue.
 	/// @param info The backend.
 	/// @param count The number of events.
 	/// @param paths Their paths (C strings).

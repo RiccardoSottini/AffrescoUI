@@ -1,5 +1,5 @@
 /// @file
-/// @brief A screen's channels at a ws:// or wss:// address (6.2-web, SCREEN_FORMAT.md "Channels and persistence"):
+/// A screen's channels at a ws:// or wss:// address (6.2-web, SCREEN_FORMAT.md "Channels and persistence"):
 /// they connect to a remote peer through net::connectPeer(), natively here and through the browser's WebSocket on
 /// the web, with the token from the host (Screen::connectChannel()), never from the document.
 
@@ -24,10 +24,10 @@ using affresco::test::ThreadExecutor;
 
 namespace {
 
-/// @brief Accepts the token "good" as the author "agent/test" (an obviously fake token).
+/// Accepts the token "good" as the author "agent/test" (an obviously fake token).
 class FakeVerifier final : public affresco::net::TokenVerifier {
 public:
-	/// @brief Checks a token.
+	/// Checks a token.
 	/// @param token The token.
 	/// @return "agent/test" for "good", else nullopt.
 	std::optional<std::string> verify(std::string_view token) override {
@@ -36,7 +36,7 @@ public:
 	}
 };
 
-/// @brief A screen with one channel "host" at an address, whose "hello" and "closed" messages set its state.
+/// A screen with one channel "host" at an address, whose "hello" and "closed" messages set its state.
 /// @param address The channel's "socket".
 /// @return The screen.
 std::unique_ptr<affresco::Screen> channelScreen(const std::string& address) {
@@ -51,7 +51,7 @@ std::unique_ptr<affresco::Screen> channelScreen(const std::string& address) {
 	return std::make_unique<affresco::Screen>(affresco::Screen::fromString(document.dump()));
 }
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Apps (SCREEN_FORMAT.md, "Apps: app.json"): a manifest is read whole and every bad part refused, the
+/// Apps (SCREEN_FORMAT.md, "Apps: app.json"): a manifest is read whole and every bad part refused, the
 /// capabilities a screen uses are found and set against the ones declared, and Screen::fromApp() reads an app's folder
 /// with its themes, models and JSON and CSV seeds merged in, keeps its data by its id (the old files moved there once),
 /// and refuses a file outside the folder.
@@ -24,7 +24,7 @@ using affresco::format::AppCapability;
 
 namespace {
 
-/// @brief A manifest that declares one of each: generated test data only.
+/// A manifest that declares one of each: generated test data only.
 json fullManifest() {
 	return json::parse(R"json({
 	"format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes", "description": "Short notes.",
@@ -40,7 +40,7 @@ json fullManifest() {
 })json");
 }
 
-/// @brief The error parseApp() gives a manifest, or "" if it reads it.
+/// The error parseApp() gives a manifest, or "" if it reads it.
 /// @param manifest The manifest.
 /// @return The error.
 std::string errorOf(const json& manifest) {
@@ -52,7 +52,7 @@ std::string errorOf(const json& manifest) {
 	return "";
 }
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param file The file.
 /// @param text Its text.
 void write(const std::filesystem::path& file, const std::string& text) {
@@ -60,7 +60,7 @@ void write(const std::filesystem::path& file, const std::string& text) {
 	std::ofstream(file) << text;
 }
 
-/// @brief A small app's folder: an entry screen showing the notes' count, a theme, models and a CSV seed.
+/// A small app's folder: an entry screen showing the notes' count, a theme, models and a CSV seed.
 /// @param folder The folder, emptied first.
 void writeApp(const std::filesystem::path& folder) {
 	std::filesystem::remove_all(folder);

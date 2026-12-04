@@ -1,5 +1,5 @@
 /// @file
-/// @brief General capabilities apps waited for: `padding` on rows, columns and grids (Panel::setContentInset()),
+/// General capabilities apps waited for: `padding` on rows, columns and grids (Panel::setContentInset()),
 /// subtree `opacity` (Panel::setOpacity()), letter spacing in wrapped text (Font::wrap()), an element per tab for
 /// assistive tools, the `openUrl` step (asked of the person, http and https only), `closeWindow: "main"` (only
 /// from the person's own click or key) and clipboard images.
@@ -27,20 +27,20 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Builds a screen from a document in a headless window and lays it out.
+/// Builds a screen from a document in a headless window and lays it out.
 struct Built {
 	ManualClock clock;                                                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< The window.
 	affresco::Screen screen;                                                          ///< The screen.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param document The screen document.
 	explicit Built(const json& document) : screen(affresco::Screen::fromString(document.dump())) {
 		screen.build(*window);
 		window->render();
 	}
 
-	/// @brief Clicks a point as the person does.
+	/// Clicks a point as the person does.
 	/// @param at The point.
 	void click(affresco::Vec2 at) const {
 		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, at});
@@ -49,7 +49,7 @@ struct Built {
 	}
 };
 
-/// @brief A screen document around a root.
+/// A screen document around a root.
 /// @param root The root node.
 /// @param more Other sections.
 /// @return The document.

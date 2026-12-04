@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of the Lisp notation on hostile input: bytes that aren't UTF-8 and escapes that aren't
+/// Unit tests of the Lisp notation on hostile input: bytes that aren't UTF-8 and escapes that aren't
 /// characters, long runs of discards, deep nesting reached through discards and comments, and the formatter on the
 /// same text; each is refused with its message, or read, without recursion as deep as the text.
 
@@ -17,12 +17,12 @@ using affresco::notation::NotationError;
 
 namespace {
 
-/// @brief Reads a text in the Lisp notation.
+/// Reads a text in the Lisp notation.
 /// @param text The text.
 /// @return Its value.
 json fromLisp(std::string_view text) { return affresco::notation::read(text, Notation::Lisp); }
 
-/// @brief The error reading a text gives.
+/// The error reading a text gives.
 /// @param text The text.
 /// @param formatting Whether to format the text rather than read it.
 /// @return The error, or one at line 0 if it was read.
@@ -36,7 +36,7 @@ NotationError errorOf(std::string_view text, bool formatting = false) {
 	return {"", 0, 0, "it was read"};
 }
 
-/// @brief A text repeated.
+/// A text repeated.
 /// @param text The text.
 /// @param times How many times.
 /// @return The text that many times.

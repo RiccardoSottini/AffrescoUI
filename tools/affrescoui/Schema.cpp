@@ -1,5 +1,5 @@
 /// @file
-/// @brief Checking documents against a JSON Schema (Schema.hpp).
+/// Checking documents against a JSON Schema (Schema.hpp).
 
 #include "Schema.hpp"
 
@@ -11,15 +11,15 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief "$ref"s inside each other before a check stops: a schema that refers to itself without end.
+/// "$ref"s inside each other before a check stops: a schema that refers to itself without end.
 constexpr int maxReferences = 512;
 
-/// @brief The longest string or key a pattern is matched against. std::regex recurses on each character it matches:
+/// The longest string or key a pattern is matched against. std::regex recurses on each character it matches:
 /// libstdc++'s overflows an 8 MiB stack from about 25,000 characters ("{{" and "}}" around them, for the
 /// expression pattern), and under AddressSanitizer from about 22,000, so this leaves twice the room.
 constexpr std::size_t maxPatternInput = 10000;
 
-/// @brief A member's place.
+/// A member's place.
 /// @param place The object's place.
 /// @param key The member's key.
 /// @return "place.key", or "key" at the top.
@@ -27,7 +27,7 @@ std::string memberPlace(const std::string& place, const std::string& key) {
 	return place.empty() ? key : place + "." + key;
 }
 
-/// @brief Tells whether a value is of a JSON Schema type.
+/// Tells whether a value is of a JSON Schema type.
 /// @param value The value.
 /// @param type "object", "array", "string", "number", "integer", "boolean" or "null".
 /// @return true if it is.
@@ -43,7 +43,7 @@ bool isType(const json& value, const std::string& type) {
 	return type == "null" && value.is_null();
 }
 
-/// @brief Writes a value short, for a problem's text.
+/// Writes a value short, for a problem's text.
 /// @param value The value.
 /// @return Its JSON, cut at 40 characters.
 std::string shortly(const json& value) {
@@ -51,7 +51,7 @@ std::string shortly(const json& value) {
 	return text.size() > 40 ? text.substr(0, 37) + "..." : text;
 }
 
-/// @brief Records a problem, if they are wanted.
+/// Records a problem, if they are wanted.
 /// @param problems Where (may be nullptr).
 /// @param place Where in the document.
 /// @param problem What.
@@ -61,7 +61,7 @@ bool report(std::vector<SchemaProblem>* problems, const std::string& place, std:
 	return false;
 }
 
-/// @brief Checks a number against minimum, maximum, exclusiveMinimum and exclusiveMaximum.
+/// Checks a number against minimum, maximum, exclusiveMinimum and exclusiveMaximum.
 /// @param schema The subschema.
 /// @param number The number.
 /// @param place Its place.
@@ -81,7 +81,7 @@ bool inRange(const json& schema, double number, const std::string& place, std::v
 	return ok;
 }
 
-/// @brief Checks a count (of characters, items or members) against a minimum and a maximum keyword.
+/// Checks a count (of characters, items or members) against a minimum and a maximum keyword.
 /// @param schema The subschema.
 /// @param count The count.
 /// @param keys The minimum and maximum keywords.
@@ -99,7 +99,7 @@ bool countInRange(const json& schema, std::size_t count, std::pair<const char*, 
 	return true;
 }
 
-/// @brief Checks a value against "type".
+/// Checks a value against "type".
 /// @param schema The subschema.
 /// @param value The value.
 /// @param place Its place.
@@ -116,7 +116,7 @@ bool matchesType(const json& schema, const json& value, const std::string& place
 	return report(problems, place, "expected " + expected + type->dump() + ", got " + shortly(value));
 }
 
-/// @brief Checks a value against "enum" and "const".
+/// Checks a value against "enum" and "const".
 /// @param schema The subschema.
 /// @param value The value.
 /// @param place Its place.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for usage summaries (VERSION_CONTROL.md, "Usage"): counting per node id and action, the bounds,
+/// Unit tests for usage summaries (VERSION_CONTROL.md, "Usage"): counting per node id and action, the bounds,
 /// the retention window, the file, that nothing is counted while off or without consent, and that an agent can't read
 /// them.
 
@@ -29,7 +29,7 @@ namespace {
 
 const std::int64_t start = Usage::now(); ///< "Now", for the tests.
 
-/// @brief A fresh file for a test's usage summaries, in a folder of this run's own (removed when the tests end).
+/// A fresh file for a test's usage summaries, in a folder of this run's own (removed when the tests end).
 /// @param name The test's own name.
 /// @return The file, which doesn't exist yet.
 std::filesystem::path freshFile(const std::string& name) {
@@ -39,14 +39,14 @@ std::filesystem::path freshFile(const std::string& name) {
 	return file;
 }
 
-/// @brief A small document: two controls (a handler, a "bind") and a plain label.
+/// A small document: two controls (a handler, a "bind") and a plain label.
 /// @return The document.
 json controls() {
 	return json::parse(R"({"root": {"id": "root", "children": [
 		{"id": "addCard", "onClick": "addCard"}, {"id": "search", "bind": "state.query"}, {"id": "title", "text": "T"}]}})");
 }
 
-/// @brief The Kanban template's document, its state in "state", as a host gives it to its repository.
+/// The Kanban template's document, its state in "state", as a host gives it to its repository.
 /// @return The document.
 json kanban() {
 	// A program (RFC 0005): what its app builds, as a host opens it
@@ -59,7 +59,7 @@ json kanban() {
 	return document;
 }
 
-/// @brief Sends a message on a channel and returns the answer to it.
+/// Sends a message on a channel and returns the answer to it.
 /// @param channel The peer's channel.
 /// @param message The message; given the id 1.
 /// @return The last message sent back with that id.

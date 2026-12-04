@@ -1,5 +1,5 @@
 /// @file
-/// @brief The fuzzing README lists every fuzz target that is built: its table is how a reader learns what is fuzzed.
+/// The fuzzing README lists every fuzz target that is built: its table is how a reader learns what is fuzzed.
 
 #include <doctest/doctest.h>
 

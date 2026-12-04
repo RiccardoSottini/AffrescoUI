@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the table of the "image" step's operations, gathered once from their files.
+/// format::editing: the table of the "image" step's operations, gathered once from their files.
 
 #include "ImageOperations.hpp"
 

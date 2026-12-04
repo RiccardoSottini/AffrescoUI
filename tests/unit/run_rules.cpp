@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Runs: who may run which command as a peer (the rules of `permissions.run`, the mode, the reviewers,
+/// vcs::Runs: who may run which command as a peer (the rules of `permissions.run`, the mode, the reviewers,
 /// the grants), the runs that wait and their limits, the log, and a run's state changes judged by the data rules
 /// (VERSION_CONTROL.md, "Running commands").
 
@@ -19,12 +19,12 @@ using affresco::RunVerdict;
 
 namespace {
 
-/// @brief A time to start the tests' clock at: milliseconds since 1970.
+/// A time to start the tests' clock at: milliseconds since 1970.
 constexpr std::int64_t startTime = 1'800'000'000'000;
-/// @brief A minute, in milliseconds.
+/// A minute, in milliseconds.
 constexpr std::int64_t minute = 60'000;
 
-/// @brief Parses a run rule, `author` or `author(command)`, as the format would.
+/// Parses a run rule, `author` or `author(command)`, as the format would.
 /// @param text The rule.
 /// @return The rule.
 affresco::PermissionRule runRule(std::string_view text) {
@@ -36,24 +36,24 @@ affresco::PermissionRule runRule(std::string_view text) {
 	return rule;
 }
 
-/// @brief The format's rules, with run rules of the test's own in `permissions.run`, and a count of the reads.
+/// The format's rules, with run rules of the test's own in `permissions.run`, and a count of the reads.
 class WithRunRules final : public affresco::DocumentRules {
 public:
-	/// @brief Wraps the format's rules.
+	/// Wraps the format's rules.
 	/// @param format The format's rules; outlives this.
 	explicit WithRunRules(const affresco::DocumentRules& format) : format_(format) {}
 
-	/// @brief Checks a document, as the format does.
+	/// Checks a document, as the format does.
 	/// @param document The document.
 	void validate(const json& document) const override { format_.validate(document); }
-	/// @brief Finds a node, as the format does.
+	/// Finds a node, as the format does.
 	/// @param document The document.
 	/// @param id The id.
 	/// @return Its pointer.
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override {
 		return format_.findNode(document, id);
 	}
-	/// @brief The format's permissions, with the test's run rules, counted.
+	/// The format's permissions, with the test's run rules, counted.
 	/// @param document The document.
 	/// @return The permissions.
 	[[nodiscard]] affresco::Permissions permissions(const json& document) const override {
@@ -63,14 +63,14 @@ public:
 		if(unconfigured) permissions = {};
 		return permissions;
 	}
-	/// @brief Checks a change, as the format does.
+	/// Checks a change, as the format does.
 	/// @param before The document before.
 	/// @param after The document after.
 	void checkChange(const json& before, const json& after) const override { format_.checkChange(before, after); }
 
 	affresco::RunRules run; ///< The run rules every read gives.
 	mutable int reads = 0;  ///< How often the permissions were read.
-	/// @brief Read the document as if it had no `permissions` section, while the repository still sees one (so that the
+	/// Read the document as if it had no `permissions` section, while the repository still sees one (so that the
 	/// runner may not review, and the last rows of the table are reached).
 	bool unconfigured = false;
 
@@ -78,7 +78,7 @@ private:
 	const affresco::DocumentRules& format_; ///< The format's rules.
 };
 
-/// @brief A screen whose studio changes anything and reviews.
+/// A screen whose studio changes anything and reviews.
 /// @param extra More keys of its permissions (e.g. "data", "review").
 /// @return The document.
 json screen(const json& extra = json::object()) {
@@ -93,7 +93,7 @@ json screen(const json& extra = json::object()) {
 	return document;
 }
 
-/// @brief A repository, the run rules and the runs, on a clock the test moves.
+/// A repository, the run rules and the runs, on a clock the test moves.
 struct Fixture {
 	std::int64_t now = startTime;                 ///< The clock.
 	affresco::format::Rules format;               ///< The format's rules.
@@ -103,7 +103,7 @@ struct Fixture {
 	std::vector<affresco::RunDecision> decisions; ///< Every decision, oldest first.
 	int changes = 0;                              ///< How often onChanged fired.
 
-	/// @brief Sets everything up.
+	/// Sets everything up.
 	/// @param document The document.
 	explicit Fixture(json document = screen())
 	    : repository(format, std::move(document)), runs(repository, rules, [this] { return now; }) {
@@ -111,7 +111,7 @@ struct Fixture {
 		runs.onChanged.connect([this] { ++changes; });
 	}
 
-	/// @brief Sets the run rules.
+	/// Sets the run rules.
 	/// @param allow The allow rules.
 	/// @param ask The ask rules.
 	/// @param deny The deny rules.
@@ -126,7 +126,7 @@ struct Fixture {
 		    repository.commit({{"author", "studio"}, {"set", {{"#board/color", "#00000" + std::to_string(++edits)}}}}));
 	}
 
-	/// @brief Judges a run of a command that reaches nothing special.
+	/// Judges a run of a command that reaches nothing special.
 	/// @param author The runner.
 	/// @param command The command.
 	/// @return The verdict.
@@ -134,7 +134,7 @@ struct Fixture {
 		return runs.judge(author, command, {});
 	}
 
-	/// @brief Begins a run that waits for a decision.
+	/// Begins a run that waits for a decision.
 	/// @param author The runner.
 	/// @param command The command.
 	/// @param verdict Ask or Person.
@@ -147,7 +147,7 @@ struct Fixture {
 	int edits = 0; ///< The commits setRules made.
 };
 
-/// @brief A reach of a command that uses a service that writes.
+/// A reach of a command that uses a service that writes.
 /// @return The reach.
 affresco::CommandReach outside() {
 	affresco::CommandReach reach;
@@ -155,7 +155,7 @@ affresco::CommandReach outside() {
 	return reach;
 }
 
-/// @brief A reach of a command that runs a control step.
+/// A reach of a command that runs a control step.
 /// @return The reach.
 affresco::CommandReach control() {
 	affresco::CommandReach reach;

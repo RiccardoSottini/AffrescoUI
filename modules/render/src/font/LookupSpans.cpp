@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::LookupSpans: the spans of GSUB and GPOS lookups, read from the table with every offset checked.
+/// detail::LookupSpans: the spans of GSUB and GPOS lookups, read from the table with every offset checked.
 
 #include "font/LookupSpans.hpp"
 
@@ -13,7 +13,7 @@ constexpr int deepestNesting = 4;                ///< Lookups applied inside loo
 constexpr std::size_t ruleBudget = 1'000'000;    ///< Rules, ligatures and what they list, read in a table at most.
 constexpr std::size_t ignoreBaseGlyphs = 0x0002; ///< A lookup flag: such a lookup sees other neighbours than pairs.
 
-/// @brief The wider of two spans, either of which may be unreadable.
+/// The wider of two spans, either of which may be unreadable.
 /// @param a A span.
 /// @param b Another.
 std::optional<std::size_t> widest(std::optional<std::size_t> a, std::optional<std::size_t> b) {

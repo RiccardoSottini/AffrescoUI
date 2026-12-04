@@ -1,5 +1,5 @@
 /// @file
-/// @brief The parts of vcs::Repository that permission rules add: what a rule says about a change, who may review,
+/// The parts of vcs::Repository that permission rules add: what a rule says about a change, who may review,
 /// the modes, what an author may read, and the paths its patches name.
 
 #include "affresco/vcs/Repository.hpp"
@@ -15,7 +15,7 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief A change as permission rules judge it: by its effect, for its author.
+/// A change as permission rules judge it: by its effect, for its author.
 struct JudgedChange {
 	const DocumentRules& rules; ///< Finds "#id" nodes.
 	const json& before;         ///< The view before.
@@ -24,7 +24,7 @@ struct JudgedChange {
 	const Roles& roles;         ///< Who plays which role.
 };
 
-/// @brief The first rule of a list that covers a change's author and something the change alters, or runs there.
+/// The first rule of a list that covers a change's author and something the change alters, or runs there.
 /// @param rules The rules, in order.
 /// @param change The change.
 /// @return The rule, or nullptr.
@@ -36,7 +36,7 @@ const PermissionRule* firstCovering(const std::vector<PermissionRule>& rules, co
 	return it == rules.end() ? nullptr : &*it;
 }
 
-/// @brief Why a change is refused whatever the mode and whoever reviews: a deny rule, or the author's data rules.
+/// Why a change is refused whatever the mode and whoever reviews: a deny rule, or the author's data rules.
 /// @param change The change.
 /// @param deny The deny rules.
 /// @param policy The data rules.
@@ -52,7 +52,7 @@ std::optional<std::string> refusal(const JudgedChange& change, const std::vector
 	return std::nullopt;
 }
 
-/// @brief What a change asks of review whatever the permission rules allow: a budget it goes over refuses it or asks
+/// What a change asks of review whatever the permission rules allow: a budget it goes over refuses it or asks
 /// for review, and what the format always reviews (DocumentRules::reviewLines()) asks for it.
 /// @param change The change.
 /// @param policy The budgets.
@@ -69,7 +69,7 @@ std::optional<detail::PolicyVerdict> reviewDemand(const JudgedChange& change, co
 	return detail::PolicyVerdict{false, std::move(reason)};
 }
 
-/// @brief The patterns a change's author may change without asking: its allow rules', and its grants' that are
+/// The patterns a change's author may change without asking: its allow rules', and its grants' that are
 /// still in force.
 /// @param change The change.
 /// @param allow The allow rules.

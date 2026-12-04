@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::AsyncCalls and WorkerPool: slow native calls on worker threads, their results through the
+/// format::AsyncCalls and WorkerPool: slow native calls on worker threads, their results through the
 /// Executor.
 
 #include "AsyncCalls.hpp"
@@ -37,11 +37,11 @@ void WorkerPool::work(const std::stop_token& stop) {
 
 /* AsyncCalls::Job */
 
-/// @brief What a call's worker shares with the main thread: whether it was cancelled, and what it reported since the
+/// What a call's worker shares with the main thread: whether it was cancelled, and what it reported since the
 /// last delivery, under a mutex. A delivery is posted when there is something new and none is waiting already, so a
 /// function that reports fast posts no more than the event loop runs.
 struct AsyncCalls::Job final : CallProgress {
-	/// @brief Starts the job of one call, with nothing reported yet.
+	/// Starts the job of one call, with nothing reported yet.
 	/// @param call Its call's id.
 	/// @param executor Where deliveries are posted, or nullptr (delivered by the caller).
 	/// @param calls The calls, used on the main thread only, while alive holds.
@@ -49,17 +49,17 @@ struct AsyncCalls::Job final : CallProgress {
 	Job(std::uint64_t call, Executor* executor, AsyncCalls* calls, std::weak_ptr<bool> alive)
 	    : id(call), executor_(executor), calls_(calls), alive_(std::move(alive)) {}
 
-	/// @brief Whether the call was cancelled, so the function should stop soon.
+	/// Whether the call was cancelled, so the function should stop soon.
 	[[nodiscard]] bool cancelled() const noexcept override { return stopped.load(); }
-	/// @brief Reports how far the function is. @param fraction From 0 to 1 (clamped).
+	/// Reports how far the function is. @param fraction From 0 to 1 (clamped).
 	void progress(double fraction) override {
 		report([fraction](Job& job) { job.progressed = std::clamp(fraction, 0.0, 1.0); });
 	}
-	/// @brief Reports a partial result, replacing the one before. @param value The result so far.
+	/// Reports a partial result, replacing the one before. @param value The result so far.
 	void partial(json value) override {
 		report([&value](Job& job) { job.partialResult = std::move(value); });
 	}
-	/// @brief Ends it with the function's result.
+	/// Ends it with the function's result.
 	/// @param value The result.
 	void succeed(json value) {
 		report([&value](Job& job) {
@@ -67,7 +67,7 @@ struct AsyncCalls::Job final : CallProgress {
 			job.finished = true;
 		});
 	}
-	/// @brief Ends it with the function's error.
+	/// Ends it with the function's error.
 	/// @param what Why.
 	void failed(std::string what) {
 		report([&what](Job& job) {
@@ -87,7 +87,7 @@ struct AsyncCalls::Job final : CallProgress {
 	bool posted = false;               ///< Whether a delivery waits on the Executor.
 
 private:
-	/// @brief Records something new, and posts a delivery unless one waits already or it was cancelled.
+	/// Records something new, and posts a delivery unless one waits already or it was cancelled.
 	/// @param change Changes the job, under its mutex.
 	void report(const std::function<void(Job&)>& change) {
 		if(stopped) return;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing::ImageDocuments: the images by name, colours, a blank document, the display conversion, the
+/// format::editing::ImageDocuments: the images by name, colours, a blank document, the display conversion, the
 /// view, the snapshot a screen's state shows, the thumbnails, and the operations' argument readers.
 
 #include "ImageDocuments.hpp"
@@ -21,19 +21,19 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief The selection modes' names, in SelectionMode's order.
+/// The selection modes' names, in SelectionMode's order.
 constexpr std::array<std::string_view, 4> selectionModeNames{"replace", "add", "subtract", "intersect"};
 
-/// @brief The view's size before a canvas has drawn once.
+/// The view's size before a canvas has drawn once.
 constexpr int defaultViewWidth = 900;
-/// @brief The view's size before a canvas has drawn once.
+/// The view's size before a canvas has drawn once.
 constexpr int defaultViewHeight = 620;
-/// @brief The side of a layer's thumbnail.
+/// The side of a layer's thumbnail.
 constexpr int layerThumbnailSide = 32;
-/// @brief The side of the navigator's picture.
+/// The side of the navigator's picture.
 constexpr int navigatorSide = 160;
 
-/// @brief A layer kind's name.
+/// A layer kind's name.
 /// @param kind The kind.
 /// @return It.
 [[nodiscard]] std::string_view kindName(imaging::LayerKind kind) noexcept {
@@ -48,7 +48,7 @@ constexpr int navigatorSide = 160;
 	return "pixel";
 }
 
-/// @brief The name of a layer's thumbnail among the named images.
+/// The name of a layer's thumbnail among the named images.
 /// @param image The image's name.
 /// @param id The layer's id.
 /// @return "<image>/layer/<id>".
@@ -56,7 +56,7 @@ constexpr int navigatorSide = 160;
 	return image + "/layer/" + std::to_string(id);
 }
 
-/// @brief One row of a layers list.
+/// One row of a layers list.
 /// @param image The image's name, for the thumbnail's.
 /// @param layer The layer.
 /// @param depth Its depth.
@@ -84,7 +84,7 @@ constexpr int navigatorSide = 160;
 	return row;
 }
 
-/// @brief A history list's rows: the opening, then each step.
+/// A history list's rows: the opening, then each step.
 /// @param history The history.
 /// @return The rows.
 [[nodiscard]] json historyJson(const imaging::History& history) {
@@ -95,7 +95,7 @@ constexpr int navigatorSide = 160;
 	return rows;
 }
 
-/// @brief The tool options, as the gestures use them (a preset or a key may have changed them).
+/// The tool options, as the gestures use them (a preset or a key may have changed them).
 /// @param settings The tools' settings.
 /// @return The options.
 [[nodiscard]] json optionsJson(const ToolSettings& settings) {
@@ -122,7 +122,7 @@ constexpr int navigatorSide = 160;
 	                                            static_cast<std::size_t>(imaging::StrokeMode::dodge)]}};
 }
 
-/// @brief A hex digit pair's value.
+/// A hex digit pair's value.
 /// @param text Two hex digits.
 /// @return The value 0 to 1, or std::nullopt.
 [[nodiscard]] std::optional<float> channelOf(std::string_view text) noexcept {
@@ -135,7 +135,7 @@ constexpr int navigatorSide = 160;
 	return imaging::unitFromByte(static_cast<std::uint8_t>(value));
 }
 
-/// @brief A thumbnail as a bitmap of the named images.
+/// A thumbnail as a bitmap of the named images.
 /// @param pixels Its RGBA bytes.
 /// @param side Its side.
 /// @return The bitmap.
@@ -312,7 +312,7 @@ void updateThumbnails(ImageDocument& image, ImageCache& images) {
 
 namespace {
 
-/// @brief The snapshots of an image's document, as a screen lists them: [{name, index}], the oldest first.
+/// The snapshots of an image's document, as a screen lists them: [{name, index}], the oldest first.
 /// @param image The image.
 /// @return The list.
 [[nodiscard]] json snapshotsJson(const ImageDocument& image) {

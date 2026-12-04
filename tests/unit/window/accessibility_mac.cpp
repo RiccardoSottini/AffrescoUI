@@ -1,5 +1,5 @@
 /// @file
-/// @brief The accessibility tree a window exposes on macOS, read back through NSAccessibility as VoiceOver reads it:
+/// The accessibility tree a window exposes on macOS, read back through NSAccessibility as VoiceOver reads it:
 /// roles, names, values, states, bounds in screen points, a press, a slider's increment, and an update after a
 /// change. Compiled as Objective-C++ on macOS (tests/unit/CMakeLists.txt); elsewhere it holds no test.
 ///
@@ -26,12 +26,12 @@ namespace {
 
 using affresco::test::Form;
 
-/// @brief UTF-8 from an NSString.
+/// UTF-8 from an NSString.
 /// @param string The string, or nil.
 /// @return Its text, or "(nil)".
 std::string text(NSString* string) { return string ? std::string([string UTF8String]) : std::string("(nil)"); }
 
-/// @brief The child of an element with a label (or a value, for static text).
+/// The child of an element with a label (or a value, for static text).
 /// @param parent The element.
 /// @param name The label.
 /// @return The child, or nil.
@@ -44,7 +44,7 @@ id childNamed(id parent, NSString* name) {
 	return nil;
 }
 
-/// @brief Prints an element and its children, for a failing test.
+/// Prints an element and its children, for a failing test.
 /// @param element The element.
 /// @param depth How deep it is.
 void dump(id element, int depth) {
@@ -56,7 +56,7 @@ void dump(id element, int depth) {
 	for(id child in [element accessibilityChildren]) dump(child, depth + 1);
 }
 
-/// @brief The element of a window's tree in its view: AccessKit puts the window's own element under the view.
+/// The element of a window's tree in its view: AccessKit puts the window's own element under the view.
 /// @param view The view.
 /// @return The window's element.
 id windowElement(NSView* view) {
@@ -64,7 +64,7 @@ id windowElement(NSView* view) {
 	return [children count] == 1u ? children[0] : nil;
 }
 
-/// @brief How far an element's top edge is below the window's, in points (screen coordinates grow upwards).
+/// How far an element's top edge is below the window's, in points (screen coordinates grow upwards).
 /// @param window The window's element.
 /// @param element The element.
 /// @return The distance.
@@ -74,7 +74,7 @@ double topOffset(id window, id element) {
 	return NSMaxY(outer) - NSMaxY(inner);
 }
 
-/// @brief The form's elements in the window's tree, by their names.
+/// The form's elements in the window's tree, by their names.
 struct Elements {
 	id title;  ///< The label "Settings".
 	id button; ///< The button "Save".
@@ -83,7 +83,7 @@ struct Elements {
 	id field;  ///< The text field "Name".
 };
 
-/// @brief Finds the form's elements in the window's tree.
+/// Finds the form's elements in the window's tree.
 /// @param root The window's element.
 /// @return Them, nil where one is missing.
 Elements elementsOf(id root) {
@@ -91,7 +91,7 @@ Elements elementsOf(id root) {
 	        childNamed(root, @"Volume"), childNamed(root, @"Name")};
 }
 
-/// @brief Checks each element's role, help and value, as the form set them.
+/// Checks each element's role, help and value, as the form set them.
 /// @param elements The elements.
 void checkRolesAndValues(const Elements& elements) {
 	CHECK(text([elements.title accessibilityRole]) == "AXStaticText");
@@ -106,7 +106,7 @@ void checkRolesAndValues(const Elements& elements) {
 	CHECK([elements.field accessibilitySelectedTextRange].location <= 3u); // the caret, in the text
 }
 
-/// @brief Checks the button's bounds in screen points, whatever the display's scale: 80 by 30, 40 below the window's
+/// Checks the button's bounds in screen points, whatever the display's scale: 80 by 30, 40 below the window's
 /// top and 10 from its left.
 /// @param root The window's element.
 /// @param button The button's.
@@ -116,7 +116,7 @@ void checkBounds(id root, id button) {
 	CHECK([button accessibilityFrame].origin.x - [root accessibilityFrame].origin.x == doctest::Approx(10.0));
 }
 
-/// @brief Presses the button and the checkbox and increments the slider through the platform: the actions are queued
+/// Presses the button and the checkbox and increments the slider through the platform: the actions are queued
 /// and run on the main thread by the next pass of the loop, so the form sees them after the next frame.
 /// @param window The window.
 /// @param form Its form.
@@ -131,7 +131,7 @@ void checkActions(affresco::Window& window, const Form& form, const Elements& el
 	CHECK(form.slider->value() == doctest::Approx(5.0));
 }
 
-/// @brief Checks that what changes reaches the platform after the frame: the new states and a label's new text, a
+/// Checks that what changes reaches the platform after the frame: the new states and a label's new text, a
 /// disabled checkbox, and a hidden panel, which leaves the tree.
 /// @param window The window.
 /// @param form Its form, after checkActions().

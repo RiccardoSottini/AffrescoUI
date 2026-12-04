@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for hooks and advice (RFC 0005, stage 5; SECURITY.md, "Hooks and advice"), and the attacks on
+/// Unit tests for hooks and advice (RFC 0005, stage 5; SECURITY.md, "Hooks and advice"), and the attacks on
 /// them, one per route, written as an attacker would, with the revision's scan off unless a test says: the check at run
 /// time has to hold by itself.
 
@@ -13,7 +13,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief The person's commands: `save` reaches outside, runs a hook point, and reaches outside again.
+/// The person's commands: `save` reaches outside, runs a hook point, and reaches outside again.
 constexpr const char* kBase = R"lisp(
 (defhook after-save "Runs after a save.")
 (defn save "The persons: reaches outside." [path] (call "hit") path)

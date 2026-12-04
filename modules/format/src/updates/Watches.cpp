@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Watches: the "watch" handlers.
+/// format::Watches: the "watch" handlers.
 
 #include "Watches.hpp"
 #include "Engine.hpp"

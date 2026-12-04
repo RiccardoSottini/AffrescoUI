@@ -1,5 +1,5 @@
 /// @file
-/// @brief The conformance run's token pass (prepare.hpp): tokens, an outline of the forms, the table of what is out of
+/// The conformance run's token pass (prepare.hpp): tokens, an outline of the forms, the table of what is out of
 /// scope, and the edits that write `(%out "<reason>")` and each assertion's line into the text.
 #include "prepare.hpp"
 
@@ -17,10 +17,10 @@ namespace affresco::conformance {
 
 namespace {
 
-/// @brief How deep forms may nest: the language's reader stops at the same depth.
+/// How deep forms may nest: the language's reader stops at the same depth.
 constexpr std::size_t maxDepth = 256;
 
-/// @brief What a token is.
+/// What a token is.
 enum class TokenKind {
 	Open,      ///< `(`, `[`, `{`, `#{`, `#(`, `#?(`, `#?@(`.
 	Close,     ///< `)`, `]`, `}`.
@@ -31,7 +31,7 @@ enum class TokenKind {
 	Prefix     ///< `'`, `` ` ``, `~`, `~@`, `@`, `^`, `#'`, `#_`, `#:ns`, `#tag`: applies to the form after it.
 };
 
-/// @brief A token of the text.
+/// A token of the text.
 struct Token {
 	TokenKind kind;        ///< What it is.
 	std::size_t begin;     ///< Its first byte.
@@ -40,14 +40,14 @@ struct Token {
 	std::string_view text; ///< Its text: a view of the file's, which outlives it.
 };
 
-/// @brief A form of the outline: a token, and for an opening token or a prefix the forms it holds.
+/// A form of the outline: a token, and for an opening token or a prefix the forms it holds.
 struct Node {
 	std::size_t token = 0;      ///< Its first token.
 	std::size_t last = 0;       ///< Its last token: the closing one for a collection.
 	std::vector<Node> children; ///< What it holds: the items of a collection, the form after a prefix.
 };
 
-/// @brief Whether a byte ends a word.
+/// Whether a byte ends a word.
 /// @param c The byte.
 /// @return true for white space, a comma, a bracket, a quote or a semicolon.
 bool delimits(char c) {
@@ -55,14 +55,14 @@ bool delimits(char c) {
 	       c == '[' || c == ']' || c == '{' || c == '}' || c == '"' || c == ';';
 }
 
-/// @brief Splits text into tokens. Strings, regular expressions and comments are read whole, so nothing inside them
+/// Splits text into tokens. Strings, regular expressions and comments are read whole, so nothing inside them
 /// is ever looked at again.
 class Tokenizer {
 public:
-	/// @brief Starts on a text. @param text The text; outlives it.
+	/// Starts on a text. @param text The text; outlives it.
 	explicit Tokenizer(std::string_view text) : text_(text) {}
 
-	/// @brief Every token. @return Them, in order.
+	/// Every token. @return Them, in order.
 	std::vector<Token> tokens() {
 		std::vector<Token> result;
 		while(skipSpace()) result.push_back(next());
@@ -70,7 +70,7 @@ public:
 	}
 
 private:
-	/// @brief Skips white space and comments, counting lines. @return Whether a token follows.
+	/// Skips white space and comments, counting lines. @return Whether a token follows.
 	bool skipSpace() {
 		while(at_ < text_.size()) {
 			const char c = text_[at_];
@@ -85,7 +85,7 @@ private:
 		return false;
 	}
 
-	/// @brief The token here. @return It.
+	/// The token here. @return It.
 	Token next() {
 		const std::size_t begin = at_;
 		const std::size_t line = line_;
@@ -93,7 +93,7 @@ private:
 		return {kind, begin, at_, line, text_.substr(begin, at_ - begin)};
 	}
 
-	/// @brief Reads one token, moving past it. @return What it is.
+	/// Reads one token, moving past it. @return What it is.
 	TokenKind scan() {
 		const char c = text_[at_];
 		if(std::string_view("([{").contains(c)) return ++at_, TokenKind::Open;
@@ -110,7 +110,7 @@ private:
 		return TokenKind::Atom;
 	}
 
-	/// @brief Reads what follows a `#`. @return What it is.
+	/// Reads what follows a `#`. @return What it is.
 	TokenKind dispatch() {
 		const std::string_view rest = text_.substr(at_);
 		for(const std::string_view open : {"#?@(", "#?(", "#{", "#("})
@@ -122,7 +122,7 @@ private:
 		return TokenKind::Prefix;
 	}
 
-	/// @brief Reads a string from its opening quote, escapes included.
+	/// Reads a string from its opening quote, escapes included.
 	void quoted() {
 		++at_;
 		while(at_ < text_.size() && text_[at_] != '"') {
@@ -133,7 +133,7 @@ private:
 		at_ = std::min(at_ + 1, text_.size());
 	}
 
-	/// @brief Reads a character: the backslash, one character (whole, in UTF-8), and the letters of a named one.
+	/// Reads a character: the backslash, one character (whole, in UTF-8), and the letters of a named one.
 	void character() {
 		++at_;
 		if(at_ < text_.size()) ++at_;
@@ -141,7 +141,7 @@ private:
 		while(at_ < text_.size() && !delimits(text_[at_])) ++at_;
 	}
 
-	/// @brief Reads a word up to the next delimiter.
+	/// Reads a word up to the next delimiter.
 	void word() {
 		++at_;
 		while(at_ < text_.size() && !delimits(text_[at_])) ++at_;
@@ -152,13 +152,13 @@ private:
 	std::size_t line_ = 1;  ///< The line there.
 };
 
-/// @brief Builds the outline of a text's forms from its tokens.
+/// Builds the outline of a text's forms from its tokens.
 class Outliner {
 public:
-	/// @brief Starts on tokens. @param tokens The tokens; outlive it.
+	/// Starts on tokens. @param tokens The tokens; outlive it.
 	explicit Outliner(const std::vector<Token>& tokens) : tokens_(tokens) {}
 
-	/// @brief The top-level forms. @return Them, or std::nullopt with error() set.
+	/// The top-level forms. @return Them, or std::nullopt with error() set.
 	std::optional<std::vector<Node>> forms() {
 		std::vector<Node> result;
 		while(at_ < tokens_.size()) {
@@ -170,11 +170,11 @@ public:
 		return result;
 	}
 
-	/// @brief Why the outline failed. @return It.
+	/// Why the outline failed. @return It.
 	[[nodiscard]] const std::string& error() const noexcept { return error_; }
 
 private:
-	/// @brief One form from the token here.
+	/// One form from the token here.
 	/// @param depth How deep it is.
 	/// @return It, or std::nullopt with error() set.
 	std::optional<Node> form(std::size_t depth) {
@@ -200,7 +200,7 @@ private:
 		return node;
 	}
 
-	/// @brief Records an error. @param message What is wrong. @param token Where. @return std::nullopt.
+	/// Records an error. @param message What is wrong. @param token Where. @return std::nullopt.
 	std::nullopt_t fail(const std::string& message, const Token& token) {
 		error_ = "line " + std::to_string(token.line) + ": " + message;
 		return std::nullopt;
@@ -214,42 +214,42 @@ private:
 // The calls the language has no value for, one list per reason an assertion holding one is out of scope (a key of
 // run.py's REASONS), by the word they start with: a list's first word, its namespace dropped when it is `clojure.core`.
 
-/// @brief Numbers are JSON's: a big integer, a big decimal, a ratio.
+/// Numbers are JSON's: a big integer, a big decimal, a ratio.
 constexpr auto numberCalls = std::to_array<std::string_view>({"bigint", "bigdec", "rationalize"});
-/// @brief A character as its own kind, and whether a value is one: a character reads as a string here.
+/// A character as its own kind, and whether a value is one: a character reads as a string here.
 constexpr auto characterCalls = std::to_array<std::string_view>({"char", "char?"});
-/// @brief There are no vars: a symbol's var, a var made in a namespace.
+/// There are no vars: a symbol's var, a var made in a namespace.
 constexpr auto varCalls = std::to_array<std::string_view>({"var", "resolve", "intern"});
-/// @brief Nothing changes a value: atoms made, changed and set; volatiles; a collection changed in place (conj! and
+/// Nothing changes a value: atoms made, changed and set; volatiles; a collection changed in place (conj! and
 /// persistent! need a transient).
 constexpr auto mutationCalls = std::to_array<std::string_view>(
     {"atom", "swap!", "swap-vals!", "reset!", "reset-vals!", "volatile!", "vswap!", "vreset!", "transient"});
-/// @brief Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and
+/// Nothing is lazy: a lazy sequence, infinite (or impure) sequences, whether a lazy value was worked out, and
 /// the portability namespace's lazy-seq? (whether a value is a lazy sequence).
 constexpr auto lazinessCalls =
     std::to_array<std::string_view>({"lazy-seq", "iterate", "cycle", "repeatedly", "realized?", "lazy-seq?"});
-/// @brief The host's: a class, an object, a method as a function; threads, their values and states; a lock.
+/// The host's: a class, an object, a method as a function; threads, their values and states; a lock.
 constexpr auto hostCalls =
     std::to_array<std::string_view>({"instance?", "new", "memfn", "future", "future-call", "promise", "deliver",
 	                                 "agent", "send", "send-off", "pmap", "pcalls", "pvalues", "locking"});
-/// @brief The host's arrays.
+/// The host's arrays.
 constexpr auto arrayCalls = std::to_array<std::string_view>(
     {"aclone", "aget", "aset", "alength", "amap", "areduce", "make-array", "into-array", "to-array", "to-array-2d",
 	 "object-array", "int-array", "long-array", "short-array", "byte-array", "char-array", "float-array",
 	 "double-array", "boolean-array"});
-/// @brief There is no metadata to read back: metadata read, given, changed and set.
+/// There is no metadata to read back: metadata read, given, changed and set.
 constexpr auto metadataCalls =
     std::to_array<std::string_view>({"meta", "with-meta", "vary-meta", "alter-meta!", "reset-meta!"});
-/// @brief One flat space of names per program.
+/// One flat space of names per program.
 constexpr auto namespaceCalls = std::to_array<std::string_view>({"in-ns"});
 
-/// @brief One reason and the words of the calls it covers.
+/// One reason and the words of the calls it covers.
 struct CallKind {
 	std::string_view reason{};                    ///< The reason, a key of run.py's REASONS.
 	std::span<const std::string_view> words = {}; ///< The words such a call starts with.
 };
 
-/// @brief Every out-of-scope call's reason, by the word it starts with (the lists above, one row per word).
+/// Every out-of-scope call's reason, by the word it starts with (the lists above, one row per word).
 /// @return The table, made once.
 const std::unordered_map<std::string_view, std::string_view>& calls() {
 	static const std::unordered_map<std::string_view, std::string_view> table = [] {
@@ -270,14 +270,14 @@ const std::unordered_map<std::string_view, std::string_view>& calls() {
 	return table;
 }
 
-/// @brief Whether a word is a whole number of digits.
+/// Whether a word is a whole number of digits.
 /// @param text The word.
 /// @return true if it is one or more ASCII digits.
 bool digits(std::string_view text) {
 	return !text.empty() && std::ranges::all_of(text, [](char c) { return c >= '0' && c <= '9'; });
 }
 
-/// @brief Whether digits fit a 64-bit signed integer, with their sign.
+/// Whether digits fit a 64-bit signed integer, with their sign.
 /// @param text The digits.
 /// @param negative Whether a minus sign was before them.
 /// @return true if they do.
@@ -289,7 +289,7 @@ bool fitsInteger(std::string_view text, bool negative) {
 	return value <= limit + (negative ? 1U : 0U);
 }
 
-/// @brief Whether a ratio `top/bottom`, read as JSON's, has another value than Clojure gives it: it isn't whole, or
+/// Whether a ratio `top/bottom`, read as JSON's, has another value than Clojure gives it: it isn't whole, or
 /// a part isn't a 64-bit integer.
 /// @param top The numerator's digits.
 /// @param bottom The denominator's digits.
@@ -303,14 +303,14 @@ bool ratioChangesValue(std::string_view top, std::string_view bottom) {
 	return denominator != 0 && numerator % denominator != 0;
 }
 
-/// @brief Whether a big decimal, its `M` dropped, has more significant digits than a double keeps.
+/// Whether a big decimal, its `M` dropped, has more significant digits than a double keeps.
 /// @param word The number.
 /// @return true if so.
 bool decimalChangesValue(std::string_view word) {
 	return std::ranges::count_if(word, [](char c) { return c >= '0' && c <= '9'; }) > 15;
 }
 
-/// @brief Whether a number, read as JSON's, has another value than Clojure gives it: a ratio that isn't whole, an
+/// Whether a number, read as JSON's, has another value than Clojure gives it: a ratio that isn't whole, an
 /// integer past 64 bits, a big decimal with more digits than a double keeps, a leading 0 (octal in Clojure).
 /// @param word The word.
 /// @return true if so.
@@ -327,7 +327,7 @@ bool numberChangesValue(std::string_view word) {
 	return !fitsInteger(word, negative);
 }
 
-/// @brief Whether a word names something in a host's space: `js/Number`, `cpp/jank`, `Long/MAX_VALUE`.
+/// Whether a word names something in a host's space: `js/Number`, `cpp/jank`, `Long/MAX_VALUE`.
 /// @param word The word.
 /// @return true if so.
 bool hostSpace(std::string_view word) {
@@ -337,7 +337,7 @@ bool hostSpace(std::string_view word) {
 	return space == "js" || space == "cpp" || (space[0] >= 'A' && space[0] <= 'Z');
 }
 
-/// @brief Whether a word is a host's name: `Long/MAX_VALUE`, `js/Number`, `cpp/jank`, a method `.toString`, a
+/// Whether a word is a host's name: `Long/MAX_VALUE`, `js/Number`, `cpp/jank`, a method `.toString`, a
 /// constructor `String.`.
 /// @param word The word.
 /// @param head Whether it is the first word of a list.
@@ -350,7 +350,7 @@ bool hostName(std::string_view word, bool head) {
 	return (word[0] == '.' && !number) || (word.back() == '.' && word[0] >= 'A' && word[0] <= 'Z');
 }
 
-/// @brief The reason a word is out of scope wherever it is written.
+/// The reason a word is out of scope wherever it is written.
 /// @param word The word.
 /// @return The reason, or "".
 std::string_view wordReason(std::string_view word) {
@@ -363,17 +363,17 @@ std::string_view wordReason(std::string_view word) {
 	return {};
 }
 
-/// @brief The edits the pass makes, and what it reads of the outline.
+/// The edits the pass makes, and what it reads of the outline.
 class Preparer {
 public:
-	/// @brief Starts on a text.
+	/// Starts on a text.
 	/// @param text The text; outlives it.
 	/// @param tokens Its tokens; outlive it.
 	/// @param options What the language reads.
 	Preparer(std::string_view text, const std::vector<Token>& tokens, const Options& options)
 	    : text_(text), tokens_(tokens), options_(options) {}
 
-	/// @brief Prepares the file from its outline. @param forms The top-level forms. @return The file.
+	/// Prepares the file from its outline. @param forms The top-level forms. @return The file.
 	PreparedFile file(const std::vector<Node>& forms) {
 		PreparedFile result;
 		for(const Node& form : forms)
@@ -392,15 +392,15 @@ public:
 	}
 
 private:
-	/// @brief The text of a token. @param node A form. @return Its first token's text.
+	/// The text of a token. @param node A form. @return Its first token's text.
 	std::string_view textOf(const Node& node) const { return tokens_[node.token].text; }
-	/// @brief The kind of a form's first token. @param node A form. @return It.
+	/// The kind of a form's first token. @param node A form. @return It.
 	TokenKind kindOf(const Node& node) const { return tokens_[node.token].kind; }
 
-	/// @brief Whether a form is a list `(...)`. @param node The form. @return true if so.
+	/// Whether a form is a list `(...)`. @param node The form. @return true if so.
 	bool isList(const Node& node) const { return kindOf(node) == TokenKind::Open && textOf(node) == "("; }
 
-	/// @brief A list's first word, its namespace dropped, for a few namespaces that mean the same thing.
+	/// A list's first word, its namespace dropped, for a few namespaces that mean the same thing.
 	/// @param node The form.
 	/// @return The word, or "" for anything else.
 	std::string_view headOf(const Node& node) const {
@@ -414,7 +414,7 @@ private:
 		return known ? word.substr(slash + 1) : word;
 	}
 
-	/// @brief The word after a list's first, past metadata. @param node The list. @return It, or "".
+	/// The word after a list's first, past metadata. @param node The list. @return It, or "".
 	std::string nameOf(const Node& node) const {
 		for(std::size_t at = 1; at < node.children.size(); ++at) {
 			const Node& child = node.children[at];
@@ -424,7 +424,7 @@ private:
 		return {};
 	}
 
-	/// @brief The form a reader conditional gives the language: its `:affresco` or `:default` branch.
+	/// The form a reader conditional gives the language: its `:affresco` or `:default` branch.
 	/// @param node The conditional.
 	/// @return The form, or nullptr when no branch is chosen.
 	const Node* chosen(const Node& node) const {
@@ -435,7 +435,7 @@ private:
 		return nullptr;
 	}
 
-	/// @brief How many items a form is where it is written: 0 for a discarded one or a conditional that chooses
+	/// How many items a form is where it is written: 0 for a discarded one or a conditional that chooses
 	/// nothing, the chosen vector's for a splicing one, else 1.
 	/// @param node The form.
 	/// @return The count.
@@ -451,7 +451,7 @@ private:
 		return count;
 	}
 
-	/// @brief The assertions written in a form, in the branches the language reads.
+	/// The assertions written in a form, in the branches the language reads.
 	/// @param node The form.
 	/// @return An `is` is one, an `are` one per row.
 	std::size_t assertionsIn(const Node& node) const {
@@ -478,7 +478,7 @@ private:
 		return count;
 	}
 
-	/// @brief Whether a form is text where a map's key or a set's item is: a keyword, a string, a character, or a word
+	/// Whether a form is text where a map's key or a set's item is: a keyword, a string, a character, or a word
 	/// (whose value is unknown here: not marked).
 	/// @param node The form.
 	/// @return false for a number, nil, a boolean or a collection written out.
@@ -492,7 +492,7 @@ private:
 		return digitsPart.empty() || digitsPart[0] < '0' || digitsPart[0] > '9';
 	}
 
-	/// @brief The reason a collection written out is out of scope: a map or a set with a key that isn't text, or a set
+	/// The reason a collection written out is out of scope: a map or a set with a key that isn't text, or a set
 	/// holding anything out of scope, as two items marked alike would be one item twice, which a set refuses.
 	/// @param node The collection.
 	/// @return The reason, or "".
@@ -512,7 +512,7 @@ private:
 		return {};
 	}
 
-	/// @brief The reason of the first form out of scope in a form, itself or one inside it.
+	/// The reason of the first form out of scope in a form, itself or one inside it.
 	/// @param node The form.
 	/// @return The reason, or "".
 	std::string_view innerReason(const Node& node) const {
@@ -523,7 +523,7 @@ private:
 		return {};
 	}
 
-	/// @brief The reason a list is out of scope, by the call it is.
+	/// The reason a list is out of scope, by the call it is.
 	/// @param node The list.
 	/// @return The reason, or "".
 	std::string_view callReason(const Node& node) const {
@@ -537,7 +537,7 @@ private:
 		return {};
 	}
 
-	/// @brief The reason a form is out of scope where it is written.
+	/// The reason a form is out of scope where it is written.
 	/// @param node The form.
 	/// @return The reason, or "".
 	std::string_view reasonOf(const Node& node) const {
@@ -562,7 +562,7 @@ private:
 		}
 	}
 
-	/// @brief Puts `(%out "reason")` in place of every form out of scope, the outermost, and writes each assertion's
+	/// Puts `(%out "reason")` in place of every form out of scope, the outermost, and writes each assertion's
 	/// line into it (`(is x)` becomes `(cf--is 12 x)`).
 	/// @param node The form.
 	/// @param quoted Whether it is inside a quote, where the reader's own forms are still read but a call isn't run.
@@ -581,7 +581,7 @@ private:
 		for(const Node& child : node.children) mark(child, inside);
 	}
 
-	/// @brief Puts a text in place of a form, with as many line breaks after it as the form held, so the lines after it
+	/// Puts a text in place of a form, with as many line breaks after it as the form held, so the lines after it
 	/// keep their numbers.
 	/// @param node The form.
 	/// @param text What goes there.
@@ -593,7 +593,7 @@ private:
 		edits_.push_back({first.begin, last.end, text + std::string(static_cast<std::size_t>(lines), '\n')});
 	}
 
-	/// @brief A top-level form, prepared. @param node The form. @return It.
+	/// A top-level form, prepared. @param node The form. @return It.
 	TopForm topForm(const Node& node) const {
 		TopForm top;
 		top.line = tokens_[node.token].line;
@@ -604,7 +604,7 @@ private:
 		return top;
 	}
 
-	/// @brief The text of a range with the edits inside it made.
+	/// The text of a range with the edits inside it made.
 	/// @param begin Its first byte.
 	/// @param end One past its last.
 	/// @return The text.
@@ -621,7 +621,7 @@ private:
 		return result;
 	}
 
-	/// @brief Reads the requirements and aliases of an `ns` form.
+	/// Reads the requirements and aliases of an `ns` form.
 	/// @param node The form.
 	/// @param file Where they go.
 	void readNamespace(const Node& node, PreparedFile& file) {
@@ -635,7 +635,7 @@ private:
 		}
 	}
 
-	/// @brief Reads one requirement: a library's name, or a vector of it and `:as alias`.
+	/// Reads one requirement: a library's name, or a vector of it and `:as alias`.
 	/// @param node The requirement.
 	/// @param file Where it goes.
 	void readRequirement(const Node& node, PreparedFile& file) {
@@ -653,7 +653,7 @@ private:
 		file.requirements.push_back(std::move(requirement));
 	}
 
-	/// @brief Collects the tests and the tested function of a top-level form and its body.
+	/// Collects the tests and the tested function of a top-level form and its body.
 	/// @param top The form.
 	/// @param file Where they go.
 	static void collect(const TopForm& top, PreparedFile& file) {
@@ -662,7 +662,7 @@ private:
 		for(const TopForm& inner : top.body) collect(inner, file);
 	}
 
-	/// @brief A replacement of a range of the text.
+	/// A replacement of a range of the text.
 	struct Edit {
 		std::size_t begin; ///< Its first byte.
 		std::size_t end;   ///< One past its last.

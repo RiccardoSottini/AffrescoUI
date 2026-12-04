@@ -1,5 +1,5 @@
 /// @file
-/// @brief Documents that hold programs (Document.hpp): files read into documents, and what a `program` section builds.
+/// Documents that hold programs (Document.hpp): files read into documents, and what a `program` section builds.
 
 #include <affresco/lisp/Document.hpp>
 
@@ -28,29 +28,29 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief How many a thread keeps once a section with features' files is built: a revision on an app with eight
+/// How many a thread keeps once a section with features' files is built: a revision on an app with eight
 /// features judges each feature's program alone (Composition) and the app's effective program before and after, twice
 /// for a proposal's rebase.
 constexpr std::size_t keptFeatureBuilds = 24;
 
-/// @brief The prefix of the files a feature's program brings into an effective program.
+/// The prefix of the files a feature's program brings into an effective program.
 constexpr std::string_view featuresPrefix = "features/";
 
-/// @brief How many sections builtProgram() built on this thread (programBuilds()).
+/// How many sections builtProgram() built on this thread (programBuilds()).
 /// @return The count, to change.
 std::size_t& buildsMade() noexcept {
 	thread_local std::size_t made = 0;
 	return made;
 }
 
-/// @brief How many builds the thread keeps now: keptBuilds, then keptFeatureBuilds for good (keepFeatureBuilds()).
+/// How many builds the thread keeps now: keptBuilds, then keptFeatureBuilds for good (keepFeatureBuilds()).
 /// @return The limit, to change.
 std::size_t& keptLimit() noexcept {
 	thread_local std::size_t limit = keptBuilds;
 	return limit;
 }
 
-/// @brief What a program can't build: what is read when a file is, or what only a revision brings.
+/// What a program can't build: what is read when a file is, or what only a revision brings.
 constexpr std::array<std::string_view, 5> unbuildable = {"include", "assets", "features", "program", "$schema"};
 
 } // namespace
@@ -59,7 +59,7 @@ LispError problemIn(const std::string& name, const std::string& message) { retur
 
 namespace {
 
-/// @brief Builds a section, under the limits: in part from an earlier build if it can (Program::rebuild()).
+/// Builds a section, under the limits: in part from an earlier build if it can (Program::rebuild()).
 /// @param section The section.
 /// @param previous The earlier build, or nullptr.
 /// @return What it built.
@@ -85,7 +85,7 @@ std::shared_ptr<const BuiltProgram> buildSection(const json& section, const Buil
 	return built;
 }
 
-/// @brief The error of a section or a member the program builds and the document writes differently.
+/// The error of a section or a member the program builds and the document writes differently.
 /// @param what The section, or `section.member`.
 /// @return The error.
 LispError builtAndWritten(const std::string& what) {
@@ -94,7 +94,7 @@ LispError builtAndWritten(const std::string& what) {
 	                         "definition under /program");
 }
 
-/// @brief Puts the members of a written section into the same section built: a member both give must be the same, but
+/// Puts the members of a written section into the same section built: a member both give must be the same, but
 /// one a `defdefaults` gave, which the written one replaces.
 /// @param built The built section, an object.
 /// @param key The section's name.
@@ -110,7 +110,7 @@ void mergeWrittenMembers(json& built, const std::string& key, const json& writte
 	}
 }
 
-/// @brief Puts one written section into the built tree. A member both give must be the same, but one a `defdefaults`
+/// Puts one written section into the built tree. A member both give must be the same, but one a `defdefaults`
 /// gave, which the written one replaces.
 /// @param tree The tree.
 /// @param key The section's name.
@@ -133,7 +133,7 @@ void mergeWritten(json& tree, const std::string& key, const json& written,
 	}
 }
 
-/// @brief Blanks a span of a text: each character but a line's end made a space, so every other form keeps its line and
+/// Blanks a span of a text: each character but a line's end made a space, so every other form keeps its line and
 /// column.
 /// @param text The text.
 /// @param start Where the span starts.
@@ -143,7 +143,7 @@ void blank(std::string& text, std::size_t start, std::size_t end) {
 		if(text[at] != '\n' && text[at] != '\r') text[at] = ' ';
 }
 
-/// @brief Tells whether a program file's first form is an `ns` form, by its first two tokens.
+/// Tells whether a program file's first form is an `ns` form, by its first two tokens.
 /// @param text The file's text.
 /// @return Whether it is.
 bool startsWithNamespace(std::string_view text) {
@@ -158,13 +158,13 @@ bool startsWithNamespace(std::string_view text) {
 	}
 }
 
-/// @brief What a program file's text says beside its definitions: its include forms and its ns form.
+/// What a program file's text says beside its definitions: its include forms and its ns form.
 struct FileForms {
 	json includes = json::array(); ///< The files it names, in order: its include forms', then its ns form's.
 	std::string declaration;       ///< Its ns form's text, with the comments above it; "" if it has none.
 };
 
-/// @brief Adds the files an ns form requires to a file's includes, after its own include forms', each once.
+/// Adds the files an ns form requires to a file's includes, after its own include forms', each once.
 /// @param declaration What the form says.
 /// @param includes The file's includes.
 void addRequired(const NamespaceDeclaration& declaration, json& includes) {
@@ -178,7 +178,7 @@ void addRequired(const NamespaceDeclaration& declaration, json& includes) {
 		if(!required.path.empty() && !named(required.path)) includes.push_back(required.path);
 }
 
-/// @brief The word at the head of a list form, as the reader read it.
+/// The word at the head of a list form, as the reader read it.
 /// @param form The form.
 /// @return The word, or "" if the form is no list with a word first.
 std::string_view listHead(const Value& form) {
@@ -186,7 +186,7 @@ std::string_view listHead(const Value& form) {
 	return form.at(0).text();
 }
 
-/// @brief Adds the files an `(include "a.lisp" ...)` form names to a file's includes.
+/// Adds the files an `(include "a.lisp" ...)` form names to a file's includes.
 /// @param form The form.
 /// @param file The file's name, for errors.
 /// @param includes The file's includes.
@@ -202,7 +202,7 @@ void addIncluded(const Value& form, const std::string& file, json& includes) {
 	}
 }
 
-/// @brief Takes a program file's `(include "a.lisp" ...)` forms and its first form `(ns ...)` out of its text, each
+/// Takes a program file's `(include "a.lisp" ...)` forms and its first form `(ns ...)` out of its text, each
 /// character but a line's end made a space, so every other form keeps its line and column. They are read with the
 /// file, and are no entry of the program: a revision has no way to add one, so none changes which files the loader
 /// reads. An ns form takes the comments above it along, so that its text reads from the file's first line.
@@ -262,17 +262,17 @@ void checkProgramShape(const json& section) {
 
 namespace {
 
-/// @brief How many definitions' places are kept, about 4 MB at most: ten times every example's definitions together.
+/// How many definitions' places are kept, about 4 MB at most: ten times every example's definitions together.
 /// Past that, the places are forgotten at once, and an error in a definition read before says its line within it.
 constexpr std::size_t keptPlaces = 1U << 16U;
 
-/// @brief Where the definitions read from files lately start in them, so that programOf() gives a definition its
+/// Where the definitions read from files lately start in them, so that programOf() gives a definition its
 /// file's line and column back and an error in it says where it is in the file. The section holds no places: a
 /// definition's place is found by a hash of its file, name and exact text, so one a revision changed starts on its
 /// own line 1. Two texts that hash alike only misplace an error's line.
 class EntryPlaces {
 public:
-	/// @brief Notes where a file's definitions start.
+	/// Notes where a file's definitions start.
 	/// @param entries The definitions.
 	void keep(const std::vector<Entry>& entries) {
 		const std::scoped_lock lock(mutex_);
@@ -281,7 +281,7 @@ public:
 			places_.insert_or_assign(keyOf(entry), std::pair(entry.line, entry.column));
 		}
 	}
-	/// @brief Gives a definition its place, if one was noted for it.
+	/// Gives a definition its place, if one was noted for it.
 	/// @param entry The definition, its file, name and text set.
 	void place(Entry& entry) {
 		const std::scoped_lock lock(mutex_);
@@ -290,7 +290,7 @@ public:
 	}
 
 private:
-	/// @brief A definition's key. @param entry It. @return The hash of its file, name and text.
+	/// A definition's key. @param entry It. @return The hash of its file, name and text.
 	static std::size_t keyOf(const Entry& entry) {
 		const std::hash<std::string_view> hash;
 		std::size_t key = hash(entry.file);
@@ -302,7 +302,7 @@ private:
 	std::unordered_map<std::size_t, std::pair<std::size_t, std::size_t>> places_; ///< Line and column, by key.
 };
 
-/// @brief The places of the process.
+/// The places of the process.
 /// @return Them.
 EntryPlaces& entryPlaces() {
 	static EntryPlaces places;
@@ -323,14 +323,14 @@ json sourceDocument(std::string_view text, const std::string& file, std::string_
 
 namespace {
 
-/// @brief Lisp files read, kept for the process by their exact text, file and name: an app reads its files each time it
+/// Lisp files read, kept for the process by their exact text, file and name: an app reads its files each time it
 /// opens.
 constexpr std::size_t keptDocumentBytes = 64U << 20U;
 
-/// @brief The Lisp files read lately (readDocument() is pure: the same text, file and name give the same value).
+/// The Lisp files read lately (readDocument() is pure: the same text, file and name give the same value).
 class KeptDocuments {
 public:
-	/// @brief Finds one. @param key Its key. @return A copy of its value, or std::nullopt.
+	/// Finds one. @param key Its key. @return A copy of its value, or std::nullopt.
 	std::optional<json> find(const std::string& key) {
 		const std::scoped_lock lock(mutex_);
 		const auto found = std::ranges::find(kept_, key, &Kept::key);
@@ -338,7 +338,7 @@ public:
 		std::rotate(kept_.begin(), found, found + 1); // the most recent first
 		return kept_.front().value;
 	}
-	/// @brief Keeps one, letting the least recent go past keptDocumentBytes. @param key Its key. @param value Its
+	/// Keeps one, letting the least recent go past keptDocumentBytes. @param key Its key. @param value Its
 	/// value.
 	void keep(std::string key, const json& value) {
 		const std::scoped_lock lock(mutex_);
@@ -353,7 +353,7 @@ public:
 	}
 
 private:
-	/// @brief A file read.
+	/// A file read.
 	struct Kept {
 		std::string key;   ///< Its name, file and text.
 		json value;        ///< What it read to.
@@ -364,7 +364,7 @@ private:
 	std::size_t bytes_ = 0;  ///< What they cost.
 };
 
-/// @brief readDocument() of a Lisp file, not kept.
+/// readDocument() of a Lisp file, not kept.
 /// @param text The text.
 /// @param file The file.
 /// @param name What a program calls it.
@@ -445,7 +445,7 @@ Program programOf(const json& section, const json& authors) {
 
 namespace {
 
-/// @brief Tells whether a section holds files a feature brought (effectiveProgram()).
+/// Tells whether a section holds files a feature brought (effectiveProgram()).
 /// @param section The section.
 /// @return Whether it does.
 bool holdsFeatureFiles(const json& section) {
@@ -453,7 +453,7 @@ bool holdsFeatureFiles(const json& section) {
 	return std::ranges::any_of(section.items(), [](const auto& file) { return file.key().starts_with(featuresPrefix); });
 }
 
-/// @brief Whether a feature's record is enabled and provides a program.
+/// Whether a feature's record is enabled and provides a program.
 /// @param record The record, an object.
 /// @return true if so.
 bool providesProgram(const json& record) {
@@ -464,7 +464,7 @@ bool providesProgram(const json& record) {
 	return program != provides->end() && program->is_object();
 }
 
-/// @brief The enabled features of a "features" section that hold a program, among those named, by `order`, then by
+/// The enabled features of a "features" section that hold a program, among those named, by `order`, then by
 /// name; a record of the wrong shape is left out.
 /// @param records The section.
 /// @param features The features to take.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The sockets' platform layer (SocketPlatform.hpp): POSIX and Winsock, one block each, and what both share.
+/// The sockets' platform layer (SocketPlatform.hpp): POSIX and Winsock, one block each, and what both share.
 
 #include "transports/SocketPlatform.hpp"
 
@@ -43,7 +43,7 @@ using AddressLength = socklen_t; ///< The type of an address's length.
 
 #ifdef _WIN32
 
-/// @brief Starts Winsock once for the process. It is never cleaned up: sockets may live until the process exits.
+/// Starts Winsock once for the process. It is never cleaned up: sockets may live until the process exits.
 /// @throws std::runtime_error If Winsock can't start.
 void startSockets() {
 	static const bool started = [] {
@@ -53,20 +53,20 @@ void startSockets() {
 	if(!started) throw std::runtime_error("AffrescoUI: could not start Winsock");
 }
 
-/// @brief Describes the last error of this thread (Winsock's and Windows' share one slot).
+/// Describes the last error of this thread (Winsock's and Windows' share one slot).
 /// @return The description.
 std::string lastError() { return std::system_category().message(static_cast<int>(GetLastError())); }
 
-/// @brief Keeps a socket from the programs the host starts: on Windows they get only the handles listed for them.
+/// Keeps a socket from the programs the host starts: on Windows they get only the handles listed for them.
 /// @param socket The socket, or noSocket.
 /// @return It.
 SocketHandle hostOnly(SocketHandle socket) noexcept { return socket; }
 
-/// @brief Closes a socket.
+/// Closes a socket.
 /// @param socket The socket.
 void closeSocket(SocketHandle socket) noexcept { closesocket(socket); }
 
-/// @brief Ends both directions of a connection, and a recv() blocked on it in another thread.
+/// Ends both directions of a connection, and a recv() blocked on it in another thread.
 /// @param socket The socket.
 void shutdownSocket(SocketHandle socket) noexcept {
 	shutdown(socket, SD_BOTH);
@@ -90,7 +90,7 @@ std::ptrdiff_t transmit(SocketHandle socket, const char* data, std::size_t size)
 
 namespace {
 
-/// @brief Reads the user a process runs as.
+/// Reads the user a process runs as.
 /// @param process The process (GetCurrentProcess() for this one).
 /// @return A TOKEN_USER, in a buffer; empty if it can't be read.
 std::vector<std::byte> userOf(HANDLE process) {
@@ -104,11 +104,11 @@ std::vector<std::byte> userOf(HANDLE process) {
 	return user;
 }
 
-/// @brief Reads this process's user.
+/// Reads this process's user.
 /// @return A TOKEN_USER, in a buffer; empty if it can't be read.
 std::vector<std::byte> currentUser() { return userOf(GetCurrentProcess()); }
 
-/// @brief The SID in a TOKEN_USER buffer.
+/// The SID in a TOKEN_USER buffer.
 /// @param user A buffer from userOf(), not empty.
 /// @return Its SID.
 PSID sidOf(std::vector<std::byte>& user) { return reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid; }
@@ -136,7 +136,7 @@ bool sameUser(SocketHandle socket) {
 
 namespace {
 
-/// @brief Lets only this user open the socket file, as `chmod 0600` does on POSIX: the file's access list becomes
+/// Lets only this user open the socket file, as `chmod 0600` does on POSIX: the file's access list becomes
 /// one entry that gives this user full access, and it no longer inherits the folder's. Connecting needs write access
 /// to the file, so other users can't connect.
 /// @param path The socket file.
@@ -174,11 +174,11 @@ bool restrictToOwner(const std::filesystem::path& path) {
 
 } // namespace
 
-/// @brief Removes a socket file, if there is one.
+/// Removes a socket file, if there is one.
 /// @param path The file.
 void removeSocketFile(const std::filesystem::path& path) { DeleteFileW(path.c_str()); }
 
-/// @brief Accepts a connection that is waiting.
+/// Accepts a connection that is waiting.
 /// @param listener The listening socket.
 /// @return The connection, or noSocket.
 SocketHandle acceptConnection(SocketHandle listener) {
@@ -195,14 +195,14 @@ SocketHandle acceptConnection(SocketHandle listener) {
 
 #else
 
-/// @brief Nothing to start on POSIX.
+/// Nothing to start on POSIX.
 void startSockets() {}
 
-/// @brief Describes the last error of this thread.
+/// Describes the last error of this thread.
 /// @return The description.
 std::string lastError() { return std::strerror(errno); }
 
-/// @brief Keeps a descriptor from the programs the host starts (close-on-exec): a peer's connection or the
+/// Keeps a descriptor from the programs the host starts (close-on-exec): a peer's connection or the
 /// listening socket must not reach a shell or a debug adapter.
 /// @param socket The socket, or noSocket.
 /// @return It.
@@ -211,11 +211,11 @@ SocketHandle hostOnly(SocketHandle socket) noexcept {
 	return socket;
 }
 
-/// @brief Closes a socket.
+/// Closes a socket.
 /// @param socket The socket.
 void closeSocket(SocketHandle socket) noexcept { close(socket); }
 
-/// @brief Ends both directions of a connection, which ends a read() blocked on it in another thread.
+/// Ends both directions of a connection, which ends a read() blocked on it in another thread.
 /// @param socket The socket.
 void shutdownSocket(SocketHandle socket) noexcept { shutdown(socket, SHUT_RDWR); }
 
@@ -255,18 +255,18 @@ bool sameUser(SocketHandle socket) {
 
 namespace {
 
-/// @brief Lets only this user open the socket file (`0600`).
+/// Lets only this user open the socket file (`0600`).
 /// @param path The socket file.
 /// @return false on an error (see lastError()).
 bool restrictToOwner(const std::filesystem::path& path) { return chmod(path.c_str(), S_IRUSR | S_IWUSR) == 0; }
 
 } // namespace
 
-/// @brief Removes a socket file, if there is one.
+/// Removes a socket file, if there is one.
 /// @param path The file.
 void removeSocketFile(const std::filesystem::path& path) { unlink(path.c_str()); }
 
-/// @brief Accepts a connection that is waiting.
+/// Accepts a connection that is waiting.
 /// @param listener The listening socket.
 /// @return The connection, or noSocket.
 SocketHandle acceptConnection(SocketHandle listener) { return hostOnly(accept(listener, nullptr, nullptr)); }
@@ -277,7 +277,7 @@ SocketHandle acceptConnection(SocketHandle listener) { return hostOnly(accept(li
 
 namespace {
 
-/// @brief Makes the address of a socket file.
+/// Makes the address of a socket file.
 /// @param path The file.
 /// @return The address.
 /// @throws std::runtime_error If the path is too long.
@@ -290,12 +290,12 @@ sockaddr_un address(const std::filesystem::path& path) {
 	return result;
 }
 
-/// @brief The length of a socket file's address, as the socket functions take it.
+/// The length of a socket file's address, as the socket functions take it.
 constexpr auto addressLength = static_cast<AddressLength>(sizeof(sockaddr_un));
 
 } // namespace
 
-/// @brief Connects to a socket file.
+/// Connects to a socket file.
 /// @param path The file.
 /// @return A connected socket, or noSocket.
 /// @throws std::runtime_error If the path is too long.
@@ -311,7 +311,7 @@ SocketHandle connectTo(const std::filesystem::path& path) {
 	return connection;
 }
 
-/// @brief Creates a socket file and listens on it.
+/// Creates a socket file and listens on it.
 /// @param path The file (one left by a server that crashed must be removed first).
 /// @return The listening socket.
 /// @throws std::runtime_error If it can't be created.

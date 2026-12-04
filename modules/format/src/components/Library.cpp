@@ -1,5 +1,5 @@
 /// @file
-/// @brief The installed library's components and tokens (Library.hpp).
+/// The installed library's components and tokens (Library.hpp).
 
 #include "Library.hpp"
 
@@ -9,7 +9,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The namespace of a token's name: up to and including its first dot ("kit." for "kit.surface").
+/// The namespace of a token's name: up to and including its first dot ("kit." for "kit.surface").
 /// @param name The name.
 /// @return It, or "" for a name without a dot.
 std::string_view namespaceOf(std::string_view name) {
@@ -17,7 +17,7 @@ std::string_view namespaceOf(std::string_view name) {
 	return dot == std::string_view::npos ? std::string_view() : name.substr(0, dot + 1);
 }
 
-/// @brief Tells whether a section names something in one of the library's token namespaces.
+/// Tells whether a section names something in one of the library's token namespaces.
 /// @param section The section (anything that isn't an object names nothing).
 /// @param tokens The library's tokens.
 /// @return true if it does.
@@ -32,7 +32,7 @@ bool namesLibraryNamespace(const json& section, const json& tokens) {
 	return false;
 }
 
-/// @brief A token's value for the table: its colour in backquotes, or its size.
+/// A token's value for the table: its colour in backquotes, or its size.
 /// @param token The token's description.
 /// @param variant "dark" or "light".
 /// @return The text.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The canvas (render's CanvasView and its spatial index) in a headless window: culling to the visible
+/// The canvas (render's CanvasView and its spatial index) in a headless window: culling to the visible
 /// rectangle, the camera bound to what a person does, and selection, moves and guides reported back.
 
 #include "paint/GeometryCache.hpp"
@@ -36,14 +36,14 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Whether two rectangles meet, edges included.
+/// Whether two rectangles meet, edges included.
 /// @param a One.
 /// @param b The other.
 [[nodiscard]] bool meets(const Rect& a, const Rect& b) noexcept {
 	return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
 }
 
-/// @brief A square grid of items, 10 units wide every 20 units.
+/// A square grid of items, 10 units wide every 20 units.
 /// @param count How many.
 /// @return The items, named "i0", "i1" and so on.
 [[nodiscard]] std::vector<CanvasItem> gridItems(std::size_t count) {
@@ -57,9 +57,9 @@ namespace {
 	return items;
 }
 
-/// @brief A headless 800 by 600 window holding a canvas that fills it.
+/// A headless 800 by 600 window holding a canvas that fills it.
 struct CanvasWindow {
-	/// @brief Gives the canvas the items and draws a frame.
+	/// Gives the canvas the items and draws a frame.
 	/// @param items The items.
 	explicit CanvasWindow(std::vector<CanvasItem> items) {
 		canvas.setSize(affresco::px(800.0f), affresco::px(600.0f));
@@ -68,13 +68,13 @@ struct CanvasWindow {
 		window->render();
 	}
 
-	/// @brief Lays out and records a frame, as a renderer would: the canvas paints, with no OpenGL.
+	/// Lays out and records a frame, as a renderer would: the canvas paints, with no OpenGL.
 	void draw() {
 		window->render();
 		static_cast<void>(cache.refresh(affresco::detail::takeFrame(*window)));
 	}
 
-	/// @brief Presses or releases the left button.
+	/// Presses or releases the left button.
 	/// @param action Press or Release.
 	/// @param at Where.
 	/// @param mods The modifier keys held.
@@ -82,7 +82,7 @@ struct CanvasWindow {
 		window->routeMouseButton({MouseButton::Left, action, affresco::Mods{mods}, at});
 	}
 
-	/// @brief Drags with the left button from one point to another, in four steps.
+	/// Drags with the left button from one point to another, in four steps.
 	/// @param from Where it starts.
 	/// @param to Where it ends.
 	void drag(Vec2 from, Vec2 to) const {

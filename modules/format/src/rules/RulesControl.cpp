@@ -1,5 +1,5 @@
 /// @file
-/// @brief The control scan (RulesControl.hpp): what in a document can control changes or reach the outside world.
+/// The control scan (RulesControl.hpp): what in a document can control changes or reach the outside world.
 
 #include "RulesControl.hpp"
 
@@ -20,7 +20,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Steps that control changes: a revision may never add or alter them (it could otherwise approve itself).
+/// Steps that control changes: a revision may never add or alter them (it could otherwise approve itself).
 /// "ask" and "cancelAsk" reach the agents: the person's request, which an agent may act on, is never a revision's.
 /// "pick" and "unpick" are the person pointing at what an agent then reads: never a revision's to start or drop.
 /// "fullscreen", a step's or an openWindow's, fills the display, where a screen could look like the system.
@@ -32,7 +32,7 @@ constexpr std::array<std::string_view, 34> controlSteps{
     "runInTerminal", "clearTerminal", "closeTerminal", "fullscreen", "evaluate", "propose",  "exportChanges",
     "pick",          "unpick",        "allowRun",      "denyRun",    "undoRun",  "paste"};
 
-/// @brief Whether an object is an "image" step that shows a file dialog: "open" (unless from an asset) or "save", or an
+/// Whether an object is an "image" step that shows a file dialog: "open" (unless from an asset) or "save", or an
 /// operation computed at run time, which may be either.
 /// @param step The object.
 /// @return true if it is.
@@ -46,16 +46,16 @@ bool imageDialog(const json& step) {
 	return name == "save" || (name == "open" && !fromAsset);
 }
 
-/// @brief The most uses of the document's own components one use is expanded through to be scanned; past them, it may
+/// The most uses of the document's own components one use is expanded through to be scanned; past them, it may
 /// run a control step.
 constexpr std::size_t maxExpansions = 64;
 
-/// @brief The most bytes one scan expands the document's components to, over all their uses: as many as the largest
+/// The most bytes one scan expands the document's components to, over all their uses: as many as the largest
 /// document has. Past them, a use may run a control step. Each use copies its component, and a few MiB used a few
 /// thousand times would be GiBs.
 constexpr std::size_t maxExpandedBytes = maxDocumentBytes;
 
-/// @brief Whether a key's string value names an action to run: an event handler ("onClick"), "do", "onLoad", "run".
+/// Whether a key's string value names an action to run: an event handler ("onClick"), "do", "onLoad", "run".
 /// @param key The key.
 /// @return true if it does.
 bool namesAction(std::string_view key) {
@@ -63,7 +63,7 @@ bool namesAction(std::string_view key) {
 	return handler || key == "do" || key == "run";
 }
 
-/// @brief Whether a value computes anything: a string with "{{" in it, at any depth.
+/// Whether a value computes anything: a string with "{{" in it, at any depth.
 /// @param value The value.
 /// @return true if it does.
 bool computes(const json& value) {
@@ -72,7 +72,7 @@ bool computes(const json& value) {
 	return false;
 }
 
-/// @brief Puts a component's parameters in place of the strings that only name one ("{{label}}"), as using it does.
+/// Puts a component's parameters in place of the strings that only name one ("{{label}}"), as using it does.
 /// @param value The component's node, or a value in it.
 /// @param parameters The parameters: the component's defaults, then the use's "with".
 /// @param room How many more bytes the parameters put in may take; lowered by theirs.
@@ -98,21 +98,21 @@ bool substitute(json& value, const json& parameters, std::size_t& room) {
 	return true;
 }
 
-/// @brief Where a scan is in the document: what its strings mean.
+/// Where a scan is in the document: what its strings mean.
 enum class Part {
 	Values,   ///< "state": values, never run.
 	Steps,    ///< Nodes, steps and the other sections: strings under action keys name actions.
 	Handlers, ///< A "keys" or "watch" map: every string value names an action.
 };
 
-/// @brief Finds what in a document can control changes or reach the outside world: control steps, and references to
+/// Finds what in a document can control changes or reach the outside world: control steps, and references to
 /// actions that may run them.
 ///
 /// Each finding is prefixed with the trigger it runs from ("onClick", "every", "keys", "onLoad", "watch", or the
 /// action it belongs to), so moving an "accept" from a button into a timer is a change too.
 class ControlScan {
 public:
-	/// @brief A scan of a document whose actions in @p control are known to run control steps.
+	/// A scan of a document whose actions in @p control are known to run control steps.
 	/// @param actions The document's "actions" (an object, or null).
 	/// @param control Those of them that may run control steps.
 	/// @param runners The components that run the actions their parameters name.
@@ -123,17 +123,17 @@ public:
 	    : actions_(actions), control_(control), runners_(runners), actionsAt_(actions), componentsAt_(components),
 	      program_(program) {}
 
-	/// @brief An action of the document.
+	/// An action of the document.
 	/// @param name Its name.
 	/// @return Its steps, or nullptr.
 	[[nodiscard]] const json* action(std::string_view name) const { return actionsAt_.find(name); }
 
-	/// @brief A component of the document.
+	/// A component of the document.
 	/// @param name Its name.
 	/// @return It, or nullptr.
 	[[nodiscard]] const json* component(std::string_view name) const { return componentsAt_.find(name); }
 
-	/// @brief Whether running a target may run a control step: a computed one, an action the document doesn't have
+	/// Whether running a target may run a control step: a computed one, an action the document doesn't have
 	/// (a native action, which is the application's code) unless its program defines it and it reaches none, or one in
 	/// the control set.
 	/// @param target The action name, or what computes it.
@@ -148,7 +148,7 @@ public:
 		return false;
 	}
 
-	/// @brief Whether a "lisp" step may run a control step: what it names, a function of the program and never an
+	/// Whether a "lisp" step may run a control step: what it names, a function of the program and never an
 	/// action of that name, reaches one, or the program defines no such function.
 	/// @param target What it names.
 	/// @return true if it may.
@@ -158,7 +158,7 @@ public:
 		return !program_.defined.contains(name) || program_.control.contains(name);
 	}
 
-	/// @brief Has the scan note the names it found not to run control steps, whose joining would change what it finds:
+	/// Has the scan note the names it found not to run control steps, whose joining would change what it finds:
 	/// the actions it runs, and the document's components it uses.
 	/// @param actions Gets those actions; nullptr for none.
 	/// @param components Gets those components; nullptr for none.
@@ -167,7 +167,7 @@ public:
 		askedComponents_ = components;
 	}
 
-	/// @brief Scans a value.
+	/// Scans a value.
 	/// @param value The value.
 	/// @param trigger What runs it.
 	/// @param part What its strings mean.
@@ -197,7 +197,7 @@ public:
 		}
 	}
 
-	/// @brief Notes what a member runs, if it may run a control step.
+	/// Notes what a member runs, if it may run a control step.
 	/// @param key Its key.
 	/// @param item Its value.
 	/// @param inner What runs it.
@@ -213,7 +213,7 @@ public:
 		}
 	}
 
-	/// @brief Scans an object's member.
+	/// Scans an object's member.
 	/// @param key Its key.
 	/// @param item Its value.
 	/// @param trigger What runs the object.
@@ -229,7 +229,7 @@ public:
 	}
 
 private:
-	/// @brief Whether a node uses a component that runs the actions its parameters name, with parameters that may
+	/// Whether a node uses a component that runs the actions its parameters name, with parameters that may
 	/// name an action that controls. A component's "runsActions" says which parameter names them (computed ones, from
 	/// the state, say, may control), or true when it runs actions it keeps (the quick pick's recent items); the
 	/// document's own component, which wins over the library's of its name, is also expanded (expandsToControl).
@@ -259,7 +259,7 @@ private:
 		return computes(parameters);
 	}
 
-	/// @brief Whether a use of the document's own component may run a control step: its parameters compute anything,
+	/// Whether a use of the document's own component may run a control step: its parameters compute anything,
 	/// or the component's node, with its defaults and the use's literal parameters in place of the strings that name
 	/// them, holds a way to run one (a parameter naming an action that controls, say). Past maxExpansions nested
 	/// uses, or once the scan has expanded maxExpandedBytes, it may.
@@ -308,7 +308,7 @@ private:
 	mutable std::vector<std::string>* askedComponents_ = nullptr; ///< Gets the components found not to run actions.
 };
 
-/// @brief Grows a set to the names that join it: those that do on their own, and those that do once others have.
+/// Grows a set to the names that join it: those that do on their own, and those that do once others have.
 /// Each is scanned once, then again only when a name its scan depended on joins, so a chain of N costs N scans, not
 /// N rounds of N (it took seconds for a few thousand actions).
 /// @param candidates The names that may join.
@@ -340,7 +340,7 @@ void grow(const std::vector<std::string>& candidates, std::set<std::string>& mem
 	}
 }
 
-/// @brief The components that run the actions their parameters name: those that declare "runsActions" (the
+/// The components that run the actions their parameters name: those that declare "runsActions" (the
 /// library's and the document's), and the document's own that hold a way to run a control step (a computed "run",
 /// say) or use such a component with computed parameters.
 /// @param doc The document.
@@ -366,7 +366,7 @@ std::set<std::string> runningComponents(const json& doc, const std::set<std::str
 	return runners;
 }
 
-/// @brief The document's actions that may run control steps: those with one, and those that run one of them, a
+/// The document's actions that may run control steps: those with one, and those that run one of them, a
 /// native action or a computed one.
 /// @param doc The document.
 /// @param granted The host's actions its points pass on: they don't count (grantedActions()).
@@ -390,7 +390,7 @@ std::set<std::string> controlActions(const json& doc, const std::set<std::string
 	return control;
 }
 
-/// @brief The head word of a definition's text, past the comments and spaces before it: "defn" for `(defn f ...)`.
+/// The head word of a definition's text, past the comments and spaces before it: "defn" for `(defn f ...)`.
 /// @param text The text.
 /// @return The word, or "".
 std::string_view definitionHead(std::string_view text) {
@@ -411,11 +411,11 @@ std::string_view definitionHead(std::string_view text) {
 	return text.substr(start, end == std::string_view::npos ? text.size() - start : end - start);
 }
 
-/// @brief The most rounds controlsIn() takes to settle what reaches a control step back and forth between the program
+/// The most rounds controlsIn() takes to settle what reaches a control step back and forth between the program
 /// and the actions; past them, every action a function runs by name counts as reaching one.
 constexpr int maxReachRounds = 16;
 
-/// @brief What a document's program can do, settled back and forth with its actions (controlsIn()).
+/// What a document's program can do, settled back and forth with its actions (controlsIn()).
 /// @param doc The document.
 /// @param granted The host's actions its points pass on.
 /// @return It.
@@ -433,7 +433,7 @@ ProgramReach settledReach(const json& doc, const std::set<std::string, std::less
 	return program;
 }
 
-/// @brief The definitions of a document's program that run code (no view, screen or section's definition, which build a
+/// The definitions of a document's program that run code (no view, screen or section's definition, which build a
 /// tree the scan judges) and reach a control or a review step, with their texts.
 /// @param doc The document.
 /// @param granted The host's actions its points pass on.
@@ -456,7 +456,7 @@ std::map<std::string, std::string> controlDefinitions(const json& doc,
 	return found;
 }
 
-/// @brief Finds a definition named like a control or a review step that a change adds, alters or takes away. The
+/// Finds a definition named like a control or a review step that a change adds, alters or takes away. The
 /// program's code calling that name calls the definition, not the step, so a new one would quietly take a person's
 /// `(accept)` or `(signIn ...)` over, and taking one away would give its callers the step: the file may define one (an
 /// app's own `saveFile`), and only the file.

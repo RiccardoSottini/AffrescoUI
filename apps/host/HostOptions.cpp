@@ -1,5 +1,5 @@
 /// @file
-/// @brief affrescoui_launcher's command line (HostOptions.hpp): each option by its name, in a table, so that adding one
+/// affrescoui_launcher's command line (HostOptions.hpp): each option by its name, in a table, so that adding one
 /// is a line, and the usage printed for one it doesn't know.
 
 #include "HostOptions.hpp"
@@ -16,21 +16,21 @@ namespace host {
 
 namespace {
 
-/// @brief An option, and what it does to the options: a switch is given nullptr, an option that takes a value its
+/// An option, and what it does to the options: a switch is given nullptr, an option that takes a value its
 /// value.
 struct Option {
 	std::string_view name;                         ///< Its name, "--" included.
 	void (*read)(Options&, const char*) = nullptr; ///< Reads it.
 };
 
-/// @brief The switches: each is one argument.
+/// The switches: each is one argument.
 constexpr std::array<Option, 3> switches = {{
     {"--auto-accept", [](Options& options, const char*) { options.mode = affresco::Mode::AcceptEdits; }},
     {"--usage", [](Options& options, const char*) { options.usage = true; }},
     {"--trust-unsigned-catalogue", [](Options& options, const char*) { options.trustUnsignedCatalogue = true; }},
 }};
 
-/// @brief The options that take any value, --mode aside: each is two arguments.
+/// The options that take any value, --mode aside: each is two arguments.
 constexpr std::array<Option, 10> valued = {{
     {"--socket", [](Options& options, const char* value) { options.socketDir = value; }},
     {"--data", [](Options& options, const char* value) { options.dataDir = value; }},
@@ -44,7 +44,7 @@ constexpr std::array<Option, 10> valued = {{
     {"--catalogue", [](Options& options, const char* value) { options.catalogue = value; }},
 }};
 
-/// @brief The option of a table with a name.
+/// The option of a table with a name.
 /// @param table The table.
 /// @param name The name.
 /// @return It, or nullptr if the table has none of that name.
@@ -53,7 +53,7 @@ template <std::size_t count> const Option* optionNamed(const std::array<Option, 
 	return found == table.end() ? nullptr : &*found;
 }
 
-/// @brief Reads an option that takes a value.
+/// Reads an option that takes a value.
 /// @param options Where it goes.
 /// @param arg The option.
 /// @param value Its value, or nullptr if it is the last argument.
@@ -71,7 +71,7 @@ int readValued(Options& options, std::string_view arg, const char* value) {
 	return 2;
 }
 
-/// @brief Reads --nrepl and the port after it, if the next argument is one.
+/// Reads --nrepl and the port after it, if the next argument is one.
 /// @param options Where they go.
 /// @param value The argument after --nrepl, or nullptr if it is the last.
 /// @return How many arguments it took: 2 with a port (0 to 65535), else 1.
@@ -85,7 +85,7 @@ int readEditor(Options& options, const char* value) {
 	return 2;
 }
 
-/// @brief Reads one argument of the command line.
+/// Reads one argument of the command line.
 /// @param options Where it goes.
 /// @param arg The argument.
 /// @param value The one after it, or nullptr if it is the last.

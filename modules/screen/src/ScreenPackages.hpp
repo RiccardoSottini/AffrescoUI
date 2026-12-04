@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Installing a package on a repository (ScreenPackages.cpp): what Screen::inspectPackage() and
+/// Installing a package on a repository (ScreenPackages.cpp): what Screen::inspectPackage() and
 /// Screen::proposePackage() do, for a host or a test that holds the repository and the app's manifest itself.
 
 #include "affresco/core/VersionControl.hpp"
@@ -14,7 +14,7 @@
 
 namespace affresco::detail {
 
-/// @brief What installing a package would do: format::packageSummary(), with the repository as the person's copy.
+/// What installing a package would do: format::packageSummary(), with the repository as the person's copy.
 /// @param app The app the repository's document was loaded from, if any: a package is for the app of its id.
 /// @param repository The repository.
 /// @param packageJson The package's file.
@@ -24,7 +24,7 @@ namespace affresco::detail {
 [[nodiscard]] json inspectPackage(const std::optional<format::AppManifest>& app, const vcs::Repository& repository,
                                   std::string_view packageJson, const json& trustedPublishers);
 
-/// @brief Installs a package as a proposal only the person accepts (Screen::proposePackage()).
+/// Installs a package as a proposal only the person accepts (Screen::proposePackage()).
 /// @param app The app the repository's document was loaded from, if any.
 /// @param repository The repository.
 /// @param packageJson The package's file.

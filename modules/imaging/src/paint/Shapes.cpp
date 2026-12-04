@@ -1,5 +1,5 @@
 /// @file
-/// @brief Vector content drawn: paths flattened, strokes as unions of segments and round joins, and the pixels of type
+/// Vector content drawn: paths flattened, strokes as unions of segments and round joins, and the pixels of type
 /// and shape layers.
 
 #include "affresco/imaging/Shapes.hpp"
@@ -20,23 +20,23 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The points of a full turn of an ellipse's outline.
+/// The points of a full turn of an ellipse's outline.
 constexpr int ellipseSteps = 96;
-/// @brief The points of a quarter turn of a rounded corner, or of a round join.
+/// The points of a quarter turn of a rounded corner, or of a round join.
 constexpr int cornerSteps = 10;
 
-/// @brief A vector point as a pixel point.
+/// A vector point as a pixel point.
 /// @param point The point.
 [[nodiscard]] Point pointOf(VectorPoint point) noexcept { return {point.x, point.y}; }
 
-/// @brief Whether a handle sits on its anchor (so the curve is straight there).
+/// Whether a handle sits on its anchor (so the curve is straight there).
 /// @param handle The handle.
 /// @param anchor The anchor.
 [[nodiscard]] bool onAnchor(VectorPoint handle, VectorPoint anchor) noexcept {
 	return std::abs(handle.x - anchor.x) < 1e-3f && std::abs(handle.y - anchor.y) < 1e-3f;
 }
 
-/// @brief Adds the points of one curve after its start: a cubic Bézier, or the end alone when it is straight.
+/// Adds the points of one curve after its start: a cubic Bézier, or the end alone when it is straight.
 /// @param from The anchor it leaves.
 /// @param to The anchor it arrives at.
 /// @param out Where the points go.
@@ -57,7 +57,7 @@ void addCurve(const PathPoint& from, const PathPoint& to, std::vector<Point>& ou
 	}
 }
 
-/// @brief Adds an arc of an ellipse.
+/// Adds an arc of an ellipse.
 /// @param centre Its centre.
 /// @param radiusX Its radius across.
 /// @param radiusY Its radius down.
@@ -72,7 +72,7 @@ void addArc(Point centre, float radiusX, float radiusY, float from, float turn, 
 	}
 }
 
-/// @brief Takes a coverage into another: the larger of the two at each pixel.
+/// Takes a coverage into another: the larger of the two at each pixel.
 /// @param into The coverage that grows.
 /// @param more The coverage added.
 void unite(Coverage& into, const Coverage& more) {
@@ -88,7 +88,7 @@ void unite(Coverage& into, const Coverage& more) {
 	}
 }
 
-/// @brief A transparent image of the document's size, or a DocumentError.
+/// A transparent image of the document's size, or a DocumentError.
 /// @param width Its width.
 /// @param height Its height.
 /// @param format Its format.
@@ -101,7 +101,7 @@ void unite(Coverage& into, const Coverage& more) {
 	}
 }
 
-/// @brief One line's sample of a glyph's coverage, bilinear, 0 outside its page.
+/// One line's sample of a glyph's coverage, bilinear, 0 outside its page.
 /// @param pixels The page's texels.
 /// @param side The page's side.
 /// @param u Across, in texels.
@@ -121,7 +121,7 @@ void unite(Coverage& into, const Coverage& more) {
 	return topRow * (1.0f - fy) + bottomRow * fy;
 }
 
-/// @brief The lines of a type layer's text.
+/// The lines of a type layer's text.
 /// @param text The text.
 [[nodiscard]] std::vector<std::u32string> linesOf(const std::string& text) {
 	std::vector<std::u32string> lines(1);
@@ -132,7 +132,7 @@ void unite(Coverage& into, const Coverage& more) {
 	return lines;
 }
 
-/// @brief How far tracking and kerning move each character of a line, and the line's end.
+/// How far tracking and kerning move each character of a line, and the line's end.
 /// @param content The content: its size, tracking and kerning.
 /// @param line The line.
 /// @return For each code point the distance it moves right, in pixels, then the line's added width.
@@ -155,7 +155,7 @@ void unite(Coverage& into, const Coverage& more) {
 	return moved;
 }
 
-/// @brief The code point a glyph of shaped text starts, from where it is placed.
+/// The code point a glyph of shaped text starts, from where it is placed.
 /// @param shaped The shaped text.
 /// @param x The glyph's pen position.
 /// @return Its index.
@@ -168,7 +168,7 @@ void unite(Coverage& into, const Coverage& more) {
 	return shaped.advances.empty() ? 0 : shaped.advances.size() - 1;
 }
 
-/// @brief Where a line starts across, after its alignment.
+/// Where a line starts across, after its alignment.
 /// @param content The content.
 /// @param width The line's width.
 [[nodiscard]] float lineStart(const LayerContent& content, float width) noexcept {

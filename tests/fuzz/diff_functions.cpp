@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the diff and JSON expression functions (format's ExpressionFunctionsDiff): a peer's documents, patches
+/// Fuzzes the diff and JSON expression functions (format's ExpressionFunctionsDiff): a peer's documents, patches
 /// and texts reach diffLines(), atPointer() and applyPatch() through a screen's state.
 ///
 /// The input's first byte picks diffLines()'s options; the rest is cut at its first zero byte into an original and a
@@ -20,7 +20,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Evaluates an expression with a state.
+/// Evaluates an expression with a state.
 /// @param expression The expression, without its braces.
 /// @param state What it sees as `state`.
 /// @return Its value.
@@ -33,7 +33,7 @@ json evaluate(const std::string& expression, const json& state) {
 	return affresco::format::evaluate("{{" + expression + "}}", context, "fuzz");
 }
 
-/// @brief Checks that every line number of a diff lies inside its texts.
+/// Checks that every line number of a diff lies inside its texts.
 /// @param diff diffLines()'s result.
 /// @param originalLines The original's line count, at least.
 /// @param modifiedLines The modified text's.
@@ -46,7 +46,7 @@ void checkNumbers(const json& diff, std::size_t originalLines, std::size_t modif
 			if(outside(line.at("old"), originalLines) || outside(line.at("new"), modifiedLines)) std::abort();
 }
 
-/// @brief Parses a text as JSON, or gives a text value.
+/// Parses a text as JSON, or gives a text value.
 /// @param text The text.
 /// @return The value.
 json valueOf(std::string_view text) {
@@ -59,7 +59,7 @@ json valueOf(std::string_view text) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

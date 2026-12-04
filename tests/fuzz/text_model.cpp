@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the text model (render's TextModel): an editor's text comes from files, peers and revisions, and its
+/// Fuzzes the text model (render's TextModel): an editor's text comes from files, peers and revisions, and its
 /// edits, undo and redo must keep the piece tree, the line index and the history consistent.
 ///
 /// The input is a list of commands, each a byte and its arguments: 0 inserts the bytes that follow (a line byte, a
@@ -23,25 +23,25 @@
 
 namespace {
 
-/// @brief Reads the input a byte at a time; 0 once it runs out.
+/// Reads the input a byte at a time; 0 once it runs out.
 struct Reader {
 	std::string_view input; ///< What is left.
 
-	/// @brief The next byte.
+	/// The next byte.
 	unsigned byte() noexcept {
 		if(input.empty()) return 0;
 		const auto value = static_cast<unsigned char>(input.front());
 		input.remove_prefix(1);
 		return value;
 	}
-	/// @brief The next bytes, fewer if the input ends first.
+	/// The next bytes, fewer if the input ends first.
 	/// @param count How many.
 	std::string_view bytes(std::size_t count) noexcept {
 		const std::string_view out = input.substr(0, count);
 		input.remove_prefix(out.size());
 		return out;
 	}
-	/// @brief A position in a model: a line byte (modulo its lines) and a column byte (which may be past the end).
+	/// A position in a model: a line byte (modulo its lines) and a column byte (which may be past the end).
 	/// @param model The model.
 	affresco::TextPosition position(const affresco::TextModel& model) noexcept {
 		const std::size_t line = byte() % model.lineCount();
@@ -49,7 +49,7 @@ struct Reader {
 	}
 };
 
-/// @brief The length of the UTF-8 sequence a lead byte starts.
+/// The length of the UTF-8 sequence a lead byte starts.
 /// @param lead The lead byte.
 /// @return 1 to 4, or 0 if it can't start one.
 std::size_t sequenceLength(unsigned char lead) noexcept {
@@ -60,7 +60,7 @@ std::size_t sequenceLength(unsigned char lead) noexcept {
 	                                     : 0;
 }
 
-/// @brief Whether text is valid UTF-8 (no overlong forms, surrogates or code points past U+10FFFF).
+/// Whether text is valid UTF-8 (no overlong forms, surrogates or code points past U+10FFFF).
 /// @param text The text.
 bool validUtf8(std::string_view text) noexcept {
 	for(std::size_t at = 0; at < text.size();) {
@@ -80,7 +80,7 @@ bool validUtf8(std::string_view text) noexcept {
 	return true;
 }
 
-/// @brief Checks that the text, its size, its lines and their lengths agree, and that a position survives a round
+/// Checks that the text, its size, its lines and their lengths agree, and that a position survives a round
 /// trip through its offset.
 /// @param model The model.
 /// @param probe A position to check.
@@ -98,7 +98,7 @@ void checkModel(const affresco::TextModel& model, affresco::TextPosition probe) 
 	if(model.positionOf(model.offsetOf(probe)) != expected) affresco::fuzz::broken("positions survive their offsets");
 }
 
-/// @brief Replaces the whole text, copied from a view, and checks that a second model given the same bytes by move
+/// Replaces the whole text, copied from a view, and checks that a second model given the same bytes by move
 /// (where a large string is taken as the text's storage) holds the same text and lines.
 /// @param model The model.
 /// @param reader The input.
@@ -119,7 +119,7 @@ void assignBoth(affresco::TextModel& model, Reader& reader) {
 			affresco::fuzz::broken("a text moved in has the line lengths and offsets of the text viewed");
 }
 
-/// @brief Runs one command.
+/// Runs one command.
 /// @param model The model.
 /// @param reader The input.
 /// @return A position the command used, to check.
@@ -155,14 +155,14 @@ affresco::TextPosition run(affresco::TextModel& model, Reader& reader) {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: runs the input's commands on a text model, then undoes and redoes them all.
+/// libFuzzer's entry point: runs the input's commands on a text model, then undoes and redoes them all.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

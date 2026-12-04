@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief gl::createRenderer: the OpenGL 4.1 core implementation of detail::Renderer.
+/// gl::createRenderer: the OpenGL 4.1 core implementation of detail::Renderer.
 
 #include "paint/Renderer.hpp"
 
@@ -9,7 +9,7 @@
 
 namespace affresco::gl {
 
-/// @brief Loads the OpenGL functions of the current context, and creates a renderer that draws into it with a
+/// Loads the OpenGL functions of the current context, and creates a renderer that draws into it with a
 /// gl::QuadRenderer.
 /// @param loader Looks the context's functions up.
 /// @return The renderer.

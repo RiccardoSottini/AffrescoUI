@@ -1,5 +1,5 @@
 /// @file
-/// @brief The conformance runner, `affrescoui_conformance` (README.md): runs test files of the Clojure suite against
+/// The conformance runner, `affrescoui_conformance` (README.md): runs test files of the Clojure suite against
 /// the language, each in a fresh interpreter with low limits and the shim loaded, and prints one JSON object per file;
 /// or, with `--everyday`, runs the everyday probes (everyday.lisp) and prints their results. The files are untrusted
 /// text: each runs within its budget, reaches nothing but the primitives below, and reads no file but those given and
@@ -29,18 +29,18 @@ using affresco::conformance::TopForm;
 
 namespace {
 
-/// @brief The largest file the runner reads: the suite's largest is far below.
+/// The largest file the runner reads: the suite's largest is far below.
 constexpr std::size_t maxFileBytes = 4U << 20U;
-/// @brief How long a text in a report may be, in bytes.
+/// How long a text in a report may be, in bytes.
 constexpr std::size_t maxReportText = 200;
-/// @brief How many failures a file's object lists.
+/// How many failures a file's object lists.
 constexpr std::size_t maxFailures = 20;
-/// @brief The prefix of the condition `(%out reason)` raises.
+/// The prefix of the condition `(%out reason)` raises.
 constexpr std::string_view outPrefix = "out of scope: ";
-/// @brief The namespace of the suite's portability file, which the shim stands for.
+/// The namespace of the suite's portability file, which the shim stands for.
 constexpr std::string_view portability = "clojure.core-test.portability";
 
-/// @brief The limits of a file's interpreter: low, so that a file that loops ends soon.
+/// The limits of a file's interpreter: low, so that a file that loops ends soon.
 /// @return Them.
 lisp::Limits fileLimits() {
 	lisp::Limits limits;
@@ -49,7 +49,7 @@ lisp::Limits fileLimits() {
 	return limits;
 }
 
-/// @brief A file's text.
+/// A file's text.
 /// @param path The path.
 /// @return The text, or std::nullopt if it can't be read or is too large.
 std::optional<std::string> readFile(const std::string& path) {
@@ -63,7 +63,7 @@ std::optional<std::string> readFile(const std::string& path) {
 	return text;
 }
 
-/// @brief A text cut to a report's length, never inside a UTF-8 character.
+/// A text cut to a report's length, never inside a UTF-8 character.
 /// @param text The text.
 /// @return It, cut.
 std::string cut(std::string_view text) {
@@ -73,7 +73,7 @@ std::string cut(std::string_view text) {
 	return std::string(text.substr(0, end)) + "...";
 }
 
-/// @brief The reason in a condition `(%out reason)` raised, wherever its message carries it.
+/// The reason in a condition `(%out reason)` raised, wherever its message carries it.
 /// @param message The message.
 /// @return The reason, or "".
 std::string outReasonOf(std::string_view message) {
@@ -85,7 +85,7 @@ std::string outReasonOf(std::string_view message) {
 	return {};
 }
 
-/// @brief What one file gave.
+/// What one file gave.
 struct FileResult {
 	std::string file;                       ///< Its name, as given.
 	bool read = false;                      ///< Every top-level form read.
@@ -101,7 +101,7 @@ struct FileResult {
 	bool exhausted = false;                 ///< It ran past its budget.
 	std::string error;                      ///< Why it couldn't be run at all, or "".
 
-	/// @brief As the JSON object the runner prints. @return It.
+	/// As the JSON object the runner prints. @return It.
 	[[nodiscard]] json toJson() const {
 		if(exhausted) return {{"file", file}, {"exhausted", true}, {"tested", tested}};
 		std::size_t outCount = 0;
@@ -115,10 +115,10 @@ struct FileResult {
 	}
 };
 
-/// @brief Runs one file of the suite: the state the primitives report into.
+/// Runs one file of the suite: the state the primitives report into.
 class FileRun {
 public:
-	/// @brief Starts on a file.
+	/// Starts on a file.
 	/// @param name Its name, for the report.
 	/// @param shim The shim's text.
 	/// @param suite The suite's test folder, for support files, or "".
@@ -128,7 +128,7 @@ public:
 		result_.file = std::move(name);
 	}
 
-	/// @brief Runs the file. @param text Its text. @return What it gave.
+	/// Runs the file. @param text Its text. @return What it gave.
 	FileResult run(std::string_view text) {
 		try {
 			const PreparedFile file = affresco::conformance::prepare(text, options_);
@@ -151,10 +151,10 @@ public:
 	}
 
 private:
-	/// @brief Thrown when the file ran past its budget: the run of the file ends.
+	/// Thrown when the file ran past its budget: the run of the file ends.
 	struct Exhausted : std::exception {};
 
-	/// @brief Whether the language's reader reads a top-level form, as prepared; the first that doesn't is recorded.
+	/// Whether the language's reader reads a top-level form, as prepared; the first that doesn't is recorded.
 	/// @param form The form.
 	/// @return true if it reads.
 	bool readable(const TopForm& form) {
@@ -167,7 +167,7 @@ private:
 		}
 	}
 
-	/// @brief Makes the interpreter ready: the namespaces, the primitives, the shim, the file's aliases.
+	/// Makes the interpreter ready: the namespaces, the primitives, the shim, the file's aliases.
 	/// @param file The file, prepared.
 	void setUp(const PreparedFile& file) {
 		interpreter_.addNamespace("clojure.test", true);
@@ -189,7 +189,7 @@ private:
 		interpreter_.workOutDefinitions();
 	}
 
-	/// @brief Loads one of the suite's support files (`clojure.core-test.number-range`), whose definitions the file
+	/// Loads one of the suite's support files (`clojure.core-test.number-range`), whose definitions the file
 	/// uses through an alias. Its name must be a plain one, and its file is looked for under the suite's folder only.
 	/// @param library Its name.
 	void loadSupport(const std::string& library) {
@@ -206,7 +206,7 @@ private:
 		for(const TopForm& form : support.forms) evaluate(form, "support", true);
 	}
 
-	/// @brief Defines the primitives the shim calls: `%report`, `%out`, `%defined?`, `%absent`, `%enter`,
+	/// Defines the primitives the shim calls: `%report`, `%out`, `%defined?`, `%absent`, `%enter`,
 	/// `%leave`.
 	void definePrimitives() {
 		interpreter_.definePrimitive("%report", {.call = [this](lisp::Interpreter& in, std::span<const lisp::Value> a) {
@@ -235,7 +235,7 @@ private:
 		                             }});
 	}
 
-	/// @brief Whether a name is defined: a function, a macro or a form of the language, or a definition of the file,
+	/// Whether a name is defined: a function, a macro or a form of the language, or a definition of the file,
 	/// written bare or with a namespace (`clojure.core/inc`, `str/blank?`). The name alone is evaluated in a fresh
 	/// interpreter, where only a name that isn't defined fails with "is not defined" (a form fails as "not a value").
 	/// @param word The name: a word of the file, never code.
@@ -255,7 +255,7 @@ private:
 		}
 	}
 
-	/// @brief Takes one assertion's report: (line status a b).
+	/// Takes one assertion's report: (line status a b).
 	/// @param interpreter The interpreter.
 	/// @param arguments Its arguments.
 	void report(lisp::Interpreter& interpreter, std::span<const lisp::Value> arguments) {
@@ -281,7 +281,7 @@ private:
 		}
 	}
 
-	/// @brief Runs a top-level form: `when-var-exists`'s body form by form when its name is defined, anything else as
+	/// Runs a top-level form: `when-var-exists`'s body form by form when its name is defined, anything else as
 	/// written.
 	/// @param form The form.
 	void runTopForm(const TopForm& form) {
@@ -294,7 +294,7 @@ private:
 		for(const TopForm& inner : form.body) evaluate(inner, "", false);
 	}
 
-	/// @brief Evaluates a form at the top level, on its own line, so an error names its place.
+	/// Evaluates a form at the top level, on its own line, so an error names its place.
 	/// @param form The form.
 	/// @param file The file's name for errors, or "" for this file's.
 	/// @param quiet Whether an error is ignored (a support file's form for another platform).
@@ -309,7 +309,7 @@ private:
 		}
 	}
 
-	/// @brief Calls one test, when its `deftest` defined it.
+	/// Calls one test, when its `deftest` defined it.
 	/// @param name Its name.
 	/// @param file The file, for the assertions the test holds.
 	void runTest(const std::string& name, const PreparedFile& file) {
@@ -328,7 +328,7 @@ private:
 		test_.clear();
 	}
 
-	/// @brief The assertions written in a test's `deftest`, wherever it is among the top-level forms.
+	/// The assertions written in a test's `deftest`, wherever it is among the top-level forms.
 	/// @param form A top-level form.
 	/// @param name The test's name.
 	/// @return Their count.
@@ -339,7 +339,7 @@ private:
 		return count;
 	}
 
-	/// @brief Records a form or a test that stopped with an error before its assertions all reported: those that
+	/// Records a form or a test that stopped with an error before its assertions all reported: those that
 	/// didn't are out of scope when `(%out reason)` stopped it, else not run, and the error is one error.
 	/// @param message The error's message.
 	/// @param written The assertions written in it.
@@ -369,14 +369,14 @@ private:
 	std::vector<std::string> contexts_;        ///< The `testing` texts around the assertion running.
 };
 
-/// @brief Prints how to call the program. @return The exit status for a wrong call.
+/// Prints how to call the program. @return The exit status for a wrong call.
 int usage() {
 	std::cerr << "usage: affrescoui_conformance --shim shim.lisp [--suite TESTDIR] FILE...\n"
 	             "       affrescoui_conformance --everyday everyday.lisp [--min N]\n";
 	return 2;
 }
 
-/// @brief Runs the files given, printing one JSON object per line.
+/// Runs the files given, printing one JSON object per line.
 /// @param shimPath The shim's path.
 /// @param suite The suite's test folder, or "".
 /// @param files The files.
@@ -400,7 +400,7 @@ int runFiles(const std::string& shimPath, const std::string& suite, const std::v
 	return 0;
 }
 
-/// @brief One probe of everyday.lisp, and what it gave.
+/// One probe of everyday.lisp, and what it gave.
 struct Probe {
 	std::string kind;   ///< `probe`, `absent` or `differs`.
 	std::size_t line;   ///< Its line.
@@ -410,7 +410,7 @@ struct Probe {
 	std::string reason; ///< Why it is absent or differs.
 };
 
-/// @brief Runs the everyday probes, one top-level form at a time.
+/// Runs the everyday probes, one top-level form at a time.
 /// @param path The file, for errors.
 /// @param file The file, prepared.
 /// @param probes Receives what each probe gave.
@@ -447,7 +447,7 @@ bool runProbes(const std::string& path, const PreparedFile& file, std::vector<Pr
 	return true;
 }
 
-/// @brief Prints each probe that doesn't hold, and the counts.
+/// Prints each probe that doesn't hold, and the counts.
 /// @param path The file, for the lines printed.
 /// @param probes What each probe gave.
 /// @param minimum How many probes must give Clojure's value.
@@ -477,7 +477,7 @@ int reportProbes(const std::string& path, const std::vector<Probe>& probes, std:
 	return ok && clojure >= minimum ? 0 : 1;
 }
 
-/// @brief Runs the everyday probes (everyday.lisp), one top-level form at a time, and prints what each gave.
+/// Runs the everyday probes (everyday.lisp), one top-level form at a time, and prints what each gave.
 /// @param path The file.
 /// @param minimum How many probes must give Clojure's value.
 /// @return 0 when at least that many do and every difference gives our value, else 1.
@@ -499,7 +499,7 @@ int runEveryday(const std::string& path, std::size_t minimum) {
 
 } // namespace
 
-/// @brief The program: see usage().
+/// The program: see usage().
 /// @param count The arguments' count.
 /// @param arguments The arguments.
 /// @return 0, 1 on a problem, 2 on a wrong call.

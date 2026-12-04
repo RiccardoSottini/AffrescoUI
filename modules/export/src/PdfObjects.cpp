@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::PdfObjects: objects written in order, offsets recorded, the cross-reference table at the end.
+/// detail::PdfObjects: objects written in order, offsets recorded, the cross-reference table at the end.
 
 #include "PdfObjects.hpp"
 

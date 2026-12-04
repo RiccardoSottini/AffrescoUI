@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::CompiledCache: the document's nodes with their components instantiated and their styles merged,
+/// format::CompiledCache: the document's nodes with their components instantiated and their styles merged,
 /// compiled once per version of the document.
 
 #include "CompiledCache.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Puts a use's children wherever a component has {"slot": true}, searching its node depth first (not inside
+/// Puts a use's children wherever a component has {"slot": true}, searching its node depth first (not inside
 /// other uses). Every slot gets them, so a component can show them in several places (a dock's areas, each showing
 /// what is active in it), as the checker walks every slot.
 /// @param node The component's node, or a node inside it.
@@ -42,7 +42,7 @@ bool fillSlot(json& node, const json& children) {
 	return placed;
 }
 
-/// @brief Tells whether a node sets its own position or size (otherwise a screen fills its outlet).
+/// Tells whether a node sets its own position or size (otherwise a screen fills its outlet).
 /// @param node The node.
 /// @return true if it has layout properties.
 bool hasLayout(const json& node) {
@@ -50,7 +50,7 @@ bool hasLayout(const json& node) {
 	return std::ranges::any_of(keys, [&node](const char* key) { return node.contains(key); });
 }
 
-/// @brief Whether two versions of the document name the same members of a section, in the same order.
+/// Whether two versions of the document name the same members of a section, in the same order.
 /// @param before The document before.
 /// @param after The document after.
 /// @param section The section: "screens" or "overlays".
@@ -64,7 +64,7 @@ bool sameNames(const json& before, const json& after, const char* section) {
 	return std::ranges::equal(a->items(), b->items(), [](const auto& x, const auto& y) { return x.key() == y.key(); });
 }
 
-/// @brief A node's "children", where it is.
+/// A node's "children", where it is.
 /// @param node The node.
 /// @return The array as written, or nullptr.
 const json* childrenOf(const json& node) {
@@ -90,9 +90,9 @@ CompiledRef CompiledCache::numbered(CompiledRef node) const noexcept {
 	return node;
 }
 
-/// @brief carryOver()'s walk over the document before and after: what was compiled, what is kept, by its new place.
+/// carryOver()'s walk over the document before and after: what was compiled, what is kept, by its new place.
 struct CompiledCache::Carrier {
-	/// @brief The maps of compiled nodes kept by the place of their node.
+	/// The maps of compiled nodes kept by the place of their node.
 	static constexpr std::array<std::unordered_map<const json*, CompiledRef> Cache::*, 4> maps = {
 	    &Cache::children, &Cache::nodes, &Cache::screens, &Cache::overlays};
 
@@ -103,7 +103,7 @@ struct CompiledCache::Carrier {
 	std::size_t topCarried = 0;         ///< Among them, the root, screens, templates and overlays.
 	std::vector<std::uint64_t> changed; ///< The kept nodes whose list of children changed, by their number.
 
-	/// @brief Walks a value of before and the value after at its place.
+	/// Walks a value of before and the value after at its place.
 	/// @param before The value before.
 	/// @param after The value after.
 	/// @return Whether they are the same.
@@ -114,7 +114,7 @@ struct CompiledCache::Carrier {
 		return before == after;
 	}
 
-	/// @brief Walks two lists as long as each other, item by item.
+	/// Walks two lists as long as each other, item by item.
 	/// @param before The list before.
 	/// @param after The list after.
 	/// @param shown As walkArray()'s.
@@ -129,7 +129,7 @@ struct CompiledCache::Carrier {
 		return same;
 	}
 
-	/// @brief Walks two lists: item by item when they are as long, else their common start, then their common end.
+	/// Walks two lists: item by item when they are as long, else their common start, then their common end.
 	/// @param before The list before.
 	/// @param after The list after.
 	/// @param shown Set, for a node's "children", when the list its panels show changed: a child added, removed or
@@ -148,7 +148,7 @@ struct CompiledCache::Carrier {
 		return false;
 	}
 
-	/// @brief Walks two objects key by key, in order, "children" apart, then keeps what was compiled for them.
+	/// Walks two objects key by key, in order, "children" apart, then keeps what was compiled for them.
 	/// @param before The object before.
 	/// @param after The object after.
 	/// @return Whether they are the same.
@@ -174,7 +174,7 @@ struct CompiledCache::Carrier {
 		return same;
 	}
 
-	/// @brief Walks two objects' "children".
+	/// Walks two objects' "children".
 	/// @param before The object before.
 	/// @param after The object after.
 	/// @param shown Set when the list of children the panels of a node show changed (see walkArray()).
@@ -199,7 +199,7 @@ struct CompiledCache::Carrier {
 		return same && placed;
 	}
 
-	/// @brief Whether what was compiled for a value is all kept for the value after at its place.
+	/// Whether what was compiled for a value is all kept for the value after at its place.
 	/// @param before The value before.
 	/// @param after The value after.
 	/// @return false if something compiled for it, or nothing at all (a child no list built), isn't kept.
@@ -213,7 +213,7 @@ struct CompiledCache::Carrier {
 		return compiled;
 	}
 
-	/// @brief Keeps what was compiled for a node whose keys but "children" are the same, pointing it at its children
+	/// Keeps what was compiled for a node whose keys but "children" are the same, pointing it at its children
 	/// after; a node whose children differ and are its own instance's is dropped.
 	/// @param before The node before.
 	/// @param after The node after.
@@ -238,14 +238,14 @@ struct CompiledCache::Carrier {
 		}
 	}
 
-	/// @brief Counts a compiled node kept.
+	/// Counts a compiled node kept.
 	/// @param map The map it was kept in.
 	void counted(std::unordered_map<const json*, CompiledRef> Cache::* map) {
 		++carried;
 		if(map != &Cache::children) ++topCarried;
 	}
 
-	/// @brief Points a node, and the nodes compiled for the styles it chose, at its children's new place.
+	/// Points a node, and the nodes compiled for the styles it chose, at its children's new place.
 	/// @param node The node.
 	/// @param children Its children after.
 	void repoint(const CompiledNode& node, const json* children) const {
@@ -256,14 +256,14 @@ struct CompiledCache::Carrier {
 				if(chosen->children == was && !chosen->keep) chosen->children = children;
 	}
 
-	/// @brief Keeps the nodes compiled for the styles a kept node chose.
+	/// Keeps the nodes compiled for the styles a kept node chose.
 	/// @param node The node.
 	void keepStyled(const CompiledRef& node) {
 		if(const auto styled = old->styled.find(node.get()); styled != old->styled.end())
 			next.styled.emplace(node.get(), styled->second);
 	}
 
-	/// @brief Keeps, as they are, the nodes compiled inside the kept nodes' instances, and inside theirs.
+	/// Keeps, as they are, the nodes compiled inside the kept nodes' instances, and inside theirs.
 	void keepInstances() {
 		while(!keeps.empty()) {
 			const json* instance = keeps.back();
@@ -272,7 +272,7 @@ struct CompiledCache::Carrier {
 		}
 	}
 
-	/// @brief Keeps what was compiled for a value inside an instance, and for the values inside it.
+	/// Keeps what was compiled for a value inside an instance, and for the values inside it.
 	/// @param value The value.
 	void keepInside(const json& value) {
 		for(const auto map : maps)

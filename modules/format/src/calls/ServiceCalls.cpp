@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::ServiceCalls: service calls and subscriptions, their reports delivered through the Executor, and
+/// format::ServiceCalls: service calls and subscriptions, their reports delivered through the Executor, and
 /// the requests services send the screen.
 
 #include "ServiceCalls.hpp"
@@ -20,7 +20,7 @@ namespace {
 
 constexpr std::size_t maxRequests = 256; ///< Requests from services waiting for "respond" at once.
 
-/// @brief An error as "onError" sees it.
+/// An error as "onError" sees it.
 /// @param code A short code, e.g. "cancelled".
 /// @param message For people.
 /// @param data More detail, or null.
@@ -29,7 +29,7 @@ json errorOf(std::string code, std::string message, json data = nullptr) {
 	return {{"code", std::move(code)}, {"message", std::move(message)}, {"data", std::move(data)}};
 }
 
-/// @brief Checks the name a service step calls: a service and its method, written out.
+/// Checks the name a service step calls: a service and its method, written out.
 /// @param name The name.
 /// @param at Its place, for the error.
 void checkMethodName(const std::string& name, const std::string& at) {
@@ -38,7 +38,7 @@ void checkMethodName(const std::string& name, const std::string& at) {
 		fail(at, "names a service and its method, written out: \"files.read\"");
 }
 
-/// @brief Reads a service step's "keep": how many of the latest events "into" keeps.
+/// Reads a service step's "keep": how many of the latest events "into" keeps.
 /// @param s The step.
 /// @return 1 to ServiceCalls::maxKeep.
 std::size_t keepOf(const Running& s) {
@@ -49,7 +49,7 @@ std::size_t keepOf(const Running& s) {
 	return keep.get<std::size_t>();
 }
 
-/// @brief How long a call may run before it fails with "timeout".
+/// How long a call may run before it fails with "timeout".
 /// @param s The step.
 /// @param stream true for a subscription, which runs until it is cancelled.
 /// @param connection Whether it goes through a connection, which times its requests out itself.
@@ -60,7 +60,7 @@ double timeoutOf(const Running& s, bool stream, bool connection) {
 	return connection ? ServiceCalls::maxTimeout : ServiceCalls::defaultTimeout;
 }
 
-/// @brief Why a call's method can't be found.
+/// Why a call's method can't be found.
 /// @param name "service.method".
 /// @param service The service.
 /// @param connection Whether it goes through the connections.
@@ -73,7 +73,7 @@ std::pair<std::string, std::string> missingMethod(const std::string& name, const
 	return {"notFound", "no service method '" + name + "' (see the \"services\" section)"};
 }
 
-/// @brief Why a method can't be called this way: a stream invoked, or a call subscribed to.
+/// Why a method can't be called this way: a stream invoked, or a call subscribed to.
 /// @param spec The method.
 /// @param name "service.method".
 /// @param stream true for "subscribe".
@@ -89,11 +89,11 @@ std::string wrongKind(const services::MethodSpec& spec, const std::string& name,
 
 /* ServiceCalls::Job */
 
-/// @brief What a call shares with its service: the arguments, the stop source, and what the service reported since
+/// What a call shares with its service: the arguments, the stop source, and what the service reported since
 /// the last delivery, under a mutex. A delivery is posted when there is something new and none waits already, so a
 /// service that reports fast posts no more than the event loop runs; the oldest events beyond maxKeep are dropped.
 struct ServiceCalls::Job final : services::Call {
-	/// @brief Starts the job of one call, with nothing reported yet.
+	/// Starts the job of one call, with nothing reported yet.
 	/// @param call Its call's number.
 	/// @param with Its arguments.
 	/// @param executor Where deliveries are posted, or nullptr (delivered by start()).
@@ -102,29 +102,29 @@ struct ServiceCalls::Job final : services::Call {
 	Job(std::uint64_t call, json with, Executor* executor, ServiceCalls* calls, std::weak_ptr<bool> alive)
 	    : id(call), with_(std::move(with)), executor_(executor), calls_(calls), alive_(std::move(alive)) {}
 
-	/// @brief The call's arguments.
+	/// The call's arguments.
 	[[nodiscard]] const json& arguments() const noexcept override { return with_; }
-	/// @brief The token that asks the service to stop.
+	/// The token that asks the service to stop.
 	[[nodiscard]] std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
-	/// @brief Reports the call's progress, replacing the one before. @param value The progress.
+	/// Reports the call's progress, replacing the one before. @param value The progress.
 	void progress(json value) override {
 		report([&value](Job& job) { job.progressed = std::move(value); });
 	}
-	/// @brief Reports one event of a stream; past maxKeep waiting, the oldest is dropped. @param value The event.
+	/// Reports one event of a stream; past maxKeep waiting, the oldest is dropped. @param value The event.
 	void event(json value) override {
 		report([&value](Job& job) {
 			job.events.push_back(std::move(value));
 			if(job.events.size() > maxKeep) job.events.pop_front();
 		});
 	}
-	/// @brief Ends the call with its result. @param value The result.
+	/// Ends the call with its result. @param value The result.
 	void finish(json value) override {
 		report([&value](Job& job) {
 			job.result = std::move(value);
 			job.finished = true;
 		});
 	}
-	/// @brief Ends the call with an error.
+	/// Ends the call with an error.
 	/// @param code The error's code.
 	/// @param message What went wrong.
 	/// @param data More about it, or null.
@@ -134,7 +134,7 @@ struct ServiceCalls::Job final : services::Call {
 			job.finished = true;
 		});
 	}
-	/// @brief Tells the service to stop; nothing it reports afterwards is kept.
+	/// Tells the service to stop; nothing it reports afterwards is kept.
 	void stop() noexcept { stop_.request_stop(); }
 
 	const std::uint64_t id;         ///< Its call.
@@ -147,7 +147,7 @@ struct ServiceCalls::Job final : services::Call {
 	bool posted = false;            ///< Whether a delivery waits on the Executor.
 
 private:
-	/// @brief Records something new, and posts a delivery unless one waits already; nothing once stopped or ended.
+	/// Records something new, and posts a delivery unless one waits already; nothing once stopped or ended.
 	/// @param change Changes the job, under its mutex.
 	void report(const std::function<void(Job&)>& change) {
 		if(stop_.stop_requested()) return;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::patchUnder: json::diff's patch, walked only down to the places that changed.
+/// format::patchUnder: json::diff's patch, walked only down to the places that changed.
 
 #include "RunPatch.hpp"
 
@@ -22,14 +22,14 @@ using Keys = std::vector<std::string>; ///< A place's keys, unescaped.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): the counter itself
 std::atomic<std::size_t> givenUnder{0}; ///< See testing::patchesUnder().
 
-/// @brief What a place is.
+/// What a place is.
 enum class PlaceKind {
 	State, ///< A place of the state.
 	Other, ///< A place that isn't of the state ("/~v/...", "/~g/..."): no JSON Pointer of the state starts so.
 	Bad    ///< One that can't be read: the whole state, or a pointer that isn't one.
 };
 
-/// @brief A key of a JSON Pointer, unescaped ("~1" is "/", "~0" is "~").
+/// A key of a JSON Pointer, unescaped ("~1" is "/", "~0" is "~").
 /// @param raw The key as the pointer holds it.
 /// @return It, or std::nullopt if a "~" in it is followed by neither "0" nor "1".
 std::optional<std::string> unescaped(std::string_view raw) {
@@ -46,7 +46,7 @@ std::optional<std::string> unescaped(std::string_view raw) {
 	return key;
 }
 
-/// @brief Splits a JSON Pointer into its keys, unescaped ("~1" is "/", "~0" is "~").
+/// Splits a JSON Pointer into its keys, unescaped ("~1" is "/", "~0" is "~").
 /// @param pointer The pointer.
 /// @param keys Where its keys go.
 /// @return What the place is; its keys are given only for a place of the state.
@@ -65,7 +65,7 @@ PlaceKind keysOf(std::string_view pointer, Keys& keys) {
 	}
 }
 
-/// @brief Adds a key to a JSON Pointer, escaped as json::diff escapes it.
+/// Adds a key to a JSON Pointer, escaped as json::diff escapes it.
 /// @param path The pointer.
 /// @param key The key.
 void appendKey(std::string& path, std::string_view key) {
@@ -77,7 +77,7 @@ void appendKey(std::string& path, std::string_view key) {
 	}
 }
 
-/// @brief An array index written as json::diff writes one: digits, no leading zero.
+/// An array index written as json::diff writes one: digits, no leading zero.
 /// @param key The key.
 /// @param size The array's size.
 /// @return The index, or std::nullopt if the key isn't one below the size.
@@ -91,14 +91,14 @@ std::optional<std::size_t> indexOf(std::string_view key, std::size_t size) {
 	return index < size ? std::optional<std::size_t>(index) : std::nullopt;
 }
 
-/// @brief Walks two values down to the places marked, adding json::diff's operations there, in json::diff's order.
+/// Walks two values down to the places marked, adding json::diff's operations there, in json::diff's order.
 class Walk {
 public:
-	/// @brief Starts a walk.
+	/// Starts a walk.
 	/// @param marks The places' keys; outlive this object.
 	explicit Walk(const std::vector<Keys>& marks) : marks_(marks) {}
 
-	/// @brief Walks a value.
+	/// Walks a value.
 	/// @param before It before.
 	/// @param after It after.
 	/// @param depth How many keys down it is.
@@ -118,19 +118,19 @@ public:
 		return before == after; // a place inside a value that has no keys: it changed only if the value did
 	}
 
-	/// @brief The patch walked so far.
+	/// The patch walked so far.
 	/// @return It.
 	[[nodiscard]] json take() noexcept { return std::move(patch_); }
 
 private:
-	/// @brief The marks below a value under one of its keys.
+	/// The marks below a value under one of its keys.
 	struct Group {
 		std::vector<std::size_t> marks; ///< The marks, by index in marks_.
 		bool had = false;               ///< Whether the value had the key before.
 	};
 	using Groups = std::map<std::string_view, Group>; ///< The marks below a value, by key.
 
-	/// @brief Walks the keys of an object marked as json::diff does: those it had first, in its order before, then
+	/// Walks the keys of an object marked as json::diff does: those it had first, in its order before, then
 	/// those it gains, in its order after; keys not marked are passed over.
 	/// @param before It before.
 	/// @param after It after.
@@ -164,7 +164,7 @@ private:
 		return true;
 	}
 
-	/// @brief Walks the items of a list marked, by index; a list whose length changed was marked itself, or something
+	/// Walks the items of a list marked, by index; a list whose length changed was marked itself, or something
 	/// outside the marks changed.
 	/// @param before It before.
 	/// @param after It after.

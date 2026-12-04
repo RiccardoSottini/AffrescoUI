@@ -1,5 +1,5 @@
 /// @file
-/// @brief The C API's running and drawing: the window's loop, the headless step, the host's input, and the pictures
+/// The C API's running and drawing: the window's loop, the headless step, the host's input, and the pictures
 /// (frames over the host's framebuffer, its texture, RGBA pixels).
 
 #include "Handle.hpp"
@@ -15,19 +15,19 @@ using affresco::capi::require;
 
 namespace {
 
-/// @brief GLFW_KEY_LAST: the largest key code.
+/// GLFW_KEY_LAST: the largest key code.
 constexpr int lastKey = 348;
 
-/// @brief The modifier bits GLFW sends: Shift, Control, Alt, Super, Caps Lock and Num Lock.
+/// The modifier bits GLFW sends: Shift, Control, Alt, Super, Caps Lock and Num Lock.
 constexpr int allModifiers = 0x3F;
 
-/// @brief The longest text afr_screen_text() takes, in bytes.
+/// The longest text afr_screen_text() takes, in bytes.
 constexpr std::size_t longestText = 65536;
 
-/// @brief The widest and highest picture afr_screen_render_rgba() draws, in pixels: an embedded screen's limit.
+/// The widest and highest picture afr_screen_render_rgba() draws, in pixels: an embedded screen's limit.
 constexpr int largestPicture = affresco::Embedding::maximumSize;
 
-/// @brief Checks a screen handle, and that it is in one of the modes given.
+/// Checks a screen handle, and that it is in one of the modes given.
 /// @param screen The handle.
 /// @param first A mode it may be in.
 /// @param second Another, or the same.
@@ -40,7 +40,7 @@ afr_screen& inMode(afr_screen* screen, afr_mode first, afr_mode second) {
 	return *screen;
 }
 
-/// @brief Checks a screen handle, in any mode.
+/// Checks a screen handle, in any mode.
 /// @param screen The handle.
 /// @return It.
 afr_screen& anyMode(afr_screen* screen) {
@@ -48,14 +48,14 @@ afr_screen& anyMode(afr_screen* screen) {
 	return *screen;
 }
 
-/// @brief Throws if a coordinate isn't a finite number.
+/// Throws if a coordinate isn't a finite number.
 /// @param value It.
 /// @param what Its name.
 void requireFinite(double value, const char* what) {
 	if(!std::isfinite(value)) throw Failure{AFR_ERROR_ARGUMENT, std::string(what) + " is not a finite number"};
 }
 
-/// @brief How many continuation bytes follow a UTF-8 lead byte.
+/// How many continuation bytes follow a UTF-8 lead byte.
 /// @param lead The byte, 0x80 or more.
 /// @return 1 to 3, or 0 for a byte no well-formed sequence starts with: a continuation byte, C0, C1, or F5 and up.
 int continuationBytes(unsigned char lead) noexcept {
@@ -63,7 +63,7 @@ int continuationBytes(unsigned char lead) noexcept {
 	return lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2 : lead >= 0xC2 ? 1 : 0;
 }
 
-/// @brief Whether a decoded value is a Unicode scalar value in its shortest form.
+/// Whether a decoded value is a Unicode scalar value in its shortest form.
 /// @param value The value.
 /// @param extra The continuation bytes it took: 1 to 3.
 /// @return False for an overlong form, a surrogate, or a value past U+10FFFF.
@@ -72,7 +72,7 @@ bool isShortestScalar(char32_t value, int extra) noexcept {
 	return value >= smallest && value <= 0x10FFFF && (value < 0xD800 || value > 0xDFFF);
 }
 
-/// @brief Decodes one UTF-8 code point, rejecting overlong forms, surrogates and values past U+10FFFF.
+/// Decodes one UTF-8 code point, rejecting overlong forms, surrogates and values past U+10FFFF.
 /// @param text The text.
 /// @param at Where it starts, before the end; moved past it.
 /// @return The code point, or 0xFFFFFFFF if it is malformed.
@@ -90,7 +90,7 @@ char32_t decode(std::string_view text, std::size_t& at) noexcept {
 	return isShortestScalar(value, extra) ? value : 0xFFFFFFFF;
 }
 
-/// @brief Memory for C, which frees it with afr_free().
+/// Memory for C, which frees it with afr_free().
 /// @param size Its size in bytes.
 /// @return It.
 /// @throws std::bad_alloc If there is none.
@@ -101,7 +101,7 @@ std::uint8_t* forC(std::size_t size) {
 	return memory;
 }
 
-/// @brief Draws a headless or window screen from scratch, its RGB widened to opaque RGBA straight into memory for C.
+/// Draws a headless or window screen from scratch, its RGB widened to opaque RGBA straight into memory for C.
 /// @param handle The screen.
 /// @param scale Whole pixels per window unit.
 /// @param pixels How many pixels the picture has.
@@ -118,7 +118,7 @@ std::uint8_t* windowPixels(const afr_screen& handle, int scale, std::size_t pixe
 	return rgba;
 }
 
-/// @brief Draws an embedded screen into its own framebuffer and copies the RGBA into memory for C.
+/// Draws an embedded screen into its own framebuffer and copies the RGBA into memory for C.
 /// @param handle The screen.
 /// @param wide The picture's width in pixels.
 /// @param high Its height in pixels.

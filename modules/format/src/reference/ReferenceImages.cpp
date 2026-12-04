@@ -1,5 +1,5 @@
 /// @file
-/// @brief The tables of SCREEN_FORMAT.md about the images a screen edits, generated from the library: the "image"
+/// The tables of SCREEN_FORMAT.md about the images a screen edits, generated from the library: the "image"
 /// step's operations, and the names its values take (gestures, blend modes, adjustments, filters, gradient shapes,
 /// limits).
 
@@ -20,7 +20,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Names written as code and separated by commas: "`a`, `b`".
+/// Names written as code and separated by commas: "`a`, `b`".
 /// @param names The names.
 /// @return The text; "—" if there are none.
 template <std::ranges::input_range Names> [[nodiscard]] std::string codeList(const Names& names) {

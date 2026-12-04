@@ -1,5 +1,5 @@
 /// @file
-/// @brief The interpreter (Interpreter.hpp): the machine, seen from outside. Whatever the machine raises leaves here as
+/// The interpreter (Interpreter.hpp): the machine, seen from outside. Whatever the machine raises leaves here as
 /// a LispError.
 
 #include <affresco/lisp/Interpreter.hpp>
@@ -21,7 +21,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief The text of an error's place.
+/// The text of an error's place.
 /// @param file The file, or "".
 /// @param line Its line, or 0.
 /// @param column Its column, or 0.
@@ -80,7 +80,7 @@ Value Interpreter::eval(std::string_view text, const std::string& file, const st
 
 namespace {
 
-/// @brief Reads a text that must be one form.
+/// Reads a text that must be one form.
 /// @param machine The machine.
 /// @param reader Its reader.
 /// @return The form.
@@ -92,12 +92,12 @@ Value oneForm(Machine& machine, Reader& reader) {
 	return read->form;
 }
 
-/// @brief Turns building's purity on, for as long as it lives, and back to what it was.
+/// Turns building's purity on, for as long as it lives, and back to what it was.
 class PureWhile {
 public:
-	/// @brief Turns it on. @param machine The machine.
+	/// Turns it on. @param machine The machine.
 	explicit PureWhile(Machine& machine) : machine_(machine), was_(machine.pure()) { machine_.setPure(true); }
-	/// @brief Puts it back.
+	/// Puts it back.
 	~PureWhile() { machine_.setPure(was_); }
 	PureWhile(const PureWhile&) = delete;
 	PureWhile& operator=(const PureWhile&) = delete;
@@ -109,7 +109,7 @@ private:
 	bool was_;         ///< What it was.
 };
 
-/// @brief The function a value stands for: what a host wrapped, or itself.
+/// The function a value stands for: what a host wrapped, or itself.
 /// @param function The value.
 /// @return The function.
 Value standsFor(const Value& function) {

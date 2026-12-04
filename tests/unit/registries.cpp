@@ -1,5 +1,5 @@
 /// @file
-/// @brief The format's registries: node types (TypeRegistry), steps (StepRegistry) and document sections
+/// The format's registries: node types (TypeRegistry), steps (StepRegistry) and document sections
 /// (SectionRegistry), and what the runtime builds from them: the catalog, and an application's types.
 
 #include "FeatureManifest.hpp"
@@ -22,10 +22,10 @@ using namespace affresco::format;
 
 namespace {
 
-/// @brief A text editor of the application's own, which has the properties of "editor" too.
+/// A text editor of the application's own, which has the properties of "editor" too.
 class NotesEditor final : public affresco::TextEditor {};
 
-/// @brief The names of a type registry's types, in order.
+/// The names of a type registry's types, in order.
 /// @param registry The registry.
 /// @return The names.
 std::vector<std::string> typeNames(const TypeRegistry& registry) {
@@ -34,7 +34,7 @@ std::vector<std::string> typeNames(const TypeRegistry& registry) {
 	return names;
 }
 
-/// @brief The error a document's section validation gives.
+/// The error a document's section validation gives.
 /// @param document The document.
 /// @return The error, or "" if it is valid.
 std::string sectionError(const json& document) {
@@ -48,7 +48,7 @@ std::string sectionError(const json& document) {
 	return "";
 }
 
-/// @brief A step group that recognises nothing.
+/// A step group that recognises nothing.
 /// @param step The step.
 /// @return Always std::nullopt.
 std::optional<bool> recognisesNothing(const Running& step) {

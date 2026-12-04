@@ -1,5 +1,5 @@
 /// @file
-/// @brief The API providers' requests and answers (Providers.hpp).
+/// The API providers' requests and answers (Providers.hpp).
 
 #include "affresco/intelligence/Providers.hpp"
 
@@ -20,10 +20,10 @@ namespace network = affresco::network;
 
 namespace {
 
-/// @brief The Messages API's version header.
+/// The Messages API's version header.
 constexpr const char* anthropicVersion = "2023-06-01";
 
-/// @brief The headers of a provider's requests: its key and content type.
+/// The headers of a provider's requests: its key and content type.
 /// @param endpoint The provider.
 /// @param json Whether the request has a JSON body.
 /// @return The headers.
@@ -40,7 +40,7 @@ network::Headers headersOf(const Endpoint& endpoint, bool json) {
 	return headers;
 }
 
-/// @brief The URL of a path under a provider's base: the Messages API's base has no "/v1", Chat Completions' has.
+/// The URL of a path under a provider's base: the Messages API's base has no "/v1", Chat Completions' has.
 /// @param endpoint The provider.
 /// @param path E.g. "/models".
 /// @return The URL.
@@ -48,7 +48,7 @@ std::string urlOf(const Endpoint& endpoint, std::string_view path) {
 	return endpoint.baseUrl + (endpoint.provider->kind == Kind::Anthropic ? "/v1" : "") + std::string(path);
 }
 
-/// @brief Whether an OpenAI model id names a chat model (not embeddings, speech, images or moderation).
+/// Whether an OpenAI model id names a chat model (not embeddings, speech, images or moderation).
 /// @param id The id.
 /// @return Whether it does.
 bool isChatModel(const std::string& id) {
@@ -59,7 +59,7 @@ bool isChatModel(const std::string& id) {
 	return std::ranges::none_of(never, [&](std::string_view word) { return id.find(word) != std::string::npos; });
 }
 
-/// @brief Whether a compatible server's model id names an embedding model, which can't chat.
+/// Whether a compatible server's model id names an embedding model, which can't chat.
 /// @param id The id, e.g. "text-embedding-nomic-embed-text-v1.5".
 /// @return Whether it does.
 bool isEmbeddingModel(std::string id) {
@@ -67,7 +67,7 @@ bool isEmbeddingModel(std::string id) {
 	return id.contains("embed");
 }
 
-/// @brief Whether a models list's id is one to offer: not empty, not too long, a chat model (OpenAI's), not an
+/// Whether a models list's id is one to offer: not empty, not too long, a chat model (OpenAI's), not an
 /// embedding model (a compatible server's: LM Studio lists them beside the chat ones).
 /// @param kind The provider's kind.
 /// @param id The id.
@@ -78,7 +78,7 @@ bool chatModelOf(Kind kind, const std::string& id) {
 	return kind != Kind::OpenAICompatible || !isEmbeddingModel(id);
 }
 
-/// @brief The tools in the Messages API's shape.
+/// The tools in the Messages API's shape.
 /// @param tools The tools.
 /// @return `[{name, description, input_schema}]`.
 json anthropicTools(const std::vector<ToolSpec>& tools) {
@@ -88,7 +88,7 @@ json anthropicTools(const std::vector<ToolSpec>& tools) {
 	return list;
 }
 
-/// @brief The tools in Chat Completions' shape.
+/// The tools in Chat Completions' shape.
 /// @param tools The tools.
 /// @return `[{type: "function", function: {name, description, parameters}}]`.
 json openaiTools(const std::vector<ToolSpec>& tools) {
@@ -100,11 +100,11 @@ json openaiTools(const std::vector<ToolSpec>& tools) {
 	return list;
 }
 
-/// @brief The most tokens an answer may report: no real answer writes more (2^40), and a count kept below it can't
+/// The most tokens an answer may report: no real answer writes more (2^40), and a count kept below it can't
 /// overflow the request's sum (AgentRun's written_).
 constexpr long long maxReportedTokens = 1LL << 40;
 
-/// @brief A member of an answer's object, read without trusting the answer's shape.
+/// A member of an answer's object, read without trusting the answer's shape.
 /// @param object The object (any JSON).
 /// @param key The member.
 /// @return It, or null when @p object isn't an object or has no such member. Refers into @p object, or to a null
@@ -116,7 +116,7 @@ const json& memberOf(const json& object, const char* key) {
 	return found == object.end() ? none : *found;
 }
 
-/// @brief A text member of an answer's object.
+/// A text member of an answer's object.
 /// @param object The object (any JSON).
 /// @param key The member.
 /// @return Its text, or "" when it is missing or isn't a string.
@@ -125,7 +125,7 @@ std::string textField(const json& object, const char* key) {
 	return value.is_string() ? value.get<std::string>() : std::string();
 }
 
-/// @brief A count of tokens an answer reports, bounded: an integer (or a finite number, truncated as before) in
+/// A count of tokens an answer reports, bounded: an integer (or a finite number, truncated as before) in
 /// [0, maxReportedTokens]; a larger one is maxReportedTokens, and a negative one, or anything else, 0. A server may
 /// send any value, and a raw one would be undefined behaviour (a float out of range) or lower the request's sum
 /// (a negative), so the limit on what a request may spend (AgentOptions::maxOutputTokens) never trips.
@@ -144,7 +144,7 @@ long long countField(const json& object, const char* key) {
 	return count >= static_cast<double>(maxReportedTokens) ? maxReportedTokens : static_cast<long long>(count);
 }
 
-/// @brief An object member of an answer's object: a tool's input.
+/// An object member of an answer's object: a tool's input.
 /// @param object The object (any JSON).
 /// @param key The member.
 /// @return It, or {} when it is missing or isn't an object.
@@ -153,7 +153,7 @@ json objectField(const json& object, const char* key) {
 	return value.is_object() ? value : json::object();
 }
 
-/// @brief A Messages API stop reason in the agent's words (Turn::stop).
+/// A Messages API stop reason in the agent's words (Turn::stop).
 /// @param stop The provider's word, or "".
 /// @return "end", "tools", "length", or @p stop itself.
 std::string anthropicStop(const std::string& stop) {
@@ -162,7 +162,7 @@ std::string anthropicStop(const std::string& stop) {
 	return stop == "max_tokens" ? "length" : stop;
 }
 
-/// @brief A Chat Completions finish reason in the agent's words (Turn::stop).
+/// A Chat Completions finish reason in the agent's words (Turn::stop).
 /// @param stop The provider's word, or "".
 /// @return "end", "tools", "length", or @p stop itself.
 std::string openaiStop(const std::string& stop) {
@@ -170,7 +170,7 @@ std::string openaiStop(const std::string& stop) {
 	return stop == "tool_calls" ? "tools" : stop; // "length" is the agent's word already
 }
 
-/// @brief Adds one content block of a Messages API answer to a turn: a text, or a tool call; any other block (a
+/// Adds one content block of a Messages API answer to a turn: a text, or a tool call; any other block (a
 /// thinking one, one that isn't an object) is skipped. A field of the wrong type reads as "" or {}.
 /// @param turn The turn.
 /// @param block The block (any JSON).
@@ -181,7 +181,7 @@ void addBlock(Turn& turn, const json& block) {
 		turn.calls.push_back({textField(block, "id"), textField(block, "name"), objectField(block, "input")});
 }
 
-/// @brief Reads a Messages API answer.
+/// Reads a Messages API answer.
 /// @param answer Its body, parsed.
 /// @return The turn.
 /// @throws std::runtime_error If it has no content list.
@@ -196,7 +196,7 @@ Turn anthropicTurn(const json& answer) {
 	return turn;
 }
 
-/// @brief One tool call of a Chat Completions answer: its id, its function's name and its arguments, a JSON text
+/// One tool call of a Chat Completions answer: its id, its function's name and its arguments, a JSON text
 /// (or, from some compatible servers, the object itself). A name or id that isn't a text reads as "" (a call with no
 /// name is then refused as an unknown tool), and arguments that aren't an object as {}.
 /// @param call The call (any JSON).
@@ -210,7 +210,7 @@ std::optional<ToolCall> callOf(const json& call) {
 	return ToolCall{textField(call, "id"), textField(function, "name"), std::move(input)};
 }
 
-/// @brief Reads a Chat Completions answer.
+/// Reads a Chat Completions answer.
 /// @param answer Its body, parsed.
 /// @return The turn.
 /// @throws std::runtime_error If it has no choice with a message.
@@ -233,7 +233,7 @@ Turn openaiTurn(const json& answer) {
 	return turn;
 }
 
-/// @brief A provider's own error message in an error body, if it has one.
+/// A provider's own error message in an error body, if it has one.
 /// @param body The body.
 /// @return E.g. "model not found", or "".
 std::string errorMessageOf(const std::string& body) {
@@ -246,7 +246,7 @@ std::string errorMessageOf(const std::string& body) {
 	return parsed.contains("message") && parsed["message"].is_string() ? parsed["message"].get<std::string>() : "";
 }
 
-/// @brief Whether a character may be part of a key.
+/// Whether a character may be part of a key.
 /// @param c The character.
 /// @return Whether it may.
 bool keyCharacter(char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '-' || c == '_'; }

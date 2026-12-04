@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief A tile's bytes as pixels and back, per format, inline: the one place Tile::pixel(), Tile::setPixel() and
+/// A tile's bytes as pixels and back, per format, inline: the one place Tile::pixel(), Tile::setPixel() and
 /// the loops that read or write many pixels at once (mips, the compositor) take their conversions from, so a fast
 /// loop and the per-pixel call can't drift apart.
 
@@ -16,14 +16,14 @@
 
 namespace affresco::imaging::detail {
 
-/// @brief Reads a little-endian 16-bit value.
+/// Reads a little-endian 16-bit value.
 /// @param bytes Where it is.
 /// @return The value.
 [[nodiscard]] inline std::uint16_t read16(const std::uint8_t* bytes) noexcept {
 	return static_cast<std::uint16_t>(bytes[0] | (bytes[1] << 8));
 }
 
-/// @brief Writes a little-endian 16-bit value.
+/// Writes a little-endian 16-bit value.
 /// @param bytes Where.
 /// @param value The value.
 inline void write16(std::uint8_t* bytes, std::uint16_t value) noexcept {
@@ -31,7 +31,7 @@ inline void write16(std::uint8_t* bytes, std::uint16_t value) noexcept {
 	bytes[1] = static_cast<std::uint8_t>(value >> 8);
 }
 
-/// @brief unitFromByte() of every byte, computed once at compile time (where the division rounds as it does at run
+/// unitFromByte() of every byte, computed once at compile time (where the division rounds as it does at run
 /// time), so a loop reads a byte's value instead of dividing by 255.
 inline constexpr std::array<float, 256> unitsOfBytes = [] {
 	std::array<float, 256> units{};
@@ -40,7 +40,7 @@ inline constexpr std::array<float, 256> unitsOfBytes = [] {
 	return units;
 }();
 
-/// @brief The pixel a format's bytes hold.
+/// The pixel a format's bytes hold.
 /// @tparam format The format.
 /// @param at The pixel's first byte.
 /// @return The pixel; a mask's value is in every channel.
@@ -56,7 +56,7 @@ template <PixelFormat format> [[nodiscard]] inline Pixel readPixel(const std::ui
 	}
 }
 
-/// @brief Writes a pixel as a format's bytes: rgba8 and mask8 clamp it to 0 to 1, rgba16f clamps alpha.
+/// Writes a pixel as a format's bytes: rgba8 and mask8 clamp it to 0 to 1, rgba16f clamps alpha.
 /// @tparam format The format.
 /// @param at The pixel's first byte.
 /// @param pixel The pixel; a mask takes alpha.
@@ -74,7 +74,7 @@ template <PixelFormat format> inline void writePixel(std::uint8_t* at, const Pix
 	} else at[0] = byteFromUnit(pixel.alpha);
 }
 
-/// @brief Calls a function with a format as a compile-time constant, so a loop over pixels can leave the format's
+/// Calls a function with a format as a compile-time constant, so a loop over pixels can leave the format's
 /// switch outside it.
 /// @param format The format.
 /// @param function Called as function(std::integral_constant<PixelFormat, format>{}).

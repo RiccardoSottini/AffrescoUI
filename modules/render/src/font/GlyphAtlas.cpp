@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::GlyphAtlas: shelf packing into coverage and colour pages.
+/// detail::GlyphAtlas: shelf packing into coverage and colour pages.
 
 #include "font/GlyphAtlas.hpp"
 

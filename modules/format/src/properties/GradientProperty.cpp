@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "gradient" property of every panel (format::Properties::gradient()): its background as a linear or
+/// The "gradient" property of every panel (format::Properties::gradient()): its background as a linear or
 /// radial gradient of colour stops, over its "color", as CSS's linear-gradient() and radial-gradient().
 
 #include "Properties.hpp"
@@ -11,10 +11,10 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The angle when a gradient gives none: top to bottom, as in CSS.
+/// The angle when a gradient gives none: top to bottom, as in CSS.
 constexpr double defaultAngle = 180.0;
 
-/// @brief Reads a stop's position.
+/// Reads a stop's position.
 /// @param value A number from 0 (the start) to 1 (the end).
 /// @param at Its place, for errors.
 /// @return The position.
@@ -24,7 +24,7 @@ double stopPosition(const json& value, const std::string& at) {
 	return position;
 }
 
-/// @brief Reads a gradient written as an object, but its stops: its kind and its angle.
+/// Reads a gradient written as an object, but its stops: its kind and its angle.
 /// @param value The object, `{"kind", "angle", "stops"}`.
 /// @param at Its place, for errors.
 /// @param result Receives the kind and the angle.
@@ -44,7 +44,7 @@ const json& gradientHead(const json& value, const std::string& at, Gradient& res
 	return value["stops"];
 }
 
-/// @brief Reads one stop: a colour at its even place, or `{"at", "color"}`.
+/// Reads one stop: a colour at its even place, or `{"at", "color"}`.
 /// @param stop The stop.
 /// @param place Its place, for errors.
 /// @param evenAt Where it is when it says nothing (spread evenly).

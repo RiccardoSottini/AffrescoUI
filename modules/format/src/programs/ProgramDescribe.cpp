@@ -1,5 +1,5 @@
 /// @file
-/// @brief Describing what a running program defines (describe-function, describe-variable, describe-key, apropos,
+/// Describing what a running program defines (describe-function, describe-variable, describe-key, apropos,
 /// program-file and describe-form): what a limited reader's view doesn't show isn't there, and a form is described
 /// only to the person's own code.
 
@@ -69,7 +69,7 @@ std::vector<json> Programs::limitedViews(const lisp::Interpreter& interpreter) c
 
 namespace {
 
-/// @brief Tells whether a limited reader's view shows a name: a definition, or an action or a key by what it holds.
+/// Tells whether a limited reader's view shows a name: a definition, or an action or a key by what it holds.
 /// @param view The view.
 /// @param section The section: "program", "actions" or "keys".
 /// @param name The name.
@@ -81,7 +81,7 @@ bool viewShows(const json& view, const char* section, const std::string& name) {
 	return !fileHolding(*found, name).empty();
 }
 
-/// @brief Adds what a command says of itself to what is known of it.
+/// Adds what a command says of itself to what is known of it.
 /// @param action The action.
 /// @param out What is known.
 void addCommandFields(const json& action, json& out) {

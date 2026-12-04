@@ -1,5 +1,5 @@
 /// @file
-/// @brief The search's globs and .gitignore rules (SearchGlob.hpp).
+/// The search's globs and .gitignore rules (SearchGlob.hpp).
 
 #include "search/SearchGlob.hpp"
 
@@ -13,7 +13,7 @@ namespace {
 
 using Element = Glob::Element; ///< One element of a segment.
 
-/// @brief Decodes the code point at a byte; an invalid sequence reads as its first byte alone.
+/// Decodes the code point at a byte; an invalid sequence reads as its first byte alone.
 /// @param text UTF-8 text.
 /// @param at The byte (inside the text).
 /// @return The code point and its bytes.
@@ -34,7 +34,7 @@ std::pair<char32_t, std::size_t> decode(std::string_view text, std::size_t at) n
 	return {point, length};
 }
 
-/// @brief Reads a `[...]` class.
+/// Reads a `[...]` class.
 /// @param text The segment.
 /// @param at Its '['; moved past the ']' when it is a class.
 /// @param element Gets the class.
@@ -63,7 +63,7 @@ bool readClass(std::string_view text, std::size_t& at, Element& element) {
 	return false;
 }
 
-/// @brief Compiles one name's glob.
+/// Compiles one name's glob.
 /// @param text The name's glob (no '/').
 /// @return Its elements; consecutive stars are one.
 std::vector<Element> readElements(std::string_view text) {
@@ -94,7 +94,7 @@ std::vector<Element> readElements(std::string_view text) {
 	return elements;
 }
 
-/// @brief How many bytes of a name an element matches at a byte.
+/// How many bytes of a name an element matches at a byte.
 /// @param element The element (not a star).
 /// @param name The name.
 /// @param at The byte.
@@ -111,7 +111,7 @@ std::size_t consume(const Element& element, std::string_view name, std::size_t a
 	return inside != element.negated ? bytes : 0;
 }
 
-/// @brief Matches a name against a segment's elements, going back to the last star on a mismatch (no recursion).
+/// Matches a name against a segment's elements, going back to the last star on a mismatch (no recursion).
 /// @param elements The elements.
 /// @param name The name.
 /// @return Whether it matches.
@@ -139,7 +139,7 @@ bool matchName(const std::vector<Element>& elements, std::string_view name) noex
 	return element == elements.size();
 }
 
-/// @brief Drops the spaces around a text.
+/// Drops the spaces around a text.
 /// @param text The text.
 /// @return It, trimmed.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr() from a position found in the text never throws

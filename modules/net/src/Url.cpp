@@ -1,5 +1,5 @@
 /// @file
-/// @brief Parsing URLs, the allowlist of origins, and percent-encoding.
+/// Parsing URLs, the allowlist of origins, and percent-encoding.
 
 #include "affresco/net/Url.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief The default port of a scheme.
+/// The default port of a scheme.
 /// @param scheme "https", "http", "wss" or "ws".
 /// @return Its port, or 0 for another scheme.
 std::uint16_t defaultPort(std::string_view scheme) noexcept {
@@ -19,7 +19,7 @@ std::uint16_t defaultPort(std::string_view scheme) noexcept {
 	return 0;
 }
 
-/// @brief Text in lower case (ASCII only).
+/// Text in lower case (ASCII only).
 /// @param text The text.
 /// @return It in lower case.
 std::string lower(std::string_view text) {
@@ -28,14 +28,14 @@ std::string lower(std::string_view text) {
 	return result;
 }
 
-/// @brief Whether a host name has only the characters a DNS name or an IPv4 address has.
+/// Whether a host name has only the characters a DNS name or an IPv4 address has.
 /// @param host The host, in lower case.
 bool isHostName(std::string_view host) noexcept {
 	if(host.empty() || host.size() > 253 || host.front() == '.' || host.front() == '-') return false;
 	return std::ranges::all_of(host, [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.'; });
 }
 
-/// @brief Whether text is an IPv6 address's characters (hex digits, ':' and '.').
+/// Whether text is an IPv6 address's characters (hex digits, ':' and '.').
 /// @param host The text between the brackets.
 bool isIpv6(std::string_view host) noexcept {
 	return host.contains(':') && std::ranges::all_of(host, [](char c) {
@@ -43,7 +43,7 @@ bool isIpv6(std::string_view host) noexcept {
 	       });
 }
 
-/// @brief Parses a port.
+/// Parses a port.
 /// @param text Its digits.
 /// @return It, or nullopt if it isn't from 1 to 65535.
 std::optional<std::uint16_t> parsePort(std::string_view text) noexcept {
@@ -57,7 +57,7 @@ std::optional<std::uint16_t> parsePort(std::string_view text) noexcept {
 	return static_cast<std::uint16_t>(value);
 }
 
-/// @brief Splits an authority into host and port, and checks both.
+/// Splits an authority into host and port, and checks both.
 /// @param authority E.g. "api.example.com:8443" or "[::1]:7420".
 /// @param url Receives the host and the port.
 /// @return Whether it is well formed.
@@ -87,7 +87,7 @@ bool parseAuthority(std::string_view authority, Url& url) {
 	return true;
 }
 
-/// @brief Percent-encodes text, keeping the unreserved characters (letters, digits, "-._~").
+/// Percent-encodes text, keeping the unreserved characters (letters, digits, "-._~").
 /// @param value The text.
 /// @return It, encoded.
 std::string percentEncode(std::string_view value) {
@@ -102,14 +102,14 @@ std::string percentEncode(std::string_view value) {
 	return encoded;
 }
 
-/// @brief Whether a URL has a byte no URL may: a control, a space or a backslash (which some readers take for a slash).
+/// Whether a URL has a byte no URL may: a control, a space or a backslash (which some readers take for a slash).
 /// @param text The URL.
 bool hasForbiddenByte(std::string_view text) {
 	return std::ranges::any_of(text,
 	                           [](char c) { return static_cast<unsigned char>(c) <= 0x20 || c == 0x7f || c == '\\'; });
 }
 
-/// @brief The request target of a URL: its path and query, without the fragment, "/" if empty.
+/// The request target of a URL: its path and query, without the fragment, "/" if empty.
 /// @param target What follows the authority.
 std::string requestTarget(std::string_view target) {
 	if(const auto fragment = target.find('#'); fragment != std::string_view::npos) target = target.substr(0, fragment);

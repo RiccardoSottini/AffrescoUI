@@ -1,5 +1,5 @@
 /// @file
-/// @brief The registry of expression functions: the groups' tables put together, lookups, and what the catalog and
+/// The registry of expression functions: the groups' tables put together, lookups, and what the catalog and
 /// the format guide say about them.
 
 #include "ExpressionFunctions.hpp"
@@ -50,7 +50,7 @@ std::string_view trim(std::string_view text) noexcept {
 
 namespace {
 
-/// @brief How the guide writes a function: `clamp(value, low, high)`, with its remark.
+/// How the guide writes a function: `clamp(value, low, high)`, with its remark.
 /// @param function The function.
 /// @return The text.
 std::string signature(const Function& function) {
@@ -59,7 +59,7 @@ std::string signature(const Function& function) {
 	return text;
 }
 
-/// @brief The guide's list of a group's functions, wrapped between functions at the guide's width (120) and
+/// The guide's list of a group's functions, wrapped between functions at the guide's width (120) and
 /// continued with two spaces, as SCREEN_FORMAT.md is written.
 /// @param lead What the list starts with: "- functions:".
 /// @param group The group.

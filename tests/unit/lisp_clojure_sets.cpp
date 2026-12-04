@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the Lisp language's sets (modules/lisp/reference/sets.md): the literal and its refusals, the
+/// Unit tests for the Lisp language's sets (modules/lisp/reference/sets.md): the literal and its refusals, the
 /// core functions on sets, clojure.set's, a set or a vector called as a function, equality, the order a set keeps, what
 /// a set leaves the language as, and what it costs.
 
@@ -25,7 +25,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text and prints the result.
+/// Evaluates a text and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -33,7 +33,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief How long a text takes to evaluate, with room for large sets, checking what it gives.
+/// How long a text takes to evaluate, with room for large sets, checking what it gives.
 /// @param text The text.
 /// @param expected What it must print.
 /// @return The seconds.
@@ -47,7 +47,7 @@ double secondsToRun(const std::string& text, const std::string& expected) {
 	return seconds;
 }
 
-/// @brief How many times longer one text takes to evaluate than another of the same size: the fastest of three runs
+/// How many times longer one text takes to evaluate than another of the same size: the fastest of three runs
 /// each, measured again at most twice while it isn't below a limit, keeping the lowest. A loaded or instrumented
 /// machine slows both alike. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param limit The ratio it must stay below.
@@ -69,7 +69,7 @@ double slowerBy(double limit, const std::pair<std::string, std::string>& work,
 	return lowest;
 }
 
-/// @brief A set of sets of two numbers each.
+/// A set of sets of two numbers each.
 /// @param second The second number of the pair at a place: (2097151 - at) gives each pair the same sum.
 /// @return The set's text.
 std::string setOfPairs(const std::function<int(int)>& second) {
@@ -79,7 +79,7 @@ std::string setOfPairs(const std::function<int(int)>& second) {
 	return sets + '}';
 }
 
-/// @brief The message of the error a text gives when it is evaluated.
+/// The message of the error a text gives when it is evaluated.
 /// @param text The text.
 /// @return The message, or "it ran".
 std::string errorOf(std::string_view text) {
@@ -92,7 +92,7 @@ std::string errorOf(std::string_view text) {
 	return "it ran";
 }
 
-/// @brief What a binding's form builds in a program: `(defscreen main (node :x ~form))`'s `x`.
+/// What a binding's form builds in a program: `(defscreen main (node :x ~form))`'s `x`.
 /// @param form The form.
 /// @return The value.
 json binding(const std::string& form) {

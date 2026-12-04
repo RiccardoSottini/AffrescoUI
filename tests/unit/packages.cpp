@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading a package (Package.cpp, PackageFiles.hpp): a package of each kind read and written back the same,
+/// Reading a package (Package.cpp, PackageFiles.hpp): a package of each kind read and written back the same,
 /// each check refusing with its place and its reason, each limit at its edge, and the summary the person reviews.
 
 #include <affresco/format/Package.hpp>
@@ -19,7 +19,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief A version's document: generated test data only.
+/// A version's document: generated test data only.
 /// @return It.
 json versionDocument() {
 	return json::parse(R"json({
@@ -30,7 +30,7 @@ json versionDocument() {
 	})json");
 }
 
-/// @brief The delta from versionDocument() to its base: the title and the "Blocked" column added, a definition changed
+/// The delta from versionDocument() to its base: the title and the "Blocked" column added, a definition changed
 /// and one removed.
 /// @return It.
 json versionDelta() {
@@ -43,7 +43,7 @@ json versionDelta() {
 	])json");
 }
 
-/// @brief A package of kind "changes" whose base is what it names.
+/// A package of kind "changes" whose base is what it names.
 /// @return It.
 json changesPackage() {
 	const json base = versionDocument().patch(versionDelta());
@@ -66,7 +66,7 @@ json changesPackage() {
 	        {"document", versionDocument()}};
 }
 
-/// @brief A package of kind "app": changesPackage() with the app's files.
+/// A package of kind "app": changesPackage() with the app's files.
 /// @return It.
 json appPackage() {
 	json package = changesPackage();
@@ -80,7 +80,7 @@ json appPackage() {
 	return package;
 }
 
-/// @brief Why a package is refused.
+/// Why a package is refused.
 /// @param value The package.
 /// @return The error, or "" if it is read.
 std::string refusal(const json& value) {
@@ -92,7 +92,7 @@ std::string refusal(const json& value) {
 	}
 }
 
-/// @brief Adds an asset to a package, listing it in its document.
+/// Adds an asset to a package, listing it in its document.
 /// @param package The package.
 /// @param name The asset's name.
 /// @param bytes Its bytes.
@@ -104,7 +104,7 @@ void addAsset(json& package, const std::string& name, const std::string& bytes) 
 	package["base"]["delta"].push_back({{"op", "remove"}, {"path", "/assets"}});
 }
 
-/// @brief A small SVG: generated test data only.
+/// A small SVG: generated test data only.
 constexpr std::string_view dot = R"(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>)";
 
 } // namespace

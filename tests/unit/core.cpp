@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the core module: parsing JSON from outside the app.
+/// Unit tests for the core module: parsing JSON from outside the app.
 
 #include "Helpers.hpp"
 
@@ -22,7 +22,7 @@
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -36,7 +36,7 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief JSON values nested inside each other.
+/// JSON values nested inside each other.
 /// @param depth How many levels.
 /// @param open What opens a level, e.g. "[" or "{\"a\":".
 /// @param close What closes a level, e.g. ']'.
@@ -48,7 +48,7 @@ std::string nested(int depth, std::string_view open, char close, std::string_vie
 	return text + std::string(inside) + std::string(static_cast<std::size_t>(depth), close);
 }
 
-/// @brief An object of many keys, as JSON text, whose key "k7" comes again at the end.
+/// An object of many keys, as JSON text, whose key "k7" comes again at the end.
 /// @param count How many keys.
 /// @return The text.
 std::string manyKeys(std::size_t count) {

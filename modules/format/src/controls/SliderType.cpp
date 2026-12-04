@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "slider" node type: a Slider, its range and colours, and its value.
+/// The "slider" node type: a Slider, its range and colours, and its value.
 
 #include "NodeKeys.hpp"
 #include "TypeRegistry.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets a slider's range and colours: those the node gives, the defaults for the others.
+/// Sets a slider's range and colours: those the node gives, the defaults for the others.
 /// @param panel The panel, a Slider.
 /// @param values Its min, max, step, trackColor, activeColor and knobColor, if given.
 /// @param reader Reads colours.
@@ -33,7 +33,7 @@ void applySlider(Panel& panel, const json& values, const PropertyReader& reader,
 	                  colorOr("knobColor", colors::white));
 }
 
-/// @brief Shows a slider's value: its bound value, else "value".
+/// Shows a slider's value: its bound value, else "value".
 /// Its last text is not used: a slider shows a number.
 /// @param panel The panel, a Slider.
 /// @param bound The bound state value, or nullptr.
@@ -45,7 +45,7 @@ void showValue(Panel& panel, const json* bound, const json& properties, std::opt
 	slider->setValue(value.is_number() ? value.get<double>() : 0.0);
 }
 
-/// @brief Reports a value the user picked: whole numbers as integers.
+/// Reports a value the user picked: whole numbers as integers.
 /// @param panel The panel, a Slider.
 /// @param changed Gets the value.
 /// @return The connection.
@@ -57,7 +57,7 @@ Connection listenToSlider(Panel& panel, std::function<void(const json&)> changed
 	});
 }
 
-/// @brief Disconnects listenToSlider().
+/// Disconnects listenToSlider().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToSlider(Panel& panel, Connection connection) {

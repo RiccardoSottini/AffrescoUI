@@ -1,5 +1,5 @@
 /// @file
-/// @brief ScenarioFile: reads a scenarios file and checks every scenario and step before anything is played, so a
+/// ScenarioFile: reads a scenarios file and checks every scenario and step before anything is played, so a
 /// typo is reported with its place instead of half-way through a run.
 
 #include "affresco/automation/Scenarios.hpp"
@@ -26,7 +26,7 @@ namespace {
 
 using detail::fail;
 
-/// @brief Refuses keys a value doesn't take.
+/// Refuses keys a value doesn't take.
 /// @param value An object.
 /// @param allowed The keys it may have.
 /// @param place Its place.
@@ -37,7 +37,7 @@ void onlyKeys(const json& value, std::initializer_list<std::string_view> allowed
 			fail(place.empty() ? key : std::format("{}.{}", place, key), "unknown key here");
 }
 
-/// @brief Checks a node found by what it is to a person: { "role", "name"? }.
+/// Checks a node found by what it is to a person: { "role", "name"? }.
 /// @param target The object.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -48,7 +48,7 @@ void checkByRole(const json& target, const std::string& place) {
 	if(target.contains("name") && !target["name"].is_string()) fail(place + ".name", "expected a string");
 }
 
-/// @brief Checks a target: [x, y] in window units, "#id", or { "role", "name"? }.
+/// Checks a target: [x, y] in window units, "#id", or { "role", "name"? }.
 /// @param target The target.
 /// @param place Its place.
 /// @throws DocumentError If it is none of them.
@@ -59,7 +59,7 @@ void checkTarget(const json& target, const std::string& place) {
 	fail(place, R"(expected [x, y] in window units, "#id", or {"role": ..., "name": ...})");
 }
 
-/// @brief Checks "nth", the match a "#id" picks among several (0, the first, by default).
+/// Checks "nth", the match a "#id" picks among several (0, the first, by default).
 /// @param step The step or expectation.
 /// @param place Its place.
 /// @throws DocumentError If it isn't a whole number from 0.
@@ -69,7 +69,7 @@ void checkNth(const json& step, const std::string& place) {
 		fail(place + ".nth", "expected a whole number from 0");
 }
 
-/// @brief Checks a name that becomes part of a file's name (a capture, an image).
+/// Checks a name that becomes part of a file's name (a capture, an image).
 /// @param value The name.
 /// @param place Its place.
 /// @throws DocumentError If it can't be part of a file's name.
@@ -78,7 +78,7 @@ void checkFileName(const json& value, const std::string& place) {
 		fail(place, "expected a name of letters, digits, '-', '_' and '.'");
 }
 
-/// @brief Checks which node an expectation is about.
+/// Checks which node an expectation is about.
 /// @param node "#id", or {"role": ..., "name": ...}.
 /// @param place Its place.
 /// @throws DocumentError If it is neither.
@@ -88,7 +88,7 @@ void checkNodeName(const json& node, const std::string& place) {
 		fail(place, R"(expected "#id", or {"role": ..., "name": ...})");
 }
 
-/// @brief Checks what an expectation of a node expects: `exists`, `text`, or `property` with `is`.
+/// Checks what an expectation of a node expects: `exists`, `text`, or `property` with `is`.
 /// @param expect The expectation.
 /// @param place Its place.
 /// @throws DocumentError If it expects none of them, two, or a malformed one.
@@ -107,7 +107,7 @@ void checkNodeClaim(const json& expect, const std::string& place) {
 	if(!expect.contains("is")) fail(place, R"("property" needs "is": the value expected)");
 }
 
-/// @brief Checks the node part of an expectation: `node`, `nth`, then `exists`, `text`, or `property` with `is`.
+/// Checks the node part of an expectation: `node`, `nth`, then `exists`, `text`, or `property` with `is`.
 /// @param expect The expectation.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -118,7 +118,7 @@ void checkNodeExpectation(const json& expect, const std::string& place) {
 	checkNodeClaim(expect, place);
 }
 
-/// @brief Checks an expectation of a value in the data's records: { "data": path, "is": value }.
+/// Checks an expectation of a value in the data's records: { "data": path, "is": value }.
 /// @param expect The expectation.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -130,7 +130,7 @@ void checkDataExpectation(const json& expect, const std::string& place) {
 	if(!expect.contains("is")) fail(place, R"("data" needs "is": the value expected)");
 }
 
-/// @brief Checks an expectation of a picture: { "image": file }.
+/// Checks an expectation of a picture: { "image": file }.
 /// @param expect The expectation.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -139,7 +139,7 @@ void checkImageExpectation(const json& expect, const std::string& place) {
 	checkFileName(expect["image"], place + ".image");
 }
 
-/// @brief Checks an expectation of a state value: { "state": path, "is": value }.
+/// Checks an expectation of a state value: { "state": path, "is": value }.
 /// @param expect The expectation.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -155,7 +155,7 @@ void checkStateExpectation(const json& expect, const std::string& place) {
 	if(!expect.contains("is")) fail(place, R"("state" needs "is": the value expected)");
 }
 
-/// @brief Checks an expectation: of a state value, of a node, or of a picture.
+/// Checks an expectation: of a state value, of a node, or of a picture.
 /// @param expect The expectation.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -175,7 +175,7 @@ void checkExpectation(const json& expect, const std::string& place) {
 	}
 }
 
-/// @brief Checks the modifier keys a pointer step holds, if it names some: "shift", "alt+shift".
+/// Checks the modifier keys a pointer step holds, if it names some: "shift", "alt+shift".
 /// @param step The step.
 /// @param place Its place.
 /// @throws DocumentError If they are malformed.
@@ -185,7 +185,7 @@ void checkModifiers(const json& step, const std::string& place) {
 		fail(place + ".mods", R"(expected modifier keys joined by '+': shift, ctrl, alt, cmd, mod ("alt+shift"))");
 }
 
-/// @brief Checks a pointer step: move, click, press or release, with a target.
+/// Checks a pointer step: move, click, press or release, with a target.
 /// @param step The step.
 /// @param kind Its kind.
 /// @param place Its place.
@@ -196,7 +196,7 @@ void checkPointer(const json& step, std::string_view kind, const std::string& pl
 	checkModifiers(step, place);
 }
 
-/// @brief Checks a drag: from a target to another, in a number of moves.
+/// Checks a drag: from a target to another, in a number of moves.
 /// @param step The step.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -214,7 +214,7 @@ void checkDrag(const json& step, const std::string& place) {
 		fail(place + ".moves", "expected a whole number from 1 to " + std::to_string(detail::maxDragMoves));
 }
 
-/// @brief Checks a scroll: a target, and dx and dy.
+/// Checks a scroll: a target, and dx and dy.
 /// @param step The step.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -226,7 +226,7 @@ void checkScroll(const json& step, const std::string& place) {
 		if(step.contains(axis) && !step[axis].is_number()) fail(place + "." + axis, "expected a number");
 }
 
-/// @brief Checks a resize: [width, height].
+/// Checks a resize: [width, height].
 /// @param value The size.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -239,7 +239,7 @@ void checkSize(const json& value, const std::string& place) {
 		fail(place, "expected [width, height], whole numbers from 1 to " + std::to_string(detail::maxWindowSide));
 }
 
-/// @brief Checks an action step: its name, and the event it runs with.
+/// Checks an action step: its name, and the event it runs with.
 /// @param step The step.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -250,7 +250,7 @@ void checkAction(const json& step, const std::string& place) {
 	if(step.contains("event") && !step["event"].is_object()) fail(place + ".event", "expected an object");
 }
 
-/// @brief Checks a command step: the command, the arguments it runs with, the author it runs as, and the verdict it
+/// Checks a command step: the command, the arguments it runs with, the author it runs as, and the verdict it
 /// expects instead of running.
 /// @param step The step.
 /// @param place Its place.
@@ -274,7 +274,7 @@ void checkCommand(const json& step, const std::string& place) {
 	}
 }
 
-/// @brief Checks the text a `type` step types.
+/// Checks the text a `type` step types.
 /// @param value The text.
 /// @param at Its place.
 /// @throws DocumentError If it isn't text, or is too long.
@@ -283,7 +283,7 @@ void checkTyped(const json& value, const std::string& at) {
 		fail(at, "expected text, at most " + std::to_string(detail::maxTypedBytes) + " bytes");
 }
 
-/// @brief Checks the key a `key` step presses.
+/// Checks the key a `key` step presses.
 /// @param value The key's name, with modifiers.
 /// @param at Its place.
 /// @throws DocumentError If it isn't a key.
@@ -292,7 +292,7 @@ void checkKeyName(const json& value, const std::string& at) {
 		fail(at, "expected a key: " + detail::keyNames());
 }
 
-/// @brief Checks how long a `wait` step waits.
+/// Checks how long a `wait` step waits.
 /// @param value The milliseconds.
 /// @param at Its place.
 /// @throws DocumentError If it isn't a number of milliseconds within the limit.
@@ -301,7 +301,7 @@ void checkWait(const json& value, const std::string& at) {
 		fail(at, "expected milliseconds, from 0 to " + std::to_string(static_cast<int>(detail::maxWaitMs)));
 }
 
-/// @brief Checks the file a `choose` step answers dialogs with.
+/// Checks the file a `choose` step answers dialogs with.
 /// @param value A file name in the run's own folder, or null to cancel.
 /// @param at Its place.
 /// @throws DocumentError If it is neither.
@@ -310,7 +310,7 @@ void checkChosen(const json& value, const std::string& at) {
 		fail(at, "expected a file name of letters, digits, '-', '_' and '.', or null to cancel");
 }
 
-/// @brief Checks a `choose` step's "from": a file inside the scenario's screens folder, copied into the run's own
+/// Checks a `choose` step's "from": a file inside the scenario's screens folder, copied into the run's own
 /// folder under the chosen name (a fixture, such as a picture to open).
 /// @param step The step.
 /// @param place Its place.
@@ -330,7 +330,7 @@ void checkChosenFrom(const json& step, const std::string& place) {
 		if(part == "..") fail(at, "must stay inside the scenario's screens folder (no '..')");
 }
 
-/// @brief Checks the steps whose one value says it all: type, key, revision, propose, resize, wait, capture, choose,
+/// Checks the steps whose one value says it all: type, key, revision, propose, resize, wait, capture, choose,
 /// expect.
 /// @param step The step.
 /// @param kind Its kind.
@@ -361,12 +361,12 @@ void checkValueStep(const json& step, std::string_view kind, const std::string& 
 	}
 }
 
-/// @brief The step kinds: the key that says what a step does. Every step has exactly one, or is only a "note".
+/// The step kinds: the key that says what a step does. Every step has exactly one, or is only a "note".
 constexpr std::array<std::string_view, 18> stepKinds = {
     "capture", "move",   "click",  "rightClick", "press",  "release", "drag",   "scroll",  "type",
     "key",     "revision", "propose", "action", "command", "resize", "wait", "choose", "expect"};
 
-/// @brief Finds what a step does: the one key of stepKinds it has.
+/// Finds what a step does: the one key of stepKinds it has.
 /// @param step The step.
 /// @param place Its place.
 /// @return The kind, or std::nullopt for a step that is only a "note".
@@ -387,7 +387,7 @@ std::optional<std::string_view> kindOf(const json& step, const std::string& plac
 	return kinds[0];
 }
 
-/// @brief Checks what a step of a kind gives, by its kind.
+/// Checks what a step of a kind gives, by its kind.
 /// @param step The step, without its "error".
 /// @param kind Its kind.
 /// @param place Its place.
@@ -402,7 +402,7 @@ void checkKind(const json& step, std::string_view kind, const std::string& place
 	else checkValueStep(step, kind, place);
 }
 
-/// @brief Checks one step, and tells whether it draws.
+/// Checks one step, and tells whether it draws.
 /// @param written The step, as written (with its "error", if any).
 /// @param place Its place.
 /// @return Whether it needs a picture (capture, expect image).
@@ -428,7 +428,7 @@ bool checkStep(const json& written, const std::string& place) {
 	return kind == "capture" || (kind == "expect" && step["expect"].contains("image"));
 }
 
-/// @brief Reads a scenario's scale: a whole number of quarters, so a display set to 125% or 150% has its pictures and
+/// Reads a scenario's scale: a whole number of quarters, so a display set to 125% or 150% has its pictures and
 /// the text raster (rounded to a quarter) matches them exactly.
 /// @param value The scale.
 /// @param place Its place.
@@ -445,7 +445,7 @@ float readScale(const json& value, const std::string& place) {
 	return static_cast<float>(scale);
 }
 
-/// @brief Checks a scenario's steps and adds them to it.
+/// Checks a scenario's steps and adds them to it.
 /// @param item The scenario's JSON.
 /// @param place Its place.
 /// @param scenario The scenario, which gets the steps, and whether they need pictures.
@@ -460,7 +460,7 @@ void readSteps(const json& item, const std::string& place, Scenario& scenario) {
 	}
 }
 
-/// @brief Reads one scenario.
+/// Reads one scenario.
 /// @param item The scenario's JSON.
 /// @param place Its place.
 /// @param screens The folder its screen is in.
@@ -484,7 +484,7 @@ Scenario readScenario(const json& item, const std::string& place, const std::fil
 	return scenario;
 }
 
-/// @brief Reads the scenarios of a file.
+/// Reads the scenarios of a file.
 /// @param document The file's JSON.
 /// @param folder Where the file is.
 /// @return The scenarios.
@@ -510,7 +510,7 @@ std::vector<Scenario> readScenarios(const json& document, const std::filesystem:
 	return scenarios;
 }
 
-/// @brief Puts the file's name in front of an error's place, as the screen loader does.
+/// Puts the file's name in front of an error's place, as the screen loader does.
 /// @param path The file.
 /// @param message The error, with or without the module's prefix.
 /// @return "AffrescoUI scenarios: <file>: <place>: <message>".

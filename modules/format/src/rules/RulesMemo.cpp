@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a format::Rules remembers of the documents it judged last (RulesMemo.hpp).
+/// What a format::Rules remembers of the documents it judged last (RulesMemo.hpp).
 
 #include "RulesMemo.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Steps an iterator past a "state" member.
+/// Steps an iterator past a "state" member.
 /// @param it The iterator.
 /// @param end Its document's end.
 /// @return It, on a member that isn't "state" or at the end.

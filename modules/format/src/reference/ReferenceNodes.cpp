@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::nodeKeys(): the reference of the keys a node can have, its events among them.
+/// format::nodeKeys(): the reference of the keys a node can have, its events among them.
 ///
 /// Each entry is a key: the schema of its value and its row in SCREEN_FORMAT.md (Reference.hpp). Which keys exist,
 /// and in what order, the registries decide; ReferenceTest checks this table against them.
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys every node has and the label's, in the order of the tables.
+/// The keys every node has and the label's, in the order of the tables.
 constexpr auto commonTable = std::to_array<KeyReference>({
     {"type", "", "{types}, or a type the application registers.", "node"},
     {"id", R"json({"type": "string", "description": "Addresses the node: #id in edits, nodes.id, anchors, focus"})json",
@@ -394,7 +394,7 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "label"},
 });
 
-/// @brief The three parts of the table, joined once in order.
+/// The three parts of the table, joined once in order.
 /// @return The keys.
 std::vector<KeyReference> joinedKeys() {
 	std::vector<KeyReference> keys(commonTable.begin(), commonTable.end());

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Sets, the language's value that JSON hasn't (Kind::Set): distinct items in the order they were added, with
+/// Sets, the language's value that JSON hasn't (Kind::Set): distinct items in the order they were added, with
 /// a hash index beside them. What makes them and finds their members, for the reader (Reader.cpp), the functions on
 /// collections (CoreCollections.cpp, CoreSequences.cpp), the machine (a set called as a function) and clojure.set
 /// (CoreSets.cpp). The walks that hash and compare are Tree.cpp's.
@@ -17,7 +17,7 @@ namespace affresco::lisp {
 
 class Machine;
 
-/// @brief A hash of a value that agrees with `=` (valueHash(Machine&, const Value&)), with no budget when there is no
+/// A hash of a value that agrees with `=` (valueHash(Machine&, const Value&)), with no budget when there is no
 /// machine: the reader's, whose text bounds it.
 /// @param machine The machine, whose budget it spends, or nullptr.
 /// @param value The value.
@@ -25,7 +25,7 @@ class Machine;
 /// @throws Problem If the value is nested deeper than maxValueDepth, or the budget runs out.
 [[nodiscard]] std::size_t valueHash(Machine* machine, const Value& value);
 
-/// @brief The position of a set's member equal (`=`) to an item (Tree.cpp).
+/// The position of a set's member equal (`=`) to an item (Tree.cpp).
 /// @param machine The machine, whose budget it spends, or nullptr.
 /// @param set The set.
 /// @param item The item.
@@ -34,7 +34,7 @@ class Machine;
 [[nodiscard]] std::optional<std::uint32_t> setPosition(Machine* machine, const Value& set, const Value& item,
                                                        std::size_t hash);
 
-/// @brief A set of items, each once, where it first comes.
+/// A set of items, each once, where it first comes.
 /// @param heap Where it goes.
 /// @param machine The machine, whose budget it spends, or nullptr (the reader).
 /// @param items The items.
@@ -45,14 +45,14 @@ class Machine;
 [[nodiscard]] Value setOfItems(Heap& heap, Machine* machine, std::span<const Value> items, Place place = {},
                                std::optional<std::size_t>* repeat = nullptr);
 
-/// @brief A set's member equal to an item: `(s x)`, `get`, `contains?`.
+/// A set's member equal to an item: `(s x)`, `get`, `contains?`.
 /// @param machine The machine.
 /// @param set The set.
 /// @param item The item.
 /// @return The member (as it was added: `(#{:a} "a")` gives `:a`), or std::nullopt.
 [[nodiscard]] std::optional<Value> setMember(Machine& machine, const Value& set, const Value& item);
 
-/// @brief A set with an item added, unless it is a member: `conj`, `into`.
+/// A set with an item added, unless it is a member: `conj`, `into`.
 /// @param machine The machine.
 /// @param set The set.
 /// @param item The item.

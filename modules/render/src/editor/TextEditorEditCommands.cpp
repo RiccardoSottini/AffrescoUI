@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's edit commands by name: undo and redo, the clipboard, select all, indent and outdent, unfold all,
+/// TextEditor's edit commands by name: undo and redo, the clipboard, select all, indent and outdent, unfold all,
 /// so that menus, toolbars and context menus reach what the keys do.
 
 #include "affresco/render/TextEditor.hpp"

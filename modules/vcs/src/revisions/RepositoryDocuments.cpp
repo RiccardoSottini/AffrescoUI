@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository's documents: rebuilding a commit's document from the nearest snapshot and the deltas after
+/// vcs::Repository's documents: rebuilding a commit's document from the nearest snapshot and the deltas after
 /// it, blame, which follows a node or a path back through the deltas to the commit that last changed it (Trail.hpp),
 /// the live state's changes a commit records for its undo, the revision that restores a commit, and who each definition
 /// of the program counts as (programAuthors()).
@@ -27,7 +27,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief Tells whether an operation of a revision's patch reaches a path of the live state.
+/// Tells whether an operation of a revision's patch reaches a path of the live state.
 /// @param op The operation, as submitted.
 /// @param target The path's segments ("state", ...).
 /// @return true if its path or its "from" is the path, inside it, or holds it.
@@ -40,7 +40,7 @@ bool reaches(const json& op, const std::vector<std::string>& target) {
 	});
 }
 
-/// @brief Tells whether a revision's patch can change the live state: a path or a "from" at "/state" or inside it, or
+/// Tells whether a revision's patch can change the live state: a path or a "from" at "/state" or inside it, or
 /// the whole document ("").
 /// @param patch The patch, as stored.
 /// @return true if it can.
@@ -55,7 +55,7 @@ bool touchesState(const json& patch) {
 	});
 }
 
-/// @brief The part of the live state an operation of a delta changes: its path, or the list that holds it, since
+/// The part of the live state an operation of a delta changes: its path, or the list that holds it, since
 /// adding or removing an item moves the ones after it.
 /// @param state The live state after the delta.
 /// @param path The operation's path, in the live state.
@@ -66,10 +66,10 @@ std::string partOf(const json& state, const std::string& path) {
 	return list && list->is_array() ? holder : path;
 }
 
-/// @brief The prefix of a feature's files among a program's (lisp::effectiveProgram(), which the history doesn't link).
+/// The prefix of a feature's files among a program's (lisp::effectiveProgram(), which the history doesn't link).
 constexpr std::string_view featureFiles = "features/";
 
-/// @brief Goes through the files each enabled feature's record adds to the program a document runs, as
+/// Goes through the files each enabled feature's record adds to the program a document runs, as
 /// lisp::effectiveProgram() names them (`features/<name>/<file>`); nothing of a record of the wrong shape.
 /// @tparam Each What to call: (file, entries).
 /// @param document The document.
@@ -92,7 +92,7 @@ template <class Each> void eachFeatureFile(const json& document, const Each& eac
 	}
 }
 
-/// @brief The program a document runs, as lisp::effectiveProgram() gives it: its own files, and each enabled feature's
+/// The program a document runs, as lisp::effectiveProgram() gives it: its own files, and each enabled feature's
 /// program under `features/<name>/<file>`.
 /// @param document The document.
 /// @param storage Holds the program when features add to it.
@@ -113,7 +113,7 @@ const json& runningProgram(const json& document, json& storage) {
 	return storage;
 }
 
-/// @brief The feature a file of a running program belongs to.
+/// The feature a file of a running program belongs to.
 /// @param file The file.
 /// @return Its name; empty for the document's own files.
 std::string featureOf(std::string_view file) {
@@ -123,7 +123,7 @@ std::string featureOf(std::string_view file) {
 	return slash == std::string_view::npos ? std::string() : std::string(rest.substr(0, slash));
 }
 
-/// @brief What a value holds under a key, if it is an object that has it.
+/// What a value holds under a key, if it is an object that has it.
 /// @param at The value, or nullptr.
 /// @param key The key.
 /// @return It, or nullptr.
@@ -133,7 +133,7 @@ const json* below(const json* at, const char* key) {
 	return found == at->end() ? nullptr : &*found;
 }
 
-/// @brief The program of a feature's record in a document.
+/// The program of a feature's record in a document.
 /// @param document The document.
 /// @param feature The feature.
 /// @return `{file: {name: text}}`, or nullptr.
@@ -141,7 +141,7 @@ const json* featureProgram(const json& document, const std::string& feature) {
 	return below(below(below(below(&document, "features"), feature.c_str()), "provides"), "program");
 }
 
-/// @brief Goes through the definitions some files hold.
+/// Goes through the definitions some files hold.
 /// @tparam Each What to call: (file, name, text).
 /// @param prefix What goes before each file's name.
 /// @param files `{file: {name: text}}`.
@@ -152,14 +152,14 @@ template <class Each> void eachEntryOf(const std::string& prefix, const json& fi
 			for(const auto& [name, text] : entries.items()) each(prefix + file, name, text);
 }
 
-/// @brief Tells whether a path of the "features" section may hold a feature's program, or part of it.
+/// Tells whether a path of the "features" section may hold a feature's program, or part of it.
 /// @param path The path's segments, the first "features".
 /// @return true for the section, a record, its `provides`, its program, a file and a definition of it.
 bool reachesFeatureProgram(const std::vector<std::string>& path) {
 	return path.size() <= 6 && (path.size() < 3 || path[2] == "provides") && (path.size() < 4 || path[3] == "program");
 }
 
-/// @brief The definitions a value written at a path of the "features" section holds: what a feature's program has.
+/// The definitions a value written at a path of the "features" section holds: what a feature's program has.
 /// @tparam Each What to call: (file, name, text), the file as runningProgram() names it.
 /// @param path The path's segments, the first "features".
 /// @param value What was written there.
@@ -183,7 +183,7 @@ template <class Each> void eachFeatureWritten(const std::vector<std::string>& pa
 	else eachEntryOf(prefix, *files, each);
 }
 
-/// @brief A definition's text in a document.
+/// A definition's text in a document.
 /// @param document The document.
 /// @param file The file.
 /// @param name Its address.
@@ -203,7 +203,7 @@ const json* entryIn(const json& document, const std::string& file, const std::st
 	return text == entries->end() ? nullptr : &*text;
 }
 
-/// @brief The definitions a value written at a path of the document's own program holds.
+/// The definitions a value written at a path of the document's own program holds.
 /// @tparam Each What to call: (file, name, text).
 /// @param path The path's segments: empty for the whole document, else the first "program".
 /// @param value What was written there.
@@ -216,7 +216,7 @@ template <class Each> void eachOwnWritten(const std::vector<std::string>& path, 
 	else eachEntryOf("", *files, each);
 }
 
-/// @brief Goes through the definitions a value written at a path holds, reaching them from any level above.
+/// Goes through the definitions a value written at a path holds, reaching them from any level above.
 /// @tparam Each What to call: (file, name, text).
 /// @param path The path's segments: empty for the whole document.
 /// @param value What was written there.
@@ -228,7 +228,7 @@ template <class Each> void eachWrittenAt(const std::vector<std::string>& path, c
 	if(path.empty() || (path[0] == "program" && path.size() <= 3)) eachOwnWritten(path, value, each);
 }
 
-/// @brief Goes through the definitions an operation of a commit's delta writes, reaching them from any level above.
+/// Goes through the definitions an operation of a commit's delta writes, reaching them from any level above.
 /// @tparam Each What to call: (file, name, text).
 /// @param op The operation.
 /// @param each What to call.
@@ -238,10 +238,10 @@ template <class Each> void eachWritten(const json& op, const Each& each) {
 	eachWrittenAt(detail::segmentsOf(op.value("path", "")), *value, each);
 }
 
-/// @brief The entries a person's commit is credited with, whose author is whoever first wrote that text.
+/// The entries a person's commit is credited with, whose author is whoever first wrote that text.
 class FirstWriters {
 public:
-	/// @brief Takes the entries to answer for.
+	/// Takes the entries to answer for.
 	/// @param program The program on main's head; it must outlive this.
 	/// @param credited `{file: {name: author}}`, changed where it is settled; it must outlive this.
 	FirstWriters(const json& program, json& credited) : program_(program) {
@@ -251,9 +251,9 @@ public:
 				if(who == "user" || who.starts_with("user/")) wanted_.emplace(std::pair(file, name), &author);
 			}
 	}
-	/// @brief Tells whether every entry has its answer. @return Whether it has.
+	/// Tells whether every entry has its answer. @return Whether it has.
 	[[nodiscard]] bool done() const noexcept { return wanted_.empty(); }
-	/// @brief Takes a writing of an entry, the earliest first: if it is the text the entry holds now, that is its
+	/// Takes a writing of an entry, the earliest first: if it is the text the entry holds now, that is its
 	/// author.
 	/// @param file The file.
 	/// @param name The entry's address.
@@ -265,7 +265,7 @@ public:
 		*found->second = author;
 		wanted_.erase(found);
 	}
-	/// @brief Ends the walk: an entry with no writing it could name is the person's commit's.
+	/// Ends the walk: an entry with no writing it could name is the person's commit's.
 	void finish() {
 		for(const auto& [entry, author] : wanted_) *author = "user";
 	}
@@ -275,10 +275,10 @@ private:
 	std::map<std::pair<std::string, std::string>, json*> wanted_; ///< What is left to answer for.
 };
 
-/// @brief Who last wrote each definition of a document's program, credited a commit at a time, newest first.
+/// Who last wrote each definition of a document's program, credited a commit at a time, newest first.
 class EntryAuthors {
 public:
-	/// @brief Starts with no entry credited.
+	/// Starts with no entry credited.
 	/// @param program The program the document runs (runningProgram()); it must outlive this.
 	explicit EntryAuthors(const json& program) {
 		if(!program.is_object()) return;
@@ -286,7 +286,7 @@ public:
 		for(const auto& [file, entries] : section_->items())
 			if(entries.is_object()) missing_ += entries.size();
 	}
-	/// @brief Credits what an operation's path reaches: an entry, a file or the whole program; or a feature's
+	/// Credits what an operation's path reaches: an entry, a file or the whole program; or a feature's
 	/// record, its program, a file or an entry of it.
 	/// @param path The path's segments.
 	/// @param author The commit's author.
@@ -298,21 +298,21 @@ public:
 		else if(path.size() == 2) creditFile(path[1], author);
 		else creditOwn(author);
 	}
-	/// @brief Credits every entry not credited yet.
+	/// Credits every entry not credited yet.
 	/// @param author The author.
 	void creditAll(const std::string& author) {
 		if(!section_) return;
 		for(const auto& [file, entries] : section_->items()) creditFile(file, author);
 	}
-	/// @brief Tells whether some entry has no author yet.
+	/// Tells whether some entry has no author yet.
 	/// @return Whether one has none.
 	[[nodiscard]] bool missing() const noexcept { return missing_ > 0; }
-	/// @brief The authors.
+	/// The authors.
 	/// @return `{file: {name: author}}`.
 	[[nodiscard]] json take() { return std::move(authors_); }
 
 private:
-	/// @brief Credits one entry, if it is there and has no author yet.
+	/// Credits one entry, if it is there and has no author yet.
 	/// @param file Its file.
 	/// @param name Its address.
 	/// @param author The author.
@@ -325,7 +325,7 @@ private:
 		ofFile[name] = author;
 		--missing_;
 	}
-	/// @brief Credits what a path in the "features" section reaches of a feature's program.
+	/// Credits what a path in the "features" section reaches of a feature's program.
 	/// @param path The path's segments, the first "features".
 	/// @param author The author.
 	void creditFeature(const std::vector<std::string>& path, const std::string& author) {
@@ -337,14 +337,14 @@ private:
 		for(const auto& [file, entries] : section_->items())
 			if(file.starts_with(prefix)) creditFile(file, author);
 	}
-	/// @brief Credits the entries of the document's own files that have no author yet.
+	/// Credits the entries of the document's own files that have no author yet.
 	/// @param author The author.
 	void creditOwn(const std::string& author) {
 		if(!section_) return;
 		for(const auto& [file, entries] : section_->items())
 			if(featureOf(file).empty()) creditFile(file, author);
 	}
-	/// @brief Credits a file's entries that have no author yet.
+	/// Credits a file's entries that have no author yet.
 	/// @param file The file.
 	/// @param author The author.
 	void creditFile(const std::string& file, const std::string& author) {
@@ -358,7 +358,7 @@ private:
 	std::size_t missing_ = 0;       ///< How many entries have no author.
 };
 
-/// @brief Notes the features of a "features" section whose records say they were installed (holdsFeatureOrigin()).
+/// Notes the features of a "features" section whose records say they were installed (holdsFeatureOrigin()).
 /// @param records The section, or nullptr.
 /// @param installed Gets their names.
 void noteRecords(const json* records, std::set<std::string>& installed) {
@@ -367,7 +367,7 @@ void noteRecords(const json* records, std::set<std::string>& installed) {
 		if(holdsFeatureOrigin(record)) installed.insert(name);
 }
 
-/// @brief Notes the features whose records an operation of a commit's delta shows were installed: it writes or removes
+/// Notes the features whose records an operation of a commit's delta shows were installed: it writes or removes
 /// one of their origin keys, or writes a record, a "features" section or a document that holds one with one.
 /// @param op The operation.
 /// @param installed Gets their names.

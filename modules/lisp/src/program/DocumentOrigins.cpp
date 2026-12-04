@@ -1,5 +1,5 @@
 /// @file
-/// @brief Places in a built `program` section (Document.hpp): those that differ between two builds, and where each
+/// Places in a built `program` section (Document.hpp): those that differ between two builds, and where each
 /// node comes from: the entry, line and column whose form gives it its id.
 
 #include <affresco/lisp/Document.hpp>
@@ -28,7 +28,7 @@ using notation::TokenKind;
 
 namespace {
 
-/// @brief The names two objects have, either or both.
+/// The names two objects have, either or both.
 /// @param before One. @param after The other.
 /// @return Them, sorted.
 std::set<std::string> keysOfBoth(const json& before, const json& after) {
@@ -38,7 +38,7 @@ std::set<std::string> keysOfBoth(const json& before, const json& after) {
 	return keys;
 }
 
-/// @brief The members of two objects that differ, as JSON pointers.
+/// The members of two objects that differ, as JSON pointers.
 /// @param before The earlier object.
 /// @param after The later.
 /// @param pointer Where the two are in their trees.
@@ -50,7 +50,7 @@ void addMemberDifferences(const json& before, const json& after, const json::jso
 			places.push_back((pointer / member).to_string());
 }
 
-/// @brief The members of two trees' objects that differ, as JSON pointers: each top-level key, or each member of
+/// The members of two trees' objects that differ, as JSON pointers: each top-level key, or each member of
 /// one that is an object in both.
 /// @param before The earlier tree.
 /// @param after The later.
@@ -89,7 +89,7 @@ std::vector<std::string> changedPlaces(const BuiltProgram& before, const BuiltPr
 
 namespace {
 
-/// @brief A `program` section as a Program whose entries each start on lines of their own: in each file, an entry
+/// A `program` section as a Program whose entries each start on lines of their own: in each file, an entry
 /// starts on the line after the previous one's last, so that a place names one entry (programOf() reads every entry
 /// from line 1).
 /// @param section The section, its shape checked.
@@ -116,10 +116,10 @@ Program programWithOwnLines(const json& section) {
 	return program;
 }
 
-/// @brief A program's entries by file, each file's in the order of their start lines (programWithOwnLines()).
+/// A program's entries by file, each file's in the order of their start lines (programWithOwnLines()).
 using EntriesByFile = std::map<std::string_view, std::vector<const Entry*>, std::less<>>;
 
-/// @brief The entry whose lines hold a place a recording build noted.
+/// The entry whose lines hold a place a recording build noted.
 /// @param files The program's entries by file; they start on lines of their own.
 /// @param name The place's file.
 /// @param line The place's line, as the entries' start lines count it.
@@ -135,11 +135,11 @@ const Entry* holderOf(const EntriesByFile& files, std::string_view name, std::si
 	return line < holder->line + lines ? holder : nullptr;
 }
 
-/// @brief Where each line of the entries' texts starts, worked out once per entry that holds a noted place, so that
+/// Where each line of the entries' texts starts, worked out once per entry that holds a noted place, so that
 /// finding many places in one large definition costs its text once.
 class LineStarts {
 public:
-	/// @brief The byte where a line and a column of an entry's text are.
+	/// The byte where a line and a column of an entry's text are.
 	/// @param entry The entry.
 	/// @param line The line, from 1 at its text's first.
 	/// @param column The column, from 1, in characters.
@@ -165,7 +165,7 @@ private:
 	std::map<const Entry*, std::vector<std::size_t>> starts_; ///< By entry, where each line starts.
 };
 
-/// @brief How the node form at a byte of a text gives a node its id: written out, `(type#id` or `:id "id"` among its
+/// How the node form at a byte of a text gives a node its id: written out, `(type#id` or `:id "id"` among its
 /// properties, which come before its children; or as an expression, `:id ~name` or `:id ~(str "row" i)`.
 /// @param text The text.
 /// @param at Where the form starts.
@@ -192,7 +192,7 @@ std::optional<NodeOrigin::Id> idOfForm(std::string_view text, std::size_t at, st
 	return std::nullopt;
 }
 
-/// @brief Whether an id's text, in quotes, is written at a byte of a text: where a call hands it in.
+/// Whether an id's text, in quotes, is written at a byte of a text: where a call hands it in.
 /// @param text The text.
 /// @param at Where it would start.
 /// @param id The id.
@@ -204,7 +204,7 @@ bool writesText(std::string_view text, std::size_t at, std::string_view id) {
 	return token.kind == TokenKind::String && lexer.unquote(token.text, token.offset) == id;
 }
 
-/// @brief What nodeOrigins() gives, built anew.
+/// What nodeOrigins() gives, built anew.
 /// @param section The section.
 /// @return The origins; empty if the section can't be built.
 std::shared_ptr<const NodeOrigins> recordOrigins(const json& section) {

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Assets: files a revision brings into a document (a picture, a sound, a text), kept by version control with
+/// Assets: files a revision brings into a document (a picture, a sound, a text), kept by version control with
 /// the history, and attachments: files the person gave the app, waiting for a revision to name them
 /// (VERSION_CONTROL.md, "Assets"). Their names, types and bounds, and the checks every module shares.
 
@@ -16,22 +16,22 @@
 
 namespace affresco {
 
-/// @brief The largest asset, in bytes (32 MiB): a song, a large picture.
+/// The largest asset, in bytes (32 MiB): a song, a large picture.
 inline constexpr std::size_t maxAssetBytes = std::size_t{32} << 20;
-/// @brief The most bytes of new assets one revision brings (64 MiB).
+/// The most bytes of new assets one revision brings (64 MiB).
 inline constexpr std::size_t maxRevisionAssetBytes = std::size_t{64} << 20;
-/// @brief The most assets a document has at once.
+/// The most assets a document has at once.
 inline constexpr std::size_t maxAssets = 1000;
-/// @brief The most attachments waiting for a revision at once; the oldest goes first to make room.
+/// The most attachments waiting for a revision at once; the oldest goes first to make room.
 inline constexpr std::size_t maxAttachments = 32;
-/// @brief The most bytes of attachments waiting at once (128 MiB); the oldest go first to make room.
+/// The most bytes of attachments waiting at once (128 MiB); the oldest go first to make room.
 inline constexpr std::size_t maxAttachmentBytes = std::size_t{128} << 20;
-/// @brief The longest asset name.
+/// The longest asset name.
 inline constexpr std::size_t maxAssetName = 100;
-/// @brief What a document writes before an asset's name where it reads a file: `"file": "asset:moon-sea.svg"`.
+/// What a document writes before an asset's name where it reads a file: `"file": "asset:moon-sea.svg"`.
 inline constexpr std::string_view assetScheme = "asset:";
 
-/// @brief One asset of a document: what its "assets" section says of it.
+/// One asset of a document: what its "assets" section says of it.
 struct AssetInfo {
 	std::string name;   ///< e.g. "beat.mp3": `[a-z0-9][a-z0-9._-]{0,99}`, with the extension of its type.
 	std::string type;   ///< Its media type, one of assetTypes().
@@ -39,7 +39,7 @@ struct AssetInfo {
 	std::string sha256; ///< The SHA-256 of its bytes (64 hex digits): where the history keeps them.
 };
 
-/// @brief A file the person attached (an `attach` step, a drop, Screen::attach), waiting for a revision to name it
+/// A file the person attached (an `attach` step, a drop, Screen::attach), waiting for a revision to name it
 /// (`{"name": "beat.mp3", "attachment": "<id>"}`). Agents see this, never the bytes.
 struct AttachmentInfo {
 	std::string id;                ///< "att-<n>-<first 12 hex digits of its SHA-256>".
@@ -49,17 +49,17 @@ struct AttachmentInfo {
 	json details = json::object(); ///< `duration` (seconds, audio), `width` and `height` (pictures), when known.
 };
 
-/// @brief A sound described as text, which the audio module renders (audio/Sound.hpp): what an agent writes for a
+/// A sound described as text, which the audio module renders (audio/Sound.hpp): what an agent writes for a
 /// sound, as it writes an SVG for a picture. Its names end with ".sound.json".
 inline constexpr std::string_view soundType = "application/vnd.affrescoui.sound+json";
 
-/// @brief What a revision may bring, and the extensions each type's names end with.
+/// What a revision may bring, and the extensions each type's names end with.
 struct AssetType {
 	std::string_view type;                      ///< The media type.
 	std::array<std::string_view, 2> extensions; ///< Its extensions, without the dot ("" for none).
 };
 
-/// @brief The types an asset may have, with their extensions.
+/// The types an asset may have, with their extensions.
 /// @return image/png, image/jpeg, image/svg+xml, audio/wav, audio/mpeg, audio/flac, application/json, text/plain.
 [[nodiscard]] inline const std::array<AssetType, 9>& assetTypes() {
 	static constexpr std::array<AssetType, 9> types = {{{"image/png", {"png", ""}},
@@ -74,7 +74,7 @@ struct AssetType {
 	return types;
 }
 
-/// @brief An asset's extension: what follows its last dot.
+/// An asset's extension: what follows its last dot.
 /// @param name The name.
 /// @return The extension, or "" without one.
 [[nodiscard]] inline std::string_view assetExtension(std::string_view name) {
@@ -82,7 +82,7 @@ struct AssetType {
 	return dot == std::string_view::npos ? std::string_view() : name.substr(dot + 1);
 }
 
-/// @brief The type a name's extension says (any case: a file the person attached may be "Song.MP3").
+/// The type a name's extension says (any case: a file the person attached may be "Song.MP3").
 /// @param name The name.
 /// @return The type, or "" if its extension is none of assetTypes().
 [[nodiscard]] inline std::string_view assetTypeOf(std::string_view name) {
@@ -98,7 +98,7 @@ struct AssetType {
 	return {};
 }
 
-/// @brief Checks an asset's name: `[a-z0-9][a-z0-9._-]{0,99}`, so it is never a path, a hidden file or "..".
+/// Checks an asset's name: `[a-z0-9][a-z0-9._-]{0,99}`, so it is never a path, a hidden file or "..".
 /// @param name The name.
 /// @return What is wrong with it, or std::nullopt.
 [[nodiscard]] inline std::optional<std::string> assetNameProblem(std::string_view name) {
@@ -113,7 +113,7 @@ struct AssetType {
 	return std::nullopt;
 }
 
-/// @brief Checks an asset's type: one of assetTypes(), which its name's extension must say.
+/// Checks an asset's type: one of assetTypes(), which its name's extension must say.
 /// @param name The name (checked by assetNameProblem()).
 /// @param type The media type.
 /// @return What is wrong, or std::nullopt.
@@ -129,7 +129,7 @@ struct AssetType {
 	       "audio/flac, application/json, text/plain, application/vnd.affrescoui.sound+json)";
 }
 
-/// @brief Checks that bytes are what their type says, by their first bytes (magic numbers); text must be UTF-8 without
+/// Checks that bytes are what their type says, by their first bytes (magic numbers); text must be UTF-8 without
 /// NUL bytes. Decoders check the rest (DocumentRules::checkAsset).
 /// @param type The media type (one of assetTypes()).
 /// @param bytes The bytes.
@@ -167,7 +167,7 @@ struct AssetType {
 	                                                                 : " (expected UTF-8 text)");
 }
 
-/// @brief Reads an asset reference: "asset:<name>".
+/// Reads an asset reference: "asset:<name>".
 /// @param value Any value.
 /// @return The name, or std::nullopt if it isn't a reference.
 [[nodiscard]] inline std::optional<std::string> assetReference(const json& value) {
@@ -177,7 +177,7 @@ struct AssetType {
 	return text.substr(assetScheme.size());
 }
 
-/// @brief Encodes bytes in base64 (RFC 4648, with padding), so binary data fits in a JSON string.
+/// Encodes bytes in base64 (RFC 4648, with padding), so binary data fits in a JSON string.
 /// @param bytes The bytes.
 /// @return The text.
 [[nodiscard]] inline std::string encodeBase64(std::string_view bytes) {
@@ -197,7 +197,7 @@ struct AssetType {
 	return text;
 }
 
-/// @brief Decodes base64 (RFC 4648, with or without padding; no line breaks).
+/// Decodes base64 (RFC 4648, with or without padding; no line breaks).
 /// @param text The text.
 /// @param limit The most bytes it may give: longer text is refused before it is decoded.
 /// @return The bytes, or std::nullopt if it isn't base64 or would give more than @p limit bytes.
@@ -237,14 +237,14 @@ struct AssetType {
 	return bytes;
 }
 
-/// @brief Converts an asset to its live-protocol JSON.
+/// Converts an asset to its live-protocol JSON.
 /// @param asset The asset.
 /// @return `{"name", "type", "size", "sha256"}`.
 inline json toJson(const AssetInfo& asset) {
 	return {{"name", asset.name}, {"type", asset.type}, {"size", asset.size}, {"sha256", asset.sha256}};
 }
 
-/// @brief Converts an attachment to its live-protocol JSON: what agents see of it.
+/// Converts an attachment to its live-protocol JSON: what agents see of it.
 /// @param attachment The attachment.
 /// @return `{"id", "name", "type", "size"}` and its details (`duration`, `width`, `height`).
 inline json toJson(const AttachmentInfo& attachment) {

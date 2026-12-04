@@ -1,13 +1,13 @@
 #pragma once
 
 /// @file
-/// @brief Limits: every bound of the imaging module in one place, the rows SECURITY.md lists.
+/// Limits: every bound of the imaging module in one place, the rows SECURITY.md lists.
 
 #include <cstddef>
 
 namespace affresco::imaging {
 
-/// @brief What a document, its files and its work may be. Anything beyond is refused with an error naming the bound.
+/// What a document, its files and its work may be. Anything beyond is refused with an error naming the bound.
 struct Limits {
 	int side = 32768;                                    ///< The widest and tallest image, in pixels.
 	std::size_t pixels = std::size_t{1} << 30;           ///< The most pixels of one image (a gigapixel).
@@ -21,7 +21,7 @@ struct Limits {
 	int brushSize = 5000;                                ///< The largest brush, in pixels.
 	std::size_t imageFileBytes = std::size_t{256} << 20; ///< The largest PNG or JPEG file read.
 	int imageFileSide = 30000;                           ///< The widest and tallest PNG or JPEG decoded.
-	/// @brief The most pixels of a PNG or JPEG decoded (256 megapixels): a file of half a megabyte can hold a gigapixel
+	/// The most pixels of a PNG or JPEG decoded (256 megapixels): a file of half a megabyte can hold a gigapixel
 	/// of one colour, so it is decoded only up to this; a host that opens bigger files raises it.
 	std::size_t imageFilePixels = std::size_t{1} << 28;
 	std::size_t projectFileBytes = std::size_t{4} << 30; ///< The largest project file read.

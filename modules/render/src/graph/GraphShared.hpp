@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the GraphView's sources share and keep out of its public header: the sizes, the point arithmetic,
+/// What the GraphView's sources share and keep out of its public header: the sizes, the point arithmetic,
 /// and the questions asked of a model by GraphModel.cpp (the link rules), GraphView.cpp (the layout and the hit
 /// tests), GraphInput.cpp (the pointer and the keys) and GraphPaint.cpp (the drawing).
 
@@ -29,19 +29,19 @@ constexpr float linkWidth = 2.0f;           ///< The width of a link, in window 
 constexpr Vec2 minimapSize{160.0f, 100.0f}; ///< The minimap's size, in window units.
 constexpr float minimapMargin = 8.0f;       ///< Its distance from the view's edges.
 
-/// @brief Adds two points.
+/// Adds two points.
 /// @param a The first.
 /// @param b The second.
 /// @return a + b.
 constexpr Vec2 operator+(Vec2 a, Vec2 b) noexcept { return {a.x + b.x, a.y + b.y}; }
 
-/// @brief Subtracts two points.
+/// Subtracts two points.
 /// @param a The first.
 /// @param b The second.
 /// @return a - b.
 constexpr Vec2 operator-(Vec2 a, Vec2 b) noexcept { return {a.x - b.x, a.y - b.y}; }
 
-/// @brief Tells whether two rectangles overlap.
+/// Tells whether two rectangles overlap.
 /// @param a The first.
 /// @param b The second.
 /// @return true if they share any point.
@@ -49,14 +49,14 @@ constexpr bool overlaps(const Rect& a, const Rect& b) noexcept {
 	return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
 }
 
-/// @brief The rows of ports a node has.
+/// The rows of ports a node has.
 /// @param node The node.
 /// @return The larger of its inputs and outputs.
 [[nodiscard]] inline float rowsOf(const GraphNode& node) noexcept {
 	return static_cast<float>(std::max(node.inputs.size(), node.outputs.size()));
 }
 
-/// @brief The index of a port in a list.
+/// The index of a port in a list.
 /// @param ports The list.
 /// @param id The port's id.
 /// @return Its index, or ports.size() if there is none.
@@ -66,7 +66,7 @@ constexpr bool overlaps(const Rect& a, const Rect& b) noexcept {
 	return ports.size();
 }
 
-/// @brief A node's box at a position: its header, its rows of ports, its body and the room under them.
+/// A node's box at a position: its header, its rows of ports, its body and the room under them.
 /// @param node The node.
 /// @param at Where its top-left corner is, in graph units.
 /// @return The box, in graph units.
@@ -75,7 +75,7 @@ constexpr bool overlaps(const Rect& a, const Rect& b) noexcept {
 	return {at.x, at.y, at.x + node.width, at.y + height};
 }
 
-/// @brief Where a port's dot is on a node's box: inputs on its left edge, outputs on its right, one per row.
+/// Where a port's dot is on a node's box: inputs on its left edge, outputs on its right, one per row.
 /// @param box The node's box, in graph units.
 /// @param port The port's index among the inputs or the outputs.
 /// @param output Whether it is an output.
@@ -84,7 +84,7 @@ constexpr bool overlaps(const Rect& a, const Rect& b) noexcept {
 	return {output ? box.right : box.left, box.top + headerHeight + (static_cast<float>(port) + 0.5f) * portRow};
 }
 
-/// @brief A port by the indices GraphView's own port references hold, for the sources' free functions.
+/// A port by the indices GraphView's own port references hold, for the sources' free functions.
 struct KeyPort {
 	std::size_t node = 0; ///< The node's index.
 	std::size_t port = 0; ///< The port's index among the inputs or the outputs.
@@ -92,7 +92,7 @@ struct KeyPort {
 	bool valid = false;   ///< Whether it names a port.
 };
 
-/// @brief The port the keyboard is on: its place counts the inputs first, then the outputs.
+/// The port the keyboard is on: its place counts the inputs first, then the outputs.
 /// @param node The node the keyboard is on.
 /// @param index That node's index.
 /// @param place The port's place, from 0 to the node's inputs and outputs.
@@ -103,7 +103,7 @@ struct KeyPort {
 	return {index, output ? place - node.inputs.size() : place, output, true};
 }
 
-/// @brief A port of a node, by a KeyPort.
+/// A port of a node, by a KeyPort.
 /// @param node The node.
 /// @param port The port; valid, and on that node.
 /// @return The port.
@@ -111,7 +111,7 @@ struct KeyPort {
 	return port.output ? node.outputs[port.port] : node.inputs[port.port];
 }
 
-/// @brief Reads one of GraphView's per-node flags, which may be shorter than the model.
+/// Reads one of GraphView's per-node flags, which may be shorter than the model.
 /// @param flags The flags.
 /// @param index The node's index.
 /// @return Its flag, or false past the end.
@@ -119,7 +119,7 @@ struct KeyPort {
 	return index < flags.size() && flags[index];
 }
 
-/// @brief How far a link's curve reaches out of its ports: half the distance across, at least 40 graph units.
+/// How far a link's curve reaches out of its ports: half the distance across, at least 40 graph units.
 /// @param start The output's point, in window units.
 /// @param end The input's point.
 /// @param zoom The camera's zoom.
@@ -128,7 +128,7 @@ struct KeyPort {
 	return std::max(std::abs(end.x - start.x) * 0.5f, 40.0f * zoom);
 }
 
-/// @brief Whether a point is on a shown box: one that is empty (the minimap hidden) holds none.
+/// Whether a point is on a shown box: one that is empty (the minimap hidden) holds none.
 /// @param box The box.
 /// @param point The point.
 /// @return true if it is on it.
@@ -136,12 +136,12 @@ struct KeyPort {
 	return box.contains(point) && box.width() > 0.0f;
 }
 
-/// @brief The indices of a model's nodes, sorted by id (the first of equal ids first), for findSorted().
+/// The indices of a model's nodes, sorted by id (the first of equal ids first), for findSorted().
 /// @param model The model.
 /// @return The indices.
 [[nodiscard]] std::vector<std::size_t> sortedById(const GraphModel& model);
 
-/// @brief Finds a node by id, as GraphModel::find() does, in sortedById()'s order.
+/// Finds a node by id, as GraphModel::find() does, in sortedById()'s order.
 /// @param model The model.
 /// @param order Its sortedById().
 /// @param id The node's id.
@@ -153,7 +153,7 @@ struct KeyPort {
 	return at != order.end() && model.nodes[*at].id == id ? *at : model.nodes.size();
 }
 
-/// @brief The nodes a link from or to a node would close a cycle with: those that reach it, or that it reaches.
+/// The nodes a link from or to a node would close a cycle with: those that reach it, or that it reaches.
 /// @param model The model.
 /// @param node The node.
 /// @param reaching true for the nodes that reach it (a link from it to one of them closes a cycle), false for those
@@ -163,13 +163,13 @@ struct KeyPort {
 [[nodiscard]] std::vector<bool> cycleNodes(const GraphModel& model, std::size_t node, bool reaching,
                                            const GraphLink* left);
 
-/// @brief The scale and offset that fit a graph box into the minimap.
+/// The scale and offset that fit a graph box into the minimap.
 struct MinimapFit {
 	float scale = 1.0f; ///< Minimap units per graph unit.
 	Vec2 offset;        ///< Where the graph's origin lands, relative to the view.
 };
 
-/// @brief Fits a graph box into a minimap box, centred, keeping its proportions.
+/// Fits a graph box into a minimap box, centred, keeping its proportions.
 /// @param graph The graph box.
 /// @param map The minimap box.
 /// @return The fit.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's look at the images a screen edits: the state paths the "images" section publishes to, and the
+/// The checker's look at the images a screen edits: the state paths the "images" section publishes to, and the
 /// "image" step's operation, its arguments and the image it names.
 
 #include "CheckerImpl.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// @brief The names of the image operations.
+/// The names of the image operations.
 /// @return Them, in the reference's order.
 [[nodiscard]] std::vector<std::string> operationNames() {
 	std::vector<std::string> names;
@@ -22,7 +22,7 @@ namespace {
 	return names;
 }
 
-/// @brief A value written as it is, not computed.
+/// A value written as it is, not computed.
 /// @param value The value.
 /// @return Whether it is text without "{{".
 [[nodiscard]] bool literalText(const json& value) { return value.is_string() && !isDynamic(value); }

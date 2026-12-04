@@ -1,5 +1,5 @@
 /// @file
-/// @brief Key notations (src/events/KeyNotation.hpp): the mac, pc and letters labels of chords, "window.keyLabels"
+/// Key notations (src/events/KeyNotation.hpp): the mac, pc and letters labels of chords, "window.keyLabels"
 /// choosing the labels of commands and keybindings, and the `keyLabel` function.
 
 #include "Headless.hpp"
@@ -19,7 +19,7 @@ using affresco::format::keyLabel;
 
 namespace {
 
-/// @brief A screen whose "look" action copies the keybindings and a few `keyLabel` calls into state.seen.
+/// A screen whose "look" action copies the keybindings and a few `keyLabel` calls into state.seen.
 /// @param window The document's "window" section.
 /// @return The screen's document.
 std::string document(const std::string& window) {
@@ -39,7 +39,7 @@ std::string document(const std::string& window) {
 	})json";
 }
 
-/// @brief Builds a screen, presses Control+L and gives state.seen.
+/// Builds a screen, presses Control+L and gives state.seen.
 /// @param window The document's "window" section.
 /// @return What "look" saw.
 json seen(const std::string& window) {

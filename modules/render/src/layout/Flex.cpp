@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::layoutFlex: lines, flexing within bounds, justification and cross placement.
+/// detail::layoutFlex: lines, flexing within bounds, justification and cross placement.
 ///
 /// The arithmetic follows the order the Stack used before it (sizes summed child by child, then the gaps; offsets
 /// advanced by size plus gap), so rows and columns that use none of the newer properties land on exactly the same
@@ -14,14 +14,14 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief A child while its line is being flexed.
+/// A child while its line is being flexed.
 struct Work {
 	float length = 0.0f; ///< Its main size so far.
 	bool frozen = false; ///< It reached a bound, or doesn't flex: its length is final.
 	bool flexed = false; ///< The line gave it a size of its own.
 };
 
-/// @brief A value within its bounds; the minimum wins over the maximum, as in CSS.
+/// A value within its bounds; the minimum wins over the maximum, as in CSS.
 /// @param value The value.
 /// @param minimum The minimum.
 /// @param maximum The maximum.
@@ -30,7 +30,7 @@ float bounded(float value, float minimum, float maximum) noexcept {
 	return std::max(std::min(value, maximum), minimum);
 }
 
-/// @brief The main sizes of a line's children and the gaps between them.
+/// The main sizes of a line's children and the gaps between them.
 /// @param work The children.
 /// @param gap The gap.
 /// @return The total.
@@ -41,7 +41,7 @@ float lineLength(std::span<const Work> work, float gap) noexcept {
 	return total;
 }
 
-/// @brief The grow factors of a line's children that still flex.
+/// The grow factors of a line's children that still flex.
 /// @param items The line's children.
 /// @param work Their sizes.
 /// @return Their sum.
@@ -52,7 +52,7 @@ float growShares(std::span<const FlexItem> items, std::span<const Work> work) no
 	return shares;
 }
 
-/// @brief Freezes at their maximum the children that their share of the spare room would take past it.
+/// Freezes at their maximum the children that their share of the spare room would take past it.
 /// @param items The line's children.
 /// @param work Their sizes.
 /// @param spare The room left over.
@@ -68,7 +68,7 @@ bool freezeAtMaximum(std::span<const FlexItem> items, std::span<Work> work, floa
 	return reachedBound;
 }
 
-/// @brief Shares the room left over on a line among its growing children, freezing those that reach their maximum.
+/// Shares the room left over on a line among its growing children, freezing those that reach their maximum.
 /// @param items The line's children.
 /// @param work Their sizes, hypothetical on entry.
 /// @param room The container's main size.
@@ -92,7 +92,7 @@ bool growLine(std::span<const FlexItem> items, std::span<Work> work, float room,
 	}
 }
 
-/// @brief The shrink factors times the sizes of a line's children that still flex.
+/// The shrink factors times the sizes of a line's children that still flex.
 /// @param items The line's children.
 /// @param work Their sizes.
 /// @return Their sum.
@@ -103,7 +103,7 @@ float shrinkShares(std::span<const FlexItem> items, std::span<const Work> work) 
 	return scaled;
 }
 
-/// @brief Freezes at their minimum the children that their share of the overflow would take below it.
+/// Freezes at their minimum the children that their share of the overflow would take below it.
 /// @param items The line's children.
 /// @param work Their sizes.
 /// @param overflow How far the line is over the room.
@@ -121,7 +121,7 @@ bool freezeAtMinimum(std::span<const FlexItem> items, std::span<Work> work, floa
 	return reachedBound;
 }
 
-/// @brief Takes a line's overflow from its shrinking children, in proportion to shrink times size, freezing those
+/// Takes a line's overflow from its shrinking children, in proportion to shrink times size, freezing those
 /// that reach their minimum.
 /// @param items The line's children.
 /// @param work Their sizes, hypothetical on entry.
@@ -146,13 +146,13 @@ bool shrinkLine(std::span<const FlexItem> items, std::span<Work> work, float roo
 	}
 }
 
-/// @brief Where the first child of a line starts and what is added between children, from the justification.
+/// Where the first child of a line starts and what is added between children, from the justification.
 struct Spread {
 	float start = 0.0f; ///< The first child's offset.
 	float extra = 0.0f; ///< Added to each step, besides the gap.
 };
 
-/// @brief Spreads a line by its justification (Justify::End on a single line is placed from the end instead).
+/// Spreads a line by its justification (Justify::End on a single line is placed from the end instead).
 /// @param justify The justification.
 /// @param free The room left over; negative when the line overflows.
 /// @param count The line's children.
@@ -178,7 +178,7 @@ Spread spread(Justify justify, float free, std::size_t count) noexcept {
 	return {};
 }
 
-/// @brief Places one child across its line.
+/// Places one child across its line.
 /// @param item The child.
 /// @param placement Its placement.
 /// @param top Where the line starts across.
@@ -207,7 +207,7 @@ void placeAcross(const FlexItem& item, FlexPlacement& placement, float top, floa
 	}
 }
 
-/// @brief Places a line's children across it.
+/// Places a line's children across it.
 /// @param items The line's children.
 /// @param placements Their placements.
 /// @param top Where the line starts across.
@@ -218,7 +218,7 @@ void placeAcross(std::span<const FlexItem> items, std::span<FlexPlacement> place
 	for(std::size_t i = 0; i < items.size(); ++i) placeAcross(items[i], placements[i], top, size, wrapped);
 }
 
-/// @brief Grows or shrinks a line's children to fill the container, if they flex that way.
+/// Grows or shrinks a line's children to fill the container, if they flex that way.
 /// @param options The container.
 /// @param items The line's children.
 /// @param work Their hypothetical sizes; flexed.
@@ -233,7 +233,7 @@ float flexLine(const FlexOptions& options, std::span<const FlexItem> items, std:
 	return filled ? room : lineLength(work, options.gap);
 }
 
-/// @brief Places a line's children from the container's end back, so that an overflow is cut at the start.
+/// Places a line's children from the container's end back, so that an overflow is cut at the start.
 /// @param work Their sizes.
 /// @param placements Their placements.
 /// @param gap The gap.
@@ -246,7 +246,7 @@ void placeFromEnd(std::span<const Work> work, std::span<FlexPlacement> placement
 	}
 }
 
-/// @brief Lays one line out along the direction: flexing, then spreading.
+/// Lays one line out along the direction: flexing, then spreading.
 /// @param options The container.
 /// @param items The line's children.
 /// @param work Their hypothetical sizes.

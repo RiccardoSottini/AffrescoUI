@@ -1,5 +1,5 @@
 /// @file
-/// @brief The revision that installs a feature from another app, and a proof's line for history and review.
+/// The revision that installs a feature from another app, and a proof's line for history and review.
 
 #include "CompositionProofRevision.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief A record with its "installed" digest: its "requires", "provides" and "needs" as installed, the same digest
+/// A record with its "installed" digest: its "requires", "provides" and "needs" as installed, the same digest
 /// format::installedDigest() gives (the format isn't linked here; a unit test holds the two equal), so an edit made in
 /// place is told when the feature is upgraded.
 /// @param record The record.

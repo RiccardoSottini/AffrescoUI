@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the renderer draws over the scene (Renderer.hpp): the floor grid and axes, the selection's outline, the
+/// What the renderer draws over the scene (Renderer.hpp): the floor grid and axes, the selection's outline, the
 /// gizmo, light and camera markers, the 3D cursor, and the box being dragged.
 
 #include "RendererInternal.hpp"
@@ -21,15 +21,15 @@ constexpr std::array<Vec4, 3> axisColors{Vec4{0.94f, 0.3f, 0.33f, 1.0f}, Vec4{0.
 constexpr Vec4 markerColor{0.95f, 0.85f, 0.45f, 0.9f};                     ///< Lights and cameras.
 constexpr int ringSegments = 48;                                           ///< Per rotate ring.
 
-/// @brief Coloured line segments, as the line program takes them.
+/// Coloured line segments, as the line program takes them.
 class Lines {
 public:
-	/// @brief Adds a segment. @param a From. @param b To. @param color Its colour.
+	/// Adds a segment. @param a From. @param b To. @param color Its colour.
 	void add(Vec3 a, Vec3 b, Vec4 color) {
 		for(const Vec3 p : {a, b})
 			for(const float value : {p.x, p.y, p.z, color.x, color.y, color.z, color.w}) vertices_.push_back(value);
 	}
-	/// @brief Adds a circle. @param center Its centre. @param u One radius. @param v The other, at right angles.
+	/// Adds a circle. @param center Its centre. @param u One radius. @param v The other, at right angles.
 	/// @param color Its colour.
 	void circle(Vec3 center, Vec3 u, Vec3 v, Vec4 color) {
 		for(int i = 0; i < ringSegments; ++i) {
@@ -40,24 +40,24 @@ public:
 			add(at(i), at(i + 1), color);
 		}
 	}
-	/// @brief The vertices. @return x, y, z, r, g, b, a each.
+	/// The vertices. @return x, y, z, r, g, b, a each.
 	[[nodiscard]] const std::vector<float>& vertices() const noexcept { return vertices_; }
 
 private:
 	std::vector<float> vertices_; ///< See vertices().
 };
 
-/// @brief Whether a gizmo handle is the one highlighted. @param gizmo The settings. @param handle It.
+/// Whether a gizmo handle is the one highlighted. @param gizmo The settings. @param handle It.
 /// @return true if so.
 bool highlighted(const GizmoSettings& gizmo, GizmoAxis handle) noexcept { return gizmo.active == handle; }
 
-/// @brief A handle's colour. @param settings The gizmo's settings. @param handle It. @param base Its own colour.
+/// A handle's colour. @param settings The gizmo's settings. @param handle It. @param base Its own colour.
 /// @return The colour.
 Vec4 handleColor(const GizmoSettings& settings, GizmoAxis handle, Vec4 base) noexcept {
 	return highlighted(settings, handle) ? activeColor : base;
 }
 
-/// @brief Adds the gizmo's lines. @param lines The list. @param gizmo It. @param settings Its settings.
+/// Adds the gizmo's lines. @param lines The list. @param gizmo It. @param settings Its settings.
 /// @param toEye From its origin to the eye, normalized.
 void addGizmo(Lines& lines, const Gizmo& gizmo, const GizmoSettings& settings, Vec3 toEye) {
 	constexpr std::array<GizmoAxis, 3> axes{GizmoAxis::X, GizmoAxis::Y, GizmoAxis::Z};
@@ -94,7 +94,7 @@ void addGizmo(Lines& lines, const Gizmo& gizmo, const GizmoSettings& settings, V
 	}
 }
 
-/// @brief A light or camera glyph's colour: dark over a light background and light over a dark one, or the outline's
+/// A light or camera glyph's colour: dark over a light background and light over a dark one, or the outline's
 /// colour when selected, lighter when active.
 /// @param view The frame. @param id The node's id. @return The colour.
 Vec4 glyphColor(const FrameView& view, const std::string& id) noexcept {
@@ -107,7 +107,7 @@ Vec4 glyphColor(const FrameView& view, const std::string& id) noexcept {
 	return {0.0f, 0.0f, 0.0f, 0.9f};
 }
 
-/// @brief Adds a camera's glyph: its frustum to a 16:9 frame one unit ahead, and a triangle over the frame for up.
+/// Adds a camera's glyph: its frustum to a 16:9 frame one unit ahead, and a triangle over the frame for up.
 /// @param lines The list. @param world The camera's world matrix. @param lens Its lens. @param color The colour.
 void addCameraGlyph(Lines& lines, const Mat4& world, const Lens& lens, Vec4 color) {
 	const float h = lens.orthographic ? 0.5f : std::tan(lens.fieldOfView * 0.5f), w = h * 16.0f / 9.0f;
@@ -125,7 +125,7 @@ void addCameraGlyph(Lines& lines, const Mat4& world, const Lens& lens, Vec4 colo
 	lines.add(tip, left, color);
 }
 
-/// @brief Adds a light's glyph: a circle facing the eye, a sun's rays and direction, a spot's cone, and a dashed line
+/// Adds a light's glyph: a circle facing the eye, a sun's rays and direction, a spot's cone, and a dashed line
 /// down to the floor. @param lines The list. @param view The frame. @param light The light. @param position Where it
 /// is. @param direction Where it shines. @param s A world size for a few pixels there. @param color The colour.
 void addLightGlyph(Lines& lines, const FrameView& view, const Light& light, Vec3 position, Vec3 direction, float s,
@@ -160,7 +160,7 @@ void addLightGlyph(Lines& lines, const FrameView& view, const Light& light, Vec3
 	}
 }
 
-/// @brief Adds the box around each mesh displayed as bounds: its own bounds, turned and placed as the node is.
+/// Adds the box around each mesh displayed as bounds: its own bounds, turned and placed as the node is.
 /// @param lines The list. @param view The frame.
 void addBounds(Lines& lines, const FrameView& view) {
 	for(const std::size_t index : view.inView) {
@@ -180,7 +180,7 @@ void addBounds(Lines& lines, const FrameView& view) {
 	}
 }
 
-/// @brief Adds a marker for each light and camera: a cross, or a glyph (ViewportSettings::glyphs); none without
+/// Adds a marker for each light and camera: a cross, or a glyph (ViewportSettings::glyphs); none without
 /// ViewportSettings::extras.
 /// @param lines The list. @param view The frame.
 void addMarkers(Lines& lines, const FrameView& view) {
@@ -209,7 +209,7 @@ void addMarkers(Lines& lines, const FrameView& view) {
 	}
 }
 
-/// @brief Adds the 3D cursor, a ring of red and white dashes facing the eye with a cross around it.
+/// Adds the 3D cursor, a ring of red and white dashes facing the eye with a cross around it.
 /// @param lines The list. @param view The frame.
 void addCursor(Lines& lines, const FrameView& view) {
 	if(!view.settings.cursor) return;
@@ -228,7 +228,7 @@ void addCursor(Lines& lines, const FrameView& view) {
 	for(const Vec3 direction : {side, -side, up, -up}) lines.add(at + direction * (s * 1.3f), at + direction * (s * 2.2f), dark);
 }
 
-/// @brief A matrix from window units (y down) over the viewport to clip space. @param view The frame.
+/// A matrix from window units (y down) over the viewport to clip space. @param view The frame.
 /// @return The matrix.
 Mat4 windowToClip(const FrameView& view) noexcept {
 	Mat4 m;

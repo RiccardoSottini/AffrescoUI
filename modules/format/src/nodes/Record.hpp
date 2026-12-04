@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the runtime keeps about each panel it built (Record), the children it is about to build (Item), and
+/// What the runtime keeps about each panel it built (Record), the children it is about to build (Item), and
 /// the limits its subsystems share.
 
 #include "ChildList.hpp"
@@ -25,7 +25,7 @@
 
 namespace affresco::format {
 
-/// @brief A colour animating towards a target (a "transition").
+/// A colour animating towards a target (a "transition").
 struct Tween {
 	Color from;              ///< Where it started.
 	Color to;                ///< Where it goes.
@@ -34,35 +34,35 @@ struct Tween {
 	std::uint64_t timer = 0; ///< The next frame's timer, if running.
 };
 
-/// @brief One of the three readers of a panel's record (Tracker): the copies of the items its variables hold, its
+/// One of the three readers of a panel's record (Tracker): the copies of the items its variables hold, its
 /// values, or its children's list. They run in the order of the panels, depth first: a panel's own before its
 /// children's, and among its own the items, the values, then the list. Defined with the reconciler, which runs them.
 class PanelReader final : public Reader {
 public:
-	/// @brief What it brings up to date.
+	/// What it brings up to date.
 	enum class Kind : std::uint8_t {
 		Items,  ///< The copies of the items its variables hold (Reconciler::refreshItems()).
 		Values, ///< Its values.
 		List    ///< Its children's list.
 	};
-	/// @brief A reader of a kind, not added yet.
+	/// A reader of a kind, not added yet.
 	/// @param of Its kind.
 	explicit PanelReader(Kind of) noexcept : kind(of) {}
 
-	/// @brief Brings its part of the panel up to date (Reconciler::runReader()).
+	/// Brings its part of the panel up to date (Reconciler::runReader()).
 	/// @param changes The update's changes.
 	void update(const StateChanges& changes) override;
-	/// @brief Unused: position() places it.
+	/// Unused: position() places it.
 	/// @return The last order.
 	[[nodiscard]] std::uint64_t order() const noexcept override { return ~std::uint64_t{0}; }
-	/// @brief Its kind and the panel's type, never a place of the state.
+	/// Its kind and the panel's type, never a place of the state.
 	/// @return The name.
 	[[nodiscard]] std::string name() const override;
-	/// @brief Where it comes: 1, then the panel's place among its parent's children at each level from the root
+	/// Where it comes: 1, then the panel's place among its parent's children at each level from the root
 	/// (each plus 3), then its kind; so after every reader outside the panels, depth first.
 	/// @param out Gets the numbers.
 	void position(std::vector<std::uint32_t>& out) const override;
-	/// @brief A panel's: a full pass brings it up to date.
+	/// A panel's: a full pass brings it up to date.
 	/// @return true.
 	[[nodiscard]] bool panelReader() const noexcept override { return true; }
 
@@ -72,7 +72,7 @@ public:
 	Panel* panel = nullptr;           ///< The panel.
 };
 
-/// @brief What the runtime knows about each panel it built. Kept by the Reconciler, from the panel's creation until
+/// What the runtime knows about each panel it built. Kept by the Reconciler, from the panel's creation until
 /// it is destroyed (forgetSubtree()); the other subsystems read and update it through Reconciler::recordOf().
 struct Record {
 	std::string type;                     ///< The node's "type".
@@ -101,7 +101,7 @@ struct Record {
 	std::optional<std::string> bind;  ///< State path the value mirrors.
 	std::optional<std::string> caret; ///< State path a text editor writes its caret to.
 	std::optional<std::string> view;  ///< State path a text editor writes what it shows to.
-	/// @brief The values last given to the apply function of its property set that runs only when they change (an
+	/// The values last given to the apply function of its property set that runs only when they change (an
 	/// application's type); there is at most one such set, its type's own.
 	std::optional<json> ownProperties;
 	std::uint64_t ownLooks = 0;          ///< DocumentContext::looks() when ownProperties were applied.
@@ -118,7 +118,7 @@ struct Record {
 	Tween textTween;                  ///< The running transition of "textColor".
 	Tween borderTween;                ///< The running transition of "borderColor".
 
-	/// @brief The transitions, so their timers can be cancelled together.
+	/// The transitions, so their timers can be cancelled together.
 	/// @return Each one.
 	std::array<Tween*, 3> tweens() noexcept { return {&colorTween, &textTween, &borderTween}; }
 	double everyMs = 0.0;                   ///< "every" period, if any.
@@ -135,7 +135,7 @@ struct Record {
 	std::string snapshotImage;              ///< "snapshot": the image its panel is drawn into (empty: none).
 	float snapshotScale = 1.0f;             ///< That image's pixels per layout pixel.
 
-	/// @brief The connections the events subsystem made to the panel's signals, which ~Runtime takes back (0: none).
+	/// The connections the events subsystem made to the panel's signals, which ~Runtime takes back (0: none).
 	struct Hooks {
 		Connection hover = 0;      ///< Every panel's onHover.
 		Connection focus = 0;      ///< Every panel's onFocusChanged.
@@ -151,7 +151,7 @@ struct Record {
 	} hooks;                       ///< See Hooks.
 };
 
-/// @brief A child to build.
+/// A child to build.
 struct Item {
 	CompiledRef node;   ///< Compiled once per version of the document, shared by a repeat's items.
 	SharedScope locals; ///< Its variables.
@@ -162,12 +162,12 @@ struct Item {
 inline constexpr int maxActionDepth = 48;               ///< Nested action calls before giving up (recursion guard).
 inline constexpr std::size_t maxLoopIterations = 10000; ///< "while" iterations before giving up.
 inline constexpr int maxComponentDepth = 32;            ///< Components inside components before giving up.
-/// @brief Computed values that read computed values, before giving up: a chain of them recurses once per link.
+/// Computed values that read computed values, before giving up: a chain of them recurses once per link.
 inline constexpr std::size_t maxComputedDepth = 32;
-/// @brief Panels built inside each other before giving up. A document alone stays far below it (maxNesting levels of
+/// Panels built inside each other before giving up. A document alone stays far below it (maxNesting levels of
 /// JSON hold half as many nodes); a component or a screen that holds itself (an outlet) would recurse without end.
 inline constexpr int maxNodeDepth = maxNesting;
-/// @brief Panels one screen builds before giving up, about 900 MB: components and repeats inside each other multiply (a
+/// Panels one screen builds before giving up, about 900 MB: components and repeats inside each other multiply (a
 /// component that uses another twice, 25 levels down, would build 2^25), and the depth limits don't bound that.
 inline constexpr std::size_t maxPanels = 250000;
 inline constexpr double frameMs = 16.0;           ///< Animation frame period.

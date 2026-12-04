@@ -1,5 +1,5 @@
 /// @file
-/// @brief The compositor keeps its exact pixels in every blend mode: seeded layers of noise (some pixels translucent,
+/// The compositor keeps its exact pixels in every blend mode: seeded layers of noise (some pixels translucent,
 /// some brighter than white in 16-bit floats, a tile left absent), one in each mode at its own opacity, one clipped,
 /// one hidden, and a group, composited at full size and at half; each result pinned by a hash of its floats' bytes.
 /// The hashes were recorded on the code before the blend formulas were made one per mode, so any change in a single
@@ -22,14 +22,14 @@ namespace {
 
 constexpr int side = 300; ///< The image's width and height: two by two tiles, the last ones partial.
 
-/// @brief A small deterministic generator (a linear congruential one), so the image is the same on every platform.
+/// A small deterministic generator (a linear congruential one), so the image is the same on every platform.
 class Seeded {
 public:
-	/// @brief A generator from a seed.
+	/// A generator from a seed.
 	/// @param seed The seed.
 	explicit Seeded(std::uint32_t seed) : state_(seed) {}
 
-	/// @brief A value from 0 to a top, in steps of a 1,000th.
+	/// A value from 0 to a top, in steps of a 1,000th.
 	/// @param top The top.
 	/// @return It.
 	[[nodiscard]] float upTo(float top) {
@@ -41,7 +41,7 @@ private:
 	std::uint32_t state_; ///< The state.
 };
 
-/// @brief Paints a layer with noise, but for its bottom right tile.
+/// Paints a layer with noise, but for its bottom right tile.
 /// @param document The document.
 /// @param layer The layer.
 /// @param random The generator.
@@ -59,7 +59,7 @@ void paintNoise(Document& document, std::uint64_t layer, Seeded& random, float b
 	document.commit();
 }
 
-/// @brief A document of a layer in each blend mode over a background, a clipped layer, a hidden one and a group.
+/// A document of a layer in each blend mode over a background, a clipped layer, a hidden one and a group.
 /// @param format Its format.
 /// @return The document.
 Document layered(PixelFormat format) {
@@ -92,7 +92,7 @@ Document layered(PixelFormat format) {
 	return document;
 }
 
-/// @brief An FNV-1a hash of a document composited at full size and at half, every tile's floats' bytes in order.
+/// An FNV-1a hash of a document composited at full size and at half, every tile's floats' bytes in order.
 /// @param format The document's format.
 /// @return The hash.
 std::uint64_t hashOf(PixelFormat format) {
@@ -112,7 +112,7 @@ std::uint64_t hashOf(PixelFormat format) {
 	return hash;
 }
 
-/// @brief Whether this build is where the hashes were recorded.
+/// Whether this build is where the hashes were recorded.
 constexpr bool recordedHere =
 #if defined(__APPLE__) && defined(__aarch64__) && defined(__clang__)
     true;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The GLFW platform: windows with an OpenGL 4.1 core or OpenGL ES 3.0 context (AFFRESCOUI_GL_BACKEND), their
+/// The GLFW platform: windows with an OpenGL 4.1 core or OpenGL ES 3.0 context (AFFRESCOUI_GL_BACKEND), their
 /// input, cursors, clipboard, dropped files and display scale, and the event loop's waiting. What GLFW doesn't do (the
 /// colour scheme, native menu bars, file dialogs) comes from platform/Desktop.hpp; the windows' hints, icon and display
 /// from platform/GlfwHints.cpp. Besides those files, the only one of the render module that calls GLFW.
@@ -39,7 +39,7 @@ constexpr const char* contextName = "OpenGL ES 3.0 context"; ///< What windows a
 constexpr const char* contextName = "OpenGL 4.1 core context"; ///< What windows ask for, for errors.
 #endif
 
-/// @brief What the platform's windows tell its event loop, and what it tells them. Main thread only.
+/// What the platform's windows tell its event loop, and what it tells them. Main thread only.
 struct LoopState {
 	bool waiting = false;            ///< Inside waitEvents(): only then must a window's wake() post an event.
 	std::uint64_t events = 0;        ///< The events the windows were delivered (Platform::eventsDelivered()).
@@ -48,7 +48,7 @@ struct LoopState {
 	std::array<double, 9> padRepeated{}; ///< When each held gamepad key last repeated.
 };
 
-/// @brief A gamepad control and the key it presses: a button, or a direction of the left stick as well.
+/// A gamepad control and the key it presses: a button, or a direction of the left stick as well.
 struct GamepadKey {
 	int button;   ///< GLFW_GAMEPAD_BUTTON_*.
 	int axis;     ///< GLFW_GAMEPAD_AXIS_* that presses it too, or -1.
@@ -58,7 +58,7 @@ struct GamepadKey {
 	bool repeats; ///< Whether holding it repeats the key, as an arrow key does.
 };
 
-/// @brief What a gamepad presses: the D-pad and the left stick the arrows, A Enter, B Escape, X Space, and the bumpers
+/// What a gamepad presses: the D-pad and the left stick the arrows, A Enter, B Escape, X Space, and the bumpers
 /// Tab and Shift+Tab, so every keyboard path of a screen works from the sofa.
 constexpr std::array<GamepadKey, 9> gamepadKeys{{
     {GLFW_GAMEPAD_BUTTON_DPAD_UP, GLFW_GAMEPAD_AXIS_LEFT_Y, -1.0F, GLFW_KEY_UP, 0, true},
@@ -76,10 +76,10 @@ constexpr double gamepadRepeatDelay = 0.4;        ///< Seconds a direction is he
 constexpr double gamepadRepeatEvery = 0.1;        ///< Seconds between its repeats.
 constexpr float gamepadStickPress = 0.6F;         ///< How far the stick leans before it presses a direction.
 
-/// @brief A GLFW window and its OpenGL context.
+/// A GLFW window and its OpenGL context.
 class GlfwWindow final : public NativeWindow {
 public:
-	/// @brief Opens the window, makes its context current and turns vsync on. On Win32 and X11 it opens unitScale_
+	/// Opens the window, makes its context current and turns vsync on. On Win32 and X11 it opens unitScale_
 	/// times larger in pixels, so it is the given size in window units at the display's scale.
 	/// @param title The title.
 	/// @param width In window units.
@@ -107,7 +107,7 @@ public:
 #endif
 	}
 
-	/// @brief Destroys the menu bar, the cursors and the window.
+	/// Destroys the menu bar, the cursors and the window.
 	~GlfwWindow() override {
 		if(loop_.focused == handle_) loop_.focused = nullptr;
 		menuBar_.reset();
@@ -184,41 +184,41 @@ public:
 	}
 
 private:
-	/// @brief The Window a GLFW window delivers its events to.
+	/// The Window a GLFW window delivers its events to.
 	/// @param window The GLFW window.
 	/// @return Its Window (set by connect()).
 	static Window& owner(GLFWwindow* window) { return *static_cast<Window*>(glfwGetWindowUserPointer(window)); }
-	/// @brief The GlfwWindow of a connected GLFW window.
+	/// The GlfwWindow of a connected GLFW window.
 	/// @param window The GLFW window.
 	/// @return It.
 	static GlfwWindow& self(GLFWwindow* window) {
 		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-static-cast-downcast): GlfwPlatform makes only GlfwWindows
 		return static_cast<GlfwWindow&>(of(owner(window)));
 	}
-	/// @brief The Window a GLFW window delivers an event to, counting the event (Platform::eventsDelivered()).
+	/// The Window a GLFW window delivers an event to, counting the event (Platform::eventsDelivered()).
 	/// @param window The GLFW window.
 	/// @return Its Window.
 	static Window& delivered(GLFWwindow* window) {
 		++self(window).loop_.events;
 		return owner(window);
 	}
-	/// @brief The pointer's position now, in window units.
+	/// The pointer's position now, in window units.
 	/// @return The position.
 	[[nodiscard]] Vec2 pointer() const {
 		double x = 0.0, y = 0.0;
 		glfwGetCursorPos(handle_, &x, &y);
 		return {pointToUnits(x, unitScale_), pointToUnits(y, unitScale_)};
 	}
-	/// @brief The unit scale for the display the window is on now.
+	/// The unit scale for the display the window is on now.
 	/// @return Pixels per window unit.
 	[[nodiscard]] float windowUnitScale() const {
 		float x = 1.0f, y = 1.0f;
 		glfwGetWindowContentScale(handle_, &x, &y);
 		return unitScale(x);
 	}
-	/// @brief Gives GLFW setMinSize()'s limits in pixels at the unit scale now.
+	/// Gives GLFW setMinSize()'s limits in pixels at the unit scale now.
 	void applyMinSize();
-	/// @brief Moves to another unit scale, keeping the window's size in window units (see the definition).
+	/// Moves to another unit scale, keeping the window's size in window units (see the definition).
 	/// @param scale The new unit scale.
 	void rescale(float scale);
 
@@ -380,10 +380,10 @@ void GlfwWindow::setCursor(Cursor cursor) {
 	glfwSetCursor(handle_, cursors_[index]);
 }
 
-/// @brief GLFW, started for as long as it lives.
+/// GLFW, started for as long as it lives.
 class GlfwPlatform final : public Platform {
 public:
-	/// @brief Starts GLFW, sending its errors to the log.
+	/// Starts GLFW, sending its errors to the log.
 	/// @param hiddenWindows Whether windows open hidden.
 	/// @throws std::runtime_error If GLFW can't start.
 	explicit GlfwPlatform(bool hiddenWindows) : hiddenWindows_(hiddenWindows) {
@@ -402,7 +402,7 @@ public:
 			glfwPostEmptyEvent();
 		});
 	}
-	/// @brief Stops GLFW; every window must be gone.
+	/// Stops GLFW; every window must be gone.
 	~GlfwPlatform() override {
 		appearance_.reset(); // nothing announced after GLFW stops
 		glfwTerminate();
@@ -449,7 +449,7 @@ public:
 	}
 
 private:
-	/// @brief Whether a gamepad is connected; then the loop wakes gamepadPollSeconds apart to look at it.
+	/// Whether a gamepad is connected; then the loop wakes gamepadPollSeconds apart to look at it.
 	/// @return Whether one is.
 	[[nodiscard]] static bool gamepadConnected() {
 #ifdef __EMSCRIPTEN__
@@ -461,7 +461,7 @@ private:
 #endif
 	}
 
-	/// @brief Whether any connected gamepad holds a control down: its button, or its stick leaning that way.
+	/// Whether any connected gamepad holds a control down: its button, or its stick leaning that way.
 	/// @param control The control.
 	/// @return Whether one does.
 	[[nodiscard]] static bool gamepadHolds(const GamepadKey& control) {
@@ -476,7 +476,7 @@ private:
 		return false;
 	}
 
-	/// @brief Presses, repeats and releases the keys the gamepads' controls stand for (gamepadKeys), in the window with
+	/// Presses, repeats and releases the keys the gamepads' controls stand for (gamepadKeys), in the window with
 	/// the keyboard focus, as its own keys would.
 	void pollGamepads() {
 		const double now = glfwGetTime();
@@ -505,7 +505,7 @@ private:
 		}
 	}
 
-	/// @brief Keeps the next window off screen and unfocused when windows open hidden.
+	/// Keeps the next window off screen and unfocused when windows open hidden.
 	void hintVisibility() const {
 		if(!hiddenWindows_) return;
 		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);

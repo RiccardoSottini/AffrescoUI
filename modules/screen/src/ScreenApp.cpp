@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen's apps (SCREEN_FORMAT.md, "Apps: app.json"): an app's folder read through its manifest,
+/// affresco::Screen's apps (SCREEN_FORMAT.md, "Apps: app.json"): an app's folder read through its manifest,
 /// its kits, themes, models and seed data merged into its entry screen, and its data kept by its id.
 
 #include "ScreenFiles.hpp"
@@ -27,23 +27,23 @@ namespace affresco {
 
 namespace {
 
-/// @brief The most bytes a seed file, a theme or a models file may have.
+/// The most bytes a seed file, a theme or a models file may have.
 constexpr std::uintmax_t maxPartBytes = 16U << 20;
 
-/// @brief The sections an app's theme may hold: what a document looks like, never what it does.
+/// The sections an app's theme may hold: what a document looks like, never what it does.
 constexpr auto themeKeys =
     std::to_array<std::string_view>({"$schema", "note", "components", "styles", "tokens", "colors", "fonts"});
 
-/// @brief The sections an app's models file may hold.
+/// The sections an app's models file may hold.
 constexpr auto modelsKeys = std::to_array<std::string_view>({"$schema", "note", "models", "queries"});
 
-/// @brief An app's folder and its manifest.
+/// An app's folder and its manifest.
 struct AppFolder {
 	std::filesystem::path folder; ///< The folder, canonical.
 	format::AppManifest manifest; ///< Its app.json.
 };
 
-/// @brief Reports a problem with an app's files.
+/// Reports a problem with an app's files.
 /// @param where The file or the manifest's place.
 /// @param problem What.
 /// @throws ScreenError Always.
@@ -51,7 +51,7 @@ struct AppFolder {
 	throw ScreenError("AffrescoUI app: " + where + ": " + problem);
 }
 
-/// @brief Reads a whole file of at most a size.
+/// Reads a whole file of at most a size.
 /// @param file The file.
 /// @param most Its largest size.
 /// @return Its bytes.
@@ -67,7 +67,7 @@ std::string readWhole(const std::filesystem::path& file, std::uintmax_t most) {
 	return text;
 }
 
-/// @brief A file the manifest names, which must be inside the app's folder once links are resolved.
+/// A file the manifest names, which must be inside the app's folder once links are resolved.
 /// @param app The app.
 /// @param relative The path the manifest gives.
 /// @param place Its place in the manifest.
@@ -82,7 +82,7 @@ std::filesystem::path inside(const AppFolder& app, const std::string& relative, 
 	return file;
 }
 
-/// @brief The folders an app's includes may be in: its own, and the "shared" folder beside it, where the apps of a
+/// The folders an app's includes may be in: its own, and the "shared" folder beside it, where the apps of a
 /// folder keep the kits they share (as a release lays them out), if it is a folder and not a link. An app in a "json"
 /// or "lisp" folder is one notation of an example, so the "shared" folder beside that example counts too.
 /// @param app The app.
@@ -100,7 +100,7 @@ std::vector<std::filesystem::path> includeRoots(const AppFolder& app) {
 	return roots;
 }
 
-/// @brief Reads an app's folder and its manifest.
+/// Reads an app's folder and its manifest.
 /// @param location The folder, or its app.json.
 /// @return Them.
 /// @throws ScreenError If there is no manifest, or it isn't valid.
@@ -121,7 +121,7 @@ AppFolder readFolder(const std::filesystem::path& location) {
 	return app;
 }
 
-/// @brief Reads a theme or a models file of the app and checks its sections.
+/// Reads a theme or a models file of the app and checks its sections.
 /// @param file The file.
 /// @param keys The sections it may hold.
 /// @throws ScreenError If it can't be read, or holds another section.
@@ -139,7 +139,7 @@ void checkPart(const std::filesystem::path& file, const std::array<std::string_v
 		if(std::ranges::find(keys, key) == keys.end()) fail(file.string(), "an app's part can't hold \"" + key + "\"");
 }
 
-/// @brief Adds the app's themes and models file to the entry screen's includes, after its own: the screen's entries
+/// Adds the app's themes and models file to the entry screen's includes, after its own: the screen's entries
 /// win, then its own includes'.
 /// @param document The entry screen.
 /// @param app The app.
@@ -161,7 +161,7 @@ void includeParts(json& document, const AppFolder& app, const std::filesystem::p
 	if(!includes.empty()) document["include"] = std::move(includes);
 }
 
-/// @brief A name in lower case, for headers and fields that match case aside.
+/// A name in lower case, for headers and fields that match case aside.
 /// @param name The name.
 /// @return It, in lower case.
 std::string lowered(std::string name) {
@@ -169,7 +169,7 @@ std::string lowered(std::string name) {
 	return name;
 }
 
-/// @brief The CSV columns of a seed's fields: each field by the header that names it, case aside, leaving "id" out.
+/// The CSV columns of a seed's fields: each field by the header that names it, case aside, leaving "id" out.
 /// @param model The collection's model.
 /// @param headers The CSV's first row.
 /// @return The columns, by field.
@@ -183,7 +183,7 @@ json seedColumns(const json& model, const std::vector<std::string>& headers) {
 	return columns;
 }
 
-/// @brief The records a CSV seed's import stored, each with the id its row's "id" column gives, if any.
+/// The records a CSV seed's import stored, each with the id its row's "id" column gives, if any.
 /// @param store The store the rows were imported into.
 /// @param collection The collection.
 /// @param ids The stored records' ids, row by row (the import's report).
@@ -205,7 +205,7 @@ json seedRecords(const data::Store& store, const std::string& collection, const 
 	return records;
 }
 
-/// @brief The records of a CSV seed: its rows imported into a store of its own with the screen's models (all or
+/// The records of a CSV seed: its rows imported into a store of its own with the screen's models (all or
 /// none), each cell converted to its field's type; an "id" column gives the records' ids.
 /// @param models The screen's models.
 /// @param collection The collection.
@@ -232,7 +232,7 @@ json csvSeed(const json& models, const std::string& collection, const std::strin
 	return seedRecords(store, collection, report["ids"], rows);
 }
 
-/// @brief The screen's models, for a seed of one of them: the model must be there, an object without a seed of its
+/// The screen's models, for a seed of one of them: the model must be there, an object without a seed of its
 /// own.
 /// @param document The entry screen, its includes merged.
 /// @param collection The seed's collection.
@@ -247,7 +247,7 @@ json& seededModels(json& document, const std::string& collection, const std::str
 	return *model;
 }
 
-/// @brief Reads a seed file's records: a CSV's (csvSeed()), else a JSON or Lisp list.
+/// Reads a seed file's records: a CSV's (csvSeed()), else a JSON or Lisp list.
 /// @param models The screen's models.
 /// @param collection The seed's collection.
 /// @param relative The file, as the manifest names it.
@@ -272,7 +272,7 @@ json readSeed(const json& models, const std::string& collection, const std::stri
 	return records;
 }
 
-/// @brief Gives each seed file's records to its model's "seed".
+/// Gives each seed file's records to its model's "seed".
 /// @param document The entry screen, its includes merged.
 /// @param app The app.
 /// @throws ScreenError If a file can't be read, its model is missing or has a seed of its own, or a record doesn't
@@ -287,7 +287,7 @@ void giveSeeds(json& document, const AppFolder& app) {
 	}
 }
 
-/// @brief Moves the data an earlier version kept for the entry screen (fromFile(): `<data>/<name>.history` and the
+/// Moves the data an earlier version kept for the entry screen (fromFile(): `<data>/<name>.history` and the
 /// others) into the app's folder, the first time the app is opened. Only the entry's own: stateLocation() names another
 /// file's data otherwise. A file the app's folder has already is kept.
 /// @param dataDirectory The data folder.

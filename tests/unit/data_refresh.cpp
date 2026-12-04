@@ -1,5 +1,5 @@
 /// @file
-/// @brief data::Store::refresh(): a query's results brought up to date record by record equal a full read after
+/// data::Store::refresh(): a query's results brought up to date record by record equal a full read after
 /// every kind of write (the differential test over random writes, DataRefresh.hpp), and each rule of when a record is
 /// replaced, removed or appended in place, or the query read whole, gives the change it says; LiveQuery tells a
 /// change exactly when its results differ; verify mode catches results that aren't the query's.
@@ -20,7 +20,7 @@ using affresco::data::Store;
 
 namespace {
 
-/// @brief A store of items (refreshModels(2)) with a few records: "1" to "count", all of kind "a", rank i % 10.
+/// A store of items (refreshModels(2)) with a few records: "1" to "count", all of kind "a", rank i % 10.
 /// @param store The store.
 /// @param count The records.
 void fill(Store& store, int count) {
@@ -31,19 +31,19 @@ void fill(Store& store, int count) {
 		(void)store.insert("items", {{"title", "T" + std::to_string(i)}, {"kind", "a"}, {"rank", i % 10}}, "test");
 }
 
-/// @brief A query's results and the change number they were read at.
+/// A query's results and the change number they were read at.
 struct Results {
 	json value;              ///< The results.
 	std::uint64_t since = 0; ///< The store's changes() then.
 };
 
-/// @brief Reads a query whole.
+/// Reads a query whole.
 /// @param store The store.
 /// @param query The query.
 /// @return Its results now.
 Results readNow(const Store& store, const json& query) { return {store.run(query, "test"), store.changes()}; }
 
-/// @brief Brings results up to date and checks they equal a full read.
+/// Brings results up to date and checks they equal a full read.
 /// @param store The store.
 /// @param query The query.
 /// @param results The results; brought up to date.

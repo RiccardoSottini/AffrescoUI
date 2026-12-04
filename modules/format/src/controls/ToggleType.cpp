@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "toggle" and "checkbox" node types: a Toggle drawn as a switch or a checkbox, its colours, and its
+/// The "toggle" and "checkbox" node types: a Toggle drawn as a switch or a checkbox, its colours, and its
 /// checked value.
 
 #include "NodeKeys.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets a toggle's colours: those the node gives, the defaults for the others.
+/// Sets a toggle's colours: those the node gives, the defaults for the others.
 /// @param panel The panel, a Toggle.
 /// @param values Its activeColor, trackColor and knobColor, if given.
 /// @param reader Reads colours.
@@ -29,7 +29,7 @@ void applyToggle(Panel& panel, const json& values, const PropertyReader& reader,
 	toggle->setKnobColor(colorOr("knobColor", colors::white));
 }
 
-/// @brief Shows whether a toggle is checked: its bound value, else "checked".
+/// Shows whether a toggle is checked: its bound value, else "checked".
 /// Its last text is not used: a toggle shows whether it is checked.
 /// @param panel The panel, a Toggle.
 /// @param bound The bound state value, or nullptr.
@@ -39,7 +39,7 @@ void showChecked(Panel& panel, const json* bound, const json& properties, std::o
 		toggle->setChecked(bound ? truthy(*bound) : truthy(properties.value("checked", json(false))));
 }
 
-/// @brief Reports a toggle the user switched.
+/// Reports a toggle the user switched.
 /// @param panel The panel, a Toggle.
 /// @param changed Gets whether it is checked.
 /// @return The connection.
@@ -49,7 +49,7 @@ Connection listenToToggle(Panel& panel, std::function<void(const json&)> changed
 	return toggle->onToggled.connect([changed = std::move(changed)](bool checked) { changed(checked); });
 }
 
-/// @brief Disconnects listenToToggle().
+/// Disconnects listenToToggle().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToToggle(Panel& panel, Connection connection) {

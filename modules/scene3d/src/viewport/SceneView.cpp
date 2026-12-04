@@ -1,5 +1,5 @@
 /// @file
-/// @brief The panel behind the `scene` node (SceneView.hpp): its gestures, picking, box select and gizmo drags.
+/// The panel behind the `scene` node (SceneView.hpp): its gestures, picking, box select and gizmo drags.
 
 #include "affresco/scene3d/SceneView.hpp"
 
@@ -27,29 +27,29 @@ namespace {
 constexpr float dragPixels = 3.0f; ///< How far a press moves before it is a drag rather than a click.
 constexpr std::string_view rendererName = "scene"; ///< The renderer's name in the window.
 
-/// @brief What the pointer is doing.
+/// What the pointer is doing.
 enum class Gesture { None, Orbit, Pan, Pending, Moved, Box, Gizmo };
 
-/// @brief A node a gizmo drag moves, as it was when the drag started.
+/// A node a gizmo drag moves, as it was when the drag started.
 struct DragStart {
 	std::string id;      ///< The node.
 	Transform transform; ///< Its local transform.
 	Mat4 parentWorld;    ///< Its parent's world matrix.
 };
 
-/// @brief A loaded glTF file and where it came from.
+/// A loaded glTF file and where it came from.
 struct LoadedFile {
 	std::filesystem::path path;                ///< The file.
 	std::filesystem::file_time_type modified;  ///< When it was last written, when it was loaded.
 };
 
-/// @brief Whether a binding starts on a press. @param binding It. @param button The button pressed.
+/// Whether a binding starts on a press. @param binding It. @param button The button pressed.
 /// @param mods The modifiers held. @return Whether it does.
 bool starts(const PointerBinding& binding, MouseButton button, Mods mods) {
 	return binding.enabled && binding.button == button && (mods.bits & 0x7) == binding.mods;
 }
 
-/// @brief The selection after a click: the node alone, or toggled in with Shift; nothing clears it without Shift.
+/// The selection after a click: the node alone, or toggled in with Shift; nothing clears it without Shift.
 /// @param selection Before. @param node The node clicked, or empty. @param shift Whether Shift was held.
 /// @return After.
 std::vector<std::string> clicked(std::vector<std::string> selection, const std::string& node, bool shift) {
@@ -61,7 +61,7 @@ std::vector<std::string> clicked(std::vector<std::string> selection, const std::
 	return selection;
 }
 
-/// @brief The selected nodes a drag moves: those without a selected ancestor, which moves them already.
+/// The selected nodes a drag moves: those without a selected ancestor, which moves them already.
 /// @param scene The scene. @param byId Its nodes by id. @param selection The selected ids.
 /// @return The ids, in selection order.
 std::vector<std::string> movedRoots(const Scene& scene, const detail::IdIndex<Node>& byId,
@@ -81,7 +81,7 @@ std::vector<std::string> movedRoots(const Scene& scene, const detail::IdIndex<No
 	return roots;
 }
 
-/// @brief Words for a gizmo's change, for a status bar. @param mode What the gizmo does. @param delta The change.
+/// Words for a gizmo's change, for a status bar. @param mode What the gizmo does. @param delta The change.
 /// @return E.g. "Move 1.25, 0, 0".
 std::string describe(GizmoMode mode, const GizmoDelta& delta) {
 	std::array<char, 96> text{};
@@ -98,7 +98,7 @@ std::string describe(GizmoMode mode, const GizmoDelta& delta) {
 	return text.data();
 }
 
-/// @brief A scene's JSON with some nodes' transforms replaced. @param scene The JSON. @param nodes The nodes.
+/// A scene's JSON with some nodes' transforms replaced. @param scene The JSON. @param nodes The nodes.
 /// @return The JSON.
 json withTransforms(json scene, const std::vector<MovedNode>& nodes) {
 	if(!scene.is_object() || !scene.contains("nodes") || !scene["nodes"].is_array()) return scene;
@@ -114,7 +114,7 @@ json withTransforms(json scene, const std::vector<MovedNode>& nodes) {
 	return scene;
 }
 
-/// @brief A finite number in an object, or a fallback. @param object It. @param key The member. @param fallback If
+/// A finite number in an object, or a fallback. @param object It. @param key The member. @param fallback If
 /// none, or not one a float holds.
 /// @return The number.
 float numberIn(const json& object, const char* key, float fallback) {
@@ -146,7 +146,7 @@ std::optional<PointerBinding> pointerBindingNamed(std::string_view text) {
 	return binding;
 }
 
-/// @brief The view's state: what it shows, the store, and the gesture under way.
+/// The view's state: what it shows, the store, and the gesture under way.
 struct SceneView::Internals {
 	std::shared_ptr<Assets> assets = std::make_shared<Assets>();                ///< Primitives and loaded files.
 	std::shared_ptr<ViewportProbe> probe = std::make_shared<ViewportProbe>();   ///< The renderer's stats and picks.
@@ -178,7 +178,7 @@ struct SceneView::Internals {
 	std::optional<float> typed;                                                 ///< A modal transform's typed amount.
 };
 
-/// @brief Whether a display puts the scene in a Z-up frame. @param display It. @return Whether it does.
+/// Whether a display puts the scene in a Z-up frame. @param display It. @return Whether it does.
 bool zUp(const json& display) { return display.is_object() && display.value("up", "") == "z"; }
 
 SceneView::SceneView() : internals_(std::make_unique<Internals>()) {
@@ -201,7 +201,7 @@ void SceneView::setScene(const json& scene, const json& animations, float time) 
 
 namespace {
 
-/// @brief A scene's list of things by a key. @param scene The scene. @param key The key.
+/// A scene's list of things by a key. @param scene The scene. @param key The key.
 /// @return The list, or null when the scene has none.
 const json* sceneList(const json& scene, const char* key) {
 	if(!scene.is_object()) return nullptr;
@@ -209,10 +209,10 @@ const json* sceneList(const json& scene, const char* key) {
 	return list != scene.end() && list->is_array() ? &*list : nullptr;
 }
 
-/// @brief Whether a thing has a text member. @param item The thing. @param key The member. @return Whether it has.
+/// Whether a thing has a text member. @param item The thing. @param key The member. @return Whether it has.
 bool hasText(const json& item, const char* key) { return item.contains(key) && item[key].is_string(); }
 
-/// @brief The id of a scene's mesh or picture: a text of 1 to 64 characters without ':'.
+/// The id of a scene's mesh or picture: a text of 1 to 64 characters without ':'.
 /// @param item The mesh or picture. @return The id, or nothing when it has none of those.
 std::optional<std::string> placeableId(const json& item) {
 	if(!item.is_object() || !hasText(item, "id")) return std::nullopt;
@@ -221,7 +221,7 @@ std::optional<std::string> placeableId(const json& item) {
 	return id;
 }
 
-/// @brief A decoded picture as a texture, its colours made straight alpha, as glTF's, and the picture kept as given:
+/// A decoded picture as a texture, its colours made straight alpha, as glTF's, and the picture kept as given:
 /// what a glTF export embeds.
 /// @param bitmap The decoded picture. @param image The picture as given. @return The texture.
 TextureData straightTexture(const Bitmap& bitmap, const std::string& image) {
@@ -236,7 +236,7 @@ TextureData straightTexture(const Bitmap& bitmap, const std::string& image) {
 	return data;
 }
 
-/// @brief Puts a scene's polygon meshes ("meshes": [{id, vertices, faces, smooth}]) into the store, triangulated, the
+/// Puts a scene's polygon meshes ("meshes": [{id, vertices, faces, smooth}]) into the store, triangulated, the
 /// ones that changed only; an id a primitive or a file's mesh has (with ':') is skipped, as is a malformed mesh.
 /// @param scene The scene. @param given The meshes put last time, updated. @param assets The store.
 void placeMeshes(const json& scene, std::map<std::string, json, std::less<>>& given, Assets& assets) {
@@ -259,7 +259,7 @@ void placeMeshes(const json& scene, std::map<std::string, json, std::less<>>& gi
 	}
 }
 
-/// @brief Puts a scene's pictures ("textures": [{id, image}], each a PNG or JPEG `data:` URI of at most 8 MiB and
+/// Puts a scene's pictures ("textures": [{id, image}], each a PNG or JPEG `data:` URI of at most 8 MiB and
 /// 2048 pixels a side) into the store for its materials, the ones that changed only; a malformed one is skipped.
 /// @param scene The scene. @param given The pictures put last time, updated. @param assets The store.
 void placeTextures(const json& scene, std::map<std::string, std::string, std::less<>>& given, Assets& assets) {

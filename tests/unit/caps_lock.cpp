@@ -1,5 +1,5 @@
 /// @file
-/// @brief Caps lock (render's Window, src/Events.cpp): a key event's lock state reaches `window.capsLock`, which
+/// Caps lock (render's Window, src/Events.cpp): a key event's lock state reaches `window.capsLock`, which
 /// bindings follow when it changes, and `event.capsLock` on `onKey`; scenarios press keys with it as `capslock+`.
 
 #include "Headless.hpp"
@@ -20,7 +20,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a field that keeps its keys' lock state, and a warning shown while caps lock is on.
+/// A screen with a field that keeps its keys' lock state, and a warning shown while caps lock is on.
 constexpr const char* capsLockScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "locked": null },
@@ -32,7 +32,7 @@ constexpr const char* capsLockScreen = R"json({
 	] }
 })json";
 
-/// @brief A label's text.
+/// A label's text.
 /// @param screen The screen.
 /// @param id The label's id.
 /// @return Its text.
@@ -42,7 +42,7 @@ std::string text(affresco::Screen& screen, const std::string& id) {
 	return label->text();
 }
 
-/// @brief Presses and releases a key.
+/// Presses and releases a key.
 /// @param window The window.
 /// @param key The key.
 /// @param mods The modifier bits.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief ColorPicker: its state, layout, fields, keyboard and pointer (its drawing is in ColorPickerPaint.cpp).
+/// ColorPicker: its state, layout, fields, keyboard and pointer (its drawing is in ColorPickerPaint.cpp).
 
 #include "affresco/render/ColorPicker.hpp"
 #include "affresco/render/Window.hpp"
@@ -25,27 +25,27 @@ constexpr float swatchSide = 16.0f;  ///< The side of a swatch.
 constexpr float swatchGap = 4.0f;    ///< The space between swatches.
 constexpr std::size_t maxTyped = 32; ///< The longest text a field takes.
 
-/// @brief Whether a part is one of the typed fields.
+/// Whether a part is one of the typed fields.
 /// @param part The part.
 /// @return Whether it is.
 [[nodiscard]] bool isField(ColorPicker::Part part) noexcept {
 	return part >= ColorPicker::Part::Hex && part <= ColorPicker::Part::Oklch;
 }
 
-/// @brief A field's position among the fields.
+/// A field's position among the fields.
 /// @param part Hex, Rgb, Hsl, Hsv or Oklch.
 /// @return 0..4.
 [[nodiscard]] std::size_t fieldIndex(ColorPicker::Part part) noexcept {
 	return static_cast<std::size_t>(part) - static_cast<std::size_t>(ColorPicker::Part::Hex);
 }
 
-/// @brief Up to four numbers in a text, whatever separates them (commas, spaces, % signs).
+/// Up to four numbers in a text, whatever separates them (commas, spaces, % signs).
 struct Numbers {
 	std::array<double, 4> values{}; ///< The numbers found.
 	std::size_t count = 0;          ///< How many.
 };
 
-/// @brief Reads the numbers in a field's text.
+/// Reads the numbers in a field's text.
 /// @param text The text.
 /// @return Up to four numbers; count is 5 when there are more (refused).
 [[nodiscard]] Numbers numbersIn(std::string_view text) {
@@ -68,13 +68,13 @@ struct Numbers {
 	return out;
 }
 
-/// @brief A colour typed in a field.
+/// A colour typed in a field.
 struct Typed {
 	color::Rgb rgb;              ///< Its red, green and blue.
 	std::optional<double> alpha; ///< Its opacity, when the text gave one.
 };
 
-/// @brief Reads a hex colour, with or without its #.
+/// Reads a hex colour, with or without its #.
 /// @param text The text.
 /// @return The colour, or std::nullopt.
 [[nodiscard]] std::optional<Typed> parseHex(std::string_view text) {
@@ -86,7 +86,7 @@ struct Typed {
 	return Typed{detail::toRgb(*parsed), parsed->a};
 }
 
-/// @brief Reads a colour typed in a field.
+/// Reads a colour typed in a field.
 /// @param field Hex, Rgb, Hsl, Hsv or Oklch.
 /// @param text The text.
 /// @return The colour, or std::nullopt if the text isn't one in that form.
@@ -115,12 +115,12 @@ struct Typed {
 	return out;
 }
 
-/// @brief Widens an ASCII text.
+/// Widens an ASCII text.
 /// @param text The text.
 /// @return The same characters as UTF-32.
 [[nodiscard]] std::u32string widen(std::string_view text) { return {text.begin(), text.end()}; }
 
-/// @brief Whether two colours look the same (every component within half a byte step).
+/// Whether two colours look the same (every component within half a byte step).
 /// @param left One colour.
 /// @param right The other.
 /// @return Whether they match.
@@ -130,19 +130,19 @@ struct Typed {
 	       std::abs(left.b - right.b) < halfStep && std::abs(left.a - right.a) < halfStep;
 }
 
-/// @brief A colour as the picker holds it: its hue, saturation and value, and its alpha.
+/// A colour as the picker holds it: its hue, saturation and value, and its alpha.
 struct Shade {
 	color::Hsv hsv;     ///< The hue, saturation and value.
 	double alpha = 1.0; ///< The alpha.
 };
 
-/// @brief An arrow key as a direction.
+/// An arrow key as a direction.
 struct Arrow {
 	int dx = 0; ///< 1 right, -1 left.
 	int dy = 0; ///< 1 up, -1 down.
 };
 
-/// @brief The direction of an arrow key.
+/// The direction of an arrow key.
 /// @param key The key.
 /// @return Its direction; none for another key.
 [[nodiscard]] constexpr Arrow arrowOf(Key key) noexcept {
@@ -160,14 +160,14 @@ struct Arrow {
 	}
 }
 
-/// @brief Whether a key uses the swatch it is on.
+/// Whether a key uses the swatch it is on.
 /// @param key The key.
 /// @return true for Enter and Space.
 [[nodiscard]] constexpr bool usesSwatch(Key key) noexcept {
 	return key == Key::Enter || key == Key::KeypadEnter || key == Key::Space;
 }
 
-/// @brief The swatch an arrow key moves to in a grid of swatches.
+/// The swatch an arrow key moves to in a grid of swatches.
 /// @param at The swatch it is on.
 /// @param arrow The direction.
 /// @param perRow Swatches per row.
@@ -180,7 +180,7 @@ struct Arrow {
 	return static_cast<std::size_t>(moved);
 }
 
-/// @brief Moves a colour by an arrow key on a part: the square's axes, the wheel's angle and radius, or a strip.
+/// Moves a colour by an arrow key on a part: the square's axes, the wheel's angle and radius, or a strip.
 /// @param part The part the keyboard is on: Plane, Strip or Alpha.
 /// @param square Whether the picker shows a square (else a wheel).
 /// @param arrow The direction.
@@ -208,7 +208,7 @@ struct Arrow {
 	return shade;
 }
 
-/// @brief Where a point falls across a strip.
+/// Where a point falls across a strip.
 /// @param rect The strip.
 /// @param position The point.
 /// @return 0 at its left edge to 1 at its right, clamped; 0 for an empty strip.
@@ -216,7 +216,7 @@ struct Arrow {
 	return rect.width() > 0.0f ? std::clamp((position.x - rect.left) / rect.width(), 0.0f, 1.0f) : 0.0f;
 }
 
-/// @brief The colour a point on the square or the wheel picks.
+/// The colour a point on the square or the wheel picks.
 /// @param plane The square, or the wheel's bounding square.
 /// @param square Whether it is a square.
 /// @param position The point.
@@ -236,7 +236,7 @@ struct Arrow {
 	return hsv;
 }
 
-/// @brief The colour a point on a part picks.
+/// The colour a point on a part picks.
 /// @param part Plane, Strip or Alpha (another part picks nothing).
 /// @param square Whether the picker shows a square (else a wheel).
 /// @param rect The part's box.
@@ -252,7 +252,7 @@ struct Arrow {
 	return shade;
 }
 
-/// @brief The box of the part a pointer drags.
+/// The box of the part a pointer drags.
 /// @param part Plane, Strip or Alpha.
 /// @param plane The square or the wheel's box.
 /// @param strip The strip's box.
@@ -262,7 +262,7 @@ struct Arrow {
 	return part == ColorPicker::Part::Plane ? plane : part == ColorPicker::Part::Strip ? strip : alpha;
 }
 
-/// @brief The last of some boxes that holds a point.
+/// The last of some boxes that holds a point.
 /// @param count The boxes.
 /// @param point The point.
 /// @param boxOf A box by its index.

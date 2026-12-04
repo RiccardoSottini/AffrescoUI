@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the language's everyday functions (modules/lisp/reference/functions.md): the tests on numbers
+/// Unit tests for the language's everyday functions (modules/lisp/reference/functions.md): the tests on numbers
 /// and kinds, the sequence functions, the functions that take functions, the widened `map`, `mapcat`, `sort`,
 /// `sort-by`, `reduce` and `conj`, a keyword equal to the string of its text (decision D2) and a map's key kept as text
 /// (decision D3). Each name has its usual case, an edge and an error.
@@ -21,7 +21,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Evaluates a text in a new interpreter and prints the result.
+/// Evaluates a text in a new interpreter and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -29,7 +29,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief The error a text gives when it is evaluated in a new interpreter.
+/// The error a text gives when it is evaluated in a new interpreter.
 /// @param text The text.
 /// @return Its message, or "it ran".
 std::string errorOf(std::string_view text) {

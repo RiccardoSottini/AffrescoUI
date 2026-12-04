@@ -1,5 +1,5 @@
 /// @file
-/// @brief CanvasView: its content, the camera, laying out children through the camera, and painting.
+/// CanvasView: its content, the camera, laying out children through the camera, and painting.
 
 #include "canvas/CanvasViewInternals.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief How far a child is turned by its own transform.
+/// How far a child is turned by its own transform.
 /// @param child The child.
 /// @return The angle, in degrees clockwise.
 [[nodiscard]] float turnOf(const Panel& child) noexcept {

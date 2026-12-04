@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Reading a screen document the way an agent needs it, as the MCP server does (mcp/affrescoui_mcp/document.py
+/// Reading a screen document the way an agent needs it, as the MCP server does (mcp/affrescoui_mcp/document.py
 /// and guide.py): the outline, one node by address, a search, and the format guide one topic at a time.
 
 #include <affresco/core/Json.hpp>
@@ -12,7 +12,7 @@
 
 namespace affresco::intelligence {
 
-/// @brief The node tree, one line per node: its address ("#id"), type, text, bind, onClick, repeat and when, as the
+/// The node tree, one line per node: its address ("#id"), type, text, bind, onClick, repeat and when, as the
 /// MCP server's outline. The whole outline starts with the state's types, the models and the assets, when the screen
 /// declares them, then a program's definitions, one line each ("/program/<file>/<name> <form>"): what a revision
 /// changes, since what they build can't be edited.
@@ -23,7 +23,7 @@ namespace affresco::intelligence {
 /// @throws std::runtime_error If @p at names nothing.
 [[nodiscard]] std::string outline(const affresco::json& document, const std::string& at = {}, int depth = -1);
 
-/// @brief The outline an agent reads first, as the MCP server's outline_map: the whole outline when it is at most
+/// The outline an agent reads first, as the MCP server's outline_map: the whole outline when it is at most
 /// @p most characters, else a line saying how to read the rest, the state's types by name only, and the outline to
 /// the deepest depth from 1 that fits, or depth 0 with the components' trees on one line ("components: card +12").
 /// Nothing is lost: every node is inside a line's "+N", one outline() at its address away.
@@ -32,7 +32,7 @@ namespace affresco::intelligence {
 /// @return The outline, each line ending with a new line.
 [[nodiscard]] std::string outlineMap(const affresco::json& document, std::size_t most);
 
-/// @brief The value at "#id", "#id/rest" or a JSON Pointer, with what is deeper than @p depth levels replaced by
+/// The value at "#id", "#id/rest" or a JSON Pointer, with what is deeper than @p depth levels replaced by
 /// its children's addresses.
 /// @param document The screen document.
 /// @param at The address.
@@ -41,7 +41,7 @@ namespace affresco::intelligence {
 /// @throws std::runtime_error If it names nothing.
 [[nodiscard]] affresco::json nodeAt(const affresco::json& document, const std::string& at, int depth = -1);
 
-/// @brief The nodes matching every criterion given, one line each as in the outline, with the parent's address. A
+/// The nodes matching every criterion given, one line each as in the outline, with the parent's address. A
 /// program's definitions match too, by form (@p type "defn") and by anything in their text, when no property is asked.
 /// @param document The screen document.
 /// @param type A node type or component name, or "".
@@ -53,7 +53,7 @@ namespace affresco::intelligence {
 [[nodiscard]] std::string findNodes(const affresco::json& document, const std::string& type, const std::string& text,
                                     const std::string& property, const affresco::json& value, int limit = 20);
 
-/// @brief A part of the format guide (SCREEN_FORMAT.md), as the MCP server's format_guide: without a topic, its
+/// A part of the format guide (SCREEN_FORMAT.md), as the MCP server's format_guide: without a topic, its
 /// introduction and the topics' list; a topic (a heading, any case, or a word of one) gives that section, a "##" one
 /// naming its "###" topics when they would make it longer than 6,000 characters, and a section still longer comes in
 /// pages ("title (2)" and on); "all" gives the whole guide.
@@ -62,13 +62,13 @@ namespace affresco::intelligence {
 /// @return The part, or nullopt if no heading matches.
 [[nodiscard]] std::optional<std::string> formatGuide(const std::string& guide, const std::string& topic = {});
 
-/// @brief Reads the format guide a host ships: SCREEN_FORMAT.md in a folder (a release's assets) or beside it (the
+/// Reads the format guide a host ships: SCREEN_FORMAT.md in a folder (a release's assets) or beside it (the
 /// examples' folder of the source tree).
 /// @param folder The folder.
 /// @return Its text, or "" if it isn't found.
 [[nodiscard]] std::string readFormatGuide(const std::filesystem::path& folder);
 
-/// @brief Minified JSON, invalid UTF-8 replaced: what the model is sent.
+/// Minified JSON, invalid UTF-8 replaced: what the model is sent.
 /// @param value The value.
 /// @return The text.
 [[nodiscard]] std::string compact(const affresco::json& value);

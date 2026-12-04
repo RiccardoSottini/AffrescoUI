@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::DataLayer: the runtime's side of the data layer: the store the screen's records live in, kept in
+/// format::DataLayer: the runtime's side of the data layer: the store the screen's records live in, kept in
 /// step with the document's "models" as versions land, the `data` variable (each collection's records and each
 /// declared query's results), and who the write steps write as.
 
@@ -26,17 +26,17 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief Where the records lie among the places values read (places::data, Reads.hpp): `data.<collection>` and
+/// Where the records lie among the places values read (places::data, Reads.hpp): `data.<collection>` and
 /// `data.<query>` read "/~d/<name>" (collections and queries share data's keys), so a change of one collection's
 /// records marks its place, and a query's place is marked only when its results differ.
 inline constexpr std::string_view dataPlaces = places::data;
 
-/// @brief The place `data.<name>` reads: "/~d/<name>".
+/// The place `data.<name>` reads: "/~d/<name>".
 /// @param name A collection or a query.
 /// @return The place.
 [[nodiscard]] std::string dataPlace(std::string_view name);
 
-/// @brief The runtime's data layer.
+/// The runtime's data layer.
 ///
 /// The store is the host's (setStore(), a file per app) or, until it gives one, an in-memory store of the layer's
 /// own, so every screen has one. While a proposal is previewed, the screen reads and writes a copy of the store that
@@ -46,7 +46,7 @@ inline constexpr std::string_view dataPlaces = places::data;
 /// Invariants: main thread only; the `data` value stays valid until the next state or store change.
 class DataLayer {
 public:
-	/// @brief An in-memory store following the document's models.
+	/// An in-memory store following the document's models.
 	/// @param engine The runtime; outlives the layer.
 	/// @throws DocumentError If the document's models or seeds are invalid.
 	explicit DataLayer(Engine& engine);
@@ -56,93 +56,93 @@ public:
 	DataLayer(DataLayer&&) = delete;
 	DataLayer& operator=(DataLayer&&) = delete;
 
-	/// @brief Uses the host's store from now on (it then follows the document's models), or an own in-memory one.
+	/// Uses the host's store from now on (it then follows the document's models), or an own in-memory one.
 	/// @param store The store, which outlives the runtime or is replaced first; nullptr: an own in-memory store.
 	/// @param oldState A state an earlier version of the app kept on disk, for the models' importFrom (or nullptr).
 	/// @throws DocumentError If the store can't follow the models.
 	void setStore(data::Store* store, const json* oldState = nullptr);
 
-	/// @brief The store screens read and write now: the preview's copy while one is shown.
+	/// The store screens read and write now: the preview's copy while one is shown.
 	/// @return It.
 	[[nodiscard]] data::Store& store() noexcept;
 
-	/// @brief The store of main (never the preview's copy).
+	/// The store of main (never the preview's copy).
 	/// @return It.
 	[[nodiscard]] data::Store& mainStore() noexcept { return *store_; }
 
-	/// @brief A version landed: the store follows its models (main), or a copy does (a preview).
+	/// A version landed: the store follows its models (main), or a copy does (a preview).
 	/// @throws DocumentError To refuse the version: the records don't fit its models.
 	void documentChanged();
 
-	/// @brief The `data` variable: `{collection: [records], query: [records] or count}`.
+	/// The `data` variable: `{collection: [records], query: [records] or count}`.
 	/// @return It, built if the state or the store changed since.
 	[[nodiscard]] const json* variable();
 
-	/// @brief The places of the state the declared queries read (their "where", "limit", ...): when one changes,
+	/// The places of the state the declared queries read (their "where", "limit", ...): when one changes,
 	/// the queries are evaluated again at the start of the next update, and the places of those whose results
 	/// differ are marked.
 	/// @return They, as of the last variable().
 	[[nodiscard]] const ReadSet& queryReads() const noexcept { return queryReads_; }
 
-	/// @brief What agents see: each collection's version, fields and count, and the declared queries.
+	/// What agents see: each collection's version, fields and count, and the declared queries.
 	/// @return `{"collections": {...}, "queries": [...]}`.
 	[[nodiscard]] json outline() const;
 
-	/// @brief Who the write steps write as: while code by an author who isn't the person leads to them (a program's
+	/// Who the write steps write as: while code by an author who isn't the person leads to them (a program's
 	/// function, a peer's run, or what either scheduled), the first such author of the step authority; else what
 	/// setAuthor() set, "app" (the person using the app) unless the host says otherwise.
 	/// @return The author; valid while the steps that asked run.
 	[[nodiscard]] const std::string& author() const noexcept;
 
-	/// @brief Sets who the write steps write as when no other author's code leads to them (author()), e.g. an agent's
+	/// Sets who the write steps write as when no other author's code leads to them (author()), for example an agent's
 	/// name while the host runs its reviewed steps or a peer's run; the screen's data rules then apply to its writes.
 	/// @param author The author ("" for "app").
 	void setAuthor(std::string author) { author_ = author.empty() ? "app" : std::move(author); }
 
-	/// @brief Lets importCsv read files in a folder besides the screen's own.
+	/// Lets importCsv read files in a folder besides the screen's own.
 	/// @param directory The folder.
 	void allowDirectory(const std::filesystem::path& directory);
 
-	/// @brief A file an importCsv step names, if it may be read: inside the screen's folder or an allowed one.
+	/// A file an importCsv step names, if it may be read: inside the screen's folder or an allowed one.
 	/// @param file The path as written (relative).
 	/// @param where Its place, for errors.
 	/// @return The path to read.
 	/// @throws DocumentError If it lies outside them.
 	[[nodiscard]] std::filesystem::path allowedFile(const std::string& file, const std::string& where) const;
 
-	/// @brief Refuses a write the screen's data rules don't let the author make (`/data/<collection>`).
+	/// Refuses a write the screen's data rules don't let the author make (`/data/<collection>`).
 	/// @param collection The collection written.
 	/// @param where Its place, for errors.
 	/// @throws data::DataError "denied", with the rule.
 	void checkWrite(const std::string& collection, const std::string& where) const;
 
-	/// @brief Groups the writes of the event running into one step of the store's undo, until the event has been
+	/// Groups the writes of the event running into one step of the store's undo, until the event has been
 	/// delivered (a deferred task of the window ends the group). Without a window each write step is its own step.
 	void groupEvent();
-	/// @brief Ends the event's group: what follows is a step of undo of its own (an all-or-nothing write, which may
+	/// Ends the event's group: what follows is a step of undo of its own (an all-or-nothing write, which may
 	/// undo itself).
 	void endGroup() noexcept { eventBatch_.reset(); }
 
-	/// @brief Evaluates an expression for the store (migrations, imports, CSV conversions).
+	/// Evaluates an expression for the store (migrations, imports, CSV conversions).
 	/// @param expression The expression.
 	/// @param variables Its variables.
 	/// @return Its value.
 	[[nodiscard]] static json evaluate(const std::string& expression, const json& variables);
 
 private:
-	/// @brief The declared queries as a reader of the state (queriesOrder): what their declarations read.
+	/// The declared queries as a reader of the state (queriesOrder): what their declarations read.
 	class Queries final : public Reader {
 	public:
-		/// @brief The queries of a layer.
+		/// The queries of a layer.
 		/// @param layer The layer; outlives it.
 		explicit Queries(DataLayer& layer) noexcept : layer_(layer) {}
-		/// @brief A place a declaration read changed, or records did: the queries are brought up to date.
+		/// A place a declaration read changed, or records did: the queries are brought up to date.
 		/// @param changes The update's changes.
 		void update(const StateChanges& changes) override;
-		/// @brief After the computed values settle, before they are evaluated (queriesOrder).
+		/// After the computed values settle, before they are evaluated (queriesOrder).
 		/// @return queriesOrder.
 		[[nodiscard]] std::uint64_t order() const noexcept override;
-		/// @brief "queries".
+		/// "queries".
 		/// @return The name.
 		[[nodiscard]] std::string name() const override { return "queries"; }
 
@@ -150,15 +150,15 @@ private:
 		DataLayer& layer_; ///< The layer.
 	};
 
-	/// @brief The store says records changed: their collection's place is marked, and it is read again when next read.
+	/// The store says records changed: their collection's place is marked, and it is read again when next read.
 	/// @param collection The collection ("": any of them).
 	void recordsChanged(const std::string& collection);
-	/// @brief Reads again the collections the store changed since, and runs the queries whose collection changed or
+	/// Reads again the collections the store changed since, and runs the queries whose collection changed or
 	/// whose declaration evaluates differently; the places of results that differ are marked.
 	/// @param rebuilt Every collection was read again: nothing is marked (the update is full).
 	/// @param changed The collections read again.
 	void runQueries(bool rebuilt, const std::set<std::string, std::less<>>& changed);
-	/// @brief Brings a collection's or a query's results in value_ up to date: record by record
+	/// Brings a collection's or a query's results in value_ up to date: record by record
 	/// (data::Store::refresh()) when they were read before, else read whole; an error is reported and the results are
 	/// empty.
 	/// @param name Its name in value_.
@@ -166,7 +166,7 @@ private:
 	/// @param where Its place, for errors.
 	/// @return Whether the results differ from what value_ held.
 	bool bringUpToDate(const std::string& name, const json& query, const std::string& where);
-	/// @brief Runs one query if its collection changed or its declaration evaluates differently, and marks its results'
+	/// Runs one query if its collection changed or its declaration evaluates differently, and marks its results'
 	/// place if they differ; an error is reported and the query is left as it was.
 	/// @param name The query.
 	/// @param declaration Its declaration.
@@ -174,19 +174,19 @@ private:
 	/// @param changed The collections read again.
 	void runQuery(const std::string& name, const json& declaration, bool rebuilt,
 	              const std::set<std::string, std::less<>>& changed);
-	/// @brief Marks the place of a collection's records or of a query's results, for what reads them.
+	/// Marks the place of a collection's records or of a query's results, for what reads them.
 	/// @param name The collection or query.
 	void markChanged(std::string_view name);
-	/// @brief Refuses a write the screen's data rules don't let one author make (checkWrite()).
+	/// Refuses a write the screen's data rules don't let one author make (checkWrite()).
 	/// @param writer The author.
 	/// @param collection The collection written.
 	/// @param where Its place, for errors.
 	/// @throws data::DataError "denied", with the rule.
 	void checkWriteAs(const std::string& writer, const std::string& collection, const std::string& where) const;
-	/// @brief Connects to a store's changes, which ask for an update.
+	/// Connects to a store's changes, which ask for an update.
 	/// @param store The store.
 	void watch(data::Store& store);
-	/// @brief Follows the document's models with the store of main, or with the preview's copy.
+	/// Follows the document's models with the store of main, or with the preview's copy.
 	void follow();
 
 	Engine& engine_;                                          ///< The runtime.

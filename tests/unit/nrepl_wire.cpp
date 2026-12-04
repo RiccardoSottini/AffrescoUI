@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of the editor server's wire (modules/net/src/nrepl/EditorConnection.hpp), over real loopback
+/// Unit tests of the editor server's wire (modules/net/src/nrepl/EditorConnection.hpp), over real loopback
 /// TCP with a peer that records what it receives: framing, the limits that close a connection, the connection cap,
 /// a client that never reads, and shutting down with connections open.
 
@@ -25,30 +25,30 @@ using namespace std::chrono_literals;
 
 namespace {
 
-/// @brief What one connection's peer saw.
+/// What one connection's peer saw.
 struct Record {
 	std::vector<bencode::Value> messages; ///< Every message received, in order.
 	int closed = 0;                       ///< How many times closed() was called.
 	EditorLink* link = nullptr;           ///< Where the peer's answers go.
 };
 
-/// @brief A peer that records what it receives.
+/// A peer that records what it receives.
 class RecordingPeer final : public EditorPeer {
 public:
-	/// @brief Records into a record. @param record It; outlives the peer.
+	/// Records into a record. @param record It; outlives the peer.
 	explicit RecordingPeer(Record& record) : record_(record) {}
-	/// @brief Keeps a message. @param message It.
+	/// Keeps a message. @param message It.
 	void receive(const bencode::Value& message) override { record_.messages.push_back(message); }
-	/// @brief Counts the close.
+	/// Counts the close.
 	void closed() override { ++record_.closed; }
 
 private:
 	Record& record_; ///< See the constructor.
 };
 
-/// @brief A listener on 127.0.0.1 whose connections record what they receive, and the main thread that runs them.
+/// A listener on 127.0.0.1 whose connections record what they receive, and the main thread that runs them.
 struct Wire {
-	/// @brief Listens. @param givenOptions The limits.
+	/// Listens. @param givenOptions The limits.
 	explicit Wire(EditorServerOptions givenOptions = {}) : options(std::move(givenOptions)) {
 		listener = std::make_unique<EditorListener>(executor, options, [this](EditorLink& link) {
 			Record& record = records.emplace_back();
@@ -57,7 +57,7 @@ struct Wire {
 		});
 	}
 
-	/// @brief Connects a client. @return It.
+	/// Connects a client. @return It.
 	[[nodiscard]] std::unique_ptr<tcp::Connection> connect() const {
 		auto client = tcp::Connection::open("127.0.0.1", listener->port());
 		REQUIRE(client != nullptr);
@@ -70,14 +70,14 @@ struct Wire {
 	std::unique_ptr<EditorListener> listener; ///< The wire under test (destroyed before the records).
 };
 
-/// @brief How long a wait the wire must not make may take, at most: half the shortest one it could make (a write may
+/// How long a wait the wire must not make may take, at most: half the shortest one it could make (a write may
 /// wait 10 s, a read 60 s). A loaded or instrumented machine is still far within it, and a wait still far beyond it.
 constexpr auto promptly = 5s;
 
-/// @brief Sends bytes from a client. @param client It. @param bytes They.
+/// Sends bytes from a client. @param client It. @param bytes They.
 void send(tcp::Connection& client, std::string_view bytes) { REQUIRE(client.send(bytes, 5s)); }
 
-/// @brief Reads from a client until the server closes it. @param client It. @return Whether it closed within 5 s.
+/// Reads from a client until the server closes it. @param client It. @return Whether it closed within 5 s.
 bool closedByServer(tcp::Connection& client) {
 	const auto deadline = std::chrono::steady_clock::now() + 5s;
 	std::string ignored;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief WebSocket frames, the handshake's keys, SHA-1, base64 and the UTF-8 check.
+/// WebSocket frames, the handshake's keys, SHA-1, base64 and the UTF-8 check.
 
 #include "websocket/WebSocketFrames.hpp"
 
@@ -10,10 +10,10 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief The GUID RFC 6455 appends to the client's key.
+/// The GUID RFC 6455 appends to the client's key.
 constexpr std::string_view handshakeGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-/// @brief A frame's header, once enough bytes are held.
+/// A frame's header, once enough bytes are held.
 struct FrameHeader {
 	bool final = false;                  ///< FIN.
 	std::uint8_t reserved = 0;           ///< RSV1-3.
@@ -24,7 +24,7 @@ struct FrameHeader {
 	std::size_t size = 0;                ///< The header's own length.
 };
 
-/// @brief Reads a frame's header.
+/// Reads a frame's header.
 /// @param bytes The bytes held.
 /// @return It, or nullopt until enough bytes are held.
 std::optional<FrameHeader> readHeader(std::string_view bytes) noexcept {
@@ -49,17 +49,17 @@ std::optional<FrameHeader> readHeader(std::string_view bytes) noexcept {
 	return header;
 }
 
-/// @brief Whether an opcode is one RFC 6455 defines.
+/// Whether an opcode is one RFC 6455 defines.
 /// @param opcode The opcode.
 bool isKnown(std::uint8_t opcode) noexcept { return opcode <= 0x2 || (opcode >= 0x8 && opcode <= 0xa); }
 
-/// @brief Why a frame is refused from its header alone.
+/// Why a frame is refused from its header alone.
 struct Refusal {
 	std::uint16_t code; ///< The close code to send.
 	const char* reason; ///< Why.
 };
 
-/// @brief Checks a frame's header before its payload is read.
+/// Checks a frame's header before its payload is read.
 /// @param header The header.
 /// @param expectMasked Whether frames must be masked (from a client) or must not be (from a server).
 /// @param room How many more bytes the message being read may take.
@@ -75,7 +75,7 @@ std::optional<Refusal> checkHeader(const FrameHeader& header, bool expectMasked,
 	return std::nullopt;
 }
 
-/// @brief Unmasks a payload in place.
+/// Unmasks a payload in place.
 /// @param payload The payload.
 /// @param mask The masking key.
 void unmask(std::string& payload, const std::array<std::uint8_t, 4>& mask) noexcept {
@@ -83,7 +83,7 @@ void unmask(std::string& payload, const std::array<std::uint8_t, 4>& mask) noexc
 		payload[i] = static_cast<char>(static_cast<std::uint8_t>(payload[i]) ^ mask[i % 4]);
 }
 
-/// @brief SHA-1's function of a round.
+/// SHA-1's function of a round.
 /// @param round The round, 0 to 79.
 /// @param b The state's second word.
 /// @param c Its third.
@@ -94,7 +94,7 @@ constexpr std::uint32_t roundFunction(std::size_t round, std::uint32_t b, std::u
 	return b ^ c ^ d;
 }
 
-/// @brief Mixes one 64-byte block into SHA-1's state.
+/// Mixes one 64-byte block into SHA-1's state.
 /// @param state The state.
 /// @param block The block.
 void compress(std::array<std::uint32_t, 5>& state, std::string_view block) noexcept {
@@ -120,7 +120,7 @@ void compress(std::array<std::uint32_t, 5>& state, std::string_view block) noexc
 	state[4] += e;
 }
 
-/// @brief The length of a UTF-8 sequence from its first byte, and the smallest code point it may encode.
+/// The length of a UTF-8 sequence from its first byte, and the smallest code point it may encode.
 /// @param lead The first byte.
 /// @param minimum Receives the smallest code point.
 /// @return 1 to 4, or 0 for a byte that can't start one.

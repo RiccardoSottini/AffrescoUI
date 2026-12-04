@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Client: the net module's Network, over libcurl. HTTP(S) requests, server-sent events and newline-delimited
+/// Client: the net module's Network, over libcurl. HTTP(S) requests, server-sent events and newline-delimited
 /// streams on one worker thread, WebSocket connections on a thread each, every outcome posted to the main thread.
 
 #include "affresco/core/Executor.hpp"
@@ -18,9 +18,9 @@ namespace affresco::net {
 
 class Worker;
 
-/// @brief How a Client connects.
+/// How a Client connects.
 struct ClientOptions {
-	/// @brief The proxy, e.g. "http://proxy.example.com:3128": nullopt follows the environment (HTTPS_PROXY, NO_PROXY,
+	/// The proxy, for example "http://proxy.example.com:3128": nullopt follows the environment (HTTPS_PROXY, NO_PROXY,
 	/// as curl reads them), "" uses none.
 	std::optional<std::string> proxy;
 	std::string caFile{};              ///< A PEM file of extra certificate authorities, or empty for the system's.
@@ -30,7 +30,7 @@ struct ClientOptions {
 	std::size_t maxUndelivered = 4096; ///< Stream events or messages posted and not yet handled; more fail "tooLarge".
 };
 
-/// @brief The Network of the net module.
+/// The Network of the net module.
 ///
 /// Every request is checked on the calling thread before anything is sent: the method, the URL against the host's
 /// allowlist (https and wss anywhere allowed, http and ws on the loopback only), and the headers (no line breaks, no
@@ -41,11 +41,11 @@ struct ClientOptions {
 /// The Executor must outlive the Client. A Transfer or WebSocket may outlive it: it then does nothing.
 class Client final : public network::Network {
 public:
-	/// @brief Starts the worker thread.
+	/// Starts the worker thread.
 	/// @param executor Runs the handlers on the main thread.
 	/// @param options How to connect.
 	explicit Client(Executor& executor, ClientOptions options = {});
-	/// @brief Cancels every request (no handler is called) and stops the worker.
+	/// Cancels every request (no handler is called) and stops the worker.
 	~Client() override;
 	Client(const Client&) = delete;
 	Client& operator=(const Client&) = delete;
@@ -69,7 +69,7 @@ private:
 	std::shared_ptr<Worker> worker_; ///< The HTTP worker; transfers hold it weakly.
 };
 
-/// @brief Checks the headers a caller adds: names that are HTTP tokens, values without CR, LF or NUL, at most 100 of
+/// Checks the headers a caller adds: names that are HTTP tokens, values without CR, LF or NUL, at most 100 of
 /// them and 64 KiB in all, and none of the headers the transport sets (Host, Content-Length, Transfer-Encoding,
 /// Connection, Upgrade, Expect, TE, Trailer, Proxy-*, Sec-WebSocket-*).
 /// @param headers The headers.

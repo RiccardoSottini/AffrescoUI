@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::ComposedVersions: a document's version control as the runtime sees it, with the enabled features
+/// format::ComposedVersions: a document's version control as the runtime sees it, with the enabled features
 /// merged in (Composition.hpp).
 
 #include "affresco/core/VersionControl.hpp"
@@ -12,18 +12,18 @@
 
 namespace affresco::format {
 
-/// @brief Version control whose document is the composed screen: everything else is the inner one's.
+/// Version control whose document is the composed screen: everything else is the inner one's.
 ///
 /// History, diffs and reviews stay on the document as written, each feature whole in its record; the runtime builds
 /// what document() returns. When the document changes, the live state gains the state of each feature just enabled
 /// and loses that of each one disabled or removed, then the observer is told.
 class ComposedVersions final : public VersionControl, private VersionObserver {
 public:
-	/// @brief Wraps a version control.
+	/// Wraps a version control.
 	/// @param inner The version control, which must outlive this.
 	explicit ComposedVersions(VersionControl& inner);
 
-	/// @brief Stops observing the inner version control.
+	/// Stops observing the inner version control.
 	~ComposedVersions() override;
 
 	ComposedVersions(const ComposedVersions&) = delete;            ///< Not copyable.
@@ -31,17 +31,17 @@ public:
 
 	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
-	/// @brief The composed screen, or the inner document when it has nothing to compose.
+	/// The composed screen, or the inner document when it has nothing to compose.
 	[[nodiscard]] const json& document() const override;
-	/// @brief The document as versioned.
+	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
-	/// @brief Who last wrote each definition.
+	/// Who last wrote each definition.
 	/// @return The inner one's.
 	[[nodiscard]] json programAuthors() const override { return inner_.programAuthors(); }
 	/// @copydoc affresco::VersionControl::state()
 	[[nodiscard]] json& state() override { return inner_.state(); }
-	/// @brief The features the composition merged: those whose program runs (lisp::effectiveProgram()).
+	/// The features the composition merged: those whose program runs (lisp::effectiveProgram()).
 	/// @return Their names.
 	[[nodiscard]] const std::vector<std::string>& mergedFeatures() const noexcept { return merged_; }
 	/// @copydoc affresco::VersionControl::state() const
@@ -141,18 +141,18 @@ public:
 	[[nodiscard]] json coordination() const override { return inner_.coordination(); }
 
 private:
-	/// @brief Recomposes the screen and brings the live state in line with the features, then tells the observer.
+	/// Recomposes the screen and brings the live state in line with the features, then tells the observer.
 	void documentChanged() override;
-	/// @brief As documentChanged(), passing on what changed: as it is when nothing is composed, or only the state
+	/// As documentChanged(), passing on what changed: as it is when nothing is composed, or only the state
 	/// changed (the composed screen is then kept, the same object); everything when composing, since a place of the
 	/// document as written isn't one of the composed screen. The screen of before lives until the observer returns.
 	/// @param change What the inner version control says changed.
 	void documentChangedWith(const DocumentChange& change) override;
-	/// @brief Tells the observer.
+	/// Tells the observer.
 	void proposalsChanged() override;
-	/// @brief Recomposes the screen from the inner document.
+	/// Recomposes the screen from the inner document.
 	void recompose();
-	/// @brief Gives the live state each enabled feature's state it lacks, and drops that of features gone.
+	/// Gives the live state each enabled feature's state it lacks, and drops that of features gone.
 	/// @return The places of the state it changed.
 	std::vector<std::string> syncState();
 

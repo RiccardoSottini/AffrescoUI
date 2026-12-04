@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the language's everyday forms (modules/lisp/reference/forms.md, src/PreludeForms.cpp): each
+/// Unit tests for the language's everyday forms (modules/lisp/reference/forms.md, src/PreludeForms.cpp): each
 /// macro's usual case, its edges, its error, its expansion, the guard on the words it writes, the bindings they lower
 /// to, and the limits a long form meets.
 
@@ -25,7 +25,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Evaluates a text in a new interpreter and prints the result.
+/// Evaluates a text in a new interpreter and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -33,7 +33,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief The error a text gives when it is evaluated in a new interpreter.
+/// The error a text gives when it is evaluated in a new interpreter.
 /// @param text The text.
 /// @return The error, or nothing when it ran.
 std::optional<lisp::LispError> failureOf(std::string_view text) {
@@ -46,7 +46,7 @@ std::optional<lisp::LispError> failureOf(std::string_view text) {
 	return std::nullopt;
 }
 
-/// @brief The message of the error a text gives when it is evaluated in a new interpreter.
+/// The message of the error a text gives when it is evaluated in a new interpreter.
 /// @param text The text.
 /// @return Its message, or "it ran".
 std::string errorOf(std::string_view text) {
@@ -54,7 +54,7 @@ std::string errorOf(std::string_view text) {
 	return error ? error->message() : "it ran";
 }
 
-/// @brief What a macro's call expands to, once, its gensyms numbered from 1.
+/// What a macro's call expands to, once, its gensyms numbered from 1.
 /// @param text The call, `(name argument...)`.
 /// @return The expansion, printed.
 std::string expansionOf(std::string_view text) {
@@ -70,7 +70,7 @@ std::string expansionOf(std::string_view text) {
 	return interpreter.print(machine.expand(machine.global(form.at(0).text()), arguments, form.place()));
 }
 
-/// @brief What a binding's form builds: `(defscreen main (node :x ~form))`'s `x`.
+/// What a binding's form builds: `(defscreen main (node :x ~form))`'s `x`.
 /// @param form The form.
 /// @return The value.
 json binding(const std::string& form) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui strings report` and `strings check`: what a screen still writes in place, and what its language
+/// `affrescoui strings report` and `strings check`: what a screen still writes in place, and what its language
 /// files hold, miss, and keep that nothing reads.
 
 #include "Strings.hpp"
@@ -16,13 +16,13 @@ namespace affresco::cli::strings {
 
 namespace {
 
-/// @brief Which keys a value's expressions name, through every string in it.
+/// Which keys a value's expressions name, through every string in it.
 struct KeysRead {
 	std::set<std::string, std::less<>> exact;    ///< `t('a.b')`.
 	std::set<std::string, std::less<>> prefixes; ///< `t('a.' + x)`.
 	bool computed = false;                       ///< `t(x)`: any key may be read.
 
-	/// @brief Reads a value.
+	/// Reads a value.
 	/// @param value The value.
 	void read(const json& value) {
 		if(value.is_string()) readText(value.get_ref<const std::string&>());
@@ -30,14 +30,14 @@ struct KeysRead {
 			for(const json& member : value) read(member);
 	}
 
-	/// @brief Reads a text.
+	/// Reads a text.
 	/// @param text The text.
 	void readText(std::string_view text) {
 		for(std::size_t at = text.find("t("); at != std::string_view::npos; at = text.find("t(", at + 2))
 			if(!endsAWord(text, at)) readCall(text, at + 2);
 	}
 
-	/// @brief Tells whether a `t(` is the end of a longer name (`at(`, `x.t(`), so no call of `t`.
+	/// Tells whether a `t(` is the end of a longer name (`at(`, `x.t(`), so no call of `t`.
 	/// @param text The text.
 	/// @param at Where the `t` is.
 	/// @return true if it is.
@@ -46,7 +46,7 @@ struct KeysRead {
 		                  text[at - 1] == '.');
 	}
 
-	/// @brief Reads a call of `t`: a key in quotes, then `,` or `)` for the key itself, or more for a prefix; anything
+	/// Reads a call of `t`: a key in quotes, then `,` or `)` for the key itself, or more for a prefix; anything
 	/// else computes the key.
 	/// @param text The text.
 	/// @param from Just after the call's `(`.
@@ -64,7 +64,7 @@ struct KeysRead {
 		else prefixes.insert(key);
 	}
 
-	/// @brief Whether a key is read.
+	/// Whether a key is read.
 	/// @param key The key.
 	/// @return Whether it is.
 	[[nodiscard]] bool has(const std::string& key) const {
@@ -73,10 +73,10 @@ struct KeysRead {
 	}
 };
 
-/// @brief The text written in place in a screen, each with the file it is in.
+/// The text written in place in a screen, each with the file it is in.
 using Literals = std::vector<std::pair<const OwnFile*, format::LiteralText>>;
 
-/// @brief What's written in place in a screen: in each of its files, then in what its program builds.
+/// What's written in place in a screen: in each of its files, then in what its program builds.
 /// @param app The screen.
 /// @return The text found, with the file it is in.
 Literals literalsWithProgram(const App& app) {
@@ -88,7 +88,7 @@ Literals literalsWithProgram(const App& app) {
 	return literals;
 }
 
-/// @brief Prints the report as one JSON object.
+/// Prints the report as one JSON object.
 /// @param app The screen.
 /// @param literals What's written in place.
 /// @param coverage What the language files hold and miss.
@@ -110,7 +110,7 @@ void printJson(const App& app, const Literals& literals, const Coverage& coverag
 	          << '\n';
 }
 
-/// @brief Prints the report as lines of text.
+/// Prints the report as lines of text.
 /// @param app The screen.
 /// @param literals What's written in place.
 /// @param coverage What the language files hold and miss.

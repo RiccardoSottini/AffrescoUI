@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::ReadSet and format::StateChanges: places read and places changed, and when they meet.
+/// format::ReadSet and format::StateChanges: places read and places changed, and when they meet.
 
 #include "Reads.hpp"
 
@@ -9,7 +9,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Takes the next key off a JSON Pointer.
+/// Takes the next key off a JSON Pointer.
 /// @param pointer The pointer, "/key..."; loses its first key.
 /// @return The key.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr starts at 0, so it doesn't throw
@@ -21,14 +21,14 @@ std::string_view nextKey(std::string_view& pointer) noexcept {
 	return key;
 }
 
-/// @brief The number of keys of a place.
+/// The number of keys of a place.
 /// @param pointer The place, as a JSON Pointer.
 /// @return Its keys.
 std::size_t keysOf(std::string_view pointer) noexcept {
 	return static_cast<std::size_t>(std::ranges::count(pointer, '/'));
 }
 
-/// @brief Two places with as many keys that differ in one, merged with anyKey there.
+/// Two places with as many keys that differ in one, merged with anyKey there.
 /// @param a A place.
 /// @param b Another.
 /// @return The merged place, or empty if they differ in more or fewer keys than one.
@@ -50,7 +50,7 @@ std::string merged(std::string_view a, std::string_view b) {
 	return differ == 1 ? result : std::string();
 }
 
-/// @brief The common place of two places, cut after a whole key.
+/// The common place of two places, cut after a whole key.
 /// @param a A place.
 /// @param b Another.
 /// @return The longest place that contains both ("" when they share no key).

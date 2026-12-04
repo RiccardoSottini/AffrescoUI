@@ -1,5 +1,5 @@
 /// @file
-/// @brief The syntax engine (affresco/services/Syntax.hpp, modules/services/src/syntax/): each grammar's highlights,
+/// The syntax engine (affresco/services/Syntax.hpp, modules/services/src/syntax/): each grammar's highlights,
 /// folds and brackets; a text kept in step with its edits, highlighted as a fresh parse would and changed only where
 /// the edits reach; its limits; and the `syntax` provider.
 
@@ -23,12 +23,12 @@ using services::SyntaxSpan;
 
 namespace {
 
-/// @brief A text and its document, edited together.
+/// A text and its document, edited together.
 struct Text {
 	std::string bytes;                        ///< The text.
 	std::unique_ptr<SyntaxDocument> document; ///< Its document.
 
-	/// @brief A text in a language, parsed.
+	/// A text in a language, parsed.
 	/// @param language The language.
 	/// @param text The text.
 	Text(std::string_view language, std::string text)
@@ -37,12 +37,12 @@ struct Text {
 		REQUIRE(document->parse(reader(), bytes.size()) == services::SyntaxParse::Parsed);
 	}
 
-	/// @brief A reader of the text, from an offset to its end.
+	/// A reader of the text, from an offset to its end.
 	[[nodiscard]] services::SyntaxReader reader() const {
 		return [this](std::size_t byte, SyntaxPoint) { return std::string_view(bytes).substr(byte); };
 	}
 
-	/// @brief The point of an offset.
+	/// The point of an offset.
 	/// @param byte The offset.
 	[[nodiscard]] SyntaxPoint pointOf(std::size_t byte) const {
 		SyntaxPoint at;
@@ -51,7 +51,7 @@ struct Text {
 		return at;
 	}
 
-	/// @brief Replaces bytes, tells the document and parses again.
+	/// Replaces bytes, tells the document and parses again.
 	/// @param offset Where.
 	/// @param removed How many bytes go.
 	/// @param inserted What comes in.
@@ -70,17 +70,17 @@ struct Text {
 		REQUIRE(document->parse(reader(), bytes.size(), changed) == services::SyntaxParse::Parsed);
 	}
 
-	/// @brief The number of lines.
+	/// The number of lines.
 	[[nodiscard]] std::uint32_t rows() const { return static_cast<std::uint32_t>(std::ranges::count(bytes, '\n')) + 1; }
 
-	/// @brief Every line's runs.
+	/// Every line's runs.
 	[[nodiscard]] std::vector<SyntaxSpan> spans() const {
 		std::vector<SyntaxSpan> out;
 		CHECK(document->highlight(reader(), 0, rows() - 1, out));
 		return out;
 	}
 
-	/// @brief The style names of the runs covering a byte of a line, outer first.
+	/// The style names of the runs covering a byte of a line, outer first.
 	/// @param row The line.
 	/// @param column The byte.
 	[[nodiscard]] std::vector<std::string> stylesAt(std::uint32_t row, std::uint32_t column) const {
@@ -92,7 +92,7 @@ struct Text {
 		return names;
 	}
 
-	/// @brief The innermost style at a byte of a line ("" if none).
+	/// The innermost style at a byte of a line ("" if none).
 	/// @param row The line.
 	/// @param column The byte.
 	[[nodiscard]] std::string styleAt(std::uint32_t row, std::uint32_t column) const {
@@ -101,7 +101,7 @@ struct Text {
 	}
 };
 
-/// @brief Whether two lists of runs are the same, run by run.
+/// Whether two lists of runs are the same, run by run.
 /// @param a One.
 /// @param b The other.
 bool sameSpans(const std::vector<SyntaxSpan>& a, const std::vector<SyntaxSpan>& b) {
@@ -110,7 +110,7 @@ bool sameSpans(const std::vector<SyntaxSpan>& a, const std::vector<SyntaxSpan>& 
 	});
 }
 
-/// @brief The runs of one line.
+/// The runs of one line.
 /// @param spans All runs.
 /// @param row The line.
 std::vector<SyntaxSpan> spansOf(const std::vector<SyntaxSpan>& spans, std::uint32_t row) {
@@ -120,7 +120,7 @@ std::vector<SyntaxSpan> spansOf(const std::vector<SyntaxSpan>& spans, std::uint3
 	return out;
 }
 
-/// @brief A short C++ file: an include, comments, a namespace, a struct, a function with a loop and a string.
+/// A short C++ file: an include, comments, a namespace, a struct, a function with a loop and a string.
 const std::string cppSample = R"(#include <vector>
 // A comment
 namespace demo {
@@ -139,7 +139,7 @@ const char* name = "demo";
 } // namespace demo
 )";
 
-/// @brief A short Python file: an import, a class with a method, strings, None and a number.
+/// A short Python file: an import, a class with a method, strings, None and a number.
 const std::string pythonSample = R"(import os
 
 class Greeter:

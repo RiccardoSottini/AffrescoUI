@@ -1,5 +1,5 @@
 /// @file
-/// @brief FrameReader and frameMessage(): Content-Length and line framing, with every frame bounded.
+/// FrameReader and frameMessage(): Content-Length and line framing, with every frame bounded.
 
 #include "rpc/Framing.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Compares ASCII text without case.
+/// Compares ASCII text without case.
 /// @param left One text.
 /// @param right The other.
 /// @return Whether they are equal, ignoring case.
@@ -21,7 +21,7 @@ bool sameWord(std::string_view left, std::string_view right) noexcept {
 	});
 }
 
-/// @brief Removes spaces and tabs at both ends.
+/// Removes spaces and tabs at both ends.
 /// @param text The text.
 /// @return It, trimmed.
 std::string_view trim(std::string_view text) noexcept {
@@ -30,7 +30,7 @@ std::string_view trim(std::string_view text) noexcept {
 	return text;
 }
 
-/// @brief Reads a decimal length.
+/// Reads a decimal length.
 /// @param text Its digits.
 /// @param maximum The largest allowed.
 /// @return The length.

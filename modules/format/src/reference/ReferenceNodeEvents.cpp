@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::nodeEventKeys(): the reference of the events, the form's and the carousel's keys, and the keys no
+/// format::nodeEventKeys(): the reference of the events, the form's and the carousel's keys, and the keys no
 /// table lists.
 ///
 /// Part of nodeKeys() (ReferenceNodes.cpp), which puts it last.
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys, in the order of the tables.
+/// The keys, in the order of the tables.
 constexpr auto eventTable = std::to_array<KeyReference>({
     {"onClick", "handler", "Left click, two clicks on the same node, right click (or Shift+F10 or the Menu key on the focused node; "
      "`event.data` is the item under the pointer that a drag would carry, as a tab's `{ \"id\", \"index\" }` or a "

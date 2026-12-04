@@ -1,5 +1,5 @@
 /// @file
-/// @brief Packages' format (README.md here): a package read and checked whole, written back, the base it was made
+/// Packages' format (README.md here): a package read and checked whole, written back, the base it was made
 /// from, the tree of a source document, and the first summary the person reviews.
 
 #include "affresco/format/Package.hpp"
@@ -25,31 +25,31 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys a package may have.
+/// The keys a package may have.
 constexpr auto packageKeys =
     std::to_array<std::string_view>({"$schema", "format", "version", "kind", "name", "release", "description", "author",
 	                                 "license", "engine", "base", "document", "state", "assets", "proof", "signature"});
-/// @brief The keys a package's base may have.
+/// The keys a package's base may have.
 constexpr auto baseKeys =
     std::to_array<std::string_view>({"app", "name", "release", "notation", "tree", "delta", "files"});
-/// @brief The most operations in a base's delta, as in a revision.
+/// The most operations in a base's delta, as in a revision.
 constexpr std::size_t maxDeltaOperations = 100000;
-/// @brief The longest path of an operation in a base's delta.
+/// The longest path of an operation in a base's delta.
 constexpr std::size_t maxDeltaPath = 4096;
 /// @var maxStateKey
-/// @brief The longest state key a package adds, in bytes.
+/// The longest state key a package adds, in bytes.
 
-/// @brief The most state keys a package adds.
+/// The most state keys a package adds.
 constexpr std::size_t maxStateKeys = 10000, maxStateKey = 256;
 /// @var maxSchemaLength
-/// @brief The longest `$schema`.
+/// The longest `$schema`.
 
-/// @brief The longest licence.
+/// The longest licence.
 constexpr std::size_t maxLicenseLength = 64, maxSchemaLength = 1024;
-/// @brief The most scenarios in a package's proof.
+/// The most scenarios in a package's proof.
 constexpr std::size_t maxProofScenarios = 1000;
 
-/// @brief Refuses a package.
+/// Refuses a package.
 /// @param place Where in it ("base.files.seed/tasks.csv").
 /// @param problem What is wrong.
 /// @throws DocumentError Always.
@@ -57,7 +57,7 @@ constexpr std::size_t maxProofScenarios = 1000;
 	throw DocumentError("AffrescoUI package: " + place + ": " + problem);
 }
 
-/// @brief The number of characters (code points) of UTF-8 text.
+/// The number of characters (code points) of UTF-8 text.
 /// @param text The text.
 /// @return Them.
 std::size_t characters(std::string_view text) {
@@ -65,7 +65,7 @@ std::size_t characters(std::string_view text) {
 	    std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0U) != 0x80U; }));
 }
 
-/// @brief Refuses a key an object may not have, by name.
+/// Refuses a key an object may not have, by name.
 /// @param object The object.
 /// @param keys The keys it may have.
 /// @param place Its place, "" for the package.
@@ -77,7 +77,7 @@ void onlyKeys(const json& object, std::span<const std::string_view> keys, const 
 			       "not a key of a package (" + std::string(place.empty() ? "a package" : place) + " has no such key)");
 }
 
-/// @brief A text member of an object.
+/// A text member of an object.
 /// @param object The object.
 /// @param key The member.
 /// @param place The member's place.
@@ -99,7 +99,7 @@ std::string textOf(const json& object, std::string_view key, const std::string& 
 	return text;
 }
 
-/// @brief Whether text is a release: three numbers of 1 to 9 digits, "1.2.0".
+/// Whether text is a release: three numbers of 1 to 9 digits, "1.2.0".
 /// @param text The text.
 /// @return Whether it is.
 bool isRelease(std::string_view text) {
@@ -118,7 +118,7 @@ bool isRelease(std::string_view text) {
 	return parts == 2 && digits > 0;
 }
 
-/// @brief A release member: three numbers.
+/// A release member: three numbers.
 /// @param object The object.
 /// @param key The member.
 /// @param place Its place.
@@ -131,7 +131,7 @@ std::string releaseOf(const json& object, std::string_view key, const std::strin
 	return text;
 }
 
-/// @brief Whether text is an app's id: lowercase letters, digits and '-', 1 to 64, not starting or ending with '-'.
+/// Whether text is an app's id: lowercase letters, digits and '-', 1 to 64, not starting or ending with '-'.
 /// @param id The text.
 /// @return Whether it is.
 bool isAppId(std::string_view id) {
@@ -139,7 +139,7 @@ bool isAppId(std::string_view id) {
 	return std::ranges::all_of(id, [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; });
 }
 
-/// @brief Whether text is a tree: "sha256:" and 64 lowercase hex digits.
+/// Whether text is a tree: "sha256:" and 64 lowercase hex digits.
 /// @param tree The text.
 /// @return Whether it is.
 bool isTree(std::string_view tree) {
@@ -149,7 +149,7 @@ bool isTree(std::string_view tree) {
 	                           [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
 
-/// @brief Checks one operation of a base's delta: add, remove or replace, with a path and, but for a remove, a value.
+/// Checks one operation of a base's delta: add, remove or replace, with a path and, but for a remove, a value.
 /// @param operation The operation.
 /// @param place Its place.
 /// @throws DocumentError If it isn't one.
@@ -170,7 +170,7 @@ void checkOperation(const json& operation, const std::string& place) {
 		refuse(place, op == "remove" ? "a remove has no value" : "missing its value");
 }
 
-/// @brief Checks a base's delta: a list of add, remove and replace operations, each with a path and, but for a
+/// Checks a base's delta: a list of add, remove and replace operations, each with a path and, but for a
 /// remove, a value.
 /// @param delta The delta.
 /// @throws DocumentError If it isn't one.
@@ -181,7 +181,7 @@ void checkDelta(const json& delta) {
 	for(std::size_t i = 0; i < delta.size(); ++i) checkOperation(delta[i], "base.delta[" + std::to_string(i) + "]");
 }
 
-/// @brief Checks that a value is a document the format accepts: an object, nested and sized within its limits.
+/// Checks that a value is a document the format accepts: an object, nested and sized within its limits.
 /// @param document The value.
 /// @param place Its place.
 /// @throws DocumentError If it isn't.
@@ -193,7 +193,7 @@ void checkDocument(const json& document, const std::string& place) {
 		refuse(place, "larger than " + std::to_string(maxDocumentBytes >> 20U) + " MiB");
 }
 
-/// @brief A file's or an asset's bytes: its "text", or its base64 "data", never both.
+/// A file's or an asset's bytes: its "text", or its base64 "data", never both.
 /// @param entry The file or asset.
 /// @param place Its place.
 /// @param most Its most bytes.
@@ -215,7 +215,7 @@ std::string bytesOf(const json& entry, const std::string& place, std::size_t mos
 	return std::move(*bytes);
 }
 
-/// @brief Tells whether a path names a file inside the app's folder, with no empty or `.` part.
+/// Tells whether a path names a file inside the app's folder, with no empty or `.` part.
 /// @param path The path.
 /// @return true if it does.
 bool plainFilePath(const std::string& path) {
@@ -223,7 +223,7 @@ bool plainFilePath(const std::string& path) {
 	       !path.contains("/./") && !path.ends_with("/.");
 }
 
-/// @brief Checks a package's app files: within the limits, each inside the app's folder, with a manifest of the base's
+/// Checks a package's app files: within the limits, each inside the app's folder, with a manifest of the base's
 /// app whose entry is among them.
 /// @param files The files.
 /// @param app The base's app id.
@@ -253,7 +253,7 @@ void checkFiles(const json& files, const std::string& app) {
 	if(!files.contains(manifest.entry)) refuse(place, "its entry '" + manifest.entry + "' isn't among the files");
 }
 
-/// @brief Checks that the document's "assets" lists an asset with its type, size and SHA-256.
+/// Checks that the document's "assets" lists an asset with its type, size and SHA-256.
 /// @param listed The document's "assets".
 /// @param name The asset's name.
 /// @param type Its type.
@@ -270,7 +270,7 @@ void checkListed(const json& listed, const std::string& name, const std::string&
 		refuse(place, R"(not the bytes the document's "assets" lists (type, size and SHA-256))");
 }
 
-/// @brief Checks a package's assets: names, types and bytes as an asset's, each listed in the document's "assets" with
+/// Checks a package's assets: names, types and bytes as an asset's, each listed in the document's "assets" with
 /// its size and SHA-256.
 /// @param assets The assets.
 /// @param document The package's document.
@@ -292,7 +292,7 @@ void checkAssets(const json& assets, const json& document) {
 	}
 }
 
-/// @brief Checks the state keys a package adds: an object of at most maxStateKeys keys, each absent from the base's
+/// Checks the state keys a package adds: an object of at most maxStateKeys keys, each absent from the base's
 /// own state.
 /// @param state The state.
 /// @param base The base's document.
@@ -308,7 +308,7 @@ void checkState(const json& state, const json& base) {
 	}
 }
 
-/// @brief Reads a package's base, but its files.
+/// Reads a package's base, but its files.
 /// @param value The package.
 /// @return The base.
 /// @throws DocumentError If it isn't one.
@@ -333,7 +333,7 @@ PackageBase baseFrom(const json& value) {
 	return result;
 }
 
-/// @brief Reads a package's header: everything but its base, document and optional sections.
+/// Reads a package's header: everything but its base, document and optional sections.
 /// @param value The package.
 /// @param package Receives it.
 /// @throws DocumentError If it isn't one.
@@ -353,7 +353,7 @@ void readHeader(const json& value, Package& package) {
 	static_cast<void>(textOf(value, "$schema", "$schema", maxSchemaLength, false));
 }
 
-/// @brief Reads a package's optional sections: its proof and its signature, which is verified.
+/// Reads a package's optional sections: its proof and its signature, which is verified.
 /// @param value The package.
 /// @param package Receives them.
 /// @throws DocumentError If one isn't valid, or the signature isn't its publisher's.

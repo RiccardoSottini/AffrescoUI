@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene node in a screen: its scene and view applied from JSON, the view kept in state both ways, clicks
+/// The scene node in a screen: its scene and view applied from JSON, the view kept in state both ways, clicks
 /// and boxes reaching onSelect with the ids, the camera step, and the values and files it refuses.
 
 #include "Headless.hpp"
@@ -24,7 +24,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief A screen with a scene of a cube at the origin and a ball to its right, the view kept in state.
+/// A screen with a scene of a cube at the origin and a ball to its right, the view kept in state.
 /// @param extra More of the scene node's keys, as JSON members after a comma (or empty).
 /// @param actions The document's actions.
 /// @return The document.
@@ -49,17 +49,17 @@ std::string sceneScreen(const std::string& extra = "", const std::string& action
 	})json";
 }
 
-/// @brief The screen's state. @param screen The screen. @return Its state.
+/// The screen's state. @param screen The screen. @return Its state.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief Clicks with the left button. @param window The window. @param at Where.
+/// Clicks with the left button. @param window The window. @param at Where.
 void click(affresco::Window& window, Vec2 at) {
 	window.routeMouseMove(at);
 	window.routeMouseButton({MouseButton::Left, Action::Press, {}, at});
 	window.routeMouseButton({MouseButton::Left, Action::Release, {}, at});
 }
 
-/// @brief Where a world point shows in a scene view, in window units.
+/// Where a world point shows in a scene view, in window units.
 /// @param scene The view. @param point The point. @return Its place.
 Vec2 shown(const SceneView& scene, affresco::scene3d::Vec3 point) {
 	const affresco::Rect frame = scene.frame();
@@ -153,7 +153,7 @@ TEST_CASE("format: the camera step snaps to a view, frames, switches the project
 	auto* scene = dynamic_cast<SceneView*>(screen.find("viewport"));
 	REQUIRE(scene);
 
-	/// @brief Runs an action and lets the step's deferred move run.
+	/// Runs an action and lets the step's deferred move run.
 	const auto press = [&](const char* action) {
 		screen.runAction(action, *scene);
 		clock.advance(1);
@@ -234,7 +234,7 @@ TEST_CASE("format: the transform step moves the selection with the pointer, and 
 	REQUIRE(screen.applyRevision(R"({"set": {"/state/view/selection": ["cube"]}})", &error));
 	window->render();
 
-	/// @brief Runs an action and lets the step's deferred work run.
+	/// Runs an action and lets the step's deferred work run.
 	const auto press = [&](const char* action) {
 		screen.runAction(action, *scene);
 		clock.advance(1);
@@ -245,7 +245,7 @@ TEST_CASE("format: the transform step moves the selection with the pointer, and 
 	press("grab");
 	CHECK(scene->transforming());
 	window->routeMouseMove({middle.x + 60.0f, middle.y});
-	/// @brief Where the last report moved the cube to: a preview is drawn and reported, and the document applies it.
+	/// Where the last report moved the cube to: a preview is drawn and reported, and the document applies it.
 	const auto moved = [&] { return state(screen)["moved"]["nodes"][0]["translation"]; };
 	CHECK(moved()[0].get<double>() > 0.5);
 	CHECK(moved()[1].get<double>() == doctest::Approx(0.0)); // held to x

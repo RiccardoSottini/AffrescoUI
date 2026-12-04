@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::FrameRing and detail::ByteQueue.
+/// detail::FrameRing and detail::ByteQueue.
 
 #include "Buffers.hpp"
 

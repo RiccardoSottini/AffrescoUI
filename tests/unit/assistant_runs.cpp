@@ -1,5 +1,5 @@
 /// @file
-/// @brief The assistant add-on's run cards (examples/shared/addons/assistant, "Runs"), through the rendering check's
+/// The assistant add-on's run cards (examples/shared/addons/assistant, "Runs"), through the rendering check's
 /// screens that include its JSON and its Lisp version: a command a connected agent asks to run waits on a card, under
 /// the agent's name; Run runs it, Always allow also lets the agent run it again without asking, Don't run refuses it,
 /// and Undo puts back what it changed. What the agent wrote (arguments with braces and line breaks) shows as written,
@@ -31,15 +31,15 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief The rendering check's screens that include the add-on: its JSON version, then its Lisp one.
+/// The rendering check's screens that include the add-on: its JSON version, then its Lisp one.
 /// @return Their file names, in tests/render/screens.
 std::vector<std::string> screens() { return {"assistant.screen.json", "assistant-lisp.screen.lisp"}; }
 
-/// @brief A screen that includes the add-on in a headless window, with an agent connected in the process and the
+/// A screen that includes the add-on in a headless window, with an agent connected in the process and the
 /// panel open.
 struct Built {
 	affresco::test::MemoryChannel agent; ///< What the agent is sent; it outlives the screen.
-	/// @brief The folder of its "persist" state: unique to this process, so parallel runs don't meet.
+	/// The folder of its "persist" state: unique to this process, so parallel runs don't meet.
 	std::filesystem::path data = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-assistant-runs-" + std::to_string(_getpid()));
@@ -50,7 +50,7 @@ struct Built {
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Loads and builds a screen, connects the agent and opens the panel.
+	/// Loads and builds a screen, connects the agent and opens the panel.
 	/// @param file The screen's file name, in tests/render/screens.
 	explicit Built(const std::string& file) : window(createHeadlessWindow(800, 700, clock)) {
 		std::filesystem::remove_all(data);
@@ -65,21 +65,21 @@ struct Built {
 	}
 	Built(const Built&) = delete;
 	Built& operator=(const Built&) = delete;
-	/// @brief Closes the screen, then removes its folder.
+	/// Closes the screen, then removes its folder.
 	~Built() {
 		screen.reset();
 		std::error_code ignored;
 		std::filesystem::remove_all(data, ignored);
 	}
 
-	/// @brief Runs a document action, then lets its deferred steps finish.
+	/// Runs a document action, then lets its deferred steps finish.
 	/// @param name The action.
 	void run(const std::string& name) {
 		screen->runAction(name, window->root(), "{}");
 		settle();
 	}
 
-	/// @brief Renders frames a quarter of a second apart, so animations and deferred steps finish.
+	/// Renders frames a quarter of a second apart, so animations and deferred steps finish.
 	void settle() {
 		for(int frame = 0; frame < 4; ++frame) {
 			clock.advance(250.0);
@@ -87,7 +87,7 @@ struct Built {
 		}
 	}
 
-	/// @brief The agent asks to run the page's command, test.note, which writes the page's note.
+	/// The agent asks to run the page's command, test.note, which writes the page's note.
 	/// @param id The message's id.
 	/// @param text The note.
 	/// @return The screen's answer.
@@ -99,7 +99,7 @@ struct Built {
 		return agent.sent.back();
 	}
 
-	/// @brief Finds a panel by its accessible label.
+	/// Finds a panel by its accessible label.
 	/// @param in Where to look (it and its descendants), or nullptr.
 	/// @param label The label.
 	/// @return The first found, depth first, or nullptr.
@@ -110,7 +110,7 @@ struct Built {
 		return nullptr;
 	}
 
-	/// @brief Whether a run's card has a button with this label.
+	/// Whether a run's card has a button with this label.
 	/// @param run The run's number.
 	/// @param label The label.
 	/// @return Whether it has.
@@ -118,7 +118,7 @@ struct Built {
 		return labelled(screen->find("assistantRun" + std::to_string(run)), label) != nullptr;
 	}
 
-	/// @brief Clicks the button with this label on a run's card, at its middle.
+	/// Clicks the button with this label on a run's card, at its middle.
 	/// @param run The run's number.
 	/// @param label The button's label.
 	void click(int run, const std::string& label) {
@@ -131,7 +131,7 @@ struct Built {
 		settle();
 	}
 
-	/// @brief The texts of the labels on a run's card, depth first.
+	/// The texts of the labels on a run's card, depth first.
 	/// @param run The run's number.
 	/// @return Them.
 	[[nodiscard]] std::vector<std::string> texts(int run) const {
@@ -140,7 +140,7 @@ struct Built {
 		return found;
 	}
 
-	/// @brief Adds the texts of the labels in a panel and its descendants.
+	/// Adds the texts of the labels in a panel and its descendants.
 	/// @param in The panel, or nullptr.
 	/// @param found Where they go.
 	static void collect(const affresco::Panel* in, std::vector<std::string>& found) {
@@ -149,16 +149,16 @@ struct Built {
 		for(const std::unique_ptr<affresco::Panel>& child : in->children()) collect(child.get(), found);
 	}
 
-	/// @brief The page's state.
+	/// The page's state.
 	/// @return It.
 	[[nodiscard]] json state() const { return json::parse(screen->stateJson()); }
 
-	/// @brief The runs and run grants, as the person sees them.
+	/// The runs and run grants, as the person sees them.
 	/// @return `{"commands", "runs", "runGrants"}`.
 	[[nodiscard]] json commands() const { return screen->commandsJson(); }
 };
 
-/// @brief Whether a list of texts holds one.
+/// Whether a list of texts holds one.
 /// @param texts The list.
 /// @param text The one.
 /// @return Whether it does.

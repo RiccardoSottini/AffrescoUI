@@ -1,5 +1,5 @@
 /// @file
-/// @brief openInBrowser and openWebAddress (SignIn.hpp): the system's default browser, started without a shell.
+/// openInBrowser and openWebAddress (SignIn.hpp): the system's default browser, started without a shell.
 
 #include "affresco/net/SignIn.hpp"
 #include "affresco/net/Url.hpp"
@@ -16,7 +16,7 @@
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
-/// @brief The environment posix_spawn passes on to the browser.
+/// The environment posix_spawn passes on to the browser.
 extern char** environ; // NOLINT: POSIX declares it for posix_spawn's callers
 #endif
 
@@ -32,7 +32,7 @@ namespace affresco::net {
 #if !defined(_WIN32) && !defined(__APPLE__)
 namespace {
 
-/// @brief Finds xdg-open in the PATH's absolute folders only: a relative entry ("." or "bin") would run whatever
+/// Finds xdg-open in the PATH's absolute folders only: a relative entry ("." or "bin") would run whatever
 /// the working folder holds under that name.
 /// @return Its absolute path, or "" if there is none.
 std::string browserOpener() {
@@ -54,7 +54,7 @@ std::string browserOpener() {
 
 namespace {
 
-/// @brief Starts the system's default browser with a URL already checked, without a shell.
+/// Starts the system's default browser with a URL already checked, without a shell.
 /// @param url The URL.
 /// @return Whether the browser was started.
 bool launchBrowser(const std::string& url) {

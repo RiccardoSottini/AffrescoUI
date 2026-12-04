@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes image decoding (render's Bitmap, with stb_image and the SVG subset): a revision can name any file in
+/// Fuzzes image decoding (render's Bitmap, with stb_image and the SVG subset): a revision can name any file in
 /// an allowed folder, and a file there can hold anything.
 ///
 /// The input is a file's bytes, decoded within small limits so that inputs reach them: 512 KiB, 512 on a side,
@@ -14,14 +14,14 @@
 #include <span>
 #include <stdexcept>
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: decodes the input as an image file.
+/// libFuzzer's entry point: decodes the input as an image file.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

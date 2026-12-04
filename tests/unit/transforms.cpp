@@ -1,5 +1,5 @@
 /// @file
-/// @brief Transforms (render/Transform.hpp, Panel::setTransform, the format's "rotate", "scale", "skew", "translate"
+/// Transforms (render/Transform.hpp, Panel::setTransform, the format's "rotate", "scale", "skew", "translate"
 /// and "transformOrigin"): the matrix maths, hit-testing through nested transforms, the events a window routes
 /// through them, and the damage they make. Headless: no OpenGL.
 
@@ -24,13 +24,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Whether two points are the same, to rounding.
+/// Whether two points are the same, to rounding.
 /// @param a One.
 /// @param b The other.
 /// @return true if each coordinate is within 1e-4.
 bool near(Vec2 a, Vec2 b) { return std::abs(a.x - b.x) < 1e-4f && std::abs(a.y - b.y) < 1e-4f; }
 
-/// @brief Whether two transforms are the same, to rounding.
+/// Whether two transforms are the same, to rounding.
 /// @param a One.
 /// @param b The other.
 /// @return true if each member is within 1e-4.
@@ -39,7 +39,7 @@ bool nearTransform(const Affine2& a, const Affine2& b) {
 	       near(Vec2{a.tx, a.ty}, Vec2{b.tx, b.ty});
 }
 
-/// @brief Adds a panel at a place.
+/// Adds a panel at a place.
 /// @param parent Its parent.
 /// @param x Its left edge.
 /// @param y Its top edge.

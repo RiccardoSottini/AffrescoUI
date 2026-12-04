@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the colour-space maths: sRGB transfer, HSV, HSL, OKLab and OKLCH round trips over a grid of
+/// Unit tests for the colour-space maths: sRGB transfer, HSV, HSL, OKLab and OKLCH round trips over a grid of
 /// colours, known reference values, and gamut mapping.
 
 #include <affresco/render/ColorSpaces.hpp>
@@ -13,7 +13,7 @@ using namespace affresco::color;
 
 namespace {
 
-/// @brief Whether two sRGB colours match within a tolerance.
+/// Whether two sRGB colours match within a tolerance.
 /// @param left One colour.
 /// @param right The other.
 /// @param tolerance The largest allowed difference per component.
@@ -23,7 +23,7 @@ bool near(Rgb left, Rgb right, double tolerance = 1e-6) {
 	       std::abs(left.blue - right.blue) <= tolerance;
 }
 
-/// @brief Calls a check for every colour in an 11-step grid over the sRGB cube.
+/// Calls a check for every colour in an 11-step grid over the sRGB cube.
 /// @param check Called with each colour.
 template <typename Check> void forEachGridColor(Check check) {
 	for(int red = 0; red <= 10; ++red) {

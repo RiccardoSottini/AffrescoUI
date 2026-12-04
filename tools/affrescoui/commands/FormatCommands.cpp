@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui fmt` and `affrescoui ids`: changes to a file's text that keep everything else as written.
+/// `affrescoui fmt` and `affrescoui ids`: changes to a file's text that keep everything else as written.
 
 #include "Cli.hpp"
 #include "JsonText.hpp"
@@ -18,10 +18,10 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief The flags fmt and ids take.
+/// The flags fmt and ids take.
 constexpr std::array<std::string_view, 1> checkFlag = {"--check"};
 
-/// @brief Writes a file's new text, or with --check says whether it would change.
+/// Writes a file's new text, or with --check says whether it would change.
 /// @param file The file.
 /// @param before Its text.
 /// @param after Its new text.
@@ -39,7 +39,7 @@ Exit finish(const std::filesystem::path& file, const std::string& before, const 
 	return Exit::Success;
 }
 
-/// @brief Reads a file as written.
+/// Reads a file as written.
 /// @param file The file.
 /// @param text Its text.
 /// @return Its tree.
@@ -52,7 +52,7 @@ TextValue parsed(const std::filesystem::path& file, const std::string& text) {
 	}
 }
 
-/// @brief A file in the Lisp notation, written canonically, its comments kept.
+/// A file in the Lisp notation, written canonically, its comments kept.
 /// @param file The file.
 /// @param text Its text.
 /// @return The canonical text.

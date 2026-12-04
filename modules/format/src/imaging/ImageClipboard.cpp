@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's clipboard: copy, cut, paste and clear, of the selection's pixels (all of
+/// format::editing: the "image" step's clipboard: copy, cut, paste and clear, of the selection's pixels (all of
 /// them without one).
 
 #include "ImageOperations.hpp"
@@ -21,13 +21,13 @@ namespace {
 using imaging::Pixel;
 using imaging::tileSize;
 
-/// @brief How much of a tile the document's selection takes.
+/// How much of a tile the document's selection takes.
 struct Chosen {
 	bool any = false;                            ///< Whether it takes any of it.
 	std::shared_ptr<const imaging::Tile> partly; ///< The selection's tile when it takes only part, otherwise null.
 };
 
-/// @brief How much of a tile the document's selection takes: all of it without a selection or under a fully selected
+/// How much of a tile the document's selection takes: all of it without a selection or under a fully selected
 /// tile, none under an absent one, otherwise part.
 /// @param document The document.
 /// @param column The tile's column.
@@ -42,7 +42,7 @@ struct Chosen {
 	return {true, std::move(chosen)};
 }
 
-/// @brief An image's pixels inside the document's selection (all of them without one), as a new image.
+/// An image's pixels inside the document's selection (all of them without one), as a new image.
 /// @param document The document.
 /// @param source The image, the document's size.
 /// @return The new image.
@@ -70,7 +70,7 @@ struct Chosen {
 	return made;
 }
 
-/// @brief The active layer's pixels, when it is a pixel layer that can be painted.
+/// The active layer's pixels, when it is a pixel layer that can be painted.
 /// @param document The document.
 /// @return Their image's id.
 /// @throws DocumentError Otherwise.
@@ -80,7 +80,7 @@ struct Chosen {
 	return layer->pixels;
 }
 
-/// @brief Clears the active layer's pixels inside the selection (all of them without one), as one step.
+/// Clears the active layer's pixels inside the selection (all of them without one), as one step.
 /// @param document The document.
 /// @param name The step's name.
 /// @throws DocumentError If the layer can't be painted.
@@ -114,7 +114,7 @@ void clearSelected(imaging::Document& document, const std::string& name) {
 	document.commit();
 }
 
-/// @brief copy: keeps the selection's pixels (all without one) of the active layer, or of every layer, for paste.
+/// copy: keeps the selection's pixels (all without one) of the active layer, or of every layer, for paste.
 /// @param image The image.
 /// @param with merged (every visible layer as shown).
 /// @throws DocumentError If the active layer isn't a pixel layer.
@@ -126,7 +126,7 @@ void copy(ImageDocument& image, const json& with, Window* /*window*/) {
 	else image.clipboard = selectedOf(document, *document.image(activePixels(document)));
 }
 
-/// @brief cut: copies, then clears what it copied, as one step.
+/// cut: copies, then clears what it copied, as one step.
 /// @param image The image.
 /// @param window Unused.
 /// @throws DocumentError If the active layer isn't a pixel layer or can't be painted.
@@ -138,7 +138,7 @@ void cut(ImageDocument& image, const json& /*with*/, Window* window) {
 	clearSelected(image.canvas->document(), "Cut");
 }
 
-/// @brief paste: adds what copy or cut kept as a new layer above the active one: in its place when the image has the
+/// paste: adds what copy or cut kept as a new layer above the active one: in its place when the image has the
 /// size it had, otherwise centred.
 /// @param image The image.
 /// @param with name ("Pasted" by default).
@@ -173,7 +173,7 @@ void paste(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief clear: clears the selection's pixels (all without one) of the active layer.
+/// clear: clears the selection's pixels (all without one) of the active layer.
 /// @param image The image.
 /// @throws DocumentError If the active layer isn't a pixel layer or can't be painted.
 void clear(ImageDocument& image, const json& /*with*/, Window* /*window*/) {

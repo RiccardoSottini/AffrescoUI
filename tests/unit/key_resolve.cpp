@@ -1,5 +1,5 @@
 /// @file
-/// @brief How a key press is resolved and what the keyboard does when no binding takes it (src/events/EventsKeys.cpp):
+/// How a key press is resolved and what the keyboard does when no binding takes it (src/events/EventsKeys.cpp):
 /// a chord dropped by Escape inside an overlay, Alt released alone during a chord, Shift+F10 on a text field,
 /// mnemonics in a modal overlay, and keys with Shift or a command modifier that click nothing.
 
@@ -22,13 +22,13 @@ constexpr int shiftKey = 0x1;   ///< GLFW_MOD_SHIFT.
 constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
 constexpr int altKey = 0x4;     ///< GLFW_MOD_ALT.
 
-/// @brief A screen on a headless window, laid out and settled.
+/// A screen on a headless window, laid out and settled.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const std::string& text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -36,14 +36,14 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Draws a frame, runs what waits for the next turn, and draws again.
+	/// Draws a frame, runs what waits for the next turn, and draws again.
 	void settle() {
 		window->render();
 		clock.advance(1.0);
 		window->render();
 	}
 
-	/// @brief Presses and releases a key, then settles.
+	/// Presses and releases a key, then settles.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(affresco::Key key, int mods = 0) {
@@ -52,12 +52,12 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
 
-	/// @brief The id of the focused panel.
+	/// The id of the focused panel.
 	/// @return It, or "" if none has the focus.
 	[[nodiscard]] std::string focusedId() const { return window->focusedPanel() ? window->focusedPanel()->id() : ""; }
 };

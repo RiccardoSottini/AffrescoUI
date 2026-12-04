@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::PlainText: words of one font that need no shaping, laid out from glyph advances and kerning pairs,
+/// detail::PlainText: words of one font that need no shaping, laid out from glyph advances and kerning pairs,
 /// with exactly HarfBuzz's results.
 
 #include <hb.h>
@@ -18,7 +18,7 @@ namespace affresco::detail {
 
 class FontFace;
 
-/// @brief Lays out words that need no shaping without HarfBuzz: most text in most apps (one face, Latin-1, no
+/// Lays out words that need no shaping without HarfBuzz: most text in most apps (one face, Latin-1, no
 /// ligature or contextual form that applies to it).
 ///
 /// **Which words.** A word is plain when every character is a plain character of the font's first face, each one
@@ -49,11 +49,11 @@ class FontFace;
 /// script).
 class PlainText {
 public:
-	/// @brief Reads which characters of a face are plain.
+	/// Reads which characters of a face are plain.
 	/// @param face The font's first face; outlives this object.
 	explicit PlainText(const FontFace& face);
 
-	/// @brief Lays out the plain words of a text and the spaces between them, from its start up to the first word that
+	/// Lays out the plain words of a text and the spaces between them, from its start up to the first word that
 	/// isn't plain.
 	///
 	/// One pass, one table read per character: an entry is filled only if both of its characters are plain, alone and
@@ -69,49 +69,49 @@ public:
 	/// plain (0 when the fast path is off).
 	[[nodiscard]] std::size_t layOut(std::u32string_view text, std::span<float> advances, float spaceAdvance,
 	                                 float& pen, hb_buffer_t* buffer);
-	/// @brief The glyph of a plain character.
+	/// The glyph of a plain character.
 	/// @param codepoint A character of a word layOut() accepted.
 	[[nodiscard]] unsigned glyphIndex(char32_t codepoint) const noexcept {
 		return characters_[codepoint - firstCharacter].glyph;
 	}
-	/// @brief How many characters are plain: 0 when the face has none.
+	/// How many characters are plain: 0 when the face has none.
 	[[nodiscard]] std::size_t plainCharacters() const noexcept;
-	/// @brief The bytes its tables hold.
+	/// The bytes its tables hold.
 	[[nodiscard]] std::size_t bytes() const noexcept;
 
-	/// @brief Turns the fast path off (or on again), so that every word is shaped: for tests that compare both.
+	/// Turns the fast path off (or on again), so that every word is shaped: for tests that compare both.
 	/// @param enabled Whether plain words skip shaping.
 	void setEnabled(bool enabled) noexcept { enabled_ = enabled && plainCharacters() > 0; }
 
 private:
 	static constexpr char32_t firstCharacter = 0x21; ///< '!': spaces are never inside a word.
 	static constexpr char32_t lastCharacter = 0xFF;  ///< The end of Latin-1.
-	/// @brief How many characters the table has a column for.
+	/// How many characters the table has a column for.
 	static constexpr std::size_t characterCount = lastCharacter - firstCharacter + 1;
 	static constexpr std::size_t columnCount = characterCount + 1; ///< A space or the end, then each character.
 	static constexpr float unknown = std::numeric_limits<float>::infinity(); ///< An entry not filled yet.
 
-	/// @brief What a character is, in the first face.
+	/// What a character is, in the first face.
 	struct Character {
 		unsigned glyph = 0; ///< Its glyph.
 		bool plain = false; ///< Whether it can be plain: what the face's lookups and classes say, before shaping.
 		bool latin = false; ///< Whether its script is Latin (else it has none: digits, punctuation).
 	};
 
-	/// @brief Marks the characters no lookup of HarfBuzz's default features may change, beyond pairs, and tells
+	/// Marks the characters no lookup of HarfBuzz's default features may change, beyond pairs, and tells
 	/// whether the Latin and default scripts are alike for plain text.
 	/// @return false if the face's tables can't be read: then nothing is plain.
 	[[nodiscard]] bool readLookups();
-	/// @brief The script whose table a word uses: Latin if it has a Latin character or both scripts are alike.
+	/// The script whose table a word uses: Latin if it has a Latin character or both scripts are alike.
 	/// @param text The text, starting with the word.
 	/// @return It: 1 for Latin, 0 for none.
 	[[nodiscard]] std::size_t scriptOf(std::u32string_view text) const noexcept;
-	/// @brief A word layOut() met: where it ends and its advance.
+	/// A word layOut() met: where it ends and its advance.
 	struct Word {
 		std::size_t end = 0;  ///< Just past its last character; 0 if a character in it isn't plain.
 		float advance = 0.0f; ///< Its characters' advances, added from zero.
 	};
-	/// @brief Lays out one word: each character's entry is chosen by the one after it, which is the next one's row.
+	/// Lays out one word: each character's entry is chosen by the one after it, which is the next one's row.
 	/// @param text The text.
 	/// @param start Where the word starts.
 	/// @param advances Each character's advance, written for the word's.
@@ -119,18 +119,18 @@ private:
 	/// @return The word.
 	[[nodiscard]] Word layOutWord(std::u32string_view text, std::size_t start, std::span<float> advances,
 	                              hb_buffer_t* buffer);
-	/// @brief A script's table, made on first use.
+	/// A script's table, made on first use.
 	/// @param script 1 for Latin, 0 for none.
 	/// @return Its entries: by row (a space, then each character from '!'), then by the column of what follows.
 	[[nodiscard]] const float* table(std::size_t script);
-	/// @brief Fills an entry of a script's table, shaping with HarfBuzz.
+	/// Fills an entry of a script's table, shaping with HarfBuzz.
 	/// @param script 1 for Latin, 0 for none.
 	/// @param character The character's index in characters_.
 	/// @param column What follows it: 0 for a space or the end, else 1 plus the next character's index.
 	/// @param buffer A HarfBuzz buffer.
 	/// @return The entry: the character's advance in pixels, or NaN.
 	float fill(std::size_t script, std::size_t character, std::size_t column, hb_buffer_t* buffer);
-	/// @brief Shapes one character or a pair alone with HarfBuzz.
+	/// Shapes one character or a pair alone with HarfBuzz.
 	/// @param indices The characters' indices in characters_.
 	/// @param count 1 or 2.
 	/// @param latin Whether to shape them as Latin.
@@ -144,7 +144,7 @@ private:
 	std::array<std::int32_t, characterCount> advances_{}; ///< Their glyphs' advances, in font units.
 	std::array<std::vector<float>, 2> tables_;            ///< None, then Latin: see the class.
 	float scale_ = 0.0f;                                  ///< Pixels per font unit, as the face's.
-	/// @brief Whether HarfBuzz does the same to words of no script shaped as Latin: then every word uses the Latin
+	/// Whether HarfBuzz does the same to words of no script shaped as Latin: then every word uses the Latin
 	/// tables.
 	bool scriptsAlike_ = false;
 	bool enabled_ = false; ///< See setEnabled().

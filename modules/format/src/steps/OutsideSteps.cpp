@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps that reach the application, peers and the document: call, cancel, emit, send, connect, patch.
+/// The steps that reach the application, peers and the document: call, cancel, emit, send, connect, patch.
 
 #include "Engine.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief "call": a native function (its result "into" a state path; "onError" if it throws) or a native action.
+/// "call": a native function (its result "into" a state path; "onError" if it throws) or a native action.
 /// @param s The step.
 /// @return Whether to keep going.
 bool call(const Running& s) {
@@ -54,7 +54,7 @@ bool call(const Running& s) {
 	return true;
 }
 
-/// @brief "patch": a revision of the document by the app itself, committed after the event.
+/// "patch": a revision of the document by the app itself, committed after the event.
 /// @param s The step.
 void patch(const Running& s) {
 	Engine& engine = s.steps.engine();
@@ -67,7 +67,7 @@ void patch(const Running& s) {
 	});
 }
 
-/// @brief Runs a step that reaches outside the screen.
+/// Runs a step that reaches outside the screen.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runOutsideStep(const Running& s) {

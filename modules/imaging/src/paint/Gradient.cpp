@@ -1,5 +1,5 @@
 /// @file
-/// @brief Gradients and fills: a colour per pixel laid over a layer's tiles as they were, by a coverage and the
+/// Gradients and fills: a colour per pixel laid over a layer's tiles as they were, by a coverage and the
 /// selection, each tile replaced whole.
 
 #include "affresco/imaging/Gradient.hpp"
@@ -20,14 +20,14 @@ namespace {
 constexpr std::array<std::string_view, 5> shapeNames{"linear", "radial", "angle", "reflected",
                                                      "diamond"}; ///< By GradientShape.
 
-/// @brief A tile to fill.
+/// A tile to fill.
 struct Place {
 	int column = 0;                 ///< Its column.
 	int row = 0;                    ///< Its row.
 	const Tile* coverage = nullptr; ///< How much of each pixel, or null for all of it.
 };
 
-/// @brief A pixel with a colour laid over it: blended, or on a mask its grey moved towards the colour's.
+/// A pixel with a colour laid over it: blended, or on a mask its grey moved towards the colour's.
 /// @param under The pixel.
 /// @param laid The colour, its alpha the opacity laid.
 /// @param mask Whether the image is a mask.
@@ -39,7 +39,7 @@ struct Place {
 	return {value, value, value, value};
 }
 
-/// @brief The opacity laid at a pixel of a tile, by its coverage and then its selection (in that order, as floats).
+/// The opacity laid at a pixel of a tile, by its coverage and then its selection (in that order, as floats).
 /// @param alpha The colour's opacity.
 /// @param place The tile.
 /// @param selection The selection's tile, or null for no selection.
@@ -51,7 +51,7 @@ struct Place {
 	return alpha;
 }
 
-/// @brief A tile of an image with a colour per pixel laid over it, within the image.
+/// A tile of an image with a colour per pixel laid over it, within the image.
 /// @param image The image.
 /// @param place The tile.
 /// @param selection The selection's tile, or null for no selection.
@@ -76,7 +76,7 @@ template <typename Source>
 	return tile;
 }
 
-/// @brief Lays a colour per pixel over tiles of a layer as one step.
+/// Lays a colour per pixel over tiles of a layer as one step.
 /// @param document The document.
 /// @param target The image.
 /// @param name The step's name.
@@ -102,7 +102,7 @@ void lay(Document& document, std::uint64_t target, const std::string& name, cons
 	                                                : std::nullopt);
 }
 
-/// @brief Every tile of a layer.
+/// Every tile of a layer.
 /// @param document The document.
 /// @param target The image.
 [[nodiscard]] std::vector<Place> everywhere(const Document& document, std::uint64_t target) {

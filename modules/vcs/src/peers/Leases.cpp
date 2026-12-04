@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Leases and vcs::LeasedRules: parts of a document held by one person for a while.
+/// vcs::Leases and vcs::LeasedRules: parts of a document held by one person for a while.
 
 #include "affresco/vcs/Leases.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief Tells whether one JSON Pointer is the other or inside it, on segment boundaries ("/a" holds "/a/b", not
+/// Tells whether one JSON Pointer is the other or inside it, on segment boundaries ("/a" holds "/a/b", not
 /// "/ab").
 /// @param outer The pointer that may hold the other.
 /// @param inner The other.
@@ -22,7 +22,7 @@ bool holds(std::string_view outer, std::string_view inner) noexcept {
 	return inner.starts_with(outer) && (inner.size() == outer.size() || inner[outer.size()] == '/' || outer.empty());
 }
 
-/// @brief Finds where a lease's target is now.
+/// Finds where a lease's target is now.
 /// @param rules Finds "#id" nodes.
 /// @param document The document.
 /// @param target "#id" or a JSON Pointer.
@@ -33,7 +33,7 @@ std::optional<std::string> resolve(const DocumentRules& rules, const json& docum
 	return std::string(target);
 }
 
-/// @brief Why a lease request is malformed, before the document is looked at.
+/// Why a lease request is malformed, before the document is looked at.
 /// @param target "#id" or a JSON Pointer, without "*".
 /// @param duration How long.
 /// @return Why, or std::nullopt if it is well formed.
@@ -44,7 +44,7 @@ std::optional<std::string> malformed(std::string_view target, std::chrono::secon
 	return std::nullopt;
 }
 
-/// @brief The first lease someone else holds on a part overlapping a pointer (one inside the other).
+/// The first lease someone else holds on a part overlapping a pointer (one inside the other).
 /// @param leases The leases.
 /// @param pointer The part asked for.
 /// @param holder The person asking.
@@ -56,7 +56,7 @@ const Lease* blocking(const std::vector<Lease>& leases, std::string_view pointer
 	return found == leases.end() ? nullptr : &*found;
 }
 
-/// @brief How many leases a person or a connection holds, together: a connection can't rotate names past the cap.
+/// How many leases a person or a connection holds, together: a connection can't rotate names past the cap.
 /// @param leases The leases.
 /// @param holder The person.
 /// @param peer The connection.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui strings`: a screen's visible text: what is still written in place, what the language files miss,
+/// `affrescoui strings`: a screen's visible text: what is still written in place, what the language files miss,
 /// and moving text to one language file per language. Only what must change in a file changes: its layout stays.
 
 #include "Cli.hpp"
@@ -32,7 +32,7 @@ namespace strings {
 
 namespace {
 
-/// @brief The members of "strings" that aren't languages.
+/// The members of "strings" that aren't languages.
 constexpr std::array<std::string_view, 4> settingKeys = {"default", "locale", "required", "keep"};
 
 } // namespace
@@ -73,20 +73,20 @@ using strings::report;
 using strings::shownName;
 using strings::stringsOf;
 
-/// @brief The options that have no value.
+/// The options that have no value.
 constexpr std::array<std::string_view, 2> stringsFlags = {"--json", "--write"};
 
-/// @brief How deep includes are followed; the library refuses deeper ones when it loads the screen.
+/// How deep includes are followed; the library refuses deeper ones when it loads the screen.
 constexpr int mostIncludeDepth = 32;
 
-/// @brief A change to a file's text.
+/// A change to a file's text.
 struct Splice {
 	std::size_t at;     ///< Where it starts.
 	std::size_t length; ///< What it replaces.
 	std::string text;   ///< What goes there.
 };
 
-/// @brief Reads a file in its notation.
+/// Reads a file in its notation.
 /// @param path The file.
 /// @return Its document.
 /// @throws FileProblem If it isn't a value in its notation.
@@ -100,7 +100,7 @@ json readDocument(const fs::path& path) {
 	}
 }
 
-/// @brief Adds a file and what it includes from inside a folder.
+/// Adds a file and what it includes from inside a folder.
 /// @param path The file.
 /// @param folder The folder.
 /// @param files Where they go.
@@ -119,7 +119,7 @@ void addOwnFiles(const fs::path& path, const fs::path& folder, std::vector<OwnFi
 	}
 }
 
-/// @brief Loads a screen as the host would: an app's entry with what its manifest brings (its themes and models).
+/// Loads a screen as the host would: an app's entry with what its manifest brings (its themes and models).
 /// @param entry The screen file.
 /// @return The screen.
 /// @throws DocumentError If it doesn't load.
@@ -133,7 +133,7 @@ Screen screenOf(const fs::path& entry) {
 	return Screen::fromString(lisp::jsonText(readFile(entry), entry), entry.parent_path());
 }
 
-/// @brief Reads a screen, or the screen of an app's folder, as the library loads it.
+/// Reads a screen, or the screen of an app's folder, as the library loads it.
 /// @param given The file or folder.
 /// @return It.
 /// @throws FileProblem If it doesn't load.
@@ -163,7 +163,7 @@ App readApp(const fs::path& given) {
 	return app;
 }
 
-/// @brief Applies changes to a text.
+/// Applies changes to a text.
 /// @param text The text.
 /// @param splices The changes, which don't overlap.
 /// @return The new text.
@@ -173,7 +173,7 @@ std::string spliced(std::string text, std::vector<Splice> splices) {
 	return text;
 }
 
-/// @brief The change that puts files first in a screen's "include": first, so that the screen's own text still wins
+/// The change that puts files first in a screen's "include": first, so that the screen's own text still wins
 /// over what the other includes say, as it did while it held that text itself.
 /// @param tree The screen, as written.
 /// @param names The files to add.
@@ -196,7 +196,7 @@ Splice includeFirst(TextValue& tree, const std::vector<std::string>& names) {
 	return {include->start + 1, 0, each};
 }
 
-/// @brief Adds messages to a language's file, making it if it isn't there yet.
+/// Adds messages to a language's file, making it if it isn't there yet.
 /// @param folder The screen's folder.
 /// @param language The language.
 /// @param messages Its keys and messages.
@@ -219,7 +219,7 @@ std::pair<std::string, bool> addToLanguageFile(const fs::path& folder, const std
 	return {name, isNew};
 }
 
-/// @brief The texts of the languages a file's "strings" holds, and the change that takes them out of its text.
+/// The texts of the languages a file's "strings" holds, and the change that takes them out of its text.
 /// @param tree The file, as written.
 /// @param section Its "strings".
 /// @return The changes.
@@ -252,7 +252,7 @@ std::vector<Splice> withoutLanguages(TextValue& tree, const json& section) {
 	return splices;
 }
 
-/// @brief Refuses a file the Lisp notation holds: Lisp files are generated from the JSON ones.
+/// Refuses a file the Lisp notation holds: Lisp files are generated from the JSON ones.
 /// @param path The file.
 /// @throws FileProblem If it is one.
 void refuseLisp(const fs::path& path) {
@@ -261,7 +261,7 @@ void refuseLisp(const fs::path& path) {
 		                                  "from it with `affrescoui convert`");
 }
 
-/// @brief `strings extract`: moves literal text to the default language's file, each replaced by its key.
+/// `strings extract`: moves literal text to the default language's file, each replaced by its key.
 /// @param app The screen.
 /// @param write Write the files; else only list.
 /// @return How it ended.
@@ -311,7 +311,7 @@ Exit extract(const App& app, bool write) {
 	return Exit::Success;
 }
 
-/// @brief What `strings split` moves.
+/// What `strings split` moves.
 struct SplitPlan {
 	std::map<std::string, json> languages; ///< Each language's messages, from every file.
 	std::vector<const OwnFile*> holders;   ///< The files they leave.
@@ -319,7 +319,7 @@ struct SplitPlan {
 	json settings = json::object();        ///< What the files that go said besides, such as the default language.
 };
 
-/// @brief Whether a file holds nothing but its text, so that it can go once that has moved.
+/// Whether a file holds nothing but its text, so that it can go once that has moved.
 /// @param file The file.
 /// @return Whether it does.
 bool holdsOnlyStrings(const OwnFile& file) {
@@ -329,7 +329,7 @@ bool holdsOnlyStrings(const OwnFile& file) {
 	});
 }
 
-/// @brief Reads what to move, through every file of a screen but the language files.
+/// Reads what to move, through every file of a screen but the language files.
 /// @param app The screen.
 /// @return The plan.
 /// @throws FileProblem If two files say different things for a key: which is meant is for a person to say.
@@ -362,7 +362,7 @@ SplitPlan splitPlanOf(const App& app) {
 	return plan;
 }
 
-/// @brief A file's "include" as a list.
+/// A file's "include" as a list.
 /// @param file The file.
 /// @return What it names.
 json includesOf(const OwnFile& file) {
@@ -370,7 +370,7 @@ json includesOf(const OwnFile& file) {
 	return named.is_array() ? named : json::array({named});
 }
 
-/// @brief Whether an include names a file that goes.
+/// Whether an include names a file that goes.
 /// @param file The file that includes it.
 /// @param include What it names.
 /// @param emptied The files that go.
@@ -380,7 +380,7 @@ bool namesEmptied(const OwnFile& file, const json& include, const std::set<fs::p
 	       emptied.contains((file.path.parent_path() / include.get<std::string>()).lexically_normal());
 }
 
-/// @brief The change that adds files to a file's "include" and takes away those that go.
+/// The change that adds files to a file's "include" and takes away those that go.
 /// @param file The file.
 /// @param tree The file, as written.
 /// @param names The files to add.
@@ -397,7 +397,7 @@ Splice includeWithout(const OwnFile& file, TextValue& tree, const std::vector<st
 	return {include->start, include->end - include->start, std::format("[{}]", listed)};
 }
 
-/// @brief The change that gives a screen the settings of the files that go. What the screen says itself stays.
+/// The change that gives a screen the settings of the files that go. What the screen says itself stays.
 /// @param tree The screen, as written.
 /// @param section The screen's "strings".
 /// @param settings The settings.
@@ -423,14 +423,14 @@ std::optional<Splice> settingsChange(TextValue& tree, const json& section, const
 	return Splice{after->end, 0, std::format(",{}\"strings\": {{ {} }}", tree.lead, listed)};
 }
 
-/// @brief A file being changed.
+/// A file being changed.
 struct FileEdit {
 	std::string text;            ///< Its text.
 	TextValue tree;              ///< That text, read.
 	std::vector<Splice> splices; ///< The changes to it.
 };
 
-/// @brief The changes to a screen's files that `strings split` makes, but for the language files themselves.
+/// The changes to a screen's files that `strings split` makes, but for the language files themselves.
 /// @param app The screen.
 /// @param plan What moves.
 /// @param names The language files that are new.
@@ -473,7 +473,7 @@ std::map<const OwnFile*, FileEdit> splitEdits(const App& app, const SplitPlan& p
 	return edits;
 }
 
-/// @brief `strings split`: moves the languages of a screen's files to one file each, and removes the files left with
+/// `strings split`: moves the languages of a screen's files to one file each, and removes the files left with
 /// nothing else in them. The language files come first in the screen's "include", so its own text still wins.
 /// @param app The screen.
 /// @param write Write the files; else only list.

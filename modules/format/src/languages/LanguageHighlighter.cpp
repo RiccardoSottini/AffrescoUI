@@ -1,5 +1,5 @@
 /// @file
-/// @brief LanguageHighlighter: the regions open at each line's start are kept, so a line is tokenized from the one
+/// LanguageHighlighter: the regions open at each line's start are kept, so a line is tokenized from the one
 /// before it; an edit forgets them from its first line on.
 
 #include "LanguageHighlighter.hpp"
@@ -12,12 +12,12 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The bytes a code point takes in UTF-8.
+/// The bytes a code point takes in UTF-8.
 /// @param c The code point.
 /// @return 1 to 4.
 std::size_t utf8Length(char32_t c) noexcept { return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
 
-/// @brief The colour of a style, or of its nearest parent style that has one.
+/// The colour of a style, or of its nearest parent style that has one.
 /// @param palette The colours.
 /// @param style The style, e.g. "string.escape".
 /// @return It, or nothing.

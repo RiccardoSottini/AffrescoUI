@@ -1,5 +1,5 @@
 /// @file
-/// @brief Parsing HTTP status lines, header lines and Retry-After.
+/// Parsing HTTP status lines, header lines and Retry-After.
 
 #include "http/Http.hpp"
 
@@ -10,14 +10,14 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief Whether a byte may be in a header name (an HTTP token).
+/// Whether a byte may be in a header name (an HTTP token).
 /// @param c The byte.
 bool isTokenCharacter(char c) noexcept {
 	static constexpr std::string_view others = "!#$%&'*+-.^_`|~";
 	return std::isalnum(static_cast<unsigned char>(c)) != 0 || others.contains(c);
 }
 
-/// @brief Text without the spaces and tabs around it.
+/// Text without the spaces and tabs around it.
 /// @param text The text.
 std::string_view trim(std::string_view text) noexcept {
 	while(!text.empty() && (text.front() == ' ' || text.front() == '\t')) text.remove_prefix(1);

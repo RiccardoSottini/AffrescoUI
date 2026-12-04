@@ -1,5 +1,5 @@
 /// @file
-/// @brief GraphView's drawing: the grid, the link meshes, the nodes and their ports, and over them the link being
+/// GraphView's drawing: the grid, the link meshes, the nodes and their ports, and over them the link being
 /// drawn, the marquee and the minimap.
 
 #include "graph/GraphShared.hpp"
@@ -34,7 +34,7 @@ using graph::operator+; // NOLINT(misc-unused-using-decls): the point arithmetic
 
 namespace {
 
-/// @brief The curve a link is drawn along, from an output point to an input point.
+/// The curve a link is drawn along, from an output point to an input point.
 /// @param start The output's point, in window units.
 /// @param end The input's point.
 /// @param zoom The camera's zoom, which scales the handles.
@@ -47,7 +47,7 @@ VectorPath linkPath(Vec2 start, Vec2 end, float zoom) {
 	return path;
 }
 
-/// @brief The box a link's curve stays in, for culling.
+/// The box a link's curve stays in, for culling.
 /// @param start The output's point, in window units.
 /// @param end The input's point.
 /// @param zoom The camera's zoom.
@@ -58,7 +58,7 @@ Rect linkBounds(Vec2 start, Vec2 end, float zoom) noexcept {
 	        std::max(start.y, end.y)};
 }
 
-/// @brief A link's two ports, by index.
+/// A link's two ports, by index.
 struct LinkEnds {
 	std::size_t from = 0;   ///< The node it starts at.
 	std::size_t output = 0; ///< Its output there.
@@ -66,7 +66,7 @@ struct LinkEnds {
 	std::size_t input = 0;  ///< Its input there.
 };
 
-/// @brief Finds a link's two ports.
+/// Finds a link's two ports.
 /// @param model The model.
 /// @param byId Its nodes' indices sorted by id.
 /// @param link The link.
@@ -81,7 +81,7 @@ std::optional<LinkEnds> linkEnds(const GraphModel& model, const std::vector<std:
 	return LinkEnds{from, output, to, input};
 }
 
-/// @brief The kind a link is coloured by: its output's, or its input's when the output takes any.
+/// The kind a link is coloured by: its output's, or its input's when the output takes any.
 /// @param model The model.
 /// @param ends The link's ends.
 /// @return The kind.
@@ -90,7 +90,7 @@ const std::string& linkKind(const GraphModel& model, const LinkEnds& ends) noexc
 	return port.kind == "any" ? model.nodes[ends.to].inputs[ends.input].kind : port.kind;
 }
 
-/// @brief Draws the grid, when its lines are far enough apart.
+/// Draws the grid, when its lines are far enough apart.
 /// @param painter The painter.
 /// @param frame The view's frame.
 /// @param size The view's size.
@@ -107,7 +107,7 @@ void paintGrid(Painter& painter, const Rect& frame, Vec2 size, const GraphCamera
 	// NOLINTEND(bugprone-float-loop-counter)
 }
 
-/// @brief How nodes are drawn this frame.
+/// How nodes are drawn this frame.
 struct NodeLook {
 	const Font* text = nullptr; ///< The font, or nullptr for no text.
 	float zoom = 1.0f;          ///< The camera's zoom.
@@ -117,7 +117,7 @@ struct NodeLook {
 	Color accent;               ///< The selection's and the rings'.
 };
 
-/// @brief One port, ready to draw.
+/// One port, ready to draw.
 struct PortLook {
 	Vec2 at;                         ///< Its dot's centre, relative to the view.
 	Color color;                     ///< Its kind's colour.
@@ -126,7 +126,7 @@ struct PortLook {
 	const GraphPort* port = nullptr; ///< The port.
 };
 
-/// @brief Where a node's box is on screen.
+/// Where a node's box is on screen.
 /// @param camera The camera.
 /// @param origin The view's top-left corner.
 /// @param box The box, in graph units.
@@ -137,7 +137,7 @@ Rect screenBox(const GraphCamera& camera, Vec2 origin, const Rect& box) noexcept
 	        origin.y + topLeft.y + box.height() * camera.zoom};
 }
 
-/// @brief Draws a node's body, its header and its title.
+/// Draws a node's body, its header and its title.
 /// @param painter The painter.
 /// @param area Its box, in window units.
 /// @param node The node.
@@ -155,7 +155,7 @@ void paintNodeFrame(Painter& painter, const Rect& area, const GraphNode& node, b
 	                 {area.left + 8.0f * look.zoom, baseline}, look.label);
 }
 
-/// @brief Draws a node's ports: each one's ring, its dot and its label beside it, inside the node.
+/// Draws a node's ports: each one's ring, its dot and its label beside it, inside the node.
 /// @param painter The painter.
 /// @param origin The view's top-left corner.
 /// @param ports The ports, inputs first.
@@ -179,7 +179,7 @@ void paintPorts(Painter& painter, Vec2 origin, std::span<const PortLook> ports, 
 	}
 }
 
-/// @brief Draws the marquee being dragged.
+/// Draws the marquee being dragged.
 /// @param painter The painter.
 /// @param frame The view's frame.
 /// @param a Where the drag started, relative to the view.
@@ -192,7 +192,7 @@ void paintMarquee(Painter& painter, const Rect& frame, Vec2 a, Vec2 b, Color acc
 	painter.strokeRoundedRect(area, {}, 1.0f, accent);
 }
 
-/// @brief What the minimap shows.
+/// What the minimap shows.
 struct MinimapScene {
 	const GraphModel& model;           ///< The model.
 	const std::vector<bool>& selected; ///< Which nodes are selected.
@@ -206,7 +206,7 @@ struct MinimapScene {
 	Color accent;                      ///< A selected node's and the part on screen's.
 };
 
-/// @brief Where a graph box lands on the minimap.
+/// Where a graph box lands on the minimap.
 /// @param fit The minimap's fit.
 /// @param origin The view's top-left corner.
 /// @param box The box, in graph units.
@@ -216,7 +216,7 @@ Rect placed(const MinimapFit& fit, Vec2 origin, const Rect& box) noexcept {
 	        origin.x + fit.offset.x + box.right * fit.scale, origin.y + fit.offset.y + box.bottom * fit.scale};
 }
 
-/// @brief Draws the minimap: every node as a box, where it is shown, and the part on screen.
+/// Draws the minimap: every node as a box, where it is shown, and the part on screen.
 /// @param painter The painter.
 /// @param origin The view's top-left corner.
 /// @param scene What it shows.

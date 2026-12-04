@@ -1,5 +1,5 @@
 /// @file
-/// @brief The write steps of the data layer: insert, update, delete, undoData, redoData and importCsv. Each writes the
+/// The write steps of the data layer: insert, update, delete, undoData, redoData and importCsv. Each writes the
 /// screen's store (DataLayer.hpp) as one step of its undo, every record checked against its model; a write that is
 /// refused runs "onError" with `error` ({code, message}), or is reported. They are no control steps: the app uses them
 /// freely, but a revision that adds one is always reviewed (Rules::reviewLines), and an author other than the person
@@ -17,7 +17,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Runs a step's "then" with `result`, or puts the result "into" a state path.
+/// Runs a step's "then" with `result`, or puts the result "into" a state path.
 /// @param s The step.
 /// @param result The result.
 /// @return Whether to keep going.
@@ -32,7 +32,7 @@ bool succeeded(const Running& s, const json& result) {
 	return s.run(s.step["then"], scope, s.where + ".then");
 }
 
-/// @brief Runs a step's "onError" with `error`, or reports it.
+/// Runs a step's "onError" with `error`, or reports it.
 /// @param s The step.
 /// @param code The error's code.
 /// @param message Its message.
@@ -46,7 +46,7 @@ bool refused(const Running& s, const std::string& code, const std::string& messa
 	return s.run(s.step["onError"], scope, s.where + ".onError");
 }
 
-/// @brief The ids a step names: its "id" (one, or a list) or its "where" (a filter of the collection).
+/// The ids a step names: its "id" (one, or a list) or its "where" (a filter of the collection).
 /// @param s The step.
 /// @param store The store.
 /// @param collection The collection.
@@ -69,7 +69,7 @@ std::vector<std::string> idsOf(const Running& s, const data::Store& store, const
 	return ids;
 }
 
-/// @brief The CSV text an importCsv step reads: its "text", or its "file" in an allowed folder.
+/// The CSV text an importCsv step reads: its "text", or its "file" in an allowed folder.
 /// @param s The step.
 /// @param layer The data layer.
 /// @return The text.
@@ -91,7 +91,7 @@ std::string csvText(const Running& s, const DataLayer& layer) {
 	return *std::move(text);
 }
 
-/// @brief An insert step: one record ("value"), or many ("values", all of them or none).
+/// An insert step: one record ("value"), or many ("values", all of them or none).
 /// @param s The step.
 /// @param store The store.
 /// @param collection The collection.
@@ -116,7 +116,7 @@ json insertStep(const Running& s, data::Store& store, const std::string& collect
 	return results;
 }
 
-/// @brief An importCsv step.
+/// An importCsv step.
 /// @param s The step.
 /// @param layer The data layer.
 /// @param collection The collection.
@@ -136,7 +136,7 @@ json importStep(const Running& s, DataLayer& layer, const std::string& collectio
 	return data::importCsv(layer.store(), csvText(s, layer), options, DataLayer::evaluate);
 }
 
-/// @brief An update or a delete step, of the records an "id" (or a list of them) or a "where" names.
+/// An update or a delete step, of the records an "id" (or a list of them) or a "where" names.
 /// @param s The step.
 /// @param store The store.
 /// @param collection The collection.
@@ -158,7 +158,7 @@ json changeStep(const Running& s, data::Store& store, const std::string& collect
 	return s.step.contains("where") || s.value("id").is_array() ? results : results.at(0);
 }
 
-/// @brief Runs one write on the store.
+/// Runs one write on the store.
 /// @param s The step.
 /// @param kind "insert", "update", "delete", "undoData", "redoData" or "importCsv".
 /// @return The result.
@@ -180,7 +180,7 @@ json write(const Running& s, const std::string& kind) {
 	return changeStep(s, store, collection, layer.author(), kind == "update");
 }
 
-/// @brief Runs a write step.
+/// Runs a write step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runDataStep(const Running& s) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Blend modes: the W3C formulas on the CPU (BlendFormulas.hpp), and the same in GLSL.
+/// Blend modes: the W3C formulas on the CPU (BlendFormulas.hpp), and the same in GLSL.
 
 #include "affresco/imaging/Blend.hpp"
 

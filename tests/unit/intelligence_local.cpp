@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Local LLM provider (modules/intelligence, providers.json's "local"): its presets fill the base URL, the
+/// The Local LLM provider (modules/intelligence, providers.json's "local"): its presets fill the base URL, the
 /// models come live from the server (no server and no model are told apart), and a model without tool calling still
 /// works: a server that refuses tools, or a model that calls none, goes on with the JSON answers claude-code gives,
 /// read even inside a code fence, with text around it or after its reasoning. A fake network; no real server.
@@ -32,10 +32,10 @@ using agentharness::Harness;
 
 namespace {
 
-/// @brief What a fake server answers: a body or a failure.
+/// What a fake server answers: a body or a failure.
 using Answer = std::variant<std::string, network::Failure>;
 
-/// @brief A Chat Completions answer with text only, no tool call.
+/// A Chat Completions answer with text only, no tool call.
 /// @param text The text.
 /// @return The body.
 std::string said(const std::string& text) {
@@ -44,12 +44,12 @@ std::string said(const std::string& text) {
 	    .dump();
 }
 
-/// @brief Whether a request offered the model tools.
+/// Whether a request offered the model tools.
 /// @param request The request.
 /// @return Whether its body has "tools".
 bool offersTools(const network::Request& request) { return json::parse(request.body).contains("tools"); }
 
-/// @brief A failure with a status and a body, as the net module gives one.
+/// A failure with a status and a body, as the net module gives one.
 /// @param code The status.
 /// @param body The body.
 /// @return It.
@@ -57,7 +57,7 @@ network::Failure refusal(int code, const std::string& body) {
 	return {"status", "status " + std::to_string(code), code, body};
 }
 
-/// @brief A screen with the settings' natives on a fake network: actions that call intelligence.providers and
+/// A screen with the settings' natives on a fake network: actions that call intelligence.providers and
 /// intelligence.models, intelligence.save and intelligence.test (with the event as the arguments) into state.out,
 /// failures into state.error.
 struct LocalSettings {
@@ -68,7 +68,7 @@ struct LocalSettings {
 	std::shared_ptr<FakeServer> server = std::make_shared<FakeServer>(); ///< The local server.
 	std::shared_ptr<affresco::MemorySecretStore> keys = std::make_shared<affresco::MemorySecretStore>(); ///< Keys.
 
-	/// @brief Builds it.
+	/// Builds it.
 	LocalSettings()
 	    : window(affresco::detail::createHeadlessWindow(400, 300, clock)),
 	      screen(affresco::Screen::fromString(R"({"format": "affrescoui-screen", "version": 2,
@@ -93,7 +93,7 @@ struct LocalSettings {
 		screen.build(*window);
 	}
 
-	/// @brief Runs an action with an event (a slow call runs at once: the screen has no executor).
+	/// Runs an action with an event (a slow call runs at once: the screen has no executor).
 	/// @param name The action.
 	/// @param event Its event.
 	/// @return state.out.
@@ -103,11 +103,11 @@ struct LocalSettings {
 		return json::parse(screen.stateJson())["out"];
 	}
 
-	/// @brief state.error.
+	/// state.error.
 	/// @return It.
 	[[nodiscard]] std::string error() const { return json::parse(screen.stateJson())["error"].get<std::string>(); }
 
-	/// @brief The requests the server got.
+	/// The requests the server got.
 	/// @return Them.
 	[[nodiscard]] std::vector<network::Request> requests() const {
 		const std::scoped_lock lock(server->mutex);

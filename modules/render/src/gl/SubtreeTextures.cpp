@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::SubtreeTextures: cached subtrees' textures, sized on demand within a budget, freed once unused.
+/// gl::SubtreeTextures: cached subtrees' textures, sized on demand within a budget, freed once unused.
 
 #include "gl/SubtreeTextures.hpp"
 
@@ -7,7 +7,7 @@ namespace affresco::gl {
 
 namespace {
 
-/// @brief The texels of an area.
+/// The texels of an area.
 /// @param area The area.
 std::size_t pixelsOf(const SubtreeArea& area) noexcept {
 	return static_cast<std::size_t>(area.width) * static_cast<std::size_t>(area.height);

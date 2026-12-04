@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::SourceMap: which file each entry of a merged screen came from.
+/// detail::SourceMap: which file each entry of a merged screen came from.
 
 #include "ScreenSources.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief Whether a section merges one level deeper (mergeSection() in Screen.cpp).
+/// Whether a section merges one level deeper (mergeSection() in Screen.cpp).
 /// @param key The section's name.
 /// @return Whether it does.
 [[nodiscard]] bool mergesDeeper(std::string_view key) { return key == "menus" || key == "strings"; }

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The WebSocket protocol (RFC 6455) without the transport: the handshake's keys, encoding frames, and a
+/// The WebSocket protocol (RFC 6455) without the transport: the handshake's keys, encoding frames, and a
 /// reader that turns received bytes into messages, bounded and strict.
 
 #include <algorithm>
@@ -14,7 +14,7 @@
 
 namespace affresco::net {
 
-/// @brief The opcodes of RFC 6455.
+/// The opcodes of RFC 6455.
 enum class Opcode : std::uint8_t {
 	Continuation = 0x0, ///< The next fragment of a message.
 	Text = 0x1,         ///< A text message (or its first fragment).
@@ -24,23 +24,23 @@ enum class Opcode : std::uint8_t {
 	Pong = 0xa,         ///< The answer to a ping.
 };
 
-/// @brief Encodes bytes in base64 (with padding).
+/// Encodes bytes in base64 (with padding).
 /// @param bytes The bytes.
 /// @return The base64 text.
 [[nodiscard]] std::string base64(std::string_view bytes);
 
-/// @brief The SHA-1 digest of bytes, used only for the handshake's Sec-WebSocket-Accept (RFC 6455 prescribes it; it
+/// The SHA-1 digest of bytes, used only for the handshake's Sec-WebSocket-Accept (RFC 6455 prescribes it; it
 /// guards nothing).
 /// @param bytes The bytes.
 /// @return The 20 bytes of the digest.
 [[nodiscard]] std::array<std::uint8_t, 20> sha1(std::string_view bytes);
 
-/// @brief The Sec-WebSocket-Accept answer to a Sec-WebSocket-Key.
+/// The Sec-WebSocket-Accept answer to a Sec-WebSocket-Key.
 /// @param key The client's key (base64 of 16 random bytes).
 /// @return base64(SHA-1(key + the protocol's GUID)).
 [[nodiscard]] std::string acceptKey(std::string_view key);
 
-/// @brief Encodes one frame, whole (FIN set).
+/// Encodes one frame, whole (FIN set).
 /// @param opcode Its opcode.
 /// @param payload Its payload (at most 125 bytes for a control frame).
 /// @param mask The masking key, for a frame a client sends; nullopt for one a server sends.
@@ -48,18 +48,18 @@ enum class Opcode : std::uint8_t {
 [[nodiscard]] std::string encodeFrame(Opcode opcode, std::string_view payload,
                                       std::optional<std::array<std::uint8_t, 4>> mask = std::nullopt);
 
-/// @brief The code a FrameReader gives a close frame that carries none: RFC 6455 section 7.4.1 reserves it for that, so
+/// The code a FrameReader gives a close frame that carries none: RFC 6455 section 7.4.1 reserves it for that, so
 /// it is never sent.
 inline constexpr std::uint16_t noCloseCode = 1005;
 
-/// @brief The close frame's payload: a status code, then a reason (cut to fit 125 bytes).
+/// The close frame's payload: a status code, then a reason (cut to fit 125 bytes).
 /// @param code E.g. 1000 (normal), 1008 (policy), 1009 (too large).
 /// @param reason Why, for people.
 [[nodiscard]] std::string closePayload(std::uint16_t code, std::string_view reason);
 
-/// @brief What a FrameReader found.
+/// What a FrameReader found.
 struct FrameEvent {
-	/// @brief Its kind.
+	/// Its kind.
 	enum class Kind {
 		Message, ///< A whole text message, in `data`.
 		Ping,    ///< A ping, its payload in `data`: answer with a pong carrying it.
@@ -72,7 +72,7 @@ struct FrameEvent {
 	std::uint16_t code = 0;    ///< For Close and Error.
 };
 
-/// @brief Reads frames from the bytes received, one event at a time.
+/// Reads frames from the bytes received, one event at a time.
 ///
 /// Checks what RFC 6455 requires: masked frames from a client and unmasked ones from a server, no reserved bits,
 /// known opcodes, control frames of at most 125 bytes and not fragmented, continuations only within a message, text
@@ -80,48 +80,48 @@ struct FrameEvent {
 /// payload is received. After an error it reads nothing more.
 class FrameReader {
 public:
-	/// @brief Starts empty.
+	/// Starts empty.
 	/// @param expectMasked true on the server side (frames from a client are masked), false on the client side.
 	/// @param messageLimit The longest message, all its fragments together.
 	FrameReader(bool expectMasked, std::size_t messageLimit) noexcept
 	    : expectMasked_(expectMasked), maxMessageBytes_(messageLimit) {}
 
-	/// @brief Adds received bytes.
+	/// Adds received bytes.
 	/// @param bytes The bytes.
 	void feed(std::string_view bytes);
-	/// @brief The next event, if the bytes received hold one.
+	/// The next event, if the bytes received hold one.
 	/// @return It, or nullopt until more bytes arrive.
 	[[nodiscard]] std::optional<FrameEvent> next();
-	/// @brief How many bytes are held, not yet read into an event.
+	/// How many bytes are held, not yet read into an event.
 	[[nodiscard]] std::size_t buffered() const noexcept { return buffer_.size() - start_; }
-	/// @brief Raises the longest message, e.g. once the peer has proven who it is. Never lowers it, so a message being
+	/// Raises the longest message, for example once the peer has proven who it is. Never lowers it, so a message being
 	/// read stays within it.
 	/// @param messageLimit The longest message, all its fragments together.
 	void raiseLimit(std::size_t messageLimit) noexcept { maxMessageBytes_ = std::max(maxMessageBytes_, messageLimit); }
 
 private:
-	/// @brief Notes an error and stops reading.
+	/// Notes an error and stops reading.
 	/// @param code The close code to send.
 	/// @param reason Why.
 	/// @return The error event.
 	FrameEvent fail(std::uint16_t code, std::string reason);
-	/// @brief Handles one whole frame's payload.
+	/// Handles one whole frame's payload.
 	/// @param opcode Its opcode.
 	/// @param final Whether FIN was set.
 	/// @param payload Its payload, unmasked.
 	/// @return An event, or nullopt for a fragment that doesn't end its message.
 	std::optional<FrameEvent> frame(Opcode opcode, bool final, std::string payload);
-	/// @brief Handles a close frame: the peer's code (noCloseCode if none) and its reason, after which nothing is read.
+	/// Handles a close frame: the peer's code (noCloseCode if none) and its reason, after which nothing is read.
 	/// @param payload Its payload, unmasked.
 	/// @return The close event, or an error for a payload of one byte or a reason that isn't UTF-8.
 	FrameEvent closeFrame(std::string_view payload);
-	/// @brief Drops the bytes already read from the front of the buffer, so it holds only what is still to be read.
+	/// Drops the bytes already read from the front of the buffer, so it holds only what is still to be read.
 	void compact();
 
 	bool expectMasked_;          ///< See the constructor.
 	std::size_t maxMessageBytes_; ///< See the constructor.
 	std::string buffer_;         ///< Bytes received: those from start_ on are not yet read.
-	/// @brief How many bytes at the front of buffer_ are already read. Frames are read by moving it forward and the
+	/// How many bytes at the front of buffer_ are already read. Frames are read by moving it forward and the
 	/// buffer is compacted once, not once per frame, so a burst of small frames costs its size, not its square.
 	std::size_t start_ = 0;
 	std::string message_;        ///< The fragments so far of a message.
@@ -129,7 +129,7 @@ private:
 	bool failed_ = false;        ///< An error was found: nothing more is read.
 };
 
-/// @brief Whether bytes are well-formed UTF-8 (no overlong forms, surrogates or code points past U+10FFFF).
+/// Whether bytes are well-formed UTF-8 (no overlong forms, surrogates or code points past U+10FFFF).
 /// @param text The bytes.
 [[nodiscard]] bool isUtf8(std::string_view text) noexcept;
 

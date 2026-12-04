@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "colorPicker" node type: a ColorPicker, its mode, parts, swatches and colours, and its value as
+/// The "colorPicker" node type: a ColorPicker, its mode, parts, swatches and colours, and its value as
 /// "#rrggbbaa".
 
 #include "CreativeValues.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Reads the swatches: colours or design tokens, at most ColorPicker::maxSwatches.
+/// Reads the swatches: colours or design tokens, at most ColorPicker::maxSwatches.
 /// @param picker The picker.
 /// @param given The list, if given.
 /// @param reader Reads colours.
@@ -32,7 +32,7 @@ void applySwatches(ColorPicker& picker, const json* given, const PropertyReader&
 	picker.setSwatches(std::span<const Color>(swatches.data(), count));
 }
 
-/// @brief Sets a picker's mode, parts, swatches, font and colours: those the node gives, the defaults for the others.
+/// Sets a picker's mode, parts, swatches, font and colours: those the node gives, the defaults for the others.
 /// @param panel The panel, a ColorPicker.
 /// @param values Its mode, alpha, fields, swatches, font, textColor and accentColor, if given.
 /// @param reader Reads colours and fonts.
@@ -57,7 +57,7 @@ void applyColorPicker(Panel& panel, const json& values, const PropertyReader& re
 	picker->setColors(colorOr("textColor", colors::black), colorOr("accentColor", colors::accent));
 }
 
-/// @brief Shows a picker's colour: its bound value, else "value"; a value that isn't a hex colour is ignored.
+/// Shows a picker's colour: its bound value, else "value"; a value that isn't a hex colour is ignored.
 /// Its last text is not used: a picker shows a colour.
 /// @param panel The panel, a ColorPicker.
 /// @param bound The bound state value, or nullptr.
@@ -69,7 +69,7 @@ void showColor(Panel& panel, const json* bound, const json& properties, std::opt
 	if(const auto color = colorFromJson(value)) picker->setValue(*color);
 }
 
-/// @brief Reports a colour the user picked, as "#rrggbbaa".
+/// Reports a colour the user picked, as "#rrggbbaa".
 /// @param panel The panel, a ColorPicker.
 /// @param changed Gets the value.
 /// @return The connection.
@@ -80,7 +80,7 @@ Connection listenToColorPicker(Panel& panel, std::function<void(const json&)> ch
 	    [changed = std::move(changed)](Color value) { changed(json(colorToJson(value))); });
 }
 
-/// @brief Disconnects listenToColorPicker().
+/// Disconnects listenToColorPicker().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToColorPicker(Panel& panel, Connection connection) {

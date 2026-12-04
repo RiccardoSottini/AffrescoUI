@@ -1,5 +1,5 @@
 /// @file
-/// @brief host::ChangesWindow: the host's window on a change.
+/// host::ChangesWindow: the host's window on a change.
 
 #include "ChangesWindow.hpp"
 #include "HostScreens.hpp"
@@ -21,33 +21,33 @@ using affresco::json;
 
 namespace {
 
-/// @brief How many applied changes the window lists, newest first.
+/// How many applied changes the window lists, newest first.
 constexpr std::size_t mostCommits = 50;
 
-/// @brief The longest place an app may ask the Source page for: "#id", a JSON Pointer or a definition's address.
+/// The longest place an app may ask the Source page for: "#id", a JSON Pointer or a definition's address.
 constexpr std::size_t mostSourceBytes = 512;
 
-/// @brief The highest line an app may ask the Source page to mark (a definition's text is at most 16 KiB).
+/// The highest line an app may ask the Source page to mark (a definition's text is at most 16 KiB).
 constexpr std::int64_t mostSourceLine = 1'000'000;
 
-/// @brief The longest request the window may send an app's assistant: a plan names at most 64 later changes, each with
+/// The longest request the window may send an app's assistant: a plan names at most 64 later changes, each with
 /// its message, far below this.
 constexpr std::size_t mostAskBytes = 32 * 1024;
 
-/// @brief The action an app's assistant starts a request with (examples/shared/addons/assistant): what the host's
+/// The action an app's assistant starts a request with (examples/shared/addons/assistant): what the host's
 /// `--ask` runs too.
 constexpr const char* assistantAction = "assistant.start";
 
-/// @brief Who the window undoes as: the person's own channel, whose changes to a program's definitions are the
+/// Who the window undoes as: the person's own channel, whose changes to a program's definitions are the
 /// person's.
 constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel;
 
-/// @brief An error for the window to show.
+/// An error for the window to show.
 /// @param message What went wrong.
 /// @return `{"error": ...}` as JSON text.
 [[nodiscard]] std::string errorAnswer(const std::string& message) { return json({{"error", message}}).dump(); }
 
-/// @brief The call's arguments, an object even if they are malformed.
+/// The call's arguments, an object even if they are malformed.
 /// @param text Their JSON text.
 /// @return The object.
 [[nodiscard]] json argumentsOf(const std::string& text) {
@@ -55,7 +55,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 	return arguments.is_object() ? arguments : json::object();
 }
 
-/// @brief The line an app asked for, if it is a whole number from 1.
+/// The line an app asked for, if it is a whole number from 1.
 /// @param arguments The call's arguments.
 /// @return `line`, or null.
 [[nodiscard]] json lineOf(const json& arguments) {
@@ -65,7 +65,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 	return number >= 1 && number <= mostSourceLine ? json(number) : json();
 }
 
-/// @brief The place an app asked the Source page for, if it is a text of at most mostSourceBytes.
+/// The place an app asked the Source page for, if it is a text of at most mostSourceBytes.
 /// @param arguments The call's arguments.
 /// @param key Where it is: `source` from an app, `at` from the window.
 /// @return The place, or std::nullopt.
@@ -76,7 +76,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 	return place->get<std::string>();
 }
 
-/// @brief The commit that last changed what a source names, as the Source page shows it.
+/// The commit that last changed what a source names, as the Source page shows it.
 /// @param versions The app's history.
 /// @param address The source's address: a definition's, "#id" or a JSON Pointer.
 /// @return `{number, id, author, message}`, or null if the history can't say (a history that keeps none, or a
@@ -90,7 +90,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 	}
 }
 
-/// @brief The choices the window sends with an undo or its plan: only "drop", "keep" and "head" (a JSON Patch to
+/// The choices the window sends with an undo or its plan: only "drop", "keep" and "head" (a JSON Patch to
 /// apply after it, "then", is an agent's rebuild, never the window's).
 /// @param arguments The call's arguments.
 /// @param where Where they are, for errors ("changes.undo").
@@ -103,7 +103,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 	return affresco::undoOptionsFrom(choices, where);
 }
 
-/// @brief The request an app's assistant is asked, if it is a text of 1 to mostAskBytes.
+/// The request an app's assistant is asked, if it is a text of 1 to mostAskBytes.
 /// @param arguments The call's arguments.
 /// @return `text`, or std::nullopt.
 [[nodiscard]] std::optional<std::string> askedTextOf(const json& arguments) {
@@ -116,7 +116,7 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 
 } // namespace
 
-/// @brief What the window holds: the app's screen and window, its own once opened, and what was asked last.
+/// What the window holds: the app's screen and window, its own once opened, and what was asked last.
 struct ChangesWindow::Impl {
 	affresco::Application& app;          ///< The application.
 	affresco::Screen& screen;            ///< The app's screen.
@@ -130,7 +130,7 @@ struct ChangesWindow::Impl {
 	int sourceCount = 0;                 ///< How many times one was asked for: the window reads it to follow.
 	affresco::Connection keys = 0;       ///< The shortcut on the app's window.
 
-	/// @brief Opens the window, or brings it back, on a change or on the Source page.
+	/// Opens the window, or brings it back, on a change or on the Source page.
 	/// @param arguments `source` (a text of at most mostSourceBytes) and `line`: the Source page for that place;
 	/// otherwise `proposal`, if the proposal is open, or else the newest applied change.
 	void open(const json& arguments) {
@@ -152,7 +152,7 @@ struct ChangesWindow::Impl {
 		window = &own->createWindow(app, mainWindow);
 	}
 
-	/// @brief Asks the window for a change.
+	/// Asks the window for a change.
 	/// @param arguments `proposal`, if the proposal is open; otherwise the newest applied change.
 	void select(const json& arguments) {
 		const std::vector<affresco::ProposalInfo> proposals = screen.proposals();
@@ -165,7 +165,7 @@ struct ChangesWindow::Impl {
 		++selectionCount;
 	}
 
-	/// @brief What the window lists, and what it should show.
+	/// What the window lists, and what it should show.
 	/// @return `{"selection", "selectionCount", "source", "sourceCount", "previewing", "proposals", "history",
 	/// "canAsk"}`, each proposal with what a merge left out of it (`leftOut`, the part's two values shown as text).
 	[[nodiscard]] json list() const {
@@ -195,7 +195,7 @@ struct ChangesWindow::Impl {
 		        {"canAsk", canAsk()}};
 	}
 
-	/// @brief What a merge left out of a proposal, as the window shows it: each part's path, and main's and the
+	/// What a merge left out of a proposal, as the window shows it: each part's path, and main's and the
 	/// proposal's values as text, side by side.
 	/// @param proposal The proposal.
 	/// @return `[{"path", "mine", "theirs"}]`; empty if nothing was left out.
@@ -214,7 +214,7 @@ struct ChangesWindow::Impl {
 		return parts;
 	}
 
-	/// @brief Tells whether the app has an assistant to ask: an action assistantAction in its document, where the
+	/// Tells whether the app has an assistant to ask: an action assistantAction in its document, where the
 	/// app's own runAction finds it.
 	/// @return true if so.
 	[[nodiscard]] bool canAsk() const {
@@ -223,7 +223,7 @@ struct ChangesWindow::Impl {
 		return actions != document.end() && actions->is_object() && actions->contains(assistantAction);
 	}
 
-	/// @brief Where a node is written, for the Source page: the app's document as it runs (a previewed proposal's,
+	/// Where a node is written, for the Source page: the app's document as it runs (a previewed proposal's,
 	/// while one is previewed), never a file on disk.
 	/// @param arguments `at` (a text of at most mostSourceBytes) and `line`, the line to mark.
 	/// @return Screen::source() with `blame` (left out if the history can't say) and `marked` (`line`, else the
@@ -244,7 +244,7 @@ struct ChangesWindow::Impl {
 		}
 	}
 
-	/// @brief What undoing an applied change would do, as the person, worked out without changing anything.
+	/// What undoing an applied change would do, as the person, worked out without changing anything.
 	/// @param arguments `commit`, and the choices made so far: `drop` and `keep` (choicesOf()).
 	/// @return The plan (toJson(UndoPlan)), or `{"error"}` for an unknown commit or a malformed choice.
 	[[nodiscard]] std::string planUndo(const json& arguments) const {
@@ -258,7 +258,7 @@ struct ChangesWindow::Impl {
 		}
 	}
 
-	/// @brief Undoes an applied change, as a new commit by the person, keeping every later change but those the
+	/// Undoes an applied change, as a new commit by the person, keeping every later change but those the
 	/// choices take out.
 	/// @param arguments `commit`, and the choices made on its plan: `drop`, `keep` and `head` (choicesOf()). Without
 	/// them, a plain undo that keeps everything after it.
@@ -272,7 +272,7 @@ struct ChangesWindow::Impl {
 		return refused.value_or("");
 	}
 
-	/// @brief Asks the app's own assistant to undo a change another way, in the person's name: the agents answer
+	/// Asks the app's own assistant to undo a change another way, in the person's name: the agents answer
 	/// with a proposal, which the person reviews like any other. Nothing is decided here.
 	/// @param arguments `text`, the request (askedTextOf()).
 	/// @return `{}`, or `{"error"}` without a text or without an assistant.
@@ -286,7 +286,7 @@ struct ChangesWindow::Impl {
 		return json::object().dump();
 	}
 
-	/// @brief Gives the window's screen what it calls. Each runs on the main thread, so it may use the app's screen;
+	/// Gives the window's screen what it calls. Each runs on the main thread, so it may use the app's screen;
 	/// it reads and decides only through version control, which judges it as the person's own.
 	void registerCalls() {
 		own->onCall("changes.list", [this](const std::string&) { return list().dump(); });
@@ -329,7 +329,7 @@ struct ChangesWindow::Impl {
 		registerUndoCalls();
 	}
 
-	/// @brief Gives the window's screen its undo calls: the plan, the undo as the person chose it, and the request to
+	/// Gives the window's screen its undo calls: the plan, the undo as the person chose it, and the request to
 	/// the app's assistant. Errors are answers the window shows, never exceptions.
 	void registerUndoCalls() {
 		own->onCall("changes.undoPlan", [this](const std::string& text) { return planUndo(argumentsOf(text)); });

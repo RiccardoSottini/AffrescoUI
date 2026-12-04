@@ -1,5 +1,5 @@
 /// @file
-/// @brief TerminalModel on libvterm: the callbacks that keep the scrollback, the title and the cursor's visibility,
+/// TerminalModel on libvterm: the callbacks that keep the scrollback, the title and the cursor's visibility,
 /// and the keys it encodes.
 
 #include "TerminalModel.hpp"
@@ -15,30 +15,30 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The most bytes of a title it keeps.
+/// The most bytes of a title it keeps.
 constexpr std::size_t mostTitleBytes = 256;
-/// @brief The value libvterm gives the column a wide character covers.
+/// The value libvterm gives the column a wide character covers.
 constexpr std::uint32_t wideContinuation = 0xFFFFFFFFu;
 
-/// @brief Clamps a number of rows to what a terminal may have.
+/// Clamps a number of rows to what a terminal may have.
 /// @param cells The number.
 /// @return It, within 1..mostTerminalCells.
 [[nodiscard]] int clampCells(int cells) noexcept { return std::clamp(cells, 1, mostTerminalCells); }
 
-/// @brief Clamps a number of columns to what a terminal may have: two at least, which a wide character covers (in one,
+/// Clamps a number of columns to what a terminal may have: two at least, which a wide character covers (in one,
 /// libvterm writes its second column outside the row).
 /// @param cells The number.
 /// @return It, within 2..mostTerminalCells.
 [[nodiscard]] int clampColumns(int cells) noexcept { return std::clamp(cells, 2, mostTerminalCells); }
 
-/// @brief A colour as 0xRRGGBB.
+/// A colour as 0xRRGGBB.
 /// @param color An RGB colour.
 /// @return Its value.
 [[nodiscard]] std::uint32_t rgbOf(const VTermColor& color) noexcept {
 	return (std::uint32_t{color.rgb.red} << 16) | (std::uint32_t{color.rgb.green} << 8) | color.rgb.blue;
 }
 
-/// @brief Makes a libvterm colour.
+/// Makes a libvterm colour.
 /// @param rgb 0xRRGGBB.
 /// @param defaultFlag VTERM_COLOR_DEFAULT_FG or _BG if it is the default one, else 0.
 /// @return The colour.
@@ -50,7 +50,7 @@ constexpr std::uint32_t wideContinuation = 0xFFFFFFFFu;
 	return color;
 }
 
-/// @brief Turns a libvterm cell into a TerminalCell.
+/// Turns a libvterm cell into a TerminalCell.
 /// @param screen The screen, which knows the palette.
 /// @param source The cell.
 /// @return The cell.
@@ -79,7 +79,7 @@ constexpr std::uint32_t wideContinuation = 0xFFFFFFFFu;
 	return cell;
 }
 
-/// @brief Turns a TerminalCell back into a libvterm cell, for a line that comes back from the scrollback.
+/// Turns a TerminalCell back into a libvterm cell, for a line that comes back from the scrollback.
 /// @param cell The cell.
 /// @return The libvterm cell (a wide character's second column is a blank of width 1, which libvterm skips).
 [[nodiscard]] VTermScreenCell cellTo(const TerminalCell& cell) noexcept {
@@ -95,7 +95,7 @@ constexpr std::uint32_t wideContinuation = 0xFFFFFFFFu;
 	return out;
 }
 
-/// @brief The libvterm modifiers for the ones held.
+/// The libvterm modifiers for the ones held.
 /// @param mods The modifiers.
 /// @return Them as VTermModifier.
 [[nodiscard]] VTermModifier modifiersOf(Mods mods) noexcept {
@@ -106,7 +106,7 @@ constexpr std::uint32_t wideContinuation = 0xFFFFFFFFu;
 	return static_cast<VTermModifier>(bits);
 }
 
-/// @brief The libvterm key for a key that isn't a character.
+/// The libvterm key for a key that isn't a character.
 /// @param key The key.
 /// @return It, or std::nullopt for any other key.
 [[nodiscard]] std::optional<VTermKey> vtermKey(Key key) noexcept {
@@ -136,9 +136,9 @@ constexpr std::uint32_t wideContinuation = 0xFFFFFFFFu;
 
 } // namespace
 
-/// @brief The libvterm callbacks: static functions whose user data is the TerminalModel.
+/// The libvterm callbacks: static functions whose user data is the TerminalModel.
 struct TerminalCallbacks {
-	/// @brief Keeps a line scrolled off the top, trailing blanks trimmed, dropping the oldest past the limit.
+	/// Keeps a line scrolled off the top, trailing blanks trimmed, dropping the oldest past the limit.
 	/// @param columns The cells in the line.
 	/// @param cells The cells.
 	/// @param user The model.
@@ -157,7 +157,7 @@ struct TerminalCallbacks {
 		return 1;
 	}
 
-	/// @brief Gives back the newest scrollback line, when the terminal grows taller.
+	/// Gives back the newest scrollback line, when the terminal grows taller.
 	/// @param columns The cells to fill.
 	/// @param cells The cells.
 	/// @param user The model.
@@ -174,7 +174,7 @@ struct TerminalCallbacks {
 		return 1;
 	}
 
-	/// @brief Forgets the scrollback (the program cleared it, CSI 3 J).
+	/// Forgets the scrollback (the program cleared it, CSI 3 J).
 	/// @param user The model.
 	/// @return 1.
 	static int clearScrollback(void* user) {
@@ -182,7 +182,7 @@ struct TerminalCallbacks {
 		return 1;
 	}
 
-	/// @brief Keeps the properties the model reports: the cursor's visibility, the alternate screen and, if allowed,
+	/// Keeps the properties the model reports: the cursor's visibility, the alternate screen and, if allowed,
 	/// the title. The others (icon name, mouse modes, cursor shape) are dropped.
 	/// @param property The property.
 	/// @param value Its value.
@@ -203,7 +203,7 @@ struct TerminalCallbacks {
 		return 1;
 	}
 
-	/// @brief Collects the bytes for the program, at most mostPendingOutput.
+	/// Collects the bytes for the program, at most mostPendingOutput.
 	/// @param bytes The bytes.
 	/// @param length How many.
 	/// @param user The model.
@@ -216,7 +216,7 @@ struct TerminalCallbacks {
 
 namespace {
 
-/// @brief The screen callbacks: no damage tracking (the widget draws what it shows), no bell.
+/// The screen callbacks: no damage tracking (the widget draws what it shows), no bell.
 constexpr VTermScreenCallbacks screenCallbacks{
     .damage = nullptr,
     .moverect = nullptr,

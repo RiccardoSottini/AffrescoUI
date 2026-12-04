@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::nodeTypeKeys(): the reference of the keys the node types add, from the editor's to the timeline's.
+/// format::nodeTypeKeys(): the reference of the keys the node types add, from the editor's to the timeline's.
 ///
 /// Part of nodeKeys() (ReferenceNodes.cpp), which puts it after the keys every node has.
 
@@ -11,7 +11,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys, in the order of the tables.
+/// The keys, in the order of the tables.
 constexpr auto typeTable = std::to_array<KeyReference>({
     {"bind", R"json({"type": "string",
 		"description": "A state path kept in sync both ways (textarea, editor, toggle, checkbox, slider, split, tabs, list, tree)"})json",

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window::renderToImage() and snapshots (Panel::setSnapshot()): one panel's subtree drawn from scratch into
+/// Window::renderToImage() and snapshots (Panel::setSnapshot()): one panel's subtree drawn from scratch into
 /// an image (thumbnails, previews).
 
 #include "affresco/render/Bitmap.hpp"

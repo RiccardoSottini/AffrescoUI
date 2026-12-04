@@ -1,5 +1,5 @@
 /// @file
-/// @brief RasterView's overlays: what the tools are doing, drawn over the image (the crop being dragged, the marquee
+/// RasterView's overlays: what the tools are doing, drawn over the image (the crop being dragged, the marquee
 /// or the lasso being drawn, the brush's outline). The selection's ants and the quick mask are the canvas surface's.
 
 #include "RasterView.hpp"
@@ -26,7 +26,7 @@ constexpr float dashLength = 4.0f;                 ///< An outline's dashes and 
 constexpr Color underline = Color{0, 0, 0, 0.75f}; ///< Under an outline's dashes, so it shows on any image.
 constexpr float smallestBrush = 3.0f;              ///< The brush outline's smallest diameter, in window units.
 
-/// @brief A rectangle between two points, whichever way it was dragged.
+/// A rectangle between two points, whichever way it was dragged.
 /// @param from One corner.
 /// @param to The other.
 /// @return It.
@@ -34,7 +34,7 @@ constexpr float smallestBrush = 3.0f;              ///< The brush outline's smal
 	return {std::min(from.x, to.x), std::min(from.y, to.y), std::max(from.x, to.x), std::max(from.y, to.y)};
 }
 
-/// @brief Strokes an outline twice: solid and dark, then dashed in a colour, so it shows on any image.
+/// Strokes an outline twice: solid and dark, then dashed in a colour, so it shows on any image.
 /// @param painter The painter.
 /// @param contour The outline, in window units.
 /// @param color The dashes' colour.
@@ -51,7 +51,7 @@ void strokeOutline(Painter& painter, const VectorPath::Contour& contour, Color c
 	painter.fillMesh(mesh, {}, color);
 }
 
-/// @brief Adds a point to a contour unless it repeats the last one (a contour never holds two equal points in a
+/// Adds a point to a contour unless it repeats the last one (a contour never holds two equal points in a
 /// row).
 /// @param contour The contour.
 /// @param point The point.
@@ -60,7 +60,7 @@ void addPoint(VectorPath::Contour& contour, Vec2 point) {
 		contour.points.push_back(point);
 }
 
-/// @brief A marquee's closed outline: a rectangle's corners, or points around the ellipse inside it.
+/// A marquee's closed outline: a rectangle's corners, or points around the ellipse inside it.
 /// @param box The marquee, in window units.
 /// @param ellipse Whether it is elliptical.
 /// @return The outline.
@@ -82,7 +82,7 @@ void addPoint(VectorPath::Contour& contour, Vec2 point) {
 	return contour;
 }
 
-/// @brief Strokes a path's line once, solid, 1.5 units wide.
+/// Strokes a path's line once, solid, 1.5 units wide.
 /// @param painter The painter.
 /// @param contour The line, in window units (nothing is drawn under two points).
 /// @param color Its colour.
@@ -96,7 +96,7 @@ void strokePathLine(Painter& painter, const VectorPath::Contour& contour, Color 
 	painter.fillMesh(mesh, {}, color);
 }
 
-/// @brief Whether a tool drags a marquee: the selection's rectangle and ellipse, and shape.
+/// Whether a tool drags a marquee: the selection's rectangle and ellipse, and shape.
 /// @param gesture The tool's gesture.
 /// @return true for those.
 [[nodiscard]] bool dragsMarquee(editing::Gesture gesture) noexcept {
@@ -104,7 +104,7 @@ void strokePathLine(Painter& painter, const VectorPath::Contour& contour, Color 
 	return gesture == Gesture::selectRectangle || gesture == Gesture::selectEllipse || gesture == Gesture::shape;
 }
 
-/// @brief Whether a tool traces a path of points: the lassos and quick select.
+/// Whether a tool traces a path of points: the lassos and quick select.
 /// @param gesture The tool's gesture.
 /// @return true for those.
 [[nodiscard]] bool tracesPath(editing::Gesture gesture) noexcept {
@@ -112,7 +112,7 @@ void strokePathLine(Painter& painter, const VectorPath::Contour& contour, Color 
 	return gesture == Gesture::lasso || gesture == Gesture::polygonLasso || gesture == Gesture::quickSelect;
 }
 
-/// @brief The box selection-box or layer-box shows: the one being dragged, else the active layer's or the
+/// The box selection-box or layer-box shows: the one being dragged, else the active layer's or the
 /// selection's bounds.
 /// @param image The image.
 /// @return The box (left, top, right, bottom in document pixels), or none when there is nothing to frame.
@@ -126,7 +126,7 @@ void strokePathLine(Painter& painter, const VectorPath::Contour& contour, Color 
 	                            static_cast<float>(y + height)};
 }
 
-/// @brief A box's eight handles: squares at its corners and the middles of its sides.
+/// A box's eight handles: squares at its corners and the middles of its sides.
 /// @param painter The painter.
 /// @param frame The box, in window units.
 void paintHandles(Painter& painter, const Rect& frame) {

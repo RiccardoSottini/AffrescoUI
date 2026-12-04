@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for format::Rules::checkChange: what a revision may never add, change or move.
+/// Unit tests for format::Rules::checkChange: what a revision may never add, change or move.
 
 #include "Checker.hpp"
 #include "Helpers.hpp"
@@ -19,7 +19,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -33,7 +33,7 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief A screen with a harmless action, actions that reach the outside world or the review, and a button.
+/// A screen with a harmless action, actions that reach the outside world or the review, and a button.
 /// @return The document.
 json screenWithActions() {
 	return json::parse(R"json({
@@ -53,7 +53,7 @@ json screenWithActions() {
 	})json");
 }
 
-/// @brief The screen with a node added to `#board`.
+/// The screen with a node added to `#board`.
 /// @param node The node.
 /// @return The document.
 json withNode(const json& node) {
@@ -62,7 +62,7 @@ json withNode(const json& node) {
 	return after;
 }
 
-/// @brief Whether checkChange lets a screen become another.
+/// Whether checkChange lets a screen become another.
 /// @param after The screen after the revision.
 /// @return true if it does.
 bool allowed(const json& after) {
@@ -269,7 +269,7 @@ TEST_CASE("format: a revision may not add a use of the document's own component 
 
 namespace {
 
-/// @brief A screen whose "approve" action holds a control step nested in itself, around a long note.
+/// A screen whose "approve" action holds a control step nested in itself, around a long note.
 /// @param inner What the innermost step accepts.
 /// @param depth How many steps hold it.
 /// @param note The note's length, in bytes.
@@ -286,7 +286,7 @@ json nestedControls(const json& inner, std::size_t depth, std::size_t note) {
 	return before;
 }
 
-/// @brief A screen with actions that run each other in a chain, and components that use each other in one.
+/// A screen with actions that run each other in a chain, and components that use each other in one.
 /// @param links The actions; a third as many components.
 /// @param last What the last action runs.
 /// @return The document.
@@ -302,7 +302,7 @@ json chainedScreen(int links, const std::string& last) {
 	return before;
 }
 
-/// @brief A screen with as many actions as components, each component's click running the action of its number.
+/// A screen with as many actions as components, each component's click running the action of its number.
 /// @param count How many of each.
 /// @return The document.
 json wideScreen(int count) {
@@ -317,7 +317,7 @@ json wideScreen(int count) {
 	return before;
 }
 
-/// @brief A screen that uses a large component of its own many times.
+/// A screen that uses a large component of its own many times.
 /// @param uses The uses; each component holds ten times as many labels.
 /// @return The document.
 json manyUses(std::size_t uses) {
@@ -331,7 +331,7 @@ json manyUses(std::size_t uses) {
 	return before;
 }
 
-/// @brief How long checkChange() takes, a refusal included.
+/// How long checkChange() takes, a refusal included.
 /// @param rules The rules.
 /// @param before The document before.
 /// @param after The document after.

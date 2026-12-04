@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Pixels of the imaging module: the formats a tile holds, a pixel as floats, and half-float conversion.
+/// Pixels of the imaging module: the formats a tile holds, a pixel as floats, and half-float conversion.
 
 #include <algorithm>
 #include <bit>
@@ -10,20 +10,20 @@
 
 namespace affresco::imaging {
 
-/// @brief Pixels per side of a tile: every image is a sparse grid of tiles of this size.
+/// Pixels per side of a tile: every image is a sparse grid of tiles of this size.
 inline constexpr int tileSize = 256;
 
-/// @brief Pixels in a tile.
+/// Pixels in a tile.
 inline constexpr std::size_t tilePixels = std::size_t{tileSize} * std::size_t{tileSize};
 
-/// @brief How a tile stores its pixels: straight (not premultiplied) alpha, top row first.
+/// How a tile stores its pixels: straight (not premultiplied) alpha, top row first.
 enum class PixelFormat : std::uint8_t {
 	rgba8,   ///< Red, green, blue and alpha, 8 bits each.
 	rgba16f, ///< Red, green, blue and alpha, half floats (IEEE 754 binary16) each.
 	mask8,   ///< One channel of 8 bits: masks and selections (read as Pixel::alpha).
 };
 
-/// @brief Bytes per pixel of a format.
+/// Bytes per pixel of a format.
 /// @param format The format.
 /// @return 4, 8 or 1.
 [[nodiscard]] constexpr std::size_t bytesPerPixel(PixelFormat format) noexcept {
@@ -38,18 +38,18 @@ enum class PixelFormat : std::uint8_t {
 	return 4;
 }
 
-/// @brief A pixel as floats, straight alpha: 0 to 1, or beyond in rgba16f.
+/// A pixel as floats, straight alpha: 0 to 1, or beyond in rgba16f.
 struct Pixel {
 	float red = 0.0f;   ///< Red.
 	float green = 0.0f; ///< Green.
 	float blue = 0.0f;  ///< Blue.
 	float alpha = 0.0f; ///< Opacity, or a mask's coverage.
 
-	/// @brief Whether two pixels are the same.
+	/// Whether two pixels are the same.
 	[[nodiscard]] friend constexpr bool operator==(const Pixel&, const Pixel&) noexcept = default;
 };
 
-/// @brief Converts a float to a half float, rounding to nearest even; beyond the range becomes infinity.
+/// Converts a float to a half float, rounding to nearest even; beyond the range becomes infinity.
 /// @param value The float.
 /// @return Its bits as binary16.
 [[nodiscard]] constexpr std::uint16_t halfFromFloat(float value) noexcept {
@@ -76,7 +76,7 @@ struct Pixel {
 	return static_cast<std::uint16_t>(sign | half);
 }
 
-/// @brief Converts a half float to a float, exactly.
+/// Converts a half float to a float, exactly.
 /// @param half Its bits as binary16.
 /// @return The float.
 [[nodiscard]] constexpr float floatFromHalf(std::uint16_t half) noexcept {
@@ -97,7 +97,7 @@ struct Pixel {
 	return std::bit_cast<float>(sign | ((exponent + 112u) << 23) | (mantissa << 13));
 }
 
-/// @brief A float from 0 to 1 as a byte, rounded; beyond the range is clamped.
+/// A float from 0 to 1 as a byte, rounded; beyond the range is clamped.
 /// @param value The float.
 /// @return 0 to 255.
 [[nodiscard]] constexpr std::uint8_t byteFromUnit(float value) noexcept {
@@ -107,17 +107,17 @@ struct Pixel {
 	return static_cast<std::uint8_t>(value * 255.0f + 0.5f);
 }
 
-/// @brief A byte as a float from 0 to 1.
+/// A byte as a float from 0 to 1.
 /// @param value The byte.
 /// @return value / 255.
 [[nodiscard]] constexpr float unitFromByte(std::uint8_t value) noexcept { return static_cast<float>(value) / 255.0f; }
 
-/// @brief A float clamped to 0 to 1 (NaN becomes 0).
+/// A float clamped to 0 to 1 (NaN becomes 0).
 /// @param value The float.
 /// @return It, clamped.
 [[nodiscard]] constexpr float clamped(float value) noexcept { return value > 0.0f ? std::min(value, 1.0f) : 0.0f; }
 
-/// @brief A pixel with each channel clamped to 0 to 1 (NaN becomes 0).
+/// A pixel with each channel clamped to 0 to 1 (NaN becomes 0).
 /// @param pixel The pixel.
 /// @return It, clamped.
 [[nodiscard]] constexpr Pixel clamped(const Pixel& pixel) noexcept {

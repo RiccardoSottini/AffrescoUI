@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests of the commands as tools: what a command reaches (CommandReach), in JSON and in Lisp.
+/// Tests of the commands as tools: what a command reaches (CommandReach), in JSON and in Lisp.
 
 #include "CommandReach.hpp"
 
@@ -23,7 +23,7 @@ using affresco::CommandReach;
 using affresco::json;
 namespace services = affresco::services;
 
-/// @brief A host's services, by hand: `files.read` reads and `files.write` writes.
+/// A host's services, by hand: `files.read` reads and `files.write` writes.
 class FileServices final : public services::Services {
 public:
 	FileServices() {
@@ -31,36 +31,36 @@ public:
 		specs_["write"] = {
 		    .name = "write", .effect = services::Effect::Write, .arguments = {}, .about = "writes a file"};
 	}
-	/// @brief Loads nothing: its services are fixed. @return No refusals.
+	/// Loads nothing: its services are fixed. @return No refusals.
 	[[nodiscard]] std::vector<std::string> load(const json& /*section*/) override { return {}; }
-	/// @brief A method of `files`, or nullptr. @param service The service's name. @param name The method's name.
+	/// A method of `files`, or nullptr. @param service The service's name. @param name The method's name.
 	[[nodiscard]] const services::MethodSpec* method(std::string_view service, std::string_view name) const override {
 		if(service != "files") return nullptr;
 		const auto it = specs_.find(std::string(name));
 		return it == specs_.end() ? nullptr : &it->second;
 	}
-	/// @brief Starts no call. @return Always an error.
+	/// Starts no call. @return Always an error.
 	[[nodiscard]] std::optional<std::string> invoke(std::string_view /*service*/, std::string_view /*name*/,
 	                                                std::shared_ptr<services::Call> /*call*/) override {
 		return "not here";
 	}
-	/// @brief Starts no subscription: there are no streams. @return Always an error.
+	/// Starts no subscription: there are no streams. @return Always an error.
 	[[nodiscard]] std::optional<std::string> subscribe(std::string_view /*service*/, std::string_view /*stream*/,
 	                                                   std::shared_ptr<services::Call> /*call*/) override {
 		return "no streams";
 	}
 	/// @copydoc affresco::services::Services::status
 	[[nodiscard]] json status() const override { return json::object(); }
-	/// @brief Ignores the callback: no state ever changes.
+	/// Ignores the callback: no state ever changes.
 	void onStatus(std::function<void()> /*callback*/) override {}
-	/// @brief Ignores the handler: no service sends requests.
+	/// Ignores the handler: no service sends requests.
 	void onRequest(services::RequestHandler /*handler*/) override {}
 
 private:
 	std::map<std::string, services::MethodSpec> specs_; ///< The methods of `files`, by name.
 };
 
-/// @brief What a command of a JSON screen reaches.
+/// What a command of a JSON screen reaches.
 /// @param actions The screen's actions.
 /// @param name The command.
 /// @return Its reach.
@@ -74,7 +74,7 @@ CommandReach jsonReach(const json& actions, const std::string& name) {
 	return affresco::format::reachOf(document, name, &files);
 }
 
-/// @brief What a command of a Lisp program reaches, the program built as a screen builds it.
+/// What a command of a Lisp program reaches, the program built as a screen builds it.
 /// @param program The program, with no screen: one is added.
 /// @param name The command.
 /// @return Its reach.
@@ -86,7 +86,7 @@ CommandReach lispReach(const std::string& program, const std::string& name) {
 	return affresco::format::reachOf(repository.document(), name, &files);
 }
 
-/// @brief A command of steps.
+/// A command of steps.
 /// @param steps Its steps.
 /// @return The command.
 json command(const json& steps) { return {{"title", "Go"}, {"do", steps}}; }

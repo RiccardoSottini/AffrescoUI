@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui check`: a screen against the schema, the format's rules and the checker, then built in a headless
+/// `affrescoui check`: a screen against the schema, the format's rules and the checker, then built in a headless
 /// window (no display, no OpenGL) as a host shows it; an app's folder or app.json, its manifest and the capabilities
 /// its screen uses too.
 
@@ -21,20 +21,20 @@
 
 namespace affresco::cli {
 
-/// @brief The screen format's JSON Schema, built into the tool (schema/affrescoui-screen.schema.json; generated).
+/// The screen format's JSON Schema, built into the tool (schema/affrescoui-screen.schema.json; generated).
 /// @return Its text.
 std::string_view embeddedSchema();
 
 namespace {
 
-/// @brief One problem the check found.
+/// One problem the check found.
 struct Problem {
 	std::string source;  ///< "json" (or "lisp", the file's notation), "schema", "format" or "checker".
 	std::string place;   ///< Where, if it is known apart from the message.
 	std::string message; ///< What.
 };
 
-/// @brief Builds a loaded screen as a host shows it, in a headless window: loading alone doesn't apply the nodes'
+/// Builds a loaded screen as a host shows it, in a headless window: loading alone doesn't apply the nodes'
 /// properties, so what only building rejects (a property a node's type doesn't have, a layout property on the root) is
 /// a problem too, and so are the errors building logs (an expression that fails), but for a service provider a host
 /// registers itself.
@@ -56,7 +56,7 @@ void built(Screen screen, std::vector<Problem>& problems) {
 	for(std::string& error : errors) problems.push_back({"format", "", std::move(error)});
 }
 
-/// @brief Reports a root typed as a container: the root is the window's own panel whatever its type, so a column's
+/// Reports a root typed as a container: the root is the window's own panel whatever its type, so a column's
 /// arrangement silently wouldn't happen.
 /// @param document The document, as loaded.
 /// @param problems Receives the finding, if there is one.
@@ -70,7 +70,7 @@ void containerRoot(const json& document, std::vector<Problem>& problems) {
 		                        "the window; put the " + type + " inside it, with \"fill\": true"});
 }
 
-/// @brief Loads a screen as the library does, keeping its log quiet: the checker's warnings on load are reported by
+/// Loads a screen as the library does, keeping its log quiet: the checker's warnings on load are reported by
 /// the check itself.
 /// @param text The file.
 /// @param directory Where its relative paths ("include", fonts) are found.
@@ -92,7 +92,7 @@ std::optional<std::pair<json, json>> load(const std::string& text, const std::fi
 	return std::nullopt;
 }
 
-/// @brief Checks a screen file.
+/// Checks a screen file.
 /// @param path The file.
 /// @return What it found.
 std::vector<Problem> problemsOf(const std::filesystem::path& path) {
@@ -127,7 +127,7 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 	return problems;
 }
 
-/// @brief Checks an app (SCREEN_FORMAT.md, "Apps: app.json"): its manifest, its entry screen against the schema, the
+/// Checks an app (SCREEN_FORMAT.md, "Apps: app.json"): its manifest, its entry screen against the schema, the
 /// app loaded as the host loads it (themes, models and seeds merged in, nothing kept on disk), the checker, and every
 /// capability the screen uses that the manifest doesn't declare.
 /// @param manifest The app.json file.
@@ -174,7 +174,7 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 	return problems;
 }
 
-/// @brief Where a program's functions test a path of the running app with the language's truth, where "", 0 and []
+/// Where a program's functions test a path of the running app with the language's truth, where "", 0 and []
 /// are true (lisp::Program::truthTests()): notes for a person to look at, not problems.
 /// @param file The screen, or an app's folder or manifest.
 /// @param manifest The app's manifest, or "".
@@ -206,7 +206,7 @@ std::vector<std::string> truthNotes(const std::filesystem::path& file, const std
 	return notes;
 }
 
-/// @brief Whether a file is an app's manifest, a folder an app's, or an app's entry screen (checked as the app, as
+/// Whether a file is an app's manifest, a folder an app's, or an app's entry screen (checked as the app, as
 /// the host opens it).
 /// @param path The file or folder.
 /// @return The manifest, or "" if it isn't one.
@@ -220,7 +220,7 @@ std::filesystem::path manifestOf(const std::filesystem::path& path) {
 	}
 }
 
-/// @brief `check --truth`: prints the notes on functions that test a path with Lisp's truth.
+/// `check --truth`: prints the notes on functions that test a path with Lisp's truth.
 /// @param file The file or folder.
 /// @param manifest Its app's manifest, or empty.
 void printTruthNotes(const std::filesystem::path& file, const std::filesystem::path& manifest) {
@@ -229,7 +229,7 @@ void printTruthNotes(const std::filesystem::path& file, const std::filesystem::p
 	if(notes.empty()) std::cout << file.string() << ": no function tests a path with Lisp's truth\n";
 }
 
-/// @brief What `check` finds in a file, or in an app: its problems, then, for a screen file with none, the text its
+/// What `check` finds in a file, or in an app: its problems, then, for a screen file with none, the text its
 /// "strings.required" asks to be in the language files.
 /// @param file The file or folder.
 /// @param manifest Its app's manifest, or empty.
@@ -242,7 +242,7 @@ std::vector<Problem> screenProblems(const std::filesystem::path& file, const std
 	return problems;
 }
 
-/// @brief Prints what `check` found, as one JSON object or as lines.
+/// Prints what `check` found, as one JSON object or as lines.
 /// @param file The file or folder.
 /// @param problems The problems.
 /// @param asJson Print JSON.

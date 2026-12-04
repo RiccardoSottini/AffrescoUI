@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::createHeadlessWindow: a Window without a platform window or a renderer.
+/// detail::createHeadlessWindow: a Window without a platform window or a renderer.
 
 #include "Headless.hpp"
 #include "paint/Renderer.hpp"
@@ -13,9 +13,9 @@
 
 namespace affresco::detail {
 
-/// @brief Reaches Window's private constructor, for windows not made by an Application.
+/// Reaches Window's private constructor, for windows not made by an Application.
 struct WindowFactory {
-	/// @brief Creates a headless window.
+	/// Creates a headless window.
 	/// @param width Width in window units.
 	/// @param height Height in window units.
 	/// @param clock Its clock.
@@ -25,7 +25,7 @@ struct WindowFactory {
 		return std::unique_ptr<Window>(new Window(nullptr, nullptr, clock, std::move(title), width, height));
 	}
 
-	/// @brief Renders a frame, without presenting it.
+	/// Renders a frame, without presenting it.
 	/// @param window The window.
 	static void renderOnly(Window& window) {
 		window.runTimers();
@@ -36,12 +36,12 @@ struct WindowFactory {
 		window.redrawDirty_ = false;
 	}
 
-	/// @brief The draw calls of a window's last frame.
+	/// The draw calls of a window's last frame.
 	/// @param window The window.
 	/// @return The count; 0 for a headless window.
 	static std::size_t drawCalls(const Window& window) { return window.renderer_ ? window.renderer_->drawCalls() : 0; }
 
-	/// @brief A window's next frame, its damage handed over.
+	/// A window's next frame, its damage handed over.
 	/// @param window The window.
 	/// @return The frame.
 	static Frame take(Window& window) {
@@ -51,7 +51,7 @@ struct WindowFactory {
 		return frame;
 	}
 
-	/// @brief Draws a window's frame from nothing.
+	/// Draws a window's frame from nothing.
 	/// @param window The window.
 	/// @param scale Pixels per window unit.
 	/// @return The pixels; empty for a headless window.
@@ -65,7 +65,7 @@ struct WindowFactory {
 		return window.renderer_->drawFromScratch(window.frame(), *size);
 	}
 
-	/// @brief Draws a window's frame offscreen, as Window::saveScreenshot(path, scale) does before writing it.
+	/// Draws a window's frame offscreen, as Window::saveScreenshot(path, scale) does before writing it.
 	/// @param window The window.
 	/// @param scale Pixels per window unit.
 	/// @return The pixels; empty for a headless window.

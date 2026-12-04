@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `terminal` widget (TerminalView.hpp): its properties, its keys and the wheel, and how it draws.
+/// The `terminal` widget (TerminalView.hpp): its properties, its keys and the wheel, and how it draws.
 
 #include "TerminalView.hpp"
 
@@ -20,12 +20,12 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether a key stays a shortcut: with Super, or with Control and Shift together.
+/// Whether a key stays a shortcut: with Super, or with Control and Shift together.
 /// @param mods The modifiers.
 /// @return Whether it does.
 bool isShortcut(Mods mods) noexcept { return mods.super() || (mods.control() && mods.shift()); }
 
-/// @brief Whether two cells are drawn in one run: the same colours and underline, both one column wide.
+/// Whether two cells are drawn in one run: the same colours and underline, both one column wide.
 /// @param first The run's first cell.
 /// @param next The next cell.
 /// @return Whether they are.
@@ -35,7 +35,7 @@ bool sameRun(const TerminalCell& first, const TerminalCell& next) noexcept {
 	       first.background == next.background && first.reverse == next.reverse && first.underline == next.underline;
 }
 
-/// @brief The lines a `scrollback` keeps: read as a float, as number() reads one, but a value no float holds is kept to
+/// The lines a `scrollback` keeps: read as a float, as number() reads one, but a value no float holds is kept to
 /// the range first, and NaN, no count at all, is as if none were given.
 /// @param value The value.
 /// @param path Its place, for the error.
@@ -51,7 +51,7 @@ std::size_t scrollbackOf(const json& value, const std::string& path) {
 
 } // namespace
 
-/// @brief Applies the node's properties.
+/// Applies the node's properties.
 /// @param sessions The engine's terminals.
 /// @param values `session`, `service`, `font`, `textColor`, `cursorColor`, `scrollback`, `allowTitle`.
 /// @param reader Reads the colours and the font.
@@ -78,14 +78,14 @@ void TerminalView::apply(std::shared_ptr<TerminalSessions> sessions, const json&
 	invalidate();
 }
 
-/// @brief The font it draws with.
+/// The font it draws with.
 /// @return The `font` property's, else the window's; nullptr before it has a window.
 const Font* TerminalView::font() const noexcept {
 	if(font_) return font_.get();
 	return window() ? window()->defaultFont() : nullptr;
 }
 
-/// @brief One cell's size, in window units.
+/// One cell's size, in window units.
 /// @return Its width and height; 0 without a font.
 Vec2 TerminalView::cellSize() const noexcept {
 	const Font* drawn = font();
@@ -93,20 +93,20 @@ Vec2 TerminalView::cellSize() const noexcept {
 	return {std::max(1.0f, drawn->measure(U"M")), std::max(1.0f, drawn->lineHeight())};
 }
 
-/// @brief The session it shows.
+/// The session it shows.
 /// @return It, or nullptr (none attached, or closed).
 TerminalSession* TerminalView::session() const noexcept {
 	return attached_.empty() || !sessions_ ? nullptr : sessions_->find(attached_);
 }
 
-/// @brief Gives a session's screen this view's settings.
+/// Gives a session's screen this view's settings.
 /// @param model The screen.
 void TerminalView::configure(TerminalModel& model) const {
 	model.setScrollbackLimit(scrollback_);
 	model.setAllowTitle(allowTitle_);
 }
 
-/// @brief Sizes the session to the view: attaches at the first layout, resizes the pty when the size changes.
+/// Sizes the session to the view: attaches at the first layout, resizes the pty when the size changes.
 void TerminalView::arrange() {
 	const Vec2 cell = cellSize();
 	const Rect& frame = bounds();
@@ -134,7 +134,7 @@ void TerminalView::arrange() {
 	if(TerminalSession* shown = session()) sessions_->resize(*shown, rows, columns);
 }
 
-/// @brief Sends what a session's screen has for the program, and shows the bottom.
+/// Sends what a session's screen has for the program, and shows the bottom.
 /// @param session The session.
 void TerminalView::typed(TerminalSession& session) {
 	sessions_->send(session, session.model->takeOutput());
@@ -142,14 +142,14 @@ void TerminalView::typed(TerminalSession& session) {
 	invalidatePaint();
 }
 
-/// @brief The session the key being delivered types into: none when it isn't the person's own, since one a step or a
+/// The session the key being delivered types into: none when it isn't the person's own, since one a step or a
 /// binding presses (Window::pressKey()) never reaches the program, which runs with the person's rights.
 /// @return The session shown, or nullptr if none is or the key isn't the person's own (a view with no window: any key).
 TerminalSession* TerminalView::typedSession() const noexcept {
 	return !window() || window()->routingOwnPress() ? session() : nullptr;
 }
 
-/// @brief Types a key: Control and a letter as its control code, Enter, Tab, the arrows and the other keys
+/// Types a key: Control and a letter as its control code, Enter, Tab, the arrows and the other keys
 /// TerminalModel::pressKey() knows as their sequences, Shift+Page Up and Down as scrolling back. Other keys, and
 /// shortcuts, go to the document's keys, and so does a key that isn't the person's own (typedSession()).
 /// @param event The event.
@@ -170,7 +170,7 @@ void TerminalView::keyEvent(const KeyEvent& event) {
 	Panel::keyEvent(event);
 }
 
-/// @brief Types a character, if it is the person's own (typedSession()).
+/// Types a character, if it is the person's own (typedSession()).
 /// @param event The event.
 void TerminalView::charEvent(const CharEvent& event) {
 	TerminalSession* shown = typedSession();
@@ -179,7 +179,7 @@ void TerminalView::charEvent(const CharEvent& event) {
 	typed(*shown);
 }
 
-/// @brief Scrolls back by whole lines.
+/// Scrolls back by whole lines.
 /// @param lines Lines towards the top; negative towards the bottom.
 void TerminalView::scrollLines(long lines) {
 	const TerminalSession* shown = session();
@@ -189,7 +189,7 @@ void TerminalView::scrollLines(long lines) {
 	invalidatePaint();
 }
 
-/// @brief Scrolls the scrollback with the wheel (not the alternate screen, which has none).
+/// Scrolls the scrollback with the wheel (not the alternate screen, which has none).
 /// @param delta Pixels; positive scrolls towards the end.
 /// @return Whether it scrolled.
 bool TerminalView::scrollContent(Vec2 delta) {
@@ -202,14 +202,14 @@ bool TerminalView::scrollContent(Vec2 delta) {
 	return true;
 }
 
-/// @brief Draws the cursor as focused or not.
+/// Draws the cursor as focused or not.
 /// @param focused Whether it has the focus.
 void TerminalView::focusEvent(bool focused) {
 	invalidatePaint();
 	Panel::focusEvent(focused);
 }
 
-/// @brief A cell's text colour.
+/// A cell's text colour.
 /// @param cell The cell.
 /// @return The colour.
 Color TerminalView::foregroundOf(const TerminalCell& cell) const noexcept {
@@ -219,7 +219,7 @@ Color TerminalView::foregroundOf(const TerminalCell& cell) const noexcept {
 	return cell.defaultForeground ? textColor_ : Color::hex(cell.foreground);
 }
 
-/// @brief A cell's background, if it isn't the view's.
+/// A cell's background, if it isn't the view's.
 /// @param cell The cell.
 /// @return The colour, or std::nullopt.
 std::optional<Color> TerminalView::backgroundOf(const TerminalCell& cell) const noexcept {
@@ -228,7 +228,7 @@ std::optional<Color> TerminalView::backgroundOf(const TerminalCell& cell) const 
 	return Color::hex(cell.background);
 }
 
-/// @brief Draws a run of cells: their background, text and underline.
+/// Draws a run of cells: their background, text and underline.
 /// @param painter The painter.
 /// @param cells The line's cells.
 /// @param start The run's first column.
@@ -255,7 +255,7 @@ void TerminalView::paintRun(Painter& painter, const std::vector<TerminalCell>& c
 	if(first.underline) painter.fillRect({left, baseline + 1.0f, right, baseline + 2.0f}, foreground);
 }
 
-/// @brief Draws one line of the scrollback or the screen.
+/// Draws one line of the scrollback or the screen.
 /// @param painter The painter.
 /// @param model The screen.
 /// @param line The line (TerminalModel::cell()).
@@ -276,7 +276,7 @@ void TerminalView::paintRow(Painter& painter, const TerminalModel& model, std::s
 	}
 }
 
-/// @brief Draws the cursor: a block while focused, an outline otherwise.
+/// Draws the cursor: a block while focused, an outline otherwise.
 /// @param painter The painter.
 /// @param model The screen.
 /// @param first The first line shown.
@@ -296,7 +296,7 @@ void TerminalView::paintCursor(Painter& painter, const TerminalModel& model, std
 		                 color().a > 0.0f ? color() : Color::hex(0x1e1e1e));
 }
 
-/// @brief Draws the background, the visible lines, the cursor, and the status when no program runs.
+/// Draws the background, the visible lines, the cursor, and the status when no program runs.
 /// @param painter Clips to bounds().
 void TerminalView::paint(Painter& painter) const {
 	Panel::paint(painter);

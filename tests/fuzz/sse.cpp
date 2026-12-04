@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the stream parsers (modules/net/src/http/Streams.hpp): server-sent events and line streams, the bodies
+/// Fuzzes the stream parsers (modules/net/src/http/Streams.hpp): server-sent events and line streams, the bodies
 /// a server streams to a screen, cut into chunks at any place.
 ///
 /// The first byte picks where chunks are cut; the rest is the body. Every event delivered is within the limit, a line
@@ -15,10 +15,10 @@
 
 namespace {
 
-/// @brief The parsers' limit, small so inputs reach it.
+/// The parsers' limit, small so inputs reach it.
 constexpr std::size_t limit = 64;
 
-/// @brief Feeds a body to a parser in chunks of a size, stopping where it refuses.
+/// Feeds a body to a parser in chunks of a size, stopping where it refuses.
 /// @param parser An EventStreamParser or a LineStreamParser.
 /// @param body The body.
 /// @param chunk The size of each chunk (at least 1).
@@ -31,7 +31,7 @@ template <typename Parser> bool feedInChunks(Parser& parser, std::string_view bo
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

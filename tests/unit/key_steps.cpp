@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps that type for the user: press (src/steps/KeySteps.cpp) sends keys as the keyboard would, without
+/// The steps that type for the user: press (src/steps/KeySteps.cpp) sends keys as the keyboard would, without
 /// the bindings hearing them; edit's "type" types text at the caret and its "cut" takes a span to the clipboard or a
 /// state path (src/steps/EditorSteps.cpp); and the key names they read (Shortcuts.hpp).
 
@@ -21,16 +21,16 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Collects the errors logged while it lives.
+/// Collects the errors logged while it lives.
 class Errors {
 public:
-	/// @brief Starts collecting.
+	/// Starts collecting.
 	Errors() {
 		affresco::setLogSink([this](affresco::LogLevel level, std::string_view message) {
 			if(level == affresco::LogLevel::Error) lines.emplace_back(message);
 		});
 	}
-	/// @brief Gives the log back to stderr.
+	/// Gives the log back to stderr.
 	~Errors() { affresco::setLogSink(nullptr); }
 	Errors(const Errors&) = delete;
 	Errors& operator=(const Errors&) = delete;
@@ -40,13 +40,13 @@ public:
 	std::vector<std::string> lines; ///< The errors, oldest first.
 };
 
-/// @brief A screen with an editor (focused, bound to state.text) and a text field, on a headless window.
+/// A screen with an editor (focused, bound to state.text) and a text field, on a headless window.
 struct Typed {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	/// @param actions Its "actions".
 	/// @param keys Its "keys".
 	explicit Typed(const std::string& actions, const std::string& keys = "{}")
@@ -59,13 +59,13 @@ struct Typed {
 		screen->build(*window);
 		window->render();
 	}
-	/// @brief Runs an action and the update it asks for.
+	/// Runs an action and the update it asks for.
 	/// @param action The action.
 	void run(std::string_view action) const {
 		screen->runAction(action, window->root());
 		window->render();
 	}
-	/// @brief A state value.
+	/// A state value.
 	/// @param key Its key.
 	/// @return The value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen->stateJson())[key]; }

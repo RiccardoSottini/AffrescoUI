@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository's undo of an earlier commit that keeps the later changes (VERSION_CONTROL.md, "Undo that
+/// vcs::Repository's undo of an earlier commit that keeps the later changes (VERSION_CONTROL.md, "Undo that
 /// keeps what came later"): a three-way merge by node id of the commit's document (the base), main's head and the
 /// commit's first parent's. What no later commit changed is undone; the rest is a conflict, which the person chooses
 /// for: drop the later change with the commit, or keep it. The plan is worked out before anything changes; the
@@ -28,17 +28,17 @@ using expect::fail;
 
 namespace {
 
-/// @brief Whether checkUndo() takes the remembered undo whatever the patch (testing::acceptAnyRememberedPatch()).
+/// Whether checkUndo() takes the remembered undo whatever the patch (testing::acceptAnyRememberedPatch()).
 /// @return The flag.
 bool& anyRememberedPatch() noexcept {
 	static bool on = false;
 	return on;
 }
 
-/// @brief Largest value, as JSON, that a plan shows as it is; a larger one shows as `{"cut": true, "bytes": n}`.
+/// Largest value, as JSON, that a plan shows as it is; a larger one shows as `{"cut": true, "bytes": n}`.
 constexpr std::size_t maxShownBytes = std::size_t{16} * 1024U;
 
-/// @brief A value as a plan shows it: as it is, or cut when it is large.
+/// A value as a plan shows it: as it is, or cut when it is large.
 /// @param value The value (null where there is none).
 /// @return It, or `{"cut": true, "bytes": n}`.
 json shown(const json& value) {
@@ -48,7 +48,7 @@ json shown(const json& value) {
 	return {{"cut", true}, {"bytes", bytes}};
 }
 
-/// @brief Revision numbers for a message: "revision 6", "revision 6 and 7", "revision 5, 6 and 7".
+/// Revision numbers for a message: "revision 6", "revision 6 and 7", "revision 5, 6 and 7".
 /// @param numbers The numbers, oldest first; not empty.
 /// @return The words.
 std::string revisionsText(const std::vector<int>& numbers) {
@@ -60,7 +60,7 @@ std::string revisionsText(const std::vector<int>& numbers) {
 	return text;
 }
 
-/// @brief Reads a choice: a list of paths, or "all".
+/// Reads a choice: a list of paths, or "all".
 /// @param value The choice.
 /// @return true if it is one.
 bool isChoice(const json& value) {
@@ -68,7 +68,7 @@ bool isChoice(const json& value) {
 	return value.is_array() && std::ranges::all_of(value, [](const json& path) { return path.is_string(); });
 }
 
-/// @brief Tells whether a choice names a path.
+/// Tells whether a choice names a path.
 /// @param choice A list of paths, "all" or null.
 /// @param path The path.
 /// @return true if the list holds it (not for "all").
@@ -76,7 +76,7 @@ bool names(const json& choice, const std::string& path) {
 	return choice.is_array() && std::ranges::find(choice, json(path)) != choice.end();
 }
 
-/// @brief Finds a model the commit changed that a later commit changed too: its records follow its fields and its
+/// Finds a model the commit changed that a later commit changed too: its records follow its fields and its
 /// migrations, so it is never undone part of the way.
 /// @param then The commit's document.
 /// @param now main's head's.
@@ -100,7 +100,7 @@ std::string changedModel(const json& then, const json& now, const json& before) 
 	return {};
 }
 
-/// @brief Finds what is wrong with the choices themselves, before any merge.
+/// Finds what is wrong with the choices themselves, before any merge.
 /// @param options The choices.
 /// @return Why they can't be made, or "" if they can.
 std::string choiceProblem(const UndoOptions& options) {
@@ -115,7 +115,7 @@ std::string choiceProblem(const UndoOptions& options) {
 	return {};
 }
 
-/// @brief Finds a path the choices name that isn't a conflict.
+/// Finds a path the choices name that isn't a conflict.
 /// @param options The choices.
 /// @param conflicts The conflicts.
 /// @return Why, or "" if every path named is one.
@@ -128,7 +128,7 @@ std::string unknownChoice(const UndoOptions& options, const json& conflicts) {
 	return {};
 }
 
-/// @brief Checks what a revision that says it is an undo holds, besides its mark.
+/// Checks what a revision that says it is an undo holds, besides its mark.
 /// @param revision The revision.
 /// @throws DocumentError `revision.undo: ...` or `revision.patch: ...` if it holds more, or less.
 void checkUndoShape(const json& revision) {
@@ -145,7 +145,7 @@ void checkUndoShape(const json& revision) {
 
 void testing::acceptAnyRememberedPatch(bool on) noexcept { anyRememberedPatch() = on; }
 
-/// @brief What working out an undo gives: the plan, and what the revision needs.
+/// What working out an undo gives: the plan, and what the revision needs.
 struct Repository::UndoWork {
 	const Commit* target = nullptr; ///< The commit to undo.
 	UndoPlan plan;                  ///< The plan, as the person sees it.

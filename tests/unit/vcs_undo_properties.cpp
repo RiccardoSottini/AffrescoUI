@@ -1,5 +1,5 @@
 /// @file
-/// @brief Property tests for undoing an earlier commit that keeps the later changes: random histories of texts set on
+/// Property tests for undoing an earlier commit that keeps the later changes: random histories of texts set on
 /// labels, an earlier commit picked at random, and what must hold for every one of them (a plan changes nothing, what
 /// no later commit touched is undone, a conflict is what a later commit touched, dropping takes it back, keeping leaves
 /// it, the undo lands with its mark, and an undo of the undo restores).
@@ -32,10 +32,10 @@ constexpr std::uint32_t seeds = 20;  ///< Seeds each property is tried with.
 constexpr std::uint32_t labels = 6;  ///< Labels on the screen.
 constexpr std::uint32_t commits = 8; ///< Commits in each history.
 
-/// @brief The texts of the labels, by label number.
+/// The texts of the labels, by label number.
 using Texts = std::map<std::uint32_t, std::string>;
 
-/// @brief A screen of labels l0, l1, ... that "studio" may change and review.
+/// A screen of labels l0, l1, ... that "studio" may change and review.
 /// @return The document.
 json labelScreen() {
 	json children = json::array();
@@ -47,12 +47,12 @@ json labelScreen() {
 	        {"root", {{"type", "column"}, {"id", "main"}, {"children", children}}}};
 }
 
-/// @brief The path of a label's text.
+/// The path of a label's text.
 /// @param label The label's number.
 /// @return "#l<n>/text".
 std::string textPath(std::uint32_t label) { return "#l" + std::to_string(label) + "/text"; }
 
-/// @brief A random history on labelScreen(), and the texts after each commit.
+/// A random history on labelScreen(), and the texts after each commit.
 struct History {
 	affresco::format::Rules rules;                ///< The format's rules.
 	Repository repository{rules, labelScreen()};  ///< At its last commit.
@@ -60,7 +60,7 @@ struct History {
 	std::vector<std::set<std::uint32_t>> changed; ///< changed[n]: the labels commit n set (0: none).
 	std::uint32_t undone = 0;                     ///< The commit picked to undo (1 to commits).
 
-	/// @brief Makes the history.
+	/// Makes the history.
 	/// @param seed The seed: the same one gives the same history.
 	explicit History(std::uint32_t seed) {
 		std::mt19937 random(seed);
@@ -86,7 +86,7 @@ struct History {
 		undone = 1u + static_cast<std::uint32_t>(random() % commits);
 	}
 
-	/// @brief The labels the undone commit set that a later commit set too: the conflicts.
+	/// The labels the undone commit set that a later commit set too: the conflicts.
 	/// @return Their numbers.
 	[[nodiscard]] std::set<std::uint32_t> touchedLater() const {
 		std::set<std::uint32_t> touched;
@@ -96,7 +96,7 @@ struct History {
 		return touched;
 	}
 
-	/// @brief The texts on main's head.
+	/// The texts on main's head.
 	/// @return By label number.
 	[[nodiscard]] Texts current() const {
 		Texts result;
@@ -106,7 +106,7 @@ struct History {
 		return result;
 	}
 
-	/// @brief The texts an undo should leave.
+	/// The texts an undo should leave.
 	/// @param dropped Whether the conflicts are dropped (else kept).
 	/// @return By label number.
 	[[nodiscard]] Texts expected(bool dropped) const {
@@ -118,7 +118,7 @@ struct History {
 	}
 };
 
-/// @brief Choices that drop or keep every conflict.
+/// Choices that drop or keep every conflict.
 /// @param drop true to drop them, false to keep them.
 /// @return The choices.
 UndoOptions every(bool drop) {
@@ -127,7 +127,7 @@ UndoOptions every(bool drop) {
 	return options;
 }
 
-/// @brief Applies an undo that must land on main.
+/// Applies an undo that must land on main.
 /// @param history The history.
 /// @param options The choices.
 void landUndo(History& history, const UndoOptions& options) {

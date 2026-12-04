@@ -1,5 +1,5 @@
 /// @file
-/// @brief The authority of a feature's code: it writes only its own state and runs its own commands and what the app
+/// The authority of a feature's code: it writes only its own state and runs its own commands and what the app
 /// hands it, at run time too (Programs::checkStep()); what reaches a step from it is refused, naming the feature; and
 /// its entries' authors.
 
@@ -27,13 +27,13 @@ using featureapp::wordCount;
 
 namespace {
 
-/// @brief The feature's file, as the program that runs names it (lisp::effectiveProgram()).
+/// The feature's file, as the program that runs names it (lisp::effectiveProgram()).
 constexpr const char* featureFile = "features/wordCount/feature.lisp";
 
-/// @brief What the run-time check says, the start of it.
+/// What the run-time check says, the start of it.
 constexpr const char* ledHere = R"(the feature "wordCount" led here)";
 
-/// @brief An app whose own program holds the feature's file, as the program that runs names it: no composition
+/// An app whose own program holds the feature's file, as the program that runs names it: no composition
 /// judges it. With a record of the feature too, switched off so that its own file runs, the feature was installed:
 /// only the run-time check stands between its code and a step. Without one, the app's own file shipped it.
 /// @param flip The body of the feature's function.
@@ -52,7 +52,7 @@ json shipping(const std::string& flip, bool installed = true) {
 	return document;
 }
 
-/// @brief The app with a `save` action that runs the application's function.
+/// The app with a `save` action that runs the application's function.
 /// @return The document, with no feature.
 json saving() {
 	json document = app();
@@ -60,7 +60,7 @@ json saving() {
 	return document;
 }
 
-/// @brief The word count's record wrapping the app's `save` in advice, as an install leaves it.
+/// The word count's record wrapping the app's `save` in advice, as an install leaves it.
 /// @return The record.
 json wrapping() {
 	json definitions = wordCount();
@@ -69,7 +69,7 @@ json wrapping() {
 	return record(definitions);
 }
 
-/// @brief The app with a `save` action and the word count installed, wrapping it.
+/// The app with a `save` action and the word count installed, wrapping it.
 /// @return The document.
 json advising() {
 	json document = saving();
@@ -77,13 +77,13 @@ json advising() {
 	return document;
 }
 
-/// @brief A folder of its own, removed with everything in it.
+/// A folder of its own, removed with everything in it.
 struct TemporaryFolder {
 	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
 	std::filesystem::path path = made.path(); ///< The folder.
 };
 
-/// @brief Installs a feature whose function does something, by an agent, scanned or not.
+/// Installs a feature whose function does something, by an agent, scanned or not.
 /// @param flip The function's body.
 /// @param scan Whether revisions are scanned.
 /// @return Whether the install was refused.
@@ -94,7 +94,7 @@ bool installRefused(const std::string& flip, bool scan) {
 	return host.repository.commit(revision).has_value();
 }
 
-/// @brief Runs a feature's function that does something, its file in the app's own program beside the record of its
+/// Runs a feature's function that does something, its file in the app's own program beside the record of its
 /// install (shipping()), and tells what was reported.
 /// @param flip The function's body.
 /// @param scan Whether revisions are scanned (nothing is revised: the same either way).
@@ -108,7 +108,7 @@ std::vector<std::string> runShipped(const std::string& flip, bool scan) {
 	return host.errors;
 }
 
-/// @brief Tells whether one of some errors holds a text, and none a value.
+/// Tells whether one of some errors holds a text, and none a value.
 /// @param errors The errors.
 /// @param step The step named.
 /// @return true if the run-time check refused the step, naming the feature, its definition and the step.

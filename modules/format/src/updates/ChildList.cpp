@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::ChildList: building a panel's children and keeping them in line with the document.
+/// format::ChildList: building a panel's children and keeping them in line with the document.
 
 #include "ChildList.hpp"
 #include "Engine.hpp"
@@ -11,7 +11,7 @@
 
 namespace affresco::format {
 
-/// @brief What one update does to one element of the children (partial()). Defined here, where Item is complete: a
+/// What one update does to one element of the children (partial()). Defined here, where Item is complete: a
 /// vector of optionals of a forward-declared Item doesn't compile with clang and libstdc++.
 struct ChildList::EntryPlan {
 	bool shape = false;                       ///< Its list itself was written.
@@ -24,7 +24,7 @@ struct ChildList::EntryPlan {
 	std::vector<std::size_t> numbers{};       ///< Their numbers.
 	ReadSet reads{};                          ///< What building them read.
 };
-/// @brief What one update does to a panel's children (partial()).
+/// What one update does to a panel's children (partial()).
 struct ChildList::Plan {
 	std::vector<EntryPlan> entries{}; ///< One per element.
 	StateChanges others{};            ///< The changes for the panels below: all but the lists that changed shape.
@@ -33,7 +33,7 @@ struct ChildList::Plan {
 
 namespace {
 
-/// @brief Whether two scopes hold the same variables with the same values, all the way out.
+/// Whether two scopes hold the same variables with the same values, all the way out.
 /// @param a A scope.
 /// @param b Another.
 /// @return true if every variable reads the same in both.
@@ -45,7 +45,7 @@ bool sameScope(const Scope* a, const Scope* b) {
 	return a == b;
 }
 
-/// @brief The scope of a kept panel's variables that a row's scope, built again the same, stands for: its repeat's
+/// The scope of a kept panel's variables that a row's scope, built again the same, stands for: its repeat's
 /// item and number, so that numbering the row again reaches the panel.
 /// @param old The kept panel's variables.
 /// @param fresh The same variables, built again (sameScope()).
@@ -59,13 +59,13 @@ SharedScope counterpart(const SharedScope& old, const SharedScope& fresh) {
 	return nullptr;
 }
 
-/// @brief A key as a list keeps it: after its panel's type, since a key matches only a panel of the same type.
+/// A key as a list keeps it: after its panel's type, since a key matches only a panel of the same type.
 /// @param type The type.
 /// @param key The key.
 /// @return The name.
 std::string keyName(const std::string& type, const json& key) { return type + '\x1f' + key.dump(); }
 
-/// @brief The number of the row a place inside a list lies in.
+/// The number of the row a place inside a list lies in.
 /// @param list The list's place.
 /// @param path A place inside it.
 /// @return The number, or std::nullopt if the key isn't one.
@@ -79,7 +79,7 @@ std::optional<std::size_t> rowIn(std::string_view list, std::string_view path) {
 	return number;
 }
 
-/// @brief Whether a change of one place may change what a set read.
+/// Whether a change of one place may change what a set read.
 /// @param reads What was read.
 /// @param path The place.
 /// @return true if it may.
@@ -89,7 +89,7 @@ bool touches(const ReadSet& reads, const std::string& path) {
 	return reads.touchedBy(one);
 }
 
-/// @brief A row's item, as its variables hold it.
+/// A row's item, as its variables hold it.
 /// @param entry Its repeat.
 /// @param row The row.
 /// @return The item.
@@ -97,7 +97,7 @@ const json& itemOf(const ListEntry& entry, const ListRow& row) {
 	return row.scope->vars.at(entry.compiledRepeat().item);
 }
 
-/// @brief Whether a list is a repeat's rows' items with some inserted or removed at one place.
+/// Whether a list is a repeat's rows' items with some inserted or removed at one place.
 /// @param entry The repeat.
 /// @param list The list now.
 /// @param at Where.
@@ -116,7 +116,7 @@ bool shiftedBy(const ListEntry& entry, const json& list, std::size_t at, std::si
 	return true;
 }
 
-/// @brief How a repeat's list changed shape: as the step said (StateChanges::lists), else one run of items inserted
+/// How a repeat's list changed shape: as the step said (StateChanges::lists), else one run of items inserted
 /// or removed, found by comparing the items.
 /// @param entry The repeat.
 /// @param list The list now.
@@ -144,7 +144,7 @@ bool shiftOf(const ListEntry& entry, const json& list, const std::vector<ListCha
 	return shiftedBy(entry, list, at, inserted, removed, at);
 }
 
-/// @brief Whether a row may get or lose its panel in place, as a full update would match panels (ChildList::match()):
+/// Whether a row may get or lose its panel in place, as a full update would match panels (ChildList::match()):
 /// its key is unique, or nothing matched by place follows it.
 /// @param state The rows.
 /// @param key Its key.
@@ -160,7 +160,7 @@ bool movable(const ListState& state, const json& key, const std::string& type, b
 	return adding ? have == 0U : have == 1U;
 }
 
-/// @brief Counts a shown row's key in or out.
+/// Counts a shown row's key in or out.
 /// @param state The rows.
 /// @param type Its panel's type.
 /// @param key Its key.
@@ -176,7 +176,7 @@ void countKey(ListState& state, const std::string& type, const json& key, bool a
 	if(found != state.keys.end() && --found->second == 0U) state.keys.erase(found);
 }
 
-/// @brief Whether one of a list of children's repeats goes over a list.
+/// Whether one of a list of children's repeats goes over a list.
 /// @param state The list of children.
 /// @param place The list, as a JSON Pointer.
 /// @return Whether a repeat goes over it.

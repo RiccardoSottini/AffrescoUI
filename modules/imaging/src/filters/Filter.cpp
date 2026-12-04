@@ -1,5 +1,5 @@
 /// @file
-/// @brief Filters run tile by tile: each tile read with its halo from the tiles as they were before the run, filtered
+/// Filters run tile by tile: each tile read with its halo from the tiles as they were before the run, filtered
 /// premultiplied, and mixed with what was there by the selection.
 
 #include "affresco/imaging/Filter.hpp"
@@ -19,7 +19,7 @@ namespace {
 constexpr std::array<std::string_view, 6> names{"gaussian-blur", "sharpen",     "unsharp-mask",
                                                 "add-noise",     "motion-blur", "high-pass"}; ///< By FilterKind.
 
-/// @brief The step's name of a filter.
+/// The step's name of a filter.
 /// @param kind The filter.
 [[nodiscard]] std::string stepName(FilterKind kind) {
 	constexpr std::array<std::string_view, 6> titles{"Gaussian Blur", "Sharpen",     "Unsharp Mask",
@@ -27,7 +27,7 @@ constexpr std::array<std::string_view, 6> names{"gaussian-blur", "sharpen",     
 	return std::string(titles[static_cast<std::size_t>(kind)]);
 }
 
-/// @brief The unsharp settings sharpen uses.
+/// The unsharp settings sharpen uses.
 /// @param filter The filter.
 [[nodiscard]] Filter sharpenedAs(const Filter& filter) noexcept {
 	if(filter.kind != FilterKind::sharpen) return filter;
@@ -36,7 +36,7 @@ constexpr std::array<std::string_view, 6> names{"gaussian-blur", "sharpen",     
 	return unsharp;
 }
 
-/// @brief The filter a run applies: sharpen as its unsharp settings, normalised to the limits.
+/// The filter a run applies: sharpen as its unsharp settings, normalised to the limits.
 /// @param filter The filter asked for.
 /// @param limits The document's limits.
 [[nodiscard]] Filter runFilter(const Filter& filter, const Limits& limits) noexcept {
@@ -45,7 +45,7 @@ constexpr std::array<std::string_view, 6> names{"gaussian-blur", "sharpen",     
 	return run;
 }
 
-/// @brief Add noise on a tile: each colour moved by noise, scaled by the amount and the pixel's alpha.
+/// Add noise on a tile: each colour moved by noise, scaled by the amount and the pixel's alpha.
 /// @param filter The filter.
 /// @param column The tile's column.
 /// @param row Its row.
@@ -62,7 +62,7 @@ void addNoise(const Filter& filter, int column, int row, const std::vector<float
 	}
 }
 
-/// @brief High pass on a tile: the detail the blur took, over a grey of half the pixel's alpha.
+/// High pass on a tile: the detail the blur took, over a grey of half the pixel's alpha.
 /// @param before The tile's pixels.
 /// @param after The blurred pixels, set to the filtered ones.
 void highPass(const std::vector<float>& before, std::vector<float>& after) {
@@ -72,7 +72,7 @@ void highPass(const std::vector<float>& before, std::vector<float>& after) {
 	for(std::size_t at = 3; at < after.size(); at += 4) after[at] = before[at];
 }
 
-/// @brief Unsharp mask on a tile: the detail the blur took added back, by the amount, where it passes the threshold.
+/// Unsharp mask on a tile: the detail the blur took added back, by the amount, where it passes the threshold.
 /// @param filter The filter.
 /// @param before The tile's pixels.
 /// @param after The blurred pixels, set to the filtered ones.

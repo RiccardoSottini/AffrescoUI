@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief diffSequences() and diffLines(): the shortest edit script between two texts (Myers' O(ND) algorithm, in
+/// diffSequences() and diffLines(): the shortest edit script between two texts (Myers' O(ND) algorithm, in
 /// linear space), within a cost limit, for diff views, changed-line markers and merges.
 ///
 /// The common start and end are taken off each range first, then the range is split at its middle snake and both
@@ -22,15 +22,15 @@
 
 namespace affresco {
 
-/// @brief What a diff may spend.
+/// What a diff may spend.
 struct DiffLimits {
 	std::size_t maxCost = 20'000'000;  ///< Steps (diagonals tried and elements compared), over the whole diff.
 	std::size_t maxDistance = 100'000; ///< Edits one range is searched for, at most (memory: 16 bytes each).
 };
 
-/// @brief A run of the edit script: elements kept, deleted from the original, or inserted from the modified text.
+/// A run of the edit script: elements kept, deleted from the original, or inserted from the modified text.
 struct DiffEdit {
-	/// @brief What the run does.
+	/// What the run does.
 	enum class Kind : std::uint8_t {
 		Equal,  ///< In both texts.
 		Delete, ///< Only in the original.
@@ -42,23 +42,23 @@ struct DiffEdit {
 	std::size_t modified = 0; ///< Where it starts in the modified text (for Delete: the element it comes before).
 	std::size_t count = 0;    ///< How many elements, at least one.
 
-	/// @brief Whether two runs are the same.
+	/// Whether two runs are the same.
 	bool operator==(const DiffEdit&) const = default;
 };
 
 namespace detail {
 
-/// @brief Diffs two sequences of numbers: the work of diffSequences(), with the arrays it reuses.
+/// Diffs two sequences of numbers: the work of diffSequences(), with the arrays it reuses.
 class Differ {
 public:
-	/// @brief Prepares a diff.
+	/// Prepares a diff.
 	/// @param original The first sequence.
 	/// @param modified The second.
 	/// @param limits What it may spend.
 	Differ(std::span<const std::uint32_t> original, std::span<const std::uint32_t> modified, DiffLimits limits) noexcept
 	    : a_(original), b_(modified), limits_(limits), budget_(limits.maxCost) {}
 
-	/// @brief The edit script: runs in order, neighbours of one kind merged, deletions before insertions.
+	/// The edit script: runs in order, neighbours of one kind merged, deletions before insertions.
 	[[nodiscard]] std::vector<DiffEdit> run() {
 		std::vector<Task> tasks{{0, a_.size(), 0, b_.size(), false}};
 		while(!tasks.empty()) {
@@ -75,19 +75,19 @@ public:
 	}
 
 private:
-	/// @brief A range of both sequences left to diff.
+	/// A range of both sequences left to diff.
 	struct Task {
 		/// @var a0
-		/// @brief Where the original's range starts.
+		/// Where the original's range starts.
 		/// @var a1
-		/// @brief Where the original's range ends.
+		/// Where the original's range ends.
 		/// @var b0
-		/// @brief Where the modified range starts.
+		/// Where the modified range starts.
 		std::size_t a0, a1, b0, b1; ///< The ranges.
 		bool equal;                 ///< Only emit them as equal (a common end found earlier).
 	};
 
-	/// @brief Takes the common start of a range off (emitted now) and its common end (a task, emitted after it).
+	/// Takes the common start of a range off (emitted now) and its common end (a task, emitted after it).
 	/// @param t The range; it shrinks.
 	/// @param tasks Gets the common end.
 	void trim(Task& t, std::vector<Task>& tasks) {
@@ -102,7 +102,7 @@ private:
 		if(suffix > 0) tasks.push_back({t.a1, t.a1 + suffix, t.b1, t.b1 + suffix, true});
 	}
 
-	/// @brief Splits a trimmed range at its middle snake into two tasks, or emits it as one change when it can't be.
+	/// Splits a trimmed range at its middle snake into two tasks, or emits it as one change when it can't be.
 	/// @param t The range.
 	/// @param tasks Gets the halves, the first on top.
 	void divide(const Task& t, std::vector<Task>& tasks) {
@@ -119,7 +119,7 @@ private:
 		tasks.push_back({t.a0, split->first, t.b0, split->second, false});
 	}
 
-	/// @brief Turns each change between two kept runs into one deletion then one insertion (the halves of a split can
+	/// Turns each change between two kept runs into one deletion then one insertion (the halves of a split can
 	/// leave an insertion before a deletion, or several of each).
 	/// @param edits The runs, in order.
 	/// @return The runs, each change a deletion then an insertion.
@@ -141,7 +141,7 @@ private:
 		return out;
 	}
 
-	/// @brief Adds a run, or lengthens the last one when it is of the same kind and just before it.
+	/// Adds a run, or lengthens the last one when it is of the same kind and just before it.
 	/// @param kind What it does.
 	/// @param original Where it starts in the original.
 	/// @param modified Where it starts in the modified text.
@@ -160,7 +160,7 @@ private:
 		edits_.push_back({kind, original, modified, count});
 	}
 
-	/// @brief Spends one step of the budget.
+	/// Spends one step of the budget.
 	/// @return false when none is left.
 	[[nodiscard]] bool spend() noexcept {
 		if(budget_ == 0) return false;
@@ -168,34 +168,34 @@ private:
 		return true;
 	}
 
-	/// @brief The two ranges a bisect searches, and the size of its arrays.
+	/// The two ranges a bisect searches, and the size of its arrays.
 	struct Ranges {
 		/// @var a0
-		/// @brief Where the original's range starts.
+		/// Where the original's range starts.
 		/// @var a1
-		/// @brief Where the original's range ends.
+		/// Where the original's range ends.
 		/// @var b0
-		/// @brief Where the modified range starts.
+		/// Where the modified range starts.
 		/// @var n
-		/// @brief The original range's length.
+		/// The original range's length.
 		/// @var offset
-		/// @brief Where diagonal 0 is in the arrays: diagonal k is at offset + k.
+		/// Where diagonal 0 is in the arrays: diagonal k is at offset + k.
 		std::size_t a0, a1, b0, b1;    ///< The ranges.
 		std::ptrdiff_t n, m;           ///< Their lengths.
 		std::ptrdiff_t offset, length; ///< Diagonal k is at offset + k in arrays of this length.
 	};
 
-	/// @brief A search from one end of the ranges.
+	/// A search from one end of the ranges.
 	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): bisect() sets every field
 	struct Front {
 		/// @var start
-		/// @brief How far in the lowest diagonal tried is: those below ran off the bottom edge, not tried again.
+		/// How far in the lowest diagonal tried is: those below ran off the bottom edge, not tried again.
 		std::vector<std::ptrdiff_t>* furthest; ///< The furthest x on each diagonal.
 		bool backward;                         ///< From the end.
 		std::ptrdiff_t start = 0, end = 0; ///< Diagonals that ran off the bottom or the right edge, not tried again.
 	};
 
-	/// @brief Finds where the shortest script of two non-empty ranges crosses its middle (the forward and backward
+	/// Finds where the shortest script of two non-empty ranges crosses its middle (the forward and backward
 	/// searches meet), as in Myers' paper and diff-match-patch's bisect.
 	/// @param a0 The original's range start.
 	/// @param a1 Its end.
@@ -225,7 +225,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Takes each diagonal of a front one edit further, at one distance.
+	/// Takes each diagonal of a front one edit further, at one distance.
 	/// @param front The front.
 	/// @param r The ranges.
 	/// @param d The distance.
@@ -242,7 +242,7 @@ private:
 		return {false, std::nullopt};
 	}
 
-	/// @brief Takes one diagonal of a front one edit further, then along the elements both ranges share.
+	/// Takes one diagonal of a front one edit further, then along the elements both ranges share.
 	/// @param front The front; a diagonal that runs off an edge is dropped from it.
 	/// @param r The ranges.
 	/// @param d The distance.
@@ -266,7 +266,7 @@ private:
 		return x <= r.n && y <= r.m;
 	}
 
-	/// @brief Whether the elements at a point are the same, counted from the ranges' start or end.
+	/// Whether the elements at a point are the same, counted from the ranges' start or end.
 	/// @param r The ranges.
 	/// @param backward From their end.
 	/// @param x How far into the original's range.
@@ -276,7 +276,7 @@ private:
 		return backward ? a_[r.a1 - 1 - ux] == b_[r.b1 - 1 - uy] : a_[r.a0 + ux] == b_[r.b0 + uy];
 	}
 
-	/// @brief Where a diagonal just extended meets the other front, if it does.
+	/// Where a diagonal just extended meets the other front, if it does.
 	/// @param r The ranges.
 	/// @param k The diagonal.
 	/// @param backward Whether it was extended from the end.
@@ -296,7 +296,7 @@ private:
 	}
 
 	/// @var a_
-	/// @brief The original sequence.
+	/// The original sequence.
 	std::span<const std::uint32_t> a_, b_; ///< The sequences.
 	DiffLimits limits_;                    ///< What it may spend.
 	std::size_t budget_;                   ///< Steps left.
@@ -307,7 +307,7 @@ private:
 
 } // namespace detail
 
-/// @brief The shortest edit script between two sequences, within limits (past them, a longer but correct one).
+/// The shortest edit script between two sequences, within limits (past them, a longer but correct one).
 /// @param original The first sequence (e.g. line or code point numbers).
 /// @param modified The second.
 /// @param limits What it may spend.
@@ -318,7 +318,7 @@ private:
 	return detail::Differ(original, modified, limits).run();
 }
 
-/// @brief Splits a text into lines at "\n" (a "\r" before it is dropped); a text ending in "\n" ends in an empty line.
+/// Splits a text into lines at "\n" (a "\r" before it is dropped); a text ending in "\n" ends in an empty line.
 /// @param text The text.
 /// @return Views into it, at least one.
 [[nodiscard]] inline std::vector<std::string_view> splitLines(std::string_view text) {
@@ -334,7 +334,7 @@ private:
 	}
 }
 
-/// @brief The edit script between two lists of lines (each line numbered by its text, then diffSequences()).
+/// The edit script between two lists of lines (each line numbered by its text, then diffSequences()).
 /// @param original The original's lines.
 /// @param modified The modified lines.
 /// @param limits What it may spend.

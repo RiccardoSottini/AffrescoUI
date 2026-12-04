@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's merges: mergeDown, mergeVisible, flatten and deleteHidden, one undoable
+/// format::editing: the "image" step's merges: mergeDown, mergeVisible, flatten and deleteHidden, one undoable
 /// step each; and the helpers of a layer structure the clipboard shares (ImageOperations.hpp).
 
 #include "ImageOperations.hpp"
@@ -22,7 +22,7 @@ namespace {
 using imaging::Pixel;
 using imaging::tileSize;
 
-/// @brief A colour laid under another, straight alpha.
+/// A colour laid under another, straight alpha.
 /// @param top The colour on top.
 /// @param under The one under it.
 /// @return Both.
@@ -80,7 +80,7 @@ std::shared_ptr<imaging::Image> flattened(const imaging::Document& document, con
 
 namespace {
 
-/// @brief Takes a layer (a group with its layers) and its images out of a structure.
+/// Takes a layer (a group with its layers) and its images out of a structure.
 /// @param structure The structure.
 /// @param id The layer.
 void removeLayer(imaging::Structure& structure, std::uint64_t id) {
@@ -96,14 +96,14 @@ void removeLayer(imaging::Structure& structure, std::uint64_t id) {
 	erase(id);
 }
 
-/// @brief Refuses a layer locked against every change.
+/// Refuses a layer locked against every change.
 /// @param layer The layer.
 /// @throws DocumentError If it is.
 void checkUnlocked(const imaging::Layer& layer) {
 	if(layer.locks.all) throw DocumentError("The layer \"" + layer.name + "\" is locked");
 }
 
-/// @brief mergeDown: merges a layer into the pixel layer below it, which keeps its settings and mask.
+/// mergeDown: merges a layer into the pixel layer below it, which keeps its settings and mask.
 /// @param image The image.
 /// @param with id (the active layer by default).
 /// @throws DocumentError If there is no pixel layer below, or either is locked.
@@ -138,7 +138,7 @@ void mergeDown(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief mergeVisible: merges every visible layer into one, where the top one was; hidden layers stay.
+/// mergeVisible: merges every visible layer into one, where the top one was; hidden layers stay.
 /// @param image The image.
 /// @throws DocumentError If nothing is visible, or a visible layer is locked.
 void mergeVisible(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
@@ -165,7 +165,7 @@ void mergeVisible(ImageDocument& image, const json& /*with*/, Window* /*window*/
 	});
 }
 
-/// @brief flatten: merges every visible layer into one, Background, and discards the hidden ones.
+/// flatten: merges every visible layer into one, Background, and discards the hidden ones.
 /// @param image The image.
 /// @param with background (a colour laid under everything; none keeps the transparency).
 /// @throws DocumentError If the colour isn't one.
@@ -184,7 +184,7 @@ void flatten(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief deleteHidden: deletes every hidden layer (a hidden group with its layers).
+/// deleteHidden: deletes every hidden layer (a hidden group with its layers).
 /// @param image The image.
 /// @throws DocumentError If one is locked.
 void deleteHidden(ImageDocument& image, const json& /*with*/, Window* /*window*/) {

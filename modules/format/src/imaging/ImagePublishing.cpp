@@ -1,5 +1,5 @@
 /// @file
-/// @brief The runtime's side of the images it edits: their declarations and their publisher (ImagePublishing.hpp).
+/// The runtime's side of the images it edits: their declarations and their publisher (ImagePublishing.hpp).
 
 #include "ImagePublishing.hpp"
 
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Writes an image's snapshot to its "into" state path, and its thumbnails to the image cache.
+/// Writes an image's snapshot to its "into" state path, and its thumbnails to the image cache.
 /// @param engine The runtime.
 /// @param image The image.
 /// @throws DocumentError If the snapshot can't be written there.

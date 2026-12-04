@@ -1,5 +1,5 @@
 /// @file
-/// @brief Color: read from and written as hex, and as 8-bit channels.
+/// Color: read from and written as hex, and as 8-bit channels.
 
 #include "affresco/render/Color.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Reads a hex digit.
+/// Reads a hex digit.
 /// @param c The character.
 /// @return Its value, or -1.
 constexpr int hexDigit(char c) noexcept {
@@ -21,7 +21,7 @@ constexpr int hexDigit(char c) noexcept {
 	return -1;
 }
 
-/// @brief Converts a channel to 8 bits, rounding: 0.941176 must become 0xf0, not 0xef.
+/// Converts a channel to 8 bits, rounding: 0.941176 must become 0xf0, not 0xef.
 /// @param channel In [0, 1]; clamped.
 /// @return In [0, 255].
 std::uint8_t toByte(float channel) noexcept {

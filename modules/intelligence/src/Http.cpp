@@ -1,5 +1,5 @@
 /// @file
-/// @brief HTTP for a worker thread (Http.hpp).
+/// HTTP for a worker thread (Http.hpp).
 
 #include "affresco/intelligence/Http.hpp"
 

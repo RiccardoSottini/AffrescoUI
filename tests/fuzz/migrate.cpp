@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes migrate and migratePatch (format/Migrate.hpp): a version 1 file is untrusted input, read by the
+/// Fuzzes migrate and migratePatch (format/Migrate.hpp): a version 1 file is untrusted input, read by the
 /// loader and by `affrescoui migrate`.
 ///
 /// Any text is refused with json::parse_error or DocumentError, or migrates without another error; a second migration
@@ -16,7 +16,7 @@
 using affresco::json;
 using namespace affresco::format;
 
-/// @brief libFuzzer's entry point: migrates the input as a document and as a patch, then again.
+/// libFuzzer's entry point: migrates the input as a document and as a patch, then again.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

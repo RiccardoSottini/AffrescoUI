@@ -1,5 +1,5 @@
 /// @file
-/// @brief A key a binding runs for is taken (Window::takeKey): the focused editor or text field neither edits with it
+/// A key a binding runs for is taken (Window::takeKey): the focused editor or text field neither edits with it
 /// nor types its character, and a chord's later presses don't type either.
 
 #include "Headless.hpp"
@@ -19,13 +19,13 @@ namespace {
 
 constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
 
-/// @brief A screen on a headless window, its first frame drawn.
+/// A screen on a headless window, its first frame drawn.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const std::string& text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -33,7 +33,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Presses a key and types its character, as the platform delivers them.
+	/// Presses a key and types its character, as the platform delivers them.
 	/// @param key The key.
 	/// @param codepoint The character it types, or 0 for none.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
@@ -44,13 +44,13 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
 };
 
-/// @brief A screen with one focused input and a counter that "add" increments.
+/// A screen with one focused input and a counter that "add" increments.
 /// @param type The input's type.
 /// @param nodeKeys The input's own "keys".
 /// @param documentKeys The document's "keys".

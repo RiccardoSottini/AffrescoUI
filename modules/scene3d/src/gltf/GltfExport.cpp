@@ -1,5 +1,5 @@
 /// @file
-/// @brief Writing a scene as a `.gltf` file with its one buffer embedded as a `data:` URI.
+/// Writing a scene as a `.gltf` file with its one buffer embedded as a `data:` URI.
 
 #include "affresco/core/Json.hpp"
 #include "affresco/scene3d/Gltf.hpp"
@@ -14,13 +14,13 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief glTF's numbers for what an accessor holds.
+/// glTF's numbers for what an accessor holds.
 constexpr int floatComponent = 5126;       ///< FLOAT.
 constexpr int unsignedIntComponent = 5125; ///< UNSIGNED_INT.
 constexpr int arrayBuffer = 34962;         ///< ARRAY_BUFFER.
 constexpr int elementArrayBuffer = 34963;  ///< ELEMENT_ARRAY_BUFFER.
 
-/// @brief Bytes as base64. @param bytes Them. @return The text.
+/// Bytes as base64. @param bytes Them. @return The text.
 [[nodiscard]] std::string base64(const std::vector<std::uint8_t>& bytes) {
 	static constexpr std::string_view digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 	std::string text;
@@ -38,7 +38,7 @@ constexpr int elementArrayBuffer = 34963;  ///< ELEMENT_ARRAY_BUFFER.
 	return text;
 }
 
-/// @brief What an accessor's elements are: their glTF type, the 4-byte components in one, and the components' type.
+/// What an accessor's elements are: their glTF type, the 4-byte components in one, and the components' type.
 struct Layout {
 	const char* type;       ///< "SCALAR", "VEC2", "VEC3" or "VEC4".
 	std::size_t components; ///< Per element.
@@ -51,10 +51,10 @@ constexpr Layout floats3{"VEC3", 3, floatComponent};          ///< Positions, no
 constexpr Layout floats4{"VEC4", 4, floatComponent};          ///< Rotations.
 constexpr Layout indices1{"SCALAR", 1, unsignedIntComponent}; ///< Triangle indices.
 
-/// @brief The file being written: its JSON and the one binary buffer its accessors point into.
+/// The file being written: its JSON and the one binary buffer its accessors point into.
 class Writer {
 public:
-	/// @brief Adds an accessor over new bytes.
+	/// Adds an accessor over new bytes.
 	/// @param data The bytes' first element. @param count Elements. @param layout What an element is.
 	/// @param target The view's target, or 0.
 	/// @return The accessor's index, to which "min" and "max" may be added.
@@ -74,7 +74,7 @@ public:
 		return root["accessors"].size() - 1;
 	}
 
-	/// @brief Closes the buffer and returns the text. @return The `.gltf` JSON.
+	/// Closes the buffer and returns the text. @return The `.gltf` JSON.
 	[[nodiscard]] std::string finish() {
 		if(!buffer_.empty())
 			root["buffers"] = json::array(
@@ -88,7 +88,7 @@ private:
 	std::vector<std::uint8_t> buffer_; ///< The binary data, 4-byte elements so always aligned.
 };
 
-/// @brief Writes one mesh with one material as a glTF mesh. @param writer The file. @param mesh The data.
+/// Writes one mesh with one material as a glTF mesh. @param writer The file. @param mesh The data.
 /// @param material The material's index, or -1. @return The mesh's index.
 std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	json attributes;
@@ -108,7 +108,7 @@ std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	return writer.root["meshes"].size() - 1;
 }
 
-/// @brief A texture's index in the file: the picture it was decoded from embedded once, as its `data:` URI.
+/// A texture's index in the file: the picture it was decoded from embedded once, as its `data:` URI.
 /// @param writer The file. @param id The texture's id. @param source Its URI. @return The index.
 [[nodiscard]] std::size_t textureIndex(Writer& writer, const std::string& id, const std::string& source) {
 	json& textures = writer.root["textures"];
@@ -121,7 +121,7 @@ std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	return writer.root["textures"].size() - 1;
 }
 
-/// @brief A material's JSON: a base colour texture whose picture was kept is embedded, the others are named in the
+/// A material's JSON: a base colour texture whose picture was kept is embedded, the others are named in the
 /// warnings (they aren't written).
 /// @param writer The file. @param material It. @param assets Its textures. @param warnings Receives them.
 /// @return The object.
@@ -150,7 +150,7 @@ std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	return out;
 }
 
-/// @brief A light's KHR_lights_punctual JSON. @param light It. @return The object.
+/// A light's KHR_lights_punctual JSON. @param light It. @return The object.
 [[nodiscard]] json lightJson(const Light& light) {
 	json out{{"type", light.type == LightType::Point  ? "point"
 	                  : light.type == LightType::Spot ? "spot"
@@ -163,7 +163,7 @@ std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	return out;
 }
 
-/// @brief A lens as a glTF camera. @param lens It. @return The object.
+/// A lens as a glTF camera. @param lens It. @return The object.
 [[nodiscard]] json cameraJson(const Lens& lens) {
 	if(lens.orthographic)
 		return {{"type", "orthographic"},
@@ -176,7 +176,7 @@ std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	        {"perspective", {{"yfov", lens.fieldOfView}, {"znear", lens.nearPlane}, {"zfar", lens.farPlane}}}};
 }
 
-/// @brief The JSON of one node, without its children. @param writer The file. @param node It.
+/// The JSON of one node, without its children. @param writer The file. @param node It.
 /// @param mesh Its glTF mesh, or -1. @return The object.
 [[nodiscard]] json nodeJson(Writer& writer, const Node& node, int mesh) {
 	const auto& r = node.transform.rotation;
@@ -197,7 +197,7 @@ std::size_t writeMesh(Writer& writer, const MeshData& mesh, int material) {
 	return out;
 }
 
-/// @brief Writes the animations. @param writer The file. @param animations Them. @param nodes Node indices by id.
+/// Writes the animations. @param writer The file. @param animations Them. @param nodes Node indices by id.
 void writeAnimations(Writer& writer, const std::vector<AnimationClip>& animations,
                      const std::map<std::string, std::size_t, std::less<>>& nodes) {
 	for(const auto& clip : animations) {
@@ -225,7 +225,7 @@ void writeAnimations(Writer& writer, const std::vector<AnimationClip>& animation
 	}
 }
 
-/// @brief Writes the materials. @param writer The file. @param scene Its materials. @param assets Their textures.
+/// Writes the materials. @param writer The file. @param scene Its materials. @param assets Their textures.
 /// @param skipped Receives what couldn't be written. @return Material indices by id.
 [[nodiscard]] std::map<std::string, std::size_t, std::less<>> writeMaterials(Writer& writer, const Scene& scene,
                                                                              const Assets& assets,
@@ -239,7 +239,7 @@ void writeAnimations(Writer& writer, const std::vector<AnimationClip>& animation
 	return materials;
 }
 
-/// @brief Links each written node to its parent. @param writer The file, with the nodes.
+/// Links each written node to its parent. @param writer The file, with the nodes.
 /// @param scene The nodes. @param nodes Node indices by id. @return The nodes without a parent.
 [[nodiscard]] json linkNodes(Writer& writer, const Scene& scene,
                              const std::map<std::string, std::size_t, std::less<>>& nodes) {

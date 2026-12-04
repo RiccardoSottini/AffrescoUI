@@ -1,5 +1,5 @@
 /// @file
-/// @brief The decoding readers: files and bytes in memory (on the audio thread), and encoded streams (on a thread of
+/// The decoding readers: files and bytes in memory (on the audio thread), and encoded streams (on a thread of
 /// their own), through miniaudio's decoders.
 ///
 /// Every decoder reads through a virtual file system of this module (BoundedVfs), never miniaudio's own: a seek past
@@ -24,19 +24,19 @@ namespace affresco::audio::detail {
 
 namespace {
 
-/// @brief Seek points an MP3's table has, so that a seek doesn't decode from the start.
+/// Seek points an MP3's table has, so that a seek doesn't decode from the start.
 constexpr ma_uint32 mp3SeekPoints = 1024;
-/// @brief Frames the stream's thread decodes at a time.
+/// Frames the stream's thread decodes at a time.
 constexpr std::size_t decodeFrames = 1024;
-/// @brief How many times over a decoder may read its bytes while it is set up: each decoder tried (WAV, FLAC, MP3)
+/// How many times over a decoder may read its bytes while it is set up: each decoder tried (WAV, FLAC, MP3)
 /// reads some of them, and an MP3's seek table all of them. More is a parser going round in circles: miniaudio's WAV
 /// parser seeks back on a format chunk past 2 GiB (its size cast to an int) and reads the same chunks again, forever
 /// (found by tests/fuzz/audio.cpp, kept in regressions/audio/).
 constexpr std::uint64_t setUpPasses = 8;
-/// @brief What a decoder may read while it is set up besides those passes, so that a short sound's probes have room.
+/// What a decoder may read while it is set up besides those passes, so that a short sound's probes have room.
 constexpr std::uint64_t setUpSlack = std::uint64_t{1} << 20;
 
-/// @brief Bytes a decoder reads: they say how many there are, if known, and refuse to seek outside them.
+/// Bytes a decoder reads: they say how many there are, if known, and refuse to seek outside them.
 class ByteSource {
 public:
 	ByteSource() = default;
@@ -45,28 +45,28 @@ public:
 	ByteSource(ByteSource&&) = delete;
 	ByteSource& operator=(ByteSource&&) = delete;
 	virtual ~ByteSource() = default;
-	/// @brief Reads the next bytes.
+	/// Reads the next bytes.
 	/// @param out Room for them.
 	/// @param count How many.
 	/// @return How many it read: fewer only at the end.
 	virtual std::size_t read(std::uint8_t* out, std::size_t count) = 0;
-	/// @brief Moves to an offset within the bytes.
+	/// Moves to an offset within the bytes.
 	/// @param offset From the start, at most size().
 	/// @return Whether it could.
 	virtual bool seek(std::uint64_t offset) = 0;
-	/// @brief The offset of the next byte read.
+	/// The offset of the next byte read.
 	[[nodiscard]] virtual std::uint64_t tell() const = 0;
-	/// @brief How many bytes there are, or 0 while that isn't known (a stream still arriving).
+	/// How many bytes there are, or 0 while that isn't known (a stream still arriving).
 	[[nodiscard]] virtual std::uint64_t size() const = 0;
 };
 
-/// @brief Bytes in memory, shared with their source.
+/// Bytes in memory, shared with their source.
 class MemoryBytes final : public ByteSource {
 public:
-	/// @brief The bytes.
+	/// The bytes.
 	/// @param bytes Them.
 	explicit MemoryBytes(std::shared_ptr<const std::vector<std::uint8_t>> bytes) : bytes_(std::move(bytes)) {}
-	/// @brief Copies the next bytes.
+	/// Copies the next bytes.
 	/// @param out Room.
 	/// @param count How many.
 	/// @return How many.
@@ -76,7 +76,7 @@ public:
 		at_ += taken;
 		return taken;
 	}
-	/// @brief Moves within the bytes.
+	/// Moves within the bytes.
 	/// @param offset The offset.
 	/// @return Whether it is within them.
 	bool seek(std::uint64_t offset) override {
@@ -84,9 +84,9 @@ public:
 		at_ = static_cast<std::size_t>(offset);
 		return true;
 	}
-	/// @brief Where it is.
+	/// Where it is.
 	[[nodiscard]] std::uint64_t tell() const override { return at_; }
-	/// @brief How many bytes.
+	/// How many bytes.
 	[[nodiscard]] std::uint64_t size() const override { return bytes_->size(); }
 
 private:
@@ -94,10 +94,10 @@ private:
 	std::size_t at_ = 0;                                     ///< See tell().
 };
 
-/// @brief A file, read through the C library, its size taken when it opens (a file that grows isn't read further).
+/// A file, read through the C library, its size taken when it opens (a file that grows isn't read further).
 class FileBytes final : public ByteSource {
 public:
-	/// @brief Opens a file.
+	/// Opens a file.
 	/// @param path The file.
 	/// @param size Its size.
 	FileBytes(const std::filesystem::path& path, std::uint64_t size) : size_(size) {
@@ -107,7 +107,7 @@ public:
 		file_ = std::fopen(path.c_str(), "rb"); // NOLINT(cppcoreguidelines-owning-memory): closed by the destructor
 #endif
 	}
-	/// @brief Closes it.
+	/// Closes it.
 	~FileBytes() override {
 		if(file_) std::fclose(file_); // NOLINT(cppcoreguidelines-owning-memory)
 	}
@@ -115,9 +115,9 @@ public:
 	FileBytes& operator=(const FileBytes&) = delete;
 	FileBytes(FileBytes&&) = delete;
 	FileBytes& operator=(FileBytes&&) = delete;
-	/// @brief Whether it opened.
+	/// Whether it opened.
 	[[nodiscard]] bool opened() const noexcept { return file_ != nullptr; }
-	/// @brief Reads the next bytes, up to the size it had.
+	/// Reads the next bytes, up to the size it had.
 	/// @param out Room.
 	/// @param count How many.
 	/// @return How many.
@@ -127,7 +127,7 @@ public:
 		at_ += taken;
 		return taken;
 	}
-	/// @brief Moves within the file.
+	/// Moves within the file.
 	/// @param offset The offset.
 	/// @return Whether it is within it.
 	bool seek(std::uint64_t offset) override {
@@ -140,9 +140,9 @@ public:
 		at_ = offset;
 		return true;
 	}
-	/// @brief Where it is.
+	/// Where it is.
 	[[nodiscard]] std::uint64_t tell() const override { return at_; }
-	/// @brief Its size when it opened.
+	/// Its size when it opened.
 	[[nodiscard]] std::uint64_t size() const override { return size_; }
 
 private:
@@ -151,43 +151,43 @@ private:
 	std::uint64_t at_ = 0;      ///< See tell().
 };
 
-/// @brief A stream's bytes, which a read waits for.
+/// A stream's bytes, which a read waits for.
 class QueueBytes final : public ByteSource {
 public:
-	/// @brief The stream's queue.
+	/// The stream's queue.
 	/// @param queue It.
 	explicit QueueBytes(std::shared_ptr<ByteQueue> queue) : queue_(std::move(queue)) {}
-	/// @brief Waits for the next bytes.
+	/// Waits for the next bytes.
 	/// @param out Room.
 	/// @param count How many.
 	/// @return How many: fewer at the stream's end, or once it is cancelled.
 	std::size_t read(std::uint8_t* out, std::size_t count) override { return queue_->read(out, count); }
-	/// @brief Moves within the bytes kept, or forward as they arrive.
+	/// Moves within the bytes kept, or forward as they arrive.
 	/// @param offset The offset.
 	/// @return Whether it could.
 	bool seek(std::uint64_t offset) override { return queue_->seek(offset); }
-	/// @brief Where it is.
+	/// Where it is.
 	[[nodiscard]] std::uint64_t tell() const override { return queue_->position(); }
-	/// @brief The length, once every byte has come.
+	/// The length, once every byte has come.
 	[[nodiscard]] std::uint64_t size() const override { return queue_->knownLength(); }
 
 private:
 	std::shared_ptr<ByteQueue> queue_; ///< The stream's bytes.
 };
 
-/// @brief miniaudio's virtual file system over one ByteSource: its one "file" is the source, whatever the path.
+/// miniaudio's virtual file system over one ByteSource: its one "file" is the source, whatever the path.
 /// The callbacks come first, as miniaudio reads them through the pointer it is given.
 struct BoundedVfs {
 	ma_vfs_callbacks callbacks{};         ///< What miniaudio calls.
 	ByteSource* source = nullptr;         ///< The bytes.
 	std::uint64_t readsLeft = UINT64_MAX; ///< What a decoder being set up may still read (init()); else no limit.
 
-	/// @brief The source behind a file handle.
+	/// The source behind a file handle.
 	/// @param file The handle open() gave.
 	/// @return The source.
 	static ByteSource& of(ma_vfs_file file) { return *static_cast<ByteSource*>(file); }
 
-	/// @brief Sets the callbacks up over a source, which must outlive the decoder.
+	/// Sets the callbacks up over a source, which must outlive the decoder.
 	/// @param bytes The source.
 	explicit BoundedVfs(ByteSource& bytes) : source(&bytes) {
 		callbacks.onOpen = [](ma_vfs* vfs, const char*, ma_uint32, ma_vfs_file* file) {
@@ -234,7 +234,7 @@ struct BoundedVfs {
 	BoundedVfs& operator=(BoundedVfs&&) = delete;
 	~BoundedVfs() = default;
 
-	/// @brief Sets a decoder up on the source, reading it setUpPasses times over at most.
+	/// Sets a decoder up on the source, reading it setUpPasses times over at most.
 	/// @param config The decoder's configuration.
 	/// @param decoder The decoder.
 	/// @param most The most bytes the source holds while the decoder is set up.
@@ -248,7 +248,7 @@ struct BoundedVfs {
 	}
 };
 
-/// @brief miniaudio's name for an encoding.
+/// miniaudio's name for an encoding.
 /// @param hint The encoding.
 /// @return Its value.
 ma_encoding_format encodingFormat(Encoding hint) noexcept {
@@ -261,7 +261,7 @@ ma_encoding_format encodingFormat(Encoding hint) noexcept {
 	return ma_encoding_format_unknown;
 }
 
-/// @brief A decoder's configuration: float frames in the engine's format, the encoding if known.
+/// A decoder's configuration: float frames in the engine's format, the encoding if known.
 /// @param hint The encoding.
 /// @param output The engine's format.
 /// @param seekPoints An MP3's seek points (0 for none).
@@ -273,7 +273,7 @@ ma_decoder_config configuration(Encoding hint, const Format& output, ma_uint32 s
 	return config;
 }
 
-/// @brief The most frames a sound of the engine plays.
+/// The most frames a sound of the engine plays.
 /// @param output The engine's format.
 /// @param limits Its limits.
 /// @return Frames.
@@ -282,22 +282,22 @@ std::uint64_t maxFramesOf(const Format& output, const Limits& limits) noexcept {
 	return frames >= 1.8e19 ? UINT64_MAX : static_cast<std::uint64_t>(frames);
 }
 
-/// @brief Decodes a file or bytes in memory as the voice reads it.
+/// Decodes a file or bytes in memory as the voice reads it.
 class DecoderReader final : public Reader {
 public:
-	/// @brief A reader of bytes; open() sets the decoder up.
+	/// A reader of bytes; open() sets the decoder up.
 	/// @param bytes The bytes.
 	explicit DecoderReader(std::unique_ptr<ByteSource> bytes) : bytes_(std::move(bytes)), vfs_(*bytes_) {}
 	DecoderReader(const DecoderReader&) = delete;
 	DecoderReader& operator=(const DecoderReader&) = delete;
 	DecoderReader(DecoderReader&&) = delete;
 	DecoderReader& operator=(DecoderReader&&) = delete;
-	/// @brief Closes the decoder.
+	/// Closes the decoder.
 	~DecoderReader() override {
 		if(open_) ma_decoder_uninit(&decoder_);
 	}
 
-	/// @brief Sets the decoder up and reads its length.
+	/// Sets the decoder up and reads its length.
 	/// @param config The decoder's configuration.
 	/// @return Whether it decodes.
 	bool open(const ma_decoder_config& config) {
@@ -308,7 +308,7 @@ public:
 		return true;
 	}
 
-	/// @brief Decodes the next frames.
+	/// Decodes the next frames.
 	/// @param out Room for them.
 	/// @param frames How many.
 	/// @return What it decoded.
@@ -323,21 +323,21 @@ public:
 		const auto count = static_cast<std::size_t>(read);
 		return {count, count < frames ? ReadStatus::End : ReadStatus::Ok};
 	}
-	/// @brief Moves the decoder.
+	/// Moves the decoder.
 	/// @param frame The frame.
 	/// @return Whether it could.
 	bool seek(std::uint64_t frame) override {
 		failed_ = false;
 		return ma_decoder_seek_to_pcm_frame(&decoder_, frame) == MA_SUCCESS;
 	}
-	/// @brief Files and bytes in memory are.
+	/// Files and bytes in memory are.
 	[[nodiscard]] bool seekable() const override { return true; }
-	/// @brief The decoder's length, if it knows it.
+	/// The decoder's length, if it knows it.
 	[[nodiscard]] std::optional<std::uint64_t> length() const override { return length_; }
-	/// @brief Why it failed.
+	/// Why it failed.
 	[[nodiscard]] const char* failure() const override { return failed_ ? "the sound couldn't be decoded" : nullptr; }
 
-	/// @brief Refuses a sound longer than the limit, when its length is known.
+	/// Refuses a sound longer than the limit, when its length is known.
 	/// @param output The engine's format.
 	/// @param limits The limits.
 	/// @param error Receives why.
@@ -357,10 +357,10 @@ private:
 	bool failed_ = false;                 ///< The last read failed.
 };
 
-/// @brief Decodes a stream of encoded bytes on its own thread, into a ring the voice reads.
+/// Decodes a stream of encoded bytes on its own thread, into a ring the voice reads.
 class StreamReader final : public Reader {
 public:
-	/// @brief Starts the thread.
+	/// Starts the thread.
 	/// @param bytes The stream's bytes.
 	/// @param hint The encoding.
 	/// @param output The engine's format.
@@ -375,14 +375,14 @@ public:
 	StreamReader& operator=(const StreamReader&) = delete;
 	StreamReader(StreamReader&&) = delete;
 	StreamReader& operator=(StreamReader&&) = delete;
-	/// @brief Stops the thread: its reads and seeks fail at once.
+	/// Stops the thread: its reads and seeks fail at once.
 	~StreamReader() override {
 		stop_ = true;
 		queue_->cancel();
 		thread_.join();
 	}
 
-	/// @brief Takes decoded frames from the ring.
+	/// Takes decoded frames from the ring.
 	/// @param out Room for them.
 	/// @param frames How many.
 	/// @return What it took; Starving while the stream may still bring more.
@@ -393,13 +393,13 @@ public:
 		if(!done || ring_.available() > 0) return {count, ReadStatus::Starving};
 		return {count, failed_.load(std::memory_order_acquire) ? ReadStatus::Failed : ReadStatus::End};
 	}
-	/// @brief Why it failed.
+	/// Why it failed.
 	[[nodiscard]] const char* failure() const override {
 		return failed_.load(std::memory_order_acquire) ? failure_.c_str() : nullptr;
 	}
 
 private:
-	/// @brief Notes a failure: the voice ends with it.
+	/// Notes a failure: the voice ends with it.
 	/// @param why What went wrong.
 	void fail(std::string why) {
 		failure_ = std::move(why);
@@ -407,7 +407,7 @@ private:
 		ring_.finished.store(true, std::memory_order_release);
 	}
 
-	/// @brief The thread: sets the decoder up, then decodes into the ring until the end or a stop.
+	/// The thread: sets the decoder up, then decodes into the ring until the end or a stop.
 	void decode() {
 		ma_decoder decoder{};
 		if(vfs_.init(config_, &decoder, queue_->capacity) != MA_SUCCESS) { // it keeps what it holds until then

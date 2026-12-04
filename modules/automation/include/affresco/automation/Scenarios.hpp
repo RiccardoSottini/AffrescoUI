@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Scenarios: scripted checks of a screen (click, type, wait, revision, expect), read from a scenarios file and
+/// Scenarios: scripted checks of a screen (click, type, wait, revision, expect), read from a scenarios file and
 /// played on the screen, headless unless a step needs a picture.
 
 #include "affresco/core/Json.hpp"
@@ -20,7 +20,7 @@ class Screen;
 
 namespace affresco::automation {
 
-/// @brief One scenario: a screen, and the steps played on it from the moment it is loaded.
+/// One scenario: a screen, and the steps played on it from the moment it is loaded.
 struct Scenario {
 	std::string name;              ///< Unique in its file; the prefix of its pictures' names.
 	std::filesystem::path screen;  ///< The screen file it plays on.
@@ -31,19 +31,19 @@ struct Scenario {
 	                               ///< window with OpenGL, else headless.
 };
 
-/// @brief A scenarios file (`*.scenarios.json`), read and checked: every step known, every key in its place.
+/// A scenarios file (`*.scenarios.json`), read and checked: every step known, every key in its place.
 struct ScenarioFile {
 	std::filesystem::path path;      ///< Where it was read from.
 	std::vector<Scenario> scenarios; ///< In the file's order.
 
-	/// @brief Reads and checks a scenarios file.
+	/// Reads and checks a scenarios file.
 	/// @param path The file.
 	/// @return It.
 	/// @throws DocumentError If it can't be read, isn't JSON, or a scenario or step is malformed; the message names the
 	/// place: "AffrescoUI scenarios: index.scenarios.json: scenarios[1].steps[3]: unknown step 'clik'".
 	[[nodiscard]] static ScenarioFile load(const std::filesystem::path& path);
 
-	/// @brief Checks a scenarios file given as text.
+	/// Checks a scenarios file given as text.
 	/// @param text The JSON text.
 	/// @param path Where it is: screens are found relative to its folder, and errors name it.
 	/// @return It.
@@ -51,14 +51,14 @@ struct ScenarioFile {
 	[[nodiscard]] static ScenarioFile parse(std::string_view text, const std::filesystem::path& path);
 };
 
-/// @brief What happens to an image expectation without a golden image, or with one.
+/// What happens to an image expectation without a golden image, or with one.
 enum class Goldens {
 	Compare,       ///< Compare; a missing golden image fails.
 	RecordMissing, ///< Compare; a missing golden image is recorded from this frame (how the rendering check starts).
 	Update         ///< Record every golden image from this run's frames (only for an intended change in pictures).
 };
 
-/// @brief How scenarios are played.
+/// How scenarios are played.
 struct Options {
 	std::filesystem::path goldens;       ///< The golden images' folder (`<scenario>-<name>.png`); empty: none.
 	Goldens policy = Goldens::Compare;   ///< See Goldens.
@@ -71,13 +71,13 @@ struct Options {
 	std::vector<std::string> only;       ///< Play only these scenarios; empty: all.
 	bool pictures = true;                ///< Whether scenarios that draw may open a hidden OpenGL window; if not, they
 	                                     ///< fail at their first picture.
-	/// @brief Called on each screen before it is built: registers the application's types and native functions.
+	/// Called on each screen before it is built: registers the application's types and native functions.
 	std::function<void(Screen&)> prepare;
 };
 
-/// @brief What became of one picture a scenario expected.
+/// What became of one picture a scenario expected.
 struct Picture {
-	/// @brief Its outcome.
+	/// Its outcome.
 	enum class Outcome {
 		Same,     ///< Pixel for pixel the golden image.
 		Recorded, ///< No golden image was there (or Goldens::Update): this frame is now the golden image.
@@ -90,13 +90,13 @@ struct Picture {
 	std::string problem;             ///< For Differs: what differs, and where the frame and its diff were written.
 };
 
-/// @brief A step that failed: an expectation that didn't hold, or a step that couldn't be played.
+/// A step that failed: an expectation that didn't hold, or a step that couldn't be played.
 struct Failure {
 	std::size_t step = 0; ///< Its position in the scenario, from 1.
 	std::string problem;  ///< What went wrong, in a line: "state cards.length is 6, expected 7".
 };
 
-/// @brief How one scenario went.
+/// How one scenario went.
 struct ScenarioResult {
 	std::string name;               ///< The scenario's name.
 	std::vector<Failure> failures;  ///< Expectations that failed, then the step that couldn't be played, if any (it
@@ -104,33 +104,33 @@ struct ScenarioResult {
 	std::vector<Picture> pictures;  ///< Its pictures, in order.
 	std::size_t stepsPlayed = 0;    ///< Steps played to their end.
 
-	/// @brief Whether it passed: no failure.
+	/// Whether it passed: no failure.
 	/// @return true if every step played and every expectation held.
 	[[nodiscard]] bool passed() const noexcept { return failures.empty(); }
 };
 
-/// @brief How a scenarios file went.
+/// How a scenarios file went.
 struct Report {
 	std::filesystem::path file;            ///< The scenarios file.
 	std::vector<ScenarioResult> scenarios; ///< The scenarios played, in order.
 
-	/// @brief How many scenarios passed.
+	/// How many scenarios passed.
 	/// @return The count.
 	[[nodiscard]] std::size_t passed() const noexcept;
-	/// @brief How many scenarios failed.
+	/// How many scenarios failed.
 	/// @return The count.
 	[[nodiscard]] std::size_t failed() const noexcept;
-	/// @brief A compact report, cheap to read: one line for the file, then one per failure.
+	/// A compact report, cheap to read: one line for the file, then one per failure.
 	///
 	/// `index.scenarios.json: 6 passed, 1 failed` then `FAILED add-card, step 5: state cards.length is 6, expected 7`.
 	/// @return The text, ending with a line break.
 	[[nodiscard]] std::string text() const;
-	/// @brief The same as JSON: `{"file", "passed", "failed", "failures": [{"scenario", "step", "problem"}]}`.
+	/// The same as JSON: `{"file", "passed", "failed", "failures": [{"scenario", "step", "problem"}]}`.
 	/// @return The object.
 	[[nodiscard]] json toJson() const;
 };
 
-/// @brief Plays the scenarios of a file, each on a screen loaded fresh: no saved history or state, channels finding
+/// Plays the scenarios of a file, each on a screen loaded fresh: no saved history or state, channels finding
 /// no host, a hidden window that only gets the events the steps send, and a clock that moves only when a step waits.
 /// So a scenario plays the same way on any machine and whatever ran before.
 ///
@@ -140,7 +140,7 @@ struct Report {
 /// @return How each went.
 [[nodiscard]] Report run(const ScenarioFile& file, const Options& options);
 
-/// @brief The document of a screen file as the host opens it: an app's entry screen (an app.json beside it names it:
+/// The document of a screen file as the host opens it: an app's entry screen (an app.json beside it names it:
 /// Screen::appOf()) with its app's themes, models and seed records merged in (Screen::fromApp(), keeping nothing on
 /// disk); any other screen as written (a file in the Lisp notation as the JSON of its tree). Scenarios play it, and
 /// `affrescoui render` draws it.
@@ -149,7 +149,7 @@ struct Report {
 /// @throws std::runtime_error If it can't be read; ScreenError if its app's files can't be read or aren't valid.
 [[nodiscard]] std::string screenDocument(const std::filesystem::path& screen);
 
-/// @brief Loads a screen connected to nobody: its channels, its includes' too, are pointed at one socket in a folder
+/// Loads a screen connected to nobody: its channels, its includes' too, are pointed at one socket in a folder
 /// that is never created. A channel's own path can be absolute, and would then reach a running host's socket (its
 /// studio.sock, a reviewer's) and send it whatever the screen's `open` handler says. Scenarios play on such a screen,
 /// and `affrescoui render` draws one.
@@ -161,7 +161,7 @@ struct Report {
 [[nodiscard]] Screen unconnectedScreen(const std::string& document, const std::filesystem::path& directory,
                                        const std::filesystem::path& nowhere);
 
-/// @brief Builds a loaded screen in a headless window (no display, no OpenGL) at its "window" size, and lays out its
+/// Builds a loaded screen in a headless window (no display, no OpenGL) at its "window" size, and lays out its
 /// first frame, as a host shows it: what only building rejects (a property a node's type doesn't have, a layout
 /// property on the root) throws. Other apps' types build as plain panels; no channel is started. `affrescoui check`
 /// runs it after loading.

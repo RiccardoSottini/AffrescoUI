@@ -1,5 +1,5 @@
 /// @file
-/// @brief The screen format's audio: the "audio" section (a capability) and the "audio" step, on a Manual engine the
+/// The screen format's audio: the "audio" section (a capability) and the "audio" step, on a Manual engine the
 /// test pulls: the sounds' state, their actions, files only from allowed folders, URLs only through the host's
 /// network, the host's own sources, and what revisions may and may not change.
 
@@ -32,7 +32,7 @@ namespace audio = affresco::audio;
 
 namespace {
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.
@@ -40,7 +40,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).at(json::json_pointer(pointer));
 }
 
-/// @brief A screen with sounds and the actions that play them.
+/// A screen with sounds and the actions that play them.
 /// @param sounds The "audio" section.
 /// @return The document.
 json audioScreen(const json& sounds) {
@@ -66,7 +66,7 @@ json audioScreen(const json& sounds) {
 	        {"root", {{"type", "label"}, {"id", "title"}, {"text", "{{state.song.status}}"}}}};
 }
 
-/// @brief A Manual engine whose events go to an executor.
+/// A Manual engine whose events go to an executor.
 /// @param executor The executor.
 /// @return The engine.
 std::shared_ptr<audio::Engine> manualEngine(affresco::Executor& executor) {
@@ -77,7 +77,7 @@ std::shared_ptr<audio::Engine> manualEngine(affresco::Executor& executor) {
 	return std::make_shared<audio::Engine>(options);
 }
 
-/// @brief Pulls the engine and runs its events until a condition holds.
+/// Pulls the engine and runs its events until a condition holds.
 /// @param engine The engine.
 /// @param executor Its executor.
 /// @param done The condition.
@@ -92,11 +92,11 @@ bool playUntil(audio::Engine& engine, ThreadExecutor& executor, const std::funct
 	return done();
 }
 
-/// @brief A temporary folder with a WAV file of a tenth of a second.
+/// A temporary folder with a WAV file of a tenth of a second.
 struct SoundFolder {
 	affresco::test::TemporaryFolder made; ///< A folder of a unique name, removed with what it holds at the end.
 	std::filesystem::path folder;         ///< The folder.
-	/// @brief Makes it.
+	/// Makes it.
 	/// @param name The folder's name, in the one of a unique name.
 	explicit SoundFolder(const std::string& name) : folder(made.path() / name) {
 		std::filesystem::create_directories(folder / "sounds");
@@ -106,7 +106,7 @@ struct SoundFolder {
 	SoundFolder& operator=(const SoundFolder&) = delete;
 	SoundFolder(SoundFolder&&) = delete;
 	SoundFolder& operator=(SoundFolder&&) = delete;
-	/// @brief Writes a WAV file.
+	/// Writes a WAV file.
 	/// @param file Where.
 	static void write(const std::filesystem::path& file) {
 		const std::vector<std::uint8_t> bytes = affresco::test::wavFile(affresco::test::toneSamples(4800, 48000, 440),

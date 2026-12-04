@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen, the composition root: puts the format's rules, the repository, the runtime and the peers
+/// affresco::Screen, the composition root: puts the format's rules, the repository, the runtime and the peers
 /// together with the services, and adds includes, declared channels and the "persist" state file.
 
 #include "ScreenFiles.hpp"
@@ -32,7 +32,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Reads an environment variable that holds a path.
+/// Reads an environment variable that holds a path.
 /// @param name The variable's name, in ASCII.
 /// @return Its value, or nothing if it is not set or empty.
 std::optional<std::filesystem::path> environmentPath(std::string_view name) {
@@ -52,7 +52,7 @@ std::optional<std::filesystem::path> environmentPath(std::string_view name) {
 	return std::filesystem::path(value);
 }
 
-/// @brief The folder for application data of this platform, where screens' data is kept by default.
+/// The folder for application data of this platform, where screens' data is kept by default.
 /// @return %APPDATA%\\affrescoui on Windows, ~/.affrescoui elsewhere (in the current folder without a home).
 std::filesystem::path platformDataDirectory() {
 #ifdef _WIN32
@@ -62,7 +62,7 @@ std::filesystem::path platformDataDirectory() {
 #endif
 }
 
-/// @brief The name of the folder a screen file is in; for a "json" or "lisp" folder, one notation of an example, the
+/// The name of the folder a screen file is in; for a "json" or "lisp" folder, one notation of an example, the
 /// example's.
 /// @param screenFile The screen file, absolute or relative to the current folder.
 /// @return The folder's name, or nothing if it has none (the root) or the path can't be made absolute.
@@ -91,7 +91,7 @@ std::filesystem::path stateLocation(const std::filesystem::path& dataDirectory, 
 	return dataDirectory / (name + std::string(suffix));
 }
 
-/// @brief The name a change set records as its template: the screen file's name, with its folder for an index screen
+/// The name a change set records as its template: the screen file's name, with its folder for an index screen
 /// ("flow/index.screen.json"), whose own name says nothing.
 /// @param screenFile The screen file.
 /// @return The name.
@@ -106,7 +106,7 @@ std::string templateName(const std::filesystem::path& screenFile) {
 
 namespace {
 
-/// @brief A screen converted from another format (SCREEN_FORMAT.md, "Other formats"): its warnings logged, and its
+/// A screen converted from another format (SCREEN_FORMAT.md, "Other formats"): its warnings logged, and its
 /// later updates (A2UI's) applied as revisions.
 /// @param converted The conversion.
 /// @param baseDirectory Where its files are.

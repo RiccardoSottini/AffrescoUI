@@ -1,5 +1,5 @@
 /// @file
-/// @brief A host application with its own OpenGL scene that embeds an AffrescoUI screen through the C API: drawn over
+/// A host application with its own OpenGL scene that embeds an AffrescoUI screen through the C API: drawn over
 /// the scene (the default), or with --texture into a texture shown on a rotating quad. AFFRESCOUI_SCREENSHOT=out.ppm
 /// writes the first frame and exits.
 
@@ -24,7 +24,7 @@
 
 namespace {
 
-/// @brief The scene's shader: a quad of a half size (in heights of the window) turned by an angle, then fitted to the
+/// The scene's shader: a quad of a half size (in heights of the window) turned by an angle, then fitted to the
 /// window's ratio (its height over its width).
 constexpr const char* vertexShader = R"(#version 410 core
 layout(location = 0) in vec2 corner;
@@ -39,7 +39,7 @@ void main() {
 	uv = corner * 0.5 + 0.5;
 })";
 
-/// @brief The scene's fragments: a gradient, or the UI's texture (premultiplied) over a dark card.
+/// The scene's fragments: a gradient, or the UI's texture (premultiplied) over a dark card.
 constexpr const char* fragmentShader = R"(#version 410 core
 in vec2 uv;
 uniform sampler2D picture;
@@ -52,7 +52,7 @@ void main() {
 	color = vec4(ui.rgb + vec3(0.06, 0.08, 0.12) * (1.0 - ui.a), 1.0);
 })";
 
-/// @brief What the host keeps: the screen, its scene, and what the UI changed.
+/// What the host keeps: the screen, its scene, and what the UI changed.
 struct Host {
 	afr_screen* screen = nullptr; ///< The embedded screen.
 	GLFWwindow* window = nullptr; ///< The host's window.
@@ -66,7 +66,7 @@ struct Host {
 	bool stateChanged = false;    ///< The screen reported an event since the last frame.
 };
 
-/// @brief Prints a failed call's error and exits.
+/// Prints a failed call's error and exits.
 /// @param status What the call returned.
 /// @param what The call.
 void check(afr_status status, const char* what) {
@@ -75,7 +75,7 @@ void check(afr_status status, const char* what) {
 	std::exit(1);
 }
 
-/// @brief Compiles one shader stage.
+/// Compiles one shader stage.
 /// @param kind GL_VERTEX_SHADER or GL_FRAGMENT_SHADER.
 /// @param source Its source.
 /// @return The shader.
@@ -94,7 +94,7 @@ GLuint compile(GLenum kind, const char* source) {
 	return shader;
 }
 
-/// @brief Makes the scene's shader and quad.
+/// Makes the scene's shader and quad.
 /// @param host The host.
 void makeScene(Host& host) {
 	host.program = glCreateProgram();
@@ -120,7 +120,7 @@ void makeScene(Host& host) {
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white.data());
 }
 
-/// @brief Draws the scene: the quad, turned by the time, with the UI's texture or a gradient.
+/// Draws the scene: the quad, turned by the time, with the UI's texture or a gradient.
 /// @param host The host.
 /// @param seconds The scene's time.
 /// @param width The framebuffer's width.
@@ -144,7 +144,7 @@ void drawScene(const Host& host, double seconds, int width, int height, GLuint p
 	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
-/// @brief Writes the default framebuffer as a binary PPM, top row first.
+/// Writes the default framebuffer as a binary PPM, top row first.
 /// @param path Where.
 /// @param width Its width.
 /// @param height Its height.
@@ -171,7 +171,7 @@ void writeScreenshot(const char* path, int width, int height) {
 	std::printf("embed: wrote %s\n", path);
 }
 
-/// @brief The "slower" and "faster" actions: change the speed, and show it in the state.
+/// The "slower" and "faster" actions: change the speed, and show it in the state.
 /// @param user The host.
 /// @param action Which.
 void changeSpeed(void* user, const char* action, const char* /*sender*/) {
@@ -182,11 +182,11 @@ void changeSpeed(void* user, const char* action, const char* /*sender*/) {
 	check(afr_screen_set_state(host.screen, "speed", value.c_str(), value.size()), "afr_screen_set_state");
 }
 
-/// @brief Any event (a revision applied): read state.paused before the next frame.
+/// Any event (a revision applied): read state.paused before the next frame.
 /// @param user The host.
 void stateEvent(void* user, const char* /*event*/) { static_cast<Host*>(user)->stateChanged = true; }
 
-/// @brief Reads state.paused after the screen reported a change.
+/// Reads state.paused after the screen reported a change.
 /// @param host The host.
 void readPaused(Host& host) {
 	if(!host.stateChanged) return;
@@ -197,7 +197,7 @@ void readPaused(Host& host) {
 	afr_free(json);
 }
 
-/// @brief The host's screen of a GLFW window.
+/// The host's screen of a GLFW window.
 /// @param window It.
 /// @return Its screen (in overlay mode; input isn't mapped onto the turning quad).
 afr_screen* screenOf(GLFWwindow* window) {
@@ -205,7 +205,7 @@ afr_screen* screenOf(GLFWwindow* window) {
 	return host.texture ? nullptr : host.screen;
 }
 
-/// @brief Forwards GLFW's input to the screen, in window units (GLFW's screen coordinates).
+/// Forwards GLFW's input to the screen, in window units (GLFW's screen coordinates).
 /// @param window The host's window.
 void forwardInput(GLFWwindow* window) {
 	glfwSetCursorPosCallback(window, [](GLFWwindow* from, double x, double y) {
@@ -250,7 +250,7 @@ void forwardInput(GLFWwindow* window) {
 	});
 }
 
-/// @brief Reads an environment variable (_dupenv_s on Windows, where getenv is deprecated).
+/// Reads an environment variable (_dupenv_s on Windows, where getenv is deprecated).
 /// @param name Its name.
 /// @return Its value; empty if it is not set.
 std::string environment(const char* name) {
@@ -267,14 +267,14 @@ std::string environment(const char* name) {
 #endif
 }
 
-/// @brief Whether AFFRESCOUI_HIDDEN asks for hidden windows, read as affresco::hiddenWindowsRequested() reads it.
+/// Whether AFFRESCOUI_HIDDEN asks for hidden windows, read as affresco::hiddenWindowsRequested() reads it.
 /// @return true unless it is unset, empty or "0".
 bool hiddenRequested() {
 	const std::string value = environment("AFFRESCOUI_HIDDEN");
 	return !value.empty() && value != "0";
 }
 
-/// @brief Opens the host's window with an OpenGL 4.1 core context, and loads its functions.
+/// Opens the host's window with an OpenGL 4.1 core context, and loads its functions.
 /// @param hidden Whether to keep it hidden (a screenshot run).
 /// @return The window.
 GLFWwindow* openWindow(bool hidden) {
@@ -302,7 +302,7 @@ GLFWwindow* openWindow(bool hidden) {
 	return window;
 }
 
-/// @brief Loads the screen embedded in the current context, and answers its actions.
+/// Loads the screen embedded in the current context, and answers its actions.
 /// @param host The host.
 void openScreen(Host& host) {
 	afr_options options;
@@ -319,7 +319,7 @@ void openScreen(Host& host) {
 	check(afr_screen_on_event(host.screen, stateEvent, &host), "afr_screen_on_event");
 }
 
-/// @brief Draws one frame: the scene, and the UI over it or on it.
+/// Draws one frame: the scene, and the UI over it or on it.
 /// @param host The host.
 /// @param seconds The scene's time.
 void drawFrame(Host& host, double seconds) {
@@ -342,7 +342,7 @@ void drawFrame(Host& host, double seconds) {
 
 } // namespace
 
-/// @brief Runs the demo.
+/// Runs the demo.
 /// @param count The number of arguments.
 /// @param arguments "--texture" for the UI on the quad.
 /// @return The exit status.

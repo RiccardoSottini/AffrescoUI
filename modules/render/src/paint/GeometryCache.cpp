@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::GeometryCache: the panels that changed or moved recorded again, the damage they make, and the
+/// detail::GeometryCache: the panels that changed or moved recorded again, the damage they make, and the
 /// shaders the frame needs.
 
 #include "paint/GeometryCache.hpp"
@@ -16,14 +16,14 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief A new PanelGeometry id, never given before (main thread only).
+/// A new PanelGeometry id, never given before (main thread only).
 /// @return The id.
 std::uint64_t nextGeometryId() noexcept {
 	static std::uint64_t last = 0; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): the counter itself
 	return ++last;
 }
 
-/// @brief Adds what a child's subtree draws to its parent's.
+/// Adds what a child's subtree draws to its parent's.
 /// @param into The parent's geometry.
 /// @param below The child's.
 /// @param transformed Whether the child has a transform of its own.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "gradient" node type: a GradientEditor, its colours, and its value as
+/// The "gradient" node type: a GradientEditor, its colours, and its value as
 /// { "kind", "angle", "stops": [{ "at", "color" }] }.
 
 #include "CreativeValues.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets an editor's font and colours (its popover's picker's too): those the node gives, the defaults for the
+/// Sets an editor's font and colours (its popover's picker's too): those the node gives, the defaults for the
 /// others.
 /// @param panel The panel, a GradientEditor.
 /// @param values Its font, textColor and accentColor, if given.
@@ -34,7 +34,7 @@ void applyGradient(Panel& panel, const json& values, const PropertyReader& reade
 	editor->picker().setColors(colorOr("textColor", colors::black), accent);
 }
 
-/// @brief Shows an editor's gradient: its bound value, else "value" (the default gradient when neither is one).
+/// Shows an editor's gradient: its bound value, else "value" (the default gradient when neither is one).
 /// Its last text is not used.
 /// @param panel The panel, a GradientEditor.
 /// @param bound The bound state value, or nullptr.
@@ -46,7 +46,7 @@ void showGradient(Panel& panel, const json* bound, const json& properties, std::
 	editor->setGradient(gradientFromJson(value));
 }
 
-/// @brief Reports a gradient the user changed.
+/// Reports a gradient the user changed.
 /// @param panel The panel, a GradientEditor.
 /// @param changed Gets the value.
 /// @return The connection.
@@ -57,7 +57,7 @@ Connection listenToGradient(Panel& panel, std::function<void(const json&)> chang
 	    [changed = std::move(changed)](const Gradient& gradient) { changed(gradientToJson(gradient)); });
 }
 
-/// @brief Disconnects listenToGradient().
+/// Disconnects listenToGradient().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToGradient(Panel& panel, Connection connection) {

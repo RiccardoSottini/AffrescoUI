@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the composition proof on a program: it plays on the host's source, so a scenario can change
+/// Unit tests for the composition proof on a program: it plays on the host's source, so a scenario can change
 /// the definition that builds the tree a feature sits in; the record installs by revision and leaves that definition
 /// open to change; a built tree passed where a source belongs is refused; and a JSON host proves as it always did.
 
@@ -28,7 +28,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief The program's file: the dock, which holds the contribution point, and the window it is in.
+/// The program's file: the dock, which holds the contribution point, and the window it is in.
 constexpr std::string_view program = R"lisp((defview dock "The dock: its point takes a feature's panel." []
   `(column#panels :point panels.dock (label#layers :text "Layers")))
 
@@ -36,12 +36,12 @@ constexpr std::string_view program = R"lisp((defview dock "The dock: its point t
   (row#main (column#canvas) ~(dock)))
 )lisp";
 
-/// @brief The dock's definition changed: a heading above the layers.
+/// The dock's definition changed: a heading above the layers.
 constexpr std::string_view changedDock = R"lisp((defview dock "The dock, with a heading." []
   `(column#panels :point panels.dock (label#heading :text "Panels") (label#layers :text "Layers")))
 )lisp";
 
-/// @brief The sections a host writes beside its program, or as a JSON document: state, exports, a point, actions.
+/// The sections a host writes beside its program, or as a JSON document: state, exports, a point, actions.
 /// @return Them.
 json writtenSections() {
 	return json::parse(R"json({
@@ -61,7 +61,7 @@ json writtenSections() {
 	})json");
 }
 
-/// @brief A host that is a program: its dock and window built by definitions, its other sections written.
+/// A host that is a program: its dock and window built by definitions, its other sections written.
 /// @return Its source, as version control keeps it.
 json programHost() {
 	json host = affresco::lisp::sourceDocument(program, "app.lisp");
@@ -69,7 +69,7 @@ json programHost() {
 	return host;
 }
 
-/// @brief The same host as a JSON document: the tree written out.
+/// The same host as a JSON document: the tree written out.
 /// @return The document.
 json jsonHost() {
 	json host = {{"format", "affrescoui-screen"}, {"version", 2}};
@@ -82,7 +82,7 @@ json jsonHost() {
 	return host;
 }
 
-/// @brief A feature that lists pages and picks one, docked: it needs a list, an action and a slot.
+/// A feature that lists pages and picks one, docked: it needs a list, an action and a slot.
 /// @return The manifest.
 json picker() {
 	return json::parse(R"json({
@@ -107,7 +107,7 @@ json picker() {
 	})json");
 }
 
-/// @brief Binds the picker to the host: the layers are pages, selecting one selects the layer.
+/// Binds the picker to the host: the layers are pages, selecting one selects the layer.
 /// @return The adapter.
 json adapter() {
 	return json::parse(R"json({
@@ -122,7 +122,7 @@ json adapter() {
 	})json");
 }
 
-/// @brief The revision a scenario proposes: the dock's definition changed.
+/// The revision a scenario proposes: the dock's definition changed.
 /// @return It.
 json dockRevision() {
 	return {{"author", "studio"},
@@ -130,7 +130,7 @@ json dockRevision() {
 	        {"set", {{"/program/app.lisp/dock", std::string(changedDock)}}}};
 }
 
-/// @brief Applies a revision to a document as a host would, and says why not.
+/// Applies a revision to a document as a host would, and says why not.
 /// @param document The document, as version control keeps it.
 /// @param revision The revision.
 /// @return Why it wasn't applied, or std::nullopt.
@@ -144,7 +144,7 @@ std::optional<std::string> refusalOf(const json& document, const json& revision)
 	}
 }
 
-/// @brief Proves the picker into a host, with a scenario that proposes the dock's change on what it is given.
+/// Proves the picker into a host, with a scenario that proposes the dock's change on what it is given.
 /// @param host The host.
 /// @param played Receives the scenario's document.
 /// @return The proven composition.
@@ -168,41 +168,41 @@ format::ProvenComposition prove(const json& host, json* played = nullptr) {
 	                                runner);
 }
 
-/// @brief An executor whose tasks the test runs when it chooses, on its own thread.
+/// An executor whose tasks the test runs when it chooses, on its own thread.
 class QueuedExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task.
+	/// Queues a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override { tasks_.push_back(std::move(task)); }
-	/// @brief Runs the tasks queued so far.
+	/// Runs the tasks queued so far.
 	void run() { affresco::runTasks(tasks_); }
 
 private:
 	std::vector<std::function<void()>> tasks_; ///< Queued, not run yet.
 };
 
-/// @brief A call the test makes: its arguments, and the result or error it ends with.
+/// A call the test makes: its arguments, and the result or error it ends with.
 class TestCall final : public affresco::services::Call {
 public:
-	/// @brief A call with these arguments.
+	/// A call with these arguments.
 	/// @param arguments Its "with".
 	explicit TestCall(json arguments) : arguments_(std::move(arguments)) {}
-	/// @brief The arguments it was made with.
+	/// The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
-	/// @brief The token of its stop source, which is never asked to stop.
+	/// The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
-	/// @brief Ignores progress.
+	/// Ignores progress.
 	void progress(json /*progress*/) override {}
-	/// @brief Ignores a stream's events.
+	/// Ignores a stream's events.
 	void event(json /*event*/) override {}
-	/// @brief Keeps the result. @param result The result.
+	/// Keeps the result. @param result The result.
 	void finish(json result) override { result_ = std::move(result); }
-	/// @brief Keeps the error as "code: message". @param code A short code. @param message For people.
+	/// Keeps the error as "code: message". @param code A short code. @param message For people.
 	void fail(std::string code, std::string message, json /*data*/) override { error_ = code + ": " + message; }
-	/// @brief Its result, or null.
+	/// Its result, or null.
 	/// @return It.
 	[[nodiscard]] const json& result() const { return result_; }
-	/// @brief Its error, "code: message", or empty.
+	/// Its error, "code: message", or empty.
 	/// @return It.
 	[[nodiscard]] const std::string& error() const { return error_; }
 
@@ -213,7 +213,7 @@ private:
 	std::string error_;     ///< See error().
 };
 
-/// @brief Composes the picker into a host through its `features` service, as a screen's step would.
+/// Composes the picker into a host through its `features` service, as a screen's step would.
 /// @param repository The host's document; the install revision is submitted to it.
 /// @return The call, ended.
 std::shared_ptr<TestCall> composeThroughService(affresco::vcs::Repository& repository) {
@@ -235,7 +235,7 @@ std::shared_ptr<TestCall> composeThroughService(affresco::vcs::Repository& repos
 	return call;
 }
 
-/// @brief The record a proof of the picker into the JSON host gave before proofs took a program's source, byte for
+/// The record a proof of the picker into the JSON host gave before proofs took a program's source, byte for
 /// byte: installed records carry it, so a JSON host's must not change.
 constexpr std::string_view recordBeforeText = R"json(
 	{
@@ -414,11 +414,11 @@ constexpr std::string_view recordBeforeText = R"json(
 	}
 	)json";
 
-/// @brief The record a proof of the picker into the JSON host gave before proofs took a program's source.
+/// The record a proof of the picker into the JSON host gave before proofs took a program's source.
 /// @return It, parsed from recordBeforeText.
 json recordBefore() { return json::parse(recordBeforeText); }
 
-/// @brief A proof's check by name.
+/// A proof's check by name.
 /// @param proof The proof.
 /// @param name The check.
 /// @return It, or null.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The protocol's transcript: every line three peers of the board app (CommandBoard.hpp) receive over a script
+/// The protocol's transcript: every line three peers of the board app (CommandBoard.hpp) receive over a script
 /// of messages (hello, getCommands, runs allowed, waiting and refused, undoRun, a revision, getDocument), compared
 /// byte for byte with a fixture recorded from the earlier, slower code. A faster session must send exactly
 /// what the slower one sent: the same messages, in the same order, with the same bytes.
@@ -26,18 +26,18 @@ namespace {
 using commandboard::Board;
 using commandboard::boardJson;
 
-/// @brief A peer's end of a channel that keeps every line as it was sent, byte for byte.
+/// A peer's end of a channel that keeps every line as it was sent, byte for byte.
 class RawChannel final : public affresco::Channel {
 public:
-	/// @brief Keeps a line. @param message It.
+	/// Keeps a line. @param message It.
 	void send(std::string_view message) override { lines.emplace_back(message); }
-	/// @brief Delivers a line as the peer would. @param line It.
+	/// Delivers a line as the peer would. @param line It.
 	void receive(const std::string& line) { onMessage(line); }
 
 	std::vector<std::string> lines; ///< Every line sent, oldest first.
 };
 
-/// @brief Replaces what changes from one run to the next with a fixed mark: every commit id (64 hexadecimal digits),
+/// Replaces what changes from one run to the next with a fixed mark: every commit id (64 hexadecimal digits),
 /// its first 7 digits as `short` gives them, and the values of the fields `time` and `expires`. Nothing else is
 /// touched.
 /// @param line A line a peer received.
@@ -53,14 +53,14 @@ std::string normalised(const std::string& line) {
 	return std::regex_replace(text, times, std::string("$1") + quote + "<time>" + quote);
 }
 
-/// @brief The fixture's path.
+/// The fixture's path.
 /// @return tests/unit/fixtures/protocol/transcript.txt.
 std::filesystem::path fixturePath() {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY).parent_path() / "tests" / "unit" / "fixtures" /
 	       "protocol" / "transcript.txt";
 }
 
-/// @brief Reads a whole text file.
+/// Reads a whole text file.
 /// @param path It.
 /// @return Its text; "" if it can't be read.
 std::string readText(const std::filesystem::path& path) {
@@ -70,7 +70,7 @@ std::string readText(const std::filesystem::path& path) {
 	return text.str();
 }
 
-/// @brief The board app with a third peer, "viewer", whose data rules hide the state's `note`.
+/// The board app with a third peer, "viewer", whose data rules hide the state's `note`.
 /// @return The document.
 std::string transcriptBoard() {
 	affresco::json document = affresco::json::parse(boardJson);
@@ -79,7 +79,7 @@ std::string transcriptBoard() {
 	return document.dump();
 }
 
-/// @brief Three recorded peers of a board, and the script they follow.
+/// Three recorded peers of a board, and the script they follow.
 struct Transcript {
 	RawChannel agent;                      ///< The agent, recorded.
 	RawChannel studio;                     ///< The reviewer, recorded.
@@ -87,7 +87,7 @@ struct Transcript {
 	Board board{false, transcriptBoard()}; ///< The app; its own two peers stay quiet.
 	std::string text;                      ///< Every line each peer received, step by step.
 
-	/// @brief Connects the recorded peers.
+	/// Connects the recorded peers.
 	Transcript() {
 		board.screen.connect(agent, "agent");
 		board.screen.connect(studio, "studio");
@@ -95,7 +95,7 @@ struct Transcript {
 		mark("connected");
 	}
 
-	/// @brief Adds what each peer received since the last mark to the text, under a heading.
+	/// Adds what each peer received since the last mark to the text, under a heading.
 	/// @param step What was done.
 	void mark(const std::string& step) {
 		text += "## " + step + "\n";
@@ -105,7 +105,7 @@ struct Transcript {
 		}
 	}
 
-	/// @brief Sends a message as a peer, lets the app settle, and marks the step.
+	/// Sends a message as a peer, lets the app settle, and marks the step.
 	/// @param peer Who sends it.
 	/// @param line The message.
 	void say(RawChannel& peer, const std::string& line) {

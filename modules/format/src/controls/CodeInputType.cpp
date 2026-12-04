@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "codeInput" node type: a CodeInput, a one-time-code input of a fixed number of cells, with its colours.
+/// The "codeInput" node type: a CodeInput, a one-time-code input of a fixed number of cells, with its colours.
 /// Its text, "bind", "onChange" and "onSubmit" are a text area's (the runtime's), as CodeInput is one.
 
 #include "NodeKeys.hpp"
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets a code input from its node: its length and colours, the defaults for those it doesn't give.
+/// Sets a code input from its node: its length and colours, the defaults for those it doesn't give.
 /// @param panel The panel, a CodeInput.
 /// @param values Its keys.
 /// @param reader Reads colours.

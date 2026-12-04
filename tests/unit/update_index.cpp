@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what a partial update of a large screen visits: the readers of the places it changed, found
+/// Unit tests for what a partial update of a large screen visits: the readers of the places it changed, found
 /// without walking the panels (src/updates/PlaceIndex.hpp).
 
 #include "Headless.hpp"
@@ -25,16 +25,16 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Sections, groups in each, keyed rows in each group: 100 x 10 x 25 rows of two panels each, 50,000 panels.
+/// Sections, groups in each, keyed rows in each group: 100 x 10 x 25 rows of two panels each, 50,000 panels.
 constexpr int sections = 100;
-/// @brief Groups in each section.
+/// Groups in each section.
 constexpr int groups = 10;
-/// @brief Keyed rows in each group.
+/// Keyed rows in each group.
 constexpr int rows = 25;
-/// @brief Places of the state nothing reads.
+/// Places of the state nothing reads.
 constexpr int spare = 400;
 
-/// @brief The screen: sections of groups of keyed rows, each row a panel and a label, and spare places of the state.
+/// The screen: sections of groups of keyed rows, each row a panel and a label, and spare places of the state.
 /// @return Its document.
 json largeScreen() {
 	json state = json::object();
@@ -72,7 +72,7 @@ json largeScreen() {
 	    {"root", {{"type", "column"}, {"children", json::array({section})}}}};
 }
 
-/// @brief The large screen, built, with the errors it reports.
+/// The large screen, built, with the errors it reports.
 struct Built {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the runtime.
@@ -80,11 +80,11 @@ struct Built {
 	affresco::vcs::Repository repository{rules, largeScreen()};                       ///< The document.
 	affresco::format::Runtime runtime{repository, "."};                               ///< The panels.
 	std::vector<std::string> errors;                                                  ///< What it reported.
-	/// @brief Keeps errors listening for the object's life.
+	/// Keeps errors listening for the object's life.
 	affresco::Connection listening =
 	    runtime.onError.connect([this](const std::string& message) { errors.push_back(message); });
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	Built() {
 		runtime.build(*window);
 		window->render();
@@ -93,7 +93,7 @@ struct Built {
 	Built& operator=(const Built&) = delete;
 	~Built() { runtime.onError.disconnect(listening); }
 
-	/// @brief Runs an action and the update it queues.
+	/// Runs an action and the update it queues.
 	/// @param action The action.
 	/// @param event Its event.
 	/// @return What the update cost.
@@ -102,7 +102,7 @@ struct Built {
 		window->render();
 		return runtime.lastUpdate();
 	}
-	/// @brief The text of a row's label.
+	/// The text of a row's label.
 	/// @param s Its section.
 	/// @param g Its group.
 	/// @param r Its row.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes layout and retained geometry: a revision can give any node any layout keys (justify, alignItems,
+/// Fuzzes layout and retained geometry: a revision can give any node any layout keys (justify, alignItems,
 /// shrink, basis, maxWidth, aspectRatio, cell, a grid's columns and rows as tracks, ...), and the screen lays the tree
 /// out, then records what each panel draws.
 ///
@@ -30,7 +30,7 @@
 
 namespace {
 
-/// @brief Whether every edge of a rectangle is a finite number (sizes near the float's limit may add up to infinity).
+/// Whether every edge of a rectangle is a finite number (sizes near the float's limit may add up to infinity).
 /// @param rect The rectangle.
 /// @return true if so.
 bool isFinite(const affresco::Rect& rect) {
@@ -38,7 +38,7 @@ bool isFinite(const affresco::Rect& rect) {
 	       std::isfinite(rect.bottom);
 }
 
-/// @brief Checks what layout promises about a panel and its subtree: a shown panel lies within what clips it. A
+/// Checks what layout promises about a panel and its subtree: a shown panel lies within what clips it. A
 /// transformed panel's bounds are in its own space, clipped to its parent's brought into it (Panel::localTransform()),
 /// so they are compared with its children's, not its parent's: a panel scaled down may reach past its parent in its
 /// own space and still be drawn inside it.
@@ -59,7 +59,7 @@ void checkTree(const affresco::Panel& panel) {
 	for(const auto& child : panel.children()) checkTree(*child);
 }
 
-/// @brief Every panel of a tree, depth first.
+/// Every panel of a tree, depth first.
 /// @param panel The tree.
 /// @param out Receives the panels.
 void collect(affresco::Panel& panel, std::vector<affresco::Panel*>& out) {
@@ -67,7 +67,7 @@ void collect(affresco::Panel& panel, std::vector<affresco::Panel*>& out) {
 	for(const auto& child : panel.children()) collect(*child, out);
 }
 
-/// @brief A rectangle's bits, so that a NaN compares equal to itself.
+/// A rectangle's bits, so that a NaN compares equal to itself.
 /// @param rect The rectangle.
 /// @param out Receives its four edges' bits.
 void addBits(const affresco::Rect& rect, std::vector<std::uint32_t>& out) {
@@ -75,7 +75,7 @@ void addBits(const affresco::Rect& rect, std::vector<std::uint32_t>& out) {
 		out.push_back(std::bit_cast<std::uint32_t>(edge));
 }
 
-/// @brief What layout gave every panel of a window: frames, bounds, clips, scroll offsets, whether shown.
+/// What layout gave every panel of a window: frames, bounds, clips, scroll offsets, whether shown.
 /// @param window The window.
 /// @return Their bits, depth first.
 std::vector<std::uint32_t> placed(affresco::Window& window) {
@@ -93,7 +93,7 @@ std::vector<std::uint32_t> placed(affresco::Window& window) {
 	return bits;
 }
 
-/// @brief A plain panel of a size, as an edit adds.
+/// A plain panel of a size, as an edit adds.
 /// @param random The edits' generator.
 /// @return The panel.
 std::unique_ptr<affresco::Panel> newPanel(std::mt19937& random) {
@@ -102,7 +102,7 @@ std::unique_ptr<affresco::Panel> newPanel(std::mt19937& random) {
 	return panel;
 }
 
-/// @brief Edits a panel of the window, or the window.
+/// Edits a panel of the window, or the window.
 /// @param window The window.
 /// @param random The edits' generator.
 void edit(affresco::Window& window, std::mt19937& random) {
@@ -146,7 +146,7 @@ void edit(affresco::Window& window, std::mt19937& random) {
 	}
 }
 
-/// @brief Edits the window's tree again and again, and checks each incremental layout against a full one.
+/// Edits the window's tree again and again, and checks each incremental layout against a full one.
 /// @param window The window, laid out.
 /// @param seed Draws the edits.
 void checkIncremental(affresco::Window& window, std::uint32_t seed) {
@@ -163,14 +163,14 @@ void checkIncremental(affresco::Window& window, std::uint32_t seed) {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: lays out a screen of the input's node, then holds incremental layout to a full pass.
+/// libFuzzer's entry point: lays out a screen of the input's node, then holds incremental layout to a full pass.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

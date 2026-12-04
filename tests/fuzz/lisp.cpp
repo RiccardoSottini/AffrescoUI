@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the Lisp language (modules/lisp): its reader, compiler, macro expansion and machine on any text, under
+/// Fuzzes the Lisp language (modules/lisp): its reader, compiler, macro expansion and machine on any text, under
 /// low limits, and its templates against the notation's reader.
 ///
 /// Any text builds, or gives a LispError naming a place, whose message stays short, within the budget. What the
@@ -30,10 +30,10 @@ using affresco::json;
 
 namespace {
 
-/// @brief Longest error message, without its place: what it quotes of the text is cut short.
+/// Longest error message, without its place: what it quotes of the text is cut short.
 constexpr std::size_t maxMessage = 512;
 
-/// @brief Low limits, so that inputs reach them and each run stays short.
+/// Low limits, so that inputs reach them and each run stays short.
 /// @return The limits.
 affresco::lisp::Limits lowLimits() {
 	affresco::lisp::Limits limits;
@@ -44,7 +44,7 @@ affresco::lisp::Limits lowLimits() {
 	return limits;
 }
 
-/// @brief Builds a text.
+/// Builds a text.
 /// @param text The text.
 /// @return The tree, or std::nullopt if it is refused, which can only be with a LispError.
 std::optional<json> built(std::string_view text) {
@@ -56,7 +56,7 @@ std::optional<json> built(std::string_view text) {
 	}
 }
 
-/// @brief What the notation's reader reads, a template gives the same, unless it uses a word the language runs.
+/// What the notation's reader reads, a template gives the same, unless it uses a word the language runs.
 /// @param text The text.
 /// @param tree What the template built, if it did.
 void agreesWithTheNotation(std::string_view text, const std::optional<json>& tree) {
@@ -70,7 +70,7 @@ void agreesWithTheNotation(std::string_view text, const std::optional<json>& tre
 		affresco::fuzz::broken("a template builds to the tree the notation's reader reads");
 }
 
-/// @brief A program's entries, side by side, hold every form and comment of its text.
+/// A program's entries, side by side, hold every form and comment of its text.
 /// @param text The text.
 void entriesKeepTheText(std::string_view text) {
 	try {
@@ -86,7 +86,7 @@ void entriesKeepTheText(std::string_view text) {
 	}
 }
 
-/// @brief The keyword edit leaves every other byte, and gives one definition of the same address, or refuses.
+/// The keyword edit leaves every other byte, and gives one definition of the same address, or refuses.
 /// @param text The text.
 void keywordEditKeepsTheRest(std::string_view text) {
 	try {
@@ -109,7 +109,7 @@ void keywordEditKeepsTheRest(std::string_view text) {
 	}
 }
 
-/// @brief A program built again with its nodes' places recorded (Program::recordOrigins()) builds the same tree, or
+/// A program built again with its nodes' places recorded (Program::recordOrigins()) builds the same tree, or
 /// fails as the build that recorded nothing did.
 /// @param text The text.
 /// @param tree What it built, if it did.
@@ -127,7 +127,7 @@ void recordingBuildsAlike(std::string_view text, const std::optional<json>& tree
 	if(recorded != tree) affresco::fuzz::broken("a build that records its nodes' places builds the same tree");
 }
 
-/// @brief What a build gave, as one value to compare: the tree and what a build says beside it.
+/// What a build gave, as one value to compare: the tree and what a build says beside it.
 /// @param program The program, built.
 /// @param tree Its tree.
 /// @return It.
@@ -143,7 +143,7 @@ json resultOf(const affresco::lisp::Program& program, const json& tree) {
 	return result;
 }
 
-/// @brief A later version of a program's entries, one of them changed by the text's size: a comment added, its last
+/// A later version of a program's entries, one of them changed by the text's size: a comment added, its last
 /// digit changed, or the entry gone.
 /// @param entries The entries.
 /// @param text The text they were split from.
@@ -166,7 +166,7 @@ std::vector<affresco::lisp::Entry> changedEntries(std::vector<affresco::lisp::En
 	return entries;
 }
 
-/// @brief Builds a version of a program, in full or in part from an earlier build's record.
+/// Builds a version of a program, in full or in part from an earlier build's record.
 /// @param entries Its entries.
 /// @param previous The earlier build's record, or nullptr to build in full.
 /// @return What it gave, the error's text if it was refused, or std::nullopt if a limit ran out (a build in part runs
@@ -190,7 +190,7 @@ std::optional<json> builtFrom(const std::vector<affresco::lisp::Entry>& entries,
 	}
 }
 
-/// @brief A program of two entries or more, one of them changed, builds in part from the first version's record to
+/// A program of two entries or more, one of them changed, builds in part from the first version's record to
 /// what it builds in full (Program::rebuild()), or refuses with the same message.
 /// @param text The text.
 void buildsInPartAlike(std::string_view text) {
@@ -214,7 +214,7 @@ void buildsInPartAlike(std::string_view text) {
 		affresco::fuzz::broken("a build in part from an earlier build's record gives what a build in full gives");
 }
 
-/// @brief A document holding the text as its entry: its build gives the same tree twice, or refuses, and read as a
+/// A document holding the text as its entry: its build gives the same tree twice, or refuses, and read as a
 /// document again it gives itself. Each of its nodes' origins names one of its definitions.
 /// @param text The text.
 void documentsBuildAlike(std::string_view text) {
@@ -230,7 +230,7 @@ void documentsBuildAlike(std::string_view text) {
 	}
 }
 
-/// @brief A text read as the file an app loads: an `include` form names files and is no entry of its program, and the
+/// A text read as the file an app loads: an `include` form names files and is no entry of its program, and the
 /// rest of the program keeps its places.
 /// @param text The text.
 void includesStayOut(std::string_view text) {
@@ -249,7 +249,7 @@ void includesStayOut(std::string_view text) {
 	}
 }
 
-/// @brief A text as an agent's program, loaded purely as a live program is, with every function called: the primitive
+/// A text as an agent's program, loaded purely as a live program is, with every function called: the primitive
 /// it may not reach is never reached, and nothing is left of what each call made.
 /// @param text The text.
 void heldToItsAuthority(std::string_view text) {
@@ -298,7 +298,7 @@ void heldToItsAuthority(std::string_view text) {
 
 namespace {
 
-/// @brief The forms at a position of any text: what is found is in the text, and a form evaluated for its value by an
+/// The forms at a position of any text: what is found is in the text, and a form evaluated for its value by an
 /// author reaches no primitive without the gate, nor defines anything.
 /// @param text The text.
 void formsHold(std::string_view text) {
@@ -342,7 +342,7 @@ void formsHold(std::string_view text) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point: builds the input as Lisp and holds its reader, compiler and templates to each other.
+/// libFuzzer's entry point: builds the input as Lisp and holds its reader, compiler and templates to each other.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

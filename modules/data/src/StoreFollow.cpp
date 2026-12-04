@@ -1,5 +1,5 @@
 /// @file
-/// @brief data::Store: following the document's models: new collections (seeded or imported once), migrations,
+/// data::Store: following the document's models: new collections (seeded or imported once), migrations,
 /// reverts and checks, all at once or not at all; and plan(), the same on a copy (Store.hpp).
 
 #include "StoreImpl.hpp"
@@ -14,10 +14,10 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief Records read and changed at a time.
+/// Records read and changed at a time.
 constexpr std::size_t batchSize = 1000;
 
-/// @brief The steps of a chain of migrations, in order.
+/// The steps of a chain of migrations, in order.
 /// @param chain The migrations.
 /// @return Their steps.
 std::vector<MigrationStep> stepsOf(const std::vector<Migration>& chain) {
@@ -26,7 +26,7 @@ std::vector<MigrationStep> stepsOf(const std::vector<Migration>& chain) {
 	return steps;
 }
 
-/// @brief Records a failure, the first ones by name.
+/// Records a failure, the first ones by name.
 /// @param report The collection's report.
 /// @param id The record.
 /// @param error What is wrong.
@@ -35,12 +35,12 @@ void failure(CollectionReport& report, const std::string& id, const std::string&
 	if(report.failures.size() < Limits::failuresReported) report.failures.push_back("id " + id + ": " + error);
 }
 
-/// @brief The message of a refused record without the store's place prefix.
+/// The message of a refused record without the store's place prefix.
 /// @param error The error.
 /// @return Its text.
 std::string messageOf(const std::exception& error) { return error.what(); }
 
-/// @brief A value at a state path, "state.habits.list", in a state object.
+/// A value at a state path, "state.habits.list", in a state object.
 /// @param state The state.
 /// @param path The path.
 /// @return The value, or nullptr.
@@ -57,12 +57,12 @@ const json* atStatePath(const json& state, const std::string& path) {
 	return at;
 }
 
-/// @brief What following needs while it runs: the connection's impl, the report and the unique values seen.
+/// What following needs while it runs: the connection's impl, the report and the unique values seen.
 struct Follower {
 	Store::Impl& impl;         ///< The store.
 	const std::string& author; ///< Who.
 
-	/// @brief The model a collection was last stored with, if the store has one.
+	/// The model a collection was last stored with, if the store has one.
 	/// @param name The collection.
 	/// @return The model, or std::nullopt.
 	std::optional<Model> storedModel(const std::string& name) {
@@ -83,7 +83,7 @@ struct Follower {
 		}
 	}
 
-	/// @brief Writes the collection's version and model.
+	/// Writes the collection's version and model.
 	/// @param model The model.
 	/// @param created Whether it is new.
 	void storeModel(const Model& model, bool created) {
@@ -98,7 +98,7 @@ struct Follower {
 		write.bind(1, std::int64_t{model.version}).bind(2, model.written.dump()).bind(3, model.name).run();
 	}
 
-	/// @brief Records a migration (or a revert) for later reverts and the archive.
+	/// Records a migration (or a revert) for later reverts and the archive.
 	/// @param name The collection.
 	/// @param from The version before.
 	/// @param to The version after.
@@ -115,7 +115,7 @@ struct Follower {
 		return impl.db.lastRow();
 	}
 
-	/// @brief Archives a record's former values.
+	/// Archives a record's former values.
 	/// @param migration The migration archiving it.
 	/// @param name The collection.
 	/// @param row The row as it was.
@@ -127,7 +127,7 @@ struct Follower {
 		write.bind(6, row.updated).bind(7, row.body.dump()).bind(8, std::string_view(reason)).run();
 	}
 
-	/// @brief A record's archived values from a migration.
+	/// A record's archived values from a migration.
 	/// @param migration The migration.
 	/// @param id The record.
 	/// @return Its body then, or std::nullopt.
@@ -138,7 +138,7 @@ struct Follower {
 		return storedObject(read.textView(0));
 	}
 
-	/// @brief A row's body made to fit a model: the declared fields checked (defaults added), the others kept unread.
+	/// A row's body made to fit a model: the declared fields checked (defaults added), the others kept unread.
 	/// @param model The model.
 	/// @param body The body.
 	/// @param where The record's place.
@@ -164,7 +164,7 @@ struct Follower {
 		return result;
 	}
 
-	/// @brief Runs steps over every record of a collection and checks each against a model, writing what changes.
+	/// Runs steps over every record of a collection and checks each against a model, writing what changes.
 	/// @param model The model the records must fit after.
 	/// @param steps The steps (none: only the check).
 	/// @param migration The migration archiving the former values (0: nothing archived).
@@ -204,7 +204,7 @@ struct Follower {
 		}
 	}
 
-	/// @brief The id a first record keeps: its own, if it is one and free, else the next generated one.
+	/// The id a first record keeps: its own, if it is one and free, else the next generated one.
 	/// @param model The model.
 	/// @param fields The record's fields.
 	/// @return The id.
@@ -217,7 +217,7 @@ struct Follower {
 		return id;
 	}
 
-	/// @brief One of a new collection's first records, stored: an item of an old state mapped by importFrom's
+	/// One of a new collection's first records, stored: an item of an old state mapped by importFrom's
 	/// expression, or a seed record (written for the first version, migrated).
 	/// @param model The model.
 	/// @param item The item.
@@ -244,7 +244,7 @@ struct Follower {
 		impl.insertRow(model.name, row);
 	}
 
-	/// @brief Brings a new collection's first records: its importFrom ones from an old state, else its seed.
+	/// Brings a new collection's first records: its importFrom ones from an old state, else its seed.
 	/// @param model The model.
 	/// @param oldState The old state, or nullptr.
 	/// @param report The collection's report.
@@ -265,7 +265,7 @@ struct Follower {
 		if(importing) report.action = "import";
 	}
 
-	/// @brief Undoes the migrations that took a collection past a version, newest first: their inverse where every
+	/// Undoes the migrations that took a collection past a version, newest first: their inverse where every
 	/// step has one and the records then fit, else the archive they made.
 	/// @param model The model it goes back to.
 	/// @param from The version stored.
@@ -311,7 +311,7 @@ struct Follower {
 		restoreArchive(model, undone.empty() ? 0 : undone.back().first, revertSeq, report);
 	}
 
-	/// @brief Puts back the records a migration archived, and archives the records that don't fit the model.
+	/// Puts back the records a migration archived, and archives the records that don't fit the model.
 	/// @param model The model.
 	/// @param migration The migration whose archive is restored (0: none).
 	/// @param revertSeq The revert, which archives what doesn't fit.
@@ -342,7 +342,7 @@ struct Follower {
 		}
 	}
 
-	/// @brief Follows one collection's model.
+	/// Follows one collection's model.
 	/// @param model The model now.
 	/// @param oldState For importFrom.
 	/// @return Its report.

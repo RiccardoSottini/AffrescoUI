@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Color: an RGBA colour with hex parsing and formatting, and named colours.
+/// Color: an RGBA colour with hex parsing and formatting, and named colours.
 
 #include <array>
 #include <cstdint>
@@ -11,39 +11,39 @@
 
 namespace affresco {
 
-/// @brief An RGBA colour, each channel in [0, 1].
+/// An RGBA colour, each channel in [0, 1].
 struct Color {
 	float r = 0.0f; ///< Red.
 	float g = 0.0f; ///< Green.
 	float b = 0.0f; ///< Blue.
 	float a = 1.0f; ///< Alpha: 0 is fully transparent.
 
-	/// @brief Makes an opaque colour from a hex literal.
+	/// Makes an opaque colour from a hex literal.
 	/// @param rgb 0xRRGGBB, e.g. `Color::hex(0x6767ff)`.
 	/// @return The colour.
 	[[nodiscard]] static constexpr Color hex(std::uint32_t rgb) noexcept {
 		return {channel(rgb >> 16), channel(rgb >> 8), channel(rgb), 1.0f};
 	}
 
-	/// @brief Parses a hex colour.
+	/// Parses a hex colour.
 	/// @param text "#rgb", "#rrggbb" or "#rrggbbaa"; the '#' is optional.
 	/// @return The colour, or std::nullopt if malformed.
 	[[nodiscard]] static std::optional<Color> parseHex(std::string_view text);
 
-	/// @brief Formats the colour.
+	/// Formats the colour.
 	/// @return "#rrggbb", or "#rrggbbaa" when not fully opaque.
 	[[nodiscard]] std::string toHex() const;
 
-	/// @brief Converts to 8-bit channels, rounded (what an 8-bit framebuffer stores).
+	/// Converts to 8-bit channels, rounded (what an 8-bit framebuffer stores).
 	/// @return {r, g, b, a}, each clamped to [0, 255].
 	[[nodiscard]] std::array<std::uint8_t, 4> toBytes() const noexcept;
 
-	/// @brief The same colour with another opacity.
+	/// The same colour with another opacity.
 	/// @param alpha 0 (transparent) to 1 (opaque).
 	/// @return The colour.
 	[[nodiscard]] constexpr Color withAlpha(float alpha) const noexcept { return {r, g, b, alpha}; }
 
-	/// @brief Blends two colours, e.g. for transitions.
+	/// Blends two colours, e.g. for transitions.
 	/// @param from The colour at 0.
 	/// @param to The colour at 1.
 	/// @param t How far along, 0 to 1.
@@ -53,17 +53,17 @@ struct Color {
 		        from.a + (to.a - from.a) * t};
 	}
 
-	/// @brief Equal when every member is equal.
+	/// Equal when every member is equal.
 	constexpr bool operator==(const Color&) const noexcept = default;
 
 private:
-	/// @brief Converts the low byte of a value to a channel.
+	/// Converts the low byte of a value to a channel.
 	/// @param value Holds the channel in its low 8 bits.
 	/// @return The channel, in [0, 1].
 	static constexpr float channel(std::uint32_t value) noexcept { return static_cast<float>(value & 0xffu) / 255.0f; }
 };
 
-/// @brief Named colours.
+/// Named colours.
 namespace colors {
 
 inline constexpr Color black{0.0f, 0.0f, 0.0f, 1.0f};                ///< `#000000`.

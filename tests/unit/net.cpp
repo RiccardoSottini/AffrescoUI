@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of the network module's parsers: URLs and the origin allowlist, HTTP headers, server-sent events,
+/// Unit tests of the network module's parsers: URLs and the origin allowlist, HTTP headers, server-sent events,
 /// lines, and WebSocket frames.
 
 #include "http/Http.hpp"
@@ -176,7 +176,7 @@ TEST_CASE("net: WebSocket frames round-trip, fragments join, and limits close") 
 
 namespace {
 
-/// @brief Reads every event from bytes, fed to a fresh reader whole or in pieces of a given size.
+/// Reads every event from bytes, fed to a fresh reader whole or in pieces of a given size.
 /// @param bytes The frames.
 /// @param expectMasked Whether the reader is on the server side.
 /// @param piece The size of each piece fed, or 0 to feed them whole.
@@ -194,7 +194,7 @@ std::vector<FrameEvent> readAll(std::string_view bytes, bool expectMasked, std::
 	return events;
 }
 
-/// @brief Whether two lists of events are the same, event by event.
+/// Whether two lists of events are the same, event by event.
 /// @param left One list.
 /// @param right The other.
 bool sameEvents(const std::vector<FrameEvent>& left, const std::vector<FrameEvent>& right) {
@@ -203,7 +203,7 @@ bool sameEvents(const std::vector<FrameEvent>& left, const std::vector<FrameEven
 	});
 }
 
-/// @brief Checks that a burst of 400,000 small text frames, then a ping, a fragmented message and a close followed by
+/// Checks that a burst of 400,000 small text frames, then a ping, a fragmented message and a close followed by
 /// bytes that are never read, gives the same events fed whole and fed in 7-byte pieces.
 /// @param expectMasked Whether the frames go to the server side (masked) or to the client side.
 void checkBurst(bool expectMasked) {

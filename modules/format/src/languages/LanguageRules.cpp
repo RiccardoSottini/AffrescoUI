@@ -1,5 +1,5 @@
 /// @file
-/// @brief Compiling a language's "patterns" and "repository" (Language.hpp): each rule checked and bounded, the
+/// Compiling a language's "patterns" and "repository" (Language.hpp): each rule checked and bounded, the
 /// includes resolved by name, and the matches and regions each place tries listed once, includes opened.
 
 #include "Language.hpp"
@@ -18,14 +18,14 @@ using expect::fail;
 using expect::object;
 using expect::string;
 
-/// @brief Compiles one language's rules: the state of the walk over its declaration.
+/// Compiles one language's rules: the state of the walk over its declaration.
 class RuleCompiler {
 public:
-	/// @brief Starts on a language.
+	/// Starts on a language.
 	/// @param language The language, which gets the rules and scopes.
 	explicit RuleCompiler(Language& language) : language_(language) {}
 
-	/// @brief Compiles the repository and the top level, then lists each place's candidates.
+	/// Compiles the repository and the top level, then lists each place's candidates.
 	/// @param value The declaration.
 	/// @param at Its place.
 	void compile(const json& value, const std::string& at) {
@@ -44,7 +44,7 @@ public:
 	}
 
 private:
-	/// @brief Gives each repository entry its rule, so includes can name entries declared after them.
+	/// Gives each repository entry its rule, so includes can name entries declared after them.
 	/// @param repository The "repository" object.
 	/// @param at The language's place.
 	void reserveRepository(const json& repository, const std::string& at) {
@@ -56,7 +56,7 @@ private:
 		}
 	}
 
-	/// @brief Adds an empty rule.
+	/// Adds an empty rule.
 	/// @param at Its place, for the error over the limit.
 	/// @return Its index.
 	std::uint32_t newRule(const std::string& at) {
@@ -66,7 +66,7 @@ private:
 		return static_cast<std::uint32_t>(language_.rules.size() - 1);
 	}
 
-	/// @brief Reads a list of rules ("patterns").
+	/// Reads a list of rules ("patterns").
 	/// @param list The list.
 	/// @param at Its place.
 	/// @param depth How deep it is.
@@ -84,7 +84,7 @@ private:
 		return out;
 	}
 
-	/// @brief Interns a scope name: dotted words of letters, digits, '-', '_' and '+'.
+	/// Interns a scope name: dotted words of letters, digits, '-', '_' and '+'.
 	/// @param value The name.
 	/// @param at Its place.
 	/// @return Its id.
@@ -106,7 +106,7 @@ private:
 		return static_cast<ScopeId>(language_.scopes.size());
 	}
 
-	/// @brief Reads captures: `{ "1": { "scope": "type" }, ... }` (or `{ "1": "type" }`), groups 0 to 99.
+	/// Reads captures: `{ "1": { "scope": "type" }, ... }` (or `{ "1": "type" }`), groups 0 to 99.
 	/// @param value The object.
 	/// @param at Its place.
 	/// @return The captures.
@@ -128,7 +128,7 @@ private:
 		return out;
 	}
 
-	/// @brief Checks that a rule declares only the keys a rule has.
+	/// Checks that a rule declares only the keys a rule has.
 	/// @param value Its declaration.
 	/// @param at Its place.
 	static void checkKeys(const json& value, const std::string& at) {
@@ -142,7 +142,7 @@ private:
 				     "endCaptures, patterns or include");
 	}
 
-	/// @brief Checks that a rule is a match or a region: match alone, or begin with end.
+	/// Checks that a rule is a match or a region: match alone, or begin with end.
 	/// @param value Its declaration.
 	/// @param at Its place.
 	static void checkKind(const json& value, const std::string& at) {
@@ -151,7 +151,7 @@ private:
 		if(value.contains("begin") != value.contains("end")) fail(at, "expected both begin and end");
 	}
 
-	/// @brief Fills a rule from its declaration.
+	/// Fills a rule from its declaration.
 	/// @param index The rule.
 	/// @param value Its declaration.
 	/// @param at Its place.
@@ -175,7 +175,7 @@ private:
 		language_.rules[index] = std::move(rule);
 	}
 
-	/// @brief Reads a region's own keys: begin, end, contentScope and the ends' captures.
+	/// Reads a region's own keys: begin, end, contentScope and the ends' captures.
 	/// @param rule The rule.
 	/// @param value Its declaration.
 	/// @param at Its place.
@@ -195,7 +195,7 @@ private:
 		if(value.contains("endCaptures")) rule.endCaptures = captures(value["endCaptures"], at + ".endCaptures");
 	}
 
-	/// @brief Reads an include: "#name" (the repository), "$self" or "$base" (the top level).
+	/// Reads an include: "#name" (the repository), "$self" or "$base" (the top level).
 	/// @param index The rule.
 	/// @param value Its declaration.
 	/// @param at Its place.
@@ -211,7 +211,7 @@ private:
 		language_.rules[index] = std::move(rule);
 	}
 
-	/// @brief Compiles a match's or a begin's expression.
+	/// Compiles a match's or a begin's expression.
 	/// @param value The expression.
 	/// @param at Its place.
 	/// @param anchored Gets whether it uses `\G`.
@@ -222,7 +222,7 @@ private:
 		return compileLanguagePattern(source, at);
 	}
 
-	/// @brief Lists the matches and regions a group or region tries, in order, includes and groups opened.
+	/// Lists the matches and regions a group or region tries, in order, includes and groups opened.
 	/// @param index The group or region.
 	/// @param at The language's place, for the error over the limit.
 	void listCandidates(std::uint32_t index, const std::string& at) {

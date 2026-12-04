@@ -1,5 +1,5 @@
 /// @file
-/// @brief Value::toJson() and evaluating a document write objects straight into their members: the results must be
+/// Value::toJson() and evaluating a document write objects straight into their members: the results must be
 /// exactly what setting each key in turn (`result[key] = ...`) built, for every kind of value. A differential test over
 /// random values and documents, against that reference kept here.
 
@@ -21,14 +21,14 @@ using affresco::format::Value;
 
 namespace {
 
-/// @brief Builds random values and documents from a seed, and keeps the JSON that borrowed values read.
+/// Builds random values and documents from a seed, and keeps the JSON that borrowed values read.
 class RandomValues {
 public:
-	/// @brief Starts from a seed.
+	/// Starts from a seed.
 	/// @param seed The seed.
 	explicit RandomValues(std::uint32_t seed) : random_(seed) {}
 
-	/// @brief A random value.
+	/// A random value.
 	/// @param depth How many more levels it may nest.
 	/// @return The value.
 	Value value(int depth) {
@@ -58,7 +58,7 @@ public:
 		}
 	}
 
-	/// @brief A random JSON document of plain values (no templates).
+	/// A random JSON document of plain values (no templates).
 	/// @param depth How many more levels it may nest.
 	/// @return The JSON.
 	json document(int depth) {
@@ -86,7 +86,7 @@ public:
 		}
 	}
 
-	/// @brief A random document an expression evaluates: plain values, templates and operators, in lists and objects.
+	/// A random document an expression evaluates: plain values, templates and operators, in lists and objects.
 	/// @param depth How many more levels it may nest.
 	/// @return The JSON.
 	json templated(int depth) {
@@ -115,23 +115,23 @@ public:
 	}
 
 private:
-	/// @brief A random number below a bound.
+	/// A random number below a bound.
 	/// @param bound The bound.
 	/// @return The number.
 	std::uint32_t below(std::uint32_t bound) { return static_cast<std::uint32_t>(random_() % bound); }
 
-	/// @brief A key from a few, so that keys repeat.
+	/// A key from a few, so that keys repeat.
 	/// @return It.
 	std::string key() { return std::string(1, static_cast<char>('a' + below(5))); }
 
-	/// @brief A text of 0, 16, 17 or 300 bytes: around the inline limit and well past it.
+	/// A text of 0, 16, 17 or 300 bytes: around the inline limit and well past it.
 	/// @return It.
 	std::string text() {
 		static constexpr std::array<std::size_t, 4> sizes{0, 16, 17, 300};
 		return std::string(sizes[below(4)], static_cast<char>('a' + below(26)));
 	}
 
-	/// @brief A random list.
+	/// A random list.
 	/// @param depth How many more levels its items may nest.
 	/// @return It.
 	Value list(int depth) {
@@ -140,7 +140,7 @@ private:
 		return Value::fromList(std::move(items));
 	}
 
-	/// @brief A random object, often given the same key more than once.
+	/// A random object, often given the same key more than once.
 	/// @param depth How many more levels its fields may nest.
 	/// @return It.
 	Value object(int depth) {
@@ -149,7 +149,7 @@ private:
 		return Value::fromObject(std::move(fields));
 	}
 
-	/// @brief Keeps a JSON value alive as long as the test, for a value that borrows it.
+	/// Keeps a JSON value alive as long as the test, for a value that borrows it.
 	/// @param value It.
 	/// @return It, kept.
 	const json& keep(json value) { return kept_.emplace_back(std::move(value)); }
@@ -158,7 +158,7 @@ private:
 	std::deque<json> kept_; ///< What borrowed values read; a deque never moves what it holds.
 };
 
-/// @brief What Value::toJson() built by setting each key of an object in turn: the reference.
+/// What Value::toJson() built by setting each key of an object in turn: the reference.
 /// @param value The value.
 /// @return Its JSON.
 json referenceJson(const Value& value) {
@@ -175,7 +175,7 @@ json referenceJson(const Value& value) {
 	return value.toJson(); // a scalar: unchanged
 }
 
-/// @brief What evaluating a document built by setting each key of an object in turn: the reference.
+/// What evaluating a document built by setting each key of an object in turn: the reference.
 /// @param value The document.
 /// @param context What it sees.
 /// @return Its value.

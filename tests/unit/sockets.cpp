@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the channel module's sockets: SocketServer and SocketChannel over a real local socket, in a
+/// Unit tests for the channel module's sockets: SocketServer and SocketChannel over a real local socket, in a
 /// temporary folder.
 
 #include "Helpers.hpp"
@@ -40,10 +40,10 @@ using affresco::channel::SocketServer;
 
 namespace {
 
-/// @brief An Executor whose tasks run on the test's thread, inside runUntil().
+/// An Executor whose tasks run on the test's thread, inside runUntil().
 class QueueExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task. Safe from any thread.
+	/// Queues a task. Safe from any thread.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		{
@@ -53,7 +53,7 @@ public:
 		ready_.notify_one();
 	}
 
-	/// @brief Runs queued tasks until @p done says so, or 30 seconds pass (longer in a Debug or sanitizer build): it
+	/// Runs queued tasks until @p done says so, or 30 seconds pass (longer in a Debug or sanitizer build): it
 	/// returns once @p done holds, so the deadline is only for a loaded machine.
 	/// @param done Checked before each task.
 	/// @return Whether @p done became true.
@@ -78,11 +78,11 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< Queued, oldest first.
 };
 
-/// @brief A temporary folder with a short name (socket paths are limited to about 100 bytes), removed at the end.
+/// A temporary folder with a short name (socket paths are limited to about 100 bytes), removed at the end.
 struct TemporaryFolder {
-	/// @brief Creates the folder.
+	/// Creates the folder.
 	TemporaryFolder() { std::filesystem::create_directories(path); }
-	/// @brief Removes it and what is in it.
+	/// Removes it and what is in it.
 	~TemporaryFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -94,9 +94,9 @@ struct TemporaryFolder {
 	                             ("aui-" + std::to_string(std::random_device{}())); ///< The folder.
 };
 
-/// @brief A server, the channels it accepted, and what they received.
+/// A server, the channels it accepted, and what they received.
 struct Server {
-	/// @brief Starts listening at @p path.
+	/// Starts listening at @p path.
 	/// @param executor Delivers connections and messages.
 	/// @param path The socket file.
 	Server(QueueExecutor& executor, const std::filesystem::path& path)
@@ -111,7 +111,7 @@ struct Server {
 };
 
 #ifdef _WIN32
-/// @brief Whether a SID is this process's user.
+/// Whether a SID is this process's user.
 /// @param sid The SID.
 /// @return false also if the user can't be read.
 bool isThisUser(PSID sid) {
@@ -126,7 +126,7 @@ bool isThisUser(PSID sid) {
 }
 #endif
 
-/// @brief Whether only this user may open a socket file.
+/// Whether only this user may open a socket file.
 /// @param path The file.
 /// @return On POSIX, mode 0600; on Windows, an access list that inherits nothing from the folder and has one entry,
 /// which allows this user.

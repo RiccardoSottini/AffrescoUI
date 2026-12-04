@@ -1,5 +1,5 @@
 /// @file
-/// @brief The QR code encoder: the data codewords, their Reed-Solomon error correction, the function patterns, the
+/// The QR code encoder: the data codewords, their Reed-Solomon error correction, the function patterns, the
 /// zigzag placement, the mask and the format and version information (ISO/IEC 18004, model 2).
 
 #include "QrCode.hpp"
@@ -16,7 +16,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief Error correction codewords per block, by level (L, M, Q, H) and version (1 to 40).
+/// Error correction codewords per block, by level (L, M, Q, H) and version (1 to 40).
 constexpr std::array<std::array<std::uint8_t, 40>, 4> ecPerBlock{{
     {7,  10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28,
      28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30},
@@ -28,7 +28,7 @@ constexpr std::array<std::array<std::uint8_t, 40>, 4> ecPerBlock{{
      30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30},
 }};
 
-/// @brief Error correction blocks, by level (L, M, Q, H) and version (1 to 40).
+/// Error correction blocks, by level (L, M, Q, H) and version (1 to 40).
 constexpr std::array<std::array<std::uint8_t, 40>, 4> blockCounts{{
     {1, 1, 1, 1,  1,  2,  2,  2,  2,  4,  4,  4,  4,  4,  6,  6,  6,  6,  7,  8,
      8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25},
@@ -40,26 +40,26 @@ constexpr std::array<std::array<std::uint8_t, 40>, 4> blockCounts{{
      25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81},
 }};
 
-/// @brief The penalty of a run of five modules of one colour, and of each module more (N1).
+/// The penalty of a run of five modules of one colour, and of each module more (N1).
 constexpr int penaltyRun = 3;
-/// @brief The penalty of a 2 by 2 block of one colour (N2).
+/// The penalty of a 2 by 2 block of one colour (N2).
 constexpr int penaltyBlock = 3;
-/// @brief The penalty of a finder-like pattern (N3).
+/// The penalty of a finder-like pattern (N3).
 constexpr int penaltyFinder = 40;
-/// @brief The penalty of each 5% the dark modules are away from half (N4).
+/// The penalty of each 5% the dark modules are away from half (N4).
 constexpr int penaltyBalance = 10;
 
-/// @brief The row of a level in the tables.
+/// The row of a level in the tables.
 /// @param level The level.
 /// @return 0 to 3.
 [[nodiscard]] std::size_t row(QrLevel level) noexcept { return static_cast<std::size_t>(level); }
 
-/// @brief The two bits the format information gives a level: L 01, M 00, Q 11, H 10 (its row's low bit flipped).
+/// The two bits the format information gives a level: L 01, M 00, Q 11, H 10 (its row's low bit flipped).
 /// @param level The level.
 /// @return The bits.
 [[nodiscard]] int formatLevelBits(QrLevel level) noexcept { return static_cast<int>(row(level)) ^ 1; }
 
-/// @brief The modules of a version left for data and error correction, once the function patterns are drawn.
+/// The modules of a version left for data and error correction, once the function patterns are drawn.
 /// @param version 1 to 40.
 /// @return Their number (a multiple of 8, or 8 more than one for some versions: the remainder bits).
 [[nodiscard]] int rawModules(int version) noexcept {
@@ -72,7 +72,7 @@ constexpr int penaltyBalance = 10;
 	return modules;
 }
 
-/// @brief The data codewords a version holds at a level.
+/// The data codewords a version holds at a level.
 /// @param version 1 to 40.
 /// @param level The level.
 /// @return Their number.
@@ -81,7 +81,7 @@ constexpr int penaltyBalance = 10;
 	return rawModules(version) / 8 - ecPerBlock.at(row(level)).at(v) * blockCounts.at(row(level)).at(v);
 }
 
-/// @brief Multiplies two elements of GF(256), modulo x^8 + x^4 + x^3 + x^2 + 1.
+/// Multiplies two elements of GF(256), modulo x^8 + x^4 + x^3 + x^2 + 1.
 /// @param x One.
 /// @param y The other.
 /// @return The product.
@@ -94,7 +94,7 @@ constexpr int penaltyBalance = 10;
 	return static_cast<std::uint8_t>(z);
 }
 
-/// @brief The Reed-Solomon generator polynomial of a degree, without its leading 1, highest power first.
+/// The Reed-Solomon generator polynomial of a degree, without its leading 1, highest power first.
 /// @param degree 1 to 30.
 /// @return Its coefficients.
 [[nodiscard]] std::vector<std::uint8_t> generator(int degree) {
@@ -111,7 +111,7 @@ constexpr int penaltyBalance = 10;
 	return result;
 }
 
-/// @brief The error correction codewords of a block: the remainder of its data divided by the generator.
+/// The error correction codewords of a block: the remainder of its data divided by the generator.
 /// @param data The block's data codewords.
 /// @param divisor The generator, from generator().
 /// @return As many codewords as the divisor has.
@@ -127,19 +127,19 @@ constexpr int penaltyBalance = 10;
 	return result;
 }
 
-/// @brief Bits appended most significant first, then read as codewords.
+/// Bits appended most significant first, then read as codewords.
 class Bits {
 public:
-	/// @brief Appends the low bits of a value.
+	/// Appends the low bits of a value.
 	/// @param value The value.
 	/// @param count How many of its bits, most significant first.
 	void append(unsigned value, int count) {
 		for(int i = count - 1; i >= 0; --i)
 			bits_.push_back(static_cast<std::uint8_t>((value >> static_cast<unsigned>(i)) & 1U));
 	}
-	/// @brief How many bits there are.
+	/// How many bits there are.
 	[[nodiscard]] std::size_t size() const noexcept { return bits_.size(); }
-	/// @brief The bits as codewords (their number a multiple of 8).
+	/// The bits as codewords (their number a multiple of 8).
 	[[nodiscard]] std::vector<std::uint8_t> codewords() const {
 		std::vector<std::uint8_t> result(bits_.size() / 8, 0);
 		for(std::size_t i = 0; i < bits_.size(); ++i)
@@ -151,24 +151,24 @@ private:
 	std::vector<std::uint8_t> bits_; ///< One per bit.
 };
 
-/// @brief A code being drawn: its modules and which of them the function patterns took.
+/// A code being drawn: its modules and which of them the function patterns took.
 class Matrix {
 public:
-	/// @brief Starts a version's code, every module light.
+	/// Starts a version's code, every module light.
 	/// @param version 1 to 40.
 	explicit Matrix(int version) : size_(17 + 4 * version), dark_(cells(), 0), function_(cells(), 0) {}
 
-	/// @brief The modules on a side.
+	/// The modules on a side.
 	[[nodiscard]] int size() const noexcept { return size_; }
-	/// @brief Tells whether a module is dark.
+	/// Tells whether a module is dark.
 	/// @param x Its column.
 	/// @param y Its row.
 	[[nodiscard]] bool dark(int x, int y) const noexcept { return dark_[index(x, y)] != 0; }
-	/// @brief Tells whether a function pattern took a module.
+	/// Tells whether a function pattern took a module.
 	/// @param x Its column.
 	/// @param y Its row.
 	[[nodiscard]] bool function(int x, int y) const noexcept { return function_[index(x, y)] != 0; }
-	/// @brief Sets a module of a function pattern.
+	/// Sets a module of a function pattern.
 	/// @param x Its column.
 	/// @param y Its row.
 	/// @param dark Whether it is dark.
@@ -176,20 +176,20 @@ public:
 		dark_[index(x, y)] = dark ? 1 : 0;
 		function_[index(x, y)] = 1;
 	}
-	/// @brief Sets a data module.
+	/// Sets a data module.
 	/// @param x Its column.
 	/// @param y Its row.
 	/// @param dark Whether it is dark.
 	void set(int x, int y, bool dark) noexcept { dark_[index(x, y)] = dark ? 1 : 0; }
-	/// @brief Gives the modules away. @return One byte per module, row by row: 1 for dark, 0 for light.
+	/// Gives the modules away. @return One byte per module, row by row: 1 for dark, 0 for light.
 	[[nodiscard]] std::vector<std::uint8_t> release() && { return std::move(dark_); }
 
 private:
-	/// @brief The modules of the square.
+	/// The modules of the square.
 	[[nodiscard]] std::size_t cells() const noexcept {
 		return static_cast<std::size_t>(size_) * static_cast<std::size_t>(size_);
 	}
-	/// @brief A module's position in the vectors.
+	/// A module's position in the vectors.
 	/// @param x Its column.
 	/// @param y Its row.
 	[[nodiscard]] std::size_t index(int x, int y) const noexcept {
@@ -201,7 +201,7 @@ private:
 	std::vector<std::uint8_t> function_; ///< 1 for a module of a function pattern.
 };
 
-/// @brief The centres of a version's alignment patterns, on either axis.
+/// The centres of a version's alignment patterns, on either axis.
 /// @param version 1 to 40.
 /// @return Ascending; empty for version 1.
 [[nodiscard]] std::vector<int> alignmentCentres(int version) {
@@ -214,7 +214,7 @@ private:
 	return result;
 }
 
-/// @brief Draws the format information, both copies, and the dark module beside the bottom left finder.
+/// Draws the format information, both copies, and the dark module beside the bottom left finder.
 /// @param matrix The code.
 /// @param level Its level.
 /// @param mask Its mask.
@@ -235,7 +235,7 @@ void drawFormat(Matrix& matrix, QrLevel level, int mask) noexcept {
 	matrix.setFunction(8, size - 8, true);
 }
 
-/// @brief Draws the version information, both copies (versions 7 and up).
+/// Draws the version information, both copies (versions 7 and up).
 /// @param matrix The code.
 /// @param version Its version.
 void drawVersion(Matrix& matrix, int version) noexcept {
@@ -252,7 +252,7 @@ void drawVersion(Matrix& matrix, int version) noexcept {
 	}
 }
 
-/// @brief Draws a finder pattern, the 7x7 square in a corner and its light border, clipped to the code.
+/// Draws a finder pattern, the 7x7 square in a corner and its light border, clipped to the code.
 /// @param matrix The code.
 /// @param cx The column of its centre.
 /// @param cy The row of its centre.
@@ -268,7 +268,7 @@ void drawFinder(Matrix& matrix, int cx, int cy) noexcept {
 		}
 }
 
-/// @brief Draws the alignment patterns (versions 2 and up), all but the three that would overlap the finders.
+/// Draws the alignment patterns (versions 2 and up), all but the three that would overlap the finders.
 /// @param matrix The code.
 /// @param version Its version.
 void drawAlignments(Matrix& matrix, int version) {
@@ -283,7 +283,7 @@ void drawAlignments(Matrix& matrix, int version) {
 		}
 }
 
-/// @brief Draws the function patterns: the timing lines, the finders, the alignment patterns and the format and
+/// Draws the function patterns: the timing lines, the finders, the alignment patterns and the format and
 /// version areas.
 /// @param matrix The code.
 /// @param version Its version.
@@ -302,7 +302,7 @@ void drawFunctionPatterns(Matrix& matrix, int version, QrLevel level) {
 	drawVersion(matrix, version);
 }
 
-/// @brief Places the codewords in the data modules, two columns at a time from the right, up then down.
+/// Places the codewords in the data modules, two columns at a time from the right, up then down.
 /// @param matrix The code, its function patterns drawn.
 /// @param codewords The interleaved data and error correction codewords.
 void drawCodewords(Matrix& matrix, std::span<const std::uint8_t> codewords) noexcept {
@@ -323,7 +323,7 @@ void drawCodewords(Matrix& matrix, std::span<const std::uint8_t> codewords) noex
 	}
 }
 
-/// @brief Flips the data modules a mask pattern selects; applying it twice undoes it.
+/// Flips the data modules a mask pattern selects; applying it twice undoes it.
 /// @param matrix The code.
 /// @param mask The pattern, 0 to 7.
 void applyMask(Matrix& matrix, int mask) noexcept {
@@ -361,7 +361,7 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 		}
 }
 
-/// @brief The penalty of one row or column's long runs (N1): five modules of a colour or more.
+/// The penalty of one row or column's long runs (N1): five modules of a colour or more.
 /// @param line Its modules, 1 for dark.
 /// @return The penalty.
 [[nodiscard]] int runPenalty(std::span<const std::uint8_t> line) noexcept {
@@ -375,7 +375,7 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 	return penalty;
 }
 
-/// @brief Whether a module of a row or column is dark.
+/// Whether a module of a row or column is dark.
 /// @param line Its modules, 1 for dark.
 /// @param i The module's place; outside the line is light.
 /// @return Whether it is dark.
@@ -383,7 +383,7 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 	return i >= 0 && std::cmp_less(i, line.size()) && line[static_cast<std::size_t>(i)] != 0;
 }
 
-/// @brief Whether four modules of a row or column are light (the outside is).
+/// Whether four modules of a row or column are light (the outside is).
 /// @param line Its modules, 1 for dark.
 /// @param from The first.
 /// @return Whether all four are light.
@@ -393,7 +393,7 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 	return true;
 }
 
-/// @brief Whether a finder-like pattern starts at a module: dark 1:1:3:1:1.
+/// Whether a finder-like pattern starts at a module: dark 1:1:3:1:1.
 /// @param line Its modules, 1 for dark.
 /// @param p The module.
 /// @return Whether the seven modules from it are the pattern.
@@ -405,7 +405,7 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 	return true;
 }
 
-/// @brief The penalty of one row or column's finder-like patterns (N3): dark 1:1:3:1:1, with four light modules (or
+/// The penalty of one row or column's finder-like patterns (N3): dark 1:1:3:1:1, with four light modules (or
 /// the outside) before or after it; each side counts.
 /// @param line Its modules, 1 for dark.
 /// @return The penalty.
@@ -419,14 +419,14 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 	return penalty;
 }
 
-/// @brief The penalty of one row or column: its long runs (N1) and its finder-like patterns (N3).
+/// The penalty of one row or column: its long runs (N1) and its finder-like patterns (N3).
 /// @param line Its modules, 1 for dark.
 /// @return The penalty.
 [[nodiscard]] int linePenalty(std::span<const std::uint8_t> line) noexcept {
 	return runPenalty(line) + finderPenalty(line);
 }
 
-/// @brief The penalty of a code, by the standard's four rules: the lower, the easier to read.
+/// The penalty of a code, by the standard's four rules: the lower, the easier to read.
 /// @param matrix The code, masked.
 /// @return The penalty.
 [[nodiscard]] int penalty(const Matrix& matrix) {
@@ -457,7 +457,7 @@ void applyMask(Matrix& matrix, int mask) noexcept {
 	return result;
 }
 
-/// @brief Splits the data codewords into blocks, adds each block's error correction and interleaves them.
+/// Splits the data codewords into blocks, adds each block's error correction and interleaves them.
 /// @param data The data codewords.
 /// @param version The version.
 /// @param level The level.
@@ -542,7 +542,7 @@ std::optional<QrCode> encodeQr(std::string_view bytes, QrLevel level, int mask) 
 }
 
 std::string qrPathData(const QrCode& code, std::size_t& commands) {
-	/// @brief A rectangle still growing down: a run of a row, repeated on the rows since.
+	/// A rectangle still growing down: a run of a row, repeated on the rows since.
 	struct Open {
 		int from = 0; ///< Its first column.
 		int to = 0;   ///< The column after its last.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief CSV import (Csv.hpp).
+/// CSV import (Csv.hpp).
 
 #include "affresco/data/Csv.hpp"
 
@@ -16,7 +16,7 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief Lower case, for matching headers with fields.
+/// Lower case, for matching headers with fields.
 /// @param text The text.
 /// @return It in lower case (ASCII), without spaces, '_' and '-'.
 std::string folded(std::string_view text) {
@@ -27,7 +27,7 @@ std::string folded(std::string_view text) {
 	return result;
 }
 
-/// @brief A cell read as a number of a field: a whole one for an integer or a time.
+/// A cell read as a number of a field: a whole one for an integer or a time.
 /// @param field The field.
 /// @param cell The cell's text.
 /// @return The number, or the text itself if it isn't one.
@@ -47,7 +47,7 @@ json numberOf(const Field& field, const std::string& cell) {
 	return whole ? json(static_cast<std::int64_t>(number)) : json(number);
 }
 
-/// @brief A cell read as true or false: true, yes or 1, false, no or 0, in any case.
+/// A cell read as true or false: true, yes or 1, false, no or 0, in any case.
 /// @param cell The cell's text.
 /// @return The boolean, or the text itself if it isn't one.
 json booleanOf(const std::string& cell) {
@@ -59,7 +59,7 @@ json booleanOf(const std::string& cell) {
 
 json converted(const Field& field, const std::string& cell);
 
-/// @brief A cell read as a list: items separated by ';', spaces around them trimmed, empty ones left out.
+/// A cell read as a list: items separated by ';', spaces around them trimmed, empty ones left out.
 /// @param field The list field.
 /// @param cell The cell's text.
 /// @return The list.
@@ -76,7 +76,7 @@ json listOf(const Field& field, const std::string& cell) {
 	return items;
 }
 
-/// @brief A cell converted to a field's type, when the mapping gives no expression.
+/// A cell converted to a field's type, when the mapping gives no expression.
 /// @param field The field.
 /// @param cell The cell's text (not empty).
 /// @return The value; the text itself when it doesn't read as the type (the model check then names the problem).
@@ -95,13 +95,13 @@ json converted(const Field& field, const std::string& cell) {
 	}
 }
 
-/// @brief How each field is read from a row.
+/// How each field is read from a row.
 struct ColumnRule {
 	std::size_t column = 0; ///< The column.
 	std::string expression; ///< A conversion, or "".
 };
 
-/// @brief The rules when no mapping is given: each column whose header names a field (case, spaces, '_' and '-'
+/// The rules when no mapping is given: each column whose header names a field (case, spaces, '_' and '-'
 /// aside) fills it.
 /// @param header The header row.
 /// @param model The model.
@@ -116,7 +116,7 @@ std::map<std::string, ColumnRule> rulesByHeader(const std::vector<std::string>& 
 	return rules;
 }
 
-/// @brief The column a mapping names.
+/// The column a mapping names.
 /// @param header The header row.
 /// @param name The column's header as the mapping writes it.
 /// @param where The mapping's place.
@@ -127,7 +127,7 @@ std::size_t columnOf(const std::vector<std::string>& header, const std::string& 
 	throw DataError("invalid", where + ": the CSV has no column '" + name + "'");
 }
 
-/// @brief The rules of a mapping, checked against the header and the model.
+/// The rules of a mapping, checked against the header and the model.
 /// @param options The import.
 /// @param header The header row.
 /// @param model The model.
@@ -150,14 +150,14 @@ std::map<std::string, ColumnRule> rulesOf(const CsvImport& options, const std::v
 	return rules;
 }
 
-/// @brief Reads CSV text a character at a time.
+/// Reads CSV text a character at a time.
 class CsvReader {
 public:
-	/// @brief A reader.
+	/// A reader.
 	/// @param separator The separator.
 	explicit CsvReader(char separator) : separator_(separator) {}
 
-	/// @brief Reads the whole text.
+	/// Reads the whole text.
 	/// @param text The text, its byte order mark taken off.
 	/// @return The rows.
 	std::vector<std::vector<std::string>> read(std::string_view text) {
@@ -171,7 +171,7 @@ public:
 	}
 
 private:
-	/// @brief A character outside quotes: a quote opening a cell, the separator, the end of a row (`\n`, `\r\n` or
+	/// A character outside quotes: a quote opening a cell, the separator, the end of a row (`\n`, `\r\n` or
 	/// `\r`), or a character of the cell.
 	/// @param text The text.
 	/// @param i The character's position, moved past the `\n` of a `\r\n`.
@@ -185,7 +185,7 @@ private:
 		} else cell_.push_back(c);
 	}
 
-	/// @brief A character inside quotes: "" is a quote, a lone quote ends them.
+	/// A character inside quotes: "" is a quote, a lone quote ends them.
 	/// @param c The character.
 	/// @param quoteNext Whether a quote follows it.
 	/// @param i Its position, moved past a doubled quote.
@@ -196,14 +196,14 @@ private:
 			++i;
 		} else quoted_ = false;
 	}
-	/// @brief Ends a cell.
+	/// Ends a cell.
 	void endCell() {
 		if(row_.size() >= Limits::csvColumns)
 			throw DataError("limit", std::format("a CSV row has at most {} columns", Limits::csvColumns));
 		row_.push_back(std::move(cell_));
 		cell_.clear();
 	}
-	/// @brief Ends a row; a blank line is none.
+	/// Ends a row; a blank line is none.
 	void endRow() {
 		endCell();
 		if(row_.size() != 1 || !row_[0].empty()) rows_.push_back(std::move(row_));
@@ -219,7 +219,7 @@ private:
 	bool quoted_ = false;                        ///< Inside quotes.
 };
 
-/// @brief A row's fields, by the rules.
+/// A row's fields, by the rules.
 /// @param row The row.
 /// @param header The header.
 /// @param rules The rules.

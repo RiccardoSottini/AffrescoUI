@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui source`: where a node is written (SCREEN_FORMAT.md, "Pointing at a node"), as an agent reads it
+/// `affrescoui source`: where a node is written (SCREEN_FORMAT.md, "Pointing at a node"), as an agent reads it
 /// with `getSource`, from a screen or an app loaded as `check` loads it: no window, no channel, no history on disk.
 
 #include "Cli.hpp"
@@ -20,7 +20,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief A screen or an app, loaded with nothing kept on disk: an app's folder, its manifest or its entry screen as
+/// A screen or an app, loaded with nothing kept on disk: an app's folder, its manifest or its entry screen as
 /// the app (as the host opens it), any other screen file as itself.
 /// @param file The file or folder.
 /// @return The screen, not built.
@@ -34,7 +34,7 @@ Screen loaded(const std::filesystem::path& file) {
 	return Screen::fromString(lisp::jsonText(readFile(file), file), file.parent_path());
 }
 
-/// @brief A program file's path inside its folder, as a key under /program names it: refused if the name is absolute
+/// A program file's path inside its folder, as a key under /program names it: refused if the name is absolute
 /// or climbs out (`..`), if the file (its links followed) is outside the folder, or isn't a regular file of at most
 /// 16 MiB. The key is the document's, so it may name any file: this keeps `source` from reading one it shouldn't.
 /// @param folder The program's folder.
@@ -57,7 +57,7 @@ std::filesystem::path fileInside(const std::filesystem::path& folder, const std:
 	return path;
 }
 
-/// @brief The line of a file a program's node is written on: the source's `line` counts from its definition's first
+/// The line of a file a program's node is written on: the source's `line` counts from its definition's first
 /// line, so the definition's text is found in the file and its line added.
 /// @param source What Screen::source() gave for a program.
 /// @param folder The program's folder, where its files are.
@@ -81,7 +81,7 @@ std::size_t lineInFile(const json& source, const std::filesystem::path& folder) 
 	return before + source["line"].get<std::size_t>();
 }
 
-/// @brief Prints a source as a person reads it: one line saying where (`<address>  <file>:<line>  (<kind>)` for a
+/// Prints a source as a person reads it: one line saying where (`<address>  <file>:<line>  (<kind>)` for a
 /// program's definition, `<address>  <file>` for a JSON document's node), then the text.
 /// @param source What Screen::source() gave.
 /// @param folder The screen's folder, where a program's files are.

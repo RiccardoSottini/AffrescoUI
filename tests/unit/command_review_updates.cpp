@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a proposal, a reviewer's decision, a peer's run and a grant update: the labels that read the review
+/// What a proposal, a reviewer's decision, a peer's run and a grant update: the labels that read the review
 /// globals and the `runs`, `runGrants` and `peers` variables show each change, through a partial update (never a full
 /// one), and verify mode (a full pass after every partial update) finds no difference.
 
@@ -20,7 +20,7 @@ using commandboard::shownTexts;
 
 namespace {
 
-/// @brief A board whose labels read every review global, the runs, the grants and the peers, one of them shown by a
+/// A board whose labels read every review global, the runs, the grants and the peers, one of them shown by a
 /// `when`.
 constexpr const char* reviewBoard = R"json({
 	"format": "affrescoui-screen",
@@ -48,38 +48,38 @@ constexpr const char* reviewBoard = R"json({
 	] }
 })json";
 
-/// @brief The review board, built with verify mode on or off.
+/// The review board, built with verify mode on or off.
 struct ReviewBoard {
 	bool verify;                         ///< Verify mode, as the runtime started.
 	affresco::test::MemoryChannel third; ///< A peer connected later; outlives the screen.
 	Board board;                         ///< The board, an agent and a reviewer connected.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param checked Whether every partial update is checked against a full one.
 	explicit ReviewBoard(bool checked) : verify(start(checked)), board(false, reviewBoard) {
 		affresco::test::verifyNextRuntimes(false);
 	}
 
-	/// @brief Turns verify mode on or off for the runtime made next.
+	/// Turns verify mode on or off for the runtime made next.
 	/// @param on Whether it is on.
 	/// @return @p on.
 	static bool start(bool on) {
 		affresco::test::verifyNextRuntimes(on);
 		return on;
 	}
-	/// @brief Runs the update the last message queued.
+	/// Runs the update the last message queued.
 	void settle() {
 		board.window->render();
 		board.executor.pumpUntil();
 		board.window->render();
 	}
-	/// @brief What the labels show, a line each.
+	/// What the labels show, a line each.
 	/// @return It.
 	[[nodiscard]] std::string shown() const { return shownTexts(&board.window->root()); }
-	/// @brief Whether the last update was a partial one.
+	/// Whether the last update was a partial one.
 	/// @return true if it was.
 	[[nodiscard]] bool partial() const { return !board.screen.lastUpdate().full; }
-	/// @brief The id of the newest proposal, from the last review message the reviewer heard.
+	/// The id of the newest proposal, from the last review message the reviewer heard.
 	/// @return It; -1 if none.
 	[[nodiscard]] int newestProposal() const {
 		int id = -1;
@@ -88,7 +88,7 @@ struct ReviewBoard {
 				for(const json& proposal : sent.value("proposals", json::array())) id = proposal.value("id", id);
 		return id;
 	}
-	/// @brief The agent proposes a note.
+	/// The agent proposes a note.
 	/// @param message The proposal's message.
 	/// @return The answer.
 	json propose(const std::string& message) {
@@ -97,13 +97,13 @@ struct ReviewBoard {
 	}
 };
 
-/// @brief Whether a text holds a line.
+/// Whether a text holds a line.
 /// @param text The text.
 /// @param line The line, without its end.
 /// @return true if it does.
 bool holdsLine(const std::string& text, const std::string& line) { return text.contains(line + "\n"); }
 
-/// @brief The line of a text that starts with a prefix.
+/// The line of a text that starts with a prefix.
 /// @param text The text.
 /// @param prefix The prefix.
 /// @return The line, without its end; empty if there is none.
@@ -113,7 +113,7 @@ std::string lineOf(const std::string& text, const std::string& prefix) {
 	return text.substr(start, text.find('\n', start) - start);
 }
 
-/// @brief Runs a command no rule allows, allows it always, runs an allowed one, undoes it and revokes the grant: each
+/// Runs a command no rule allows, allows it always, runs an allowed one, undoes it and revokes the grant: each
 /// shown on the board, through partial updates.
 /// @param app The board.
 void checkRuns(ReviewBoard& app) {

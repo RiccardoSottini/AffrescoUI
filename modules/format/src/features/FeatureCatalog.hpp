@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Catalogue v0 (RFC 0004, "The catalogue"): a signed JSON index of features and packages (versions of apps)
+/// Catalogue v0 (RFC 0004, "The catalogue"): a signed JSON index of features and packages (versions of apps)
 /// and their releases, kept in a local folder beside the files it lists, and the checks a file passes before it may
 /// be installed from it.
 ///
@@ -25,12 +25,12 @@ namespace affresco::format {
 
 inline constexpr std::string_view catalogFormat = "affrescoui-catalog"; ///< An index's "format".
 
-/// @brief The numbers of a release that reading an index checked.
+/// The numbers of a release that reading an index checked.
 /// @param text The release, e.g. "1.2.0".
 /// @return Them; 0.0.0 for a text that isn't one, which a checked index never holds.
 [[nodiscard]] inline Release checkedRelease(std::string_view text) { return parseRelease(text).value_or(Release{}); }
 
-/// @brief One release of a feature, as the index lists it.
+/// One release of a feature, as the index lists it.
 struct CatalogRelease {
 	std::string release;         ///< "1.2.0".
 	std::string url;             ///< Its manifest, relative to the index's folder.
@@ -40,7 +40,7 @@ struct CatalogRelease {
 	json needs = json::object(); ///< The manifest's "requires", to show before fetching it.
 };
 
-/// @brief One release of a package (a version of an app, or a whole app), as the index lists it.
+/// One release of a package (a version of an app, or a whole app), as the index lists it.
 struct CatalogPackageRelease {
 	std::string release = {};     ///< The package's own release, "1.0.0".
 	std::string url = {};         ///< Its file, relative to the index's folder.
@@ -51,7 +51,7 @@ struct CatalogPackageRelease {
 	std::string baseRelease = {}; ///< That app's release, or "" if it had none.
 };
 
-/// @brief One package of an index.
+/// One package of an index.
 struct CatalogPackage {
 	std::string title = {};                           ///< For people.
 	std::string description = {};                     ///< For people.
@@ -59,14 +59,14 @@ struct CatalogPackage {
 	std::vector<CatalogPackageRelease> releases = {}; ///< Its releases, newest first.
 };
 
-/// @brief One feature of an index.
+/// One feature of an index.
 struct CatalogFeature {
 	std::string title;                    ///< For people.
 	std::string description;              ///< For people.
 	std::vector<CatalogRelease> releases; ///< Its releases, newest first.
 };
 
-/// @brief An index whose signature was checked (or, from readUnsignedCatalog(), an index that has none).
+/// An index whose signature was checked (or, from readUnsignedCatalog(), an index that has none).
 struct CatalogIndex {
 	std::string name;                                                 ///< The catalogue's name.
 	std::filesystem::path folder;                                     ///< Its folder (canonical): URLs stay in it.
@@ -77,7 +77,7 @@ struct CatalogIndex {
 	std::string signer = {}; ///< "ed25519:<key>" that signed it, or "" for none.
 };
 
-/// @brief Reads a file of at most a size, without reading more.
+/// Reads a file of at most a size, without reading more.
 /// @param file The file.
 /// @param limit The most bytes it may have.
 /// @param place Its place, for errors.
@@ -85,13 +85,13 @@ struct CatalogIndex {
 /// @throws DocumentError If it can't be read or is larger.
 [[nodiscard]] std::string readBounded(const std::filesystem::path& file, std::size_t limit, const std::string& place);
 
-/// @brief Tells whether a key is among the trusted ones, comparing each in constant time.
+/// Tells whether a key is among the trusted ones, comparing each in constant time.
 /// @param publisher "ed25519:<key>".
 /// @param trusted The trusted keys.
 /// @return true if it is.
 [[nodiscard]] bool isTrusted(std::string_view publisher, const std::vector<PublicKey>& trusted);
 
-/// @brief Checks an index's text and signature, and reads it.
+/// Checks an index's text and signature, and reads it.
 /// @param text The index (at most maxCatalogBytes).
 /// @param folder Its folder, canonical.
 /// @param trusted The publishers the host trusts.
@@ -101,7 +101,7 @@ struct CatalogIndex {
 [[nodiscard]] CatalogIndex readCatalog(std::string_view text, const std::filesystem::path& folder,
                                        const std::vector<PublicKey>& trusted);
 
-/// @brief Reads an index that may be unsigned, for a development build that was told to trust it and for the checks
+/// Reads an index that may be unsigned, for a development build that was told to trust it and for the checks
 /// a pull request runs: every check of readCatalog() but whether a trusted key signed it. A signature it has must
 /// still verify.
 /// @param text The index (at most maxCatalogBytes).
@@ -110,7 +110,7 @@ struct CatalogIndex {
 /// @throws DocumentError With the reason: malformed, too big, or changed after signing.
 [[nodiscard]] CatalogIndex readUnsignedCatalog(std::string_view text, const std::filesystem::path& folder);
 
-/// @brief Fetches a release's manifest from an index's folder and checks it: its size, its digest, its signature by
+/// Fetches a release's manifest from an index's folder and checks it: its size, its digest, its signature by
 /// the release's publisher, its shape (checkManifest()), its name and its release.
 /// @param index The index.
 /// @param name The feature.
@@ -121,7 +121,7 @@ struct CatalogIndex {
 [[nodiscard]] json fetchManifest(const CatalogIndex& index, const std::string& name, const CatalogRelease& release,
                                  const std::vector<PublicKey>& trusted);
 
-/// @brief Reads a file an index lists from its folder and checks it is the one the index describes: its URL stays in
+/// Reads a file an index lists from its folder and checks it is the one the index describes: its URL stays in
 /// the folder (links included), it has at most a size, and its size and digest are the index's.
 /// @param index The index.
 /// @param url The file's URL, relative to the index's folder.
@@ -134,7 +134,7 @@ struct CatalogIndex {
 [[nodiscard]] std::string readListedFile(const CatalogIndex& index, std::string_view url, std::size_t size,
                                          std::string_view digest, std::size_t most, const std::string& place);
 
-/// @brief Fetches a release of a package from an index's folder and checks what the index says of it: its size, its
+/// Fetches a release of a package from an index's folder and checks what the index says of it: its size, its
 /// digest, that it reads as a package (readPackage()), that it is that release of a version of that base app, and,
 /// when the index names a publisher, that the package is signed by it. What installing it would do is the install's
 /// review, as for a file from disk.

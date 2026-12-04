@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a revision says (Revisions.hpp).
+/// What a revision says (Revisions.hpp).
 
 #include "revisions/Revisions.hpp"
 
@@ -14,7 +14,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief A revision's compact edits of one kind, checked.
+/// A revision's compact edits of one kind, checked.
 /// @param revision The revision, which has @p key.
 /// @param key "set", "add" or "move".
 /// @return Its object: path -> value.
@@ -24,7 +24,7 @@ const json& editsOf(const json& revision, const char* key) {
 	return revision[key];
 }
 
-/// @brief Appends a revision's compact edits to its patch, in a fixed order: "set", "add", "remove", "move".
+/// Appends a revision's compact edits to its patch, in a fixed order: "set", "add", "remove", "move".
 /// @param patch The operations so far.
 /// @param revision The revision.
 /// @throws DocumentError If an edit is malformed.
@@ -57,7 +57,7 @@ std::string utcAfter(long long seconds) {
 	return buffer.data();
 }
 
-/// @brief A revision's author.
+/// A revision's author.
 /// @param revision The revision.
 /// @return "author", or "unknown".
 std::string authorOf(const json& revision) {
@@ -65,12 +65,12 @@ std::string authorOf(const json& revision) {
 	return it != revision.end() && it->is_string() ? it->get<std::string>() : "unknown";
 }
 
-/// @brief A revision's message.
+/// A revision's message.
 /// @param revision The revision.
 /// @return "message" as text.
 std::string messageOf(const json& revision) { return toText(revision.value("message", json(""))); }
 
-/// @brief A revision's changes as JSON Patch: its "patch", then its compact edits in a fixed order: "set" (replace,
+/// A revision's changes as JSON Patch: its "patch", then its compact edits in a fixed order: "set" (replace,
 /// or add where nothing is there yet), "add", "remove", "move". `{"set": {"#statusBar/color": "@topBar"}}`.
 /// @param revision The revision.
 /// @return The operations ("set" ones keep op "set" until prepare() sees the document).

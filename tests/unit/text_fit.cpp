@@ -1,5 +1,5 @@
 /// @file
-/// @brief Glyphs fitted to pixel columns below a display scale of 2 (render's Font::fitGlyph()): four bitmaps per
+/// Glyphs fitted to pixel columns below a display scale of 2 (render's Font::fitGlyph()): four bitmaps per
 /// glyph, moved right by quarters of a pixel, rasterised on demand within the atlas's limit.
 ///
 /// The fonts are the examples' Roboto (AFFRESCOUI_FONTS_DIR) and the rendering check's colour emoji subset
@@ -29,14 +29,14 @@ static_assert(sizeof(Font::Glyph) <= 52, "a glyph keeps its size: every font hol
 
 namespace {
 
-/// @brief Loads Roboto.
+/// Loads Roboto.
 /// @param pixelHeight Its size.
 /// @return The font.
 std::shared_ptr<const Font> roboto(float pixelHeight) {
 	return Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", pixelHeight);
 }
 
-/// @brief Where a glyph's ink is centred across, from its pen: its bitmap's left plus the coverage-weighted centre of
+/// Where a glyph's ink is centred across, from its pen: its bitmap's left plus the coverage-weighted centre of
 /// its columns.
 /// @param raster The font or raster that holds the bitmap.
 /// @param glyph The glyph.
@@ -60,7 +60,7 @@ double inkCentre(const Font& raster, const Font::Glyph& glyph) {
 	return weight > 0.0 ? bitmapLeft + moment / weight : bitmapLeft;
 }
 
-/// @brief What a font's atlas has taken so far: each page's version, and their count.
+/// What a font's atlas has taken so far: each page's version, and their count.
 /// @param font The font or raster.
 /// @return One version per coverage page, then one per colour page.
 std::vector<std::uint64_t> atlasVersions(const Font& font) {
@@ -73,7 +73,7 @@ std::vector<std::uint64_t> atlasVersions(const Font& font) {
 	return versions;
 }
 
-/// @brief Records a text as a panel's paint() would.
+/// Records a text as a panel's paint() would.
 /// @param font The font.
 /// @param text The text.
 /// @param scale The frame's pixels per unit.
@@ -222,7 +222,7 @@ TEST_CASE("text fit: with the atlas full, a glyph draws its plain bitmap on the 
 
 namespace {
 
-/// @brief How a font's raster fits each glyph of a text: its bitmap's place around the pen, its shift and its pen.
+/// How a font's raster fits each glyph of a text: its bitmap's place around the pen, its shift and its pen.
 /// @param font The font.
 /// @param text The text.
 /// @param scale The frame's pixels per unit.

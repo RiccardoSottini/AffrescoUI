@@ -1,5 +1,5 @@
 /// @file
-/// @brief End-to-end tests of the commands as tools, through the real stack: a headless Screen, its version control and
+/// End-to-end tests of the commands as tools, through the real stack: a headless Screen, its version control and
 /// run rules, and two peers (an agent and a reviewer, "studio") speaking the live protocol over in-memory channels.
 /// The same board app is written in JSON and in Lisp (CommandBoard.hpp), and both must answer alike.
 

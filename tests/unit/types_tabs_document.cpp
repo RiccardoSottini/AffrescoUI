@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a "tabs" node refuses, each with its place and the same words: tabs that aren't a list, a tab without
+/// What a "tabs" node refuses, each with its place and the same words: tabs that aren't a list, a tab without
 /// an id, an accent on an edge a strip hasn't, and a colour that isn't one.
 
 #include "Headless.hpp"

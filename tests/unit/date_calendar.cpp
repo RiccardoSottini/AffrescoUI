@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the Calendar control (affresco/render/Calendar.hpp): its value, range, keyboard and what it
+/// Unit tests for the Calendar control (affresco/render/Calendar.hpp): its value, range, keyboard and what it
 /// reports.
 
 #include <affresco/render/Calendar.hpp>
@@ -12,11 +12,11 @@ using namespace affresco;
 
 namespace {
 
-/// @brief A calendar whose key handler the tests can call.
+/// A calendar whose key handler the tests can call.
 struct TestCalendar : Calendar {
 	using Calendar::keyEvent;
 
-	/// @brief Presses a key.
+	/// Presses a key.
 	/// @param key The key.
 	/// @param mods The modifiers' bits (1 for Shift).
 	void press(Key key, int mods = 0) { keyEvent({key, 0, Action::Press, Mods{mods}}); }

@@ -8,7 +8,8 @@
 
 Doxygen (over private members, anonymous namespaces and `.cpp` files) reports what has no comment, the parameters
 with no `@param` and the comments that don't match the code. Then the files themselves are read for: a file with no
-`@file`, a `///` block with no `@brief`, a `/** */` (outside C files) or `//!` comment, and a `\\command`. As a hint
+`@file`, a `///` block that doesn't start with its brief sentence, a `@brief` (autobrief: the first sentence is the
+brief), a `/** */` (outside C files) or `//!` comment, and a `\\command`. As a hint
 that doesn't fail, it also names each function that returns something with no `@return` and whose brief may start
 with a verb (a brief naming the answer needs none). One line per finding, `path:line: what`; exit 1 on any finding.
 `--comments-only BASE` instead checks that the diff against BASE changes nothing in C and C++ files but comments and
@@ -50,10 +51,15 @@ ANSWER_WORDS = {
 }
 
 BLOCK_START = re.compile(r"^\s*///(?!<)(?!/)")
-# A block that has a brief, takes one from elsewhere, or only groups members
-BRIEF_OR_GROUPING = re.compile(
-    r"@(brief|file|copydoc|copybrief|name|\{|\}|defgroup|ingroup|addtogroup|cond|endcond|overload|private|internal)"
+# Commands a block may start with instead of its brief sentence: they name what it documents (the sentence follows),
+# take the comment from elsewhere, or only group members
+LEADING_COMMANDS = re.compile(
+    r"@(file|var|def|fn|class|struct|union|enum|typedef|namespace|copydoc|copybrief|name|\{|\}|defgroup|ingroup"
+    r"|addtogroup|cond|endcond|overload|private|internal)\b"
 )
+# Commands that need a sentence after them in the same block
+NAMING_COMMANDS = re.compile(r"^@(file|var|def|fn|class|struct|union|enum|typedef|namespace)\b")
+BRIEF_COMMAND = re.compile(r"(///|^\s*\*|/\*\*).*@brief\b")
 
 
 def source_files(paths: list[str]) -> list[Path]:
@@ -87,6 +93,7 @@ EXTRACT_STATIC = YES
 EXTRACT_ANON_NSPACES = YES
 EXTRACT_LOCAL_CLASSES = YES
 EXTRACT_PRIV_VIRTUAL = YES
+JAVADOC_AUTOBRIEF = YES
 WARN_IF_UNDOCUMENTED = YES
 WARN_IF_DOC_ERROR = YES
 WARN_NO_PARAMDOC = YES
@@ -133,8 +140,10 @@ def brief_above(lines: list[str], index: int) -> str | None:
     while i >= 0 and lines[i].lstrip().startswith("///"):
         block.insert(0, lines[i])
         i -= 1
-    match = re.search(r"@brief\s+(.*)", " ".join(block))
-    return match[1] if match else None
+    for text in (re.sub(r"^\s*///\s?", "", line) for line in block):
+        if text.strip() and not NAMING_COMMANDS.match(text.strip()):
+            return None if text.lstrip().startswith("@") else text.strip()
+    return None
 
 
 def source_line(path: str, line: int, cache: dict[str, list[str]]) -> str:
@@ -174,6 +183,33 @@ def needs_return(path: str, line: int, cache: dict[str, list[str]]) -> bool:
     return words[0] not in ANSWER_WORDS and words[0].endswith("s") and not words[0].endswith("ss")
 
 
+ABBREVIATION = re.compile(r"\b(e\.g|i\.e|etc|vs|cf|approx|incl|resp|no)\.$", re.IGNORECASE)
+
+
+def brief_cut(block: list[str]) -> str | None:
+    """Why autobrief would cut a block's brief too early, if it would: a full stop inside a code span, or after an
+    abbreviation, in a brief of several lines (Doxygen ends it at a '.' followed by a space, a backtick or '<')."""
+    paragraph = []
+    for text in (re.sub(r"^\s*///\s?", "", line).strip() for line in block):
+        if not paragraph and (not text or NAMING_COMMANDS.match(text)):
+            continue
+        if not text or text.startswith("@"):
+            break
+        paragraph.append(text)
+    if len(paragraph) < 2:
+        return None  # a brief of one line is never cut
+    body = " ".join(paragraph).split(" @")[0] + " "
+    match = re.search(r"\.(?=[\s`<])", body)
+    if match is None:
+        return None
+    cut = body[: match.start() + 1]
+    if cut.count("`") % 2 == 1 or body[match.end() : match.end() + 1] == "`":
+        return "the brief ends inside a code span (a `.` in backticks): reword its first sentence"
+    if ABBREVIATION.search(cut):
+        return "the brief ends at an abbreviation: write it out (for example, that is)"
+    return None
+
+
 def file_findings(files: list[Path]) -> list[tuple[str, int, str]]:
     """Reads the files for the rules Doxygen doesn't check."""
     findings = []
@@ -181,13 +217,15 @@ def file_findings(files: list[Path]) -> list[tuple[str, int, str]]:
         path = str(file.relative_to(ROOT))
         lines = file.read_text(errors="replace").splitlines()
         if not any("@file" in line for line in lines[:12]):
-            findings.append((path, 1, "no `/// @file` and `/// @brief` at the top"))
+            findings.append((path, 1, "no `/// @file` and its sentence at the top"))
         previous = ""
         for number, line in enumerate(lines, 1):
             stripped = line.lstrip()
             c_file = file.suffix in {".h", ".c"}  # C's own convention, `/** */`, stays in C files
             if (stripped.startswith("/**") and not c_file) or stripped.startswith("//!"):
                 findings.append((path, number, "use `///`, not `/**` or `//!`"))
+            if BRIEF_COMMAND.search(line):
+                findings.append((path, number, "no `@brief`: the first sentence is the brief"))
             if re.search(r"(///|///<).*(?<![\\`])\\(brief|param|return|file|throws|tparam)\b", line):
                 findings.append((path, number, "use `@` commands, not `\\`"))
             if BLOCK_START.match(line) and not previous.lstrip().startswith("///"):
@@ -196,8 +234,17 @@ def file_findings(files: list[Path]) -> list[tuple[str, int, str]]:
                     if not after.lstrip().startswith("///"):
                         break
                     block.append(after)
-                if not BRIEF_OR_GROUPING.search(" ".join(block)):
-                    findings.append((path, number, "a `///` block with no `@brief`"))
+                texts = [re.sub(r"^\s*///\s?", "", entry).strip() for entry in block]
+                first = next((text for text in texts if text), "")
+                if NAMING_COMMANDS.match(first):
+                    rest = [text for text in texts[1:] if text]
+                    if not rest or rest[0].startswith("@") and not LEADING_COMMANDS.match(rest[0]):
+                        findings.append((path, number, "the block names what it documents but gives no sentence"))
+                elif first.startswith("@") and not LEADING_COMMANDS.match(first):
+                    findings.append((path, number, "the block doesn't start with its brief sentence"))
+                cut = brief_cut(block)
+                if cut:
+                    findings.append((path, number, cut))
             previous = line
     return findings
 

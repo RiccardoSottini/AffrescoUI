@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window: focus, timers, deferred tasks, layout, overlays and drawing; its input, hover and tooltips are in
+/// Window: focus, timers, deferred tasks, layout, overlays and drawing; its input, hover and tooltips are in
 /// WindowInput.cpp, and where an overlay goes in WindowOverlay.cpp. Nothing here calls the windowing system or OpenGL: the OS window is a platform::NativeWindow and
 /// drawing a detail::Renderer, and a headless window has neither.
 
@@ -36,7 +36,7 @@ namespace {
 constexpr std::size_t maxClipboard = std::size_t{64} << 20U; ///< The most bytes a paste reads from the clipboard.
 constexpr double fullscreenHintMs = 4000.0;                  ///< How long the hint that Esc leaves full screen stays.
 
-/// @brief Cuts clipboard text to maxClipboard bytes, at the start of a character so none is split.
+/// Cuts clipboard text to maxClipboard bytes, at the start of a character so none is split.
 /// @param text The clipboard's text.
 /// @return The text, or its first part.
 std::string capped(std::string text) {

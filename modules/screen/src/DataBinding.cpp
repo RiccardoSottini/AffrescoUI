@@ -1,5 +1,5 @@
 /// @file
-/// @brief Whose data a name in the data folder is (ScreenFiles.hpp, boundDataName()): an app's id, or a bare screen's
+/// Whose data a name in the data folder is (ScreenFiles.hpp, boundDataName()): an app's id, or a bare screen's
 /// file name, is its own choice, so the name is bound to the place that first used it, and another place that names
 /// itself the same gets data of its own. Screen::setDataAside() frees a place's names again, its data kept aside.
 
@@ -27,7 +27,7 @@ namespace {
 
 constexpr std::size_t longestRecord = 64 * 1024; ///< A location record, at most 64 KiB.
 
-/// @brief A place as its record keeps it: absolute, with its links followed, as UTF-8.
+/// A place as its record keeps it: absolute, with its links followed, as UTF-8.
 /// @param location The app's folder or the screen file.
 /// @return The text.
 std::string recordedText(const std::filesystem::path& location) {
@@ -38,7 +38,7 @@ std::string recordedText(const std::filesystem::path& location) {
 	return {text.begin(), text.end()};
 }
 
-/// @brief What a location record holds.
+/// What a location record holds.
 /// @param record The record.
 /// @return Its text, or std::nullopt if there is none.
 std::optional<std::string> readRecord(const std::filesystem::path& record) {
@@ -51,7 +51,7 @@ std::optional<std::string> readRecord(const std::filesystem::path& record) {
 	return text;
 }
 
-/// @brief Records a place as a name's.
+/// Records a place as a name's.
 /// @param record The record.
 /// @param place recordedText() of the place.
 void writeRecord(const std::filesystem::path& record, const std::string& place) {
@@ -87,12 +87,12 @@ namespace affresco {
 
 namespace {
 
-/// @brief A path from the UTF-8 text a record holds.
+/// A path from the UTF-8 text a record holds.
 /// @param text The text.
 /// @return The path.
 std::filesystem::path pathOfRecord(const std::string& text) { return {std::u8string(text.begin(), text.end())}; }
 
-/// @brief Whether a record names a place, or a file inside it.
+/// Whether a record names a place, or a file inside it.
 /// @param record The record.
 /// @param place The place, as recordedText() gives it.
 /// @return Whether it does; a record missing, or holding a relative path, doesn't.
@@ -103,7 +103,7 @@ bool namesPlace(const std::filesystem::path& record, const std::filesystem::path
 	return !inside.empty() && *inside.begin() != "..";
 }
 
-/// @brief The current time, for a file name, as the history's own (HistoryStore::moveAside()).
+/// The current time, for a file name, as the history's own (HistoryStore::moveAside()).
 /// @return UTC, e.g. "20261019T120000Z" (no ':', which Windows doesn't allow in names).
 std::string fileNameTime() {
 	const std::tm utc = utcTime(std::time(nullptr));
@@ -112,13 +112,13 @@ std::string fileNameTime() {
 	return stamp.data();
 }
 
-/// @brief What is set aside, and what couldn't be.
+/// What is set aside, and what couldn't be.
 struct SettingAside {
 	std::string stamp;                       ///< fileNameTime(), the same for every one.
 	std::vector<std::filesystem::path> made; ///< Where each one set aside is now.
 	std::string failed;                      ///< The first one that couldn't be moved, and why; empty if none.
 
-	/// @brief Renames a file or folder `<it>.replaced-<stamp>` (with "-2", "-3"... if that is taken).
+	/// Renames a file or folder `<it>.replaced-<stamp>` (with "-2", "-3"... if that is taken).
 	/// @param entry It; nothing is done if it isn't there.
 	/// @return false if it is there and couldn't be moved.
 	bool move(const std::filesystem::path& entry) {
@@ -145,7 +145,7 @@ struct SettingAside {
 
 constexpr std::string_view screenRecord = ".location"; ///< A bare screen's record: "<name>.location".
 
-/// @brief The bare screens whose data is a place's: each "<name>.location" in the data folder that names it.
+/// The bare screens whose data is a place's: each "<name>.location" in the data folder that names it.
 /// @param dataDirectory The data folder.
 /// @param place The place, as recordedText() gives it.
 /// @return Their names ("habits", "habits~<hash>").
@@ -162,7 +162,7 @@ std::vector<std::string> screensOf(const std::filesystem::path& dataDirectory, c
 	return screens;
 }
 
-/// @brief The apps' data folders that are a place's: each in `apps/` whose "location" names it.
+/// The apps' data folders that are a place's: each in `apps/` whose "location" names it.
 /// @param dataDirectory The data folder.
 /// @param place The place, as recordedText() gives it.
 /// @return Them.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui catalogue` (catalogue/README.md): `check` reads a catalogue's folder entry by entry and prints
+/// `affrescoui catalogue` (catalogue/README.md): `check` reads a catalogue's folder entry by entry and prints
 /// one line per problem, `refresh` writes its index's digests and sizes from the files it lists.
 ///
 /// The check is what a pull request that adds an entry must pass, and what a reviewer starts from: each entry's file
@@ -33,14 +33,14 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief Keeps what the library logs out of the output while it lives.
+/// Keeps what the library logs out of the output while it lives.
 class Quiet {
 public:
-	/// @brief Silences the log.
+	/// Silences the log.
 	Quiet() {
 		setLogSink([](LogLevel, std::string_view) {});
 	}
-	/// @brief Puts the default log back.
+	/// Puts the default log back.
 	~Quiet() { setLogSink({}); }
 	Quiet(const Quiet&) = delete;
 	Quiet& operator=(const Quiet&) = delete;
@@ -48,23 +48,23 @@ public:
 	Quiet& operator=(Quiet&&) = delete;
 };
 
-/// @brief What the check found: one line per problem, each naming its entry.
+/// What the check found: one line per problem, each naming its entry.
 struct Problems {
 	std::vector<std::string> lines = {}; ///< "<entry>: <problem>".
 
-	/// @brief Adds one.
+	/// Adds one.
 	/// @param entry The entry ("flowFocus 1.0.0"), or "index".
 	/// @param problem What is wrong.
 	void add(const std::string& entry, const std::string& problem) { lines.push_back(entry + ": " + problem); }
 };
 
-/// @brief An app of the examples' folder, in one notation.
+/// An app of the examples' folder, in one notation.
 struct ExampleApp {
 	fs::path folder = {}; ///< Its folder ("examples/flow/lisp").
 	std::string release;  ///< Its manifest's release, or "".
 };
 
-/// @brief Finds the app of an id in the examples' folder, in a notation.
+/// Finds the app of an id in the examples' folder, in a notation.
 /// @param examples The examples' folder.
 /// @param id The app's id.
 /// @param notation "json" or "lisp".
@@ -87,7 +87,7 @@ std::optional<ExampleApp> exampleApp(const fs::path& examples, const std::string
 	return std::nullopt;
 }
 
-/// @brief The texts a listed file must never hold: the home folder, and the folders the check reads.
+/// The texts a listed file must never hold: the home folder, and the folders the check reads.
 /// @param folders The folders.
 /// @return Them, absolute.
 std::vector<std::string> privateTexts(std::initializer_list<fs::path> folders) {
@@ -104,7 +104,7 @@ std::vector<std::string> privateTexts(std::initializer_list<fs::path> folders) {
 	return texts;
 }
 
-/// @brief Plays scenarios headless on a document, the screen file they name being an app's entry.
+/// Plays scenarios headless on a document, the screen file they name being an app's entry.
 /// @param scenarios The scenarios (a proof's list).
 /// @param document The document, a program's as its source.
 /// @param app The app's folder: its entry screen's files are found there.
@@ -135,7 +135,7 @@ void playProof(const json& scenarios, const json& document, const fs::path& app,
 	}
 }
 
-/// @brief Adds a problem for each section only a host grants (format::capabilitySections: the permissions, channels,
+/// Adds a problem for each section only a host grants (format::capabilitySections: the permissions, channels,
 /// services...) that a whole app sets otherwise than its base app does. A package of changes can't change them, nor
 /// can a revision, so neither may a version the catalogue lists as a whole app.
 /// @param package The package, of kind "app".
@@ -151,7 +151,7 @@ void checkGrantedSections(const format::Package& package, const json& base, cons
 	}
 }
 
-/// @brief A package's entry being checked: what it is checked against, and where what is wrong goes.
+/// A package's entry being checked: what it is checked against, and where what is wrong goes.
 struct PackageCheck {
 	const format::CatalogIndex& index;            ///< The index.
 	const std::string& id;                        ///< The entry's id.
@@ -160,12 +160,12 @@ struct PackageCheck {
 	Problems& problems;                           ///< Gets what is wrong.
 	std::string entry;                            ///< The entry's id and release, for the lines.
 
-	/// @brief Adds a problem of the entry.
+	/// Adds a problem of the entry.
 	/// @param problem What is wrong.
 	void add(const std::string& problem) const { problems.add(entry, problem); }
 };
 
-/// @brief Fetches a package's file and reads it.
+/// Fetches a package's file and reads it.
 /// @param check The entry.
 /// @param package Gets the package.
 /// @param text Gets the file's text.
@@ -181,7 +181,7 @@ bool fetchedPackage(const PackageCheck& check, format::Package& package, std::st
 	return true;
 }
 
-/// @brief Checks a package's licence, and that its texts name nothing private.
+/// Checks a package's licence, and that its texts name nothing private.
 /// @param check The entry.
 /// @param package The package.
 void checkPackageTexts(const PackageCheck& check, const format::Package& package) {
@@ -190,7 +190,7 @@ void checkPackageTexts(const PackageCheck& check, const format::Package& package
 		check.add(problem);
 }
 
-/// @brief Inspects a package against its base app, as an app would before installing it.
+/// Inspects a package against its base app, as an app would before installing it.
 /// @param check The entry.
 /// @param app The base app.
 /// @param text The package's file's text.
@@ -212,7 +212,7 @@ bool inspectedPackage(const PackageCheck& check, const ExampleApp& app, const st
 	return true;
 }
 
-/// @brief Checks what the inspection found: its problems, a base that names the app's current release but isn't its
+/// Checks what the inspection found: its problems, a base that names the app's current release but isn't its
 /// tree, and the capabilities the package adds.
 /// @param check The entry.
 /// @param package The package.
@@ -230,7 +230,7 @@ void checkInspection(const PackageCheck& check, const format::Package& package, 
 			check.add("it adds the capability " + capability.value("capability", std::string()));
 }
 
-/// @brief Checks what a package's kind may not do: a whole app may not change the sections only a host grants, and a
+/// Checks what a package's kind may not do: a whole app may not change the sections only a host grants, and a
 /// package of changes may not use what its base app doesn't.
 /// @param check The entry.
 /// @param package The package.
@@ -245,7 +245,7 @@ void checkPackageKind(const PackageCheck& check, const format::Package& package,
 			          "), which its base app doesn't");
 }
 
-/// @brief Checks a package's proof: it has scenarios, and they pass on its document.
+/// Checks a package's proof: it has scenarios, and they pass on its document.
 /// @param check The entry.
 /// @param package The package.
 /// @param app The base app.
@@ -255,7 +255,7 @@ void checkPackageProof(const PackageCheck& check, const format::Package& package
 	else playProof(scenarios, package.document, app.folder, check.entry, check.problems);
 }
 
-/// @brief Checks a package's entry: its file, its base app, its proof, what it adds, its texts and its licence.
+/// Checks a package's entry: its file, its base app, its proof, what it adds, its texts and its licence.
 /// @param check The entry.
 void checkPackage(const PackageCheck& check) {
 	format::Package package;
@@ -276,7 +276,7 @@ void checkPackage(const PackageCheck& check) {
 	checkPackageProof(check, package, *app);
 }
 
-/// @brief Checks a feature's entry: its manifest, its scenarios, its texts and its licence. Its scenarios play on an
+/// Checks a feature's entry: its manifest, its scenarios, its texts and its licence. Its scenarios play on an
 /// app that installs it, by the composition proof, since they need what an app binds.
 /// @param index The index.
 /// @param name The feature's name.
@@ -319,7 +319,7 @@ void checkFeature(const format::CatalogIndex& index, const std::string& name, co
 		}
 }
 
-/// @brief `catalogue check`.
+/// `catalogue check`.
 /// @param folder The catalogue's folder.
 /// @param examples The examples' folder.
 /// @return How it ended.

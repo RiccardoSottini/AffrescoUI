@@ -1,5 +1,5 @@
 /// @file
-/// @brief Steps given numbers at the edges of what JSON holds: an increment of an integer above the largest signed one,
+/// Steps given numbers at the edges of what JSON holds: an increment of an integer above the largest signed one,
 /// and an editor's line and column far past the text or below its start, are read as numbers, never wrapped or cast
 /// out of range.
 
@@ -22,7 +22,7 @@ namespace {
 
 constexpr std::uint64_t largest = std::numeric_limits<std::uint64_t>::max(); ///< An integer no signed one holds.
 
-/// @brief Runs an increment of "big" by an amount from a state, and gives what "big" holds then.
+/// Runs an increment of "big" by an amount from a state, and gives what "big" holds then.
 /// @param big What it holds before.
 /// @param by The amount.
 /// @return What it holds after.
@@ -34,7 +34,7 @@ json incremented(const json& big, const json& by) {
 	return app.repository.state()["big"];
 }
 
-/// @brief Types "!" in an editor holding "ab\ncd", at a line and a column.
+/// Types "!" in an editor holding "ab\ncd", at a line and a column.
 /// @param line The line.
 /// @param column The column.
 /// @return The editor's text after.

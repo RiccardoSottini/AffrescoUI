@@ -1,5 +1,5 @@
 /// @file
-/// @brief Panel's layout: measuring, anchors, the frame and clip of a pass, and the children and their content.
+/// Panel's layout: measuring, anchors, the frame and clip of a pass, and the children and their content.
 
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Window.hpp"
@@ -19,7 +19,7 @@ using panel::index;
 
 namespace {
 
-/// @brief Whether a panel reads right to left.
+/// Whether a panel reads right to left.
 /// @param direction Its writing direction.
 /// @param window Its window, whose locale a WritingDirection::Locale follows (none: left to right).
 /// @param parentRightToLeft Whether its parent reads right to left, which WritingDirection::Inherit follows.
@@ -30,7 +30,7 @@ bool readsRightToLeft(WritingDirection direction, const Window* window, bool par
 	       (direction == WritingDirection::Inherit && parentRightToLeft);
 }
 
-/// @brief The position of a rectangle's edge.
+/// The position of a rectangle's edge.
 /// @param rect The rectangle.
 /// @param edge The edge.
 /// @return Its coordinate.
@@ -48,7 +48,7 @@ constexpr float edgeOf(const Rect& rect, Edge edge) noexcept {
 	return rect.top;
 }
 
-/// @brief A size within its bounds; the minimum wins over the maximum, as in CSS.
+/// A size within its bounds; the minimum wins over the maximum, as in CSS.
 /// @param size The size.
 /// @param minimum The minimum.
 /// @param maximum The maximum, if any.
@@ -59,13 +59,13 @@ float bounded(Length size, Length minimum, const std::optional<Length>& maximum,
 	return std::max(maximum ? std::min(own, maximum->resolve(reference)) : own, minimum.resolve(reference));
 }
 
-/// @brief How far a scrollable panel's content reaches, as if unscrolled, relative to its frame.
+/// How far a scrollable panel's content reaches, as if unscrolled, relative to its frame.
 struct ContentExtent {
 	Vec2 min; ///< Its top-left corner: 0 or less.
 	Vec2 max; ///< Its bottom-right corner: 0 or more.
 };
 
-/// @brief The extent of the shown children that are not overlays.
+/// The extent of the shown children that are not overlays.
 /// @param children The children.
 /// @param frame The panel's frame.
 /// @param scroll The panel's scroll offset.
@@ -267,7 +267,7 @@ Rect Panel::anchoredFrame(const Rect& origin, Vec2 parentSize) {
 
 namespace {
 
-/// @brief Mirrors a rectangle in its parent's content area, keeping its size.
+/// Mirrors a rectangle in its parent's content area, keeping its size.
 /// @param rect The rectangle.
 /// @param across Left to right if true, else top to bottom.
 /// @param origin The parent's content origin.

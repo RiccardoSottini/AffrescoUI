@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::VoiceCore (transport, gain, the rate converter, reporting) and audio::Voice, its handle.
+/// detail::VoiceCore (transport, gain, the rate converter, reporting) and audio::Voice, its handle.
 
 #include "Shared.hpp"
 

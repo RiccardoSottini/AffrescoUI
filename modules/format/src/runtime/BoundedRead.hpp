@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::readUpTo: a stream read whole, but never past a limit.
+/// format::readUpTo: a stream read whole, but never past a limit.
 
 #include <cstddef>
 #include <istream>
@@ -10,7 +10,7 @@
 
 namespace affresco::format {
 
-/// @brief Reads a stream to its end, stopping past a limit: a file whose size was checked before can still grow, or
+/// Reads a stream to its end, stopping past a limit: a file whose size was checked before can still grow, or
 /// be one with no size (a pipe), so the read itself is bounded too.
 /// @param in The stream.
 /// @param limit The most bytes it may hold.

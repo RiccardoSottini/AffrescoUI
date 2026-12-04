@@ -1,5 +1,5 @@
 /// @file
-/// @brief Screen::embed(): a screen built into the host application's OpenGL context (affresco::Embedding).
+/// Screen::embed(): a screen built into the host application's OpenGL context (affresco::Embedding).
 
 #include "affresco/Screen.hpp"
 

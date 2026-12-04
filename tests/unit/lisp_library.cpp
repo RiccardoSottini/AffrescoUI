@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the language's library and its seams (modules/lisp, README.md "The library"): entries compiled
+/// Unit tests for the language's library and its seams (modules/lisp, README.md "The library"): entries compiled
 /// on first use and blind to a program's definitions, a library macro's guard, qualified names, hints for names the
 /// language doesn't have, the reader's forms after '#', and that no name of the language is a host's step or
 /// expression function but for today's overlaps.
@@ -31,7 +31,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text and prints the result.
+/// Evaluates a text and prints the result.
 /// @param interpreter The interpreter.
 /// @param text The text.
 /// @return The printed value.
@@ -39,7 +39,7 @@ std::string run(lisp::Interpreter& interpreter, std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief Evaluates a text in a new interpreter and prints the result.
+/// Evaluates a text in a new interpreter and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -47,7 +47,7 @@ std::string run(std::string_view text) {
 	return run(interpreter, text);
 }
 
-/// @brief The error a text gives when it is evaluated.
+/// The error a text gives when it is evaluated.
 /// @param interpreter The interpreter.
 /// @param text The text.
 /// @return Its message, or "it ran".
@@ -60,7 +60,7 @@ std::string errorOf(lisp::Interpreter& interpreter, std::string_view text) {
 	return "it ran";
 }
 
-/// @brief The error a text gives when it is evaluated in a new interpreter.
+/// The error a text gives when it is evaluated in a new interpreter.
 /// @param text The text.
 /// @return Its message, or "it ran".
 std::string errorOf(std::string_view text) {
@@ -68,7 +68,7 @@ std::string errorOf(std::string_view text) {
 	return errorOf(interpreter, text);
 }
 
-/// @brief Reads a file's text.
+/// Reads a file's text.
 /// @param file The file.
 /// @return Its bytes.
 std::string textOf(const std::filesystem::path& file) {
@@ -78,7 +78,7 @@ std::string textOf(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// @brief A macro of the language only these tests define: its expansion calls `not` by word.
+/// A macro of the language only these tests define: its expansion calls `not` by word.
 constexpr auto testMacro = std::to_array<lisp::LibraryEntry>({
     {.name = "test-unless",
 	 .source = "(defmacro test-unless [test & body] `(if (not ~test) (do ~@body)))",
@@ -86,7 +86,7 @@ constexpr auto testMacro = std::to_array<lisp::LibraryEntry>({
 	 .uses = "not"},
 });
 
-/// @brief The words of the language a host's step is called by (format's Programs::defineSteps()).
+/// The words of the language a host's step is called by (format's Programs::defineSteps()).
 /// @return Them.
 std::set<std::string, std::less<>> stepWords() {
 	// The steps a program says with the language's own forms, and the two the language has another word for
@@ -102,7 +102,7 @@ std::set<std::string, std::less<>> stepWords() {
 	return words;
 }
 
-/// @brief The names of the expressions' functions a host's program calls (format's Programs::defineFunctions()).
+/// The names of the expressions' functions a host's program calls (format's Programs::defineFunctions()).
 /// @return Them.
 std::set<std::string, std::less<>> expressionFunctions() {
 	std::set<std::string, std::less<>> names;
@@ -112,7 +112,7 @@ std::set<std::string, std::less<>> expressionFunctions() {
 	return names;
 }
 
-/// @brief Every word on the notation's lists of the language's words.
+/// Every word on the notation's lists of the language's words.
 /// @return Them.
 std::vector<std::string_view> languageWordsOnLists() {
 	std::vector<std::string_view> words;

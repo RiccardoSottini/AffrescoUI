@@ -1,5 +1,5 @@
 /// @file
-/// @brief No bridge to the platform's accessibility API: the build was configured with AFFRESCOUI_ACCESSIBILITY=OFF.
+/// No bridge to the platform's accessibility API: the build was configured with AFFRESCOUI_ACCESSIBILITY=OFF.
 
 #include "Accessibility.hpp"
 

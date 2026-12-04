@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes key names (format's Shortcuts.hpp): a revision or a peer can give a "press" step, a binding or a
+/// Fuzzes key names (format's Shortcuts.hpp): a revision or a peer can give a "press" step, a binding or a
 /// menu item any chord, and the screen reads its presses, the character each types and the label people read.
 ///
 /// The input is a chord. Whatever it is, normalising it twice gives what normalising it once does, every press it
@@ -16,14 +16,14 @@
 #include <string>
 #include <string_view>
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: reads the input as a chord: its presses, what each types and its label.
+/// libFuzzer's entry point: reads the input as a chord: its presses, what each types and its label.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

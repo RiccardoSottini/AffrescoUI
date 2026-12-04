@@ -1,10 +1,10 @@
 #pragma once
 
 /// @file
-/// @brief Intelligence for a host: the natives of a settings screen (the `intelligence.*` calls, e.g. the
-/// AffrescoUI Launcher's Settings, examples/shared/addons/intelligence) and the agent an app's assistant talks to
-/// (ProviderAgent), which answers with the provider the person set up. A host attaches it only to an app the person
-/// allowed the `assistant` capability (SCREEN_FORMAT.md, "Apps: app.json").
+/// Intelligence for a host: the natives of a settings screen (the `intelligence.*` calls, for example the AffrescoUI
+/// Launcher's Settings, examples/shared/addons/intelligence) and the agent an app's assistant talks to (ProviderAgent),
+/// which answers with the provider the person set up. A host attaches it only to an app the person allowed the
+/// `assistant` capability (SCREEN_FORMAT.md, "Apps: app.json").
 
 #include "affresco/intelligence/Agent.hpp"
 #include "affresco/intelligence/Http.hpp"
@@ -19,7 +19,7 @@
 
 namespace affresco::intelligence {
 
-/// @brief What the settings' natives use; the defaults are the system's.
+/// What the settings' natives use; the defaults are the system's.
 struct CallsOptions {
 	std::shared_ptr<affresco::SecretStore> keys; ///< Where keys are kept; null: systemKeys().
 	NetworkFactory network = systemNetwork();    ///< Makes the HTTP client of a models list or a test.
@@ -31,7 +31,7 @@ struct CallsOptions {
 	bool hidden = false; ///< Offer the providers providers.json hides too (for tests of the other providers).
 };
 
-/// @brief Registers the settings' natives on a screen. Only the AffrescoUI Launcher's host does: a call step any
+/// Registers the settings' natives on a screen. Only the AffrescoUI Launcher's host does: a call step any
 /// other screen (or a revision) adds can't change the provider, its base URL or its key.
 ///
 /// - `intelligence.providers` → `{ "current": { provider, model }, "keyStore", "persistent", "providers": [{ id,
@@ -61,30 +61,30 @@ struct CallsOptions {
 /// @param options What they use.
 void registerCalls(affresco::Screen& screen, const std::filesystem::path& dataDir, CallsOptions options = {});
 
-/// @brief What `assistant.models` answers: the provider in use, the person's default model and the models a chat may
+/// What `assistant.models` answers: the provider in use, the person's default model and the models a chat may
 /// ask for (the catalogue's, the default first if the catalogue doesn't list it). Nothing secret: no key, no URL.
 /// @param catalog The catalogue.
 /// @param settings The settings.
 /// @return `{ "provider": name, "default": model id, "models": [{ id, name }] }`; with no provider in use, "" and [].
 [[nodiscard]] affresco::json assistantModels(const Catalog& catalog, const Settings& settings);
 
-/// @brief Registers `assistant.models` on a screen: a native any screen may call that only reads the settings (see
+/// Registers `assistant.models` on a screen: a native any screen may call that only reads the settings (see
 /// assistantModels()), so the assistant add-on's model picker knows what to offer. It changes nothing. The hosts that
 /// attach the agent register it (HostAssistant::attach()); without it the picker hides.
 /// @param screen The screen.
 /// @param dataDir The data folder of intelligence.json, read at each call.
 void registerAssistantModels(affresco::Screen& screen, const std::filesystem::path& dataDir);
 
-/// @brief The agent of a host: made and connected to its screen (author "agent") once a provider is set up.
+/// The agent of a host: made and connected to its screen (author "agent") once a provider is set up.
 class HostAssistant {
 public:
-	/// @brief Nothing is attached yet.
+	/// Nothing is attached yet.
 	/// @param executor The main thread (the Application); outlives this.
 	/// @param dataDir The data folder of intelligence.json.
 	/// @param guideFolder Where the format guide is (readFormatGuide()), read when the agent is attached.
 	HostAssistant(affresco::Executor& executor, std::filesystem::path dataDir, std::filesystem::path guideFolder);
 
-	/// @brief Connects the agent to the screen (once: later calls do nothing), and registers `assistant.models`
+	/// Connects the agent to the screen (once: later calls do nothing), and registers `assistant.models`
 	/// (registerAssistantModels()). The agent reads intelligence.json at each request, so a provider set up later, in
 	/// another process, answers without a restart; until then it says none is set up. Declare the HostAssistant
 	/// before the screen: the channel must outlive it.
@@ -92,7 +92,7 @@ public:
 	/// @return Whether the agent is connected (false only if it couldn't start).
 	bool attach(affresco::Screen& screen);
 
-	/// @brief Registers the settings' natives (registerCalls()). The agent isn't attached to this screen, then or
+	/// Registers the settings' natives (registerCalls()). The agent isn't attached to this screen, then or
 	/// when a provider is saved: the screen that changes the provider has no agent.
 	/// @param screen The screen (the Launcher).
 	void enableSettings(affresco::Screen& screen);
@@ -104,7 +104,7 @@ private:
 	std::unique_ptr<ProviderAgent> agent_; ///< The agent, once connected.
 };
 
-/// @brief Opens the assistant and sends a request as the person's first message once the window is up (the host's
+/// Opens the assistant and sends a request as the person's first message once the window is up (the host's
 /// --ask): runs the add-on's `assistant.start` with `{ "text": … }`.
 /// @param executor The main thread.
 /// @param screen The screen; outlives the posted task's run (the Application's loop).

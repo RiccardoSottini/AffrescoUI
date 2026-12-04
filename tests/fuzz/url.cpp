@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the URL parser and the origin allowlist (modules/net/include/affresco/net/Url.hpp): every URL a screen's
+/// Fuzzes the URL parser and the origin allowlist (modules/net/include/affresco/net/Url.hpp): every URL a screen's
 /// connection, a sign-in provider or a remote peer names reaches parseUrl, and the allowlist decides what may be opened.
 ///
 /// The input is cut at its first line feed: before it, an allowlist entry; after it, a URL. A URL that parses has a
@@ -17,7 +17,7 @@
 
 namespace {
 
-/// @brief Tells whether a character may be left as it is in an encoded segment or query part.
+/// Tells whether a character may be left as it is in an encoded segment or query part.
 /// @param character The character.
 /// @return Whether it is a letter, a digit, one of "-._~" or the '%' of an escape.
 bool unreservedOrEscape(char character) noexcept {
@@ -27,7 +27,7 @@ bool unreservedOrEscape(char character) noexcept {
 	       character == '%';
 }
 
-/// @brief Checks a parsed URL's target: it starts with '/' and has no space or control character.
+/// Checks a parsed URL's target: it starts with '/' and has no space or control character.
 /// @param target The target.
 void checkTarget(std::string_view target) {
 	if(!target.starts_with('/')) affresco::fuzz::broken("a URL's target starts with '/'");
@@ -36,7 +36,7 @@ void checkTarget(std::string_view target) {
 			affresco::fuzz::broken("a URL's target has no space or control character");
 }
 
-/// @brief Checks a URL that parsed.
+/// Checks a URL that parsed.
 /// @param url The URL.
 void checkUrl(const affresco::net::Url& url) {
 	if(url.scheme != "https" && url.scheme != "http" && url.scheme != "wss" && url.scheme != "ws")
@@ -51,7 +51,7 @@ void checkUrl(const affresco::net::Url& url) {
 		affresco::fuzz::broken("a URL's origin parses to the same scheme, host and port");
 }
 
-/// @brief Checks that a value encodes to unreserved characters and escapes only.
+/// Checks that a value encodes to unreserved characters and escapes only.
 /// @param encoded The encoded value.
 void checkEncoded(std::string_view encoded) {
 	for(const char character : encoded)
@@ -60,7 +60,7 @@ void checkEncoded(std::string_view encoded) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

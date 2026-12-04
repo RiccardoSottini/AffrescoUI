@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's minimap (the width it takes, scrolling by pressing and dragging it) and its
+/// Unit tests for the editor's minimap (the width it takes, scrolling by pressing and dragging it) and its
 /// input method composition, in a headless window.
 
 #include "Headless.hpp"
@@ -24,9 +24,9 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A headless window holding one focused editor, 400 by 300, of numbered lines.
+/// A headless window holding one focused editor, 400 by 300, of numbered lines.
 struct MinimapWindow {
-	/// @brief Opens the window and adds the editor.
+	/// Opens the window and adds the editor.
 	/// @param lines How many lines the text has.
 	explicit MinimapWindow(std::size_t lines) {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
@@ -38,7 +38,7 @@ struct MinimapWindow {
 		window->setFocus(&editor);
 	}
 
-	/// @brief Presses or releases the left button.
+	/// Presses or releases the left button.
 	/// @param action Press or Release.
 	/// @param at Where.
 	void button(Action action, Vec2 at) const { window->routeMouseButton({MouseButton::Left, action, {}, at}); }

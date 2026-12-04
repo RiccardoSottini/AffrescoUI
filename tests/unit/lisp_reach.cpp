@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what a program's function reaches (RFC 0005, stage 6; VERSION_CONTROL.md, "Programs";
+/// Unit tests for what a program's function reaches (RFC 0005, stage 6; VERSION_CONTROL.md, "Programs";
 /// SECURITY.md, "The Lisp language"): a `run` of a name written out reaches what that name runs, worked out at the
 /// build, and the steps a capability gates (`invoke`, `request`, `subscribe`, and `image` short of a dialog) are judged
 /// by what they use when the code names it written out, as JSON's are. The attacks are written as an attacker would,
@@ -28,10 +28,10 @@ namespace {
 
 using lispapp::App;
 
-/// @brief Who may change what, in every program below: an agent's revision applies unless it is reviewed.
+/// Who may change what, in every program below: an agent's revision applies unless it is reviewed.
 constexpr const char* kPermissions = R"(:permissions {:allow ["agent"] :reviewers ["studio"]})";
 
-/// @brief A program with the person's control function, a JSON action that only sets, a native action, and a key the
+/// A program with the person's control function, a JSON action that only sets, a native action, and a key the
 /// file binds, which an agent's revision may wire to something else.
 /// @param more Its other definitions.
 /// @return Its text.
@@ -45,7 +45,7 @@ std::string program(const std::string& more) {
 )";
 }
 
-/// @brief Submits an agent's revision that sets one definition.
+/// Submits an agent's revision that sets one definition.
 /// @param app The app.
 /// @param name The definition's address.
 /// @param text Its text.
@@ -55,7 +55,7 @@ affresco::RevisionResult agentSets(App& app, const std::string& name, const std:
 	    {{"author", "agent/x"}, {"message", "m"}, {"set", {{"/program/app.lisp/" + name, text}}}});
 }
 
-/// @brief Submits an agent's revision binding Ctrl+E to a function or an action.
+/// Submits an agent's revision binding Ctrl+E to a function or an action.
 /// @param app The app.
 /// @param what Its name.
 /// @return What became of it.
@@ -275,7 +275,7 @@ TEST_CASE("lisp reach attack: a step's handler is a function of the program, nev
 
 namespace {
 
-/// @brief A host's services, by hand: `files.read` reads, `files.write` writes, `files.secret` writes and no revision
+/// A host's services, by hand: `files.read` reads, `files.write` writes, `files.secret` writes and no revision
 /// may add it; every call that reaches it is counted, and none ends.
 class CountedServices final : public services::Services {
 public:
@@ -290,38 +290,38 @@ public:
 		                    .arguments = {},
 		                    .about = "writes"};
 	}
-	/// @brief Loads nothing: its services are fixed. @return No refusals.
+	/// Loads nothing: its services are fixed. @return No refusals.
 	[[nodiscard]] std::vector<std::string> load(const json& /*section*/) override { return {}; }
-	/// @brief A method of `files`, or nullptr. @param service The service's name. @param name The method's name.
+	/// A method of `files`, or nullptr. @param service The service's name. @param name The method's name.
 	[[nodiscard]] const services::MethodSpec* method(std::string_view service, std::string_view name) const override {
 		if(service != "files") return nullptr;
 		const auto it = specs_.find(std::string(name));
 		return it == specs_.end() ? nullptr : &it->second;
 	}
-	/// @brief Counts a call to a method, which then hears nothing. @param service The service's name.
+	/// Counts a call to a method, which then hears nothing. @param service The service's name.
 	/// @param name The method's name. @return std::nullopt: it always starts.
 	[[nodiscard]] std::optional<std::string> invoke(std::string_view service, std::string_view name,
 	                                                std::shared_ptr<services::Call> /*call*/) override {
 		++calls[std::string(service) + "." + std::string(name)];
 		return std::nullopt;
 	}
-	/// @brief Starts no subscription: there are no streams. @return Always an error.
+	/// Starts no subscription: there are no streams. @return Always an error.
 	[[nodiscard]] std::optional<std::string> subscribe(std::string_view /*service*/, std::string_view /*stream*/,
 	                                                   std::shared_ptr<services::Call> /*call*/) override {
 		return "no streams";
 	}
 	/// @copydoc affresco::services::Services::status
 	[[nodiscard]] json status() const override { return json::object(); }
-	/// @brief Ignores the callback: no state ever changes.
+	/// Ignores the callback: no state ever changes.
 	void onStatus(std::function<void()> /*callback*/) override {}
-	/// @brief Ignores the handler: no service sends requests.
+	/// Ignores the handler: no service sends requests.
 	void onRequest(services::RequestHandler /*handler*/) override {}
 
 private:
 	std::map<std::string, services::MethodSpec> specs_; ///< The methods of `files`, by name.
 };
 
-/// @brief A program whose file has the person's functions on the service `files`, and a helper an agent may replace.
+/// A program whose file has the person's functions on the service `files`, and a helper an agent may replace.
 /// @param more Its other definitions.
 /// @return Its text.
 std::string serviceProgram(const std::string& more) {
@@ -339,12 +339,12 @@ std::string serviceProgram(const std::string& more) {
 )";
 }
 
-/// @brief An app on a service program, with the counted services in its rules and its runtime.
+/// An app on a service program, with the counted services in its rules and its runtime.
 struct ServiceApp {
 	CountedServices services; ///< The host's services.
 	App app;                  ///< The app.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param more The program's other definitions.
 	/// @param scan Whether revisions are scanned for new ways to reach control steps.
 	explicit ServiceApp(const std::string& more = "", bool scan = false) : app(serviceProgram(more), scan) {
@@ -353,7 +353,7 @@ struct ServiceApp {
 		app.settle();
 	}
 
-	/// @brief Has the agent replace the helper, then presses the key that runs it.
+	/// Has the agent replace the helper, then presses the key that runs it.
 	/// @param body The helper's body.
 	void agentRuns(const std::string& body) {
 		app.write("helper", "(defn helper \"\" [] " + body + ")");

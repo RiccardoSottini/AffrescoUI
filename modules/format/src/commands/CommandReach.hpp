@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What a command can reach: worked out from its steps and the actions and functions they run.
+/// What a command can reach: worked out from its steps and the actions and functions they run.
 
 #include "affresco/core/Commands.hpp"
 #include "affresco/core/Json.hpp"
@@ -12,10 +12,10 @@
 
 namespace affresco::format {
 
-/// @brief What every part of commands as tools that isn't built yet answers.
+/// What every part of commands as tools that isn't built yet answers.
 inline constexpr std::string_view notBuiltYet = "not built yet";
 
-/// @brief What a command can reach. It follows the command's `do`, each `run` of a name written out (the document's
+/// What a command can reach. It follows the command's `do`, each `run` of a name written out (the document's
 /// action, else the program's function, else the application's own action), each `lisp` step's function and the
 /// definitions it uses, advice and hooks:
 /// - `control`, with the first reason, when it may run a control or a review step, a computed `run`, an action the

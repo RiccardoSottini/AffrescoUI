@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the person lets an app use: the decisions kept per app, the window that asks, and the grants applied.
+/// What the person lets an app use: the decisions kept per app, the window that asks, and the grants applied.
 
 #include "Permissions.hpp"
 #include "HostScreens.hpp"
@@ -23,10 +23,10 @@ namespace {
 using affresco::json;
 using affresco::format::AppCapability;
 
-/// @brief The longest grants file read, in bytes: far more than 4 kinds of 64 capabilities need.
+/// The longest grants file read, in bytes: far more than 4 kinds of 64 capabilities need.
 constexpr std::size_t maxGrantsBytes = 256 * 1024;
 
-/// @brief The name the prompt screen gives a capability's kind (its "permissions.<kind>" string).
+/// The name the prompt screen gives a capability's kind (its "permissions.<kind>" string).
 /// @param capability The capability.
 /// @return "network", "folderRead", "folderWrite", "program", "programAny" (a shell or an interpreter), "audio",
 /// "assistant", "files", "windows" or "channels".
@@ -54,7 +54,7 @@ std::string kindName(const AppCapability& capability) {
 
 namespace {
 
-/// @brief Gives a screen one capability the person allowed.
+/// Gives a screen one capability the person allowed.
 /// @param screen The screen.
 /// @param capability The capability.
 /// @param silent Whether this is a screenshot run, which opens no sound.
@@ -88,7 +88,7 @@ std::optional<std::string> giveCapability(affresco::Screen& screen, const AppCap
 
 } // namespace
 
-/// @brief What the prompt screen shows: the app's name and each capability asked, all checked to start (the person
+/// What the prompt screen shows: the app's name and each capability asked, all checked to start (the person
 /// unchecks what they don't want; closing the window allows nothing).
 /// @param app The app.
 /// @param asked The capabilities asked.

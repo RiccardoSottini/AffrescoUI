@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The "connections" section read into plain values (RFC 0003): each connection's URL, headers, timeouts and
+/// The "connections" section read into plain values (RFC 0003): each connection's URL, headers, timeouts and
 /// retries, and its operations (HTTP) or messages (WebSocket). Shared by the section's check, the Connections backend
 /// and the revision rules, so all three read a declaration the same way.
 
@@ -24,7 +24,7 @@ inline constexpr int defaultConnectionTimeout = 30000;     ///< "timeout" when t
 inline constexpr int maxRetries = 5;                       ///< The most "retry.times".
 inline constexpr int defaultReconnect = 2000;              ///< "reconnect": true, in milliseconds.
 
-/// @brief An operation (HTTP) or a message (WebSocket) of a connection.
+/// An operation (HTTP) or a message (WebSocket) of a connection.
 struct Operation {
 	std::string name;                           ///< Its name in the connection.
 	bool message = false;                       ///< A WebSocket message: `value` is sent as one text frame.
@@ -40,13 +40,13 @@ struct Operation {
 	std::optional<int> timeout;                 ///< Its own timeout, in milliseconds.
 	json mock;                                  ///< `{status, body}` answered while a proposal is previewed, or null.
 
-	/// @brief What the services see of it: its name, effect, whether it streams, and a line such as
+	/// What the services see of it: its name, effect, whether it streams, and a line such as
 	/// "PUT /projects/{id}". Revisions may use every declared operation, never add one.
 	/// @return The method.
 	[[nodiscard]] services::MethodSpec spec() const;
 };
 
-/// @brief A declared connection.
+/// A declared connection.
 struct ConnectionSpec {
 	std::string name;                      ///< Its name in the section.
 	std::string url;                       ///< https://, wss://, or http:// and ws:// (the host allows only the loopback).
@@ -61,10 +61,10 @@ struct ConnectionSpec {
 	std::string authName; ///< The sign-in its requests carry: its own name, another connection's, or empty.
 };
 
-/// @brief The connections of a section.
+/// The connections of a section.
 using ConnectionMap = std::map<std::string, ConnectionSpec, std::less<>>;
 
-/// @brief Reads a "connections" section. Every value that leaves the machine (a URL, a header) is literal, every
+/// Reads a "connections" section. Every value that leaves the machine (a URL, a header) is literal, every
 /// number is bounded, and no header may carry a credential: sign-in sets those (`auth`, ConnectionAuth.hpp).
 /// @param section The section (null: none).
 /// @param at Its place, for errors ("connections").

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Pairing (Pairing.hpp): the person's question for one connection, its turn among the connections, and the
+/// Pairing (Pairing.hpp): the person's question for one connection, its turn among the connections, and the
 /// refusals they share.
 
 #include "Pairing.hpp"

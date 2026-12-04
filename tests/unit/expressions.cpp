@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the format module's expressions (src/Expression.hpp): a table of values and their results
+/// Unit tests for the format module's expressions (src/Expression.hpp): a table of values and their results
 /// or errors, the function registry, the value type (src/Value.hpp) and the compile cache.
 
 #include "Expression.hpp"
@@ -26,7 +26,7 @@ using affresco::format::Value;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -40,14 +40,14 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief One row of the table: a value, and what evaluating it gives.
+/// One row of the table: a value, and what evaluating it gives.
 struct Case {
 	json value;        ///< A `{{...}}` string, a template or a `$` operator.
 	json expected;     ///< The result, compared as JSON text (so 7 and 7.0 differ). Unused when error is set.
 	std::string error; ///< If not empty: evaluating throws a DocumentError whose message contains this.
 };
 
-/// @brief Brackets nested around a value.
+/// Brackets nested around a value.
 /// @param depth How many pairs.
 /// @return E.g. "((1))" for 2.
 std::string parentheses(int depth) {
@@ -55,7 +55,7 @@ std::string parentheses(int depth) {
 	return std::string(n, '(') + "1" + std::string(n, ')');
 }
 
-/// @brief An expression whose value is infinity: large numbers multiplied (literals have no exponents, and are at most
+/// An expression whose value is infinity: large numbers multiplied (literals have no exponents, and are at most
 /// 40 characters long): nine times 1e37.
 /// @return It.
 std::string infinity() {
@@ -65,7 +65,7 @@ std::string infinity() {
 	return "(" + product + ")";
 }
 
-/// @brief Paths nested inside the brackets of paths, as paths were written before expressions.
+/// Paths nested inside the brackets of paths, as paths were written before expressions.
 /// @param depth How many.
 /// @return E.g. "state.items[state.items[0]]" for 2.
 std::string nestedPaths(int depth) {
@@ -75,12 +75,12 @@ std::string nestedPaths(int depth) {
 	return text + "0" + std::string(n, ']');
 }
 
-/// @brief Parses JSON written in a row.
+/// Parses JSON written in a row.
 /// @param text The JSON.
 /// @return The value.
 json J(std::string_view text) { return json::parse(text); }
 
-/// @brief A computed value or a node, read by name: what a screen's runtime gives for `computed.<name>` and
+/// A computed value or a node, read by name: what a screen's runtime gives for `computed.<name>` and
 /// `nodes.<id>`.
 /// @param name The name.
 /// @return The value, or null.
@@ -90,14 +90,14 @@ json computedValue(std::string_view name) {
 	return nullptr;
 }
 
-/// @brief A built panel's geometry, by id.
+/// A built panel's geometry, by id.
 /// @param id The id.
 /// @return The geometry, or null.
 json nodeGeometry(std::string_view id) {
 	return id == "board" ? J(R"({"x": 0, "y": 0, "width": 800, "height": 600, "visible": true})") : json();
 }
 
-/// @brief Evaluates a value with a fixed state, as a screen would.
+/// Evaluates a value with a fixed state, as a screen would.
 /// @param value The value.
 /// @return The result.
 /// @throws DocumentError If the value is invalid.
@@ -116,7 +116,7 @@ json evaluate(const json& value) {
 	return affresco::format::evaluate(value, context, "test");
 }
 
-/// @brief The table. Pins the behaviour of every function and error; where it differs from JavaScript, it says so.
+/// The table. Pins the behaviour of every function and error; where it differs from JavaScript, it says so.
 const std::vector<Case> cases = {
     // Arithmetic: integers in, integers out
     {"{{1 + 2 * 3}}", 7, {}},
@@ -753,13 +753,13 @@ const std::vector<Case> cases = {
     {"{{9.}}", {}, "test: in {{9.}}: expected a name (at column 3)"},
 };
 
-/// @brief The rows of the table that evaluate without an error.
+/// The rows of the table that evaluate without an error.
 /// @return How many.
 std::size_t succeeding() {
 	return static_cast<std::size_t>(std::ranges::count_if(cases, [](const Case& c) { return c.error.empty(); }));
 }
 
-/// @brief The keys of an object written in an expression: k0: 0, k1: 1, and so on.
+/// The keys of an object written in an expression: k0: 0, k1: 1, and so on.
 /// @param count How many.
 /// @return The text between the braces.
 std::string keysUpTo(std::size_t count) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief platform::EmbeddedPlatform, platform::EmbeddedWindow and affresco::Embedding: a Window inside the host's
+/// platform::EmbeddedPlatform, platform::EmbeddedWindow and affresco::Embedding: a Window inside the host's
 /// OpenGL context, with no window or event loop of its own.
 
 #include "platform/EmbeddedPlatform.hpp"
@@ -59,9 +59,9 @@ std::unique_ptr<NativeWindow> EmbeddedPlatform::createWindow(const std::string& 
 
 namespace detail {
 
-/// @brief Creates the Window of an embedding (its constructor is private).
+/// Creates the Window of an embedding (its constructor is private).
 struct EmbeddedWindowFactory {
-	/// @brief Creates it.
+	/// Creates it.
 	/// @param native The embedded native window.
 	/// @param renderer Its renderer.
 	/// @param clock Its clock.
@@ -79,9 +79,9 @@ struct EmbeddedWindowFactory {
 
 } // namespace detail
 
-/// @brief What an Embedding owns. The window comes first: its renderer loads the OpenGL functions the target needs.
+/// What an Embedding owns. The window comes first: its renderer loads the OpenGL functions the target needs.
 struct Embedding::Impl {
-	/// @brief Creates the window, its renderer and the target, in the current context.
+	/// Creates the window, its renderer and the target, in the current context.
 	/// @param loader The host's loader.
 	/// @param clock The clock.
 	/// @param title The title.
@@ -94,7 +94,7 @@ struct Embedding::Impl {
 		target.emplace();
 	}
 
-	/// @brief The native window, kept for resizing after the Window owns it.
+	/// The native window, kept for resizing after the Window owns it.
 	/// @param title The title.
 	/// @param width In window units.
 	/// @param height In window units.
@@ -106,7 +106,7 @@ struct Embedding::Impl {
 		return created;
 	}
 
-	/// @brief The window, its renderer loading the OpenGL functions.
+	/// The window, its renderer loading the OpenGL functions.
 	/// @param loader The host's loader.
 	/// @param clock The clock.
 	/// @param title The title.
@@ -121,7 +121,7 @@ struct Embedding::Impl {
 		                                             width, height);
 	}
 
-	/// @brief Runs the posted tasks, the ones they post waiting for the next call.
+	/// Runs the posted tasks, the ones they post waiting for the next call.
 	void runPosted() {
 		{
 			const std::scoped_lock lock(mutex);
@@ -130,7 +130,7 @@ struct Embedding::Impl {
 		affresco::runTasks(running); // keeps its capacity (no allocation per frame), and is emptied even if one throws
 	}
 
-	/// @brief Sizes the window and the target, runs the tasks and draws what changed into the target.
+	/// Sizes the window and the target, runs the tasks and draws what changed into the target.
 	/// @param width In pixels.
 	/// @param height In pixels.
 	/// @param scale Pixels per window unit.
@@ -142,7 +142,7 @@ struct Embedding::Impl {
 		window->render();
 	}
 
-	/// @brief The target, made by the constructor and kept until the destructor.
+	/// The target, made by the constructor and kept until the destructor.
 	/// @return It.
 	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): set from the constructor until the destructor
 	gl::EmbeddedTarget& frames() { return target.value(); }
@@ -160,7 +160,7 @@ struct Embedding::Impl {
 
 namespace {
 
-/// @brief Whether a size and scale can be drawn.
+/// Whether a size and scale can be drawn.
 /// @param width In pixels.
 /// @param height In pixels.
 /// @param scale Pixels per window unit.

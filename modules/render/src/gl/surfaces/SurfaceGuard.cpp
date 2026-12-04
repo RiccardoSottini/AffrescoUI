@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::GlState: reading and setting the state a surface may change.
+/// gl::GlState: reading and setting the state a surface may change.
 
 #include "gl/surfaces/SurfaceGuard.hpp"
 
@@ -12,7 +12,7 @@ namespace {
 constexpr std::array<GLenum, 5> switches{GL_SCISSOR_TEST, GL_BLEND, GL_DEPTH_TEST, GL_STENCIL_TEST,
                                          GL_CULL_FACE}; ///< GlState::enabled's capabilities, in order.
 
-/// @brief Reads one integer.
+/// Reads one integer.
 /// @param name The state.
 /// @return Its value.
 GLint integer(GLenum name) {
@@ -21,7 +21,7 @@ GLint integer(GLenum name) {
 	return value;
 }
 
-/// @brief Turns a capability on or off.
+/// Turns a capability on or off.
 /// @param capability The capability.
 /// @param on Whether it is on.
 void enable(GLenum capability, GLboolean on) {

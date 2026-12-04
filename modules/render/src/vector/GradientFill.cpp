@@ -1,5 +1,5 @@
 /// @file
-/// @brief appendGradientFill: each triangle of a fill clipped against the convex cells of a gradient (strips, or ring
+/// appendGradientFill: each triangle of a fill clipped against the convex cells of a gradient (strips, or ring
 /// sectors cut by chords), the pieces gathered by colour.
 
 #include "affresco/render/GradientFill.hpp"
@@ -26,7 +26,7 @@ constexpr int radialWedges = 32;       ///< The sectors each ring is cut into, s
 constexpr std::size_t cornerLimit = 8; ///< A triangle cut by at most 4 half-planes has at most 7 corners.
 constexpr float farCorner = std::numbers::sqrt2_v<float> / 2.0f; ///< The distance to a box's corner, in box units.
 
-/// @brief The index of the cell a value falls in, cells [k, k + 1) from 0 to a count, the first and last unbounded.
+/// The index of the cell a value falls in, cells [k, k + 1) from 0 to a count, the first and last unbounded.
 /// @param value The value, in cells (NaN in the first).
 /// @param last The last cell's index.
 /// @return The index.
@@ -36,19 +36,19 @@ constexpr float farCorner = std::numbers::sqrt2_v<float> / 2.0f; ///< The distan
 	return static_cast<int>(value);
 }
 
-/// @brief A convex polygon: a triangle and what is left of it after clipping.
+/// A convex polygon: a triangle and what is left of it after clipping.
 struct Polygon {
 	std::array<MeshVertex, cornerLimit> corners{}; ///< Its corners, in order around it.
 	std::size_t count = 0;                         ///< How many of them there are.
 };
 
-/// @brief The points p with dot(normal, p) >= offset, in box units.
+/// The points p with dot(normal, p) >= offset, in box units.
 struct HalfPlane {
 	Vec2 normal;         ///< Pointing inside.
 	float offset = 0.0f; ///< The inside's distance along the normal.
 };
 
-/// @brief Clips a convex polygon to a half-plane, the coverage interpolated along the edges it cuts.
+/// Clips a convex polygon to a half-plane, the coverage interpolated along the edges it cuts.
 /// @param polygon The polygon, changed in place.
 /// @param plane The half-plane it keeps.
 void clip(Polygon& polygon, const HalfPlane& plane) {
@@ -69,11 +69,11 @@ void clip(Polygon& polygon, const HalfPlane& plane) {
 	polygon = kept;
 }
 
-/// @brief Cuts the fill into bands: maps it into box units (the box's middle at 0, its sides at -0.5 and 0.5), clips,
+/// Cuts the fill into bands: maps it into box units (the box's middle at 0, its sides at -0.5 and 0.5), clips,
 /// and maps the pieces back.
 class Cutter {
 public:
-	/// @brief A cutter for a gradient over a box.
+	/// A cutter for a gradient over a box.
 	/// @param gradient The gradient.
 	/// @param box The box (its width and height above 0).
 	Cutter(const Gradient& gradient, Rect box) : gradient_(gradient), box_(box) {
@@ -90,7 +90,7 @@ public:
 		reach_ = std::abs(direction_.x) + std::abs(direction_.y);
 	}
 
-	/// @brief Cuts one triangle of the fill into the bands.
+	/// Cuts one triangle of the fill into the bands.
 	/// @param corners Its corners, in the fill's units.
 	void add(const std::array<MeshVertex, 3>& corners) {
 		Polygon triangle;
@@ -108,7 +108,7 @@ public:
 		else addLinear(triangle);
 	}
 
-	/// @brief Moves the bands that have quads into a list.
+	/// Moves the bands that have quads into a list.
 	/// @param bands The list.
 	void finish(std::vector<GradientBand>& bands) {
 		for(GradientBand& band : bands_)
@@ -116,18 +116,18 @@ public:
 	}
 
 private:
-	/// @brief The position along a linear gradient times its reach, minus half of it: 0 in the middle.
+	/// The position along a linear gradient times its reach, minus half of it: 0 in the middle.
 	/// @param point A point, in box units.
 	[[nodiscard]] float along(Vec2 point) const noexcept { return dot(direction_, point); }
 
-	/// @brief The band a point falls in. @param point The point, in box units.
+	/// The band a point falls in. @param point The point, in box units.
 	[[nodiscard]] std::size_t bandAt(Vec2 point) const noexcept {
 		if(gradient_.kind == Gradient::Kind::Radial)
 			return static_cast<std::size_t>(cellOf(length(point) / farCorner * radialRings, radialRings));
 		return static_cast<std::size_t>(cellOf((0.5f + along(point) / reach_) * linearStrips, linearStrips - 1));
 	}
 
-	/// @brief Cuts a triangle into the strips of a linear gradient it crosses. @param triangle It, in box units.
+	/// Cuts a triangle into the strips of a linear gradient it crosses. @param triangle It, in box units.
 	void addLinear(const Polygon& triangle) {
 		float low = along(triangle.corners[0].position), high = low;
 		for(std::size_t index = 1; index < 3; ++index) {
@@ -150,7 +150,7 @@ private:
 		}
 	}
 
-	/// @brief Cuts a triangle into the ring sectors of a radial gradient it crosses.
+	/// Cuts a triangle into the ring sectors of a radial gradient it crosses.
 	/// @param triangle It, in box units.
 	void addRadial(const Polygon& triangle) {
 		const std::array<Vec2, 3> p{triangle.corners[0].position, triangle.corners[1].position,
@@ -177,7 +177,7 @@ private:
 		}
 	}
 
-	/// @brief Cuts a slice of a wedge into the rings it crosses.
+	/// Cuts a slice of a wedge into the rings it crosses.
 	/// @param slice The slice.
 	/// @param rings Its first and last ring.
 	/// @param out The wedge's middle direction, away from the middle.
@@ -193,7 +193,7 @@ private:
 		}
 	}
 
-	/// @brief Whether a triangle's corners go around the gradient's middle (the origin), or touch it.
+	/// Whether a triangle's corners go around the gradient's middle (the origin), or touch it.
 	/// @param p The corners.
 	[[nodiscard]] static bool surroundsMiddle(const std::array<Vec2, 3>& p) noexcept {
 		const float turn = vector::cross(vector::minus(p[1], p[0]), vector::minus(p[2], p[0]));
@@ -206,7 +206,7 @@ private:
 		return around;
 	}
 
-	/// @brief How near a triangle that doesn't go around the middle comes to it: its nearest edge point.
+	/// How near a triangle that doesn't go around the middle comes to it: its nearest edge point.
 	/// @param p The corners.
 	/// @param farthest The farthest corner's distance, where the search starts.
 	[[nodiscard]] static float nearestToMiddle(const std::array<Vec2, 3>& p, float farthest) noexcept {
@@ -220,7 +220,7 @@ private:
 		return nearest;
 	}
 
-	/// @brief The wedges between the corners' angles, of a triangle away from the middle (it spans less than half a
+	/// The wedges between the corners' angles, of a triangle away from the middle (it spans less than half a
 	/// turn), a wedge more on each side.
 	/// @param p The corners.
 	/// @return The first and last wedge, possibly below 0 or past radialWedges (taken modulo it).
@@ -243,21 +243,21 @@ private:
 		return {firstWedge, lastWedge};
 	}
 
-	/// @brief A vertex in box units. @param vertex It, in the fill's units.
+	/// A vertex in box units. @param vertex It, in the fill's units.
 	[[nodiscard]] MeshVertex toBox(const MeshVertex& vertex) const noexcept {
 		return {{(vertex.position.x - box_.left) / box_.width() - 0.5f,
 		         (vertex.position.y - box_.top) / box_.height() - 0.5f},
 		        vertex.coverage};
 	}
 
-	/// @brief A vertex back in the fill's units. @param vertex It, in box units.
+	/// A vertex back in the fill's units. @param vertex It, in box units.
 	[[nodiscard]] MeshVertex fromBox(const MeshVertex& vertex) const noexcept {
 		return {{box_.left + (vertex.position.x + 0.5f) * box_.width(),
 		         box_.top + (vertex.position.y + 0.5f) * box_.height()},
 		        vertex.coverage};
 	}
 
-	/// @brief Adds a convex polygon to a band, as a fan of quads (the last one's two last corners the same when the
+	/// Adds a convex polygon to a band, as a fan of quads (the last one's two last corners the same when the
 	/// fan has an odd number of triangles); one with no area (a sliver at a cut) adds nothing.
 	/// @param piece The polygon, in box units.
 	/// @param band Its band.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Bitmap: decoding SVG icons (vector/Svg.hpp), and PNG and JPEG with stb_image (compiled here, PNG and JPEG
+/// Bitmap: decoding SVG icons (vector/Svg.hpp), and PNG and JPEG with stb_image (compiled here, PNG and JPEG
 /// only, no file access of its own), within limits checked before any pixel is decoded.
 
 #include "affresco/render/Bitmap.hpp"
@@ -10,11 +10,11 @@
 
 namespace {
 
-/// @brief The most stb_image may grow a buffer to on this thread, set from the image's header before it decodes.
+/// The most stb_image may grow a buffer to on this thread, set from the image's header before it decodes.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): stb_image's allocator macros take no context
 thread_local std::size_t growthLimit = 0;
 
-/// @brief stb_image's realloc, refused beyond growthLimit: what a PNG inflates to is otherwise bounded only by 4 GiB,
+/// stb_image's realloc, refused beyond growthLimit: what a PNG inflates to is otherwise bounded only by 4 GiB,
 /// whatever its header says, so a small file could make it allocate gigabytes.
 /// @param pointer The buffer.
 /// @param bytes Its new size.
@@ -64,14 +64,14 @@ namespace affresco {
 
 namespace {
 
-/// @brief Frees what stb_image decoded, for std::unique_ptr.
+/// Frees what stb_image decoded, for std::unique_ptr.
 struct StbDeleter {
-	/// @brief Frees it.
+	/// Frees it.
 	/// @param pixels What stbi_load_from_memory returned.
 	void operator()(stbi_uc* pixels) const noexcept { stbi_image_free(pixels); }
 };
 
-/// @brief Checks a size against the limits.
+/// Checks a size against the limits.
 /// @param width The width.
 /// @param height The height.
 /// @param limits The limits.
@@ -84,7 +84,7 @@ const char* sizeProblem(int width, int height, const Bitmap::Limits& limits) noe
 	return nullptr;
 }
 
-/// @brief Premultiplies pixels by their alpha, rounding to the nearest value, as the renderer filters them.
+/// Premultiplies pixels by their alpha, rounding to the nearest value, as the renderer filters them.
 /// @param rgba Red, green, blue and alpha per pixel.
 /// @return The premultiplied pixels.
 std::vector<std::uint8_t> premultiplied(std::span<const std::uint8_t> rgba) {
@@ -98,7 +98,7 @@ std::vector<std::uint8_t> premultiplied(std::span<const std::uint8_t> rgba) {
 	return pixels;
 }
 
-/// @brief Tells whether a PNG's first IDAT chunk is empty. stb_image copies such a chunk from a null buffer (undefined
+/// Tells whether a PNG's first IDAT chunk is empty. stb_image copies such a chunk from a null buffer (undefined
 /// behaviour found by fuzzing), so it is refused before decoding. Other data, and a broken chunk list, are left to
 /// stb_image.
 /// @param bytes The image file's bytes.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Installing a package (PackageInstall.cpp, Screen::proposePackage(), Repository::resolveLeftOut()): the
+/// Installing a package (PackageInstall.cpp, Screen::proposePackage(), Repository::resolveLeftOut()): the
 /// summary the person reviews, a proposal only the person accepts, what doesn't merge left out for the person to
 /// choose, and what refuses one.
 
@@ -22,7 +22,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -30,7 +30,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
+/// A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 std::filesystem::path freshFolder(const std::string& name) {
@@ -41,7 +41,7 @@ std::filesystem::path freshFolder(const std::string& name) {
 	return std::filesystem::canonical(root);
 }
 
-/// @brief Writes an app "notes" whose screen holds a program of two definitions: generated test data only.
+/// Writes an app "notes" whose screen holds a program of two definitions: generated test data only.
 /// @param folder Its folder.
 /// @param id Its id.
 /// @return The folder.
@@ -55,7 +55,7 @@ std::filesystem::path writeApp(const std::filesystem::path& folder, const std::s
 	return folder;
 }
 
-/// @brief Commits a change by an author.
+/// Commits a change by an author.
 /// @param screen The screen.
 /// @param author Its author.
 /// @param patch Its operations.
@@ -64,7 +64,7 @@ void commitBy(affresco::Screen& screen, const std::string& author, const json& p
 	REQUIRE_MESSAGE(!error, error.value_or(""));
 }
 
-/// @brief The package of a version of "notes": its count changed, a definition added and a state key it brings.
+/// The package of a version of "notes": its count changed, a definition added and a state key it brings.
 /// @param root Where the sharer's app and data are made.
 /// @param kind Its kind.
 /// @return The package's file.
@@ -83,7 +83,7 @@ std::string sharedVersion(const std::filesystem::path& root, format::PackageKind
 	return format::packageJson(screen.exportPackage(options)).dump();
 }
 
-/// @brief The person's copy of "notes".
+/// The person's copy of "notes".
 /// @param root Where it is made.
 /// @param id Its app's id.
 /// @return The screen, with its history in its own data folder.
@@ -92,7 +92,7 @@ affresco::Screen receiver(const std::filesystem::path& root, const std::string& 
 	                                 affresco::Screen::History::OnDisk);
 }
 
-/// @brief A definition of the screen's program.
+/// A definition of the screen's program.
 /// @param screen The screen.
 /// @param name Its name in app.lisp.
 /// @return Its text, or null.
@@ -101,7 +101,7 @@ json definition(affresco::Screen& screen, const std::string& name) {
 	return program.contains(name) ? program[name] : json();
 }
 
-/// @brief Why the trusted publishers' file is refused.
+/// Why the trusted publishers' file is refused.
 /// @param text Its text.
 /// @return The error, or "" if it is read.
 std::string trustRefusal(const std::string& text) {
@@ -113,7 +113,7 @@ std::string trustRefusal(const std::string& text) {
 	}
 }
 
-/// @brief Proposes a package and requires that it was.
+/// Proposes a package and requires that it was.
 /// @param screen The screen.
 /// @param text The package's file.
 /// @return The proposal.
@@ -124,7 +124,7 @@ affresco::ProposalInfo proposed(affresco::Screen& screen, const std::string& tex
 	return screen.versions().proposals().back();
 }
 
-/// @brief Accepts a proposal as the person.
+/// Accepts a proposal as the person.
 /// @param screen The screen.
 /// @param proposal Its id.
 void acceptAsPerson(affresco::Screen& screen, int proposal) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Pictures with round corners: how a recorder draws an image only inside a rounded shape.
+/// Pictures with round corners: how a recorder draws an image only inside a rounded shape.
 
 #include "paint/PaintRecorder.hpp"
 #include "paint/RetainedGeometry.hpp"
@@ -22,14 +22,14 @@ using affresco::detail::Vertex;
 
 namespace {
 
-/// @brief A 2 by 2 white image.
+/// A 2 by 2 white image.
 /// @return The image.
 std::shared_ptr<const Bitmap> whiteImage() {
 	const std::vector<std::uint8_t> pixels(16, 255);
 	return Bitmap::fromPixels(2, 2, pixels, {});
 }
 
-/// @brief The rectangle the vertices of a record cover.
+/// The rectangle the vertices of a record cover.
 /// @param record The record.
 /// @return Their bounds (empty if none).
 Rect extentOf(const PaintRecord& record) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The workloads that dependency tracking is judged on (tests/perf/PROFILE.md): what an update, a revision and
+/// The workloads that dependency tracking is judged on (tests/perf/PROFILE.md): what an update, a revision and
 /// an idle second cost when a change touches little of a large screen. Each one sets its screen up on its first run, so
 /// selecting one workload loads only its own screen, and each step leaves the screen as it found it, or the next run's
 /// prepare puts it back, unmeasured.
@@ -23,13 +23,13 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief The card counts the Kanban workloads fill the template to, as "update/<cards>" does.
+/// The card counts the Kanban workloads fill the template to, as "update/<cards>" does.
 constexpr std::array<int, 3> cardCounts = {14, 100, 400};
 
-/// @brief A screen that a workload loads on its first run, shared by its prepare, step and report.
+/// A screen that a workload loads on its first run, shared by its prepare, step and report.
 using LazyScreen = std::shared_ptr<std::optional<LoadedScreen>>;
 
-/// @brief Loads the screen if this is the first run.
+/// Loads the screen if this is the first run.
 /// @param screen Where it is kept.
 /// @param load Loads it.
 /// @return The screen.
@@ -38,7 +38,7 @@ const LoadedScreen& loadOnce(std::optional<LoadedScreen>& screen, const std::fun
 	return *screen;
 }
 
-/// @brief Adds a node to a document as an overlay of its own, where a workload can read or change it. An overlay, not a
+/// Adds a node to a document as an overlay of its own, where a workload can read or change it. An overlay, not a
 /// child of the root: a template written as a program builds its root, and a document may not write it differently.
 /// @param document The document.
 /// @param name The overlay's name, new to the document.
@@ -50,7 +50,7 @@ void addOverlay(json& document, const std::string& name, json node) {
 	overlays[name] = std::move(node);
 }
 
-/// @brief Runs an action with an event, then the updates it queued, and lays out if asked.
+/// Runs an action with an event, then the updates it queued, and lays out if asked.
 /// @param loaded The screen.
 /// @param action The action.
 /// @param event The event.
@@ -61,7 +61,7 @@ void runAndUpdate(const LoadedScreen& loaded, const char* action, const json& ev
 	if(layout) layOut(loaded.window);
 }
 
-/// @brief A workload whose step runs one action on a screen loaded on its first run, with an event that changes on
+/// A workload whose step runs one action on a screen loaded on its first run, with an event that changes on
 /// every run, so that the state really changes. Its result tells the screen's panels ("panels").
 /// @param name The workload's name.
 /// @param load Loads the screen.
@@ -86,7 +86,7 @@ Workload actionWorkload(std::string name, std::function<LoadedScreen()> load, co
 
 /* A state change one label reads, a record written, an animation's frame: on the Kanban template */
 
-/// @brief The Kanban template filled to a number of cards, with a label that reads a state key nothing else reads, and
+/// The Kanban template filled to a number of cards, with a label that reads a state key nothing else reads, and
 /// the actions the workloads below run: "benchRead" sets that key, "benchRecord" writes one card's title through the
 /// records' own "update" step, and "benchSpin" sets the angle of a panel that turns (as an animate step does each
 /// frame).
@@ -114,7 +114,7 @@ LoadedScreen loadProbedKanban(Context& context, int cards) {
 	return context.load(document, context.templateFolder("kanban"));
 }
 
-/// @brief "update/read/<cards>", "update/record/<cards>" and "update/animation/400".
+/// "update/read/<cards>", "update/record/<cards>" and "update/animation/400".
 /// @param context The context.
 /// @param workloads Gets them.
 void addKanbanWorkloads(Context& context, std::vector<Workload>& workloads) {
@@ -133,17 +133,17 @@ void addKanbanWorkloads(Context& context, std::vector<Workload>& workloads) {
 
 /* A screen of 50,000 panels shaped like an app */
 
-/// @brief The sections, groups and rows of "update/app-50000": 100 x 10 x 25 rows of 2 panels.
+/// The sections, groups and rows of "update/app-50000": 100 x 10 x 25 rows of 2 panels.
 constexpr int appSections = 100, appGroups = 10, appRows = 25;
 /// @var appGroups
-/// @brief The groups of each section.
+/// The groups of each section.
 /// @var appRows
-/// @brief The rows of each group.
+/// The rows of each group.
 
-/// @brief The state keys its labels read, spread over the sections, each read by one label.
+/// The state keys its labels read, spread over the sections, each read by one label.
 constexpr int appPlaces = 400;
 
-/// @brief One section of the app-shaped screen: a label of its computed value, its share of the state places' labels,
+/// One section of the app-shaped screen: a label of its computed value, its share of the state places' labels,
 /// and its groups, each a use of the "group" component with its title and rows.
 /// @param section Its number.
 /// @return The node.
@@ -161,7 +161,7 @@ json appSection(int section) {
 	return {{"type", "column"}, {"id", std::format("section{}", section)}, {"children", std::move(children)}};
 }
 
-/// @brief "update/app-50000"'s screen: 100 sections, each 10 groups of 25 keyed rows of 2 panels; 400 state places
+/// "update/app-50000"'s screen: 100 sections, each 10 groups of 25 keyed rows of 2 panels; 400 state places
 /// read by labels spread over the sections; one computed value per section; each group a component with two
 /// parameters. Its "touch" action changes one row's value.
 /// @return The document.
@@ -198,7 +198,7 @@ json appShapedScreen() {
 	return document;
 }
 
-/// @brief "update/app-50000" and "update/app-50000-without-layout": one row's value changed on appShapedScreen().
+/// "update/app-50000" and "update/app-50000-without-layout": one row's value changed on appShapedScreen().
 /// @param context The context.
 /// @param workloads Gets them.
 void addAppWorkloads(Context& context, std::vector<Workload>& workloads) {
@@ -222,14 +222,14 @@ void addAppWorkloads(Context& context, std::vector<Workload>& workloads) {
 
 /* A list of 25,000 rows edited: a push, an insert and a removal at the front, a reverse */
 
-/// @brief One edit of a list and the steps that take it back.
+/// One edit of a list and the steps that take it back.
 struct ListEdit {
 	const char* name = "";     ///< The workload's name, after "update/list-".
 	const char* edit = "";     ///< The steps that edit the list (a JSON list).
 	const char* takeBack = ""; ///< The steps that take the edit back (a JSON list).
 };
 
-/// @brief The edits, each on fiftyThousandPanels()'s 25,000 items.
+/// The edits, each on fiftyThousandPanels()'s 25,000 items.
 constexpr std::array<ListEdit, 4> listEdits = {{
     {"append-25000", R"([{"push": "state.items", "value": {"id": -1, "v": -1}}])",
 	 R"([{"remove": "state.items", "at": "{{length(state.items) - 1}}"}])"},
@@ -242,13 +242,13 @@ constexpr std::array<ListEdit, 4> listEdits = {{
 	 R"([{"set": "state.items", "to": "{{reverse(state.items)}}"}])"},
 }};
 
-/// @brief The screen the list workloads share, and the edit applied and not taken back yet, if any.
+/// The screen the list workloads share, and the edit applied and not taken back yet, if any.
 struct ListScreen {
 	std::optional<LoadedScreen> loaded{}; ///< Loaded on the first run of any of them.
 	std::string pending{};                ///< The action that takes the last edit back; empty if none is pending.
 };
 
-/// @brief Takes back the edit applied last, if any, and lays out, unmeasured.
+/// Takes back the edit applied last, if any, and lays out, unmeasured.
 /// @param screen The screen.
 void takeBackPending(ListScreen& screen) {
 	if(screen.pending.empty() || !screen.loaded) return;
@@ -256,7 +256,7 @@ void takeBackPending(ListScreen& screen) {
 	screen.pending.clear();
 }
 
-/// @brief "update/list-<edit>" and "update/list-<edit>-without-layout" for each edit of listEdits, on one shared
+/// "update/list-<edit>" and "update/list-<edit>-without-layout" for each edit of listEdits, on one shared
 /// screen: each run's prepare takes the last edit back, and so does each workload's report, after its runs.
 /// @param context The context.
 /// @param workloads Gets them.
@@ -296,10 +296,10 @@ void addListWorkloads(Context& context, std::vector<Workload>& workloads) {
 
 /* Computed values, parameters, a program's rows */
 
-/// @brief The size of the computed list and of the parameters' uses.
+/// The size of the computed list and of the parameters' uses.
 constexpr int itemCount = 400;
 
-/// @brief "update/computed-unrelated/400"'s screen: a computed list of 400 items, shown and named by a watch, and a
+/// "update/computed-unrelated/400"'s screen: a computed list of 400 items, shown and named by a watch, and a
 /// state key that neither reads, which its "other" action sets.
 /// @return The document.
 json computedScreen() {
@@ -320,7 +320,7 @@ json computedScreen() {
 	return document;
 }
 
-/// @brief "update/parameter/400"'s screen: 400 uses of one component, each with a parameter read from a state key of
+/// "update/parameter/400"'s screen: 400 uses of one component, each with a parameter read from a state key of
 /// its own; its "change" action sets one key.
 /// @return The document.
 json parameterScreen() {
@@ -339,7 +339,7 @@ json parameterScreen() {
 	return document;
 }
 
-/// @brief "update/lisp-row/25000"'s screen: fiftyThousandPanels() written as a program, each label's text a function
+/// "update/lisp-row/25000"'s screen: fiftyThousandPanels() written as a program, each label's text a function
 /// of its row's item. The items are written in the program too: a program's state is its own.
 /// @return The document, as the program's source builds it.
 json lispRows() {
@@ -358,7 +358,7 @@ json lispRows() {
 	return lisp::sourceDocument(text, "bench.lisp");
 }
 
-/// @brief "update/computed-unrelated/400", "update/parameter/400" and "update/lisp-row/25000".
+/// "update/computed-unrelated/400", "update/parameter/400" and "update/lisp-row/25000".
 /// @param context The context.
 /// @param workloads Gets them.
 void addValueWorkloads(Context& context, std::vector<Workload>& workloads) {
@@ -377,7 +377,7 @@ void addValueWorkloads(Context& context, std::vector<Workload>& workloads) {
 
 /* Revisions */
 
-/// @brief A workload that applies a revision, from the run's number, to the Kanban template filled to some cards, then
+/// A workload that applies a revision, from the run's number, to the Kanban template filled to some cards, then
 /// lays out. Its history grows from run to run, as "scaling/revision" lets it.
 /// @param context The context.
 /// @param name The workload's name.

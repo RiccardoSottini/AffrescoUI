@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen's channels: the ones its file declares ("channels"), and the peers it connects or listens
+/// affresco::Screen's channels: the ones its file declares ("channels"), and the peers it connects or listens
 /// for.
 
 #include "ScreenImpl.hpp"
@@ -15,14 +15,14 @@ namespace affresco {
 
 namespace {
 
-/// @brief Whether a "channels" address is a remote peer's (net::connectPeer()) rather than a local socket's.
+/// Whether a "channels" address is a remote peer's (net::connectPeer()) rather than a local socket's.
 /// @param address The address.
 /// @return Whether it starts with ws:// or wss://.
 bool isPeerAddress(std::string_view address) noexcept {
 	return address.starts_with("ws://") || address.starts_with("wss://");
 }
 
-/// @brief Why a confined channel's socket is refused: not a relative path inside the folder (format::insideApp()), or
+/// Why a confined channel's socket is refused: not a relative path inside the folder (format::insideApp()), or
 /// one that leads out of it once links are followed.
 /// @param folder The socket directory.
 /// @param address The channel's "socket".

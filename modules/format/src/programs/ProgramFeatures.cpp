@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Programs: what a feature's code may reach as it runs, the second line after composition's
+/// format::Programs: what a feature's code may reach as it runs, the second line after composition's
 /// (FeaturePrograms.hpp), and the actions the app hands it.
 
 #include "Programs.hpp"
@@ -18,18 +18,18 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The prefix of the author a feature's definitions run as.
+/// The prefix of the author a feature's definitions run as.
 constexpr std::string_view featurePrefix = "feature:";
 
-/// @brief The steps a feature's code may run that reach nothing but what it is given: the others write its state, or
+/// The steps a feature's code may run that reach nothing but what it is given: the others write its state, or
 /// run its own commands and the actions the app hands it.
 constexpr auto featureFlow = std::to_array<std::string_view>(
     {"if", "forEach", "while", "stop", "note", "log", "copy", "after", "debounce"});
 
-/// @brief The steps that write state, whose path must be written out under `state.<feature>`.
+/// The steps that write state, whose path must be written out under `state.<feature>`.
 constexpr auto featureWrites = std::to_array<std::string_view>({"set", "toggle", "push", "remove", "increment"});
 
-/// @brief Tells whether a list of names holds one.
+/// Tells whether a list of names holds one.
 /// @param names The names.
 /// @param name The name.
 /// @return Whether it does.
@@ -37,7 +37,7 @@ template <std::size_t Size> bool among(const std::array<std::string_view, Size>&
 	return std::ranges::find(names, name) != names.end();
 }
 
-/// @brief Tells whether a path is written out, and is the feature's state or under it.
+/// Tells whether a path is written out, and is the feature's state or under it.
 /// @param value The step's path.
 /// @param feature The feature.
 /// @return Whether it is.
@@ -49,7 +49,7 @@ bool ownState(const json& value, const std::string& feature) {
 	return path.size() == root.size() || path[root.size()] == '.' || path[root.size()] == '[';
 }
 
-/// @brief Tells whether a name is written out and starts with a prefix.
+/// Tells whether a name is written out and starts with a prefix.
 /// @param value The step's name.
 /// @param prefix The prefix.
 /// @return Whether it does.
@@ -59,7 +59,7 @@ bool namedUnder(const json& value, const std::string& prefix) {
 	return !name.contains("{{") && name.size() > prefix.size() && name.starts_with(prefix);
 }
 
-/// @brief The definition a step's place names, as Programs::runStepPrimitive() writes it ("lisp <definition>.<step>").
+/// The definition a step's place names, as Programs::runStepPrimitive() writes it ("lisp <definition>.<step>").
 /// @param where The place.
 /// @return The definition; the place itself when it names none.
 std::string definitionAt(const std::string& where) {

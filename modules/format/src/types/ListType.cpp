@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "list", "tree" and "table" node types: virtualised ListView, TreeView and TableView rows from state, the
+/// The "list", "tree" and "table" node types: virtualised ListView, TreeView and TableView rows from state, the
 /// selection as their value, their open, expand, sort and resize events, and their part in drag and drop.
 
 #include "ListItems.hpp"
@@ -24,14 +24,14 @@ constexpr std::size_t maxColumns = 256;     ///< The most columns a table has.
 constexpr double maxColumnWidth = 10'000.0; ///< The widest a column is, in pixels.
 constexpr double maxStickyRows = 16.0;      ///< The most folders a tree pins at its top.
 
-/// @brief Which of the three types a set of properties is for.
+/// Which of the three types a set of properties is for.
 enum class ListKind : std::uint8_t {
 	List,  ///< "list"
 	Tree,  ///< "tree"
 	Table, ///< "table"
 };
 
-/// @brief Reads "selection": "none", "single" or "multiple".
+/// Reads "selection": "none", "single" or "multiple".
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @return The mode.
@@ -43,7 +43,7 @@ SelectionMode readSelectionMode(const json& value, const std::string& path) {
 	fail(path, R"(expected "none", "single" or "multiple")");
 }
 
-/// @brief Reads a table's "columns": texts (the id, also the title), or { id, title, width }.
+/// Reads a table's "columns": texts (the id, also the title), or { id, title, width }.
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @return The columns.
@@ -69,7 +69,7 @@ std::vector<TableColumn> readColumns(const json& value, const std::string& path)
 	return columns;
 }
 
-/// @brief Reads a table's "sort": { column, descending }, or null for the items' order.
+/// Reads a table's "sort": { column, descending }, or null for the items' order.
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @return The order.
@@ -79,7 +79,7 @@ TableSort readSort(const json& value, const std::string& path) {
 	return {text(value["column"]), value.contains("descending") && boolean(value["descending"], path + ".descending")};
 }
 
-/// @brief Sets a list's items, unless they are the ones it shows already.
+/// Sets a list's items, unless they are the ones it shows already.
 /// @param list The list.
 /// @param values The node's properties.
 /// @param tree Whether the items nest ("children").
@@ -96,7 +96,7 @@ void applyItems(ListView& list, const json& values, bool tree, const std::string
 	list.setModel(std::make_shared<SourcedItems>(readItems(given, tree, path + ".items"), given));
 }
 
-/// @brief Sets what only trees and tables have: a tree's open folders, sticky rows and guides, a table's columns and
+/// Sets what only trees and tables have: a tree's open folders, sticky rows and guides, a table's columns and
 /// order.
 /// @param list The list.
 /// @param values The node's properties.
@@ -115,7 +115,7 @@ void applyTreeOrTable(ListView& list, const json& values, const std::string& pat
 	}
 }
 
-/// @brief Sets a list's, a tree's or a table's items, selection mode, row height, font and colours, and what only
+/// Sets a list's, a tree's or a table's items, selection mode, row height, font and colours, and what only
 /// trees and tables have (applyTreeOrTable()).
 /// @param panel The panel, a ListView.
 /// @param values Its items, selection, rowHeight, font, colours and the rest, if given.
@@ -137,7 +137,7 @@ void applyList(Panel& panel, const json& values, const PropertyReader& reader, c
 	                colorOr("selectedBackground", colors::accent), colorOr("accentColor", colors::accent));
 }
 
-/// @brief Shows the selection: the bound value, else "value"; an id, or a list of ids.
+/// Shows the selection: the bound value, else "value"; an id, or a list of ids.
 /// Its last text is not used.
 /// @param panel The panel, a ListView.
 /// @param bound The bound state value, or nullptr.
@@ -154,7 +154,7 @@ void showSelection(Panel& panel, const json* bound, const json& properties, std:
 	list->setSelection(std::move(ids));
 }
 
-/// @brief Reports the selection the user made: an id (null for none), or with "multiple" a list of ids.
+/// Reports the selection the user made: an id (null for none), or with "multiple" a list of ids.
 /// @param panel The panel, a ListView.
 /// @param changed Gets the selection.
 /// @return The connection.
@@ -167,14 +167,14 @@ Connection listenToSelection(Panel& panel, std::function<void(const json&)> chan
 	});
 }
 
-/// @brief Disconnects listenToSelection().
+/// Disconnects listenToSelection().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToSelection(Panel& panel, Connection connection) {
 	if(auto* list = dynamic_cast<ListView*>(&panel)) list->onSelectionChanged.disconnect(connection);
 }
 
-/// @brief Runs "onOpen" for Enter or a double click, a tree's "onExpand", and a table's "onSort" and
+/// Runs "onOpen" for Enter or a double click, a tree's "onExpand", and a table's "onSort" and
 /// "onColumnResize".
 /// @param panel The panel, a ListView.
 /// @param sink Runs a handler.
@@ -200,7 +200,7 @@ EventConnections listenToListEvents(Panel& panel, EventSink sink) {
 	return {open, expand, sort, resize};
 }
 
-/// @brief Disconnects listenToListEvents().
+/// Disconnects listenToListEvents().
 /// @param panel The panel.
 /// @param connections The connections.
 void stopListeningToListEvents(Panel& panel, const EventConnections& connections) {
@@ -214,7 +214,7 @@ void stopListeningToListEvents(Panel& panel, const EventConnections& connections
 	}
 }
 
-/// @brief The data of rows dragged out of a list: the selection when the pressed row is in it, else that row.
+/// The data of rows dragged out of a list: the selection when the pressed row is in it, else that row.
 /// @param panel The panel, a ListView.
 /// @param press Where the drag started.
 /// @return {"id", "ids"}, or null off the rows.
@@ -227,7 +227,7 @@ json dragData(const Panel& panel, Vec2 press) {
 	return {{"id", id}, {"ids", list->isSelected(id) ? json(list->selection()) : json::array({id})}};
 }
 
-/// @brief Shows where rows dragged over a list would land.
+/// Shows where rows dragged over a list would land.
 /// @param panel The panel, a ListView.
 /// @param position The pointer, or nullptr to hide the indicator.
 /// @return {"index", "id", "place"}: the row, its item's id (null past the last) and "before", "inside" or "after".
@@ -249,24 +249,24 @@ json dropAt(Panel& panel, const Vec2* position) {
 	        {"place", place}};
 }
 
-/// @brief Whether a panel is a tree.
+/// Whether a panel is a tree.
 /// @param panel The panel.
 /// @return true when it is.
 bool isTree(const Panel& panel) { return dynamic_cast<const TreeView*>(&panel) != nullptr; }
 
-/// @brief Whether a panel is a table.
+/// Whether a panel is a table.
 /// @param panel The panel.
 /// @return true when it is.
 bool isTable(const Panel& panel) { return dynamic_cast<const TableView*>(&panel) != nullptr; }
 
-/// @brief Whether a panel is a list that is neither a tree nor a table.
+/// Whether a panel is a list that is neither a tree nor a table.
 /// @param panel The panel.
 /// @return true when it is.
 bool isPlainList(const Panel& panel) {
 	return dynamic_cast<const ListView*>(&panel) != nullptr && !isTree(panel) && !isTable(panel);
 }
 
-/// @brief The properties, hooks and events of lists, trees and tables.
+/// The properties, hooks and events of lists, trees and tables.
 /// @param kind Which: a tree adds "expanded", "stickyRows" and "guides", a table "columns" and "sort".
 /// @return The set.
 std::shared_ptr<PropertySet> listProperties(ListKind kind) {

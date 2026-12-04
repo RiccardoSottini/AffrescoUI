@@ -1,5 +1,5 @@
 /// @file
-/// @brief The network module's sockets are the host's only: close-on-exec, so no program the host starts (a browser
+/// The network module's sockets are the host's only: close-on-exec, so no program the host starts (a browser
 /// opened for a sign-in, a shell) holds a connection or a listener.
 
 #include "Tcp.hpp" // modules/net/src
@@ -15,7 +15,7 @@
 
 namespace {
 
-/// @brief How many of this process's first descriptors are open and would pass to a program it starts.
+/// How many of this process's first descriptors are open and would pass to a program it starts.
 /// @return The count.
 int inheritable() {
 	int count = 0;

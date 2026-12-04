@@ -1,5 +1,5 @@
 /// @file
-/// @brief The pick steps: "pick", which lets the person point at an element and gives back the engine's record of
+/// The pick steps: "pick", which lets the person point at an element and gives back the engine's record of
 /// it; and "unpick", which forgets records. A record says where something is written, never what the app's data is.
 
 #include "Engine.hpp"
@@ -13,7 +13,7 @@ namespace {
 
 constexpr std::size_t maxHint = 200; ///< The longest hint, in bytes (untrusted input).
 
-/// @brief The options of a pick: the panels a node built, captioned with their type, id and definition.
+/// The options of a pick: the panels a node built, captioned with their type, id and definition.
 /// @param engine The runtime; outlives the pick (Runtime's destructor cancels it).
 /// @param hint The words shown at the top.
 /// @return The options.
@@ -25,7 +25,7 @@ PickOptions pickOptions(Engine& engine, std::string hint) {
 	return options;
 }
 
-/// @brief What a pick does once the person picked a panel: makes the record, keeps it, writes it "into" a state path.
+/// What a pick does once the person picked a panel: makes the record, keeps it, writes it "into" a state path.
 /// @param engine The runtime.
 /// @param panel The panel picked.
 /// @param into The state path, or std::nullopt.
@@ -47,7 +47,7 @@ json keepPick(Engine& engine, const Panel& panel, const std::optional<json::json
 	return kept;
 }
 
-/// @brief "pick": after the person's own press, the window lets them point at a panel (Window::pick()). A pick keeps
+/// "pick": after the person's own press, the window lets them point at a panel (Window::pick()). A pick keeps
 /// the engine's record (Picks), writes it "into" a state path and runs "onDone" with `result`; a cancel runs
 /// "onCancel". Without a window (a check, a preview) nothing happens.
 /// @param s The step.
@@ -92,7 +92,7 @@ bool pick(const Running& s) {
 	return true;
 }
 
-/// @brief "unpick": forgets the records it names (an id, or a list of them); an unknown id is ignored.
+/// "unpick": forgets the records it names (an id, or a list of them); an unknown id is ignored.
 /// @param s The step.
 /// @return true.
 bool unpick(const Running& s) {
@@ -106,7 +106,7 @@ bool unpick(const Running& s) {
 	return true;
 }
 
-/// @brief Runs a pick step.
+/// Runs a pick step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runPickStep(const Running& s) {

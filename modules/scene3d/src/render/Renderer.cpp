@@ -1,5 +1,5 @@
 /// @file
-/// @brief The PBR forward renderer (Renderer.hpp): the scene, the id pass and the shadow map. The grid, the outline
+/// The PBR forward renderer (Renderer.hpp): the scene, the id pass and the shadow map. The grid, the outline
 /// and the lines are in RendererOverlays.cpp.
 
 #include "RendererInternal.hpp"
@@ -29,14 +29,14 @@ constexpr std::size_t maxLights = 8;         ///< Lights the PBR program takes.
 constexpr std::size_t maxGraphPrograms = 64; ///< Material graph programs kept.
 constexpr int shadowSize = 2048;             ///< The shadow map's side, in pixels.
 
-/// @brief A light in world space.
+/// A light in world space.
 struct SceneLight {
 	Light light;    ///< What it is.
 	Vec3 position;  ///< Where.
 	Vec3 direction; ///< Where it points (directional and spot).
 };
 
-/// @brief The scene's visible lights, at most maxLights; a soft directional light if it has none or the view asks
+/// The scene's visible lights, at most maxLights; a soft directional light if it has none or the view asks
 /// for a studio light (ViewportSettings::studio).
 /// @param view The frame. @return The lights.
 std::vector<SceneLight> lightsOf(const FrameView& view) {
@@ -56,14 +56,14 @@ std::vector<SceneLight> lightsOf(const FrameView& view) {
 	return lights;
 }
 
-/// @brief The determinant of a matrix's upper 3x3: negative when it mirrors. @param m It. @return The determinant.
+/// The determinant of a matrix's upper 3x3: negative when it mirrors. @param m It. @return The determinant.
 float determinant3(const Mat4& m) noexcept {
 	return m.at(0, 0) * (m.at(1, 1) * m.at(2, 2) - m.at(1, 2) * m.at(2, 1)) -
 	       m.at(0, 1) * (m.at(1, 0) * m.at(2, 2) - m.at(1, 2) * m.at(2, 0)) +
 	       m.at(0, 2) * (m.at(1, 0) * m.at(2, 1) - m.at(1, 1) * m.at(2, 0));
 }
 
-/// @brief The matrix from world space to a light's clip space for its shadow map.
+/// The matrix from world space to a light's clip space for its shadow map.
 /// @param light The light (directional or spot). @param bounds What it must cover. @return The matrix.
 Mat4 shadowMatrixFor(const SceneLight& light, const Aabb& bounds) noexcept {
 	const Vec3 center = bounds.center();
@@ -79,7 +79,7 @@ Mat4 shadowMatrixFor(const SceneLight& light, const Aabb& bounds) noexcept {
 	       Mat4::lookAt(light.position, light.position + light.direction, Vec3{0.0f, 1.0f, 0.0f});
 }
 
-/// @brief Binds a texture to a unit if the store has it. @param unit 1..4. @param id Its id.
+/// Binds a texture to a unit if the store has it. @param unit 1..4. @param id Its id.
 /// @param resources The uploads. @param assets The store. @param frame This frame. @return Whether it was bound.
 bool bindMap(int unit, const std::string& id, GpuResources& resources, const Assets& assets, std::uint64_t frame) {
 	const unsigned texture = resources.texture(id, assets, frame);
@@ -89,7 +89,7 @@ bool bindMap(int unit, const std::string& id, GpuResources& resources, const Ass
 	return true;
 }
 
-/// @brief Sets culling and winding for a mesh. @param item It.
+/// Sets culling and winding for a mesh. @param item It.
 void setFaces(const DrawItem& item) noexcept {
 	if(item.material != nullptr && item.material->doubleSided) glDisable(GL_CULL_FACE);
 	else {
@@ -99,7 +99,7 @@ void setFaces(const DrawItem& item) noexcept {
 	glFrontFace(determinant3(item.world) < 0.0f ? GL_CW : GL_CCW);
 }
 
-/// @brief Reads the frame's scene, at the settings' time, and its materials' graphs.
+/// Reads the frame's scene, at the settings' time, and its materials' graphs.
 /// @param view The frame, whose settings are read. @param params The frame's parameters (its animations).
 /// @param scene The scene's JSON, which the graphs point into.
 void readScene(FrameView& view, const json& params, const json& scene) {
@@ -112,7 +112,7 @@ void readScene(FrameView& view, const json& params, const json& scene) {
 			view.graphs.emplace(material["id"].get<std::string>(), &material["graph"]);
 }
 
-/// @brief Makes a draw item of every visible mesh node with a mesh in the store, in scene order, and their bounds.
+/// Makes a draw item of every visible mesh node with a mesh in the store, in scene order, and their bounds.
 /// @param view The frame, with its scene, worlds and eye. @param assets The store.
 void collectItems(FrameView& view, const Assets& assets) {
 	std::set<std::string, std::less<>> selected(view.settings.selection.begin(), view.settings.selection.end());
@@ -136,7 +136,7 @@ void collectItems(FrameView& view, const Assets& assets) {
 	}
 }
 
-/// @brief Culls the items to the camera's frustum and orders the rest: the opaque in scene order, then the blended
+/// Culls the items to the camera's frustum and orders the rest: the opaque in scene order, then the blended
 /// far first, so that they blend over what is behind them.
 /// @param view The frame, with its items and view-projection.
 void orderInView(FrameView& view) {

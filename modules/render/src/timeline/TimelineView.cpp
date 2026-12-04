@@ -1,5 +1,5 @@
 /// @file
-/// @brief TimelineView: its model and look, the rows (the tracks open groups show, and those in view), the hit tests
+/// TimelineView: its model and look, the rows (the tracks open groups show, and those in view), the hit tests
 /// and snapping's targets, and what it says to a screen reader. The arithmetic is in TimelineMath.cpp, the input in
 /// TimelineInput.cpp and the drawing in TimelinePaint.cpp.
 
@@ -30,14 +30,14 @@ using timeline::timeOf;
 
 namespace {
 
-/// @brief A time kept to what a document can give: from 0 to the longest a timeline is, a NaN as 0.
+/// A time kept to what a document can give: from 0 to the longest a timeline is, a NaN as 0.
 /// @param time In seconds.
 /// @return The time.
 double tameTime(double time) noexcept {
 	return std::isnan(time) ? 0.0 : std::clamp(time, 0.0, TimelineView::maximumDuration);
 }
 
-/// @brief Keeps every keyframe, clip and marker time tame (tameTime()), since a host's model may hold NaNs or
+/// Keeps every keyframe, clip and marker time tame (tameTime()), since a host's model may hold NaNs or
 /// infinities that sorting, snapping and hit tests can't order. A document's times already are (the format checks them).
 /// @param model The model.
 void tameTimes(TimelineModel& model) noexcept {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief What composition reads and rewrites of a document's values (CompositionValues.hpp).
+/// What composition reads and rewrites of a document's values (CompositionValues.hpp).
 
 #include "CompositionValues.hpp"
 
@@ -15,14 +15,14 @@ namespace affresco::format::composing {
 
 namespace {
 
-/// @brief Tells whether a character can be part of a name in an expression, so a match next to it is no whole name.
+/// Tells whether a character can be part of a name in an expression, so a match next to it is no whole name.
 /// @param c The character.
 /// @return true for a letter, a digit, '_' or '.'.
 bool nameCharacter(char c) {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.';
 }
 
-/// @brief Replaces every whole `app.<name>` in a text, building the result in one pass.
+/// Replaces every whole `app.<name>` in a text, building the result in one pass.
 /// @param text The text.
 /// @param name The export's name ("editor.text").
 /// @param expression What it stands for.
@@ -52,7 +52,7 @@ std::optional<std::string> replaceName(std::string text, const std::string& name
 	return result;
 }
 
-/// @brief Tells whether a text can be written out as JSON: it is UTF-8 (json::dump() refuses it otherwise).
+/// Tells whether a text can be written out as JSON: it is UTF-8 (json::dump() refuses it otherwise).
 /// @param text The text.
 /// @return true if it can.
 bool writable(const std::string& text) {
@@ -65,7 +65,7 @@ bool writable(const std::string& text) {
 	}
 }
 
-/// @brief Tells whether every text of a value, its keys too, can be written out as JSON.
+/// Tells whether every text of a value, its keys too, can be written out as JSON.
 /// @param value The value.
 /// @return true if they can.
 bool textsWritable(const json& value) {
@@ -78,7 +78,7 @@ bool textsWritable(const json& value) {
 	return !value.is_array() || std::ranges::all_of(value, textsWritable);
 }
 
-/// @brief Tells whether a value holds only what JSON writes out and reads back as it is (no binary, nothing
+/// Tells whether a value holds only what JSON writes out and reads back as it is (no binary, nothing
 /// discarded), so that sameWritten() compares it.
 /// @param value The value.
 /// @return true if it does.
@@ -87,7 +87,7 @@ bool comparable(const json& value) {
 	return !value.is_structured() || std::ranges::all_of(value, comparable);
 }
 
-/// @brief A scalar as JSON reads it back once written out: a number that isn't finite is null, an integer that isn't
+/// A scalar as JSON reads it back once written out: a number that isn't finite is null, an integer that isn't
 /// negative is unsigned.
 /// @param value The scalar.
 /// @return It so.
@@ -107,7 +107,7 @@ nlohmann::json readBack(const json& value) {
 
 bool sameWritten(const json& a, const json& b);
 
-/// @brief Tells whether two objects have the same members, each sameWritten(), whatever their order.
+/// Tells whether two objects have the same members, each sameWritten(), whatever their order.
 /// @param a One.
 /// @param b The other.
 /// @return true if they have.
@@ -120,7 +120,7 @@ bool sameMembers(const json& a, const json& b) {
 	});
 }
 
-/// @brief Tells whether two arrays have the same items, each sameWritten(), in order.
+/// Tells whether two arrays have the same items, each sameWritten(), in order.
 /// @param a One.
 /// @param b The other.
 /// @return true if they have.
@@ -131,7 +131,7 @@ bool sameItems(const json& a, const json& b) {
 	return true;
 }
 
-/// @brief Tells whether two values, each written out as JSON and read back, are equal: what sameValue() tells,
+/// Tells whether two values, each written out as JSON and read back, are equal: what sameValue() tells,
 /// without writing them out.
 /// @param a One.
 /// @param b The other.

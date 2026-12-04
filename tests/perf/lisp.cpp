@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "lisp" workloads (RFC 0005, "Performance"): what a program's function costs in an event and in a binding,
+/// The "lisp" workloads (RFC 0005, "Performance"): what a program's function costs in an event and in a binding,
 /// each beside the same thing written as steps or as an expression, a reload when a definition changes, making an
 /// interpreter, building the largest example's program, with and without recording where its nodes come from, and in
 /// full from its section with no earlier build ("lisp/build-largest-full", the cost a recording build is held to), and
@@ -23,10 +23,10 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief How many labels the bindings' screens have.
+/// How many labels the bindings' screens have.
 constexpr int labels = 100;
 
-/// @brief A program: what events and bindings run, and a screen of labels bound to a function.
+/// A program: what events and bindings run, and a screen of labels bound to a function.
 /// @return Its text.
 std::string programWithBindings() {
 	std::string text = R"lisp(
@@ -41,7 +41,7 @@ std::string programWithBindings() {
 	return text + "))\n";
 }
 
-/// @brief The same screen with its labels bound to an expression.
+/// The same screen with its labels bound to an expression.
 /// @return The document.
 json documentWithExpressions() {
 	json children = json::array();
@@ -55,7 +55,7 @@ json documentWithExpressions() {
 	        {"root", {{"type", "column"}, {"id", "list"}, {"children", std::move(children)}}}};
 }
 
-/// @brief A screen of labels bound to an `if-let`, which a binding writes as an expression, or to the same as a call
+/// A screen of labels bound to an `if-let`, which a binding writes as an expression, or to the same as a call
 /// of the program's function.
 /// @param function Whether the labels call the function.
 /// @return Its text.
@@ -72,7 +72,7 @@ std::string programWithLet(bool function) {
 	return text + "))\n";
 }
 
-/// @brief A program of many definitions, for a reload.
+/// A program of many definitions, for a reload.
 /// @return Its text.
 std::string programOfMany() {
 	std::string text;
@@ -84,10 +84,10 @@ std::string programOfMany() {
 	return text + "(defscreen main (panel#root))\n";
 }
 
-/// @brief How many interpreters "lisp/start" makes in a step.
+/// How many interpreters "lisp/start" makes in a step.
 constexpr int starts = 1000;
 
-/// @brief "lisp/start": making an interpreter, the language's own functions with it, as every build and every host
+/// "lisp/start": making an interpreter, the language's own functions with it, as every build and every host
 /// that runs a program does first.
 /// @param workloads Gets it.
 void addStartWorkload(std::vector<Workload>& workloads) {
@@ -101,12 +101,12 @@ void addStartWorkload(std::vector<Workload>& workloads) {
 	workloads.push_back(std::move(start));
 }
 
-/// @brief The examples written as programs, each opened by "lisp/open-<app>" (and "lisp/open-<app>-json" beside its
+/// The examples written as programs, each opened by "lisp/open-<app>" (and "lisp/open-<app>-json" beside its
 /// JSON version, where it has one).
 constexpr std::array openedApps{"arcadia", "calamaio", "code-editor", "flow",    "forge",  "haven",   "launcher",
                                 "modello", "orrery",   "sign-in",     "sinopia", "streak", "tempera", "tempo"};
 
-/// @brief "lisp/open-<app>" and "lisp/open-<app>-json": opening each example written as a program and as JSON, as a
+/// "lisp/open-<app>" and "lisp/open-<app>-json": opening each example written as a program and as JSON, as a
 /// scenario does each time (read, built, judged, its program loaded, the screen built into a window): what an app
 /// written as a program costs beside its JSON version, once the process has opened it before. An app with no json/
 /// folder (Calamaio) has the first only.
@@ -134,7 +134,7 @@ void addOpenWorkloads(Context& context, std::vector<Workload>& workloads) {
 		}
 }
 
-/// @brief "lisp/open-orrery-sorter" and "lisp/open-orrery-sorter-parts": opening the Lisp Orrery with Sinopia's slide
+/// "lisp/open-orrery-sorter" and "lisp/open-orrery-sorter-parts": opening the Lisp Orrery with Sinopia's slide
 /// sorter installed, as the sorter written as a program (its record holds `provides.program`, built when the screen
 /// is) and as the record of its JSON parts the app held before (master's), the rest of the document the same.
 /// @param context The context.
@@ -163,7 +163,7 @@ void addFeatureWorkloads(Context& context, std::vector<Workload>& workloads) {
 	}
 }
 
-/// @brief The example whose program is the largest, as the host loads it: its entry screen, with the program files it
+/// The example whose program is the largest, as the host loads it: its entry screen, with the program files it
 /// includes.
 /// @param context The context.
 /// @return Its folder (with "lisp" and "json" inside), or an empty path if no example is written as a program.
@@ -181,7 +181,7 @@ std::filesystem::path largestApp(const Context& context) {
 	return largest;
 }
 
-/// @brief The `program` section of the largest example written as a program (largestApp()).
+/// The `program` section of the largest example written as a program (largestApp()).
 /// @param context The context.
 /// @return The section, or an empty object.
 json largestProgram(const Context& context) {
@@ -191,7 +191,7 @@ json largestProgram(const Context& context) {
 	return screen.versions().sourceDocument()["program"];
 }
 
-/// @brief The ids of the panels in a window whose node is written in the document (Screen::source() finds it).
+/// The ids of the panels in a window whose node is written in the document (Screen::source() finds it).
 /// @param loaded The screen.
 /// @param panel Where to look.
 /// @param ids Gets them, each once.
@@ -209,7 +209,7 @@ void writtenIds(const LoadedScreen& loaded, const Panel& panel, std::vector<std:
 	for(const auto& child : panel.children()) writtenIds(loaded, *child, ids);
 }
 
-/// @brief "lisp/source-largest" and "lisp/source-largest-json": where each node of the largest example the window
+/// "lisp/source-largest" and "lisp/source-largest-json": where each node of the largest example the window
 /// shows is written (Screen::source()), what a pick reads to describe it, once the program's origins are kept (the
 /// first pick after a change builds them: "lisp/origins-largest"). One operation is one node.
 /// @param context The context.
@@ -233,7 +233,7 @@ void addSourceWorkloads(Context& context, std::vector<Workload>& workloads) {
 	}
 }
 
-/// @brief A program's section built in full, as a document's build does when it has no earlier build to start from:
+/// A program's section built in full, as a document's build does when it has no earlier build to start from:
 /// split into entries (lisp::programOf()), then built under a document build's limits, its texts' forms read from the
 /// process's kept forms.
 /// @param section The section.
@@ -246,7 +246,7 @@ json buildInFull(const json& section) {
 	return program.build(limits);
 }
 
-/// @brief "lisp/build-largest", "lisp/build-largest-full" and "lisp/origins-largest": building the largest example's
+/// "lisp/build-largest", "lisp/build-largest-full" and "lisp/origins-largest": building the largest example's
 /// program (builtProgram()), building it in full (buildInFull()), and finding where its nodes come from
 /// (nodeOrigins()), its second, recording build, which should cost about one build in full. Each step of the first and
 /// the last changes a comment in one definition, so that neither finds the result it kept.

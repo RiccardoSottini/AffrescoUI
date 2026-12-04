@@ -1,5 +1,5 @@
 /// @file
-/// @brief ImageCache: the worker that decodes files, the deliveries on the main thread, the bound on what is kept, and
+/// ImageCache: the worker that decodes files, the deliveries on the main thread, the bound on what is kept, and
 /// the folders files may come from.
 
 #include "affresco/render/ImageCache.hpp"
@@ -20,7 +20,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief A file resolved: absolute, symbolic links followed, so that two names of one file are one, and a link out
+/// A file resolved: absolute, symbolic links followed, so that two names of one file are one, and a link out
 /// of an allowed folder is seen.
 /// @param file The file.
 /// @return Its path.
@@ -30,7 +30,7 @@ std::filesystem::path resolved(const std::filesystem::path& file) {
 	return error ? std::filesystem::absolute(file, error).lexically_normal() : path;
 }
 
-/// @brief Whether a path is a folder or inside it, both resolved.
+/// Whether a path is a folder or inside it, both resolved.
 /// @param path The path.
 /// @param folder The folder.
 bool isInside(const std::filesystem::path& path, const std::filesystem::path& folder) {
@@ -40,30 +40,30 @@ bool isInside(const std::filesystem::path& path, const std::filesystem::path& fo
 
 } // namespace
 
-/// @brief A cache's state. Main-thread parts: the deliveries, the files kept, the names. Parts the worker shares, under
+/// A cache's state. Main-thread parts: the deliveries, the files kept, the names. Parts the worker shares, under
 /// the mutex: the queue, the results, whether it is busy.
 struct ImageCache::State : std::enable_shared_from_this<ImageCache::State> {
-	/// @brief A delivery waiting for a file.
+	/// A delivery waiting for a file.
 	struct Waiting {
 		std::uint64_t id;           ///< Its request's id.
 		std::filesystem::path file; ///< The file, resolved.
 		Delivery delivery;          ///< What to call.
 	};
-	/// @brief A delivery of a named image, each time it changes.
+	/// A delivery of a named image, each time it changes.
 	struct Watcher {
 		std::uint64_t id;  ///< Its request's id.
 		std::string name;  ///< The name.
 		Delivery delivery; ///< What to call.
 	};
-	/// @brief A decoded file kept.
+	/// A decoded file kept.
 	struct Kept {
 		std::shared_ptr<const Bitmap> bitmap; ///< The image.
 		std::uint64_t used = 0;               ///< When it was last asked for (State::uses).
 	};
-	/// @brief What the worker made of a file: the image, or why there is none.
+	/// What the worker made of a file: the image, or why there is none.
 	using Result = std::variant<std::shared_ptr<const Bitmap>, std::string>;
 
-	/// @brief Starts empty, with no worker.
+	/// Starts empty, with no worker.
 	/// @param bounds The bounds.
 	explicit State(Limits bounds) : limits(bounds) {}
 
@@ -85,20 +85,20 @@ struct ImageCache::State : std::enable_shared_from_this<ImageCache::State> {
 	bool busy = false;                                          ///< Whether the worker is decoding.
 	std::jthread worker; ///< Declared last: stopped and joined first, before what it uses is destroyed.
 
-	/// @brief Decodes a file, on the worker thread or, without a main loop, on the caller's.
+	/// Decodes a file, on the worker thread or, without a main loop, on the caller's.
 	/// @param file The file.
 	/// @return Its image, or why there is none: decoding never throws across threads, the reason is delivered.
 	[[nodiscard]] Result decode(const std::filesystem::path& file) const;
-	/// @brief Decodes the files of the queue until asked to stop. Runs on the worker thread.
+	/// Decodes the files of the queue until asked to stop. Runs on the worker thread.
 	/// @param stop Asks it to stop.
 	void work(const std::stop_token& stop);
-	/// @brief Delivers what the worker decoded. Main thread.
+	/// Delivers what the worker decoded. Main thread.
 	void deliver();
-	/// @brief Keeps a decoded file, dropping the least recently used ones not in use beyond the bound.
+	/// Keeps a decoded file, dropping the least recently used ones not in use beyond the bound.
 	/// @param file The file.
 	/// @param bitmap Its image.
 	void keep(const std::filesystem::path& file, std::shared_ptr<const Bitmap> bitmap);
-	/// @brief Calls the deliveries waiting for a file, once.
+	/// Calls the deliveries waiting for a file, once.
 	/// @param file The file.
 	/// @param bitmap Its image, or nullptr.
 	void deliverFile(const std::filesystem::path& file, const std::shared_ptr<const Bitmap>& bitmap);

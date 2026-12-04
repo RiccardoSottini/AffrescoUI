@@ -1,5 +1,5 @@
 /// @file
-/// @brief The export step: export, which draws nodes of the screen as a file the person saves: a vector PDF of one page
+/// The export step: export, which draws nodes of the screen as a file the person saves: a vector PDF of one page
 /// per node (the export module), a PNG of each node, or the glTF of one scene node (scene3d). Snapshot nodes make good
 /// pages: they are laid out at their own size and never shown in the window.
 
@@ -27,7 +27,7 @@ namespace {
 constexpr std::size_t maxPages = 2000;   ///< The most pages one export draws.
 constexpr std::size_t maxPictures = 500; ///< The most PNG files one export writes, one a node.
 
-/// @brief The nodes to draw, by their ids.
+/// The nodes to draw, by their ids.
 /// @param s The step.
 /// @param engine The runtime, which has a window.
 /// @return The laid-out panels, in order.
@@ -45,14 +45,14 @@ std::vector<Panel*> pagesOf(const Running& s, Engine& engine) {
 	return pages;
 }
 
-/// @brief A page's side in points, as the PDF's limits allow.
+/// A page's side in points, as the PDF's limits allow.
 /// @param side The side asked for.
 /// @return It, from 72 to 14400 (1 inch to 200 inches).
 float pageSide(double side) {
 	return std::isfinite(side) ? std::clamp(static_cast<float>(side), 72.0f, 14400.0f) : 72.0f;
 }
 
-/// @brief The PDF of the pages: each fitted to "size" (in points) if given, else to its own size.
+/// The PDF of the pages: each fitted to "size" (in points) if given, else to its own size.
 /// @param s The step.
 /// @param pages The panels.
 /// @param title The document's title.
@@ -72,7 +72,7 @@ std::vector<std::uint8_t> pdfOf(const Running& s, const std::vector<Panel*>& pag
 	return document.finish(title);
 }
 
-/// @brief The PNG of one page, "scale" pixels a window unit (2 by default).
+/// The PNG of one page, "scale" pixels a window unit (2 by default).
 /// @param s The step.
 /// @param engine The runtime.
 /// @param page The panel.
@@ -96,7 +96,7 @@ std::vector<std::uint8_t> pngOf(const Running& s, Engine& engine, Panel& page) {
 	return imaging::encodeImageFile(*image.image, imaging::ImageFileFormat::png, std::nullopt);
 }
 
-/// @brief The glTF of one scene node: what it shows, with the "animations" given (clips' JSON) if any.
+/// The glTF of one scene node: what it shows, with the "animations" given (clips' JSON) if any.
 /// @param s The step.
 /// @param view The scene node.
 /// @param warnings Receives what the file leaves out (textures).
@@ -109,7 +109,7 @@ std::vector<std::uint8_t> gltfOf(const Running& s, const scene3d::SceneView& vie
 	return {text.begin(), text.end()};
 }
 
-/// @brief Runs onError at once, with error {code "export", message}.
+/// Runs onError at once, with error {code "export", message}.
 /// @param s The step.
 /// @param message What went wrong.
 void exportFailed(const Running& s, const std::string& message) {
@@ -119,7 +119,7 @@ void exportFailed(const Running& s, const std::string& message) {
 	followers.failed();
 }
 
-/// @brief Draws the files of an export: one PDF of every page, one PNG a page, or the glTF of a scene node. Reports
+/// Draws the files of an export: one PDF of every page, one PNG a page, or the glTF of a scene node. Reports
 /// the failure (exportFailed()) when one can't be drawn.
 /// @param s The step.
 /// @param engine Its engine.
@@ -148,14 +148,14 @@ std::vector<std::vector<std::uint8_t>> drawFiles(const Running& s, Engine& engin
 	return files;
 }
 
-/// @brief What an export step asks for: what it draws, the PDF's title and the file's name.
+/// What an export step asks for: what it draws, the PDF's title and the file's name.
 struct ExportAsked {
 	std::string kind = {};  ///< "pdf", "png" or "gltf".
 	std::string title = {}; ///< The PDF's title.
 	std::string name = {};  ///< The file's name, its extension not added yet.
 };
 
-/// @brief Reads and checks what an export step asks for.
+/// Reads and checks what an export step asks for.
 /// @param s The step.
 /// @return It.
 /// @throws DocumentError If it is wrong.
@@ -170,7 +170,7 @@ ExportAsked exportAsked(const Running& s) {
 	return asked;
 }
 
-/// @brief Saves an export's files where the person chooses, then runs onDone with result {name, pages, bytes} (and
+/// Saves an export's files where the person chooses, then runs onDone with result {name, pages, bytes} (and
 /// the glTF's warnings).
 /// @param s The step.
 /// @param asked What it asked for.
@@ -190,7 +190,7 @@ void saveExport(const Running& s, const ExportAsked& asked, std::vector<std::vec
 	                     {kind == "pdf" ? "PDF" : kind == "png" ? "PNG" : "glTF", {kind}}, std::move(result));
 }
 
-/// @brief "export": "pdf", "png" or "gltf" of the "pages", saved where the person chooses, named after "name" (or
+/// "export": "pdf", "png" or "gltf" of the "pages", saved where the person chooses, named after "name" (or
 /// "title"), then onDone with result {name, pages, bytes} (and the glTF's warnings; several PNGs, one a page, are
 /// numbered beside the chosen name and named in {files}).
 /// @param s The step.
@@ -215,7 +215,7 @@ bool exportFile(const Running& s) {
 	return true;
 }
 
-/// @brief Runs an export step.
+/// Runs an export step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runExportStep(const Running& s) {

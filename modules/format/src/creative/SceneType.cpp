@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "scene" node type: a 3D scene the document gives as JSON (scene3d's SceneJson.hpp), with glTF models
+/// The "scene" node type: a 3D scene the document gives as JSON (scene3d's SceneJson.hpp), with glTF models
 /// it places by name, drawn by the PBR renderer in a SceneView; its camera and selection are its value, and clicks,
 /// boxes and gizmo drags are its events.
 
@@ -31,7 +31,7 @@ constexpr std::size_t maxAssetName = 64;       ///< An asset's name, in bytes, a
 constexpr std::size_t maxSelection = 10'000;   ///< Ids a view selects at most.
 constexpr float maxDistance = 1e7f;            ///< The furthest a camera may be kept from its target.
 
-/// @brief What one glTF file a document places may hold: less than a host's own files.
+/// What one glTF file a document places may hold: less than a host's own files.
 /// @return The limits.
 scene3d::GltfLimits documentLimits() {
 	scene3d::GltfLimits limits;
@@ -50,7 +50,7 @@ scene3d::GltfLimits documentLimits() {
 	return limits;
 }
 
-/// @brief Reads a number within limits.
+/// Reads a number within limits.
 /// @param value The value. @param at Its place, for errors. @param low The least. @param high The most.
 /// @return The number.
 /// @throws DocumentError If it isn't a number within them.
@@ -61,7 +61,7 @@ float within(const json& value, const std::string& at, float low, float high) {
 	return read;
 }
 
-/// @brief Whether a name is one an asset may have: letters, digits, '-', '_' and '.', which its ids are prefixed with.
+/// Whether a name is one an asset may have: letters, digits, '-', '_' and '.', which its ids are prefixed with.
 /// @param name The name. @return Whether it is.
 bool assetName(const std::string& name) {
 	return !name.empty() && name.size() <= maxAssetName && std::ranges::all_of(name, [](char c) {
@@ -69,14 +69,14 @@ bool assetName(const std::string& name) {
 	});
 }
 
-/// @brief Whether a file is a glTF file by its extension. @param file It. @return Whether it ends in .gltf or .glb.
+/// Whether a file is a glTF file by its extension. @param file It. @return Whether it ends in .gltf or .glb.
 bool gltfFile(const std::filesystem::path& file) {
 	std::string extension = file.extension().string();
 	std::ranges::transform(extension, extension.begin(), [](unsigned char c) { return std::tolower(c); });
 	return extension == ".gltf" || extension == ".glb";
 }
 
-/// @brief Loads the files "assets" names: {name: path}, each a .gltf or .glb file where images may come from.
+/// Loads the files "assets" names: {name: path}, each a .gltf or .glb file where images may come from.
 /// @param scene The view. @param values The node's values. @param reader Resolves the files.
 /// @param path The node's place, for errors.
 /// @throws DocumentError If "assets" isn't such an object, has too many, or names a file outside those folders.
@@ -96,7 +96,7 @@ void applyAssets(SceneView& scene, const json& values, const PropertyReader& rea
 	(void)scene.setAssets(files, documentLimits()); // a file that can't be loaded places nothing, and is logged
 }
 
-/// @brief Reads a point: three finite numbers, within a million of the origin.
+/// Reads a point: three finite numbers, within a million of the origin.
 /// @param value The value. @param at Its place, for errors. @return It.
 /// @throws DocumentError If it isn't one.
 json point(const json& value, const std::string& at) {
@@ -105,7 +105,7 @@ json point(const json& value, const std::string& at) {
 	return value;
 }
 
-/// @brief Checks a gizmo's space: "world", "local", "view" or "gimbal".
+/// Checks a gizmo's space: "world", "local", "view" or "gimbal".
 /// @param value The value. @param at Its place, for errors.
 /// @throws DocumentError If it isn't one of them.
 void gizmoSpace(const json& value, const std::string& at) {
@@ -114,7 +114,7 @@ void gizmoSpace(const json& value, const std::string& at) {
 		fail(at, R"(expected "world", "local", "view" or "gimbal")");
 }
 
-/// @brief Reads "gizmo": {visible, mode, space (world, local, view or gimbal), pixels, pivot, individual, snap: {translate, rotate, scale}}, checked.
+/// Reads "gizmo": {visible, mode, space (world, local, view or gimbal), pixels, pivot, individual, snap: {translate, rotate, scale}}, checked.
 /// @param value The value. @param at Its place, for errors. @return It.
 /// @throws DocumentError If a member is of the wrong kind or out of range.
 json readGizmo(const json& value, const std::string& at) {
@@ -134,7 +134,7 @@ json readGizmo(const json& value, const std::string& at) {
 	return gizmo;
 }
 
-/// @brief How the scene looks, as the view's display reads it (SceneView::setDisplay()).
+/// How the scene looks, as the view's display reads it (SceneView::setDisplay()).
 /// @param values The node's values. @param reader Reads colours. @param path The node's place, for errors.
 /// @return The display.
 json readDisplay(const json& values, const PropertyReader& reader, const std::string& path) {
@@ -172,7 +172,7 @@ json readDisplay(const json& values, const PropertyReader& reader, const std::st
 	return display;
 }
 
-/// @brief Reads "controls": {orbit, pan, select (a button after any of "shift+", "control+" and "alt+", or
+/// Reads "controls": {orbit, pan, select (a button after any of "shift+", "control+" and "alt+", or
 /// "none"), zoom, selects, minimumDistance, maximumDistance}.
 /// @param values The node's values. @param path The node's place, for errors. @return The controls.
 /// @throws DocumentError If a member is of the wrong kind or names no binding.
@@ -200,7 +200,7 @@ scene3d::SceneControls readControls(const json& values, const std::string& path)
 	return controls;
 }
 
-/// @brief Sets a scene from its node: its models, how it looks, the gestures it answers, and the scene at its time.
+/// Sets a scene from its node: its models, how it looks, the gestures it answers, and the scene at its time.
 /// @param panel The panel, a SceneView. @param values Its values, if given. @param reader Reads colours and files.
 /// @param path The node's place, for errors.
 /// @throws DocumentError If a value is malformed, or the scene is malformed or over its limits.
@@ -220,7 +220,7 @@ void applyScene(Panel& panel, const json& values, const PropertyReader& reader, 
 	}
 }
 
-/// @brief Shows the view: the bound value, else "view"; {camera: {target, yaw, pitch, distance, orthographic,
+/// Shows the view: the bound value, else "view"; {camera: {target, yaw, pitch, distance, orthographic,
 /// fieldOfView}, selection: [ids]}, each part only if given and well formed (the state is untrusted).
 /// @param panel The panel, a SceneView. @param bound The bound state value, or nullptr.
 /// @param properties The node's evaluated properties.
@@ -241,12 +241,12 @@ void showView(Panel& panel, const json* bound, const json& properties, std::opti
 	}
 }
 
-/// @brief The view of a scene, as showView() reads it. @param scene The view. @return {camera, selection}.
+/// The view of a scene, as showView() reads it. @param scene The view. @return {camera, selection}.
 json viewOf(const SceneView& scene) {
 	return {{"camera", scene3d::toJson(scene.camera())}, {"selection", scene.selection()}};
 }
 
-/// @brief Reports the view when a person changes it. @param panel The panel, a SceneView.
+/// Reports the view when a person changes it. @param panel The panel, a SceneView.
 /// @param changed Gets the view. @return The connection.
 Connection listenToView(Panel& panel, std::function<void(const json&)> changed) {
 	auto* scene = dynamic_cast<SceneView*>(&panel);
@@ -254,24 +254,24 @@ Connection listenToView(Panel& panel, std::function<void(const json&)> changed) 
 	return scene->onViewChanged.connect([scene, changed = std::move(changed)] { changed(viewOf(*scene)); });
 }
 
-/// @brief Disconnects listenToView(). @param panel The panel. @param connection The connection.
+/// Disconnects listenToView(). @param panel The panel. @param connection The connection.
 void stopListeningToView(Panel& panel, Connection connection) {
 	if(auto* scene = dynamic_cast<SceneView*>(&panel)) scene->onViewChanged.disconnect(connection);
 }
 
-/// @brief A button's name. @param button It. @return "left", "middle" or "right".
+/// A button's name. @param button It. @return "left", "middle" or "right".
 const char* buttonName(MouseButton button) {
 	if(button == MouseButton::Right) return "right";
 	return button == MouseButton::Middle ? "middle" : "left";
 }
 
-/// @brief A vector rounded to 1e-5, so that float noise doesn't reach a document. @param v It. @return The JSON.
+/// A vector rounded to 1e-5, so that float noise doesn't reach a document. @param v It. @return The JSON.
 json rounded(scene3d::Vec3 v) {
 	const auto round = [](float x) { return std::round(static_cast<double>(x) * 1e5) / 1e5; };
 	return json::array({round(v.x), round(v.y), round(v.z)});
 }
 
-/// @brief A gizmo drag as an event. @param transform It. @return {type: "transform", phase, mode, axis, nodes: [{id,
+/// A gizmo drag as an event. @param transform It. @return {type: "transform", phase, mode, axis, nodes: [{id,
 /// translation, rotation, rotationDegrees, scale}], text}.
 json transformEvent(const scene3d::SceneTransform& transform) {
 	static constexpr std::array<const char*, 3> phases{"preview", "end", "cancel"};
@@ -293,7 +293,7 @@ json transformEvent(const scene3d::SceneTransform& transform) {
 	        {"text", transform.text}};
 }
 
-/// @brief Runs "onSelect" for a click (type "pick") or a box (type "boxSelect"), and "onTransform" for gizmo drags.
+/// Runs "onSelect" for a click (type "pick") or a box (type "boxSelect"), and "onTransform" for gizmo drags.
 /// @param panel The panel, a SceneView. @param sink Runs a handler. @return The connections.
 EventConnections listenToSceneEvents(Panel& panel, EventSink sink) {
 	auto* scene = dynamic_cast<SceneView*>(&panel);
@@ -320,7 +320,7 @@ EventConnections listenToSceneEvents(Panel& panel, EventSink sink) {
 	return {pick, box, transform, 0};
 }
 
-/// @brief Disconnects listenToSceneEvents(). @param panel The panel. @param connections The connections.
+/// Disconnects listenToSceneEvents(). @param panel The panel. @param connections The connections.
 void stopListeningToSceneEvents(Panel& panel, const EventConnections& connections) {
 	auto* scene = dynamic_cast<SceneView*>(&panel);
 	if(!scene) return;

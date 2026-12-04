@@ -1,5 +1,5 @@
 /// @file
-/// @brief CivilDate and TimeOfDay: calendar arithmetic (Howard Hinnant's days-from-civil algorithms) and ISO 8601
+/// CivilDate and TimeOfDay: calendar arithmetic (Howard Hinnant's days-from-civil algorithms) and ISO 8601
 /// text.
 
 #include "affresco/render/CivilDate.hpp"
@@ -14,7 +14,7 @@ namespace {
 
 constexpr std::int64_t secondsPerDay = 86400; ///< The seconds in a day.
 
-/// @brief Reads a run of decimal digits.
+/// Reads a run of decimal digits.
 /// @param text The text.
 /// @param at Where the digits start; moved past them.
 /// @param count How many digits there must be.
@@ -31,7 +31,7 @@ std::optional<int> digits(std::string_view text, std::size_t& at, std::size_t co
 	return value;
 }
 
-/// @brief Reads one character.
+/// Reads one character.
 /// @param text The text.
 /// @param at Where it should be; moved past it.
 /// @param expected The character.
@@ -42,7 +42,7 @@ bool literal(std::string_view text, std::size_t& at, char expected) noexcept {
 	return true;
 }
 
-/// @brief The days from 1970-01-01 to 0001-01-01 and to 9999-12-31, the range CivilDate holds.
+/// The days from 1970-01-01 to 0001-01-01 and to 9999-12-31, the range CivilDate holds.
 /// @return The first and last day counts.
 std::pair<std::int64_t, std::int64_t> dayRange() noexcept {
 	return {daysSinceEpoch({firstYear, 1, 1}), daysSinceEpoch({lastYear, 12, 31})};

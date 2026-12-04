@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the data layer's parsers on untrusted documents (modules/data): the "models" section with its
+/// Fuzzes the data layer's parsers on untrusted documents (modules/data): the "models" section with its
 /// migrations and seeds, queries, and CSV text.
 ///
 /// The input is `{"models": {...}, "next": {...}, "query": {...}}` (any part may be missing or malformed) or, if it
@@ -20,7 +20,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Stands in for the screen format's expressions (fuzzed on their own, `expression`): an expression gives the
+/// Stands in for the screen format's expressions (fuzzed on their own, `expression`): an expression gives the
 /// value it converts, or fails when it says "fail", so migrations take both paths.
 /// @param expression The expression.
 /// @param variables Its variables.
@@ -30,7 +30,7 @@ json evaluate(const std::string& expression, const json& variables) {
 	return variables.value("value", variables.value("it", json()));
 }
 
-/// @brief Every record of every collection, for comparing before and after.
+/// Every record of every collection, for comparing before and after.
 /// @param store The store.
 /// @return {collection: [records]}.
 json everything(const affresco::data::Store& store) {
@@ -39,7 +39,7 @@ json everything(const affresco::data::Store& store) {
 	return all;
 }
 
-/// @brief Runs the store on the input's parts.
+/// Runs the store on the input's parts.
 /// @param input The input.
 void runStore(const json& input) {
 	affresco::data::Store store;
@@ -73,14 +73,14 @@ void runStore(const json& input) {
 
 } // namespace
 
-/// @brief Keeps the log quiet.
+/// Keeps the log quiet.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

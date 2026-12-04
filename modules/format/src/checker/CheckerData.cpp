@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's reading of the data layer: `data.<collection>` and `data.<query>` hold lists of records with
+/// The checker's reading of the data layer: `data.<collection>` and `data.<query>` hold lists of records with
 /// the fields their model declares, and nothing else.
 
 #include "CheckerImpl.hpp"

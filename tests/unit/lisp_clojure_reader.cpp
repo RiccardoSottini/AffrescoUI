@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the Clojure forms the Lisp language reads (modules/lisp/reference/reader.md): function
+/// Unit tests for the Clojure forms the Lisp language reads (modules/lisp/reference/reader.md): function
 /// literals, reader conditionals, metadata, characters, Clojure's numbers, the refusals and their messages, and the
 /// forms the compiler takes on from Clojure: functions of many arities, catch with a class, finally, :strs, and repeat.
 #include <affresco/core/Json.hpp>
@@ -17,7 +17,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text and prints the result.
+/// Evaluates a text and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -25,7 +25,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief The error a text gives when it is evaluated.
+/// The error a text gives when it is evaluated.
 /// @param text The text.
 /// @return The error, or an empty one if it ran.
 lisp::LispError errorOf(std::string_view text) {
@@ -38,14 +38,14 @@ lisp::LispError errorOf(std::string_view text) {
 	return {"", 0, 0, "", "it ran"};
 }
 
-/// @brief What a binding's form builds in a program: `(defscreen main (node :x ~form))`'s `x`.
+/// What a binding's form builds in a program: `(defscreen main (node :x ~form))`'s `x`.
 /// @param form The form.
 /// @return The value.
 json binding(const std::string& form) {
 	return lisp::buildText("(defscreen main (node :x ~" + form + "))", "test.lisp")["root"]["x"];
 }
 
-/// @brief The message of the error a program's build gives.
+/// The message of the error a program's build gives.
 /// @param text The program.
 /// @return The message, or "" if it builds.
 std::string buildError(const std::string& text) {
@@ -57,7 +57,7 @@ std::string buildError(const std::string& text) {
 	return "";
 }
 
-/// @brief The forms of a text, as text.
+/// The forms of a text, as text.
 /// @param text The text.
 /// @return Each form's text.
 std::vector<std::string> formTexts(std::string_view text) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The worker thread of a Client: the curl multi loop, and what happens when a transfer ends (a response, a
+/// The worker thread of a Client: the curl multi loop, and what happens when a transfer ends (a response, a
 /// redirect within the origin, a retry, a failure).
 
 #include "http/Worker.hpp"
@@ -13,16 +13,16 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief The most redirects a request follows.
+/// The most redirects a request follows.
 constexpr int maxRedirects = 5;
-/// @brief The most retries a request makes, whatever it asks.
+/// The most retries a request makes, whatever it asks.
 constexpr int maxRetries = 5;
-/// @brief The longest the loop sleeps without looking at its queue and deadlines.
+/// The longest the loop sleeps without looking at its queue and deadlines.
 constexpr std::chrono::milliseconds longestWait{250};
-/// @brief The longest wait before a retry.
+/// The longest wait before a retry.
 constexpr std::chrono::milliseconds longestRetryWait{std::chrono::hours{1}};
 
-/// @brief Takes the line ending off a header line.
+/// Takes the line ending off a header line.
 /// @param line The line.
 /// @return It, without "\r\n" or "\n".
 std::string_view withoutLineEnding(std::string_view line) noexcept {
@@ -30,7 +30,7 @@ std::string_view withoutLineEnding(std::string_view line) noexcept {
 	return line;
 }
 
-/// @brief curl's header callback: reads the status line and the headers of each response, bounded.
+/// curl's header callback: reads the status line and the headers of each response, bounded.
 /// @param buffer One header line.
 /// @param size 1.
 /// @param count Its length.
@@ -64,7 +64,7 @@ std::size_t onHeader(char* buffer, std::size_t size, std::size_t count, void* us
 	return length;
 }
 
-/// @brief curl's write callback: feeds a stream's parser, or keeps the body, bounded.
+/// curl's write callback: feeds a stream's parser, or keeps the body, bounded.
 /// @param buffer Bytes of the body.
 /// @param size 1.
 /// @param count How many.
@@ -78,7 +78,7 @@ std::size_t onBody(char* buffer, std::size_t size, std::size_t count, void* user
 	return acceptBody(job, {buffer, length}) ? length : 0;
 }
 
-/// @brief Whether a status may be worth a retry.
+/// Whether a status may be worth a retry.
 /// @param status The status.
 bool retryableStatus(int status) noexcept {
 	return status == 429 || status == 502 || status == 503 || status == 504;

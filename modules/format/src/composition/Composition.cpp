@@ -1,5 +1,5 @@
 /// @file
-/// @brief Composition: a document's enabled features merged into the screen the runtime builds, with RFC 0004's
+/// Composition: a document's enabled features merged into the screen the runtime builds, with RFC 0004's
 /// checks (requirements, namespaces, conflicts) before each merge.
 
 #include "Composition.hpp"
@@ -24,7 +24,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The sections a feature's declarations join under `<name>.<key>`.
+/// The sections a feature's declarations join under `<name>.<key>`.
 constexpr auto prefixedSections = std::to_array<std::string_view>({"actions", "components", "styles", "settings"});
 
 using composing::cachedBuild;
@@ -38,10 +38,10 @@ using composing::resolveImports;
 using composing::sameValue;
 using composing::soleExpression;
 
-/// @brief Merges a document's features into its screen, one at a time, checking each first.
+/// Merges a document's features into its screen, one at a time, checking each first.
 class Composer {
 public:
-	/// @brief Starts from a document: the screen without the sections only composition reads.
+	/// Starts from a document: the screen without the sections only composition reads.
 	/// @param document The document.
 	explicit Composer(const json& document) : document_(document), screen_(document) {
 		screen_.erase("features");
@@ -64,7 +64,7 @@ public:
 			for(const auto& [key, handler] : keys->items()) keyOwners_.emplace(key, "the app");
 	}
 
-	/// @brief Merges every enabled feature, then resolves the imports.
+	/// Merges every enabled feature, then resolves the imports.
 	/// @return The screen and the problems.
 	Composition run() && {
 		for(const std::string& name : mergeOrder()) {
@@ -91,7 +91,7 @@ public:
 	}
 
 private:
-	/// @brief Checks and merges a feature that holds a program: its build joins its JSON parts, then it is checked
+	/// Checks and merges a feature that holds a program: its build joins its JSON parts, then it is checked
 	/// and merged as a JSON feature is, with its built members under their own names.
 	/// @param name The feature.
 	/// @param record Its record.
@@ -133,7 +133,7 @@ private:
 			extensions_.insert(extensions_.end(), accepted.begin(), accepted.end());
 	}
 
-	/// @brief Joins a feature's built parts to its JSON parts: a member a JSON feature's merge names the same way joins
+	/// Joins a feature's built parts to its JSON parts: a member a JSON feature's merge names the same way joins
 	/// them by its short name (`wordCount.toggle` as the action `toggle`), the others are kept under their full names
 	/// (`state.wordCount`, the style `wordCount-badge`). A member both give must be the same.
 	/// @param name The feature.
@@ -161,7 +161,7 @@ private:
 			}
 	}
 
-	/// @brief Joins one built member to the JSON parts: added if they don't have it, else it must be the same.
+	/// Joins one built member to the JSON parts: added if they don't have it, else it must be the same.
 	/// @param into The JSON parts' section.
 	/// @param key The member's key there.
 	/// @param value The built member.
@@ -172,7 +172,7 @@ private:
 		else if(!sameValue(into[key], value)) problem(at, "both the JSON parts and the program give it, differently");
 	}
 
-	/// @brief Checks the members a feature's program gives under their full names: the app has none of them.
+	/// Checks the members a feature's program gives under their full names: the app has none of them.
 	/// @param full The members, by section.
 	/// @param place Their place.
 	void checkFullNames(const json& full, const std::string& place) {
@@ -184,7 +184,7 @@ private:
 					        std::format("the name is taken: the app's {} has '{}'", section, key));
 	}
 
-	/// @brief Keeps the document's feature records that pass checkFeatureRecord(); each other one is a problem.
+	/// Keeps the document's feature records that pass checkFeatureRecord(); each other one is a problem.
 	void keepValidFeatures() {
 		const auto features = document_.find("features");
 		if(features == document_.end()) return;
@@ -200,7 +200,7 @@ private:
 			}
 	}
 
-	/// @brief One of the document's sections composition reads, if it passes its check.
+	/// One of the document's sections composition reads, if it passes its check.
 	/// @param section Its name.
 	/// @param check Its check (FeatureManifest.hpp).
 	/// @return It, or an empty object if it is missing or fails its check (a problem then).
@@ -216,7 +216,7 @@ private:
 		}
 	}
 
-	/// @brief Tells whether the app's sections features merge into are objects, its menus included.
+	/// Tells whether the app's sections features merge into are objects, its menus included.
 	/// @return true if they are; otherwise a problem says which isn't.
 	bool targetsAreObjects() {
 		for(const std::string_view section : {"state", "computed", "keys", "menus"})
@@ -232,7 +232,7 @@ private:
 		return true;
 	}
 
-	/// @brief Tells whether a section of the app is an object, or missing.
+	/// Tells whether a section of the app is an object, or missing.
 	/// @param section Its name.
 	/// @return true if it is; otherwise a problem says so.
 	bool objectOrMissing(std::string_view section) {
@@ -242,7 +242,7 @@ private:
 		return false;
 	}
 
-	/// @brief The enabled features in the order they merge: by "order", then name, each after the ones it requires.
+	/// The enabled features in the order they merge: by "order", then name, each after the ones it requires.
 	/// A dependency that isn't enabled, or a cycle, is a problem and leaves its features out.
 	/// @return Their names.
 	std::vector<std::string> mergeOrder() {
@@ -275,7 +275,7 @@ private:
 		return order;
 	}
 
-	/// @brief Tells whether the document has a feature, enabled.
+	/// Tells whether the document has a feature, enabled.
 	/// @param name Its name.
 	/// @return true if it does.
 	bool enabled(const std::string& name) const {
@@ -283,12 +283,12 @@ private:
 		return found != features_.end() && found->second->value("enabled", false);
 	}
 
-	/// @brief Adds a problem.
+	/// Adds a problem.
 	/// @param place Its place.
 	/// @param message What is wrong.
 	void problem(const std::string& place, const std::string& message) { problems_.push_back(place + ": " + message); }
 
-	/// @brief Checks what a feature requires (check 2): points, exports, services, connections, features, format.
+	/// Checks what a feature requires (check 2): points, exports, services, connections, features, format.
 	/// @param name The feature.
 	/// @param record Its record.
 	/// @param place Its place.
@@ -327,7 +327,7 @@ private:
 		}
 	}
 
-	/// @brief Checks that a point a feature requires exists: a node's point, or a menu.
+	/// Checks that a point a feature requires exists: a node's point, or a menu.
 	/// @param point The point.
 	/// @param place Its place.
 	void checkPoint(const std::string& point, const std::string& place) {
@@ -338,7 +338,7 @@ private:
 		                           offered.empty() ? "none" : offered));
 	}
 
-	/// @brief Checks a feature's namespace (check 3): the app uses none of its names, and its ids are free.
+	/// Checks a feature's namespace (check 3): the app uses none of its names, and its ids are free.
 	/// @param name The feature.
 	/// @param provides What it provides.
 	/// @param place Its place.
@@ -363,7 +363,7 @@ private:
 		}
 	}
 
-	/// @brief Checks a feature's conflicts (check 5): keys bound already, menus missing or holding its items.
+	/// Checks a feature's conflicts (check 5): keys bound already, menus missing or holding its items.
 	/// @param name The feature.
 	/// @param provides What it provides.
 	/// @param place Its place.
@@ -382,7 +382,7 @@ private:
 		}
 	}
 
-	/// @brief Merges one feature that passed its checks.
+	/// Merges one feature that passed its checks.
 	/// @param name The feature.
 	/// @param record Its record.
 	/// @param adapted What it provides with its bindings applied, and what its needs stand for.
@@ -419,7 +419,7 @@ private:
 		return true;
 	}
 
-	/// @brief Merges a feature's key bindings, and notes it as their owner.
+	/// Merges a feature's key bindings, and notes it as their owner.
 	/// @param name The feature.
 	/// @param provides What it provides.
 	void mergeKeys(const std::string& name, const json& provides) {
@@ -429,7 +429,7 @@ private:
 		}
 	}
 
-	/// @brief Merges a feature's menu items, each named "<feature>.<item>"; an item without "run" or "submenu" runs
+	/// Merges a feature's menu items, each named "<feature>.<item>"; an item without "run" or "submenu" runs
 	/// the feature's action of its name.
 	/// @param name The feature.
 	/// @param provides What it provides.
@@ -442,7 +442,7 @@ private:
 			}
 	}
 
-	/// @brief Merges a feature's computed values as one object, `computed.<name>.<key>`.
+	/// Merges a feature's computed values as one object, `computed.<name>.<key>`.
 	/// @param name The feature.
 	/// @param computed Its computed values, each one "{{...}}".
 	void mergeComputed(const std::string& name, const json& computed) {
@@ -458,7 +458,7 @@ private:
 		screen_["computed"][name] = "{{ {" + fields + "} }}";
 	}
 
-	/// @brief Appends a view to its point's children, after the app's own and the earlier features'.
+	/// Appends a view to its point's children, after the app's own and the earlier features'.
 	/// @param point The point.
 	/// @param id The view's id.
 	/// @param node The view.
@@ -473,7 +473,7 @@ private:
 		children.push_back(std::move(view));
 	}
 
-	/// @brief The exports with their expressions, longest names first so "editor.textLength" wins over "editor.text".
+	/// The exports with their expressions, longest names first so "editor.textLength" wins over "editor.text".
 	/// @return Name and expression.
 	std::vector<std::pair<std::string, std::string>> exportsByLength() const {
 		std::vector<std::pair<std::string, std::string>> found;
@@ -484,7 +484,7 @@ private:
 		return found;
 	}
 
-	/// @brief Resolves the imports: each alias names a merged feature in its range, and its components' uses are
+	/// Resolves the imports: each alias names a merged feature in its range, and its components' uses are
 	/// renamed.
 	void resolve() {
 		if(imports_.empty()) return;
@@ -518,7 +518,7 @@ private:
 	std::vector<FeatureExtension> extensions_;                     ///< See Composition::extensions.
 };
 
-/// @brief Finds a node with an id in a view, depth first.
+/// Finds a node with an id in a view, depth first.
 /// @param node The node.
 /// @param pointer Its JSON Pointer.
 /// @param id The id.

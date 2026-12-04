@@ -1,5 +1,5 @@
 /// @file
-/// @brief A terminal's sessions on a pty that records what it is sent: the person's own keys reach the program, keys
+/// A terminal's sessions on a pty that records what it is sent: the person's own keys reach the program, keys
 /// a step or a binding presses don't; the pty learns the screen's size when it opens; a closed session's lines not run
 /// yet are dropped; a view past the most terminals attaches once one closes; and its `scrollback` is always a count.
 
@@ -33,21 +33,21 @@ using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 using affresco::services::Call;
 
-/// @brief Services of one pty that records what it is sent: each "open" gets a new session at once.
+/// Services of one pty that records what it is sent: each "open" gets a new session at once.
 class RecordingPty final : public affresco::services::Services {
 public:
 	std::map<std::uint64_t, std::string> written = {}; ///< What each session was sent.
 	std::vector<json> resizes = {};                    ///< Each resize's arguments.
 	std::vector<std::shared_ptr<Call>> opened = {};    ///< Each open's call, kept as a pty keeps it.
 
-	/// @brief Loads nothing: its one pty is fixed. @return No refusals.
+	/// Loads nothing: its one pty is fixed. @return No refusals.
 	std::vector<std::string> load(const json& /*section*/) override { return {}; }
-	/// @brief No method spec: nullptr for every name.
+	/// No method spec: nullptr for every name.
 	[[nodiscard]] const affresco::services::MethodSpec* method(std::string_view /*service*/,
 	                                                           std::string_view /*method*/) const override {
 		return nullptr;
 	}
-	/// @brief Records a call: "open" gets a new session, "write" the session's text, "resize" its arguments.
+	/// Records a call: "open" gets a new session, "write" the session's text, "resize" its arguments.
 	/// @param method The method's name. @param call The call. @return std::nullopt: every call starts.
 	std::optional<std::string> invoke(std::string_view /*service*/, std::string_view method,
 	                                  std::shared_ptr<Call> call) override {
@@ -61,19 +61,19 @@ public:
 		}
 		return std::nullopt;
 	}
-	/// @brief Starts no subscription: there are no streams. @return Always an error.
+	/// Starts no subscription: there are no streams. @return Always an error.
 	std::optional<std::string> subscribe(std::string_view /*service*/, std::string_view /*stream*/,
 	                                     std::shared_ptr<Call> /*call*/) override {
 		return "no streams";
 	}
-	/// @brief No service's state: an empty object.
+	/// No service's state: an empty object.
 	[[nodiscard]] json status() const override { return json::object(); }
-	/// @brief Ignores the callback: no state ever changes.
+	/// Ignores the callback: no state ever changes.
 	void onStatus(std::function<void()> /*callback*/) override {}
-	/// @brief Ignores the handler: the pty sends no requests.
+	/// Ignores the handler: the pty sends no requests.
 	void onRequest(affresco::services::RequestHandler /*handler*/) override {}
 
-	/// @brief Everything every session was sent.
+	/// Everything every session was sent.
 	/// @return It.
 	[[nodiscard]] std::string all() const {
 		std::string text;
@@ -82,13 +82,13 @@ public:
 	}
 };
 
-/// @brief Runs posted tasks when asked, on the test's thread.
+/// Runs posted tasks when asked, on the test's thread.
 class Tasks final : public affresco::Executor {
 public:
-	/// @brief Keeps a task.
+	/// Keeps a task.
 	/// @param task It.
 	void post(std::function<void()> task) override { tasks_.push_back(std::move(task)); }
-	/// @brief Runs the tasks, and those they post.
+	/// Runs the tasks, and those they post.
 	void drain() {
 		while(!tasks_.empty()) {
 			std::vector<std::function<void()>> batch = std::exchange(tasks_, {});
@@ -100,7 +100,7 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< The tasks waiting.
 };
 
-/// @brief A screen with terminals on the recording pty, on a headless window.
+/// A screen with terminals on the recording pty, on a headless window.
 struct Terminals {
 	ManualClock clock;                                                                 ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(300, 1200, clock); ///< The window.
@@ -110,7 +110,7 @@ struct Terminals {
 	affresco::vcs::Repository repository;                                              ///< The history.
 	affresco::format::Runtime runtime;                                                 ///< The running screen.
 
-	/// @brief Builds it, and lets the ptys open.
+	/// Builds it, and lets the ptys open.
 	/// @param document The document.
 	explicit Terminals(const json& document) : repository(rules, document), runtime(repository, "") {
 		runtime.setExecutor(&tasks);
@@ -119,19 +119,19 @@ struct Terminals {
 		frame();
 	}
 
-	/// @brief Lays out and draws, and runs what the ptys posted.
+	/// Lays out and draws, and runs what the ptys posted.
 	void frame() {
 		window->render();
 		tasks.drain();
 		window->render();
 	}
-	/// @brief Runs an action as a timer would.
+	/// Runs an action as a timer would.
 	/// @param name It.
 	void act(const char* name) {
 		runtime.runAction(name, window->root(), json::object());
 		frame();
 	}
-	/// @brief A terminal view.
+	/// A terminal view.
 	/// @param id Its node's id.
 	/// @return It.
 	[[nodiscard]] affresco::format::TerminalView& view(const char* id) const {
@@ -139,7 +139,7 @@ struct Terminals {
 	}
 };
 
-/// @brief A terminal node.
+/// A terminal node.
 /// @param id Its id.
 /// @param session Its session.
 /// @param height Its height.
@@ -148,7 +148,7 @@ json terminal(const std::string& id, const std::string& session, int height = 20
 	return {{"type", "terminal"}, {"id", id}, {"session", session}, {"width", 280}, {"height", height}};
 }
 
-/// @brief A screen of terminals, its actions and its keys, with the examples' font.
+/// A screen of terminals, its actions and its keys, with the examples' font.
 /// @param children The terminals.
 /// @param actions The actions.
 /// @param keys The keys.
@@ -164,19 +164,19 @@ json terminalScreen(const json& children, const json& actions, const json& keys 
 	        {"root", {{"type", "column"}, {"id", "root"}, {"children", children}}}};
 }
 
-/// @brief Reads no colour, font or image: a terminal's apply() given none.
+/// Reads no colour, font or image: a terminal's apply() given none.
 class NoReader final : public affresco::format::PropertyReader {
 public:
-	/// @brief Refuses every colour. @param at Where it is, for the error. @throws affresco::DocumentError Always.
+	/// Refuses every colour. @param at Where it is, for the error. @throws affresco::DocumentError Always.
 	[[nodiscard]] affresco::Color color(const json& /*value*/, const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no colours here");
 	}
-	/// @brief Refuses every font. @param at Where it is, for the error. @throws affresco::DocumentError Always.
+	/// Refuses every font. @param at Where it is, for the error. @throws affresco::DocumentError Always.
 	[[nodiscard]] std::shared_ptr<const affresco::Font> font(const json& /*value*/,
 	                                                         const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no fonts here");
 	}
-	/// @brief Refuses every variant of a font. @param at Where it is, for the error.
+	/// Refuses every variant of a font. @param at Where it is, for the error.
 	/// @throws affresco::DocumentError Always.
 	[[nodiscard]] std::shared_ptr<const affresco::Font> fontVariant(const affresco::Font* /*base*/,
 	                                                                float /*pixelHeight*/,
@@ -184,9 +184,9 @@ public:
 	                                                                const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no fonts here");
 	}
-	/// @brief Refuses to give an image cache. @throws affresco::DocumentError Always.
+	/// Refuses to give an image cache. @throws affresco::DocumentError Always.
 	[[nodiscard]] affresco::ImageCache& images() const override { throw affresco::DocumentError("no images here"); }
-	/// @brief Refuses every image file. @param at Where it is, for the error. @throws affresco::DocumentError Always.
+	/// Refuses every image file. @param at Where it is, for the error. @throws affresco::DocumentError Always.
 	[[nodiscard]] std::filesystem::path imageFile(const json& /*value*/, const std::string& at) const override {
 		throw affresco::DocumentError(at + ": no images here");
 	}

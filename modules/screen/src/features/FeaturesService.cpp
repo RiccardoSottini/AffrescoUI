@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `features` provider: `catalog` and `status`, then `install`, `upgrade`, `remove`, `enable`, `disable`
+/// The `features` provider: `catalog` and `status`, then `install`, `upgrade`, `remove`, `enable`, `disable`
 /// and `compose` (a feature from another app, with its adapter and proof), each one revision. An upgrade of a record
 /// edited in place merges the three records (FeatureUpgrade.hpp), so the edits are kept.
 
@@ -21,15 +21,15 @@ using services::Call;
 using services::Effect;
 using services::MethodSpec;
 
-/// @brief The author of the revisions the service submits: the document's "permissions" decide whether they are
+/// The author of the revisions the service submits: the document's "permissions" decide whether they are
 /// reviewed.
 constexpr std::string_view author = "features";
 
-/// @brief The keys of a record that say which release it is: an upgrade takes the new release's, whatever was edited.
+/// The keys of a record that say which release it is: an upgrade takes the new release's, whatever was edited.
 /// The same keys tell an installed feature from what the app's own file shipped.
 constexpr const auto& originKeys = featureOriginKeys;
 
-/// @brief What a submitted revision became, for the screen.
+/// What a submitted revision became, for the screen.
 /// @param result The result.
 /// @return `{status: "applied" | "proposed", revision, proposal}`.
 json describe(const RevisionResult& result) {
@@ -38,7 +38,7 @@ json describe(const RevisionResult& result) {
 	        {"proposal", result.proposal}};
 }
 
-/// @brief A place inside a feature's record as a place in the document.
+/// A place inside a feature's record as a place in the document.
 /// @param name The feature.
 /// @param path A JSON Pointer inside its record, "/" for all of it, or "#<id>/..." from a node with an id.
 /// @return The document's place.
@@ -47,7 +47,7 @@ std::string documentPath(std::string_view name, const std::string& path) {
 	return std::format("/features/{}{}", name, path == "/" ? "" : path);
 }
 
-/// @brief A merge's reason, for the person upgrading: "main" is what they edited, the proposal the new release.
+/// A merge's reason, for the person upgrading: "main" is what they edited, the proposal the new release.
 /// @param reason The merge's reason ("changed on main and in the proposal").
 /// @param to The new release.
 /// @return "changed locally and in 1.1.0".
@@ -60,7 +60,7 @@ std::string upgradeReason(std::string reason, std::string_view to) {
 	return reason;
 }
 
-/// @brief Lines for a revision's message, at most format::maxDroppedEditsNamed and then how many more.
+/// Lines for a revision's message, at most format::maxDroppedEditsNamed and then how many more.
 /// @param lines The lines.
 /// @return "\n- <line>" for each, then "\n- and <n> more".
 std::string listed(const std::vector<std::string>& lines) {
@@ -71,7 +71,7 @@ std::string listed(const std::vector<std::string>& lines) {
 	return text;
 }
 
-/// @brief A revision that replaces a feature's record.
+/// A revision that replaces a feature's record.
 /// @param name The feature.
 /// @param message Its message.
 /// @param record The record.
@@ -82,7 +82,7 @@ json recordRevision(std::string_view name, std::string message, json record) {
 	        {"set", {{"/features/" + std::string(name), std::move(record)}}}};
 }
 
-/// @brief What an upgrade submits.
+/// What an upgrade submits.
 struct Upgrade {
 	json revision;                ///< The revision.
 	json leftOut = json::array(); ///< The merge's conflicts, the local version kept: `[{path, reason, base, main,
@@ -91,7 +91,7 @@ struct Upgrade {
 	bool reviewed = false;        ///< Always a proposal only the person accepts, whatever the permissions say.
 };
 
-/// @brief The upgrade of an edited record whose base a catalogue still has: a three-way merge, the local version kept
+/// The upgrade of an edited record whose base a catalogue still has: a three-way merge, the local version kept
 /// where both changed the same part.
 /// @param name The feature.
 /// @param parts The three records.
@@ -118,7 +118,7 @@ Upgrade mergedUpgrade(std::string_view name, const format::UpgradeParts& parts) 
 	return upgrade;
 }
 
-/// @brief The upgrade of an edited record whose base no catalogue has: the new release's record, as a proposal that
+/// The upgrade of an edited record whose base no catalogue has: the new release's record, as a proposal that
 /// names each place it drops, so nothing is lost without the person's yes.
 /// @param name The feature.
 /// @param parts The records.
@@ -135,7 +135,7 @@ Upgrade droppingUpgrade(std::string_view name, const format::UpgradeParts& parts
 	return upgrade;
 }
 
-/// @brief What upgrading a feature to its newest release submits.
+/// What upgrading a feature to its newest release submits.
 /// @param features The catalogues.
 /// @param document The document, as version control keeps it.
 /// @param name The feature.
@@ -151,7 +151,7 @@ Upgrade upgradeOf(const format::Features& features, const json& document, std::s
 	return parts.baseKnown ? mergedUpgrade(name, parts) : droppingUpgrade(name, parts);
 }
 
-/// @brief The revision of `remove`, `enable` or `disable`.
+/// The revision of `remove`, `enable` or `disable`.
 /// @param method The method.
 /// @param document The document, as version control keeps it.
 /// @param name The feature.
@@ -171,10 +171,10 @@ json lifecycleRevision(std::string_view method, const json& document, const std:
 	    {"patch", json::array({{{"op", "replace"}, {"path", "/features/" + name + "/enabled"}, {"value", enable}}})}};
 }
 
-/// @brief One `features` service.
+/// One `features` service.
 class FeaturesService final : public services::Service {
 public:
-	/// @brief Serves a Screen's features.
+	/// Serves a Screen's features.
 	/// @param features The catalogues.
 	/// @param repository The document.
 	/// @param alive The Screen's guard.
@@ -183,7 +183,7 @@ public:
 	                Executor& executor)
 	    : features_(features), repository_(repository), alive_(std::move(alive)), executor_(executor) {}
 
-	/// @brief Starts a call to one of its methods. Main thread; returns at once.
+	/// Starts a call to one of its methods. Main thread; returns at once.
 	/// @param method The method (its arguments already checked).
 	/// @param call Where the result goes.
 	/// @return An error if the call can't start, else std::nullopt.
@@ -215,7 +215,7 @@ public:
 	}
 
 private:
-	/// @brief The revision of `install`, `compose`, `remove`, `enable` or `disable`.
+	/// The revision of `install`, `compose`, `remove`, `enable` or `disable`.
 	/// @param method The method.
 	/// @param with Its arguments.
 	/// @param source The document, as version control keeps it.
@@ -229,7 +229,7 @@ private:
 		return lifecycleRevision(method, source, name);
 	}
 
-	/// @brief Submits a revision after the step that called it, never in the middle of one, and answers the call.
+	/// Submits a revision after the step that called it, never in the middle of one, and answers the call.
 	/// @param submitted The revision, whether it must be reviewed, and what the result adds (an upgrade's leftOut).
 	/// @param call Where the result goes.
 	void submitLater(Upgrade submitted, std::shared_ptr<Call> call) {
@@ -250,7 +250,7 @@ private:
 		    });
 	}
 
-	/// @brief Proves a feature from another app on the document (every check but the scenarios, which the proposal's
+	/// Proves a feature from another app on the document (every check but the scenarios, which the proposal's
 	/// evidence plays when it is reviewed) and makes its install revision.
 	/// @param with `{ manifest, adapter, source, host }`.
 	/// @param source The document as version control keeps it: a program's source, which the proof builds itself.
@@ -284,31 +284,31 @@ private:
 	std::string unproven_;             ///< The reasons of the last proof that failed.
 };
 
-/// @brief The `features` provider.
+/// The `features` provider.
 class FeaturesProvider final : public services::Provider {
 public:
-	/// @brief Serves a Screen's features.
+	/// Serves a Screen's features.
 	/// @param features The catalogues.
 	/// @param repository The document.
 	/// @param alive The Screen's guard.
 	FeaturesProvider(const format::Features& features, vcs::Repository& repository, std::weak_ptr<bool> alive)
 	    : features_(features), repository_(repository), alive_(std::move(alive)) {}
 
-	/// @brief The name declarations use.
+	/// The name declarations use.
 	/// @return "features".
 	std::string_view name() const override { return "features"; }
-	/// @brief One sentence for the catalog.
+	/// One sentence for the catalog.
 	/// @return It.
 	std::string_view about() const override {
 		return "the features of the host's signed catalogues, installed, upgraded, enabled, disabled and removed by "
 		       "revision";
 	}
-	/// @brief The JSON Schema of its configuration.
+	/// The JSON Schema of its configuration.
 	/// @return An empty object: it takes none.
 	json configurationSchema() const override {
 		return {{"type", "object"}, {"additionalProperties", false}, {"properties", json::object()}};
 	}
-	/// @brief Its methods.
+	/// Its methods.
 	/// @return catalog, status, install, upgrade, remove, enable, disable and compose.
 	std::vector<MethodSpec> methods(const json& /*configuration*/) const override {
 		const json name = {{"type", "string"}, {"maxLength", 64}};
@@ -355,7 +355,7 @@ public:
 			 "installs a feature from another app with an adapter, once proven, by revision: {status, revision, "
 			 "proposal}; refused \"unproven\" with the proof's reasons"}};
 	}
-	/// @brief Creates the service. Main thread.
+	/// Creates the service. Main thread.
 	/// @param context What it works with: its executor.
 	/// @return The service.
 	std::unique_ptr<services::Service> create(const json& /*configuration*/,

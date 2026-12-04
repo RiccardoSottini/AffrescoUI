@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::ScopeLayers: the layers of variables ("with", "let", a component's parameters) of the panels'
+/// format::ScopeLayers: the layers of variables ("with", "let", a component's parameters) of the panels'
 /// scopes, each a reader of what its variables read.
 
 #include "ScopeLayers.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether a read lies in what a repeat's row numbers: its item, or its number ("<list>/~i").
+/// Whether a read lies in what a repeat's row numbers: its item, or its number ("<list>/~i").
 /// @param path The read, as a JSON Pointer.
 /// @param row The row's scope.
 /// @return true if it does.
@@ -26,7 +26,7 @@ bool readsRow(std::string_view path, const Scope& row) {
 	return path.starts_with(origin) && (path.size() == origin.size() || path[origin.size()] == '/');
 }
 
-/// @brief Writes a read of a row's item or number under the row's key (rowKey), as the panels' reads are, so an
+/// Writes a read of a row's item or number under the row's key (rowKey), as the panels' reads are, so an
 /// insert or a removal before the row numbers it again in place (PlaceIndex::shift()).
 /// @param path The read; rewritten if it lies in a row.
 /// @param chain The scopes it was read in, innermost first.
@@ -40,7 +40,7 @@ void underRowKey(std::string& path, const Scope* chain) {
 	}
 }
 
-/// @brief Whether a read lies in what a row of the chain numbers.
+/// Whether a read lies in what a row of the chain numbers.
 /// @param path The read.
 /// @param chain The scopes, innermost first.
 /// @return true if it does.

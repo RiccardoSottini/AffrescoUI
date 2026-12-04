@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's extra cursors (typing, deleting and moving at each), column selection, Cmd+D, decorations and
+/// TextEditor's extra cursors (typing, deleting and moving at each), column selection, Cmd+D, decorations and
 /// the gutter's default labels.
 
 #include "affresco/render/TextEditor.hpp"
@@ -23,17 +23,17 @@ namespace {
 constexpr std::size_t maxInlineLength = 256;       ///< Code points of a decoration's inline text kept, at most.
 constexpr std::size_t maxOccurrenceScan = 100'000; ///< Lines Cmd+D reads for the next occurrence, at most.
 
-/// @brief A selection's start.
+/// A selection's start.
 /// @param s The selection.
 /// @return Its anchor or its caret, whichever comes first.
 TextPosition startOf(const EditorSelection& s) noexcept { return std::min(s.anchor, s.caret); }
 
-/// @brief A selection's end.
+/// A selection's end.
 /// @param s The selection.
 /// @return Its anchor or its caret, whichever comes last.
 TextPosition endOf(const EditorSelection& s) noexcept { return std::max(s.anchor, s.caret); }
 
-/// @brief What a key with the command modifier does to the view.
+/// What a key with the command modifier does to the view.
 enum class ViewCommand {
 	None,           ///< Nothing: the key goes on to the other handlers.
 	Find,           ///< G: the next match (with Shift, the previous one).
@@ -42,7 +42,7 @@ enum class ViewCommand {
 	Fold,           ///< Alt+[ folds the caret's block, Alt+] unfolds it.
 };
 
-/// @brief Reads a key held with the command modifier as a view command.
+/// Reads a key held with the command modifier as a view command.
 /// @param event The key.
 /// @return The command, or None.
 ViewCommand viewCommandOf(const KeyEvent& event) noexcept {

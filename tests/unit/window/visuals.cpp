@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: how images and icons reach the GPU (render's gl::QuadRenderer, gl::ImageTextures).
+/// Tests that need a window: how images and icons reach the GPU (render's gl::QuadRenderer, gl::ImageTextures).
 /// Icons from a fallback font and small images share the text's batch; a large image has a texture of its own; an
 /// image's texture is freed once the image is gone. The draw calls are reported with MESSAGE.
 ///
@@ -24,7 +24,7 @@
 
 namespace {
 
-/// @brief Lays a window's tree out (rendering a frame), then draws it again with a renderer.
+/// Lays a window's tree out (rendering a frame), then draws it again with a renderer.
 /// @param window The window, its context current.
 /// @param renderer The renderer.
 void draw(affresco::Window& window, affresco::gl::QuadRenderer& renderer) {
@@ -33,7 +33,7 @@ void draw(affresco::Window& window, affresco::gl::QuadRenderer& renderer) {
 	renderer.draw(window.root(), {}, nullptr, window.width(), window.height());
 }
 
-/// @brief An image of one colour.
+/// An image of one colour.
 /// @param width Its width.
 /// @param height Its height.
 /// @return The image.
@@ -42,7 +42,7 @@ std::shared_ptr<const affresco::Bitmap> plainImage(int width, int height) {
 	return affresco::Bitmap::fromPixels(width, height, pixels, {});
 }
 
-/// @brief Adds an image view.
+/// Adds an image view.
 /// @param window The window.
 /// @param bitmap Its image.
 /// @param x Its left.

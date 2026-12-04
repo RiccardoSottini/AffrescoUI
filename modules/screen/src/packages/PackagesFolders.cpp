@@ -1,5 +1,5 @@
 /// @file
-/// @brief The folders the `packages` service copies (PackagesService.hpp): an app's data, for its export, and a base
+/// The folders the `packages` service copies (PackagesService.hpp): an app's data, for its export, and a base
 /// app's files, for an install, neither following a link.
 
 #include "packages/PackagesService.hpp"
@@ -19,11 +19,11 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief What a copy of an app leaves out, as the Launcher's copies do: C++, build files, scripts and hidden files.
+/// What a copy of an app leaves out, as the Launcher's copies do: C++, build files, scripts and hidden files.
 constexpr std::array<std::string_view, 9> excludedSuffixes = {".cpp", ".hpp",   ".h",  ".c",  ".cc",
                                                               ".mm",  ".cmake", ".py", ".pyc"};
 
-/// @brief Whether a folder of the data folder holds a history the host would read: a folder, not a link, and on POSIX
+/// Whether a folder of the data folder holds a history the host would read: a folder, not a link, and on POSIX
 /// the person's own (SECURITY.md: one that is a link or another user's is neither read nor written).
 /// @param folder The folder.
 /// @return Whether it does.
@@ -39,7 +39,7 @@ bool readableHistory(const fs::path& folder) {
 #endif
 }
 
-/// @brief Whether a copy of an app leaves a file or folder out.
+/// Whether a copy of an app leaves a file or folder out.
 /// @param name Its name.
 /// @return Whether it does.
 bool excluded(const std::string& name) {

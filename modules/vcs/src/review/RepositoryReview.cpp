@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository: review at scale. Proposals rebase themselves onto a newer main through a three-way merge
+/// vcs::Repository: review at scale. Proposals rebase themselves onto a newer main through a three-way merge
 /// (Merge.hpp), approvals add up to what the review policy asks, and "don't ask again" grants can expire
 /// (VERSION_CONTROL.md, "Rebasing" and "Review policies").
 
@@ -21,10 +21,10 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief Longest a grant may last: a year.
+/// Longest a grant may last: a year.
 constexpr long long maxGrantSeconds = 366LL * 24 * 3600;
 
-/// @brief Reads a duration: a whole number and a unit, "30m", "8h" or "7d".
+/// Reads a duration: a whole number and a unit, "30m", "8h" or "7d".
 /// @param text The duration.
 /// @return Seconds, or std::nullopt if it isn't one or is longer than maxGrantSeconds.
 std::optional<long long> secondsOf(std::string_view text) {
@@ -39,12 +39,12 @@ std::optional<long long> secondsOf(std::string_view text) {
 	return count * scale;
 }
 
-/// @brief Tells whether a path is in the live state.
+/// Tells whether a path is in the live state.
 /// @param path A JSON Pointer.
 /// @return true for "/state" and the paths inside it.
 bool inState(const std::string& path) { return path == "/state" || path.starts_with("/state/"); }
 
-/// @brief A version of the document with main's "state" section, or none where main has none: the live state is the
+/// A version of the document with main's "state" section, or none where main has none: the live state is the
 /// person's data, which merging another version never changes.
 /// @param version The version.
 /// @param main main's source document.
@@ -57,7 +57,7 @@ json withStateOf(const json& version, const json& main) {
 	return result;
 }
 
-/// @brief The paths of conflicts, for a message.
+/// The paths of conflicts, for a message.
 /// @param conflicts The conflicts.
 /// @return e.g. "#title/text, /colors/accent".
 std::string pathsOf(const json& conflicts) {

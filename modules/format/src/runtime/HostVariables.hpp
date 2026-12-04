@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::HostVariables: the globals of expressions (`window`, `history`, `theme`...) and the variables the
+/// format::HostVariables: the globals of expressions (`window`, `history`, `theme`...) and the variables the
 /// host builds (`context`, `commands`, `menus`...), each built on its first read and kept until a place it read is
 /// marked changed, so an update that reads none of them builds none.
 
@@ -20,11 +20,11 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief The globals of expressions, each built on its first read and kept until its place, "/~g/<name>", is marked.
+/// The globals of expressions, each built on its first read and kept until its place, "/~g/<name>", is marked.
 inline constexpr std::array<std::string_view, 9> globalNames = {"window", "revision", "proposals", "history", "preview",
                                                                 "mode",   "theme",    "locale",    "screen"};
 
-/// @brief The globals of expressions and the variables the host builds, as values built when read: each keeps what
+/// The globals of expressions and the variables the host builds, as values built when read: each keeps what
 /// it read while it was built, and goes stale the moment one of those places is marked changed (placeMarked()),
 /// between updates as well as during one, so a value read after a change is never the one before it. Whoever reads
 /// one records its own place: "/~g/<name>" for a global, "/~v/<name>" for a variable (places::globals,
@@ -37,38 +37,38 @@ inline constexpr std::array<std::string_view, 9> globalNames = {"window", "revis
 /// (reads, marks), UpdateFrame (updates). Main thread only.
 class HostVariables {
 public:
-	/// @brief The values of an engine's expressions.
+	/// The values of an engine's expressions.
 	/// @param engine The runtime; outlives this object.
 	explicit HostVariables(Engine& engine) noexcept : engine_(engine) {}
 
-	/// @brief A global, built if it is stale; records "/~g/<name>" in the running read set.
+	/// A global, built if it is stale; records "/~g/<name>" in the running read set.
 	/// @param name Its name.
 	/// @return Its value, valid until it is stale; null if globalNames hasn't the name.
 	[[nodiscard]] const json* global(std::string_view name) const;
-	/// @brief Adds a variable built when first read (or replaces its builder), stale until then.
+	/// Adds a variable built when first read (or replaces its builder), stale until then.
 	/// @param name Its name.
 	/// @param build Builds its value; it may evaluate the document's values and read other variables, not itself.
 	void add(const std::string& name, std::function<json()> build);
-	/// @brief A variable add() added, built if it is stale; records "/~v/<name>" in the running read set.
+	/// A variable add() added, built if it is stale; records "/~v/<name>" in the running read set.
 	/// @param name Its name.
 	/// @return Its value, valid until it is stale; null if there is no such variable, or it is being built.
 	[[nodiscard]] const json* variable(std::string_view name) const;
 
-	/// @brief Makes stale what read a place changed: a global or a variable named by it, and the variables whose
+	/// Makes stale what read a place changed: a global or a variable named by it, and the variables whose
 	/// last build read it, then, the same way, what read those.
 	/// @param place The place, as a JSON Pointer.
 	void placeMarked(std::string_view place) const;
-	/// @brief Makes every value stale, without marking their places: for a change of everything.
+	/// Makes every value stale, without marking their places: for a change of everything.
 	void everythingChanged() const noexcept;
-	/// @brief Before an update: makes stale the variables built from what no change announces.
+	/// Before an update: makes stale the variables built from what no change announces.
 	void updateStarted() const noexcept;
-	/// @brief Whether a variable is built and not stale.
+	/// Whether a variable is built and not stale.
 	/// @param name Its name.
 	/// @return true if reading it now builds nothing.
 	[[nodiscard]] bool built(std::string_view name) const;
 
 private:
-	/// @brief A variable: its builder, its last value, and what that build read.
+	/// A variable: its builder, its last value, and what that build read.
 	struct Variable {
 		std::string place;           ///< "/~v/<name>".
 		std::function<json()> build; ///< Builds it.
@@ -77,10 +77,10 @@ private:
 		bool stale = true;           ///< Whether it must be built again before it is read.
 	};
 
-	/// @brief Makes a variable stale and marks its place, if it wasn't stale already.
+	/// Makes a variable stale and marks its place, if it wasn't stale already.
 	/// @param variable The variable.
 	void makeStale(Variable& variable) const;
-	/// @brief Builds a global.
+	/// Builds a global.
 	/// @param index Its index in globalNames.
 	/// @return Its value.
 	[[nodiscard]] json buildGlobal(std::size_t index) const;

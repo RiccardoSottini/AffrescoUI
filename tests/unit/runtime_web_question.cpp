@@ -1,5 +1,5 @@
 /// @file
-/// @brief A runtime that goes while its openUrl question is shown takes the question away: the window, which outlives
+/// A runtime that goes while its openUrl question is shown takes the question away: the window, which outlives
 /// it, asks the next question, and a key the person presses then never answers into the runtime gone.
 
 #include "Headless.hpp"

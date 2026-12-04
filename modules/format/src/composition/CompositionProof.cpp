@@ -1,5 +1,5 @@
 /// @file
-/// @brief The proof that a feature from another app fits a host: its checks run in order, each with its reasons, and
+/// The proof that a feature from another app fits a host: its checks run in order, each with its reasons, and
 /// the scenarios run only once every other check passed.
 
 #include "CompositionProof.hpp"
@@ -28,15 +28,15 @@ namespace {
 
 using expect::fail;
 
-/// @brief The keys of a proof.
+/// The keys of a proof.
 constexpr auto proofKeys =
     std::to_array<std::string_view>({"format", "version", "feature", "release", "source", "host", "base", "adapter",
 	                                 "bindings", "checks", "scenarios", "passed", "unmet"});
 
-/// @brief The roots a feature's paths name that belong to someone: its own under its name, the host's otherwise.
+/// The roots a feature's paths name that belong to someone: its own under its name, the host's otherwise.
 constexpr auto ownedRoots = std::to_array<std::string_view>({"state", "computed"});
 
-/// @brief Adds a check to a proof.
+/// Adds a check to a proof.
 /// @param proof The proof.
 /// @param name The check's name.
 /// @param reasons Why it failed; empty if it passed. At most maxProofReasons are kept.
@@ -53,7 +53,7 @@ bool addCheck(json& proof, const std::string& name, std::vector<std::string> rea
 	return passed;
 }
 
-/// @brief Runs a check that throws: its reason is the error's text.
+/// Runs a check that throws: its reason is the error's text.
 /// @param proof The proof.
 /// @param name The check's name.
 /// @param check The check.
@@ -67,7 +67,7 @@ template <typename Check> bool addThrowingCheck(json& proof, const std::string& 
 	return addCheck(proof, name, {});
 }
 
-/// @brief A member of an untrusted object that should be text, before anything checked it.
+/// A member of an untrusted object that should be text, before anything checked it.
 /// @param object The object, or any other value.
 /// @param key The member's name.
 /// @return The text, or "" if the object has no such member or it isn't text.
@@ -77,7 +77,7 @@ std::string textOf(const json& object, const char* key) {
 	return member != object.end() && member->is_string() ? member->get<std::string>() : "";
 }
 
-/// @brief A proof with nothing checked yet.
+/// A proof with nothing checked yet.
 /// @param inputs What it proves.
 /// @return The proof.
 json emptyProof(const ProofInputs& inputs) {
@@ -100,7 +100,7 @@ json emptyProof(const ProofInputs& inputs) {
 	        {"unmet", json::array()}};
 }
 
-/// @brief A document as the checks of a screen see it: what its `program` builds beside its other sections, as
+/// A document as the checks of a screen see it: what its `program` builds beside its other sections, as
 /// Rules::validate() judges it; any other document as it is.
 /// @param document The document as version control keeps it.
 /// @return The screen.
@@ -110,7 +110,7 @@ json screenOf(const json& document) {
 	return Rules().built(document).value_or(document);
 }
 
-/// @brief The host as a screen, from its source: a program's built tree read back as a document is refused
+/// The host as a screen, from its source: a program's built tree read back as a document is refused
 /// (isBuiltTree()).
 /// @param host The host document.
 /// @return The screen.
@@ -120,7 +120,7 @@ json sourceScreen(const json& host) {
 	return screenOf(host);
 }
 
-/// @brief The place after the next order among a document's features.
+/// The place after the next order among a document's features.
 /// @param document The document.
 /// @return The highest order plus 10, at most the largest an int holds.
 int nextOrder(const json& document) {
@@ -133,7 +133,7 @@ int nextOrder(const json& document) {
 	return static_cast<int>(std::min<std::int64_t>(order, std::numeric_limits<int>::max() - 10) + 10);
 }
 
-/// @brief The composition problems a document has that the host hasn't.
+/// The composition problems a document has that the host hasn't.
 /// @param host The host.
 /// @param document The host with the feature.
 /// @return The new problems.
@@ -144,7 +144,7 @@ std::vector<std::string> compositionProblems(const json& host, const json& docum
 	return after;
 }
 
-/// @brief The checker's findings a document brings in over the host's.
+/// The checker's findings a document brings in over the host's.
 /// @param host The host.
 /// @param document The host with the feature.
 /// @return Each finding's text.
@@ -158,7 +158,7 @@ std::vector<std::string> documentProblems(const json& host, const json& document
 	return lines;
 }
 
-/// @brief Why a path a feature reads or writes reaches past what it is given.
+/// Why a path a feature reads or writes reaches past what it is given.
 /// @param name The feature.
 /// @param names The path's names.
 /// @param needs Its needs.
@@ -172,7 +172,7 @@ std::string pathWhy(const std::string& name, const std::vector<std::string>& nam
 	return {};
 }
 
-/// @brief Splits a dotted path into its names.
+/// Splits a dotted path into its names.
 /// @param path The path.
 /// @return Its names.
 std::vector<std::string> namesOf(std::string_view path) {
@@ -181,7 +181,7 @@ std::vector<std::string> namesOf(std::string_view path) {
 	return names;
 }
 
-/// @brief Collects the paths an operator tree reads: the names each `$get` starts with.
+/// Collects the paths an operator tree reads: the names each `$get` starts with.
 /// @param tree The tree.
 /// @param paths Receives each path's names.
 /// @param depth How deep the walk is.
@@ -199,7 +199,7 @@ void getsIn(const json& tree, std::vector<std::vector<std::string>>& paths, int 
 	for(const json& item : tree) getsIn(item, paths, depth + 1);
 }
 
-/// @brief The isolation problems of one text: its expressions' paths, or the text itself when it is a bare path.
+/// The isolation problems of one text: its expressions' paths, or the text itself when it is a bare path.
 /// @param name The feature.
 /// @param text The text.
 /// @param needs Its needs.
@@ -220,7 +220,7 @@ void textProblems(const std::string& name, const std::string& text, const json& 
 			problems.push_back(concatenate(place, ": ", why));
 }
 
-/// @brief Why a "run" target isn't the feature's own or a need.
+/// Why a "run" target isn't the feature's own or a need.
 /// @param name The feature.
 /// @param target The target.
 /// @param needs Its needs.
@@ -231,7 +231,7 @@ std::string runWhy(const std::string& name, const std::string& target, const jso
 	return std::format("runs '{}', which is neither its own nor a need", target);
 }
 
-/// @brief Tells whether a key's text names an action to run: "run", an event handler ("onClick") or a key binding.
+/// Tells whether a key's text names an action to run: "run", an event handler ("onClick") or a key binding.
 /// @param key The key.
 /// @param place The place of the object holding it.
 /// @return true if it does.
@@ -240,7 +240,7 @@ bool namesAction(const std::string& key, const std::string& place) {
 	       (key.size() > 2 && key.starts_with("on") && key[2] >= 'A' && key[2] <= 'Z');
 }
 
-/// @brief Checks a text that names an action to run.
+/// Checks a text that names an action to run.
 /// @param name The feature.
 /// @param text The text.
 /// @param needs Its needs.
@@ -252,14 +252,14 @@ void targetProblems(const std::string& name, const std::string& text, const json
 	else if(const std::string why = runWhy(name, text, needs); !why.empty()) problems.push_back(place + ": " + why);
 }
 
-/// @brief What an isolation walk checks against, and where its problems go.
+/// What an isolation walk checks against, and where its problems go.
 struct IsolationWalk {
 	const std::string& name;            ///< The feature.
 	const json& needs;                  ///< Its needs.
 	std::vector<std::string>& problems; ///< Receives each problem, at most maxProofReasons.
 };
 
-/// @brief Walks what a feature provides for isolation problems.
+/// Walks what a feature provides for isolation problems.
 /// @param walk The feature, its needs and the problems.
 /// @param value The value.
 /// @param place Its place.
@@ -279,7 +279,7 @@ void walkIsolation(const IsolationWalk& walk, const json& value, const std::stri
 	}
 }
 
-/// @brief Checks the manifest and the adapter, and binds the needs.
+/// Checks the manifest and the adapter, and binds the needs.
 /// @param inputs What to prove.
 /// @param screen The host as a screen: what its program builds, for a program.
 /// @param proof The proof.
@@ -303,7 +303,7 @@ bool bindStep(const ProofInputs& inputs, const json& screen, json& proof, BoundN
 	return addCheck(proof, "needs", std::move(reasons));
 }
 
-/// @brief Runs the scenarios and records them.
+/// Runs the scenarios and records them.
 /// @param proof The proof.
 /// @param proven The document and manifest.
 /// @param manifest The manifest.

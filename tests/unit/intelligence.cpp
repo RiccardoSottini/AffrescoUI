@@ -1,5 +1,5 @@
 /// @file
-/// @brief The intelligence module (modules/intelligence): the settings file never holds a key and is its
+/// The intelligence module (modules/intelligence): the settings file never holds a key and is its
 /// user's only, the providers' requests and answers have their APIs' shapes, failures say no secret, the screen
 /// queries find what an agent needs, and the settings' natives keep keys in the secret store.
 
@@ -39,19 +39,19 @@ namespace network = affresco::network;
 
 namespace {
 
-/// @brief A data folder of its own for one test, removed after it.
+/// A data folder of its own for one test, removed after it.
 struct DataFolder {
-	/// @brief Creates it.
+	/// Creates it.
 	DataFolder() { std::filesystem::create_directories(path); }
 	DataFolder(const DataFolder&) = delete;
 	DataFolder& operator=(const DataFolder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~DataFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
 
-	/// @brief The folder: unique to this process.
+	/// The folder: unique to this process.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-intelligence-" + std::to_string(_getpid()));
@@ -60,7 +60,7 @@ struct DataFolder {
 #endif
 };
 
-/// @brief A file's text.
+/// A file's text.
 /// @param file The file.
 /// @return Its text, or "".
 std::string readFile(const std::filesystem::path& file) {
@@ -70,7 +70,7 @@ std::string readFile(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// @brief The catalogue's endpoint of a provider, with a key and a model.
+/// The catalogue's endpoint of a provider, with a key and a model.
 /// @param catalog The catalogue (outlives the endpoint).
 /// @param id The provider.
 /// @param key Its key.
@@ -82,7 +82,7 @@ intelligence::Endpoint endpoint(const intelligence::Catalog& catalog, const std:
 	return chosen;
 }
 
-/// @brief A header's value.
+/// A header's value.
 /// @param request The request.
 /// @param name Its name (lower case).
 /// @return Its value, or "".
@@ -93,7 +93,7 @@ std::string header(const network::Request& request, const std::string& name) {
 }
 
 #ifndef _WIN32
-/// @brief Writes a stand-in for claude-code that never answers, and starts a program in a session of its own that keeps
+/// Writes a stand-in for claude-code that never answers, and starts a program in a session of its own that keeps
 /// its output open for a minute, its process id written to a file once it holds it.
 /// @param program Where the stand-in goes.
 /// @param python python3.
@@ -110,7 +110,7 @@ void writeHeldStandIn(const std::filesystem::path& program, const std::filesyste
 	std::filesystem::permissions(program, std::filesystem::perms::owner_all);
 }
 
-/// @brief The process id a holder wrote, if it has.
+/// The process id a holder wrote, if it has.
 /// @param holder Its file.
 /// @return The id, or 0.
 pid_t holderIn(const std::filesystem::path& holder) {
@@ -313,7 +313,7 @@ TEST_CASE("intelligence: the screen queries give the outline, a node, a search a
 
 namespace {
 
-/// @brief A screen with the settings' natives, a headless window and actions that call them.
+/// A screen with the settings' natives, a headless window and actions that call them.
 struct SettingsScreen {
 	affresco::detail::ManualClock clock;      ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -321,7 +321,7 @@ struct SettingsScreen {
 	std::shared_ptr<affresco::MemorySecretStore> keys = std::make_shared<affresco::MemorySecretStore>(); ///< Keys.
 	int changes = 0; ///< Times the settings changed.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param data The data folder.
 	/// @param hidden Whether the natives offer the providers providers.json hides.
 	explicit SettingsScreen(const std::filesystem::path& data, bool hidden = true)
@@ -346,7 +346,7 @@ struct SettingsScreen {
 		screen.build(*window);
 	}
 
-	/// @brief Runs an action with an event.
+	/// Runs an action with an event.
 	/// @param name The action.
 	/// @param event Its event.
 	/// @return state.out.
@@ -356,12 +356,12 @@ struct SettingsScreen {
 		return json::parse(screen.stateJson())["out"];
 	}
 
-	/// @brief state.error.
+	/// state.error.
 	/// @return It.
 	[[nodiscard]] std::string error() const { return json::parse(screen.stateJson())["error"].get<std::string>(); }
 };
 
-/// @brief The key a compatible server's entry in the store holds, whatever origin it is bound to.
+/// The key a compatible server's entry in the store holds, whatever origin it is bound to.
 /// @param keys The store.
 /// @return It, or "" if there is none.
 std::string compatibleKey(affresco::SecretStore& keys) {
@@ -369,7 +369,7 @@ std::string compatibleKey(affresco::SecretStore& keys) {
 	return bound.is_object() ? bound.value("key", "") : "";
 }
 
-/// @brief A provider of an intelligence.providers answer.
+/// A provider of an intelligence.providers answer.
 /// @param answer The answer.
 /// @param id The provider.
 /// @return Its entry.

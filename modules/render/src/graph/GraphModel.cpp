@@ -1,5 +1,5 @@
 /// @file
-/// @brief The graph's rules, free of any view: finding nodes, the link rules and cycles, and the camera.
+/// The graph's rules, free of any view: finding nodes, the link rules and cycles, and the camera.
 
 #include "graph/GraphShared.hpp"
 
@@ -16,7 +16,7 @@ using graph::sortedById;
 
 namespace {
 
-/// @brief A link's two ports, found in a model.
+/// A link's two ports, found in a model.
 struct LinkPorts {
 	std::size_t from = 0;              ///< The index of the node it starts at.
 	std::size_t to = 0;                ///< The index of the node it ends at.
@@ -24,7 +24,7 @@ struct LinkPorts {
 	const GraphPort* input = nullptr;  ///< The port it ends at, or nullptr.
 };
 
-/// @brief Finds a link's ports.
+/// Finds a link's ports.
 /// @param model The model.
 /// @param link The link.
 /// @return Both, or nullptrs if a node or a port isn't there.
@@ -38,14 +38,14 @@ LinkPorts linkPorts(const GraphModel& model, const GraphLink& link) noexcept {
 	return {from, to, &outputs[output], &inputs[input]};
 }
 
-/// @brief How many links a new link's ports have already, without the one it replaces.
+/// How many links a new link's ports have already, without the one it replaces.
 struct PortLoad {
 	std::size_t from = 0;   ///< At its output.
 	std::size_t to = 0;     ///< At its input.
 	bool duplicate = false; ///< Whether an equal link stays.
 };
 
-/// @brief Counts the links that stay at a new link's ports: all but the one being replaced (the first equal to it).
+/// Counts the links that stay at a new link's ports: all but the one being replaced (the first equal to it).
 /// @param links The model's links.
 /// @param link The new link.
 /// @param replacing The link it replaces, or nullptr.
@@ -68,7 +68,7 @@ PortLoad portLoad(const std::vector<GraphLink>& links, const GraphLink& link, co
 	return load;
 }
 
-/// @brief Each node's neighbours along the links, by index.
+/// Each node's neighbours along the links, by index.
 /// @param model The model.
 /// @param reaching true to follow the links backwards (to the nodes that reach each one).
 /// @param left A link left out, or nullptr.

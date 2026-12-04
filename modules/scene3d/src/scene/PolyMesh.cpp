@@ -1,5 +1,5 @@
 /// @file
-/// @brief Editable polygon meshes and their operations (PolyMesh.hpp).
+/// Editable polygon meshes and their operations (PolyMesh.hpp).
 
 #include "affresco/scene3d/PolyMesh.hpp"
 
@@ -18,13 +18,13 @@ namespace {
 
 using Edge = std::array<std::uint32_t, 2>; ///< An undirected edge, the lower index first.
 
-/// @brief An undirected edge's key. @param a One end. @param b The other. @return It, the lower first.
+/// An undirected edge's key. @param a One end. @param b The other. @return It, the lower first.
 Edge edgeKey(std::uint32_t a, std::uint32_t b) { return a < b ? Edge{a, b} : Edge{b, a}; }
 
-/// @brief Throws a DocumentError. @param what The fault.
+/// Throws a DocumentError. @param what The fault.
 [[noreturn]] void fail(const std::string& what) { throw DocumentError("mesh: " + what); }
 
-/// @brief A set of valid face indices. @param mesh The mesh. @param faces The indices. @return The valid ones.
+/// A set of valid face indices. @param mesh The mesh. @param faces The indices. @return The valid ones.
 std::set<std::uint32_t> faceSet(const PolyMesh& mesh, const std::vector<std::uint32_t>& faces) {
 	std::set<std::uint32_t> result;
 	for(const std::uint32_t face : faces)
@@ -32,7 +32,7 @@ std::set<std::uint32_t> faceSet(const PolyMesh& mesh, const std::vector<std::uin
 	return result;
 }
 
-/// @brief Removes the vertices no face uses, renumbering the faces; the others keep their order.
+/// Removes the vertices no face uses, renumbering the faces; the others keep their order.
 /// @param mesh The mesh. @return It, compacted.
 PolyMesh compact(PolyMesh mesh) {
 	std::vector<std::int64_t> remap(mesh.vertices.size(), -1);
@@ -50,7 +50,7 @@ PolyMesh compact(PolyMesh mesh) {
 	return mesh;
 }
 
-/// @brief The weights of a smooth falloff around some vertices. @param mesh The mesh. @param vertices They (weight
+/// The weights of a smooth falloff around some vertices. @param mesh The mesh. @param vertices They (weight
 /// 1). @param radius 0 for them alone. @return One weight per vertex, 0 to 1.
 std::vector<float> falloff(const PolyMesh& mesh, const std::vector<std::uint32_t>& vertices, float radius) {
 	std::vector<float> weights(mesh.vertices.size(), 0.0f);
@@ -68,7 +68,7 @@ std::vector<float> falloff(const PolyMesh& mesh, const std::vector<std::uint32_t
 	return weights;
 }
 
-/// @brief Distance from a point to a segment. @param p The point. @param a One end. @param b The other. @return It.
+/// Distance from a point to a segment. @param p The point. @param a One end. @param b The other. @return It.
 float segmentDistance(Vec3 p, Vec3 a, Vec3 b) {
 	const Vec3 ab = b - a;
 	const float span = dot(ab, ab);
@@ -76,20 +76,20 @@ float segmentDistance(Vec3 p, Vec3 a, Vec3 b) {
 	return length(p - (a + ab * t));
 }
 
-/// @brief Whether a point lies in a triangle, near its plane. @param p The point. @param a,b,c The corners.
+/// Whether a point lies in a triangle, near its plane. @param p The point. @param a,b,c The corners.
 /// @param normal The face's normal. @return Whether it does.
 bool inTriangle(Vec3 p, Vec3 a, Vec3 b, Vec3 c, Vec3 normal) {
 	const auto side = [&](Vec3 from, Vec3 to) { return dot(cross(to - from, p - from), normal) >= -1e-5f; };
 	return side(a, b) && side(b, c) && side(c, a);
 }
 
-/// @brief A unit vector, or zero. @param v It. @return Normalised.
+/// A unit vector, or zero. @param v It. @return Normalised.
 Vec3 unit(Vec3 v) {
 	const float l = length(v);
 	return l > 1e-12f ? v / l : Vec3{};
 }
 
-/// @brief Reads one vertex of a mesh's JSON. @param v It, [x, y, z]. @return The point.
+/// Reads one vertex of a mesh's JSON. @param v It, [x, y, z]. @return The point.
 /// @throws DocumentError If it isn't three finite numbers.
 Vec3 readVertex(const json& v) {
 	if(!v.is_array() || v.size() != 3) fail("vertices: expected [x, y, z]");
@@ -102,7 +102,7 @@ Vec3 readVertex(const json& v) {
 	return point;
 }
 
-/// @brief Reads one face of a mesh's JSON. @param f It, a list of vertex indices. @param limits Its sides at most.
+/// Reads one face of a mesh's JSON. @param f It, a list of vertex indices. @param limits Its sides at most.
 /// @param vertexCount How many vertices the mesh has. @return The face.
 /// @throws DocumentError If it has too few or too many sides, or an index names no vertex.
 std::vector<std::uint32_t> readFace(const json& f, const PolyLimits& limits, std::size_t vertexCount) {
@@ -118,7 +118,7 @@ std::vector<std::uint32_t> readFace(const json& f, const PolyLimits& limits, std
 
 using Owners = std::map<Edge, std::vector<std::uint32_t>>; ///< Each edge, to the faces holding it.
 
-/// @brief Each edge of a mesh, to the faces holding it. @param mesh The mesh. @return The map.
+/// Each edge of a mesh, to the faces holding it. @param mesh The mesh. @return The map.
 Owners edgeOwners(const PolyMesh& mesh) {
 	Owners owners;
 	for(std::size_t f = 0; f < mesh.faces.size(); ++f) {
@@ -129,14 +129,14 @@ Owners edgeOwners(const PolyMesh& mesh) {
 	return owners;
 }
 
-/// @brief Where a quad holds an edge. @param quad The quad. @param e The edge. @return Its position, 0 if none.
+/// Where a quad holds an edge. @param quad The quad. @param e The edge. @return Its position, 0 if none.
 std::size_t quadPosition(const std::vector<std::uint32_t>& quad, Edge e) {
 	for(std::size_t i = 0; i < 4; ++i)
 		if(edgeKey(quad[i], quad[(i + 1) % 4]) == e) return i;
 	return 0;
 }
 
-/// @brief Walks a ring of quads from an edge, each to the quad across, recording where each quad is cut.
+/// Walks a ring of quads from an edge, each to the quad across, recording where each quad is cut.
 /// @param mesh The mesh. @param owners Each edge's faces. @param edge The edge to start from.
 /// @param cuts Each quad of the ring so far, to the position of its cut edge; added to.
 void walkRing(const PolyMesh& mesh, const Owners& owners, Edge edge, std::map<std::uint32_t, std::size_t>& cuts) {
@@ -154,7 +154,7 @@ void walkRing(const PolyMesh& mesh, const Owners& owners, Edge edge, std::map<st
 	}
 }
 
-/// @brief A face with the middle of each of its cut edges inserted. @param face It.
+/// A face with the middle of each of its cut edges inserted. @param face It.
 /// @param middles Each cut edge, to its middle vertex. @return The new face.
 std::vector<std::uint32_t> withMiddles(const std::vector<std::uint32_t>& face,
                                        const std::map<Edge, std::uint32_t>& middles) {
@@ -167,7 +167,7 @@ std::vector<std::uint32_t> withMiddles(const std::vector<std::uint32_t>& face,
 	return with;
 }
 
-/// @brief The faces holding an edge, once per time they hold it. @param mesh The mesh. @param a One end.
+/// The faces holding an edge, once per time they hold it. @param mesh The mesh. @param a One end.
 /// @param b The other. @return Their indices.
 std::vector<std::size_t> edgeHolders(const PolyMesh& mesh, std::uint32_t a, std::uint32_t b) {
 	std::vector<std::size_t> holders;
@@ -179,14 +179,14 @@ std::vector<std::size_t> edgeHolders(const PolyMesh& mesh, std::uint32_t a, std:
 	return holders;
 }
 
-/// @brief In a bevel's holder, a vertex of the edge moved towards its other neighbour in that face.
+/// In a bevel's holder, a vertex of the edge moved towards its other neighbour in that face.
 struct Moved {
 	std::uint32_t from;      ///< The edge's vertex.
 	std::uint32_t neighbour; ///< Its other neighbour in the face.
 	std::uint32_t to;        ///< The new vertex.
 };
 
-/// @brief The four moved vertices of a bevel: each end of the edge, in each holder.
+/// The four moved vertices of a bevel: each end of the edge, in each holder.
 struct BevelEnds {
 	Moved a1; ///< End a in holder 0.
 	Moved b1; ///< End b in holder 0.
@@ -194,7 +194,7 @@ struct BevelEnds {
 	Moved b2; ///< End b in holder 1.
 };
 
-/// @brief Moves the edge's vertices in each holder towards their other neighbours, as new vertices.
+/// Moves the edge's vertices in each holder towards their other neighbours, as new vertices.
 /// @param mesh The mesh as it was (read). @param result The mesh being made (written). @param holders The faces.
 /// @param a One end. @param b The other. @param t How far, 0 to 0.5. @return The moved vertices, in holder order.
 std::vector<Moved> moveHolderEnds(const PolyMesh& mesh, PolyMesh& result, const std::vector<std::size_t>& holders,
@@ -217,7 +217,7 @@ std::vector<Moved> moveHolderEnds(const PolyMesh& mesh, PolyMesh& result, const 
 	return moved;
 }
 
-/// @brief The vertex moved from an end in a holder. @param moved The moved vertices. @param from The end.
+/// The vertex moved from an end in a holder. @param moved The moved vertices. @param from The end.
 /// @param holder 0 or 1. @return It, or the first if none.
 Moved movedOf(const std::vector<Moved>& moved, std::uint32_t from, std::size_t holder) {
 	for(std::size_t k = 0; k < moved.size(); ++k)
@@ -225,7 +225,7 @@ Moved movedOf(const std::vector<Moved>& moved, std::uint32_t from, std::size_t h
 	return moved.front();
 }
 
-/// @brief Gives a face around an end of the bevelled edge both new vertices, each beside the face it came from.
+/// Gives a face around an end of the bevelled edge both new vertices, each beside the face it came from.
 /// @param face The face. @param a One end. @param b The other. @param ends The moved vertices.
 void splitEnds(std::vector<std::uint32_t>& face, std::uint32_t a, std::uint32_t b, const BevelEnds& ends) {
 	for(std::size_t i = 0; i < face.size(); ++i) {
@@ -240,7 +240,7 @@ void splitEnds(std::vector<std::uint32_t>& face, std::uint32_t a, std::uint32_t 
 	}
 }
 
-/// @brief Whether a face runs from one vertex straight to another. @param face The face. @param a The first.
+/// Whether a face runs from one vertex straight to another. @param face The face. @param a The first.
 /// @param b The second. @return Whether b follows a, true if a isn't in it.
 bool runsForward(const std::vector<std::uint32_t>& face, std::uint32_t a, std::uint32_t b) {
 	for(std::size_t i = 0; i < face.size(); ++i)
@@ -248,7 +248,7 @@ bool runsForward(const std::vector<std::uint32_t>& face, std::uint32_t a, std::u
 	return true;
 }
 
-/// @brief What one Catmull-Clark step builds: the new mesh, its edge points, and sums per old vertex.
+/// What one Catmull-Clark step builds: the new mesh, its edge points, and sums per old vertex.
 struct Subdivision {
 	PolyMesh next;                           ///< The mesh being made.
 	std::map<Edge, std::uint32_t> edgeIndex; ///< Each old edge, to its edge point.
@@ -260,7 +260,7 @@ struct Subdivision {
 	std::vector<int> faceCounts;             ///< Per old vertex, its faces.
 };
 
-/// @brief Adds the edge points, and sums each old vertex's edge middles. @param current The mesh.
+/// Adds the edge points, and sums each old vertex's edge middles. @param current The mesh.
 /// @param edges Its edges. @param facePoints Its face points. @param s The step; added to.
 void addEdgePoints(const PolyMesh& current, const std::vector<Edge>& edges, const std::vector<Vec3>& facePoints,
                    Subdivision& s) {
@@ -284,7 +284,7 @@ void addEdgePoints(const PolyMesh& current, const std::vector<Edge>& edges, cons
 	}
 }
 
-/// @brief An old vertex's new place. @param p Where it was. @param s The step. @param v Its index.
+/// An old vertex's new place. @param p Where it was. @param s The step. @param v Its index.
 /// @return Where it goes: by its boundary, by its faces and edges, or where it was.
 Vec3 smoothedVertex(Vec3 p, const Subdivision& s, std::uint32_t v) {
 	if(s.boundary[v] >= 2) return p * 0.5f + s.boundarySums[v] * (0.5f / static_cast<float>(s.boundary[v]));
@@ -296,7 +296,7 @@ Vec3 smoothedVertex(Vec3 p, const Subdivision& s, std::uint32_t v) {
 	return p;
 }
 
-/// @brief Adds each face's point and its quads, one per corner. @param current The mesh.
+/// Adds each face's point and its quads, one per corner. @param current The mesh.
 /// @param facePoints Its face points. @param s The step; added to.
 void addFaceQuads(const PolyMesh& current, const std::vector<Vec3>& facePoints, Subdivision& s) {
 	for(std::size_t f = 0; f < current.faces.size(); ++f) {
@@ -312,7 +312,7 @@ void addFaceQuads(const PolyMesh& current, const std::vector<Vec3>& facePoints, 
 	}
 }
 
-/// @brief One Catmull-Clark step. @param current The mesh. @param edges Its edges. @return The subdivided mesh.
+/// One Catmull-Clark step. @param current The mesh. @param edges Its edges. @return The subdivided mesh.
 PolyMesh subdivideOnce(const PolyMesh& current, const std::vector<Edge>& edges) {
 	const auto vertexCount = static_cast<std::uint32_t>(current.vertices.size());
 	std::vector<Vec3> facePoints;

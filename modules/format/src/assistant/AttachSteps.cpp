@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "attach" step: files the person gives the app (chosen in the OS's file dialog, or dropped on the window)
+/// The "attach" step: files the person gives the app (chosen in the OS's file dialog, or dropped on the window)
 /// become attachments, which agents may then name in a revision's assets (VERSION_CONTROL.md, "Assets"). A control
 /// step: only the person's own input attaches, never a revision.
 
@@ -20,7 +20,7 @@ constexpr std::size_t maxTitle = 200; ///< The longest dialog title, in bytes.
 constexpr std::size_t maxAccept = 16; ///< The most patterns in "accept".
 constexpr std::size_t maxFiles = 16;  ///< The most files one step attaches.
 
-/// @brief What an "attach" step asks for.
+/// What an "attach" step asks for.
 struct Request {
 	std::vector<std::string> accept; ///< Media types or "audio/*"; empty takes every asset type.
 	bool multiple = false;           ///< Several files at once.
@@ -28,7 +28,7 @@ struct Request {
 	std::vector<std::string> from;   ///< Dropped files to attach instead of a dialog.
 };
 
-/// @brief Tells whether a type is one a step accepts.
+/// Tells whether a type is one a step accepts.
 /// @param accept The patterns.
 /// @param type The type.
 /// @return true if any matches (or there are none).
@@ -40,7 +40,7 @@ bool accepts(const std::vector<std::string>& accept, std::string_view type) {
 	       });
 }
 
-/// @brief Reads an "attach" step's options.
+/// Reads an "attach" step's options.
 /// @param s The step.
 /// @return What it asks for.
 Request requestOf(const Running& s) {
@@ -66,7 +66,7 @@ Request requestOf(const Running& s) {
 	return request;
 }
 
-/// @brief The dialog's filter: the extensions of the types accepted.
+/// The dialog's filter: the extensions of the types accepted.
 /// @param accept The patterns.
 /// @return One filter, "Files".
 std::vector<FileFilter> filtersOf(const std::vector<std::string>& accept) {
@@ -78,7 +78,7 @@ std::vector<FileFilter> filtersOf(const std::vector<std::string>& accept) {
 	return {filter};
 }
 
-/// @brief Reads a file the person gave, up to maxAssetBytes.
+/// Reads a file the person gave, up to maxAssetBytes.
 /// @param path Its path (UTF-8).
 /// @return Its bytes.
 /// @throws DocumentError If it isn't a regular file, is larger, or can't be read.
@@ -97,7 +97,7 @@ std::string readGiven(const std::string& path) {
 	return bytes;
 }
 
-/// @brief Attaches files, writes them "into" the state, and runs "onDone" (with result, the attachments) or
+/// Attaches files, writes them "into" the state, and runs "onDone" (with result, the attachments) or
 /// "onError" (with error {code, message}) when none could be attached.
 /// @param engine The runtime.
 /// @param files The paths.
@@ -141,7 +141,7 @@ void attachFiles(Engine& engine, const std::vector<std::string>& files, const st
 	succeeded();
 }
 
-/// @brief "attach": the person's files become attachments, from the file dialog after the event, or at once from the
+/// "attach": the person's files become attachments, from the file dialog after the event, or at once from the
 /// files they just dropped ("from": only paths of the last drop on the window are taken).
 /// @param s The step.
 /// @return true.
@@ -182,7 +182,7 @@ bool attach(const Running& s) {
 	return true;
 }
 
-/// @brief Runs an attach step.
+/// Runs an attach step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runAttachStep(const Running& s) {

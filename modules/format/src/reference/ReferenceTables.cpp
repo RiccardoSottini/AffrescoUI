@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::referenceTables(): the tables of SCREEN_FORMAT.md, generated from the registries and the reference.
+/// format::referenceTables(): the tables of SCREEN_FORMAT.md, generated from the registries and the reference.
 
 #include "Reference.hpp"
 #include "Engine.hpp"
@@ -12,12 +12,12 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether a table lists steps: "steps", and "outsideSteps" (those that reach outside the screen).
+/// Whether a table lists steps: "steps", and "outsideSteps" (those that reach outside the screen).
 /// @param table Its name.
 /// @return Whether it does.
 bool listsSteps(std::string_view table) { return table == "steps" || table == "outsideSteps"; }
 
-/// @brief The header of a table.
+/// The header of a table.
 /// @param table Its name.
 /// @return Its first two lines.
 std::string_view header(std::string_view table) {
@@ -26,7 +26,7 @@ std::string_view header(std::string_view table) {
 	return "| Key | Meaning |\n|---|---|\n";
 }
 
-/// @brief The reference a table's keys are in, and the keys the registries know of it.
+/// The reference a table's keys are in, and the keys the registries know of it.
 /// @param engine The engine.
 /// @param table The table's name.
 /// @return {reference, known keys}.
@@ -37,7 +37,7 @@ std::pair<std::span<const KeyReference>, std::vector<std::string>> keysOf(const 
 	return {nodeKeys(), nodeKeyNames(engine)};
 }
 
-/// @brief Writes a row, unless none of its keys is known.
+/// Writes a row, unless none of its keys is known.
 /// @param engine The engine: "{types}" in the meaning becomes its built-in types, "`panel` (default), `label`, …".
 /// @param text The table.
 /// @param names Its keys, "`a`, `b`".
@@ -55,7 +55,7 @@ void addRow(const Engine& engine, std::string& text, const std::string& names, s
 	text += "| " + names + " | " + meaning + " |\n";
 }
 
-/// @brief A table: a row for each entry with an about, joined by the entries without one after it ("kitTokens": the
+/// A table: a row for each entry with an about, joined by the entries without one after it ("kitTokens": the
 /// kit's tokens).
 /// @param engine The engine: a row lists only the keys it has (a name with "…" always).
 /// @param table The table's name.

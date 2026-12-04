@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The `features` provider (RFC 0004): what the host's catalogues offer, and installing, upgrading, enabling,
+/// The `features` provider (RFC 0004): what the host's catalogues offer, and installing, upgrading, enabling,
 /// disabling and removing a feature by revision. An upgrade keeps the edits made to a record in place.
 
 #include "affresco/format/Features.hpp"
@@ -12,7 +12,7 @@
 
 namespace affresco::detail {
 
-/// @brief Tells whether a Screen still exists, from its guard.
+/// Tells whether a Screen still exists, from its guard.
 /// @param guard The Screen's guard.
 /// @return false once the Screen ends: the flag is read, since other tasks still queued may keep it from expiring.
 [[nodiscard]] inline bool screenAlive(const std::weak_ptr<bool>& guard) {
@@ -20,7 +20,7 @@ namespace affresco::detail {
 	return flag && *flag;
 }
 
-/// @brief Makes the `features` provider of a Screen.
+/// Makes the `features` provider of a Screen.
 /// @param features The host's catalogues and trusted publishers; outlives the provider.
 /// @param repository The Screen's document; its revisions are reviewed as the document's "permissions" say.
 /// @param alive The Screen's guard: false once it ends, so a queued submission is dropped.

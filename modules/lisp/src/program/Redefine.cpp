@@ -1,5 +1,5 @@
 /// @file
-/// @brief The change of a running program in place (Rebuild.hpp, Program::redefine()): the definitions that changed,
+/// The change of a running program in place (Rebuild.hpp, Program::redefine()): the definitions that changed,
 /// and those that use them, are defined again in the machine that ran the earlier version.
 
 #include "program/Rebuild.hpp"
@@ -24,7 +24,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief Whether a name is one of the language's own globals (or a primitive defined before any program).
+/// Whether a name is one of the language's own globals (or a primitive defined before any program).
 /// @param machine A machine that has loaded a program.
 /// @param name The name.
 /// @return true if so.
@@ -37,7 +37,7 @@ bool isLanguageName(const Machine& machine, std::string_view name) {
 	return language.contains(name) || (definition && definition->global && definition->global->host);
 }
 
-/// @brief The entries a redefinition defines again: those that changed, and those that use one that changed or went,
+/// The entries a redefinition defines again: those that changed, and those that use one that changed or went,
 /// over and over, by the uses of the new version's build.
 /// @param built The new version's build record.
 /// @param seeds The names that changed or went.
@@ -67,13 +67,13 @@ std::vector<bool> redefined(const BuildRecord& built, std::vector<std::string> s
 	return again;
 }
 
-/// @brief What a later version changes, by name.
+/// What a later version changes, by name.
 struct InPlace {
 	std::vector<std::string> changed; ///< The entries that changed or came.
 	std::vector<std::string> removed; ///< Those that went.
 };
 
-/// @brief Whether an entry that changed or came can be defined in place.
+/// Whether an entry that changed or came can be defined in place.
 /// @param machine The machine, which loaded the earlier version.
 /// @param entry The entry.
 /// @param had Whether the earlier version had it.
@@ -84,7 +84,7 @@ bool changesInPlace(const Machine& machine, const Entry& entry, bool had) {
 	       (!had || machine.definition(entry.name)->kind == kind);
 }
 
-/// @brief Whether a definition that went can be taken away in place.
+/// Whether a definition that went can be taken away in place.
 /// @param machine The interpreter's machine.
 /// @param entry Its entry in the earlier version.
 /// @return false for a macro gone (what it expanded into keeps its code, and its calls hold nothing of it) or a name
@@ -93,7 +93,7 @@ bool removesInPlace(const Machine& machine, const Entry& entry) {
 	return !isLanguageName(machine, entry.name) && !reachesAnywhere(headOf(entry.text));
 }
 
-/// @brief What a later version changes of the program an interpreter loaded, if it can be changed in place.
+/// What a later version changes of the program an interpreter loaded, if it can be changed in place.
 /// @param machine The interpreter's machine, which loaded the earlier version.
 /// @param entries The later version's entries. @param names Their places, by name.
 /// @param before The earlier version's entries. @param beforeNames Their places, by name.
@@ -119,7 +119,7 @@ std::optional<InPlace> changeInPlace(const Machine& machine, const std::vector<E
 	return change;
 }
 
-/// @brief Defines again the entries marked, and takes away those that went, in a machine that loaded the program.
+/// Defines again the entries marked, and takes away those that went, in a machine that loaded the program.
 /// @param machine The machine.
 /// @param entries The later version's entries.
 /// @param again Which to define again.
@@ -147,10 +147,10 @@ void defineAgain(Machine& machine, const std::vector<Entry>& entries, const std:
 	machine.orderDefinitions(order);
 }
 
-/// @brief A machine's budget, as it was, back however a change ends.
+/// A machine's budget, as it was, back however a change ends.
 class RestoredBudget {
 public:
-	/// @brief Keeps the budget, and gives the machine another. @param machine The machine. @param budget The other.
+	/// Keeps the budget, and gives the machine another. @param machine The machine. @param budget The other.
 	RestoredBudget(Machine& machine, const Budget& budget) : machine_(machine), saved_(machine.budget()) {
 		machine.budget() = budget;
 	}
@@ -158,7 +158,7 @@ public:
 	RestoredBudget& operator=(const RestoredBudget&) = delete;
 	RestoredBudget(RestoredBudget&&) = delete;
 	RestoredBudget& operator=(RestoredBudget&&) = delete;
-	/// @brief Puts it back.
+	/// Puts it back.
 	~RestoredBudget() {
 		machine_.heap.setBudget(&machine_.budget());
 		machine_.budget() = saved_;

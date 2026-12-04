@@ -1,5 +1,5 @@
 /// @file
-/// @brief channel::Session's "getPicks" and "getSource" messages: the elements the person pointed at, and where a
+/// channel::Session's "getPicks" and "getSource" messages: the elements the person pointed at, and where a
 /// node is written. The session knows nothing of windows or nodes: it checks the shapes and asks the host's
 /// callbacks (setPicks(), setSource()), which only the host can answer.
 
@@ -12,10 +12,10 @@ namespace affresco::channel {
 
 namespace {
 
-/// @brief The longest `at` a "getSource" may name, in bytes: an id, a pointer or an address is far shorter.
+/// The longest `at` a "getSource" may name, in bytes: an id, a pointer or an address is far shorter.
 constexpr std::size_t longestAt = 512;
 
-/// @brief Reads a "getSource"'s `at`.
+/// Reads a "getSource"'s `at`.
 /// @param message The message.
 /// @return The node it names: "#id", a JSON Pointer or a definition's address.
 /// @throws DocumentError If it isn't a text of 1 to longestAt bytes.

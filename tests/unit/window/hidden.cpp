@@ -1,5 +1,5 @@
 /// @file
-/// @brief AFFRESCOUI_HIDDEN: the environment opens every window of a program hidden, and keeps it off screen even when
+/// AFFRESCOUI_HIDDEN: the environment opens every window of a program hidden, and keeps it off screen even when
 /// the program asks to show it.
 
 #include <affresco/affresco.hpp>
@@ -14,17 +14,17 @@
 
 namespace {
 
-/// @brief Sets an environment variable for as long as it lives, then puts the old value back.
+/// Sets an environment variable for as long as it lives, then puts the old value back.
 class ScopedEnvironment {
 public:
-	/// @brief Sets it.
+	/// Sets it.
 	/// @param name The variable.
 	/// @param value Its value for now.
 	ScopedEnvironment(const char* name, const char* value) : name_(name) {
 		old_ = affresco::environmentVariable(name);
 		set(value);
 	}
-	/// @brief Puts the old value back, or unsets it.
+	/// Puts the old value back, or unsets it.
 	~ScopedEnvironment() { set(old_ ? old_->c_str() : nullptr); }
 
 	ScopedEnvironment(const ScopedEnvironment&) = delete;
@@ -33,7 +33,7 @@ public:
 	ScopedEnvironment& operator=(ScopedEnvironment&&) = delete;
 
 private:
-	/// @brief Sets or unsets the variable.
+	/// Sets or unsets the variable.
 	/// @param value Its value, or nullptr to unset it.
 	void set(const char* value) const {
 #ifdef _WIN32
@@ -48,7 +48,7 @@ private:
 	std::optional<std::string> old_; ///< Its value before, if it had one.
 };
 
-/// @brief A small screen, for a window.
+/// A small screen, for a window.
 constexpr const char* screenText = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the timeline: time-to-pixel mapping and the ruler's ticks, snapping, easing and interpolation,
+/// Unit tests for the timeline: time-to-pixel mapping and the ruler's ticks, snapping, easing and interpolation,
 /// TimelineView's scrubbing, keyframe moves and clip trims, and the format's `timeline` node and keyframeValue().
 
 #include "Expression.hpp"
@@ -42,7 +42,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Three tracks: pos (keyframes at 0 and 1), opacity (a step keyframe at 0.5) and video (a clip from 1 to 3),
+/// Three tracks: pos (keyframes at 0 and 1), opacity (a step keyframe at 0.5) and video (a clip from 1 to 3),
 /// with a marker at 2 and 30 frames a second.
 /// @return The model.
 TimelineModel threeTracks() {
@@ -56,14 +56,14 @@ TimelineModel threeTracks() {
 	return model;
 }
 
-/// @brief A TimelineView filling a 600 by 300 window, catching its edits.
+/// A TimelineView filling a 600 by 300 window, catching its edits.
 struct TimelineFixture {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< 600 by 300.
 	TimelineView* view = nullptr;             ///< The timeline.
 	std::vector<TimelineEvent> events;        ///< Every onEdit, oldest first.
 
-	/// @brief Opens the window with the three tracks.
+	/// Opens the window with the three tracks.
 	TimelineFixture() : window(createHeadlessWindow(600, 300, clock)) {
 		view = &window->root().add<TimelineView>();
 		view->setSize(px(600), px(300));
@@ -72,13 +72,13 @@ struct TimelineFixture {
 		window->render();
 	}
 
-	/// @brief Where a time is on a track's row.
+	/// Where a time is on a track's row.
 	/// @param time In seconds.
 	/// @param track The track's index.
 	/// @return In window units.
 	[[nodiscard]] Vec2 at(double time, std::size_t track) const { return {view->timeX(time), view->trackY(track)}; }
 
-	/// @brief Drags with the left button.
+	/// Drags with the left button.
 	/// @param from Where it is pressed.
 	/// @param to Where it is released.
 	/// @param mods The modifier keys held.
@@ -90,7 +90,7 @@ struct TimelineFixture {
 		window->render();
 	}
 
-	/// @brief Presses a key on the timeline.
+	/// Presses a key on the timeline.
 	/// @param key The key.
 	/// @param mods The modifier keys held.
 	void press(Key key, Mods mods = {}) const {
@@ -99,7 +99,7 @@ struct TimelineFixture {
 	}
 };
 
-/// @brief Evaluates an expression with no state.
+/// Evaluates an expression with no state.
 /// @param text The `{{...}}` text.
 /// @return The result.
 json evaluate(const std::string& text) {
@@ -110,7 +110,7 @@ json evaluate(const std::string& text) {
 	return affresco::format::evaluate(text, context, "test");
 }
 
-/// @brief A screen whose timeline keeps its time and edits in state, through its handlers.
+/// A screen whose timeline keeps its time and edits in state, through its handlers.
 constexpr const char* timelineScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": {

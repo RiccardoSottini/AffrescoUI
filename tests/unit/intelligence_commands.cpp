@@ -1,5 +1,5 @@
 /// @file
-/// @brief The in-process agent runs the app's commands (affresco/intelligence/Agent.hpp, "Commands"), with the fake
+/// The in-process agent runs the app's commands (affresco/intelligence/Agent.hpp, "Commands"), with the fake
 /// network and stand-in screen of AgentHarness.hpp: it lists them and runs one under its own name, a refusal comes
 /// back to the model as a tool error and the loop goes on, a run that waits is waited for, a request runs at most
 /// maxRuns commands, and claude-code asks for the list and runs what its answer names. The commands' words reach the
@@ -22,7 +22,7 @@ namespace network = affresco::network;
 
 namespace {
 
-/// @brief The stand-in screen's commands: one that runs at once, one that asks, and a title with a line break.
+/// The stand-in screen's commands: one that runs at once, one that asks, and a title with a line break.
 /// @return A `commands` answer.
 json commandsAnswer() {
 	return {{"type", "commands"},
@@ -35,7 +35,7 @@ json commandsAnswer() {
 	          {{"name", "wipe"}, {"title", "Delete every task"}, {"run", "ask"}}}}};
 }
 
-/// @brief What the stand-in screen answers a run of addTask: it ran and added one task.
+/// What the stand-in screen answers a run of addTask: it ran and added one task.
 /// @return A `ran` answer.
 json ranAnswer() {
 	return {{"type", "ran"},
@@ -45,7 +45,7 @@ json ranAnswer() {
 	        {"undoable", "state"}};
 }
 
-/// @brief The runCommand messages the agent sent the screen.
+/// The runCommand messages the agent sent the screen.
 /// @param harness The harness.
 /// @return Them, oldest first.
 std::vector<json> runsSent(const Harness& harness) {
@@ -55,7 +55,7 @@ std::vector<json> runsSent(const Harness& harness) {
 	return runs;
 }
 
-/// @brief The content of the last tool result a Messages API request carries.
+/// The content of the last tool result a Messages API request carries.
 /// @param body The request's body.
 /// @return Its text.
 std::string lastToolResult(const std::string& body) {
@@ -63,7 +63,7 @@ std::string lastToolResult(const std::string& body) {
 	return request["messages"].back()["content"][0]["content"].get<std::string>();
 }
 
-/// @brief Whether the last tool result a Messages API request carries is an error.
+/// Whether the last tool result a Messages API request carries is an error.
 /// @param body The request's body.
 /// @return Whether it is.
 bool lastToolFailed(const std::string& body) {

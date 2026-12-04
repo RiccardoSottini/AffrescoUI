@@ -1,5 +1,5 @@
 /// @file
-/// @brief The workloads that need no window: expressions, commits and text.
+/// The workloads that need no window: expressions, commits and text.
 ///
 /// Expressions are evaluated through the format module's own header (src/Expression.hpp), as the unit tests do: the
 /// library offers no public call that evaluates one expression on its own.
@@ -23,7 +23,7 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief The expressions of tests/unit/expressions.cpp that evaluate without an error, except the two that test the
+/// The expressions of tests/unit/expressions.cpp that evaluate without an error, except the two that test the
 /// 10,000-item limits (pad and range), which would outweigh all the others.
 /// @return The values, each a `{{...}}` string, a template or a `$` operator.
 std::vector<json> expressionTable() {
@@ -83,7 +83,7 @@ std::vector<json> expressionTable() {
 	return table;
 }
 
-/// @brief What the expressions see: the unit tests' fixed state.
+/// What the expressions see: the unit tests' fixed state.
 struct ExpressionInputs {
 	json state = {{"count", 3}, {"items", {"a", "b", "c"}}, {"scores", {4, 9, 2}}, {"my-list", {1, 2}}}; ///< state
 	json window = {{"width", 800}, {"height", 600}};                                                     ///< window
@@ -93,10 +93,10 @@ struct ExpressionInputs {
 	format::Scope locals;                 ///< No local variables.
 };
 
-/// @brief How many times "expressions" evaluates the table in one step.
+/// How many times "expressions" evaluates the table in one step.
 constexpr int expressionPasses = 100;
 
-/// @brief Evaluates every expression of the table expressionPasses times.
+/// Evaluates every expression of the table expressionPasses times.
 /// @param table The expressions.
 /// @param inputs What they see.
 /// @throws DocumentError If one is invalid.
@@ -109,7 +109,7 @@ void evaluateTable(const std::vector<json>& table, const ExpressionInputs& input
 	if(size == 0) throw std::logic_error("expressions: nothing evaluated");
 }
 
-/// @brief Evaluates every expression of the table expressionPasses times, recording reads as an update does: one
+/// Evaluates every expression of the table expressionPasses times, recording reads as an update does: one
 /// read set, cleared before each evaluation.
 /// @param table The expressions.
 /// @param inputs What they see.
@@ -127,10 +127,10 @@ void evaluateTableTracked(const std::vector<json>& table, const ExpressionInputs
 	if(size == 0) throw std::logic_error("expressions/tracked: nothing evaluated");
 }
 
-/// @brief How many cards "expressions/list-400" filters, maps and counts.
+/// How many cards "expressions/list-400" filters, maps and counts.
 constexpr int listCards = 400;
 
-/// @brief What "expressions/list-400" sees: a board's cards, 12 fields each, and the filter's inputs.
+/// What "expressions/list-400" sees: a board's cards, 12 fields each, and the filter's inputs.
 struct ListInputs {
 	json state = json::object();   ///< `cards`, `column`, `query`, `owner`.
 	json window = json::object();  ///< window
@@ -141,7 +141,7 @@ struct ListInputs {
 	std::vector<json> values;      ///< The three values evaluated, as a computed value is.
 };
 
-/// @brief Builds a board of listCards cards and the values computed from it.
+/// Builds a board of listCards cards and the values computed from it.
 /// @return The inputs.
 std::shared_ptr<const ListInputs> listInputs() {
 	auto inputs = std::make_shared<ListInputs>();
@@ -166,7 +166,7 @@ std::shared_ptr<const ListInputs> listInputs() {
 	return inputs;
 }
 
-/// @brief Evaluates the three values of "expressions/list-400" once each, with reads recorded and the results turned
+/// Evaluates the three values of "expressions/list-400" once each, with reads recorded and the results turned
 /// into JSON, as a computed value is evaluated.
 /// @param inputs What they see.
 /// @throws DocumentError If one is invalid.
@@ -182,7 +182,7 @@ void evaluateList(const ListInputs& inputs) {
 	if(size == 0) throw std::logic_error("expressions/list-400: nothing evaluated");
 }
 
-/// @brief "expressions": every expression of the table, evaluated many times, as a screen does on each update (they
+/// "expressions": every expression of the table, evaluated many times, as a screen does on each update (they
 /// are compiled once, then cached); "expressions/tracked": the same with reads recorded, as an update records them;
 /// "expressions/list-400": a filter, a map and a count over 400 cards of 12 fields, as computed values are evaluated.
 /// @return The workloads.
@@ -209,10 +209,10 @@ std::vector<Workload> expressionWorkloads(Context& /*context*/) {
 	return workloads;
 }
 
-/// @brief How many paths "fuzzy" filters in one step.
+/// How many paths "fuzzy" filters in one step.
 constexpr int fuzzyCount = 100000;
 
-/// @brief fuzzyCount path-like texts, as a large project's file list.
+/// fuzzyCount path-like texts, as a large project's file list.
 /// @return The state, with the texts at `files`.
 json fuzzyFiles() {
 	static constexpr std::array<const char*, 6> folders{"src",        "include/app", "modules/core",
@@ -226,7 +226,7 @@ json fuzzyFiles() {
 	return {{"files", std::move(files)}};
 }
 
-/// @brief "fuzzy/100000": a quick pick's filter, fuzzySort over fuzzyCount paths, keeping the best 50.
+/// "fuzzy/100000": a quick pick's filter, fuzzySort over fuzzyCount paths, keeping the best 50.
 /// @return The workload.
 std::vector<Workload> fuzzyWorkloads(Context& /*context*/) {
 	auto inputs = std::make_shared<ExpressionInputs>();
@@ -241,10 +241,10 @@ std::vector<Workload> fuzzyWorkloads(Context& /*context*/) {
 	return single(std::move(workload));
 }
 
-/// @brief How many commits "commits" makes in one step.
+/// How many commits "commits" makes in one step.
 constexpr int commitCount = 1000;
 
-/// @brief Makes commitCount small commits: the logo's text, a different one each time.
+/// Makes commitCount small commits: the logo's text, a different one each time.
 /// @param repository The history.
 /// @throws std::runtime_error If one is refused.
 void commitRenames(vcs::Repository& repository) {
@@ -256,7 +256,7 @@ void commitRenames(vcs::Repository& repository) {
 	}
 }
 
-/// @brief "commits": 1,000 small commits (a label's text) on the Kanban template's history; the value and the
+/// "commits": 1,000 small commits (a label's text) on the Kanban template's history; the value and the
 /// memory are per commit (every commit keeps a copy of the document today).
 /// @param context The context.
 /// @return The workload.
@@ -277,10 +277,10 @@ std::vector<Workload> commitWorkloads(const Context& context) {
 	return single(std::move(workload));
 }
 
-/// @brief How many lines "text" measures and wraps in one step.
+/// How many lines "text" measures and wraps in one step.
 constexpr int lineCount = 10'000;
 
-/// @brief Lines of text, the same every time: words of the Kanban template's cards in a fixed pseudo-random order.
+/// Lines of text, the same every time: words of the Kanban template's cards in a fixed pseudo-random order.
 /// @return lineCount lines of 4 to 28 words.
 std::vector<std::u32string> sampleLines() {
 	const std::array words{"Onboarding", "checklist", "for",    "new",       "teams",   "Empty",  "states",
@@ -305,7 +305,7 @@ std::vector<std::u32string> sampleLines() {
 	return lines;
 }
 
-/// @brief Measures every line, and wraps it to 240 px.
+/// Measures every line, and wraps it to 240 px.
 /// @param font The font.
 /// @param lines The lines.
 /// @throws std::logic_error If nothing was measured.
@@ -319,7 +319,7 @@ void measureAndWrap(const Font& font, const std::vector<std::u32string>& lines) 
 	if(width <= 0.0f || wrapped < lines.size()) throw std::logic_error("text: nothing measured");
 }
 
-/// @brief "text": measuring and wrapping 10,000 lines in the templates' default font (Roboto, 15 px) to 240 px.
+/// "text": measuring and wrapping 10,000 lines in the templates' default font (Roboto, 15 px) to 240 px.
 /// @param context The context.
 /// @return The workload.
 std::vector<Workload> textWorkloads(const Context& context) {

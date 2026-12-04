@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "graph" workloads: a 1,000-node graph (a grid of nodes, each linked to its neighbour) set and drawn, and
+/// The "graph" workloads: a 1,000-node graph (a grid of nodes, each linked to its neighbour) set and drawn, and
 /// one of its nodes dragged by its header, a frame per pointer move, on a headless window (no display needed). A frame
 /// is laid out and painted into a record, as the renderer would draw it, without OpenGL.
 
@@ -21,19 +21,19 @@ constexpr std::size_t nodeCount = 1'000; ///< Nodes in the graph.
 constexpr std::size_t perRow = 40;       ///< Nodes in a row of the grid.
 constexpr int dragMoves = 10;            ///< Pointer moves (frames) in one drag.
 
-/// @brief A headless window and its clock, kept as long as the workloads that use them.
+/// A headless window and its clock, kept as long as the workloads that use them.
 struct HeadlessGraph {
 	detail::ManualClock clock;      ///< The window's clock.
 	std::unique_ptr<Window> window; ///< 1280 by 800.
 
-	/// @brief Opens the window.
+	/// Opens the window.
 	HeadlessGraph() : window(detail::createHeadlessWindow(1280, 800, clock)) {}
 };
 
-/// @brief A GraphView whose painting can be recorded, as a frame records it.
+/// A GraphView whose painting can be recorded, as a frame records it.
 class RecordedGraph : public GraphView {
 public:
-	/// @brief Paints the view (under and over its bodies) into a record, emptied first.
+	/// Paints the view (under and over its bodies) into a record, emptied first.
 	/// @param record The record.
 	void record(detail::PaintRecord& record) const {
 		record.clear();
@@ -43,7 +43,7 @@ public:
 	}
 };
 
-/// @brief The graph: a grid of nodes with an input and an output, each node's output linked to the next one's input.
+/// The graph: a grid of nodes with an input and an output, each node's output linked to the next one's input.
 /// @return The model.
 GraphModel manyNodes() {
 	GraphModel model;

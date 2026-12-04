@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: detail::drawOffscreen gives the pixels Window::saveScreenshot(path, scale) writes,
+/// Tests that need a window: detail::drawOffscreen gives the pixels Window::saveScreenshot(path, scale) writes,
 /// at whole and fractional scales, and nothing for a bad scale.
 ///
 /// Built into affrescoui_window_tests: it draws in a hidden window.
@@ -24,7 +24,7 @@
 
 namespace {
 
-/// @brief The pixels of a binary PPM as Window::saveScreenshot writes it: what follows its three header lines.
+/// The pixels of a binary PPM as Window::saveScreenshot writes it: what follows its three header lines.
 /// @param path The file.
 /// @return The pixels, or nothing if it can't be read.
 std::vector<std::uint8_t> ppmPixels(const std::filesystem::path& path) {

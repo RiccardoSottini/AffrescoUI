@@ -1,5 +1,5 @@
 /// @file
-/// @brief Catalogue v0: reading a signed index and fetching a release's manifest or package from its folder, with
+/// Catalogue v0: reading a signed index and fetching a release's manifest or package from its folder, with
 /// every check RFC 0004 asks of untrusted packages.
 
 #include "FeatureCatalog.hpp"
@@ -20,34 +20,34 @@ namespace {
 
 using expect::fail;
 
-/// @brief The keys an index may have.
+/// The keys an index may have.
 constexpr auto indexKeys = std::to_array<std::string_view>(
     {"format", "version", "name", "updated", "publishers", "features", "packages", "signature"});
 
-/// @brief The keys of a feature in an index.
+/// The keys of a feature in an index.
 constexpr auto featureKeys = std::to_array<std::string_view>({"title", "description", "releases"});
 
-/// @brief The keys of a release in an index.
+/// The keys of a release in an index.
 constexpr auto releaseKeys =
     std::to_array<std::string_view>({"release", "url", "digest", "publisher", "requires", "size"});
 
-/// @brief The keys of a package in an index.
+/// The keys of a package in an index.
 constexpr auto packageKeys = std::to_array<std::string_view>({"title", "description", "base", "releases"});
 
-/// @brief The keys of a package's release in an index.
+/// The keys of a package's release in an index.
 constexpr auto packageReleaseKeys =
     std::to_array<std::string_view>({"release", "url", "digest", "publisher", "size", "base"});
 
-/// @brief The keys of a package release's base.
+/// The keys of a package release's base.
 constexpr auto packageBaseKeys = std::to_array<std::string_view>({"app", "release"});
 
-/// @brief The most releases one feature may list: older ones belong in another index.
+/// The most releases one feature may list: older ones belong in another index.
 constexpr std::size_t maxReleases = 100;
 
-/// @brief The longest text an index may hold in a name, a title, a URL or a description.
+/// The longest text an index may hold in a name, a title, a URL or a description.
 constexpr std::size_t maxText = 1024;
 
-/// @brief Refuses a key a list doesn't have.
+/// Refuses a key a list doesn't have.
 /// @param object An object.
 /// @param keys The keys it may have.
 /// @param place Its place.
@@ -57,7 +57,7 @@ void onlyKeys(const json& object, const std::array<std::string_view, N>& keys, c
 		if(std::ranges::find(keys, key) == keys.end()) fail(concatenate(place, ".", key), "unknown key");
 }
 
-/// @brief Reads a member that must be a short string.
+/// Reads a member that must be a short string.
 /// @param object The object.
 /// @param key The member.
 /// @param place The object's place.
@@ -74,7 +74,7 @@ std::string shortText(const json& object, const char* key, const std::string& pl
 	return value;
 }
 
-/// @brief Tells whether a catalogue's name is one: lower-case letters, digits and '-', at most 64.
+/// Tells whether a catalogue's name is one: lower-case letters, digits and '-', at most 64.
 /// @param name The name.
 /// @return true if it is.
 bool validCatalogName(std::string_view name) noexcept {
@@ -83,7 +83,7 @@ bool validCatalogName(std::string_view name) noexcept {
 	});
 }
 
-/// @brief Tells whether a URL stays in the catalogue's folder: relative, forward slashes, no "." or ".." part, no
+/// Tells whether a URL stays in the catalogue's folder: relative, forward slashes, no "." or ".." part, no
 /// scheme, at most maxText characters. Remote catalogues are a later version's.
 /// @param url The URL.
 /// @return true if it does.
@@ -96,7 +96,7 @@ bool localUrl(std::string_view url) noexcept {
 	});
 }
 
-/// @brief Reads one release of an index.
+/// Reads one release of an index.
 /// @param value The release.
 /// @param place Its place.
 /// @return The release.
@@ -122,7 +122,7 @@ CatalogRelease readRelease(const json& value, const std::string& place) {
 	return release;
 }
 
-/// @brief Reads one feature of an index.
+/// Reads one feature of an index.
 /// @param name Its name.
 /// @param value The feature.
 /// @param place Its place.
@@ -148,7 +148,7 @@ CatalogFeature readFeature(const std::string& name, const json& value, const std
 	return feature;
 }
 
-/// @brief Reads the size of a file an index lists.
+/// Reads the size of a file an index lists.
 /// @param value The release.
 /// @param place Its place.
 /// @param most The most bytes such a file may have.
@@ -160,7 +160,7 @@ std::size_t listedSize(const json& value, const std::string& place, std::size_t 
 	return size->get<std::size_t>();
 }
 
-/// @brief Reads one release of a package in an index.
+/// Reads one release of a package in an index.
 /// @param value The release.
 /// @param base The id of the app its package is a version of.
 /// @param place Its place.
@@ -191,7 +191,7 @@ CatalogPackageRelease readPackageRelease(const json& value, const std::string& b
 	return release;
 }
 
-/// @brief Reads one package of an index.
+/// Reads one package of an index.
 /// @param id Its id.
 /// @param value The package.
 /// @param place Its place.
@@ -221,7 +221,7 @@ CatalogPackage readCatalogPackage(const std::string& id, const json& value, cons
 	return package;
 }
 
-/// @brief Reads the publishers an index names, each by its key.
+/// Reads the publishers an index names, each by its key.
 /// @param index The index, an object.
 /// @param catalog Receives them.
 void readPublishers(const json& index, CatalogIndex& catalog) {
@@ -233,7 +233,7 @@ void readPublishers(const json& index, CatalogIndex& catalog) {
 	}
 }
 
-/// @brief Reads the packages an index lists, if it lists any, once its features are read.
+/// Reads the packages an index lists, if it lists any, once its features are read.
 /// @param index The index, an object.
 /// @param catalog Receives them; its features already read.
 void readPackages(const json& index, CatalogIndex& catalog) {
@@ -249,7 +249,7 @@ void readPackages(const json& index, CatalogIndex& catalog) {
 	}
 }
 
-/// @brief Reads what an index lists, once its signature is settled.
+/// Reads what an index lists, once its signature is settled.
 /// @param index The index, an object.
 /// @param folder Its folder, canonical.
 /// @param signer The key that signed it, or "".
@@ -277,7 +277,7 @@ CatalogIndex readIndex(const json& index, const std::filesystem::path& folder, s
 	return catalog;
 }
 
-/// @brief The file a URL of an index names, once it is sure to stay in the index's folder, links included.
+/// The file a URL of an index names, once it is sure to stay in the index's folder, links included.
 /// @param index The index.
 /// @param url The URL.
 /// @param place The entry's place, for errors.

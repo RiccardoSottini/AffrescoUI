@@ -1,5 +1,5 @@
 /// @file
-/// @brief The images a screen edits: the "images" section (good, malformed, and limits that try to rise), the store,
+/// The images a screen edits: the "images" section (good, malformed, and limits that try to rise), the store,
 /// each family of the "image" step's operations, the snapshot and the thumbnails, painting through the pointer, and
 /// undo and redo.
 
@@ -25,7 +25,7 @@ namespace editing = affresco::format::editing;
 
 namespace {
 
-/// @brief The error the sections give a document with this "images" section, or "".
+/// The error the sections give a document with this "images" section, or "".
 /// @param images The section.
 /// @return The error.
 std::string imagesError(const json& images) {
@@ -39,7 +39,7 @@ std::string imagesError(const json& images) {
 	return "";
 }
 
-/// @brief Runs an operation on an image.
+/// Runs an operation on an image.
 /// @param image The image.
 /// @param name The operation.
 /// @param with Its arguments.
@@ -51,7 +51,7 @@ void run(editing::ImageDocument& image, std::string_view name, const json& with 
 	operation->run(image, with, window);
 }
 
-/// @brief One pixel of the flattened image.
+/// One pixel of the flattened image.
 /// @param image The image.
 /// @param x Across.
 /// @param y Down.
@@ -60,7 +60,7 @@ int redAt(const editing::ImageDocument& image, int x, int y) {
 	return affresco::imaging::flatten(image.canvas->document(), 0, x, y, 1, 1).at(0);
 }
 
-/// @brief A screen with one image, its snapshot in state.photo, and actions of image steps.
+/// A screen with one image, its snapshot in state.photo, and actions of image steps.
 /// @param actions The actions.
 /// @return The document.
 std::string imageScreen(const std::string& actions) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Language Server Protocol's text, as the `lsp` service reads it (LspProtocol.hpp): file URIs, cut texts,
+/// The Language Server Protocol's text, as the `lsp` service reads it (LspProtocol.hpp): file URIs, cut texts,
 /// snippets, token styles and UTF-16 columns.
 
 #include "lsp/LspProtocol.hpp"
@@ -17,7 +17,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief The value of a hexadecimal digit.
+/// The value of a hexadecimal digit.
 /// @param c The character.
 /// @return 0 to 15, or -1.
 int hexValue(char c) {
@@ -27,14 +27,14 @@ int hexValue(char c) {
 	return -1;
 }
 
-/// @brief Whether a file URI keeps a path's character as it is, unescaped.
+/// Whether a file URI keeps a path's character as it is, unescaped.
 /// @param c The character.
 /// @return true for letters, digits, '/' and RFC 3986's unreserved marks.
 bool isUnescaped(char c) {
 	return std::isalnum(static_cast<unsigned char>(c)) || c == '/' || c == '-' || c == '.' || c == '_' || c == '~';
 }
 
-/// @brief The path of a local file URI: `file:///x` or `file://localhost/x`, at most 4096 bytes.
+/// The path of a local file URI: `file:///x` or `file://localhost/x`, at most 4096 bytes.
 /// @param uri The URI.
 /// @return Its path, still escaped, or std::nullopt for any other URI.
 std::optional<std::string_view> localPath(std::string_view uri) {
@@ -47,7 +47,7 @@ std::optional<std::string_view> localPath(std::string_view uri) {
 	return uri.substr(slash);
 }
 
-/// @brief Decodes a URI's path.
+/// Decodes a URI's path.
 /// @param path The path, escaped.
 /// @return It, or std::nullopt for a query, a fragment, a broken escape, an escaped NUL (which would cut the name) or
 /// escapes that decode to bytes that aren't UTF-8 (a name a screen can't be given).
@@ -69,7 +69,7 @@ std::optional<std::string> decodedPath(std::string_view path) {
 	return decoded;
 }
 
-/// @brief A path's name in a folder, if it is inside it both as written and once links are followed.
+/// A path's name in a folder, if it is inside it both as written and once links are followed.
 /// @param path The path, normal.
 /// @param root The folder.
 /// @return The name, with forward slashes, or std::nullopt.
@@ -86,12 +86,12 @@ std::optional<std::string> relativeInside(const fs::path& path, const fs::path& 
 	return relative.generic_string();
 }
 
-/// @brief Whether a character can be in a snippet's tab stop number or variable name.
+/// Whether a character can be in a snippet's tab stop number or variable name.
 /// @param c The character.
 /// @return true for letters, digits and '_'.
 bool isNameChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
 
-/// @brief Where a snippet's name ends.
+/// Where a snippet's name ends.
 /// @param snippet The snippet.
 /// @param from Where the name starts.
 /// @return The index of the first character after it.
@@ -100,7 +100,7 @@ std::size_t nameEnd(std::string_view snippet, std::size_t from) {
 	return from;
 }
 
-/// @brief Reads a snippet's `${...}`, keeping what a plain text shows of it.
+/// Reads a snippet's `${...}`, keeping what a plain text shows of it.
 /// @param snippet The snippet.
 /// @param i Where it starts (its '$').
 /// @param out Gets the first choice of `${1|one,two|}`.
@@ -123,12 +123,12 @@ std::size_t placeholder(std::string_view snippet, std::size_t i, std::string& ou
 }
 
 
-/// @brief Whether a byte starts a code point in UTF-8 (it isn't a continuation byte).
+/// Whether a byte starts a code point in UTF-8 (it isn't a continuation byte).
 /// @param byte The byte.
 /// @return Whether it does.
 bool startsCodePoint(char byte) noexcept { return (static_cast<unsigned char>(byte) & 0xC0) != 0x80; }
 
-/// @brief Whether a byte starts a code point outside the Basic Multilingual Plane (two UTF-16 units).
+/// Whether a byte starts a code point outside the Basic Multilingual Plane (two UTF-16 units).
 /// @param byte The byte.
 /// @return Whether it does.
 bool startsPair(char byte) noexcept { return static_cast<unsigned char>(byte) >= 0xF0; }

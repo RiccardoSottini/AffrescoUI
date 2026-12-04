@@ -1,5 +1,5 @@
 /// @file
-/// @brief A table's sort keeps the model's order among equal cells, both ways: many rows whose sort cells repeat,
+/// A table's sort keeps the model's order among equal cells, both ways: many rows whose sort cells repeat,
 /// numbers equal by value but written differently ("9", "9.0", "09", "-0" and "0"), equal text, empty cells and rows
 /// without the cell, checked against an order worked out on its own.
 
@@ -27,14 +27,14 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A cell's sort key as the table documents it: numbers by value before text, text by its bytes.
+/// A cell's sort key as the table documents it: numbers by value before text, text by its bytes.
 struct Key {
 	bool text = false; ///< Not a whole finite number.
 	double number = 0; ///< Its value, if a number.
 	std::string bytes; ///< Its text, if text.
 };
 
-/// @brief The key of a cell.
+/// The key of a cell.
 /// @param cell The cell's text.
 /// @return Its key.
 Key keyOf(const std::string& cell) {
@@ -44,7 +44,7 @@ Key keyOf(const std::string& cell) {
 	return {true, 0.0, cell};
 }
 
-/// @brief Whether one key comes before another, ascending.
+/// Whether one key comes before another, ascending.
 /// @param a One.
 /// @param b The other.
 /// @return true if a is less.

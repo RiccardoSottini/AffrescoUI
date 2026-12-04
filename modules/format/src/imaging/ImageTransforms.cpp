@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's geometry: canvasSize, imageSize, rotateCanvas, flipCanvas,
+/// format::editing: the "image" step's geometry: canvasSize, imageSize, rotateCanvas, flipCanvas,
 /// convertFormat, transformLayer, transformSelection, alignLayer and distributeLayers; its operation list goes on
 /// with the merges (ImageMerges.cpp) and the clipboard (ImageClipboard.cpp). The sampling is in ImageSampling.cpp.
 ///
@@ -31,12 +31,12 @@ using imaging::Pixel;
 using imaging::tileSize;
 
 /// @var mostScale
-/// @brief The largest scale of a layer's transform, in percent.
+/// The largest scale of a layer's transform, in percent.
 
-/// @brief The smallest scale of a layer's transform, in percent (negative flips it).
+/// The smallest scale of a layer's transform, in percent (negative flips it).
 constexpr double leastScale = 1.0, mostScale = 10000.0;
 
-/// @brief Refuses a size beyond an image's limits.
+/// Refuses a size beyond an image's limits.
 /// @param image The image.
 /// @param width The width.
 /// @param height The height.
@@ -49,7 +49,7 @@ void checkSize(const ImageDocument& image, int width, int height) {
 		                    std::to_string(limits.pixels) + " pixels");
 }
 
-/// @brief Samples every image of the document anew: one step when the size stays, otherwise a new document (which
+/// Samples every image of the document anew: one step when the size stays, otherwise a new document (which
 /// forgets the history). The selection goes.
 /// @param image The image.
 /// @param name The step's name.
@@ -75,7 +75,7 @@ void reshape(ImageDocument& image, const std::string& name, int width, int heigh
 	replaceDocument(image, std::move(made));
 }
 
-/// @brief convertFormat: converts the image to 8 bits a channel or to 16-bit floats, every layer's pixels (masks and
+/// convertFormat: converts the image to 8 bits a channel or to 16-bit floats, every layer's pixels (masks and
 /// the selection stay 8-bit), and forgets the history.
 /// @param image The image.
 /// @param with format ("rgba8" or "rgba16f").
@@ -99,7 +99,7 @@ void convertFormat(ImageDocument& image, const json& with, Window* /*window*/) {
 	replaceDocument(image, std::move(made));
 }
 
-/// @brief How far across and down a name places the old image in a new canvas.
+/// How far across and down a name places the old image in a new canvas.
 /// @param name "top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom" or "bottom-right".
 /// @return 0, 0.5 or 1 across and down.
 /// @throws DocumentError If the name is unknown.
@@ -112,7 +112,7 @@ void convertFormat(ImageDocument& image, const json& with, Window* /*window*/) {
 	return {static_cast<double>(index % 3) / 2.0, static_cast<double>(index / 3) / 2.0};
 }
 
-/// @brief canvasSize: makes the canvas larger or smaller, the image placed by an anchor; new parts are transparent.
+/// canvasSize: makes the canvas larger or smaller, the image placed by an anchor; new parts are transparent.
 /// @param image The image.
 /// @param with width, height (the image's by default), anchor ("center" by default).
 /// @throws DocumentError If the size is beyond the limits or the anchor unknown.
@@ -127,7 +127,7 @@ void canvasSize(ImageDocument& image, const json& with, Window*) {
 	reshape(image, "Canvas Size", width, height, {{1.0, 0.0, -left, 0.0, 1.0, -top}});
 }
 
-/// @brief imageSize: resamples the image to a size; given one side only (the other absent or null), the other keeps
+/// imageSize: resamples the image to a size; given one side only (the other absent or null), the other keeps
 /// the proportions.
 /// @param image The image.
 /// @param with width, height.
@@ -150,7 +150,7 @@ void imageSize(ImageDocument& image, const json& with, Window*) {
 	reshape(image, "Image Size", width, height, {{scaleX, 0.0, 0.0, 0.0, scaleY, 0.0}, samples, true});
 }
 
-/// @brief rotateCanvas: turns the whole image clockwise by a quarter, a half or three quarters.
+/// rotateCanvas: turns the whole image clockwise by a quarter, a half or three quarters.
 /// @param image The image.
 /// @param with angle (degrees: 90, 180 or 270, or the same less 360).
 /// @throws DocumentError If the angle isn't a quarter turn.
@@ -169,7 +169,7 @@ void rotateCanvas(ImageDocument& image, const json& with, Window*) {
 	throw DocumentError("A canvas turns by 90, 180 or 270 degrees");
 }
 
-/// @brief flipCanvas: mirrors the whole image.
+/// flipCanvas: mirrors the whole image.
 /// @param image The image.
 /// @param with direction ("horizontal", left to right, by default; or "vertical").
 /// @throws DocumentError If the direction is unknown.
@@ -184,7 +184,7 @@ void flipCanvas(ImageDocument& image, const json& with, Window*) {
 	                : Mapping{1.0, 0.0, 0.0, 0.0, -1.0, static_cast<double>(old.height())}});
 }
 
-/// @brief The box around an image's pixels that aren't transparent, or nothing when there are none.
+/// The box around an image's pixels that aren't transparent, or nothing when there are none.
 /// @param image The image.
 /// @return Its left, top, right and bottom edges.
 [[nodiscard]] std::optional<std::array<int, 4>> contentBox(const imaging::Image& image) {
@@ -207,7 +207,7 @@ void flipCanvas(ImageDocument& image, const json& with, Window*) {
 	return std::array{left, top, right, bottom};
 }
 
-/// @brief The sampling that moves, scales, flips and turns an image about a centre, or nothing when it changes nothing.
+/// The sampling that moves, scales, flips and turns an image about a centre, or nothing when it changes nothing.
 /// @param with x and y (pixels), scaleX and scaleY (percent, 100 by default; negative flips), angle (degrees,
 /// clockwise).
 /// @param centreX The centre across.
@@ -239,7 +239,7 @@ void flipCanvas(ImageDocument& image, const json& with, Window*) {
 	return sampling;
 }
 
-/// @brief Whether a transform only moves a layer that moves with its content (a type or shape layer, when active):
+/// Whether a transform only moves a layer that moves with its content (a type or shape layer, when active):
 /// it neither scales nor turns it.
 /// @param document The document.
 /// @param layer The layer.
@@ -253,7 +253,7 @@ void flipCanvas(ImageDocument& image, const json& with, Window*) {
 	       numberOf(with, "angle", 0.0) == 0.0;
 }
 
-/// @brief The centre a layer's image turns about: of its pixels' box, or of the document when it has none.
+/// The centre a layer's image turns about: of its pixels' box, or of the document when it has none.
 /// @param document The document.
 /// @param pixels The image.
 /// @return The centre, across and down.
@@ -263,7 +263,7 @@ void flipCanvas(ImageDocument& image, const json& with, Window*) {
 	        box ? ((*box)[1] + (*box)[3]) / 2.0 : document.height() / 2.0};
 }
 
-/// @brief Moves, scales, flips and turns a pixel layer (with its mask) about the centre of its pixels, as one step.
+/// Moves, scales, flips and turns a pixel layer (with its mask) about the centre of its pixels, as one step.
 /// @param image The image.
 /// @param with transformLayer's arguments.
 /// @param name The step's name.
@@ -294,7 +294,7 @@ void transform(ImageDocument& image, const json& with, const std::string& name) 
 	});
 }
 
-/// @brief transformLayer: moves, scales, flips and turns a pixel layer (with its mask) about the centre of its
+/// transformLayer: moves, scales, flips and turns a pixel layer (with its mask) about the centre of its
 /// pixels, as one step.
 /// @param image The image.
 /// @param with id (the active layer by default), x and y (pixels), scaleX and scaleY (percent, 100 by default;
@@ -305,7 +305,7 @@ void transformLayer(ImageDocument& image, const json& with, Window*) {
 	transform(image, with, "Free Transform");
 }
 
-/// @brief transformSelection: moves, scales, flips and turns the selection (not the pixels) about the centre of its
+/// transformSelection: moves, scales, flips and turns the selection (not the pixels) about the centre of its
 /// bounds, as one step.
 /// @param image The image.
 /// @param with x and y (pixels), scaleX and scaleY (percent, 100 by default; negative flips), angle (degrees,
@@ -327,7 +327,7 @@ void transformSelection(ImageDocument& image, const json& with, Window* /*window
 	imaging::select(document, "Transform Selection", coverage, imaging::SelectionMode::replace);
 }
 
-/// @brief alignLayer: moves a pixel layer so that the box around its pixels lines up with an edge or the middle of
+/// alignLayer: moves a pixel layer so that the box around its pixels lines up with an edge or the middle of
 /// the selection's bounds (the image's without a selection), as one step.
 /// @param image The image.
 /// @param with id (the active layer by default), edge ("left", "center", "right", "top", "middle" or "bottom").
@@ -360,13 +360,13 @@ void alignLayer(ImageDocument& image, const json& with, Window*) {
 	transform(image, {{"id", std::to_string(id)}, {axis == 0 ? "x" : "y", move}}, "Align Layer");
 }
 
-/// @brief A pixel layer that distributeLayers moves: its image, and its edge or middle on the axis.
+/// A pixel layer that distributeLayers moves: its image, and its edge or middle on the axis.
 struct Placed {
 	std::uint64_t pixels = 0; ///< The layer's image.
 	double at = 0.0;          ///< Its edge or middle on the axis.
 };
 
-/// @brief The pixel layers distributeLayers spaces, each once, with where they are on the axis (empty ones left out).
+/// The pixel layers distributeLayers spaces, each once, with where they are on the axis (empty ones left out).
 /// @param image The image.
 /// @param ids The layers, as ids.
 /// @param axis 0 across, 1 down.
@@ -393,7 +393,7 @@ struct Placed {
 	return placed;
 }
 
-/// @brief distributeLayers: spaces three or more pixel layers evenly, as one step: the boxes around their pixels keep
+/// distributeLayers: spaces three or more pixel layers evenly, as one step: the boxes around their pixels keep
 /// the outermost two where they are, and the others' edges (or middles) come at equal steps between them.
 /// @param image The image.
 /// @param with ids (the layers, as ids), edge ("left", "center", "right", "top", "middle" or "bottom").

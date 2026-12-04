@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's view and tool operations: snapshot, histogram, fit, zoom, setTool,
+/// format::editing: the "image" step's view and tool operations: snapshot, histogram, fit, zoom, setTool,
 /// setOptions, setProfile, and pointer, which plays pointer events through the current tool as a view's canvas would.
 
 #include "ImageOperations.hpp"
@@ -13,21 +13,21 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief The most pointer events one call plays.
+/// The most pointer events one call plays.
 constexpr std::size_t mostPoints = 4096;
 /// @var mostZoom
-/// @brief The largest zoom.
+/// The largest zoom.
 
-/// @brief The smallest zoom.
+/// The smallest zoom.
 constexpr double leastZoom = 1.0 / 64.0, mostZoom = 64.0;
 
-/// @brief snapshot: changes nothing; the step publishes the snapshot after every operation.
+/// snapshot: changes nothing; the step publishes the snapshot after every operation.
 void publishOnly(ImageDocument&, const json&, Window*) {}
 
-/// @brief The most pixels histogram measures: it reads the smallest mip level with at most this many.
+/// The most pixels histogram measures: it reads the smallest mip level with at most this many.
 constexpr long long histogramPixels = 512LL * 512LL;
 
-/// @brief histogram: counts the image's pixels as shown by brightness, for the snapshot's histogram. Transparent
+/// histogram: counts the image's pixels as shown by brightness, for the snapshot's histogram. Transparent
 /// pixels aren't counted; a large image is measured at a mip level.
 /// @param image The image.
 /// @param with bins (2 to 256, default 64).
@@ -50,11 +50,11 @@ void histogram(ImageDocument& image, const json& with, Window*) {
 	image.histogram = std::move(counts);
 }
 
-/// @brief fit: zooms and centres the view on the whole image.
+/// fit: zooms and centres the view on the whole image.
 /// @param image The image.
 void fit(ImageDocument& image, const json&, Window*) { fitView(image); }
 
-/// @brief zoom: multiplies or sets the zoom, and centres the view on a point.
+/// zoom: multiplies or sets the zoom, and centres the view on a point.
 /// @param image The image.
 /// @param with by (a factor), to (a zoom; wins over by), x, y (the document point at the centre).
 void zoom(ImageDocument& image, const json& with, Window*) {
@@ -65,13 +65,13 @@ void zoom(ImageDocument& image, const json& with, Window*) {
 	view.y = withinReach(numberOf(with, "y", view.y));
 }
 
-/// @brief setTool: chooses one of the document's tools, which sets its options.
+/// setTool: chooses one of the document's tools, which sets its options.
 /// @param image The image.
 /// @param with tool (its name in the "images" section).
 /// @throws DocumentError If there is no such tool.
 void setTool(ImageDocument& image, const json& with, Window*) { chooseTool(image, nameOf(with, "tool")); }
 
-/// @brief setOptions: sets the tools' options (optionKeys()).
+/// setOptions: sets the tools' options (optionKeys()).
 /// @param image The image.
 /// @param with The options.
 /// @throws DocumentError If one is malformed.
@@ -79,7 +79,7 @@ void setToolOptions(ImageDocument& image, const json& with, Window*) {
 	setOptions(image.settings, image.cloneOffset, image.limits, with);
 }
 
-/// @brief A profile by its key.
+/// A profile by its key.
 /// @param key "srgb", "displayP3", "wideRgb" or "gray".
 /// @return The profile.
 /// @throws DocumentError If it is none of them.
@@ -91,7 +91,7 @@ void setToolOptions(ImageDocument& image, const json& with, Window*) {
 	throw DocumentError("Unknown profile " + std::string(key));
 }
 
-/// @brief setProfile: sets the working space (assigned, the numbers kept), the display's or the proof's.
+/// setProfile: sets the working space (assigned, the numbers kept), the display's or the proof's.
 /// @param image The image.
 /// @param with working, display, proof ("" for none).
 /// @throws DocumentError If a profile is unknown.
@@ -105,7 +105,7 @@ void setProfile(ImageDocument& image, const json& with, Window*) {
 	updateDisplay(image);
 }
 
-/// @brief Whether a pointer event holds the space bar, which pans whatever the tool.
+/// Whether a pointer event holds the space bar, which pans whatever the tool.
 /// @param point The event: modifiers, a list that may name "space".
 /// @return Whether it does.
 [[nodiscard]] bool holdsSpace(const json& point) {
@@ -113,7 +113,7 @@ void setProfile(ImageDocument& image, const json& with, Window*) {
 	return found != point.end() && found->is_array() && std::ranges::find(*found, json("space")) != found->end();
 }
 
-/// @brief The modifier keys of a pointer event.
+/// The modifier keys of a pointer event.
 /// @param point The event: modifiers, a list of "shift", "control", "alt" and "super" ("space" is holdsSpace()'s).
 /// @return The bits.
 [[nodiscard]] Mods modifiersOf(const json& point) {
@@ -129,7 +129,7 @@ void setProfile(ImageDocument& image, const json& with, Window*) {
 	return mods;
 }
 
-/// @brief Plays one pointer event through the current tool, at the view's surface point of its document point.
+/// Plays one pointer event through the current tool, at the view's surface point of its document point.
 /// @param image The image.
 /// @param point phase ("press", "move", "release" or "scroll"; "kind" is read too), x, y (document pixels),
 /// button ("left" or "right"), pressure (0 to 1), scroll, modifiers ("space" pans whatever the tool).
@@ -155,7 +155,7 @@ void playPoint(ImageDocument& image, const json& point, const imaging::CanvasVie
 	image.spaceHeld = held;
 }
 
-/// @brief pointer: plays pointer events through the current tool, as a view's canvas does, so scenarios, agents and
+/// pointer: plays pointer events through the current tool, as a view's canvas does, so scenarios, agents and
 /// views share one code path.
 /// @param image The image.
 /// @param with One event (phase, x, y, button, pressure, scroll, modifiers), or points: a list of up to 4096.

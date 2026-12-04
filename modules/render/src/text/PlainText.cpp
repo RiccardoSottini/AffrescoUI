@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::PlainText: which characters and pairs of a face need no shaping, and words laid out from their
+/// detail::PlainText: which characters and pairs of a face need no shaping, and words laid out from their
 /// advances and kerning.
 
 #include "text/PlainText.hpp"
@@ -19,7 +19,7 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief The features HarfBuzz applies to left-to-right text of the default shaper, the one Latin uses
+/// The features HarfBuzz applies to left-to-right text of the default shaper, the one Latin uses
 /// (hb-ot-shape.cc: the common and horizontal features, and those of the direction).
 constexpr std::array<hb_tag_t, 17> defaultFeatures{
     HB_TAG('a', 'b', 'v', 'm'), HB_TAG('b', 'l', 'w', 'm'), HB_TAG('c', 'c', 'm', 'p'), HB_TAG('l', 'o', 'c', 'l'),
@@ -28,19 +28,19 @@ constexpr std::array<hb_tag_t, 17> defaultFeatures{
     HB_TAG('k', 'e', 'r', 'n'), HB_TAG('l', 'i', 'g', 'a'), HB_TAG('r', 'c', 'l', 't'), HB_TAG('l', 't', 'r', 'a'),
     HB_TAG('l', 't', 'r', 'm')};
 
-/// @brief The scripts whose default language is read: Latin, and those HarfBuzz falls back to for text of no script.
+/// The scripts whose default language is read: Latin, and those HarfBuzz falls back to for text of no script.
 constexpr std::array<hb_tag_t, 3> scripts{HB_TAG('l', 'a', 't', 'n'), HB_TAG('D', 'F', 'L', 'T'),
                                           HB_TAG('d', 'f', 'l', 't')};
 
-/// @brief Frees a HarfBuzz blob or set, for std::unique_ptr.
+/// Frees a HarfBuzz blob or set, for std::unique_ptr.
 struct HarfBuzzDeleter {
-	/// @brief Frees a blob. @param blob It.
+	/// Frees a blob. @param blob It.
 	void operator()(hb_blob_t* blob) const noexcept { hb_blob_destroy(blob); }
-	/// @brief Frees a set. @param set It.
+	/// Frees a set. @param set It.
 	void operator()(hb_set_t* set) const noexcept { hb_set_destroy(set); }
 };
 
-/// @brief The lookups HarfBuzz may apply in the default language of the first of some scripts the table has, as it
+/// The lookups HarfBuzz may apply in the default language of the first of some scripts the table has, as it
 /// picks one for a run.
 /// @param face The face.
 /// @param table GSUB or GPOS.
@@ -75,7 +75,7 @@ std::vector<unsigned> defaultLookups(hb_face_t* face, hb_tag_t table, std::span<
 	return lookups;
 }
 
-/// @brief Reads a table: adds the glyphs that its lookups wider than a pair read (shaping single characters and pairs
+/// Reads a table: adds the glyphs that its lookups wider than a pair read (shaping single characters and pairs
 /// alone can't show what those do), and tells whether HarfBuzz does the same to plain text of no script whether it is
 /// shaped as Latin or as no script.
 /// @param face The face.
@@ -110,7 +110,7 @@ std::optional<bool> readTable(hb_face_t* face, hb_tag_t table, std::span<const u
 	return std::ranges::all_of(different, [&](unsigned lookup) { return noScriptSpans.span(lookup) == 0u; });
 }
 
-/// @brief Whether HarfBuzz shapes a face its own way, which the tables read here don't describe: AAT tables,
+/// Whether HarfBuzz shapes a face its own way, which the tables read here don't describe: AAT tables,
 /// variations, or a legacy kern table when there is no GPOS.
 /// @param face The face.
 bool shapedOtherwise(hb_face_t* face) { // NOLINT(misc-const-correctness): HarfBuzz takes faces as non-const

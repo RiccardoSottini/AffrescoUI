@@ -1,5 +1,5 @@
 /// @file
-/// @brief Upgrading an installed feature without losing its edits (FeatureUpgrade.hpp).
+/// Upgrading an installed feature without losing its edits (FeatureUpgrade.hpp).
 
 #include "FeatureUpgrade.hpp"
 
@@ -18,14 +18,14 @@ namespace {
 
 using expect::fail;
 
-/// @brief The parts of a record the "installed" digest covers: what the runtime merges into the app.
+/// The parts of a record the "installed" digest covers: what the runtime merges into the app.
 constexpr std::array<std::string_view, 3> digestedParts = {"requires", "provides", "needs"};
 
-/// @brief The keys where a record says where it came from: every upgrade changes them, so they are never an edit
+/// The keys where a record says where it came from: every upgrade changes them, so they are never an edit
 /// dropped.
 constexpr std::array<std::string_view, 3> originKeys = {"release", "digest", "installed"};
 
-/// @brief Tells whether two records hold the same parts.
+/// Tells whether two records hold the same parts.
 /// @param record One.
 /// @param other The other.
 /// @return true if each digested part is the same on both.
@@ -36,7 +36,7 @@ bool sameParts(const json& record, const json& other) {
 	});
 }
 
-/// @brief Tells whether a record and a release's record both name the same publisher.
+/// Tells whether a record and a release's record both name the same publisher.
 /// @param mine The installed record.
 /// @param theirs The release's.
 /// @return true if both are keys and the same.
@@ -49,7 +49,7 @@ bool samePublisher(const json& mine, const json& theirs) {
 	return installedKey && offeredKey && sameKey(*installedKey, *offeredKey);
 }
 
-/// @brief The record the installed release installed, when a catalogue still lists it with the record's digest.
+/// The record the installed release installed, when a catalogue still lists it with the record's digest.
 /// @param features The catalogues.
 /// @param name The feature.
 /// @param mine The record now.

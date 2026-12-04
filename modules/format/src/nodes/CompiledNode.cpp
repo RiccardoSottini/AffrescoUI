@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::CompiledNode: compiling a resolved node into slots and bindings.
+/// format::CompiledNode: compiling a resolved node into slots and bindings.
 
 #include "CompiledNode.hpp"
 
@@ -16,13 +16,13 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief A key with the slot it sets.
+/// A key with the slot it sets.
 struct NamedSlot {
 	std::string_view key; ///< The key.
 	Slot slot;            ///< Its slot.
 };
 
-/// @brief The keys the runtime applies itself, with their slots (the handlers are found by their shape).
+/// The keys the runtime applies itself, with their slots (the handlers are found by their shape).
 constexpr auto namedSlots = std::to_array<NamedSlot>({
     {"id", Slot::Id},
     {"color", Slot::Color},
@@ -100,12 +100,12 @@ constexpr auto namedSlots = std::to_array<NamedSlot>({
     {"every", Slot::Every},
 });
 
-/// @brief The structural keys the builder reads, never a property of the panel. "point" is composition's: a document
+/// The structural keys the builder reads, never a property of the panel. "point" is composition's: a document
 /// with no feature isn't composed, so its points reach the builder.
 constexpr auto scopingKeys = std::to_array<std::string_view>(
     {"children", "repeat", "when", "let", "check", "use", "with", "note", "slot", "point"});
 
-/// @brief Tells whether a slot's value is read as written, never evaluated.
+/// Tells whether a slot's value is read as written, never evaluated.
 /// @param slot The slot.
 /// @return true for the handlers and the other structural keys.
 bool structuralSlot(Slot slot) noexcept {
@@ -113,7 +113,7 @@ bool structuralSlot(Slot slot) noexcept {
 	       slot == Slot::Keys || slot == Slot::Drag || slot == Slot::Every || slot == Slot::Context;
 }
 
-/// @brief Tells whether applying a property reads more than its value: the state, or the node's variables.
+/// Tells whether applying a property reads more than its value: the state, or the node's variables.
 /// @param slot Its slot.
 /// @param value Its value as written.
 /// @return true for an overlay's "open" written as a state path, a computed "bind", "caret" or "viewport", and an
@@ -125,7 +125,7 @@ bool readsMore(Slot slot, const json& value) {
 	return false;
 }
 
-/// @brief Compiles "with" or "let": its variables in order.
+/// Compiles "with" or "let": its variables in order.
 /// @param value The object.
 /// @param into Gets the variables.
 /// @return false if it isn't an object (the builder reports it where the node is built).
@@ -135,7 +135,7 @@ bool compileVariables(const json& value, std::vector<CompiledVariable>& into) {
 	return true;
 }
 
-/// @brief Compiles "repeat".
+/// Compiles "repeat".
 /// @param repeat The "repeat" value.
 /// @return It, or std::nullopt if it is malformed (the builder reports it where the node is built).
 std::optional<CompiledRepeat> compileRepeat(const json& repeat) {
@@ -154,7 +154,7 @@ std::optional<CompiledRepeat> compileRepeat(const json& repeat) {
 	return result;
 }
 
-/// @brief Reads the scoping keys of a node: with, let, a dynamic style, when, repeat.
+/// Reads the scoping keys of a node: with, let, a dynamic style, when, repeat.
 /// @param node The compiled node; its own copy is read.
 void compileScope(CompiledNode& node) {
 	const json& own = node.own;
@@ -190,7 +190,7 @@ json withoutChildren(const json& node) {
 	return result;
 }
 
-/// @brief Gives a tree's "expanded" or a table's "sort" written as a state path ("state.files.open") its state: the
+/// Gives a tree's "expanded" or a table's "sort" written as a state path ("state.files.open") its state: the
 /// value is read from there, and a first step of "onExpand" or "onSort" keeps it, before the node's own steps.
 /// @param keys The node's keys, changed in place; left alone unless the path is plain (names of letters, digits and _
 /// between dots).

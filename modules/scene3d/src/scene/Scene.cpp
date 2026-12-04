@@ -1,5 +1,5 @@
 /// @file
-/// @brief Scenes and their asset store (Scene.hpp).
+/// Scenes and their asset store (Scene.hpp).
 
 #include "affresco/scene3d/Scene.hpp"
 
@@ -14,10 +14,10 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief Each node's parent, by the node's id.
+/// Each node's parent, by the node's id.
 using Parents = std::map<std::string_view, std::string_view>;
 
-/// @brief Checks every node's id and transform, noting its parent.
+/// Checks every node's id and transform, noting its parent.
 /// @param nodes The nodes. @param parents Receives each node's parent.
 /// @return The first problem, or empty.
 [[nodiscard]] std::string checkNodes(const std::vector<Node>& nodes, Parents& parents) {
@@ -30,7 +30,7 @@ using Parents = std::map<std::string_view, std::string_view>;
 	return {};
 }
 
-/// @brief Checks that the materials' ids are there and unique. @param materials The materials.
+/// Checks that the materials' ids are there and unique. @param materials The materials.
 /// @return The first problem, or empty.
 [[nodiscard]] std::string checkMaterials(const std::vector<Material>& materials) {
 	std::set<std::string_view> materialIds;
@@ -40,7 +40,7 @@ using Parents = std::map<std::string_view, std::string_view>;
 	return {};
 }
 
-/// @brief Checks that a node's ancestors are there, end, and are not too many.
+/// Checks that a node's ancestors are there, end, and are not too many.
 /// @param node The node. @param parents Each node's parent. @param depth The most ancestors.
 /// @return The problem, or empty.
 [[nodiscard]] std::string checkAncestry(const Node& node, const Parents& parents, std::size_t depth) {

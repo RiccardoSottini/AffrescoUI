@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a `:refer` of the language's namespaces in a fresh interpreter: the language's functions are
+/// Unit tests for a `:refer` of the language's namespaces in a fresh interpreter: the language's functions are
 /// made on first use, and a refer must find one that nothing has called yet.
 
 #include <affresco/lisp/Interpreter.hpp>
@@ -12,7 +12,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text in a fresh interpreter, as a REPL would.
+/// Evaluates a text in a fresh interpreter, as a REPL would.
 /// @param text The program text.
 /// @return The error's message, or "" when it ran.
 std::string errorOf(const std::string& text) {

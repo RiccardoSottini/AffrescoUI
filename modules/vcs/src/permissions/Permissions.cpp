@@ -1,5 +1,5 @@
 /// @file
-/// @brief The effects of a change that permission rules judge: the places a pattern covers, whether a change
+/// The effects of a change that permission rules judge: the places a pattern covers, whether a change
 /// touches them, and the area an operation touches.
 
 #include "permissions/Permissions.hpp"
@@ -15,10 +15,10 @@ namespace affresco::vcs::detail {
 
 namespace {
 
-/// @brief Stands in for masked-out parts: equal on both sides, whatever was there.
+/// Stands in for masked-out parts: equal on both sides, whatever was there.
 constexpr const char* masked = "\x01masked";
 
-/// @brief Splits a JSON Pointer into its (still escaped) segments.
+/// Splits a JSON Pointer into its (still escaped) segments.
 /// @param pointer e.g. "/root/children/0".
 /// @return e.g. {"root", "children", "0"}; nothing for "".
 std::vector<std::string> split(std::string_view pointer) {
@@ -34,7 +34,7 @@ std::vector<std::string> split(std::string_view pointer) {
 	return segments;
 }
 
-/// @brief Joins the first segments into a JSON Pointer.
+/// Joins the first segments into a JSON Pointer.
 /// @param segments Escaped segments.
 /// @param count How many.
 /// @return The pointer.
@@ -44,13 +44,13 @@ std::string join(const std::vector<std::string>& segments, std::size_t count) {
 	return pointer;
 }
 
-/// @brief One place a pattern covers.
+/// One place a pattern covers.
 struct Place {
 	std::string name;    ///< As the pattern names it: "#id/..." stays "#id/...", so moved nodes compare alike.
 	std::string pointer; ///< Where it is in the view.
 };
 
-/// @brief Adds the places one segment of a pattern leads to from a place: the segment itself, or for "*" every
+/// Adds the places one segment of a pattern leads to from a place: the segment itself, or for "*" every
 /// member of an object or element of an array there (nothing if it is neither).
 /// @param view The view.
 /// @param place The place.
@@ -71,7 +71,7 @@ void expandSegment(const json& view, const Place& place, const std::string& segm
 	}
 }
 
-/// @brief Lists the places a pattern covers in a view, expanding "*" (one segment) and "#id" (a node).
+/// Lists the places a pattern covers in a view, expanding "*" (one segment) and "#id" (a node).
 /// @param rules Finds "#id" nodes.
 /// @param view The view.
 /// @param pattern The pattern (empty: the whole view).
@@ -98,7 +98,7 @@ std::vector<Place> expand(const DocumentRules& rules, const json& view, const st
 	return places;
 }
 
-/// @brief Masks what patterns cover out of a view: object members are removed, array elements replaced, so the
+/// Masks what patterns cover out of a view: object members are removed, array elements replaced, so the
 /// positions of the others don't move.
 /// @param rules Finds "#id" nodes.
 /// @param view The view.
@@ -123,7 +123,7 @@ json mask(const DocumentRules& rules, json view, const std::vector<std::string>&
 	return view;
 }
 
-/// @brief The id of the node at a pointer, if it is one "#id" would find.
+/// The id of the node at a pointer, if it is one "#id" would find.
 /// @param rules Finds "#id" nodes.
 /// @param view The view.
 /// @param pointer The pointer.

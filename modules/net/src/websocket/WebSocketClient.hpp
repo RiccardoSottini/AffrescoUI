@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The client side of WebSocket connections: libcurl connects (TCP, TLS, the proxy), and the handshake and
+/// The client side of WebSocket connections: libcurl connects (TCP, TLS, the proxy), and the handshake and
 /// the frames are RFC 6455 as WebSocketFrames.hpp encodes them, on one thread per connection.
 
 #include "affresco/core/Executor.hpp"
@@ -13,7 +13,7 @@
 
 namespace affresco::net {
 
-/// @brief Opens a connection on its own thread.
+/// Opens a connection on its own thread.
 /// @param executor The main thread, where every handler runs.
 /// @param options The client's options (the proxy, the CA file, the queue and delivery limits).
 /// @param url A ws:// or wss:// URL, already checked against the allowlist.
@@ -24,7 +24,7 @@ namespace affresco::net {
                                                                 network::Headers headers,
                                                                 network::SocketHandlers handlers);
 
-/// @brief A connection refused before it started: its handlers are told, through the executor, that it closed.
+/// A connection refused before it started: its handlers are told, through the executor, that it closed.
 /// @param executor The main thread.
 /// @param handlers Told the failure.
 /// @param failure Why.

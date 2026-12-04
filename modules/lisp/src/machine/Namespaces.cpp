@@ -1,5 +1,5 @@
 /// @file
-/// @brief The namespaces (Namespaces.hpp), how the machine resolves a qualified word (Machine::resolveQualified()), and
+/// The namespaces (Namespaces.hpp), how the machine resolves a qualified word (Machine::resolveQualified()), and
 /// a file's `ns` form (reference/namespaces.md).
 
 #include "machine/Namespaces.hpp"
@@ -88,10 +88,10 @@ std::optional<std::string_view> Machine::resolveQualified(std::string_view word,
 
 namespace {
 
-/// @brief The most specs one `ns` form requires: an app has tens of files.
+/// The most specs one `ns` form requires: an app has tens of files.
 constexpr std::size_t maxRequired = 256;
 
-/// @brief Fails, naming the place.
+/// Fails, naming the place.
 /// @param file The file.
 /// @param at What is wrong, or the form it is in.
 /// @param message What is wrong.
@@ -99,7 +99,7 @@ constexpr std::size_t maxRequired = 256;
 	throw LispError(file, at.place().line, at.place().column, "", message);
 }
 
-/// @brief A dotted name's segments.
+/// A dotted name's segments.
 /// @param name The name.
 /// @return Them; one empty segment for an empty name.
 std::vector<std::string_view> segmentsOf(std::string_view name) {
@@ -112,7 +112,7 @@ std::vector<std::string_view> segmentsOf(std::string_view name) {
 	}
 }
 
-/// @brief Tells whether a word names a namespace: words between dots, none of them empty, with no slash.
+/// Tells whether a word names a namespace: words between dots, none of them empty, with no slash.
 /// @param name The word.
 /// @return Whether it does.
 bool isNamespaceName(std::string_view name) {
@@ -120,7 +120,7 @@ bool isNamespaceName(std::string_view name) {
 	return std::ranges::none_of(segmentsOf(name), [](std::string_view segment) { return segment.empty(); });
 }
 
-/// @brief Reads a `:refer`'s vector of words.
+/// Reads a `:refer`'s vector of words.
 /// @param file The file.
 /// @param words The vector.
 /// @param into Gets the words.
@@ -135,7 +135,7 @@ void readRefers(const std::string& file, const Value& words, std::vector<std::st
 	}
 }
 
-/// @brief Reads what a spec of a `(:require ...)` names: a namespace's name or a file's path as a string.
+/// Reads what a spec of a `(:require ...)` names: a namespace's name or a file's path as a string.
 /// @param file The file.
 /// @param spec The spec.
 /// @param own The file's own namespace.
@@ -159,7 +159,7 @@ Required readRequiredTarget(const std::string& file, const Value& spec, std::str
 	return required;
 }
 
-/// @brief Reads one spec of a `(:require ...)`: a name, a string, or a vector `[name :as alias :refer [word...]]`.
+/// Reads one spec of a `(:require ...)`: a name, a string, or a vector `[name :as alias :refer [word...]]`.
 /// @param file The file.
 /// @param spec The spec.
 /// @param own The file's own namespace.
@@ -184,7 +184,7 @@ Required readRequired(const std::string& file, const Value& spec, std::string_vi
 	return required;
 }
 
-/// @brief Reads a `(:require spec...)` clause into a declaration.
+/// Reads a `(:require spec...)` clause into a declaration.
 /// @param file The file.
 /// @param clause The clause.
 /// @param declaration Gets its specs.
@@ -227,7 +227,7 @@ std::string namespacePath(std::string_view name, std::string_view own) {
 
 namespace {
 
-/// @brief The program's file a require names, as the program calls it.
+/// The program's file a require names, as the program calls it.
 /// @param file The requiring file, as the program calls it.
 /// @param path The path it requires, relative to it.
 /// @return The file.
@@ -235,7 +235,7 @@ std::string requiredFile(const std::string& file, const std::string& path) {
 	return (std::filesystem::path(file).parent_path() / path).lexically_normal().generic_string();
 }
 
-/// @brief Checks a `:refer` of the language's namespace: the plain word must already mean the same function.
+/// Checks a `:refer` of the language's namespace: the plain word must already mean the same function.
 /// @param machine The machine, which makes a language function nothing has called yet on first use.
 /// @param file The file, for errors.
 /// @param required The spec.
@@ -258,7 +258,7 @@ void checkLanguageRefers(Machine& machine, const std::string& file, const Requir
 	}
 }
 
-/// @brief Adds what one spec of a file's program files gives to its aliases, checking what it can.
+/// Adds what one spec of a file's program files gives to its aliases, checking what it can.
 /// @param machine The machine.
 /// @param file The requiring file.
 /// @param required The spec.

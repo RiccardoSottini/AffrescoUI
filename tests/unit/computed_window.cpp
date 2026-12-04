@@ -1,5 +1,5 @@
 /// @file
-/// @brief Computed values that read the window follow it: a resize makes them stale as a state change does.
+/// Computed values that read the window follow it: a resize makes them stale as a state change does.
 
 #include "Headless.hpp"
 
@@ -15,7 +15,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A label showing a computed value that depends on the window's width only.
+/// A label showing a computed value that depends on the window's width only.
 constexpr const char* layoutScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"computed": { "wide": "{{window.width >= 500}}" },
@@ -24,7 +24,7 @@ constexpr const char* layoutScreen = R"json({
 	] }
 })json";
 
-/// @brief Finds a label by id, depth first.
+/// Finds a label by id, depth first.
 /// @param panel The subtree's root.
 /// @param id The id.
 /// @return The label, or nullptr.

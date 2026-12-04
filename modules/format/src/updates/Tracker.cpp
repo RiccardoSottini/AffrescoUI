@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Tracker: the readers of the state and what each read.
+/// format::Tracker: the readers of the state and what each read.
 
 #include "Tracker.hpp"
 #include "Engine.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The generations a slot goes through before it starts again at 1 (0 never: slot 0's first handle would be 0).
+/// The generations a slot goes through before it starts again at 1 (0 never: slot 0's first handle would be 0).
 constexpr std::uint16_t lastGeneration = (1u << readerGenerationBits) - 1u;
 
 } // namespace

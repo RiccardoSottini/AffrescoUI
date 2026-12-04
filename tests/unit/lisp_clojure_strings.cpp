@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the language's text functions under Clojure's names (modules/lisp/reference/strings.md):
+/// Unit tests for the language's text functions under Clojure's names (modules/lisp/reference/strings.md):
 /// `clojure.string` through its three spellings, `format`, errors as values (`ex-info`, `ex-message`, `ex-data`) and
 /// the `parse-` functions; and that a long text goes through `split`, `replace` and `join` in time linear in it,
 /// within the budget or with the budget's error.
@@ -29,7 +29,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Evaluates a text in a new interpreter and prints the result.
+/// Evaluates a text in a new interpreter and prints the result.
 /// @param text The text.
 /// @return The printed value.
 std::string run(std::string_view text) {
@@ -37,7 +37,7 @@ std::string run(std::string_view text) {
 	return interpreter.print(interpreter.eval(text, "test", "tester"));
 }
 
-/// @brief The error a text gives when it is evaluated in a new interpreter.
+/// The error a text gives when it is evaluated in a new interpreter.
 /// @param text The text.
 /// @return Its message, or "it ran".
 std::string errorOf(std::string_view text) {
@@ -50,16 +50,16 @@ std::string errorOf(std::string_view text) {
 	return "it ran";
 }
 
-/// @brief Tells whether a text's error says something.
+/// Tells whether a text's error says something.
 /// @param text The text.
 /// @param says What it should say.
 /// @return true if it does.
 bool failsSaying(std::string_view text, std::string_view says) { return errorOf(text).contains(says); }
 
-/// @brief What `split`, `replace` and `replace-first` say when given a regular expression.
+/// What `split`, `replace` and `replace-first` say when given a regular expression.
 constexpr std::string_view regularExpression = "a regular expression (#\"...\") isn't in this language";
 
-/// @brief Calls a function of the language on texts, outside any program, timing it.
+/// Calls a function of the language on texts, outside any program, timing it.
 /// @param interpreter The interpreter.
 /// @param name The function's name.
 /// @param texts Its arguments, strings.
@@ -78,7 +78,7 @@ double secondsFor(lisp::Interpreter& interpreter, std::string_view name, const s
 	return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 }
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -92,7 +92,7 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief The most memory the process has held so far, where the system says (0 where it doesn't).
+/// The most memory the process has held so far, where the system says (0 where it doesn't).
 /// @return It, in bytes.
 std::size_t peakMemory() {
 #if defined(__unix__) || defined(__APPLE__)

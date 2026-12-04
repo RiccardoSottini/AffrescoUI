@@ -1,5 +1,5 @@
 /// @file
-/// @brief The export module's PDF writer: a known page's structure (objects, cross-reference offsets, trailer), its
+/// The export module's PDF writer: a known page's structure (objects, cross-reference offsets, trailer), its
 /// fonts (subset, embedded, with widths and a ToUnicode map) and its limits.
 
 #include "../../modules/export/src/PdfShapes.hpp" // by its path: utf16Hex is internal
@@ -34,7 +34,7 @@ using namespace affresco::literals;
 
 namespace {
 
-/// @brief Lays out a known page: a rounded card with a border and a shadow, a rotated box and a line of text.
+/// Lays out a known page: a rounded card with a border and a shadow, a rotated box and a line of text.
 /// @param window The window it goes in.
 /// @return The card.
 Panel& knownPage(affresco::Window& window) {
@@ -59,11 +59,11 @@ Panel& knownPage(affresco::Window& window) {
 	return card;
 }
 
-/// @brief The whole file as text.
+/// The whole file as text.
 /// @param bytes The file.
 std::string text(const std::vector<std::uint8_t>& bytes) { return {bytes.begin(), bytes.end()}; }
 
-/// @brief How many times a text occurs.
+/// How many times a text occurs.
 /// @param haystack Where to look.
 /// @param needle What.
 std::size_t count(const std::string& haystack, const std::string& needle) {
@@ -217,7 +217,7 @@ TEST_CASE("pdf export: fonts, image pixels, page content, page size and finishin
 
 namespace {
 
-/// @brief A code point as UTF-16 hex the way the export wrote it with snprintf("%04X"), to compare with.
+/// A code point as UTF-16 hex the way the export wrote it with snprintf("%04X"), to compare with.
 /// @param codepoint The code point.
 /// @return "<...>" with one or two units.
 std::string utf16HexBySnprintf(std::uint32_t codepoint) {

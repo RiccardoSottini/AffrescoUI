@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the in-process agent tells a model (AgentPrompts.hpp): its rules and its tools.
+/// What the in-process agent tells a model (AgentPrompts.hpp): its rules and its tools.
 
 #include "AgentPrompts.hpp"
 
@@ -13,7 +13,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief A JSON Schema object of the given properties.
+/// A JSON Schema object of the given properties.
 /// @param properties The properties.
 /// @param required The required ones.
 /// @return The schema.

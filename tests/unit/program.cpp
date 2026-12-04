@@ -1,5 +1,5 @@
 /// @file
-/// @brief The services module's runProgram(): a program run once, its input whole, its output bounded, a time limit and
+/// The services module's runProgram(): a program run once, its input whole, its output bounded, a time limit and
 /// a way to stop it; each way it can end.
 
 #include "Helpers.hpp"
@@ -21,7 +21,7 @@ using namespace std::chrono_literals;
 
 namespace {
 
-/// @brief A shell command, with no shell of the host's: /bin/sh -c.
+/// A shell command, with no shell of the host's: /bin/sh -c.
 /// @param command The command.
 /// @return Its launch.
 Launch shell(const std::string& command) {

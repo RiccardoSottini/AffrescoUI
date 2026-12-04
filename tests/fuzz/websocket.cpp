@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the WebSocket frame reader (modules/net/src/websocket/WebSocketFrames.hpp): the bytes a server sends a
+/// Fuzzes the WebSocket frame reader (modules/net/src/websocket/WebSocketFrames.hpp): the bytes a server sends a
 /// client, and the bytes a remote peer sends the host, cut into pieces at any place.
 ///
 /// The first byte picks the side (bit 0: the server side, which expects masked frames) and where the bytes are cut;
@@ -19,10 +19,10 @@
 
 namespace {
 
-/// @brief The reader's limit, small so inputs reach it.
+/// The reader's limit, small so inputs reach it.
 constexpr std::size_t limit = 256;
 
-/// @brief Checks one event against the rules.
+/// Checks one event against the rules.
 /// @param event The event.
 void checkEvent(const affresco::net::FrameEvent& event) {
 	using Kind = affresco::net::FrameEvent::Kind;
@@ -42,14 +42,14 @@ void checkEvent(const affresco::net::FrameEvent& event) {
 	}
 }
 
-/// @brief Whether two events are the same.
+/// Whether two events are the same.
 /// @param left One event.
 /// @param right The other.
 bool same(const affresco::net::FrameEvent& left, const affresco::net::FrameEvent& right) {
 	return left.kind == right.kind && left.data == right.data && left.code == right.code;
 }
 
-/// @brief Reads every event from bytes fed whole to a fresh reader.
+/// Reads every event from bytes fed whole to a fresh reader.
 /// @param serverSide Whether the reader expects masked frames.
 /// @param bytes The bytes.
 /// @return The events, in order.
@@ -63,7 +63,7 @@ std::vector<affresco::net::FrameEvent> readWhole(bool serverSide, std::string_vi
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

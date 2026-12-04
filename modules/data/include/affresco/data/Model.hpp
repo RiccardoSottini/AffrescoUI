@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief data::Model: the schema layer: collections of records with typed fields, read from a screen's "models"
+/// data::Model: the schema layer: collections of records with typed fields, read from a screen's "models"
 /// section, and the check every record passes before it is stored.
 
 #include "affresco/core/Json.hpp"
@@ -17,14 +17,14 @@
 
 namespace affresco::data {
 
-/// @brief A write or a model the store refuses. what() names the place; code() says what kind of refusal it is.
+/// A write or a model the store refuses. what() names the place; code() says what kind of refusal it is.
 class DataError : public DocumentError {
 public:
-	/// @brief An error.
+	/// An error.
 	/// @param code "invalid", "notFound", "unique", "reference", "limit", "model", "migration", "denied" or "io".
 	/// @param message The message, with its place.
 	DataError(std::string code, const std::string& message) : DocumentError(message), code_(std::move(code)) {}
-	/// @brief What kind of refusal it is.
+	/// What kind of refusal it is.
 	/// @return The code.
 	[[nodiscard]] const std::string& code() const noexcept { return code_; }
 
@@ -32,7 +32,7 @@ private:
 	std::string code_; ///< See code().
 };
 
-/// @brief The bounds of models, records, queries and the database (SECURITY.md, "Limits").
+/// The bounds of models, records, queries and the database (SECURITY.md, "Limits").
 struct Limits {
 	static constexpr std::size_t collections = 256;          ///< Collections per screen.
 	static constexpr std::size_t fields = 256;               ///< Fields per model, nested ones included.
@@ -54,7 +54,7 @@ struct Limits {
 	static constexpr std::size_t failuresReported = 100;     ///< Failed records a report names one by one.
 };
 
-/// @brief The kinds of field.
+/// The kinds of field.
 enum class FieldType {
 	String,    ///< Text: "minLength", "maxLength" (characters).
 	Number,    ///< A number: "minimum", "maximum".
@@ -69,7 +69,7 @@ enum class FieldType {
 	Map        ///< An object of any keys (texts, at most 256 bytes), each value an "of": "maxItems" keys at most.
 };
 
-/// @brief One field of a model, or the type of a list's items.
+/// One field of a model, or the type of a list's items.
 struct Field {
 	FieldType type = FieldType::String;   ///< Its kind.
 	bool required = false;                ///< Every record has it (not null).
@@ -90,13 +90,13 @@ struct Field {
 	json written;                         ///< The definition as the document writes it.
 };
 
-/// @brief How a record that isn't in the store yet is brought in from a screen's old "persist" state, once.
+/// How a record that isn't in the store yet is brought in from a screen's old "persist" state, once.
 struct Import {
 	std::string path;       ///< The state path, "state.habits"; its list's items become records.
 	std::string expression; ///< Maps each item (`it`, `index`) to a record; empty: as it is.
 };
 
-/// @brief A collection's model: its fields and version, and the records it starts with.
+/// A collection's model: its fields and version, and the records it starts with.
 struct Model {
 	std::string name;                    ///< The collection.
 	int version = 1;                     ///< Raised by each change that isn't compatible (Changes.hpp).
@@ -108,32 +108,32 @@ struct Model {
 	json written;                        ///< The model as the document writes it.
 };
 
-/// @brief The models of a screen, by collection.
+/// The models of a screen, by collection.
 using Models = std::map<std::string, Model, std::less<>>;
 
-/// @brief The fields every record has, which no model declares: "id", "created" and "updated".
+/// The fields every record has, which no model declares: "id", "created" and "updated".
 /// @param name A name.
 /// @return true for one of them.
 [[nodiscard]] bool isSystemField(std::string_view name) noexcept;
 
-/// @brief Whether a name can be a collection's or a field's: a letter, then letters, digits or "_", at most 64.
+/// Whether a name can be a collection's or a field's: a letter, then letters, digits or "_", at most 64.
 /// @param name The name.
 /// @return true if it can.
 [[nodiscard]] bool isName(std::string_view name) noexcept;
 
-/// @brief Whether a text can be a record's id: letters, digits, "-" and "_", 1 to 64 of them.
+/// Whether a text can be a record's id: letters, digits, "-" and "_", 1 to 64 of them.
 /// @param id The text.
 /// @return true if it can.
 [[nodiscard]] bool isRecordId(std::string_view id) noexcept;
 
-/// @brief Reads a screen's "models" section.
+/// Reads a screen's "models" section.
 /// @param section The section (null: no models).
 /// @param where Its place, for errors: "models".
 /// @return The models.
 /// @throws DocumentError If a model is malformed; what() names the place: "models.songs.fields.genre.values: ...".
 [[nodiscard]] Models parseModels(const json& section, const std::string& where = "models");
 
-/// @brief Reads one field's definition.
+/// Reads one field's definition.
 /// @param definition The definition.
 /// @param where Its place, for errors.
 /// @param depth Objects and lists it is inside.
@@ -142,7 +142,7 @@ using Models = std::map<std::string, Model, std::less<>>;
 /// @throws DocumentError If it is malformed.
 [[nodiscard]] Field parseField(const json& definition, const std::string& where, int depth, std::size_t& count);
 
-/// @brief Checks a record's fields against its model, and gives the record as it is stored: the defaults of the
+/// Checks a record's fields against its model, and gives the record as it is stored: the defaults of the
 /// fields it doesn't give added. Undeclared fields are refused; references and uniqueness are the store's to check.
 /// @param model The model.
 /// @param fields The record's fields (no "id", "created" or "updated").
@@ -151,20 +151,20 @@ using Models = std::map<std::string, Model, std::less<>>;
 /// @throws DataError "invalid" naming the field: "songs[17].duration: expected an integer, got 1.5".
 [[nodiscard]] json validateRecord(const Model& model, const json& fields, const std::string& where);
 
-/// @brief Checks one value against a field.
+/// Checks one value against a field.
 /// @param field The field.
 /// @param value The value (not null).
 /// @param where Its place, for errors.
 /// @throws DataError "invalid".
 void validateValue(const Field& field, const json& value, const std::string& where);
 
-/// @brief What the fields of a model's records look like, as a typed-state schema (SCREEN_FORMAT.md, "Typed state"),
+/// What the fields of a model's records look like, as a typed-state schema (SCREEN_FORMAT.md, "Typed state"),
 /// "id", "created" and "updated" included: what the checker and agents read.
 /// @param model The model.
 /// @return `{"type": "object", "properties": {...}, "additionalProperties": false}`.
 [[nodiscard]] json schemaOf(const Model& model);
 
-/// @brief The name of a field type, as the document writes it.
+/// The name of a field type, as the document writes it.
 /// @param type The type.
 /// @return "string", "dateTime", ...
 [[nodiscard]] std::string_view typeName(FieldType type) noexcept;

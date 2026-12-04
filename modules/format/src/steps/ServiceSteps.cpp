@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps that talk to the screen's services (RFC 0002) and connections (RFC 0003): invoke, request,
+/// The steps that talk to the screen's services (RFC 0002) and connections (RFC 0003): invoke, request,
 /// subscribe, and respond to a service's request.
 
 #include "Engine.hpp"
@@ -8,7 +8,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Runs a service step.
+/// Runs a service step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runServiceStep(const Running& s) {

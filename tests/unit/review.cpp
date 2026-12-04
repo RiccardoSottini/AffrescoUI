@@ -1,5 +1,5 @@
 /// @file
-/// @brief Review steps in a screen, and control steps while a proposal is previewed, on a headless window.
+/// Review steps in a screen, and control steps while a proposal is previewed, on a headless window.
 
 #include "Headless.hpp"
 
@@ -14,7 +14,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen where the agent's changes wait for review, with a native "save", review actions, a button that
+/// A screen where the agent's changes wait for review, with a native "save", review actions, a button that
 /// saves, and a timer that saves.
 constexpr const char* reviewScreen = R"json({
 	"format": "affrescoui-screen",
@@ -31,7 +31,7 @@ constexpr const char* reviewScreen = R"json({
 	] }
 })json";
 
-/// @brief Proposes a change as the agent.
+/// Proposes a change as the agent.
 /// @param screen The screen.
 /// @return The proposal's id.
 int proposeAsAgent(affresco::Screen& screen) {
@@ -41,7 +41,7 @@ int proposeAsAgent(affresco::Screen& screen) {
 	return result.proposal;
 }
 
-/// @brief Clicks a window at a point, as the user would.
+/// Clicks a window at a point, as the user would.
 /// @param window The window.
 /// @param x Horizontal position.
 /// @param y Vertical position.

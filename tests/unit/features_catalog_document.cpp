@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a catalogue's index refuses in its publishers and packages, each with its place and the same words:
+/// What a catalogue's index refuses in its publishers and packages, each with its place and the same words:
 /// the messages of the index read in functions of their own, kept as they were.
 
 #include "FeatureCatalog.hpp"
@@ -15,7 +15,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief What reading an unsigned index with one change refuses.
+/// What reading an unsigned index with one change refuses.
 /// @param key The index's key to set.
 /// @param value Its value.
 /// @return The refusal, or "" if the index is read.

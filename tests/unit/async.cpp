@@ -1,5 +1,5 @@
 /// @file
-/// @brief Asynchronous native calls: a slow function runs on a worker thread while frames go on, streams its progress
+/// Asynchronous native calls: a slow function runs on a worker thread while frames go on, streams its progress
 /// and partial results, times out, is cancelled, and changes nothing once its screen is gone; with a fake executor.
 
 #include "Headless.hpp"
@@ -30,16 +30,16 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief An executor whose posted tasks the test runs by hand, on its own thread (the main thread).
+/// An executor whose posted tasks the test runs by hand, on its own thread (the main thread).
 class FakeExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task for the test to run, and wakes waitForTask(). @param task The task.
+	/// Queues a task for the test to run, and wakes waitForTask(). @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 		posted_.notify_all();
 	}
-	/// @brief Waits until a task was posted.
+	/// Waits until a task was posted.
 	/// @param most How long at most: a deadline for a loaded or instrumented machine, as it returns at the task.
 	/// @return Whether one was.
 	bool waitForTask(std::chrono::milliseconds most =
@@ -47,7 +47,7 @@ public:
 		std::unique_lock lock(mutex_);
 		return posted_.wait_for(lock, most, [this] { return !tasks_.empty(); });
 	}
-	/// @brief Runs the tasks posted until now.
+	/// Runs the tasks posted until now.
 	/// @return How many ran.
 	std::size_t drain() {
 		std::vector<std::function<void()>> tasks;
@@ -65,7 +65,7 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Tasks not yet run.
 };
 
-/// @brief A screen whose "start" action calls "slow", into state.out, with its loading flag, progress and timeout;
+/// A screen whose "start" action calls "slow", into state.out, with its loading flag, progress and timeout;
 /// "stop" cancels it.
 constexpr const char* calls = R"json({
 	"format": "affrescoui-screen",
@@ -81,7 +81,7 @@ constexpr const char* calls = R"json({
 	"root": { "type": "label", "text": "{{state.busy ? 'loading' : state.out}}" }
 })json";
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.
@@ -89,7 +89,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).at(json::json_pointer(pointer));
 }
 
-/// @brief A gate a worker waits at until the test opens it.
+/// A gate a worker waits at until the test opens it.
 struct Gate {
 	std::promise<void> open;                             ///< Set to let the worker go.
 	std::shared_future<void> opened = open.get_future(); ///< What the worker waits on.

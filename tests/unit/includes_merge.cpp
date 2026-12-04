@@ -1,5 +1,5 @@
 /// @file
-/// @brief How a screen's includes merge (ScreenIncludes.cpp, resolveIncludes()): the merged document entry for entry
+/// How a screen's includes merge (ScreenIncludes.cpp, resolveIncludes()): the merged document entry for entry
 /// and in its order, the file each entry came from, and the lines logged for an entry two includes define.
 
 #include "ScreenIncludes.hpp"
@@ -16,7 +16,7 @@
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -24,7 +24,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path) << text;
 }
 
-/// @brief A fresh folder for one test case.
+/// A fresh folder for one test case.
 /// @param name Its name.
 /// @return It, empty.
 std::filesystem::path freshFolder(const std::string& name) {
@@ -34,14 +34,14 @@ std::filesystem::path freshFolder(const std::string& name) {
 	return folder;
 }
 
-/// @brief A screen's includes merged, and what was logged meanwhile.
+/// A screen's includes merged, and what was logged meanwhile.
 struct Merged {
 	affresco::json document;                  ///< The screen, its includes merged.
 	affresco::detail::SourceMap sources = {}; ///< Which file each entry came from.
 	std::string logged = {};                  ///< The lines logged, each ending in a newline.
 };
 
-/// @brief Merges a screen's includes as Screen::fromString() does.
+/// Merges a screen's includes as Screen::fromString() does.
 /// @param folder Where its includes are.
 /// @param screen The screen's text.
 /// @return The merge.

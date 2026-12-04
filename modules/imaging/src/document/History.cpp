@@ -1,5 +1,5 @@
 /// @file
-/// @brief History: recording tile changes, the list of steps and its budget, applying a step.
+/// History: recording tile changes, the list of steps and its budget, applying a step.
 
 #include "affresco/imaging/History.hpp"
 
@@ -9,7 +9,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief Packs an image id and a tile's place into one key (ids below 2^24, places below 2^20).
+/// Packs an image id and a tile's place into one key (ids below 2^24, places below 2^20).
 /// @param id The image's id.
 /// @param column The column.
 /// @param row The row.
@@ -19,7 +19,7 @@ namespace {
 	       static_cast<std::uint32_t>(row);
 }
 
-/// @brief The memory of a tile, or 0 for null.
+/// The memory of a tile, or 0 for null.
 /// @param tile The tile.
 [[nodiscard]] std::size_t bytesOf(const std::shared_ptr<const Tile>& tile) noexcept {
 	return tile ? tile->memoryBytes() : 0;

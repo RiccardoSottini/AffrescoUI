@@ -1,5 +1,5 @@
 /// @file
-/// @brief ProcessChannel and StdioChannel. The platform layer (the Process struct, line reading and writing, the
+/// ProcessChannel and StdioChannel. The platform layer (the Process struct, line reading and writing, the
 /// standard handles) comes first, once for Windows and once for POSIX; the channels themselves are shared.
 
 #include "affresco/channel/Channels.hpp"
@@ -23,14 +23,14 @@ namespace affresco::channel {
 
 namespace {
 
-/// @brief Closes a handle if it is open, and forgets it.
+/// Closes a handle if it is open, and forgets it.
 /// @param handle The handle; nullptr afterwards.
 void closeHandle(HANDLE& handle) noexcept {
 	if(handle && handle != INVALID_HANDLE_VALUE) CloseHandle(handle);
 	handle = nullptr;
 }
 
-/// @brief Converts UTF-8 to the UTF-16 Windows takes.
+/// Converts UTF-8 to the UTF-16 Windows takes.
 /// @param text UTF-8 text.
 /// @return The text in UTF-16.
 /// @throws std::runtime_error If @p text isn't valid UTF-8.
@@ -44,7 +44,7 @@ std::wstring widen(const std::string& text) {
 	return wide;
 }
 
-/// @brief Creates a pipe whose @p childEnd the child inherits, while the parent's end stays private to this process.
+/// Creates a pipe whose @p childEnd the child inherits, while the parent's end stays private to this process.
 /// @param childEnd Receives the child's end.
 /// @param parentEnd Receives the parent's end.
 /// @param childReads Whether the child reads the pipe (its stdin) or writes it (its stdout).
@@ -61,7 +61,7 @@ bool makePipe(HANDLE& childEnd, HANDLE& parentEnd, bool childReads) noexcept {
 	return SetHandleInformation(parentEnd, HANDLE_FLAG_INHERIT, 0) != 0;
 }
 
-/// @brief An inheritable copy of this process's stderr, so the child logs where the app does.
+/// An inheritable copy of this process's stderr, so the child logs where the app does.
 /// @return The copy, or nullptr if this process has no stderr.
 HANDLE inheritableStandardError() noexcept {
 	const HANDLE error = GetStdHandle(STD_ERROR_HANDLE);
@@ -71,7 +71,7 @@ HANDLE inheritableStandardError() noexcept {
 	return DuplicateHandle(self, error, self, &copy, 0, TRUE, DUPLICATE_SAME_ACCESS) ? copy : nullptr;
 }
 
-/// @brief Creates a job object that ends every process in it when it is closed or terminated.
+/// Creates a job object that ends every process in it when it is closed or terminated.
 /// @return The job, or nullptr on failure.
 HANDLE makeJob() noexcept {
 	HANDLE job = CreateJobObjectW(nullptr, nullptr);
@@ -82,7 +82,7 @@ HANDLE makeJob() noexcept {
 	return job;
 }
 
-/// @brief The command line that runs @p command through cmd.exe, which /s makes take the quoted text as it is.
+/// The command line that runs @p command through cmd.exe, which /s makes take the quoted text as it is.
 /// @param shell The full path of cmd.exe.
 /// @param command The command, in UTF-8.
 /// @return The command line.
@@ -90,7 +90,7 @@ std::wstring shellCommandLine(const std::wstring& shell, const std::string& comm
 	return L"\"" + shell + L"\" /d /s /c \"" + widen(command) + L"\"";
 }
 
-/// @brief The full path of cmd.exe, taken from the system directory so a cmd.exe in the working folder can't
+/// The full path of cmd.exe, taken from the system directory so a cmd.exe in the working folder can't
 /// stand in for it.
 /// @return The path.
 std::wstring shellPath() {
@@ -100,7 +100,7 @@ std::wstring shellPath() {
 	return std::wstring(directory.data(), length) + L"\\cmd.exe";
 }
 
-/// @brief Starts cmd.exe inside @p job, with stdin, stdout and stderr set to @p standard and no other handle
+/// Starts cmd.exe inside @p job, with stdin, stdout and stderr set to @p standard and no other handle
 /// inherited.
 /// @param shell The full path of cmd.exe.
 /// @param commandLine Its command line (shellCommandLine()); CreateProcessW may write to it.
@@ -145,7 +145,7 @@ HANDLE startShell(const std::wstring& shell, std::wstring commandLine, HANDLE jo
 	return started.hProcess;
 }
 
-/// @brief Reads @p input until it closes, posting each line to the channel's onMessage, then onClosed. The framing
+/// Reads @p input until it closes, posting each line to the channel's onMessage, then onClosed. The framing
 /// is the one every channel shares (detail::readLines): a line past maxMessageBytes ends the stream.
 /// @param input The handle to read.
 /// @param to Where the lines go.
@@ -160,7 +160,7 @@ void readLines(HANDLE input, const detail::Delivery& to, std::atomic<bool>* runn
 	detail::readLines(read, to, running, true);
 }
 
-/// @brief Writes a message followed by a line break.
+/// Writes a message followed by a line break.
 /// @param output The handle.
 /// @param message The message.
 /// @return false if the write failed (the other end went away).
@@ -176,32 +176,32 @@ bool writeAll(HANDLE output, std::string_view message) {
 	return true;
 }
 
-/// @brief Nothing to do on Windows: a write to a closed pipe fails instead of raising a signal.
+/// Nothing to do on Windows: a write to a closed pipe fails instead of raising a signal.
 void ignoreBrokenPipes() noexcept {}
 
-/// @brief This process's stdin.
+/// This process's stdin.
 HANDLE standardInput() noexcept { return GetStdHandle(STD_INPUT_HANDLE); }
 
-/// @brief This process's stdout.
+/// This process's stdout.
 HANDLE standardOutput() noexcept { return GetStdHandle(STD_OUTPUT_HANDLE); }
 
 } // namespace
 
-/// @brief The child (cmd.exe), the job holding it and everything it starts, and the parent's ends of its pipes.
+/// The child (cmd.exe), the job holding it and everything it starts, and the parent's ends of its pipes.
 struct ProcessChannel::Process {
-	/// @brief Starts @p command.
+	/// Starts @p command.
 	/// @param command A shell command.
 	/// @throws std::runtime_error If it can't be started.
 	explicit Process(const std::string& command);
-	/// @brief Closes every handle still open; closing the job ends anything still in it.
+	/// Closes every handle still open; closing the job ends anything still in it.
 	~Process() { closeAll(); }
 
 	Process(const Process&) = delete;
 	Process& operator=(const Process&) = delete;
 
-	/// @brief Closes the child's stdin, ends the job, and waits for the child.
+	/// Closes the child's stdin, ends the job, and waits for the child.
 	void end() noexcept;
-	/// @brief Closes every handle still open.
+	/// Closes every handle still open.
 	void closeAll() noexcept {
 		for(HANDLE* handle : {&toChild, &fromChild, &process, &job}) closeHandle(*handle);
 	}
@@ -253,7 +253,7 @@ void ProcessChannel::Process::end() noexcept {
 #include <sys/wait.h>
 #include <unistd.h>
 
-/// @brief The environment that posix_spawn passes on: POSIX's own variable, which not every C library's unistd.h
+/// The environment that posix_spawn passes on: POSIX's own variable, which not every C library's unistd.h
 /// declares.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables,readability-redundant-declaration)
 extern char** environ;
@@ -265,7 +265,7 @@ namespace {
 using detail::readLines;
 using detail::writeAll;
 
-/// @brief Creates a pipe whose ends programs started later don't inherit (posix_spawn's dup2 gives the child its
+/// Creates a pipe whose ends programs started later don't inherit (posix_spawn's dup2 gives the child its
 /// own copies), so one child never holds another channel's pipes open.
 /// @param ends Receives the read end, then the write end.
 /// @return false if the pipe couldn't be created.
@@ -275,32 +275,32 @@ bool makePipe(std::array<int, 2>& ends) noexcept {
 	return true;
 }
 
-/// @brief Closes a descriptor if it is open, and forgets it.
+/// Closes a descriptor if it is open, and forgets it.
 /// @param fd The descriptor; -1 afterwards.
 void closeDescriptor(int& fd) noexcept {
 	if(fd >= 0) close(fd);
 	fd = -1;
 }
 
-/// @brief Makes a write to a closed pipe fail instead of ending the app (a child that exited must not kill it).
+/// Makes a write to a closed pipe fail instead of ending the app (a child that exited must not kill it).
 void ignoreBrokenPipes() noexcept { std::signal(SIGPIPE, SIG_IGN); }
 
-/// @brief This process's stdin.
+/// This process's stdin.
 int standardInput() noexcept { return STDIN_FILENO; }
 
-/// @brief This process's stdout.
+/// This process's stdout.
 int standardOutput() noexcept { return STDOUT_FILENO; }
 
 } // namespace
 
-/// @brief The child (/bin/sh), the leader of a process group holding everything it starts, and the parent's ends of
+/// The child (/bin/sh), the leader of a process group holding everything it starts, and the parent's ends of
 /// its pipes.
 struct ProcessChannel::Process {
-	/// @brief Starts @p command.
+	/// Starts @p command.
 	/// @param command A shell command.
 	/// @throws std::runtime_error If it can't be started.
 	explicit Process(const std::string& command);
-	/// @brief Closes the descriptors still open.
+	/// Closes the descriptors still open.
 	~Process() {
 		closeDescriptor(toChild);
 		closeDescriptor(fromChild);
@@ -309,7 +309,7 @@ struct ProcessChannel::Process {
 	Process(const Process&) = delete;
 	Process& operator=(const Process&) = delete;
 
-	/// @brief Closes the child's stdin, ends its process group, and waits for the child.
+	/// Closes the child's stdin, ends its process group, and waits for the child.
 	void end() noexcept;
 
 	pid_t pid = -1;     ///< The child; also the id of its process group.

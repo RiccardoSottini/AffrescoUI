@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's named commands: line operations, case conversion, comment toggling and
+/// Unit tests for the editor's named commands: line operations, case conversion, comment toggling and
 /// selections.
 
 #include "Headless.hpp"
@@ -22,9 +22,9 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A headless window holding one focused editor, 400 by 300.
+/// A headless window holding one focused editor, 400 by 300.
 struct CommandWindow {
-	/// @brief Opens the window, adds the editor and gives it a text.
+	/// Opens the window, adds the editor and gives it a text.
 	/// @param text The text.
 	explicit CommandWindow(const std::string& text) {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
@@ -34,7 +34,7 @@ struct CommandWindow {
 		window->setFocus(&editor);
 	}
 
-	/// @brief Puts the caret at a place, with nothing selected.
+	/// Puts the caret at a place, with nothing selected.
 	/// @param line The line, from 0.
 	/// @param column The column, from 0.
 	void at(std::size_t line, std::size_t column) { editor.selectRange({line, column}, {line, column}); }

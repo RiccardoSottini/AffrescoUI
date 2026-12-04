@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's values (Value.hpp) and the heap that owns what they point at (Objects.hpp).
+/// The language's values (Value.hpp) and the heap that owns what they point at (Objects.hpp).
 
 #include "machine/Objects.hpp"
 
@@ -26,13 +26,13 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief A sequence's object. @param value The list or the vector, not a view. @return It.
+/// A sequence's object. @param value The list or the vector, not a view. @return It.
 const SequenceObject& sequenceOf(const Value& value) { return *static_cast<const SequenceObject*>(value.pointer()); }
 
-/// @brief A map's object. @param value The map, not a view. @return It.
+/// A map's object. @param value The map, not a view. @return It.
 const MapObject& mapOf(const Value& value) { return *static_cast<const MapObject*>(value.pointer()); }
 
-/// @brief The member of a JSON object at an index.
+/// The member of a JSON object at an index.
 /// @param object The object.
 /// @param index The index.
 /// @return The member.
@@ -232,7 +232,7 @@ std::size_t MapObject::find(std::string_view key) const {
 
 namespace {
 
-/// @brief Marks storage no object is in, so that AddressSanitizer reports a read of a released object as it would a
+/// Marks storage no object is in, so that AddressSanitizer reports a read of a released object as it would a
 /// freed one: a heap's chunks are freed only when it goes.
 /// @param start Where it starts.
 /// @param size Its size.
@@ -242,7 +242,7 @@ void poison([[maybe_unused]] const std::byte* start, [[maybe_unused]] std::size_
 #endif
 }
 
-/// @brief Marks storage an object is made in (poison()).
+/// Marks storage an object is made in (poison()).
 /// @param start Where it starts.
 /// @param size Its size.
 void unpoison([[maybe_unused]] const std::byte* start, [[maybe_unused]] std::size_t size) noexcept {

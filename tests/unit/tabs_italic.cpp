@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for italic tabs: a tab marked "italic" (a preview tab, say) gets the strip's font slanted, at its
+/// Unit tests for italic tabs: a tab marked "italic" (a preview tab, say) gets the strip's font slanted, at its
 /// size, while a strip with none keeps no second font; a mark that isn't a boolean is refused.
 ///
 /// The fonts are the examples' (Roboto, Lucide).
@@ -21,7 +21,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with two strips: "strip", its first tab italic, and "plain", none.
+/// A screen with two strips: "strip", its first tab italic, and "plain", none.
 /// @return The document.
 json italicScreen() {
 	const std::filesystem::path fonts = AFFRESCOUI_FONTS_DIR;

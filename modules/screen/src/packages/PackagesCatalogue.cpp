@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `packages` service's catalogue (PackagesService.hpp): its index read and checked at each call, its
+/// The `packages` service's catalogue (PackagesService.hpp): its index read and checked at each call, its
 /// entries listed, an entry's file read from its folder against the index's digest, and a feature's review.
 ///
 /// A host grants a catalogue with the keys it trusts to have signed the index (PackagesCatalogue). An unsigned index
@@ -26,7 +26,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief The granted catalogue's index, read and checked: signed by a key the host trusts, or unsigned when the host
+/// The granted catalogue's index, read and checked: signed by a key the host trusts, or unsigned when the host
 /// was told to trust that.
 /// @param grant What the service may touch.
 /// @return The index.
@@ -53,14 +53,14 @@ format::CatalogIndex openCatalogue(const PackagesGrant& grant) {
 	}
 }
 
-/// @brief What the review's line says of where an entry came from.
+/// What the review's line says of where an entry came from.
 /// @param index The index.
 /// @return `{catalogue, updated, signed}`.
 json listedIn(const format::CatalogIndex& index) {
 	return {{"catalogue", index.name}, {"updated", index.updated}, {"signed", !index.signer.empty()}};
 }
 
-/// @brief Whether an app of an id is in the root the service installs into.
+/// Whether an app of an id is in the root the service installs into.
 /// @param grant What the service may touch.
 /// @param id The id.
 /// @return Whether a folder of that name is there.
@@ -71,7 +71,7 @@ bool installedAs(const PackagesGrant& grant, const std::string& id) {
 	return fs::is_directory(root->second / id, error);
 }
 
-/// @brief Picks a release of an entry: the one a call names, else the newest.
+/// Picks a release of an entry: the one a call names, else the newest.
 /// @param releases Its releases, newest first.
 /// @param with The call's arguments.
 /// @param id The entry's id, for errors.
@@ -86,7 +86,7 @@ const Release& pickRelease(const std::vector<Release>& releases, const json& wit
 	return *found;
 }
 
-/// @brief The names a feature's "provides" adds, as "<part>.<name>" ("actions.pick"), its program's definitions as
+/// The names a feature's "provides" adds, as "<part>.<name>" ("actions.pick"), its program's definitions as
 /// "program.<file>/<address>".
 /// @param provides The part.
 /// @return Them, in the manifest's order.

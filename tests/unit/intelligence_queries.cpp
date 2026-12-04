@@ -1,5 +1,5 @@
 /// @file
-/// @brief The screen queries, one definition (modules/intelligence/src/ScreenQueries.cpp): every case of
+/// The screen queries, one definition (modules/intelligence/src/ScreenQueries.cpp): every case of
 /// tests/intelligence/queries.json, which the MCP server's test runs too, gives the same text here; the outline map
 /// of a large screen; and the agent's outlineMap option, off (as before) and on, in its first message and get_screen.
 
@@ -33,7 +33,7 @@ using agentharness::toolUse;
 
 namespace {
 
-/// @brief tests/intelligence/queries.json, read once.
+/// tests/intelligence/queries.json, read once.
 /// @return Its cases, documents and guide.
 const json& queries() {
 	static const json read = [] {
@@ -45,7 +45,7 @@ const json& queries() {
 	return read;
 }
 
-/// @brief A text without one last new line: the MCP server's queries end without one, the assistant's with one.
+/// A text without one last new line: the MCP server's queries end without one, the assistant's with one.
 /// @param text The text.
 /// @return It.
 std::string ended(std::string text) {
@@ -53,7 +53,7 @@ std::string ended(std::string text) {
 	return text;
 }
 
-/// @brief A text member of a case, or "".
+/// A text member of a case, or "".
 /// @param item The case.
 /// @param key The member.
 /// @return It.
@@ -61,7 +61,7 @@ std::string textOf(const json& item, const char* key) {
 	return item.contains(key) && item[key].is_string() ? item[key].get<std::string>() : std::string();
 }
 
-/// @brief A case's query run by the assistant's ScreenQueries.
+/// A case's query run by the assistant's ScreenQueries.
 /// @param item The case.
 /// @return Its text, or null when it gives none (no such topic).
 json run(const json& item) {
@@ -84,7 +84,7 @@ json run(const json& item) {
 	return {};
 }
 
-/// @brief The agent on Anthropic, with a stand-in screen holding a document, and the outlineMap option given.
+/// The agent on Anthropic, with a stand-in screen holding a document, and the outlineMap option given.
 struct MapBench {
 	DataFolder data;                                                     ///< intelligence.json.
 	ThreadExecutor executor;                                             ///< The "main thread".
@@ -93,7 +93,7 @@ struct MapBench {
 	std::vector<json> sent;                                              ///< What the agent sent the screen.
 	std::unique_ptr<intelligence::ProviderAgent> agent;                  ///< The agent.
 
-	/// @brief Starts the agent.
+	/// Starts the agent.
 	/// @param screen The screen's document.
 	/// @param map The outlineMap option.
 	/// @param inlineDocument The inlineDocument option.
@@ -126,10 +126,10 @@ struct MapBench {
 	MapBench& operator=(const MapBench&) = delete;
 	MapBench(MapBench&&) = delete;
 	MapBench& operator=(MapBench&&) = delete;
-	/// @brief Stops the agent before the rest goes.
+	/// Stops the agent before the rest goes.
 	~MapBench() = default;
 
-	/// @brief The stand-in screen answers getDocument.
+	/// The stand-in screen answers getDocument.
 	/// @param message What the agent sent.
 	void answer(const json& message) {
 		sent.push_back(message);
@@ -137,7 +137,7 @@ struct MapBench {
 		agent->send(json{{"type", "document"}, {"id", message["id"]}, {"revision", 41}, {"document", document}}.dump());
 	}
 
-	/// @brief The person asks; once the agent replied, gives its first message and get_screen's answer.
+	/// The person asks; once the agent replied, gives its first message and get_screen's answer.
 	/// @return The first message's text, then the tool result's.
 	std::pair<std::string, std::string> ask() {
 		agent->send(json{{"type", "request"}, {"id", "ask-1"}, {"text", "Look"}, {"from", "user"}, {"source", "screen"}}
@@ -155,7 +155,7 @@ struct MapBench {
 	}
 };
 
-/// @brief A screen larger than any map of it: rows of cards, a button in each, and components.
+/// A screen larger than any map of it: rows of cards, a button in each, and components.
 /// @param rows The rows.
 /// @return The document.
 json largeScreen(int rows) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Gradient fills: how a recorder cuts a linear gradient into bands and a radial one into cells, with the
+/// Gradient fills: how a recorder cuts a linear gradient into bands and a radial one into cells, with the
 /// gradient's colours at their corners, and the "gradient" property a screen's nodes read.
 
 #include "Headless.hpp"
@@ -29,17 +29,17 @@ using affresco::detail::Vertex;
 
 namespace {
 
-/// @brief A colour's bytes, as a vertex holds them.
+/// A colour's bytes, as a vertex holds them.
 /// @param color The colour.
 /// @return Its red, green, blue and alpha bytes.
 std::array<std::uint8_t, 4> bytes(Color color) { return color.toBytes(); }
 
-/// @brief A vertex's colour bytes.
+/// A vertex's colour bytes.
 /// @param vertex The vertex.
 /// @return Its red, green, blue and alpha bytes.
 std::array<std::uint8_t, 4> bytes(const Vertex& vertex) { return {vertex.r, vertex.g, vertex.b, vertex.a}; }
 
-/// @brief Records a gradient filling a rectangle.
+/// Records a gradient filling a rectangle.
 /// @param rect The rectangle.
 /// @param radii Its corners.
 /// @param gradient The gradient.
@@ -53,7 +53,7 @@ PaintRecord recorded(const Rect& rect, const CornerRadii& radii, const Gradient&
 	return record;
 }
 
-/// @brief Tells whether every vertex at a place has a colour.
+/// Tells whether every vertex at a place has a colour.
 /// @param record The record.
 /// @param on Whether a vertex is at the place.
 /// @param color The colour.
@@ -68,7 +68,7 @@ template <typename On> bool allAt(const PaintRecord& record, const On& on, Color
 	return any;
 }
 
-/// @brief A screen with a card whose background is a gradient, and an accent colour for it to name.
+/// A screen with a card whose background is a gradient, and an accent colour for it to name.
 constexpr std::string_view bannerScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -79,7 +79,7 @@ constexpr std::string_view bannerScreen = R"json({
 	] }
 })json";
 
-/// @brief Applies a revision that should fail, and returns its error.
+/// Applies a revision that should fail, and returns its error.
 /// @param screen The screen.
 /// @param revision The revision.
 /// @return The error text.

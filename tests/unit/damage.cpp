@@ -1,5 +1,5 @@
 /// @file
-/// @brief Retained geometry and damage (render's detail::GeometryCache), headless: what a change records again, what
+/// Retained geometry and damage (render's detail::GeometryCache), headless: what a change records again, what
 /// it damages, and which shaders the frame needs, with no OpenGL.
 
 #include "paint/GeometryCache.hpp"
@@ -24,7 +24,7 @@ using affresco::detail::takeFrame;
 
 namespace {
 
-/// @brief Adds a panel of a colour at a place.
+/// Adds a panel of a colour at a place.
 /// @param parent Its parent.
 /// @param x Its left edge.
 /// @param y Its top edge.
@@ -39,7 +39,7 @@ Panel& box(Panel& parent, float x, float y, float width, float height) {
 	return panel;
 }
 
-/// @brief Refreshes a window's next frame: what changed since the last refresh, the window's damage added.
+/// Refreshes a window's next frame: what changed since the last refresh, the window's damage added.
 /// @param cache The cache.
 /// @param window The window.
 /// @return The damage and the shaders.

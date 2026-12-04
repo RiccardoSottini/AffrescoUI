@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The differential check of data::Store::refresh() that the unit test (data_refresh.cpp) and the fuzz target
+/// The differential check of data::Store::refresh() that the unit test (data_refresh.cpp) and the fuzz target
 /// (tests/fuzz/data_refresh.cpp) share: random writes of every kind to a store, and after each, queries of every shape
 /// brought up to date by refresh() must equal what run() reads whole, with a ResultChange that describes the change.
 /// No test framework here: a difference is returned as a message.
@@ -19,7 +19,7 @@
 
 namespace affresco::test {
 
-/// @brief The models written to: items with a field of every type, and folders they refer to (released on delete).
+/// The models written to: items with a field of every type, and folders they refer to (released on delete).
 /// @param version 1 (with a "legacy" field), 2 (it is dropped by a migration, archived) or 3 (2 plus an optional
 /// "extra", at the same version: following it only checks the records).
 /// @return The "models" section.
@@ -45,7 +45,7 @@ inline json refreshModels(int version) {
 	        {"items", std::move(items)}};
 }
 
-/// @brief Queries of every shape: every operator, an "any" group, sorts on one and two keys, a limit, an offset and a
+/// Queries of every shape: every operator, an "any" group, sorts on one and two keys, a limit, an offset and a
 /// count.
 /// @return They.
 inline std::vector<json> refreshQueries() {
@@ -71,7 +71,7 @@ inline std::vector<json> refreshQueries() {
 	};
 }
 
-/// @brief Applies a change refresh() reported to the results before it, taking what came in or changed from the
+/// Applies a change refresh() reported to the results before it, taking what came in or changed from the
 /// results after: equal to them exactly when the change describes them.
 /// @param before The results before.
 /// @param change The change.
@@ -89,13 +89,13 @@ inline json rebuiltFrom(const json& before, const data::ResultChange& change, co
 	return rebuilt;
 }
 
-/// @brief Writes at random to a store and checks every query's refresh against a full read after each write.
+/// Writes at random to a store and checks every query's refresh against a full read after each write.
 class RefreshDriver {
 public:
-	/// @brief Picks a number below a bound: the random generator or the fuzzer's bytes.
+	/// Picks a number below a bound: the random generator or the fuzzer's bytes.
 	using Pick = std::function<std::uint32_t(std::uint32_t)>;
 
-	/// @brief Makes the store: records written at version 1, then the migration to 2 archives their "legacy".
+	/// Makes the store: records written at version 1, then the migration to 2 archives their "legacy".
 	/// @param pick The chooser.
 	explicit RefreshDriver(Pick pick) : pick_(std::move(pick)) {
 		store_.setClock([this] { return now_ += 7; });
@@ -115,7 +115,7 @@ public:
 		}
 	}
 
-	/// @brief One random operation, then the check of the queries refresh() brings up to date (each only sometimes,
+	/// One random operation, then the check of the queries refresh() brings up to date (each only sometimes,
 	/// so changes pile up between two refreshes).
 	/// @return The first difference found, or std::nullopt.
 	std::optional<std::string> step() {
@@ -127,7 +127,7 @@ public:
 		return std::nullopt;
 	}
 
-	/// @brief Refreshes every query once more.
+	/// Refreshes every query once more.
 	/// @return The first difference found, or std::nullopt.
 	std::optional<std::string> checkAll() {
 		for(Held& held : held_)
@@ -135,23 +135,23 @@ public:
 		return std::nullopt;
 	}
 
-	/// @brief Refreshes done record by record so far (not read whole), to see that the fast path ran.
+	/// Refreshes done record by record so far (not read whole), to see that the fast path ran.
 	/// @return The count.
 	[[nodiscard]] std::size_t followed() const noexcept { return followed_; }
 
-	/// @brief The store.
+	/// The store.
 	/// @return It.
 	[[nodiscard]] data::Store& store() noexcept { return store_; }
 
 private:
-	/// @brief A query and its results as of a change number.
+	/// A query and its results as of a change number.
 	struct Held {
 		json query;              ///< The query.
 		json results;            ///< Its results, as of since.
 		std::uint64_t since = 0; ///< The store's changes() when they were read.
 	};
 
-	/// @brief Runs a write, ignoring the refusals the models make (the store is then unchanged).
+	/// Runs a write, ignoring the refusals the models make (the store is then unchanged).
 	/// @param write The write.
 	/// @return Whether it was made.
 	template <typename Write> static bool attempt(Write write) {
@@ -163,12 +163,12 @@ private:
 		}
 	}
 
-	/// @brief A value from a list.
+	/// A value from a list.
 	/// @param values The values.
 	/// @return One.
 	json oneOf(const std::vector<json>& values) { return values[pick_(static_cast<std::uint32_t>(values.size()))]; }
 
-	/// @brief Random fields of an item: some or all, some of them null (removed).
+	/// Random fields of an item: some or all, some of them null (removed).
 	/// @param all Every field (an insert), or a few (an update).
 	/// @return They.
 	json randomFields(bool all) {
@@ -184,7 +184,7 @@ private:
 		return fields;
 	}
 
-	/// @brief A random value of a field, null now and then.
+	/// A random value of a field, null now and then.
 	/// @param name The field.
 	/// @return The value.
 	json randomValue(const std::string& name) {
@@ -200,7 +200,7 @@ private:
 		return oneOf({"f1", "f2", "f3"});
 	}
 
-	/// @brief An id of a record of a collection, or a made-up one now and then.
+	/// An id of a record of a collection, or a made-up one now and then.
 	/// @param collection The collection.
 	/// @return It.
 	std::string someId(const std::string& collection) {
@@ -209,7 +209,7 @@ private:
 		return records[pick_(static_cast<std::uint32_t>(records.size()))]["id"].get<std::string>();
 	}
 
-	/// @brief One write of a random kind.
+	/// One write of a random kind.
 	/// @param depth 0, or 1 inside a batch (a batch holds no batch).
 	void write(int depth) {
 		const std::uint32_t kind = pick_(depth == 0 ? 14 : 8);
@@ -217,7 +217,7 @@ private:
 		else writeMany(kind);
 	}
 
-	/// @brief One write of a record: an insert (with an id or not), an update, a removal, or a folder's.
+	/// One write of a record: an insert (with an id or not), an update, a removal, or a folder's.
 	/// @param kind 0 to 7.
 	void writeRecord(std::uint32_t kind) {
 		switch(kind) {
@@ -249,7 +249,7 @@ private:
 		}
 	}
 
-	/// @brief One write that may touch many records: undo, redo, a batch, the models followed, a restore or an import.
+	/// One write that may touch many records: undo, redo, a batch, the models followed, a restore or an import.
 	/// @param kind 8 to 13.
 	void writeMany(std::uint32_t kind) {
 		switch(kind) {
@@ -281,7 +281,7 @@ private:
 		}
 	}
 
-	/// @brief Brings a query's results up to date and compares them with a full read.
+	/// Brings a query's results up to date and compares them with a full read.
 	/// @param held The query.
 	/// @return The difference, or std::nullopt.
 	std::optional<std::string> check(Held& held) {

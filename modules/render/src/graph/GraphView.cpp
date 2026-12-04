@@ -1,5 +1,5 @@
 /// @file
-/// @brief GraphView: the model and the camera it is given, node layout and culling, the hit tests, the link
+/// GraphView: the model and the camera it is given, node layout and culling, the hit tests, the link
 /// rules as the pointer meets them, the minimap's geometry and the editing events.
 
 #include "graph/GraphShared.hpp"
@@ -32,7 +32,7 @@ using graph::operator-; // NOLINT(misc-unused-using-decls): the point arithmetic
 
 namespace {
 
-/// @brief The event for a link dropped on empty space, so the owner can offer a node to link to.
+/// The event for a link dropped on empty space, so the owner can offer a node to link to.
 /// @param node The node it hangs from.
 /// @param port The port's index among the node's outputs or inputs.
 /// @param output Whether it hangs from an output.

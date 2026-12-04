@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What a viewport shows, read from a surface's parameters: the camera, the selection, the shading, the grid,
+/// What a viewport shows, read from a surface's parameters: the camera, the selection, the shading, the grid,
 /// the gizmo and the box being dragged; and the scene at a time of its animations. Pure, so the renderer and the
 /// natives that pick and drag agree on what is on screen.
 
@@ -18,15 +18,15 @@
 
 namespace affresco::scene3d {
 
-/// @brief How surfaces are shaded.
+/// How surfaces are shaded.
 enum class Shading { Material, Solid, Wireframe };
 
-/// @brief A shading's name ("material", "solid", "wireframe"). @param shading It. @return The name.
+/// A shading's name ("material", "solid", "wireframe"). @param shading It. @return The name.
 [[nodiscard]] const char* shadingName(Shading shading) noexcept;
-/// @brief The shading of a name. @param name It. @return The shading, or nothing.
+/// The shading of a name. @param name It. @return The shading, or nothing.
 [[nodiscard]] std::optional<Shading> shadingNamed(std::string_view name) noexcept;
 
-/// @brief The gizmo a viewport shows over its selection.
+/// The gizmo a viewport shows over its selection.
 struct GizmoSettings {
 	bool visible = false;                  ///< Shown at all.
 	GizmoMode mode = GizmoMode::Translate; ///< What it does.
@@ -40,7 +40,7 @@ struct GizmoSettings {
 	bool gimbal = false;                   ///< Around the active node's Euler axes (x, then y, then z) instead.
 };
 
-/// @brief Everything a viewport's parameters say, except the scene.
+/// Everything a viewport's parameters say, except the scene.
 struct ViewportSettings {
 	OrbitCamera camera;                      ///< The view.
 	std::vector<std::string> selection;      ///< Selected node ids; the last is the active one.
@@ -63,19 +63,19 @@ struct ViewportSettings {
 	bool studio = false;                     ///< A studio light instead of the scene's lights.
 };
 
-/// @brief The id of the node a Z-up scene's root nodes are put under (withUpFrame()).
+/// The id of the node a Z-up scene's root nodes are put under (withUpFrame()).
 inline constexpr std::string_view upFrameId = "<up>";
 
-/// @brief The turn from a scene's frame to the world's: none, or a quarter turn about X when Z is up.
+/// The turn from a scene's frame to the world's: none, or a quarter turn about X when Z is up.
 /// @param zUp Whether the scene has Z up. @return The rotation.
 [[nodiscard]] Quat upTurn(bool zUp) noexcept;
 
-/// @brief A scene's JSON with its root nodes under one node (upFrameId) that turns its Z-up frame into the world's
+/// A scene's JSON with its root nodes under one node (upFrameId) that turns its Z-up frame into the world's
 /// Y-up one, so that the nodes' own transforms stay in the scene's frame.
 /// @param scene The scene's JSON. @return It, changed; unchanged if it has no nodes list.
 [[nodiscard]] json withUpFrame(json scene);
 
-/// @brief Reads a viewport's parameters, keeping the default for anything missing or malformed (never throws).
+/// Reads a viewport's parameters, keeping the default for anything missing or malformed (never throws).
 ///
 /// The keys are `camera` (see cameraFromJson()), `selection` and `outlined` (ids), `shading`, `grid`, `axes`,
 /// `background`, `gridColor` and `outline` (`"#rrggbb"` or three numbers 0..1), `exposure`, `time`, `gizmo`
@@ -85,23 +85,23 @@ inline constexpr std::string_view upFrameId = "<up>";
 /// @return The settings.
 [[nodiscard]] ViewportSettings viewportSettingsFromJson(const json& params) noexcept;
 
-/// @brief A colour from `"#rrggbb"` or three numbers 0..1. @param value It. @param fallback If it isn't one.
+/// A colour from `"#rrggbb"` or three numbers 0..1. @param value It. @param fallback If it isn't one.
 /// @return The colour, sRGB 0..1.
 [[nodiscard]] Vec3 colorFromJson(const json& value, Vec3 fallback) noexcept;
 
-/// @brief The scene a viewport shows: its `scene` parameter with its `animations` applied at a time.
+/// The scene a viewport shows: its `scene` parameter with its `animations` applied at a time.
 /// @param scene The scene's JSON. @param animations Clips' JSON (see clipsFromJson()), or null.
 /// @param time Seconds. @param limits What the scene may hold.
 /// @return The scene.
 /// @throws std::exception If the scene or the clips are malformed.
 [[nodiscard]] Scene sceneAtTime(const json& scene, const json& animations, float time, const SceneLimits& limits = {});
 
-/// @brief A gimbal's axes for a node: around its Euler angles (applied x, then y, then z) in the scene's frame, so
+/// A gimbal's axes for a node: around its Euler angles (applied x, then y, then z) in the scene's frame, so
 /// that turning around one changes that angle alone; the x axis turns with y and z, the y axis with z.
 /// @param world The node's world matrix. @param up The scene frame's turn (upTurn()). @return The x, y and z axes.
 [[nodiscard]] std::array<Vec3, 3> gimbalAxes(const Mat4& world, Quat up) noexcept;
 
-/// @brief The gizmo over a selection: at the mean of the selected nodes' world positions (or the pivot), along the
+/// The gizmo over a selection: at the mean of the selected nodes' world positions (or the pivot), along the
 /// scene frame's axes or the active (last) node's, sized to a number of pixels.
 /// @param scene The scene. @param settings The viewport's settings (selection, camera, gizmo).
 /// @param viewportHeight In window units.

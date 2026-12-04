@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes rich text layout (render's TextLayout): a revision or a peer can give a label any runs, and the
+/// Fuzzes rich text layout (render's TextLayout): a revision or a peer can give a label any runs, and the
 /// screen breaks them into lines across fonts, hit tests them and places carets in them.
 ///
 /// The input is UTF-8 text cut into runs at U+001F (the unit separator). The first byte chooses the width the runs are
@@ -22,7 +22,7 @@
 
 namespace {
 
-/// @brief A font of Roboto, loaded once per size and style.
+/// A font of Roboto, loaded once per size and style.
 /// @param variant Bit 0 bold, bit 1 larger, bit 2 italic.
 /// @return It.
 std::shared_ptr<const affresco::Font> font(unsigned variant) {
@@ -39,7 +39,7 @@ std::shared_ptr<const affresco::Font> font(unsigned variant) {
 	return loaded[variant & 7u];
 }
 
-/// @brief Cuts the input into runs.
+/// Cuts the input into runs.
 /// @param text The input as text, without its first byte.
 /// @return The runs.
 std::vector<affresco::TextRun> runsOf(std::string_view text) {
@@ -61,7 +61,7 @@ std::vector<affresco::TextRun> runsOf(std::string_view text) {
 	return runs;
 }
 
-/// @brief Checks that a line's pieces lie in it and are placed.
+/// Checks that a line's pieces lie in it and are placed.
 /// @param layout The layout.
 /// @param line The line.
 void checkPieces(const affresco::TextLayout& layout, const affresco::TextLayout::Line& line) {
@@ -72,7 +72,7 @@ void checkPieces(const affresco::TextLayout& layout, const affresco::TextLayout:
 	}
 }
 
-/// @brief Checks what the lines promise: they cover the text in order, their pieces lie in them and stack up.
+/// Checks what the lines promise: they cover the text in order, their pieces lie in them and stack up.
 /// @param layout The layout.
 void checkLines(const affresco::TextLayout& layout) {
 	std::size_t next = 0, piece = 0;
@@ -92,7 +92,7 @@ void checkLines(const affresco::TextLayout& layout) {
 	if(piece != layout.pieces().size()) affresco::fuzz::broken("every piece on a line");
 }
 
-/// @brief Checks hit testing and carets at a few points.
+/// Checks hit testing and carets at a few points.
 /// @param layout The layout.
 void checkHits(const affresco::TextLayout& layout) {
 	const std::array points{affresco::Vec2{-5.0f, -5.0f}, affresco::Vec2{3.0f, 3.0f},
@@ -110,14 +110,14 @@ void checkHits(const affresco::TextLayout& layout) {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: lays out the input's runs, then hit tests them and places carets in them.
+/// libFuzzer's entry point: lays out the input's runs, then hit tests them and places carets in them.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for render's TextModel: edits, the line index, positions and offsets, undo as operations, change
+/// Unit tests for render's TextModel: edits, the line index, positions and offsets, undo as operations, change
 /// events, invalid UTF-8, the cost of a 50 MB text (open, edit, memory), and texts handed over by move against copied
 /// ones.
 
@@ -27,7 +27,7 @@ using affresco::TextPosition;
 
 namespace {
 
-/// @brief A model's lines, decoded and encoded again, so a test compares strings.
+/// A model's lines, decoded and encoded again, so a test compares strings.
 /// @param model The model.
 std::vector<std::string> linesOf(const TextModel& model) {
 	std::vector<std::string> out;
@@ -41,11 +41,11 @@ std::vector<std::string> linesOf(const TextModel& model) {
 	return out;
 }
 
-/// @brief The line a large source file is made of, in the tests of size.
+/// The line a large source file is made of, in the tests of size.
 constexpr std::string_view kSourceLine =
     "    const value = compute(first, second) + offset; // a line of a large source file\n";
 
-/// @brief A large source file of whole lines.
+/// A large source file of whole lines.
 /// @param bytes Its size at most.
 /// @return Its text.
 std::string sourceOf(std::size_t bytes) {
@@ -55,7 +55,7 @@ std::string sourceOf(std::size_t bytes) {
 	return text;
 }
 
-/// @brief The fastest of a few runs of some work, in seconds.
+/// The fastest of a few runs of some work, in seconds.
 /// @param runs How many.
 /// @param work It.
 /// @return The seconds.
@@ -65,7 +65,7 @@ double fastestOf(int runs, const std::function<void()>& work) {
 	return fastest;
 }
 
-/// @brief Seconds a model takes for each edit of a character, inserted or erased, at lines spread through it.
+/// Seconds a model takes for each edit of a character, inserted or erased, at lines spread through it.
 /// @param model The model, of more than one line.
 /// @param edits How many.
 /// @return The seconds of one.
@@ -281,7 +281,7 @@ TEST_CASE(
 
 namespace {
 
-/// @brief A text of lines of seeded random length: ASCII, two-byte and three-byte characters, and optionally tabs and
+/// A text of lines of seeded random length: ASCII, two-byte and three-byte characters, and optionally tabs and
 /// "\r\n" line ends.
 /// @param size Its bytes, about (a character is not cut).
 /// @param seed The generator's seed.
@@ -302,7 +302,7 @@ std::string sampleText(std::size_t size, std::uint32_t seed, bool controls) {
 	return text;
 }
 
-/// @brief The same string with a larger reserve, so its capacity is far over its size.
+/// The same string with a larger reserve, so its capacity is far over its size.
 /// @param text The text.
 std::string withReserve(const std::string& text) {
 	std::string reserved;
@@ -311,7 +311,7 @@ std::string withReserve(const std::string& text) {
 	return reserved;
 }
 
-/// @brief Checks that two models hold the same text, lines, positions and offsets, and that their memory differs by
+/// Checks that two models hold the same text, lines, positions and offsets, and that their memory differs by
 /// no more than the spare room an adopted string may keep.
 /// @param byView The model given its text through a view.
 /// @param byMove The model given its text by moving a string.
@@ -339,7 +339,7 @@ void checkSame(const TextModel& byView, const TextModel& byMove, std::uint32_t s
 	}
 }
 
-/// @brief Makes the same edit in a model, as an undo step.
+/// Makes the same edit in a model, as an undo step.
 /// @param model The model.
 void editInStep(TextModel& model) {
 	model.beginStep(false, {}, {});

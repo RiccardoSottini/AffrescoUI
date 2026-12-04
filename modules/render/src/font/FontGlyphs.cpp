@@ -1,5 +1,5 @@
 /// @file
-/// @brief Font::Data's glyphs: the face that has a code point, glyphs rasterised on demand into the atlas, and the
+/// Font::Data's glyphs: the face that has a code point, glyphs rasterised on demand into the atlas, and the
 /// copies moved by a fraction of a pixel (Font::fitGlyph). The rest of Font is in Font.cpp.
 
 #include "font/FontData.hpp"
@@ -15,7 +15,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Copies a rendered glyph's rows into an atlas page; colour ones from BGRA to RGBA.
+/// Copies a rendered glyph's rows into an atlas page; colour ones from BGRA to RGBA.
 /// @param bitmap The glyph.
 /// @param page The page.
 /// @param left Its first column there.

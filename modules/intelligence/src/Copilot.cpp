@@ -1,5 +1,5 @@
 /// @file
-/// @brief The copilot provider (Copilot.hpp), run by runCommandLine() (CommandLine.hpp).
+/// The copilot provider (Copilot.hpp), run by runCommandLine() (CommandLine.hpp).
 ///
 /// The command line has no flag that turns its tools off, so a run lists the only tools the model may see
 /// (`--available-tools`) with a name no tool has, which leaves it none, and denies every kind of tool besides. Its
@@ -22,13 +22,13 @@ using affresco::json;
 
 namespace {
 
-/// @brief The one tool the model may see: no tool has this name, so it sees none.
+/// The one tool the model may see: no tool has this name, so it sees none.
 constexpr const char* noTool = "affrescoui-no-tools";
 
-/// @brief The longest error of the command line's kept in an answer.
+/// The longest error of the command line's kept in an answer.
 constexpr std::size_t maxError = 300;
 
-/// @brief A text cut to a length, marked when cut.
+/// A text cut to a length, marked when cut.
 /// @param text The text.
 /// @param length The most bytes kept.
 /// @return It.
@@ -36,7 +36,7 @@ std::string cut(const std::string& text, std::size_t length) {
 	return text.size() <= length ? text : text.substr(0, length) + "…";
 }
 
-/// @brief Whether a text says, in any case, one of some words.
+/// Whether a text says, in any case, one of some words.
 /// @param text The text.
 /// @param words The words, in lower case.
 /// @return Whether it does.
@@ -45,20 +45,20 @@ bool mentions(std::string text, std::initializer_list<std::string_view> words) {
 	return std::ranges::any_of(words, [&text](std::string_view word) { return text.contains(word); });
 }
 
-/// @brief The answer when signing in is what's missing.
+/// The answer when signing in is what's missing.
 /// @return It.
 CommandLineAnswer notSignedIn() {
 	return {false, "GitHub Copilot isn't signed in: run `copilot login` once in a terminal to sign in."};
 }
 
-/// @brief What the command line's JSON lines said.
+/// What the command line's JSON lines said.
 struct Events {
 	std::string content; ///< The last assistant message's content: the answer.
 	std::string error;   ///< The session's error.
 	bool any = false;    ///< Whether any line was an event.
 	int status = 0;      ///< The result's exit code.
 
-	/// @brief Takes one event.
+	/// Takes one event.
 	/// @param event The event, an object with a text "type".
 	void take(const json& event) {
 		any = true;
@@ -73,7 +73,7 @@ struct Events {
 	}
 };
 
-/// @brief Reads the command line's JSON lines; a line that isn't a JSON object with a text "type", or that nests too
+/// Reads the command line's JSON lines; a line that isn't a JSON object with a text "type", or that nests too
 /// deep, is skipped.
 /// @param output What it printed.
 /// @return What they said.

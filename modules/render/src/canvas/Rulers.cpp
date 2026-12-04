@@ -1,5 +1,5 @@
 /// @file
-/// @brief The rulers of a canvas: choosing the step, the ticks and their labels, and drawing them.
+/// The rulers of a canvas: choosing the step, the ticks and their labels, and drawing them.
 
 #include "canvas/Rulers.hpp"
 
@@ -16,7 +16,7 @@ namespace {
 constexpr float labelSpacing = 64.0f;      ///< Screen units between labelled ticks, at least.
 constexpr std::size_t maximumTicks = 4096; ///< Ticks a ruler draws at most, whatever its length.
 
-/// @brief Draws the ticks and labels of one ruler.
+/// Draws the ticks and labels of one ruler.
 /// @param pen The painter, the labels' font (or nullptr) and the style.
 /// @param ruler The ruler's rectangle, in window units.
 /// @param horizontal The top ruler (ticks along x) or the left one.

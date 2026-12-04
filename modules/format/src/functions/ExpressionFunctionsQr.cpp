@@ -1,5 +1,5 @@
 /// @file
-/// @brief The QR code expression function, qrCode.
+/// The QR code expression function, qrCode.
 
 #include "ExpressionFunctions.hpp"
 #include "QrCode.hpp"
@@ -11,15 +11,15 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief The most commands and bytes of path data a path node draws (render's VectorPath::Limits, which the format
+/// The most commands and bytes of path data a path node draws (render's VectorPath::Limits, which the format
 /// module doesn't see): a larger code fails here, clearly, rather than not drawing.
 constexpr std::size_t mostCommands = 16384;
-/// @brief The longest path data a path node draws.
+/// The longest path data a path node draws.
 constexpr std::size_t mostBytes = std::size_t{64} << 10;
-/// @brief The light modules the standard asks around a code, which its viewBox frames.
+/// The light modules the standard asks around a code, which its viewBox frames.
 constexpr int quietZone = 4;
 
-/// @brief `qrCode(text, level?)`: a QR code of a text, as the path data of its dark modules.
+/// `qrCode(text, level?)`: a QR code of a text, as the path data of its dark modules.
 /// @param call [text, level "L", "M" (the default), "Q" or "H"].
 /// @return {size: modules on a side, version, d: the path data, viewBox: the code and its quiet zone}.
 Value qrCode(const Call& call) {
@@ -47,7 +47,7 @@ Value qrCode(const Call& call) {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief The table.
+/// The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "qrCode",
 	 .arguments = "text, level?",

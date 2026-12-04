@@ -1,5 +1,5 @@
 /// @file
-/// @brief channel::Session: the live protocol for one peer. Reads its messages within its limits, passes each to its
+/// channel::Session: the live protocol for one peer. Reads its messages within its limits, passes each to its
 /// group (changes, review; the reads are in SessionReads.cpp) and answers it; relays requests and replies.
 
 #include "affresco/channel/Session.hpp"
@@ -16,7 +16,7 @@ namespace affresco::channel {
 
 namespace {
 
-/// @brief Tells whether a read shows the document whole, which a peer whose data rules limit its reads may not make.
+/// Tells whether a read shows the document whole, which a peer whose data rules limit its reads may not make.
 /// Picks and sources are among them: a node's definition and its bindings tell what the masked paths hold.
 /// An undo's plan is too: it shows the values a commit and the later ones left.
 /// @param type The message's type.
@@ -27,18 +27,18 @@ bool showsWhole(std::string_view type) noexcept {
 	return std::ranges::find(reads, type) != reads.end();
 }
 
-/// @brief A message's "type", read without throwing.
+/// A message's "type", read without throwing.
 /// @param message The message, an object.
 /// @return It, or "" if it has none or it isn't text.
 std::string typeOf(const json& message) {
 	return message.contains("type") && message["type"].is_string() ? message["type"].get<std::string>() : "";
 }
 
-/// @brief The most bytes of the name a peer gives itself (a message's "author"), as many as a role's name may have
+/// The most bytes of the name a peer gives itself (a message's "author"), as many as a role's name may have
 /// (vcs::Roles::maxNameBytes, which this module doesn't link).
 constexpr std::size_t maxAuthorBytes = 64;
 
-/// @brief Tells whether a message names its author within the bounds: at most maxAuthorBytes, without a control
+/// Tells whether a message names its author within the bounds: at most maxAuthorBytes, without a control
 /// character (U+0000 to U+001F, U+007F), so that history, the run log and every other peer show one short line.
 /// A message without an "author" text names none, and is within them.
 /// @param message The message, an object.
@@ -51,12 +51,12 @@ bool boundedAuthor(const json& message) {
 	       std::ranges::none_of(name, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; });
 }
 
-/// @brief Tells whether a message is relayed to the other peers as it is: a request, a reply or a repair.
+/// Tells whether a message is relayed to the other peers as it is: a request, a reply or a repair.
 /// @param type The message's type.
 /// @return true if it is.
 bool relayed(std::string_view type) noexcept { return type == "request" || type == "reply" || type == "repair"; }
 
-/// @brief Who asks for a lease or a role: the session, its channel and its author.
+/// Who asks for a lease or a role: the session, its channel and its author.
 struct Asker {
 	VersionControl& versions;   ///< The document's version control.
 	const void* connection;     ///< The session asking, which its leases name.
@@ -64,12 +64,12 @@ struct Asker {
 	const std::string& author;  ///< Who asks, as the session names it ("agent/claude-code").
 };
 
-/// @brief A refusal.
+/// A refusal.
 /// @param error Why.
 /// @return The answer, without its "id".
 json refused(const std::string& error) { return {{"type", "rejected"}, {"error", error}}; }
 
-/// @brief Answers lease and release: a peer leases and releases parts for itself.
+/// Answers lease and release: a peer leases and releases parts for itself.
 /// @param asker Who asks.
 /// @param type "lease" or "release".
 /// @param target The part.
@@ -89,7 +89,7 @@ json ownLease(const Asker& asker, const std::string& type, const std::string& ta
 	return {{"type", "leased"}, {"target", target}, {"seconds", duration}};
 }
 
-/// @brief Answers lease, release, endLease and setRole (VERSION_CONTROL.md, "Leases" and "Roles"): a peer leases and
+/// Answers lease, release, endLease and setRole (VERSION_CONTROL.md, "Leases" and "Roles"): a peer leases and
 /// releases parts for itself; only a reviewer ends another's lease or sets a role, and nobody sets their own.
 /// @param asker Who asks.
 /// @param type The message's type.
@@ -110,7 +110,7 @@ std::optional<json> coordinate(const Asker& asker, const std::string& type, cons
 	return error ? refused(*error) : json{{"type", "done"}};
 }
 
-/// @brief Answers "getUsage" and "clearUsage" (VERSION_CONTROL.md, "Usage"): for a reviewer only, while the host
+/// Answers "getUsage" and "clearUsage" (VERSION_CONTROL.md, "Usage"): for a reviewer only, while the host
 /// has them on.
 /// @param usage The summaries (may be empty: off).
 /// @param versions The document's version control.
@@ -129,7 +129,7 @@ std::optional<json> usageAnswer(const Session::UsageSummary& usage, const Versio
 	return json{{"type", "usage"}, {"usage", *summary}};
 }
 
-/// @brief Answers the messages about leases, roles and usage summaries (coordinate(), usageAnswer()).
+/// Answers the messages about leases, roles and usage summaries (coordinate(), usageAnswer()).
 /// @param asker Who asks.
 /// @param usage The usage summaries (may be empty: off).
 /// @param type The message's type.
@@ -141,7 +141,7 @@ std::optional<json> coordinationAnswer(const Asker& asker, const Session::UsageS
 	return usageAnswer(usage, asker.versions, asker.channel, type);
 }
 
-/// @brief Tells whether a peer asks for a read it may not make: one showing the document whole, while its data rules
+/// Tells whether a peer asks for a read it may not make: one showing the document whole, while its data rules
 /// limit its reads.
 /// @param versions The document's version control.
 /// @param channel The session's channel, whose data rules apply.
@@ -151,7 +151,7 @@ bool readsTooMuch(const VersionControl& versions, const std::string& channel, st
 	return showsWhole(type) && versions.readable(channel);
 }
 
-/// @brief The answer to an "undoPlan": what undoing the commit it names would do, with the choices it carries
+/// The answer to an "undoPlan": what undoing the commit it names would do, with the choices it carries
 /// (VersionControl::undoPlan()).
 /// @param versions The document's version control.
 /// @param message The message: its "revision", and "drop", "keep", "then" and "head" if chosen.
@@ -414,7 +414,7 @@ bool Session::handleChange(const Incoming& in) {
 
 namespace {
 
-/// @brief Settles a part a merge left out of a proposal, for a reviewer (VersionControl::resolveLeftOut(), which
+/// Settles a part a merge left out of a proposal, for a reviewer (VersionControl::resolveLeftOut(), which
 /// refuses anyone but the person, and the proposal's own author).
 /// @param versions The document.
 /// @param message The message: `{"type": "resolve", "proposal", "path", "take": "mine" | "theirs"}`.

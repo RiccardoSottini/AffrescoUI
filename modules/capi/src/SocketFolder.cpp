@@ -1,5 +1,5 @@
 /// @file
-/// @brief The C API's socket folder, made private as the apps make theirs: a folder another user made or links to
+/// The C API's socket folder, made private as the apps make theirs: a folder another user made or links to
 /// would let that user replace the screen's socket.
 
 #include "Handle.hpp"

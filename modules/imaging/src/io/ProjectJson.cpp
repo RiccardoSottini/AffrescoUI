@@ -1,5 +1,5 @@
 /// @file
-/// @brief The project manifest's JSON for layers' settings and adjustments: numbers are brought into range, names
+/// The project manifest's JSON for layers' settings and adjustments: numbers are brought into range, names
 /// and kinds checked, lists bounded before anything is kept.
 
 #include "ProjectJson.hpp"
@@ -15,10 +15,10 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The names of the layer kinds, by LayerKind.
+/// The names of the layer kinds, by LayerKind.
 constexpr std::array<std::string_view, 3> kindNames{"pixel", "group", "adjustment"};
 
-/// @brief A number, held to a range a float keeps (a JSON number may be far larger).
+/// A number, held to a range a float keeps (a JSON number may be far larger).
 /// @param value The JSON.
 /// @param what Its name, for the error.
 [[nodiscard]] float numberOf(const json& value, const std::string& what) {
@@ -26,7 +26,7 @@ constexpr std::array<std::string_view, 3> kindNames{"pixel", "group", "adjustmen
 	return static_cast<float>(std::clamp(value.get<double>(), -1.0e6, 1.0e6));
 }
 
-/// @brief A number from an object, or a default when absent.
+/// A number from an object, or a default when absent.
 /// @param object The object.
 /// @param key Its key.
 /// @param otherwise The default.
@@ -35,7 +35,7 @@ constexpr std::array<std::string_view, 3> kindNames{"pixel", "group", "adjustmen
 	return found == object.end() ? otherwise : numberOf(*found, key);
 }
 
-/// @brief A boolean from an object, or a default when absent.
+/// A boolean from an object, or a default when absent.
 /// @param object The object.
 /// @param key Its key.
 /// @param otherwise The default.
@@ -46,7 +46,7 @@ constexpr std::array<std::string_view, 3> kindNames{"pixel", "group", "adjustmen
 	return found->get<bool>();
 }
 
-/// @brief A list from an object, at most a length; empty when absent.
+/// A list from an object, at most a length; empty when absent.
 /// @param object The object.
 /// @param key Its key.
 /// @param most The longest allowed.
@@ -59,7 +59,7 @@ constexpr std::array<std::string_view, 3> kindNames{"pixel", "group", "adjustmen
 	return *found;
 }
 
-/// @brief Reads a curve's points, adding them to a curve.
+/// Reads a curve's points, adding them to a curve.
 /// @param points The points' JSON, each [in, out].
 /// @param curve The curve.
 void readPoints(const json& points, std::vector<std::pair<float, float>>& curve) {
@@ -69,7 +69,7 @@ void readPoints(const json& points, std::vector<std::pair<float, float>>& curve)
 	}
 }
 
-/// @brief Reads a curve and a gradient map's stops.
+/// Reads a curve and a gradient map's stops.
 /// @param value The adjustment's JSON.
 /// @param adjustment Its curve and gradient are set.
 void readLists(const json& value, Adjustment& adjustment) {
@@ -90,7 +90,7 @@ void readLists(const json& value, Adjustment& adjustment) {
 	}
 }
 
-/// @brief Reads a layer's kind. @param value The layer. @return The kind; throws if there is none it knows.
+/// Reads a layer's kind. @param value The layer. @return The kind; throws if there is none it knows.
 [[nodiscard]] LayerKind kindIn(const json& value) {
 	const auto kind = value.find("kind");
 	const auto named = kind != value.end() && kind->is_string()
@@ -100,7 +100,7 @@ void readLists(const json& value, Adjustment& adjustment) {
 	return static_cast<LayerKind>(named - kindNames.begin());
 }
 
-/// @brief Reads a layer's blend mode, normal when absent.
+/// Reads a layer's blend mode, normal when absent.
 /// @param value The layer. @return The mode; throws if it is one it doesn't know.
 [[nodiscard]] BlendMode blendIn(const json& value) {
 	const auto blend = value.find("blend");

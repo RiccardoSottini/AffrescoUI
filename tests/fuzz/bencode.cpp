@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the editor server's bencode reader (modules/net/src/nrepl/Bencode.hpp) with an editor's bytes: what
+/// Fuzzes the editor server's bencode reader (modules/net/src/nrepl/Bencode.hpp) with an editor's bytes: what
 /// decodes encodes back to bytes that decode to the same value, and a reader given the bytes in two pieces reads
 /// what decode() reads from them whole.
 
@@ -14,7 +14,7 @@
 
 namespace {
 
-/// @brief Stops the run because a rule was broken: libFuzzer saves the input as a crash.
+/// Stops the run because a rule was broken: libFuzzer saves the input as a crash.
 /// @param rule What should have held.
 [[noreturn]] void broken(const char* rule) noexcept {
 	std::fputs("affrescoui fuzz: broken rule: ", stderr); // fputs: std::println may throw, and this is noexcept
@@ -25,7 +25,7 @@ namespace {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

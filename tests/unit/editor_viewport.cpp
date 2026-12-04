@@ -1,5 +1,5 @@
 /// @file
-/// @brief The editor's view (src/editor/TextEditorViewSpan.cpp): a document's "viewport" names a state path the editor
+/// The editor's view (src/editor/TextEditorViewSpan.cpp): a document's "viewport" names a state path the editor
 /// writes its first and last visible lines, its rows and its line count to, as it scrolls, changes and resizes.
 
 #include "Headless.hpp"
@@ -17,13 +17,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a focused editor of 30 lines whose view goes to state.view, on a headless window.
+/// A screen with a focused editor of 30 lines whose view goes to state.view, on a headless window.
 struct Viewed {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	/// @param type The node's type.
 	explicit Viewed(const std::string& type = "editor")
 	    : window(createHeadlessWindow(400, 300, clock)),
@@ -35,21 +35,21 @@ struct Viewed {
 		screen->build(*window);
 		window->render();
 	}
-	/// @brief The text: 30 numbered lines, escaped for JSON.
+	/// The text: 30 numbered lines, escaped for JSON.
 	/// @return It.
 	static std::string lines() {
 		std::string text;
 		for(int n = 1; n <= 30; ++n) text += (n > 1 ? "\\n" : "") + std::to_string(n);
 		return text;
 	}
-	/// @brief Presses and releases a key, then renders.
+	/// Presses and releases a key, then renders.
 	/// @param key The key.
 	void press(affresco::Key key) const {
 		window->routeKey({key, 0, affresco::Action::Press, {}});
 		window->routeKey({key, 0, affresco::Action::Release, {}});
 		window->render();
 	}
-	/// @brief What the editor wrote.
+	/// What the editor wrote.
 	/// @return state.view.
 	[[nodiscard]] json view() const { return json::parse(screen->stateJson())["view"]; }
 };

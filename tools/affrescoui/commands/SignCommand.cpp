@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui sign`: signs a feature's manifest, a catalogue's index (RFC 0004) or a package, and makes signing
+/// `affrescoui sign`: signs a feature's manifest, a catalogue's index (RFC 0004) or a package, and makes signing
 /// keys.
 
 #include "Cli.hpp"
@@ -20,13 +20,13 @@ namespace {
 
 using format::SigningKey;
 
-/// @brief The options sign takes that have a value.
+/// The options sign takes that have a value.
 constexpr std::array<std::string_view, 3> signOptions = {"--key", "--new-key", "-o"};
 
-/// @brief The largest key file read: a key and a line break, with room to spare.
+/// The largest key file read: a key and a line break, with room to spare.
 constexpr std::size_t maxKeyFile = 256;
 
-/// @brief Makes a key file only its owner can read, refusing to replace one.
+/// Makes a key file only its owner can read, refusing to replace one.
 /// @param file The file.
 /// @return Success; the public key is printed.
 /// @throws FileProblem If it exists or can't be written.
@@ -51,7 +51,7 @@ Exit newKey(const std::filesystem::path& file) {
 	return Exit::Success;
 }
 
-/// @brief Reads a key file.
+/// Reads a key file.
 /// @param file The file.
 /// @return The key.
 /// @throws FileProblem If it isn't one.

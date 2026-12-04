@@ -1,5 +1,5 @@
 /// @file
-/// @brief Forms in a text a person is editing (Program.hpp): the one before a position, the one around it, all of them.
+/// Forms in a text a person is editing (Program.hpp): the one before a position, the one around it, all of them.
 
 #include "compiler/Compiler.hpp"
 #include "machine/Definitions.hpp"
@@ -21,7 +21,7 @@ namespace {
 using notation::Token;
 using notation::TokenKind;
 
-/// @brief Where a place is in a text, in bytes.
+/// Where a place is in a text, in bytes.
 /// @param text The text.
 /// @param line Its line, from 1.
 /// @param column Its column, from 1, in characters.
@@ -40,7 +40,7 @@ std::size_t offsetOf(std::string_view text, std::size_t line, std::size_t column
 	return at;
 }
 
-/// @brief Moves a place in a text forward, as a text editor counts.
+/// Moves a place in a text forward, as a text editor counts.
 /// @param text The text.
 /// @param at The place, in bytes; moved.
 /// @param to Where to, in bytes.
@@ -57,7 +57,7 @@ void goForward(std::string_view text, std::size_t& at, std::size_t to, std::size
 	}
 }
 
-/// @brief A place in a text, as a text editor counts.
+/// A place in a text, as a text editor counts.
 /// @param text The text.
 /// @param offset The place, in bytes.
 /// @return Its line and its column, from 1, in characters.
@@ -69,7 +69,7 @@ std::pair<std::size_t, std::size_t> placeOf(std::string_view text, std::size_t o
 	return {line, column};
 }
 
-/// @brief Gives what a form of a text has in hand: its head and address, if it is a definition form.
+/// Gives what a form of a text has in hand: its head and address, if it is a definition form.
 /// @param form The form.
 /// @param found Gets them.
 void readHead(const Value& form, FormAt& found) {
@@ -79,7 +79,7 @@ void readHead(const Value& form, FormAt& found) {
 	found.name = std::move(name);
 }
 
-/// @brief A form of a text, from where it starts to where it ends.
+/// A form of a text, from where it starts to where it ends.
 /// @param text The text.
 /// @param start Where it starts.
 /// @param end Where it ends.
@@ -99,15 +99,15 @@ FormAt formIn(std::string_view text, std::size_t start, std::size_t end) {
 	return found;
 }
 
-/// @brief Walks the forms of a text, however deep, each when it ends, up to a position, and stops at what can't be
+/// Walks the forms of a text, however deep, each when it ends, up to a position, and stops at what can't be
 /// read.
 class FormWalk {
 public:
-	/// @brief Starts on a text.
+	/// Starts on a text.
 	/// @param text The text.
 	explicit FormWalk(std::string_view text) : lexer_(text, true) {}
 
-	/// @brief Walks.
+	/// Walks.
 	/// @tparam Each What to call: (start, end, depth).
 	/// @param until Stops at a token that starts at or past this.
 	/// @param each What to call.
@@ -141,7 +141,7 @@ public:
 		}
 	}
 
-	/// @brief The opening of the outermost form not closed where the walk stopped.
+	/// The opening of the outermost form not closed where the walk stopped.
 	/// @return It, or std::string_view::npos.
 	[[nodiscard]] std::size_t open() const noexcept { return opens_.empty() ? std::string_view::npos : opens_.front(); }
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::TypedText: the runs of text the person typed themselves.
+/// format::TypedText: the runs of text the person typed themselves.
 
 #include "TypedText.hpp"
 
@@ -13,18 +13,18 @@ namespace affresco::format {
 namespace {
 
 constexpr std::size_t maxValues = 16; ///< The most values remembered: the oldest goes first.
-/// @brief The longest value remembered: as much as `evaluate` takes, so that nothing is lost, and little to compare per
+/// The longest value remembered: as much as `evaluate` takes, so that nothing is lost, and little to compare per
 /// key.
 constexpr std::size_t maxTextBytes = std::size_t{4} * lisp::maxEntryBytes;
 
-/// @brief What differs between two texts, as one replacement.
+/// What differs between two texts, as one replacement.
 struct Change {
 	std::size_t at = 0;     ///< Where it starts in both.
 	std::size_t oldEnd = 0; ///< Where it ends in the old one.
 	std::size_t newEnd = 0; ///< Where it ends in the new one.
 };
 
-/// @brief The smallest replacement that makes one text the other.
+/// The smallest replacement that makes one text the other.
 /// @param before The old one.
 /// @param after The new one.
 /// @return It.
@@ -37,7 +37,7 @@ Change changeBetween(std::string_view before, std::string_view after) {
 	return {at, before.size() - tail, after.size() - tail};
 }
 
-/// @brief A state value by its place: anything may have changed the state since.
+/// A state value by its place: anything may have changed the state since.
 /// @param state The state.
 /// @param place Its JSON Pointer.
 /// @return It, or nullptr if nothing is there now.

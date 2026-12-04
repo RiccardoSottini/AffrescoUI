@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::CompiledNode: a node of one version of the document, compiled once: its styles and component
+/// format::CompiledNode: a node of one version of the document, compiled once: its styles and component
 /// resolved, each property a typed slot with its value compiled, its scoped variables and repeat ready to evaluate.
 
 #include "Binding.hpp"
@@ -17,10 +17,10 @@
 
 namespace affresco::format {
 
-/// @brief A node to build: shared, so a repeat's items don't each copy their template (and its children).
+/// A node to build: shared, so a repeat's items don't each copy their template (and its children).
 using NodeRef = std::shared_ptr<const json>;
 
-/// @brief What a property of a node sets, decided when the node is compiled: the update then dispatches on it
+/// What a property of a node sets, decided when the node is compiled: the update then dispatches on it
 /// instead of comparing the key's text.
 enum class Slot : std::uint8_t {
 	/* Every panel's (Properties::commonProperty) */
@@ -83,29 +83,29 @@ enum class Slot : std::uint8_t {
 	Other, ///< A property a registered type has, or none has (an error when it is applied).
 };
 
-/// @brief The slot of a property.
+/// The slot of a property.
 /// @param key Its key in a node.
 /// @return The slot; Slot::Other for one the runtime doesn't apply itself.
 [[nodiscard]] Slot slotOf(std::string_view key);
 
-/// @brief One property of a compiled node.
+/// One property of a compiled node.
 struct CompiledProperty {
 	std::string key;                 ///< Its key in the node.
 	Slot slot = Slot::Other;         ///< What it sets.
 	Binding value;                   ///< Its value, compiled (a constant for structural keys).
 	std::size_t evaluated = noValue; ///< Its place among the values an update evaluates; noValue if it is static.
 
-	/// @brief No place: the value as written is used.
+	/// No place: the value as written is used.
 	static constexpr std::size_t noValue = static_cast<std::size_t>(-1);
 };
 
-/// @brief A "with" or "let" variable of a compiled node.
+/// A "with" or "let" variable of a compiled node.
 struct CompiledVariable {
 	std::string name; ///< Its name.
 	Binding value;    ///< Its value.
 };
 
-/// @brief A node's "repeat", compiled.
+/// A node's "repeat", compiled.
 struct CompiledRepeat {
 	std::string item = "item";   ///< "for": the item's variable.
 	std::string index = "index"; ///< "index": the position's variable.
@@ -114,7 +114,7 @@ struct CompiledRepeat {
 	std::optional<Binding> key;  ///< "key", compiled.
 };
 
-/// @brief A node of one version of the document, compiled: what an update needs, decided once.
+/// A node of one version of the document, compiled: what an update needs, decided once.
 ///
 /// Built by the Builder from a resolved node (components instantiated, static styles merged) and shared by every
 /// panel built from it, so a repeat's thousand items share one. It owns the node's keys but "children", which its
@@ -131,12 +131,12 @@ struct CompiledNode {
 	~CompiledNode() = default;
 
 	json own; ///< The node's keys but "children": what the bindings refer to.
-	/// @brief Its "children" as written, or nullptr: in the document, or in keep. Mutable for
+	/// Its "children" as written, or nullptr: in the document, or in keep. Mutable for
 	/// CompiledCache::carryOver() only, between updates, when the version it pointed into is replaced by one that holds
 	/// the same node elsewhere.
 	mutable const json* children = nullptr;
 	NodeRef keep; ///< What holds children when the document doesn't (a component's instance).
-	/// @brief Its number in the cache that compiled it, never reused, and the number of the node a dynamic style was
+	/// Its number in the cache that compiled it, never reused, and the number of the node a dynamic style was
 	/// chosen for: the panels' lists of children built from it read their place by it (childrenPlace()), which stays
 	/// the same when a revision moves the node in the document. Mutable for CompiledCache only, as it compiles the
 	/// node.
@@ -147,7 +147,7 @@ struct CompiledNode {
 	std::size_t evaluatedCount = 0;           ///< How many values an update evaluates.
 	bool hasId = false;                       ///< It has an "id".
 	bool hasStateBlocks = false;              ///< It has "hover", "pressed", ...
-	/// @brief Applying it reads more than its values, so it is applied on every update: an overlay's "open" written as
+	/// Applying it reads more than its values, so it is applied on every update: an overlay's "open" written as
 	/// a state path, a "bind", "caret" or "viewport" computed from variables, or an "every" whose period is computed.
 	bool alwaysApply = false;
 
@@ -159,35 +159,35 @@ struct CompiledNode {
 	std::optional<Binding> when;          ///< "when".
 	std::optional<CompiledRepeat> repeat; ///< "repeat", when it is well formed.
 
-	/// @brief A property's value: evaluated by the update, or as written.
+	/// A property's value: evaluated by the update, or as written.
 	/// @param property One of properties.
 	/// @param values The values the update evaluated.
 	/// @return The value.
 	[[nodiscard]] static const json& valueOf(const CompiledProperty& property, const std::vector<json>& values) {
 		return property.evaluated == CompiledProperty::noValue ? property.value.written() : values[property.evaluated];
 	}
-	/// @brief Finds a property.
+	/// Finds a property.
 	/// @param key Its key.
 	/// @return It, or nullptr.
 	[[nodiscard]] const CompiledProperty* find(std::string_view key) const noexcept;
 };
 
-/// @brief A compiled node, shared by the panels built from it.
+/// A compiled node, shared by the panels built from it.
 using CompiledRef = std::shared_ptr<const CompiledNode>;
 
-/// @brief A node's keys but "children", copied.
+/// A node's keys but "children", copied.
 /// @param node The node, an object.
 /// @return The copy.
 [[nodiscard]] json withoutChildren(const json& node);
 
-/// @brief The place a list of children built from a node reads, so that a revision that changes that list (a child
+/// The place a list of children built from a node reads, so that a revision that changes that list (a child
 /// added, removed, moved or changed) runs it again: "/~doc/~n<serial>", under the document's places, whatever the
 /// node's place in the document (CompiledCache::carryOver() says which lists a revision changed).
 /// @param serial The node's number (CompiledNode::serial).
 /// @return The place; empty for 0, a node no cache numbered.
 [[nodiscard]] std::string childrenPlace(std::uint64_t serial);
 
-/// @brief What versions of the document cost on this thread, counted exactly, for the tests
+/// What versions of the document cost on this thread, counted exactly, for the tests
 /// (tests/unit/revision_cost.cpp) and the benchmarks: they only ever grow.
 struct RevisionCounters {
 	std::size_t nodesCompiled = 0; ///< Nodes compiled (compileNode()).
@@ -195,11 +195,11 @@ struct RevisionCounters {
 	std::size_t derivedReads = 0;  ///< Times colours, tokens, fonts, languages and strings were read again.
 };
 
-/// @brief This thread's counters.
+/// This thread's counters.
 /// @return Them.
 [[nodiscard]] RevisionCounters& revisionCounters() noexcept;
 
-/// @brief Compiles a resolved node. Malformed scoping keys are kept for the builder to report at each instance's
+/// Compiles a resolved node. Malformed scoping keys are kept for the builder to report at each instance's
 /// place, as building reports them.
 /// @param keys The node's keys (components instantiated, static styles merged). A "children" among them came from a
 /// style: it is used if @p children is null, and kept by the compiled node.
@@ -208,7 +208,7 @@ struct RevisionCounters {
 /// @return The compiled node.
 [[nodiscard]] CompiledRef compileNode(json keys, const json* children = nullptr, NodeRef keep = nullptr);
 
-/// @brief Compiles a node that holds its children (a component's instance), keeping it for them.
+/// Compiles a node that holds its children (a component's instance), keeping it for them.
 /// @param node The node.
 /// @return The compiled node.
 [[nodiscard]] CompiledRef compileNode(const NodeRef& node);

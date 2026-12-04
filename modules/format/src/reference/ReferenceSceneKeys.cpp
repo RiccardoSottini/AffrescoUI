@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::sceneKeys(): the reference of the keys the scene node adds, its models, look, controls and events.
+/// format::sceneKeys(): the reference of the keys the scene node adds, its models, look, controls and events.
 ///
 /// Part of nodeKeys() (ReferenceNodes.cpp), which puts it after nodeTypeKeys(); the keys it shares with other types
 /// (bind, view, time, grid) take their schema from there.
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys, in the order of the table.
+/// The keys, in the order of the table.
 constexpr auto sceneTable = std::to_array<KeyReference>({
     {"bind", "", "A state path keeping the view (camera and selection), both ways.", "scene"},
     {"view", "",

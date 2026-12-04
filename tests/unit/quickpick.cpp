@@ -1,5 +1,5 @@
 /// @file
-/// @brief The quick pick (src/ExpressionFunctionsFuzzy.cpp, modules/themes/components/core.json): fuzzy matching with
+/// The quick pick (src/ExpressionFunctionsFuzzy.cpp, modules/themes/components/core.json): fuzzy matching with
 /// its highlight ranges, fuzzySort's order, key and limit, and the quickPick component's providers, recent items, arrow
 /// keys and Enter.
 
@@ -18,7 +18,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Evaluates an expression over a state.
+/// Evaluates an expression over a state.
 /// @param text The `{{...}}` text.
 /// @param state The state.
 /// @return The result.
@@ -30,7 +30,7 @@ json evaluate(const std::string& text, const json& state = json::object()) {
 	return affresco::format::evaluate(text, context, "test");
 }
 
-/// @brief Presses and releases a key.
+/// Presses and releases a key.
 /// @param window The window.
 /// @param key The key.
 void press(affresco::Window& window, affresco::Key key) {
@@ -38,12 +38,12 @@ void press(affresco::Window& window, affresco::Key key) {
 	window.routeKey({key, 0, affresco::Action::Release, {0}});
 }
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief The first label in a subtree with a text.
+/// The first label in a subtree with a text.
 /// @param panel The subtree's root.
 /// @param text The text.
 /// @return It, or nullptr.
@@ -54,7 +54,7 @@ const affresco::Label* labelWith(const affresco::Panel& panel, const std::string
 	return nullptr;
 }
 
-/// @brief A screen with a quick pick over files (the default provider) and commands (after ">").
+/// A screen with a quick pick over files (the default provider) and commands (after ">").
 constexpr const char* pickScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "quickPick": { "open": true }, "opened": null, "ran": null,

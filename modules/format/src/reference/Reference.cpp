@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::schema(): the JSON Schema of the format, generated from the registries and the reference.
+/// format::schema(): the JSON Schema of the format, generated from the registries and the reference.
 
 #include "Reference.hpp"
 #include "Engine.hpp"
@@ -11,14 +11,14 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Adds a name to a list unless it is there.
+/// Adds a name to a list unless it is there.
 /// @param names The list.
 /// @param name The name.
 void addOnce(std::vector<std::string>& names, std::string_view name) {
 	if(std::ranges::find(names, name) == names.end()) names.emplace_back(name);
 }
 
-/// @brief The schema an entry gives.
+/// The schema an entry gives.
 /// @param text A "$defs/v2" name, the JSON of a schema, or "" for {}.
 /// @return The schema.
 json schemaOf(std::string_view text) {
@@ -27,7 +27,7 @@ json schemaOf(std::string_view text) {
 	return {{"$ref", concatenate("#/$defs/v2/", text, "")}};
 }
 
-/// @brief The schemas of a list of keys: each from its entries in the reference, {} for one it lacks. Two node types
+/// The schemas of a list of keys: each from its entries in the reference, {} for one it lacks. Two node types
 /// can give one key different meanings (an editor's rulers are columns, a canvas's a flag): the key then takes any of
 /// them, since the flat schema doesn't know the node's type.
 /// @param names The keys, in order.
@@ -49,7 +49,7 @@ json schemasOf(const std::vector<std::string>& names, std::span<const KeyReferen
 	return properties;
 }
 
-/// @brief Orders keys as the reference lists them, those it lacks after.
+/// Orders keys as the reference lists them, those it lacks after.
 /// @param names The keys.
 /// @param reference The reference.
 /// @return The keys.
@@ -62,7 +62,7 @@ std::vector<std::string> inReferenceOrder(const std::vector<std::string>& names,
 	return ordered;
 }
 
-/// @brief The names of the node types.
+/// The names of the node types.
 /// @param registry The types.
 /// @param application Whether to list the application's types too, or only the built-in ones.
 /// @return The names, in the order first added.
@@ -73,7 +73,7 @@ json typeNames(const TypeRegistry& registry, bool application) {
 	return names;
 }
 
-/// @brief The schema of "type": the names of the types, or another a later application registers.
+/// The schema of "type": the names of the types, or another a later application registers.
 /// @param registry The types.
 /// @return The schema.
 json typeSchema(const TypeRegistry& registry) {
@@ -84,7 +84,7 @@ json typeSchema(const TypeRegistry& registry) {
 	return {{"type", "string"}, {"description", about}, {"anyOf", {{{"enum", names}}, {{"type", "string"}}}}};
 }
 
-/// @brief The schema of a node: every key the types have, checked; a type the schema doesn't know takes any.
+/// The schema of a node: every key the types have, checked; a type the schema doesn't know takes any.
 /// @param engine The engine.
 /// @return The schema.
 json nodeSchema(const Engine& engine) {
@@ -101,7 +101,7 @@ json nodeSchema(const Engine& engine) {
 	        {"unevaluatedProperties", false}};
 }
 
-/// @brief What a step's description says of each step: its name and the keys it reads, the review steps last.
+/// What a step's description says of each step: its name and the keys it reads, the review steps last.
 /// @param registry The steps.
 /// @return E.g. "set(+to), toggle, …; review: accept(+head), …".
 std::string stepsAbout(const StepRegistry& registry) {
@@ -117,7 +117,7 @@ std::string stepsAbout(const StepRegistry& registry) {
 	return review.empty() ? listed : listed + "; review: " + review;
 }
 
-/// @brief The schema of a step: one of the registered steps, and the keys it reads.
+/// The schema of a step: one of the registered steps, and the keys it reads.
 /// @param engine The engine.
 /// @return The schema.
 json stepSchema(const Engine& engine) {
@@ -128,7 +128,7 @@ json stepSchema(const Engine& engine) {
 	        {"properties", schemasOf(stepKeyNames(engine), stepKeys())}};
 }
 
-/// @brief The schema of the document of version 2: its sections, those a document must have required.
+/// The schema of the document of version 2: its sections, those a document must have required.
 /// @param engine The engine.
 /// @return The schema.
 json screenSchema(const Engine& engine) {

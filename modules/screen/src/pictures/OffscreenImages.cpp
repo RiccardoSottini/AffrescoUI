@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::OffscreenImages: pictures of a screen, drawn offscreen by its window.
+/// detail::OffscreenImages: pictures of a screen, drawn offscreen by its window.
 
 #include "pictures/OffscreenImages.hpp"
 #include "Png.hpp"
@@ -15,11 +15,11 @@
 
 namespace affresco::detail {
 
-/// @brief Shows what was shown before a picture, then lets the runtime run handlers again: when the picture is drawn,
+/// Shows what was shown before a picture, then lets the runtime run handlers again: when the picture is drawn,
 /// or when drawing it fails or throws.
 class OffscreenImages::PutBack {
 public:
-	/// @brief Remembers what the person sees.
+	/// Remembers what the person sees.
 	/// @param owner Whose state to put back.
 	/// @param previewed The proposal previewed now, if any.
 	PutBack(OffscreenImages& owner, std::optional<int> previewed) : images(owner), shown(previewed) {}
@@ -27,7 +27,7 @@ public:
 	PutBack& operator=(const PutBack&) = delete;
 	PutBack(PutBack&&) = delete;
 	PutBack& operator=(PutBack&&) = delete;
-	/// @brief Shows what was shown before, then lets the runtime run handlers again. Never throws: an exception
+	/// Shows what was shown before, then lets the runtime run handlers again. Never throws: an exception
 	/// leaving a destructor ends the program.
 	~PutBack() {
 		try {
@@ -44,7 +44,7 @@ public:
 	bool switched = false;    ///< Whether something else was shown.
 
 private:
-	/// @brief Shows the proposal that was shown before, or main, and logs what fails.
+	/// Shows the proposal that was shown before, or main, and logs what fails.
 	void showAgain() const {
 		if(!switched) return;
 		try {

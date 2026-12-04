@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The processor's count of retired instructions, read through the system: an exact cost on a busy machine.
+/// The processor's count of retired instructions, read through the system: an exact cost on a busy machine.
 ///
 /// A wall clock varies by 5 to 17% between runs while other processes share the machine; the number of instructions
 /// a piece of work retires barely moves (about 0.2%). The benchmark reports it beside each time, and growth checks in
@@ -30,7 +30,7 @@
 namespace affresco::perf {
 
 #ifdef __linux__
-/// @brief The perf event counting this thread's user-space instructions, opened on first use.
+/// The perf event counting this thread's user-space instructions, opened on first use.
 /// @return Its file descriptor, or -1 when the system refuses it. Kept open for the process's life: one per process.
 inline int instructionEvent() noexcept {
 	static const int descriptor = [] {
@@ -47,7 +47,7 @@ inline int instructionEvent() noexcept {
 }
 #endif
 
-/// @brief The instructions retired so far.
+/// The instructions retired so far.
 /// @return The count, or nothing when this system can't read it. Only differences between two reads mean anything.
 inline std::optional<std::uint64_t> retiredInstructions() noexcept {
 #ifdef __APPLE__
@@ -67,7 +67,7 @@ inline std::optional<std::uint64_t> retiredInstructions() noexcept {
 #endif
 }
 
-/// @brief Whether the counter really counts here: two reads around a little real work differ.
+/// Whether the counter really counts here: two reads around a little real work differ.
 /// @return The answer, decided once per process: a virtual machine without a performance unit reads 0 every time.
 inline bool instructionCounterAvailable() noexcept {
 	static const bool available = [] {

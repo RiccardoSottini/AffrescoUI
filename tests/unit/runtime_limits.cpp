@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what a revision can't make the runtime do: recurse without end (computed values reading
+/// Unit tests for what a revision can't make the runtime do: recurse without end (computed values reading
 /// computed values, a component or a screen inside itself), build as many panels as nested components and repeats
 /// multiply to, throw an exception no event handler catches (a step writing through a value that isn't an object or a
 /// list), or fill a list with billions of nulls.
@@ -20,7 +20,7 @@ using affresco::RevisionStatus;
 
 namespace {
 
-/// @brief A screen with a label that shows a computed value, and actions that write to the state.
+/// A screen with a label that shows a computed value, and actions that write to the state.
 constexpr const char* stateScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -38,7 +38,7 @@ constexpr const char* stateScreen = R"json({
 	] }
 })json";
 
-/// @brief computed values c0 to c<links>, each reading the next, the last reading state.n.
+/// computed values c0 to c<links>, each reading the next, the last reading state.n.
 /// @param links How many read another.
 /// @return The "computed" section.
 json computedChain(int links) {
@@ -48,14 +48,14 @@ json computedChain(int links) {
 	return computed;
 }
 
-/// @brief A revision from the agent.
+/// A revision from the agent.
 /// @param patch Its JSON Patch.
 /// @return The revision, as text.
 std::string revision(const json& patch) {
 	return json{{"author", "agent"}, {"message", "test"}, {"patch", patch}}.dump();
 }
 
-/// @brief The messages of the errors a peer heard.
+/// The messages of the errors a peer heard.
 /// @param peer The peer.
 /// @return Their messages, oldest first.
 std::vector<std::string> errorsOf(const affresco::test::MemoryChannel& peer) {

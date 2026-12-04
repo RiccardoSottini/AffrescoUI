@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Presence: who has a document open, and where.
+/// vcs::Presence: who has a document open, and where.
 
 #include "affresco/vcs/Presence.hpp"
 

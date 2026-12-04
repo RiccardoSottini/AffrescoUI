@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief JSON as written: a tree that keeps key order, the text of every number and string, and the layout choices
+/// JSON as written: a tree that keeps key order, the text of every number and string, and the layout choices
 /// a person makes, so that `affrescoui fmt` and `affrescoui ids` change only what they must.
 
 #include <string>
@@ -10,9 +10,9 @@
 
 namespace affresco::cli {
 
-/// @brief A JSON value as written in a file.
+/// A JSON value as written in a file.
 struct TextValue {
-	/// @brief What the value is.
+	/// What the value is.
 	enum class Kind {
 		Object, ///< `{ ... }`: members with keys.
 		Array,  ///< `[ ... ]`: members without keys.
@@ -30,7 +30,7 @@ struct TextValue {
 	std::string lead;            ///< The spaces and line breaks between an object's '{' and its first key.
 };
 
-/// @brief A member of an object or an item of an array.
+/// A member of an object or an item of an array.
 struct TextValue::Member {
 	std::string key;          ///< An object member's key as written, quotes included; empty for an array item.
 	TextValue value;          ///< Its value.
@@ -38,13 +38,13 @@ struct TextValue::Member {
 	std::size_t start = 0;    ///< Where it starts in the text it was read from: its key's quote, or an item's value.
 };
 
-/// @brief Reads JSON text into a tree that keeps how it was written.
+/// Reads JSON text into a tree that keeps how it was written.
 /// @param text The text (UTF-8).
 /// @return The value.
 /// @throws std::runtime_error If it isn't JSON; what() says where ("line 3, column 8: expected ':'").
 [[nodiscard]] TextValue parseText(std::string_view text);
 
-/// @brief Writes a tree as the AffrescoUI files are written: tabs, one member per line for an expanded object,
+/// Writes a tree as the AffrescoUI files are written: tabs, one member per line for an expanded object,
 /// `{ "key": value }` and `[a, b]` on one line when they fit in 120 columns (a tab counting 4) and hold no expanded
 /// object, empty lines kept, a line break at the end.
 ///
@@ -54,13 +54,13 @@ struct TextValue::Member {
 /// @return The text.
 [[nodiscard]] std::string printText(const TextValue& value);
 
-/// @brief Finds the member of an object with a key.
+/// Finds the member of an object with a key.
 /// @param object The object.
 /// @param key The key, unquoted.
 /// @return The member's value, or nullptr.
 [[nodiscard]] TextValue* memberOf(TextValue& object, std::string_view key);
 
-/// @brief Finds the value at a JSON Pointer.
+/// Finds the value at a JSON Pointer.
 /// @param root The tree.
 /// @param pointer The pointer ("" is the root).
 /// @return The value, or nullptr.

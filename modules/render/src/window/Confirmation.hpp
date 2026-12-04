@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Window::Asking: the question Window::confirm() asks, drawn by the window above everything a screen draws.
+/// Window::Asking: the question Window::confirm() asks, drawn by the window above everything a screen draws.
 
 #include "affresco/render/Label.hpp"
 #include "affresco/render/TextEditor.hpp"
@@ -14,7 +14,7 @@
 
 namespace affresco {
 
-/// @brief The question shown: its panels, which no screen holds, and who gets the answer.
+/// The question shown: its panels, which no screen holds, and who gets the answer.
 ///
 /// Invariants: every pointer points into backdrop, which the window owns and lays out last. Main thread only.
 struct Window::Asking {

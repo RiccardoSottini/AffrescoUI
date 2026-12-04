@@ -1,5 +1,5 @@
 /// @file
-/// @brief Uploading meshes and textures, and freeing them within a budget (GpuResources.hpp).
+/// Uploading meshes and textures, and freeing them within a budget (GpuResources.hpp).
 
 #include "GpuResources.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::scene3d::detail {
 
 namespace {
 
-/// @brief Uploads an array into a new buffer. @param target GL_ARRAY_BUFFER or GL_ELEMENT_ARRAY_BUFFER.
+/// Uploads an array into a new buffer. @param target GL_ARRAY_BUFFER or GL_ELEMENT_ARRAY_BUFFER.
 /// @param bytes Its size. @param data Its first byte. @return The buffer.
 GLuint upload(GLenum target, std::size_t bytes, const void* data) {
 	GLuint buffer = 0;
@@ -23,13 +23,13 @@ GLuint upload(GLenum target, std::size_t bytes, const void* data) {
 	return buffer;
 }
 
-/// @brief Points an attribute at the bound array buffer. @param location It. @param components Floats per vertex.
+/// Points an attribute at the bound array buffer. @param location It. @param components Floats per vertex.
 void attribute(GLuint location, GLint components) {
 	glEnableVertexAttribArray(location);
 	glVertexAttribPointer(location, components, GL_FLOAT, GL_FALSE, 0, nullptr);
 }
 
-/// @brief Frees a mesh's GL objects. @param mesh It.
+/// Frees a mesh's GL objects. @param mesh It.
 void destroy(GpuMesh& mesh) noexcept {
 	glDeleteVertexArrays(1, &mesh.vertexArray);
 	if(mesh.edgeArray != 0) glDeleteVertexArrays(1, &mesh.edgeArray);
@@ -38,7 +38,7 @@ void destroy(GpuMesh& mesh) noexcept {
 	mesh = {};
 }
 
-/// @brief Uploads a mesh's triangles; normals are computed if it has none.
+/// Uploads a mesh's triangles; normals are computed if it has none.
 /// @param data The mesh. @return It on the GPU.
 GpuMesh uploadMesh(const std::shared_ptr<const MeshData>& data) {
 	GpuMesh mesh;
@@ -72,7 +72,7 @@ GpuMesh uploadMesh(const std::shared_ptr<const MeshData>& data) {
 	return mesh;
 }
 
-/// @brief Uploads a mesh's edges, as a second vertex array over its positions. @param mesh It.
+/// Uploads a mesh's edges, as a second vertex array over its positions. @param mesh It.
 void uploadEdges(GpuMesh& mesh) {
 	const std::vector<std::uint32_t> edges = mesh.source->edges();
 	glGenVertexArrays(1, &mesh.edgeArray);
@@ -85,7 +85,7 @@ void uploadEdges(GpuMesh& mesh) {
 	glBindVertexArray(0);
 }
 
-/// @brief Uploads a texture with mipmaps, colour as sRGB. @param data It. @return It on the GPU.
+/// Uploads a texture with mipmaps, colour as sRGB. @param data It. @return It on the GPU.
 GpuTexture uploadTexture(const std::shared_ptr<const TextureData>& data) {
 	GpuTexture texture;
 	texture.source = data;

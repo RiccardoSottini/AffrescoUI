@@ -1,5 +1,5 @@
 /// @file
-/// @brief Rules::brokenLines(): the features a change would leave out, as lines a person reads. An undo's plan shows
+/// Rules::brokenLines(): the features a change would leave out, as lines a person reads. An undo's plan shows
 /// them as warnings (VERSION_CONTROL.md, "History"): undoing an earlier change may take away what a feature needs.
 
 #include "affresco/format/Rules.hpp"
@@ -16,10 +16,10 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Most lines given, the last one counting the rest when there are more.
+/// Most lines given, the last one counting the rest when there are more.
 constexpr std::size_t maxLines = 16;
 
-/// @brief The composition problems of a document, or one line saying it can't be composed.
+/// The composition problems of a document, or one line saying it can't be composed.
 /// @param document The document.
 /// @return The problems; empty for a document with nothing to compose.
 std::vector<std::string> problemsOf(const json& document) {
@@ -31,7 +31,7 @@ std::vector<std::string> problemsOf(const json& document) {
 	}
 }
 
-/// @brief The feature a problem leaves out, when its place names one.
+/// The feature a problem leaves out, when its place names one.
 /// @param problem The problem, e.g. "features.wordCount.requires.points: ...".
 /// @return E.g. "wordCount"; empty if its place names no feature (an import's problem).
 std::string_view featureOf(std::string_view problem) {
@@ -41,7 +41,7 @@ std::string_view featureOf(std::string_view problem) {
 	return rest.substr(0, rest.find_first_of(".:"));
 }
 
-/// @brief The lines for the new problems: one for each feature left out (with its first problem, and how many more
+/// The lines for the new problems: one for each feature left out (with its first problem, and how many more
 /// it has), one for each other problem.
 /// @param problems The new problems, in composition's order.
 /// @return The lines, in the order of their first problem.

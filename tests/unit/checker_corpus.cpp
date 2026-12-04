@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's and the rules' verdicts on a fixed corpus, compared with a golden file the code before any of
+/// The checker's and the rules' verdicts on a fixed corpus, compared with a golden file the code before any of
 /// their shortcuts wrote: every example in both notations, every screen file, seeded mutations that bring findings,
 /// and seeded revisions of each, judged. A shortcut that changes one finding, message or verdict changes a line.
 ///
@@ -27,11 +27,11 @@ namespace corpus = affresco::test::corpus;
 
 namespace {
 
-/// @brief Where the golden file is.
+/// Where the golden file is.
 /// @return Its path.
 std::filesystem::path goldenFile() { return corpus::repository() / "tests" / "unit" / "checker_corpus.txt"; }
 
-/// @brief Records what the checker finds in a document, and what Rules::findings() says of it.
+/// Records what the checker finds in a document, and what Rules::findings() says of it.
 /// @param document The document, with its state.
 /// @param lines Gets the lines.
 void recordFindings(const json& document, std::vector<std::string>& lines) {
@@ -44,7 +44,7 @@ void recordFindings(const json& document, std::vector<std::string>& lines) {
 		lines.push_back("rules: " + line);
 }
 
-/// @brief Records how the rules judge each revision of a document, by a fresh Rules each time.
+/// Records how the rules judge each revision of a document, by a fresh Rules each time.
 /// @param document The corpus document.
 /// @param lines Gets the lines.
 void recordJudged(const corpus::Document& document, std::vector<std::string>& lines) {
@@ -61,7 +61,7 @@ void recordJudged(const corpus::Document& document, std::vector<std::string>& li
 	}
 }
 
-/// @brief The lines of some of the corpus's documents.
+/// The lines of some of the corpus's documents.
 /// @param documents The documents, in the corpus's order.
 /// @return Their lines, one per finding or verdict.
 std::vector<std::string> corpusLines(const std::vector<corpus::Document>& documents) {
@@ -79,7 +79,7 @@ std::vector<std::string> corpusLines(const std::vector<corpus::Document>& docume
 	return lines;
 }
 
-/// @brief The golden file's lines of some documents: each document's lines run from its "== name" line to the next
+/// The golden file's lines of some documents: each document's lines run from its "== name" line to the next
 /// document's (its mutations' and its judged lines read "== name | ...").
 /// @param golden The golden file's lines.
 /// @param documents The documents, in the corpus's order.

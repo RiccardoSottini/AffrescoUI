@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui export` and `affrescoui import`: change sets ("plugins") against a screen's history on disk,
+/// `affrescoui export` and `affrescoui import`: change sets ("plugins") against a screen's history on disk,
 /// the one affrescoui_launcher keeps (VERSION_CONTROL.md, "History on disk"), without opening a window.
 
 #include "Cli.hpp"
@@ -15,22 +15,22 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief The options both commands take.
+/// The options both commands take.
 constexpr std::array<std::string_view, 1> dataOption = {"--data"};
 
-/// @brief A screen with its history on disk, opened for one command; what the library logs while it opens is kept,
+/// A screen with its history on disk, opened for one command; what the library logs while it opens is kept,
 /// so that a history another program writes (the screen then keeps changes in memory only) can be refused.
 struct OpenedScreen {
 	std::vector<std::string> warnings; ///< What the library logged (before screen: it is filled while that opens).
 	Screen screen;                     ///< The screen.
 
-	/// @brief Opens a screen file with its history.
+	/// Opens a screen file with its history.
 	/// @param file The file.
 	/// @param data The data folder (Screen::defaultDataDirectory() if not given).
 	OpenedScreen(const std::filesystem::path& file, const std::optional<std::string>& data)
 	    : screen(quietlyOpened(file, data.value_or(Screen::defaultDataDirectory().string()), warnings)) {}
 
-	/// @brief Opens a screen file, keeping what the library logs meanwhile instead of printing it.
+	/// Opens a screen file, keeping what the library logs meanwhile instead of printing it.
 	/// @param file The file.
 	/// @param data The data folder.
 	/// @param warnings Receives what is logged; the log keeps writing there until it is given back.
@@ -51,13 +51,13 @@ struct OpenedScreen {
 	OpenedScreen(const OpenedScreen&) = delete;
 	OpenedScreen& operator=(const OpenedScreen&) = delete;
 
-	/// @brief Gives the log back to stderr, first passing on what was kept.
+	/// Gives the log back to stderr, first passing on what was kept.
 	~OpenedScreen() {
 		setLogSink({});
 		for(const std::string& warning : warnings) log(LogLevel::Warning, warning);
 	}
 
-	/// @brief Tells whether changes reach the history on disk: no other program writes it.
+	/// Tells whether changes reach the history on disk: no other program writes it.
 	/// @return true if they do.
 	[[nodiscard]] bool writesToDisk() const {
 		return std::ranges::none_of(warnings, [](const std::string& w) { return w.contains("kept in memory only"); });

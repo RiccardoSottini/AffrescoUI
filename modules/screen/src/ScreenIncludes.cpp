@@ -1,5 +1,5 @@
 /// @file
-/// @brief A screen's includes (ScreenIncludes.hpp, resolveIncludes()): each included file read as a plain file of at
+/// A screen's includes (ScreenIncludes.hpp, resolveIncludes()): each included file read as a plain file of at
 /// most 16 MiB, inside the app's folders, and merged into the screen, the including file's entries winning.
 
 #include "ScreenFiles.hpp"
@@ -25,11 +25,11 @@ namespace affresco {
 namespace {
 
 constexpr std::uintmax_t maxIncludeBytes = 16U << 20; ///< An included file, at most 16 MiB.
-/// @brief Files read for one screen's includes, at most: a file two files include is read for each, so files that
+/// Files read for one screen's includes, at most: a file two files include is read for each, so files that
 /// include many files including many more would read without end within the depth.
 constexpr std::size_t maxIncludeReads = 1024;
 
-/// @brief Reads an included file.
+/// Reads an included file.
 /// @param path The file.
 /// @param name What a program calls it, as the include names it.
 /// @return Its JSON object.
@@ -62,7 +62,7 @@ json readInclude(const std::filesystem::path& path, const std::string& name) {
 	return part;
 }
 
-/// @brief Merges two objects key by key: `part`'s entries come first and `document`'s win.
+/// Merges two objects key by key: `part`'s entries come first and `document`'s win.
 /// @param document The including file's object, which receives the merge.
 /// @param part The included file's, moved into it.
 void mergeObject(json& document, json&& part) {
@@ -70,7 +70,7 @@ void mergeObject(json& document, json&& part) {
 	document = std::move(part);
 }
 
-/// @brief Merges an included file's section into the screen's own section of the same name.
+/// Merges an included file's section into the screen's own section of the same name.
 /// @param section The screen's section, which receives the merge.
 /// @param key Its name: "menus" and "strings" merge one level deeper, menu by menu and locale by locale.
 /// @param part The included file's section, moved into it.
@@ -84,7 +84,7 @@ void mergeSection(json& section, std::string_view key, json&& part) {
 	mergeObject(section, std::move(part));
 }
 
-/// @brief Adds an included file's list to the screen's: its entries first, then the screen's it doesn't have.
+/// Adds an included file's list to the screen's: its entries first, then the screen's it doesn't have.
 /// @param list The screen's list, which receives the merge.
 /// @param part The included file's, moved into it.
 void mergeList(json& list, json&& part) {
@@ -93,7 +93,7 @@ void mergeList(json& list, json&& part) {
 	list = std::move(part);
 }
 
-/// @brief Warns of each entry of one section of an included file that an earlier included file already gave
+/// Warns of each entry of one section of an included file that an earlier included file already gave
 /// differently (warnOfTwiceDefined()).
 /// @param section The screen's section, with the earlier includes merged.
 /// @param own The screen's own entries of that section before any include, or nullptr if it had none.
@@ -113,7 +113,7 @@ void warnOfTwiceDefinedIn(const json& section, const json* own, const std::strin
 	}
 }
 
-/// @brief Warns of each entry an included file gives that an earlier included file already gave differently: two
+/// Warns of each entry an included file gives that an earlier included file already gave differently: two
 /// parts defining the same name, where the earlier one silently wins. The including file's own entries are meant to
 /// win, and aren't warned of; nor are "strings" and "menus", which merge deeper.
 /// @param document The screen, with the earlier includes merged.
@@ -131,7 +131,7 @@ void warnOfTwiceDefined(const json& document, const json& own, const json& part,
 	}
 }
 
-/// @brief Merges one included file into a screen: each of its sections comes first and the screen's entries win;
+/// Merges one included file into a screen: each of its sections comes first and the screen's entries win;
 /// the screen's own root and window (and format and version) are kept, and an include's "$schema" is dropped. Menus
 /// merge one level deeper, menu by menu, so several files can add items to the same menu; "persist" lists join.
 /// @param document The screen.
@@ -154,7 +154,7 @@ void mergeInclude(json& document, json part) {
 	}
 }
 
-/// @brief Checks that an include is inside one of the folders allowed, once links are resolved.
+/// Checks that an include is inside one of the folders allowed, once links are resolved.
 /// @param path The include.
 /// @param roots The folders, canonical; none for anywhere.
 /// @throws ScreenError If it is outside them.
@@ -170,7 +170,7 @@ void checkInside(const std::filesystem::path& path, std::span<const std::filesys
 		                  " is outside the app's folder and the shared folder beside it");
 }
 
-/// @brief Where an include is, and what a program calls the file: its path from the entry's folder, so that two files
+/// Where an include is, and what a program calls the file: its path from the entry's folder, so that two files
 /// of one name in two folders are two files of the program, and a required file (reference/namespaces.md) has one name
 /// whichever file requires it.
 struct IncludeChain {
@@ -179,7 +179,7 @@ struct IncludeChain {
 	std::size_t* reads = nullptr; ///< The files read for the screen so far; owned by resolveIncludes(), for the call.
 };
 
-/// @brief The entries a file gives itself in its sections, which are meant to win over its includes'.
+/// The entries a file gives itself in its sections, which are meant to win over its includes'.
 /// @param document The file.
 /// @return Each object section's name, holding each of its entry names (as null).
 [[nodiscard]] json ownEntries(const json& document) {
@@ -196,7 +196,7 @@ void resolveIncludesIn(json& document, const std::filesystem::path& baseDirector
                        std::span<const std::filesystem::path> roots, int depth, detail::SourceMap* sources,
                        const std::string& file, const IncludeChain& chain);
 
-/// @brief Takes a document's "include" out of it.
+/// Takes a document's "include" out of it.
 /// @param document The document, which has one.
 /// @return Its files: a list, a single file made one.
 /// @throws ScreenError If it is neither a list nor a file.
@@ -212,7 +212,7 @@ json takeIncludes(json& document) {
 	return includes;
 }
 
-/// @brief Reads one included file, its own includes merged into it.
+/// Reads one included file, its own includes merged into it.
 /// @param name The file, as the including document names it.
 /// @param baseDirectory Where the including document's include paths are resolved from.
 /// @param migrated Set if it, or one it includes, was written for version 1.
@@ -242,7 +242,7 @@ std::optional<json> readPart(const std::string& name, const std::filesystem::pat
 	return part;
 }
 
-/// @brief resolveIncludes(), with where the document is in the chain of includes.
+/// resolveIncludes(), with where the document is in the chain of includes.
 /// @param document The screen, or an included file.
 /// @param baseDirectory Where its include paths are resolved from.
 /// @param migrated Set if one of them was written for version 1.

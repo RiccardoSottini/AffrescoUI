@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps that work a scene node: camera (with view, frame, projection, orbit and zoom), and transform (with
+/// The steps that work a scene node: camera (with view, frame, projection, orbit and zoom), and transform (with
 /// mode, axis and end), the modal move, turn or scale a key starts.
 
 #include "Engine.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief What a camera step does, read and checked when it runs.
+/// What a camera step does, read and checked when it runs.
 struct CameraMove {
 	std::optional<scene3d::StandardView> view;      ///< A view to snap to.
 	std::optional<std::vector<std::string>> frame;  ///< Ids to frame (none: the whole scene).
@@ -23,7 +23,7 @@ struct CameraMove {
 	std::optional<float> zoom;                      ///< Wheel steps, positive to come closer.
 };
 
-/// @brief Reads "frame": "selection", "all", or a list of ids. @param s The step. @param move Where it goes.
+/// Reads "frame": "selection", "all", or a list of ids. @param s The step. @param move Where it goes.
 /// @throws DocumentError If it is none of them.
 void readFrame(const Running& s, CameraMove& move) {
 	const json frame = s.value("frame");
@@ -35,7 +35,7 @@ void readFrame(const Running& s, CameraMove& move) {
 	} else fail(s.where + ".frame", R"(expected "selection", "all" or a list of ids)");
 }
 
-/// @brief Reads a camera step's members. @param s The step. @return What it does.
+/// Reads a camera step's members. @param s The step. @return What it does.
 /// @throws DocumentError If a member is malformed.
 CameraMove readCameraMove(const Running& s) {
 	CameraMove move;
@@ -60,7 +60,7 @@ CameraMove readCameraMove(const Running& s) {
 	return move;
 }
 
-/// @brief Moves a scene view's camera as a step says: projection, then view, frame, orbit and zoom.
+/// Moves a scene view's camera as a step says: projection, then view, frame, orbit and zoom.
 /// @param scene The view. @param move What to do.
 void moveCamera(scene3d::SceneView& scene, const CameraMove& move) {
 	if(move.projection)
@@ -73,7 +73,7 @@ void moveCamera(scene3d::SceneView& scene, const CameraMove& move) {
 	if(move.zoom) scene.zoom(*move.zoom);
 }
 
-/// @brief Runs a camera step: on the scene node of that id, after the update and its layout, so it exists and has
+/// Runs a camera step: on the scene node of that id, after the update and its layout, so it exists and has
 /// its place and selection.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
@@ -90,7 +90,7 @@ std::optional<bool> runSceneStep(const Running& s) {
 	return true;
 }
 
-/// @brief What a transform step does, read and checked when it runs.
+/// What a transform step does, read and checked when it runs.
 struct TransformMove {
 	std::optional<scene3d::GizmoMode> mode; ///< Starts one doing this.
 	std::optional<scene3d::GizmoAxis> axis; ///< Its constraint, or the running one's new one.
@@ -98,7 +98,7 @@ struct TransformMove {
 	std::optional<std::optional<float>> value; ///< A typed amount for the running one, or null to follow the pointer.
 };
 
-/// @brief Reads a transform step's typed amount. @param typed Its "value". @param at Its place.
+/// Reads a transform step's typed amount. @param typed Its "value". @param at Its place.
 /// @return The amount, or std::nullopt for null (follow the pointer).
 /// @throws DocumentError If it is neither a number from -1000000 to 1000000 nor null.
 std::optional<float> typedAmount(const json& typed, const std::string& at) {
@@ -108,7 +108,7 @@ std::optional<float> typedAmount(const json& typed, const std::string& at) {
 	return typed.get<float>();
 }
 
-/// @brief Reads a transform step's members. @param s The step. @return What it does.
+/// Reads a transform step's members. @param s The step. @return What it does.
 /// @throws DocumentError If a member is malformed.
 TransformMove readTransformMove(const Running& s) {
 	TransformMove move;
@@ -131,7 +131,7 @@ TransformMove readTransformMove(const Running& s) {
 	return move;
 }
 
-/// @brief Works a scene view's modal transform as a step says. @param scene The view. @param move What to do.
+/// Works a scene view's modal transform as a step says. @param scene The view. @param move What to do.
 void moveTransform(scene3d::SceneView& scene, const TransformMove& move) {
 	if(move.confirm) scene.endTransform(*move.confirm);
 	else if(move.mode) {
@@ -141,7 +141,7 @@ void moveTransform(scene3d::SceneView& scene, const TransformMove& move) {
 	if(move.value && !move.confirm) scene.setTransformValue(*move.value);
 }
 
-/// @brief Runs a transform step, deferred as a camera step is. @param s The step.
+/// Runs a transform step, deferred as a camera step is. @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runTransformStep(const Running& s) {
 	if(!s.step.contains("transform")) return std::nullopt;
@@ -157,7 +157,7 @@ std::optional<bool> runTransformStep(const Running& s) {
 	return true;
 }
 
-/// @brief Runs a camera or a transform step. @param s The step. @return std::nullopt if it is neither, else true.
+/// Runs a camera or a transform step. @param s The step. @return std::nullopt if it is neither, else true.
 std::optional<bool> runSceneGroupStep(const Running& s) {
 	if(const std::optional<bool> ran = runSceneStep(s)) return ran;
 	return runTransformStep(s);

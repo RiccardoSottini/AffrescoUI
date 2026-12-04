@@ -1,5 +1,5 @@
 /// @file
-/// @brief Each example holds its app twice, in a json and a lisp folder: both load as exactly the same document (a
+/// Each example holds its app twice, in a json and a lisp folder: both load as exactly the same document (a
 /// program, written by hand, as the same app), and the lisp folder's app is in the Lisp notation.
 
 #include <affresco/affresco.hpp>
@@ -20,7 +20,7 @@ using affresco::Screen;
 
 namespace {
 
-/// @brief A value without its members named "title", at any depth.
+/// A value without its members named "title", at any depth.
 /// @param value The value.
 /// @return It, untitled.
 affresco::json untitled(affresco::json value) {
@@ -167,7 +167,7 @@ TEST_CASE("lisp examples: only a json or a lisp folder reads the assets folder b
 
 namespace {
 
-/// @brief A name as a JSON Pointer's segment: "~" as "~0", "/" as "~1".
+/// A name as a JSON Pointer's segment: "~" as "~0", "/" as "~1".
 /// @param name The name.
 /// @return The segment.
 std::string segment(const std::string& name) {
@@ -219,7 +219,7 @@ TEST_CASE("lisp examples attack: an agent's change to an app's program is review
 
 namespace {
 
-/// @brief A section's members that another document's section has too, in its order.
+/// A section's members that another document's section has too, in its order.
 /// @param document The document.
 /// @param other The other.
 /// @param section The section.
@@ -233,7 +233,7 @@ std::vector<std::string> sharedMembers(const affresco::json& document, const aff
 	return names;
 }
 
-/// @brief The first key the screen binds each action to, as the `commands` variable shows it.
+/// The first key the screen binds each action to, as the `commands` variable shows it.
 /// @param document The document.
 /// @return Each action's.
 std::map<std::string, std::string> firstKeys(const affresco::json& document) {

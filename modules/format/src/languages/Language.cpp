@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading the "languages" section (Language.hpp): names, files, comments, brackets, pairs, indentation and
+/// Reading the "languages" section (Language.hpp): names, files, comments, brackets, pairs, indentation and
 /// the word pattern, each checked and bounded; the patterns are compiled by LanguageRules.cpp.
 
 #include "Language.hpp"
@@ -19,7 +19,7 @@ using expect::fail;
 using expect::object;
 using expect::string;
 
-/// @brief Lower case, for names and aliases.
+/// Lower case, for names and aliases.
 /// @param text ASCII or UTF-8 text.
 /// @return It with A-Z lowered.
 std::string lowered(std::string_view text) {
@@ -29,7 +29,7 @@ std::string lowered(std::string_view text) {
 	return out;
 }
 
-/// @brief Reads a short name: a non-empty string of at most LanguageCatalog::maxNameBytes.
+/// Reads a short name: a non-empty string of at most LanguageCatalog::maxNameBytes.
 /// @param value The value.
 /// @param at Its place.
 /// @return It.
@@ -40,7 +40,7 @@ std::string shortName(const json& value, const std::string& at) {
 	return name;
 }
 
-/// @brief Reads a list of short names ("aliases", "files").
+/// Reads a list of short names ("aliases", "files").
 /// @param language The declaration.
 /// @param key The key.
 /// @param at The declaration's place.
@@ -60,7 +60,7 @@ std::vector<std::string> names(const json& language, const char* key, const std:
 	return out;
 }
 
-/// @brief Reads one code point given as a string of exactly one.
+/// Reads one code point given as a string of exactly one.
 /// @param value The value.
 /// @param at Its place.
 /// @return The code point.
@@ -70,7 +70,7 @@ char32_t onePoint(const json& value, const std::string& at) {
 	return points[0];
 }
 
-/// @brief Reads "brackets" or "pairs": `[["(", ")"], ...]`, one character each.
+/// Reads "brackets" or "pairs": `[["(", ")"], ...]`, one character each.
 /// @param language The declaration.
 /// @param key The key.
 /// @param at The declaration's place.
@@ -92,7 +92,7 @@ std::vector<std::pair<char32_t, char32_t>> characterPairs(const json& language, 
 	return out;
 }
 
-/// @brief Reads "comments": `{ "line": "//", "block": ["/*", "*/"] }`.
+/// Reads "comments": `{ "line": "//", "block": ["/*", "*/"] }`.
 /// @param language The language, which gets them.
 /// @param value The declaration.
 /// @param at The declaration's place.
@@ -110,7 +110,7 @@ void readComments(Language& language, const json& value, const std::string& at) 
 	}
 }
 
-/// @brief Reads "indent": `{ "increase": regex, "decrease": regex }`.
+/// Reads "indent": `{ "increase": regex, "decrease": regex }`.
 /// @param language The language, which gets them.
 /// @param value The declaration.
 /// @param at The declaration's place.
@@ -127,7 +127,7 @@ void readIndent(Language& language, const json& value, const std::string& at) {
 	}
 }
 
-/// @brief What documents read of a language (the `language()` function): its name, title, aliases, files,
+/// What documents read of a language (the `language()` function): its name, title, aliases, files,
 /// comments, brackets and pairs.
 /// @param language The language.
 /// @param value Its declaration (already checked), for brackets and pairs as written.
@@ -146,7 +146,7 @@ json aboutOf(const Language& language, const json& value) {
 	            {"pairs", value.value("pairs", json::array())}};
 }
 
-/// @brief Reads one language.
+/// Reads one language.
 /// @param name Its key.
 /// @param value Its declaration.
 /// @return It, compiled.

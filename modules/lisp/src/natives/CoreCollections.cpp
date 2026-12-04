@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's own functions on lists, vectors and maps. What calls a function back (`map`, `reduce`...) is
+/// The language's own functions on lists, vectors and maps. What calls a function back (`map`, `reduce`...) is
 /// written in Lisp (Prelude.cpp), so that it runs on the machine's stack and not the native one.
 
 #include "machine/Machine.hpp"
@@ -27,7 +27,7 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// @brief A map's [key value] pairs.
+/// A map's [key value] pairs.
 /// @param machine The machine.
 /// @param map The map.
 /// @return The vector.
@@ -42,7 +42,7 @@ Value pairsOf(Machine& machine, const Value& map) {
 	return machine.heap.sequence(Kind::Vector, std::move(pairs));
 }
 
-/// @brief A string's characters.
+/// A string's characters.
 /// @param machine The machine.
 /// @param text The string.
 /// @return The vector of one-character strings.
@@ -89,27 +89,27 @@ std::string_view textKey(const Value& key, std::string_view fix) {
 
 namespace {
 
-/// @brief `%seq`. @param machine The machine. @param arguments A value. @return It as a list or a vector.
+/// `%seq`. @param machine The machine. @param arguments A value. @return It as a list or a vector.
 Value toSequence(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "seq");
 	return sequenceOf(machine, arguments[0], "map");
 }
 
-/// @brief `first`. @param machine The machine. @param arguments A collection. @return Its first item, or nil.
+/// `first`. @param machine The machine. @param arguments A collection. @return Its first item, or nil.
 Value firstItem(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "first");
 	const Value items = sequenceOf(machine, arguments[0], "first");
 	return items.count() == 0 ? Value() : items.at(0);
 }
 
-/// @brief `rest`. @param machine The machine. @param arguments A collection. @return All but its first item.
+/// `rest`. @param machine The machine. @param arguments A collection. @return All but its first item.
 Value restOf(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "rest");
 	const Value items = sequenceOf(machine, arguments[0], "rest");
 	return items.count() == 0 ? items : machine.heap.part(items, 1, items.count() - 1);
 }
 
-/// @brief `cons`. @param machine The machine. @param arguments An item and a collection. @return The list of both.
+/// `cons`. @param machine The machine. @param arguments An item and a collection. @return The list of both.
 Value cons(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "cons");
 	const Value items = sequenceOf(machine, arguments[1], "cons");
@@ -121,7 +121,7 @@ Value cons(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::List, std::move(made));
 }
 
-/// @brief A copy of a map's members.
+/// A copy of a map's members.
 /// @param machine The machine.
 /// @param map The map, or nil.
 /// @param extra Room for more.
@@ -135,7 +135,7 @@ std::vector<MapEntry> membersOf(Machine& machine, const Value& map, std::size_t 
 	return members;
 }
 
-/// @brief Sets a member of a map's members: a key it has keeps its place.
+/// Sets a member of a map's members: a key it has keeps its place.
 /// @param members The members.
 /// @param key The key.
 /// @param value The value.
@@ -147,7 +147,7 @@ void setMember(std::vector<MapEntry>& members, std::string_view key, const Value
 
 } // namespace
 
-/// @brief `conj` onto a map, `into` a map too: each item a `[key value]` pair or a map, whose members it sets.
+/// `conj` onto a map, `into` a map too: each item a `[key value]` pair or a map, whose members it sets.
 /// @param machine The machine.
 /// @param arguments The map and the items.
 /// @return The map with them.
@@ -172,7 +172,7 @@ Value conjMap(Machine& machine, Arguments arguments) {
 
 namespace {
 
-/// @brief `conj`: on a vector or nil adds at the end, without copying when it can; on a list at the front; on a map
+/// `conj`: on a vector or nil adds at the end, without copying when it can; on a list at the front; on a map
 /// sets members (conjMap()); on a set adds those that aren't members, at the end.
 /// @param machine The machine.
 /// @param arguments A collection and the items.
@@ -200,7 +200,7 @@ Value conj(Machine& machine, Arguments arguments) {
 	return result;
 }
 
-/// @brief `assoc` on a vector: the same vector with an item replaced, or one added past the end.
+/// `assoc` on a vector: the same vector with an item replaced, or one added past the end.
 /// @param machine The machine.
 /// @param arguments The vector, then indexes and items.
 /// @return The vector.
@@ -219,7 +219,7 @@ Value assocVector(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(items));
 }
 
-/// @brief `assoc`.
+/// `assoc`.
 /// @param machine The machine.
 /// @param arguments A map or nil, then keys and values; or a vector, then indexes and items.
 /// @return The collection with them.
@@ -237,7 +237,7 @@ Value assoc(Machine& machine, Arguments arguments) {
 	return machine.heap.map(std::move(members));
 }
 
-/// @brief `dissoc`. @param machine The machine. @param arguments A map or nil, and keys. @return The map without them.
+/// `dissoc`. @param machine The machine. @param arguments A map or nil, and keys. @return The map without them.
 Value dissoc(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, static_cast<std::size_t>(-1), "dissoc");
 	if(arguments[0].kind() != Kind::Map && !arguments[0].isNil())
@@ -250,7 +250,7 @@ Value dissoc(Machine& machine, Arguments arguments) {
 	return machine.heap.map(std::move(members));
 }
 
-/// @brief `get` (also `%get`, which a program can't redefine).
+/// `get` (also `%get`, which a program can't redefine).
 /// @param machine The machine.
 /// @param arguments A map, a vector, a set or nil, a key, an index or an item, and maybe what to give if it isn't
 /// there.
@@ -276,7 +276,7 @@ Value getMember(Machine& machine, Arguments arguments) {
 	throw Problem("\"get\" takes a map, a vector or a set, and was given " + std::string(describeKind(from)));
 }
 
-/// @brief `nth`: an index outside it is an error, unless a default is given.
+/// `nth`: an index outside it is an error, unless a default is given.
 /// @param machine The machine.
 /// @param arguments A collection, an index, maybe a default.
 /// @return The item.
@@ -291,7 +291,7 @@ Value nthItem(Machine& machine, Arguments arguments) {
 	throw Problem("\"nth\": an index outside the collection");
 }
 
-/// @brief `%nth`: what a vector pattern binds: nil past the end.
+/// `%nth`: what a vector pattern binds: nil past the end.
 /// @param machine The machine.
 /// @param arguments A collection and an index.
 /// @return The item, or nil.
@@ -304,7 +304,7 @@ Value patternItem(Machine& machine, Arguments arguments) {
 	return index < items.count() ? items.at(index) : Value();
 }
 
-/// @brief `%drop`: what `& more` binds in a vector pattern.
+/// `%drop`: what `& more` binds in a vector pattern.
 /// @param machine The machine.
 /// @param arguments A collection and an index.
 /// @return Its items from there.
@@ -318,7 +318,7 @@ Value patternRest(Machine& machine, Arguments arguments) {
 	                             : machine.heap.sequence(items.kind(), std::vector<Value>());
 }
 
-/// @brief `merge`. @param machine The machine. @param arguments Maps or nils. @return One map, the last's values
+/// `merge`. @param machine The machine. @param arguments Maps or nils. @return One map, the last's values
 /// winning.
 Value merge(Machine& machine, Arguments arguments) {
 	std::vector<MapEntry> members;
@@ -333,7 +333,7 @@ Value merge(Machine& machine, Arguments arguments) {
 	return machine.heap.map(std::move(members));
 }
 
-/// @brief `keys`. @param machine The machine. @param arguments A map or nil. @return Its keys, as strings.
+/// `keys`. @param machine The machine. @param arguments A map or nil. @return Its keys, as strings.
 Value keysOf(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "keys");
 	if(arguments[0].kind() != Kind::Map && !arguments[0].isNil())
@@ -346,7 +346,7 @@ Value keysOf(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(keys));
 }
 
-/// @brief `vals`. @param machine The machine. @param arguments A map or nil. @return Its values.
+/// `vals`. @param machine The machine. @param arguments A map or nil. @return Its values.
 Value valuesOf(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "vals");
 	if(arguments[0].kind() != Kind::Map && !arguments[0].isNil())
@@ -358,7 +358,7 @@ Value valuesOf(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(values));
 }
 
-/// @brief `count`.
+/// `count`.
 /// @param machine The machine.
 /// @param arguments A collection, a string or nil.
 /// @return How many items or characters.
@@ -377,13 +377,13 @@ Value countOf(Machine& machine, Arguments arguments) {
 	throw Problem("\"count\" takes a collection or a string, and was given " + std::string(describeKind(value)));
 }
 
-/// @brief `empty?`. @param machine The machine. @param arguments A collection, a string or nil. @return Whether it has
+/// `empty?`. @param machine The machine. @param arguments A collection, a string or nil. @return Whether it has
 /// nothing.
 Value isEmpty(Machine& machine, Arguments arguments) {
 	return Value::boolean(countOf(machine, arguments).asInteger() == 0);
 }
 
-/// @brief `contains?`.
+/// `contains?`.
 /// @param machine The machine.
 /// @param arguments A map (with a key), a vector (with an index), a set (with an item), or nil.
 /// @return Whether it has it.
@@ -403,10 +403,10 @@ Value containsMember(Machine& machine, Arguments arguments) {
 	return Value::boolean(false);
 }
 
-/// @brief `list`. @param machine The machine. @param arguments The items. @return The list.
+/// `list`. @param machine The machine. @param arguments The items. @return The list.
 Value makeList(Machine& machine, Arguments arguments) { return machine.heap.sequence(Kind::List, arguments); }
 
-/// @brief `vec`. @param machine The machine. @param arguments A collection. @return Its items as a vector.
+/// `vec`. @param machine The machine. @param arguments A collection. @return Its items as a vector.
 Value makeVector(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "vec");
 	const Value items = sequenceOf(machine, arguments[0], "vec");
@@ -417,7 +417,7 @@ Value makeVector(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(made));
 }
 
-/// @brief `concat`. @param machine The machine. @param arguments Collections. @return A vector of all their items.
+/// `concat`. @param machine The machine. @param arguments Collections. @return A vector of all their items.
 Value concat(Machine& machine, Arguments arguments) {
 	std::vector<Value> made;
 	for(const Value& collection : arguments) {
@@ -429,7 +429,7 @@ Value concat(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(made));
 }
 
-/// @brief `reverse`. @param machine The machine. @param arguments A collection. @return A vector of its items,
+/// `reverse`. @param machine The machine. @param arguments A collection. @return A vector of its items,
 /// reversed.
 Value reversed(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "reverse");
@@ -441,7 +441,7 @@ Value reversed(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(made));
 }
 
-/// @brief How many integers a range has, worked out in whole numbers so that it is exact at any size: ends near the
+/// How many integers a range has, worked out in whole numbers so that it is exact at any size: ends near the
 /// 64-bit limits, or a step too large for a double to divide by, would lose a few in floating point.
 /// @param start The first integer.
 /// @param end The end, which the range stops before.
@@ -457,7 +457,7 @@ std::size_t rangeSize(std::int64_t start, std::int64_t end, std::int64_t step) {
 	return static_cast<std::size_t>(std::min<std::uint64_t>((distance - 1U) / stride + 1U, 1'000'000'000'000'000U));
 }
 
-/// @brief `range`.
+/// `range`.
 /// @param machine The machine.
 /// @param arguments An end; a start and an end; or a start, an end and a step.
 /// @return The vector of integers, within the budget.
@@ -485,7 +485,7 @@ Value range(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(made));
 }
 
-/// @brief The natural order of two numbers or two texts: what isn't a number comes after all that are, so that it is
+/// The natural order of two numbers or two texts: what isn't a number comes after all that are, so that it is
 /// an order, as sorting needs. A keyword is the string of its text (decision D2). Comparing costs what the texts' sizes
 /// cost.
 /// @param machine The machine.
@@ -506,10 +506,10 @@ bool comesFirst(Machine& machine, const Value& first, const Value& second) {
 	throw Problem("\"sort\" compares numbers with numbers and strings with strings");
 }
 
-/// @brief The orders the language sorts in natively: its own `<`, `>` and `compare` as a comparator, or none.
+/// The orders the language sorts in natively: its own `<`, `>` and `compare` as a comparator, or none.
 enum class Order : std::uint8_t { Natural, Rising, Falling, Compared };
 
-/// @brief The order a comparator stands for, if the language sorts in it natively.
+/// The order a comparator stands for, if the language sorts in it natively.
 /// @param machine The machine.
 /// @param comparator The comparator.
 /// @return The order, or nothing for any other function, which a sort written in Lisp calls.
@@ -523,7 +523,7 @@ std::optional<Order> nativeOrder(const Machine& machine, const Value& comparator
 	return std::nullopt;
 }
 
-/// @brief Whether one value comes before another in an order.
+/// Whether one value comes before another in an order.
 /// @param machine The machine.
 /// @param order The order.
 /// @param first One.
@@ -542,7 +542,7 @@ bool inOrder(Machine& machine, Order order, const Value& first, const Value& sec
 	return compareValues(machine, earlier, later, name) < 0;
 }
 
-/// @brief The order of a native sort's arguments: a comparator before the rest, or none.
+/// The order of a native sort's arguments: a comparator before the rest, or none.
 /// @param machine The machine.
 /// @param arguments The arguments.
 /// @param plain How many there are without a comparator.
@@ -557,7 +557,7 @@ Order orderOf(const Machine& machine, Arguments arguments, std::size_t plain, st
 	return *order;
 }
 
-/// @brief `%sort`: what `sort` does with no comparator, or with one the language sorts in natively.
+/// `%sort`: what `sort` does with no comparator, or with one the language sorts in natively.
 /// @param machine The machine.
 /// @param arguments Maybe `<`, `>` or `compare`, then a collection.
 /// @return A vector of its items, in order: a stable sort.
@@ -572,7 +572,7 @@ Value sorted(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(made));
 }
 
-/// @brief `%sort-by-keys`: what `sort-by` ends with.
+/// `%sort-by-keys`: what `sort-by` ends with.
 /// @param machine The machine.
 /// @param arguments Maybe `<`, `>` or `compare`, then a vector of keys and a vector of items as long.
 /// @return The items, in the order of their keys.
@@ -594,7 +594,7 @@ Value sortedByKeys(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::move(made));
 }
 
-/// @brief `%sorts-natively?`. @param machine The machine. @param arguments A function. @return Whether it is the
+/// `%sorts-natively?`. @param machine The machine. @param arguments A function. @return Whether it is the
 /// language's `<`, `>` or `compare`, which `%sort` takes.
 // NOLINTNEXTLINE(misc-const-correctness): a native function's signature takes the machine to change
 Value sortsNatively(Machine& machine, Arguments arguments) {
@@ -602,7 +602,7 @@ Value sortsNatively(Machine& machine, Arguments arguments) {
 	return Value::boolean(nativeOrder(machine, arguments[0]).has_value());
 }
 
-/// @brief `%before?`: what a comparator's result says, for the sort written in Lisp.
+/// `%before?`: what a comparator's result says, for the sort written in Lisp.
 /// @param arguments What `(comparator b a)` gave.
 /// @return true for true (as `<` gives) or a negative number (as `compare` gives): b comes before a.
 Value comesBefore(Machine& /*machine*/, Arguments arguments) {
@@ -614,7 +614,7 @@ Value comesBefore(Machine& /*machine*/, Arguments arguments) {
 	throw Problem("a comparator gives a boolean or a number, and gave " + std::string(describeKind(result)));
 }
 
-/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
 /// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%before?", comesBefore},

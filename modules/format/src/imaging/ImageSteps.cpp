@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "image" step: runs one operation (ImageOperations.hpp) on an image the "images" section declares, then
+/// The "image" step: runs one operation (ImageOperations.hpp) on an image the "images" section declares, then
 /// tells the screen (the image's snapshot to its "into" state path, its thumbnails to the image cache) and the views
 /// that show it (ImageDocuments::changed()).
 
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The name of the image a step names: its "of", or the only image the screen declares.
+/// The name of the image a step names: its "of", or the only image the screen declares.
 /// @param s The step.
 /// @param images The "images" section.
 /// @return The name.
@@ -28,7 +28,7 @@ namespace {
 	return name;
 }
 
-/// @brief Runs an image operation: "open" with an asset of the version shown opens it with no dialog; "open" and "save"
+/// Runs an image operation: "open" with an asset of the version shown opens it with no dialog; "open" and "save"
 /// need the host's leave to show file dialogs and, as the other control steps, run only from the person's input
 /// while a proposal is previewed (a revision can't add them: RulesControl.cpp).
 /// @param s The step.
@@ -56,7 +56,7 @@ void runOperation(const Running& s, std::string_view operation, const editing::I
 	}
 }
 
-/// @brief Runs an "image" step.
+/// Runs an "image" step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runImageStep(const Running& s) {

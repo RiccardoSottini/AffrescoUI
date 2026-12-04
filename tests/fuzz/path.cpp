@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes vector paths (render's VectorPath): a revision or a peer can give a path node any path data, and the
+/// Fuzzes vector paths (render's VectorPath): a revision or a peer can give a path node any path data, and the
 /// screen parses it, flattens it and builds the meshes that fill and stroke it.
 ///
 /// The input is path data after one byte that chooses the drawing: bit 0 the even-odd rule, bits 1 and 2 the join,
@@ -18,7 +18,7 @@
 
 namespace {
 
-/// @brief Checks a mesh: whole quads, within the limit, every vertex finite and its coverage between 0 and 1.
+/// Checks a mesh: whole quads, within the limit, every vertex finite and its coverage between 0 and 1.
 /// @param mesh The mesh.
 void checkMesh(const std::vector<affresco::MeshVertex>& mesh) {
 	if(mesh.size() % 4 != 0) affresco::fuzz::broken("whole quads");
@@ -31,14 +31,14 @@ void checkMesh(const std::vector<affresco::MeshVertex>& mesh) {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: parses the input as path data, then flattens and meshes it.
+/// libFuzzer's entry point: parses the input as path data, then flattens and meshes it.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

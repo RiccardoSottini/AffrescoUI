@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading and writing JSON as written (JsonText.hpp).
+/// Reading and writing JSON as written (JsonText.hpp).
 
 #include "JsonText.hpp"
 
@@ -11,20 +11,20 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief The widest a line gets before a value is written on several lines, in columns.
+/// The widest a line gets before a value is written on several lines, in columns.
 constexpr std::size_t lineWidth = 120;
 
-/// @brief The columns a tab counts as, as in the C++ code (.clang-format).
+/// The columns a tab counts as, as in the C++ code (.clang-format).
 constexpr std::size_t tabWidth = 4;
 
-/// @brief Reads JSON text, keeping how it was written.
+/// Reads JSON text, keeping how it was written.
 class Reader {
 public:
-	/// @brief A reader of some text.
+	/// A reader of some text.
 	/// @param text The text; must outlive the reader.
 	explicit Reader(std::string_view text) : text_(text) {}
 
-	/// @brief Reads the one value the text holds.
+	/// Reads the one value the text holds.
 	/// @return The value.
 	/// @throws std::runtime_error If the text isn't one JSON value.
 	TextValue document() {
@@ -36,7 +36,7 @@ public:
 	}
 
 private:
-	/// @brief Stops reading with an error that says where.
+	/// Stops reading with an error that says where.
 	/// @param problem What is wrong.
 	[[noreturn]] void fail(const std::string& problem) const {
 		std::size_t line = 1, column = 1;
@@ -49,7 +49,7 @@ private:
 		                         problem);
 	}
 
-	/// @brief Skips spaces, tabs and line breaks.
+	/// Skips spaces, tabs and line breaks.
 	/// @return How many line breaks it skipped.
 	int skipSpace() {
 		int lines = 0;
@@ -61,7 +61,7 @@ private:
 		return lines;
 	}
 
-	/// @brief A scalar.
+	/// A scalar.
 	/// @param text Its text as written.
 	/// @return The value.
 	static TextValue scalar(std::string text) {
@@ -70,11 +70,11 @@ private:
 		return value;
 	}
 
-	/// @brief The character being read, or '\0' at the end.
+	/// The character being read, or '\0' at the end.
 	/// @return It.
 	[[nodiscard]] char peek() const { return at_ < text_.size() ? text_[at_] : '\0'; }
 
-	/// @brief Reads a value.
+	/// Reads a value.
 	/// @param depth How many objects and arrays it is inside.
 	/// @return The value.
 	TextValue read(int depth) {
@@ -85,7 +85,7 @@ private:
 		return value;
 	}
 
-	/// @brief Reads a value, without saying where it is.
+	/// Reads a value, without saying where it is.
 	/// @param depth How many objects and arrays it is inside.
 	/// @return The value.
 	TextValue unplaced(int depth) {
@@ -100,7 +100,7 @@ private:
 		return scalar(std::string(text_.substr(start, at_ - start)));
 	}
 
-	/// @brief Reads a string literal.
+	/// Reads a string literal.
 	/// @return Its text, quotes and escapes as written.
 	std::string string() {
 		const std::size_t start = at_++;
@@ -114,7 +114,7 @@ private:
 		return std::string(text_.substr(start, at_ - start));
 	}
 
-	/// @brief Reads an object or an array.
+	/// Reads an object or an array.
 	/// @param depth How many objects and arrays it is inside.
 	/// @return The value.
 	TextValue container(int depth) {
@@ -154,10 +154,10 @@ private:
 	std::size_t at_ = 0;    ///< Where.
 };
 
-/// @brief Writes values, deciding for each object and array whether it fits on one line.
+/// Writes values, deciding for each object and array whether it fits on one line.
 class Printer {
 public:
-	/// @brief Writes a value that starts a line, after any text already on it.
+	/// Writes a value that starts a line, after any text already on it.
 	/// @param value The value.
 	/// @param indent How many tabs its lines start with.
 	/// @param column The column it starts at.
@@ -171,12 +171,12 @@ public:
 		writeExpanded(value, indent);
 	}
 
-	/// @brief The text written.
+	/// The text written.
 	/// @return It.
 	[[nodiscard]] std::string& text() { return out_; }
 
 private:
-	/// @brief Writes an object or an array over several lines, one member per line.
+	/// Writes an object or an array over several lines, one member per line.
 	/// @param value The value.
 	/// @param indent How many tabs its first line starts with.
 	void writeExpanded(const TextValue& value, std::size_t indent) {
@@ -198,7 +198,7 @@ private:
 		out_ += std::string(indent, '\t') + (object ? "}" : "]");
 	}
 
-	/// @brief A value on one line: `{ "a": 1, "b": [2, 3] }`.
+	/// A value on one line: `{ "a": 1, "b": [2, 3] }`.
 	/// @param value The value.
 	/// @return The text, or "" if it can't be on one line (it holds an expanded object or an empty line).
 	static std::string inlineText(const TextValue& value) {
@@ -208,7 +208,7 @@ private:
 		return inlineMembers(value);
 	}
 
-	/// @brief The members of a value that isn't expanded, on one line.
+	/// The members of a value that isn't expanded, on one line.
 	/// @param value The value: an object or array with members.
 	/// @return The text, or "" if one can't be on one line, or a blank line comes between two.
 	static std::string inlineMembers(const TextValue& value) {
@@ -227,7 +227,7 @@ private:
 	std::string out_; ///< The text so far.
 };
 
-/// @brief Reads a key as written.
+/// Reads a key as written.
 /// @param key The key, quotes included.
 /// @return Its text.
 std::string unquoted(const std::string& key) { return json::parse(key).get<std::string>(); }

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Sound descriptions (Sound.hpp): read and checked from JSON, rendered sample by sample from their events by
+/// Sound descriptions (Sound.hpp): read and checked from JSON, rendered sample by sample from their events by
 /// built-in instruments, as a generator source.
 
 #include "affresco/audio/Sound.hpp"
@@ -16,10 +16,10 @@ namespace affresco::audio {
 
 namespace {
 
-/// @brief A full turn, in radians, for the oscillators' phase.
+/// A full turn, in radians, for the oscillators' phase.
 constexpr double twoPi = 2 * std::numbers::pi;
 
-/// @brief How long a drum sounds, in seconds.
+/// How long a drum sounds, in seconds.
 /// @param instrument The instrument.
 /// @return Its length, or 0 for one with an envelope.
 double drumSeconds(Instrument instrument) {
@@ -37,7 +37,7 @@ double drumSeconds(Instrument instrument) {
 	}
 }
 
-/// @brief When an event has faded.
+/// When an event has faded.
 /// @param event The event.
 /// @param track Its track.
 /// @return Its end, in seconds.
@@ -46,7 +46,7 @@ double endOf(const SoundEvent& event, const SoundTrack& track) {
 	return event.start + (drum > 0 ? drum : event.gate + track.release);
 }
 
-/// @brief Noise: the same value for the same event and sample, so rendering is deterministic.
+/// Noise: the same value for the same event and sample, so rendering is deterministic.
 /// @param event The event's index.
 /// @param sample The sample since its start.
 /// @return A value from -1 to 1.
@@ -60,7 +60,7 @@ float noise(std::uint64_t event, std::uint64_t sample) {
 	return static_cast<float>(static_cast<double>(x >> 11) / static_cast<double>(1ULL << 52) - 1.0);
 }
 
-/// @brief An ADSR envelope's level.
+/// An ADSR envelope's level.
 /// @param track The envelope.
 /// @param t Seconds since the start.
 /// @param gate How long it is held.
@@ -78,7 +78,7 @@ double envelope(const SoundTrack& track, double t, double gate) {
 	return held(gate) * (1.0 - r / std::max(1e-6, static_cast<double>(track.release)));
 }
 
-/// @brief One sample of an event.
+/// One sample of an event.
 /// @param track Its track.
 /// @param event The event.
 /// @param index Its index, for its noise.
@@ -116,7 +116,7 @@ double voice(const SoundTrack& track, const SoundEvent& event, std::uint64_t ind
 	return 0;
 }
 
-/// @brief Reads a number in a range.
+/// Reads a number in a range.
 /// @param value The object.
 /// @param key The key.
 /// @param fallback Its value when missing.
@@ -133,7 +133,7 @@ double number(const json& value, const char* key, double fallback, double low, d
 	return n.get<double>();
 }
 
-/// @brief A note's frequency.
+/// A note's frequency.
 /// @param note A name ("C4", "F#3", "Bb2") or a MIDI number.
 /// @param at The place.
 /// @return Hertz.
@@ -162,7 +162,7 @@ double frequencyOf(const json& note, const std::string& at) {
 	return 440 * std::pow(2.0, (midi - 69) / 12);
 }
 
-/// @brief Reads an instrument.
+/// Reads an instrument.
 /// @param value Its name.
 /// @param at The place.
 /// @return It.
@@ -184,7 +184,7 @@ Instrument instrumentOf(const json& value, const std::string& at) {
 	throw DocumentError(at + ": expected sine, square, saw, triangle, noise, kick, snare, hat or clap");
 }
 
-/// @brief Reads one track, adding its events.
+/// Reads one track, adding its events.
 /// @param value The track.
 /// @param index Its index.
 /// @param beat Seconds a beat.
@@ -240,7 +240,7 @@ void readTrack(const json& value, std::uint32_t index, double beat, const SoundL
 	}
 }
 
-/// @brief Refuses a score with more notes sounding at once than the bounds allow.
+/// Refuses a score with more notes sounding at once than the bounds allow.
 /// @param score The score, its events by start.
 /// @param limits The bounds.
 /// @throws DocumentError If it has.

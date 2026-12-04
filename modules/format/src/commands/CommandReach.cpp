@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a command can reach (CommandReach.hpp).
+/// What a command can reach (CommandReach.hpp).
 
 #include "CommandReach.hpp"
 #include "Picks.hpp"
@@ -24,25 +24,25 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief How many `run`s of the document's own actions the reason of a control step is followed through.
+/// How many `run`s of the document's own actions the reason of a control step is followed through.
 constexpr int maxReasonDepth = 16;
-/// @brief How many rounds between the document's actions and the program's functions the walk takes.
+/// How many rounds between the document's actions and the program's functions the walk takes.
 constexpr int maxRounds = 16;
 
-/// @brief A name for a message: cut short.
+/// A name for a message: cut short.
 /// @param name The name.
 /// @return It, at most 64 bytes, quoted.
 std::string quoted(const std::string& name) { return "'" + cutToCharacter(name, 64) + "'"; }
 
-/// @brief Says why a command may run a control step, from the control scan's findings (controlFindings()).
+/// Says why a command may run a control step, from the control scan's findings (controlFindings()).
 class Reasons {
 public:
-	/// @brief Sets it up.
+	/// Sets it up.
 	/// @param document The document.
 	/// @param scan What the scan found, for the command and every action it may run.
 	Reasons(const json& document, ControlFindings scan) : document_(document), scan_(std::move(scan)) {}
 
-	/// @brief Why an action may run one.
+	/// Why an action may run one.
 	/// @param name The action.
 	/// @param depth How many runs led here.
 	/// @return The reason, or "" if it can't.
@@ -57,7 +57,7 @@ public:
 	}
 
 private:
-	/// @brief Puts one finding in words.
+	/// Puts one finding in words.
 	/// @param finding What follows its place: an object's JSON, `run <name>`, `lisp <name>` or `use ...`.
 	/// @param from The action it was found in.
 	/// @param depth How many runs led here.
@@ -78,7 +78,7 @@ private:
 		return "a control or a review step";
 	}
 
-	/// @brief Puts a `run` that may control in words: the reason of the action it names, if it is the document's.
+	/// Puts a `run` that may control in words: the reason of the action it names, if it is the document's.
 	/// @param target What it runs.
 	/// @param from The action it was found in.
 	/// @param depth How many runs led here.
@@ -103,14 +103,14 @@ private:
 	ControlFindings scan_; ///< What the scan found.
 };
 
-/// @brief Walks what a command runs: its steps, the actions they run, the program's functions, back and forth.
+/// Walks what a command runs: its steps, the actions they run, the program's functions, back and forth.
 class Walk {
 public:
-	/// @brief Sets it up.
+	/// Sets it up.
 	/// @param document The document.
 	explicit Walk(const json& document) : document_(document) {}
 
-	/// @brief Walks a command and everything it runs.
+	/// Walks a command and everything it runs.
 	/// @param name The command.
 	void command(const std::string& name) {
 		follow(name);
@@ -126,13 +126,13 @@ public:
 		}
 	}
 
-	/// @brief The uses found: step and name.
+	/// The uses found: step and name.
 	[[nodiscard]] const std::set<std::pair<std::string, std::string>>& uses() const noexcept { return uses_; }
-	/// @brief Whether a step writes records.
+	/// Whether a step writes records.
 	[[nodiscard]] bool writesRecords() const noexcept { return writesRecords_; }
 
 private:
-	/// @brief Follows a name run: the document's action, walked once (by drain(), so a long chain of actions that run
+	/// Follows a name run: the document's action, walked once (by drain(), so a long chain of actions that run
 	/// each other is walked one after the other, not one inside the other); else the program's function.
 	/// @param name The name.
 	void follow(const std::string& name) {
@@ -142,7 +142,7 @@ private:
 		waiting_.push_back(action);
 	}
 
-	/// @brief The document's action of a name. A document's object finds a key by reading its keys in order, so past
+	/// The document's action of a name. A document's object finds a key by reading its keys in order, so past
 	/// a few lookups the actions are indexed once: a long chain of actions costs its length, not its length squared.
 	/// @param name The name.
 	/// @return The action, or nullptr if the document has none of that name.
@@ -160,7 +160,7 @@ private:
 		return found == index_.end() ? nullptr : found->second;
 	}
 
-	/// @brief Walks the actions followed and not walked yet, and those they follow in turn.
+	/// Walks the actions followed and not walked yet, and those they follow in turn.
 	void drain() {
 		while(!waiting_.empty()) {
 			const json* action = waiting_.back();
@@ -169,7 +169,7 @@ private:
 		}
 	}
 
-	/// @brief Walks a value of steps.
+	/// Walks a value of steps.
 	/// @param value The value.
 	void walk(const json& value) {
 		if(value.is_array()) {
@@ -183,7 +183,7 @@ private:
 		}
 	}
 
-	/// @brief Notes what one key of a step does: a use written out, a run, a function, hooks, a write of records.
+	/// Notes what one key of a step does: a use written out, a run, a function, hooks, a write of records.
 	/// @param key The key.
 	/// @param item Its value.
 	void note(const std::string& key, const json& item) {

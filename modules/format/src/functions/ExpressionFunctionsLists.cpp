@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: lists, objects and their parts (len, concat, join, slice, contains, keys, merge, ...).
+/// Expression functions: lists, objects and their parts (len, concat, join, slice, contains, keys, merge, ...).
 
 #include "ExpressionFunctions.hpp"
 
@@ -9,7 +9,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief `length(x)`: a text's bytes, a list's items, an object's fields; 0 for null.
+/// `length(x)`: a text's bytes, a list's items, an object's fields; 0 for null.
 /// @param call [x].
 /// @return The length.
 Value length(const Call& call) {
@@ -20,7 +20,7 @@ Value length(const Call& call) {
 	call.fail("expected a string, a list or an object");
 }
 
-/// @brief `concat(a, b, ...)`: lists joined into one if all are lists, else texts joined.
+/// `concat(a, b, ...)`: lists joined into one if all are lists, else texts joined.
 /// @param call The parts.
 /// @return The list or the text.
 Value concat(const Call& call) {
@@ -35,7 +35,7 @@ Value concat(const Call& call) {
 	return Value::fromText(std::move(result));
 }
 
-/// @brief `flat(list)`: the items of a list of lists in one list, one level deep, so a map that gives a list per item
+/// `flat(list)`: the items of a list of lists in one list, one level deep, so a map that gives a list per item
 /// (the matches of each file) becomes one list to repeat over. Items that aren't lists are kept as they are.
 /// @param call [list].
 /// @return The list.
@@ -54,8 +54,8 @@ Value flat(const Call& call) {
 	return Value::fromList(std::move(items));
 }
 
-/// @brief `join(list, separator)`: the items as text, e.g. "#board, /state/cards". Separators go between texts
-/// written so far and the next item, so empty items at the start add none.
+/// `join(list, separator)`: the items as text, for example "#board, /state/cards". Separators go between texts written
+/// so far and the next item, so empty items at the start add none.
 /// @param call [list, separator].
 /// @return The text.
 Value join(const Call& call) {
@@ -69,7 +69,7 @@ Value join(const Call& call) {
 	return Value::fromText(std::move(result));
 }
 
-/// @brief `slice(list or text, from, to?)`: negative positions count from the end; a text is cut by bytes.
+/// `slice(list or text, from, to?)`: negative positions count from the end; a text is cut by bytes.
 /// @param call [list or text, from, to?].
 /// @return The part.
 Value slice(const Call& call) {
@@ -93,7 +93,7 @@ Value slice(const Call& call) {
 	return Value::fromList(std::move(items));
 }
 
-/// @brief Finds a part: a text in a text (its byte position), a value in a list, a key in an object (0).
+/// Finds a part: a text in a text (its byte position), a value in a list, a key in an object (0).
 /// @param call [where, what].
 /// @return Its position, or -1.
 std::int64_t position(const Call& call) {
@@ -112,17 +112,17 @@ std::int64_t position(const Call& call) {
 	return -1;
 }
 
-/// @brief `contains(list, text or object, value)`.
+/// `contains(list, text or object, value)`.
 /// @param call [where, what].
 /// @return Whether it is there.
 Value contains(const Call& call) { return Value::fromBoolean(position(call) >= 0); }
 
-/// @brief `indexOf(list or text, value)`.
+/// `indexOf(list or text, value)`.
 /// @param call [where, what].
 /// @return Its position, or -1.
 Value indexOf(const Call& call) { return Value::fromInteger(position(call)); }
 
-/// @brief `keys(object)`.
+/// `keys(object)`.
 /// @param call [object].
 /// @return Its keys in order ([] for anything else).
 Value keys(const Call& call) {
@@ -134,7 +134,7 @@ Value keys(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// @brief `values(object)`.
+/// `values(object)`.
 /// @param call [object].
 /// @return Its values, by key ([] for anything else).
 Value values(const Call& call) {
@@ -146,7 +146,7 @@ Value values(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// @brief `entries(object)`: `{a: 1}` gives `[{key: "a", value: 1}]`, to repeat over an object.
+/// `entries(object)`: `{a: 1}` gives `[{key: "a", value: 1}]`, to repeat over an object.
 /// @param call [object].
 /// @return The entries ([] for anything else).
 Value entries(const Call& call) {
@@ -159,8 +159,8 @@ Value entries(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
-/// @brief `fromEntries(list)`: an object from `{key, value}` items, what entries() gives (later keys win), e.g. to
-/// set a key an expression names: `merge(notes, fromEntries([{key: day, value: text}]))`.
+/// `fromEntries(list)`: an object from `{key, value}` items, what entries() gives (later keys win), for example to set
+/// a key an expression names: `merge(notes, fromEntries([{key: day, value: text}]))`.
 /// @param call [list].
 /// @return The object.
 Value fromEntries(const Call& call) {
@@ -178,7 +178,7 @@ Value fromEntries(const Call& call) {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief `merge(a, b, ...)`: objects, later keys win; null is skipped.
+/// `merge(a, b, ...)`: objects, later keys win; null is skipped.
 /// @param call The objects.
 /// @return The merged object.
 Value merge(const Call& call) {
@@ -191,7 +191,7 @@ Value merge(const Call& call) {
 	return Value::fromObject(std::move(fields)); // of equal keys, the later stays
 }
 
-/// @brief `reverse(list or text)`: a text by characters, so "é" stays whole.
+/// `reverse(list or text)`: a text by characters, so "é" stays whole.
 /// @param call [list or text].
 /// @return It reversed.
 Value reverse(const Call& call) {
@@ -213,7 +213,7 @@ Value reverse(const Call& call) {
 	return Value::fromList(std::move(items));
 }
 
-/// @brief `range(n)`: 0, 1, ... n - 1.
+/// `range(n)`: 0, 1, ... n - 1.
 /// @param call [n].
 /// @return The list.
 Value range(const Call& call) {
@@ -225,7 +225,7 @@ Value range(const Call& call) {
 	return Value::fromList(std::move(items));
 }
 
-/// @brief The table.
+/// The table.
 constexpr auto table = std::to_array<Function>({
     {.name = "length",
 	 .arguments = "value",

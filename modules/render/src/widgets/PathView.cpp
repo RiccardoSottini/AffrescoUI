@@ -1,5 +1,5 @@
 /// @file
-/// @brief PathView: fitting a path's view box to the panel, building its meshes when its size changes, drawing them.
+/// PathView: fitting a path's view box to the panel, building its meshes when its size changes, drawing them.
 
 #include "affresco/render/PathView.hpp"
 #include "affresco/render/Painter.hpp"

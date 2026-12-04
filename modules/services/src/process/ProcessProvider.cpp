@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `process` provider: a granted program run once per call, its input written, its output lines streamed.
+/// The `process` provider: a granted program run once per call, its input written, its output lines streamed.
 
 #include "process/Process.hpp"
 #include "Providers.hpp"
@@ -19,14 +19,14 @@ constexpr std::size_t largestOutput = std::size_t{8} << 20; ///< What a run with
 constexpr std::size_t mostArguments = 64;                  ///< `with.arguments`, at most 64.
 constexpr std::size_t longestArgument = 4096;              ///< Each of them, at most 4 KiB.
 
-/// @brief Turns output into lines, each one event {line}; a piece over longestLine is sent as it is.
+/// Turns output into lines, each one event {line}; a piece over longestLine is sent as it is.
 class LineEvents {
 public:
-	/// @brief Sends to a call.
+	/// Sends to a call.
 	/// @param call The call.
 	explicit LineEvents(Call& call) noexcept : call_(call) {}
 
-	/// @brief Adds output.
+	/// Adds output.
 	/// @param bytes What the program wrote next.
 	void add(std::string_view bytes) {
 		for(const char character : bytes) {
@@ -38,13 +38,13 @@ public:
 			if(line_.size() == longestLine) flush();
 		}
 	}
-	/// @brief Sends what is left (a last line without a line break).
+	/// Sends what is left (a last line without a line break).
 	void finish() {
 		if(!line_.empty()) flush();
 	}
 
 private:
-	/// @brief Sends the line (without a `\r` at its end) and starts the next.
+	/// Sends the line (without a `\r` at its end) and starts the next.
 	void flush() {
 		if(!line_.empty() && line_.back() == '\r') line_.pop_back();
 		call_.event({{"line", isUtf8(line_) ? line_ : std::string("(not UTF-8 text)")}});
@@ -55,10 +55,10 @@ private:
 	std::string line_; ///< The line so far.
 };
 
-/// @brief Keeps a run's whole output for its result (`collect`), up to largestOutput.
+/// Keeps a run's whole output for its result (`collect`), up to largestOutput.
 class Collected {
 public:
-	/// @brief Adds output.
+	/// Adds output.
 	/// @param bytes What the program wrote next.
 	/// @return Whether it still fits.
 	[[nodiscard]] bool add(std::string_view bytes) {
@@ -66,7 +66,7 @@ public:
 		output_.append(bytes);
 		return true;
 	}
-	/// @brief The output so far.
+	/// The output so far.
 	/// @return It.
 	[[nodiscard]] const std::string& output() const noexcept { return output_; }
 
@@ -74,7 +74,7 @@ private:
 	std::string output_; ///< The output so far.
 };
 
-/// @brief Reads a run's output until the program closes it: as line events, or collected. A run that says too much
+/// Reads a run's output until the program closes it: as line events, or collected. A run that says too much
 /// to collect is ended, and the rest of its output read and dropped.
 /// @param running The program.
 /// @param collect Whether the output is collected rather than sent as lines.
@@ -95,7 +95,7 @@ private:
 	return fits;
 }
 
-/// @brief Runs the program once for a call: on its worker thread; the call or the service stopping ends it.
+/// Runs the program once for a call: on its worker thread; the call or the service stopping ends it.
 /// @param launch What to run.
 /// @param stop The worker's stop token.
 /// @param call The call: its input, and its events and its result {code}, or its result {code, output} if it collects.
@@ -128,7 +128,7 @@ void runOnce(const Launch& launch, const std::stop_token& stop, Call& call) {
 	call.finish({{"code", running.wait()}, {"output", collected.output()}});
 }
 
-/// @brief Builds one call's run: the grant's launch, with the arguments the call adds as the host's shaper allows.
+/// Builds one call's run: the grant's launch, with the arguments the call adds as the host's shaper allows.
 /// @param grant The grant: its shaper.
 /// @param launch The grant's launch.
 /// @param with The call's `with`.
@@ -149,7 +149,7 @@ void runOnce(const Launch& launch, const std::stop_token& stop, Call& call) {
 	return launch;
 }
 
-/// @brief Starts a detached run (ProcessGrant::detach): no input, no output, nothing waited for.
+/// Starts a detached run (ProcessGrant::detach): no input, no output, nothing waited for.
 /// @param launch What to run.
 /// @param call The call: its result {pid}.
 void runDetached(const Launch& launch, Call& call) {
@@ -160,10 +160,10 @@ void runDetached(const Launch& launch, Call& call) {
 	}
 }
 
-/// @brief One `process` service: a program and its runs.
+/// One `process` service: a program and its runs.
 class ProcessService final : public Service {
 public:
-	/// @brief Serves a program.
+	/// Serves a program.
 	/// @param grant The host's grant: its shaper.
 	/// @param launch What each run starts, before the call's own arguments.
 	ProcessService(ProcessGrant grant, Launch launch) : grant_(std::move(grant)), launch_(std::move(launch)) {}
@@ -189,7 +189,7 @@ private:
 	Tasks tasks_{mostAtOnce}; ///< The runs (last, so they end first).
 };
 
-/// @brief The `process` provider.
+/// The `process` provider.
 class ProcessProvider final : public Provider {
 public:
 	std::string_view name() const override { return "process"; }

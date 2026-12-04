@@ -1,5 +1,5 @@
 /// @file
-/// @brief The files of a history kept on disk: the lock, atomic writes and bounded reads.
+/// The files of a history kept on disk: the lock, atomic writes and bounded reads.
 
 #include "history/HistoryStore.hpp"
 
@@ -33,11 +33,11 @@ namespace affresco::vcs::detail {
 
 namespace {
 
-/// @brief Describes the last system error (errno).
+/// Describes the last system error (errno).
 /// @return e.g. "Permission denied".
 std::string lastError() { return std::error_code(errno, std::generic_category()).message(); }
 
-/// @brief Opens a file for writing, replacing what it has.
+/// Opens a file for writing, replacing what it has.
 /// @param file The file.
 /// @return It, or nullptr (errno says why).
 std::FILE* openForWriting(const std::filesystem::path& file) {
@@ -58,7 +58,7 @@ std::FILE* openForWriting(const std::filesystem::path& file) {
 #endif
 }
 
-/// @brief Why a history folder that is already there can't be used: one this user doesn't own, or a symbolic link,
+/// Why a history folder that is already there can't be used: one this user doesn't own, or a symbolic link,
 /// would let whoever made it choose where the history goes, or read and change it.
 /// @param directory The folder.
 /// @return The problem, or "" if it is a folder of this user's (or isn't there yet).
@@ -75,7 +75,7 @@ std::string_view foreignFolder(const std::filesystem::path& directory) {
 	return "";
 }
 
-/// @brief Waits until what was written to a file is on the disk, not only in the system's cache.
+/// Waits until what was written to a file is on the disk, not only in the system's cache.
 ///
 /// On macOS fsync() only reaches the drive, whose cache may write in any order. A write that must come after all
 /// the earlier ones (the refs, after the objects they name) gets a barrier (F_BARRIERFSYNC, measured about 0.4 ms)
@@ -96,7 +96,7 @@ bool syncToDisk(std::FILE* file, [[maybe_unused]] HistoryStore::Sync sync) {
 #endif
 }
 
-/// @brief Waits until a folder's entries (a file renamed into it, a folder made in it) are on the disk. POSIX keeps
+/// Waits until a folder's entries (a file renamed into it, a folder made in it) are on the disk. POSIX keeps
 /// them apart from the files' content, so without this a power cut could keep the refs and lose a commit they name.
 /// @param directory The folder.
 /// @return true if they are (always on Windows, where NTFS journals renames and there is no such call).
@@ -115,7 +115,7 @@ bool syncDirectory([[maybe_unused]] const std::filesystem::path& directory) {
 }
 
 #ifndef _WIN32
-/// @brief Which program holds a lock, from the process id it wrote into the lock file.
+/// Which program holds a lock, from the process id it wrote into the lock file.
 /// @param descriptor The lock file, open.
 /// @return " (process 1234)", or "" if the file holds no process id.
 std::string heldBy(int descriptor) {
@@ -128,7 +128,7 @@ std::string heldBy(int descriptor) {
 }
 #endif
 
-/// @brief The current time, for a file name.
+/// The current time, for a file name.
 /// @return UTC, e.g. "20261019T120000Z" (no ':', which Windows doesn't allow in names).
 std::string fileNameTime() {
 	const std::tm utc = utcTime(std::time(nullptr));

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes what a model's provider answers, as the in-process agent reads it (modules/intelligence): the input's
+/// Fuzzes what a model's provider answers, as the in-process agent reads it (modules/intelligence): the input's
 /// first line is the key that was sent, the rest the body, read by parseTurn() for both kinds of API, parseModels()
 /// for every kind, describeFailure() and refusesTools() as a failed request's body and message, and firstObject() as
 /// the text of a model given no tools.
@@ -23,10 +23,10 @@ namespace intelligence = affresco::intelligence;
 
 namespace {
 
-/// @brief The most tokens a provider's count is read as.
+/// The most tokens a provider's count is read as.
 constexpr long long mostTokens = 1LL << 40;
 
-/// @brief Reads a body as an answer of one kind, checking what it reads to.
+/// Reads a body as an answer of one kind, checking what it reads to.
 /// @param kind The provider's kind.
 /// @param body The body.
 void readTurn(intelligence::Kind kind, const std::string& body) {
@@ -43,7 +43,7 @@ void readTurn(intelligence::Kind kind, const std::string& body) {
 	}
 }
 
-/// @brief Whether a text holds a key: only checked for keys of 8 key characters or more, which the failure's own
+/// Whether a text holds a key: only checked for keys of 8 key characters or more, which the failure's own
 /// words (its provider's name, "Settings") never hold.
 /// @param text The text.
 /// @param key The key.
@@ -56,7 +56,7 @@ bool shows(const std::string& text, const std::string& key, const std::string& p
 	return text.contains(key);
 }
 
-/// @brief Describes a failed request whose body or message is the input, checking the key never shows.
+/// Describes a failed request whose body or message is the input, checking the key never shows.
 /// @param code The failure's code.
 /// @param status Its status.
 /// @param body The body or message.
@@ -72,14 +72,14 @@ void describe(const char* code, int status, const std::string& body, const std::
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: reads the input's body as each kind of provider's answer, and as a failure's.
+/// libFuzzer's entry point: reads the input's body as each kind of provider's answer, and as a failure's.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for images in the render module: decoding PNG and JPEG within limits (Bitmap), the cache that
+/// Unit tests for images in the render module: decoding PNG and JPEG within limits (Bitmap), the cache that
 /// decodes files on a worker thread and delivers them on the main one (ImageCache), only from allowed folders, the
 /// host's named images, fitting an image to a panel (ImageView), and shelf packing.
 ///
@@ -34,28 +34,28 @@ using affresco::Rect;
 
 namespace {
 
-/// @brief The rendering check's images.
+/// The rendering check's images.
 std::filesystem::path images() {
 	return std::filesystem::path(AFFRESCOUI_TEST_FONTS_DIR).parent_path() / "screens/images";
 }
 
-/// @brief A file's bytes.
+/// A file's bytes.
 /// @param path The file.
 std::vector<std::uint8_t> bytesOf(const std::filesystem::path& path) {
 	std::ifstream file(path, std::ios::binary);
 	return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
-/// @brief An Executor that keeps tasks posted from any thread until the test runs them.
+/// An Executor that keeps tasks posted from any thread until the test runs them.
 class LockedExecutor final : public affresco::Executor {
 public:
-	/// @brief Keeps a task; any thread.
+	/// Keeps a task; any thread.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 	}
-	/// @brief Runs the tasks posted so far.
+	/// Runs the tasks posted so far.
 	/// @return How many ran.
 	std::size_t runPosted() {
 		std::vector<std::function<void()>> tasks;
@@ -72,7 +72,7 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Posted, not yet run.
 };
 
-/// @brief A 1 by 1 RGBA PNG whose compressed pixels inflate to far more than its one pixel: a literal, then
+/// A 1 by 1 RGBA PNG whose compressed pixels inflate to far more than its one pixel: a literal, then
 /// back-references of 258 bytes in fixed Huffman codes, as a decompression bomb is made.
 /// @param inflated About how many bytes the pixels inflate to.
 /// @return The file's bytes (stb_image checks no CRC or Adler-32, so they are left zero).

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `lsp` service: a language server's results turned into bounded shapes counted from 0, URIs kept inside
+/// The `lsp` service: a language server's results turned into bounded shapes counted from 0, URIs kept inside
 /// the granted folder, malformed answers from an untrusted server (many of them random) that must neither throw past
 /// the refusals nor leave the limits; and a screen driving the fake server (tests/lsp/fake_server.py) through
 /// initialization, document sync, requests, settings and the diagnostics stream.
@@ -37,15 +37,15 @@ const std::filesystem::path root = "C:/folder"; ///< The folder of the normalise
 const std::filesystem::path root = "/folder"; ///< The folder of the normaliser's tests: only names are compared.
 #endif
 
-/// @brief A URI in or next to the normaliser's folder, as this system writes its paths.
+/// A URI in or next to the normaliser's folder, as this system writes its paths.
 /// @param rest What follows the folder's URI ("/src/main.cpp", or "x" for a sibling named "folderx").
 /// @return The URI: file:///folder/... here, file:///C%3A/folder/... on Windows.
 std::string inFolder(std::string_view rest) { return lsp::uriOf(root, "") + std::string(rest); }
 
-/// @brief The fake server (tests/lsp), by an absolute path, as the build gives it.
+/// The fake server (tests/lsp), by an absolute path, as the build gives it.
 const std::filesystem::path fakeServer = AFFRESCOUI_FAKE_LANGUAGE_SERVER;
 
-/// @brief A range from 0, as servers send it.
+/// A range from 0, as servers send it.
 /// @param line The line.
 /// @param start The first character.
 /// @param end The character after the last.
@@ -54,7 +54,7 @@ json range(int line, int start, int end) {
 	return {{"start", {{"line", line}, {"character", start}}}, {"end", {{"line", line}, {"character", end}}}};
 }
 
-/// @brief A location of a file of the folder, or of any URI.
+/// A location of a file of the folder, or of any URI.
 /// @param uri The URI.
 /// @param line The line, from 0.
 /// @param character The character, from 0.
@@ -63,7 +63,7 @@ json location(const std::string& uri, int line, int character) {
 	return {{"uri", uri}, {"range", range(line, character, character + 4)}};
 }
 
-/// @brief A random JSON value, nested at most `depth` deep: what a broken or hostile server might send.
+/// A random JSON value, nested at most `depth` deep: what a broken or hostile server might send.
 /// @param random The generator.
 /// @param depth How deep it may nest.
 /// @return The value.
@@ -93,16 +93,16 @@ json randomValue(std::mt19937& random, int depth) {
 	}
 }
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread.
+/// An executor whose posted tasks the test runs by hand, on the main thread.
 class PumpedExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task for the test to run. @param task The task.
+	/// Queues a task for the test to run. @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 		posted_.notify_all();
 	}
-	/// @brief Runs posted tasks until a condition holds.
+	/// Runs posted tasks until a condition holds.
 	/// @param done The condition, checked after each batch.
 	/// @return Whether it held within ten seconds.
 	bool pumpUntil(const std::function<bool()>& done) {
@@ -125,11 +125,11 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Tasks not yet run.
 };
 
-/// @brief A folder of its own under the system's temporary folder, with a file to open, removed at the end.
+/// A folder of its own under the system's temporary folder, with a file to open, removed at the end.
 struct TemporaryFolder {
 	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
 	std::filesystem::path path = made.path(); ///< The folder.
-	/// @brief Fills it.
+	/// Fills it.
 	TemporaryFolder() {
 		std::filesystem::create_directories(path / "work");
 		std::ofstream(path / "work" / "main.cpp") << "int main() {\n\treturn FIXME;\n}\n";
@@ -137,7 +137,7 @@ struct TemporaryFolder {
 	}
 };
 
-/// @brief A screen that asks the fake server, one action per request.
+/// A screen that asks the fake server, one action per request.
 constexpr const char* languageScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -165,7 +165,7 @@ constexpr const char* languageScreen = R"json({
 	"root": { "type": "label", "text": "language" }
 })json";
 
-/// @brief A screen with the fake server granted, the folder added and an executor set.
+/// A screen with the fake server granted, the folder added and an executor set.
 struct Session {
 	TemporaryFolder folder;                                                           ///< The granted folder.
 	PumpedExecutor executor;                                                          ///< Runs what the service posts.
@@ -179,7 +179,7 @@ struct Session {
 		screen.setExecutor(&executor);
 		screen.build(*window);
 	}
-	/// @brief Runs an action and pumps until a condition on the state holds.
+	/// Runs an action and pumps until a condition on the state holds.
 	/// @param action The action.
 	/// @param done The condition.
 	/// @return Whether it held in time.
@@ -187,15 +187,15 @@ struct Session {
 		screen.runAction(action, window->root());
 		return executor.pumpUntil(done);
 	}
-	/// @brief The value at a path of the state.
+	/// The value at a path of the state.
 	/// @param pointer The path.
 	/// @return The value.
 	json at(const char* pointer) const { return json::parse(screen.stateJson()).at(json::json_pointer(pointer)); }
-	/// @brief Whether the state has a value at a path that isn't null.
+	/// Whether the state has a value at a path that isn't null.
 	/// @param pointer The path.
 	/// @return Whether it has.
 	bool has(const char* pointer) const { return !at(pointer).is_null(); }
-	/// @brief The last diagnostics published for a file.
+	/// The last diagnostics published for a file.
 	/// @param path The file.
 	/// @return Its event, or null.
 	json published(const std::string& path) const {

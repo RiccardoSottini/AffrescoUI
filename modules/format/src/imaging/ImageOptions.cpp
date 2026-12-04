@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the gestures' names, choosing a document's tool, and the tool options (the brush, the
+/// format::editing: the gestures' names, choosing a document's tool, and the tool options (the brush, the
 /// sampling, the gradient, the colours).
 
 #include "ImageDocuments.hpp"
@@ -16,21 +16,21 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief The gestures' names, in Gesture's order.
+/// The gestures' names, in Gesture's order.
 constexpr std::array<std::string_view, 23> gestureNameList{
     "move", "select-rectangle", "select-ellipse", "lasso",    "polygon-lasso", "magic-wand", "crop", "paint",
     "erase", "clone",           "gradient",       "fill",     "sample",        "pan",        "zoom", "text",
     "shape", "pen",             "path-select",    "quick-select", "selection-box", "layer-box",
     "retouch"};
 
-/// @brief The keys of the tool options, as setOptions() reads them.
+/// The keys of the tool options, as setOptions() reads them.
 constexpr std::array<std::string_view, 29> optionKeyList{
     "preset",     "size",       "sizeStep",  "hardness",    "spacing",     "opacity",        "flow",     "mode",
     "tolerance",  "contiguous", "allLayers", "fillOpacity", "shape",       "gradientPreset", "gradient", "foreground",
     "background", "swap",       "reset",     "quickMask",   "cloneSource", "autoSelect",     "vector",   "cropRatio",
     "retouch",    "reverse",    "dither",    "transparency", "healing"};
 
-/// @brief A gradient argument: {stops: [{at, color}]} as a gradient editor gives it (or "position" for "at").
+/// A gradient argument: {stops: [{at, color}]} as a gradient editor gives it (or "position" for "at").
 /// @param value The value.
 /// @return The gradient.
 /// @throws DocumentError If it isn't one.
@@ -52,7 +52,7 @@ constexpr std::array<std::string_view, 29> optionKeyList{
 	return gradient;
 }
 
-/// @brief Sets the brush options: preset, size, hardness, spacing, opacity, flow, sizeStep (a step bigger or smaller).
+/// Sets the brush options: preset, size, hardness, spacing, opacity, flow, sizeStep (a step bigger or smaller).
 /// @param tip The tip.
 /// @param limits The bounds of the brush.
 /// @param arguments The options set.
@@ -74,7 +74,7 @@ void setBrush(imaging::BrushTip& tip, const imaging::Limits& limits, const json&
 	tip.normalize(limits);
 }
 
-/// @brief Sets the gradient's shape, stops and options: shape, gradientPreset (an unknown one means foreground to
+/// Sets the gradient's shape, stops and options: shape, gradientPreset (an unknown one means foreground to
 /// background), gradient, reverse, dither, transparency.
 /// @param settings The settings.
 /// @param arguments The options set.
@@ -99,7 +99,7 @@ void setGradient(ToolSettings& settings, const json& arguments) {
 	options.transparency = flagOf(arguments, "transparency", options.transparency);
 }
 
-/// @brief Sets the selection, fill, move, crop, retouch and healing options: mode, tolerance, contiguous, allLayers,
+/// Sets the selection, fill, move, crop, retouch and healing options: mode, tolerance, contiguous, allLayers,
 /// fillOpacity, autoSelect, cropRatio, retouch, healing.
 /// @param settings The settings.
 /// @param arguments The options set.
@@ -123,7 +123,7 @@ void setSampling(ToolSettings& settings, const json& arguments) {
 	    static_cast<float>(numberOf(arguments, "fillOpacity", settings.opacity * 100.0) / 100.0), 0.0f, 1.0f);
 }
 
-/// @brief Sets the colours and modes: foreground, background, swap, reset (black on white), quickMask, cloneSource.
+/// Sets the colours and modes: foreground, background, swap, reset (black on white), quickMask, cloneSource.
 /// @param settings The settings.
 /// @param cloneOffset Forgotten when the clone source is set.
 /// @param arguments The options set.

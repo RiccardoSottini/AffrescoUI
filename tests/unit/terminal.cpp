@@ -1,5 +1,5 @@
 /// @file
-/// @brief The terminal node's model (libvterm): text, colours, the cursor, the bounded scrollback, a resize, the keys'
+/// The terminal node's model (libvterm): text, colours, the cursor, the bounded scrollback, a resize, the keys'
 /// bytes, wide characters, and escape sequences kept inside it (the title only when allowed, no clipboard writes);
 /// and the `terminal` node and its steps on a screen: what the steps check, that the checker knows them, and that a
 /// revision can't add one.
@@ -222,7 +222,7 @@ TEST_CASE("terminal: a long number in an escape sequence counts as a large one, 
 
 namespace {
 
-/// @brief A screen with a terminal node and the actions that run, clear and close its session, and some that are wrong.
+/// A screen with a terminal node and the actions that run, clear and close its session, and some that are wrong.
 /// @return The document.
 json terminalScreen() {
 	const json run = {{"runInTerminal", "t1"}, {"text", "echo {{state.word}}"}};
@@ -248,16 +248,16 @@ json terminalScreen() {
 	                                     {"height", 100}}})}}}};
 }
 
-/// @brief Collects the errors logged while it lives.
+/// Collects the errors logged while it lives.
 class Errors {
 public:
-	/// @brief Starts collecting.
+	/// Starts collecting.
 	Errors() {
 		affresco::setLogSink([this](affresco::LogLevel level, std::string_view message) {
 			if(level == affresco::LogLevel::Error) lines.emplace_back(message);
 		});
 	}
-	/// @brief Gives the log back to stderr.
+	/// Gives the log back to stderr.
 	~Errors() { affresco::setLogSink(nullptr); }
 	Errors(const Errors&) = delete;
 	Errors& operator=(const Errors&) = delete;

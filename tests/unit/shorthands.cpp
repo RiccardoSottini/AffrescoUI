@@ -1,5 +1,5 @@
 /// @file
-/// @brief The format's shorthands: "anchors" as text ("left right:12 top:8"), each edge at 0 or at its length, and a
+/// The format's shorthands: "anchors" as text ("left right:12 top:8"), each edge at 0 or at its length, and a
 /// label's "align" as two words, horizontal then vertical ("start center"); both read like their object forms, the
 /// checker accepts them and rejects a malformed one, and a revision swaps one form for the other. A tree's "expanded"
 /// and a table's "sort" written as a state path keep their value there, before the node's own handler runs.
@@ -29,7 +29,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A 400 by 300 screen with a bar across the top, a side panel and a label, placed by text anchors.
+/// A 400 by 300 screen with a bar across the top, a side panel and a label, placed by text anchors.
 /// @return The document.
 std::string anchoredScreen() {
 	return R"({"version": 2, "root": {"id": "root", "children": [
@@ -39,26 +39,26 @@ std::string anchoredScreen() {
 	]}})";
 }
 
-/// @brief A screen built in a headless 400 by 300 window and laid out.
+/// A screen built in a headless 400 by 300 window and laid out.
 struct Anchored {
 	ManualClock clock;                                                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< The window.
 	affresco::Screen screen{affresco::Screen::fromString(anchoredScreen())};          ///< The screen.
 
-	/// @brief Builds it.
+	/// Builds it.
 	Anchored() {
 		screen.build(*window);
 		layout();
 	}
 
-	/// @brief Lays the window out again, after a change.
+	/// Lays the window out again, after a change.
 	void layout() {
 		window->render();
 		clock.advance(1.0);
 		window->render();
 	}
 
-	/// @brief A node's frame, required.
+	/// A node's frame, required.
 	/// @param id The node's id.
 	/// @return Its frame.
 	affresco::Rect frame(const char* id) {
@@ -68,7 +68,7 @@ struct Anchored {
 	}
 };
 
-/// @brief Tells whether a document builds, in a headless window.
+/// Tells whether a document builds, in a headless window.
 /// @param document The document.
 /// @return true if it loads and builds without an error.
 bool builds(const json& document) {
@@ -84,7 +84,7 @@ bool builds(const json& document) {
 	}
 }
 
-/// @brief Checks the checker finds nothing in a document.
+/// Checks the checker finds nothing in a document.
 /// @param document The document.
 void checkClean(const json& document) {
 	const auto findings = affresco::format::check(document, document.value("state", json::object()));
@@ -93,7 +93,7 @@ void checkClean(const json& document) {
 	CHECK(findings->empty());
 }
 
-/// @brief Checks a frame's edges.
+/// Checks a frame's edges.
 /// @param frame The frame.
 /// @param left, top, right, bottom The edges expected.
 void checkFrame(const affresco::Rect& frame, float left, float top, float right, float bottom) {
@@ -103,7 +103,7 @@ void checkFrame(const affresco::Rect& frame, float left, float top, float right,
 	CHECK(frame.bottom == doctest::Approx(bottom));
 }
 
-/// @brief Clicks a point of a window and renders it.
+/// Clicks a point of a window and renders it.
 /// @param window The window.
 /// @param x, y The point.
 void click(affresco::Window& window, float x, float y) {
@@ -112,7 +112,7 @@ void click(affresco::Window& window, float x, float y) {
 	window.render();
 }
 
-/// @brief A table's rows in the order shown, by id.
+/// A table's rows in the order shown, by id.
 /// @param table The table.
 /// @return The ids.
 [[nodiscard]] std::vector<std::string> shownIds(const affresco::TableView& table) {

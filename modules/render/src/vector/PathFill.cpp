@@ -1,5 +1,5 @@
 /// @file
-/// @brief appendFill: the inside of contours as trapezoids, found band by band between the contours' points (split
+/// appendFill: the inside of contours as trapezoids, found band by band between the contours' points (split
 /// again where edges cross), then a fading fringe outside each contour.
 
 #include "affresco/render/VectorPath.hpp"
@@ -18,31 +18,31 @@ using vector::times;
 
 namespace {
 
-/// @brief A contour's edge that isn't horizontal, from its top to its bottom.
+/// A contour's edge that isn't horizontal, from its top to its bottom.
 struct Edge {
 	Vec2 top;          ///< Its upper end.
 	Vec2 bottom;       ///< Its lower end.
 	int direction = 1; ///< +1 if the contour runs down along it, -1 if up.
 
-	/// @brief Where it is at a height within it. @param y The height.
+	/// Where it is at a height within it. @param y The height.
 	[[nodiscard]] float xAt(float y) const noexcept {
 		return top.x + (bottom.x - top.x) * (y - top.y) / (bottom.y - top.y);
 	}
 };
 
-/// @brief An edge across a band: where it enters at the top and leaves at the bottom.
+/// An edge across a band: where it enters at the top and leaves at the bottom.
 struct Span {
 	float topX = 0.0f;    ///< At the band's top.
 	float bottomX = 0.0f; ///< At the band's bottom.
 	int direction = 1;    ///< The edge's direction.
 };
 
-/// @brief Tells whether a winding number is inside by a rule. @param winding The winding number. @param rule The rule.
+/// Tells whether a winding number is inside by a rule. @param winding The winding number. @param rule The rule.
 [[nodiscard]] bool isInside(int winding, FillRule rule) noexcept {
 	return rule == FillRule::nonZero ? winding != 0 : (winding & 1) != 0;
 }
 
-/// @brief Calls @p visit with each edge of each contour (each closed): its two ends.
+/// Calls @p visit with each edge of each contour (each closed): its two ends.
 /// @tparam Visit Called as `visit(Vec2 from, Vec2 to)`. @param contours The contours. @param visit What to call.
 template <typename Visit> void forEachEdge(std::span<const VectorPath::Contour> contours, const Visit& visit) {
 	for(const VectorPath::Contour& contour : contours)
@@ -50,10 +50,10 @@ template <typename Visit> void forEachEdge(std::span<const VectorPath::Contour> 
 			visit(contour.points[index], contour.points[(index + 1) % contour.points.size()]);
 }
 
-/// @brief Fills band after band of contours with trapezoids.
+/// Fills band after band of contours with trapezoids.
 class Trapezoids {
 public:
-	/// @brief Prepares the edges.
+	/// Prepares the edges.
 	/// @param contours The contours.
 	/// @param rule The fill rule.
 	/// @param mesh Where the quads go.
@@ -71,7 +71,7 @@ public:
 		heights_.erase(std::ranges::unique(heights_).begin(), heights_.end());
 	}
 
-	/// @brief Fills every band.
+	/// Fills every band.
 	/// @return The edge visits made.
 	std::size_t run() {
 		std::size_t entering = 0;
@@ -86,7 +86,7 @@ public:
 	}
 
 private:
-	/// @brief Fills a band, in pieces split where edges cross. @param top The band's top. @param bottom Its bottom.
+	/// Fills a band, in pieces split where edges cross. @param top The band's top. @param bottom Its bottom.
 	/// @return False once a limit is reached.
 	bool fillBand(float top, float bottom) {
 		while(top < bottom) {
@@ -107,7 +107,7 @@ private:
 		return true;
 	}
 
-	/// @brief Places the active edges across a piece of band, sorted by where they cross its middle.
+	/// Places the active edges across a piece of band, sorted by where they cross its middle.
 	/// @param top The piece's top. @param bottom Its bottom.
 	void spansAt(float top, float bottom) {
 		spans_.clear();
@@ -115,7 +115,7 @@ private:
 		std::ranges::sort(spans_, {}, [](const Span& span) { return span.topX + span.bottomX; });
 	}
 
-	/// @brief The first height within a piece of band where neighbouring spans cross, or @p bottom if none does.
+	/// The first height within a piece of band where neighbouring spans cross, or @p bottom if none does.
 	/// @param top The piece's top. @param bottom Its bottom.
 	[[nodiscard]] float firstCrossing(float top, float bottom) const noexcept {
 		const float least = (bottom - top) * 1.0e-3f + 1.0e-4f; // closer crossings are drawn as they are
@@ -131,7 +131,7 @@ private:
 		return first;
 	}
 
-	/// @brief Adds the trapezoids of a piece of band: from where the winding enters the inside to where it leaves.
+	/// Adds the trapezoids of a piece of band: from where the winding enters the inside to where it leaves.
 	/// @param top The piece's top. @param bottom Its bottom.
 	void emit(float top, float bottom) {
 		int winding = 0;
@@ -158,7 +158,7 @@ private:
 	std::size_t work_ = 0;          ///< Edge visits so far.
 };
 
-/// @brief How many times contours wind around a point.
+/// How many times contours wind around a point.
 /// @param contours The contours.
 /// @param point The point.
 /// @return Its winding number.
@@ -172,7 +172,7 @@ private:
 	return winding;
 }
 
-/// @brief Tells whether a contour's inside is on the left of its edges: whether a point just left of its longest
+/// Tells whether a contour's inside is on the left of its edges: whether a point just left of its longest
 /// edge is inside the fill (holes have their inside, the fill, on the other side).
 /// @param contours Every contour of the fill. @param contour The one asked about. @param rule The fill rule.
 [[nodiscard]] bool insideOnLeft(std::span<const VectorPath::Contour> contours, const VectorPath::Contour& contour,
@@ -194,7 +194,7 @@ private:
 	return isInside(windingAt(contours, probe), rule);
 }
 
-/// @brief Adds the fringe outside one contour: a quad on each edge, fading from the edge outward.
+/// Adds the fringe outside one contour: a quad on each edge, fading from the edge outward.
 /// @param contour The contour (closed).
 /// @param outwardSign +1 if outside is on the left of its edges, -1 if on the right.
 /// @param feather How wide.

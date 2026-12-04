@@ -1,6 +1,6 @@
 /// @file
-/// @brief A document's "overlays" (format's Reconciler::addOverlays()): nodes laid over the window above the root,
-/// e.g. from an included add-on, and the "persist" lists an include joins (Screen's include merge).
+/// A document's "overlays" (format's Reconciler::addOverlays()): nodes laid over the window above the root, for example
+/// from an included add-on, and the "persist" lists an include joins (Screen's include merge).
 
 #include "Headless.hpp"
 #include "HistoryFiles.hpp"
@@ -20,7 +20,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a row of two labels and a corner badge laid over it.
+/// A screen with a row of two labels and a corner badge laid over it.
 constexpr const char* overlaidScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -38,13 +38,13 @@ constexpr const char* overlaidScreen = R"json({
 	}
 })json";
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Overlaid {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param built The screen.
 	explicit Overlaid(affresco::Screen built)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(std::move(built)) {
@@ -53,16 +53,16 @@ struct Overlaid {
 	}
 };
 
-/// @brief A folder of its own for one test, in one of a unique name, removed after it.
+/// A folder of its own for one test, in one of a unique name, removed after it.
 struct Folder {
 	affresco::test::TemporaryFolder made; ///< The folder of a unique name, removed with what it holds after the test.
 	std::filesystem::path path;           ///< The folder.
 
-	/// @brief Creates it.
+	/// Creates it.
 	/// @param name Its name in the folder of a unique name.
 	explicit Folder(const std::string& name) : path(made.path() / name) { std::filesystem::create_directories(path); }
 
-	/// @brief Writes a file in it.
+	/// Writes a file in it.
 	/// @param name The file.
 	/// @param content What it holds.
 	void write(const std::string& name, const std::string& content) const { std::ofstream(path / name) << content; }

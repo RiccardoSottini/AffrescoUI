@@ -1,5 +1,5 @@
 /// @file
-/// @brief Random bytes from the system's cryptographic generator (Random.hpp).
+/// Random bytes from the system's cryptographic generator (Random.hpp).
 
 #include "Random.hpp"
 

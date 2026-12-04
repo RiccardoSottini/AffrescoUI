@@ -1,5 +1,5 @@
 /// @file
-/// @brief The file steps (saveFile, openFile) and the export step: files the person chooses in the dialog, after the
+/// The file steps (saveFile, openFile) and the export step: files the person chooses in the dialog, after the
 /// event; what the document learns (the file's own name, never where it is); the bounds on what is read; and that a
 /// revision can't add them. The dialogs are answered by the test, in a folder of its own.
 
@@ -24,7 +24,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a deck in its state, two pages to export and the actions that save, open and export.
+/// A screen with a deck in its state, two pages to export and the actions that save, open and export.
 /// @return The document.
 json fileScreen() {
 	return {
@@ -75,7 +75,7 @@ json fileScreen() {
 			    {{"type", "panel"}, {"id", "page-2"}, {"width", 96}, {"height", 54}, {"color", "#336699"}}})}}}};
 }
 
-/// @brief A file's text.
+/// A file's text.
 /// @param path The file.
 /// @return Its text.
 std::string textOf(const std::filesystem::path& path) {

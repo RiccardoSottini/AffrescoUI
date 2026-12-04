@@ -1,5 +1,5 @@
 /// @file
-/// @brief vector::SvgStyle: reading SVG paint, stroke, opacity and transform values.
+/// vector::SvgStyle: reading SVG paint, stroke, opacity and transform values.
 
 #include "SvgStyle.hpp"
 
@@ -19,14 +19,14 @@ namespace {
 constexpr float magnitudeLimit = 1.0e6f; ///< The largest number read, either sign.
 constexpr std::size_t listLimit = 64;    ///< The most numbers in a list.
 
-/// @brief Removes spaces from both ends. @param text The text. @return It, trimmed.
+/// Removes spaces from both ends. @param text The text. @return It, trimmed.
 [[nodiscard]] std::string_view trim(std::string_view text) noexcept {
 	while(!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) text.remove_prefix(1);
 	while(!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) text.remove_suffix(1);
 	return text;
 }
 
-/// @brief Reads a paint: a hex colour, a few names, currentColor (white, for tinting), or none.
+/// Reads a paint: a hex colour, a few names, currentColor (white, for tinting), or none.
 /// @param text The value.
 /// @return The colour, or nullopt for none and for what isn't read (gradients, for one).
 [[nodiscard]] std::optional<Color> paint(std::string_view text) {
@@ -46,7 +46,7 @@ constexpr std::size_t listLimit = 64;    ///< The most numbers in a list.
 	return std::nullopt;
 }
 
-/// @brief Reads an opacity, clamped to [0, 1].
+/// Reads an opacity, clamped to [0, 1].
 /// @param text The value.
 /// @param fallback What it is when the value isn't a number.
 /// @return The opacity.
@@ -54,7 +54,7 @@ constexpr std::size_t listLimit = 64;    ///< The most numbers in a list.
 	return std::clamp(svgNumber(text).value_or(fallback), 0.0f, 1.0f);
 }
 
-/// @brief Sets a stroke property (stroke-width, -linejoin, -linecap, -miterlimit, -dasharray).
+/// Sets a stroke property (stroke-width, -linejoin, -linecap, -miterlimit, -dasharray).
 /// @param line The stroke.
 /// @param key The property, without "stroke-".
 /// @param value Its value.
@@ -72,7 +72,7 @@ void setLine(StrokeStyle& line, std::string_view key, std::string_view value) {
 	}
 }
 
-/// @brief A transform function along the axes, from one or two arguments: translate or scale.
+/// A transform function along the axes, from one or two arguments: translate or scale.
 /// @param name The function's name.
 /// @param arguments Its arguments.
 /// @return Its transform, or std::nullopt if it is not one of them, or its arguments don't fit it.
@@ -84,7 +84,7 @@ std::optional<Affine2> axisFunction(std::string_view name, const std::vector<flo
 	return std::nullopt;
 }
 
-/// @brief A transform function that turns, skews or gives the whole matrix: rotate, skewX, skewY or matrix.
+/// A transform function that turns, skews or gives the whole matrix: rotate, skewX, skewY or matrix.
 /// @param name The function's name.
 /// @param arguments Its arguments.
 /// @return Its transform, or std::nullopt if it is not one of them, or its arguments don't fit it.
@@ -101,7 +101,7 @@ std::optional<Affine2> turnFunction(std::string_view name, const std::vector<flo
 	return std::nullopt;
 }
 
-/// @brief Reads one transform function's arguments and composes it into a transform.
+/// Reads one transform function's arguments and composes it into a transform.
 /// @param transform The transform so far.
 /// @param name The function's name.
 /// @param arguments Its arguments.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor: properties, geometry, editing on the text model and undo (the keys and the pointer are in
+/// TextEditor: properties, geometry, editing on the text model and undo (the keys and the pointer are in
 /// TextEditorInput.cpp, drawing in TextEditorPaint.cpp; rows, cursors and find in TextEditorView.cpp,
 /// TextEditorCursors.cpp and TextEditorFind.cpp).
 
@@ -23,13 +23,13 @@ using editor::isWord;
 
 namespace {
 
-/// @brief Whether a text has tabs or "\r", which setText() replaces.
+/// Whether a text has tabs or "\r", which setText() replaces.
 /// @param utf8 The text.
 [[nodiscard]] bool needsNormalising(std::string_view utf8) noexcept {
 	return utf8.find_first_of("\t\r") != std::string_view::npos;
 }
 
-/// @brief A text with each tab replaced by spaces and each "\r" removed.
+/// A text with each tab replaced by spaces and each "\r" removed.
 /// @param utf8 The text.
 /// @param tabSize The spaces of a tab.
 [[nodiscard]] std::string normalisedText(std::string_view utf8, std::size_t tabSize) {
@@ -42,7 +42,7 @@ namespace {
 	return normalised;
 }
 
-/// @brief Moves a column back by a character, or by a word: the blanks before it, then a run of word characters or
+/// Moves a column back by a character, or by a word: the blanks before it, then a run of word characters or
 /// one other character.
 /// @param text The line.
 /// @param column The column, above 0.
@@ -57,7 +57,7 @@ namespace {
 	return column;
 }
 
-/// @brief Moves a column forward by a character, or by a word: the blanks after it, then a run of word characters
+/// Moves a column forward by a character, or by a word: the blanks after it, then a run of word characters
 /// or one other character.
 /// @param text The line.
 /// @param column The column, below the line's length.

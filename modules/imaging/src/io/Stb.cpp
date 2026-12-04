@@ -1,5 +1,5 @@
 /// @file
-/// @brief stb_image (PNG and JPEG, no file access) and stb_image_write (no file access), compiled static for this
+/// stb_image (PNG and JPEG, no file access) and stb_image_write (no file access), compiled static for this
 /// module only, with stb_image's buffers bounded by what the header promises, as render's Bitmap does.
 
 #include "Stb.hpp"
@@ -12,11 +12,11 @@
 
 namespace {
 
-/// @brief The most stb_image may grow a buffer to on this thread, set before each call.
+/// The most stb_image may grow a buffer to on this thread, set before each call.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): stb_image's allocator macros take no context
 thread_local std::size_t growthLimit = 0;
 
-/// @brief stb_image's realloc, refused beyond growthLimit, so a small file can't inflate to gigabytes.
+/// stb_image's realloc, refused beyond growthLimit, so a small file can't inflate to gigabytes.
 /// @param pointer The buffer.
 /// @param bytes Its new size.
 /// @return The buffer, or nullptr (stb_image then fails).
@@ -56,7 +56,7 @@ namespace affresco::imaging::stb {
 
 namespace {
 
-/// @brief Appends what stb_image_write gives to a vector.
+/// Appends what stb_image_write gives to a vector.
 /// @param context The vector.
 /// @param data The bytes.
 /// @param size How many.
@@ -66,7 +66,7 @@ void append(void* context, void* data, int size) { // NOLINT(misc-const-correctn
 	out.insert(out.end(), bytes, bytes + size);
 }
 
-/// @brief The length stb takes, if the span fits an int.
+/// The length stb takes, if the span fits an int.
 /// @param bytes The span.
 [[nodiscard]] std::optional<int> lengthOf(std::span<const std::uint8_t> bytes) noexcept {
 	if(bytes.size() > static_cast<std::size_t>(INT_MAX)) return std::nullopt;

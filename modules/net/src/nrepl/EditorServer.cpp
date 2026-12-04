@@ -1,5 +1,5 @@
 /// @file
-/// @brief EditorServer (affresco/net/EditorServer.hpp): an EditorListener (EditorConnection.hpp) whose connections
+/// EditorServer (affresco/net/EditorServer.hpp): an EditorListener (EditorConnection.hpp) whose connections
 /// each get the nREPL protocol's peer (makeEditorPeer).
 ///
 /// Threads and ownership: the main thread owns the server, its listener, every connection and every peer, and is the
@@ -14,10 +14,10 @@
 
 namespace affresco::net {
 
-/// @brief The host, the options and what the connections share, then the listener, which is destroyed first: its
+/// The host, the options and what the connections share, then the listener, which is destroyed first: its
 /// connections' peers refer to everything above it.
 struct EditorServer::Impl {
-	/// @brief Listens.
+	/// Listens.
 	/// @param executor Runs deliveries on the main thread.
 	/// @param givenHost The program and the pairing question.
 	/// @param givenOptions The port and the limits.

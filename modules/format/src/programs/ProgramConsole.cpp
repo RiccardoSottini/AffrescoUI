@@ -1,5 +1,5 @@
 /// @file
-/// @brief RuntimeConsole (ProgramConsole.hpp): the screen's program, as an editor connected to the app sees it.
+/// RuntimeConsole (ProgramConsole.hpp): the screen's program, as an editor connected to the app sees it.
 
 #include "ProgramConsole.hpp"
 
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief A place in an evaluated text, as one in the editor's buffer the text starts in.
+/// A place in an evaluated text, as one in the editor's buffer the text starts in.
 /// @param line The line in the text, from 1; 0 for none.
 /// @param column The column in the text, from 1.
 /// @param request Where the text starts.
@@ -28,7 +28,7 @@ std::pair<std::size_t, std::size_t> inBuffer(std::size_t line, std::size_t colum
 	return {startLine - 1 + line, line == 1 ? startColumn - 1 + column : column};
 }
 
-/// @brief An argument list as written: `[a b]`.
+/// An argument list as written: `[a b]`.
 /// @param parameters Its names.
 /// @return It.
 std::string argumentList(const json& parameters) {
@@ -41,7 +41,7 @@ std::string argumentList(const json& parameters) {
 	return out + "]";
 }
 
-/// @brief The line a program's entry starts on in its file on disk, if the file holds that entry's text.
+/// The line a program's entry starts on in its file on disk, if the file holds that entry's text.
 /// @param path The file.
 /// @param text The entry's text.
 /// @return The line, from 1; 0 if the file isn't there or doesn't hold it.

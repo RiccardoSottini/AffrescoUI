@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps over time: after, debounce, animate.
+/// The steps over time: after, debounce, animate.
 
 #include "Engine.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief "after" (always) or "debounce" (only if it isn't run again in the meantime): steps later.
+/// "after" (always) or "debounce" (only if it isn't run again in the meantime): steps later.
 /// @param s The step.
 void later(const Running& s) {
 	const bool debounce = s.step.contains("debounce");
@@ -29,7 +29,7 @@ void later(const Running& s) {
 	}
 }
 
-/// @brief "animate": a number in the state moves to "to" over "ms", one frame at a time.
+/// "animate": a number in the state moves to "to" over "ms", one frame at a time.
 /// @param s The step.
 void animate(const Running& s) {
 	const json::json_pointer pointer = s.target("animate");
@@ -48,7 +48,7 @@ void animate(const Running& s) {
 	engine.scheduler.animate(pointer, from, to, ms, easing, s.where);
 }
 
-/// @brief Runs a step over time.
+/// Runs a step over time.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runTimeStep(const Running& s) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief recogniseClientForm() (ClientForms.hpp): a scanner of its own, small on purpose: the net module links core
+/// recogniseClientForm() (ClientForms.hpp): a scanner of its own, small on purpose: the net module links core
 /// only, so it reads just enough of the text (white space, comments, strings, brackets, a head symbol) to tell a
 /// client's own form from the program's code.
 
@@ -14,14 +14,14 @@ namespace {
 
 constexpr auto none = std::string_view::npos; ///< "Not found", for positions.
 
-/// @brief Tells whether a character separates symbols (white space, a comma, a bracket, a quote, a comment).
+/// Tells whether a character separates symbols (white space, a comma, a bracket, a quote, a comment).
 /// @param character It.
 /// @return true if it does.
 constexpr bool separates(char character) noexcept {
 	return std::string_view(" \t\r\n\f\v,()[]{}\"';").find(character) != none;
 }
 
-/// @brief Skips white space, commas and `;` comments.
+/// Skips white space, commas and `;` comments.
 /// @param text The text.
 /// @param from Where to start.
 /// @return The first position after them (text.size() at the end).
@@ -40,7 +40,7 @@ std::size_t skipBlank(std::string_view text, std::size_t from) noexcept {
 	return from;
 }
 
-/// @brief Reads a symbol (or any token up to a separator).
+/// Reads a symbol (or any token up to a separator).
 /// @param text The text.
 /// @param from Where it starts.
 /// @return It; empty if a separator is at @p from.
@@ -51,7 +51,7 @@ std::string_view readSymbol(std::string_view text, std::size_t from) noexcept {
 	return {text.data() + start, end - start}; // not substr(), which may throw
 }
 
-/// @brief Tells how a character changes the depth of brackets.
+/// Tells how a character changes the depth of brackets.
 /// @param character It.
 /// @return 1 for an opening bracket, -1 for a closing one, 0 for anything else.
 constexpr int bracketStep(char character) noexcept {
@@ -60,7 +60,7 @@ constexpr int bracketStep(char character) noexcept {
 	return 0;
 }
 
-/// @brief Finds the closing quote of a string, past its escapes.
+/// Finds the closing quote of a string, past its escapes.
 /// @param text The text.
 /// @param open Where its opening quote is.
 /// @return The closing quote's position, or npos if it never closes.
@@ -72,7 +72,7 @@ std::size_t stringEnd(std::string_view text, std::size_t open) noexcept {
 	return none;
 }
 
-/// @brief Finds the end of a bracketed form, past strings, character literals and comments.
+/// Finds the end of a bracketed form, past strings, character literals and comments.
 /// @param text The text.
 /// @param open Where its opening bracket is.
 /// @return The position after its closing bracket, or npos if it never closes.
@@ -95,7 +95,7 @@ std::size_t formEnd(std::string_view text, std::size_t open) noexcept {
 	return none;
 }
 
-/// @brief Tells whether a text names a client's own setup anywhere: its REPL requires or its helper namespaces.
+/// Tells whether a text names a client's own setup anywhere: its REPL requires or its helper namespaces.
 /// A text that only quotes one of these names in a string is matched too: an accepted limit, since the answer is
 /// `nil` and nothing runs.
 /// @param text The text.
@@ -105,7 +105,7 @@ bool namesClientSetup(std::string_view text) noexcept {
 	return std::ranges::any_of(names, [text](std::string_view name) { return text.find(name) != none; });
 }
 
-/// @brief Recognises a text that is one symbol: `*ns*`, `*1`, `*2`, `*3`, `*e`.
+/// Recognises a text that is one symbol: `*ns*`, `*1`, `*2`, `*3`, `*e`.
 /// @param symbol The symbol.
 /// @return What it asks, or None.
 ClientForm recogniseSymbol(std::string_view symbol) {
@@ -116,7 +116,7 @@ ClientForm recogniseSymbol(std::string_view symbol) {
 	return {};
 }
 
-/// @brief Reads the name a form's head is followed by, a quote before it dropped (`'user`).
+/// Reads the name a form's head is followed by, a quote before it dropped (`'user`).
 /// @param text The text.
 /// @param from Where the head ends.
 /// @return The name; empty if none follows.
@@ -126,7 +126,7 @@ std::string_view followingName(std::string_view text, std::size_t from) noexcept
 	return readSymbol(text, at);
 }
 
-/// @brief Recognises a text that is one bracketed form, by its head.
+/// Recognises a text that is one bracketed form, by its head.
 /// @param text The text.
 /// @param open Where the form's `(` is.
 /// @return What it asks, or None.

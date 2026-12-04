@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's edits as a script makes them: insert text, remove a range, find where a step lands.
+/// TextEditor's edits as a script makes them: insert text, remove a range, find where a step lands.
 
 #include "affresco/render/TextEditor.hpp"
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `command` step: a scenario runs one of the app's commands as an author's peer would, over the live
+/// The `command` step: a scenario runs one of the app's commands as an author's peer would, over the live
 /// protocol and on the scenario's own screen, so the arguments are checked, the run rules judge, and it runs under
 /// that author's name. detail::Peers holds the channels it speaks on.
 
@@ -14,7 +14,7 @@ namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief What a verdict means for a run, as a failure says it.
+/// What a verdict means for a run, as a failure says it.
 /// @param name The command.
 /// @param verdict "allow", "ask", "person" or "deny".
 /// @param reason Why, as the run rules say it; may be empty.
@@ -27,7 +27,7 @@ std::string verdictText(const std::string& name, const std::string& verdict, con
 	return "'" + name + "' is denied" + why;
 }
 
-/// @brief Finds a command in a "commands" answer by its exact name.
+/// Finds a command in a "commands" answer by its exact name.
 /// @param listed The answer.
 /// @param name The command.
 /// @return Its entry, or nullptr.
@@ -39,7 +39,7 @@ const json* findCommand(const json& listed, const std::string& name) {
 	return nullptr;
 }
 
-/// @brief The names in a "commands" answer, for a failure that names a command there is none of.
+/// The names in a "commands" answer, for a failure that names a command there is none of.
 /// @param listed The answer.
 /// @return E.g. "addCard, moveCard", at most 16 of them; "none" when empty.
 std::string commandNames(const json& listed) {

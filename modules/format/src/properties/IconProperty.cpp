@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "icon" property of labels: a glyph named in the label's font or its fallbacks (e.g. Lucide's "search"),
+/// The "icon" property of labels: a glyph named in the label's font or its fallbacks (for example Lucide's "search"),
 /// drawn before the text in its colour.
 
 #include "NodeKeys.hpp"
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets a label's icon: the one the node names, else none.
+/// Sets a label's icon: the one the node names, else none.
 /// @param panel The panel, a Label.
 /// @param values Its "icon", if given.
 /// @param reader Not used: the icon is looked up in the label's own font when it is laid out.

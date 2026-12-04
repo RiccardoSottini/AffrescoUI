@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the commit details a peer with data rules reads: they follow those rules. A commit's `run`
+/// Unit tests for the commit details a peer with data rules reads: they follow those rules. A commit's `run`
 /// (the steps it ran) and `undo` (what it undid) can quote values the rules hide, so such a peer gets neither, in
 /// "committed", in hello's and getDocument's `head`, and in getHistory's entries; every other peer gets them whole.
 
@@ -20,7 +20,7 @@ using affresco::test::MemoryChannel;
 
 namespace {
 
-/// @brief The permissions screen, whose data rules hide the state's `count` from "viewer".
+/// The permissions screen, whose data rules hide the state's `count` from "viewer".
 /// @return The document.
 json limitedScreen() {
 	json document = affresco::test::permissionsScreen();
@@ -28,16 +28,16 @@ json limitedScreen() {
 	return document;
 }
 
-/// @brief A screen under version control, with a reviewer and a peer whose reads are limited.
+/// A screen under version control, with a reviewer and a peer whose reads are limited.
 struct Peers {
 	const affresco::format::Rules rules;                        ///< The screen format.
 	affresco::vcs::Repository versions{rules, limitedScreen()}; ///< The screen.
-	/// @brief What the studio is sent.
+	/// What the studio is sent.
 	MemoryChannel studioChannel, viewerChannel;                           ///< What the viewer is sent.
 	affresco::channel::Session studio{studioChannel, versions, "studio"}; ///< Changes anything.
 	affresco::channel::Session viewer{viewerChannel, versions, "viewer"}; ///< Reads all but the count.
 
-	/// @brief Lands a commit with run steps, which set the hidden count: the agent proposes them (run steps always wait
+	/// Lands a commit with run steps, which set the hidden count: the agent proposes them (run steps always wait
 	/// for a review), and the person accepts.
 	Peers() {
 		const auto proposed =
@@ -46,7 +46,7 @@ struct Peers {
 	}
 };
 
-/// @brief The last message of a type a peer was sent.
+/// The last message of a type a peer was sent.
 /// @param channel The peer's channel.
 /// @param type The type.
 /// @return It, or null.

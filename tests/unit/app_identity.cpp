@@ -1,5 +1,5 @@
 /// @file
-/// @brief An app's id, and a bare screen's file name, are bound to the place that first used them
+/// An app's id, and a bare screen's file name, are bound to the place that first used them
 /// (Screen::appDataDirectory()): another app that names itself the same gets a data folder of its own, so it never
 /// opens with the first's data, or with the permissions the person gave the first (the host keeps them there).
 
@@ -15,7 +15,7 @@
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -23,7 +23,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path) << text;
 }
 
-/// @brief Writes an app "notes" in a folder.
+/// Writes an app "notes" in a folder.
 /// @param folder The folder.
 void writeNotes(const std::filesystem::path& folder) {
 	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
@@ -32,7 +32,7 @@ void writeNotes(const std::filesystem::path& folder) {
 		"root": { "type": "label", "id": "hello", "text": "hello" } })");
 }
 
-/// @brief The folders in a folder whose names start with a text.
+/// The folders in a folder whose names start with a text.
 /// @param folder The folder.
 /// @param start The text.
 /// @return How many there are.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of the whole editor loop (Screen::listenEditor(), SECURITY.md, "Editors (nREPL)"): a screen on a
+/// Unit tests of the whole editor loop (Screen::listenEditor(), SECURITY.md, "Editors (nREPL)"): a screen on a
 /// small app written as a program, in a headless window, the server on port 0, and a client that speaks bencode over
 /// real loopback TCP. Nothing of the app is read or changed before the person's own press on the pairing question;
 /// after it, each evaluation is the person's change.
@@ -47,11 +47,11 @@ namespace {
 
 constexpr double answerDelayMs = 600.0; ///< More than the question waits before a yes counts (WindowConfirm.cpp).
 
-/// @brief The app's manifest: its entry is index.screen.lisp.
+/// The app's manifest: its entry is index.screen.lisp.
 constexpr const char* kManifest =
     R"lisp({:format affrescoui-app :version 1 :id nrepl-loop :name "Loop" :entry index.screen.lisp})lisp";
 
-/// @brief The entry file: a screen that includes views.lisp and shows its greeting.
+/// The entry file: a screen that includes views.lisp and shows its greeting.
 constexpr const char* kEntry = R"lisp(;;; index.screen.lisp --- a screen for the editor's loop
 
 (include "views.lisp")
@@ -62,7 +62,7 @@ constexpr const char* kEntry = R"lisp(;;; index.screen.lisp --- a screen for the
   (panel#root ~(greeting)))
 )lisp";
 
-/// @brief views.lisp: the greeting view.
+/// views.lisp: the greeting view.
 constexpr const char* kViews = R"lisp(;;; views.lisp --- the views
 
 (defview greeting "Says hello." []
@@ -73,9 +73,9 @@ constexpr const char* kViews = R"lisp(;;; views.lisp --- the views
 
 constexpr const char* kTitle = "Let this editor evaluate as you?"; ///< The pairing question's title.
 
-/// @brief A folder of its own for the app and its history, removed after the test.
+/// A folder of its own for the app and its history, removed after the test.
 struct Folder {
-	/// @brief Creates it, with the app in it.
+	/// Creates it, with the app in it.
 	Folder() {
 		std::filesystem::remove_all(path);
 		write("app/app.lisp", kManifest);
@@ -84,17 +84,17 @@ struct Folder {
 	}
 	Folder(const Folder&) = delete;
 	Folder& operator=(const Folder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~Folder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
-	/// @brief Writes a file in it. @param name Its path in the folder. @param text What it holds.
+	/// Writes a file in it. @param name Its path in the folder. @param text What it holds.
 	void write(const std::string& name, const std::string& text) const {
 		std::filesystem::create_directories((path / name).parent_path());
 		std::ofstream(path / name, std::ios::binary) << text;
 	}
-	/// @brief The folder.
+	/// The folder.
 	std::filesystem::path path = std::filesystem::temp_directory_path() /
 #ifdef _WIN32
 	                             ("affrescoui-nrepl-loop-" + std::to_string(_getpid()));
@@ -103,7 +103,7 @@ struct Folder {
 #endif
 };
 
-/// @brief The app on a headless window, its history in the folder, and the editor server on 127.0.0.1, port 0.
+/// The app on a headless window, its history in the folder, and the editor server on 127.0.0.1, port 0.
 struct Loop {
 	Folder folder;                            ///< The app's files and history.
 	ManualClock clock;                        ///< The window's clock.
@@ -112,7 +112,7 @@ struct Loop {
 	std::optional<affresco::Screen> screen;   ///< The screen; reset to destroy it first.
 	std::uint16_t port = 0;                   ///< The server's port.
 
-	/// @brief Opens the app, builds it and listens.
+	/// Opens the app, builds it and listens.
 	Loop() : window(createHeadlessWindow(500, 400, clock)) {
 		affresco::Screen& opened = screen.emplace(
 		    affresco::Screen::fromApp(folder.path / "app", folder.path / "data", affresco::Screen::History::InMemory));
@@ -125,40 +125,40 @@ struct Loop {
 	Loop(const Loop&) = delete;
 	Loop& operator=(const Loop&) = delete;
 
-	/// @brief The screen, while it lives.
+	/// The screen, while it lives.
 	/// @return It.
 	[[nodiscard]] affresco::Screen& shown() {
 		if(!screen.has_value()) throw std::logic_error("the screen is gone");
 		return *screen;
 	}
 
-	/// @brief Runs the main thread a little: the server's tasks, and a frame.
+	/// Runs the main thread a little: the server's tasks, and a frame.
 	void step() {
 		executor.runFor(2ms);
 		if(window) window->render();
 	}
 
-	/// @brief The absolute path of one of the app's files, as an editor sends it.
+	/// The absolute path of one of the app's files, as an editor sends it.
 	/// @param name The file. @return Its path.
 	[[nodiscard]] std::string pathOf(const std::string& name) const {
 		return std::filesystem::absolute(folder.path / "app" / name).lexically_normal().string();
 	}
 
-	/// @brief The text of the label with the id `hello`. @return It; "" if there is none.
+	/// The text of the label with the id `hello`. @return It; "" if there is none.
 	[[nodiscard]] std::string hello() const {
 		const auto* label = dynamic_cast<affresco::Label*>(window->root().findById("hello"));
 		return label != nullptr ? label->text() : std::string();
 	}
 };
 
-/// @brief An nREPL client over loopback TCP.
+/// An nREPL client over loopback TCP.
 struct Client {
-	/// @brief Connects. @param loop The app.
+	/// Connects. @param loop The app.
 	explicit Client(Loop& loop) : loop_(loop), connection_(tcp::Connection::open("127.0.0.1", loop.port)) {
 		REQUIRE(connection_ != nullptr);
 	}
 
-	/// @brief Sends a request. @param request Its entries; an `id` is added. @return The id.
+	/// Sends a request. @param request Its entries; an `id` is added. @return The id.
 	std::string send(Value::Dictionary request) {
 		const std::string id = std::to_string(++lastId_);
 		request.emplace("id", Value(id));
@@ -166,7 +166,7 @@ struct Client {
 		return id;
 	}
 
-	/// @brief Runs the main thread and reads what arrives, until a condition holds.
+	/// Runs the main thread and reads what arrives, until a condition holds.
 	/// @param done The condition. @param timeout The longest wait. @return Whether it holds.
 	bool until(const std::function<bool()>& done, std::chrono::milliseconds timeout = 10s) {
 		const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -178,13 +178,13 @@ struct Client {
 		return true;
 	}
 
-	/// @brief Waits for a request's answer to end (a `done` status). @param id The request. @return Its messages.
+	/// Waits for a request's answer to end (a `done` status). @param id The request. @return Its messages.
 	std::vector<Value> answer(const std::string& id) {
 		CHECK(until([&] { return ended(id); }));
 		return messagesOf(id);
 	}
 
-	/// @brief The messages received for a request. @param id The request. @return They.
+	/// The messages received for a request. @param id The request. @return They.
 	[[nodiscard]] std::vector<Value> messagesOf(const std::string& id) const {
 		std::vector<Value> out;
 		for(const Value& message : received_)
@@ -193,14 +193,14 @@ struct Client {
 		return out;
 	}
 
-	/// @brief Whether a request's answer ended. @param id The request. @return true if a `done` came.
+	/// Whether a request's answer ended. @param id The request. @return true if a `done` came.
 	[[nodiscard]] bool ended(const std::string& id) const { return hasStatus(messagesOf(id), "done"); }
 
-	/// @brief Whether the server closed the connection. @return true if it did.
+	/// Whether the server closed the connection. @return true if it did.
 	[[nodiscard]] bool closed() const noexcept { return closed_; }
 
 private:
-	/// @brief Reads what has arrived, without waiting long.
+	/// Reads what has arrived, without waiting long.
 	void read() {
 		if(closed_) return;
 		const tcp::Received got = connection_->receive(buffer_, 1ms);
@@ -214,7 +214,7 @@ private:
 	}
 
 public:
-	/// @brief Whether one of some messages has a status word. @param messages They. @param word It. @return true if so.
+	/// Whether one of some messages has a status word. @param messages They. @param word It. @return true if so.
 	static bool hasStatus(const std::vector<Value>& messages, std::string_view word) {
 		return std::ranges::any_of(messages, [&](const Value& message) {
 			const Value* status = message.find("status");
@@ -224,7 +224,7 @@ public:
 		});
 	}
 
-	/// @brief The first text of a key in some messages. @param messages They. @param key It. @return It, or "".
+	/// The first text of a key in some messages. @param messages They. @param key It. @return It, or "".
 	static std::string first(const std::vector<Value>& messages, std::string_view key) {
 		for(const Value& message : messages)
 			if(const Value* found = message.find(key); found != nullptr && found->isString()) return found->string();
@@ -240,17 +240,17 @@ private:
 	bool closed_ = false;                         ///< The server closed it.
 };
 
-/// @brief A text value. @param text It. @return The value.
+/// A text value. @param text It. @return The value.
 Value text(std::string text) { return Value(std::move(text)); }
 
-/// @brief An `eval` request. @param code The code. @param file The editor's file, or "". @return The request.
+/// An `eval` request. @param code The code. @param file The editor's file, or "". @return The request.
 Value::Dictionary evalOf(const std::string& code, const std::string& file = "") {
 	Value::Dictionary request{{"op", text("eval")}, {"code", text(code)}};
 	if(!file.empty()) request.emplace("file", text(file));
 	return request;
 }
 
-/// @brief A panel of the question that is a button with a name.
+/// A panel of the question that is a button with a name.
 /// @param panel Where to look. @param name The name. @return It, or nullptr.
 Panel* button(Panel* panel, const std::string& name) {
 	if(!panel) return nullptr;
@@ -260,7 +260,7 @@ Panel* button(Panel* panel, const std::string& name) {
 	return nullptr;
 }
 
-/// @brief Whether a label under a panel shows a text. @param panel Where to look. @param shown It. @return true if so.
+/// Whether a label under a panel shows a text. @param panel Where to look. @param shown It. @return true if so.
 bool showsLabel(Panel* panel, const std::string& shown) {
 	if(!panel) return false;
 	if(const auto* label = dynamic_cast<affresco::Label*>(panel); label != nullptr && label->text() == shown)
@@ -268,7 +268,7 @@ bool showsLabel(Panel* panel, const std::string& shown) {
 	return std::ranges::any_of(panel->children(), [&](const auto& child) { return showsLabel(child.get(), shown); });
 }
 
-/// @brief The text the question shows in its box. @param panel Where to look. @return It; "" if none.
+/// The text the question shows in its box. @param panel Where to look. @return It; "" if none.
 std::string shownText(Panel* panel) {
 	if(!panel) return "";
 	if(const auto* editor = dynamic_cast<affresco::TextEditor*>(panel)) return editor->text();
@@ -277,7 +277,7 @@ std::string shownText(Panel* panel) {
 	return "";
 }
 
-/// @brief Clicks one of the question's buttons with the person's own mouse, once the question has been shown long
+/// Clicks one of the question's buttons with the person's own mouse, once the question has been shown long
 /// enough for a press to count.
 /// @param loop The app. @param name The button's name.
 void press(Loop& loop, const std::string& name) {
@@ -294,7 +294,7 @@ void press(Loop& loop, const std::string& name) {
 	loop.window->render();
 }
 
-/// @brief Pairs a client: an `eval` that asks, and the person's yes. @param loop The app. @param client The client.
+/// Pairs a client: an `eval` that asks, and the person's yes. @param loop The app. @param client The client.
 void pair(Loop& loop, Client& client) {
 	const std::string id = client.send(evalOf("(+ 1 2)"));
 	REQUIRE(client.until([&] { return loop.window->confirmation() != nullptr; }));
@@ -303,7 +303,7 @@ void pair(Loop& loop, Client& client) {
 	REQUIRE(Client::first(answer, "value") == "3");
 }
 
-/// @brief The text of a commit object in the history folder. @param loop The app. @param id The commit. @return It.
+/// The text of a commit object in the history folder. @param loop The app. @param id The commit. @return It.
 std::string commitObject(const Loop& loop, const std::string& id) {
 	return affresco::test::readText(affresco::test::objectFile(loop.folder.path / "history", id));
 }

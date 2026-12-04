@@ -1,5 +1,5 @@
 /// @file
-/// @brief What apps kept meeting in the library: modifier keys on pointer events, the clipboard's text read by a
+/// What apps kept meeting in the library: modifier keys on pointer events, the clipboard's text read by a
 /// "paste" step, a warning for two includes that give the same name, and what only building a screen rejects
 /// (automation::buildHeadless(), which `affrescoui check` runs).
 
@@ -25,13 +25,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const char* text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -39,11 +39,11 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief The live state.
+	/// The live state.
 	/// @return It.
 	[[nodiscard]] json state() const { return json::parse(screen.stateJson()); }
 
-	/// @brief Clicks a point with modifier keys held, as a person does: the keys pressed first, released after.
+	/// Clicks a point with modifier keys held, as a person does: the keys pressed first, released after.
 	/// @param at The point.
 	/// @param mods The modifiers (GLFW bits).
 	void click(affresco::Vec2 at, int mods = 0) const {
@@ -56,7 +56,7 @@ struct Built {
 	}
 };
 
-/// @brief A panel that keeps the modifier keys of its click and its drag in the state.
+/// A panel that keeps the modifier keys of its click and its drag in the state.
 constexpr const char* modifiersScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "shift": null, "alt": null, "dragShift": null },

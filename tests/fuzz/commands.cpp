@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes channel::Session's command messages (getCommands, runCommand, undoRun, allowRun, denyRun,
+/// Fuzzes channel::Session's command messages (getCommands, runCommand, undoRun, allowRun, denyRun,
 /// revokeRun) with raw lines from three peers of the JSON template, over a command service that keeps every run
 /// waiting until the input says.
 ///
@@ -32,21 +32,21 @@ using affresco::json;
 
 namespace {
 
-/// @brief The largest `arguments` the peers may send, in bytes: small, so inputs reach it.
+/// The largest `arguments` the peers may send, in bytes: small, so inputs reach it.
 constexpr std::size_t maxArgumentBytes = 512;
-/// @brief How many lines of an input are delivered.
+/// How many lines of an input are delivered.
 constexpr int maxLines = 32;
-/// @brief What a run's steps read and said, which a limited reader must never be sent.
+/// What a run's steps read and said, which a limited reader must never be sent.
 constexpr const char* secret = "s3cret-value";
 
-/// @brief A Channel kept in memory that checks every message a session sends, and drops it.
+/// A Channel kept in memory that checks every message a session sends, and drops it.
 class CheckedChannel final : public affresco::Channel {
 public:
-	/// @brief Checks the channel of a reader whose reads are limited, too.
+	/// Checks the channel of a reader whose reads are limited, too.
 	/// @param limited Whether its reads are limited.
 	explicit CheckedChannel(bool limited = false) : limited_(limited) {}
 
-	/// @brief Checks a message from the session.
+	/// Checks a message from the session.
 	/// @param message The message.
 	void send(std::string_view message) override {
 		json parsed;
@@ -60,12 +60,12 @@ public:
 		if(limited_) checkLimited(parsed);
 	}
 
-	/// @brief Delivers a line as if the peer had sent it.
+	/// Delivers a line as if the peer had sent it.
 	/// @param line The line, without its line break.
 	void receive(const std::string& line) { onMessage(line); }
 
 private:
-	/// @brief Checks that a limited reader is sent nothing it may not read.
+	/// Checks that a limited reader is sent nothing it may not read.
 	/// @param message The message.
 	static void checkLimited(const json& message) {
 		for(const char* field : {"changed", "picture", "region"})
@@ -82,18 +82,18 @@ private:
 	bool limited_ = false; ///< Whether the peer's reads are limited.
 };
 
-/// @brief A command service that lists two commands, keeps every run waiting until answer(), and checks what the
+/// A command service that lists two commands, keeps every run waiting until answer(), and checks what the
 /// sessions pass on.
 class FuzzService final : public affresco::CommandService {
 public:
-	/// @brief Lists a command every reader may see and one the limited reader may not.
+	/// Lists a command every reader may see and one the limited reader may not.
 	/// @return The commands.
 	[[nodiscard]] json list(std::string_view /*author*/, std::string_view /*filter*/, bool /*all*/) const override {
 		return {
 		    {"type", "commands"},
 		    {"commands", json::array({{{"name", "shown"}, {"run", "ask"}}, {{"name", "hidden"}, {"run", "allow"}}})}};
 	}
-	/// @brief Keeps the run waiting, once its author and arguments are checked.
+	/// Keeps the run waiting, once its author and arguments are checked.
 	/// @param author The runner, checked by checkAuthor().
 	/// @param message The runCommand, as the session checked it.
 	/// @param answer Gives its answers.
@@ -107,7 +107,7 @@ public:
 		answer({{"type", "waiting"}, {"run", run}, {"reason", "fuzz"}, {"expires", 120}});
 		waiting_.emplace_back(run, std::move(answer));
 	}
-	/// @brief Answers every run that waits: "ran", with what changed, a picture and what its steps said; every other
+	/// Answers every run that waits: "ran", with what changed, a picture and what its steps said; every other
 	/// one fails while it runs, with a step's error.
 	void answer() {
 		for(auto& [run, give] : std::exchange(waiting_, {})) {
@@ -124,7 +124,7 @@ public:
 			      {"errors", json::array({std::string("read ") + secret})}});
 		}
 	}
-	/// @brief Undoes nothing.
+	/// Undoes nothing.
 	/// @param author The runner, checked by checkAuthor().
 	/// @param message The undo; its "run" is answered.
 	/// @return "undone".
@@ -132,7 +132,7 @@ public:
 		checkAuthor(author);
 		return {{"type", "undone"}, {"run", message.value("run", 0)}, {"changed", json::array()}, {"changes", 0}};
 	}
-	/// @brief Checks the decision comes from the reviewer, or from a session withdrawing its own runs.
+	/// Checks the decision comes from the reviewer, or from a session withdrawing its own runs.
 	/// @param reviewer Who decided.
 	/// @param message The decision.
 	/// @return "done".
@@ -143,14 +143,14 @@ public:
 			affresco::fuzz::broken("only a peer that may review decides on runs");
 		return {{"type", "done"}};
 	}
-	/// @brief No runs.
+	/// No runs.
 	/// @return Empty lists.
 	[[nodiscard]] json pending(std::string_view /*reader*/) const override {
 		return {{"runs", json::array()}, {"runGrants", json::array()}};
 	}
 
 private:
-	/// @brief Checks a runner's name: its channel's, then at most a '/' and the 64 bytes a peer may give itself,
+	/// Checks a runner's name: its channel's, then at most a '/' and the 64 bytes a peer may give itself,
 	/// none of them a control character.
 	/// @param author The runner.
 	static void checkAuthor(std::string_view author) {
@@ -163,7 +163,7 @@ private:
 	std::vector<std::pair<int, Answer>> waiting_; ///< The runs that wait, and how to answer them.
 };
 
-/// @brief Limits small enough for an input to reach them, and that never refill while it runs.
+/// Limits small enough for an input to reach them, and that never refill while it runs.
 /// @return The limits.
 affresco::channel::PeerLimits fuzzLimits() {
 	affresco::channel::PeerLimits limits;
@@ -176,7 +176,7 @@ affresco::channel::PeerLimits fuzzLimits() {
 	return limits;
 }
 
-/// @brief The JSON template, whose guest reads only /actions/shown.
+/// The JSON template, whose guest reads only /actions/shown.
 /// @return The document.
 json fuzzScreen() {
 	json document = affresco::fuzz::jsonTemplate();
@@ -185,25 +185,25 @@ json fuzzScreen() {
 	return document;
 }
 
-/// @brief The screen under version control, its three peers and the service. Members are destroyed in reverse
+/// The screen under version control, its three peers and the service. Members are destroyed in reverse
 /// order, so the sessions go before the channels, the service and the repository they use.
 struct Peers {
 	affresco::format::Rules rules;                           ///< The screen format.
 	affresco::vcs::Repository versions{rules, fuzzScreen()}; ///< The screen.
 	FuzzService service;                                     ///< The commands.
-	/// @brief What the agent is sent.
+	/// What the agent is sent.
 	CheckedChannel agentChannel, studioChannel, guestChannel{true}; ///< What the guest is sent.
 	/// @var studioChannel
-	/// @brief What the studio is sent.
+	/// What the studio is sent.
 
 	affresco::channel::Session agent{agentChannel, versions, "agent", {}, nullptr, fuzzLimits()};    ///< Runs.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, nullptr, fuzzLimits()}; ///< Reviews.
 	affresco::channel::Session guest{guestChannel, versions, "guest", {}, nullptr, fuzzLimits()};    ///< Reads little.
 
-	/// @brief Gives the sessions the service.
+	/// Gives the sessions the service.
 	Peers() { offer(true); }
 
-	/// @brief Gives the sessions the service, or takes it away.
+	/// Gives the sessions the service, or takes it away.
 	/// @param on Whether to give it.
 	void offer(bool on) {
 		for(affresco::channel::Session* session : std::array{&agent, &studio, &guest})
@@ -213,14 +213,14 @@ struct Peers {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: feeds the input to the three peers, one line at a time.
+/// libFuzzer's entry point: feeds the input to the three peers, one line at a time.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

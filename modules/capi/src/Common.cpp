@@ -1,5 +1,5 @@
 /// @file
-/// @brief What every function of the C API shares (errors, checks, memory, the headless task queue), and the functions
+/// What every function of the C API shares (errors, checks, memory, the headless task queue), and the functions
 /// that take no screen.
 
 #include "Handle.hpp"
@@ -12,7 +12,7 @@ namespace affresco::capi {
 
 namespace {
 
-/// @brief Why the last call on this thread failed: afr_last_error(). One per thread, as errno is.
+/// Why the last call on this thread failed: afr_last_error(). One per thread, as errno is.
 thread_local std::string lastError; // NOLINT: per-thread by design, like errno
 
 } // namespace
@@ -96,7 +96,7 @@ void TaskQueue::run() {
 	// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions): a scope guard, never copied or moved
 	struct Running {
 		bool& flag; ///< runningNow_.
-		/// @brief Clears it, on return or on a throw.
+		/// Clears it, on return or on a throw.
 		~Running() { flag = false; }
 	} const running{runningNow_};
 	runningNow_ = true;

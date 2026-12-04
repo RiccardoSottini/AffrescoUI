@@ -1,5 +1,5 @@
 /// @file
-/// @brief Lowering operator trees into typed Nodes, once per expression: what evaluating the JSON form does, decided
+/// Lowering operator trees into typed Nodes, once per expression: what evaluating the JSON form does, decided
 /// ahead of time (which function, which keys, which parts are constant).
 
 #include "ExpressionMachine.hpp"
@@ -10,7 +10,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief A node that gives a value.
+/// A node that gives a value.
 /// @param value The value.
 /// @return The node.
 Node literal(Value value) {
@@ -19,7 +19,7 @@ Node literal(Value value) {
 	return node;
 }
 
-/// @brief A node for an invalid operator, which fails if it is ever evaluated.
+/// A node for an invalid operator, which fails if it is ever evaluated.
 /// @param label The operator, e.g. "$if".
 /// @param problem What is wrong.
 /// @return The node.
@@ -31,14 +31,14 @@ Node failing(std::string_view label, std::string_view problem) {
 	return node;
 }
 
-/// @brief Tells whether every child is a literal, so that the node can be one too.
+/// Tells whether every child is a literal, so that the node can be one too.
 /// @param node The node.
 /// @return true if it is constant.
 bool constant(const Node& node) {
 	return std::ranges::all_of(node.children, [](const Node& child) { return child.kind == Node::Kind::Literal; });
 }
 
-/// @brief A list whose items are evaluated one by one.
+/// A list whose items are evaluated one by one.
 /// @param items The JSON array.
 /// @return The node.
 Node lowerList(const json& items) {
@@ -53,7 +53,7 @@ Node lowerList(const json& items) {
 	return literal(Value::fromList(std::move(values)));
 }
 
-/// @brief An object whose fields are evaluated one by one.
+/// An object whose fields are evaluated one by one.
 /// @param fields The JSON (iterated as evaluating it did: an array's keys are "0", "1", ...).
 /// @param label "$object", or empty for an object written as it is.
 /// @return The node.
@@ -73,7 +73,7 @@ Node lowerObject(const json& fields, std::string_view label) {
 	return literal(Value::fromObject(std::move(values)));
 }
 
-/// @brief A path: `{"$get": [root, key, ...]}`, where a string root is a variable and a string key a name.
+/// A path: `{"$get": [root, key, ...]}`, where a string root is a variable and a string key a name.
 /// @param raw The arguments.
 /// @return The node.
 Node lowerGet(const json& raw) {
@@ -112,7 +112,7 @@ Node lowerGet(const json& raw) {
 	return node;
 }
 
-/// @brief A function, or an operator no function has (which fails once its arguments are evaluated).
+/// A function, or an operator no function has (which fails once its arguments are evaluated).
 /// @param name The operator, e.g. "$clamp".
 /// @param raw Its arguments.
 /// @return The node.
@@ -135,7 +135,7 @@ Node lowerCall(const std::string& name, const json& raw) {
 	return node;
 }
 
-/// @brief One `$` operator.
+/// One `$` operator.
 /// @param name The operator.
 /// @param raw Its arguments.
 /// @return The node.

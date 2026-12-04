@@ -1,5 +1,5 @@
 /// @file
-/// @brief channel::Session's command messages: getCommands, runCommand, undoRun, allowRun, denyRun and revokeRun, the
+/// channel::Session's command messages: getCommands, runCommand, undoRun, allowRun, denyRun and revokeRun, the
 /// app's commands as tools for peers (CommandService).
 ///
 /// The session reads and checks every field, holds runs to their rate and their arguments to their size, refuses the
@@ -20,21 +20,21 @@ namespace affresco::channel {
 
 namespace {
 
-/// @brief The command messages.
+/// The command messages.
 constexpr std::array<std::string_view, 6> commandMessages{"getCommands", "runCommand", "undoRun",
                                                           "allowRun",    "denyRun",    "revokeRun"};
 
-/// @brief The longest `filter` of a getCommands, in bytes: it is compared with every command's words.
+/// The longest `filter` of a getCommands, in bytes: it is compared with every command's words.
 constexpr std::size_t maxFilterBytes = 256;
-/// @brief The longest text of a `reason`, a `rule` or a `for`, in bytes.
+/// The longest text of a `reason`, a `rule` or a `for`, in bytes.
 constexpr std::size_t maxTextBytes = 1024;
 
-/// @brief The fields of a "ran" answer that show what a run did to the state or the screen, or its errors (which can
+/// The fields of a "ran" answer that show what a run did to the state or the screen, or its errors (which can
 /// quote values): never for a limited reader.
 constexpr std::array<std::string_view, 7> shownFields{"changed", "region", "picture", "width",
                                                       "height",  "scale",  "errors"};
 
-/// @brief Writes a count with a comma between thousands, as people read it.
+/// Writes a count with a comma between thousands, as people read it.
 /// @param count The count.
 /// @return E.g. "65,536".
 std::string withCommas(std::size_t count) {
@@ -43,7 +43,7 @@ std::string withCommas(std::size_t count) {
 	return digits;
 }
 
-/// @brief Reads an optional text field.
+/// Reads an optional text field.
 /// @param message The message.
 /// @param field The field.
 /// @param place The place an error names, e.g. "getCommands.filter".
@@ -59,7 +59,7 @@ std::string optionalText(const json& message, const char* field, const std::stri
 	return text;
 }
 
-/// @brief Reads an optional true-or-false field.
+/// Reads an optional true-or-false field.
 /// @param message The message.
 /// @param field The field.
 /// @param place The place an error names.
@@ -72,7 +72,7 @@ bool optionalFlag(const json& message, const char* field, const std::string& pla
 	return it->get<bool>();
 }
 
-/// @brief Reads the `run` a message names.
+/// Reads the `run` a message names.
 /// @param message The message.
 /// @param type Its type, for the place an error names.
 /// @return The run's number.
@@ -85,7 +85,7 @@ int runOf(const json& message, const std::string& type) {
 	return run.get<int>();
 }
 
-/// @brief Reads a runCommand's arguments.
+/// Reads a runCommand's arguments.
 /// @param message The message.
 /// @param limits What the peer may send.
 /// @return Its arguments: an object, empty when they are absent or null.
@@ -101,7 +101,7 @@ json checkedArguments(const json& message, const PeerLimits& limits) {
 	return arguments;
 }
 
-/// @brief Reads a runCommand's scale.
+/// Reads a runCommand's scale.
 /// @param message The message.
 /// @return Its scale; 1 when it is absent or null.
 /// @throws DocumentError If it isn't a whole number from 1 to ScreenImages::maxScale.
@@ -114,7 +114,7 @@ int checkedScale(const json& message) {
 	return given.get<int>();
 }
 
-/// @brief Checks a runCommand and gives it as the service reads it: only the fields it knows.
+/// Checks a runCommand and gives it as the service reads it: only the fields it knows.
 /// @param message The message.
 /// @param limits What the peer may send.
 /// @param limited Whether the peer's reads are limited: it never gets a picture, nor what changed.
@@ -136,7 +136,7 @@ json checkedRun(const json& message, const PeerLimits& limits, bool limited) {
 	return {{"command", command}, {"arguments", std::move(arguments)}, {"evidence", evidence}, {"scale", scale}};
 }
 
-/// @brief Checks a reviewer's decision and gives it as the service reads it: only the fields it knows.
+/// Checks a reviewer's decision and gives it as the service reads it: only the fields it knows.
 /// @param message The message: allowRun, denyRun or revokeRun.
 /// @param type Its type.
 /// @return The decision.
@@ -157,12 +157,12 @@ json checkedDecision(const json& message, const std::string& type) {
 	return decision;
 }
 
-/// @brief Tells whether a message is a reviewer's decision on runs.
+/// Tells whether a message is a reviewer's decision on runs.
 /// @param type Its type.
 /// @return Whether it is allowRun, denyRun or revokeRun.
 bool isDecision(std::string_view type) { return type == "allowRun" || type == "denyRun" || type == "revokeRun"; }
 
-/// @brief Tells whether a reader's view shows a command: its entry in the document's actions.
+/// Tells whether a reader's view shows a command: its entry in the document's actions.
 /// @param view The document as the reader may read it.
 /// @param name The command's name.
 /// @return Whether `/actions/<name>` is in it.
@@ -172,7 +172,7 @@ bool shows(const json& view, const json& name) {
 	return actions != view.end() && actions->is_object() && actions->contains(name.get_ref<const std::string&>());
 }
 
-/// @brief Keeps in a "commands" answer only those its reader's view shows.
+/// Keeps in a "commands" answer only those its reader's view shows.
 /// @param answer The answer, changed in place.
 /// @param view The document as the reader may read it.
 void limitCommands(json& answer, const json& view) {
@@ -184,7 +184,7 @@ void limitCommands(json& answer, const json& view) {
 	*commands = std::move(shown);
 }
 
-/// @brief Whether an answer can quote what data rules hide: "commands", a "rejected" run that failed, "ran" and
+/// Whether an answer can quote what data rules hide: "commands", a "rejected" run that failed, "ran" and
 /// "undone".
 /// @param type The answer's type.
 /// @param failed Whether it rejects a run that failed while it ran.
@@ -193,7 +193,7 @@ bool limitsWithView(const std::string& type, bool failed) {
 	return type == "commands" || failed || type == "ran" || type == "undone";
 }
 
-/// @brief Limits an answer to what its reader may read. The reader's view is read only for the answers it limits
+/// Limits an answer to what its reader may read. The reader's view is read only for the answers it limits
 /// (limitsWithView()).
 /// @param answer The answer, changed in place.
 /// @param versions The document's version control.
@@ -216,7 +216,7 @@ void limitFor(json& answer, const VersionControl& versions, const std::string& r
 	else if(answer.contains("changed")) answer.erase("changes"); // the patch says it, and more
 }
 
-/// @brief The run an answer names.
+/// The run an answer names.
 /// @param answer The answer.
 /// @return Its `run`, or 0.
 int runIn(const json& answer) {

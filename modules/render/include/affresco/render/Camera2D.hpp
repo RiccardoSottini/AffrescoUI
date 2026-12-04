@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Camera2D: the view of an infinite canvas, a world point and a zoom. A pure value type: world to screen and
+/// Camera2D: the view of an infinite canvas, a world point and a zoom. A pure value type: world to screen and
 /// back, zoom at a point, fit a rectangle, the visible rectangle.
 
 #include "affresco/render/Geometry.hpp"
@@ -10,7 +10,7 @@
 
 namespace affresco {
 
-/// @brief The camera of an infinite canvas: the world point at the view's top-left corner and the zoom (screen units
+/// The camera of an infinite canvas: the world point at the view's top-left corner and the zoom (screen units
 /// per world unit). Screen points are relative to the view's top-left corner.
 struct Camera2D {
 	static constexpr float minimumZoom = 0.01f;  ///< The smallest zoom: 100 world units a screen unit.
@@ -20,7 +20,7 @@ struct Camera2D {
 	float y = 0.0f;    ///< The world y at the view's top edge.
 	float zoom = 1.0f; ///< Screen units per world unit, within [minimumZoom, maximumZoom].
 
-	/// @brief A zoom brought within the range; not a number becomes 1.
+	/// A zoom brought within the range; not a number becomes 1.
 	/// @param zoom The zoom asked for.
 	/// @return The zoom used.
 	[[nodiscard]] static constexpr float clampZoom(float zoom) noexcept {
@@ -28,26 +28,26 @@ struct Camera2D {
 		return std::clamp(zoom, minimumZoom, maximumZoom);
 	}
 
-	/// @brief Maps a world point to the screen.
+	/// Maps a world point to the screen.
 	/// @param world The point in world units.
 	/// @return The point in screen units, from the view's top-left.
 	[[nodiscard]] constexpr Vec2 toScreen(Vec2 world) const noexcept {
 		return {(world.x - x) * zoom, (world.y - y) * zoom};
 	}
-	/// @brief Maps a screen point to the world.
+	/// Maps a screen point to the world.
 	/// @param screen The point in screen units, from the view's top-left.
 	/// @return The point in world units.
 	[[nodiscard]] constexpr Vec2 toWorld(Vec2 screen) const noexcept {
 		return {screen.x / zoom + x, screen.y / zoom + y};
 	}
-	/// @brief Maps a world rectangle to the screen.
+	/// Maps a world rectangle to the screen.
 	/// @param world The rectangle in world units.
 	/// @return The rectangle in screen units, from the view's top-left.
 	[[nodiscard]] constexpr Rect toScreen(Rect world) const noexcept {
 		const Vec2 from = toScreen(Vec2{world.left, world.top}), to = toScreen(Vec2{world.right, world.bottom});
 		return {from.x, from.y, to.x, to.y};
 	}
-	/// @brief Maps a screen rectangle to the world.
+	/// Maps a screen rectangle to the world.
 	/// @param screen The rectangle in screen units, from the view's top-left.
 	/// @return The rectangle in world units.
 	[[nodiscard]] constexpr Rect toWorld(Rect screen) const noexcept {
@@ -55,14 +55,14 @@ struct Camera2D {
 		return {from.x, from.y, to.x, to.y};
 	}
 
-	/// @brief The world rectangle a view of a size shows.
+	/// The world rectangle a view of a size shows.
 	/// @param viewSize The view's width and height in screen units.
 	/// @return The visible rectangle, in world units.
 	[[nodiscard]] constexpr Rect visible(Vec2 viewSize) const noexcept {
 		return toWorld(Rect{0.0f, 0.0f, viewSize.x, viewSize.y});
 	}
 
-	/// @brief The camera zoomed so that the world point under a screen point stays under it.
+	/// The camera zoomed so that the world point under a screen point stays under it.
 	/// @param screenPoint The fixed point, in screen units from the view's top-left (e.g. the pointer).
 	/// @param newZoom The zoom asked for; clamped.
 	/// @return The new camera.
@@ -72,7 +72,7 @@ struct Camera2D {
 		return {world.x - screenPoint.x / zoomed, world.y - screenPoint.y / zoomed, zoomed};
 	}
 
-	/// @brief The camera moved so that the world follows the pointer by a screen distance (a drag to the right shows
+	/// The camera moved so that the world follows the pointer by a screen distance (a drag to the right shows
 	/// what is to the left).
 	/// @param screenDelta The distance in screen units.
 	/// @return The new camera.
@@ -80,7 +80,7 @@ struct Camera2D {
 		return {x - screenDelta.x / zoom, y - screenDelta.y / zoom, zoom};
 	}
 
-	/// @brief The camera that shows a world rectangle whole and centred in a view, with a margin around it.
+	/// The camera that shows a world rectangle whole and centred in a view, with a margin around it.
 	/// @param world The rectangle to show; an empty one is centred at zoom 1.
 	/// @param viewSize The view's width and height in screen units.
 	/// @param margin Screen units left free on each side (shrunk when the view is too small for it).
@@ -95,7 +95,7 @@ struct Camera2D {
 		return {centreX - viewSize.x / 2.0f / zoom, centreY - viewSize.y / 2.0f / zoom, zoom};
 	}
 
-	/// @brief Equal when every member is equal.
+	/// Equal when every member is equal.
 	constexpr bool operator==(const Camera2D&) const noexcept = default;
 };
 

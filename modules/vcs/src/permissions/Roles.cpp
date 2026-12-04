@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Roles: the role each author plays for this run.
+/// vcs::Roles: the role each author plays for this run.
 
 #include "affresco/vcs/Roles.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief Tells whether a role name is well formed: 1 to maxNameBytes lowercase letters, digits and '-', starting
+/// Tells whether a role name is well formed: 1 to maxNameBytes lowercase letters, digits and '-', starting
 /// with a letter.
 /// @param role The name.
 /// @return true if it is.

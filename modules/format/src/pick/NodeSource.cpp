@@ -1,5 +1,5 @@
 /// @file
-/// @brief Where a node is written: sourceOf() (Runtime::source()), and the `source` of a pick record. For a program,
+/// Where a node is written: sourceOf() (Runtime::source()), and the `source` of a pick record. For a program,
 /// the definition that built the node (lisp::nodeOrigins(), a second build run only when asked); for a JSON document,
 /// the node itself and the file that holds it (Runtime::setFileOf()). It reads the versioned document, never a file.
 
@@ -21,7 +21,7 @@ constexpr std::size_t maxAt = 512;           ///< The longest `at`, in bytes: an
 constexpr std::size_t maxSourceText = 16384; ///< A source's text is cut to this many bytes.
 constexpr std::string_view programPrefix = "/program/"; ///< How a definition's address starts.
 
-/// @brief A key as a token of a JSON Pointer (RFC 6901): '~' becomes "~0" and '/' "~1".
+/// A key as a token of a JSON Pointer (RFC 6901): '~' becomes "~0" and '/' "~1".
 /// @param key The key.
 /// @return The token.
 std::string pointerToken(std::string_view key) {
@@ -35,7 +35,7 @@ std::string pointerToken(std::string_view key) {
 	return token;
 }
 
-/// @brief A definition's address.
+/// A definition's address.
 /// @param file The program's file, the key under `/program`.
 /// @param definition The entry's name.
 /// @return `/program/<file>/<definition>`, escaped as a JSON Pointer.
@@ -43,7 +43,7 @@ std::string addressOf(std::string_view file, std::string_view definition) {
 	return std::string(programPrefix) + pointerToken(file) + "/" + pointerToken(definition);
 }
 
-/// @brief A text cut to a size at a character boundary.
+/// A text cut to a size at a character boundary.
 /// @param text The text.
 /// @param most The most bytes.
 /// @param cut Set to true when it was cut.
@@ -53,19 +53,19 @@ std::string cutText(std::string text, std::size_t most, bool& cut) {
 	return cutToCharacter(std::move(text), most);
 }
 
-/// @brief Where a definition's form starts in its text, and its head.
+/// Where a definition's form starts in its text, and its head.
 struct Head {
 	std::string kind;         ///< The form's first word: `defview`, `defn`...; empty if the text holds no form.
 	std::uint32_t line = 1;   ///< The line of its '(', from 1.
 	std::uint32_t column = 1; ///< Its column, in characters, from 1.
 };
 
-/// @brief Whether a character ends a form's first word: a space, a tab, a line break or a parenthesis.
+/// Whether a character ends a form's first word: a space, a tab, a line break or a parenthesis.
 /// @param c The character.
 /// @return Whether it does.
 bool endsWord(char c) { return c == ' ' || c == '\n' || c == '\t' || c == '(' || c == ')'; }
 
-/// @brief Reads where a definition's first form starts, past spaces and `;` comments, and its first word. Nothing is
+/// Reads where a definition's first form starts, past spaces and `;` comments, and its first word. Nothing is
 /// run: it reads characters only.
 /// @param text The definition's text.
 /// @return The head.
@@ -89,7 +89,7 @@ Head headOf(std::string_view text) {
 	return head;
 }
 
-/// @brief A definition's text in the versioned document.
+/// A definition's text in the versioned document.
 /// @param engine The runtime.
 /// @param file The program's file.
 /// @param definition The entry's name.
@@ -104,7 +104,7 @@ const std::string* definitionText(const Engine& engine, const std::string& file,
 	return text != entries->end() && text->is_string() ? &text->get_ref<const std::string&>() : nullptr;
 }
 
-/// @brief The source of a definition's address.
+/// The source of a definition's address.
 /// @param engine The runtime.
 /// @param at `/program/<file>/<name>`.
 /// @return The source, without node and pointer: an address names a definition, not a node.
@@ -139,7 +139,7 @@ json definitionSource(const Engine& engine, std::string_view at) {
 	return source;
 }
 
-/// @brief Where a program built a node, by its id (lisp::nodeOrigins(): kept for a few sections, built when asked).
+/// Where a program built a node, by its id (lisp::nodeOrigins(): kept for a few sections, built when asked).
 /// @param engine The runtime.
 /// @param id The node's id.
 /// @return Its origin, or std::nullopt for a document without a program, or a node the program didn't build.
@@ -154,7 +154,7 @@ std::optional<lisp::NodeOrigin> originOf(const Engine& engine, std::string_view 
 	return found->second;
 }
 
-/// @brief The `source` of a node a program built.
+/// The `source` of a node a program built.
 /// @param origin Where it built it.
 /// @return `{"address", "kind", "file", "line", "column", "shared"}`.
 json sourceOfOrigin(const lisp::NodeOrigin& origin) {
@@ -166,7 +166,7 @@ json sourceOfOrigin(const lisp::NodeOrigin& origin) {
 	        {"shared", origin.file.starts_with("../")}};
 }
 
-/// @brief The node a JSON Pointer names in the document.
+/// The node a JSON Pointer names in the document.
 /// @param document The document.
 /// @param at The pointer.
 /// @return The node, or nullptr if the pointer is malformed, leads nowhere, or not to an object.
@@ -181,7 +181,7 @@ const json* nodeAt(const json& document, const std::string& at) {
 	}
 }
 
-/// @brief Where an `at` that isn't a definition's address is written, and the node a revision names there.
+/// Where an `at` that isn't a definition's address is written, and the node a revision names there.
 struct Located {
 	std::string node{};    ///< "#id" if the node has one, else @p at as given.
 	std::string pointer{}; ///< Its JSON Pointer.
@@ -189,7 +189,7 @@ struct Located {
 	std::string id{};      ///< Its id, or empty.
 };
 
-/// @brief Finds the node an `at` names: "#id" or a JSON Pointer.
+/// Finds the node an `at` names: "#id" or a JSON Pointer.
 /// @param document The document as built.
 /// @param at The `at`, at most maxAt bytes.
 /// @return Where it is.

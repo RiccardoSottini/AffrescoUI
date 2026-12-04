@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's own functions on numbers and truth: `+ - * / mod rem inc dec min max abs < > <= >= = not=
+/// The language's own functions on numbers and truth: `+ - * / mod rem inc dec min max abs < > <= >= = not=
 /// not`, `compare`, `==`, `quot`, `int`, `double`, the bit operations, and the tests (`even?`, `pos?`, `integer?`...).
 
 #include "machine/Machine.hpp"
@@ -21,7 +21,7 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// @brief Checks an argument is a number.
+/// Checks an argument is a number.
 /// @param value The argument.
 /// @param function The function, for the error.
 void needNumber(const Value& value, std::string_view function) {
@@ -30,7 +30,7 @@ void needNumber(const Value& value, std::string_view function) {
 		              std::string(describeKind(value)));
 }
 
-/// @brief Checks how many arguments a function has.
+/// Checks how many arguments a function has.
 /// @param arguments Its arguments.
 /// @param least The least.
 /// @param function The function, for the error.
@@ -39,15 +39,15 @@ void needAtLeast(Arguments arguments, std::size_t least, std::string_view functi
 		throw Problem("\"" + std::string(function) + "\" takes at least " + std::to_string(least) + " arguments");
 }
 
-/// @brief An arithmetic operator.
+/// An arithmetic operator.
 enum class Arithmetic : std::uint8_t { Add, Subtract, Multiply };
 
-/// @brief The highest integer.
+/// The highest integer.
 constexpr std::int64_t highestInteger = std::numeric_limits<std::int64_t>::max();
-/// @brief The lowest integer.
+/// The lowest integer.
 constexpr std::int64_t lowestInteger = std::numeric_limits<std::int64_t>::min();
 
-/// @brief Tells whether a product of two integers fits one.
+/// Tells whether a product of two integers fits one.
 /// @param a One.
 /// @param b The other.
 /// @return true if it does.
@@ -57,7 +57,7 @@ constexpr bool productFits(std::int64_t a, std::int64_t b) noexcept {
 	return b > 0 ? a >= lowestInteger / b : a >= highestInteger / b;
 }
 
-/// @brief Tells whether an operator's result on two integers fits one.
+/// Tells whether an operator's result on two integers fits one.
 /// @param op The operator.
 /// @param a One.
 /// @param b The other.
@@ -68,7 +68,7 @@ constexpr bool fits(Arithmetic op, std::int64_t a, std::int64_t b) noexcept {
 	return productFits(a, b);
 }
 
-/// @brief Applies an operator: integers stay integers while they fit, and go on as doubles past that.
+/// Applies an operator: integers stay integers while they fit, and go on as doubles past that.
 /// @param op The operator.
 /// @param first One number.
 /// @param second The other.
@@ -85,7 +85,7 @@ Value arithmetic(Arithmetic op, const Value& first, const Value& second) noexcep
 	return Value::real(op == Arithmetic::Add ? a + b : op == Arithmetic::Subtract ? a - b : a * b);
 }
 
-/// @brief `+`, `*`: folds its arguments from a starting number.
+/// `+`, `*`: folds its arguments from a starting number.
 /// @param arguments The arguments.
 /// @param op The operator.
 /// @param start The starting number.
@@ -100,13 +100,13 @@ Value fold(Arguments arguments, Arithmetic op, std::int64_t start, std::string_v
 	return result;
 }
 
-/// @brief `+`. @param arguments The numbers. @return Their sum.
+/// `+`. @param arguments The numbers. @return Their sum.
 Value add(Machine& /*machine*/, Arguments arguments) { return fold(arguments, Arithmetic::Add, 0, "+"); }
 
-/// @brief `*`. @param arguments The numbers. @return Their product.
+/// `*`. @param arguments The numbers. @return Their product.
 Value multiply(Machine& /*machine*/, Arguments arguments) { return fold(arguments, Arithmetic::Multiply, 1, "*"); }
 
-/// @brief `-`. @param arguments One number to negate, or a number and those to take from it. @return The result.
+/// `-`. @param arguments One number to negate, or a number and those to take from it. @return The result.
 Value subtract(Machine& /*machine*/, Arguments arguments) {
 	needAtLeast(arguments, 1, "-");
 	needNumber(arguments[0], "-");
@@ -119,7 +119,7 @@ Value subtract(Machine& /*machine*/, Arguments arguments) {
 	return result;
 }
 
-/// @brief `/` on two numbers: exact integers stay integers.
+/// `/` on two numbers: exact integers stay integers.
 /// @param first The dividend.
 /// @param second The divisor.
 /// @return The quotient.
@@ -133,7 +133,7 @@ Value divided(const Value& first, const Value& second) {
 	return Value::real(first.asDouble() / second.asDouble());
 }
 
-/// @brief `/`. @param arguments A number and those to divide it by, or one to invert. @return The result.
+/// `/`. @param arguments A number and those to divide it by, or one to invert. @return The result.
 Value divide(Machine& /*machine*/, Arguments arguments) {
 	needAtLeast(arguments, 1, "/");
 	needNumber(arguments[0], "/");
@@ -146,7 +146,7 @@ Value divide(Machine& /*machine*/, Arguments arguments) {
 	return result;
 }
 
-/// @brief What `mod` and `rem` share.
+/// What `mod` and `rem` share.
 /// @param arguments The dividend and the divisor.
 /// @param floored The result has the divisor's sign (`mod`), else the dividend's (`rem`).
 /// @param name The function, for an error.
@@ -167,27 +167,27 @@ Value remainderOf(Arguments arguments, bool floored, std::string_view name) {
 	return Value::real(floored && r != 0 && (r < 0) != (b < 0) ? r + b : r);
 }
 
-/// @brief `mod`. @param arguments The numbers. @return The remainder, with the divisor's sign.
+/// `mod`. @param arguments The numbers. @return The remainder, with the divisor's sign.
 Value modulo(Machine& /*machine*/, Arguments arguments) { return remainderOf(arguments, true, "mod"); }
 
-/// @brief `rem`. @param arguments The numbers. @return The remainder, with the dividend's sign.
+/// `rem`. @param arguments The numbers. @return The remainder, with the dividend's sign.
 Value remainder(Machine& /*machine*/, Arguments arguments) { return remainderOf(arguments, false, "rem"); }
 
-/// @brief `inc`. @param arguments A number. @return It plus one.
+/// `inc`. @param arguments A number. @return It plus one.
 Value increment(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"inc\" takes one number");
 	needNumber(arguments[0], "inc");
 	return arithmetic(Arithmetic::Add, arguments[0], Value::integer(1));
 }
 
-/// @brief `dec`. @param arguments A number. @return It minus one.
+/// `dec`. @param arguments A number. @return It minus one.
 Value decrement(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"dec\" takes one number");
 	needNumber(arguments[0], "dec");
 	return arithmetic(Arithmetic::Subtract, arguments[0], Value::integer(1));
 }
 
-/// @brief Whether one number is below another, exactly for integers.
+/// Whether one number is below another, exactly for integers.
 /// @param first One.
 /// @param second The other.
 /// @return true if it is.
@@ -198,7 +198,7 @@ bool below(const Value& first, const Value& second) noexcept {
 	return first.asDouble() < second.asDouble();
 }
 
-/// @brief The order of two numbers for `compare`: by value, NaN after every other number, as sorting needs.
+/// The order of two numbers for `compare`: by value, NaN after every other number, as sorting needs.
 /// @param left One.
 /// @param right The other.
 /// @return -1, 0 or 1.
@@ -227,14 +227,14 @@ int compareValues(Machine& machine, const Value& first, const Value& second, std
 
 namespace {
 
-/// @brief `compare`. @param machine The machine. @param arguments Two values. @return -1, 0 or 1: whether the first
+/// `compare`. @param machine The machine. @param arguments Two values. @return -1, 0 or 1: whether the first
 /// comes before the second, with it, or after it (compareValues()).
 Value compared(Machine& machine, Arguments arguments) {
 	if(arguments.size() != 2) throw Problem("\"compare\" takes two values");
 	return Value::integer(compareValues(machine, arguments[0], arguments[1], "compare"));
 }
 
-/// @brief What `<`, `>`, `<=` and `>=` share: holds for each pair side by side.
+/// What `<`, `>`, `<=` and `>=` share: holds for each pair side by side.
 /// @param arguments The numbers.
 /// @param swap Compare the other way round.
 /// @param negate Take the opposite.
@@ -251,19 +251,19 @@ Value ordered(Arguments arguments, bool swap, bool negate, std::string_view name
 	return Value::boolean(true);
 }
 
-/// @brief `<`. @param arguments The numbers. @return Whether they rise.
+/// `<`. @param arguments The numbers. @return Whether they rise.
 Value less(Machine& /*machine*/, Arguments arguments) { return ordered(arguments, false, false, "<"); }
 
-/// @brief `>`. @param arguments The numbers. @return Whether they fall.
+/// `>`. @param arguments The numbers. @return Whether they fall.
 Value greater(Machine& /*machine*/, Arguments arguments) { return ordered(arguments, true, false, ">"); }
 
-/// @brief `<=`. @param arguments The numbers. @return Whether they never fall.
+/// `<=`. @param arguments The numbers. @return Whether they never fall.
 Value lessOrEqual(Machine& /*machine*/, Arguments arguments) { return ordered(arguments, true, true, "<="); }
 
-/// @brief `>=`. @param arguments The numbers. @return Whether they never rise.
+/// `>=`. @param arguments The numbers. @return Whether they never rise.
 Value greaterOrEqual(Machine& /*machine*/, Arguments arguments) { return ordered(arguments, false, true, ">="); }
 
-/// @brief `min`. @param arguments The numbers. @return The lowest.
+/// `min`. @param arguments The numbers. @return The lowest.
 Value lowest(Machine& /*machine*/, Arguments arguments) {
 	needAtLeast(arguments, 1, "min");
 	Value result = arguments[0];
@@ -274,7 +274,7 @@ Value lowest(Machine& /*machine*/, Arguments arguments) {
 	return result;
 }
 
-/// @brief `max`. @param arguments The numbers. @return The highest.
+/// `max`. @param arguments The numbers. @return The highest.
 Value highest(Machine& /*machine*/, Arguments arguments) {
 	needAtLeast(arguments, 1, "max");
 	Value result = arguments[0];
@@ -285,7 +285,7 @@ Value highest(Machine& /*machine*/, Arguments arguments) {
 	return result;
 }
 
-/// @brief `abs`. @param arguments A number. @return Its size.
+/// `abs`. @param arguments A number. @return Its size.
 Value absolute(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"abs\" takes one number");
 	needNumber(arguments[0], "abs");
@@ -293,7 +293,7 @@ Value absolute(Machine& /*machine*/, Arguments arguments) {
 	                                              : arguments[0];
 }
 
-/// @brief `=`. @param machine The machine. @param arguments The values. @return Whether they are all equal.
+/// `=`. @param machine The machine. @param arguments The values. @return Whether they are all equal.
 Value equal(Machine& machine, Arguments arguments) {
 	needAtLeast(arguments, 1, "=");
 	for(std::size_t at = 1; at < arguments.size(); ++at)
@@ -301,16 +301,16 @@ Value equal(Machine& machine, Arguments arguments) {
 	return Value::boolean(true);
 }
 
-/// @brief `not=`. @param machine The machine. @param arguments The values. @return The opposite of `=`.
+/// `not=`. @param machine The machine. @param arguments The values. @return The opposite of `=`.
 Value notEqual(Machine& machine, Arguments arguments) { return Value::boolean(!equal(machine, arguments).asBoolean()); }
 
-/// @brief `not`. @param arguments A value. @return Whether it is nil or false.
+/// `not`. @param arguments A value. @return Whether it is nil or false.
 Value negation(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"not\" takes one value");
 	return Value::boolean(!arguments[0].truthy());
 }
 
-/// @brief `truthy?`: an expression's truth, where nil, false, 0, "", [], {} and #{} are false, for a function that
+/// `truthy?`: an expression's truth, where nil, false, 0, "", [], {} and #{} are false, for a function that
 /// tests a value of the running app as a binding would. @param arguments A value. @return Whether it is true so.
 Value expressionTruth(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"truthy?\" takes one value");
@@ -323,7 +323,7 @@ Value expressionTruth(Machine& /*machine*/, Arguments arguments) {
 	return Value::boolean(value.truthy());
 }
 
-/// @brief A test on one value's kind.
+/// A test on one value's kind.
 /// @tparam kinds What it passes for.
 /// @param arguments The value.
 /// @return Whether it is one of them.
@@ -332,13 +332,13 @@ template <Kind... kinds> Value isKind(Machine& /*machine*/, Arguments arguments)
 	return Value::boolean(((arguments[0].kind() == kinds) || ...));
 }
 
-/// @brief `some?`. @param arguments A value. @return Whether it isn't nil.
+/// `some?`. @param arguments A value. @return Whether it isn't nil.
 Value isSome(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"some?\" takes one value");
 	return Value::boolean(!arguments[0].isNil());
 }
 
-/// @brief `even?` and `odd?`.
+/// `even?` and `odd?`.
 /// @param arguments An integer, or a double whose value is whole.
 /// @param odd Whether it tests for odd.
 /// @param name The function, for an error.
@@ -356,13 +356,13 @@ Value parity(Arguments arguments, bool odd, std::string_view name) {
 	return Value::boolean(isOdd == odd);
 }
 
-/// @brief `even?`. @param arguments A whole number. @return Whether it is even.
+/// `even?`. @param arguments A whole number. @return Whether it is even.
 Value isEven(Machine& /*machine*/, Arguments arguments) { return parity(arguments, false, "even?"); }
 
-/// @brief `odd?`. @param arguments A whole number. @return Whether it is odd.
+/// `odd?`. @param arguments A whole number. @return Whether it is odd.
 Value isOdd(Machine& /*machine*/, Arguments arguments) { return parity(arguments, true, "odd?"); }
 
-/// @brief The sign of a number, for the tests on it.
+/// The sign of a number, for the tests on it.
 /// @param arguments One number.
 /// @param name The function, for an error.
 /// @return -1, 0 or 1; 2 for NaN, which has none.
@@ -373,16 +373,16 @@ int signOf(Arguments arguments, std::string_view name) {
 	return below(arguments[0], Value::integer(0)) ? -1 : below(Value::integer(0), arguments[0]) ? 1 : 0;
 }
 
-/// @brief `zero?`. @param arguments A number. @return Whether it is zero.
+/// `zero?`. @param arguments A number. @return Whether it is zero.
 Value isZero(Machine& /*machine*/, Arguments arguments) { return Value::boolean(signOf(arguments, "zero?") == 0); }
 
-/// @brief `pos?`. @param arguments A number. @return Whether it is above zero.
+/// `pos?`. @param arguments A number. @return Whether it is above zero.
 Value isPositive(Machine& /*machine*/, Arguments arguments) { return Value::boolean(signOf(arguments, "pos?") == 1); }
 
-/// @brief `neg?`. @param arguments A number. @return Whether it is below zero.
+/// `neg?`. @param arguments A number. @return Whether it is below zero.
 Value isNegative(Machine& /*machine*/, Arguments arguments) { return Value::boolean(signOf(arguments, "neg?") == -1); }
 
-/// @brief `nat-int?`, `pos-int?` and `neg-int?`: an integer of some signs.
+/// `nat-int?`, `pos-int?` and `neg-int?`: an integer of some signs.
 /// @tparam lowest The lowest sign it passes for.
 /// @tparam highest The highest.
 /// @param arguments A value.
@@ -394,7 +394,7 @@ template <int lowest, int highest> Value isSignedInteger(Machine& /*machine*/, A
 	return Value::boolean(sign >= lowest && sign <= highest);
 }
 
-/// @brief `true?` and `false?`.
+/// `true?` and `false?`.
 /// @tparam truth Which.
 /// @param arguments A value.
 /// @return Whether it is that boolean, and not merely true or false as a test takes it.
@@ -403,13 +403,13 @@ template <bool truth> Value isBoolean(Machine& /*machine*/, Arguments arguments)
 	return Value::boolean(arguments[0].kind() == Kind::Boolean && arguments[0].asBoolean() == truth);
 }
 
-/// @brief `boolean`. @param arguments A value. @return Whether it is true as a test takes it: not nil or false.
+/// `boolean`. @param arguments A value. @return Whether it is true as a test takes it: not nil or false.
 Value toBoolean(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"boolean\" takes one value");
 	return Value::boolean(arguments[0].truthy());
 }
 
-/// @brief `quot`. @param arguments Two numbers. @return The quotient, toward zero: an integer for integers.
+/// `quot`. @param arguments Two numbers. @return The quotient, toward zero: an integer for integers.
 Value quotient(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 2) throw Problem("\"quot\" takes two numbers");
 	needNumber(arguments[0], "quot");
@@ -423,7 +423,7 @@ Value quotient(Machine& /*machine*/, Arguments arguments) {
 	return Value::real(std::trunc(arguments[0].asDouble() / arguments[1].asDouble()));
 }
 
-/// @brief `int`. @param arguments A number. @return It as an integer, toward zero.
+/// `int`. @param arguments A number. @return It as an integer, toward zero.
 Value toInteger(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"int\" takes one number");
 	needNumber(arguments[0], "int");
@@ -436,14 +436,14 @@ Value toInteger(Machine& /*machine*/, Arguments arguments) {
 	return Value::integer(static_cast<std::int64_t>(value));
 }
 
-/// @brief `double`. @param arguments A number. @return It as a double.
+/// `double`. @param arguments A number. @return It as a double.
 Value toDouble(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"double\" takes one number");
 	needNumber(arguments[0], "double");
 	return Value::real(arguments[0].asDouble());
 }
 
-/// @brief `==`. @param arguments Numbers. @return Whether they are all the same number: exactly for integers.
+/// `==`. @param arguments Numbers. @return Whether they are all the same number: exactly for integers.
 Value numbersEqual(Machine& /*machine*/, Arguments arguments) {
 	needAtLeast(arguments, 1, "==");
 	needNumber(arguments[0], "==");
@@ -461,7 +461,7 @@ Value numbersEqual(Machine& /*machine*/, Arguments arguments) {
 	return Value::boolean(equal);
 }
 
-/// @brief A bit operation's argument.
+/// A bit operation's argument.
 /// @param value The argument.
 /// @param name The function, for an error.
 /// @return It as an integer.
@@ -471,7 +471,7 @@ std::int64_t bitsOf(const Value& value, std::string_view name) {
 	return *whole;
 }
 
-/// @brief `bit-and`, `bit-or`, `bit-xor`: folds the integers' bits.
+/// `bit-and`, `bit-or`, `bit-xor`: folds the integers' bits.
 /// @tparam Operation The operation on two integers.
 /// @param arguments Two integers or more.
 /// @param name The function, for an error.
@@ -483,22 +483,22 @@ template <class Operation> Value foldBits(Arguments arguments, std::string_view 
 	return Value::integer(result);
 }
 
-/// @brief `bit-and`. @param arguments Integers. @return Their bits that are set in all.
+/// `bit-and`. @param arguments Integers. @return Their bits that are set in all.
 Value bitAnd(Machine& /*machine*/, Arguments arguments) { return foldBits<std::bit_and<>>(arguments, "bit-and"); }
 
-/// @brief `bit-or`. @param arguments Integers. @return Their bits that are set in any.
+/// `bit-or`. @param arguments Integers. @return Their bits that are set in any.
 Value bitOr(Machine& /*machine*/, Arguments arguments) { return foldBits<std::bit_or<>>(arguments, "bit-or"); }
 
-/// @brief `bit-xor`. @param arguments Integers. @return Their bits set in an odd number of them.
+/// `bit-xor`. @param arguments Integers. @return Their bits set in an odd number of them.
 Value bitXor(Machine& /*machine*/, Arguments arguments) { return foldBits<std::bit_xor<>>(arguments, "bit-xor"); }
 
-/// @brief `bit-not`. @param arguments An integer. @return Its bits flipped.
+/// `bit-not`. @param arguments An integer. @return Its bits flipped.
 Value bitNot(Machine& /*machine*/, Arguments arguments) {
 	if(arguments.size() != 1) throw Problem("\"bit-not\" takes one number");
 	return Value::integer(~bitsOf(arguments[0], "bit-not"));
 }
 
-/// @brief `bit-shift-left` and `bit-shift-right`.
+/// `bit-shift-left` and `bit-shift-right`.
 /// @param arguments An integer, and how many places: 0 to 63.
 /// @param left Which way.
 /// @return The integer shifted: to the left in two's complement, to the right keeping its sign.
@@ -512,13 +512,13 @@ Value shifted(Arguments arguments, bool left) {
 	return Value::integer(bits >> places);
 }
 
-/// @brief `bit-shift-left`. @param arguments An integer and how many places. @return It shifted left.
+/// `bit-shift-left`. @param arguments An integer and how many places. @return It shifted left.
 Value shiftLeft(Machine& /*machine*/, Arguments arguments) { return shifted(arguments, true); }
 
-/// @brief `bit-shift-right`. @param arguments An integer and how many places. @return It shifted right.
+/// `bit-shift-right`. @param arguments An integer and how many places. @return It shifted right.
 Value shiftRight(Machine& /*machine*/, Arguments arguments) { return shifted(arguments, false); }
 
-/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
 /// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"*", multiply},

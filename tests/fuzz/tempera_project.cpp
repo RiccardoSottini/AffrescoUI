@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the image editor's project files (affresco/imaging/Project.hpp): a damaged or hostile one must be
+/// Fuzzes the image editor's project files (affresco/imaging/Project.hpp): a damaged or hostile one must be
 /// refused, or open within the limits, never crash, hang or read past its bytes.
 ///
 /// The input is a file's bytes. Loading gives a document, whose every tile is then read and which is saved and loaded
@@ -14,7 +14,7 @@
 #include <memory>
 #include <vector>
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

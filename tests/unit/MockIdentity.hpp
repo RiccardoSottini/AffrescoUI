@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief A mock OAuth 2 / OpenID Connect provider on the loopback, for the sign-in tests: the authorization endpoint
+/// A mock OAuth 2 / OpenID Connect provider on the loopback, for the sign-in tests: the authorization endpoint
 /// (PKCE), the device flow, the token endpoint (codes, refresh) and a resource that wants the bearer token. Every
 /// client id, code and token is generated per instance, so no test value is ever a fixed secret.
 
@@ -19,23 +19,23 @@
 
 namespace affresco::test {
 
-/// @brief The mock provider. Its endpoints are origin() + "/authorize", "/device", "/token", "/userinfo" (the subject
+/// The mock provider. Its endpoints are origin() + "/authorize", "/device", "/token", "/userinfo" (the subject
 /// of the current access token, else 401), "/introspect" (RFC 7662: whether a token is active, its subject and the
 /// client it was issued to; 401 without introspectionSecret()) and "/api/..." (the resource: 200 with the account for
 /// the current access token, else 401).
 class MockIdentity {
 public:
-	/// @brief Starts the provider.
+	/// Starts the provider.
 	MockIdentity() : server_([this](net::tcp::Connection& connection) { serve(connection); }) {}
 
-	/// @brief The provider's origin, e.g. "http://127.0.0.1:50123".
+	/// The provider's origin, e.g. "http://127.0.0.1:50123".
 	[[nodiscard]] std::string origin() const { return server_.origin(); }
-	/// @brief The client id the application declares (generated).
+	/// The client id the application declares (generated).
 	[[nodiscard]] const std::string& clientId() const noexcept { return clientId_; }
-	/// @brief The account the id token names.
+	/// The account the id token names.
 	[[nodiscard]] static std::string account() { return "tester"; }
 
-	/// @brief The "auth" object of a connection that signs in here.
+	/// The "auth" object of a connection that signs in here.
 	/// @param flow "browser" or "device".
 	/// @return The declaration.
 	[[nodiscard]] json provider(const std::string& flow) const {
@@ -47,50 +47,50 @@ public:
 		        {"scopes", json::array({"openid", "profile"})}};
 	}
 
-	/// @brief The secret of the resource server's client, which "/introspect" requires (generated test data).
+	/// The secret of the resource server's client, which "/introspect" requires (generated test data).
 	[[nodiscard]] static std::string introspectionSecret() { return "test-introspection-secret"; }
-	/// @brief The subject ("sub") userinfo gives for the current access token.
+	/// The subject ("sub") userinfo gives for the current access token.
 	[[nodiscard]] static std::string subject() { return "subject-tester"; }
-	/// @brief Signs in without a client, as if a flow had just finished.
+	/// Signs in without a client, as if a flow had just finished.
 	/// @return A new access token (the previous one no longer works).
 	[[nodiscard]] std::string signIn() {
 		const std::scoped_lock lock(mutex_);
 		static_cast<void>(tokens(""));
 		return access_;
 	}
-	/// @brief How many times userinfo was asked.
+	/// How many times userinfo was asked.
 	[[nodiscard]] int userinfoAsked() const {
 		const std::scoped_lock lock(mutex_);
 		return userinfoAsked_;
 	}
 
-	/// @brief The person approves the device code shown: the next poll gets the tokens.
+	/// The person approves the device code shown: the next poll gets the tokens.
 	void approve() {
 		const std::scoped_lock lock(mutex_);
 		approved_ = true;
 	}
-	/// @brief Makes the access tokens issued so far invalid (the resource answers 401), as if they expired early.
+	/// Makes the access tokens issued so far invalid (the resource answers 401), as if they expired early.
 	void revokeAccess() {
 		const std::scoped_lock lock(mutex_);
 		access_.clear();
 	}
-	/// @brief Makes the refresh token invalid too: a refresh is refused.
+	/// Makes the refresh token invalid too: a refresh is refused.
 	void revokeRefresh() {
 		const std::scoped_lock lock(mutex_);
 		refresh_.clear();
 	}
-	/// @brief Every secret it issued: codes, access and refresh tokens. None may ever show outside the sign-in.
+	/// Every secret it issued: codes, access and refresh tokens. None may ever show outside the sign-in.
 	[[nodiscard]] std::set<std::string> secrets() const {
 		const std::scoped_lock lock(mutex_);
 		return issued_;
 	}
-	/// @brief How many token requests it answered with tokens.
+	/// How many token requests it answered with tokens.
 	[[nodiscard]] int grants() const {
 		const std::scoped_lock lock(mutex_);
 		return grants_;
 	}
 
-	/// @brief What a browser does with an authorization URL: asks the provider, then follows its redirect to the
+	/// What a browser does with an authorization URL: asks the provider, then follows its redirect to the
 	/// application's loopback listener.
 	/// @param url The authorization URL the application opened.
 	/// @return The listener's answer (its status line first), or empty if a step failed.
@@ -100,7 +100,7 @@ public:
 	}
 
 private:
-	/// @brief A new random value: 32 hex digits.
+	/// A new random value: 32 hex digits.
 	/// @return The value.
 	static std::string generated() {
 		std::random_device device;
@@ -113,7 +113,7 @@ private:
 		return text;
 	}
 
-	/// @brief A value it issues, remembered in issued_.
+	/// A value it issues, remembered in issued_.
 	/// @param prefix What it is, e.g. "access".
 	/// @return The value.
 	std::string issue(const std::string& prefix) {
@@ -122,7 +122,7 @@ private:
 		return value;
 	}
 
-	/// @brief An unsigned id token (the token endpoint is the source, so the client reads its claims).
+	/// An unsigned id token (the token endpoint is the source, so the client reads its claims).
 	/// @param nonce The nonce, or empty.
 	/// @return The JWT.
 	std::string idToken(const std::string& nonce) const {
@@ -131,7 +131,7 @@ private:
 		return net::oauth::base64Url(R"({"alg":"none"})") + "." + net::oauth::base64Url(claims.dump()) + ".";
 	}
 
-	/// @brief A token answer, with new access and refresh tokens.
+	/// A token answer, with new access and refresh tokens.
 	/// @param nonce The nonce of the sign-in, or empty.
 	/// @return The JSON body.
 	std::string tokens(const std::string& nonce) {
@@ -143,7 +143,7 @@ private:
 		    .dump();
 	}
 
-	/// @brief Answers the token endpoint.
+	/// Answers the token endpoint.
 	/// @param body The form body.
 	/// @return The response.
 	std::string token(std::string_view body) {
@@ -177,7 +177,7 @@ private:
 		return refuse("unsupported_grant_type");
 	}
 
-	/// @brief Answers the authorization endpoint: approves at once and redirects back with a code.
+	/// Answers the authorization endpoint: approves at once and redirects back with a code.
 	/// @param query The query.
 	/// @return The response.
 	std::string authorize(std::string_view query) {
@@ -195,7 +195,7 @@ private:
 		                        net::oauth::form({{"code", code}, {"state", field("state")}}) + "\r\n");
 	}
 
-	/// @brief Answers the device endpoint: a new device code, to be approved (approve()) and polled for.
+	/// Answers the device endpoint: a new device code, to be approved (approve()) and polled for.
 	/// @return The response.
 	std::string device() {
 		deviceCode_ = issue("device");
@@ -207,14 +207,14 @@ private:
 		                                  .dump());
 	}
 
-	/// @brief Whether a request carries the current access token.
+	/// Whether a request carries the current access token.
 	/// @param head The request's head.
 	/// @return true if an access token is valid and the request's "Authorization" bears it.
 	[[nodiscard]] bool bearsAccess(const std::string& head) const {
 		return !access_.empty() && header(head, "Authorization") == "Bearer " + access_;
 	}
 
-	/// @brief Answers the introspection endpoint (RFC 7662) for the resource server's client.
+	/// Answers the introspection endpoint (RFC 7662) for the resource server's client.
 	/// @param body The form body.
 	/// @return The response: 401 without introspectionSecret(), else whether the token is active, its subject and
 	/// client.
@@ -226,7 +226,7 @@ private:
 		return httpResponse("200 OK", json{{"active", true}, {"sub", subject()}, {"client_id", clientId_}}.dump());
 	}
 
-	/// @brief Answers one request, under the lock.
+	/// Answers one request, under the lock.
 	/// @param request The request.
 	/// @param path The target's path.
 	/// @param query The target's query, or empty.
@@ -247,7 +247,7 @@ private:
 		return httpResponse("404 Not Found", "");
 	}
 
-	/// @brief Answers one connection.
+	/// Answers one connection.
 	/// @param connection The connection.
 	void serve(net::tcp::Connection& connection) {
 		const ServedRequest request = readRequest(connection);
@@ -264,7 +264,7 @@ private:
 		static_cast<void>(connection.send(response, std::chrono::seconds{5}));
 	}
 
-	/// @brief A header's value in a response or request head.
+	/// A header's value in a response or request head.
 	/// @param head The head.
 	/// @param name The header's name, as sent.
 	/// @return The value, or empty.
@@ -275,7 +275,7 @@ private:
 		return head.substr(start, head.find("\r\n", start) - start);
 	}
 
-	/// @brief A GET of an http://127.0.0.1 URL, the way a browser does it.
+	/// A GET of an http://127.0.0.1 URL, the way a browser does it.
 	/// @param url The URL.
 	/// @return The whole response, or empty.
 	static std::string get(const std::string& url) {
@@ -293,7 +293,7 @@ private:
 		return response;
 	}
 
-	/// @brief An authorization code waiting to be exchanged.
+	/// An authorization code waiting to be exchanged.
 	struct Code {
 		std::string challenge; ///< The PKCE challenge it was asked with.
 		std::string redirect;  ///< The redirect URI it was asked with.

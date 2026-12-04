@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the question the window asks before text the person didn't type runs as theirs (`evaluate`
+/// Unit tests for the question the window asks before text the person didn't type runs as theirs (`evaluate`
 /// with `confirm`; SECURITY.md, "The loop"): only their own click or key on it, which no document draws, gives that
 /// text their authority, once, and exactly the text it showed. The attacks are written as an agent or a document
 /// would try them.
@@ -18,7 +18,7 @@ using lispapp::App;
 
 namespace {
 
-/// @brief A person's editor: its commands on the person's keys, the buffer bound to the state, evaluation that asks.
+/// A person's editor: its commands on the person's keys, the buffer bound to the state, evaluation that asks.
 constexpr const char* kEditor = R"lisp(
 (defn shown "Shows what was evaluated." [result error proposal]
   (set "state.result" result) (set "state.error" error) (set "state.proposal" proposal))
@@ -42,7 +42,7 @@ constexpr const char* kReaches = R"lisp((call "hit"))lisp"; ///< A form that has
 
 constexpr double answerDelayMs = 600.0; ///< More than the question waits before a yes counts (WindowConfirm.cpp).
 
-/// @brief Puts a text on the clipboard and pastes it into the buffer with the person's own key.
+/// Puts a text on the clipboard and pastes it into the buffer with the person's own key.
 /// @param app The app.
 /// @param text The text.
 void paste(App& app, const std::string& text) {
@@ -51,7 +51,7 @@ void paste(App& app, const std::string& text) {
 	app.settle();
 }
 
-/// @brief A panel of the question with a role and an accessible name.
+/// A panel of the question with a role and an accessible name.
 /// @param panel Where to look.
 /// @param name The name.
 /// @return It, or nullptr.
@@ -63,7 +63,7 @@ Panel* button(Panel* panel, const std::string& name) {
 	return nullptr;
 }
 
-/// @brief The text the question shows.
+/// The text the question shows.
 /// @param panel Where to look.
 /// @return It; "" if none.
 std::string shownText(Panel* panel) {
@@ -74,7 +74,7 @@ std::string shownText(Panel* panel) {
 	return "";
 }
 
-/// @brief The middle of a panel, in window units.
+/// The middle of a panel, in window units.
 /// @param panel The panel.
 /// @return It.
 Vec2 middle(const Panel& panel) {
@@ -82,7 +82,7 @@ Vec2 middle(const Panel& panel) {
 	return {(frame.left + frame.right) / 2.0f, (frame.top + frame.bottom) / 2.0f};
 }
 
-/// @brief Clicks a point with the person's own mouse.
+/// Clicks a point with the person's own mouse.
 /// @param app The app.
 /// @param at The point.
 void click(App& app, Vec2 at) {
@@ -92,7 +92,7 @@ void click(App& app, Vec2 at) {
 	app.settle();
 }
 
-/// @brief Clicks one of the question's buttons, as the person does.
+/// Clicks one of the question's buttons, as the person does.
 /// @param app The app.
 /// @param name Its name.
 void answer(App& app, const std::string& name) {
@@ -103,7 +103,7 @@ void answer(App& app, const std::string& name) {
 	click(app, middle(*found));
 }
 
-/// @brief Presses one key with no modifier, the person's own input.
+/// Presses one key with no modifier, the person's own input.
 /// @param app The app.
 /// @param key The key.
 void key(App& app, Key key) {
@@ -113,7 +113,7 @@ void key(App& app, Key key) {
 	app.settle();
 }
 
-/// @brief Evaluates the buffer with the person's key, and lets the question come up.
+/// Evaluates the buffer with the person's key, and lets the question come up.
 /// @param app The app.
 void evaluateBuffer(App& app) {
 	app.press(Key::E);

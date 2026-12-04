@@ -1,5 +1,5 @@
 /// @file
-/// @brief GradientEditor and the gradient maths: normalising, sampling and the position of a point.
+/// GradientEditor and the gradient maths: normalising, sampling and the position of a point.
 
 #include "affresco/render/GradientEditor.hpp"
 #include "affresco/render/ColorPicker.hpp"
@@ -25,7 +25,7 @@ constexpr int previewPixels = 96;                             ///< The side of t
 constexpr int barPixels = 256;                                ///< The width of the bar's bitmap.
 constexpr double degreesToRadians = std::numbers::pi / 180.0; ///< Degrees to radians.
 
-/// @brief A cache key for a gradient.
+/// A cache key for a gradient.
 /// @param gradient The gradient.
 /// @param withShape Whether its kind and angle count (the bar ignores them).
 /// @return The key.
@@ -39,7 +39,7 @@ constexpr double degreesToRadians = std::numbers::pi / 180.0; ///< Degrees to ra
 	return key;
 }
 
-/// @brief Wraps an angle to 0..360.
+/// Wraps an angle to 0..360.
 /// @param degrees The angle.
 /// @return The wrapped angle (0 when not a number).
 [[nodiscard]] double wrapAngle(double degrees) noexcept {
@@ -48,7 +48,7 @@ constexpr double degreesToRadians = std::numbers::pi / 180.0; ///< Degrees to ra
 	return wrapped < 0.0 ? wrapped + 360.0 : wrapped;
 }
 
-/// @brief The stop beside the selected one, staying on the ends.
+/// The stop beside the selected one, staying on the ends.
 /// @param selected The selected stop.
 /// @param last The last stop.
 /// @param forward Whether to go right (else left).
@@ -58,7 +58,7 @@ constexpr double degreesToRadians = std::numbers::pi / 180.0; ///< Degrees to ra
 	return selected == 0 ? 0 : selected - 1;
 }
 
-/// @brief Where a new stop goes: halfway to the stop after the selected one, or before it from the last.
+/// Where a new stop goes: halfway to the stop after the selected one, or before it from the last.
 /// @param stops The stops; at least two (see normalizeGradient()).
 /// @param selected The selected stop.
 /// @return Its position, 0..1.
@@ -67,7 +67,7 @@ constexpr double degreesToRadians = std::numbers::pi / 180.0; ///< Degrees to ra
 	return (stops[selected - 1].at + stops[selected].at) / 2.0;
 }
 
-/// @brief What a key does to a gradient beyond its stops.
+/// What a key does to a gradient beyond its stops.
 enum class GradientCommand : std::uint8_t {
 	None,      ///< Nothing.
 	Add,       ///< Adds a stop after the selected one.
@@ -78,7 +78,7 @@ enum class GradientCommand : std::uint8_t {
 	AngleUp,   ///< Turns it on 15 degrees.
 };
 
-/// @brief The command a key gives.
+/// The command a key gives.
 /// @param key The key.
 /// @return The command, or None.
 [[nodiscard]] constexpr GradientCommand gradientCommandOf(Key key) noexcept {
@@ -105,7 +105,7 @@ enum class GradientCommand : std::uint8_t {
 	}
 }
 
-/// @brief The other kind of gradient.
+/// The other kind of gradient.
 /// @param kind Linear or radial.
 /// @return Radial or linear.
 [[nodiscard]] constexpr Gradient::Kind otherKind(Gradient::Kind kind) noexcept {

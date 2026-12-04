@@ -1,5 +1,5 @@
 /// @file
-/// @brief The data layer in a screen: `data.<collection>` and declared queries in bindings, the write steps (a refused
+/// The data layer in a screen: `data.<collection>` and declared queries in bindings, the write steps (a refused
 /// write runs onError), undo of the records; the checker finds a binding to a field its model doesn't have; in
 /// version control a view-only revision has data impact none and never touches the store, a transforming model change
 /// is refused without its migration, a destructive one is always reviewed, and reverting a migrating commit brings
@@ -25,7 +25,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A field of a stored record, or null if there is no such record.
+/// A field of a stored record, or null if there is no such record.
 /// @param store The store.
 /// @param collection The collection.
 /// @param id The record.
@@ -37,7 +37,7 @@ json fieldOf(const affresco::data::Store& store, const std::string& collection, 
 	return record ? record->fields.value(field, json()) : json();
 }
 
-/// @brief A notes screen: generated test data only.
+/// A notes screen: generated test data only.
 const json& notesScreen() {
 	static const json value = json::parse(R"json({
 	"format": "affrescoui-screen", "version": 2,
@@ -62,7 +62,7 @@ const json& notesScreen() {
 	return value;
 }
 
-/// @brief A label's text.
+/// A label's text.
 /// @param screen The screen.
 /// @param id The label's id.
 /// @return Its text.
@@ -72,7 +72,7 @@ std::string textOf(affresco::Screen& screen, std::string_view id) {
 	return label->text();
 }
 
-/// @brief A screen with a notes model and no binding to its fields, for revisions of the models.
+/// A screen with a notes model and no binding to its fields, for revisions of the models.
 /// @return The document.
 json bareNotes() {
 	json document = notesScreen();
@@ -82,7 +82,7 @@ json bareNotes() {
 	return document;
 }
 
-/// @brief A revision as JSON text.
+/// A revision as JSON text.
 /// @param revision The revision.
 /// @return Its text.
 std::string text(const json& revision) { return revision.dump(); }

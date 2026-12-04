@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: a cached subtree (Panel::setCached()) is drawn into a texture once, then as one
+/// Tests that need a window: a cached subtree (Panel::setCached()) is drawn into a texture once, then as one
 /// quad per frame, and drawn into it again when something in it changes.
 ///
 /// Built into affrescoui_window_tests: it draws with its own renderer in a hidden window's context.
@@ -20,7 +20,7 @@
 
 namespace {
 
-/// @brief Takes, refreshes and draws a whole frame of a window with a renderer.
+/// Takes, refreshes and draws a whole frame of a window with a renderer.
 /// @param window The window.
 /// @param renderer The renderer, current in the window's context.
 void drawFrame(affresco::Window& window, affresco::gl::QuadRenderer& renderer) {

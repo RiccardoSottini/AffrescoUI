@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::FontFiles and FontFace: reading font files once, and opening them with FreeType and HarfBuzz.
+/// detail::FontFiles and FontFace: reading font files once, and opening them with FreeType and HarfBuzz.
 
 #include "font/FontFace.hpp"
 
@@ -17,20 +17,20 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief Frees a HarfBuzz blob or face, for std::unique_ptr: only needed while a face is opened.
+/// Frees a HarfBuzz blob or face, for std::unique_ptr: only needed while a face is opened.
 struct HarfBuzzDeleter {
-	/// @brief Frees a blob. @param blob It.
+	/// Frees a blob. @param blob It.
 	void operator()(hb_blob_t* blob) const noexcept { hb_blob_destroy(blob); }
-	/// @brief Frees a face. @param face It.
+	/// Frees a face. @param face It.
 	void operator()(hb_face_t* face) const noexcept { hb_face_destroy(face); }
 };
 
-/// @brief How much bold thickens outlines, as a share of the em (FreeType's own FT_GlyphSlot_Embolden uses 1/24).
+/// How much bold thickens outlines, as a share of the em (FreeType's own FT_GlyphSlot_Embolden uses 1/24).
 constexpr float boldShare = 1.0f / 24.0f;
-/// @brief How far italic slants outlines: horizontal shift per unit of height (the tangent of about 11 degrees).
+/// How far italic slants outlines: horizontal shift per unit of height (the tangent of about 11 degrees).
 constexpr float italicSlant = 0.2f;
 
-/// @brief The error for a file that isn't a usable font.
+/// The error for a file that isn't a usable font.
 /// @param path The file.
 /// @param why What is wrong, e.g. "not a font".
 /// @return The error.
@@ -38,7 +38,7 @@ std::runtime_error unusable(const std::filesystem::path& path, const std::string
 	return std::runtime_error("AffrescoUI: not a usable font (" + why + "): " + path.string());
 }
 
-/// @brief How FreeType loads a glyph: light hinting moves outlines only vertically, so widths and advances
+/// How FreeType loads a glyph: light hinting moves outlines only vertically, so widths and advances
 /// (HarfBuzz's) stay as they are; unhinted, a glyph keeps its exact shape. Embedded bitmaps would be another size, so
 /// only a face with colour glyphs loads them.
 /// @param hinted Whether it is hinted (FontFace::hinted()).

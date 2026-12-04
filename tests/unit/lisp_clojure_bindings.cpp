@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the Clojure forms a binding writes as an expression (modules/lisp/reference/bindings.md):
+/// Unit tests for the Clojure forms a binding writes as an expression (modules/lisp/reference/bindings.md):
 /// `let` and the macros made of it, the functions written under an expression's names, what stays a function, and
 /// each row run both ways, as the program's function and as the expression, over values of every kind.
 
@@ -26,7 +26,7 @@ using lisprows::Row;
 
 namespace {
 
-/// @brief The rows of this package, and two whose truth is an expression's.
+/// The rows of this package, and two whose truth is an expression's.
 /// @return The rows.
 std::vector<Row> packageRows() {
 	return {{"(zero? x)", ""},
@@ -57,7 +57,7 @@ std::vector<Row> packageRows() {
 	        {"(when-let [m x] m)", R"( 0 "" [] {})"}};
 }
 
-/// @brief The rows before this package. What they disagree on is a finding, kept here so a change is seen.
+/// The rows before this package. What they disagree on is a finding, kept here so a change is seen.
 /// @return The rows.
 std::vector<Row> olderRows() {
 	return {{"(count x)", ""},

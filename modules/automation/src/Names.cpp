@@ -1,5 +1,5 @@
 /// @file
-/// @brief The names scenarios use: keys, state paths, node properties, file-safe names and authors.
+/// The names scenarios use: keys, state paths, node properties, file-safe names and authors.
 
 #include "Internal.hpp"
 
@@ -12,7 +12,7 @@ namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief The keys with a name of their own (letters, digits and f1-f12 are counted out).
+/// The keys with a name of their own (letters, digits and f1-f12 are counted out).
 constexpr std::array<std::pair<std::string_view, Key>, 42> namedKeys = {{
     {"enter", Key::Enter},         {"escape", Key::Escape},       {"tab", Key::Tab},
     {"backspace", Key::Backspace}, {"delete", Key::Delete},       {"insert", Key::Insert},
@@ -36,19 +36,19 @@ constexpr int platformModifier = 0x8; ///< "mod": Cmd on macOS, as the format's 
 constexpr int platformModifier = 0x2; ///< "mod": Ctrl elsewhere, as the format's shortcuts read it.
 #endif
 
-/// @brief The modifiers and their bits (Mods, GLFW's values). "mod" plays a screen's "mod+k" on every platform;
+/// The modifiers and their bits (Mods, GLFW's values). "mod" plays a screen's "mod+k" on every platform;
 /// "capslock" is the lock's state, on for that key.
 constexpr std::array<std::pair<std::string_view, int>, 6> modifiers = {{
     {"shift", 0x1}, {"ctrl", 0x2}, {"alt", 0x4}, {"cmd", 0x8}, {"mod", platformModifier}, {"capslock", 0x10},
 }};
 
-/// @brief The properties `expect` reads from a node.
+/// The properties `expect` reads from a node.
 constexpr std::array<std::string_view, 23> properties = {
     "text",    "textColor", "color",   "borderColor", "borderWidth", "shown",       "visible", "focused",
     "hovered", "tooltip",   "checked", "value",       "x",           "y",           "width",   "height",
     "scrollX", "scrollY",   "role",    "name",        "description", "scrollMarks", "disabled"};
 
-/// @brief Reads a function key.
+/// Reads a function key.
 /// @param name "f1" to "f12".
 /// @return The key, or std::nullopt.
 std::optional<Key> functionKey(std::string_view name) {
@@ -59,7 +59,7 @@ std::optional<Key> functionKey(std::string_view name) {
 	return static_cast<Key>(static_cast<int>(Key::F1) + number - 1);
 }
 
-/// @brief Reads a key without modifiers.
+/// Reads a key without modifiers.
 /// @param name "enter", "a", "7", "f5".
 /// @return The key, or std::nullopt.
 std::optional<Key> keyOf(std::string_view name) {
@@ -72,7 +72,7 @@ std::optional<Key> keyOf(std::string_view name) {
 	return functionKey(name);
 }
 
-/// @brief Reads a modifier.
+/// Reads a modifier.
 /// @param name "shift", "ctrl", "alt", "cmd", "mod" or "capslock".
 /// @return Its bit in Mods, or std::nullopt.
 std::optional<int> modifierBit(std::string_view name) {
@@ -81,19 +81,19 @@ std::optional<int> modifierBit(std::string_view name) {
 	return std::nullopt;
 }
 
-/// @brief Tells whether a character can start a name in a state path.
+/// Tells whether a character can start a name in a state path.
 /// @param c The character.
 /// @return true for letters, '_' and '$'.
 bool startsName(char c) noexcept {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$';
 }
 
-/// @brief Tells whether a character can continue a name in a state path.
+/// Tells whether a character can continue a name in a state path.
 /// @param c The character.
 /// @return true for what starts a name, and digits.
 bool continuesName(char c) noexcept { return startsName(c) || (c >= '0' && c <= '9'); }
 
-/// @brief Reads a bracketed segment of a state path: [3], ['name'] or ["name"].
+/// Reads a bracketed segment of a state path: [3], ['name'] or ["name"].
 /// @param text The path.
 /// @param at Where the '[' is; moved past the ']'.
 /// @return The segment, or std::nullopt if it is malformed.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief DocumentServer: documents on disk, shared with authenticated people.
+/// DocumentServer: documents on disk, shared with authenticated people.
 
 #include "DocumentServer.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco::server {
 
 namespace {
 
-/// @brief What a new personal document is: a screen with nothing on it but its state.
+/// What a new personal document is: a screen with nothing on it but its state.
 /// @return The document.
 json personalDocument() {
 	return {{"format", "affrescoui-screen"},
@@ -24,12 +24,12 @@ json personalDocument() {
 	        {"root", {{"type", "panel"}, {"id", "main"}}}};
 }
 
-/// @brief Tells whether a name may be a document's: the same characters as a person's.
+/// Tells whether a name may be a document's: the same characters as a person's.
 /// @param name The name, without '~'.
 /// @return true if it may.
 bool validDocumentName(std::string_view name) noexcept { return TokenFile::validName(name); }
 
-/// @brief A string member of a message, or "" if it has none or it isn't a string.
+/// A string member of a message, or "" if it has none or it isn't a string.
 /// @param message The message.
 /// @param key The member.
 /// @return The value.
@@ -38,7 +38,7 @@ std::string text(const json& message, const char* key) {
 	return value != message.end() && value->is_string() ? value->get<std::string>() : std::string();
 }
 
-/// @brief An error answer, the way a Session words them.
+/// An error answer, the way a Session words them.
 /// @param what Why.
 /// @param id The message's id, echoed (null: none).
 /// @return The message.
@@ -46,12 +46,12 @@ json error(const std::string& what, const json& id = nullptr) {
 	return {{"type", "error"}, {"message", what}, {"id", id}};
 }
 
-/// @brief A message's id, echoed in its answer.
+/// A message's id, echoed in its answer.
 /// @param message The message (an object).
 /// @return Its "id", or null if it has none.
 json idOf(const json& message) { return message.contains("id") ? message["id"] : json(nullptr); }
 
-/// @brief Whether an author can name a folder under "people": each "/" segment a name the token file allows, so
+/// Whether an author can name a folder under "people": each "/" segment a name the token file allows, so
 /// never "..", empty or a path of its own.
 /// @param author The author.
 /// @return true if it can.
@@ -64,13 +64,13 @@ bool validAuthor(std::string_view author) noexcept {
 	}
 }
 
-/// @brief Whether a message type is the server's own rather than its document Session's.
+/// Whether a message type is the server's own rather than its document Session's.
 /// @param type The type.
 bool isServerMessage(const std::string& type) {
 	return type == "open" || type == "presence" || type == "getPresence" || type == "lease" || type == "release";
 }
 
-/// @brief The document as revisions address it: its live state as "state".
+/// The document as revisions address it: its live state as "state".
 /// @param repository The repository.
 /// @return The view.
 json view(const vcs::Repository& repository) {
@@ -79,7 +79,7 @@ json view(const vcs::Repository& repository) {
 	return document;
 }
 
-/// @brief Makes a person's folder and their document in it, unless they are there already.
+/// Makes a person's folder and their document in it, unless they are there already.
 /// @param directory Their folder.
 /// @param file The document.
 /// @return Whether both are there; false if the disk refuses (e.g. the folder's path is a file).

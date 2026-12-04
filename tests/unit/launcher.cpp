@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the Launcher (examples/launcher) stands on, headless: an `fs` copy from another granted root (binary
+/// What the Launcher (examples/launcher) stands on, headless: an `fs` copy from another granted root (binary
 /// files, left-out names, a merge, read-only roots), the app-programs grant's rule (Grants.hpp) and detached runs; then
 /// the Launcher itself on temporary folders: an app created blank and from an example, listed, duplicated and deleted,
 /// and one exported to a file and installed from it through the packages service.
@@ -38,7 +38,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param file The file.
 /// @param bytes What it holds.
 void writeFile(const fs::path& file, const std::string& bytes) {
@@ -46,7 +46,7 @@ void writeFile(const fs::path& file, const std::string& bytes) {
 	std::ofstream(file, std::ios::binary) << bytes;
 }
 
-/// @brief Reads a whole file.
+/// Reads a whole file.
 /// @param file The file.
 /// @return Its bytes.
 std::string readFile(const fs::path& file) {
@@ -54,7 +54,7 @@ std::string readFile(const fs::path& file) {
 	return {std::istreambuf_iterator<char>(in), {}};
 }
 
-/// @brief Plays scenarios on a document, headless, with a host's grants.
+/// Plays scenarios on a document, headless, with a host's grants.
 /// @param scenarios The scenarios (a JSON list).
 /// @param screen The screen file they play (its folder resolves the document's relative files).
 /// @param document The document, or empty for the screen file's own.
@@ -71,7 +71,7 @@ automation::Report play(const json& scenarios, const fs::path& screen, const std
 	                       options);
 }
 
-/// @brief A screen that copies from a read-only root into another.
+/// A screen that copies from a read-only root into another.
 constexpr const char* copyScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The language's core written as plain words (Words.hpp): its special forms, its definitions and the
+/// The language's core written as plain words (Words.hpp): its special forms, its definitions and the
 /// functions it has had from the start.
 
 #include <array>
@@ -9,7 +9,7 @@
 
 namespace affresco::notation {
 
-/// @brief The plain words of the language's core. `list` is also a node type and isn't here: in a data position it
+/// The plain words of the language's core. `list` is also a node type and isn't here: in a data position it
 /// stays a node, and running `list` there takes `~`. A test in tests/unit/lisp.cpp checks this
 /// list and the others against the language.
 // clang-format off

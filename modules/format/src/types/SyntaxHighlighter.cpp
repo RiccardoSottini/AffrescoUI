@@ -1,5 +1,5 @@
 /// @file
-/// @brief SyntaxHighlighter (affresco/format/SyntaxHighlighter.hpp): a TextEditor's text kept parsed by the syntax
+/// SyntaxHighlighter (affresco/format/SyntaxHighlighter.hpp): a TextEditor's text kept parsed by the syntax
 /// engine, coloured a block of lines at a time.
 
 #include "affresco/format/SyntaxHighlighter.hpp"
@@ -20,10 +20,10 @@ namespace {
 
 constexpr std::uint32_t blockRows = 64;    ///< Lines highlighted at once, and read at once by the parser.
 constexpr std::size_t mostCachedRows = 4096; ///< Lines whose runs are kept; past it, the cache starts over.
-/// @brief The largest text whose edits are followed (byte offsets fit the engine's 32 bits).
+/// The largest text whose edits are followed (byte offsets fit the engine's 32 bits).
 constexpr std::size_t largestFollowed = std::numeric_limits<std::uint32_t>::max() / 2;
 
-/// @brief A line's length in bytes, without its line feed.
+/// A line's length in bytes, without its line feed.
 /// @param model The text.
 /// @param line The line, below lineCount().
 std::size_t bytesOf(const TextModel& model, std::size_t line) {
@@ -32,13 +32,13 @@ std::size_t bytesOf(const TextModel& model, std::size_t line) {
 	return end - start;
 }
 
-/// @brief The bytes each code point of a line takes in UTF-8.
+/// The bytes each code point of a line takes in UTF-8.
 /// @param c The code point.
 std::size_t utf8Length(char32_t c) noexcept { return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
 
 } // namespace
 
-/// @brief A highlighter's state.
+/// A highlighter's state.
 struct SyntaxHighlighter::State {
 	std::string language;                                    ///< The language.
 	std::unique_ptr<SyntaxDocument> document;                ///< The parsed text.
@@ -55,7 +55,7 @@ struct SyntaxHighlighter::State {
 	std::map<std::size_t, std::vector<Overlay>> overlay;     ///< See setOverlay(), by line.
 	std::map<std::string, std::optional<Color>, std::less<>> overlayColors; ///< The overlay's styles, resolved.
 
-	/// @brief Reads the text for the engine: up to blockRows lines from a byte.
+	/// Reads the text for the engine: up to blockRows lines from a byte.
 	/// @param model The text, which must outlive the reader.
 	/// @return The reader.
 	services::SyntaxReader reader(const TextModel& model) {
@@ -69,7 +69,7 @@ struct SyntaxHighlighter::State {
 		};
 	}
 
-	/// @brief Parses the text if edits came since the last parse, and forgets the runs of the lines it changed.
+	/// Parses the text if edits came since the last parse, and forgets the runs of the lines it changed.
 	/// @param model The text.
 	void parse(const TextModel& model) {
 		if(!needsParse || !followed) return;
@@ -80,7 +80,7 @@ struct SyntaxHighlighter::State {
 			spans.erase(spans.lower_bound(rows.first), spans.upper_bound(rows.last));
 	}
 
-	/// @brief A style's colour.
+	/// A style's colour.
 	/// @param style Its index in the document's styles.
 	const std::optional<Color>& colorOf(std::uint16_t style) {
 		const std::vector<std::string>& styles = document->styles();
@@ -103,7 +103,7 @@ struct SyntaxHighlighter::State {
 		return colors[style];
 	}
 
-	/// @brief An overlay style's colour: the palette's, or its parent's.
+	/// An overlay style's colour: the palette's, or its parent's.
 	/// @param style The style.
 	const std::optional<Color>& overlayColor(const std::string& style) {
 		const auto found = overlayColors.find(style);
@@ -117,7 +117,7 @@ struct SyntaxHighlighter::State {
 		return overlayColors.emplace(style, color).first->second;
 	}
 
-	/// @brief Moves the overlay with an edit: the runs on the lines it touched go, those after move.
+	/// Moves the overlay with an edit: the runs on the lines it touched go, those after move.
 	/// @param change The edit.
 	void moveOverlay(const TextChange& change) {
 		if(overlay.empty()) return;
@@ -173,7 +173,7 @@ void SyntaxHighlighter::setOwner(const void* owner) noexcept { state_->owner = o
 
 const void* SyntaxHighlighter::owner() const noexcept { return state_->owner; }
 
-/// @brief EditorHighlighter::reset(): a new parse of the whole text, on the next use, and each line measured.
+/// EditorHighlighter::reset(): a new parse of the whole text, on the next use, and each line measured.
 /// @param model The text.
 void SyntaxHighlighter::reset(const TextModel& model) {
 	State& s = *state_;
@@ -186,7 +186,7 @@ void SyntaxHighlighter::reset(const TextModel& model) {
 	for(std::size_t line = 0; s.followed && line < model.lineCount(); ++line) s.lineBytes[line] = bytesOf(model, line);
 }
 
-/// @brief EditorHighlighter::changed(): tells the parser the edit, so the next parse is incremental.
+/// EditorHighlighter::changed(): tells the parser the edit, so the next parse is incremental.
 /// @param model The text, after it.
 /// @param change The edit.
 void SyntaxHighlighter::changed(const TextModel& model, const TextChange& change) {
@@ -233,7 +233,7 @@ void SyntaxHighlighter::changed(const TextModel& model, const TextChange& change
 	s.needsParse = true;
 }
 
-/// @brief EditorHighlighter::colorLine(): paints each capture with its theme token's colour, then the overlay.
+/// EditorHighlighter::colorLine(): paints each capture with its theme token's colour, then the overlay.
 /// @param model The text.
 /// @param line The line.
 /// @param text Its code points.
@@ -282,7 +282,7 @@ void SyntaxHighlighter::colorLine(const TextModel& model, std::size_t line, std:
 		}
 }
 
-/// @brief EditorHighlighter::foldable(): the grammar's fold that starts on the line.
+/// EditorHighlighter::foldable(): the grammar's fold that starts on the line.
 /// @param model The text.
 /// @param line The line.
 /// @param range Gets it, or nothing.
@@ -297,7 +297,7 @@ bool SyntaxHighlighter::foldable(const TextModel& model, std::size_t line, std::
 	return true;
 }
 
-/// @brief EditorHighlighter::matchingBracket(): the bracket the grammar pairs with one.
+/// EditorHighlighter::matchingBracket(): the bracket the grammar pairs with one.
 /// @param model The text.
 /// @param at The bracket.
 /// @param other Gets its pair, or nothing.

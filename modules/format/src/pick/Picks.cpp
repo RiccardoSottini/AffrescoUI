@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Picks, the records the person made by pointing, and describePick(), which makes one from the panels
+/// format::Picks, the records the person made by pointing, and describePick(), which makes one from the panels
 /// and the document as written. Nothing here evaluates a binding, reads the state or a record, or copies what a panel
 /// shows: a record says where something is written, never what the app's data is.
 
@@ -64,13 +64,13 @@ constexpr std::size_t maxWritten = 200; ///< A binding as written, a list as wri
 constexpr std::size_t maxRepeats = 4;   ///< Enclosing repeats a record lists, the innermost ones.
 constexpr std::size_t maxRecord = 4096; ///< The largest record, as JSON.
 
-/// @brief A panel a node built, and its record.
+/// A panel a node built, and its record.
 struct Built {
 	const Panel* panel = nullptr;   ///< The panel, or nullptr if none.
 	const Record* record = nullptr; ///< Its record.
 };
 
-/// @brief The nearest panel a node built: a panel itself, or the ancestor whose type created it.
+/// The nearest panel a node built: a panel itself, or the ancestor whose type created it.
 /// @param engine The runtime.
 /// @param panel The panel, or nullptr.
 /// @return It, or {} if none.
@@ -80,14 +80,14 @@ Built builtAt(Engine& engine, const Panel* panel) {
 	return {};
 }
 
-/// @brief A built panel with an address of its own: the node a revision would name.
+/// A built panel with an address of its own: the node a revision would name.
 struct Addressed {
 	Built built;         ///< The panel.
 	std::string node;    ///< "#id", or "/root" for a root without one.
 	std::string pointer; ///< Where it is written in the document.
 };
 
-/// @brief The nearest built panel, from one up, whose node is written in the document: its id is found there, or it
+/// The nearest built panel, from one up, whose node is written in the document: its id is found there, or it
 /// is the top panel built from a root without an id.
 /// @param engine The runtime.
 /// @param document The document as built.
@@ -106,14 +106,14 @@ std::optional<Addressed> addressedFrom(Engine& engine, const json& document, con
 	return std::nullopt;
 }
 
-/// @brief A value as written, as a text cut to maxWritten bytes.
+/// A value as written, as a text cut to maxWritten bytes.
 /// @param written The value.
 /// @return A text as itself, anything else as JSON.
 std::string writtenText(const json& written) {
 	return cutToCharacter(written.is_string() ? written.get<std::string>() : written.dump(), maxWritten);
 }
 
-/// @brief A node's bindings and handlers as written, as Runtime::inspect() gives them, at most maxEach each.
+/// A node's bindings and handlers as written, as Runtime::inspect() gives them, at most maxEach each.
 /// @param record The node's record.
 /// @param into The record being made: gets "bindings" and "handlers".
 void addWritten(const Record& record, json& into) {
@@ -128,7 +128,7 @@ void addWritten(const Record& record, json& into) {
 	into["handlers"] = std::move(handlers);
 }
 
-/// @brief The position of a repeat's item: the "[k]" its place ends with, or else its index variable.
+/// The position of a repeat's item: the "[k]" its place ends with, or else its index variable.
 /// @param record The item's record.
 /// @param repeat The repeat.
 /// @return The index.
@@ -142,7 +142,7 @@ json indexOf(const Record& record, const CompiledRepeat& repeat) {
 	return index && index->is_number_integer() ? *index : json();
 }
 
-/// @brief The repeats a panel is an item of, from it up: `[{for, in, index}]`, outermost first, the innermost
+/// The repeats a panel is an item of, from it up: `[{for, in, index}]`, outermost first, the innermost
 /// maxRepeats only. Neither the item nor its key: the list is never evaluated.
 /// @param engine The runtime.
 /// @param panel The panel picked.
@@ -162,7 +162,7 @@ json repeatsOf(Engine& engine, const Panel* panel) {
 	return json(found);
 }
 
-/// @brief The component a pointer lies in: `/components/<name>/node...`.
+/// The component a pointer lies in: `/components/<name>/node...`.
 /// @param pointer The pointer.
 /// @return The component's name and the prefix of its node, or std::nullopt.
 std::optional<std::pair<std::string, std::string>> componentOfPointer(const std::string& pointer) {
@@ -178,7 +178,7 @@ std::optional<std::pair<std::string, std::string>> componentOfPointer(const std:
 	}
 }
 
-/// @brief Whether a pointer is a place or lies under it.
+/// Whether a pointer is a place or lies under it.
 /// @param pointer The pointer.
 /// @param place The place.
 /// @return Whether it does.
@@ -186,7 +186,7 @@ bool under(std::string_view pointer, std::string_view place) {
 	return pointer.starts_with(place) && (pointer.size() == place.size() || pointer[place.size()] == '/');
 }
 
-/// @brief The kit's component a node is a use of: its "use" names no component of the document, and the library has
+/// The kit's component a node is a use of: its "use" names no component of the document, and the library has
 /// one by that name.
 /// @param document The document.
 /// @param pointer Where the node is written.
@@ -201,7 +201,7 @@ std::optional<std::string> kitComponentAt(const json& document, const std::strin
 	return libraryComponent(name) ? std::optional<std::string>(name) : std::nullopt;
 }
 
-/// @brief Adds "component" to a record: the document's component its pointer lies in, with the nearest ancestor
+/// Adds "component" to a record: the document's component its pointer lies in, with the nearest ancestor
 /// written outside it; or the kit's component its node uses, the click having been inside it.
 /// @param engine The runtime.
 /// @param document The document.
@@ -222,7 +222,7 @@ void addComponent(Engine& engine, const json& document, const Addressed& address
 	}
 }
 
-/// @brief Adds "source" to a record: for a program, the definition that built the node or else its nearest ancestor
+/// Adds "source" to a record: for a program, the definition that built the node or else its nearest ancestor
 /// with one (the record is then not exact); for a JSON document, the node itself.
 /// @param engine The runtime.
 /// @param addressed The node described.
@@ -242,7 +242,7 @@ void addSource(const Engine& engine, const Addressed& addressed, json& record) {
 	}
 }
 
-/// @brief Keeps a record within maxRecord bytes: drops bindings, then handlers, from the last. What else it holds is
+/// Keeps a record within maxRecord bytes: drops bindings, then handlers, from the last. What else it holds is
 /// the document's (its ids, types and names, and a pointer as deep as its nesting), which the format doesn't bound, so
 /// a record can still be too large.
 /// @param record The record.

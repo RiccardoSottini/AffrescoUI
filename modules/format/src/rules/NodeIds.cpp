@@ -1,5 +1,5 @@
 /// @file
-/// @brief Node ids: walking a document's nodes, duplicate ids, and readable ids for nodes without one (NodeIds.hpp).
+/// Node ids: walking a document's nodes, duplicate ids, and readable ids for nodes without one (NodeIds.hpp).
 
 #include "affresco/format/NodeIds.hpp"
 
@@ -12,25 +12,25 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The most words an id takes from what its node shows.
+/// The most words an id takes from what its node shows.
 constexpr std::size_t maxWords = 3;
 
-/// @brief The longest a word can be: longer ones (a hash, a URL) say little and make long ids.
+/// The longest a word can be: longer ones (a hash, a URL) say little and make long ids.
 constexpr std::size_t maxWordLength = 16;
 
-/// @brief Words that say nothing about a node: the roots of expressions and the commonest functions.
+/// Words that say nothing about a node: the roots of expressions and the commonest functions.
 constexpr std::array<std::string_view, 9> noiseWords = {"state", "computed", "item",  "index", "length",
                                                         "trim",  "upper",    "lower", "event"};
 
-/// @brief Styles naming styles that the namer follows to find a node's type, as the runtime allows.
+/// Styles naming styles that the namer follows to find a node's type, as the runtime allows.
 constexpr std::size_t maxStyleDepth = 16;
 
-/// @brief The node types the format builds in (SCREEN_FORMAT.md, "Every type"): the first word of the ids given here.
+/// The node types the format builds in (SCREEN_FORMAT.md, "Every type"): the first word of the ids given here.
 constexpr std::array<std::string_view, 13> builtInTypes = {"panel",  "label",  "textarea", "editor", "stack",
                                                            "row",    "column", "grid",     "toggle", "checkbox",
                                                            "slider", "outlet", "use"};
 
-/// @brief Walks a node and its children.
+/// Walks a node and its children.
 /// @param node The node.
 /// @param pointer Its JSON Pointer.
 /// @param visit Gets each node.
@@ -44,7 +44,7 @@ void walk(const json& node, const std::string& pointer,
 		walk((*children)[i], pointer + "/children/" + std::to_string(i), visit);
 }
 
-/// @brief Finds the first node with an id in a node and its children, parents first, stopping there.
+/// Finds the first node with an id in a node and its children, parents first, stopping there.
 /// @param node The node.
 /// @param id The id.
 /// @return The path from @p node to the one found ("" for @p node itself, "/children/2/children/0"), or
@@ -63,7 +63,7 @@ std::optional<std::string> pathTo(const json& node, std::string_view id) {
 	return std::nullopt;
 }
 
-/// @brief Collects the ids of a node and of the nodes inside it, as views into it.
+/// Collects the ids of a node and of the nodes inside it, as views into it.
 /// @param node The node.
 /// @param ids Receives them; valid while the node is.
 void collectIds(const json& node, std::vector<std::string_view>& ids) {
@@ -74,7 +74,7 @@ void collectIds(const json& node, std::vector<std::string_view>& ids) {
 		for(const json& child : *children) collectIds(child, ids);
 }
 
-/// @brief Collects the ids of every node of a document (forEachNode's order), as views into it.
+/// Collects the ids of every node of a document (forEachNode's order), as views into it.
 /// @param document The document.
 /// @param ids Receives them; valid while the document is.
 void idsOf(const json& document, std::vector<std::string_view>& ids) {
@@ -92,7 +92,7 @@ void idsOf(const json& document, std::vector<std::string_view>& ids) {
 			collectIds(*node, ids);
 }
 
-/// @brief Escapes a key for a JSON Pointer (RFC 6901): '~' as "~0", '/' as "~1".
+/// Escapes a key for a JSON Pointer (RFC 6901): '~' as "~0", '/' as "~1".
 /// @param key The key.
 /// @return The escaped key.
 std::string escaped(std::string_view key) {
@@ -101,24 +101,24 @@ std::string escaped(std::string_view key) {
 	return text;
 }
 
-/// @brief Tells whether a character is a small ASCII letter.
+/// Tells whether a character is a small ASCII letter.
 /// @param c The character.
 /// @return true if it is.
 bool small(char c) { return c >= 'a' && c <= 'z'; }
 
-/// @brief Tells whether a character is a capital ASCII letter.
+/// Tells whether a character is a capital ASCII letter.
 /// @param c The character.
 /// @return true if it is.
 bool capital(char c) { return c >= 'A' && c <= 'Z'; }
 
-/// @brief Tells whether a word says something about a node: not empty, not too long, not a noise word.
+/// Tells whether a word says something about a node: not empty, not too long, not a noise word.
 /// @param word The word, lower case.
 /// @return true if it does.
 bool telling(const std::string& word) {
 	return !word.empty() && word.size() <= maxWordLength && std::ranges::find(noiseWords, word) == noiseWords.end();
 }
 
-/// @brief Splits text into lower-case ASCII words: at anything that isn't a letter or a digit, and where a capital
+/// Splits text into lower-case ASCII words: at anything that isn't a letter or a digit, and where a capital
 /// follows a small letter ("topBar" is "top", "bar").
 /// @param text The text.
 /// @return The words, at most maxWords, without noise words or words longer than maxWordLength.
@@ -142,7 +142,7 @@ std::vector<std::string> wordsOf(std::string_view text) {
 	return words;
 }
 
-/// @brief The node a pointer to a child is in: "/root/children/2" is in "/root".
+/// The node a pointer to a child is in: "/root/children/2" is in "/root".
 /// @param pointer The pointer.
 /// @return The parent's pointer; an empty view without data if the key after "children" isn't an index or '-';
 /// std::nullopt if the pointer doesn't end with "/children/<key>".
@@ -157,7 +157,7 @@ std::optional<std::string_view> parentNodeOf(std::string_view pointer) {
 	return number || index == "-" ? pointer.substr(0, start) : std::string_view();
 }
 
-/// @brief Joins words with '-'.
+/// Joins words with '-'.
 /// @param words The words.
 /// @return The text.
 std::string joined(const std::vector<std::string>& words) {
@@ -166,7 +166,7 @@ std::string joined(const std::vector<std::string>& words) {
 	return text;
 }
 
-/// @brief The words that describe what a node shows or does, from the first of its properties that has some.
+/// The words that describe what a node shows or does, from the first of its properties that has some.
 /// @param node The node.
 /// @return The words; empty if none of them says anything.
 std::vector<std::string> describingWords(const json& node) {
@@ -182,7 +182,7 @@ std::vector<std::string> describingWords(const json& node) {
 	return {};
 }
 
-/// @brief Finds the node with an id in the trees of a section of named node trees ("screens", "templates", "overlays").
+/// Finds the node with an id in the trees of a section of named node trees ("screens", "templates", "overlays").
 /// @param document The document, an object.
 /// @param section The section.
 /// @param id The id.
@@ -196,7 +196,7 @@ std::optional<std::string> findInSection(const json& document, const char* secti
 	return std::nullopt;
 }
 
-/// @brief Finds the node with an id in the components' "node" trees.
+/// Finds the node with an id in the components' "node" trees.
 /// @param document The document, an object.
 /// @param id The id.
 /// @return The node's JSON Pointer, or std::nullopt.

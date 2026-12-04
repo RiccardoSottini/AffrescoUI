@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's fast paths reach exactly what the plain code reached: Tile::uniform() in one compare,
+/// The imaging module's fast paths reach exactly what the plain code reached: Tile::uniform() in one compare,
 /// mips per format and from uniform tiles, and the compositor with its per-row reads and the skip of absent tiles.
 /// Each is compared, bit for bit, with the code it replaced, kept here as the reference, over seeded random and
 /// special inputs (16-bit infinities, NaN, -0, subnormals, the largest half).
@@ -27,14 +27,14 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A small deterministic generator (a linear congruential one).
+/// A small deterministic generator (a linear congruential one).
 class Seeded {
 public:
-	/// @brief A generator from a seed.
+	/// A generator from a seed.
 	/// @param seed The seed.
 	explicit Seeded(std::uint32_t seed) : state_(seed) {}
 
-	/// @brief A whole number from 0 to below a bound.
+	/// A whole number from 0 to below a bound.
 	/// @param bound The bound, above 0.
 	/// @return It.
 	[[nodiscard]] std::uint32_t below(std::uint32_t bound) {
@@ -42,7 +42,7 @@ public:
 		return (state_ >> 8) % bound;
 	}
 
-	/// @brief One chance in a number.
+	/// One chance in a number.
 	/// @param in The number.
 	[[nodiscard]] bool chance(std::uint32_t in) { return below(in) == 0; }
 
@@ -50,11 +50,11 @@ private:
 	std::uint32_t state_; ///< The state.
 };
 
-/// @brief Half floats a hostile project's tile may hold: infinities, NaNs, both zeros, subnormals and the largest.
+/// Half floats a hostile project's tile may hold: infinities, NaNs, both zeros, subnormals and the largest.
 constexpr std::array<std::uint16_t, 12> specialHalves{0x7c00, 0xfc00, 0x7e00, 0x7c01, 0xfe00, 0x8000,
                                                       0x0000, 0x0001, 0x03ff, 0x8001, 0x7bff, 0xfbff};
 
-/// @brief Writes random bytes into a tile: ordinary values most of the time, and for rgba16f some special halves.
+/// Writes random bytes into a tile: ordinary values most of the time, and for rgba16f some special halves.
 /// @param tile The tile.
 /// @param random The generator.
 /// @param special Whether 16-bit special values are mixed in.
@@ -77,7 +77,7 @@ void scramble(Tile& tile, Seeded& random, bool special) {
 	}
 }
 
-/// @brief A tile of a format: random, uniform (a random pixel everywhere), or uniform but for its last byte.
+/// A tile of a format: random, uniform (a random pixel everywhere), or uniform but for its last byte.
 /// @param format The format.
 /// @param random The generator.
 /// @return The tile.
@@ -96,7 +96,7 @@ std::shared_ptr<const Tile> randomTile(PixelFormat format, Seeded& random) {
 
 // ---- The references: the code each fast path replaced, unchanged ----
 
-/// @brief The reference for Tile::uniform(): a compare of every pixel with the first, one at a time.
+/// The reference for Tile::uniform(): a compare of every pixel with the first, one at a time.
 /// @param tile The tile.
 /// @return Its pixel, if every pixel holds the same bytes.
 std::optional<Pixel> referenceUniform(const Tile& tile) {
@@ -107,7 +107,7 @@ std::optional<Pixel> referenceUniform(const Tile& tile) {
 	return tile.pixel(0, 0);
 }
 
-/// @brief The reference for downsample(): every pixel through Tile::pixel() and Tile::setPixel().
+/// The reference for downsample(): every pixel through Tile::pixel() and Tile::setPixel().
 /// @param children The four children (each may be null).
 /// @param format The mip's format.
 /// @return The mip, or null.
@@ -139,11 +139,11 @@ std::shared_ptr<Tile> referenceDownsample(const std::array<std::shared_ptr<const
 	return tile;
 }
 
-/// @brief The reference compositor: Compositor's compositeList(), compositeLayer() and sourceOf() as they were, a
+/// The reference compositor: Compositor's compositeList(), compositeLayer() and sourceOf() as they were, a
 /// pixel at a time through pixelOf().
 class ReferenceCompositor {
 public:
-	/// @brief A compositor of a document, which must outlive it.
+	/// A compositor of a document, which must outlive it.
 	/// @param document The document.
 	explicit ReferenceCompositor(const Document& document) : document_(document) {
 		const auto depths = static_cast<std::size_t>(std::max(document.limits().groupDepth, 0)) + 2;
@@ -151,7 +151,7 @@ public:
 		bases_.resize(depths);
 	}
 
-	/// @brief Composites one tile.
+	/// Composites one tile.
 	/// @param key The tile.
 	/// @param out tilePixels pixels.
 	void composite(const TileKey& key, std::span<Pixel> out) {
@@ -160,13 +160,13 @@ public:
 	}
 
 private:
-	/// @brief An image's tile, if there is the image and it has the tile. @param image The image, or nullptr.
+	/// An image's tile, if there is the image and it has the tile. @param image The image, or nullptr.
 	/// @param key The tile.
 	[[nodiscard]] static std::shared_ptr<const Tile> tileOf(const Image* image, const TileKey& key) {
 		return image != nullptr && image->contains(key) ? image->tile(key) : nullptr;
 	}
 
-	/// @brief A layer's own pixel, before its mask and its blend.
+	/// A layer's own pixel, before its mask and its blend.
 	/// @param layer The layer. @param pixels A pixel layer's tile, or nullptr. @param group A group's own pixels.
 	/// @param backdrop What is below, which an adjustment changes. @param at The pixel's index in the tile.
 	[[nodiscard]] static Pixel sourceOf(const Layer& layer, const Tile* pixels, const Pixel* group,
@@ -182,7 +182,7 @@ private:
 		return {};
 	}
 
-	/// @brief Composites a list of layers onto a backdrop.
+	/// Composites a list of layers onto a backdrop.
 	/// @param list The layers' ids, bottom first. @param key The tile. @param backdrop The pixels, changed.
 	/// @param depth How deep in groups the list is; past the deepest kept, nothing is drawn.
 	void compositeList(const std::vector<std::uint64_t>& list, const TileKey& key, std::span<Pixel> backdrop,
@@ -198,7 +198,7 @@ private:
 		}
 	}
 
-	/// @brief Composites one layer onto a backdrop.
+	/// Composites one layer onto a backdrop.
 	/// @param layer The layer. @param key The tile. @param backdrop The pixels, changed.
 	/// @param depth How deep in groups the layer is.
 	void compositeLayer(const Layer& layer, const TileKey& key, std::span<Pixel> backdrop, std::size_t depth) {
@@ -232,7 +232,7 @@ private:
 	std::vector<std::vector<float>> bases_;  ///< The clipping base's alpha, per depth.
 };
 
-/// @brief The reference for flatten(): the same loop over the reference compositor.
+/// The reference for flatten(): the same loop over the reference compositor.
 /// @param document The document. @param level The level of detail. @param x The region's left, at that level.
 /// @param y Its top. @param width Its width. @param height Its height. @return Its RGBA bytes, row by row.
 std::vector<std::uint8_t> referenceFlatten(const Document& document, int level, int x, int y, int width, int height) {
@@ -260,7 +260,7 @@ std::vector<std::uint8_t> referenceFlatten(const Document& document, int level, 
 	return out;
 }
 
-/// @brief The reference for thumbnail() of the whole document (image 0): the top level flattened by the reference,
+/// The reference for thumbnail() of the whole document (image 0): the top level flattened by the reference,
 /// fitted into a square.
 /// @param document The document. @param side The square's side, kept within 8 to 256.
 /// @return The square's RGBA bytes, row by row.
@@ -290,11 +290,11 @@ std::vector<std::uint8_t> referenceThumbnail(const Document& document, int side)
 
 // ---- Random documents ----
 
-/// @brief Whether two floats are the same value: equal (so +0 and -0 are), or both NaN.
+/// Whether two floats are the same value: equal (so +0 and -0 are), or both NaN.
 /// @param left A float. @param right Another.
 [[nodiscard]] bool same(float left, float right) { return left == right || (std::isnan(left) && std::isnan(right)); }
 
-/// @brief Whether two tiles hold the same bytes, but for the sign of a NaN half: which NaN's sign an addition keeps
+/// Whether two tiles hold the same bytes, but for the sign of a NaN half: which NaN's sign an addition keeps
 /// depends on the order the compiler gives its operands (it differs at -O1), and a NaN is no value to keep.
 /// @param left A tile.
 /// @param right Another, of the same format and size.
@@ -313,22 +313,22 @@ std::vector<std::uint8_t> referenceThumbnail(const Document& document, int side)
 	return true;
 }
 
-/// @brief Whether two pixels are the same, channel by channel. @param left A pixel. @param right Another.
+/// Whether two pixels are the same, channel by channel. @param left A pixel. @param right Another.
 [[nodiscard]] bool same(const Pixel& left, const Pixel& right) {
 	return same(left.red, right.red) && same(left.green, right.green) && same(left.blue, right.blue) &&
 	       same(left.alpha, right.alpha);
 }
 
-/// @brief Builds random layers into a structure.
+/// Builds random layers into a structure.
 class RandomLayers {
 public:
-	/// @brief A builder.
+	/// A builder.
 	/// @param random The generator, which must outlive it.
 	/// @param width The document's width.
 	/// @param height Its height.
 	RandomLayers(Seeded& random, int width, int height) : random_(random), width_(width), height_(height) {}
 
-	/// @brief Fills a list of layers (and their images) into a structure.
+	/// Fills a list of layers (and their images) into a structure.
 	/// @param structure The structure, changed.
 	/// @param list The list, filled.
 	/// @param parent The list's group, or 0.
@@ -352,7 +352,7 @@ public:
 	}
 
 private:
-	/// @brief A layer's content by its kind: a pixel layer's image, a group's layers, an adjustment's settings.
+	/// A layer's content by its kind: a pixel layer's image, a group's layers, an adjustment's settings.
 	/// @param structure The structure, changed.
 	/// @param layer The layer, changed.
 	/// @param depth Its list's depth.
@@ -369,7 +369,7 @@ private:
 		if(layer.kind == LayerKind::adjustment) layer.adjustment = adjustment();
 	}
 
-	/// @brief A layer's settings: visibility, opacity (now and then not finite), blend mode, clipping and a mask.
+	/// A layer's settings: visibility, opacity (now and then not finite), blend mode, clipping and a mask.
 	/// @param structure The structure, changed.
 	/// @param layer The layer, changed.
 	/// @param index Its place in its list.
@@ -388,7 +388,7 @@ private:
 		}
 	}
 
-	/// @brief A random image: each tile absent, uniform, or random.
+	/// A random image: each tile absent, uniform, or random.
 	/// @param format Its format.
 	/// @param background Whether every tile is an opaque uniform one.
 	std::shared_ptr<Image> image(PixelFormat format, bool background) {
@@ -405,7 +405,7 @@ private:
 		return made;
 	}
 
-	/// @brief A random adjustment.
+	/// A random adjustment.
 	Adjustment adjustment() {
 		Adjustment made;
 		made.kind = static_cast<AdjustmentKind>(random_.below(adjustmentKindCount));
@@ -424,7 +424,7 @@ private:
 	int height_;     ///< Its height.
 };
 
-/// @brief A random document of 300 × 260 (two by two tiles at level 0, the last partial).
+/// A random document of 300 × 260 (two by two tiles at level 0, the last partial).
 /// @param seed Its seed.
 /// @return It.
 std::unique_ptr<Document> randomDocument(std::uint32_t seed) {

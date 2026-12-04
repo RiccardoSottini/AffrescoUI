@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's view in a headless window (wrapping, folds, decorations, extra cursors, find and
+/// Unit tests for the editor's view in a headless window (wrapping, folds, decorations, extra cursors, find and
 /// replace) and for core's TextPattern, with the bounds that untrusted input meets.
 
 #include "Headless.hpp"
@@ -37,9 +37,9 @@ constexpr int shiftKey = 0x1;   ///< GLFW_MOD_SHIFT.
 constexpr int superKey = 0x8;   ///< GLFW_MOD_SUPER.
 constexpr int altKey = 0x4;     ///< GLFW_MOD_ALT.
 
-/// @brief A headless window holding one focused editor, 400 by 300.
+/// A headless window holding one focused editor, 400 by 300.
 struct ViewWindow {
-	/// @brief Opens the window, adds the editor and gives it a text.
+	/// Opens the window, adds the editor and gives it a text.
 	/// @param text The text.
 	explicit ViewWindow(const std::string& text) {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
@@ -49,12 +49,12 @@ struct ViewWindow {
 		window->setFocus(&editor);
 	}
 
-	/// @brief Presses a key, as the user would.
+	/// Presses a key, as the user would.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(Key key, int mods = 0) const { window->routeKey({key, 0, Action::Press, affresco::Mods{mods}}); }
 
-	/// @brief Types text, one character at a time.
+	/// Types text, one character at a time.
 	/// @param text ASCII text.
 	void type(std::string_view text) const {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});
@@ -65,7 +65,7 @@ struct ViewWindow {
 	TextEditor& editor = window->root().add<TextEditor>();                  ///< The editor.
 };
 
-/// @brief A text of numbered lines.
+/// A text of numbered lines.
 /// @param lines How many.
 std::string numbered(std::size_t lines) {
 	std::string text;
@@ -183,10 +183,10 @@ TEST_CASE("editor view: matching brackets are underlined when asked, from the no
 
 namespace {
 
-/// @brief A Painter that records the colours it fills and outlines with, and draws no text.
+/// A Painter that records the colours it fills and outlines with, and draws no text.
 class ColorPainter final : public affresco::Painter {
 public:
-	/// @brief Records a rectangle's colour.
+	/// Records a rectangle's colour.
 	/// @param rect Ignored.
 	/// @param color The colour.
 	void fillRect(const affresco::Rect& rect, affresco::Color color) override {
@@ -194,7 +194,7 @@ public:
 		fills.push_back(color);
 	}
 
-	/// @brief Records an outline's colour.
+	/// Records an outline's colour.
 	/// @param rect Ignored.
 	/// @param radii Ignored.
 	/// @param width Ignored.
@@ -207,7 +207,7 @@ public:
 		outlines.push_back(color);
 	}
 
-	/// @brief Draws no text.
+	/// Draws no text.
 	/// @param font Ignored.
 	/// @param text Ignored.
 	/// @param origin Ignored.
@@ -220,7 +220,7 @@ public:
 		static_cast<void>(color);
 	}
 
-	/// @brief How many fills had a colour.
+	/// How many fills had a colour.
 	/// @param color The colour.
 	/// @return The count.
 	[[nodiscard]] std::size_t count(affresco::Color color) const {
@@ -231,15 +231,15 @@ public:
 	std::vector<affresco::Color> outlines; ///< The outlines' colours, in order.
 };
 
-/// @brief An editor that colours each line's first word red, and whose paint() a test can call.
+/// An editor that colours each line's first word red, and whose paint() a test can call.
 class PaintableEditor final : public TextEditor {
 public:
-	/// @brief Paints the editor, as the renderer would.
+	/// Paints the editor, as the renderer would.
 	/// @param painter The painter.
 	void paintWith(affresco::Painter& painter) const { paint(painter); }
 
 protected:
-	/// @brief Colours the first word red, the rest in the text colour.
+	/// Colours the first word red, the rest in the text colour.
 	/// @param line The line.
 	/// @param state Unused.
 	/// @param colors Filled.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Sign-in (OAuth 2 / OpenID Connect) for connections, against the mock provider: the device flow and the
+/// Sign-in (OAuth 2 / OpenID Connect) for connections, against the mock provider: the device flow and the
 /// browser flow with PKCE, the bearer token on requests, refresh, signing out, kept refresh tokens; and the check that
 /// matters most: no token ever shows in the document, the state, the history or the logs.
 
@@ -35,7 +35,7 @@ using affresco::test::ThreadExecutor;
 
 namespace {
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.
@@ -43,7 +43,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).at(json::json_pointer(pointer));
 }
 
-/// @brief A screen with one connection that signs in at the mock: "login" signs in, then reads "me" into state.me
+/// A screen with one connection that signs in at the mock: "login" signs in, then reads "me" into state.me
 /// and the account into state.who; "me" reads again; "logout" signs out.
 /// @param identity The mock.
 /// @param flow "browser" or "device".
@@ -69,7 +69,7 @@ json authScreen(const MockIdentity& identity, const std::string& flow) {
 	        {"root", {{"type", "label"}, {"id", "who"}, {"text", "{{auth.api.state}} {{auth.api.account}}"}}}};
 }
 
-/// @brief A screen shown headless, its network allowed to reach the mock and signing in with a store of the test's.
+/// A screen shown headless, its network allowed to reach the mock and signing in with a store of the test's.
 struct Shown {
 	ThreadExecutor executor;                   ///< Runs the results.
 	ManualClock clock;                         ///< The window's clock.
@@ -77,7 +77,7 @@ struct Shown {
 	std::optional<affresco::Screen> screen;    ///< The screen.
 	std::vector<std::string> opened;           ///< The URLs it asked a browser to open.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	/// @param identity The mock.
 	/// @param document The screen.
 	/// @param store Where it keeps refresh tokens.
@@ -96,7 +96,7 @@ struct Shown {
 		screen->build(*window);
 	}
 
-	/// @brief Runs an action and the results it gets, until a path of the state holds a value that isn't null.
+	/// Runs an action and the results it gets, until a path of the state holds a value that isn't null.
 	/// @param action The action.
 	/// @param pointer The path.
 	/// @return Whether it came.
@@ -105,7 +105,7 @@ struct Shown {
 		return executor.runUntil([this, pointer] { return !stateAt(*screen, pointer).is_null(); });
 	}
 
-	/// @brief The "auth" variable's entry of the connection, as the screen sees it (the action "peek" copies it into the
+	/// The "auth" variable's entry of the connection, as the screen sees it (the action "peek" copies it into the
 	/// state, which the token-leak check then reads too).
 	/// @return {state, account, expires, ...}.
 	[[nodiscard]] json auth() {
@@ -114,7 +114,7 @@ struct Shown {
 	}
 };
 
-/// @brief Every file's bytes under a folder.
+/// Every file's bytes under a folder.
 /// @param folder The folder.
 /// @return The bytes, one file after another.
 std::string everyFile(const std::filesystem::path& folder) {

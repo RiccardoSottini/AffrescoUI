@@ -1,5 +1,5 @@
 /// @file
-/// @brief Snapping on a canvas: finding the nearest target on each axis.
+/// Snapping on a canvas: finding the nearest target on each axis.
 
 #include "spatial/Snapping.hpp"
 
@@ -10,7 +10,7 @@
 namespace affresco {
 namespace {
 
-/// @brief The best pull found on one axis so far.
+/// The best pull found on one axis so far.
 struct Pull {
 	float delta = 0.0f;          ///< How far the rectangle moves.
 	float distance = INFINITY;   ///< |delta|; infinite while nothing was found.
@@ -20,7 +20,7 @@ struct Pull {
 	std::size_t source = 0;      ///< Which moving coordinate lands.
 };
 
-/// @brief The three coordinates of a rectangle along an axis: start, centre, end.
+/// The three coordinates of a rectangle along an axis: start, centre, end.
 /// @param rect The rectangle.
 /// @param vertical The x axis (for vertical lines) or the y axis.
 /// @return Start, centre, end.
@@ -29,7 +29,7 @@ std::array<float, 3> stops(const Rect& rect, bool vertical) noexcept {
 	return {start, (start + end) / 2.0f, end};
 }
 
-/// @brief Finds the best pull on one axis for some moving coordinates.
+/// Finds the best pull on one axis for some moving coordinates.
 /// @param moving The coordinates that move (edges or the centre); NaN ones are skipped.
 /// @param vertical The x axis or the y axis.
 /// @param targets What they snap to.
@@ -54,7 +54,7 @@ Pull bestPull(std::span<const float> moving, bool vertical, const SnapTargets& t
 	return pull;
 }
 
-/// @brief The guide to draw for a pull: along the other axis, over the rectangle and the item it met.
+/// The guide to draw for a pull: along the other axis, over the rectangle and the item it met.
 /// @param pull The pull.
 /// @param vertical The axis.
 /// @param rect The snapped rectangle.
@@ -69,7 +69,7 @@ std::optional<SnapLine> lineOf(const Pull& pull, bool vertical, const Rect& rect
 	return SnapLine{vertical, pull.target, from, to};
 }
 
-/// @brief Whether two rectangles overlap across an axis, so they sit in one row (along x) or one column (along y).
+/// Whether two rectangles overlap across an axis, so they sit in one row (along x) or one column (along y).
 /// @param a One rectangle.
 /// @param b The other.
 /// @param vertical The x axis (a row) or the y axis (a column).
@@ -78,7 +78,7 @@ bool sameRow(const Rect& a, const Rect& b, bool vertical) noexcept {
 	return vertical ? a.top < b.bottom && b.top < a.bottom : a.left < b.right && b.left < a.right;
 }
 
-/// @brief The gaps between neighbouring items in the moving rectangle's row (or column): each item's end to the start
+/// The gaps between neighbouring items in the moving rectangle's row (or column): each item's end to the start
 /// of the next item that begins after it.
 /// @param moving The moving rectangle.
 /// @param vertical The x axis or the y axis.
@@ -99,7 +99,7 @@ void eachGap(const Rect& moving, bool vertical, std::span<const Rect> others, co
 	}
 }
 
-/// @brief The best pull on one axis that gives the moving rectangle a gap to an item of its row equal to a gap
+/// The best pull on one axis that gives the moving rectangle a gap to an item of its row equal to a gap
 /// between two items there, or equal gaps to its two neighbours.
 /// @param moving The moving rectangle.
 /// @param vertical The x axis or the y axis.
@@ -130,7 +130,7 @@ Pull gapPull(const Rect& moving, bool vertical, std::span<const Rect> others, fl
 	return pull;
 }
 
-/// @brief A distance indicator: a segment across the gap from `from` to `to` along an axis, halfway down the span the
+/// A distance indicator: a segment across the gap from `from` to `to` along an axis, halfway down the span the
 /// two rectangles share on the other axis.
 /// @param a The rectangle before the gap.
 /// @param b The rectangle after it.
@@ -142,10 +142,10 @@ SnapLine gapLine(const Rect& a, const Rect& b, bool vertical) noexcept {
 	return SnapLine{!vertical, shared, stops(a, vertical)[2], stops(b, vertical)[0]};
 }
 
-/// @brief How near two gaps must be to count as equal, in world units.
+/// How near two gaps must be to count as equal, in world units.
 constexpr float same = 0.5f;
 
-/// @brief A rectangle's nearest neighbours in its row (or column): the item that ends last before it, and the one
+/// A rectangle's nearest neighbours in its row (or column): the item that ends last before it, and the one
 /// that starts first after it.
 /// @param rect The rectangle.
 /// @param vertical The x axis or the y axis.
@@ -164,7 +164,7 @@ std::pair<const Rect*, const Rect*> neighbours(const Rect& rect, bool vertical, 
 	return {before, after};
 }
 
-/// @brief The distance indicators of a rectangle where it landed, along one axis: its gap to a neighbour, and the
+/// The distance indicators of a rectangle where it landed, along one axis: its gap to a neighbour, and the
 /// equal gap it matches (another pair's, or its other neighbour's).
 /// @param rect The rectangle.
 /// @param vertical The x axis or the y axis.

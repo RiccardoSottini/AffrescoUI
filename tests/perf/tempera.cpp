@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "tempera" workloads: a 20,000 by 20,000 project of modules/imaging opened (its manifest read and the
+/// The "tempera" workloads: a 20,000 by 20,000 project of modules/imaging opened (its manifest read and the
 /// fitted view composited from the tiles it inflates), panned at 100% (a 1280 by 800 view composited at a new place),
 /// and painted (a brush stroke across it, committed as a step). CPU only: the GPU compositor draws the same tiles.
 /// The same stroke is also played as a screen plays it, on a 4,000 by 4,000 image of an "images" section: through the
@@ -40,7 +40,7 @@ namespace img = affresco::imaging;
 using img::Document, img::Pixel, img::PixelFormat, img::Tile, img::tileSize;
 
 constexpr int side = 20'000; ///< The image's width and height.
-/// @brief The view's width, in surface pixels.
+/// The view's width, in surface pixels.
 constexpr int viewWidth = 1280, viewHeight = 800; ///< The view's height, in surface pixels.
 constexpr double openBudget = 8000.0;             ///< Opening, in milliseconds.
 constexpr double panBudget = 60.0;                ///< A pan, in milliseconds.
@@ -50,7 +50,7 @@ constexpr double transformBudget = 2000.0;        ///< A transform and its undo,
 constexpr int storeSide = 4000;                   ///< The store's image's width and height.
 constexpr int noiseSide = 4000;                   ///< The noise image's width and height.
 
-/// @brief Fails the run if a step took longer than its budget and budgets are on.
+/// Fails the run if a step took longer than its budget and budgets are on.
 /// @param name The workload.
 /// @param start When the step started.
 /// @param budget Its budget, in milliseconds.
@@ -61,7 +61,7 @@ void checkBudget(const std::string& name, std::chrono::steady_clock::time_point 
 		                         std::to_string(budget) + " ms");
 }
 
-/// @brief The project file: a background filled with four colours in a checker of tiles (tiles shared, so building
+/// The project file: a background filled with four colours in a checker of tiles (tiles shared, so building
 /// it takes little memory), and a transparent layer above it to paint on.
 /// @return The file's bytes.
 std::shared_ptr<const std::vector<std::uint8_t>> projectFile() {
@@ -79,7 +79,7 @@ std::shared_ptr<const std::vector<std::uint8_t>> projectFile() {
 	return std::make_shared<const std::vector<std::uint8_t>>(img::saveProject(document, std::nullopt));
 }
 
-/// @brief An opened project and what its workloads reuse.
+/// An opened project and what its workloads reuse.
 struct Opened {
 	std::shared_ptr<const std::vector<std::uint8_t>> file = projectFile(); ///< The project file.
 	std::unique_ptr<Document> document;                                    ///< It, opened.
@@ -87,7 +87,7 @@ struct Opened {
 	std::vector<Pixel> pixels = std::vector<Pixel>(img::tilePixels);       ///< One tile, composited.
 	std::size_t next = 0;                                                  ///< Picks the next place.
 
-	/// @brief Opens the file and composites the view that fits the whole image.
+	/// Opens the file and composites the view that fits the whole image.
 	void open() {
 		compositor.reset();
 		document = img::loadProject(file, img::Limits{}).document;
@@ -100,7 +100,7 @@ struct Opened {
 				compositor->composite({level, column, row}, pixels);
 	}
 
-	/// @brief Composites a 100% view at a new place: the tiles it covers.
+	/// Composites a 100% view at a new place: the tiles it covers.
 	void pan() {
 		next = (next + 7919) % 100'003; // a prime stride: a new place every time
 		const int x = static_cast<int>(next * 37 % static_cast<std::size_t>(side - viewWidth));
@@ -110,7 +110,7 @@ struct Opened {
 				compositor->composite({0, column, row}, pixels);
 	}
 
-	/// @brief Paints a 40-pixel stroke 1,000 pixels long, at a new place, on the top layer, and commits it.
+	/// Paints a 40-pixel stroke 1,000 pixels long, at a new place, on the top layer, and commits it.
 	void paint() {
 		next = (next + 7919) % 100'003;
 		const auto x = static_cast<float>(next * 37 % static_cast<std::size_t>(side - 1200));
@@ -125,15 +125,15 @@ struct Opened {
 	}
 };
 
-/// @brief An image of an "images" section, as a screen's store makes it, painted through the "pointer" operation.
+/// An image of an "images" section, as a screen's store makes it, painted through the "pointer" operation.
 struct Stored {
 	format::editing::ImageDocuments images;          ///< The store.
 	format::editing::ImageDocument* image = nullptr; ///< Its image.
-	/// @brief The "pointer" operation, as the "image" step runs it.
+	/// The "pointer" operation, as the "image" step runs it.
 	const format::editing::ImageOperation* pointer = format::editing::findImageOperation("pointer");
 	std::size_t next = 0; ///< Picks the next place.
 
-	/// @brief Makes the image, with a brush as its tool.
+	/// Makes the image, with a brush as its tool.
 	Stored() {
 		const json entry = {{"width", storeSide},
 		                    {"height", storeSide},
@@ -143,7 +143,7 @@ struct Stored {
 		if(pointer == nullptr) throw std::runtime_error("no \"pointer\" operation");
 	}
 
-	/// @brief Plays a 40-pixel stroke 1,000 pixels long at a new place, as one "pointer" step, then takes the
+	/// Plays a 40-pixel stroke 1,000 pixels long at a new place, as one "pointer" step, then takes the
 	/// snapshot the screen's state receives.
 	void paint() {
 		next = (next + 7919) % 100'003;
@@ -156,7 +156,7 @@ struct Stored {
 		if(format::editing::snapshot(*image).empty()) throw std::runtime_error("an empty snapshot");
 	}
 
-	/// @brief Turns the painted layer by 33 degrees at 80% of its size, as one "transformLayer" step, then undoes it
+	/// Turns the painted layer by 33 degrees at 80% of its size, as one "transformLayer" step, then undoes it
 	/// (painting a stroke first when nothing is painted yet).
 	void transform() {
 		if(next == 0) paint();
@@ -164,7 +164,7 @@ struct Stored {
 		run("undo", json::object());
 	}
 
-	/// @brief Runs an operation of the "image" step on the image.
+	/// Runs an operation of the "image" step on the image.
 	/// @param name The operation.
 	/// @param with Its arguments.
 	void run(const std::string& name, const json& with) {
@@ -174,12 +174,12 @@ struct Stored {
 	}
 };
 
-/// @brief A 4,000 by 4,000 rgba8 image of noise (every byte hashed, alpha too), whose mips are made anew each time.
+/// A 4,000 by 4,000 rgba8 image of noise (every byte hashed, alpha too), whose mips are made anew each time.
 struct Noise {
 	std::vector<std::shared_ptr<const Tile>> tiles; ///< Its tiles, row by row.
 	int columns = 0;                                ///< Tiles across.
 
-	/// @brief Makes the tiles.
+	/// Makes the tiles.
 	Noise() {
 		const img::Image shape(noiseSide, noiseSide, PixelFormat::rgba8);
 		columns = shape.columns();
@@ -195,7 +195,7 @@ struct Noise {
 		}
 	}
 
-	/// @brief Makes a new image of the tiles and reads its top mip, which makes every mip below it.
+	/// Makes a new image of the tiles and reads its top mip, which makes every mip below it.
 	void mips() const {
 		img::Image image(noiseSide, noiseSide, PixelFormat::rgba8);
 		for(std::size_t index = 0; index < tiles.size(); ++index)
@@ -203,7 +203,7 @@ struct Noise {
 		if(!image.tile({image.levels() - 1, 0, 0})) throw std::runtime_error("no top mip");
 	}
 
-	/// @brief A new image of the tiles, each taken a number of places further on.
+	/// A new image of the tiles, each taken a number of places further on.
 	/// @param shift The places.
 	/// @return The image.
 	[[nodiscard]] std::shared_ptr<img::Image> image(std::size_t shift) const {
@@ -215,13 +215,13 @@ struct Noise {
 	}
 };
 
-/// @brief A document of four layers of noise, the three above the first in multiply, overlay and soft light.
+/// A document of four layers of noise, the three above the first in multiply, overlay and soft light.
 struct Modes {
 	Document document = Document(noiseSide, noiseSide);              ///< The document.
 	std::unique_ptr<img::Compositor> compositor;                     ///< Its compositor.
 	std::vector<Pixel> pixels = std::vector<Pixel>(img::tilePixels); ///< One tile, composited.
 
-	/// @brief Makes the layers.
+	/// Makes the layers.
 	/// @param noise The noise.
 	explicit Modes(const Noise& noise) {
 		const std::array<img::BlendMode, 4> modes{img::BlendMode::normal, img::BlendMode::multiply,
@@ -234,7 +234,7 @@ struct Modes {
 		compositor = std::make_unique<img::Compositor>(document);
 	}
 
-	/// @brief Composites every tile at full size.
+	/// Composites every tile at full size.
 	void composite() {
 		const img::Image& image = *document.image(document.activeLayer()->pixels);
 		for(int row = 0; row < image.rows(); ++row)
@@ -242,17 +242,17 @@ struct Modes {
 	}
 };
 
-/// @brief A document of one layer of noise, filtered.
+/// A document of one layer of noise, filtered.
 struct Filtered {
 	Document document = Document(noiseSide, noiseSide); ///< The document.
 	std::uint64_t pixels = 0;                           ///< The layer's image.
 
-	/// @brief Makes the layer.
+	/// Makes the layer.
 	/// @param noise The noise.
 	explicit Filtered(const Noise& noise)
 	    : pixels(document.layer(document.addImageLayer("Noise", noise.image(0)))->pixels) {}
 
-	/// @brief A Gaussian blur of 4 pixels over the whole layer, as one step, then the step undone.
+	/// A Gaussian blur of 4 pixels over the whole layer, as one step, then the step undone.
 	void gaussian() {
 		img::Filter blur;
 		blur.radius = 4.0f;
@@ -260,7 +260,7 @@ struct Filtered {
 		document.undo();
 	}
 
-	/// @brief A motion blur of 30 pixels across one tile in the middle, then put back.
+	/// A motion blur of 30 pixels across one tile in the middle, then put back.
 	void motion() {
 		img::Filter motion;
 		motion.kind = img::FilterKind::motionBlur;

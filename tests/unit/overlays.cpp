@@ -1,5 +1,5 @@
 /// @file
-/// @brief Overlays and focus (src/Events.cpp, modules/themes/components/core.json): the tab order, modal overlays that
+/// Overlays and focus (src/Events.cpp, modules/themes/components/core.json): the tab order, modal overlays that
 /// trap the focus, arrow keys and mnemonics, the dismiss step, and the built-in menu, dialog and toast components.
 
 #include "Checker.hpp"
@@ -17,7 +17,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Presses and releases a key.
+/// Presses and releases a key.
 /// @param window The window.
 /// @param key The key.
 /// @param mods The modifiers (0x1 Shift, 0x4 Alt).
@@ -26,7 +26,7 @@ void press(affresco::Window& window, affresco::Key key, int mods = 0) {
 	window.routeKey({key, 0, affresco::Action::Release, {mods}});
 }
 
-/// @brief Clicks the middle of a panel, as the user would.
+/// Clicks the middle of a panel, as the user would.
 /// @param window The window.
 /// @param panel The panel.
 void clickOn(affresco::Window& window, const affresco::Panel& panel) {
@@ -36,19 +36,19 @@ void clickOn(affresco::Window& window, const affresco::Panel& panel) {
 		window.routeMouseButton({affresco::MouseButton::Left, action, {}, middle});
 }
 
-/// @brief The id of the focused panel.
+/// The id of the focused panel.
 /// @param window The window.
 /// @return It, or "" if none has the focus.
 std::string focusedId(const affresco::Window& window) {
 	return window.focusedPanel() ? window.focusedPanel()->id() : "";
 }
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief Builds a screen on a window and lays it out, running what waits for the next turn (a modal's focus).
+/// Builds a screen on a window and lays it out, running what waits for the next turn (a modal's focus).
 /// @param window The window.
 /// @param clock Its clock.
 /// @param screen The screen.
@@ -59,7 +59,7 @@ void settle(affresco::Window& window, ManualClock& clock, affresco::Screen& scre
 	(void)screen;
 }
 
-/// @brief A menu bar's document: a File menu with a submenu, and actions that count.
+/// A menu bar's document: a File menu with a submenu, and actions that count.
 constexpr const char* menuScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "n": 0, "last": null, "bar": {} },

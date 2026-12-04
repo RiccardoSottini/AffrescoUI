@@ -1,5 +1,5 @@
 /// @file
-/// @brief What walks a whole value: making it a JSON tree, printing it, comparing it. Each walk spends from the budget,
+/// What walks a whole value: making it a JSON tree, printing it, comparing it. Each walk spends from the budget,
 /// so a small value that shares itself many times can't take long, and stops at a depth, so it can't overflow the
 /// stack.
 
@@ -30,15 +30,15 @@ namespace {
 
 using Members = std::vector<std::pair<const std::string, json>>; ///< What an ordered_json object stores.
 
-/// @brief Makes a value the JSON tree it stands for.
+/// Makes a value the JSON tree it stands for.
 class TreeBuilder {
 public:
-	/// @brief Makes a builder.
+	/// Makes a builder.
 	/// @param machine The machine, whose budget it spends.
 	/// @param definition The definition it builds for, for errors, or "".
 	TreeBuilder(Machine& machine, std::string definition) : machine_(machine), definition_(std::move(definition)) {}
 
-	/// @brief A value as a tree.
+	/// A value as a tree.
 	/// @param value The value.
 	/// @param depth How many objects and lists hold it.
 	/// @param where The closest place known, for an error.
@@ -74,7 +74,7 @@ public:
 	}
 
 private:
-	/// @brief Reports a problem.
+	/// Reports a problem.
 	/// @param place Where.
 	/// @param message What is wrong.
 	/// @throws LispError Always.
@@ -82,14 +82,14 @@ private:
 		throw LispError(place.file ? *place.file : "", place.line, place.column, definition_, message);
 	}
 
-	/// @brief Refuses a container that would nest deeper than maxNesting.
+	/// Refuses a container that would nest deeper than maxNesting.
 	/// @param levels How many levels it would reach.
 	/// @param place Where it is.
 	void shallowEnough(int levels, Place place) const {
 		if(levels > maxNesting) fail(place, "nested more than " + std::to_string(maxNesting) + " levels deep");
 	}
 
-	/// @brief A vector or a set as an array.
+	/// A vector or a set as an array.
 	/// @param from The vector or the set.
 	/// @param depth How many objects and lists hold it.
 	/// @param place Where it is.
@@ -102,7 +102,7 @@ private:
 		return items;
 	}
 
-	/// @brief A map as an object.
+	/// A map as an object.
 	/// @param from The map.
 	/// @param depth How many objects and lists hold it.
 	/// @param place Where it is.
@@ -119,7 +119,7 @@ private:
 		return object;
 	}
 
-	/// @brief Checks a list's head can be a node's type.
+	/// Checks a list's head can be a node's type.
 	/// @param list The list.
 	/// @param place Where it is.
 	/// @return The type; `node` for a node without one.
@@ -137,7 +137,7 @@ private:
 		return type;
 	}
 
-	/// @brief A list as a node: `(type :key value ... child ...)`.
+	/// A list as a node: `(type :key value ... child ...)`.
 	/// @param list The list.
 	/// @param depth How many objects and lists hold it.
 	/// @param place Where it is.
@@ -179,7 +179,7 @@ private:
 		return object;
 	}
 
-	/// @brief Notes where a node's form and its id are (Machine::nodeNotes), if it has an id and its form was read from
+	/// Notes where a node's form and its id are (Machine::nodeNotes), if it has an id and its form was read from
 	/// the program's source. A computed id (`(str "row" i)`) has no place of its own; a node built from a map or by a
 	/// function has none either, and no note.
 	/// @param list The node's list, already made a tree, so well formed.
@@ -203,16 +203,16 @@ private:
 	std::string definition_; ///< See the constructor.
 };
 
-/// @brief Writes a value as Lisp text.
+/// Writes a value as Lisp text.
 class Printer {
 public:
-	/// @brief Makes a printer.
+	/// Makes a printer.
 	/// @param machine The machine, whose budget it spends.
 	/// @param out Gets the text.
 	/// @param readable Strings in quotes.
 	Printer(Machine& machine, std::string& out, bool readable) : machine_(machine), out_(out), readable_(readable) {}
 
-	/// @brief Writes a value.
+	/// Writes a value.
 	/// @param value The value.
 	/// @param depth How many values hold it.
 	void write(const Value& value, int depth) {
@@ -231,7 +231,7 @@ public:
 	}
 
 private:
-	/// @brief Writes a number as JSON does; as text that isn't meant to read back (`str`), a whole number that is a
+	/// Writes a number as JSON does; as text that isn't meant to read back (`str`), a whole number that is a
 	/// double as an expression shows it, without ".0".
 	/// @param value It.
 	/// @param depth How many values hold it.
@@ -255,7 +255,7 @@ private:
 		add(value.numberAsJson().dump());
 	}
 
-	/// @brief Writes a string: in quotes when it is meant to read back, or inside something.
+	/// Writes a string: in quotes when it is meant to read back, or inside something.
 	/// @param value It.
 	/// @param depth How many values hold it.
 	void string(const Value& value, int depth) {
@@ -263,14 +263,14 @@ private:
 		else add(value.text());
 	}
 
-	/// @brief Writes a keyword.
+	/// Writes a keyword.
 	/// @param value It.
 	void keyword(const Value& value) {
 		add(":");
 		add(value.text());
 	}
 
-	/// @brief Writes a list or a vector.
+	/// Writes a list or a vector.
 	/// @param value It.
 	/// @param depth How many values hold it.
 	void sequence(const Value& value, int depth) {
@@ -282,7 +282,7 @@ private:
 		add(value.kind() == Kind::List ? ")" : "]");
 	}
 
-	/// @brief Writes a set, `#{1 2}`, its items in the order they were added.
+	/// Writes a set, `#{1 2}`, its items in the order they were added.
 	/// @param value It.
 	/// @param depth How many values hold it.
 	void set(const Value& value, int depth) {
@@ -294,7 +294,7 @@ private:
 		add("}");
 	}
 
-	/// @brief Writes a map.
+	/// Writes a map.
 	/// @param value It.
 	/// @param depth How many values hold it.
 	void map(const Value& value, int depth) {
@@ -314,7 +314,7 @@ private:
 		add("}");
 	}
 
-	/// @brief Adds text, at its cost.
+	/// Adds text, at its cost.
 	/// @param text The text.
 	void add(std::string_view text) {
 		machine_.heap.charge(text.size());
@@ -326,17 +326,17 @@ private:
 	bool readable_;    ///< See the constructor.
 };
 
-/// @brief Spends operations, if there is a machine. @param machine It, or nullptr. @param count How many.
+/// Spends operations, if there is a machine. @param machine It, or nullptr. @param count How many.
 void spend(Machine* machine, std::size_t count) {
 	if(machine) machine->spend(count);
 }
 
-/// @brief Spends going through a text, if there is a machine. @param machine It, or nullptr. @param bytes Its size.
+/// Spends going through a text, if there is a machine. @param machine It, or nullptr. @param bytes Its size.
 void spendText(Machine* machine, std::size_t bytes) {
 	if(machine) machine->spendText(bytes);
 }
 
-/// @brief Spends finding a key in a map, if there is a machine.
+/// Spends finding a key in a map, if there is a machine.
 /// @param machine It, or nullptr.
 /// @param map The map.
 /// @param key The key.
@@ -344,7 +344,7 @@ void spendLookup(Machine* machine, const Value& map, std::string_view key) {
 	if(machine) machine->spendLookup(map, key);
 }
 
-/// @brief Compares two numbers by value.
+/// Compares two numbers by value.
 /// @param first One.
 /// @param second The other.
 /// @return true if they are equal.
@@ -358,14 +358,14 @@ bool numbersEqual(const Value& first, const Value& second) noexcept {
 
 bool equalAt(Machine* machine, const Value& first, const Value& second, int depth);
 
-/// @brief Tells whether a value is text as `=` sees it: a keyword is the string of its text (decision D2), since a
+/// Tells whether a value is text as `=` sees it: a keyword is the string of its text (decision D2), since a
 /// binding writes `(= state.mode :edit)` as `state.mode == 'edit'`, and data never holds a keyword once it is in an
 /// app's state. A symbol stays apart.
 /// @param value The value.
 /// @return true for a string or a keyword.
 bool isText(const Value& value) noexcept { return value.kind() == Kind::String || value.kind() == Kind::Keyword; }
 
-/// @brief Compares the texts of two values.
+/// Compares the texts of two values.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param first One.
 /// @param second The other.
@@ -375,7 +375,7 @@ bool textsEqual(Machine* machine, const Value& first, const Value& second) {
 	return first.text() == second.text();
 }
 
-/// @brief Compares two lists or vectors.
+/// Compares two lists or vectors.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param first One.
 /// @param second The other.
@@ -388,7 +388,7 @@ bool sequencesEqual(Machine* machine, const Value& first, const Value& second, i
 	return true;
 }
 
-/// @brief Compares two maps, whatever the order of their keys.
+/// Compares two maps, whatever the order of their keys.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param first One.
 /// @param second The other.
@@ -405,7 +405,7 @@ bool mapsEqual(Machine* machine, const Value& first, const Value& second, int de
 	return true;
 }
 
-/// @brief The position of a set's member equal to an item: only the members whose hashes meet the item's are compared.
+/// The position of a set's member equal to an item: only the members whose hashes meet the item's are compared.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param set The set.
 /// @param item The item.
@@ -424,7 +424,7 @@ std::optional<std::uint32_t> positionAt(Machine* machine, const Value& set, cons
 	return std::nullopt;
 }
 
-/// @brief Compares two sets, whatever the order of their members: each member of one is looked up in the other by the
+/// Compares two sets, whatever the order of their members: each member of one is looked up in the other by the
 /// hash it was added with, so that comparing is linear and not quadratic.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param first One.
@@ -439,7 +439,7 @@ bool setsEqual(Machine* machine, const Value& first, const Value& second, int de
 	return true;
 }
 
-/// @brief Compares two values of the same kind that are no number, no sequence and no text: maps, sets, nil, booleans,
+/// Compares two values of the same kind that are no number, no sequence and no text: maps, sets, nil, booleans,
 /// functions and symbols.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param first One.
@@ -455,7 +455,7 @@ bool sameKindEqual(Machine* machine, const Value& first, const Value& second, in
 	return textsEqual(machine, first, second); // two symbols
 }
 
-/// @brief Compares two values.
+/// Compares two values.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param first One.
 /// @param second The other.
@@ -471,7 +471,7 @@ bool equalAt(Machine* machine, const Value& first, const Value& second, int dept
 	return sameKindEqual(machine, first, second, depth);
 }
 
-/// @brief Spreads a hash over all its bits, from a seed the process draws once (splitmix64's finalizer): numbers in a
+/// Spreads a hash over all its bits, from a seed the process draws once (splitmix64's finalizer): numbers in a
 /// range have bits in a line, and a sum of hashes is the same for many sets, so that without it a document could fill
 /// the buckets of a set or of `distinct` with items that meet, and make reading or building it quadratic. Results
 /// don't depend on the seed: a hash only finds the members to compare, and a set keeps the order they came in.
@@ -487,13 +487,13 @@ std::size_t spread(std::uint64_t hash) {
 
 std::size_t hashAt(Machine* machine, const Value& value, int depth);
 
-/// @brief Mixes a hash into a seed, in order (boost's hash_combine).
+/// Mixes a hash into a seed, in order (boost's hash_combine).
 /// @param seed The seed.
 /// @param hash The hash.
 /// @return The mix.
 std::size_t mixed(std::size_t seed, std::size_t hash) { return seed ^ (hash + 0x9e3779b9U + (seed << 6U) + (seed >> 2U)); }
 
-/// @brief Hashes a number by its value, as `=` compares an integer with a double, 0 and -0 as one.
+/// Hashes a number by its value, as `=` compares an integer with a double, 0 and -0 as one.
 /// @param value The number.
 /// @return The hash.
 std::size_t numberHash(const Value& value) {
@@ -501,7 +501,7 @@ std::size_t numberHash(const Value& value) {
 	return spread(number == 0 ? 0 : std::bit_cast<std::uint64_t>(number));
 }
 
-/// @brief Hashes a sequence: a list as the vector of its items.
+/// Hashes a sequence: a list as the vector of its items.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param value The sequence.
 /// @param depth How deep it has gone.
@@ -512,7 +512,7 @@ std::size_t sequenceHash(Machine* machine, const Value& value, int depth) {
 	return hash;
 }
 
-/// @brief Hashes a map whatever its order: a sum of its members'.
+/// Hashes a map whatever its order: a sum of its members'.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param value The map.
 /// @param depth How deep it has gone.
@@ -527,7 +527,7 @@ std::size_t mapHash(Machine* machine, const Value& value, int depth) {
 	return hash;
 }
 
-/// @brief Hashes a set whatever its order: a sum of the hashes its members were added with.
+/// Hashes a set whatever its order: a sum of the hashes its members were added with.
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param value The set.
 /// @return The hash.
@@ -539,7 +539,7 @@ std::size_t setHash(Machine* machine, const Value& value) {
 	return hash;
 }
 
-/// @brief Hashes a value as `=` compares it (valueHash()).
+/// Hashes a value as `=` compares it (valueHash()).
 /// @param machine The machine, whose budget it spends, or nullptr to spend nothing (the reader).
 /// @param value The value.
 /// @param depth How deep it has gone.

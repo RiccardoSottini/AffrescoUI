@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Text as AccessKit takes it (platform/AccessKitTree.cpp), apart from AccessKit's header so the unit tests
+/// Text as AccessKit takes it (platform/AccessKitTree.cpp), apart from AccessKit's header so the unit tests
 /// reach it: AccessKit reads C strings of UTF-8, and a text run's character lengths must add up to its value.
 
 #include "detail/Utf8.hpp"
@@ -13,7 +13,7 @@
 
 namespace affresco::platform {
 
-/// @brief Text as AccessKit takes it: each invalid UTF-8 sequence and each NUL becomes U+FFFD, so the C string holds
+/// Text as AccessKit takes it: each invalid UTF-8 sequence and each NUL becomes U+FFFD, so the C string holds
 /// all of the text and a character stays one character.
 /// @param text The text, as a panel gives it.
 /// @return Valid UTF-8 without a NUL.
@@ -28,7 +28,7 @@ namespace affresco::platform {
 	return out;
 }
 
-/// @brief The UTF-8 length of each code point of a text, as AccessKit counts a text run's characters.
+/// The UTF-8 length of each code point of a text, as AccessKit counts a text run's characters.
 /// @param text Valid UTF-8 (accessKitText()).
 /// @return The lengths; they add up to the text's size.
 [[nodiscard]] inline std::vector<std::uint8_t> characterLengths(std::string_view text) {

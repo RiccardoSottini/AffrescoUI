@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the fuzz targets share: the input as text, the template they load, and how a broken rule is reported.
+/// What the fuzz targets share: the input as text, the template they load, and how a broken rule is reported.
 
 #include <affresco/core/Json.hpp>
 #include <affresco/core/Log.hpp>
@@ -17,7 +17,7 @@
 
 namespace affresco::fuzz {
 
-/// @brief Reads libFuzzer's input as text.
+/// Reads libFuzzer's input as text.
 /// @param data The bytes.
 /// @param size How many.
 /// @return A view of them, valid for the call.
@@ -25,7 +25,7 @@ inline std::string_view text(const std::uint8_t* data, std::size_t size) noexcep
 	return {reinterpret_cast<const char*>(data), size};
 }
 
-/// @brief Parses the input as the app parses JSON from outside it, with parseUntrusted().
+/// Parses the input as the app parses JSON from outside it, with parseUntrusted().
 /// @param text The input.
 /// @return Its value, or a discarded value if it is refused.
 inline json untrusted(std::string_view text) {
@@ -37,14 +37,14 @@ inline json untrusted(std::string_view text) {
 	return json(json::value_t::discarded);
 }
 
-/// @brief Stops the run because a rule the app relies on was broken: libFuzzer saves the input as a crash.
+/// Stops the run because a rule the app relies on was broken: libFuzzer saves the input as a crash.
 /// @param rule What should have held.
 [[noreturn]] inline void broken(const char* rule) noexcept {
 	std::fprintf(stderr, "affrescoui fuzz: broken rule: %s\n", rule);
 	std::abort();
 }
 
-/// @brief Tells whether a string value is valid UTF-8, as every string parsed from JSON is.
+/// Tells whether a string value is valid UTF-8, as every string parsed from JSON is.
 /// @param value A string value.
 /// @return true if it can be written out as JSON.
 inline bool isUtf8(const json& value) {
@@ -56,14 +56,14 @@ inline bool isUtf8(const json& value) {
 	}
 }
 
-/// @brief Keeps the library's log quiet, from LLVMFuzzerInitialize: a refused revision logs a warning, and fuzzing
+/// Keeps the library's log quiet, from LLVMFuzzerInitialize: a refused revision logs a warning, and fuzzing
 /// refuses millions.
 inline void silenceLog() {
 	setLogSink([](LogLevel, std::string_view) {});
 }
 
 #ifdef AFFRESCOUI_FUZZ_TEMPLATE // set for every target (CMakeLists.txt); clang-tidy reads this file without it
-/// @brief Reads a JSON file of the repository.
+/// Reads a JSON file of the repository.
 /// @param path The file.
 /// @return Its value.
 inline json readJsonFile(const std::filesystem::path& path) {
@@ -74,7 +74,7 @@ inline json readJsonFile(const std::filesystem::path& path) {
 	return json::parse(content.str());
 }
 
-/// @brief A JSON template, Sign in (examples/sign-in: Flow, the Kanban board, is a program since RFC 0005), read once:
+/// A JSON template, Sign in (examples/sign-in: Flow, the Kanban board, is a program since RFC 0005), read once:
 /// the document version control is fuzzed with. Its "include" files are merged as a screen file's are when it is read
 /// (a Repository takes a merged document): what the template lacks comes from them, and its own entries win.
 /// @return The document.

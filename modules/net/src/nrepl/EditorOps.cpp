@@ -1,5 +1,5 @@
 /// @file
-/// @brief The nREPL operations' replies (EditorOps.hpp), in the shapes CIDER, Calva and Conjure read.
+/// The nREPL operations' replies (EditorOps.hpp), in the shapes CIDER, Calva and Conjure read.
 
 #include "EditorOps.hpp"
 
@@ -16,25 +16,25 @@ using bencode::Value;
 
 namespace {
 
-/// @brief The twelve operations.
+/// The twelve operations.
 constexpr std::array<std::string_view, 12> operations{"clone",    "close",     "describe",  "ls-sessions",
                                                       "eval",     "load-file", "interrupt", "completions",
                                                       "complete", "lookup",    "info",      "eldoc"};
 
-/// @brief The exception class an error is reported as: one for every error the language gives.
+/// The exception class an error is reported as: one for every error the language gives.
 constexpr std::string_view errorClass = "LispError";
 
-/// @brief A byte string value. @param text Its bytes. @return It.
+/// A byte string value. @param text Its bytes. @return It.
 Value text(std::string_view text) { return Value(std::string(text)); }
 
-/// @brief How a client names what a name is, for completion and documentation.
+/// How a client names what a name is, for completion and documentation.
 enum class NameType {
 	Macro,    ///< A macro.
 	Function, ///< Something code calls.
 	Variable  ///< Anything else: something code reads.
 };
 
-/// @brief Classifies a name by ConsoleName::kind. @param kind Its kind. @return What a client calls it.
+/// Classifies a name by ConsoleName::kind. @param kind Its kind. @return What a client calls it.
 NameType typeOf(std::string_view kind) noexcept {
 	if(kind == "macro" || kind == "defmacro") return NameType::Macro;
 	constexpr std::array<std::string_view, 7> called{"defn",    "defcommand", "function", "special form",
@@ -42,7 +42,7 @@ NameType typeOf(std::string_view kind) noexcept {
 	return std::ranges::find(called, kind) != called.end() ? NameType::Function : NameType::Variable;
 }
 
-/// @brief Splits an argument list as written (`[text & more]`) into its names. @param list It. @return The names.
+/// Splits an argument list as written (`[text & more]`) into its names. @param list It. @return The names.
 Value argumentNames(std::string_view list) {
 	Value::List names;
 	std::size_t at = 0;
@@ -56,7 +56,7 @@ Value argumentNames(std::string_view list) {
 	return Value(std::move(names));
 }
 
-/// @brief Joins a name's argument lists, one a line, as `arglists-str` reads. @param name It. @return The text.
+/// Joins a name's argument lists, one a line, as `arglists-str` reads. @param name It. @return The text.
 std::string joinedArguments(const ConsoleName& name) {
 	std::string joined;
 	for(const std::string& list : name.arguments) {
@@ -66,7 +66,7 @@ std::string joinedArguments(const ConsoleName& name) {
 	return joined;
 }
 
-/// @brief What `lookup` and `info` tell of a name.
+/// What `lookup` and `info` tell of a name.
 /// @param name It. @param host Its pathOf(). @param space The session's namespace name.
 /// @return The entries.
 Value::Dictionary infoOf(const ConsoleName& name, const EditorHost& host, std::string_view space) {
@@ -82,7 +82,7 @@ Value::Dictionary infoOf(const ConsoleName& name, const EditorHost& host, std::s
 	return info;
 }
 
-/// @brief Answers `eldoc` for a name found.
+/// Answers `eldoc` for a name found.
 /// @param link Where it goes. @param request The request. @param name It. @param space The namespace name.
 void sendEldoc(EditorLink& link, const Value& request, const ConsoleName& name, std::string_view space) {
 	Value::Dictionary reply = replyTo(request);

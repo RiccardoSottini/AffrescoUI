@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a command run by a peer reports and keeps: its arguments and event reach the steps, its errors and
+/// What a command run by a peer reports and keeps: its arguments and event reach the steps, its errors and
 /// what it changed come back (exactly, or as paths past the limits), a run the data rules refuse is rolled back whole,
 /// its records are counted and written under the runner's name, and a run is undone only while what it changed holds.
 
@@ -19,7 +19,7 @@ using commandrun::screen;
 
 namespace {
 
-/// @brief A screen of notes whose commands a test gives, with the state {n: 1, list: [1]}.
+/// A screen of notes whose commands a test gives, with the state {n: 1, list: [1]}.
 /// @param actions The actions.
 /// @param extra Other sections.
 /// @return The document.
@@ -28,11 +28,11 @@ json notesScreen(const json& actions, json extra = json::object()) {
 	return screen({{"n", 1}, {"list", json::array({1})}, {"other", 0}}, actions, extra);
 }
 
-/// @brief The steps of a command that writes one note.
+/// The steps of a command that writes one note.
 /// @return Them.
 json insertNote() { return json::array({{{"insert", "notes"}, {"value", {{"title", "a"}}}}}); }
 
-/// @brief The journal's newest entry's author.
+/// The journal's newest entry's author.
 /// @param app The app.
 /// @return It, or empty.
 std::string newestAuthor(const App& app) {

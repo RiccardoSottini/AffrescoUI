@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::CommandRuns: runs a command as its runner, rolls a refused run back, and undoes a run.
+/// format::CommandRuns: runs a command as its runner, rolls a refused run back, and undoes a run.
 
 #include "CommandRuns.hpp"
 
@@ -20,28 +20,28 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Keeps a flag set while it lives.
+/// Keeps a flag set while it lives.
 class Raised {
 public:
-	/// @brief Sets the flag.
+	/// Sets the flag.
 	/// @param flag The flag; outlives this object.
 	explicit Raised(bool& flag) noexcept : flag_(flag) { flag_ = true; }
 	Raised(const Raised&) = delete;
 	Raised& operator=(const Raised&) = delete;
 	Raised(Raised&&) = delete;
 	Raised& operator=(Raised&&) = delete;
-	/// @brief Clears the flag.
+	/// Clears the flag.
 	~Raised() { flag_ = false; }
 
 private:
 	bool& flag_; ///< The flag.
 };
 
-/// @brief Watches the steps for one that reaches outside the state and the records while it lives
+/// Watches the steps for one that reaches outside the state and the records while it lives
 /// (Steps::watchOutside).
 class OutsideWatch {
 public:
-	/// @brief Starts the watch.
+	/// Starts the watch.
 	/// @param runner The steps.
 	/// @param seen Set when such a step runs; outlives this object.
 	OutsideWatch(Steps& runner, bool& seen) noexcept : runner_(runner) { runner_.watchOutside(&seen); }
@@ -49,17 +49,17 @@ public:
 	OutsideWatch& operator=(const OutsideWatch&) = delete;
 	OutsideWatch(OutsideWatch&&) = delete;
 	OutsideWatch& operator=(OutsideWatch&&) = delete;
-	/// @brief Ends the watch.
+	/// Ends the watch.
 	~OutsideWatch() { runner_.watchOutside(nullptr); }
 
 private:
 	Steps& runner_; ///< The steps.
 };
 
-/// @brief Collects the errors the runtime reports while it lives, within CommandRuns' limits.
+/// Collects the errors the runtime reports while it lives, within CommandRuns' limits.
 class ErrorCollector {
 public:
-	/// @brief Starts collecting.
+	/// Starts collecting.
 	/// @param engine The runtime; outlives this object.
 	/// @param errors Where they go; outlives this object.
 	ErrorCollector(Engine& engine, std::vector<std::string>& errors)
@@ -77,7 +77,7 @@ public:
 	ErrorCollector& operator=(const ErrorCollector&) = delete;
 	ErrorCollector(ErrorCollector&&) = delete;
 	ErrorCollector& operator=(ErrorCollector&&) = delete;
-	/// @brief Stops collecting.
+	/// Stops collecting.
 	~ErrorCollector() { engine_.owner.onError.disconnect(connection_); }
 
 private:

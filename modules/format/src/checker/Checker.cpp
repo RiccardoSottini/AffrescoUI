@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's passes, findings and hints, and the shapes it learns from the state (Checker.hpp).
+/// The checker's passes, findings and hints, and the shapes it learns from the state (Checker.hpp).
 
 #include "Checker.hpp"
 
@@ -28,7 +28,7 @@ namespace checker {
 
 namespace {
 
-/// @brief Merges the keys of many into an object, finding each by name among its keys sorted once: an ordered object
+/// Merges the keys of many into an object, finding each by name among its keys sorted once: an ordered object
 /// would look for each key among all those before it, and a hash map would cost an allocation per key.
 /// @param into An object's shape.
 /// @param other Another's.
@@ -115,7 +115,7 @@ void addItem(Shape& list, const Shape& item) {
 
 namespace {
 
-/// @brief The kinds of value from the state that a shape tells apart.
+/// The kinds of value from the state that a shape tells apart.
 enum class DataKind {
 	unknown, ///< null, or an empty object (most likely a map, filled later)
 	object,  ///< An object with keys.
@@ -123,7 +123,7 @@ enum class DataKind {
 	single   ///< Text, a number or a boolean.
 };
 
-/// @brief Tells what kind of value a value from the state is.
+/// Tells what kind of value a value from the state is.
 /// @param data The value.
 /// @return Its kind.
 DataKind kindOfData(const json& data) {
@@ -132,7 +132,7 @@ DataKind kindOfData(const json& data) {
 	return data.is_null() ? DataKind::unknown : DataKind::single;
 }
 
-/// @brief Describes what a place in the state may hold from the values it holds: one value, the items of a list, or
+/// Describes what a place in the state may hold from the values it holds: one value, the items of a list, or
 /// the values a key has in those items. Each value is looked at once: merging items one after another into a shape
 /// would look for each of their keys among all the keys so far.
 /// @param values The values, in order (at least one).
@@ -184,7 +184,7 @@ const Shape& itemOf(const Shape& list) { return list.is_array() && !list.empty()
 
 namespace {
 
-/// @brief Counts the edits that turn one word into another: insertions, deletions, substitutions, and swaps of two
+/// Counts the edits that turn one word into another: insertions, deletions, substitutions, and swaps of two
 /// letters next to each other, the commonest typo ("opne").
 /// @param a A word.
 /// @param b Another.
@@ -206,13 +206,13 @@ std::size_t distance(std::string_view a, std::string_view b) {
 	return d[a.size() * width + b.size()];
 }
 
-/// @brief The longest name a hint compares: distance() costs the product of the lengths, and a peer chooses them.
+/// The longest name a hint compares: distance() costs the product of the lengths, and a peer chooses them.
 constexpr std::size_t maxHintLength = 64;
 
-/// @brief The most names a hint compares a name with: a peer chooses how many keys the state has.
+/// The most names a hint compares a name with: a peer chooses how many keys the state has.
 constexpr std::size_t maxHintNames = 1000;
 
-/// @brief Finds the name nearest to a mistyped one, if one is near enough to be what was meant.
+/// Finds the name nearest to a mistyped one, if one is near enough to be what was meant.
 /// @param word The name as written.
 /// @param names The names that exist.
 /// @return The nearest name within one edit (two for names of five letters or more), or std::nullopt; none for

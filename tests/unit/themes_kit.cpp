@@ -1,5 +1,5 @@
 /// @file
-/// @brief The desktop kit (modules/themes/components: bars, overlays, controls): a toolbar's buttons, toggles and
+/// The desktop kit (modules/themes/components: bars, overlays, controls): a toolbar's buttons, toggles and
 /// separators, the "more" menu its items that don't fit move into, a status bar whose items with a "run" are buttons,
 /// overlays that flip, a popover's arrow facing its anchor, a context menu, a dialog's buttons and focus trap, a stack
 /// of toasts, a segmented control, breadcrumbs, a search field, and a tab strip that closes, reorders and lists what
@@ -22,7 +22,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Presses and releases a key.
+/// Presses and releases a key.
 /// @param window The window.
 /// @param key The key.
 /// @param mods The modifiers held (1 Shift, 0x4 Alt).
@@ -31,7 +31,7 @@ void press(affresco::Window& window, affresco::Key key, int mods = 0) {
 	window.routeKey({key, 0, affresco::Action::Release, {mods}});
 }
 
-/// @brief Clicks the middle of a panel, as the user would.
+/// Clicks the middle of a panel, as the user would.
 /// @param window The window.
 /// @param panel The panel.
 void clickOn(affresco::Window& window, const affresco::Panel& panel) {
@@ -41,7 +41,7 @@ void clickOn(affresco::Window& window, const affresco::Panel& panel) {
 		window.routeMouseButton({affresco::MouseButton::Left, action, {}, middle});
 }
 
-/// @brief The first panel under another, depth first, with a role and an accessible name.
+/// The first panel under another, depth first, with a role and an accessible name.
 /// @param panel Where to look.
 /// @param role The role.
 /// @param label The name.
@@ -53,7 +53,7 @@ const affresco::Panel* findAccessible(const affresco::Panel& panel, std::string_
 	return nullptr;
 }
 
-/// @brief How many panels under another, itself included, have a role.
+/// How many panels under another, itself included, have a role.
 /// @param panel Where to count.
 /// @param role The role.
 /// @return Their number.
@@ -63,19 +63,19 @@ int countRole(const affresco::Panel& panel, std::string_view role) {
 	return count;
 }
 
-/// @brief The accessible name of the focused panel.
+/// The accessible name of the focused panel.
 /// @param window The window.
 /// @return It, or "" if none has the focus.
 std::string focusedLabel(const affresco::Window& window) {
 	return window.focusedPanel() ? window.focusedPanel()->accessibleLabel() : "";
 }
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief Lays a built screen out twice, running what waits for the next turn.
+/// Lays a built screen out twice, running what waits for the next turn.
 /// @param window The window.
 /// @param clock Its clock.
 void settle(affresco::Window& window, ManualClock& clock) {
@@ -84,7 +84,7 @@ void settle(affresco::Window& window, ManualClock& clock) {
 	window.render();
 }
 
-/// @brief A toolbar of icon buttons, a toggle and separators, as wide as the window, over a status bar.
+/// A toolbar of icon buttons, a toggle and separators, as wide as the window, over a status bar.
 /// @param width The toolbar's width.
 /// @return The document.
 std::string barsScreen(int width) {
@@ -114,7 +114,7 @@ std::string barsScreen(int width) {
 	})json";
 }
 
-/// @brief The first panel under another, depth first, with an id.
+/// The first panel under another, depth first, with an id.
 /// @param panel Where to look.
 /// @param id The id.
 /// @return It, or nullptr.
@@ -125,7 +125,7 @@ const affresco::Panel* findId(const affresco::Panel& panel, std::string_view id)
 	return nullptr;
 }
 
-/// @brief A button at the top or the bottom of the window with an open, flipping overlay below it: a tip at the
+/// A button at the top or the bottom of the window with an open, flipping overlay below it: a tip at the
 /// overlay's top over a body.
 /// @param atBottom Whether the button is at the bottom.
 /// @return The document.
@@ -145,7 +145,7 @@ std::string flipScreen(bool atBottom) {
 	})json";
 }
 
-/// @brief A button near the start of the top or the bottom of a 400 by 200 window with an open popover, in either
+/// A button near the start of the top or the bottom of a 400 by 200 window with an open popover, in either
 /// writing direction.
 /// @param atBottom Whether the button is at the bottom.
 /// @param rightToLeft Whether the screen is right to left.
@@ -166,7 +166,7 @@ std::string popoverScreen(bool atBottom, bool rightToLeft) {
 	})json";
 }
 
-/// @brief A focusable area that opens a context menu where the pointer is: a checked item, one with an icon, a
+/// A focusable area that opens a context menu where the pointer is: a checked item, one with an icon, a
 /// disabled one, a separator and a submenu.
 /// @param icons Whether the menu shows its items' icons.
 /// @return The document.
@@ -453,7 +453,7 @@ TEST_CASE("format: a context menu's checked item is selected, its icons opt in, 
 	}
 }
 
-/// @brief A dialog of three buttons over a button outside it, and a toast with an action.
+/// A dialog of three buttons over a button outside it, and a toast with an action.
 /// @return The document.
 std::string dialogScreen() {
 	return R"json({
@@ -586,7 +586,7 @@ TEST_CASE("format: a toast's close button and actions are named buttons") {
 	CHECK(state(screen)["answer"].is_null());
 }
 
-/// @brief A stack of toasts showing the last three of four, one with a progress bar and one with an action.
+/// A stack of toasts showing the last three of four, one with a progress bar and one with an action.
 /// @return The document.
 std::string toastsScreen() {
 	return R"json({
@@ -604,7 +604,7 @@ std::string toastsScreen() {
 	})json";
 }
 
-/// @brief The messages of the toasts in a state.
+/// The messages of the toasts in a state.
 /// @param state The state.
 /// @return They, joined by spaces.
 std::string messages(const json& state) {
@@ -673,7 +673,7 @@ TEST_CASE("format: a stack of toasts closes when its last one goes") {
 
 namespace {
 
-/// @brief A tab strip of three tabs, or of six that don't fit, breadcrumbs, a segmented control and a search field.
+/// A tab strip of three tabs, or of six that don't fit, breadcrumbs, a segmented control and a search field.
 /// @param onClose The tab strip's close action, or "" for the default.
 /// @param many Whether the strip has six tabs.
 /// @return The document.
@@ -707,7 +707,7 @@ std::string controlsScreen(std::string_view onClose = "", bool many = false) {
 	})json";
 }
 
-/// @brief The ids of the tabs in the strip at state.files, joined by spaces.
+/// The ids of the tabs in the strip at state.files, joined by spaces.
 /// @param state The state.
 /// @return Them.
 std::string tabIds(const json& state) {
@@ -716,12 +716,12 @@ std::string tabIds(const json& state) {
 	return joined;
 }
 
-/// @brief Whether a panel is there and shown, as a closed overlay stays in the tree hidden.
+/// Whether a panel is there and shown, as a closed overlay stays in the tree hidden.
 /// @param panel The panel, or nullptr.
 /// @return Whether it shows.
 bool shown(const affresco::Panel* panel) { return panel && panel->isShown(); }
 
-/// @brief The native tab strip under a panel.
+/// The native tab strip under a panel.
 /// @param panel Where to look.
 /// @return It, or nullptr.
 affresco::Tabs* findTabs(affresco::Panel& panel) {

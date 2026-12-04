@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "syntax" workloads: the syntax engine (affresco/services/Syntax.hpp) on a generated C++ file of 100,000
+/// The "syntax" workloads: the syntax engine (affresco/services/Syntax.hpp) on a generated C++ file of 100,000
 /// lines: opened (parsed and its first screen highlighted), and one keystroke in its middle, which parses again only
 /// what the edit changed and highlights the screen around it. No window.
 ///
@@ -25,7 +25,7 @@ constexpr std::uint32_t fileLines = 100'000; ///< The file's lines.
 constexpr std::uint32_t screenRows = 64;     ///< The lines a screen shows.
 constexpr double keystrokeBudget = 8;        ///< A keystroke's 99th percentile, in milliseconds.
 
-/// @brief The file: functions of ten lines, the same on every machine.
+/// The file: functions of ten lines, the same on every machine.
 /// @return Its text.
 std::string generated() {
 	std::string text;
@@ -36,13 +36,13 @@ std::string generated() {
 	return text;
 }
 
-/// @brief A reader of a text kept whole.
+/// A reader of a text kept whole.
 /// @param text The text, which must outlive the reader.
 services::SyntaxReader readerOf(const std::string& text) {
 	return [&text](std::size_t byte, services::SyntaxPoint) { return std::string_view(text).substr(byte); };
 }
 
-/// @brief The file, parsed, and the keystrokes typed into it.
+/// The file, parsed, and the keystrokes typed into it.
 struct Typed {
 	std::string text = generated();                              ///< The text.
 	std::unique_ptr<services::SyntaxDocument> document;          ///< It, parsed.
@@ -50,7 +50,7 @@ struct Typed {
 	std::vector<double> samples;                                 ///< Each keystroke's time, in milliseconds.
 	bool typed = false;                                          ///< The next keystroke erases the last.
 
-	/// @brief Parses the text from scratch, with the engine's time limits stretched by slowdown().
+	/// Parses the text from scratch, with the engine's time limits stretched by slowdown().
 	void open() {
 		services::SyntaxLimits limits;
 		limits.parseMilliseconds *= static_cast<std::uint32_t>(slowdown());
@@ -61,7 +61,7 @@ struct Typed {
 		highlight(0);
 	}
 
-	/// @brief Highlights a screen from a line.
+	/// Highlights a screen from a line.
 	/// @param first Its first line.
 	void highlight(std::uint32_t first) {
 		spans.clear();
@@ -69,7 +69,7 @@ struct Typed {
 		if(spans.empty()) throw std::runtime_error("syntax: nothing highlighted");
 	}
 
-	/// @brief Types "x" into the middle line's `total` (or takes it out again), parses and highlights its screen.
+	/// Types "x" into the middle line's `total` (or takes it out again), parses and highlights its screen.
 	void keystroke() {
 		const auto start = std::chrono::steady_clock::now();
 		constexpr std::uint32_t row = fileLines / 2 + 2; // "\tint total = 0;"
@@ -96,7 +96,7 @@ struct Typed {
 		samples.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
 	}
 
-	/// @brief Fails the run if the keystrokes' 99th percentile is over budget and budgets are on.
+	/// Fails the run if the keystrokes' 99th percentile is over budget and budgets are on.
 	void checkBudget() {
 		if(std::getenv("AFFRESCOUI_PERF_BUDGETS") == nullptr || samples.empty()) return;
 		std::ranges::sort(samples);

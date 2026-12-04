@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the tests of histories on disk share (history.cpp, vcs_history.cpp): a temporary folder, reading and
+/// What the tests of histories on disk share (history.cpp, vcs_history.cpp): a temporary folder, reading and
 /// writing files, and forging commits and refs the way a program that ignores the rules could.
 
 #include <affresco/core/Json.hpp>
@@ -16,30 +16,30 @@
 
 namespace affresco::test {
 
-/// @brief A new, empty folder for one test, removed with everything in it when the test ends. Its name is its own,
+/// A new, empty folder for one test, removed with everything in it when the test ends. Its name is its own,
 /// also between two runs of the tests at once (affresco::test::uniqueTemporaryPath()).
 class TemporaryFolder {
 public:
-	/// @brief Creates the folder.
+	/// Creates the folder.
 	TemporaryFolder() : path_(uniqueTemporaryPath("affrescoui-history-test")) {
 		std::filesystem::create_directories(path_);
 	}
 	TemporaryFolder(const TemporaryFolder&) = delete;
 	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	/// @brief Removes the folder.
+	/// Removes the folder.
 	~TemporaryFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path_, ignored);
 	}
 
-	/// @brief The folder.
+	/// The folder.
 	[[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
 private:
 	std::filesystem::path path_; ///< The folder.
 };
 
-/// @brief Reads a whole file.
+/// Reads a whole file.
 /// @param file The file.
 /// @return Its text.
 inline std::string readText(const std::filesystem::path& file) {
@@ -49,14 +49,14 @@ inline std::string readText(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// @brief Replaces a file's text.
+/// Replaces a file's text.
 /// @param file The file.
 /// @param text The new text.
 inline void writeText(const std::filesystem::path& file, const std::string& text) {
 	std::ofstream(file, std::ios::binary | std::ios::trunc) << text;
 }
 
-/// @brief The file a loose object is stored in.
+/// The file a loose object is stored in.
 /// @param history The history folder.
 /// @param id The object's id.
 /// @return objects/<2>/<62>.
@@ -64,7 +64,7 @@ inline std::filesystem::path objectFile(const std::filesystem::path& history, co
 	return history / "objects" / id.substr(0, 2) / id.substr(2);
 }
 
-/// @brief Counts the files with a name ending in ".tmp" in a folder and below.
+/// Counts the files with a name ending in ".tmp" in a folder and below.
 /// @param folder The folder.
 /// @return How many there are.
 inline int temporaryFiles(const std::filesystem::path& folder) {
@@ -74,7 +74,7 @@ inline int temporaryFiles(const std::filesystem::path& folder) {
 	return count;
 }
 
-/// @brief Writes an object into a history folder.
+/// Writes an object into a history folder.
 /// @param history The history folder.
 /// @param id Its id.
 /// @param text Its text.
@@ -83,7 +83,7 @@ inline void writeObject(const std::filesystem::path& history, const std::string&
 	writeText(objectFile(history, id), text);
 }
 
-/// @brief Writes a commit and its document as version 1 of the history did, the way a program that ignores the rules
+/// Writes a commit and its document as version 1 of the history did, the way a program that ignores the rules
 /// could: well formed, with valid ids.
 /// @param history The history folder.
 /// @param commit The commit: parents, author, committer, time, proposal, message, patch, document.
@@ -107,7 +107,7 @@ inline std::string forgeCommit(const std::filesystem::path& history, json commit
 	return id;
 }
 
-/// @brief Rewrites the refs file the way a program that ignores the rules could, with a valid checksum.
+/// Rewrites the refs file the way a program that ignores the rules could, with a valid checksum.
 /// @tparam Change A function that takes the refs as `json&`.
 /// @param history The history folder.
 /// @param change Changes the refs (without their checksum).

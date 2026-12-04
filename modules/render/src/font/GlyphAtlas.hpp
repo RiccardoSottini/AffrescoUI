@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::GlyphAtlas: a font's atlas pages, coverage and colour, filled in shelves, within a byte limit.
+/// detail::GlyphAtlas: a font's atlas pages, coverage and colour, filled in shelves, within a byte limit.
 
 #include "affresco/render/Font.hpp"
 
@@ -15,27 +15,27 @@
 
 namespace affresco::detail {
 
-/// @brief The atlas pages of one font: square pages of coverage (one byte per texel) and of colour (four), filled in
+/// The atlas pages of one font: square pages of coverage (one byte per texel) and of colour (four), filled in
 /// shelves, rows of glyphs each as tall as its tallest.
 ///
 /// Pages are only ever added, never resized or moved, so a glyph keeps its texture coordinates. All the pages of one
 /// atlas hold at most limitBytes together.
 class GlyphAtlas {
 public:
-	/// @brief The most bytes the pages of one atlas may hold together: text naming many characters (e.g. from a
-	/// peer) can't grow it without bound. Glyphs that don't fit draw as '?'.
+	/// The most bytes the pages of one atlas may hold together: text naming many characters (for example from a peer)
+	/// can't grow it without bound. Glyphs that don't fit draw as '?'.
 	static constexpr std::size_t limitBytes = std::size_t{64} << 20;
 	static constexpr int whiteRows = 2; ///< Rows reserved at the top of each coverage page for its 2x2 white block.
 	static constexpr int padding = 1;   ///< Empty texels left of and above each glyph, so filtering doesn't bleed.
 	static constexpr int largestPage = 4096; ///< No page is larger.
 
-	/// @brief Where a glyph's texels go.
+	/// Where a glyph's texels go.
 	struct Spot {
 		std::uint32_t page; ///< The page.
 		int x, y;           ///< Its top-left texel, padding included.
 	};
 
-	/// @brief One square page.
+	/// One square page.
 	struct Page {
 		int size = 0;                           ///< Width and height, in texels.
 		int bytesPerTexel = 1;                  ///< 1 for coverage, 4 for colour.
@@ -43,20 +43,20 @@ public:
 		std::vector<Font::AtlasRegion> changes; ///< One per glyph added after the page was made.
 		ShelfPacker packer;                     ///< Where glyphs go: below the white block on a coverage page.
 
-		/// @brief Makes an empty page; a coverage page gets its white block.
+		/// Makes an empty page; a coverage page gets its white block.
 		/// @param pageSize Width and height, in texels.
 		/// @param kind Coverage or colour.
 		Page(int pageSize, AtlasKind kind);
 	};
 
-	/// @brief An atlas with no page yet, until one with a size is assigned to it.
+	/// An atlas with no page yet, until one with a size is assigned to it.
 	GlyphAtlas() = default;
-	/// @brief An atlas whose first coverage page has a size.
+	/// An atlas whose first coverage page has a size.
 	/// @param firstPageSize Its width and height, in texels (at most largestPage).
 	/// @param shelfHeight Rows a new shelf gets: one line of glyphs, padding included.
 	GlyphAtlas(int firstPageSize, int shelfHeight);
 
-	/// @brief Finds room for a glyph, adding a page if none has it.
+	/// Finds room for a glyph, adding a page if none has it.
 	/// @param kind The pages it goes to.
 	/// @param width Its width, padding included.
 	/// @param height Its height, padding included.
@@ -67,23 +67,23 @@ public:
 	/// @return Where it goes, or nothing if the atlas is full.
 	[[nodiscard]] std::optional<Spot> place(AtlasKind kind, int width, int height, bool mayAddPage = true,
 	                                        std::uint32_t firstPage = 0);
-	/// @brief The pages of a kind.
+	/// The pages of a kind.
 	/// @param kind Coverage or colour.
 	[[nodiscard]] std::vector<Page>& pages(AtlasKind kind) noexcept {
 		return kind == AtlasKind::color ? colorPages_ : coveragePages_;
 	}
-	/// @brief The pages of a kind.
+	/// The pages of a kind.
 	/// @param kind Coverage or colour.
 	[[nodiscard]] const std::vector<Page>& pages(AtlasKind kind) const noexcept {
 		return kind == AtlasKind::color ? colorPages_ : coveragePages_;
 	}
-	/// @brief Forgets what was added so far, so it counts as the pages' first content (Latin-1, at load).
+	/// Forgets what was added so far, so it counts as the pages' first content (Latin-1, at load).
 	void forgetChanges() noexcept;
-	/// @brief The bytes its pages hold.
+	/// The bytes its pages hold.
 	[[nodiscard]] std::size_t bytes() const noexcept { return bytes_; }
 
 private:
-	/// @brief Adds an empty page of a kind for a glyph, if the byte limit allows it.
+	/// Adds an empty page of a kind for a glyph, if the byte limit allows it.
 	/// @param kind Its kind.
 	/// @param width The glyph's width, padding included.
 	/// @param height Its height, padding included.

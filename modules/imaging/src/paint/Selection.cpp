@@ -1,5 +1,5 @@
 /// @file
-/// @brief The magic wand, colour range, and selections combined into a document's.
+/// The magic wand, colour range, and selections combined into a document's.
 
 #include "affresco/core/Json.hpp"
 #include "affresco/imaging/Selection.hpp"
@@ -14,7 +14,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The largest difference of a channel between two colours, 0 to 255.
+/// The largest difference of a channel between two colours, 0 to 255.
 /// @param left One.
 /// @param right The other.
 [[nodiscard]] float difference(const Pixel& left, const Pixel& right) noexcept {
@@ -22,7 +22,7 @@ namespace {
 	                          std::abs(left.blue - right.blue), std::abs(left.alpha - right.alpha)});
 }
 
-/// @brief The image a selection tool samples: the active pixel layer's, or 0 for every layer flattened.
+/// The image a selection tool samples: the active pixel layer's, or 0 for every layer flattened.
 /// @param document The document.
 /// @param allLayers Whether every layer is sampled.
 [[nodiscard]] std::uint64_t sampledImage(const Document& document, bool allLayers) noexcept {
@@ -31,7 +31,7 @@ namespace {
 	return active->pixels;
 }
 
-/// @brief The covered pixels of a selection tile, scanning in from each edge until a covered pixel.
+/// The covered pixels of a selection tile, scanning in from each edge until a covered pixel.
 /// @param tile A mask8 tile.
 /// @return Left, top, right and bottom (exclusive) within the tile, or nothing when it covers nothing.
 [[nodiscard]] std::optional<std::array<int, 4>> coveredBounds(const Tile& tile) {
@@ -59,20 +59,20 @@ namespace {
 	return std::array<int, 4>{left, top, right, bottom};
 }
 
-/// @brief Marks the filled pixels of a contiguous fill, making their tiles.
+/// Marks the filled pixels of a contiguous fill, making their tiles.
 class Marks {
 public:
-	/// @brief Nothing marked. @param limits Its limits (Limits::floodPixels).
+	/// Nothing marked. @param limits Its limits (Limits::floodPixels).
 	explicit Marks(const Limits& limits) : limits_(limits) {}
 
-	/// @brief Whether a pixel is marked. @param x Its column. @param y Its row.
+	/// Whether a pixel is marked. @param x Its column. @param y Its row.
 	[[nodiscard]] bool marked(int x, int y) const {
 		const auto found = tiles_.find({x / tileSize, y / tileSize});
 		return found != tiles_.end() && found->second->bytes()[static_cast<std::size_t>(y % tileSize) * tileSize +
 		                                                       static_cast<std::size_t>(x % tileSize)] != 0;
 	}
 
-	/// @brief Marks a pixel. @param x Its column. @param y Its row.
+	/// Marks a pixel. @param x Its column. @param y Its row.
 	/// @throws DocumentError beyond floodPixels.
 	void mark(int x, int y) {
 		if(++count_ > limits_.floodPixels)
@@ -82,7 +82,7 @@ public:
 		tile->bytes()[static_cast<std::size_t>(y % tileSize) * tileSize + static_cast<std::size_t>(x % tileSize)] = 255;
 	}
 
-	/// @brief The marks as a coverage.
+	/// The marks as a coverage.
 	[[nodiscard]] Coverage coverage() && {
 		Coverage coverage;
 		for(auto& [place, tile] : tiles_) coverage.emplace(place, std::move(tile));
@@ -95,7 +95,7 @@ private:
 	std::size_t count_ = 0;                                      ///< The pixels marked.
 };
 
-/// @brief Pushes a seed for each run of pixels like the seed's in a row's span, at the run's left.
+/// Pushes a seed for each run of pixels like the seed's in a row's span, at the run's left.
 /// @param stack The seeds to fill from.
 /// @param left The span's left.
 /// @param right Its right, included.
@@ -107,7 +107,7 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 		if(like(fill, row) && (fill == left || !like(fill - 1, row))) stack.emplace_back(fill, row);
 }
 
-/// @brief A scanline flood fill from a pixel over the pixels like it.
+/// A scanline flood fill from a pixel over the pixels like it.
 /// @param document The document.
 /// @param sampler What is sampled.
 /// @param x The pixel across.
@@ -135,7 +135,7 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 	return std::move(marks).coverage();
 }
 
-/// @brief Whether a pixel is in the image.
+/// Whether a pixel is in the image.
 /// @param document The document.
 /// @param x The pixel across.
 /// @param y The pixel down.
@@ -144,7 +144,7 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 	return x >= 0 && y >= 0 && x < document.width() && y < document.height();
 }
 
-/// @brief Whether a pixel is in the image and its centre no farther from a point than a reach.
+/// Whether a pixel is in the image and its centre no farther from a point than a reach.
 /// @param document The document.
 /// @param point The point.
 /// @param reach The distance.
@@ -156,7 +156,7 @@ void pushSeeds(std::vector<std::pair<int, int>>& stack, int left, int right, int
 	return dx * dx + dy * dy <= reach * reach;
 }
 
-/// @brief A scanline flood fill from a point over the pixels like the one under it, no farther from it than a reach
+/// A scanline flood fill from a point over the pixels like the one under it, no farther from it than a reach
 /// (the quick-selection brush's dab), marking what it fills.
 /// @param document The document.
 /// @param sampler What is sampled.
@@ -185,7 +185,7 @@ void floodNear(const Document& document, Sampler& sampler, Marks& marks, Point p
 	}
 }
 
-/// @brief Each tile's coverage by a function of its pixels, absent where it selects nothing.
+/// Each tile's coverage by a function of its pixels, absent where it selects nothing.
 /// @param document The document.
 /// @param sampler What is sampled.
 /// @param selects The selection of a pixel, 0 to 1.
@@ -207,7 +207,7 @@ template <typename Selects>
 	return coverage;
 }
 
-/// @brief A byte of a selection combined with a coverage's.
+/// A byte of a selection combined with a coverage's.
 /// @param was The selection's.
 /// @param with The coverage's.
 /// @param mode How they combine (add, subtract or intersect).
@@ -223,7 +223,7 @@ template <typename Selects>
 	}
 }
 
-/// @brief Two tiles combined byte by byte.
+/// Two tiles combined byte by byte.
 /// @param old The selection's tile.
 /// @param added The coverage's tile.
 /// @param mode How they combine (add, subtract or intersect).
@@ -238,7 +238,7 @@ template <typename Selects>
 	return any ? tile : nullptr;
 }
 
-/// @brief One tile of a selection combined with a coverage's.
+/// One tile of a selection combined with a coverage's.
 /// @param old The selection's tile (null for none).
 /// @param added The coverage's tile (null for none).
 /// @param mode How they combine.

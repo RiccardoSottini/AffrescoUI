@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a document's "window.menuBar" refuses, each with its place and the same words: the messages of the
+/// What a document's "window.menuBar" refuses, each with its place and the same words: the messages of the
 /// menu bar read in a function of its own, kept as they were.
 
 #include "Headless.hpp"
@@ -18,7 +18,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief What building a screen with a given menu bar reports.
+/// What building a screen with a given menu bar reports.
 /// @param menuBar The document's "window.menuBar".
 /// @return Each error reported, joined by newlines.
 std::string reportedWith(const json& menuBar) {

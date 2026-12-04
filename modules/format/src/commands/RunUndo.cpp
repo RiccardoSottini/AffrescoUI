@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::RunUndo: what the newest runs changed, and undo.
+/// format::RunUndo: what the newest runs changed, and undo.
 
 #include "RunUndo.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The value at a place of a JSON value, if it has one.
+/// The value at a place of a JSON value, if it has one.
 /// @param value The value.
 /// @param path The place.
 /// @return A copy of it, or std::nullopt.
@@ -22,7 +22,7 @@ std::optional<json> valueAt(const json& value, const json::json_pointer& path) {
 	return value.at(path);
 }
 
-/// @brief The bytes a place takes: its path and its values as JSON text.
+/// The bytes a place takes: its path and its values as JSON text.
 /// @param place The place.
 /// @return They.
 std::size_t bytesOf(const RunUndo::Place& place) {
@@ -32,7 +32,7 @@ std::size_t bytesOf(const RunUndo::Place& place) {
 	return bytes;
 }
 
-/// @brief Reads a store's journal, newest first, while each entry is wanted: page after page, each one larger.
+/// Reads a store's journal, newest first, while each entry is wanted: page after page, each one larger.
 /// @param store The store.
 /// @param wanted Takes an entry; false stops the reading.
 void readJournal(const data::Store& store, const std::function<bool(const data::JournalEntry&)>& wanted) {
@@ -48,7 +48,7 @@ void readJournal(const data::Store& store, const std::function<bool(const data::
 	}
 }
 
-/// @brief The name of what a journal entry did to a record, as a run's counts say it.
+/// The name of what a journal entry did to a record, as a run's counts say it.
 /// @param action "insert", "update" or "delete".
 /// @return "inserted", "updated" or "deleted".
 const char* countName(const std::string& action) {

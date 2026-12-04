@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's undo and redo with extra cursors: each step brings back the cursors it had.
+/// Unit tests for the editor's undo and redo with extra cursors: each step brings back the cursors it had.
 
 #include "Headless.hpp"
 
@@ -25,9 +25,9 @@ namespace {
 constexpr int shiftKey = 0x1; ///< GLFW_MOD_SHIFT.
 constexpr int superKey = 0x8; ///< GLFW_MOD_SUPER.
 
-/// @brief A headless window holding one focused editor, 400 by 300.
+/// A headless window holding one focused editor, 400 by 300.
 struct UndoWindow {
-	/// @brief Opens the window, adds the editor and gives it a text.
+	/// Opens the window, adds the editor and gives it a text.
 	/// @param text The text.
 	explicit UndoWindow(const std::string& text) {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
@@ -37,12 +37,12 @@ struct UndoWindow {
 		window->setFocus(&editor);
 	}
 
-	/// @brief Presses a key, as the user would.
+	/// Presses a key, as the user would.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(Key key, int mods = 0) const { window->routeKey({key, 0, Action::Press, affresco::Mods{mods}}); }
 
-	/// @brief Types text, one character at a time.
+	/// Types text, one character at a time.
 	/// @param text ASCII text.
 	void type(std::string_view text) const {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});

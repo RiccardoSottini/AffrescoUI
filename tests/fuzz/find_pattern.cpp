@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes core's TextPattern: the editor's find and the search service compile patterns that peers and agents
+/// Fuzzes core's TextPattern: the editor's find and the search service compile patterns that peers and agents
 /// send, then match them against text from anywhere, so a pattern must compile or fail, and match within its limits.
 ///
 /// The input is an options byte (bit 0 a regular expression, bit 1 whole words, bit 2 case-sensitive), then the
@@ -20,7 +20,7 @@ namespace {
 
 constexpr std::size_t maxFinds = 256; ///< Matches looked for in one subject, at most.
 
-/// @brief Splits the input at a zero byte.
+/// Splits the input at a zero byte.
 /// @param input What is left; loses the part and its zero.
 /// @return The part before the zero (all of it, without one).
 std::string_view until(std::string_view& input) noexcept {
@@ -32,14 +32,14 @@ std::string_view until(std::string_view& input) noexcept {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: compiles the input's pattern and matches it against its subject.
+/// libFuzzer's entry point: compiles the input's pattern and matches it against its subject.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

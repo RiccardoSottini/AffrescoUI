@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief platform::EmbeddedPlatform and platform::EmbeddedWindow: a windowing system with no windows of its own, for a
+/// platform::EmbeddedPlatform and platform::EmbeddedWindow: a windowing system with no windows of its own, for a
 /// Window drawn into the host application's OpenGL context (affresco::Embedding); and gl::EmbeddedTarget, the texture
 /// it draws into, with what saves and restores the host's OpenGL state.
 
@@ -18,22 +18,22 @@ namespace affresco {
 
 namespace platform {
 
-/// @brief A NativeWindow that is a region of the host's context: its size and scale are what the host says, its
+/// A NativeWindow that is a region of the host's context: its size and scale are what the host says, its
 /// clipboard is its own, it never closes, and it neither makes a context current nor presents.
 class EmbeddedWindow final : public NativeWindow {
 public:
-	/// @brief Creates it.
+	/// Creates it.
 	/// @param loader The host's function loader.
 	/// @param scale Pixels per window unit at first.
 	EmbeddedWindow(ProcAddressLoader loader, float scale) noexcept : loader_(loader), scale_(scale) {}
 
-	/// @brief Gives the window the host's size and scale, telling it what changed.
+	/// Gives the window the host's size and scale, telling it what changed.
 	/// @param width In pixels.
 	/// @param height In pixels.
 	/// @param scale Pixels per window unit.
 	void resize(int width, int height, float scale);
 
-	/// @brief Tells the window the host's appearance.
+	/// Tells the window the host's appearance.
 	/// @param scheme Light or dark.
 	/// @param reducedMotion Whether the host asks for less motion.
 	void setAppearance(ColorScheme scheme, bool reducedMotion);
@@ -77,11 +77,11 @@ private:
 	std::string clipboard_;    ///< Its own clipboard (the host's isn't reachable).
 };
 
-/// @brief The windowing system of an embedding: it opens EmbeddedWindows, never waits, and reports the appearance the
+/// The windowing system of an embedding: it opens EmbeddedWindows, never waits, and reports the appearance the
 /// host gave it.
 class EmbeddedPlatform final : public Platform {
 public:
-	/// @brief Creates it.
+	/// Creates it.
 	/// @param loader The host's function loader, given to each window.
 	explicit EmbeddedPlatform(ProcAddressLoader loader) noexcept : loader_(loader) {}
 
@@ -91,7 +91,7 @@ public:
 	[[nodiscard]] ColorScheme colorScheme() const override { return scheme_; }
 	[[nodiscard]] bool reducedMotion() const override { return reducedMotion_; }
 
-	/// @brief Sets what colorScheme() and reducedMotion() report.
+	/// Sets what colorScheme() and reducedMotion() report.
 	/// @param scheme Light or dark.
 	/// @param reducedMotion Whether the host asks for less motion.
 	void setAppearance(ColorScheme scheme, bool reducedMotion) noexcept {
@@ -109,14 +109,14 @@ private:
 
 namespace gl {
 
-/// @brief Saves the OpenGL state an embedding changes when it is created, and restores it when it is destroyed:
+/// Saves the OpenGL state an embedding changes when it is created, and restores it when it is destroyed:
 /// see affresco::Embedding::frame() for the list.
 class SavedState {
 public:
-	/// @brief Reads the state, then sets what the library draws with: no depth or stencil test, no culling, no sRGB
+	/// Reads the state, then sets what the library draws with: no depth or stencil test, no culling, no sRGB
 	/// conversion, every colour written, additive blending, no pixel buffers bound.
 	SavedState() noexcept;
-	/// @brief Restores it.
+	/// Restores it.
 	~SavedState();
 
 	SavedState(const SavedState&) = delete;
@@ -141,30 +141,30 @@ private:
 	GLboolean cull_ = 0, srgb_ = 0;                                       ///< Culling and sRGB writes, enabled or not.
 };
 
-/// @brief The texture an embedded window's frames are copied into, and what draws it over the host's framebuffer.
+/// The texture an embedded window's frames are copied into, and what draws it over the host's framebuffer.
 /// Created and destroyed in the host's context.
 class EmbeddedTarget {
 public:
-	/// @brief Compiles the compositing shaders.
+	/// Compiles the compositing shaders.
 	EmbeddedTarget();
 
-	/// @brief Gives the texture a size, keeping it if it has that size.
+	/// Gives the texture a size, keeping it if it has that size.
 	/// @param width In pixels.
 	/// @param height In pixels.
 	void resize(int width, int height);
 
-	/// @brief The framebuffer whose colour is the texture.
+	/// The framebuffer whose colour is the texture.
 	[[nodiscard]] GLuint framebuffer() const noexcept { return framebuffer_.id(); }
-	/// @brief The texture.
+	/// The texture.
 	[[nodiscard]] GLuint texture() const noexcept { return texture_.id(); }
 
-	/// @brief Draws the texture over a framebuffer's whole viewport, premultiplied alpha blending.
+	/// Draws the texture over a framebuffer's whole viewport, premultiplied alpha blending.
 	/// @param framebuffer The host's framebuffer.
 	/// @param width Its width, in pixels.
 	/// @param height Its height, in pixels.
 	void composite(GLuint framebuffer, int width, int height) const;
 
-	/// @brief Reads the texture.
+	/// Reads the texture.
 	/// @return Tightly packed 8-bit RGBA, top row first.
 	[[nodiscard]] std::vector<std::uint8_t> pixels() const;
 

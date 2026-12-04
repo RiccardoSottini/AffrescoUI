@@ -1,5 +1,5 @@
 /// @file
-/// @brief Apps' manifests (app.json): read and checked, and the capabilities a screen uses set against them.
+/// Apps' manifests (app.json): read and checked, and the capabilities a screen uses set against them.
 
 #include "affresco/format/App.hpp"
 
@@ -14,12 +14,12 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The keys a manifest may have.
+/// The keys a manifest may have.
 constexpr auto manifestKeys =
     std::to_array<std::string_view>({"$schema", "format", "version", "note", "id", "name", "description", "icon",
 	                                 "release", "entry", "themes", "capabilities", "data", "assets"});
 
-/// @brief The kinds of capability, as "capabilities" names them.
+/// The kinds of capability, as "capabilities" names them.
 constexpr auto capabilityKeys = std::to_array<std::string_view>(
     {"network", "folders", "programs", "audio", "assistant", "files", "windows", "channels"});
 
@@ -31,7 +31,7 @@ constexpr std::size_t maxIdLength = 64;      ///< The longest id, root or progra
 constexpr std::size_t maxOriginLength = 256; ///< The longest origin.
 constexpr std::size_t maxPathLength = 1024;  ///< The longest path.
 
-/// @brief Reports a problem in a manifest.
+/// Reports a problem in a manifest.
 /// @param place Where.
 /// @param problem What.
 /// @throws DocumentError Always: "AffrescoUI app: <place>: <problem>".
@@ -39,7 +39,7 @@ constexpr std::size_t maxPathLength = 1024;  ///< The longest path.
 	throw DocumentError("AffrescoUI app: " + (place.empty() ? problem : place + ": " + problem));
 }
 
-/// @brief Reads a text of at most a length.
+/// Reads a text of at most a length.
 /// @param value The value.
 /// @param place Where, for the error.
 /// @param longest Its longest.
@@ -55,7 +55,7 @@ std::string text(const json& value, const std::string& place, std::size_t longes
 	return read;
 }
 
-/// @brief Reads a path inside the app's folder (insideApp()).
+/// Reads a path inside the app's folder (insideApp()).
 /// @param value The value.
 /// @param place Where, for the error.
 /// @return The path.
@@ -65,7 +65,7 @@ std::string path(const json& value, const std::string& place) {
 	return read;
 }
 
-/// @brief Reads an object of at most a number of members.
+/// Reads an object of at most a number of members.
 /// @param value The value.
 /// @param place Where, for the error.
 /// @param most Its most members.
@@ -76,7 +76,7 @@ const json& members(const json& value, const std::string& place, std::size_t mos
 	return value; // NOLINT(bugprone-return-const-ref-from-parameter): returning the value read is the point
 }
 
-/// @brief Whether a text is a name: [A-Za-z0-9._-], at most maxIdLength, starting with a letter or digit.
+/// Whether a text is a name: [A-Za-z0-9._-], at most maxIdLength, starting with a letter or digit.
 /// @param name The text.
 /// @return Whether it is.
 bool plainName(std::string_view name) {
@@ -86,14 +86,14 @@ bool plainName(std::string_view name) {
 	       });
 }
 
-/// @brief Whether a text is a port: one to five digits.
+/// Whether a text is a port: one to five digits.
 /// @param port The text.
 /// @return Whether it is.
 bool isPort(std::string_view port) {
 	return !port.empty() && port.size() <= 5 && std::ranges::all_of(port, [](char c) { return c >= '0' && c <= '9'; });
 }
 
-/// @brief Whether a text is a host's name: letters, digits, '.' and '-', starting with neither of the last two.
+/// Whether a text is a host's name: letters, digits, '.' and '-', starting with neither of the last two.
 /// @param host The text.
 /// @return Whether it is.
 bool isHostName(std::string_view host) {
@@ -102,7 +102,7 @@ bool isHostName(std::string_view host) {
 	});
 }
 
-/// @brief Whether a text is an origin the host can allow: http, https, ws or wss, then a host (letters, digits, '.',
+/// Whether a text is an origin the host can allow: http, https, ws or wss, then a host (letters, digits, '.',
 /// '-', and "*." first for any subdomain) and an optional port; no path.
 /// @param origin The text.
 /// @return Whether it is.
@@ -118,7 +118,7 @@ bool isOrigin(std::string_view origin) {
 	return isHostName(host.substr(0, colon));
 }
 
-/// @brief The origin of a URL: its scheme and host, lower case, and its port.
+/// The origin of a URL: its scheme and host, lower case, and its port.
 /// @param url The URL.
 /// @return The origin, or "" if it has none an app could declare.
 std::string originOf(std::string_view url) {
@@ -134,7 +134,7 @@ std::string originOf(std::string_view url) {
 	return isOrigin(origin) && !origin.contains('*') ? origin : "";
 }
 
-/// @brief Whether a declared origin covers one a screen uses: the same, or "*.domain" for one of its subdomains.
+/// Whether a declared origin covers one a screen uses: the same, or "*.domain" for one of its subdomains.
 /// @param declared The manifest's.
 /// @param used The screen's.
 /// @return Whether it does.
@@ -148,7 +148,7 @@ bool covers(std::string_view declared, std::string_view used) {
 	       !host.substr(0, host.size() - suffix.size()).contains(':');
 }
 
-/// @brief Reads one of "capabilities.folders": { "access": "read" or "write", "why": ... }.
+/// Reads one of "capabilities.folders": { "access": "read" or "write", "why": ... }.
 /// @param root The folder's name.
 /// @param folder Its entry.
 /// @return The capability.
@@ -163,7 +163,7 @@ AppCapability readFolder(const std::string& root, const json& folder) {
 	        access == "write"};
 }
 
-/// @brief Reads "capabilities".
+/// Reads "capabilities".
 /// @param section The section.
 /// @return The capabilities, kind by kind.
 std::vector<AppCapability> readCapabilities(const json& section) {
@@ -196,7 +196,7 @@ std::vector<AppCapability> readCapabilities(const json& section) {
 	return read;
 }
 
-/// @brief Reads "data": the models file and the seed files.
+/// Reads "data": the models file and the seed files.
 /// @param section The section.
 /// @param manifest Receives them.
 void readData(const json& section, AppManifest& manifest) {
@@ -216,7 +216,7 @@ void readData(const json& section, AppManifest& manifest) {
 	}
 }
 
-/// @brief Reads a path an asset may have: inside the app's folder, or in the `assets` folder two notations share.
+/// Reads a path an asset may have: inside the app's folder, or in the `assets` folder two notations share.
 /// @param value The value.
 /// @param place Where, for the error.
 /// @return The path.
@@ -228,7 +228,7 @@ std::string assetPath(const json& value, const std::string& place) {
 	return read;
 }
 
-/// @brief Reads a list of paths.
+/// Reads a list of paths.
 /// @param value The list.
 /// @param place Where, for the error.
 /// @param most Its most items.
@@ -242,7 +242,7 @@ std::vector<std::string> paths(const json& value, const std::string& place, std:
 	return read;
 }
 
-/// @brief Reads the manifest's release, if it has one: three numbers, as a feature's (parseRelease()).
+/// Reads the manifest's release, if it has one: three numbers, as a feature's (parseRelease()).
 /// @param manifest The manifest.
 /// @return The release as written, or "" if it has none.
 std::string readRelease(const json& manifest) {
@@ -253,7 +253,7 @@ std::string readRelease(const json& manifest) {
 	return release.get<std::string>();
 }
 
-/// @brief Reads the manifest's own fields: format, version, id, name, description, icon, release and entry.
+/// Reads the manifest's own fields: format, version, id, name, description, icon, release and entry.
 /// @param manifest The manifest.
 /// @param read Receives them.
 void readHeader(const json& manifest, AppManifest& read) {
@@ -272,7 +272,7 @@ void readHeader(const json& manifest, AppManifest& read) {
 	if(manifest.contains("note")) static_cast<void>(text(manifest["note"], "note", 4096, true));
 }
 
-/// @brief Whether an object is an `ask` step (an "ask" text).
+/// Whether an object is an `ask` step (an "ask" text).
 /// @param step The object.
 /// @return true if it is.
 bool isAsk(const json& step) {
@@ -280,7 +280,7 @@ bool isAsk(const json& step) {
 	return ask != step.end() && ask->is_string();
 }
 
-/// @brief Whether an object is a step that shows a file dialog: `saveFile`, `openFile`, `export`, or an `image`
+/// Whether an object is a step that shows a file dialog: `saveFile`, `openFile`, `export`, or an `image`
 /// step's "open" (not of an asset) or "save". Not an action named "saveFile" (an array), nor an adapter binding's
 /// "export" (no "pages").
 /// @param step The object.
@@ -297,7 +297,7 @@ bool showsFileDialog(const json& step) {
 	return operation == "open" && !(with != step.end() && with->is_object() && with->contains("asset"));
 }
 
-/// @brief Whether a step anywhere in a screen is one of a kind, outside its data: its state, strings, tokens and
+/// Whether a step anywhere in a screen is one of a kind, outside its data: its state, strings, tokens and
 /// models, and its program's source, where a definition's name and text aren't a step (what it builds is in the rest).
 /// @param value The screen, or a part of it.
 /// @param is Whether an object is one.
@@ -316,7 +316,7 @@ bool hasStep(const json& value, bool (*is)(const json&), int depth = 0) {
 	});
 }
 
-/// @brief Adds a capability a screen uses, once: a folder used for writing somewhere is used for writing.
+/// Adds a capability a screen uses, once: a folder used for writing somewhere is used for writing.
 /// @param used The capabilities so far.
 /// @param capability The one to add.
 void addCapability(std::vector<AppCapability>& used, AppCapability capability) {
@@ -328,7 +328,7 @@ void addCapability(std::vector<AppCapability>& used, AppCapability capability) {
 	used.push_back(std::move(capability));
 }
 
-/// @brief Adds the network capability of a URL, if it is a text with an origin.
+/// Adds the network capability of a URL, if it is a text with an origin.
 /// @param used The capabilities so far.
 /// @param url The URL.
 void addOrigin(std::vector<AppCapability>& used, const json& url) {
@@ -337,7 +337,7 @@ void addOrigin(std::vector<AppCapability>& used, const json& url) {
 			addCapability(used, {AppCapability::Kind::Network, found, "", false});
 }
 
-/// @brief Adds the origins a screen's "connections" reach: their URLs and their authentication's.
+/// Adds the origins a screen's "connections" reach: their URLs and their authentication's.
 /// @param used The capabilities so far.
 /// @param document The screen.
 void addConnections(std::vector<AppCapability>& used, const json& document) {
@@ -351,7 +351,7 @@ void addConnections(std::vector<AppCapability>& used, const json& document) {
 	}
 }
 
-/// @brief Adds the folders and programs a screen's "services" use.
+/// Adds the folders and programs a screen's "services" use.
 /// @param used The capabilities so far.
 /// @param document The screen.
 void addServices(std::vector<AppCapability>& used, const json& document) {
@@ -480,7 +480,7 @@ std::string appId(std::string_view name) {
 
 namespace {
 
-/// @brief A folder as an absolute path that ends in its name: "flow/json/." and "flow/json/" give ".../flow/json".
+/// A folder as an absolute path that ends in its name: "flow/json/." and "flow/json/" give ".../flow/json".
 /// @param folder The folder.
 /// @return The path, or empty if there is no folder or it can't be made absolute.
 std::filesystem::path namedFolder(const std::filesystem::path& folder) {

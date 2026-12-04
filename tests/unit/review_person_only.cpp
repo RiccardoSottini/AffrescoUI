@@ -1,5 +1,5 @@
 /// @file
-/// @brief What only the person accepts, whoever else reviews (SECURITY.md, "Services"): a service step that writes or
+/// What only the person accepts, whoever else reviews (SECURITY.md, "Services"): a service step that writes or
 /// runs, a terminal node (its program runs), and new state for a step that writes or runs to read.
 
 #include "Helpers.hpp"
@@ -17,7 +17,7 @@ using affresco::RevisionStatus;
 
 namespace {
 
-/// @brief The permissions screen, with a second reviewer "lead", a pty service "sh" and an accepted action that writes
+/// The permissions screen, with a second reviewer "lead", a pty service "sh" and an accepted action that writes
 /// `state.command` to it.
 /// @return The screen.
 json shellScreen() {
@@ -30,7 +30,7 @@ json shellScreen() {
 	return screen;
 }
 
-/// @brief Submits a revision, which must become a proposal for the person only.
+/// Submits a revision, which must become a proposal for the person only.
 /// @param repository The repository.
 /// @param revision The revision.
 /// @return The proposal's lines for the person, joined.

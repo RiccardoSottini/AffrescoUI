@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's own functions for building views: `handler` and `or-else`, and those its forms use (`%repeat`
+/// The language's own functions for building views: `handler` and `or-else`, and those its forms use (`%repeat`
 /// for `repeat`, `%component` for `defcomponent`, `%symbolic?` for a binding that depends on a local). A name of the
 /// running app, as a view's code holds it, is a symbol: `repeat`'s item, a component's parameter. And two that forms
 /// from Clojure use: `%arity` for a function of many arities, `%repeat-times` for `(repeat n x)`.
@@ -23,7 +23,7 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// @brief A value as a node's property holds it: a name of the running app as its binding, `"{{card}}"`.
+/// A value as a node's property holds it: a name of the running app as its binding, `"{{card}}"`.
 /// @param machine The machine.
 /// @param value The value.
 /// @return The value, or the binding's text.
@@ -32,13 +32,13 @@ Value asProperty(Machine& machine, const Value& value) {
 	return machine.heap.string("{{" + pathExpression(value.text()) + "}}");
 }
 
-/// @brief `%symbolic?`: whether one of the values is a name of the running app.
+/// `%symbolic?`: whether one of the values is a name of the running app.
 /// @param arguments The values. @return true if one is a symbol.
 Value symbolic(Machine& /*machine*/, Arguments arguments) {
 	return Value::boolean(std::ranges::any_of(arguments, [](const Value& v) { return v.kind() == Kind::Symbol; }));
 }
 
-/// @brief `%as-name`: a binding's text, `{{expression}}`, as a name of the running app, the symbol `(expression)`: what
+/// `%as-name`: a binding's text, `{{expression}}`, as a name of the running app, the symbol `(expression)`: what
 /// a view is given for an argument that needs the running app (Compiler::compileLiveName()). Only while building, where
 /// the program alone wrote the text.
 /// @param machine The machine.
@@ -53,7 +53,7 @@ Value asName(Machine& machine, Arguments arguments) {
 	return machine.heap.symbol("(" + std::string(text.substr(2, text.size() - 4)) + ")");
 }
 
-/// @brief `or-else`: the first value that isn't nil, as an expression's `??`.
+/// `or-else`: the first value that isn't nil, as an expression's `??`.
 /// @param arguments The values, at least one.
 /// @return It, or nil.
 Value orElse(Machine& /*machine*/, Arguments arguments) {
@@ -62,14 +62,14 @@ Value orElse(Machine& /*machine*/, Arguments arguments) {
 	return found == arguments.end() ? Value() : *found;
 }
 
-/// @brief Whether a character may be in a path a binding's text names: a letter, a digit, '_' or '.'.
+/// Whether a character may be in a path a binding's text names: a letter, a digit, '_' or '.'.
 /// @param c The character.
 /// @return true if it may.
 bool isPathCharacter(char c) {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.';
 }
 
-/// @brief The path a binding's text is, when it is only one: "{{state.items}}" is state.items.
+/// The path a binding's text is, when it is only one: "{{state.items}}" is state.items.
 /// @param text The text.
 /// @return The path, or empty when the text is anything else.
 std::string_view bindingPath(std::string_view text) {
@@ -78,7 +78,7 @@ std::string_view bindingPath(std::string_view text) {
 	return std::ranges::all_of(inside, isPathCharacter) ? inside : std::string_view();
 }
 
-/// @brief What a repeat goes over, as `repeat`'s `in` holds it: a path, or a binding's text.
+/// What a repeat goes over, as `repeat`'s `in` holds it: a path, or a binding's text.
 /// @param machine The machine.
 /// @param list What the build gave: a name of the running app, a binding's text, or a list.
 /// @return The text.
@@ -91,7 +91,7 @@ Value repeatSource(Machine& machine, const Value& list) {
 	return machine.heap.string("{{" + expressionOfValue(machine, list) + "}}");
 }
 
-/// @brief Whether a node, a list `(type :id x ...)` or a map, has a property already.
+/// Whether a node, a list `(type :id x ...)` or a map, has a property already.
 /// @param node The node.
 /// @param key The property.
 /// @return true if it has.
@@ -103,7 +103,7 @@ bool hasProperty(const Value& node, std::string_view key) {
 	return false;
 }
 
-/// @brief A map node with a property added after its type and its id.
+/// A map node with a property added after its type and its id.
 /// @param machine The machine.
 /// @param node The node, a map.
 /// @param key The property.
@@ -119,7 +119,7 @@ Value mapWithProperty(Machine& machine, const Value& node, std::string_view key,
 	return machine.heap.map(std::move(members));
 }
 
-/// @brief A list node `(type :id x ...)` with a property added after its type and its id.
+/// A list node `(type :id x ...)` with a property added after its type and its id.
 /// @param machine The machine.
 /// @param node The node, a list.
 /// @param key The property.
@@ -139,7 +139,7 @@ Value listWithProperty(Machine& machine, const Value& node, std::string_view key
 	return machine.heap.sequence(Kind::List, std::move(items), node.place());
 }
 
-/// @brief A node with a property added after its type and its id: a list `(type :id x ...)` or a map.
+/// A node with a property added after its type and its id: a list `(type :id x ...)` or a map.
 /// @param machine The machine.
 /// @param node The node.
 /// @param key The property, which it must not have.
@@ -152,7 +152,7 @@ Value withProperty(Machine& machine, const Value& node, std::string_view key, co
 	                                : listWithProperty(machine, node, key, value);
 }
 
-/// @brief `%repeat`: a node repeated over a list, its `repeat` after its `type` and `id`.
+/// `%repeat`: a node repeated over a list, its `repeat` after its `type` and `id`.
 /// @param machine The machine.
 /// @param arguments What it goes over, the item's name, the index's name or nil, and `[node key]`.
 /// @return The node.
@@ -168,7 +168,7 @@ Value repeatNode(Machine& machine, Arguments arguments) {
 	return withProperty(machine, node, "repeat", machine.heap.map(std::move(repeat)));
 }
 
-/// @brief Whether a component's `:runsActions` names one of its parameters, as a word, a keyword or a text.
+/// Whether a component's `:runsActions` names one of its parameters, as a word, a keyword or a text.
 /// @param runs The `:runsActions`.
 /// @param params The parameters with their defaults.
 /// @return true if it does.
@@ -179,7 +179,7 @@ bool namesParameter(const Value& runs, const Value& params) {
 	return named;
 }
 
-/// @brief Refuses arguments of `%component` that defcomponent doesn't give it, and a body that isn't one node.
+/// Refuses arguments of `%component` that defcomponent doesn't give it, and a body that isn't one node.
 /// @param arguments Its arguments.
 /// @throws Problem If they are such.
 void checkComponent(Arguments arguments) {
@@ -189,7 +189,7 @@ void checkComponent(Arguments arguments) {
 		throw Problem("a component's body gives one node, and gave " + std::string(describeKind(arguments[3])));
 }
 
-/// @brief `%component`: what `defcomponent` builds.
+/// `%component`: what `defcomponent` builds.
 /// @param machine The machine.
 /// @param arguments Its docstring, its parameters with their defaults, its `:runsActions` (nil, a parameter's name or
 /// true), and its node.
@@ -209,7 +209,7 @@ Value component(Machine& machine, Arguments arguments) {
 	return machine.heap.map(std::move(members));
 }
 
-/// @brief `handler`: a handler that calls a function of the program with these arguments, `{:lisp "name" :with [...]}`;
+/// `handler`: a handler that calls a function of the program with these arguments, `{:lisp "name" :with [...]}`;
 /// a name of the running app is given as its value then (`(handler select-card c i)` in a repeat).
 /// @param machine The machine.
 /// @param arguments The function, then its arguments.
@@ -229,7 +229,7 @@ Value callStep(Machine& machine, Arguments arguments) {
 	return machine.heap.map(std::move(step));
 }
 
-/// @brief The error a call to a function of many arities meets when no clause takes its arguments.
+/// The error a call to a function of many arities meets when no clause takes its arguments.
 /// @param fixed The fixed counts the clauses take, in their order.
 /// @param rest The '&' clause's least count, if there is one.
 /// @param given How many arguments it was given.
@@ -249,7 +249,7 @@ Problem arityProblem(std::vector<std::int64_t> fixed, std::optional<std::int64_t
 	return Problem(who + " takes " + taken + " arguments, and was given " + std::to_string(given));
 }
 
-/// @brief `%arity`: which clause of a function of many arities takes its arguments (Compiler::arities()).
+/// `%arity`: which clause of a function of many arities takes its arguments (Compiler::arities()).
 /// @param arguments The arguments, a vector; each clause's count, a vector of n, or -(n + 1) for n then '&'; the
 /// function's name, or nil.
 /// @return The clause's index.
@@ -270,7 +270,7 @@ Value arity(Machine& /*machine*/, Arguments arguments) {
 	throw arityProblem(std::move(fixed), rest ? std::optional(rest->second) : std::nullopt, given, arguments[2]);
 }
 
-/// @brief `%repeat-times`: Clojure's `(repeat n x)`, a vector of n x.
+/// `%repeat-times`: Clojure's `(repeat n x)`, a vector of n x.
 /// @param machine The machine.
 /// @param arguments The count, a whole number, 0 or more; the value.
 /// @return The vector.
@@ -283,7 +283,7 @@ Value repeatTimes(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::vector<Value>(size, arguments[1]));
 }
 
-/// @brief The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
 /// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%arity", arity},

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Hooks and advice (RFC 0005, stage 5; SECURITY.md, "Hooks and advice"): each is its own entry of the program,
+/// Hooks and advice (RFC 0005, stage 5; SECURITY.md, "Hooks and advice"): each is its own entry of the program,
 /// so taking the entry away takes it away.
 ///
 /// A hook, and `:before` or `:after` advice, gives nothing back to what runs it, so its run is sealed: while it runs,
@@ -22,7 +22,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Tells whether any of a function's and an entry's authors isn't the person or the app's file: such code sees
+/// Tells whether any of a function's and an entry's authors isn't the person or the app's file: such code sees
 /// neither the arguments nor the result of what it joins.
 /// @param interpreter The interpreter.
 /// @param function The function.
@@ -37,7 +37,7 @@ bool byStranger(const lisp::Interpreter& interpreter, const lisp::Value& functio
 
 } // namespace
 
-/// @brief The share of what an event may still spend that each hook or `:before` or `:after` advice of one call gets:
+/// The share of what an event may still spend that each hook or `:before` or `:after` advice of one call gets:
 /// together, half of it, so that none can take what the action itself needs, nor the others' turn.
 struct Programs::Share {
 	lisp::Budget each;     ///< Each one's operations and bytes.
@@ -139,12 +139,12 @@ lisp::Value Programs::callAdvised(lisp::Interpreter& interpreter, const Extensio
 	for(const ExtensionEntry* entry : before) runSealed(interpreter, *entry, target, arguments, share);
 	// A function an advice returned can outlive this call, and what it refers to here doesn't
 	const auto open = std::make_shared<bool>(true);
-	/// @brief Closes what advice goes on with, whatever ends the call.
+	/// Closes what advice goes on with, whatever ends the call.
 	class Closing {
 	public:
-		/// @brief Remembers the flag, @p flag.
+		/// Remembers the flag, @p flag.
 		explicit Closing(bool& flag) : flag_(flag) {}
-		/// @brief Closes it.
+		/// Closes it.
 		~Closing() { flag_ = false; }
 		Closing(const Closing&) = delete;
 		Closing& operator=(const Closing&) = delete;
@@ -171,12 +171,12 @@ void Programs::runHookPoint(lisp::Interpreter& interpreter, const std::string& h
 		return;
 	}
 	hooksRunning_.push_back(hook);
-	/// @brief Takes the hook off the running ones, whatever ends its run.
+	/// Takes the hook off the running ones, whatever ends its run.
 	class Done {
 	public:
-		/// @brief Remembers the hooks running, @p running.
+		/// Remembers the hooks running, @p running.
 		explicit Done(std::vector<std::string>& running) : running_(running) {}
-		/// @brief Takes it off.
+		/// Takes it off.
 		~Done() { running_.pop_back(); }
 		Done(const Done&) = delete;
 		Done& operator=(const Done&) = delete;

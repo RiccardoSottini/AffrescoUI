@@ -1,5 +1,5 @@
 /// @file
-/// @brief Layout that costs what moved: a container of many children visits only the children marked since the last
+/// Layout that costs what moved: a container of many children visits only the children marked since the last
 /// pass, and a stack continues its last arrange when children come or go at its end. Exact counts of the work, every
 /// case that falls back to the full walk or arrange, and the frames of a full pass, whatever the edits (verify mode).
 
@@ -34,7 +34,7 @@ using nlohmann::json;
 
 namespace {
 
-/// @brief Every panel of a tree, depth first.
+/// Every panel of a tree, depth first.
 /// @param panel The tree.
 /// @param out Receives the panels.
 void collect(Panel& panel, std::vector<Panel*>& out) {
@@ -42,17 +42,17 @@ void collect(Panel& panel, std::vector<Panel*>& out) {
 	for(const auto& child : panel.children()) collect(*child, out);
 }
 
-/// @brief The frames, bounds and visibility of every panel of a tree, depth first.
+/// The frames, bounds and visibility of every panel of a tree, depth first.
 struct Placed {
 	std::vector<Rect> frames; ///< Each panel's frame.
 	std::vector<Rect> bounds; ///< Each panel's bounds.
 	std::vector<bool> shown;  ///< Each panel's isShown().
 
-	/// @brief Field by field.
+	/// Field by field.
 	bool operator==(const Placed&) const = default;
 };
 
-/// @brief What a tree's layout gave it.
+/// What a tree's layout gave it.
 /// @param root The tree.
 /// @return Its panels' layout results.
 Placed placedOf(Panel& root) {
@@ -67,7 +67,7 @@ Placed placedOf(Panel& root) {
 	return result;
 }
 
-/// @brief Lays a window out incrementally, then from scratch, and checks the two agree.
+/// Lays a window out incrementally, then from scratch, and checks the two agree.
 /// @param window The window.
 void checkAgainstFullPass(affresco::Window& window) {
 	window.render();
@@ -77,7 +77,7 @@ void checkAgainstFullPass(affresco::Window& window) {
 	CHECK(incremental == placedOf(window.root()));
 }
 
-/// @brief The bench's screen of 25,000 rows (tests/perf/screens.cpp, fiftyThousandPanels()): a column of rows, each
+/// The bench's screen of 25,000 rows (tests/perf/screens.cpp, fiftyThousandPanels()): a column of rows, each
 /// with one label, and the edits the bench makes on it.
 /// @return The document.
 json twentyFiveThousandRows() {
@@ -101,18 +101,18 @@ json twentyFiveThousandRows() {
 	return document;
 }
 
-/// @brief The bench's list screen, built into a headless window and laid out once.
+/// The bench's list screen, built into a headless window and laid out once.
 struct RowsScreen {
 	ManualClock clock;                                                                       ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(800, 600, clock);        ///< The window.
 	affresco::Screen screen = affresco::Screen::fromString(twentyFiveThousandRows().dump()); ///< The screen.
 
-	/// @brief Builds and lays out.
+	/// Builds and lays out.
 	RowsScreen() {
 		screen.build(*window);
 		window->render();
 	}
-	/// @brief Runs an action and lays out, counting the layout's work.
+	/// Runs an action and lays out, counting the layout's work.
 	/// @param action The action.
 	/// @param event Its event.
 	/// @return What the layout did.
@@ -125,12 +125,12 @@ struct RowsScreen {
 	}
 };
 
-/// @brief Turns the verify mode on for a test's scope, and back off.
+/// Turns the verify mode on for a test's scope, and back off.
 class Verifying {
 public:
-	/// @brief Turns it on.
+	/// Turns it on.
 	Verifying() noexcept { affresco::detail::setVerifyLayout(true); }
-	/// @brief Turns it off.
+	/// Turns it off.
 	~Verifying() { affresco::detail::setVerifyLayout(false); }
 	Verifying(const Verifying&) = delete;
 	Verifying& operator=(const Verifying&) = delete;
@@ -138,7 +138,7 @@ public:
 	Verifying& operator=(Verifying&&) = delete;
 };
 
-/// @brief A column of fixed-size rows, enough to get marks.
+/// A column of fixed-size rows, enough to get marks.
 /// @param window The window.
 /// @param count How many rows.
 /// @return The column.
@@ -150,7 +150,7 @@ affresco::Stack& columnOfRows(affresco::Window& window, int count) {
 	return column;
 }
 
-/// @brief A child of fixed size, as columnOfRows() adds.
+/// A child of fixed size, as columnOfRows() adds.
 /// @param height Its height.
 /// @return The child.
 std::unique_ptr<Panel> row(float height) {
@@ -159,7 +159,7 @@ std::unique_ptr<Panel> row(float height) {
 	return panel;
 }
 
-/// @brief Whether any of some children has children: the property test keeps those, as it edits the stacks inside.
+/// Whether any of some children has children: the property test keeps those, as it edits the stacks inside.
 /// @param parent The parent.
 /// @param from The first child.
 /// @param to Past the last.
@@ -398,7 +398,7 @@ TEST_CASE("layout lists: placing a line child by child lands on the bits of the 
 
 namespace {
 
-/// @brief The property test's containers: two marked columns, a marked box of anchored children, a scrolling one, with
+/// The property test's containers: two marked columns, a marked box of anchored children, a scrolling one, with
 /// nested stacks.
 /// @param window The window.
 /// @return The containers; the second is the scrolling column.
@@ -427,7 +427,7 @@ std::vector<Panel*> propertyContainers(affresco::Window& window) {
 	return containers;
 }
 
-/// @brief A random child-list edit of the property test, one that keeps the panels the containers list.
+/// A random child-list edit of the property test, one that keeps the panels the containers list.
 /// @param parent The container.
 /// @param kind Which edit: 0 to 5, or another for three appends.
 /// @param random The edits' generator.
@@ -460,7 +460,7 @@ void listEdit(Panel& parent, unsigned kind, std::mt19937& random, float size) {
 	}
 }
 
-/// @brief A random change of the property test: a child's size, visibility or growth, a stack's justification, the
+/// A random change of the property test: a child's size, visibility or growth, a stack's justification, the
 /// window's size or the scrolling column's offset.
 /// @param window The window.
 /// @param containers The containers (propertyContainers()).
@@ -493,7 +493,7 @@ void propertyChange(affresco::Window& window, const std::vector<Panel*>& contain
 	}
 }
 
-/// @brief One random edit of the property test: a child-list edit, or a change of a child, a stack or the window.
+/// One random edit of the property test: a child-list edit, or a change of a child, a stack or the window.
 /// @param window The window.
 /// @param containers The containers to edit (propertyContainers()).
 /// @param random The edits' generator.

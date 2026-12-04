@@ -1,5 +1,5 @@
 /// @file
-/// @brief Material node graphs (MaterialGraph.hpp).
+/// Material node graphs (MaterialGraph.hpp).
 
 #include "affresco/scene3d/MaterialGraph.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief One input port of an operation.
+/// One input port of an operation.
 struct PortSpec {
 	const char* id = "";       ///< Its id, unique in the operation.
 	const char* label = "";    ///< Shown to people.
@@ -21,7 +21,7 @@ struct PortSpec {
 	const char* fallback = ""; ///< The GLSL used while it isn't linked (a fixed constant).
 };
 
-/// @brief One operation: its ports and its snippet ($0 to $3 are the inputs, $v the node's value).
+/// One operation: its ports and its snippet ($0 to $3 are the inputs, $v the node's value).
 struct OperationSpec {
 	const char* name = "";            ///< Its name, in a node's `op`.
 	const char* title = "";           ///< Shown on the node.
@@ -30,7 +30,7 @@ struct OperationSpec {
 	const char* snippet = "";         ///< The GLSL expression.
 };
 
-/// @brief The operations, in menu order.
+/// The operations, in menu order.
 const std::array<OperationSpec, 12> operations{{
     {"output",
 	 "Material output",
@@ -73,7 +73,7 @@ const std::array<OperationSpec, 12> operations{{
     {"height", "Height", {}, "float", "clamp(position.y * 0.5 + 0.5, 0.0, 1.0)"},
 }};
 
-/// @brief The value noise the "noise" snippet calls: fixed GLSL, the same in every graph.
+/// The value noise the "noise" snippet calls: fixed GLSL, the same in every graph.
 constexpr const char* noiseFunction = R"(float graphHash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
@@ -87,36 +87,36 @@ float graphNoise(vec3 p) {
 }
 )";
 
-/// @brief A checked node.
+/// A checked node.
 struct GraphNode {
 	const OperationSpec* operation = nullptr; ///< What it does.
 	std::string value;                        ///< Its value as GLSL the host formatted, for "color" and "number".
 	std::array<std::string, 4> inputs;        ///< Per input, the id of the node linked to it, or empty.
 };
 
-/// @brief The operation of a name. @param name It. @return It, or null.
+/// The operation of a name. @param name It. @return It, or null.
 [[nodiscard]] const OperationSpec* operationNamed(std::string_view name) noexcept {
 	for(const auto& operation : operations)
 		if(name == operation.name) return &operation;
 	return nullptr;
 }
 
-/// @brief An input's index. @param operation The operation. @param id The port. @return It, or -1.
+/// An input's index. @param operation The operation. @param id The port. @return It, or -1.
 [[nodiscard]] int inputIndex(const OperationSpec& operation, std::string_view id) noexcept {
 	for(std::size_t i = 0; i < operation.inputs.size(); ++i)
 		if(*operation.inputs[i].id != '\0' && id == operation.inputs[i].id) return static_cast<int>(i);
 	return -1;
 }
 
-/// @brief A number as GLSL. @param value It. @return A float literal, always with a point.
+/// A number as GLSL. @param value It. @return A float literal, always with a point.
 [[nodiscard]] std::string literal(double value) {
 	return std::format("{:.6f}", std::isfinite(value) ? std::clamp(value, -1e6, 1e6) : 0.0);
 }
 
-/// @brief Text for an error, shortened. @param text It. @return At most 64 characters.
+/// Text for an error, shortened. @param text It. @return At most 64 characters.
 [[nodiscard]] std::string shown(std::string_view text) { return std::string(text.substr(0, 64)); }
 
-/// @brief A number node's value as GLSL. @param node The JSON. @param errors Receives a problem.
+/// A number node's value as GLSL. @param node The JSON. @param errors Receives a problem.
 /// @return The literal, 0.5 by default.
 [[nodiscard]] std::string numberValue(const json& node, std::vector<std::string>& errors) {
 	const auto found = node.find("value");
@@ -124,7 +124,7 @@ struct GraphNode {
 	return literal(found != node.end() && found->is_number() ? found->get<double>() : 0.5);
 }
 
-/// @brief A colour node's value as GLSL. @param node The JSON. @param errors Receives a problem.
+/// A colour node's value as GLSL. @param node The JSON. @param errors Receives a problem.
 /// @return The vec3, a light grey by default.
 [[nodiscard]] std::string colorValue(const json& node, std::vector<std::string>& errors) {
 	std::array<double, 3> rgb{0.8, 0.8, 0.8};
@@ -138,7 +138,7 @@ struct GraphNode {
 	return "vec3(" + literal(rgb[0]) + ", " + literal(rgb[1]) + ", " + literal(rgb[2]) + ")";
 }
 
-/// @brief A node's value as GLSL. @param node The JSON. @param operation Its operation.
+/// A node's value as GLSL. @param node The JSON. @param operation Its operation.
 /// @param errors Receives a problem. @return The literal, or empty for operations without one.
 [[nodiscard]] std::string valueOf(const json& node, const OperationSpec& operation, std::vector<std::string>& errors) {
 	const std::string_view name = operation.name;
@@ -147,7 +147,7 @@ struct GraphNode {
 	return {};
 }
 
-/// @brief Reads one node into the nodes. @param node The JSON. @param nodes The nodes so far.
+/// Reads one node into the nodes. @param node The JSON. @param nodes The nodes so far.
 /// @param errors Receives problems. @param output Receives the output node's id.
 void readNode(const json& node, std::map<std::string, GraphNode, std::less<>>& nodes, std::vector<std::string>& errors,
               std::string& output) {
@@ -174,7 +174,7 @@ void readNode(const json& node, std::map<std::string, GraphNode, std::less<>>& n
 	nodes.emplace(key, GraphNode{operation, valueOf(node, *operation, errors), {}});
 }
 
-/// @brief Reads the nodes. @param graph The graph. @param limits The limits. @param errors Receives problems.
+/// Reads the nodes. @param graph The graph. @param limits The limits. @param errors Receives problems.
 /// @param output Receives the output node's id. @return The nodes by id.
 [[nodiscard]] std::map<std::string, GraphNode, std::less<>>
 readNodes(const json& graph, const MaterialGraphLimits& limits, std::vector<std::string>& errors, std::string& output) {
@@ -190,7 +190,7 @@ readNodes(const json& graph, const MaterialGraphLimits& limits, std::vector<std:
 	return nodes;
 }
 
-/// @brief Reads one link into its target. @param link The JSON. @param nodes The nodes. @param errors Receives
+/// Reads one link into its target. @param link The JSON. @param nodes The nodes. @param errors Receives
 /// problems.
 void readLink(const json& link, std::map<std::string, GraphNode, std::less<>>& nodes,
               std::vector<std::string>& errors) {
@@ -218,7 +218,7 @@ void readLink(const json& link, std::map<std::string, GraphNode, std::less<>>& n
 	else target->second.inputs[static_cast<std::size_t>(index)] = from;
 }
 
-/// @brief Whether following inputs from a node comes back to a node on the path.
+/// Whether following inputs from a node comes back to a node on the path.
 /// @param nodes The nodes. @param id Where to start. @param state Per node: 1 on the path, 2 done.
 /// @param depth How deep the walk is. @return true if there is a cycle.
 [[nodiscard]] bool hasCycle(const std::map<std::string, GraphNode, std::less<>>& nodes, const std::string& id,
@@ -233,7 +233,7 @@ void readLink(const json& link, std::map<std::string, GraphNode, std::less<>>& n
 	return false;
 }
 
-/// @brief Writes a node and what feeds it, each once, in order.
+/// Writes a node and what feeds it, each once, in order.
 /// @param nodes The nodes. @param id The node. @param names The variables written so far, by node id.
 /// @param body Receives the lines. @return The node's variable.
 std::string emit(const std::map<std::string, GraphNode, std::less<>>& nodes, const std::string& id,

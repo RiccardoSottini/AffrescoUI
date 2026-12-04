@@ -1,5 +1,5 @@
 /// @file
-/// @brief The step that runs a code editor's command, types text or cuts a span: edit.
+/// The step that runs a code editor's command, types text or cuts a span: edit.
 
 #include "Engine.hpp"
 
@@ -15,11 +15,11 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The furthest line or column a step names, past any text's end: a size holds it, and a double counts to it
+/// The furthest line or column a step names, past any text's end: a size holds it, and a double counts to it
 /// exactly.
 constexpr double furthestPlace = 4503599627370496.0; // 2^52
 
-/// @brief A line or a column a step names, counted from 1, as a count from 0: below 1 as the first, past
+/// A line or a column a step names, counted from 1, as a count from 0: below 1 as the first, past
 /// furthestPlace as it. Read as a float, as number() reads one, but a value no float holds (or not a number at all,
 /// NaN) is kept to the range first, so the count is always one a size holds.
 /// @param value The value.
@@ -34,7 +34,7 @@ std::size_t countFromOne(const json& value, const std::string& path) {
 	return static_cast<std::size_t>(std::min(read, furthestPlace) - 1.0);
 }
 
-/// @brief A place in the text given by the step, counted from 1 as "caret" shows it.
+/// A place in the text given by the step, counted from 1 as "caret" shows it.
 /// @param s The step.
 /// @param line The key of the line.
 /// @param column The key of the column.
@@ -47,7 +47,7 @@ TextPosition placeOf(const Running& s, const char* line, const char* column, Tex
 	return {fromOne(line), s.step.contains(column) ? fromOne(column) : 0};
 }
 
-/// @brief "type": "text" at the caret of an editor or a text field, over its selection, at once; with "line" (and
+/// "type": "text" at the caret of an editor or a text field, over its selection, at once; with "line" (and
 /// "column", "toLine", "toColumn", from 1), an editor's text over that range instead.
 /// @param s The step.
 void typeText(const Running& s) {
@@ -64,7 +64,7 @@ void typeText(const Running& s) {
 	else fail(s.where + ".in", "is not an editor or a text field");
 }
 
-/// @brief The span a "cut" takes from an editor.
+/// The span a "cut" takes from an editor.
 /// @param editor The editor.
 /// @param kind "lineEnd", "word", "selection" or "line".
 /// @param where The step's place, for errors.
@@ -92,7 +92,7 @@ std::pair<TextEditor::Position, TextEditor::Position> cutSpan(const TextEditor& 
 	fail(where + ".span", "must be \"lineEnd\", \"word\", \"selection\" or \"line\"");
 }
 
-/// @brief Takes a span of text out of an editor or a text field, for a cut.
+/// Takes a span of text out of an editor or a text field, for a cut.
 /// @param panel The editor or the field.
 /// @param kind The span: "line", "lineEnd", "word" or "selection" (a text field takes only a "line").
 /// @param keep Whether the text stays where it is.
@@ -114,7 +114,7 @@ std::string takeSpan(Panel& panel, const std::string& kind, bool keep, const std
 	return taken;
 }
 
-/// @brief Puts what a cut took into its "into" place of the state, added to its text with "append".
+/// Puts what a cut took into its "into" place of the state, added to its text with "append".
 /// @param s The step.
 /// @param taken What it took.
 /// @param append Whether it is added to the place's text.
@@ -130,7 +130,7 @@ void cutInto(const Running& s, const std::string& taken, bool append) {
 	engine.document.markStateChanged(pointer);
 }
 
-/// @brief "cut": a "span" of an editor (or the whole of a text field, for "line"), removed unless "keep", to "into"
+/// "cut": a "span" of an editor (or the whole of a text field, for "line"), removed unless "keep", to "into"
 /// (added to its text with "append") or else the clipboard, at once.
 /// @param s The step.
 void cut(const Running& s) {
@@ -148,7 +148,7 @@ void cut(const Running& s) {
 	cutInto(s, taken, append);
 }
 
-/// @brief "edit": a command of a code editor by id ("in", else the focused one), once the event is handled, so the
+/// "edit": a command of a code editor by id ("in", else the focused one), once the event is handled, so the
 /// editor has its text; "type" and "cut" act at once, so the steps after them see what they did.
 /// @param s The step.
 void edit(const Running& s) {
@@ -179,7 +179,7 @@ void edit(const Running& s) {
 	});
 }
 
-/// @brief Runs the editor step, if the step is one.
+/// Runs the editor step, if the step is one.
 /// @param s The step.
 /// @return Whether to go on, or nothing if not an editor step.
 std::optional<bool> runEditorStep(const Running& s) {

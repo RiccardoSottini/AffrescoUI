@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the replies peers send to the screen's own requests (format's Asks, through Runtime::receiveReply()):
+/// Fuzzes the replies peers send to the screen's own requests (format's Asks, through Runtime::receiveReply()):
 /// any JSON, one reply or a list of them, read against a request the screen just sent.
 ///
 /// Besides not crashing, the "requests" variable must stay within its bounds (format/src/assistant/Asks.hpp): its
@@ -20,10 +20,10 @@ using affresco::json;
 
 namespace {
 
-/// @brief The most replies one input plays: past a request's 256, so the oldest go.
+/// The most replies one input plays: past a request's 256, so the oldest go.
 constexpr std::size_t mostReplies = 300;
 
-/// @brief A screen that asks, and copies the "requests" variable into its state.
+/// A screen that asks, and copies the "requests" variable into its state.
 /// @return The document.
 json askingScreen() {
 	return json::parse(R"json({
@@ -37,7 +37,7 @@ json askingScreen() {
 	})json");
 }
 
-/// @brief Plays one reply: one without a "request" answers the screen's.
+/// Plays one reply: one without a "request" answers the screen's.
 /// @param runtime The runtime.
 /// @param reply The reply.
 /// @param id The request the screen sent.
@@ -48,14 +48,14 @@ void play(affresco::format::Runtime& runtime, json reply, const std::string& id)
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: plays the input's JSON as one reply or more to a request the screen just sent.
+/// libFuzzer's entry point: plays the input's JSON as one reply or more to a request the screen just sent.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

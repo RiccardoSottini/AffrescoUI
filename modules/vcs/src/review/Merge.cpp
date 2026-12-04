@@ -1,5 +1,5 @@
 /// @file
-/// @brief The three-way merge of JSON documents, with lists of nodes keyed by id (Merge.hpp).
+/// The three-way merge of JSON documents, with lists of nodes keyed by id (Merge.hpp).
 
 #include "review/Merge.hpp"
 
@@ -19,24 +19,24 @@ namespace affresco::vcs::detail {
 
 namespace {
 
-/// @brief A value on one side, or nullptr where that side has none.
+/// A value on one side, or nullptr where that side has none.
 using Side = const json*;
 
-/// @brief The ids of a keyed list on the base, main and the proposal, in order.
+/// The ids of a keyed list on the base, main and the proposal, in order.
 using Sides = std::array<std::vector<std::string>, 3>;
 
-/// @brief Tells whether two sides hold the same value (or both none).
+/// Tells whether two sides hold the same value (or both none).
 /// @param a One side.
 /// @param b The other.
 /// @return true if they do.
 bool same(Side a, Side b) { return a && b ? *a == *b : a == b; }
 
-/// @brief A side's value, to keep.
+/// A side's value, to keep.
 /// @param side The side.
 /// @return Its value, or std::nullopt for none.
 std::optional<json> taken(Side side) { return side ? std::optional<json>(*side) : std::nullopt; }
 
-/// @brief An item's id, if it is an object with a string "id".
+/// An item's id, if it is an object with a string "id".
 /// @param item The item.
 /// @return The id, or nullptr.
 const std::string* idOf(const json& item) {
@@ -45,7 +45,7 @@ const std::string* idOf(const json& item) {
 	return it != item.end() && it->is_string() ? &it->get_ref<const std::string&>() : nullptr;
 }
 
-/// @brief Tells whether a list merges by id: every item an object with a string id, each id once.
+/// Tells whether a list merges by id: every item an object with a string id, each id once.
 /// @param list The value.
 /// @return true if it is such a list (an empty list is one).
 bool keyed(const json& list) {
@@ -57,7 +57,7 @@ bool keyed(const json& list) {
 	});
 }
 
-/// @brief The ids of a keyed list, in order.
+/// The ids of a keyed list, in order.
 /// @param list The list.
 /// @return The ids.
 std::vector<std::string> idsOf(const json& list) {
@@ -66,10 +66,10 @@ std::vector<std::string> idsOf(const json& list) {
 	return ids;
 }
 
-/// @brief The items of a keyed list by id, so that a merge finds each at once, not by searching the list.
+/// The items of a keyed list by id, so that a merge finds each at once, not by searching the list.
 using Items = std::unordered_map<std::string_view, Side>;
 
-/// @brief Indexes the items of a keyed list.
+/// Indexes the items of a keyed list.
 /// @param list The list; outlives the index.
 /// @return Its items by id.
 Items itemsOf(const json& list) {
@@ -78,7 +78,7 @@ Items itemsOf(const json& list) {
 	return items;
 }
 
-/// @brief Finds an item of a keyed list.
+/// Finds an item of a keyed list.
 /// @param items The list's items (itemsOf()).
 /// @param id The item's id.
 /// @return The item, or nullptr.
@@ -87,7 +87,7 @@ Side itemOf(const Items& items, const std::string& id) {
 	return it == items.end() ? nullptr : it->second;
 }
 
-/// @brief Records a conflict.
+/// Records a conflict.
 /// @param conflicts The list.
 /// @param path Where.
 /// @param reason What happened on each side.
@@ -101,7 +101,7 @@ void conflict(json& conflicts, const std::string& path, std::string_view reason,
 	                     {"proposal", value(sides[2])}});
 }
 
-/// @brief Why two sides conflict, for a reviewer.
+/// Why two sides conflict, for a reviewer.
 /// @param main main's value.
 /// @param proposal The proposal's value.
 /// @return e.g. "removed on main, changed in the proposal".
@@ -111,12 +111,12 @@ std::string_view reasonOf(Side main, Side proposal) {
 	return "changed on main and in the proposal";
 }
 
-/// @brief What a merge carries down to each value: the conflicts so far, and how to settle the next.
+/// What a merge carries down to each value: the conflicts so far, and how to settle the next.
 struct Merging {
 	json& conflicts;             ///< The merge's conflicts; outlives this.
 	const MergeOptions& options; ///< How conflicts are settled; outlives this.
 
-	/// @brief Tells whether a conflict takes the proposal's value.
+	/// Tells whether a conflict takes the proposal's value.
 	/// @param path The conflict's path.
 	/// @return true if the options say so.
 	[[nodiscard]] bool takesProposal(const std::string& path) const {
@@ -126,7 +126,7 @@ struct Merging {
 
 std::optional<json> mergeValue(Side base, Side main, Side proposal, const std::string& path, Merging& merging);
 
-/// @brief The members of an object by key, so that a merge finds each at once (an ordered_json object searches its
+/// The members of an object by key, so that a merge finds each at once (an ordered_json object searches its
 /// keys one by one).
 /// @param object The object; outlives the index.
 /// @return Its members by key.
@@ -137,7 +137,7 @@ Items membersOf(const json& object) {
 	return members;
 }
 
-/// @brief Finds a member in an index (membersOf()).
+/// Finds a member in an index (membersOf()).
 /// @param members The index.
 /// @param key The key.
 /// @return The member, or nullptr.
@@ -146,7 +146,7 @@ Side memberOf(const Items& members, std::string_view key) {
 	return it == members.end() ? nullptr : it->second;
 }
 
-/// @brief The merged order of an object's keys: main's, with each key only the proposal added after the key it
+/// The merged order of an object's keys: main's, with each key only the proposal added after the key it
 /// followed in the proposal (at the start if it followed none that main's order holds).
 ///
 /// A program's definitions are an object's members in the order they are written, so a definition added in the
@@ -177,7 +177,7 @@ std::vector<std::string_view> mergeKeyOrder(const std::vector<std::string_view>&
 	return order;
 }
 
-/// @brief Merges three objects key by key, in main's order, each key only the proposal added after the key it
+/// Merges three objects key by key, in main's order, each key only the proposal added after the key it
 /// followed there (mergeKeyOrder()).
 /// @param base The base.
 /// @param main main's.
@@ -210,7 +210,7 @@ json mergeObject(const json& base, const json& main, const json& proposal, const
 	return merged;
 }
 
-/// @brief Puts the items one side added after the item each followed on that side (at the start if none did).
+/// Puts the items one side added after the item each followed on that side (at the start if none did).
 /// @param order The merged order so far; gets the items.
 /// @param side The side's ids, in its order.
 /// @param kept The ids the merge keeps.
@@ -230,7 +230,7 @@ void placeAdded(std::vector<std::string>& order, const std::vector<std::string>&
 	}
 }
 
-/// @brief The merged order of a keyed list: the order of the items all three sides keep, three-way merged, then the
+/// The merged order of a keyed list: the order of the items all three sides keep, three-way merged, then the
 /// items main and the proposal added.
 /// @param sides The ids of the base, main and the proposal, in order.
 /// @param kept The ids the merge keeps.
@@ -260,7 +260,7 @@ std::vector<std::string> mergeOrder(const Sides& sides, const std::unordered_set
 	return order;
 }
 
-/// @brief Merges three keyed lists item by item (keyed()).
+/// Merges three keyed lists item by item (keyed()).
 /// @param base The base.
 /// @param main main's.
 /// @param proposal The proposal's.
@@ -286,7 +286,7 @@ json mergeKeyed(const json& base, const json& main, const json& proposal, const 
 	return merged;
 }
 
-/// @brief Merges three objects key by key, or three keyed lists item by item, where all three are.
+/// Merges three objects key by key, or three keyed lists item by item, where all three are.
 /// @param base The base's, or nullptr.
 /// @param main main's, or nullptr.
 /// @param proposal The proposal's, or nullptr.
@@ -301,7 +301,7 @@ std::optional<json> mergeInside(Side base, Side main, Side proposal, const std::
 	return std::nullopt;
 }
 
-/// @brief Merges one value.
+/// Merges one value.
 /// @param base The base's, or nullptr.
 /// @param main main's, or nullptr.
 /// @param proposal The proposal's, or nullptr.

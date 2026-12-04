@@ -1,5 +1,5 @@
 /// @file
-/// @brief A screen's packages: what installing one would do (inspectPackage()), and installing it as a proposal only
+/// A screen's packages: what installing one would do (inspectPackage()), and installing it as a proposal only
 /// the person accepts (proposePackage()), as VERSION_CONTROL.md, "Installing a package", says.
 
 #include "ScreenPackages.hpp"
@@ -17,7 +17,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief The person's copy of a package's base app, as this screen holds it.
+/// The person's copy of a package's base app, as this screen holds it.
 /// @param app The app the screen was loaded from, if any.
 /// @param repository Its repository.
 /// @param package The package.
@@ -36,7 +36,7 @@ format::PackageReceiver receiverOf(const std::optional<format::AppManifest>& app
 	return receiver;
 }
 
-/// @brief Reads a package's text, as a file holds it.
+/// Reads a package's text, as a file holds it.
 /// @param packageJson The text.
 /// @return The package and its JSON.
 /// @throws DocumentError If it isn't a package (or isn't JSON), naming the place.
@@ -49,7 +49,7 @@ std::pair<format::Package, json> readPackageText(std::string_view packageJson) {
 	}
 }
 
-/// @brief A rejected result.
+/// A rejected result.
 /// @param revision main's revision number.
 /// @param why Why.
 /// @param error Receives it (may be nullptr).

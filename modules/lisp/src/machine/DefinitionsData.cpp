@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the data definition forms build (Machine.hpp): commands, custom values, screens, sections' members,
+/// What the data definition forms build (Machine.hpp): commands, custom values, screens, sections' members,
 /// components, keys, parts, defaults and the extensions the host runs.
 
 #include "compiler/Compiler.hpp"
@@ -17,7 +17,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief Makes what compiles what a definition builds, a template.
+/// Makes what compiles what a definition builds, a template.
 /// @param machine The machine.
 /// @param definition The definition.
 /// @param data The template.
@@ -34,7 +34,7 @@ std::function<void()> compileDataInto(Machine& machine, Definition& definition, 
 	};
 }
 
-/// @brief Refuses an extension that doesn't say what it joins: `(add-hook hook function)`, `(advice target :how
+/// Refuses an extension that doesn't say what it joins: `(add-hook hook function)`, `(advice target :how
 /// function)`.
 /// @param form The form.
 /// @param definition What it defines, its words read.
@@ -48,7 +48,7 @@ void checkExtension(const Value& form, const Definition& definition) {
 		failDefinition(form, definition.name, "advice takes a target, :before, :after or :around, and a function");
 }
 
-/// @brief The data of a `defpart` or a `defdefaults`: its `:section value` pairs.
+/// The data of a `defpart` or a `defdefaults`: its `:section value` pairs.
 /// @param machine The machine.
 /// @param definition The definition.
 /// @param form Its form.
@@ -62,7 +62,7 @@ Value optionsData(Machine& machine, const Definition& definition, const Value& f
 	return data;
 }
 
-/// @brief The data of a `defkey`: what it runs.
+/// The data of a `defkey`: what it runs.
 /// @param definition The definition.
 /// @param form Its form.
 /// @return What it runs.
@@ -73,7 +73,7 @@ Value keyData(const Definition& definition, const Value& form) {
 	return form.at(at);
 }
 
-/// @brief Records an `add-hook`, a `remove-hook` or an `advice`, which the host runs: its targets and its docstring.
+/// Records an `add-hook`, a `remove-hook` or an `advice`, which the host runs: its targets and its docstring.
 /// @param definition The definition.
 /// @param form Its form.
 void recordExtension(Definition& definition, const Value& form) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for features (rfcs/0004-features.md): manifests, composition, and installing, enabling,
+/// Unit tests for features (rfcs/0004-features.md): manifests, composition, and installing, enabling,
 /// disabling and removing a feature by revision, each step undoable.
 ///
 /// The packages are Forge's worked examples (examples/forge/json/features/word-count and todo-tree); the app is a small
@@ -21,7 +21,7 @@ using affresco::RevisionStatus;
 
 namespace {
 
-/// @brief One of Forge's feature packages.
+/// One of Forge's feature packages.
 /// @param folder Its folder under examples/forge/json/features, e.g. "word-count".
 /// @return Its manifest.
 json package(const std::string& folder) {
@@ -30,7 +30,7 @@ json package(const std::string& folder) {
 	return json::parse(file);
 }
 
-/// @brief An app with Forge's contribution points (a status bar, a side bar), its exports, a View menu and a key.
+/// An app with Forge's contribution points (a status bar, a side bar), its exports, a View menu and a key.
 /// @return The document, with no feature installed.
 json app() {
 	return json::parse(R"json({
@@ -55,7 +55,7 @@ json app() {
 	})json");
 }
 
-/// @brief The revision that installs a package as a reviewer would: one record under /features.
+/// The revision that installs a package as a reviewer would: one record under /features.
 /// @param manifest The package's manifest.
 /// @param order Its place among the features.
 /// @return The revision.
@@ -66,14 +66,14 @@ json install(const json& manifest, int order) {
 	        {"set", {{"/features/" + name, affresco::format::recordFor(manifest, "revision", "", "", order)}}}};
 }
 
-/// @brief The composed screen of a repository's document.
+/// The composed screen of a repository's document.
 /// @param repository The repository.
 /// @return The screen.
 json composed(const affresco::vcs::Repository& repository) {
 	return affresco::format::compose(repository.document()).screen;
 }
 
-/// @brief The problems composing a document gives.
+/// The problems composing a document gives.
 /// @param document The document.
 /// @return Each with its place, joined by newlines.
 std::string problems(const json& document) {
@@ -83,7 +83,7 @@ std::string problems(const json& document) {
 	return text;
 }
 
-/// @brief Whether checking a manifest throws an error containing a text.
+/// Whether checking a manifest throws an error containing a text.
 /// @param manifest The manifest.
 /// @param text The text.
 /// @return true if it does.

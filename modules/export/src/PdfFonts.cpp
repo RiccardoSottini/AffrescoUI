@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::PdfFonts: font files subset with HarfBuzz (glyph indices kept) and embedded as CID fonts.
+/// detail::PdfFonts: font files subset with HarfBuzz (glyph indices kept) and embedded as CID fonts.
 
 #include "PdfFonts.hpp"
 
@@ -19,26 +19,26 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief Frees HarfBuzz objects, for std::unique_ptr.
+/// Frees HarfBuzz objects, for std::unique_ptr.
 struct HarfBuzzDeleter {
-	/// @brief Frees a blob. @param blob It.
+	/// Frees a blob. @param blob It.
 	void operator()(hb_blob_t* blob) const noexcept { hb_blob_destroy(blob); }
-	/// @brief Frees a face. @param face It.
+	/// Frees a face. @param face It.
 	void operator()(hb_face_t* face) const noexcept { hb_face_destroy(face); }
-	/// @brief Frees a font. @param font It.
+	/// Frees a font. @param font It.
 	void operator()(hb_font_t* font) const noexcept { hb_font_destroy(font); }
-	/// @brief Frees a set. @param set It.
+	/// Frees a set. @param set It.
 	void operator()(hb_set_t* set) const noexcept { hb_set_destroy(set); }
-	/// @brief Frees a map. @param map It.
+	/// Frees a map. @param map It.
 	void operator()(hb_map_t* map) const noexcept { hb_map_destroy(map); }
-	/// @brief Frees a subset input. @param input It.
+	/// Frees a subset input. @param input It.
 	void operator()(hb_subset_input_t* input) const noexcept { hb_subset_input_destroy(input); }
 };
 
-/// @brief A HarfBuzz object, freed when it goes.
+/// A HarfBuzz object, freed when it goes.
 template <typename T> using HarfBuzzPointer = std::unique_ptr<T, HarfBuzzDeleter>;
 
-/// @brief A table's bytes.
+/// A table's bytes.
 /// @param face The face.
 /// @param tag The table.
 /// @return Its blob (empty when the face hasn't it).
@@ -46,7 +46,7 @@ HarfBuzzPointer<hb_blob_t> table(const hb_face_t* face, hb_tag_t tag) {
 	return HarfBuzzPointer<hb_blob_t>(hb_face_reference_table(face, tag));
 }
 
-/// @brief A big-endian signed 16-bit number of a table.
+/// A big-endian signed 16-bit number of a table.
 /// @param blob The table.
 /// @param at Its offset.
 /// @return It, or 0 past the table's end.
@@ -58,7 +58,7 @@ int readInt16(hb_blob_t* blob, unsigned at) noexcept {
 	                                                            static_cast<unsigned char>(data[at + 1])));
 }
 
-/// @brief The font's PostScript name, with what a PDF name can't hold left out.
+/// The font's PostScript name, with what a PDF name can't hold left out.
 /// @param face The face.
 /// @return It, or "Font".
 std::string postScriptName(hb_face_t* face) {
@@ -73,7 +73,7 @@ std::string postScriptName(hb_face_t* face) {
 	return name.empty() ? "Font" : name;
 }
 
-/// @brief Subsets a face to some glyphs, keeping their indices.
+/// Subsets a face to some glyphs, keeping their indices.
 /// @param face The face.
 /// @param glyphs The glyphs (0, the missing glyph, is added).
 /// @return The subset file, or the whole file if it can't be subset.
@@ -93,7 +93,7 @@ HarfBuzzPointer<hb_blob_t> subset(hb_face_t* face, const std::set<unsigned>& gly
 	return HarfBuzzPointer<hb_blob_t>(hb_face_reference_blob(face));
 }
 
-/// @brief Appends a glyph id as four hex digits.
+/// Appends a glyph id as four hex digits.
 /// @param out Where it goes.
 /// @param glyph The id.
 void appendGlyphHex(std::string& out, unsigned glyph) {
@@ -104,7 +104,7 @@ void appendGlyphHex(std::string& out, unsigned glyph) {
 
 } // namespace
 
-/// @brief One font file and the glyphs drawn from it.
+/// One font file and the glyphs drawn from it.
 struct PdfFonts::Face {
 	std::span<const unsigned char> bytes; ///< The file.
 	HarfBuzzPointer<hb_blob_t> blob;      ///< Over the file's bytes, not copied.
@@ -151,7 +151,7 @@ void PdfFonts::finish(std::string& resources) {
 
 namespace {
 
-/// @brief The /W array: each glyph's advance, in thousandths of an em.
+/// The /W array: each glyph's advance, in thousandths of an em.
 /// @param face The face.
 /// @param glyphs The glyphs.
 /// @param unitsPerEm Its units per em.
@@ -167,7 +167,7 @@ std::string widths(hb_face_t* face, const std::set<unsigned>& glyphs, unsigned u
 	return out + "]";
 }
 
-/// @brief The ToUnicode map: the characters each glyph stands for, from the file's character map, so text can be
+/// The ToUnicode map: the characters each glyph stands for, from the file's character map, so text can be
 /// searched and copied. A glyph no character maps to (a ligature) is left out.
 /// @param face The face.
 /// @param glyphs The glyphs.
@@ -202,7 +202,7 @@ std::string toUnicode(hb_face_t* face, const std::set<unsigned>& glyphs) {
 	return out + "endcmap CMapName currentdict /CMap defineresource pop end end\n";
 }
 
-/// @brief The font descriptor's metrics, in thousandths of an em: bounding box, ascent, descent, cap height.
+/// The font descriptor's metrics, in thousandths of an em: bounding box, ascent, descent, cap height.
 /// @param face The face.
 /// @param unitsPerEm Its units per em.
 /// @return The entries.
@@ -225,7 +225,7 @@ std::string metrics(hb_face_t* face, unsigned unitsPerEm) {
 	return out;
 }
 
-/// @brief A subset font's name: six capitals that differ per font, a plus, and its PostScript name (ISO 32000-1,
+/// A subset font's name: six capitals that differ per font, a plus, and its PostScript name (ISO 32000-1,
 /// 9.6.4).
 /// @param index The font's index in the document.
 /// @param face The face.

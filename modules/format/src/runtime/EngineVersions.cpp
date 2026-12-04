@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Engine as the version control's observer: what a new version of the document or of the proposals
+/// format::Engine as the version control's observer: what a new version of the document or of the proposals
 /// brings.
 
 #include "Engine.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The parts of the engine that read sections of the document as a version lands, beside the update itself,
+/// The parts of the engine that read sections of the document as a version lands, beside the update itself,
 /// as bits.
 namespace reader {
 constexpr unsigned dataModels = 1U; ///< The data layer: the models it follows, the queries its `data` variable runs.
@@ -30,7 +30,7 @@ constexpr unsigned windows = 32U;   ///< The other windows.
 constexpr unsigned every = 63U;     ///< All of them.
 } // namespace reader
 
-/// @brief What each reader reads: a version runs a reader again only when it touches one of its sections. Every
+/// What each reader reads: a version runs a reader again only when it touches one of its sections. Every
 /// other section is read by the update, which follows every version, or by the steps as they run. A section read by
 /// all is one that may change what any of them sees (an asset a font or a sound names, a feature, the state).
 constexpr std::array<std::pair<std::string_view, unsigned>, 18> sectionReaders{{
@@ -54,7 +54,7 @@ constexpr std::array<std::pair<std::string_view, unsigned>, 18> sectionReaders{{
     {"state", reader::every},
 }};
 
-/// @brief The readers a change's sections need.
+/// The readers a change's sections need.
 /// @param sections The sections touched.
 /// @return Them, as reader bits.
 unsigned readersOf(const std::vector<std::string>& sections) {
@@ -65,7 +65,7 @@ unsigned readersOf(const std::vector<std::string>& sections) {
 	return readers;
 }
 
-/// @brief How the panels follow a revision, per section it touches: only the lists of children it changed
+/// How the panels follow a revision, per section it touches: only the lists of children it changed
 /// (CompiledCache::carryOver()) and the readers of the places it marks, or a full pass, for the reason given (what
 /// UpdateStatistics::fullReason then says). A section not listed takes the full pass: one the panels may read
 /// without a place saying so. Among sections, the first that takes a full pass gives its reason.
@@ -101,7 +101,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 21> revision
     {"program", "revision: program"},
 }};
 
-/// @brief The section a revision's place is in. A place written as a node's id ("#logo/text") is in the section of
+/// The section a revision's place is in. A place written as a node's id ("#logo/text") is in the section of
 /// the node with that id, in the version after, else (a node removed) in the version before.
 /// @param place The place: a JSON Pointer, or "#id" and the rest.
 /// @param before The document before.
@@ -118,7 +118,7 @@ std::string sectionOf(const std::string& place, const json& before, const json& 
 	return json::json_pointer(pointer->substr(0, pointer->find('/', 1))).back();
 }
 
-/// @brief Whether a revision's places take a full pass of the panels (revisionPasses).
+/// Whether a revision's places take a full pass of the panels (revisionPasses).
 /// @param change The revision.
 /// @param after The document after.
 /// @return The reason, or empty if only the lists and the places it changed need to be run.
@@ -134,7 +134,7 @@ std::string_view fullPassFor(const DocumentChange& change, const json& after) {
 	return {};
 }
 
-/// @brief Marks the places of the state a change says changed, for their readers.
+/// Marks the places of the state a change says changed, for their readers.
 /// @param document The engine's document.
 /// @param change The change.
 void markStatePlaces(DocumentContext& document, const DocumentChange& change) {

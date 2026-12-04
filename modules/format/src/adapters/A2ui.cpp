@@ -1,5 +1,5 @@
 /// @file
-/// @brief The A2UI 0.8 adapter: messages, the data model and bound values (A2ui.hpp), and fromA2ui().
+/// The A2UI 0.8 adapter: messages, the data model and bound values (A2ui.hpp), and fromA2ui().
 
 #include "A2ui.hpp"
 
@@ -13,7 +13,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief A data model path's names: `/a/b` is {"a", "b"}.
+/// A data model path's names: `/a/b` is {"a", "b"}.
 /// @param path The path.
 /// @return Its names (none for `/` or an empty path).
 [[nodiscard]] std::vector<std::string> segmentsOf(const std::string& path) {
@@ -27,7 +27,7 @@ namespace {
 	return segments;
 }
 
-/// @brief The place of a data model path, made on the way: only objects are walked into, at most maxDepth deep.
+/// The place of a data model path, made on the way: only objects are walked into, at most maxDepth deep.
 /// @param model The data model.
 /// @param segments The path's names.
 /// @param at The path's place in the source, for the error.
@@ -44,7 +44,7 @@ namespace {
 	return *place;
 }
 
-/// @brief Whether every key of an object is 0, 1, 2... in order: A2UI writes a list as such a map.
+/// Whether every key of an object is 0, 1, 2... in order: A2UI writes a list as such a map.
 /// @param object The object.
 /// @return Whether it is a list.
 [[nodiscard]] bool listLike(const json& object) {
@@ -54,7 +54,7 @@ namespace {
 	return !object.empty();
 }
 
-/// @brief The data model entries of a dataModelUpdate as JSON.
+/// The data model entries of a dataModelUpdate as JSON.
 /// @param contents `[{"key", "valueString" | "valueNumber" | "valueBoolean" | "valueMap"}]`.
 /// @param at Their place.
 /// @param out The screen, for the limits.
@@ -82,7 +82,7 @@ namespace {
 	return object;
 }
 
-/// @brief A JSON Pointer to a place in the state.
+/// A JSON Pointer to a place in the state.
 /// @param segments The names below `state.model`.
 /// @return `/state/model/a/b`.
 [[nodiscard]] std::string pointerOf(const std::vector<std::string>& segments) {

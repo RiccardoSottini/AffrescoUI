@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `watch` provider: changes under a granted folder, debounced, as a stream of batches.
+/// The `watch` provider: changes under a granted folder, debounced, as a stream of batches.
 
 #include "Providers.hpp"
 #include "files/Watcher.hpp"
@@ -15,7 +15,7 @@ constexpr std::size_t mostSubscriptions = 4; ///< Streams at once, per service; 
 constexpr int shortestDebounce = 20;         ///< `debounce`, in milliseconds, at least.
 constexpr int longestDebounce = 2000;        ///< `debounce`, in milliseconds, at most.
 
-/// @brief Turns a batch into the event a subscriber hears: {changes: [{path, kind}], rescan}.
+/// Turns a batch into the event a subscriber hears: {changes: [{path, kind}], rescan}.
 /// @param root The root, to tell a changed path from a removed one.
 /// @param batch The batch.
 /// @return The event.
@@ -30,16 +30,16 @@ constexpr int longestDebounce = 2000;        ///< `debounce`, in milliseconds, a
 	return {{"changes", std::move(changes)}, {"rescan", batch.rescan}};
 }
 
-/// @brief One subscription: its call and the watcher feeding it.
+/// One subscription: its call and the watcher feeding it.
 struct Subscription {
 	std::shared_ptr<Call> call;       ///< Where the batches go.
 	std::unique_ptr<Watcher> watcher; ///< Watches the root for it.
 };
 
-/// @brief One `watch` service: a root and its subscriptions.
+/// One `watch` service: a root and its subscriptions.
 class WatchService final : public Service {
 public:
-	/// @brief Watches a root.
+	/// Watches a root.
 	/// @param root The root (canonical).
 	/// @param options The debounce and the ignore globs.
 	WatchService(std::filesystem::path root, WatchOptions options)
@@ -71,7 +71,7 @@ private:
 	std::vector<Subscription> subscriptions_; ///< Those started (last, so their watchers stop first).
 };
 
-/// @brief The `watch` provider.
+/// The `watch` provider.
 class WatchProvider final : public Provider {
 public:
 	std::string_view name() const override { return "watch"; }

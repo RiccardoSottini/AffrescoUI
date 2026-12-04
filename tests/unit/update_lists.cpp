@@ -1,5 +1,5 @@
 /// @file
-/// @brief Lists kept in place: an insert, a removal and a reorder touch only the rows that changed, a row keeps its
+/// Lists kept in place: an insert, a removal and a reorder touch only the rows that changed, a row keeps its
 /// panel by its key and its number until it moves, and Panel's moves keep the focus, hover and capture.
 
 #include "Headless.hpp"
@@ -29,7 +29,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Turns verify mode on or off for the runtimes made next (it is read as one starts).
+/// Turns verify mode on or off for the runtimes made next (it is read as one starts).
 /// @param on Whether it is on.
 /// @return @p on.
 bool verifying(bool on) {
@@ -37,7 +37,7 @@ bool verifying(bool on) {
 	return on;
 }
 
-/// @brief A screen built in a headless window, its errors gathered.
+/// A screen built in a headless window, its errors gathered.
 struct Built {
 	bool verify = false;                                                              ///< Verify mode, as it started.
 	ManualClock clock;                                                                ///< The window's time.
@@ -48,7 +48,7 @@ struct Built {
 	std::vector<std::string> errors;                                                  ///< What onError got.
 	affresco::Connection listening;                                                   ///< Gathers them.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param document The document.
 	/// @param checked Whether every partial update is checked against a full one (verify mode).
 	explicit Built(const json& document, bool checked = false)
@@ -58,22 +58,22 @@ struct Built {
 		runtime.build(*window);
 		window->render();
 	}
-	/// @brief Runs an action, then the update it queued.
+	/// Runs an action, then the update it queued.
 	/// @param action The action.
 	/// @param event Its event.
 	void run(const char* action, const json& event = json::object()) {
 		runtime.runAction(action, window->root(), event);
 		window->routeKey({affresco::Key::Unknown, 0, affresco::Action::Release, {}}); // runs what was deferred
 	}
-	/// @brief What the last update cost.
+	/// What the last update cost.
 	/// @return It.
 	[[nodiscard]] const affresco::format::UpdateStatistics& last() const { return runtime.lastUpdate(); }
-	/// @brief The panel that holds the rows (the root's first child).
+	/// The panel that holds the rows (the root's first child).
 	/// @return It.
 	[[nodiscard]] affresco::Panel& list() const { return *window->root().children()[0]; }
 };
 
-/// @brief A screen with a keyed list of rows, each a row and a label.
+/// A screen with a keyed list of rows, each a row and a label.
 /// @param count The rows.
 /// @param row Its row node, with "children" filled in if it has none.
 /// @param label The label's text.
@@ -103,7 +103,7 @@ json listScreen(int count, json row = json::object(), const std::string& label =
 	return document;
 }
 
-/// @brief Writes a panel tree down: each panel's id, visibility and label text, depth first.
+/// Writes a panel tree down: each panel's id, visibility and label text, depth first.
 /// @param panel The subtree's root.
 /// @param out Gets the text.
 void describe(const affresco::Panel& panel, std::string& out) {
@@ -114,7 +114,7 @@ void describe(const affresco::Panel& panel, std::string& out) {
 	out += ']';
 }
 
-/// @brief Whether a screen's panels are those a full build of its document and state gives.
+/// Whether a screen's panels are those a full build of its document and state gives.
 /// @param built The screen.
 /// @return true if they are.
 bool asBuiltAgain(const Built& built) {
@@ -128,7 +128,7 @@ bool asBuiltAgain(const Built& built) {
 	return kept == full;
 }
 
-/// @brief The texts of a list's labels, in order.
+/// The texts of a list's labels, in order.
 /// @param built The screen.
 /// @return They.
 std::vector<std::string> texts(const Built& built) {
@@ -139,7 +139,7 @@ std::vector<std::string> texts(const Built& built) {
 	return out;
 }
 
-/// @brief The panels of a list's rows, by their item's id.
+/// The panels of a list's rows, by their item's id.
 /// @param built The screen.
 /// @return They.
 std::map<std::string, const affresco::Panel*> byId(const Built& built) {
@@ -150,7 +150,7 @@ std::map<std::string, const affresco::Panel*> byId(const Built& built) {
 	return out;
 }
 
-/// @brief A plain panel at a place, of a size.
+/// A plain panel at a place, of a size.
 /// @param x Its left.
 /// @param y Its top.
 /// @return It.

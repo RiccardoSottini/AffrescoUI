@@ -1,5 +1,5 @@
 /// @file
-/// @brief The accessibility tree a window exposes on Linux, read back through AT-SPI as Orca reads it: roles, names,
+/// The accessibility tree a window exposes on Linux, read back through AT-SPI as Orca reads it: roles, names,
 /// a slider's value and a press. Compiled on Linux when libatspi is found (tests/unit/CMakeLists.txt); it runs where an
 /// accessibility bus is up and enabled, which the environment says with AFFRESCOUI_ATSPI=1 (CI starts one under
 /// Xvfb), and otherwise reports that it was skipped.
@@ -29,38 +29,38 @@
 
 namespace {
 
-/// @brief Owns a GObject reference from AT-SPI.
+/// Owns a GObject reference from AT-SPI.
 template <typename Object> class Owned {
 public:
-	/// @brief Takes a reference.
+	/// Takes a reference.
 	/// @param object It, or null.
 	explicit Owned(Object* object = nullptr) noexcept : object_(object) {}
-	/// @brief Drops it.
+	/// Drops it.
 	~Owned() {
 		if(object_) g_object_unref(object_);
 	}
 	Owned(const Owned&) = delete;
 	Owned& operator=(const Owned&) = delete;
-	/// @brief Takes another's reference.
+	/// Takes another's reference.
 	/// @param other The other.
 	Owned(Owned&& other) noexcept : object_(std::exchange(other.object_, nullptr)) {}
-	/// @brief Takes another's reference, dropping this one's.
+	/// Takes another's reference, dropping this one's.
 	/// @param other The other.
 	/// @return This.
 	Owned& operator=(Owned&& other) noexcept {
 		std::swap(object_, other.object_);
 		return *this;
 	}
-	/// @brief The object, or null.
+	/// The object, or null.
 	[[nodiscard]] Object* get() const noexcept { return object_; }
-	/// @brief Whether there is one.
+	/// Whether there is one.
 	explicit operator bool() const noexcept { return object_ != nullptr; }
 
 private:
 	Object* object_; ///< The object.
 };
 
-/// @brief A moment some seconds from now (longer in a Debug or sanitizer build): only a loaded machine reaches it.
+/// A moment some seconds from now (longer in a Debug or sanitizer build): only a loaded machine reaches it.
 /// @param seconds How many seconds in a release build.
 /// @return The moment.
 std::chrono::steady_clock::time_point deadlineIn(double seconds) {
@@ -68,7 +68,7 @@ std::chrono::steady_clock::time_point deadlineIn(double seconds) {
 	                                              std::chrono::duration<double>(affresco::test::timeLimit(seconds)));
 }
 
-/// @brief An accessible's name.
+/// An accessible's name.
 /// @param accessible It.
 /// @return Its name; empty if none.
 std::string nameOf(AtspiAccessible* accessible) {
@@ -78,7 +78,7 @@ std::string nameOf(AtspiAccessible* accessible) {
 	return result;
 }
 
-/// @brief The descendant of an accessible with a name, depth first.
+/// The descendant of an accessible with a name, depth first.
 /// @param parent The accessible.
 /// @param name The name.
 /// @param depth How deep the search may still go.
@@ -95,7 +95,7 @@ Owned<AtspiAccessible> find(AtspiAccessible* parent, std::string_view name, int 
 	return Owned<AtspiAccessible>();
 }
 
-/// @brief This process's application on the desktop, once AccessKit registered it.
+/// This process's application on the desktop, once AccessKit registered it.
 /// @return It, or null.
 Owned<AtspiAccessible> thisApplication() {
 	Owned<AtspiAccessible> desktop(atspi_get_desktop(0));

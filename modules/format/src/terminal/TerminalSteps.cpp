@@ -1,5 +1,5 @@
 /// @file
-/// @brief The terminal steps: runInTerminal runs a line in one of the screen's terminals (TerminalSessions.hpp),
+/// The terminal steps: runInTerminal runs a line in one of the screen's terminals (TerminalSessions.hpp),
 /// clearTerminal clears it, closeTerminal closes it. A line for a terminal no node shows yet waits until one does; one
 /// for a closed terminal is dropped.
 
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The session a terminal step names.
+/// The session a terminal step names.
 /// @param s The step.
 /// @param key The step's key, whose value is the session's id.
 /// @return The id, of 1 to mostSessionIdBytes bytes.
@@ -27,7 +27,7 @@ std::string sessionOf(const Running& s, const char* key) {
 	return session;
 }
 
-/// @brief Runs a terminal step.
+/// Runs a terminal step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runTerminalStep(const Running& s) {

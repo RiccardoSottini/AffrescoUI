@@ -1,5 +1,5 @@
 /// @file
-/// @brief FontCache: a bounded cache of fonts, and the system's fallback fonts.
+/// FontCache: a bounded cache of fonts, and the system's fallback fonts.
 
 #include "affresco/render/FontCache.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Reads an environment variable.
+/// Reads an environment variable.
 /// @param name Its name.
 /// @return Its value, or an empty string.
 std::string environment(const char* name) {
@@ -30,7 +30,7 @@ std::string environment(const char* name) {
 #endif
 }
 
-/// @brief The fonts systemFonts() looks for, for each platform. Colour emoji only in COLR form (Segoe UI Emoji):
+/// The fonts systemFonts() looks for, for each platform. Colour emoji only in COLR form (Segoe UI Emoji):
 /// Apple Color Emoji and Noto Color Emoji are bitmap fonts, which need libpng.
 /// @return Their candidate files, existing or not.
 std::vector<std::filesystem::path> systemFontCandidates() {
@@ -54,7 +54,7 @@ std::vector<std::filesystem::path> systemFontCandidates() {
 #endif
 }
 
-/// @brief The key of a font in the cache.
+/// The key of a font in the cache.
 /// @param path Its file.
 /// @param pixelHeight Its size.
 /// @param fallbacks Its fallbacks.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The properties every panel has (format::Properties::commonProperty(), shapeProperty(), overlay(),
+/// The properties every panel has (format::Properties::commonProperty(), shapeProperty(), overlay(),
 /// snapshot()), and those of the core widget types: labels, text areas, rows, columns and grids (widgetProperty()).
 
 #include "Engine.hpp"
@@ -230,7 +230,7 @@ bool Properties::widgetProperty(Look& look, Slot slot, const json& value, const 
 
 namespace {
 
-/// @brief Takes "justify" out of a label's align: a horizontal placement of labels only, lines from the start,
+/// Takes "justify" out of a label's align: a horizontal placement of labels only, lines from the start,
 /// stretched to the width. "justify" alone, or "justify center": the vertical placement stays.
 /// @param written The align value, rewritten with "start" in place of "justify".
 /// @return Whether it justified.

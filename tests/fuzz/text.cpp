@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes shaping (render's Font, with HarfBuzz and FreeType): a revision or a peer can put any text in a
+/// Fuzzes shaping (render's Font, with HarfBuzz and FreeType): a revision or a peer can put any text in a
 /// label, and the screen shapes, measures, wraps and draws it.
 ///
 /// The input is UTF-8 text (invalid sequences become U+FFFD, as the labels decode them). Its first byte, when there is
@@ -27,7 +27,7 @@
 
 namespace {
 
-/// @brief The font, loaded once.
+/// The font, loaded once.
 /// @return It.
 const affresco::Font& font() {
 	static const std::shared_ptr<const affresco::Font> loaded = [] {
@@ -41,7 +41,7 @@ const affresco::Font& font() {
 	return *loaded;
 }
 
-/// @brief Checks what shaping promises about one text.
+/// Checks what shaping promises about one text.
 /// @param text The text.
 void checkShaped(std::u32string_view text) {
 	const affresco::Font::ShapedText& shaped = font().shape(text);
@@ -60,7 +60,7 @@ void checkShaped(std::u32string_view text) {
 		if(!glyph.glyph || !std::isfinite(glyph.x) || !std::isfinite(glyph.y)) affresco::fuzz::broken("glyphs placed");
 }
 
-/// @brief Checks what drawing one text promises at some display scales: its glyphs' quads are finite and, below a scale
+/// Checks what drawing one text promises at some display scales: its glyphs' quads are finite and, below a scale
 /// of 2, start on a pixel column.
 /// @param text The text.
 void checkDrawn(std::u32string_view text) {
@@ -89,14 +89,14 @@ void checkDrawn(std::u32string_view text) {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: shapes, measures, wraps and draws the input's text.
+/// libFuzzer's entry point: shapes, measures, wraps and draws the input's text.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Attacks from the independent review of RFC 0005 (SECURITY.md, "The Lisp language"), each failing on what was
+/// Attacks from the independent review of RFC 0005 (SECURITY.md, "The Lisp language"), each failing on what was
 /// there before its fix: the language's natives given what they don't expect, work that wasn't paid for, what advice
 /// can keep or read, and who a hook's or an advice's run counts.
 
@@ -27,10 +27,10 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief A text of 1 MiB, doubled from one character.
+/// A text of 1 MiB, doubled from one character.
 constexpr const char* kMegabyte = "(reduce (fn [text _] (str text text)) \"x\" (range 20))";
 
-/// @brief What a text costs to evaluate.
+/// What a text costs to evaluate.
 /// @param interpreter The interpreter, with `big` defined.
 /// @param text The text.
 /// @return The operations it spent.
@@ -40,7 +40,7 @@ std::size_t operationsOf(lisp::Interpreter& interpreter, const std::string& text
 	return before - interpreter.budget().operations;
 }
 
-/// @brief A definition of a vector of many words, on one line.
+/// A definition of a vector of many words, on one line.
 /// @param count How many words.
 /// @return Its text.
 std::string wordsOnOneLine(std::size_t count) {
@@ -49,7 +49,7 @@ std::string wordsOnOneLine(std::size_t count) {
 	return words + "])";
 }
 
-/// @brief Many forms one after another.
+/// Many forms one after another.
 /// @param count How many.
 /// @return Their text.
 std::string manyForms(std::size_t count) {
@@ -58,7 +58,7 @@ std::string manyForms(std::size_t count) {
 	return forms;
 }
 
-/// @brief How long reading a text takes, measured over as long a time at every size: a text a quarter of the largest
+/// How long reading a text takes, measured over as long a time at every size: a text a quarter of the largest
 /// is read four times, and the time of one read given. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
 /// @param size This text's size.
@@ -303,7 +303,7 @@ TEST_CASE("lisp attack: a program's channels, built by it, are pointed nowhere w
 )lisp",
 	                                                  "app.lisp")
 	                                 .dump();
-	/// @brief Runs what is posted, at once.
+	/// Runs what is posted, at once.
 	class NoPeers final : public affresco::Executor {
 	public:
 		/// @copydoc affresco::Executor::post

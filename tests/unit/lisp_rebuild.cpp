@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the build of a later version of a program in part (Program::rebuild()): only the definitions
+/// Unit tests for the build of a later version of a program in part (Program::rebuild()): only the definitions
 /// that changed run, and those that use them, and the result is what a build in full gives. The first case is the
 /// one that decides: every example, each changed in a few ways, built in part and in full.
 
@@ -24,7 +24,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief The limits a revision's build has (Document.hpp).
+/// The limits a revision's build has (Document.hpp).
 /// @return Them.
 lisp::Limits buildLimits() {
 	lisp::Limits limits;
@@ -33,7 +33,7 @@ lisp::Limits buildLimits() {
 	return limits;
 }
 
-/// @brief What a build gave, as one value to compare: the tree and all a build says beside it.
+/// What a build gave, as one value to compare: the tree and all a build says beside it.
 /// @param program The program, built.
 /// @param tree Its tree.
 /// @return It.
@@ -52,7 +52,7 @@ json resultOf(const lisp::Program& program, const json& tree) {
 	return result;
 }
 
-/// @brief Builds a section in full. @param section It. @return What it gave, or the error's message.
+/// Builds a section in full. @param section It. @return What it gave, or the error's message.
 json buildInFull(const json& section) {
 	try {
 		lisp::Program program = lisp::programOf(section);
@@ -63,7 +63,7 @@ json buildInFull(const json& section) {
 	}
 }
 
-/// @brief Builds a section in part from an earlier build. @param previous The earlier build's record.
+/// Builds a section in part from an earlier build. @param previous The earlier build's record.
 /// @param section The section. @param whole Set to whether it ran every definition after all.
 /// @return What it gave, or the error's message.
 json buildFrom(const lisp::BuildRecord& previous, const json& section, bool& whole) {
@@ -79,7 +79,7 @@ json buildFrom(const lisp::BuildRecord& previous, const json& section, bool& who
 	}
 }
 
-/// @brief The `program` section of each example written as a program.
+/// The `program` section of each example written as a program.
 /// @return By folder name.
 std::vector<std::pair<std::string, json>> examplePrograms() {
 	std::vector<std::pair<std::string, json>> programs;
@@ -96,7 +96,7 @@ std::vector<std::pair<std::string, json>> examplePrograms() {
 	return programs;
 }
 
-/// @brief A change of a program: one entry's new text, or an entry gone.
+/// A change of a program: one entry's new text, or an entry gone.
 struct Change {
 	std::string what;                ///< What it is, for the report.
 	std::string file;                ///< The entry's file.
@@ -104,7 +104,7 @@ struct Change {
 	std::optional<std::string> text; ///< Its new text, or std::nullopt to remove it.
 };
 
-/// @brief Replaces the first time a text has a part. @param text The text. @param part The part.
+/// Replaces the first time a text has a part. @param text The text. @param part The part.
 /// @param with What replaces it. @return The text, or std::nullopt if it hasn't the part.
 std::optional<std::string> replaced(std::string text, std::string_view part, std::string_view with) {
 	const std::size_t at = text.find(part);
@@ -112,7 +112,7 @@ std::optional<std::string> replaced(std::string text, std::string_view part, std
 	return text.replace(at, part.size(), with);
 }
 
-/// @brief A change of a view's property, a command's title or a state's value, if an entry's text is one.
+/// A change of a view's property, a command's title or a state's value, if an entry's text is one.
 /// @param text The text.
 /// @return What it is and the changed text, or std::nullopt.
 std::optional<std::pair<std::string, std::string>> propertyChanged(const std::string& text) {
@@ -125,7 +125,7 @@ std::optional<std::pair<std::string, std::string>> propertyChanged(const std::st
 	return std::nullopt;
 }
 
-/// @brief A few changes of each kind the brief names, of a program's entries: a function's body, a view's property,
+/// A few changes of each kind the brief names, of a program's entries: a function's body, a view's property,
 /// a command's title, an added definition and a removed one.
 /// @param section The section.
 /// @return The changes.
@@ -154,14 +154,14 @@ std::vector<Change> changesOf(const json& section) {
 	return changes;
 }
 
-/// @brief A section with a change made. @param section The section. @param change The change. @return It.
+/// A section with a change made. @param section The section. @param change The change. @return It.
 json changed(json section, const Change& change) {
 	if(change.text) section[change.file][change.name] = *change.text;
 	else section[change.file].erase(change.name);
 	return section;
 }
 
-/// @brief An interpreter that has loaded a program as Programs::load() loads it, purely, its values worked out.
+/// An interpreter that has loaded a program as Programs::load() loads it, purely, its values worked out.
 /// @param program The program.
 /// @return It, or nullptr if it can't be loaded.
 std::unique_ptr<lisp::Interpreter> loadedInterpreter(const lisp::Program& program) {
@@ -177,7 +177,7 @@ std::unique_ptr<lisp::Interpreter> loadedInterpreter(const lisp::Program& progra
 	return interpreter;
 }
 
-/// @brief What an interpreter has defined, as one value to compare: each definition, in order, what it says of
+/// What an interpreter has defined, as one value to compare: each definition, in order, what it says of
 /// itself, and the value of its name. @param interpreter It. @return It.
 json definitionsOf(lisp::Interpreter& interpreter) {
 	json definitions = json::array();
@@ -196,10 +196,10 @@ json definitionsOf(lisp::Interpreter& interpreter) {
 	return definitions;
 }
 
-/// @brief A section split from a program's text, its one file `app.lisp`. @param text The text. @return It.
+/// A section split from a program's text, its one file `app.lisp`. @param text The text. @return It.
 json sectionOf(const std::string& text) { return lisp::sourceDocument(text, "app.lisp")["program"]; }
 
-/// @brief The definitions an interpreter of a version has once changed in place into the next, or nullptr if
+/// The definitions an interpreter of a version has once changed in place into the next, or nullptr if
 /// Program::redefine() declined or failed. @param before The earlier version, built. @param after The later.
 /// @return Its definitions (definitionsOf()), or null.
 json redefinedFrom(const lisp::Program& before, const json& after) {
@@ -264,7 +264,7 @@ TEST_CASE("lisp rebuild: an interpreter changed in place defines what a new one 
 
 namespace {
 
-/// @brief A program of many functions that nothing else uses, and a screen.
+/// A program of many functions that nothing else uses, and a screen.
 /// @param count How many.
 /// @param changed The function whose body is other, or -1.
 /// @return Its section.
@@ -414,7 +414,7 @@ TEST_CASE("lisp rebuild: a function running while its program changes finishes w
 
 namespace {
 
-/// @brief A feature's program, its file `feature.lisp`: its own state, a function, a command and a view that use it.
+/// A feature's program, its file `feature.lisp`: its own state, a function, a command and a view that use it.
 /// @return The program.
 json featureProgram() {
 	return {{"feature.lisp",
@@ -425,7 +425,7 @@ json featureProgram() {
 	           R"((defview counter-view "Its view." [] `(label#counter-view :text ~(counter-label 1))))"}}}};
 }
 
-/// @brief The authors of a section as Programs credits them: a feature's files to the feature, the rest to the app.
+/// The authors of a section as Programs credits them: a feature's files to the feature, the rest to the app.
 /// @param section The effective section.
 /// @return By file, then by entry.
 json featureAuthors(const json& section) {
@@ -487,7 +487,7 @@ TEST_CASE("lisp rebuild: a program with a feature's joined, changed, builds in p
 
 namespace {
 
-/// @brief What an expression gives in an interpreter changed in place from one version into the next, and in one that
+/// What an expression gives in an interpreter changed in place from one version into the next, and in one that
 /// loaded the next afresh. @param before The earlier version. @param after The later. @param text The expression.
 /// @return The two printed values, or the errors' messages; the first is null if Program::redefine() declined.
 std::pair<json, json> evaluatedBoth(const json& before, const json& after, const std::string& text) {
@@ -574,7 +574,7 @@ TEST_CASE("lisp rebuild: what changes in place keeps in the heap is bounded, as 
 
 namespace {
 
-/// @brief A program whose files have `ns` forms, as a document's section holds them: the entry requires `app.a` by its
+/// A program whose files have `ns` forms, as a document's section holds them: the entry requires `app.a` by its
 /// name, `app.b` through an alias and `x.lisp` by its path; `y.lisp` has none.
 /// @return Its section.
 json namespacedProgram() {
@@ -592,7 +592,7 @@ json namespacedProgram() {
 	};
 }
 
-/// @brief What a build from a record and a change in place did, as counted: whether each was made, and what the build
+/// What a build from a record and a change in place did, as counted: whether each was made, and what the build
 /// compiled.
 struct Counted {
 	bool inPart = false;      ///< The build ran in part.
@@ -600,7 +600,7 @@ struct Counted {
 	std::size_t compiled = 0; ///< The definitions the build compiled.
 };
 
-/// @brief Builds a later version of a program from the earlier's record, and changes an interpreter of the earlier in
+/// Builds a later version of a program from the earlier's record, and changes an interpreter of the earlier in
 /// place, checking each against a build and a load in full of the later.
 /// @param before The earlier version. @param after The later.
 /// @return What each did, by the counters.

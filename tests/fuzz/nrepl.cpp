@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes a connection's nREPL protocol (modules/net/src/nrepl/EditorLink.hpp) with an editor's messages: the
+/// Fuzzes a connection's nREPL protocol (modules/net/src/nrepl/EditorLink.hpp) with an editor's messages: the
 /// input's first byte chooses how the person answers each pairing question (a bit a question: yes or no), the rest is
 /// decoded as bencode, message after message, and each message goes to a peer whose console does nothing. It must not
 /// crash, hang or keep more than the limits allow; once the person refused, the peer must answer nothing more.
@@ -19,50 +19,50 @@ namespace {
 
 using affresco::net::bencode::Value;
 
-/// @brief A link that counts what is sent and notes the close.
+/// A link that counts what is sent and notes the close.
 class CountingLink final : public affresco::net::EditorLink {
 public:
 	std::size_t sent = 0; ///< Messages sent.
 	bool closed = false;  ///< close() was called.
 
-	/// @brief Counts a message, and checks nothing follows a close. @param message It.
+	/// Counts a message, and checks nothing follows a close. @param message It.
 	void send(const Value& message) override {
 		if(closed || !message.isDictionary()) std::abort();
 		++sent;
 	}
-	/// @brief Notes the close. @param why Why.
+	/// Notes the close. @param why Why.
 	void close(std::string_view why) override {
 		static_cast<void>(why);
 		closed = true;
 	}
 };
 
-/// @brief A console with a program that evaluates nothing and knows a few names.
+/// A console with a program that evaluates nothing and knows a few names.
 class QuietConsole final : public affresco::ProgramConsole {
 public:
-	/// @brief It has a program. @return true.
+	/// It has a program. @return true.
 	[[nodiscard]] bool hasProgram() const override { return true; }
-	/// @brief Gives the text back as one value. @param request It. @return That.
+	/// Gives the text back as one value. @param request It. @return That.
 	[[nodiscard]] affresco::ConsoleResult evaluate(const affresco::ConsoleRequest& request) override {
 		if(request.text.size() % 3U == 0U) return {.values = {}, .error = "no", .line = 0, .column = 0, .proposal = {}};
 		return {.values = {"nil"}, .error = {}, .line = 0, .column = 0, .proposal = {}};
 	}
-	/// @brief Gives up to @p most names. @param prefix Ignored. @param most The most. @return Them.
+	/// Gives up to @p most names. @param prefix Ignored. @param most The most. @return Them.
 	[[nodiscard]] std::vector<affresco::ConsoleName> names(std::string_view prefix, std::size_t most) override {
 		static_cast<void>(prefix);
 		std::vector<affresco::ConsoleName> found(most < 300U ? most : 300U);
 		for(auto& name : found) name.name = "a";
 		return found;
 	}
-	/// @brief Knows one name. @param name It. @return It, or nothing.
+	/// Knows one name. @param name It. @return It, or nothing.
 	[[nodiscard]] std::optional<affresco::ConsoleName> describe(std::string_view name) override {
 		if(name != "a") return std::nullopt;
 		return affresco::ConsoleName{
 		    .name = "a", .kind = "defn", .doc = "d", .file = "f", .line = 1, .arguments = {"[x]"}};
 	}
-	/// @brief No files. @return None.
+	/// No files. @return None.
 	[[nodiscard]] std::vector<std::string> files() const override { return {}; }
-	/// @brief Everything shows. @param text It. @return Nothing.
+	/// Everything shows. @param text It. @return Nothing.
 	[[nodiscard]] std::optional<std::string> unshowable(std::string_view text) const override {
 		static_cast<void>(text);
 		return std::nullopt;
@@ -71,7 +71,7 @@ public:
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

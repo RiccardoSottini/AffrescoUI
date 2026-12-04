@@ -1,5 +1,5 @@
 /// @file
-/// @brief The claude-code provider (ClaudeCode.hpp), run by runCommandLine() (CommandLine.hpp).
+/// The claude-code provider (ClaudeCode.hpp), run by runCommandLine() (CommandLine.hpp).
 
 #include "affresco/intelligence/ClaudeCode.hpp"
 
@@ -54,7 +54,7 @@ std::vector<std::string> claudeArguments(const std::string& model, const std::st
 
 namespace {
 
-/// @brief Why Claude Code's output isn't JSON, for people: it isn't signed in, if it speaks of a login.
+/// Why Claude Code's output isn't JSON, for people: it isn't signed in, if it speaks of a login.
 /// @param output Its output.
 /// @return The failure.
 ClaudeAnswer notJson(const std::string& output) {
@@ -63,7 +63,7 @@ ClaudeAnswer notJson(const std::string& output) {
 	                         : "Claude Code's answer isn't JSON."};
 }
 
-/// @brief Why Claude Code failed, as its output says: its result, else its subtype, cut to 300 bytes.
+/// Why Claude Code failed, as its output says: its result, else its subtype, cut to 300 bytes.
 /// @param parsed Its output, an object.
 /// @param result Its result, or "".
 /// @return The failure.

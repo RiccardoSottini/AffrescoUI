@@ -1,5 +1,5 @@
 /// @file
-/// @brief Adapters: a feature's needs bound to a host, directly or through a declarative mapping, and the bindings
+/// Adapters: a feature's needs bound to a host, directly or through a declarative mapping, and the bindings
 /// applied to what the feature provides before Composition merges it.
 
 #include "AdapterMapping.hpp"
@@ -21,19 +21,19 @@ namespace {
 
 using expect::fail;
 
-/// @brief The forms of a binding, by the key that names what it binds to.
+/// The forms of a binding, by the key that names what it binds to.
 constexpr auto bindingForms = std::to_array<std::string_view>({"export", "value", "action", "point", "capability"});
 
-/// @brief The keys of an adapter.
+/// The keys of an adapter.
 constexpr auto adapterKeys = std::to_array<std::string_view>({"format", "version", "feature", "host", "note", "bind"});
 
-/// @brief The names an adapter's expression may start with: the host's exports, and a list function's item and index.
+/// The names an adapter's expression may start with: the host's exports, and a list function's item and index.
 constexpr auto valueRoots = std::to_array<std::string_view>({"app", "it", "index"});
 
-/// @brief A set of names.
+/// A set of names.
 using Names = std::set<std::string, std::less<>>;
 
-/// @brief The form of a binding: the one key of bindingForms it has.
+/// The form of a binding: the one key of bindingForms it has.
 /// @param binding The binding.
 /// @return The key, or empty if it has none.
 std::string formOf(const json& binding) {
@@ -42,7 +42,7 @@ std::string formOf(const json& binding) {
 	return {};
 }
 
-/// @brief Calls a function on every text in a value.
+/// Calls a function on every text in a value.
 /// @param value The value.
 /// @param each The function, given the text.
 /// @param depth How deep the walk is, bounded by maxAdapterDepth.
@@ -53,7 +53,7 @@ template <typename Each> void eachText(const json& value, const Each& each, int 
 		for(const json& item : value) eachText(item, each, depth + 1);
 }
 
-/// @brief Checks a text of a binding: its length and each of its expressions.
+/// Checks a text of a binding: its length and each of its expressions.
 /// @param text The text.
 /// @param place Its place.
 /// @throws DocumentError If it is too long or an expression doesn't parse.
@@ -64,7 +64,7 @@ void checkText(const std::string& text, const std::string& place) {
 	for(const std::string_view expression : found.expressions) (void)detail::parse(expression, place);
 }
 
-/// @brief Checks one binding's shape.
+/// Checks one binding's shape.
 /// @param binding The binding.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -87,7 +87,7 @@ void checkBinding(const json& binding, const std::string& place) {
 	if(binding.contains("note")) expect::string(binding["note"], place + ".note");
 }
 
-/// @brief Collects the paths an operator tree reads: the names each `$get` starts with.
+/// Collects the paths an operator tree reads: the names each `$get` starts with.
 /// @param tree The tree.
 /// @param paths Receives each path's leading names.
 /// @param depth How deep the walk is, bounded by maxNesting.
@@ -105,7 +105,7 @@ void pathsIn(const json& tree, std::vector<std::vector<std::string>>& paths, int
 	for(const json& item : tree) pathsIn(item, paths, depth + 1);
 }
 
-/// @brief Tells whether `app.<names...>` reads a host export: some leading names, joined by dots, name one.
+/// Tells whether `app.<names...>` reads a host export: some leading names, joined by dots, name one.
 /// @param names The names after "app".
 /// @param exports The host's exports.
 /// @return true if it does.
@@ -118,7 +118,7 @@ bool readsExport(const std::vector<std::string>& names, const json& exports) {
 	return false;
 }
 
-/// @brief Why the expressions of a text read something an adapter can't give.
+/// Why the expressions of a text read something an adapter can't give.
 /// @param text The text.
 /// @param roots The names an expression may start with.
 /// @param exports The host's exports.
@@ -143,7 +143,7 @@ std::string readsWhy(const std::string& text, const Names& roots, const json& ex
 	return {};
 }
 
-/// @brief Why a host export doesn't meet a need's contract: kind, type, item fields and arguments.
+/// Why a host export doesn't meet a need's contract: kind, type, item fields and arguments.
 /// @param need The need.
 /// @param entry The export.
 /// @return Why, or empty if it meets it.
@@ -166,7 +166,7 @@ std::string contractMismatch(const json& need, const json& entry) {
 	return {};
 }
 
-/// @brief Why an action export can't be run by a feature: it isn't an action, names no action, or no point passes it.
+/// Why an action export can't be run by a feature: it isn't an action, names no action, or no point passes it.
 /// @param name The export's name.
 /// @param host The host document.
 /// @return Why, or empty if it can.
@@ -180,7 +180,7 @@ std::string actionWhy(const std::string& name, const json& host) {
 	return {};
 }
 
-/// @brief The points of a host whose slot is one.
+/// The points of a host whose slot is one.
 /// @param host The host document.
 /// @param slot The slot.
 /// @return Their names.
@@ -191,7 +191,7 @@ std::vector<std::string> pointsOfSlot(const json& host, const std::string& slot)
 	return found;
 }
 
-/// @brief Tells whether a host declares a capability: "services.storage" in its "services".
+/// Tells whether a host declares a capability: "services.storage" in its "services".
 /// @param host The host document.
 /// @param capability The capability.
 /// @return true if it does.
@@ -202,7 +202,7 @@ bool hasCapability(const json& host, const std::string& capability) {
 	return host.contains(section) && host[section].is_object() && host[section].contains(capability.substr(dot + 1));
 }
 
-/// @brief Binds a need directly, by its name, slot or capability.
+/// Binds a need directly, by its name, slot or capability.
 /// @param name The need.
 /// @param need What it is.
 /// @param host The host document.
@@ -230,7 +230,7 @@ std::pair<json, std::string> bindDirectly(const std::string& name, const json& n
 	return {{{"export", name}}, {}};
 }
 
-/// @brief The names an action binding's arguments may read: valueRoots and the need's arguments.
+/// The names an action binding's arguments may read: valueRoots and the need's arguments.
 /// @param need The need.
 /// @return The names.
 Names rootsFor(const json& need) {
@@ -240,7 +240,7 @@ Names rootsFor(const json& need) {
 	return roots;
 }
 
-/// @brief Tells whether a binding's form can bind a need's kind.
+/// Tells whether a binding's form can bind a need's kind.
 /// @param kind The need's kind.
 /// @param form The binding's form.
 /// @return true if it can.
@@ -251,7 +251,7 @@ bool formFits(const std::string& kind, const std::string& form) {
 	return form == "export" || form == "value";
 }
 
-/// @brief Why a binding's expressions read something an adapter can't give: a value reads `app.<export>`, `it` and
+/// Why a binding's expressions read something an adapter can't give: a value reads `app.<export>`, `it` and
 /// `index`; an action's arguments read those and the need's arguments.
 /// @param need The need.
 /// @param binding The binding (checked).
@@ -267,7 +267,7 @@ std::string readsOf(const json& need, const json& binding, const json& exports) 
 	return why;
 }
 
-/// @brief Why an adapter's binding doesn't fit a need on a host.
+/// Why an adapter's binding doesn't fit a need on a host.
 /// @param need The need.
 /// @param binding The binding (checked).
 /// @param host The host document.
@@ -297,7 +297,7 @@ std::string bindingWhy(const json& need, const json& binding, const json& host) 
 	return {};
 }
 
-/// @brief Applies an action need's binding: the action `adapted.<need>` running the host's.
+/// Applies an action need's binding: the action `adapted.<need>` running the host's.
 /// @param need The need.
 /// @param binding Its binding.
 /// @param exports The host's exports.
@@ -320,7 +320,7 @@ std::string adaptAction(const json& need, const json& binding, const json& expor
 	return target;
 }
 
-/// @brief Moves a slot need's views to the point it binds to.
+/// Moves a slot need's views to the point it binds to.
 /// @param provides What the feature provides, changed in place.
 /// @param need The need's name (the views' key in the manifest).
 /// @param point The point, or empty to drop them (an optional need left unbound).
@@ -332,7 +332,7 @@ void moveViews(json& provides, const std::string& need, const std::string& point
 	for(auto& [id, node] : views.items()) provides["views"][point][id] = std::move(node);
 }
 
-/// @brief One need of a feature being adapted.
+/// One need of a feature being adapted.
 struct NeedOf {
 	const std::string& feature; ///< The feature.
 	const std::string& name;    ///< The need's name.
@@ -341,7 +341,7 @@ struct NeedOf {
 	std::string place;          ///< Its place, for problems: "features.<feature>.needs.<name>: ".
 };
 
-/// @brief Adapts a feature to a need the app leaves unbound: an optional slot shows nothing, an optional value is
+/// Adapts a feature to a need the app leaves unbound: an optional slot shows nothing, an optional value is
 /// null, and a need that isn't optional is a problem.
 /// @param need The need.
 /// @param adapted The feature being adapted, changed in place.
@@ -351,7 +351,7 @@ void adaptUnbound(const NeedOf& need, AdaptedFeature& adapted) {
 	else if(need.kind != "action" && need.kind != "capability") adapted.replacements.emplace_back(need.name, "null");
 }
 
-/// @brief Adapts a feature to a need the app binds: its views move to the point, its action runs the app's, and its
+/// Adapts a feature to a need the app binds: its views move to the point, its action runs the app's, and its
 /// value is the app's export or value.
 /// @param need The need.
 /// @param binding Its binding.

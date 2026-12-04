@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository's history on disk: commits written as objects named by their SHA-256, refs for main and the
+/// vcs::Repository's history on disk: commits written as objects named by their SHA-256, refs for main and the
 /// open proposals, and loading that checks every hash (VERSION_CONTROL.md, "History on disk").
 
 #include "affresco/vcs/Repository.hpp"
@@ -22,7 +22,7 @@ namespace affresco::vcs {
 
 using detail::HistoryError;
 
-/// @brief What the refs file holds, read and checked.
+/// What the refs file holds, read and checked.
 struct Repository::Refs {
 	std::string main;                  ///< main's head.
 	std::vector<Proposal> proposals;   ///< The open proposals, oldest first, without their commits and patch.
@@ -35,13 +35,13 @@ struct Repository::Refs {
 
 namespace {
 
-/// @brief The refs file's "format".
+/// The refs file's "format".
 constexpr const char* historyFormat = "affrescoui-history";
-/// @brief The version this writes: 2 keeps most commits as deltas (VERSION_CONTROL.md). Version 1, where every commit's
+/// The version this writes: 2 keeps most commits as deltas (VERSION_CONTROL.md). Version 1, where every commit's
 /// document is an object of its own, still loads.
 constexpr int historyVersion = 2;
 
-/// @brief Runs a reader of one history file, so that every error it throws names the file.
+/// Runs a reader of one history file, so that every error it throws names the file.
 /// @tparam Read A function with no parameters.
 /// @param file The file.
 /// @param read The reader.
@@ -59,7 +59,7 @@ template <typename Read> decltype(auto) reading(const std::filesystem::path& fil
 	}
 }
 
-/// @brief Reads a list of strings.
+/// Reads a list of strings.
 /// @param value The value.
 /// @param where Its place, for errors.
 /// @return The strings.
@@ -72,7 +72,7 @@ std::vector<std::string> strings(const json& value, const std::string& where) {
 	return result;
 }
 
-/// @brief Reads a whole commit id.
+/// Reads a whole commit id.
 /// @param value The value.
 /// @param where Its place, for errors.
 /// @return The id.
@@ -83,7 +83,7 @@ std::string commitId(const json& value, const std::string& where) {
 	return id;
 }
 
-/// @brief Reads the ids of the change sets a history applied.
+/// Reads the ids of the change sets a history applied.
 /// @param value The list.
 /// @return The ids.
 /// @throws DocumentError If it is not a list of ids (64 lowercase hex digits).
@@ -95,7 +95,7 @@ std::vector<std::string> changeSetIds(const json& value) {
 	return ids;
 }
 
-/// @brief Reads the names of the packs a history has.
+/// Reads the names of the packs a history has.
 /// @param value The list (absent from version 1).
 /// @return The names.
 /// @throws DocumentError If it is not a list of names (64 lowercase hex digits).
@@ -107,7 +107,7 @@ std::vector<std::string> packNames(const json& value) {
 	return names;
 }
 
-/// @brief Checks a rule from "don't ask again": the only ones accept() grants are "<channel>(<one node or area>)", so a
+/// Checks a rule from "don't ask again": the only ones accept() grants are "<channel>(<one node or area>)", so a
 /// broader one in the refs file was written by hand, and would let a channel change anything without review.
 /// @param rule The rule.
 /// @param where Its place, for errors.
@@ -119,7 +119,7 @@ void expectGrantRule(const std::string& rule, const std::string& where) {
 		             "'" + rule + "' is not a rule that \"don't ask again\" grants (<channel>(<one node or area>))");
 }
 
-/// @brief Reads a grant's expiry: a UTC time, "2026-10-22T08:30:00Z" exactly, which sorts as text, so expired() can
+/// Reads a grant's expiry: a UTC time, "2026-10-22T08:30:00Z" exactly, which sorts as text, so expired() can
 /// compare it with the time now. Anything else ("never", "9999", a local time) would sort after every time and never
 /// expire, so it is refused.
 /// @param value The value.
@@ -136,7 +136,7 @@ std::string expiryOf(const json& value, const std::string& at) {
 	return time;
 }
 
-/// @brief Reads the "don't ask again" grants of a refs file.
+/// Reads the "don't ask again" grants of a refs file.
 /// @param grants The list.
 /// @return The grants.
 /// @throws DocumentError If one is malformed, or isn't a rule that "don't ask again" grants.
@@ -156,7 +156,7 @@ std::vector<Grant> grantsOf(const json& grants) {
 	return result;
 }
 
-/// @brief main's commits, oldest first: the first parents from its head (each landed on the one before it).
+/// main's commits, oldest first: the first parents from its head (each landed on the one before it).
 /// @tparam Commits The commits by id (a template, as Repository::Commit is private).
 /// @param objects The commits.
 /// @param head main's head.
@@ -171,7 +171,7 @@ template <typename Commits> std::vector<std::string> firstParents(const Commits&
 	return main;
 }
 
-/// @brief Refuses to write an object that loading would refuse (parseUntrusted()'s limit): the history on disk would
+/// Refuses to write an object that loading would refuse (parseUntrusted()'s limit): the history on disk would
 /// be damaged for good. A screen file can nest deeper, since it isn't read with that limit.
 /// @param value The object.
 /// @param file Its file, for errors.

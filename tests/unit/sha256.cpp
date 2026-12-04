@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for SHA-256 (affresco/core/Sha256.hpp): the FIPS 180-4 vectors, and the streaming hasher (with the
+/// Unit tests for SHA-256 (affresco/core/Sha256.hpp): the FIPS 180-4 vectors, and the streaming hasher (with the
 /// processor's instructions where the target has them) against the portable reference, whole and in pieces.
 
 #include <affresco/core/Sha256.hpp>
@@ -20,7 +20,7 @@ namespace sha256 = affresco::sha256;
 
 namespace {
 
-/// @brief Writes a digest as hex.
+/// Writes a digest as hex.
 /// @param bytes The digest.
 /// @return 64 lowercase hex digits.
 std::string hexOf(const std::array<std::uint8_t, 32>& bytes) {
@@ -33,7 +33,7 @@ std::string hexOf(const std::array<std::uint8_t, 32>& bytes) {
 	return text;
 }
 
-/// @brief Random bytes.
+/// Random bytes.
 /// @param random The generator.
 /// @param size How many.
 /// @return The bytes.
@@ -43,7 +43,7 @@ std::string randomBytes(std::mt19937& random, std::size_t size) {
 	return bytes;
 }
 
-/// @brief Hashes bytes fed in random pieces (empty ones included).
+/// Hashes bytes fed in random pieces (empty ones included).
 /// @param random The generator.
 /// @param data The bytes.
 /// @return The digest.

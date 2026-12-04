@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::patchUnder: what a run changed in the state, worked out only where it wrote.
+/// format::patchUnder: what a run changed in the state, worked out only where it wrote.
 
 #include <affresco/core/Json.hpp>
 
@@ -12,7 +12,7 @@
 
 namespace affresco::format {
 
-/// @brief The JSON Patch from one state to another, worked out only under the places that changed: exactly what
+/// The JSON Patch from one state to another, worked out only under the places that changed: exactly what
 /// `json::diff(before, after)` gives, operation for operation and in its order, when nothing outside those places
 /// differs, at a cost that follows the places and not the state.
 ///
@@ -27,9 +27,9 @@ namespace affresco::format {
 [[nodiscard]] std::optional<json> patchUnder(const json& before, const json& after,
                                              std::span<const std::string> places);
 
-/// @brief Test-only: nothing in a document, a revision, a channel or MCP reaches it.
+/// Test-only: nothing in a document, a revision, a channel or MCP reaches it.
 namespace testing {
-/// @brief How many patches patchUnder() has given (not std::nullopt) since the program started: a test checks that
+/// How many patches patchUnder() has given (not std::nullopt) since the program started: a test checks that
 /// a run took the short way.
 /// @return The count.
 [[nodiscard]] std::size_t patchesUnder() noexcept;

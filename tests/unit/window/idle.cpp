@@ -1,5 +1,5 @@
 /// @file
-/// @brief An idle second is idle: each template, shown in a hidden window with nothing happening, runs no update,
+/// An idle second is idle: each template, shown in a hidden window with nothing happening, runs no update,
 /// draws nothing, and turns its event loop only for the timers its document set and for the quit (a template whose
 /// own timer changes its state, as a song that plays does, updates and draws once for each). Counts, not a stopwatch,
 /// so the machine's load doesn't change the verdict.
@@ -25,7 +25,7 @@
 
 namespace {
 
-/// @brief A template's screen as the benchmarks load it (tests/perf/screens.cpp, appDocument()): an app's entry screen
+/// A template's screen as the benchmarks load it (tests/perf/screens.cpp, appDocument()): an app's entry screen
 /// with its includes, models and seed records merged in; without an app, its index.screen.json (or the screen named
 /// after the folder).
 /// @param folder The template's folder.
@@ -43,7 +43,7 @@ affresco::Screen templateScreen(const std::filesystem::path& folder) {
 	return Screen::fromString(text.str(), folder);
 }
 
-/// @brief Runs the event loop for some real time: a thread posts quit() at its end, as the idle benchmark does.
+/// Runs the event loop for some real time: a thread posts quit() at its end, as the idle benchmark does.
 /// @param app The application.
 /// @param time How long.
 void runFor(affresco::Application& app, std::chrono::milliseconds time) {
@@ -54,7 +54,7 @@ void runFor(affresco::Application& app, std::chrono::milliseconds time) {
 	app.run();
 }
 
-/// @brief What an idle second is judged by.
+/// What an idle second is judged by.
 struct Counts {
 	std::uint64_t updates = 0; ///< The screen's updates (format::UpdateStatistics::updates).
 	std::uint64_t frames = 0;  ///< The window's frames drawn.
@@ -62,7 +62,7 @@ struct Counts {
 	std::uint64_t timers = 0;  ///< Of those, the turns a due timer ended.
 };
 
-/// @brief The counts now.
+/// The counts now.
 /// @param app The application.
 /// @param screen The screen.
 /// @param window Its window.
@@ -72,7 +72,7 @@ Counts countsOf(const affresco::Application& app, const affresco::Screen& screen
 	        app.turns(affresco::Application::Wake::Timer)};
 }
 
-/// @brief Runs the event loop until two quarter seconds in a row turn it only for timers and the quit, for at most ten
+/// Runs the event loop until two quarter seconds in a row turn it only for timers and the quit, for at most ten
 /// seconds: onLoad, the first frame and the first timers have done their work, and so has what the system sends a new
 /// window. (Before, one second was taken for that, which a loaded machine could overrun.)
 /// @param app The application.
@@ -87,7 +87,7 @@ void settle(affresco::Application& app, const affresco::Screen& screen, const af
 	}
 }
 
-/// @brief Runs the event loop until a fifth of a second turns it only for the timer that quits it, at most twenty
+/// Runs the event loop until a fifth of a second turns it only for the timer that quits it, at most twenty
 /// times: what the system sends a new window has come. (Before, one fifth of a second was taken for that.)
 /// @param app The application.
 /// @param window The window.

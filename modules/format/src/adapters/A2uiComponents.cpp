@@ -1,5 +1,5 @@
 /// @file
-/// @brief The A2UI 0.8 adapter's components (A2ui.hpp): each standard catalog component as the screen's own types.
+/// The A2UI 0.8 adapter's components (A2ui.hpp): each standard catalog component as the screen's own types.
 
 #include "A2ui.hpp"
 
@@ -9,7 +9,7 @@ namespace affresco::format::adapters::detail {
 
 namespace {
 
-/// @brief An A2UI Text's usageHint as a text size.
+/// An A2UI Text's usageHint as a text size.
 /// @param hint "h1" to "h5", "caption" or "body".
 /// @return The size.
 [[nodiscard]] TextSize sizeOf(const std::string& hint) {
@@ -19,7 +19,7 @@ namespace {
 	return TextSize::Normal;
 }
 
-/// @brief An A2UI Image's usageHint as a height (and, for icons and avatars, a width).
+/// An A2UI Image's usageHint as a height (and, for icons and avatars, a width).
 /// @param hint "icon", "avatar", "smallFeature", "mediumFeature", "largeFeature" or "header".
 /// @return The height in pixels.
 [[nodiscard]] float imageHeight(const std::string& hint) {
@@ -31,7 +31,7 @@ namespace {
 	return 160;
 }
 
-/// @brief A component reference: a child's id.
+/// A component reference: a child's id.
 /// @param body The component's properties.
 /// @param key The key that names it ("child").
 /// @return The id, or "" if there is none.
@@ -39,7 +39,7 @@ namespace {
 	return body.contains(key) && body[key].is_string() ? body[key].get<std::string>() : "";
 }
 
-/// @brief An A2UI Divider: a line across, or a short one down when its "axis" is "vertical".
+/// An A2UI Divider: a line across, or a short one down when its "axis" is "vertical".
 /// @param body The component's properties.
 /// @return The line.
 Built divider(const json& body) {

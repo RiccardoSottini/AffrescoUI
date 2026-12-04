@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Lisp notation's writer (Lisp.hpp): a JSON tree as the canonical text that reads back as the same tree.
+/// The Lisp notation's writer (Lisp.hpp): a JSON tree as the canonical text that reads back as the same tree.
 ///
 /// The layout depends only on the value, so writing is canonical: a list, an object or a node goes on one line when it
 /// fits in 120 columns, else one member per line; a node's children always go one per line. Over several lines, the
@@ -26,10 +26,10 @@ namespace affresco::notation::detail {
 
 namespace {
 
-/// @brief Longest line the writer makes where the values allow it, in bytes.
+/// Longest line the writer makes where the values allow it, in bytes.
 constexpr std::size_t lineWidth = 120;
 
-/// @brief Tells whether an object is written as a node: it has a `type`, a `use` or `children`, or is in a list of
+/// Tells whether an object is written as a node: it has a `type`, a `use` or `children`, or is in a list of
 /// children.
 /// @param value The object.
 /// @param child Whether it is in a list of children.
@@ -38,7 +38,7 @@ bool isNode(const json& value, bool child) {
 	return child || value.contains("type") || value.contains("use") || value.contains("children");
 }
 
-/// @brief The comments of a member, if it has any.
+/// The comments of a member, if it has any.
 /// @param tree The comments of its container, or nullptr.
 /// @param index The member's index.
 /// @return Them, or nullptr.
@@ -48,12 +48,12 @@ const MemberComments* commentsOf(const CommentTree* tree, std::size_t index) {
 	return found == tree->members.end() ? nullptr : &found->second;
 }
 
-/// @brief The comments inside a member, if it has any.
+/// The comments inside a member, if it has any.
 /// @param comments The member's comments, or nullptr.
 /// @return Them, or nullptr.
 const CommentTree* innerOf(const MemberComments* comments) { return comments ? comments->inner.get() : nullptr; }
 
-/// @brief Tells whether a type is written as a node's head: a plain word that isn't `node` or one the language runs.
+/// Tells whether a type is written as a node's head: a plain word that isn't `node` or one the language runs.
 /// @param type The `type` member.
 /// @return true if it is.
 bool isHeadType(const json& type) {
@@ -62,10 +62,10 @@ bool isHeadType(const json& type) {
 	return isPlainWord(text) && text != untypedHead && !isLanguageWord(text);
 }
 
-/// @brief Writes a value in the Lisp notation.
+/// Writes a value in the Lisp notation.
 class Writer {
 public:
-	/// @brief Writes a value.
+	/// Writes a value.
 	/// @param value The value.
 	/// @param comments Its comments, or nullptr.
 	/// @return Its text, with a line break at the end.
@@ -88,7 +88,7 @@ public:
 	}
 
 private:
-	/// @brief Writes a value: on one line if it fits, else over several.
+	/// Writes a value: on one line if it fits, else over several.
 	/// @param value The value.
 	/// @param tree The comments inside it, or nullptr.
 	/// @param child Whether it is in a list of children.
@@ -110,7 +110,7 @@ private:
 		members(value, nullptr, child);
 	}
 
-	/// @brief Starts writing on one line, to see if it fits.
+	/// Starts writing on one line, to see if it fits.
 	/// @return Where the text stood.
 	std::size_t beginTrying() {
 		const std::size_t start = out_.size();
@@ -120,7 +120,7 @@ private:
 		return start;
 	}
 
-	/// @brief The column the text has reached, in characters.
+	/// The column the text has reached, in characters.
 	/// @return It, from 0.
 	[[nodiscard]] std::size_t column() const {
 		std::size_t count = 0;
@@ -130,7 +130,7 @@ private:
 		return count;
 	}
 
-	/// @brief Writes a value's members in the layout chosen (on one line while trying_).
+	/// Writes a value's members in the layout chosen (on one line while trying_).
 	/// @param value The value.
 	/// @param tree The comments inside it, or nullptr.
 	/// @param child Whether it is in a list of children.
@@ -141,7 +141,7 @@ private:
 		else scalar(value);
 	}
 
-	/// @brief Starts a member: its comments, then on a line of its own or after the opening bracket.
+	/// Starts a member: its comments, then on a line of its own or after the opening bracket.
 	/// @param comments Its comments, or nullptr.
 	/// @param indent The column of its line, if it starts one.
 	/// @param first Whether it is the first member, which stays on the opening bracket's line.
@@ -161,7 +161,7 @@ private:
 		}
 	}
 
-	/// @brief Ends a member: the comment at the end of its line.
+	/// Ends a member: the comment at the end of its line.
 	/// @param comments Its comments, or nullptr.
 	void endMember(const MemberComments* comments) {
 		if(!comments || comments->trailing.empty()) return;
@@ -170,7 +170,7 @@ private:
 		endsInComment_ = true;
 	}
 
-	/// @brief Writes a container's closing bracket, after the comments at its end.
+	/// Writes a container's closing bracket, after the comments at its end.
 	/// @param closer The bracket.
 	/// @param tree The container's comments, or nullptr.
 	/// @param indent The column of its members.
@@ -185,7 +185,7 @@ private:
 		append(closer);
 	}
 
-	/// @brief Writes a list: `[a b c]`.
+	/// Writes a list: `[a b c]`.
 	/// @param value The array.
 	/// @param tree The comments inside it, or nullptr.
 	/// @param child Whether its items are a list of children.
@@ -204,7 +204,7 @@ private:
 		close("]", tree, indent);
 	}
 
-	/// @brief Writes an object: `{:key value ...}`.
+	/// Writes an object: `{:key value ...}`.
 	/// @param value The object.
 	/// @param tree The comments inside it, or nullptr.
 	void object(const json& value, const CommentTree* tree) {
@@ -225,7 +225,7 @@ private:
 		close("}", tree, indent);
 	}
 
-	/// @brief Writes a node: `(type#id :key value ... child ...)`. The head is the `type` when it is the first key, a
+	/// Writes a node: `(type#id :key value ... child ...)`. The head is the `type` when it is the first key, a
 	/// word isHeadType() takes and no comment stands on a line of its own before it, else `node`; `#id` follows it
 	/// when the `id` is the key after that and a plain word; every other key keeps its place; the `children`, when
 	/// they are the last key and not empty, follow one per line.
@@ -257,7 +257,7 @@ private:
 		close(")", tree, indent);
 	}
 
-	/// @brief Writes a node's head: `(type#id`.
+	/// Writes a node's head: `(type#id`.
 	/// @param from Its first key; gets the first key after the head.
 	/// @param index Gets that key's index.
 	/// @param to Past its properties.
@@ -289,7 +289,7 @@ private:
 		return headComment;
 	}
 
-	/// @brief Writes a node's children, one per line.
+	/// Writes a node's children, one per line.
 	/// @param children The list.
 	/// @param tree The comments inside it, or nullptr.
 	/// @param indent The column of their lines.
@@ -305,7 +305,7 @@ private:
 		}
 	}
 
-	/// @brief Tells whether an `id` is written `#id` after the head: a plain word with no comment before it.
+	/// Tells whether an `id` is written `#id` after the head: a plain word with no comment before it.
 	/// @param id The member.
 	/// @param comments Its comments, or nullptr.
 	/// @return true if it is.
@@ -314,7 +314,7 @@ private:
 		       (!comments || (comments->leading.empty() && !comments->inner));
 	}
 
-	/// @brief Writes the comment that ends the head's line, if any.
+	/// Writes the comment that ends the head's line, if any.
 	/// @param comments The comments of the head's type or id, or nullptr.
 	/// @return true if there is one.
 	bool endHead(const MemberComments* comments) {
@@ -322,7 +322,7 @@ private:
 		return comments && !comments->trailing.empty();
 	}
 
-	/// @brief Writes a node's properties after its head: on the head's line if they fit, else the first one there and
+	/// Writes a node's properties after its head: on the head's line if they fit, else the first one there and
 	/// each other on a line of its own. With a comment among them or on the head's line, all go over lines.
 	/// @param from The first property.
 	/// @param to Past the last one.
@@ -358,7 +358,7 @@ private:
 		}
 	}
 
-	/// @brief Writes one of a node's properties, `:key value`.
+	/// Writes one of a node's properties, `:key value`.
 	/// @param key The key.
 	/// @param member Its value.
 	/// @param tree The comments inside it, or nullptr.
@@ -369,7 +369,7 @@ private:
 		write(member, tree, key == "children" && member.is_array());
 	}
 
-	/// @brief Writes a value that holds no others: a string, a number, true, false or nil. A number that isn't finite
+	/// Writes a value that holds no others: a string, a number, true, false or nil. A number that isn't finite
 	/// (a value computed at run time, never one read) is nil, as JSON writes it null: dump()'s "null" would read back
 	/// as the string "null".
 	/// @param value The value.
@@ -379,7 +379,7 @@ private:
 		else append(value.dump());
 	}
 
-	/// @brief Writes a string value: bare if it is a plain word that doesn't start with a capital, which display text
+	/// Writes a string value: bare if it is a plain word that doesn't start with a capital, which display text
 	/// does, so that text keeps its quotes when it gains a space; else in quotes with JSON's escapes.
 	/// @param text The string.
 	void stringValue(const std::string& text) {
@@ -388,7 +388,7 @@ private:
 		else append(json(text).dump());
 	}
 
-	/// @brief Writes a name, a key: bare if it is a plain word, else in quotes with JSON's escapes.
+	/// Writes a name, a key: bare if it is a plain word, else in quotes with JSON's escapes.
 	/// @param text The name.
 	void name(const std::string& text) {
 		if(trying_ && out_.size() + text.size() > limit_) tooLong_ = true; // quotes would only make it longer
@@ -396,14 +396,14 @@ private:
 		else append(json(text).dump());
 	}
 
-	/// @brief Starts the next member of a list, an object or a node: a space on one line, a line of its own else.
+	/// Starts the next member of a list, an object or a node: a space on one line, a line of its own else.
 	/// @param indent The member's column.
 	void separate(std::size_t indent) {
 		if(trying_) append(" ");
 		else breakLine(indent);
 	}
 
-	/// @brief Starts a line.
+	/// Starts a line.
 	/// @param indent Its column.
 	void breakLine(std::size_t indent) {
 		out_ += '\n';
@@ -411,7 +411,7 @@ private:
 		endsInComment_ = false;
 	}
 
-	/// @brief Adds text, and notes when a value tried on one line no longer fits.
+	/// Adds text, and notes when a value tried on one line no longer fits.
 	/// @param text The text.
 	void append(std::string_view text) {
 		if(tooLong_) return;

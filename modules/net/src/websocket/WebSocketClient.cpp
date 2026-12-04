@@ -1,5 +1,5 @@
 /// @file
-/// @brief The client side of WebSocket connections: connecting through libcurl (CONNECT_ONLY), the opening handshake,
+/// The client side of WebSocket connections: connecting through libcurl (CONNECT_ONLY), the opening handshake,
 /// then a loop that reads frames, answers pings and sends the queued messages, masked.
 
 #include "websocket/WebSocketClient.hpp"
@@ -28,18 +28,18 @@ namespace {
 
 using Clock = std::chrono::steady_clock; ///< The clock of deadlines.
 
-/// @brief The longest a connection may take to open (TCP, TLS and the handshake).
+/// The longest a connection may take to open (TCP, TLS and the handshake).
 constexpr std::chrono::milliseconds openTimeout{30000};
-/// @brief The longest the loop sleeps without looking at its queue.
+/// The longest the loop sleeps without looking at its queue.
 constexpr std::chrono::milliseconds longestWait{250};
-/// @brief The longest the closing handshake may hold the thread when the owner closes.
+/// The longest the closing handshake may hold the thread when the owner closes.
 constexpr std::chrono::milliseconds closeTimeout{250};
-/// @brief The most bytes one read of the connection takes once it is open.
+/// The most bytes one read of the connection takes once it is open.
 constexpr std::size_t receiveBytes = 16384;
-/// @brief The most bytes one read takes during the handshake.
+/// The most bytes one read takes during the handshake.
 constexpr std::size_t handshakeReceiveBytes = 4096;
 
-/// @brief Posts a connection's end (from any thread): closed is called once, then nothing more.
+/// Posts a connection's end (from any thread): closed is called once, then nothing more.
 /// @param executor The main thread.
 /// @param delivery The delivery.
 /// @param failure Why, or nullopt for a clean close.
@@ -53,7 +53,7 @@ void postClosed(Executor& executor, const std::shared_ptr<SocketDelivery>& deliv
 	});
 }
 
-/// @brief libcurl's progress callback while connecting: aborts once the owner closes.
+/// libcurl's progress callback while connecting: aborts once the owner closes.
 /// @param user The stop token.
 /// @return Non-zero to abort.
 // NOLINTNEXTLINE(readability-non-const-parameter,misc-const-correctness): curl's CURLOPT_XFERINFOFUNCTION type
@@ -62,20 +62,20 @@ int onConnectProgress(void* user, curl_off_t /*downloadTotal*/, curl_off_t /*dow
 	return static_cast<const std::stop_token*>(user)->stop_requested() ? 1 : 0;
 }
 
-/// @brief A connection that was refused before it started.
+/// A connection that was refused before it started.
 class RefusedSocket final : public network::WebSocket {
 public:
-	/// @brief Holds the delivery its end was posted to.
+	/// Holds the delivery its end was posted to.
 	/// @param delivery The delivery.
 	explicit RefusedSocket(std::shared_ptr<SocketDelivery> delivery) noexcept : delivery_(std::move(delivery)) {}
-	/// @brief Stops the end from being delivered, if it hasn't been.
+	/// Stops the end from being delivered, if it hasn't been.
 	~RefusedSocket() override { delivery_->cancel(); }
 	RefusedSocket(const RefusedSocket&) = delete;
 	RefusedSocket& operator=(const RefusedSocket&) = delete;
 	RefusedSocket(RefusedSocket&&) = delete;
 	RefusedSocket& operator=(RefusedSocket&&) = delete;
 
-	/// @brief Refuses every message: the connection never opened.
+	/// Refuses every message: the connection never opened.
 	/// @return false.
 	bool send(std::string_view /*message*/) override { return false; }
 
@@ -83,10 +83,10 @@ private:
 	std::shared_ptr<SocketDelivery> delivery_; ///< See the constructor.
 };
 
-/// @brief A connection to a WebSocket server, on its own thread.
+/// A connection to a WebSocket server, on its own thread.
 class ClientSocket final : public network::WebSocket {
 public:
-	/// @brief Starts connecting.
+	/// Starts connecting.
 	/// @param executor The main thread.
 	/// @param options The client's options.
 	/// @param url The URL.
@@ -97,7 +97,7 @@ public:
 	    : executor_(executor), options_(std::move(options)), url_(std::move(url)), headers_(std::move(headers)),
 	      delivery_(std::make_shared<SocketDelivery>(std::move(handlers))), multi_(curl_multi_init()),
 	      thread_([this](const std::stop_token& stop) { run(stop); }) {}
-	/// @brief Closes the connection (a close frame, best effort); no handler is called afterwards.
+	/// Closes the connection (a close frame, best effort); no handler is called afterwards.
 	~ClientSocket() override {
 		delivery_->cancel();
 		closed_ = true;
@@ -110,7 +110,7 @@ public:
 	ClientSocket(ClientSocket&&) = delete;
 	ClientSocket& operator=(ClientSocket&&) = delete;
 
-	/// @brief Queues a text message for the connection's thread and wakes it.
+	/// Queues a text message for the connection's thread and wakes it.
 	/// @param message UTF-8 text.
 	/// @return false if the connection is closed, or the message too large or too much is queued.
 	bool send(std::string_view message) override {
@@ -126,64 +126,64 @@ public:
 	}
 
 private:
-	/// @brief The thread: connects, shakes hands, then runs the loop until the end.
+	/// The thread: connects, shakes hands, then runs the loop until the end.
 	/// @param stop Asks it to end.
 	void run(const std::stop_token& stop);
-	/// @brief Connects through libcurl.
+	/// Connects through libcurl.
 	/// @param stop Aborts the connection.
 	/// @return A failure, or nullopt.
 	std::optional<network::Failure> connect(const std::stop_token& stop);
-	/// @brief Sends the upgrade request and reads the answer.
+	/// Sends the upgrade request and reads the answer.
 	/// @param stop Asks it to end.
 	/// @return A failure, or nullopt.
 	std::optional<network::Failure> handshake(const std::stop_token& stop);
-	/// @brief Checks the server's answer to the upgrade request.
+	/// Checks the server's answer to the upgrade request.
 	/// @param block Its header block.
 	/// @param key The key sent.
 	/// @return A failure, or nullopt.
 	static std::optional<network::Failure> checkAnswer(const HeaderBlock& block, const std::string& key);
-	/// @brief Reads, answers and sends until the connection ends.
+	/// Reads, answers and sends until the connection ends.
 	/// @param stop Asks it to end.
 	/// @return Why it ended: nullopt for a clean close (or the owner closing).
 	std::optional<network::Failure> loop(const std::stop_token& stop);
-	/// @brief Reads what has arrived.
+	/// Reads what has arrived.
 	/// @return A failure, or nullopt.
 	std::optional<network::Failure> receive();
-	/// @brief Handles one event the reader found.
+	/// Handles one event the reader found.
 	/// @param event The event.
 	/// @param end Receives the connection's end, if this was it.
 	/// @return Whether the connection goes on.
 	bool handle(FrameEvent event, std::optional<network::Failure>& end);
-	/// @brief Passes a message to the main thread, unless too many are waiting there.
+	/// Passes a message to the main thread, unless too many are waiting there.
 	/// @param message The message, taken only if passed.
 	/// @return Whether it was passed.
 	bool deliver(std::string& message);
-	/// @brief Answers the server's close frame and notes why the connection ended.
+	/// Answers the server's close frame and notes why the connection ended.
 	/// @param code The server's close code, noCloseCode if it gave none.
 	/// @param end Receives a failure unless the close was normal.
 	void answerClose(std::uint16_t code, std::optional<network::Failure>& end);
-	/// @brief The upgrade request.
+	/// The upgrade request.
 	/// @param key Its Sec-WebSocket-Key.
 	[[nodiscard]] std::string upgradeRequest(const std::string& key) const;
-	/// @brief The buffer reads go into, made the first time (thread only).
+	/// The buffer reads go into, made the first time (thread only).
 	/// @return receiveBytes bytes, not zero-filled.
 	char* receiveBuffer();
-	/// @brief Sends what the socket takes, encoding the queued messages once the bytes before them are out.
+	/// Sends what the socket takes, encoding the queued messages once the bytes before them are out.
 	/// @return false on an error.
 	bool flush();
-	/// @brief Moves the queued messages into the output, encoded.
+	/// Moves the queued messages into the output, encoded.
 	/// @return Whether there were any.
 	bool encodeQueue();
-	/// @brief Sends bytes before a deadline.
+	/// Sends bytes before a deadline.
 	/// @param bytes The bytes.
 	/// @param deadline When to give up.
 	/// @return Whether they all went.
 	bool sendAll(std::string_view bytes, Clock::time_point deadline);
-	/// @brief Waits for the socket, a wakeup or a timeout.
+	/// Waits for the socket, a wakeup or a timeout.
 	/// @param write Whether to wait for room to write too.
 	/// @param timeout The longest wait.
 	void wait(bool write, std::chrono::milliseconds timeout);
-	/// @brief A masking key from the system's generator: RFC 6455 section 10.3 asks that the server can't predict the
+	/// A masking key from the system's generator: RFC 6455 section 10.3 asks that the server can't predict the
 	/// next one, which a seeded engine's keys, all seen on the wire, would let it do.
 	static std::array<std::uint8_t, 4> mask();
 
@@ -197,7 +197,7 @@ private:
 	curl_socket_t socket_ = CURL_SOCKET_BAD;   ///< Its socket (thread only).
 	FrameReader reader_{false, network::defaultMaxBodyBytes}; ///< Reads the server's frames (thread only).
 	std::string output_;                       ///< Bytes encoded and not yet sent (thread only).
-	/// @brief What each read fills, made on the first one and not zero-filled (thread only): see receiveBuffer().
+	/// What each read fills, made on the first one and not zero-filled (thread only): see receiveBuffer().
 	std::unique_ptr<char[]> received_; // NOLINT(*-avoid-c-arrays): a buffer for curl to fill
 	std::mutex mutex_;                         ///< Guards queue_ and queuedBytes_.
 	std::deque<std::string> queue_;            ///< Messages sent and not yet encoded.

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The host's own windows (the permissions it asks for, the changes it shows): screens of the host's assets,
+/// The host's own windows (the permissions it asks for, the changes it shows): screens of the host's assets,
 /// never the app's, in the notation the app was opened in, JSON or Lisp, both drawing the same window.
 
 #include <affresco/affresco.hpp>
@@ -16,7 +16,7 @@
 
 namespace host {
 
-/// @brief The file of one of the host's windows, in the notation of the screen the app opens from: an app's entry
+/// The file of one of the host's windows, in the notation of the screen the app opens from: an app's entry
 /// that is a `.lisp` file (an example opened from its lisp folder) gets the window's `.screen.lisp` twin.
 /// @param folder The host's windows' folder (examples/shared/host).
 /// @param name The window: "permissions" or "changes".
@@ -28,7 +28,7 @@ namespace host {
 	return folder / (name + (lisp ? ".screen.lisp" : ".screen.json"));
 }
 
-/// @brief Reads one of the host's windows, keeping nothing on disk: a JSON screen as it is, a Lisp one as the program
+/// Reads one of the host's windows, keeping nothing on disk: a JSON screen as it is, a Lisp one as the program
 /// it is (its includes from its own folder).
 /// @param file The window's file.
 /// @return The screen, not yet built.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Whether a text shows to the person as it is (hiddenCharacter()): read strictly as UTF-8, with no character
+/// Whether a text shows to the person as it is (hiddenCharacter()): read strictly as UTF-8, with no character
 /// that draws nothing or moves what is drawn around it, so a question can't show other than what runs.
 
 #include "Programs.hpp"
@@ -17,7 +17,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Tells whether a character shows as itself: not a control character but a tab or a line break, and not one
+/// Tells whether a character shows as itself: not a control character but a tab or a line break, and not one
 /// that draws nothing or moves what is drawn around it (a format character: bidirectional controls, zero widths, line
 /// and paragraph separators, tags, variation selectors), or that looks like a space but is a letter (the fillers).
 /// @param c The character.
@@ -45,7 +45,7 @@ bool showsAsItself(char32_t c) noexcept {
 	return std::ranges::none_of(hidden, [c](const auto& range) { return c >= range.first && c <= range.second; });
 }
 
-/// @brief Reads the character a text has at a place, strictly: no overlong form, no surrogate, nothing past U+10FFFF.
+/// Reads the character a text has at a place, strictly: no overlong form, no surrogate, nothing past U+10FFFF.
 /// @param text The text, UTF-8.
 /// @param at Where the character starts.
 /// @return It and how many bytes it takes; std::nullopt if it isn't UTF-8.

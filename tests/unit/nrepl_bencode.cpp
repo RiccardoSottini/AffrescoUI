@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of the editor server's bencode (modules/net/src/nrepl/Bencode.hpp): every type, round trips,
+/// Unit tests of the editor server's bencode (modules/net/src/nrepl/Bencode.hpp): every type, round trips,
 /// each malformed input, and values that arrive a byte at a time.
 
 #include "nrepl/Bencode.hpp"
@@ -17,18 +17,18 @@ using namespace affresco::net::bencode;
 
 namespace {
 
-/// @brief Decodes under the default limits.
+/// Decodes under the default limits.
 /// @param bytes The bytes.
 /// @return What decode() read.
 Decoded read(std::string_view bytes) { return decode(bytes, Limits{}); }
 
-/// @brief Tells whether two values are the same, in type and content.
+/// Tells whether two values are the same, in type and content.
 /// @param left One.
 /// @param right The other.
 /// @return true if they are.
 bool same(const Value& left, const Value& right) { return encode(left) == encode(right); }
 
-/// @brief Checks that some bytes are malformed.
+/// Checks that some bytes are malformed.
 /// @param bytes The bytes.
 /// @param limits The limits.
 /// @return Why, as decode() said.
@@ -39,7 +39,7 @@ std::string malformed(std::string_view bytes, const Limits& limits = {}) {
 	return decoded.why;
 }
 
-/// @brief Makes a value from a generator: scalars, and lists and dictionaries a few levels deep.
+/// Makes a value from a generator: scalars, and lists and dictionaries a few levels deep.
 /// @param random The generator.
 /// @param depth How deep it may still go.
 /// @return The value.

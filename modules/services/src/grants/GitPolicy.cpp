@@ -1,5 +1,5 @@
 /// @file
-/// @brief The git grant's policy: the commands it runs, and on which repository (Grants.hpp).
+/// The git grant's policy: the commands it runs, and on which repository (Grants.hpp).
 
 #include "affresco/services/Grants.hpp"
 
@@ -21,7 +21,7 @@ constexpr std::size_t longestPath = 4096;      ///< A path, at most 4 KiB.
 constexpr std::size_t longestBranchName = 200; ///< A branch name, at most 200 characters.
 constexpr int mostCommits = 1000;              ///< Commits one `log` lists, at most.
 
-/// @brief Whether arguments are exactly some words.
+/// Whether arguments are exactly some words.
 /// @param arguments The arguments.
 /// @param words The words.
 /// @return Whether they are.
@@ -30,7 +30,7 @@ bool exactly(const std::vector<std::string>& arguments, const std::array<std::st
 	return std::equal(arguments.begin(), arguments.end(), words.begin(), words.end());
 }
 
-/// @brief Whether arguments start with some words.
+/// Whether arguments start with some words.
 /// @param arguments The arguments.
 /// @param words The words.
 /// @return Whether they do.
@@ -39,7 +39,7 @@ bool startsWith(const std::vector<std::string>& arguments, const std::array<std:
 	return arguments.size() >= Count && std::equal(words.begin(), words.end(), arguments.begin());
 }
 
-/// @brief Whether arguments are one of the commands that take nothing from the screen.
+/// Whether arguments are one of the commands that take nothing from the screen.
 /// @param arguments The arguments.
 /// @return Whether they are `init`, `status`, `commit` or `for-each-ref`, as checkGitArguments() lists them.
 bool isFixedCommand(const std::vector<std::string>& arguments) {
@@ -49,7 +49,7 @@ bool isFixedCommand(const std::vector<std::string>& arguments) {
 	       exactly<3>(arguments, {"for-each-ref", "--format=%(HEAD)%00%(refname:short)", "refs/heads/"});
 }
 
-/// @brief Checks `VERB [OPTION] -- PATH...`: the words, then 1 to mostPaths folder paths.
+/// Checks `VERB [OPTION] -- PATH...`: the words, then 1 to mostPaths folder paths.
 /// @param arguments The arguments.
 /// @param before The words before the paths, `--` last.
 /// @return Why they are refused, or std::nullopt.
@@ -61,7 +61,7 @@ std::optional<std::string> checkPaths(const std::vector<std::string>& arguments,
 	return std::nullopt;
 }
 
-/// @brief Checks `switch NAME` and `switch -c NAME`.
+/// Checks `switch NAME` and `switch -c NAME`.
 /// @param arguments The arguments, `switch` first.
 /// @return Why they are refused, or std::nullopt.
 std::optional<std::string> checkSwitch(const std::vector<std::string>& arguments) {
@@ -70,7 +70,7 @@ std::optional<std::string> checkSwitch(const std::vector<std::string>& arguments
 	return "not a branch name to switch to";
 }
 
-/// @brief Checks `log --format=%H%x00%an%x00%at%x00%s -n N [-- PATH]`.
+/// Checks `log --format=%H%x00%an%x00%at%x00%s -n N [-- PATH]`.
 /// @param arguments The arguments, `log` first.
 /// @return Why they are refused, or std::nullopt.
 std::optional<std::string> checkLog(const std::vector<std::string>& arguments) {
@@ -87,7 +87,7 @@ std::optional<std::string> checkLog(const std::vector<std::string>& arguments) {
 	return std::nullopt;
 }
 
-/// @brief Whether arguments are `show --no-textconv HEAD:PATH`, PATH inside the folder.
+/// Whether arguments are `show --no-textconv HEAD:PATH`, PATH inside the folder.
 /// @param arguments The arguments.
 /// @return Whether they are.
 bool isShowOfHead(const std::vector<std::string>& arguments) {
@@ -96,7 +96,7 @@ bool isShowOfHead(const std::vector<std::string>& arguments) {
 	return object.starts_with("HEAD:") && isFolderPath(object.substr(5));
 }
 
-/// @brief Whether a character can be in a branch name the grant switches to.
+/// Whether a character can be in a branch name the grant switches to.
 /// @param c The character.
 /// @return true for ASCII letters and digits, and `._/-`.
 bool isBranchCharacter(char c) noexcept {
@@ -104,7 +104,7 @@ bool isBranchCharacter(char c) noexcept {
 	       c == '/' || c == '-';
 }
 
-/// @brief Whether a name breaks git's rules on where '.', '/' and '-' may go in a ref name.
+/// Whether a name breaks git's rules on where '.', '/' and '-' may go in a ref name.
 /// @param name The name, not empty.
 /// @return Whether it does.
 bool breaksRefRules(std::string_view name) noexcept {

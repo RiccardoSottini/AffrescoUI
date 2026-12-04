@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the PNG and JPEG files the image editor and the "image" step open (affresco/imaging/Codec.hpp): a
+/// Fuzzes the PNG and JPEG files the image editor and the "image" step open (affresco/imaging/Codec.hpp): a
 /// revision can bring any file as an asset, and a person can open any file they were sent.
 ///
 /// The input is a file's bytes, decoded within small limits so that inputs reach them: 512 KiB, 512 on a side,
@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <span>
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

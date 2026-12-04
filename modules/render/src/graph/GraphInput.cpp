@@ -1,5 +1,5 @@
 /// @file
-/// @brief GraphView's input: pressing, dragging and releasing on ports, nodes, the minimap and empty space; the
+/// GraphView's input: pressing, dragging and releasing on ports, nodes, the minimap and empty space; the
 /// wheel; and the keys, each worked out as a command before any of it happens.
 
 #include "graph/GraphShared.hpp"
@@ -27,13 +27,13 @@ using graph::operator-; // NOLINT(misc-unused-using-decls): the point arithmetic
 
 namespace {
 
-/// @brief Where a link being drawn starts when a port is pressed, and the link it replaces.
+/// Where a link being drawn starts when a port is pressed, and the link it replaces.
 struct LinkStart {
 	KeyPort port;              ///< The port it hangs from.
 	std::size_t replacing = 0; ///< The link picked up, or the model's link count for a new one.
 };
 
-/// @brief Where pressing a port starts a link: a linked input picks its link up, which then hangs from its output
+/// Where pressing a port starts a link: a linked input picks its link up, which then hangs from its output
 /// (a link whose output isn't in the graph, which the format allows, is picked up as unlinked).
 /// @param model The model.
 /// @param byId Its nodes' indices sorted by id.
@@ -50,7 +50,7 @@ LinkStart linkStart(const GraphModel& model, const std::vector<std::size_t>& byI
 	return {{from, output, true, true}, link};
 }
 
-/// @brief The selection after pressing a node: Shift toggles it, else it becomes the selection unless it is in it.
+/// The selection after pressing a node: Shift toggles it, else it becomes the selection unless it is in it.
 /// @param selection The selection's ids.
 /// @param id The node's id.
 /// @param shift Whether Shift is down.
@@ -65,7 +65,7 @@ std::vector<std::string> pressedIds(std::vector<std::string> selection, const st
 	return selection;
 }
 
-/// @brief The selection a marquee makes: the one it started with, then each node it touches, once.
+/// The selection a marquee makes: the one it started with, then each node it touches, once.
 /// @param model The model, every node where it stands.
 /// @param ids The selection it started with.
 /// @param a One corner, in graph units.
@@ -79,10 +79,10 @@ std::vector<std::string> marqueeIds(const GraphModel& model, std::vector<std::st
 	return ids;
 }
 
-/// @brief What a key does to the graph.
+/// What a key does to the graph.
 enum class KeyAction { None, Cycle, Move, Camera, StartLink, FinishLink, CancelLink, Deselect, Fire };
 
-/// @brief A key's effect, worked out before any of it happens.
+/// A key's effect, worked out before any of it happens.
 struct KeyCommand {
 	KeyAction action = KeyAction::None; ///< What it does.
 	std::size_t keyNode = 0;            ///< The node the keyboard is on after it.
@@ -92,7 +92,7 @@ struct KeyCommand {
 	std::vector<GraphEvent> edits;      ///< Fire: the events, in order.
 };
 
-/// @brief What the keys read of a GraphView.
+/// What the keys read of a GraphView.
 struct KeyState {
 	const GraphModel& model;           ///< The model; it has a node.
 	const std::vector<bool>& selected; ///< Which nodes are selected.
@@ -103,7 +103,7 @@ struct KeyState {
 	Vec2 size;                         ///< The view's size.
 };
 
-/// @brief The keys that move the keyboard or the selection: Page Up and Down pick the previous or next node, the
+/// The keys that move the keyboard or the selection: Page Up and Down pick the previous or next node, the
 /// arrows move the selection (further with Shift), and the brackets step through the node's ports.
 /// @param event The key.
 /// @param state The view.
@@ -143,7 +143,7 @@ bool stepKey(const KeyEvent& event, const KeyState& state, KeyCommand& command) 
 	}
 }
 
-/// @brief The disconnections Shift+Delete makes at a port: its links, the last first so the indices stay right,
+/// The disconnections Shift+Delete makes at a port: its links, the last first so the indices stay right,
 /// gathered before any is fired, since the owner may change the model in between.
 /// @param model The model.
 /// @param port The port; valid.
@@ -165,7 +165,7 @@ std::vector<GraphEvent> disconnects(const GraphModel& model, const KeyPort& port
 	return events;
 }
 
-/// @brief The deletion Delete asks for: the selected nodes, if any.
+/// The deletion Delete asks for: the selected nodes, if any.
 /// @param state The view.
 /// @return The event, or none.
 std::vector<GraphEvent> deletion(const KeyState& state) {
@@ -177,7 +177,7 @@ std::vector<GraphEvent> deletion(const KeyState& state) {
 	return {std::move(erase)};
 }
 
-/// @brief The keys that edit: Enter starts or ends a link at the keyboard's port, Escape drops it or the selection,
+/// The keys that edit: Enter starts or ends a link at the keyboard's port, Escape drops it or the selection,
 /// Shift+Delete unlinks the port and Delete (or Backspace) deletes the selection.
 /// @param event The key.
 /// @param state The view.
@@ -196,7 +196,7 @@ bool editKey(const KeyEvent& event, const KeyState& state, const KeyPort& port, 
 	return true;
 }
 
-/// @brief The keys that move the camera: + and - zoom at the view's centre, Home goes back to the start.
+/// The keys that move the camera: + and - zoom at the view's centre, Home goes back to the start.
 /// @param event The key.
 /// @param state The view.
 /// @param command Filled in when the key is one of them.
@@ -215,7 +215,7 @@ bool viewKey(const KeyEvent& event, const KeyState& state, KeyCommand& command) 
 	return true;
 }
 
-/// @brief What a key does.
+/// What a key does.
 /// @param event The key; pressed or repeated.
 /// @param state The view.
 /// @param port The keyboard's port.
@@ -227,7 +227,7 @@ KeyCommand keyCommand(const KeyEvent& event, const KeyState& state, const KeyPor
 	return command;
 }
 
-/// @brief The camera that brings a node on screen, centred, when its corner is off it.
+/// The camera that brings a node on screen, centred, when its corner is off it.
 /// @param camera The camera.
 /// @param box The node's box, in graph units.
 /// @param size The view's size.

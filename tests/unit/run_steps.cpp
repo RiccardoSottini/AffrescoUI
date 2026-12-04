@@ -1,5 +1,5 @@
 /// @file
-/// @brief The seams of commands as tools: the run steps (allowRun, denyRun, undoRun) decide through the run control
+/// The seams of commands as tools: the run steps (allowRun, denyRun, undoRun) decide through the run control
 /// as the person and only from the person's own code, the `runs` and `runGrants` variables list it, and a peer's
 /// command messages reach the screen's commands.
 
@@ -24,10 +24,10 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A run control that records what it was asked, and lists what a test gives it.
+/// A run control that records what it was asked, and lists what a test gives it.
 class FakeRunControl final : public affresco::RunControl {
 public:
-	/// @brief One allow() call.
+	/// One allow() call.
 	struct Allowed {
 		int run = 0;               ///< The run.
 		std::string reviewer = {}; ///< Who allowed it.
@@ -40,19 +40,19 @@ public:
 	std::vector<affresco::RunRecord> kept = {};           ///< What runs() gives.
 	std::vector<affresco::Grant> granted = {};            ///< What grants() gives.
 
-	/// @brief Allows everything.
+	/// Allows everything.
 	/// @return Allow.
 	[[nodiscard]] affresco::RunJudgement judge(std::string_view /*author*/, std::string_view /*command*/,
 	                                           const affresco::CommandReach& /*reach*/) const override {
 		return {affresco::RunVerdict::Allow, ""};
 	}
-	/// @brief Begins nothing.
+	/// Begins nothing.
 	/// @return No run.
 	Begun begin(std::string_view /*author*/, std::string_view /*command*/, const json& /*arguments*/,
 	            std::string_view /*title*/, affresco::RunVerdict /*verdict*/, std::string_view /*reason*/) override {
 		return {0, "no"};
 	}
-	/// @brief Records the call.
+	/// Records the call.
 	/// @param run The run.
 	/// @param reviewer Who allows it.
 	/// @param always Whether to grant it.
@@ -63,7 +63,7 @@ public:
 		allowed.push_back({run, std::string(reviewer), always, std::string(duration)});
 		return std::nullopt;
 	}
-	/// @brief Records the call.
+	/// Records the call.
 	/// @param run The run.
 	/// @param reason Why.
 	/// @return std::nullopt.
@@ -71,21 +71,21 @@ public:
 		denied.emplace_back(run, std::string(reason));
 		return std::nullopt;
 	}
-	/// @brief Records nothing.
+	/// Records nothing.
 	void finish(int /*run*/, affresco::RunState /*state*/, std::string_view /*reason*/, std::size_t /*changes*/,
 	            std::vector<std::string> /*errors*/, affresco::Undoable /*undoable*/) override {}
-	/// @brief What the test gave.
+	/// What the test gave.
 	/// @return kept.
 	[[nodiscard]] std::vector<affresco::RunRecord> runs() const override { return kept; }
-	/// @brief What the test gave.
+	/// What the test gave.
 	/// @return granted.
 	[[nodiscard]] std::vector<affresco::Grant> grants() const override { return granted; }
-	/// @brief Revokes nothing.
+	/// Revokes nothing.
 	/// @return false.
 	bool revoke(std::string_view /*rule*/) override { return false; }
-	/// @brief Expires nothing.
+	/// Expires nothing.
 	void expire(std::int64_t /*now*/) override {}
-	/// @brief Refuses nothing.
+	/// Refuses nothing.
 	/// @return std::nullopt.
 	[[nodiscard]] std::optional<std::string> stateDenial(std::string_view /*author*/, const json& /*before*/,
 	                                                     const json& /*after*/) const override {
@@ -93,7 +93,7 @@ public:
 	}
 };
 
-/// @brief A screen whose person decides on runs, and reads the runs.
+/// A screen whose person decides on runs, and reads the runs.
 constexpr const char* runScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -110,7 +110,7 @@ constexpr const char* runScreen = R"json({
 	"root": { "type": "label", "id": "root", "text": "Runs" }
 })json";
 
-/// @brief A runtime on runScreen, in a headless window, with a fake run control.
+/// A runtime on runScreen, in a headless window, with a fake run control.
 struct RunApp {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -120,7 +120,7 @@ struct RunApp {
 	FakeRunControl control;                   ///< The run control.
 	std::vector<std::string> errors;          ///< What was reported.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param withControl Whether to give the runtime the run control.
 	explicit RunApp(bool withControl = true)
 	    : window(createHeadlessWindow(400, 300, clock)), repository(rules, json::parse(runScreen)),
@@ -134,16 +134,16 @@ struct RunApp {
 	RunApp& operator=(const RunApp&) = delete;
 	RunApp(RunApp&&) = delete;
 	RunApp& operator=(RunApp&&) = delete;
-	/// @brief Takes the run control away first: it goes after the runtime.
+	/// Takes the run control away first: it goes after the runtime.
 	~RunApp() { runtime.setRunControl(nullptr); }
 
-	/// @brief Runs an action as the person's input would, then what it deferred.
+	/// Runs an action as the person's input would, then what it deferred.
 	/// @param name The action.
 	void run(const char* name) {
 		runtime.runAction(name, window->root(), json::object());
 		window->runDeferredTasks();
 	}
-	/// @brief Whether an error holding a text was reported.
+	/// Whether an error holding a text was reported.
 	/// @param text The text.
 	/// @return true if one was.
 	[[nodiscard]] bool reported(std::string_view text) const {

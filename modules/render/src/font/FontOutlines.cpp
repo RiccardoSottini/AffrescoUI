@@ -1,5 +1,5 @@
 /// @file
-/// @brief Font::faceSources() and Font::glyphSource(): the files and glyph indices behind a font's glyphs, for vector
+/// Font::faceSources() and Font::glyphSource(): the files and glyph indices behind a font's glyphs, for vector
 /// output such as a PDF that embeds the fonts.
 
 #include "affresco/render/Font.hpp"

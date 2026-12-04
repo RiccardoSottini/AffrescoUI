@@ -1,5 +1,5 @@
 /// @file
-/// @brief The audio module (modules/audio) on engines the test pulls (Output::Manual) and on the null device: decoding
+/// The audio module (modules/audio) on engines the test pulls (Output::Manual) and on the null device: decoding
 /// WAV made here, the streams and their bounds, the voices' transport and gain, the events, and the limits.
 
 #include "AudioWav.hpp"
@@ -25,7 +25,7 @@ using namespace affresco::audio;
 
 namespace {
 
-/// @brief A deadline for what a test waits for, scaled for a Debug or sanitizer build: the wait ends when what it waits
+/// A deadline for what a test waits for, scaled for a Debug or sanitizer build: the wait ends when what it waits
 /// for happens, and the deadline is only for a machine that never gets there.
 /// @param seconds How long, in a release build.
 /// @return When to give up.
@@ -34,7 +34,7 @@ std::chrono::steady_clock::time_point deadlineIn(double seconds) {
 	                                              std::chrono::duration<double>(affresco::test::timeLimit(seconds)));
 }
 
-/// @brief Whether something refused "at once" was: in less than a scaled 2 seconds, where the parser's loops it guards
+/// Whether something refused "at once" was: in less than a scaled 2 seconds, where the parser's loops it guards
 /// against went on for hours. A count of the decoder's reads would say it without a clock (see the pull request).
 /// @param started When it started.
 /// @return Whether it ended in time.
@@ -43,7 +43,7 @@ bool atOnce(std::chrono::steady_clock::time_point started) {
 	       affresco::test::timeLimit(2.0);
 }
 
-/// @brief An engine the test pulls: 48 kHz, the channels given.
+/// An engine the test pulls: 48 kHz, the channels given.
 /// @param executor Where events go, or none.
 /// @param channels Samples per frame.
 /// @param limits Its limits.
@@ -58,7 +58,7 @@ EngineOptions manual(Executor* executor = nullptr, std::uint32_t channels = 1, L
 	return options;
 }
 
-/// @brief Pulls frames from a manual engine.
+/// Pulls frames from a manual engine.
 /// @param engine The engine.
 /// @param frames How many.
 /// @return The samples, interleaved.
@@ -68,7 +68,7 @@ std::vector<float> pull(Engine& engine, std::size_t frames) {
 	return out;
 }
 
-/// @brief A generator whose frame i is i / 1000 on every channel, for checking which frames play.
+/// A generator whose frame i is i / 1000 on every channel, for checking which frames play.
 /// @param seconds How long, if it ends.
 /// @return The source.
 std::shared_ptr<Source> indexSource(std::optional<double> seconds = {}) {
@@ -83,7 +83,7 @@ std::shared_ptr<Source> indexSource(std::optional<double> seconds = {}) {
 	    seconds, true);
 }
 
-/// @brief A generator of a constant on every channel.
+/// A generator of a constant on every channel.
 /// @param value The sample.
 /// @return The source.
 std::shared_ptr<Source> constantSource(float value) {
@@ -93,15 +93,15 @@ std::shared_ptr<Source> constantSource(float value) {
 	});
 }
 
-/// @brief The events a voice got, in order.
+/// The events a voice got, in order.
 struct Recorder {
 	std::vector<Event> events; ///< What came.
-	/// @brief A handler that keeps them.
+	/// A handler that keeps them.
 	/// @return It.
 	EventHandler handler() {
 		return [this](const Event& event) { events.push_back(event); };
 	}
-	/// @brief How many of a type came.
+	/// How many of a type came.
 	/// @param type The type.
 	/// @return The count.
 	[[nodiscard]] std::size_t count(EventType type) const {
@@ -553,7 +553,7 @@ TEST_CASE("audio: a voice's spectrum is of what it last played, and all 0 unless
 TEST_CASE("audio: an equaliser turns its band's frequencies up or down, and leaves the others") {
 	Engine engine(manual());
 	std::string error;
-	/// @brief The peak of a tone through an equaliser, once the filter has settled.
+	/// The peak of a tone through an equaliser, once the filter has settled.
 	const auto peakThrough = [&](float frequency, std::vector<EqualizerBand> bands) {
 		const auto voice = engine.play(Source::tone(frequency, 1, 0.25F), {}, error);
 		REQUIRE(voice);

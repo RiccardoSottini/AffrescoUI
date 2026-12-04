@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Value: holding values inline or in shared storage, reading JSON in place, and converting back.
+/// format::Value: holding values inline or in shared storage, reading JSON in place, and converting back.
 
 #include "Value.hpp"
 
@@ -16,7 +16,7 @@
 
 namespace affresco::format {
 
-/// @brief What a Value shares with its copies: a long text, a list, an object, or JSON it owns. Never changed once
+/// What a Value shares with its copies: a long text, a list, an object, or JSON it owns. Never changed once
 /// made.
 struct Value::Storage {
 	std::variant<std::string, std::vector<Value>, std::vector<Field>, json> data; ///< The content.
@@ -25,12 +25,12 @@ struct Value::Storage {
 
 namespace {
 
-/// @brief The longest text a Value holds inline.
+/// The longest text a Value holds inline.
 constexpr std::size_t inlineCapacity = 16;
-/// @brief Fields from which an object being made finds a key by an index instead of looking through those it has.
+/// Fields from which an object being made finds a key by an index instead of looking through those it has.
 constexpr std::size_t indexedFields = 16;
 
-/// @brief An object value's JSON, written straight into its members: fromObject() is the only setter of
+/// An object value's JSON, written straight into its members: fromObject() is the only setter of
 /// Holding::Object, and it keeps each key once, so nothing need be searched for as `result[key]` would.
 /// @param fields The object's fields.
 /// @return The JSON.
@@ -362,7 +362,7 @@ std::string Value::dump() const { return toJson().dump(-1, ' ', false, json::err
 
 namespace {
 
-/// @brief Compares two lists item by item.
+/// Compares two lists item by item.
 /// @param left A list.
 /// @param right Another.
 /// @return true if they are equal.
@@ -373,7 +373,7 @@ bool sameItems(const Value& left, const Value& right) {
 	return true;
 }
 
-/// @brief Compares two objects field by field, in order, as ordered_json compares them.
+/// Compares two objects field by field, in order, as ordered_json compares them.
 /// @param left An object.
 /// @param right Another.
 /// @return true if they have the same fields in the same order.

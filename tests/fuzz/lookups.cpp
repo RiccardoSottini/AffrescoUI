@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the reader of font tables behind the fast path for plain text (render's font/LookupSpans): a revision
+/// Fuzzes the reader of font tables behind the fast path for plain text (render's font/LookupSpans): a revision
 /// can name any font file, and its GSUB and GPOS tables are read with offsets the file gives.
 ///
 /// The input's first byte says which table it is (an odd byte: GPOS), and the rest is the table. Every lookup the
@@ -16,7 +16,7 @@
 
 namespace {
 
-/// @brief Candidate glyphs: every third one up to 600, about what Latin-1 maps to in a font.
+/// Candidate glyphs: every third one up to 600, about what Latin-1 maps to in a font.
 /// @return Them, sorted.
 const std::vector<unsigned>& candidates() {
 	static const std::vector<unsigned> glyphs = [] {
@@ -29,14 +29,14 @@ const std::vector<unsigned>& candidates() {
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: reads every lookup of the input's GSUB or GPOS table.
+/// libFuzzer's entry point: reads every lookup of the input's GSUB or GPOS table.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

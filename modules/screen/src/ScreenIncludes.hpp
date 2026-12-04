@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief A screen's includes (ScreenIncludes.cpp): each included file read, and merged into the screen.
+/// A screen's includes (ScreenIncludes.cpp): each included file read, and merged into the screen.
 
 #include "ScreenSources.hpp"
 #include "affresco/core/Json.hpp"
@@ -12,7 +12,7 @@
 
 namespace affresco::detail {
 
-/// @brief Merges a screen's "include" files into it (recursively, at most 8 deep): each section of an included file
+/// Merges a screen's "include" files into it (recursively, at most 8 deep): each section of an included file
 /// comes first and the including file's entries win; root and window come from the including file. A file that
 /// includes a file including it back gets that file's entries once. At most 1,024 files are read in all.
 /// @param document The screen.

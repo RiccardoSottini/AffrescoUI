@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "ask" step: a request in plain words from the screen's own person to the agents connected to it; and
+/// The "ask" step: a request in plain words from the screen's own person to the agents connected to it; and
 /// "cancelAsk", which stops one.
 
 #include "Engine.hpp"
@@ -11,7 +11,7 @@ namespace {
 constexpr std::size_t maxPicks = 4;   ///< Picks a request carries at most.
 constexpr std::size_t maxPickId = 64; ///< The longest pick id a step may name, in bytes.
 
-/// @brief Reads an "ask" step's "attachments": ids, or what an attach step wrote (objects with an "id").
+/// Reads an "ask" step's "attachments": ids, or what an attach step wrote (objects with an "id").
 /// @param s The step.
 /// @return The attachments' metadata, never their bytes.
 json attachmentsOf(const Running& s) {
@@ -29,7 +29,7 @@ json attachmentsOf(const Running& s) {
 	return attachments;
 }
 
-/// @brief Reads an "ask" step's "picks": ids, or what a pick step wrote (objects with an "id"), each one the engine
+/// Reads an "ask" step's "picks": ids, or what a pick step wrote (objects with an "id"), each one the engine
 /// holds (Picks): the engine's records go with the request, never what the document wrote.
 /// @param s The step.
 /// @return The ids.
@@ -51,8 +51,8 @@ std::vector<std::string> pickIdsOf(const Running& s) {
 	return ids;
 }
 
-/// @brief Runs an "ask" step: records the request, writes its id "into" a state path, and sends it after the event,
-/// with its "options" (an object the agents read, e.g. `{"model": ...}`), "attachments" and "picks" if it has them.
+/// Runs an "ask" step: records the request, writes its id "into" a state path, and sends it after the event, with its
+/// "options" (an object the agents read, for example `{"model": ...}`), "attachments" and "picks" if it has them.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runAskStep(const Running& s) {
@@ -73,7 +73,7 @@ std::optional<bool> runAskStep(const Running& s) {
 	return true;
 }
 
-/// @brief Runs a "cancelAsk" step: cancels the requests it names that are still in progress (Asks::cancel()).
+/// Runs a "cancelAsk" step: cancels the requests it names that are still in progress (Asks::cancel()).
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runCancelAskStep(const Running& s) {
