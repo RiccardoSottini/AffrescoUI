@@ -24,16 +24,16 @@ namespace affresco::audio::detail {
 
 namespace {
 
-/// Seek points an MP3's table has, so that a seek doesn't decode from the start.
+/// @brief Seek points an MP3's table has, so that a seek doesn't decode from the start.
 constexpr ma_uint32 mp3SeekPoints = 1024;
-/// Frames the stream's thread decodes at a time.
+/// @brief Frames the stream's thread decodes at a time.
 constexpr std::size_t decodeFrames = 1024;
-/// How many times over a decoder may read its bytes while it is set up: each decoder tried (WAV, FLAC, MP3) reads
-/// some of them, and an MP3's seek table all of them. More is a parser going round in circles: miniaudio's WAV parser
-/// seeks back on a format chunk past 2 GiB (its size cast to an int) and reads the same chunks again, forever (found by
-/// tests/fuzz/audio.cpp, kept in regressions/audio/).
+/// @brief How many times over a decoder may read its bytes while it is set up: each decoder tried (WAV, FLAC, MP3)
+/// reads some of them, and an MP3's seek table all of them. More is a parser going round in circles: miniaudio's WAV
+/// parser seeks back on a format chunk past 2 GiB (its size cast to an int) and reads the same chunks again, forever
+/// (found by tests/fuzz/audio.cpp, kept in regressions/audio/).
 constexpr std::uint64_t setUpPasses = 8;
-/// What a decoder may read while it is set up besides those passes, so that a short sound's probes have room.
+/// @brief What a decoder may read while it is set up besides those passes, so that a short sound's probes have room.
 constexpr std::uint64_t setUpSlack = std::uint64_t{1} << 20;
 
 /// @brief Bytes a decoder reads: they say how many there are, if known, and refuse to seek outside them.

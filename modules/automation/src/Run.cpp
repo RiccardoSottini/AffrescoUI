@@ -176,14 +176,8 @@ std::string screenDocument(const std::filesystem::path& screen) {
 	return sourceJson(app);
 }
 
-/// @brief Loads a screen connected to nobody: its channels, its includes' too, are pointed at one socket in a folder
-/// that is never created. A channel's own path can be absolute, and would then reach a running host's socket (its
-/// studio.sock, a reviewer's) and send it whatever the screen's `open` handler says: a scenario can play on an
-/// agent's proposal (`run_scenarios`), which must not get a reviewer's socket that way.
-/// @param document The screen's document, as JSON text.
-/// @param directory Where its relative paths ("include", fonts) are found.
-/// @param nowhere The folder that is never created.
-/// @return The screen.
+// A scenario can play on an agent's proposal (`run_scenarios`), which must not reach a reviewer's socket through a
+// channel's absolute path.
 Screen unconnectedScreen(const std::string& document, const std::filesystem::path& directory,
                          const std::filesystem::path& nowhere) {
 	Screen screen = Screen::fromString(document, directory);

@@ -16,7 +16,7 @@ namespace affresco::data {
 /// @brief Reads a CSV text: fields separated by a comma (or another separator), quoted with '"' ("" is a quote
 /// inside), rows ended by LF or CRLF. A UTF-8 byte order mark at the start is skipped.
 /// @param text The text, at most Limits::csvBytes.
-/// @param separator The separator: ',' (the default), ';' or '\t'.
+/// @param separator The separator: `','` (the default), `';'` or `'\t'`.
 /// @return The rows, the header first.
 /// @throws DataError "limit" past the limits, "invalid" for an unclosed quote.
 [[nodiscard]] std::vector<std::vector<std::string>> parseCsv(std::string_view text, char separator = ',');
@@ -24,7 +24,7 @@ namespace affresco::data {
 /// @brief How a CSV text is imported.
 struct CsvImport {
 	std::string collection; ///< Into which collection.
-	/// `field -> "Header"`, or `field -> {"column": "Header", "with": "{{number(value)}}"}` (the expression sees
+	/// @brief `field -> "Header"`, or `field -> {"column": "Header", "with": "{{number(value)}}"}` (the expression sees
 	/// `value`, the cell's text, and `row`, the row by header). Null: each header names a field (case aside).
 	json columns;
 	char separator = ','; ///< The separator.

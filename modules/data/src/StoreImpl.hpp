@@ -24,6 +24,7 @@ struct Row {
 	json body;                 ///< Its fields, the undeclared ones too.
 };
 
+/// @brief What a Store holds: the connection, its prepared statements, the models it follows and the writes since.
 struct Store::Impl {
 	/// @brief Opens the database and makes its tables.
 	/// @param path The file, or empty for memory.

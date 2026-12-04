@@ -113,7 +113,7 @@ public:
 private:
 	/// @brief Frees Little CMS transforms.
 	struct Release {
-		/// @brief Deletes one.
+		/// @brief Deletes one. @param handle The transform.
 		void operator()(void* handle) const noexcept;
 	};
 

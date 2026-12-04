@@ -62,17 +62,17 @@ namespace {
 /// @brief Marks the filled pixels of a contiguous fill, making their tiles.
 class Marks {
 public:
-	/// @brief Nothing marked.
+	/// @brief Nothing marked. @param limits Its limits (Limits::floodPixels).
 	explicit Marks(const Limits& limits) : limits_(limits) {}
 
-	/// @brief Whether a pixel is marked.
+	/// @brief Whether a pixel is marked. @param x Its column. @param y Its row.
 	[[nodiscard]] bool marked(int x, int y) const {
 		const auto found = tiles_.find({x / tileSize, y / tileSize});
 		return found != tiles_.end() && found->second->bytes()[static_cast<std::size_t>(y % tileSize) * tileSize +
 		                                                       static_cast<std::size_t>(x % tileSize)] != 0;
 	}
 
-	/// @brief Marks a pixel.
+	/// @brief Marks a pixel. @param x Its column. @param y Its row.
 	/// @throws DocumentError beyond floodPixels.
 	void mark(int x, int y) {
 		if(++count_ > limits_.floodPixels)

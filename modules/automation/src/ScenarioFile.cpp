@@ -403,7 +403,7 @@ void checkKind(const json& step, std::string_view kind, const std::string& place
 }
 
 /// @brief Checks one step, and tells whether it draws.
-/// @param step The step.
+/// @param written The step, as written (with its "error", if any).
 /// @param place Its place.
 /// @return Whether it needs a picture (capture, expect image).
 /// @throws DocumentError If it is malformed.

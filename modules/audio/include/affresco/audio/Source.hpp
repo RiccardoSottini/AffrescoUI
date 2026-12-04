@@ -141,7 +141,7 @@ public:
 /// ring runs dry before finish(), the voice plays silence and reports an underrun.
 class PcmStream final : public Source {
 public:
-	/// The most frames a ring may hold.
+	/// @brief The most frames a ring may hold.
 	static constexpr std::size_t maxCapacity = std::size_t{1} << 23;
 
 	/// @brief Makes a stream.
@@ -198,7 +198,7 @@ private:
 /// buffer; a thread of the voice that plays it decodes them (WAV, FLAC or MP3). It isn't seekable and has no duration.
 class EncodedStream final : public Source {
 public:
-	/// The most bytes it may buffer.
+	/// @brief The most bytes it may buffer.
 	static constexpr std::size_t maxCapacity = std::size_t{256} << 20;
 
 	/// @brief Makes a stream.

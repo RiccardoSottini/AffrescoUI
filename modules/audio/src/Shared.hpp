@@ -24,11 +24,12 @@
 
 namespace affresco::audio::detail {
 
-/// Frames each voice renders at a time (its scratch buffer); a longer block is mixed in parts.
+/// @brief Frames each voice renders at a time (its scratch buffer); a longer block is mixed in parts.
 inline constexpr std::size_t blockFrames = 512;
-/// Frames read from a reader at a time.
+/// @brief Frames read from a reader at a time.
 inline constexpr std::size_t inputFrames = 256;
-/// The most events posted and not yet run: past it, Position events are dropped (the others are a few per voice).
+/// @brief The most events posted and not yet run: past it, Position events are dropped (the others are a few per
+/// voice).
 inline constexpr std::size_t maxQueuedEvents = 1024;
 
 /// @brief The gains of the first two channels for a balance: the side away from it is turned down, the centre leaves
@@ -54,8 +55,8 @@ struct PanGains {
 	return value >= low ? (value <= high ? value : high) : low;
 }
 
-/// The largest magnitude a source's sample keeps: a decoder may give anything a file holds (IEEE float WAV can hold
-/// infinities and NaN), and the mix must stay finite.
+/// @brief The largest magnitude a source's sample keeps: a decoder may give anything a file holds (IEEE float WAV can
+/// hold infinities and NaN), and the mix must stay finite.
 inline constexpr float maxSample = 16;
 
 /// @brief A source's sample made safe to mix: NaN is silence, and anything past maxSample is clamped to it.

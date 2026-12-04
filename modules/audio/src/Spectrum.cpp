@@ -12,11 +12,11 @@ namespace affresco::audio {
 
 namespace {
 
-/// The lowest frequency of the first band, in Hz.
+/// @brief The lowest frequency of the first band, in Hz.
 constexpr double lowestHz = 40;
-/// The highest frequency of the last band, in Hz (lower when half the sample rate is).
+/// @brief The highest frequency of the last band, in Hz (lower when half the sample rate is).
 constexpr double highestHz = 16000;
-/// How quiet a band is at 0, in dB.
+/// @brief How quiet a band is at 0, in dB.
 constexpr double floorDecibels = -60;
 
 /// @brief Transforms values in place, from samples to frequencies (radix 2, iterative).

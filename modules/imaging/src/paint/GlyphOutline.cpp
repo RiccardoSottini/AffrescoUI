@@ -38,6 +38,7 @@ struct Drawing {
 };
 
 /// @brief HarfBuzz's move-to: starts a contour.
+/// @param data The Drawing. @param x The point's x, in font units. @param y Its y.
 void moveTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, float x, float y, void* /*user*/) {
 	auto& drawing = *static_cast<Drawing*>(data);
 	const VectorPoint to = drawing.at(x, y);
@@ -45,6 +46,7 @@ void moveTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, 
 }
 
 /// @brief HarfBuzz's line-to: a straight segment.
+/// @param data The Drawing. @param x The end's x, in font units. @param y Its y.
 void lineTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, float x, float y, void* /*user*/) {
 	auto& drawing = *static_cast<Drawing*>(data);
 	const VectorPoint from = drawing.current(), to = drawing.at(x, y);
@@ -52,6 +54,8 @@ void lineTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, 
 }
 
 /// @brief HarfBuzz's quadratic-to: raised to a cubic segment.
+/// @param data The Drawing. @param controlX The control point's x, in font units. @param controlY Its y.
+/// @param x The end's x. @param y Its y.
 void quadraticTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, float controlX, float controlY,
                  float x, float y, void* /*user*/) {
 	auto& drawing = *static_cast<Drawing*>(data);
@@ -63,6 +67,8 @@ void quadraticTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*stat
 }
 
 /// @brief HarfBuzz's cubic-to: a cubic segment.
+/// @param data The Drawing. @param firstX The first control point's x, in font units. @param firstY Its y.
+/// @param secondX The second control point's x. @param secondY Its y. @param x The end's x. @param y Its y.
 void cubicTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, float firstX, float firstY,
              float secondX, float secondY, float x, float y, void* /*user*/) {
 	auto& drawing = *static_cast<Drawing*>(data);
@@ -70,6 +76,7 @@ void cubicTo(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/,
 }
 
 /// @brief HarfBuzz's close-path: the last anchor, back on the first, becomes the first's arriving handle.
+/// @param data The Drawing.
 void closePath(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*/, void* /*user*/) {
 	auto& contours = static_cast<Drawing*>(data)->contours;
 	if(contours.empty() || contours.back().size() < 2) return;
@@ -83,7 +90,7 @@ void closePath(hb_draw_funcs_t* /*funcs*/, void* data, hb_draw_state_t* /*state*
 
 /// @brief Destroys a HarfBuzz object.
 template <auto destroy> struct Release {
-	/// @brief Destroys it.
+	/// @brief Destroys one. @param object The object.
 	template <typename T> void operator()(T* object) const noexcept { destroy(object); }
 };
 

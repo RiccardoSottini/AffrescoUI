@@ -14,7 +14,7 @@ namespace affresco::data {
 
 namespace {
 
-/// Records read and changed at a time.
+/// @brief Records read and changed at a time.
 constexpr std::size_t batchSize = 1000;
 
 /// @brief The steps of a chain of migrations, in order.

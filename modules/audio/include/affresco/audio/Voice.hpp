@@ -56,11 +56,11 @@ struct VoiceOptions {
 	float rate = 1;     ///< The playback rate, from 0.25 to 4: speed and pitch together (2 is an octave up).
 	bool loop = false;  ///< Start again at the end (for a seekable source).
 	EventHandler onEvent; ///< Its events, or empty for none.
-	/// How often a Position event may come while it plays: at least 20 ms; 0 for none.
+	/// @brief How often a Position event may come while it plays: at least 20 ms; 0 for none.
 	std::chrono::milliseconds positionInterval{250};
 };
 
-/// The most bands an equaliser has (Voice::setEqualizer()).
+/// @brief The most bands an equaliser has (Voice::setEqualizer()).
 inline constexpr std::size_t maxEqualizerBands = 16;
 
 /// @brief One band of an equaliser: a peaking filter that turns the frequencies round one up or down.

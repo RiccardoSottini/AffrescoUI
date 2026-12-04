@@ -16,6 +16,7 @@ namespace affresco::audio {
 
 namespace {
 
+/// @brief A full turn, in radians, for the oscillators' phase.
 constexpr double twoPi = 2 * std::numbers::pi;
 
 /// @brief How long a drum sounds, in seconds.

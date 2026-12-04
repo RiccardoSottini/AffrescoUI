@@ -29,15 +29,15 @@ enum class Output : std::uint8_t {
 /// @brief How an engine is made.
 struct EngineOptions {
 	Output output = Output::System; ///< Where the mix goes.
-	/// Frames per second of the mix: 0 for the device's own (48,000 for Null and Manual).
+	/// @brief Frames per second of the mix: 0 for the device's own (48,000 for Null and Manual).
 	std::uint32_t sampleRate = 0;
 	std::uint32_t channels = 2;            ///< Samples per frame of the mix, from 1 to 8.
 	std::uint32_t periodMilliseconds = 10; ///< How much each device callback mixes (latency), from 1 to 100.
-	/// Where voices' events are posted (it must outlive the engine), or nullptr: then no event is delivered until
-	/// setExecutor().
+	/// @brief Where voices' events are posted (it must outlive the engine), or nullptr: then no event is delivered
+	/// until setExecutor().
 	Executor* executor = nullptr;
 	Limits limits{}; ///< What the engine accepts.
-	/// How often a thread gathers the voices' events while any voice exists (System and Null): from 5 to 100 ms.
+	/// @brief How often a thread gathers the voices' events while any voice exists (System and Null): from 5 to 100 ms.
 	std::chrono::milliseconds eventInterval{25};
 };
 

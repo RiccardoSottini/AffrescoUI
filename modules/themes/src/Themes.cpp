@@ -48,17 +48,17 @@ public:
 		}
 	}
 
-	/// @copydoc ComponentLibrary::component
+	/// @copydoc affresco::ComponentLibrary::component
 	[[nodiscard]] const json* component(std::string_view name) const override {
 		const auto found = byName_.find(name);
 		return found == byName_.end() ? nullptr : found->second;
 	}
 
-	/// @copydoc ComponentLibrary::components
+	/// @copydoc affresco::ComponentLibrary::components
 	[[nodiscard]] const json& components() const override { return components_; }
-	/// @copydoc ComponentLibrary::tokens
+	/// @copydoc affresco::ComponentLibrary::tokens
 	[[nodiscard]] const json& tokens() const override { return tokens_; }
-	/// @copydoc ComponentLibrary::tokenDefaults
+	/// @copydoc affresco::ComponentLibrary::tokenDefaults
 	[[nodiscard]] const json& tokenDefaults(bool themed) const override { return themed ? themed_ : plain_; }
 
 private:
@@ -66,7 +66,7 @@ private:
 	json tokens_ = json::object();     ///< Name → {dark, light, about} or {value, about}.
 	json plain_ = json::object();      ///< tokenDefaults(false).
 	json themed_ = json::object();     ///< tokenDefaults(true).
-	/// Each component by name, found in log time (a use looks its component up each time it is built).
+	/// @brief Each component by name, found in log time (a use looks its component up each time it is built).
 	std::map<std::string, const json*, std::less<>> byName_;
 };
 

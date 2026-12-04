@@ -171,10 +171,10 @@ public:
 	}
 
 private:
-	/// @brief A character outside quotes: a quote opening a cell, the separator, the end of a row (\n, \r\n or \r),
-	/// or a character of the cell.
+	/// @brief A character outside quotes: a quote opening a cell, the separator, the end of a row (`\n`, `\r\n` or
+	/// `\r`), or a character of the cell.
 	/// @param text The text.
-	/// @param i The character's position, moved past the \n of a \r\n.
+	/// @param i The character's position, moved past the `\n` of a `\r\n`.
 	void plainCharacter(std::string_view text, std::size_t& i) {
 		const char c = text[i];
 		if(c == '"' && cell_.empty()) quoted_ = true;

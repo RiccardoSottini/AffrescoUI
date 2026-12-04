@@ -10,9 +10,9 @@
 
 namespace affresco::audio {
 
-/// The samples a spectrum reads: the last ones played, about 23 ms at 44.1 kHz.
+/// @brief The samples a spectrum reads: the last ones played, about 23 ms at 44.1 kHz.
 inline constexpr std::size_t spectrumSamples = 1024;
-/// The most bands a spectrum has.
+/// @brief The most bands a spectrum has.
 inline constexpr std::size_t maxSpectrumBands = 64;
 
 /// @brief How loud each band of frequencies is in a signal: bands spaced evenly in pitch from 40 Hz to the lower of

@@ -21,21 +21,21 @@ namespace {
 
 /// @brief Frees HarfBuzz objects, for std::unique_ptr.
 struct HarfBuzzDeleter {
-	/// @brief Frees a blob.
+	/// @brief Frees a blob. @param blob It.
 	void operator()(hb_blob_t* blob) const noexcept { hb_blob_destroy(blob); }
-	/// @brief Frees a face.
+	/// @brief Frees a face. @param face It.
 	void operator()(hb_face_t* face) const noexcept { hb_face_destroy(face); }
-	/// @brief Frees a font.
+	/// @brief Frees a font. @param font It.
 	void operator()(hb_font_t* font) const noexcept { hb_font_destroy(font); }
-	/// @brief Frees a set.
+	/// @brief Frees a set. @param set It.
 	void operator()(hb_set_t* set) const noexcept { hb_set_destroy(set); }
-	/// @brief Frees a map.
+	/// @brief Frees a map. @param map It.
 	void operator()(hb_map_t* map) const noexcept { hb_map_destroy(map); }
-	/// @brief Frees a subset input.
+	/// @brief Frees a subset input. @param input It.
 	void operator()(hb_subset_input_t* input) const noexcept { hb_subset_input_destroy(input); }
 };
 
-/// A HarfBuzz object, freed when it goes.
+/// @brief A HarfBuzz object, freed when it goes.
 template <typename T> using HarfBuzzPointer = std::unique_ptr<T, HarfBuzzDeleter>;
 
 /// @brief A table's bytes.

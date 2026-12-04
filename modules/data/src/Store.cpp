@@ -15,7 +15,7 @@ namespace affresco::data {
 
 namespace {
 
-/// The tables. Every text that reaches SQLite is a constant like this one; values are always bound.
+/// @brief The tables. Every text that reaches SQLite is a constant like this one; values are always bound.
 constexpr const char* schema = R"sql(
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS collections(name TEXT PRIMARY KEY, version INTEGER NOT NULL, nextId INTEGER NOT NULL,

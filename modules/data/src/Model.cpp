@@ -13,16 +13,16 @@ namespace affresco::data {
 
 namespace {
 
-/// The keys a field's definition may have.
+/// @brief The keys a field's definition may have.
 constexpr auto fieldKeys = std::to_array<std::string_view>(
     {"type", "required", "unique", "default", "minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems",
 	 "values", "to", "onDelete", "of", "fields", "title", "description", "note"});
 
-/// The keys a model may have.
+/// @brief The keys a model may have.
 constexpr auto modelKeys = std::to_array<std::string_view>(
     {"version", "fields", "seed", "migrations", "importFrom", "title", "description", "note"});
 
-/// The field types, by name.
+/// @brief The field types, by name.
 constexpr std::array<std::pair<std::string_view, FieldType>, 11> typeNames = {{{"string", FieldType::String},
                                                                                {"number", FieldType::Number},
                                                                                {"integer", FieldType::Integer},

@@ -169,7 +169,10 @@ AFR_API uint32_t afr_version(void);
 /** @brief Why the last call on this thread failed, or "" after a success. Valid until the next call on the thread. */
 AFR_API const char* afr_last_error(void);
 
-/** @brief Frees what the library returned through a `char**` or `uint8_t**`. NULL is ignored. */
+/**
+ * @brief Frees what the library returned through a `char**` or `uint8_t**`. NULL is ignored.
+ * @param memory What it returned.
+ */
 AFR_API void afr_free(void* memory);
 
 /** @brief Sets the defaults, and size. @param options The options. */
@@ -198,6 +201,7 @@ AFR_API afr_status afr_screen_create_from_string(const char* json, size_t length
  * @brief Closes a screen and frees it (embedded: with the host's context current). NULL is ignored. A callback or a
  * posted task may call it: the screen is then freed when the outermost call into it returns, and is not to be used
  * after that call.
+ * @param screen The screen, or NULL.
  */
 AFR_API void afr_screen_destroy(afr_screen* screen);
 

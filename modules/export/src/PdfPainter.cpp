@@ -18,9 +18,9 @@ namespace affresco::detail {
 
 namespace {
 
-/// The slant of synthetic italic, as the rasteriser applies it: tan(11 degrees).
+/// @brief The slant of synthetic italic, as the rasteriser applies it: tan(11 degrees).
 constexpr float italicSlant = 0.19438f;
-/// How many layers draw a blurred shadow.
+/// @brief How many layers draw a blurred shadow.
 constexpr int shadowLayers = 6;
 
 /// @brief A rectangle grown on every side.

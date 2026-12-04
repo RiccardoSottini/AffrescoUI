@@ -16,7 +16,7 @@ namespace affresco::audio {
 
 namespace {
 
-/// Frames a PCM stream's reader takes from its ring at a time, before converting them.
+/// @brief Frames a PCM stream's reader takes from its ring at a time, before converting them.
 constexpr std::size_t stageFrames = 256;
 
 /// @brief A file, opened by each voice that plays it.

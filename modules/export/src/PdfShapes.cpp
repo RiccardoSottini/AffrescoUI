@@ -15,7 +15,7 @@ namespace affresco::detail {
 
 namespace {
 
-/// How far a cubic Bézier's control points are from a quarter circle's ends, per radius.
+/// @brief How far a cubic Bézier's control points are from a quarter circle's ends, per radius.
 constexpr float kappa = 0.5522847f;
 
 /// @brief Appends a point and an operator.

@@ -37,19 +37,23 @@ public:
 	/// @throws std::runtime_error Past it.
 	void checkLimit() const;
 
-	/// @brief A filled rectangle.
+	/// @brief Fills a rectangle. @param rect In window units. @param color The colour.
 	void fillRect(const Rect& rect, Color color) override;
-	/// @brief Text, as glyphs of the embedded fonts (colour glyphs as images).
+	/// @brief Draws text as glyphs of the embedded fonts (colour glyphs as images).
+	/// @param font The font. @param text The text. @param origin Left end of the baseline. @param color The colour.
 	void drawText(const Font& font, std::u32string_view text, Vec2 origin, Color color) override;
-	/// @brief An image, stretched to the rectangle.
+	/// @brief Draws an image, stretched to the rectangle. @param bitmap The image. @param rect Where it goes.
 	void drawImage(const Bitmap& bitmap, const Rect& rect) override;
-	/// @brief A filled rounded rectangle.
+	/// @brief Fills a rounded rectangle. @param rect The rectangle. @param radii Its corners. @param color The colour.
 	void fillRoundedRect(const Rect& rect, const CornerRadii& radii, Color color) override;
-	/// @brief A rounded outline, inside the rectangle: the outer shape less the inner one.
+	/// @brief Draws a rounded outline, inside the rectangle: the outer shape less the inner one.
+	/// @param rect The rectangle. @param radii Its outer corners. @param width Its thickness. @param color The colour.
 	void strokeRoundedRect(const Rect& rect, const CornerRadii& radii, float width, Color color) override;
-	/// @brief A shadow: layers of the shape, from smaller to larger, whose alphas add up to its colour.
+	/// @brief Draws a shadow: layers of the shape, from smaller to larger, whose alphas add up to its colour.
+	/// @param rect The shape casting it. @param radii Its corners. @param shadow The shadow.
 	void drawShadow(const Rect& rect, const CornerRadii& radii, const Shadow& shadow) override;
-	/// @brief A mesh, as the outline where its coverage is one half.
+	/// @brief Fills a mesh, as the outline where its coverage is one half.
+	/// @param quads The quads, 4 vertices each. @param offset Added to every position. @param color The colour.
 	void fillMesh(std::span<const MeshVertex> quads, Vec2 offset, Color color) override;
 
 private:

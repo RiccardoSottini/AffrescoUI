@@ -132,7 +132,8 @@ float AnimationClip::duration() const noexcept {
 
 namespace {
 
-/// Past this many tracks, a clip finds its nodes in an index (sorting it costs more than a few searches along them).
+/// @brief Past this many tracks, a clip finds its nodes in an index (sorting it costs more than a few searches along
+/// them).
 constexpr std::size_t indexedTracks = 8;
 
 /// @brief A node of a scene, as the scene's own (changeable) node.
