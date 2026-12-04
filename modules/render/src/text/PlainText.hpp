@@ -86,6 +86,7 @@ public:
 private:
 	static constexpr char32_t firstCharacter = 0x21; ///< '!': spaces are never inside a word.
 	static constexpr char32_t lastCharacter = 0xFF;  ///< The end of Latin-1.
+	/// @brief How many characters the table has a column for.
 	static constexpr std::size_t characterCount = lastCharacter - firstCharacter + 1;
 	static constexpr std::size_t columnCount = characterCount + 1; ///< A space or the end, then each character.
 	static constexpr float unknown = std::numeric_limits<float>::infinity(); ///< An entry not filled yet.
@@ -143,7 +144,8 @@ private:
 	std::array<std::int32_t, characterCount> advances_{}; ///< Their glyphs' advances, in font units.
 	std::array<std::vector<float>, 2> tables_;            ///< None, then Latin: see the class.
 	float scale_ = 0.0f;                                  ///< Pixels per font unit, as the face's.
-	/// Whether HarfBuzz does the same to words of no script shaped as Latin: then every word uses the Latin tables.
+	/// @brief Whether HarfBuzz does the same to words of no script shaped as Latin: then every word uses the Latin
+	/// tables.
 	bool scriptsAlike_ = false;
 	bool enabled_ = false; ///< See setEnabled().
 };

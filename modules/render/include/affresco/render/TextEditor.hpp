@@ -421,10 +421,10 @@ public:
 	Signal<Position> onCaretMoved;            ///< The caret or the selection changed, by the user or by an edit.
 	Signal<Vec2> onScrolled;                  ///< The scroll offset changed (by the wheel, the caret or setScroll()).
 	Signal<View> onViewChanged;               ///< What view() returns changed: a scroll, an edit or a new size.
-	/// A left press on the gutter (line numbers, gutter decorations) that didn't unfold a line: the line, the keys
-	/// held. Only fired, and the press only kept from moving the caret, while something listens.
+	/// @brief A left press on the gutter (line numbers, gutter decorations) that didn't unfold a line: the line, the
+	/// keys held. Only fired, and the press only kept from moving the caret, while something listens.
 	Signal<std::size_t, Mods> onGutterClicked;
-	/// The pointer, not dragging, moved onto a word or off one: where the word starts and its text (UTF-8), or
+	/// @brief The pointer, not dragging, moved onto a word or off one: where the word starts and its text (UTF-8), or
 	/// line SIZE_MAX and "" off any word. Only worked out while something listens.
 	Signal<Position, const std::string&> onWordHovered;
 
@@ -516,8 +516,8 @@ protected:
 
 	/* Editing API for subclasses: call beginEdit(), change the text, set the selection, then endEdit() */
 
-	/// @brief Says that the next endEdit() ends what the person's own keystroke asked for, when it is one: it goes in one
-	/// place, as what the key says. A paste, an undo, or anything a script does never does this.
+	/// @brief Says that the next endEdit() ends what the person's own keystroke asked for, when it is one: it goes in
+	/// one place, as what the key says. A paste, an undo, or anything a script does never does this.
 	void markTyped() noexcept;
 	/// @brief Starts an undo step, keeping the caret and selection to restore.
 	/// @param kind The edit; consecutive typing (or deleting) is one undo step.

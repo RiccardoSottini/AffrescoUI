@@ -53,6 +53,7 @@ public:
 	}
 
 	/// @brief Draws a circle (a polygon fine enough for its size), fringed all round.
+	/// @param center Its centre. @param radius Its radius.
 	void circle(Vec2 center, float radius) {
 		const float step = radius > 0.25f ? 2.0f * std::acos(1.0f - 0.25f / radius) : std::numbers::pi_v<float>;
 		const auto count =
@@ -111,6 +112,8 @@ private:
 	}
 
 	/// @brief Where a fringe's outer corner is: its edge's normal, averaged with the neighbour's if that has a fringe.
+	/// @param normal The edge's outward normal. @param neighbour The neighbouring edge's (or @p normal again).
+	/// @return The offset from the corner.
 	[[nodiscard]] Vec2 offset(Vec2 normal, Vec2 neighbour) const noexcept {
 		const Vec2 average = times(plus(normal, neighbour), 0.5f);
 		return times(average, feather_ / std::max(vector::dot(average, average), 0.25f));
@@ -125,6 +128,8 @@ private:
 class Stroker {
 public:
 	/// @brief Prepares to stroke.
+	/// @param style The stroke; it must outlive this object. @param mesh Where the quads go.
+	/// @param feather How wide the edges' fringes are.
 	Stroker(const StrokeStyle& style, std::vector<MeshVertex>& mesh, float feather)
 	    : style_(style), half_(style.width / 2.0f), writer_(mesh, feather) {}
 
@@ -152,6 +157,8 @@ public:
 
 private:
 	/// @brief Draws a segment's rectangle; its ends get a fringe where they end the stroke with a butt cap.
+	/// @param from Its start. @param to Its end.
+	/// @param startsStroke Whether it starts an open run. @param endsStroke Whether it ends one.
 	void segment(Vec2 from, Vec2 to, bool startsStroke, bool endsStroke) {
 		const Vec2 side = times(vector::leftOf(vector::normalized(minus(to, from))), half_);
 		const std::array corners{plus(from, side), plus(to, side), minus(to, side), minus(from, side)};
@@ -161,6 +168,7 @@ private:
 	}
 
 	/// @brief Draws the join at @p corner between the segments from @p before and to @p after.
+	/// @param before The first segment's start. @param corner Where they meet. @param after The second's end.
 	void join(Vec2 before, Vec2 corner, Vec2 after) {
 		const Vec2 in = vector::normalized(minus(corner, before)), out = vector::normalized(minus(after, corner));
 		const float turn = vector::cross(in, out);
@@ -196,6 +204,7 @@ private:
 	}
 
 	/// @brief Draws a run of no length: a dot for round and square caps, nothing for butt ones (like SVG).
+	/// @param point Where it is.
 	void dot(Vec2 point) {
 		if(style_.cap == LineCap::round) writer_.circle(point, half_);
 		else if(style_.cap == LineCap::square) {
@@ -271,7 +280,7 @@ void strokeDashes(Stroker& stroker, const VectorPath::Contour& contour, std::spa
 	if(phase % 2 == 0 && current.size() > 1) draw();
 }
 
-/// @brief The length of a contour, closed or not.
+/// @brief The length of a contour, closed or not. @param contour The contour.
 [[nodiscard]] float lengthOf(const VectorPath::Contour& contour) {
 	float total = 0.0f;
 	const std::size_t count = contour.points.size();

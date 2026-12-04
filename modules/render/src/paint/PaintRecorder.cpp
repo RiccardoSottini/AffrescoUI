@@ -47,7 +47,7 @@ struct MeshPolygon {
 	std::array<MeshVertex, 12> corners{}; ///< Its corners, in order around it.
 	std::size_t count = 0;                ///< How many there are.
 
-	/// @brief Adds a corner, unless it is full.
+	/// @brief Adds a corner, unless it is full. @param corner The corner.
 	void add(const MeshVertex& corner) noexcept {
 		if(count < corners.size()) corners[count++] = corner;
 	}

@@ -117,16 +117,17 @@ public:
 
 private:
 	/// @brief The position along a linear gradient times its reach, minus half of it: 0 in the middle.
+	/// @param point A point, in box units.
 	[[nodiscard]] float along(Vec2 point) const noexcept { return dot(direction_, point); }
 
-	/// @brief The band a point falls in.
+	/// @brief The band a point falls in. @param point The point, in box units.
 	[[nodiscard]] std::size_t bandAt(Vec2 point) const noexcept {
 		if(gradient_.kind == Gradient::Kind::Radial)
 			return static_cast<std::size_t>(cellOf(length(point) / farCorner * radialRings, radialRings));
 		return static_cast<std::size_t>(cellOf((0.5f + along(point) / reach_) * linearStrips, linearStrips - 1));
 	}
 
-	/// @brief Cuts a triangle into the strips of a linear gradient it crosses.
+	/// @brief Cuts a triangle into the strips of a linear gradient it crosses. @param triangle It, in box units.
 	void addLinear(const Polygon& triangle) {
 		float low = along(triangle.corners[0].position), high = low;
 		for(std::size_t index = 1; index < 3; ++index) {
@@ -150,6 +151,7 @@ private:
 	}
 
 	/// @brief Cuts a triangle into the ring sectors of a radial gradient it crosses.
+	/// @param triangle It, in box units.
 	void addRadial(const Polygon& triangle) {
 		const std::array<Vec2, 3> p{triangle.corners[0].position, triangle.corners[1].position,
 		                            triangle.corners[2].position};
@@ -241,14 +243,14 @@ private:
 		return {firstWedge, lastWedge};
 	}
 
-	/// @brief Maps a vertex into box units.
+	/// @brief A vertex in box units. @param vertex It, in the fill's units.
 	[[nodiscard]] MeshVertex toBox(const MeshVertex& vertex) const noexcept {
 		return {{(vertex.position.x - box_.left) / box_.width() - 0.5f,
 		         (vertex.position.y - box_.top) / box_.height() - 0.5f},
 		        vertex.coverage};
 	}
 
-	/// @brief Maps a vertex back into the fill's units.
+	/// @brief A vertex back in the fill's units. @param vertex It, in box units.
 	[[nodiscard]] MeshVertex fromBox(const MeshVertex& vertex) const noexcept {
 		return {{box_.left + (vertex.position.x + 0.5f) * box_.width(),
 		         box_.top + (vertex.position.y + 0.5f) * box_.height()},
@@ -257,6 +259,8 @@ private:
 
 	/// @brief Adds a convex polygon to a band, as a fan of quads (the last one's two last corners the same when the
 	/// fan has an odd number of triangles); one with no area (a sliver at a cut) adds nothing.
+	/// @param piece The polygon, in box units.
+	/// @param band Its band.
 	void emit(const Polygon& piece, std::size_t band) {
 		if(piece.count < 3) return;
 		float twiceArea = 0.0f; // from the first corner, so that the products stay small

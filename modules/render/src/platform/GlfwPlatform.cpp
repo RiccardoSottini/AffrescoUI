@@ -39,7 +39,6 @@ constexpr const char* contextName = "OpenGL ES 3.0 context"; ///< What windows a
 constexpr const char* contextName = "OpenGL 4.1 core context"; ///< What windows ask for, for errors.
 #endif
 
-/// @brief A GLFW window and its OpenGL context.
 /// @brief What the platform's windows tell its event loop, and what it tells them. Main thread only.
 struct LoopState {
 	bool waiting = false;            ///< Inside waitEvents(): only then must a window's wake() post an event.
@@ -77,6 +76,7 @@ constexpr double gamepadRepeatDelay = 0.4;        ///< Seconds a direction is he
 constexpr double gamepadRepeatEvery = 0.1;        ///< Seconds between its repeats.
 constexpr float gamepadStickPress = 0.6F;         ///< How far the stick leans before it presses a direction.
 
+/// @brief A GLFW window and its OpenGL context.
 class GlfwWindow final : public NativeWindow {
 public:
 	/// @brief Opens the window, makes its context current and turns vsync on. On Win32 and X11 it opens unitScale_

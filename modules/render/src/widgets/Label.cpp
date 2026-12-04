@@ -1,3 +1,6 @@
+/// @file
+/// @brief Label (Label.hpp): its text, runs and icon, wrapped and justified lines, selection, and drawing.
+
 #include "affresco/render/Label.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"

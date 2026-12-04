@@ -35,7 +35,7 @@ std::string unescape(std::string_view text) {
 	return result;
 }
 
-/// @brief Tells whether a character may be in a name.
+/// @brief Tells whether a character may be in a name. @param character The character.
 [[nodiscard]] bool isNameCharacter(char character) noexcept {
 	return std::isalnum(static_cast<unsigned char>(character)) != 0 || character == '-' || character == '_' ||
 	       character == ':' || character == '.';

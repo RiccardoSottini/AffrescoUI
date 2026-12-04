@@ -56,47 +56,57 @@ private:
 
 /// @brief Buffer object lifetime.
 struct BufferTraits {
+	/// @brief Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenBuffers(1, &id);
 		return id;
 	}
+	/// @brief Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteBuffers(1, &id); }
 };
 
 /// @brief Vertex array object lifetime.
 struct VertexArrayTraits {
+	/// @brief Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenVertexArrays(1, &id);
 		return id;
 	}
+	/// @brief Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteVertexArrays(1, &id); }
 };
 
 /// @brief Shader program lifetime.
 struct ProgramTraits {
+	/// @brief Creates one. @return Its name.
 	static GLuint create() { return glCreateProgram(); }
+	/// @brief Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteProgram(id); }
 };
 
 /// @brief Texture lifetime.
 struct TextureTraits {
+	/// @brief Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenTextures(1, &id);
 		return id;
 	}
+	/// @brief Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteTextures(1, &id); }
 };
 
 /// @brief Framebuffer object lifetime.
 struct FramebufferTraits {
+	/// @brief Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenFramebuffers(1, &id);
 		return id;
 	}
+	/// @brief Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteFramebuffers(1, &id); }
 };
 

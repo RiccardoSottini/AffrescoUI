@@ -20,7 +20,7 @@ constexpr float closeSize = 16.0f;    ///< The close button's square side.
 constexpr float closeGap = 6.0f;      ///< Pixels between the label and the close button.
 constexpr float dragThreshold = 4.0f; ///< Pixels the pointer moves before a press becomes a drag.
 constexpr float underline = 2.0f;     ///< The active tab's line, in pixels.
-constexpr char32_t closeMark = U'×';
+constexpr char32_t closeMark = U'×'; ///< What the close button shows.
 
 /// @brief Whether a tab has room for a close button or a marker.
 /// @param tab The tab.

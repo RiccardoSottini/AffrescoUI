@@ -61,7 +61,8 @@ private:
 		std::size_t subtable = 0;             ///< The subtable, which coverage offsets are relative to.
 		Encoding encoding = Encoding::glyphs; ///< How glyphs are named.
 		bool chained = false;                 ///< Backtrack, input and lookahead (else input only).
-		/// For Encoding::classes: the classes candidates have, in the backtrack, input and lookahead definitions.
+		/// @brief For Encoding::classes: the classes candidates have, in the backtrack, input and lookahead
+		/// definitions.
 		std::array<std::vector<std::size_t>, 3> liveClasses{};
 	};
 

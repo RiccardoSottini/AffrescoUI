@@ -96,13 +96,14 @@ public:
 
 	/// @brief Text shaped into glyphs, with what measuring, wrapping and carets need.
 	struct ShapedText {
-		/// The glyphs that draw something, in drawing order: left to right. Spaces aren't in it.
+		/// @brief The glyphs that draw something, in drawing order: left to right. Spaces aren't in it.
 		std::vector<ShapedGlyph> glyphs;
-		/// Per code point, its share of the width: a cluster of several code points (a ligature, a letter and its
-		/// marks) gives all of its width to its first one, so the sum of a line's is its width.
+		/// @brief Per code point, its share of the width: a cluster of several code points (a ligature, a letter and
+		/// its marks) gives all of its width to its first one, so the sum of a line's is its width.
 		std::vector<float> advances;
-		/// Per code point and one more: where a caret before it goes, from the text's start (the last one is after
-		/// the text). A ligature's carets are spread over its width. In a right-to-left run they go from right to left.
+		/// @brief Per code point and one more: where a caret before it goes, from the text's start (the last one is
+		/// after the text). A ligature's carets are spread over its width. In a right-to-left run they go from right to
+		/// left.
 		std::vector<float> carets;
 		float width = 0.0f; ///< How far the pen moves over the whole text.
 	};

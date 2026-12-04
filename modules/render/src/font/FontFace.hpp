@@ -23,13 +23,13 @@ namespace affresco::detail {
 
 /// @brief Frees FreeType and HarfBuzz objects, for std::unique_ptr.
 struct TextLibraryDeleter {
-	/// @brief Frees a FreeType library.
+	/// @brief Frees a FreeType library. @param library It.
 	void operator()(FT_Library library) const noexcept { FT_Done_FreeType(library); }
-	/// @brief Frees a FreeType face.
+	/// @brief Frees a FreeType face. @param face It.
 	void operator()(FT_Face face) const noexcept { FT_Done_Face(face); }
-	/// @brief Frees a HarfBuzz font.
+	/// @brief Frees a HarfBuzz font. @param font It.
 	void operator()(hb_font_t* font) const noexcept { hb_font_destroy(font); }
-	/// @brief Frees a HarfBuzz buffer.
+	/// @brief Frees a HarfBuzz buffer. @param buffer It.
 	void operator()(hb_buffer_t* buffer) const noexcept { hb_buffer_destroy(buffer); }
 };
 
@@ -98,7 +98,7 @@ public:
 		SizeOf of;    ///< What it measures.
 	};
 
-	/// The largest size, in pixels. A document can ask for any size, but no glyph larger than an atlas page
+	/// @brief The largest size, in pixels. A document can ask for any size, but no glyph larger than an atlas page
 	/// (GlyphAtlas::largestPage) can be drawn, and much larger sizes don't fit the integers FreeType and the atlas use.
 	static constexpr float largestSize = 4096.0f;
 

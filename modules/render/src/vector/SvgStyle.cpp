@@ -19,7 +19,7 @@ namespace {
 constexpr float magnitudeLimit = 1.0e6f; ///< The largest number read, either sign.
 constexpr std::size_t listLimit = 64;    ///< The most numbers in a list.
 
-/// @brief Removes spaces from both ends.
+/// @brief Removes spaces from both ends. @param text The text. @return It, trimmed.
 [[nodiscard]] std::string_view trim(std::string_view text) noexcept {
 	while(!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) text.remove_prefix(1);
 	while(!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) text.remove_suffix(1);

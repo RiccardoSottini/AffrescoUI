@@ -34,9 +34,9 @@ constexpr std::array<hb_tag_t, 3> scripts{HB_TAG('l', 'a', 't', 'n'), HB_TAG('D'
 
 /// @brief Frees a HarfBuzz blob or set, for std::unique_ptr.
 struct HarfBuzzDeleter {
-	/// @brief Frees a blob.
+	/// @brief Frees a blob. @param blob It.
 	void operator()(hb_blob_t* blob) const noexcept { hb_blob_destroy(blob); }
-	/// @brief Frees a set.
+	/// @brief Frees a set. @param set It.
 	void operator()(hb_set_t* set) const noexcept { hb_set_destroy(set); }
 };
 

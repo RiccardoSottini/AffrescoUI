@@ -40,7 +40,7 @@ public:
 	/// @param radius In window units.
 	void setCellRadius(float radius);
 
-	/// The most cells.
+	/// @brief The most cells.
 	static constexpr std::size_t mostCells = 12;
 
 protected:

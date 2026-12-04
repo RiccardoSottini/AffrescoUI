@@ -48,7 +48,7 @@ struct AccessibleNode {
 	std::optional<AccessibleRange> range; ///< A slider's value and range.
 	std::optional<bool> checked;          ///< A checkbox's or a switch's state.
 	AccessibleState state;                ///< Expanded, selected, disabled, live (Panel::accessibleState()).
-	/// A text field's selection, from and to, in code points of its value; the caret when they are equal.
+	/// @brief A text field's selection, from and to, in code points of its value; the caret when they are equal.
 	std::optional<std::pair<std::size_t, std::size_t>> selection;
 	Rect bounds;                          ///< Where it is, in window units (the visible part).
 	std::uint8_t actions = 0;             ///< The AccessibleAction flags it supports.

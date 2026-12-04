@@ -54,9 +54,9 @@ public:
 
 	Signal<std::size_t> onIndexChanged; ///< The user turned to a page (its index).
 
-	/// The width of an arrow's gutter.
+	/// @brief The width of an arrow's gutter.
 	static constexpr float gutter = 28.0f;
-	/// The height of the dots' strip.
+	/// @brief The height of the dots' strip.
 	static constexpr float strip = 20.0f;
 
 protected:

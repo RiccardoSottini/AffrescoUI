@@ -16,8 +16,8 @@ namespace affresco::vector {
 struct XmlTag {
 	std::string_view name;                                            ///< Its name.
 	std::vector<std::pair<std::string_view, std::string>> attributes; ///< Its attributes, with entities replaced.
-	bool closing = false;                                             ///< A closing tag (</name>).
-	bool selfClosing = false;                                         ///< An empty element (<name/>).
+	bool closing = false;                                             ///< A closing tag (`</name>`).
+	bool selfClosing = false;                                         ///< An empty element (`<name/>`).
 
 	/// @brief An attribute's value.
 	/// @param key Its name.
@@ -43,17 +43,19 @@ public:
 
 private:
 	/// @brief Skips a construct that starts and ends with markers, if it starts here.
+	/// @param start Its opening marker. @param end Its closing marker.
 	/// @return true if skipped.
 	bool skip(std::string_view start, std::string_view end);
 	/// @brief Reads a tag, from its '<'.
 	XmlTag tag();
-	/// @brief Reads one attribute into a tag.
+	/// @brief Reads one attribute into a tag. @param tag The tag.
 	void attribute(XmlTag& tag);
 	/// @brief Reads a name here (letters, digits, '-', '_', ':', '.').
 	std::string_view name();
 	/// @brief Skips whitespace.
 	void skipSpace() noexcept;
-	/// @brief Throws, naming the problem and where it is.
+	/// @brief Throws, naming the problem and where it is. @param problem What is wrong.
+	/// @throws std::runtime_error Always.
 	[[noreturn]] void fail(std::string_view problem) const;
 
 	std::string_view text_; ///< The document.

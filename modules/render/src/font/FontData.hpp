@@ -91,7 +91,7 @@ struct Font::Data {
 		std::u32string text;         ///< The text.
 		std::vector<float> advances; ///< Per code point, as ShapedText::advances.
 		float width = 0.0f;          ///< Their sum.
-	} measured;
+	} measured; ///< See Measured.
 	/// @brief Words of the first face that need no shaping: made the first time text is measured or shaped.
 	std::optional<detail::PlainText> plain;
 	detail::HarfBuzzBuffer buffer;         ///< Reused for every run.

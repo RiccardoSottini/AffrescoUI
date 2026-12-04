@@ -41,13 +41,13 @@ struct Length {
 namespace literals {
 
 // clang-format off
-/// @brief A length in pixels, e.g. `12.5_px`.
+/// @brief A length in pixels, e.g. `12.5_px`. @param value The number.
 constexpr Length operator""_px(long double value) noexcept { return px(static_cast<float>(value)); }
-/// @brief A length in pixels, e.g. `10_px`.
+/// @brief A length in pixels, e.g. `10_px`. @param value The number.
 constexpr Length operator""_px(unsigned long long value) noexcept { return px(static_cast<float>(value)); }
-/// @brief A length in percent of the parent, e.g. `33.3_pct`.
+/// @brief A length in percent of the parent, e.g. `33.3_pct`. @param value The number.
 constexpr Length operator""_pct(long double value) noexcept { return pct(static_cast<float>(value)); }
-/// @brief A length in percent of the parent, e.g. `50_pct`.
+/// @brief A length in percent of the parent, e.g. `50_pct`. @param value The number.
 constexpr Length operator""_pct(unsigned long long value) noexcept { return pct(static_cast<float>(value)); }
 // clang-format on
 

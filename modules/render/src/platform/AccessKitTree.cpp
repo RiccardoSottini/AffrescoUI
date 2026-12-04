@@ -19,6 +19,7 @@ namespace affresco::platform {
 
 namespace {
 
+/// @brief The flattened elements by id, as AccessKitTree::flatten() fills them.
 using Table = std::unordered_map<std::uint64_t, FlatNode>;
 
 /// @brief The AccessKit role of each role name (ARIA's names, and the window's).

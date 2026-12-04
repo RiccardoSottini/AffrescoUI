@@ -525,7 +525,8 @@ public:
 	[[nodiscard]] bool isTransformed() const noexcept {
 		return !transform_.isIdentity() || !parentTransform_.isIdentity();
 	}
-	/// @brief The transform about its origin, then the parent's transform: from this panel's layout space into its parent's.
+	/// @brief The transform about its origin, then the parent's transform: from this panel's layout space into its
+	/// parent's.
 	/// @return The identity when it has neither.
 	[[nodiscard]] Affine2 localTransform() const noexcept;
 	/// @brief From this panel's layout space (where frame() and bounds() are) into the window.
@@ -607,8 +608,8 @@ public:
 	Signal<bool> onHover; ///< Pointer entered (true) or left (false) this panel or one of its descendants.
 
 	/// @brief Asks, once, whether the change a widget is reporting now is what the person typed on the keyboard: a
-	/// character or a key of their own going into it, not a paste, an undo, a script or a key pressed for the screen. Only
-	/// a text widget ever says so, and never for a secret.
+	/// character or a key of their own going into it, not a paste, an undo, a script or a key pressed for the screen.
+	/// Only a text widget ever says so, and never for a secret.
 	/// @return true if it is; it says so to the first who asks.
 	[[nodiscard]] virtual bool takeTyped() noexcept { return false; }
 
@@ -871,8 +872,9 @@ private:
 		std::string id; ///< The other panel.
 		Edge edge;      ///< Its edge.
 		float offset;   ///< Added to that edge's position.
-		/// The panel @ref id found, kept while the window's tree generation is @ref found's (no panel came or went) and
-		/// it still has that id: the tree isn't searched on every pass. Never dereferenced once the generation moved on.
+		/// @brief The panel @ref id found, kept while the window's tree generation is @ref found's (no panel came or
+		/// went) and it still has that id: the tree isn't searched on every pass. Never dereferenced once the
+		/// generation moved on.
 		mutable const Panel* other = nullptr;
 		mutable std::uint64_t found = 0; ///< The tree generation @ref other was found in; 0: not yet.
 

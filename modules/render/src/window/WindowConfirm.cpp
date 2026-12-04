@@ -19,8 +19,9 @@ constexpr float cardHeight = 480.0f;  ///< The tallest it is.
 constexpr float margin = 16.0f;       ///< The least room around it, and inside it.
 constexpr float buttonWidth = 112.0f; ///< A button's width.
 constexpr float buttonHeight = 32.0f; ///< A button's height.
-/// How long the question is shown before a press can say yes: the person's next press may already be on its way when
-/// it comes up (the second click of a double click, Enter typed on after the evaluating key), and a yes is read first.
+/// @brief How long the question is shown before a press can say yes: the person's next press may already be on its way
+/// when it comes up (the second click of a double click, Enter typed on after the evaluating key), and a yes is read
+/// first.
 constexpr double yesDelay = 0.5;
 
 /// @brief Makes one of the question's two buttons.

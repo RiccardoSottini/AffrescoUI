@@ -1,3 +1,6 @@
+/// @file
+/// @brief TextArea (TextArea.hpp): typing, pasting, keys and selection in a single-line input, and drawing it.
+
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"

@@ -29,7 +29,8 @@ struct ListItem {
 	bool expandable = false; ///< Has children, or may get them: a tree shows a chevron.
 	std::string icon = {};   ///< A glyph drawn before the label, by name (Font::codepointNamed()), or empty.
 	std::optional<Color> iconColor = {}; ///< The icon's colour; the text's if not set.
-	/// Parts of the label drawn highlighted, each its first character and how many (codepoints): a search's matches.
+	/// @brief Parts of the label drawn highlighted, each its first character and how many (codepoints): a search's
+	/// matches.
 	std::vector<std::pair<std::uint32_t, std::uint32_t>> marks = {};
 
 	/// @brief Equal when every field is.

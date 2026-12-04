@@ -24,7 +24,7 @@ struct Edge {
 	Vec2 bottom;       ///< Its lower end.
 	int direction = 1; ///< +1 if the contour runs down along it, -1 if up.
 
-	/// @brief Where it is at a height within it.
+	/// @brief Where it is at a height within it. @param y The height.
 	[[nodiscard]] float xAt(float y) const noexcept {
 		return top.x + (bottom.x - top.x) * (y - top.y) / (bottom.y - top.y);
 	}
@@ -37,12 +37,13 @@ struct Span {
 	int direction = 1;    ///< The edge's direction.
 };
 
-/// @brief Tells whether a winding number is inside by a rule.
+/// @brief Tells whether a winding number is inside by a rule. @param winding The winding number. @param rule The rule.
 [[nodiscard]] bool isInside(int winding, FillRule rule) noexcept {
 	return rule == FillRule::nonZero ? winding != 0 : (winding & 1) != 0;
 }
 
 /// @brief Calls @p visit with each edge of each contour (each closed): its two ends.
+/// @tparam Visit Called as `visit(Vec2 from, Vec2 to)`. @param contours The contours. @param visit What to call.
 template <typename Visit> void forEachEdge(std::span<const VectorPath::Contour> contours, const Visit& visit) {
 	for(const VectorPath::Contour& contour : contours)
 		for(std::size_t index = 0; index < contour.points.size(); ++index)
@@ -85,7 +86,7 @@ public:
 	}
 
 private:
-	/// @brief Fills a band, in pieces split where edges cross.
+	/// @brief Fills a band, in pieces split where edges cross. @param top The band's top. @param bottom Its bottom.
 	/// @return False once a limit is reached.
 	bool fillBand(float top, float bottom) {
 		while(top < bottom) {
@@ -107,6 +108,7 @@ private:
 	}
 
 	/// @brief Places the active edges across a piece of band, sorted by where they cross its middle.
+	/// @param top The piece's top. @param bottom Its bottom.
 	void spansAt(float top, float bottom) {
 		spans_.clear();
 		for(const Edge& edge : active_) spans_.push_back({edge.xAt(top), edge.xAt(bottom), edge.direction});
@@ -114,6 +116,7 @@ private:
 	}
 
 	/// @brief The first height within a piece of band where neighbouring spans cross, or @p bottom if none does.
+	/// @param top The piece's top. @param bottom Its bottom.
 	[[nodiscard]] float firstCrossing(float top, float bottom) const noexcept {
 		const float least = (bottom - top) * 1.0e-3f + 1.0e-4f; // closer crossings are drawn as they are
 		float first = bottom;
@@ -129,6 +132,7 @@ private:
 	}
 
 	/// @brief Adds the trapezoids of a piece of band: from where the winding enters the inside to where it leaves.
+	/// @param top The piece's top. @param bottom Its bottom.
 	void emit(float top, float bottom) {
 		int winding = 0;
 		const Span* left = nullptr;
@@ -170,6 +174,7 @@ private:
 
 /// @brief Tells whether a contour's inside is on the left of its edges: whether a point just left of its longest
 /// edge is inside the fill (holes have their inside, the fill, on the other side).
+/// @param contours Every contour of the fill. @param contour The one asked about. @param rule The fill rule.
 [[nodiscard]] bool insideOnLeft(std::span<const VectorPath::Contour> contours, const VectorPath::Contour& contour,
                                 FillRule rule) {
 	std::size_t longest = 0;

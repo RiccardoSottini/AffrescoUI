@@ -105,7 +105,7 @@ private:
 	std::uint64_t frameGeneration_ = 0; ///< This refresh's generation, for the panels' keys.
 	float scale_ = 1.0f;                ///< The raster scale of the last refresh (Font::rasterScaleFor()).
 	std::uint64_t changes_ = 0; ///< Panels recorded again or hidden, counted: tells cached subtrees they changed.
-	/// The overlays and tooltip drawn last time, in order, with the area they took (never dereferenced).
+	/// @brief The overlays and tooltip drawn last time, in order, with the area they took (never dereferenced).
 	std::vector<std::pair<const Panel*, Rect>> above_;
 };
 

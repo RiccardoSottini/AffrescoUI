@@ -30,7 +30,7 @@ namespace {
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): the one-Application rule needs a global
 bool instanceAlive = false; ///< Only one Application may exist.
 
-/// The windows an Application owns.
+/// @brief The windows an Application owns.
 using Windows = std::vector<std::unique_ptr<Window>>;
 
 /// @brief Renders every window that is still open (if something changed in it), and hides those asked to close.

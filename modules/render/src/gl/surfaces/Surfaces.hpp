@@ -22,11 +22,13 @@ namespace affresco::gl {
 
 /// @brief Renderbuffer object lifetime.
 struct RenderbufferTraits {
+	/// @brief Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenRenderbuffers(1, &id);
 		return id;
 	}
+	/// @brief Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteRenderbuffers(1, &id); }
 };
 

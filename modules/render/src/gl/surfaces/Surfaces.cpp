@@ -71,7 +71,7 @@ public:
 	/// @param params Its parameters.
 	Frame(Entry& entry, const json& params) noexcept : SurfaceFrame(params), entry_(entry) {}
 
-	/// @brief See SurfaceFrame::pass().
+	/// @copydoc affresco::SurfaceFrame::pass
 	SurfacePass pass(std::string_view name, const PassSpec& spec) override {
 		if(spec.width <= 0 || spec.height <= 0) throw std::invalid_argument("a surface pass needs a size");
 		if(spec.width > maxPassSide || spec.height > maxPassSide)

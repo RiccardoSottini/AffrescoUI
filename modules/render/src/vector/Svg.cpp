@@ -268,9 +268,9 @@ public:
 	[[nodiscard]] const Canvas& canvas() const noexcept { return canvas_; }
 
 private:
-	/// @brief Handles an opening tag.
+	/// @brief Handles an opening tag. @param tag The tag.
 	void open(const XmlTag& tag);
-	/// @brief Draws a shape with a style.
+	/// @brief Draws a shape with a style. @param path The shape. @param style Its style.
 	void draw(const VectorPath& path, const SvgStyle& style);
 	/// @brief Fills a shape's contours, within what is left of the document's fill work.
 	/// @param contours Its contours, in pixels.
@@ -343,7 +343,7 @@ private:
 	        (size.y - box.height() * scale) / 2.0f - box.top * scale};
 }
 
-/// @brief The canvas for a root element.
+/// @brief The canvas for a root element. @param root The root element.
 [[nodiscard]] Canvas canvasFor(const XmlTag& root) {
 	const Vec2 size = imageSize(root, svgNumbers(root.attribute("viewBox").value_or("")));
 	return {static_cast<int>(size.x), static_cast<int>(size.y), workLimit};

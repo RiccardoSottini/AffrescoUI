@@ -33,10 +33,10 @@ struct Vertex {
 	float x, y;              ///< Position, in window units.
 	std::uint16_t u, v;      ///< Texture coordinates, normalized by the GPU to [0, 1].
 	std::uint8_t r, g, b, a; ///< Colour, normalized by the GPU to [0, 1].
-	/// Shapes: how far inside the shape's nearest vertical and horizontal edges it is (negative outside).
+	/// @brief Shapes: how far inside the shape's nearest vertical and horizontal edges it is (negative outside).
 	float insideX, insideY;
-	/// Shapes: the corner's radius, the outline's width (0 for a filled shape) and the blur, in sixteenths of a window
-	/// unit.
+	/// @brief Shapes: the corner's radius, the outline's width (0 for a filled shape) and the blur, in sixteenths of a
+	/// window unit.
 	std::uint16_t radius, outline, blur;
 	std::uint16_t kind; ///< A QuadKind: plain quads skip the shape's work and ignore the shape's fields.
 };

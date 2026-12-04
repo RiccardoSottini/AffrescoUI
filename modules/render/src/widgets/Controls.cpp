@@ -1,3 +1,6 @@
+/// @file
+/// @brief Toggle and Slider (Controls.hpp): their input and drawing.
+
 #include "affresco/render/Controls.hpp"
 #include "affresco/render/Painter.hpp"
 

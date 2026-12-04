@@ -41,9 +41,9 @@ struct SnapLine {
 struct SnapResult {
 	Rect rect{};                                    ///< The rectangle, moved or resized to what it snapped to.
 	std::array<std::optional<SnapLine>, 2> lines{}; ///< The vertical line, then the horizontal one; none for the grid.
-	/// Distance indicators, for a move: where the rectangle's gap to its neighbour equals another gap in the same row
-	/// (or column), that gap and the one it equals, each a segment across it (a horizontal one, `vertical` false, for
-	/// gaps along x). Two along x, then two along y.
+	/// @brief Distance indicators, for a move: where the rectangle's gap to its neighbour equals another gap in the
+	/// same row (or column), that gap and the one it equals, each a segment across it (a horizontal one, `vertical`
+	/// false, for gaps along x). Two along x, then two along y.
 	std::array<std::optional<SnapLine>, 4> gaps{};
 };
 

@@ -1,3 +1,7 @@
+/// @file
+/// @brief Panel (Panel.hpp): its children, its properties, hit testing, transforms and painting; the layout is in
+/// PanelLayout.cpp.
+
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"

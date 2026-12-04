@@ -13,6 +13,7 @@ namespace affresco::vector {
 namespace {
 
 /// @brief Twice the signed area of the triangle a, b, p: positive when p is left of a→b (in pixel axes, y down).
+/// @param a The edge's start. @param b Its end. @param p The point.
 [[nodiscard]] float edgeAt(Vec2 a, Vec2 b, Vec2 p) noexcept {
 	return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 }
@@ -55,7 +56,7 @@ struct PixelBox {
 	return box;
 }
 
-/// @brief Converts a channel in [0, 1] to a byte.
+/// @brief A channel in [0, 1] as a byte. @param value The channel, clamped to [0, 1].
 [[nodiscard]] std::uint8_t toByte(float value) noexcept {
 	return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
 }

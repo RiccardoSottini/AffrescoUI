@@ -15,22 +15,23 @@
 
 namespace affresco::vector {
 
-/// @brief The sum of two vectors.
+/// @brief The sum of two vectors. @param a One. @param b The other.
 [[nodiscard]] constexpr Vec2 plus(Vec2 a, Vec2 b) noexcept { return {a.x + b.x, a.y + b.y}; }
-/// @brief The difference of two vectors.
+/// @brief The difference of two vectors. @param a The first. @param b The one taken from it.
 [[nodiscard]] constexpr Vec2 minus(Vec2 a, Vec2 b) noexcept { return {a.x - b.x, a.y - b.y}; }
-/// @brief A vector scaled.
+/// @brief A vector scaled. @param a The vector. @param factor The scale.
 [[nodiscard]] constexpr Vec2 times(Vec2 a, float factor) noexcept { return {a.x * factor, a.y * factor}; }
-/// @brief The dot product.
+/// @brief The dot product. @param a One vector. @param b The other.
 [[nodiscard]] constexpr float dot(Vec2 a, Vec2 b) noexcept { return a.x * b.x + a.y * b.y; }
 /// @brief The z of the cross product: positive when @p b turns from @p a toward its left (leftOf).
+/// @param a The first vector. @param b The second.
 [[nodiscard]] constexpr float cross(Vec2 a, Vec2 b) noexcept { return a.x * b.y - a.y * b.x; }
-/// @brief The vector turned a quarter toward its left side.
+/// @brief The vector turned a quarter toward its left side. @param a The vector.
 [[nodiscard]] constexpr Vec2 leftOf(Vec2 a) noexcept { return {-a.y, a.x}; }
-/// @brief The length of a vector.
+/// @brief The length of a vector. @param a The vector.
 [[nodiscard]] inline float length(Vec2 a) noexcept { return std::sqrt(dot(a, a)); }
 
-/// @brief A vector of length 1 in the same direction, or zero for a vector too short to have one.
+/// @brief A vector of length 1 in the same direction, or zero for a vector too short to have one. @param a The vector.
 [[nodiscard]] inline Vec2 normalized(Vec2 a) noexcept {
 	const float size = length(a);
 	return size > 1.0e-12f ? times(a, 1.0f / size) : Vec2{};

@@ -262,7 +262,7 @@ private:
 		float maxWidth = 0.0f;  ///< The widest a line could be.
 		float width = 0.0f;     ///< The widest line.
 		std::size_t lines = 0;  ///< How many lines.
-	} fitted_;
+	} fitted_; ///< See Fitted.
 };
 
 } // namespace affresco

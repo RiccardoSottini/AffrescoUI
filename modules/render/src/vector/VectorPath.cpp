@@ -78,7 +78,8 @@ public:
 	}
 
 	/// @brief Adds a cubic curve from the last point, as enough straight lines to stay within the tolerance.
-	/// @param from The last point; @p first, @p second, @p end The curve's other points, in window units.
+	/// @param from The last point, in window units.
+	/// @param first The first control point. @param second The second control point. @param end The curve's end.
 	/// @param tolerance How far the lines may stray from the curve.
 	void addCubic(Vec2 from, Vec2 first, Vec2 second, Vec2 end, float tolerance) {
 		// The second differences bound how far a flattened curve strays: 3/4 of their size over n squared
@@ -239,7 +240,7 @@ private:
 		}
 	}
 
-	/// @brief Starts a contour.
+	/// @brief Starts a contour. @param point Its first point.
 	void moveTo(Vec2 point) {
 		path_.moveTo(point);
 		current_ = start_ = control_ = point;
@@ -247,7 +248,7 @@ private:
 		closed_ = false; // a move after Z starts the new contour itself
 	}
 
-	/// @brief Adds a line.
+	/// @brief Adds a line. @param point Its end.
 	void lineTo(Vec2 point) {
 		ensureStarted();
 		path_.lineTo(point);
@@ -272,6 +273,8 @@ private:
 	}
 
 	/// @brief Reads C or S (@p smooth): a cubic curve, the first control point reflected for S.
+	/// @param base What its numbers are relative to (the origin, or the current point for c and s).
+	/// @param smooth Whether it is S.
 	void runCubic(Vec2 base, bool smooth) {
 		const Vec2 first = smooth ? reflected(Curve::cubic) : plus(base, pair());
 		const Vec2 second = plus(base, pair()), end = plus(base, pair());
@@ -280,6 +283,8 @@ private:
 	}
 
 	/// @brief Reads Q or T (@p smooth): a quadratic curve, which is added as the cubic curve equal to it.
+	/// @param base What its numbers are relative to (the origin, or the current point for q and t).
+	/// @param smooth Whether it is T.
 	void runQuadratic(Vec2 base, bool smooth) {
 		const Vec2 control = smooth ? reflected(Curve::quadratic) : plus(base, pair());
 		const Vec2 end = plus(base, pair()), from = current_;
@@ -290,6 +295,7 @@ private:
 	}
 
 	/// @brief Adds a cubic curve and moves on to its end.
+	/// @param first The first control point. @param second The second control point. @param end The curve's end.
 	void addCubic(Vec2 first, Vec2 second, Vec2 end) {
 		ensureStarted();
 		path_.cubicTo(first, second, end);
@@ -298,6 +304,7 @@ private:
 	}
 
 	/// @brief Reads A: an elliptical arc, added as cubic curves.
+	/// @param base What its end is relative to (the origin, or the current point for a).
 	void runArc(Vec2 base) {
 		const float radiusX = std::abs(number()), radiusY = std::abs(number()), rotation = number();
 		const bool large = flag(), sweep = flag();
@@ -312,6 +319,7 @@ private:
 
 	/// @brief The control point a smooth curve starts with: the last one reflected, if the last command was a curve
 	/// of the kind, else the current point.
+	/// @param kind The kind of the smooth curve.
 	[[nodiscard]] Vec2 reflected(Curve kind) const noexcept {
 		return curve_ == kind ? minus(times(current_, 2.0f), control_) : current_;
 	}
@@ -336,7 +344,7 @@ private:
 	void appendArc(Vec2 from, const Arc& arc, Vec2 to);
 	/// @brief Adds the cubic curves of an arc of an ellipse, each at most a quarter turn.
 	/// @param center The ellipse's centre. @param radii Its radii. @param rotation Its rotation, in radians.
-	/// @param startAngle Where the arc starts, @p sweepAngle how far it turns, in radians.
+	/// @param startAngle Where the arc starts, in radians. @param sweepAngle How far it turns, in radians.
 	void appendArcSegments(Vec2 center, Vec2 radii, float rotation, float startAngle, float sweepAngle);
 	/// @brief Skips white space and commas.
 	void skipSpace() noexcept;
