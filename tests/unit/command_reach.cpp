@@ -49,7 +49,7 @@ public:
 	                                                   std::shared_ptr<services::Call> /*call*/) override {
 		return "no streams";
 	}
-	/// @brief No service's state: an empty object.
+	/// @copydoc affresco::services::Services::status
 	[[nodiscard]] json status() const override { return json::object(); }
 	/// @brief Ignores the callback: no state ever changes.
 	void onStatus(std::function<void()> /*callback*/) override {}

@@ -306,7 +306,7 @@ TEST_CASE("lisp attack: a program's channels, built by it, are pointed nowhere w
 	/// @brief Runs what is posted, at once.
 	class NoPeers final : public affresco::Executor {
 	public:
-		/// @brief Runs the task at once. @param task The task.
+		/// @copydoc affresco::Executor::post
 		void post(std::function<void()> task) override { task(); }
 	} noPeers;
 	const affresco::detail::ManualClock clock;

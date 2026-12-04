@@ -19,15 +19,15 @@ namespace {
 /// @brief A library of one component, "greeting", and one token, "brand.accent", standing for another theme.
 class OneComponentLibrary final : public affresco::ComponentLibrary {
 public:
-	/// @brief The component "greeting", or nullptr for any other name. @param name Its name.
+	/// @copydoc affresco::ComponentLibrary::component
 	[[nodiscard]] const json* component(std::string_view name) const override {
 		return name == "greeting" ? &components_["greeting"] : nullptr;
 	}
-	/// @brief Every component: name → definition.
+	/// @copydoc affresco::ComponentLibrary::components
 	[[nodiscard]] const json& components() const override { return components_; }
-	/// @brief Every design token: name → description.
+	/// @copydoc affresco::ComponentLibrary::tokens
 	[[nodiscard]] const json& tokens() const override { return tokens_; }
-	/// @brief The tokens as a document's `tokens` section. @param themed true for both variants of each colour.
+	/// @copydoc affresco::ComponentLibrary::tokenDefaults
 	[[nodiscard]] const json& tokenDefaults(bool themed) const override { return themed ? themed_ : plain_; }
 
 private:

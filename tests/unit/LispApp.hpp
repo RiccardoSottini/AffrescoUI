@@ -42,35 +42,29 @@ public:
 	/// @brief Gives the rules the host's services, which judge the uses of them a revision adds.
 	/// @param services They.
 	void setServices(const affresco::services::Services* services) noexcept { rules_.setServices(services); }
-	/// @brief Checks that a document is valid, as the format's rules do. @param document The document.
-	/// @throws affresco::DocumentError If it is not.
+	/// @copydoc affresco::DocumentRules::validate
 	void validate(const json& document) const override { rules_.validate(document); }
-	/// @brief Finds a node by id, as the format's rules do. @param document The document.
-	/// @param id The id, without '#'. @return The node's JSON Pointer, or std::nullopt.
+	/// @copydoc affresco::DocumentRules::findNode
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override {
 		return rules_.findNode(document, id);
 	}
-	/// @brief The document's permission rules, as the format reads them. @param document The document.
+	/// @copydoc affresco::DocumentRules::permissions
 	[[nodiscard]] affresco::Permissions permissions(const json& document) const override {
 		return rules_.permissions(document);
 	}
-	/// @brief The tree a program builds, as the format's rules build it. @param document The document as versioned.
+	/// @copydoc affresco::DocumentRules::built
 	[[nodiscard]] std::optional<json> built(const json& document) const override { return rules_.built(document); }
-	/// @brief Rewrites an operation inside a source's text into one on the whole value, as the format's rules do.
-	/// @param document The document before the operation. @param operation The operation, changed in place.
+	/// @copydoc affresco::DocumentRules::rewriteOperation
 	void rewriteOperation(const json& document, json& operation) const override {
 		rules_.rewriteOperation(document, operation);
 	}
-	/// @brief Checks the changes the format forbids for everyone, unless the scan is off.
-	/// @param before The document now. @param after The document after the change.
+	/// @copydoc affresco::DocumentRules::checkChange
 	void checkChange(const json& before, const json& after) const override {
 		if(scan_) rules_.checkChange(before, after);
 	}
-	/// @brief Checks a change the person made by their own input, as the format's rules do.
-	/// @param before The document before. @param after The document after.
+	/// @copydoc affresco::DocumentRules::checkOwnChange
 	void checkOwnChange(const json& before, const json& after) const override { rules_.checkOwnChange(before, after); }
-	/// @brief What the change does that a person must always review, as the format's rules say.
-	/// @param before The document now. @param after The document after the change.
+	/// @copydoc affresco::DocumentRules::reviewLines
 	[[nodiscard]] std::vector<std::string> reviewLines(const json& before, const json& after) const override {
 		return rules_.reviewLines(before, after);
 	}

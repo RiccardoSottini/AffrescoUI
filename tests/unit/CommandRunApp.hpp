@@ -116,12 +116,11 @@ class Unchecked final : public affresco::DocumentRules {
 public:
 	/// @brief Checks nothing.
 	void validate(const json& /*document*/) const override {}
-	/// @brief Finds a node by id, as the format's rules do. @param document The document.
-	/// @param id The id, without '#'. @return The node's JSON Pointer, or std::nullopt.
+	/// @copydoc affresco::DocumentRules::findNode
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override {
 		return rules_.findNode(document, id);
 	}
-	/// @brief The document's permission rules, as the format reads them. @param document The document.
+	/// @copydoc affresco::DocumentRules::permissions
 	[[nodiscard]] affresco::Permissions permissions(const json& document) const override {
 		return rules_.permissions(document);
 	}
