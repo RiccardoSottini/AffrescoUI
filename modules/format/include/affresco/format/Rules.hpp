@@ -147,9 +147,7 @@ public:
 	void checkChange(const json& before, const json& after) const override;
 	/// @brief checkChange() but for the scan of what reaches a control step: the person's own input may change that.
 	/// Capabilities, granted actions, services and models stay refused.
-	/// @param before The document now, with the live state as its "state".
-	/// @param after The document after the change, with the live state after it.
-	/// @throws DocumentError If the change is refused.
+	/// @copydetails affresco::DocumentRules::checkOwnChange
 	void checkOwnChange(const json& before, const json& after) const override;
 
 	/// @brief Migrates a version 1 document to version 2 (format::migrate()).

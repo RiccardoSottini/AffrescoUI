@@ -96,12 +96,12 @@ struct CompiledCache::Carrier {
 	static constexpr std::array<std::unordered_map<const json*, CompiledRef> Cache::*, 4> maps = {
 	    &Cache::children, &Cache::nodes, &Cache::screens, &Cache::overlays};
 
-	const Cache* old = nullptr;         // What was compiled for the version before.
-	Cache next;                         // What is kept, by the places of the version after.
-	std::vector<const json*> keeps;     // The instances of the kept nodes that hold their children.
-	std::size_t carried = 0;            // The nodes kept.
-	std::size_t topCarried = 0;         // Among them, the root, screens, templates and overlays.
-	std::vector<std::uint64_t> changed; // The kept nodes whose list of children changed, by their number.
+	const Cache* old = nullptr;         ///< What was compiled for the version before.
+	Cache next;                         ///< What is kept, by the places of the version after.
+	std::vector<const json*> keeps;     ///< The instances of the kept nodes that hold their children.
+	std::size_t carried = 0;            ///< The nodes kept.
+	std::size_t topCarried = 0;         ///< Among them, the root, screens, templates and overlays.
+	std::vector<std::uint64_t> changed; ///< The kept nodes whose list of children changed, by their number.
 
 	/// @brief Walks a value of before and the value after at its place.
 	/// @param before The value before.
