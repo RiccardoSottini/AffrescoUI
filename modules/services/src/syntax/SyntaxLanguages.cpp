@@ -170,6 +170,7 @@ void compile(const TSLanguage* language, std::string_view text, Query& query) {
 
 /// @brief Builds a language's grammar and queries.
 /// @param entry The language.
+/// @return The grammar; a query that fails to compile keeps its error.
 std::unique_ptr<Grammar> build(const Entry& entry) {
 	auto made = std::make_unique<Grammar>();
 	made->name = entry.name;

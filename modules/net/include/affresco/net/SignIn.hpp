@@ -68,7 +68,8 @@ public:
 	void refused(const std::string& name) override;
 	/// @brief Every provider's state, as the "auth" variable shows it; never a token.
 	[[nodiscard]] json status() const override;
-	/// @brief Sets what runs, on the main thread, after a sign-in's state changes. @param callback The callback, or empty.
+	/// @brief Sets what runs, on the main thread, after a sign-in's state changes.
+	/// @param callback The callback, or empty.
 	void onStatus(std::function<void()> callback) override;
 
 private:

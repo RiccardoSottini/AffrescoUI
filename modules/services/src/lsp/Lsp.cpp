@@ -177,7 +177,7 @@ public:
 
 	/// @brief The arguments the inner call was made with.
 	const json& arguments() const noexcept override { return arguments_; }
-	/// @brief Asks the service to stop: the screen's call's token, or the service's own.
+	/// @brief The token that asks the service to stop: the screen's call's, or the service's own.
 	std::stop_token stopToken() const noexcept override { return stop_; }
 	/// @brief Ignores progress: nothing shows it.
 	void progress(json /*progress*/) override {}
