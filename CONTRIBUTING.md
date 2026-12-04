@@ -40,6 +40,38 @@ AFFRESCOUI_VERIFY_UPDATES=1 ctest --test-dir build -j 4 --timeout 900
 AFFRESCOUI_VERIFY_UPDATES=1 python3 tests/render/check.py
 ```
 
+## Documentation comments
+
+Every C and C++ file, type, function, constant and member has a Doxygen comment. The comments are short, plain and
+all in one convention. `python3 tools/quality/doc_gaps.py <paths>` lists what is missing or off.
+
+- **Form.** Only `///` before a declaration, and `///<` after a member or enumerator on the same line. No `/** */`, no
+  `//!`. C files (`.h`, `.c`, such as the C API) keep C's own `/** */`. Commands are spelled with `@` (`@brief`,
+  `@param`), never `\`.
+- **Files.** Each one starts with `/// @file` and `/// @brief` saying what it holds (after `#pragma once` in a header).
+- **Every block has `@brief`**: one sentence, ending with a full stop. Further lines of `///` add only what a caller
+  needs: limits, ownership, threads, what happens on failure.
+- **Functions that act** start with a verb in the third person: `@brief Moves a conversion.`, `@brief Draws the
+  caret.` A function that returns something besides acting adds `@return`.
+- **Functions that answer** have a brief that names the answer, and no `@return`: `@brief The examples' directory.`,
+  `@brief Whether the overlay is on.`, `@brief How many rows it shows.`
+- **`@param`** for every named parameter, in order: the name, then a short noun phrase ending with a full stop
+  (`@param on true to show it.`). A parameter left unnamed has none. `@tparam` for template parameters.
+- **`@return`** says what comes back and its cases: `@return true if so.`, `@return An error, or std::nullopt.`
+- **`@throws`** names the type and the case: `@throws std::invalid_argument When the name is empty.`
+- **One line** when it fits in 120 columns: `/// @brief A boolean. @param value It. @return The value.`
+- **Types, aliases and constants** are described by a noun phrase: `/// @brief The longest request it accepts.`
+  Enumerators and data members take `///<`.
+- **Special members** stay brief: `@brief Equal when every member is equal.`, `@brief Frees the cached bitmaps.`,
+  `///< Not copied: it owns its file.`
+- **Once, at the declaration.** A function declared in a header is documented there, and its definition in the
+  `.cpp` file is not. Functions local to a `.cpp` file are documented where they are defined. To share a comment, use
+  `@copydoc`.
+- **Words.** British English, the present tense, and plain words. Write `Draws the caret.`, never `This function draws
+  the caret.`. Name another symbol as `Panel::setOverlay()`, a parameter in running text as `@p name`, and code in
+  backticks. No placeholders like `@brief Constructor.`, and nothing that repeats the signature.
+- **Tests.** A `TEST_CASE` name is its documentation. Helpers in test files follow the rules above.
+
 ## Live tests
 
 Give the host, the MCP server and the channels inside screens the same short socket folder of your own, so that
