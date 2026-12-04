@@ -55,8 +55,8 @@ BLOCK_START = re.compile(r"^\s*///(?!<)(?!/)")
 # Commands a block may start with instead of its brief sentence: they name what it documents (the sentence follows),
 # take the comment from elsewhere, or only group members
 LEADING_COMMANDS = re.compile(
-    r"@(file|var|def|fn|class|struct|union|enum|typedef|namespace|copydoc|copybrief|name|\{|\}|defgroup|ingroup"
-    r"|addtogroup|cond|endcond|overload|private|internal)\b"
+    r"@(\{|\}|(file|var|def|fn|class|struct|union|enum|typedef|namespace|copydoc|copybrief|name|defgroup|ingroup"
+    r"|addtogroup|cond|endcond|overload|private|internal)\b)"
 )
 # Commands that need a sentence after them in the same block
 NAMING_COMMANDS = re.compile(r"^@(file|var|def|fn|class|struct|union|enum|typedef|namespace)\b")

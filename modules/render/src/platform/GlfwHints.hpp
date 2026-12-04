@@ -43,7 +43,8 @@ void hintAngle();
 GLFWimage iconImage(const Bitmap& icon, std::vector<std::uint8_t>& pixels);
 #endif
 
-/// The display that holds the most of a window, or the primary one.
+/// The display that holds the most of a window, or the primary one. All in the windowing system's screen
+/// coordinates (the window's size from GLFW as it is, like the displays'), so no window units here.
 /// @param window The window.
 /// @return The display, or nullptr if there is none.
 GLFWmonitor* displayOf(GLFWwindow* window);
