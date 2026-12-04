@@ -129,6 +129,32 @@ class TidyTest(unittest.TestCase):
         self.assertEqual(findings, [])
         self.assertEqual(failures, [("modules/A.cpp", "clang-tidy exited with status -11")])
 
+    def test_only_the_findings_on_the_changed_lines_are_kept(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = os.path.realpath(root)
+            fake = os.path.join(root, "clang-tidy")
+            with open(fake, "w") as file:
+                file.write(f"#!/bin/sh\necho '{root}/modules/A.cpp:3:1: warning: x [misc-a]'\n"
+                           f"echo '{root}/modules/A.cpp:9:1: warning: y [misc-b]'\n"
+                           f"echo '{root}/modules/B.hpp:3:1: warning: z [misc-c]'\n")
+            os.chmod(fake, 0o755)
+            findings, failures = tidy.run(fake, root, root, ["modules/A.cpp"], ["modules"], 1,
+                                          {"modules/A.cpp": [(2, 4)]})
+            self.assertEqual([(f["file"], f["line"]) for f in findings], [("modules/A.cpp", 3)])
+            everything, _ = tidy.run(fake, root, root, ["modules/A.cpp"], ["modules"], 1)
+            self.assertEqual(len(everything), 3)
+        self.assertEqual(failures, [])
+
+    def test_a_change_to_many_files_runs_clang_tidy_with_short_arguments(self):
+        with tempfile.TemporaryDirectory() as root:
+            fake = os.path.join(root, "clang-tidy")
+            with open(fake, "w") as file:
+                file.write("#!/bin/sh\nexit 0\n")
+            os.chmod(fake, 0o755)
+            lines = {f"modules/m/src/File{n}.cpp": [(k, k) for k in range(1, 400, 2)] for n in range(2000)}
+            findings, failures = tidy.run(fake, root, root, ["modules/m/src/File0.cpp"], ["modules"], 1, lines)
+        self.assertEqual((findings, failures), ([], []))
+
     def test_a_source_the_platform_does_not_build_is_not_given_to_clang_tidy(self):
         changed = ["modules/r/src/Win32.cpp", "modules/r/src/Desktop.hpp", "modules/r/src/Other.cpp"]
         self.assertEqual(tidy.unbuilt(changed, ["modules/r/src/Other.cpp"]), ["modules/r/src/Win32.cpp"])
@@ -358,6 +384,11 @@ class GateTest(ScratchRepository):
         finally:
             quality.ROOT = root
         self.assertIn("tools/quality/thresholds.json is neither at HEAD nor in the working tree", errors.getvalue())
+
+    def test_clang_tidy_is_given_only_the_changed_lines_that_hold_code(self):
+        text = "/// @file A.\n\nint a; // b\n/* c\n   d */\nauto s = R\"x(\n// in a raw string\n)x\";\n"
+        self.assertEqual(quality.code_ranges(text, [(1, 2), (3, 5), (6, 8)]), [(3, 3), (6, 8)])
+        self.assertEqual(quality.code_ranges(text, [(1, 2), (4, 5)]), [])
 
     def test_an_annotation_escapes_its_properties_and_message(self):
         self.assertEqual(quality.annotation("modules/a,b.cpp", 3, "clang-tidy: misc-x", "50%\r\nnext: a, b"),

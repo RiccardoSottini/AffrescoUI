@@ -22,6 +22,7 @@ import tempfile
 import changes
 import coverage
 import functions
+import generalism
 import tidy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -115,14 +116,17 @@ def gate(arguments):
     # A .cpp file this platform doesn't build (DesktopWin32.cpp on Linux) has no compile command, so clang-tidy can't
     # parse it: its tidy findings are left to a platform that builds it, and only its function sizes are judged here
     unbuilt = tidy.unbuilt(lines, tidy.translation_units(arguments.build, ROOT, sources))
-    findings, failures = gate_tidy(arguments, lines, unbuilt, sources)
+    code = {path: kept for path, ranges in lines.items() if path not in unbuilt
+            and (kept := code_ranges(read_file(path), ranges))}
+    findings, failures = gate_tidy(arguments, code, sources)
     too_big, notes = functions.gate(changed, read_file, lambda path: changes.file_at(ROOT, arguments.base, path),
                                     limits, changes.removed_files(ROOT, arguments.base, sources, CPP))
 
     report = [f"### Quality gate: the changes since {base}", "",
               f"{len(changed)} C++ files changed. clang-tidy {tidy.version(arguments.clang_tidy)}, "
               f"function limits: {limits['length']} lines, complexity {limits['complexity']}. The rules "
-              f"(`{TIDY_CONFIG}`, `{THRESHOLDS}`) are {base}'s.", ""]
+              f"(`{TIDY_CONFIG}`, `{THRESHOLDS}`) are {base}'s. clang-tidy read the {len(code)} whose changes hold "
+              "code: the others changed only comments or blank lines, where it reports nothing.", ""]
     report += gate_sections(unbuilt, findings, failures, too_big, notes)
     annotate_gate(findings, too_big, failures)
 
@@ -132,10 +136,29 @@ def gate(arguments):
     return 1 if failed else 0
 
 
-def gate_tidy(arguments, lines, unbuilt, sources):
-    """clang-tidy on the changed lines of the files this platform builds, with the base's .clang-tidy: (findings,
-    failures), as tidy.run returns them."""
-    tidied = sorted(path for path in lines if path not in unbuilt)
+def code_ranges(text, ranges):
+    """The parts of `ranges` ((first, last) line numbers of `text`, both included) on lines that hold code. clang-tidy
+    reports nothing on a line that is blank or only a comment, so a file whose change is only those needs no run."""
+    reader, code = generalism.CodeReader(), set()
+    for number, line in enumerate(text.splitlines(), 1):
+        if reader.code(line).strip():
+            code.add(number)
+    kept = []
+    for first, last in ranges:
+        for number in range(first, last + 1):
+            if number not in code:
+                continue
+            if kept and kept[-1][1] == number - 1:
+                kept[-1] = (kept[-1][0], number)
+            else:
+                kept.append((number, number))
+    return kept
+
+
+def gate_tidy(arguments, lines, sources):
+    """clang-tidy on the changed lines (`lines`, {path: ranges}) of the files this platform builds, with the base's
+    .clang-tidy: (findings, failures), as tidy.run returns them."""
+    tidied = sorted(lines)
     with tempfile.TemporaryDirectory() as folder:
         config, text = None, rule_file(ROOT, arguments.base, TIDY_CONFIG)
         if text is not None:
