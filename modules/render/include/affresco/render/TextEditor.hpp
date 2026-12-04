@@ -414,7 +414,7 @@ public:
 	/// @return See View.
 	[[nodiscard]] View view() const;
 
-	/// @copydoc Panel::takeTyped
+	/// @copydoc affresco::Panel::takeTyped
 	[[nodiscard]] bool takeTyped() noexcept override { return std::exchange(typedNow_, false); }
 
 	Signal<const std::string&> onTextChanged; ///< The user edited the text (not setText()); UTF-8.

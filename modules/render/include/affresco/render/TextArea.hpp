@@ -76,7 +76,7 @@ public:
 	/// @brief Selects the whole text, as Cmd+A / Ctrl+A does (nothing when it is empty).
 	void selectAll();
 
-	/// @copydoc Panel::takeTyped
+	/// @copydoc affresco::Panel::takeTyped
 	[[nodiscard]] bool takeTyped() noexcept override { return std::exchange(typedNow_, false); }
 
 	Signal<const std::string&> onTextChanged; ///< The user edited the text (not setText() or clear()); UTF-8.

@@ -59,9 +59,9 @@ public:
 	/// @brief Takes the items.
 	/// @param items The items, in drawing order.
 	explicit CanvasItemList(std::vector<CanvasItem> items) noexcept : items_(std::move(items)) {}
-	/// @copydoc CanvasItemModel::size
+	/// @copydoc affresco::CanvasItemModel::size
 	[[nodiscard]] std::size_t size() const noexcept override { return items_.size(); }
-	/// @copydoc CanvasItemModel::item
+	/// @copydoc affresco::CanvasItemModel::item
 	[[nodiscard]] const CanvasItem& item(std::size_t index) const noexcept override { return items_[index]; }
 
 private:

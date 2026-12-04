@@ -76,13 +76,14 @@ public:
 	/// revision can't be shown, or if this repository already changed or already has a folder.
 	OpenedHistory openHistory(const std::filesystem::path& directory);
 
+	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
 
 	/* Working copy */
 	[[nodiscard]] const json& document() const override { return built_.is_null() ? document_ : built_; }
 	[[nodiscard]] const json& sourceDocument() const override { return document_; }
 	[[nodiscard]] json programAuthors() const override;
-	/// @copydoc VersionControl::commitOwnInput
+	/// @copydoc affresco::VersionControl::commitOwnInput
 	std::optional<std::string> commitOwnInput(const json& revision) override;
 	[[nodiscard]] json& state() override { return state_; }
 	[[nodiscard]] const json& state() const override { return state_; }
@@ -164,13 +165,13 @@ public:
 	[[nodiscard]] CommitInfo resolve(const json& revision) const override { return info(find(revision)); }
 	[[nodiscard]] json restoreRevision(const json& revision, std::string_view author) const override;
 	[[nodiscard]] json revertRevision(const json& revision, std::string_view author) const override;
-	/// @copydoc VersionControl::undoPlan
+	/// @copydoc affresco::VersionControl::undoPlan
 	/// A three-way merge by node id (detail::merge()) of the commit's document, main's head and the commit's first
 	/// parent's: what no later commit changed is undone, the rest is a conflict to choose for (VERSION_CONTROL.md,
 	/// "Undo that keeps what came later"). Only a change to a model is never undone this way.
 	[[nodiscard]] UndoPlan undoPlan(const json& revision, std::string_view author,
 	                                const UndoOptions& options = {}) const override;
-	/// @copydoc VersionControl::undoRevision
+	/// @copydoc affresco::VersionControl::undoRevision
 	/// The revision has a "parent" (main's head) and an "undo" mark, `{"of", "drop", "then"}`, which commit() and
 	/// submit() check against the undo worked out again (checkUndo()). It isn't judged by the rules here: the call
 	/// that lands it is. Errors start with "revert:": the plan's blocked text, the conflicts left to choose, or "main

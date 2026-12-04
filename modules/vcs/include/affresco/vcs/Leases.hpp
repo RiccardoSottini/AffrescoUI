@@ -93,15 +93,15 @@ public:
 	LeasedRules(const DocumentRules& base, const Leases& leases, std::function<std::vector<std::string>()> people,
 	            std::function<Leases::Clock::time_point()> clock = {});
 
-	/// @copydoc DocumentRules::validate
+	/// @copydoc affresco::DocumentRules::validate
 	void validate(const json& document) const override { base_.validate(document); }
-	/// @copydoc DocumentRules::built
+	/// @copydoc affresco::DocumentRules::built
 	[[nodiscard]] std::optional<json> built(const json& document) const override { return base_.built(document); }
-	/// @copydoc DocumentRules::rewriteOperation
+	/// @copydoc affresco::DocumentRules::rewriteOperation
 	void rewriteOperation(const json& document, json& operation) const override {
 		base_.rewriteOperation(document, operation);
 	}
-	/// @copydoc DocumentRules::findNode
+	/// @copydoc affresco::DocumentRules::findNode
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override {
 		return base_.findNode(document, id);
 	}
@@ -110,25 +110,25 @@ public:
 	/// @param document The document.
 	/// @return The rules.
 	[[nodiscard]] Permissions permissions(const json& document) const override;
-	/// @copydoc DocumentRules::checkChange
+	/// @copydoc affresco::DocumentRules::checkChange
 	void checkChange(const json& before, const json& after) const override { base_.checkChange(before, after); }
-	/// @copydoc DocumentRules::checkOwnChange
+	/// @copydoc affresco::DocumentRules::checkOwnChange
 	void checkOwnChange(const json& before, const json& after) const override { base_.checkOwnChange(before, after); }
-	/// @copydoc DocumentRules::checkRevision
+	/// @copydoc affresco::DocumentRules::checkRevision
 	void checkRevision(const json& patch) const override { base_.checkRevision(patch); }
-	/// @copydoc DocumentRules::reviewLines
+	/// @copydoc affresco::DocumentRules::reviewLines
 	[[nodiscard]] std::vector<std::string> reviewLines(const json& before, const json& after) const override {
 		return base_.reviewLines(before, after);
 	}
-	/// @copydoc DocumentRules::brokenLines
+	/// @copydoc affresco::DocumentRules::brokenLines
 	[[nodiscard]] std::vector<std::string> brokenLines(const json& before, const json& after) const override {
 		return base_.brokenLines(before, after);
 	}
-	/// @copydoc DocumentRules::nameNodes
+	/// @copydoc affresco::DocumentRules::nameNodes
 	void nameNodes(const json& document, std::string_view pointer, bool replaces, json& value) const override {
 		base_.nameNodes(document, pointer, replaces, value);
 	}
-	/// @copydoc DocumentRules::pathHint
+	/// @copydoc affresco::DocumentRules::pathHint
 	[[nodiscard]] std::string pathHint(const json& document, std::string_view path) const override {
 		return base_.pathHint(document, path);
 	}
