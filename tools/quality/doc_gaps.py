@@ -68,8 +68,6 @@ def doxygen_findings(files: list[Path]) -> list[tuple[str, int, str]]:
     if shutil.which("doxygen") is None:
         sys.exit("doc_gaps: doxygen is not installed (brew install doxygen, apt install doxygen)")
     with tempfile.TemporaryDirectory() as folder:
-        listing = Path(folder) / "files.txt"
-        listing.write_text("\n".join(str(f) for f in files))
         config = Path(folder) / "Doxyfile"
         log = Path(folder) / "warnings.txt"
         inputs = " \\\n    ".join(f'"{f}"' for f in files)
@@ -96,8 +94,12 @@ GENERATE_XML = NO
 """
         )
         quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        subprocess.run(["doxygen", str(config)], cwd=ROOT, check=False, **quiet)
-        text = log.read_text(errors="replace") if log.exists() else ""
+        for _ in range(3):  # Doxygen 1.1x now and then crashes on a large input: a partial log would hide findings
+            if subprocess.run(["doxygen", str(config)], cwd=ROOT, check=False, **quiet).returncode == 0:
+                break
+        else:
+            sys.exit("doc_gaps: doxygen failed three times; run it on fewer paths")
+        text = log.read_text(errors="replace")
     findings = []
     for line in text.splitlines():
         match = WARNING.match(line)
