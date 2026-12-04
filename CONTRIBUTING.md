@@ -61,7 +61,8 @@ all in one convention. `python3 tools/quality/doc_gaps.py <paths>` lists what is
 - **`@throws`** names the type and the case: `@throws std::invalid_argument When the name is empty.`
 - **One line** when it fits in 120 columns: `/// @brief A boolean. @param value It. @return The value.`
 - **Types, aliases and constants** are described by a noun phrase: `/// @brief The longest request it accepts.`
-  Enumerators and data members take `///<`.
+  Enumerators and data members take `///<`. A line declaring several names (`int width_ = 0, height_ = 0;`) shares
+  one comment.
 - **Special members** stay brief: `@brief Equal when every member is equal.`, `@brief Frees the cached bitmaps.`,
   `///< Not copied: it owns its file.`
 - **Once, at the declaration.** A function declared in a header is documented there, and its definition in the

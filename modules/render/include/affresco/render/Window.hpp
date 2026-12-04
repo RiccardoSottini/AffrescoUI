@@ -699,6 +699,7 @@ private:
 	bool layingOut_ = false;           ///< A layout pass is running.
 	bool layoutAll_ = true;            ///< The next pass lays out every panel (see invalidate()).
 	bool localeRightToLeft_ = false;   ///< See localeRightToLeft().
+	/// @brief Moves on when every panel must measure again (invalidate()).
 	std::uint64_t measureGeneration_ = 0;
 	std::uint64_t treeGeneration_ = 1;  ///< Moves on when panels come, go, move or change id (Panel::treeChanged()).
 	std::uint64_t paintGeneration_ = 0; ///< See detail::Frame::paintGeneration.

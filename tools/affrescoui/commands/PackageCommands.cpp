@@ -21,6 +21,7 @@
 #include <optional>
 
 #ifndef AFFRESCOUI_VERSION
+/// @brief The engine's version, as the build sets it; "0.0.0" when it doesn't.
 #define AFFRESCOUI_VERSION "0.0.0"
 #endif
 

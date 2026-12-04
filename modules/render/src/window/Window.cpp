@@ -438,12 +438,10 @@ void Window::runTimers() {
 	// Points at this call's list while it runs, even if a task throws (a task may also render() again)
 	class Running {
 	public:
-		/// @brief Points @p current at @p list.
-		/// @param current dueTimers_.
-		/// @param list This call's due timers.
+		// Points current (dueTimers_) at list (this call's due timers)
 		Running(std::vector<Timer>*& current, std::vector<Timer>* list)
 		    : current_(current), outer_(std::exchange(current, list)) {}
-		/// @brief Restores dueTimers_.
+		// Restores dueTimers_
 		~Running() { current_ = outer_; }
 		Running(const Running&) = delete;
 		Running& operator=(const Running&) = delete;
@@ -451,8 +449,8 @@ void Window::runTimers() {
 		Running& operator=(Running&&) = delete;
 
 	private:
-		std::vector<Timer>*& current_; ///< dueTimers_.
-		std::vector<Timer>* outer_;    ///< What it was before.
+		std::vector<Timer>*& current_; // dueTimers_
+		std::vector<Timer>* outer_;    // what it was before
 	};
 	const Running running(dueTimers_, &due);
 	for(Timer& timer : due)

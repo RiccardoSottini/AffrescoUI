@@ -22,7 +22,8 @@
 #include <vector>
 
 #ifndef AFFRESCOUI_VERSION
-#define AFFRESCOUI_VERSION "" // set by the build (modules/screen/CMakeLists.txt)
+/// @brief The library's version, empty unless the build sets it (modules/screen/CMakeLists.txt).
+#define AFFRESCOUI_VERSION ""
 #endif
 
 namespace affresco::detail {

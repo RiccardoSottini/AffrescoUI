@@ -37,6 +37,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/** @def AFR_API
+ * @brief Exports or imports the C API's functions, as the library is built or used (static: nothing). */
 #if defined(_WIN32) && defined(AFR_SHARED)
 #ifdef AFR_BUILDING
 #define AFR_API __declspec(dllexport)

@@ -33,17 +33,17 @@ void* growWithin(void* pointer, std::size_t bytes) noexcept {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wold-style-cast"
 #endif
-#define STBI_MALLOC(bytes) std::malloc(bytes)
-#define STBI_FREE(pointer) std::free(pointer)
-#define STBI_REALLOC_SIZED(pointer, oldBytes, newBytes) growWithin(pointer, newBytes)
-#define STBI_ONLY_PNG
-#define STBI_ONLY_JPEG
-#define STBI_NO_STDIO
-#define STBI_NO_LINEAR
-#define STBI_NO_HDR
-#define STBI_MAX_DIMENSIONS (1 << 16) // the limits below are lower; this only bounds stb_image's own arithmetic
-#define STB_IMAGE_STATIC
-#define STB_IMAGE_IMPLEMENTATION
+#define STBI_MALLOC(bytes) std::malloc(bytes)                                         ///< stb frees with free().
+#define STBI_FREE(pointer) std::free(pointer)                                         ///< Its pair.
+#define STBI_REALLOC_SIZED(pointer, oldBytes, newBytes) growWithin(pointer, newBytes) ///< Growth, bounded.
+#define STBI_ONLY_PNG                 ///< Only the two formats pictures use.
+#define STBI_ONLY_JPEG                ///< The other one.
+#define STBI_NO_STDIO                 ///< No file access: bytes come in from memory.
+#define STBI_NO_LINEAR                ///< No float output.
+#define STBI_NO_HDR                   ///< No Radiance HDR.
+#define STBI_MAX_DIMENSIONS (1 << 16) ///< The limits below are lower; this only bounds stb_image's own arithmetic.
+#define STB_IMAGE_STATIC              ///< Private to this file.
+#define STB_IMAGE_IMPLEMENTATION      ///< Compiled here, once.
 #include <stb_image.h>
 #ifdef __GNUC__
 #pragma GCC diagnostic pop

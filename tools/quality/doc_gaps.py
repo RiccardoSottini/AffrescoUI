@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATHS = ["modules", "apps", "examples", "tests", "tools"]
 SUFFIXES = {".hpp", ".cpp", ".h", ".c", ".mm"}
 SKIPPED_PARTS = {"external", "node_modules", "build", "_deps", "out"}
+# Files shown as they are by a test (the Forge scenarios open this folder and capture it): a comment would change them
+SKIPPED_FOLDERS = ("tests/render/forge/folder/",)
 
 # Doxygen sees the test framework's macros as undocumented functions: a test's name is its documentation.
 FALSE_POSITIVES = re.compile(r"Member (TEST|TEST_CASE|SUBCASE|TEST_SUITE)\b|<TEST_CASE>|DOCTEST_")
@@ -61,7 +63,8 @@ def source_files(paths: list[str]) -> list[Path]:
         candidates = [path] if path.is_file() else path.rglob("*")
         for file in candidates:
             vendored = SKIPPED_PARTS.intersection(file.relative_to(ROOT).parts)
-            if file.suffix in SUFFIXES and file.is_file() and not vendored:
+            shown = str(file.relative_to(ROOT)).startswith(SKIPPED_FOLDERS)
+            if file.suffix in SUFFIXES and file.is_file() and not vendored and not shown:
                 files.add(file)
     return sorted(files)
 
@@ -138,6 +141,14 @@ def source_line(path: str, line: int, cache: dict[str, list[str]]) -> str:
     if path not in cache:
         cache[path] = (ROOT / path).read_text(errors="replace").splitlines()
     return cache[path][line - 1] if 0 < line <= len(cache[path]) else ""
+
+
+def shares_comment(path: str, line: int, cache: dict[str, list[str]]) -> bool:
+    """Whether a line declares several names under one comment, trailing (`///<`) or on the lines above."""
+    text = source_line(path, line, cache)
+    if "///<" in text:
+        return True
+    return "," in text.split("//")[0] and source_line(path, line - 1, cache).lstrip().startswith("///")
 
 
 def needs_return(path: str, line: int, cache: dict[str, list[str]]) -> bool:
@@ -237,8 +248,8 @@ def main() -> int:
             if needs_return(path, line, cache):
                 findings.append((path, line, "hint: if the brief acts, add `@return`"))
             continue
-        if SHARED_MEMBER.search(text) and "///<" in source_line(path, line, cache):
-            continue  # `int a, b; ///< …`: the trailing comment covers every name on the line
+        if SHARED_MEMBER.search(text) and shares_comment(path, line, cache):
+            continue  # `int a, b; ///< …`: one comment covers every name on the line
         findings.append((path, line, text))
     findings += file_findings(files)
     findings = sorted(set(findings))

@@ -142,7 +142,10 @@ Native hostOnly(Native socket) noexcept {
 	return socket;
 }
 
-/// @brief Waits for a socket; its parameters are those of the Winsock version above.
+/// @brief Waits for a socket.
+/// @param socket The socket.
+/// @param events POLLIN or POLLOUT.
+/// @param milliseconds The longest wait.
 /// @return Above 0 when ready, 0 on a timeout (or a signal), below 0 on an error.
 int pollNative(Native socket, short events, int milliseconds) {
 	pollfd watched{socket, events, 0};
@@ -157,8 +160,10 @@ int pollNative(Native socket, short events, int milliseconds) {
 /// @return How many bytes, 0 when the peer closed, below 0 on an error.
 std::ptrdiff_t receiveNative(Native socket, char* data, std::size_t size) { return recv(socket, data, size, 0); }
 
-/// @brief Sends what fits now, never waiting for room (a peer that stops reading would hold it forever). Its
-/// parameters are those of the Winsock version above.
+/// @brief Sends what fits now, never waiting for room (a peer that stops reading would hold it forever).
+/// @param socket The socket.
+/// @param data The bytes.
+/// @param size How many.
 /// @return How many were sent, 0 if none fit now, below 0 on an error.
 std::ptrdiff_t sendNative(Native socket, const char* data, std::size_t size) {
 #ifdef MSG_NOSIGNAL

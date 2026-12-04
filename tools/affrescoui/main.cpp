@@ -16,6 +16,7 @@
 #include <vector>
 
 #ifndef AFFRESCOUI_VERSION
+/// @brief The version, as the build sets it; "unknown" when it doesn't.
 #define AFFRESCOUI_VERSION "unknown"
 #endif
 
