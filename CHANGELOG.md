@@ -3,6 +3,44 @@
 All notable changes are listed here. AffrescoUI follows [Semantic Versioning](https://semver.org): from 1.0.0 on,
 only a major version may change the C++ API or the screen format in a way that breaks what works.
 
+## 2.1.0 (unreleased)
+
+Faster and safer in every area, the assistant keeps its conversations, and two fixes in the Launcher. The C++ API and
+the screen format stay compatible, and `find_package(AffrescoUI 2.0)` finds this version too.
+
+- **Faster:**
+  - A state-only revision is about twice as fast.
+  - A record write to the data store went from 2.4 ms to 65 µs.
+  - Opening a 50 MB file holds 62 MB instead of 233 MB.
+  - An append to a long list lays out only the new rows.
+  - WebSocket frames are read in linear time.
+  - Lisp programs start with a sixth of the allocations.
+  - Searching an 8 MB file is about 45 times faster.
+  - Painting and opening large images are 2 to 4 times faster.
+- **Security:**
+  - New data folders are 0700, and store and token files 0600.
+  - A remote peer is closed when it leaves 4,096 messages, or 64 MiB, unhandled, and an over-rate connection after
+    one 429.
+  - A terminal receives only the person's own typing.
+  - Packages, golden images and the C API's socket folder never follow a link.
+  - The glTF parser's memory is capped.
+  - Peer names are bounded.
+  - A `with` value's encoded `..` can no longer climb out of its path segment in a request (`CURLOPT_PATH_AS_IS`).
+- **Past conversations:** in every app with the assistant, **New conversation** keeps the conversation shown and
+  starts an empty one, and **Past conversations** lists the earlier ones, newest first (50 at most), to go back to or
+  delete. They are kept across restarts, in both notations.
+- **Fixes:**
+  - **Test connection** in the AI settings tests the provider, model and server the form shows, and saves nothing.
+    It used to test the saved provider, whatever the form showed.
+  - A new app made with a deleted app's name starts empty. The Launcher sets the old app's data aside, renamed and
+    not erased (`Screen::setDataAside`, and `setAside` in the packages service).
+  - `range` past 2^53.
+  - Undefined behaviour on out-of-range floats in editors, steps, scene values and provider token counts.
+  - `flatten` with a negative size.
+  - A dangling hover or focus when a panel destroys itself.
+- **Tests:** new fuzz targets `judge`, `strings_message`, `data_refresh` and `provider_answer`, plus fuzz regressions
+  replayed by ctest; the verify modes cover the checker's shortcuts and layout (`AFFRESCOUI_VERIFY_LAYOUT`).
+
 ## 2.0.0 (2026-11-25)
 
 Apps are now written in **AffrescoUI Lisp**, a sandboxed Clojure dialect. A program builds its document and runs its
