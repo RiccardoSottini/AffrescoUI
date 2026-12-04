@@ -9,7 +9,7 @@
 
 namespace affresco::notation {
 
-/// The plain words of the language's core. `list` is also a node type and isn't here: in a data position it
+/// @brief The plain words of the language's core. `list` is also a node type and isn't here: in a data position it
 /// stays a node, and running `list` there takes `~`. A test in tests/unit/lisp.cpp checks this
 /// list and the others against the language.
 // clang-format off

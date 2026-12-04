@@ -50,14 +50,14 @@ public:
 
 private:
 	using Members = std::vector<std::pair<const std::string, json>>; ///< What an ordered_json object stores.
-	/// Keys found by a search one by one; past this many, through the set.
+	/// @brief Keys found by a search one by one; past this many, through the set.
 	static constexpr std::size_t searchedMembers = 16;
 
 	json object_ = json::object();         ///< The object.
 	std::unordered_set<std::string> seen_; ///< Its keys, once it has more than searchedMembers.
 };
 
-/// A member's place among the comments: which container's, and its index there.
+/// @brief A member's place among the comments: which container's, and its index there.
 struct MemberPlace {
 	CommentTree* tree = nullptr; ///< The container; nullptr if there is no such member.
 	std::size_t index = 0;       ///< Its index.

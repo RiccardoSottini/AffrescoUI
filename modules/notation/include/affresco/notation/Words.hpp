@@ -20,7 +20,7 @@
 
 namespace affresco::notation {
 
-/// The head of a node whose type isn't written as its head (README.md, "Nodes").
+/// @brief The head of a node whose type isn't written as its head (README.md, "Nodes").
 inline constexpr std::string_view untypedHead = "node";
 
 /// @brief Tells whether a character can follow the first one of a bare word: a letter, a digit, '_', '.', '@', '$'
@@ -56,13 +56,14 @@ inline constexpr std::string_view untypedHead = "node";
 	       std::all_of(std::next(text.begin()), text.end(), isWordCharacter);
 }
 
-/// The lists of the plain words the language (modules/lisp) runs, one per area of it (words/), which the packages that
-/// add to the language fill each its own. `list` is also a node type and is on none: in a data position it stays a
-/// node, and running `list` there takes `~`. Nor are `boolean` and `vector`, the node types of the same names.
+/// @brief The lists of the plain words the language (modules/lisp) runs, one per area of it (words/), which the
+/// packages that add to the language fill each its own. `list` is also a node type and is on none: in a data position
+/// it stays a node, and running `list` there takes `~`. Nor are `boolean` and `vector`, the node types of the same
+/// names.
 inline constexpr auto languageWordLists = std::to_array<std::span<const std::string_view>>(
     {coreWords, formsWords, functionsWords, textWords, readerWords, setsWords, namespacesWords});
 
-/// The language's core words (words/Core.hpp), by the name a reader of this list had before it was split.
+/// @brief The language's core words (words/Core.hpp), by the name a reader of this list had before it was split.
 inline constexpr const auto& languageWords = coreWords;
 
 /// @brief Tells whether a plain word is one the language runs (languageWordLists): in a data position of a language

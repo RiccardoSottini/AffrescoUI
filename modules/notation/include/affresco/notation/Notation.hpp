@@ -21,8 +21,8 @@ enum class Notation {
 	Lisp  ///< S-expressions: `(column#list :gap 4 (label#title :text "Hello"))` (README.md).
 };
 
-/// Longest text read in the Lisp notation, in bytes: four times the largest file a screen includes (16 MiB), far more
-/// than any screen, small enough that what it builds stays bounded.
+/// @brief Longest text read in the Lisp notation, in bytes: four times the largest file a screen includes (16 MiB), far
+/// more than any screen, small enough that what it builds stays bounded.
 inline constexpr std::size_t maxLispBytes = std::size_t{64} << 20;
 
 /// @brief Text that isn't a document in the Lisp notation, and where.

@@ -26,7 +26,7 @@ namespace affresco::notation::detail {
 
 namespace {
 
-/// Longest line the writer makes where the values allow it, in bytes.
+/// @brief Longest line the writer makes where the values allow it, in bytes.
 constexpr std::size_t lineWidth = 120;
 
 /// @brief Tells whether an object is written as a node: it has a `type`, a `use` or `children`, or is in a list of
