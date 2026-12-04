@@ -463,7 +463,7 @@ Programs::Evaluated Programs::runTyped(const FormsRead& read, const std::string&
 	/// @brief Ends the person's own input with the evaluation, whatever ends it.
 	class Own {
 	public:
-		/// @brief Remembers it. @param flag The flag.
+		/// @brief Remembers the flag, @p flag.
 		explicit Own(bool& flag) : flag_(flag) {}
 		/// @brief Clears it.
 		~Own() { flag_ = false; }

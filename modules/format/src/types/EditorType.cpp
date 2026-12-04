@@ -31,6 +31,7 @@ constexpr std::size_t maxListed = 100'000; ///< The most decorations or folds re
 
 /// @brief Decodes UTF-8 (an invalid byte stands for itself).
 /// @param text The text.
+/// @return Its code points.
 std::u32string codepoints(std::string_view text) {
 	std::u32string out;
 	for(std::size_t i = 0; i < text.size();) {
@@ -47,6 +48,7 @@ std::u32string codepoints(std::string_view text) {
 /// @brief Reads a line number (from 0), clamped to what a size holds.
 /// @param value The number.
 /// @param path Its place, for errors.
+/// @return The line number.
 std::size_t lineNumber(const json& value, const std::string& path) {
 	const float n = number(value, path);
 	if(!(n >= 0.0f)) fail(path, "expected a line number, from 0");
@@ -57,6 +59,7 @@ std::size_t lineNumber(const json& value, const std::string& path) {
 /// @param value The decoration.
 /// @param reader Reads its colour.
 /// @param path Its place, for errors.
+/// @return The decoration.
 EditorDecoration readDecoration(const json& value, const PropertyReader& reader, const std::string& path) {
 	object(value, path);
 	EditorDecoration d;
@@ -84,10 +87,13 @@ EditorDecoration readDecoration(const json& value, const PropertyReader& reader,
 }
 
 /// @brief Reads a list of up to maxListed items.
+/// @tparam Item The type of an item.
+/// @tparam Read The function that reads one.
 /// @param values The node's values.
 /// @param key The list's key.
 /// @param path The node's place, for errors.
 /// @param read Reads one item, given it and its place.
+/// @return The items.
 template <typename Item, typename Read>
 std::vector<Item> readList(const json& values, const char* key, const std::string& path, Read read) {
 	std::vector<Item> items;

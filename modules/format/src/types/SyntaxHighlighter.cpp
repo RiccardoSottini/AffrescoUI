@@ -56,7 +56,8 @@ struct SyntaxHighlighter::State {
 	std::map<std::string, std::optional<Color>, std::less<>> overlayColors; ///< The overlay's styles, resolved.
 
 	/// @brief Reads the text for the engine: up to blockRows lines from a byte.
-	/// @param model The text.
+	/// @param model The text, which must outlive the reader.
+	/// @return The reader.
 	services::SyntaxReader reader(const TextModel& model) {
 		return [this, &model](std::size_t byte, SyntaxPoint) -> std::string_view {
 			if(byte >= model.size()) return {};

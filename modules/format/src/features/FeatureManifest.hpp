@@ -130,10 +130,10 @@ void checkImportsSection(const json& section, const std::string& name);
 /// @return The feature and the range, or std::nullopt if it isn't one.
 [[nodiscard]] std::optional<std::pair<std::string, std::string>> splitImport(std::string_view text);
 
-/// @brief The record installing a manifest writes under /features/<name> (RFC 0004, "The features section").
+/// @brief The record installing a manifest writes under `/features/<name>` (RFC 0004, "The features section").
 /// @param manifest A checked manifest.
-/// @param source Where it came from ("catalog:<name>", "revision").
-/// @param digest Its digest ("sha512:<base64url>"), or empty for none.
+/// @param source Where it came from (`"catalog:<name>"`, `"revision"`).
+/// @param digest Its digest (`"sha512:<base64url>"`), or empty for none.
 /// @param publisher Its publisher ("ed25519:<key>"), or empty for an unsigned feature.
 /// @param order Its place among the features.
 /// @return The record, enabled.

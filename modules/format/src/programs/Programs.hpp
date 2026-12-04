@@ -206,6 +206,7 @@ public:
 	/// A feature's definitions run as `feature:<name>`, with a revision's authority; what they reach is checked again
 	/// here, the second line after composition's (FeaturePrograms.hpp).
 	/// @{
+
 	/// @brief The feature whose code leads to the steps now running.
 	/// @return Its name; empty when no feature's code does.
 	[[nodiscard]] std::string featureRunning() const;
@@ -545,7 +546,7 @@ private:
 		/// @brief Gives the interpreter what is left, whatever ends the action.
 		class Back {
 		public:
-			/// @brief Remembers both. @param to The interpreter. @param from The event's budget.
+			/// @brief Remembers the interpreter, @p to, and the event's budget, @p from.
 			Back(lisp::Interpreter& to, const WorkBudget& from) : to_(to), from_(from) {}
 			/// @brief Gives it.
 			~Back() { to_.setBudget({from_.operations, from_.bytes}); }

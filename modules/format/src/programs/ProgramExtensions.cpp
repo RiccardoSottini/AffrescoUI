@@ -142,7 +142,7 @@ lisp::Value Programs::callAdvised(lisp::Interpreter& interpreter, const Extensio
 	/// @brief Closes what advice goes on with, whatever ends the call.
 	class Closing {
 	public:
-		/// @brief Remembers it. @param flag It.
+		/// @brief Remembers the flag, @p flag.
 		explicit Closing(bool& flag) : flag_(flag) {}
 		/// @brief Closes it.
 		~Closing() { flag_ = false; }
@@ -174,7 +174,7 @@ void Programs::runHookPoint(lisp::Interpreter& interpreter, const std::string& h
 	/// @brief Takes the hook off the running ones, whatever ends its run.
 	class Done {
 	public:
-		/// @brief Remembers them. @param running The hooks running.
+		/// @brief Remembers the hooks running, @p running.
 		explicit Done(std::vector<std::string>& running) : running_(running) {}
 		/// @brief Takes it off.
 		~Done() { running_.pop_back(); }

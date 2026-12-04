@@ -34,6 +34,7 @@ public:
 	/// @brief Frees the memo.
 	~RulesMemos();
 	/// @brief An empty memo, not a copy of the other.
+	/// @param other The memo copied from, not read.
 	RulesMemos(const RulesMemos& other);
 	/// @brief An empty memo, as a copy is.
 	/// @param other The memo moved from, left as it was.
@@ -145,7 +146,10 @@ public:
 	/// @throws DocumentError If the change is forbidden; what() lists the new findings, each with its place.
 	void checkChange(const json& before, const json& after) const override;
 	/// @brief checkChange() but for the scan of what reaches a control step: the person's own input may change that.
-	/// Capabilities, granted actions, services and models stay refused. @copydetails DocumentRules::checkOwnChange
+	/// Capabilities, granted actions, services and models stay refused.
+	/// @param before The document now, with the live state as its "state".
+	/// @param after The document after the change, with the live state after it.
+	/// @throws DocumentError If the change is refused.
 	void checkOwnChange(const json& before, const json& after) const override;
 
 	/// @brief Migrates a version 1 document to version 2 (format::migrate()).

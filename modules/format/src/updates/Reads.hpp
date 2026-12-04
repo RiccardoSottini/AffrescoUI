@@ -46,6 +46,9 @@ inline constexpr std::string_view data = "/~d";       ///< The data layer's reco
 /// repeat over it can insert or remove rows instead of building them all again.
 struct ListChange {
 	std::string place; ///< The list, as a JSON Pointer.
+	/// @var kind
+	/// @brief What happened to the list: items inserted or removed.
+
 	/// @brief What happened to the list.
 	enum class Kind : std::uint8_t {
 		Inserted, ///< Items were inserted at index.

@@ -82,6 +82,7 @@ public:
 private:
 	struct State;
 	/// @brief Takes the state create() built.
+	/// @param state The state.
 	explicit SyntaxHighlighter(std::unique_ptr<State> state);
 	std::unique_ptr<State> state_; ///< The document, the palette and what was coloured.
 };

@@ -42,7 +42,7 @@ public:
 	    : arguments_(std::move(arguments)), stop_(std::move(stop)), sessions_(std::move(sessions)), executor_(executor),
 	      serial_(serial) {}
 
-	/// @brief `{cols, rows}`.
+	/// @brief The session's arguments: `{cols, rows}`.
 	[[nodiscard]] const json& arguments() const noexcept override { return arguments_; }
 	/// @brief Requested when the session closes.
 	[[nodiscard]] std::stop_token stopToken() const noexcept override { return stop_; }

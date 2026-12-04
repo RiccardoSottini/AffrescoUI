@@ -76,29 +76,85 @@ private:
 	/// @return The node.
 	[[nodiscard]] Built buildType(const std::string& type, const json& body, const std::string& id, float width,
 	                              const Scope& scope);
-	/// @brief Text.
+	/// @brief Builds a Text component as a label, sized by its "usageHint".
+	/// @param body Its properties.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built text(const json& body, const std::string& at, float width, const Scope& scope);
-	/// @brief Image.
+	/// @brief Builds an Image component: an https link or a file in the screen's folder, else a placeholder.
+	/// @param body Its properties.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built image(const json& body, const std::string& at, float width, const Scope& scope);
-	/// @brief Row, Column and List: their children, listed or from a template.
+	/// @brief Builds a Row, Column or List component: its children, listed or from a template.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param across true for a row, false for a column.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built container(const json& body, const std::string& id, bool across, float width,
 	                              const Scope& scope);
-	/// @brief A template's children: one component repeated for every item of a list in the data model.
+	/// @brief Builds a template's children: one component repeated for every item of a list in the data model.
+	/// @param from The template: `{componentId, dataBinding}`.
+	/// @param id The id of the component that holds it.
+	/// @param across true for a row, false for a column.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
+	/// @throws DocumentError If the template is malformed.
 	[[nodiscard]] Built repeated(const json& from, const std::string& id, bool across, float width,
 	                             const Scope& scope);
-	/// @brief Card: its child on a card.
+	/// @brief Builds a Card component: its child on a card.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built card(const json& body, const std::string& id, float width, const Scope& scope);
-	/// @brief Tabs: a bar of titles, and the chosen tab's child.
+	/// @brief Builds a Tabs component: a bar of titles, and the chosen tab's child, chosen through the state.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built tabs(const json& body, const std::string& id, float width, const Scope& scope);
-	/// @brief Button: its child, sending its action as a "userAction" event.
+	/// @brief Builds a Button component: its child, sending its action as a "userAction" event.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built button(const json& body, const std::string& id, float width, const Scope& scope);
-	/// @brief CheckBox.
+	/// @brief Builds a CheckBox component: a check box, bound to the data model when it can be, and its label.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built checkBox(const json& body, const std::string& id, float width, const Scope& scope);
-	/// @brief TextField.
+	/// @brief Builds a TextField component: a caption and a text field (a placeholder when it is obscured).
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param width The width it has.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built textField(const json& body, const std::string& id, float width, const Scope& scope);
-	/// @brief MultipleChoice: a list of its options.
+	/// @brief Builds a MultipleChoice component: a list of its options, single or multiple selection.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built multipleChoice(const json& body, const std::string& id, const Scope& scope);
-	/// @brief Slider.
+	/// @brief Builds a Slider component, bound to the data model when it can be.
+	/// @param body Its properties.
+	/// @param id Its id.
+	/// @param scope Where it is built.
+	/// @return The node.
 	[[nodiscard]] Built slider(const json& body, const std::string& id, const Scope& scope);
 
 	/// @brief A BoundValue as the screen shows it; a path with a literal starts the data model with the literal.

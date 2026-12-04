@@ -181,7 +181,7 @@ public:
 	/// @param y Its row.
 	/// @param dark Whether it is dark.
 	void set(int x, int y, bool dark) noexcept { dark_[index(x, y)] = dark ? 1 : 0; }
-	/// @brief Gives the modules away.
+	/// @brief Gives the modules away. @return One byte per module, row by row: 1 for dark, 0 for light.
 	[[nodiscard]] std::vector<std::uint8_t> release() && { return std::move(dark_); }
 
 private:

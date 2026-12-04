@@ -36,9 +36,15 @@ constexpr auto baseKeys =
 constexpr std::size_t maxDeltaOperations = 100000;
 /// @brief The longest path of an operation in a base's delta.
 constexpr std::size_t maxDeltaPath = 4096;
-/// @brief The most state keys a package adds, and the longest one.
+/// @var maxStateKey
+/// @brief The longest state key a package adds, in bytes.
+
+/// @brief The most state keys a package adds.
 constexpr std::size_t maxStateKeys = 10000, maxStateKey = 256;
-/// @brief The longest licence and `$schema`.
+/// @var maxSchemaLength
+/// @brief The longest `$schema`.
+
+/// @brief The longest licence.
 constexpr std::size_t maxLicenseLength = 64, maxSchemaLength = 1024;
 /// @brief The most scenarios in a package's proof.
 constexpr std::size_t maxProofScenarios = 1000;

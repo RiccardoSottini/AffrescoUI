@@ -30,7 +30,10 @@ namespace {
 using imaging::Pixel;
 using imaging::tileSize;
 
-/// @brief The smallest and largest scale of a layer's transform, in percent (negative flips it).
+/// @var mostScale
+/// @brief The largest scale of a layer's transform, in percent.
+
+/// @brief The smallest scale of a layer's transform, in percent (negative flips it).
 constexpr double leastScale = 1.0, mostScale = 10000.0;
 
 /// @brief Refuses a size beyond an image's limits.

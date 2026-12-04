@@ -88,8 +88,14 @@ public:
 	Signal<std::string_view, const json&> onCode;
 
 protected:
+	/// @brief Handles a key: an open popup's keys and the language's bound commands first, Backspace in an empty pair
+	/// deletes both, then the editor's own handling. @param event The key.
 	void keyEvent(const KeyEvent& event) override;
+	/// @brief Types a character with the language's pairs and indentation rules, then reports it ("onType").
+	/// @param event The character.
 	void charEvent(const CharEvent& event) override;
+	/// @brief Breaks the line, indenting one step more after an opening bracket or a line that increases it; between
+	/// a pair of brackets, the closing one goes on its own line.
 	void newLine() override;
 
 private:

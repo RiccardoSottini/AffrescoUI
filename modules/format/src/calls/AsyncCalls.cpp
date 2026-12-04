@@ -41,7 +41,7 @@ void WorkerPool::work(const std::stop_token& stop) {
 /// last delivery, under a mutex. A delivery is posted when there is something new and none is waiting already, so a
 /// function that reports fast posts no more than the event loop runs.
 struct AsyncCalls::Job final : CallProgress {
-	/// @brief A job.
+	/// @brief Starts the job of one call, with nothing reported yet.
 	/// @param call Its call's id.
 	/// @param executor Where deliveries are posted, or nullptr (delivered by the caller).
 	/// @param calls The calls, used on the main thread only, while alive holds.
@@ -49,10 +49,13 @@ struct AsyncCalls::Job final : CallProgress {
 	Job(std::uint64_t call, Executor* executor, AsyncCalls* calls, std::weak_ptr<bool> alive)
 	    : id(call), executor_(executor), calls_(calls), alive_(std::move(alive)) {}
 
+	/// @brief Whether the call was cancelled, so the function should stop soon.
 	[[nodiscard]] bool cancelled() const noexcept override { return stopped.load(); }
+	/// @brief Reports how far the function is. @param fraction From 0 to 1 (clamped).
 	void progress(double fraction) override {
 		report([fraction](Job& job) { job.progressed = std::clamp(fraction, 0.0, 1.0); });
 	}
+	/// @brief Reports a partial result, replacing the one before. @param value The result so far.
 	void partial(json value) override {
 		report([&value](Job& job) { job.partialResult = std::move(value); });
 	}

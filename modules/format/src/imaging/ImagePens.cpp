@@ -107,6 +107,7 @@ void splitSegment(im::VectorPath& path, std::size_t index, float t) {
 /// drag pulls its handles out.
 /// @param image The image.
 /// @param anchor The anchor's index.
+/// @return true: the press edited the path.
 bool convertAnchor(ImageDocument& image, int anchor) {
 	const auto index = static_cast<std::size_t>(anchor);
 	if(!smooth(activePath(image.canvas->document()).points[index])) {
@@ -186,6 +187,7 @@ bool editPath(ImageDocument& image, Point at) {
 /// path if none is active or the active one is closed).
 /// @param image The image.
 /// @param at Where.
+/// @return Whether it changed anything.
 bool pressPen(ImageDocument& image, Point at) {
 	if(editPath(image, at)) return true;
 	const im::Structure& structure = image.canvas->document().structure();
@@ -207,6 +209,7 @@ bool pressPen(ImageDocument& image, Point at) {
 /// @brief pen's drag: pulls the new (or converted) anchor's handles, symmetric about it (a smooth point).
 /// @param image The image.
 /// @param at Where.
+/// @return Whether it changed anything.
 bool dragPen(const ImageDocument& image, Point at) {
 	if(image.pathAnchor < 0) return false;
 	const auto index = static_cast<std::size_t>(image.pathAnchor);
@@ -226,6 +229,7 @@ bool dragPen(const ImageDocument& image, Point at) {
 /// @brief path-select's drag: moves the anchor pressed on (with its handles), or the whole active path.
 /// @param image The image.
 /// @param at Where.
+/// @return Whether it changed anything.
 bool dragPathSelect(ImageDocument& image, Point at) {
 	const Point last = image.pathLast; // where the previous move left the pointer
 	const float dx = at.x - last.x, dy = at.y - last.y;

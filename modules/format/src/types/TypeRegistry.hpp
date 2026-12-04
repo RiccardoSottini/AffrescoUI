@@ -111,10 +111,15 @@ public:
 	[[nodiscard]] virtual std::shared_ptr<TerminalSessions> terminals() const { return nullptr; }
 
 protected:
+	/// @brief Nothing to set up.
 	PropertyReader() = default;
+	/// @brief Copied with the class that derives from it.
 	PropertyReader(const PropertyReader&) = default;
+	/// @brief Copied with the class that derives from it.
 	PropertyReader& operator=(const PropertyReader&) = default;
+	/// @brief Moved with the class that derives from it.
 	PropertyReader(PropertyReader&&) = default;
+	/// @brief Moved with the class that derives from it.
 	PropertyReader& operator=(PropertyReader&&) = default;
 };
 

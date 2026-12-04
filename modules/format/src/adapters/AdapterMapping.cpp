@@ -251,8 +251,8 @@ bool formFits(const std::string& kind, const std::string& form) {
 	return form == "export" || form == "value";
 }
 
-/// @brief Why a binding's expressions read something an adapter can't give: a value reads app.<export>, it and
-/// index; an action's arguments read those and the need's arguments.
+/// @brief Why a binding's expressions read something an adapter can't give: a value reads `app.<export>`, `it` and
+/// `index`; an action's arguments read those and the need's arguments.
 /// @param need The need.
 /// @param binding The binding (checked).
 /// @param exports The host's exports.

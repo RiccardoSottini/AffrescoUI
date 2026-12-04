@@ -57,8 +57,16 @@ public:
 	/// @return Their names.
 	[[nodiscard]] std::vector<std::string> scopesAt(const TextModel& model, std::size_t line, std::size_t column);
 
+	/// @brief Forgets every line's tokens and overlays. @param model The text, not read.
 	void reset(const TextModel& model) override;
+	/// @brief Forgets the tokens from the first changed line on, and moves the overlays after the change with their
+	/// lines. @param model The text, not read. @param change The change.
 	void changed(const TextModel& model, const TextChange& change) override;
+	/// @brief Colours a line by its tokens' scopes.
+	/// @param model The text.
+	/// @param line The line's number.
+	/// @param text The line.
+	/// @param colors One per code point, given the text colour, to paint over.
 	void colorLine(const TextModel& model, std::size_t line, std::u32string_view text,
 	               std::vector<Color>& colors) override;
 

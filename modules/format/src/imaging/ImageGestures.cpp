@@ -19,7 +19,10 @@ using imaging::Point;
 
 /// @brief How near the first corner a click closes a polygon, in surface pixels.
 constexpr double closeDistance = 6.0;
-/// @brief The smallest and largest zoom the gestures set.
+/// @var maximumZoom
+/// @brief The largest zoom the gestures set.
+
+/// @brief The smallest zoom the gestures set.
 constexpr double minimumZoom = 1.0 / 64.0, maximumZoom = 64.0;
 
 /// @brief The image the paint gestures change: the selection in quick mask, otherwise the active layer's pixels.

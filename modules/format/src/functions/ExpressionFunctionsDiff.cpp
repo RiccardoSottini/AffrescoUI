@@ -249,6 +249,12 @@ struct Hunk {
 
 /// @brief Where a hunk starts and how long it is in each text, counted from the lines before it.
 struct HunkRanges {
+	/// @var oldStart
+	/// @brief Its first line in the old text, as the header writes it.
+	/// @var oldLines
+	/// @brief How many lines it has in the old text, as the header writes it.
+	/// @var newStart
+	/// @brief Its first line in the new text, as the header writes it; newLines is below.
 	std::size_t oldStart = 0, oldLines = 0, newStart = 0, newLines = 0; ///< As the header writes them.
 };
 

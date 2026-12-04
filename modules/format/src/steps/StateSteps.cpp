@@ -149,7 +149,7 @@ bool increment(const Running& s, json& state, const json::json_pointer& pointer)
 
 /// @brief The default of the setting a state place holds, so a toggle of a setting still at its default flips that.
 /// @param document The document; its "settings" are read.
-/// @param pointer The place, /settings/<key> for a setting.
+/// @param pointer The place, `/settings/<key>` for a setting.
 /// @return The default, or nullptr if the place isn't a setting's.
 const json* settingDefault(const json& document, const json::json_pointer& pointer) {
 	if(pointer.empty() || pointer.parent_pointer() != json::json_pointer("/settings")) return nullptr;

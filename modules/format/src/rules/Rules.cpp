@@ -1,3 +1,7 @@
+/// @file
+/// @brief format::Rules (Rules.hpp): validating documents and revisions, judging changes before they land (the
+/// state-only shortcut, capabilities, controls, references), and their findings, review lines and impact.
+
 #include "affresco/format/Rules.hpp"
 
 #include "affresco/format/Migrate.hpp"

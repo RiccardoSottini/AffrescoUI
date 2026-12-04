@@ -49,11 +49,20 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLa
                                                                                          {"apostrophe", "'"},
                                                                                          {"backslash", "\\"}}};
 
-/// @brief The characters Shift makes of the keys that type one, for the Emacs notation: "M-<" is Alt+Shift+Comma.
+/// @var shiftedKeys
+/// @brief The characters Shift makes of plainKeys, at the same places.
+
+/// @brief The keys that type a character, whose shifted characters the Emacs notation names: "M-<" is Alt+Shift+Comma.
 constexpr std::string_view plainKeys = "`1234567890-=[]\\;',./", shiftedKeys = "~!@#$%^&*()_+{}|:\"<>?";
 
 /// @brief One normalised press taken apart: "cmd+ctrl+alt+shift+" and the key's name.
 struct Press {
+	/// @var cmd
+	/// @brief Whether Command is held.
+	/// @var ctrl
+	/// @brief Whether Control is held.
+	/// @var alt
+	/// @brief Whether Alt is held (Shift is below).
 	bool cmd = false, ctrl = false, alt = false, shift = false; ///< The modifiers held.
 	std::string key;                                            ///< The key's name: "k", "enter", "f3".
 };

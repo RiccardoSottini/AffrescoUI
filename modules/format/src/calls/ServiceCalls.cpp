@@ -93,7 +93,7 @@ std::string wrongKind(const services::MethodSpec& spec, const std::string& name,
 /// the last delivery, under a mutex. A delivery is posted when there is something new and none waits already, so a
 /// service that reports fast posts no more than the event loop runs; the oldest events beyond maxKeep are dropped.
 struct ServiceCalls::Job final : services::Call {
-	/// @brief A job.
+	/// @brief Starts the job of one call, with nothing reported yet.
 	/// @param call Its call's number.
 	/// @param with Its arguments.
 	/// @param executor Where deliveries are posted, or nullptr (delivered by start()).
@@ -102,23 +102,32 @@ struct ServiceCalls::Job final : services::Call {
 	Job(std::uint64_t call, json with, Executor* executor, ServiceCalls* calls, std::weak_ptr<bool> alive)
 	    : id(call), with_(std::move(with)), executor_(executor), calls_(calls), alive_(std::move(alive)) {}
 
+	/// @brief The call's arguments.
 	[[nodiscard]] const json& arguments() const noexcept override { return with_; }
+	/// @brief The token that asks the service to stop.
 	[[nodiscard]] std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// @brief Reports the call's progress, replacing the one before. @param value The progress.
 	void progress(json value) override {
 		report([&value](Job& job) { job.progressed = std::move(value); });
 	}
+	/// @brief Reports one event of a stream; past maxKeep waiting, the oldest is dropped. @param value The event.
 	void event(json value) override {
 		report([&value](Job& job) {
 			job.events.push_back(std::move(value));
 			if(job.events.size() > maxKeep) job.events.pop_front();
 		});
 	}
+	/// @brief Ends the call with its result. @param value The result.
 	void finish(json value) override {
 		report([&value](Job& job) {
 			job.result = std::move(value);
 			job.finished = true;
 		});
 	}
+	/// @brief Ends the call with an error.
+	/// @param code The error's code.
+	/// @param message What went wrong.
+	/// @param data More about it, or null.
 	void fail(std::string code, std::string message, json data) override {
 		report([&](Job& job) {
 			job.error = errorOf(std::move(code), std::move(message), std::move(data));

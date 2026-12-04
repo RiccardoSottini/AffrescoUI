@@ -79,7 +79,7 @@ private:
 };
 
 /// @brief A normalised chord as people read it: "⌘K ⌘S" on macOS, "Ctrl+K Ctrl+S" elsewhere.
-/// @param chord The chord, as written or as normalizeChord() writes it ("ctrl+backquote" is "⌃`").
+/// @param chord The chord, as written or as normalizeChord() writes it ("ctrl+backquote" shows as ⌃ and a backquote).
 /// @return Its label.
 [[nodiscard]] std::string keyLabel(std::string_view chord);
 

@@ -235,9 +235,13 @@ protected:
 	ImageWatcher() = default;
 	/// @brief Not destroyed through this interface.
 	~ImageWatcher() = default;
+	/// @brief Copied with the class that derives from it.
 	ImageWatcher(const ImageWatcher&) = default;
+	/// @brief Copied with the class that derives from it.
 	ImageWatcher& operator=(const ImageWatcher&) = default;
+	/// @brief Moved with the class that derives from it.
 	ImageWatcher(ImageWatcher&&) noexcept = default;
+	/// @brief Moved with the class that derives from it.
 	ImageWatcher& operator=(ImageWatcher&&) noexcept = default;
 };
 
@@ -318,6 +322,7 @@ private:
 
 /// @brief Writes a colour as "#rrggbb", or "#rrggbbaa" when it isn't opaque.
 /// @param pixel The colour.
+/// @return The text.
 [[nodiscard]] std::string hexOf(const imaging::Pixel& pixel);
 
 /// @brief A blank document: one layer named "Background", filled with a colour, and no history.

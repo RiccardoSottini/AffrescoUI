@@ -33,22 +33,57 @@ private:
 	/// @param depth How deeply they nest.
 	/// @return Their column.
 	[[nodiscard]] Built elements(const json& elements, const std::string& at, float width, int depth);
-	/// @brief One element, or its fallback when it has none of ours.
+	/// @brief Builds one element, or its fallback when it has none of ours.
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param depth How deeply it nests.
 	/// @return The node; a node with "visible": false for "isVisible": false.
 	[[nodiscard]] std::vector<Built> element(const json& element, const std::string& at, float width, int depth);
-	/// @brief An element of a type it knows.
+	/// @brief Builds an element of a type it knows.
+	/// @param type The element's type ("TextBlock", "Container"...).
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param depth How deeply it nests.
 	/// @return The nodes, or std::nullopt for a type it doesn't know.
 	[[nodiscard]] std::optional<std::vector<Built>> elementOfType(const std::string& type, const json& element,
 	                                                              const std::string& at, float width, int depth);
-	/// @brief Container: its items, on a background for a "style".
+	/// @brief Builds a Container: its items, on a background for a "style".
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param depth How deeply it nests.
+	/// @return The node.
 	[[nodiscard]] Built container(const json& element, const std::string& at, float width, int depth);
-	/// @brief TextBlock and RichTextBlock.
+	/// @brief Builds a TextBlock or a RichTextBlock as a label, with its size, colour and alignment.
+	/// @param element The element.
+	/// @param text Its text.
+	/// @param width The width it has.
+	/// @return The node.
 	[[nodiscard]] Built textBlock(const json& element, const std::string& text, float width);
-	/// @brief Image.
+	/// @brief Builds an Image: an https link or a file in the screen's folder, else a placeholder.
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param size Its height, and its width unless it stretches.
+	/// @return The node.
+	/// @throws DocumentError If it isn't an object.
 	[[nodiscard]] Built image(const json& element, const std::string& at, float width, float size);
-	/// @brief ColumnSet: its columns side by side, by their width.
+	/// @brief Builds a ColumnSet: its columns side by side, by their width.
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @param depth How deeply it nests.
+	/// @return The row.
+	/// @throws DocumentError If its columns aren't a list of objects.
 	[[nodiscard]] Built columnSet(const json& element, const std::string& at, float width, int depth);
-	/// @brief FactSet: a title and a value on each line.
+	/// @brief Builds a FactSet: a title and a value on each line.
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @return The column.
+	/// @throws DocumentError If a fact isn't `{title, value}`.
 	[[nodiscard]] Built factSet(const json& element, const std::string& at, float width);
 	/// @brief ImageSet: its images side by side, each as large as its "imageSize".
 	/// @param element The element.
@@ -57,9 +92,17 @@ private:
 	/// @return The row.
 	[[nodiscard]] Built imageSet(const json& element, const std::string& at, int depth);
 
-	/// @brief The inputs: Input.Text, Number, Date, Time, Toggle and ChoiceSet, bound to `state.inputs.<id>`.
+	/// @brief Builds an input: Input.Text, Number, Date, Time, Toggle and ChoiceSet, bound to `state.inputs.<id>`.
+	/// @param type The input's type ("Input.Text"...).
+	/// @param element The element.
+	/// @param at Its place, for errors and warnings.
+	/// @param width The width it has.
+	/// @return Its label above it, in a column.
 	[[nodiscard]] Built input(const std::string& type, const json& element, const std::string& at, float width);
-	/// @brief Input.ChoiceSet: a list of its choices.
+	/// @brief Builds an Input.ChoiceSet: a list of its choices, whose items and value it puts in the state.
+	/// @param element The element.
+	/// @param key The input's key in `state.inputs`.
+	/// @return The list.
 	[[nodiscard]] Built choiceSet(const json& element, const std::string& key);
 	/// @brief Actions side by side, and below them the cards that Action.ShowCard shows.
 	/// @param actions The actions.

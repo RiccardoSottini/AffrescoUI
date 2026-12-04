@@ -15,7 +15,10 @@ namespace {
 
 /// @brief The most pointer events one call plays.
 constexpr std::size_t mostPoints = 4096;
-/// @brief The smallest and largest zoom.
+/// @var mostZoom
+/// @brief The largest zoom.
+
+/// @brief The smallest zoom.
 constexpr double leastZoom = 1.0 / 64.0, mostZoom = 64.0;
 
 /// @brief snapshot: changes nothing; the step publishes the snapshot after every operation.

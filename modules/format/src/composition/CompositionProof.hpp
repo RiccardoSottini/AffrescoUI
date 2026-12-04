@@ -3,7 +3,7 @@
 /// @file
 /// @brief The proof that a feature from another app fits a host: each need bound (directly or through an adapter),
 /// each check (manifest, adapter, needs, composition, isolation, document, permissions, scenarios), the scenarios run
-/// and the base commit. The install revision carries it at /features/<name>/proof; a failed proof names each unmet
+/// and the base commit. The install revision carries it at `/features/<name>/proof`; a failed proof names each unmet
 /// need and why.
 ///
 /// Proofs are untrusted input when read back: checkProofRecord() bounds them.

@@ -121,7 +121,9 @@ bool shiftedBy(const ListEntry& entry, const json& list, std::size_t at, std::si
 /// @param entry The repeat.
 /// @param list The list now.
 /// @param said How the steps said lists changed.
-/// @param plan Gets where, and how many inserted or removed.
+/// @param at Gets where the run starts.
+/// @param inserted Gets how many items were inserted.
+/// @param removed Gets how many items were removed.
 /// @return false if it isn't one run.
 bool shiftOf(const ListEntry& entry, const json& list, const std::vector<ListChange>& said, std::size_t& at,
              std::size_t& inserted, std::size_t& removed) {
