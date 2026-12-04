@@ -19,7 +19,8 @@ namespace affresco {
 
 namespace {
 
-/// The longest text a file's side may print to, in bytes: past it, the file is listed without its text or counts.
+/// @brief The longest text a file's side may print to, in bytes: past it, the file is listed without its text or
+/// counts.
 constexpr std::size_t mostFileText = 4U << 20;
 
 /// @brief What a request names: the two sides of a change.
@@ -39,8 +40,8 @@ struct Sides {
 	return pointer.substr(0, pointer.find('/'));
 }
 
-/// @brief Tells whether a path is in a feature's program, `/features/<name>/provides/program...`, which is listed on its
-/// own, as the program is.
+/// @brief Tells whether a path is in a feature's program, `/features/<name>/provides/program...`, which is listed on
+/// its own, as the program is.
 /// @param path The path.
 /// @return true if it is.
 [[nodiscard]] bool inFeatureProgram(std::string_view path) {

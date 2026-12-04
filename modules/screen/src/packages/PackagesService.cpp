@@ -64,10 +64,10 @@ using services::Call;
 using services::Effect;
 using services::MethodSpec;
 
-/// The most calls that run at once.
+/// @brief The most calls that run at once.
 constexpr std::size_t maxCalls = 4;
 
-/// The longest author's name.
+/// @brief The longest author's name.
 constexpr std::size_t maxAuthorLength = 200;
 
 /// @brief The `packages` service.

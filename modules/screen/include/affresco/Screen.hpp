@@ -65,16 +65,17 @@ using ScreenError = DocumentError;
 class Screen {
 public:
 	using Action = std::function<void(Panel& sender)>; ///< A native action.
-	/// A native function for "call" steps: gets the step's "with" as JSON text, returns what "into" stores as JSON
-	/// text. Throwing std::exception runs the step's "onError" steps.
+	/// @brief A native function for "call" steps: gets the step's "with" as JSON text, returns what "into" stores as
+	/// JSON text. Throwing std::exception runs the step's "onError" steps.
 	using Call = std::function<std::string(const std::string& argumentsJson)>;
-	/// A slow native function for "call" steps, run on a worker thread: like Call, and it may report progress and
-	/// partial results (JSON values) and should stop soon once cancelled, both through @p call.
+	/// @brief A slow native function for "call" steps, run on a worker thread: like Call, and it may report progress
+	/// and partial results (JSON values) and should stop soon once cancelled, both through @p call.
 	using AsyncCall = std::function<std::string(const std::string& argumentsJson, CallProgress& call)>;
 	using Factory = std::function<std::unique_ptr<Panel>()>; ///< Creates a custom type.
-	/// Applies a custom type's own properties to one of its panels: the node's evaluated values for the names given at
-	/// registration, as a JSON object in text (only those it has; colours as written, see resolveColor()). Called when
-	/// they change, so a name that is missing means its default. Throwing std::exception reports the error at the node.
+	/// @brief Applies a custom type's own properties to one of its panels: the node's evaluated values for the names
+	/// given at registration, as a JSON object in text (only those it has; colours as written, see resolveColor()).
+	/// Called when they change, so a name that is missing means its default. Throwing std::exception reports the error
+	/// at the node.
 	using ApplyProperties = std::function<void(Panel& panel, const std::string& propertiesJson)>;
 	using UnhandledAction = std::function<void(const std::string& action, Panel& sender)>; ///< Fallback handler.
 	using ProposalInfo = affresco::ProposalInfo;                                           ///< An open proposal.
@@ -471,7 +472,8 @@ public:
 	/// "after"?}]`, or `"tooLarge": true`), `assets`, `run`, `impact`, `behaviour` and `person`.
 	/// @throws DocumentError If there is no such proposal or commit, or a proposal no longer applies.
 	[[nodiscard]] json fileChanges(const json& request) const;
-	/// @brief Where a node is written, as an agent asks for it with "getSource" (SCREEN_FORMAT.md, "Pointing at a node").
+	/// @brief Where a node is written, as an agent asks for it with "getSource" (SCREEN_FORMAT.md, "Pointing at a
+	/// node").
 	/// @param at "#id", a JSON Pointer to a node, or a definition's address (`/program/<file>/<name>`).
 	/// @return `{"address", "node"?, "pointer"?, "notation", "text", "cut"?, ...}`: for a program the definition that
 	/// built the node, for a JSON document the node itself; the text at most 16 KiB.

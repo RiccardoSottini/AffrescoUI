@@ -24,11 +24,11 @@ namespace detail {
 
 namespace {
 
-/// How often the expiry timer looks for runs that waited too long, in milliseconds, while one waits.
+/// @brief How often the expiry timer looks for runs that waited too long, in milliseconds, while one waits.
 constexpr double expiryCheckMilliseconds = 1000.0;
-/// After this many "Don't run" in the window, a channel's runs that need the person aren't asked again.
+/// @brief After this many "Don't run" in the window, a channel's runs that need the person aren't asked again.
 constexpr int maxPersonNos = 3;
-/// The most bytes of a runner's name the window's question shows.
+/// @brief The most bytes of a runner's name the window's question shows.
 constexpr std::size_t maxShownAuthorBytes = 64;
 
 /// @brief A "rejected" answer.

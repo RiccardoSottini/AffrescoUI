@@ -19,7 +19,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// What a copy of an app leaves out, as the Launcher's copies do: C++, build files, scripts and hidden files.
+/// @brief What a copy of an app leaves out, as the Launcher's copies do: C++, build files, scripts and hidden files.
 constexpr std::array<std::string_view, 9> excludedSuffixes = {".cpp", ".hpp",   ".h",  ".c",  ".cc",
                                                               ".mm",  ".cmake", ".py", ".pyc"};
 

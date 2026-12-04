@@ -152,8 +152,8 @@ private:
 	std::uint64_t expiry_ = 0; ///< The window's timer for control_.expire(), while a run waits.
 	std::optional<std::pair<std::int64_t, double>>
 	    epoch_;                ///< At now()'s first call: the system's and the window's time.
-	/// The runs as pending() gives them, to a reader whose reads aren't limited ([0]) and to one whose are ([1]);
-	/// std::nullopt until asked for, and again whenever the runs change.
+	/// @brief The runs as pending() gives them, to a reader whose reads aren't limited ([0]) and to one whose are
+	/// ([1]); std::nullopt until asked for, and again whenever the runs change.
 	mutable std::array<std::optional<json>, 2> shownRuns_;
 	Connection changed_ = 0;   ///< On control_.onChanged: forwarded as onChanged.
 	Connection decisions_ = 0; ///< On control_.onDecision: decided().

@@ -25,8 +25,8 @@ namespace affresco {
 namespace {
 
 constexpr std::uintmax_t maxIncludeBytes = 16U << 20; ///< An included file, at most 16 MiB.
-/// Files read for one screen's includes, at most: a file two files include is read for each, so files that include
-/// many files including many more would read without end within the depth.
+/// @brief Files read for one screen's includes, at most: a file two files include is read for each, so files that
+/// include many files including many more would read without end within the depth.
 constexpr std::size_t maxIncludeReads = 1024;
 
 /// @brief Reads an included file.
@@ -278,14 +278,6 @@ void resolveIncludesIn(json& document, const std::filesystem::path& baseDirector
 
 namespace detail {
 
-/// @brief Merges a screen's "include" files into it (recursively, at most 8 deep): each section of an included file
-/// comes first and the including file's entries win; root and window come from the including file. A file that
-/// includes a file including it back gets that file's entries once. At most 1,024 files are read in all.
-/// @param document The screen.
-/// @param baseDirectory Where its include paths are resolved from.
-/// @param migrated Set if one of them was written for version 1, and migrated (Migrate.hpp).
-/// @param depth Includes inside includes so far.
-/// @throws ScreenError If an include can't be read.
 void resolveIncludes(json& document, const std::filesystem::path& baseDirectory, bool& migrated,
                      std::span<const std::filesystem::path> roots, int depth, SourceMap* sources,
                      const std::string& file) {

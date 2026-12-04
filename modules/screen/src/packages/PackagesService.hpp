@@ -33,7 +33,7 @@ private:
 	std::string code_; ///< See the constructor.
 };
 
-/// The longest name of a root, an app's folder or an author.
+/// @brief The longest name of a root, an app's folder or an author.
 inline constexpr std::size_t maxShortText = 64;
 
 /// @brief Says where a path is the way the screen knows it: each root by its name ("apps:my-app/app.json"), the data

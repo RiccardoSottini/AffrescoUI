@@ -28,13 +28,13 @@ namespace affresco {
 struct PackagesCatalogue {
 	std::filesystem::path folder = {};     ///< The index's folder, or empty for no catalogue.
 	std::vector<std::string> trusted = {}; ///< The keys ("ed25519:...") whose signature on the index is accepted.
-	/// Also read an index with no signature: a development build's explicit option, never a release's default.
+	/// @brief Also read an index with no signature: a development build's explicit option, never a release's default.
 	bool trustUnsigned = false;
 };
 
 /// @brief What the `packages` service may touch.
 struct PackagesGrant {
-	/// The folders of apps it reads, by the names a screen gives them ("examples", "apps").
+	/// @brief The folders of apps it reads, by the names a screen gives them ("examples", "apps").
 	std::map<std::string, std::filesystem::path, std::less<>> roots = {};
 	std::string writable = {};                  ///< The root it installs into, or "" for none.
 	std::filesystem::path dataDirectory = {};   ///< The host's data folder: the apps' histories, the trusted publishers.

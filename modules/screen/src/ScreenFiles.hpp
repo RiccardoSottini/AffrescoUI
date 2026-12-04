@@ -49,6 +49,7 @@ inline constexpr std::array<std::string_view, 7> screenDataSuffixes = {
 /// @param suffix What is kept: ".state.json" or ".history".
 /// @return In the data folder, the file's name without ".screen.json", then @p suffix: "habits.screen.json" gives
 /// "habits.history". A folder's index screen is named after its folder: "flow/index.screen.json" gives "flow.history".
+/// The name is the file's own while no other file has it (boundDataName(), recorded in "habits.location").
 std::filesystem::path stateLocation(const std::filesystem::path& dataDirectory, const std::filesystem::path& screenFile,
                                     std::string_view suffix);
 

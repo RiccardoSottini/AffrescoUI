@@ -31,8 +31,11 @@ public:
 	OffscreenImages(VersionControl& versions, format::Runtime& runtime)
 	    : versions_(versions), runtime_(runtime), inspector_(versions, runtime) {}
 
+	/// @copydoc affresco::ScreenImages::render
 	[[nodiscard]] std::optional<std::string> render(const ImageRequest& request, Image& image) override;
+	/// @copydoc affresco::ScreenImages::rendering
 	[[nodiscard]] bool rendering() const noexcept override { return rendering_; }
+	/// @copydoc affresco::ScreenImages::evidence
 	[[nodiscard]] std::optional<std::string> evidence(int proposal, int scale, Evidence& evidence) override;
 	/// @brief Turns the inspector on or off (a picture drawn for a peer never shows it).
 	/// @param on true to show it.
@@ -47,7 +50,7 @@ public:
 	/// @brief The inspector, for the host's own controls and tests.
 	[[nodiscard]] Inspector& inspector() noexcept { return inspector_; }
 
-	/// Plays the screen's scenarios on a document (JSON text): `[{"name", "passed", "message"}]`.
+	/// @brief Plays the screen's scenarios on a document (JSON text): `[{"name", "passed", "message"}]`.
 	using ScenarioCheck = std::function<json(const std::string& document)>;
 	/// @brief Sets how evidence plays the screen's scenarios; without one, evidence has none.
 	/// @param check The check, or an empty function.

@@ -27,14 +27,14 @@ namespace affresco {
 
 namespace {
 
-/// The most bytes a seed file, a theme or a models file may have.
+/// @brief The most bytes a seed file, a theme or a models file may have.
 constexpr std::uintmax_t maxPartBytes = 16U << 20;
 
-/// The sections an app's theme may hold: what a document looks like, never what it does.
+/// @brief The sections an app's theme may hold: what a document looks like, never what it does.
 constexpr auto themeKeys =
     std::to_array<std::string_view>({"$schema", "note", "components", "styles", "tokens", "colors", "fonts"});
 
-/// The sections an app's models file may hold.
+/// @brief The sections an app's models file may hold.
 constexpr auto modelsKeys = std::to_array<std::string_view>({"$schema", "note", "models", "queries"});
 
 /// @brief An app's folder and its manifest.

@@ -79,13 +79,6 @@ std::optional<std::string> folderName(const std::filesystem::path& screenFile) {
 
 namespace detail {
 
-/// @brief Where a screen file's data on disk is kept: its "persist" state and its history.
-/// @param dataDirectory The data folder (Screen::defaultDataDirectory()).
-/// @param screenFile The screen file.
-/// @param suffix What is kept: ".state.json" or ".history".
-/// @return In the data folder, the file's name without ".screen.json", then @p suffix: "habits.screen.json" gives
-/// "habits.history". A folder's index screen is named after its folder: "flow/index.screen.json" gives "flow.history".
-/// The name is the file's own while no other file has it (boundDataName(), recorded in "habits.location").
 std::filesystem::path stateLocation(const std::filesystem::path& dataDirectory, const std::filesystem::path& screenFile,
                                     std::string_view suffix) {
 	std::string name = screenFile.filename().string();
