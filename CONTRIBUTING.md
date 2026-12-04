@@ -50,6 +50,9 @@ all in one convention. `python3 tools/quality/doc_gaps.py <paths>` lists what is
   `\`.
 - **The first sentence is the brief** (Doxygen's autobrief, `JAVADOC_AUTOBRIEF`): no `@brief`. It ends with a full
   stop. Further sentences and lines add only what a caller needs: limits, ownership, threads, what happens on failure.
+  Doxygen ends that sentence at the first `.`, `?` or `!` followed by a space, a backtick, a quote or `<`, even inside
+  code or quotes. So the first sentence holds no `e.g.` (write "for example"), no code like `app.<name>` or `a ? b`,
+  and no quoted `'.'`. Put those in the second sentence.
 - **Files.** Each one starts with `/// @file` and then a sentence saying what it holds (after `#pragma once` in a
   header).
 - **Functions that act** start with a verb in the third person: `/// Moves a conversion.`, `/// Draws the caret.` A
