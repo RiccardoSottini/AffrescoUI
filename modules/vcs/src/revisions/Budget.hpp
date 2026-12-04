@@ -11,14 +11,14 @@
 
 namespace affresco::vcs::detail {
 
-/// Most operations one revision, or one proposal with all its commits, may have: its compact edits and its JSON Patch.
-/// Each costs a walk to the place it names, and some a search of the document for an "#id".
+/// @brief Most operations one revision, or one proposal with all its commits, may have: its compact edits and its JSON
+/// Patch. Each costs a walk to the place it names, and some a search of the document for an "#id".
 inline constexpr std::size_t maxOperations = 10'000;
-/// Most members a revision may give one object. An object finds a key by looking at its members one by one, so
+/// @brief Most members a revision may give one object. An object finds a key by looking at its members one by one, so
 /// every operation inside a wider one costs more.
 inline constexpr std::size_t maxMembers = 10'000;
-/// Most values (each object, list, text, number, boolean and null) the "copy" operations of one revision may copy in
-/// all. A copy of a list into itself doubles it: 30 of them would ask for billions of values.
+/// @brief Most values (each object, list, text, number, boolean and null) the "copy" operations of one revision may
+/// copy in all. A copy of a list into itself doubles it: 30 of them would ask for billions of values.
 inline constexpr std::size_t maxCopiedValues = 100'000;
 
 /// @brief Refuses a revision, or a proposal with all its commits, of more than maxOperations operations.

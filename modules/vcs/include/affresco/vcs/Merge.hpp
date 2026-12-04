@@ -14,8 +14,8 @@ namespace affresco::vcs {
 /// @brief What a three-way merge gives.
 struct MergeResult {
 	json merged; ///< The merged document: the changes of both sides, and main's value where they conflict.
-	/// `[{"path", "reason", "base", "main", "proposal"}]`; empty if everything merged. The live protocol and the
-	/// changes window read these names, so they stay.
+	/// @brief The conflicts, as `[{"path", "reason", "base", "main", "proposal"}]`; empty if everything merged. The
+	/// live protocol and the changes window read these names, so they stay.
 	json conflicts = json::array();
 
 	/// @brief Tells whether nothing conflicted.
@@ -25,8 +25,8 @@ struct MergeResult {
 
 /// @brief How a three-way merge settles its conflicts.
 struct MergeOptions {
-	/// Asked at each conflict, with its path: true takes the proposal's value there (its order, for a reorder) in
-	/// place of main's. The conflict is listed all the same. Empty: main's value stays everywhere, as for a rebase.
+	/// @brief Asked at each conflict, with its path: true takes the proposal's value there (its order, for a reorder)
+	/// in place of main's. The conflict is listed all the same. Empty: main's value stays everywhere, as for a rebase.
 	std::function<bool(const std::string& path)> takeProposal = {};
 };
 

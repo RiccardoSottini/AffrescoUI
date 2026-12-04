@@ -22,7 +22,7 @@ using expect::fail;
 
 namespace {
 
-/// The most steps one revision runs once.
+/// @brief The most steps one revision runs once.
 constexpr std::size_t maxRunSteps = 1000;
 
 /// @brief A document's assets section.

@@ -34,11 +34,11 @@ public:
 	/// @brief Gives the time, in milliseconds since 1970 (UTC): when a run begins and whether a grant still holds.
 	using Clock = std::function<std::int64_t()>;
 
-	/// Runs of one channel that may wait for a decision at once: begin() refuses more.
+	/// @brief Runs of one channel that may wait for a decision at once: begin() refuses more.
 	static constexpr std::size_t maxWaitingRunsPerChannel = 4;
-	/// The most JSON text a run's arguments keep in the log; a larger value is shown as tooLargeToShow.
+	/// @brief The most JSON text a run's arguments keep in the log; a larger value is shown as tooLargeToShow.
 	static constexpr std::size_t maxArgumentBytes = 4096;
-	/// What a run's argument too large to keep is replaced by.
+	/// @brief What a run's argument too large to keep is replaced by.
 	static constexpr std::string_view tooLargeToShow = "(too large to show)";
 
 	/// @brief Sets the run control up for a document.

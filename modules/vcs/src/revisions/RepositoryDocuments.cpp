@@ -66,7 +66,7 @@ std::string partOf(const json& state, const std::string& path) {
 	return list && list->is_array() ? holder : path;
 }
 
-/// The prefix of a feature's files among a program's (lisp::effectiveProgram(), which the history doesn't link).
+/// @brief The prefix of a feature's files among a program's (lisp::effectiveProgram(), which the history doesn't link).
 constexpr std::string_view featureFiles = "features/";
 
 /// @brief Goes through the files each enabled feature's record adds to the program a document runs, as

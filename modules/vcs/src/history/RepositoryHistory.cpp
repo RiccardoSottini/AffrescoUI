@@ -35,9 +35,9 @@ struct Repository::Refs {
 
 namespace {
 
-/// The refs file's "format".
+/// @brief The refs file's "format".
 constexpr const char* historyFormat = "affrescoui-history";
-/// The version this writes: 2 keeps most commits as deltas (VERSION_CONTROL.md). Version 1, where every commit's
+/// @brief The version this writes: 2 keeps most commits as deltas (VERSION_CONTROL.md). Version 1, where every commit's
 /// document is an object of its own, still loads.
 constexpr int historyVersion = 2;
 

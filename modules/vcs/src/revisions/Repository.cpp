@@ -233,7 +233,7 @@ json withStateOf(json view, const json& document) {
 
 testing::StoreCount testing::lastStore() noexcept { return lastStoreCount(); }
 
-/// The cache storeOnMain() keeps.
+/// @brief The cache storeOnMain() keeps.
 struct Repository::TreeCache {
 	detail::TreeHash hash; ///< main's head's text, section by section.
 };

@@ -35,7 +35,7 @@ bool& anyRememberedPatch() noexcept {
 	return on;
 }
 
-/// Largest value, as JSON, that a plan shows as it is; a larger one shows as `{"cut": true, "bytes": n}`.
+/// @brief Largest value, as JSON, that a plan shows as it is; a larger one shows as `{"cut": true, "bytes": n}`.
 constexpr std::size_t maxShownBytes = std::size_t{16} * 1024U;
 
 /// @brief A value as a plan shows it: as it is, or cut when it is large.
@@ -145,7 +145,7 @@ void checkUndoShape(const json& revision) {
 
 void testing::acceptAnyRememberedPatch(bool on) noexcept { anyRememberedPatch() = on; }
 
-/// What working out an undo gives: the plan, and what the revision needs.
+/// @brief What working out an undo gives: the plan, and what the revision needs.
 struct Repository::UndoWork {
 	const Commit* target = nullptr; ///< The commit to undo.
 	UndoPlan plan;                  ///< The plan, as the person sees it.

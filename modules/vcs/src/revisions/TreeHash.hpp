@@ -23,7 +23,8 @@ namespace affresco::vcs::detail {
 /// and a section that didn't change has the text it had.
 class TreeHash {
 public:
-	/// A document whose text is longer is never kept: memory per repository stays at one ordinary document's text.
+	/// @brief A document whose text is longer is never kept: memory per repository stays at one ordinary document's
+	/// text.
 	static constexpr std::size_t largestKept = std::size_t{8} << 20u;
 
 	/// @brief The tree of a document, written out in full; keeps its sections when it fits (an object, at most

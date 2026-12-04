@@ -76,11 +76,11 @@ private:
 /// reading a small one). A pack holds one line per object, `<id> <text>`.
 class HistoryStore {
 public:
-	/// Largest file it reads: far beyond a real screen's commit, small enough to read whole.
+	/// @brief Largest file it reads: far beyond a real screen's commit, small enough to read whole.
 	static constexpr std::uintmax_t maxFileSize = std::uintmax_t{64} * 1024 * 1024;
-	/// How many loose objects are packed together.
+	/// @brief How many loose objects are packed together.
 	static constexpr std::size_t packObjects = 256;
-	/// Largest pack it writes: more objects go into another one.
+	/// @brief Largest pack it writes: more objects go into another one.
 	static constexpr std::size_t maxPackSize = std::size_t{16} * 1024 * 1024;
 
 	/// @brief How a write waits for the disk.
@@ -218,7 +218,7 @@ private:
 	std::string refs_;                                    ///< What the refs file was last written or read with.
 	std::vector<std::string> packs_;                      ///< The packs, oldest first.
 	std::unordered_map<std::string, std::string> packed_; ///< Objects of the packs read, by id, until read.
-	/// Loose objects not yet packed: id, and the text of one written here (one read is read again to pack it).
+	/// @brief Loose objects not yet packed: id, and the text of one written here (one read is read again to pack it).
 	std::vector<std::pair<std::string, std::optional<std::string>>> loose_;
 	std::vector<std::string> packedLoose_; ///< Loose objects packed, whose files removeLoose() deletes.
 };

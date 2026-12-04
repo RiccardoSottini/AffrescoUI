@@ -21,7 +21,7 @@ namespace affresco::vcs {
 
 namespace {
 
-/// Longest a grant may last: a year.
+/// @brief Longest a grant may last: a year.
 constexpr long long maxGrantSeconds = 366LL * 24 * 3600;
 
 /// @brief Reads a duration: a whole number and a unit, "30m", "8h" or "7d".

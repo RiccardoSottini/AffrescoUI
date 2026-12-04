@@ -42,10 +42,10 @@ class RevisionBudget;
 /// next openHistory() of that folder brings it back (VERSION_CONTROL.md, "History on disk").
 class Repository final : public VersionControl {
 public:
-	/// Most proposals one channel may have open at once, so a peer can't flood the reviewer.
+	/// @brief Most proposals one channel may have open at once, so a peer can't flood the reviewer.
 	static constexpr std::size_t maxOpenProposals = 16;
-	/// How many commits apart, along first parents, commits keep their whole document: a commit is rebuilt from at
-	/// most this many deltas. Chosen by measurement (VERSION_CONTROL.md, "History in proportion to the changes").
+	/// @brief How many commits apart, along first parents, commits keep their whole document: a commit is rebuilt from
+	/// at most this many deltas. Chosen by measurement (VERSION_CONTROL.md, "History in proportion to the changes").
 	static constexpr int snapshotInterval = 64;
 
 	/// @brief Puts a document under version control as revision 0.
@@ -94,8 +94,8 @@ public:
 
 	/* Assets (VERSION_CONTROL.md, "Assets"; RepositoryAssets.cpp) */
 
-	/// The channel of the person: the only reviewer who may accept a change that brings assets or runs steps (the
-	/// screen's own review steps and Screen::acceptProposal accept as "user").
+	/// @brief The channel of the person: the only reviewer who may accept a change that brings assets or runs steps
+	/// (the screen's own review steps and Screen::acceptProposal accept as "user").
 	static constexpr std::string_view personChannel = "user";
 
 	/// @brief The working copy's assets: its "assets" section (the proposal's while one is previewed).
@@ -135,15 +135,16 @@ public:
 		std::string author;      ///< Who proposes it ("agent/claude-code"), judged as any author is.
 		std::string message;     ///< The proposal's title.
 		bool personOnly = false; ///< Only a reviewer of personChannel may accept it.
-		/// The assets that come with it, as a revision's "assets" (`[{"name", "type", "text" | "data"}]`), or null.
+		/// @brief The assets that come with it, as a revision's "assets" (`[{"name", "type", "text" | "data"}]`), or
+		/// null.
 		json assets = json();
-		/// Operations appended after the merge's own (a package's new state keys), or null.
+		/// @brief Operations appended after the merge's own (a package's new state keys), or null.
 		json extra = json();
 	};
 	/// @brief What proposeMerge() did: a RevisionResult, and the merge's conflicts.
 	struct MergeProposed : RevisionResult {
-		/// `[{"path", "reason", "base", "main", "proposal"}]`, "main" being main's value and "proposal" theirs: what a
-		/// proposal leaves out, or, when nothing merged cleanly, why none was opened.
+		/// @brief The conflicts, as `[{"path", "reason", "base", "main", "proposal"}]`, "main" being main's value and
+		/// "proposal" theirs: what a proposal leaves out, or, when nothing merged cleanly, why none was opened.
 		json conflicts = json::array();
 	};
 	/// @brief Merges another version of the document into main's source, as a proposal (VERSION_CONTROL.md,
@@ -285,6 +286,12 @@ private:
 	/// snapshotInterval-th commit along first parents (and revision 0) also keeps the whole document, and any other is
 	/// rebuilt from the nearest one (documentOf()), so the history grows with the changes, not with the document.
 	struct Commit {
+		/// @var author
+		/// @brief Who wrote it.
+		/// @var committer
+		/// @brief Who applied it.
+		/// @var message
+		/// @brief Why.
 		std::string id;                               ///< SHA-256 of what it is (idOf()); not of the delta.
 		std::vector<std::string> parents;             ///< main's commit first.
 		std::string author, committer, message, time; ///< Who wrote it, who applied it, why, when.
@@ -296,24 +303,32 @@ private:
 		                            ///< or when loaded from a history written before deltas (then it has a snapshot).
 		std::shared_ptr<const json> snapshot; ///< Its whole document, if it keeps one (shared by equal documents).
 		int sinceSnapshot = 0;                ///< Commits back to the nearest snapshot along first parents.
-		/// What undoes its change to the live state: JSON Patch on "/state". Null if it changed none, or if it was
-		/// read from disk (the live state starts again with every run, so only the document is reverted then).
+		/// @brief What undoes its change to the live state: JSON Patch on "/state". Null if it changed none, or if it
+		/// was read from disk (the live state starts again with every run, so only the document is reverted then).
 		json stateUndo;
-		/// The parts of the live state it changed, as it left them: `[{"path", "value"?}]`, no value for a part it
-		/// removed. A revert needs them as they are, as it needs the parts of the document.
+		/// @brief The parts of the live state it changed, as it left them: `[{"path", "value"?}]`, no value for a part
+		/// it removed. A revert needs them as they are, as it needs the parts of the document.
 		json stateAfter;
 		json run; ///< The steps it runs once when it lands on main (the revision's "run"), or null; the id covers it.
 		bool ownInput = false; ///< The person's own input made it (commitOwnInput()); the id covers it.
-		/// What it undid, when it is an undo (undoRevision()): `{"of", "drop", "then"}`, or null. The id covers it
-		/// when present. It describes, it never authorises: no rule reads it.
+		/// @brief What it undid, when it is an undo (undoRevision()): `{"of", "drop", "then"}`, or null. The id covers
+		/// it when present. It describes, it never authorises: no rule reads it.
 		json undo;
-		/// Its deltas rebuilt the document its tree names once (rebuild()): the deltas and the snapshot they start
-		/// from never change, so they give that document again.
+		/// @brief Its deltas rebuilt the document its tree names once (rebuild()): the deltas and the snapshot they
+		/// start from never change, so they give that document again.
 		mutable bool rebuiltOnce = false;
 	};
 
 	/// @brief An open proposal: a branch from `base` to `head`.
 	struct Proposal {
+		/// @var author
+		/// @brief Who opened it.
+		/// @var message
+		/// @brief Its title.
+		/// @var base
+		/// @brief main's commit it is built on.
+		/// @var touches
+		/// @brief What it changes (ProposalInfo::touches).
 		int id = 0;                                 ///< Unique for the repository's lifetime.
 		std::string author, message, time;          ///< Who opened it, its title, when.
 		std::string base, head;                     ///< main's commit it is built on, and its newest commit.
@@ -323,7 +338,8 @@ private:
 		std::string reason;                         ///< Why it waits.
 		json conflicts = json::array();     ///< Where it conflicts with main (detail::merge()); see ProposalInfo.
 		std::vector<std::string> approvals; ///< The reviewers who approved it so far, each once.
-		/// Heads it had before rebases that replayed its commits unchanged: an approval of one of them still holds.
+		/// @brief Heads it had before rebases that replayed its commits unchanged: an approval of one of them still
+		/// holds.
 		std::vector<std::string> reviewedHeads;
 		std::vector<std::string> behaviour; ///< What it changes in behaviour (DocumentRules::behaviourLines()).
 		json impact;                        ///< The layers it touches (DocumentRules::impact()).
@@ -331,8 +347,8 @@ private:
 		json run = json::array();           ///< Its commits' "run" steps, in order: what the merge commit runs.
 		json assets = json::array();        ///< The assets it brings, changes or removes (ProposalInfo::assets).
 		std::vector<std::string> person;    ///< Why only the person may accept it (personNeeds()); empty if not.
-		/// The parts of a merge that conflicted and were left out (proposeMerge()), in the conflicts' shape. Kept as
-		/// recorded when the proposal rebases: unlike conflicts, they never block it.
+		/// @brief The parts of a merge that conflicted and were left out (proposeMerge()), in the conflicts' shape.
+		/// Kept as recorded when the proposal rebases: unlike conflicts, they never block it.
 		json leftOut = json::array();
 		bool personOnly = false; ///< Opened for only the person to accept (MergeRequest::personOnly).
 		json undo; ///< Its commit's undo mark (Commit::undo), when it is an undo waiting for review; else null.
@@ -375,6 +391,12 @@ private:
 
 	/// @brief A revision applied to a copy, not yet committed.
 	struct Prepared {
+		/// @var before
+		/// @brief What rules see before it (detail::view): the document, with the live state at "/state".
+		/// @var document
+		/// @brief The new document.
+		/// @var sourceBefore
+		/// @brief For a program: its source as versioned, before; else null.
 		json before, after;                    ///< As rules see them (detail::view): the live state at "/state".
 		json document, state;                  ///< The new document and live state.
 		json sourceBefore, sourceAfter;        ///< For a program: as versioned, before and after; else null.
@@ -382,25 +404,26 @@ private:
 		std::vector<std::string> touches;      ///< What its operations touch (detail::area), each once.
 		json built;                            ///< For a program: what the new document builds; else null.
 		std::vector<std::string> programState; ///< Places of the live state the program's change set or took out.
-		/// The document's top-level sections its operations changed, each once, in the order first changed; never
-		/// "state" (the live state is apart from the document). std::nullopt if one changed the whole document, or
-		/// when prepare() didn't make it.
+		/// @brief The document's top-level sections its operations changed, each once, in the order first changed;
+		/// never "state" (the live state is apart from the document). std::nullopt if one changed the whole document,
+		/// or when prepare() didn't make it.
 		std::optional<std::vector<std::string>> sections;
-		/// The document is the one prepare() started from, unchanged, so `document` was left null and `built` too
-		/// (PrepareOptions::keepUnchanged).
+		/// @brief The document is the one prepare() started from, unchanged, so `document` was left null and `built`
+		/// too (PrepareOptions::keepUnchanged).
 		bool documentKept = false;
 	};
 
 	/// @brief What prepare() fills in beyond what every caller reads.
 	struct PrepareOptions {
 		bool sources = false; ///< Fill in Prepared::sourceBefore and sourceAfter (for a program).
-		/// Leave Prepared::document (and built) null when the operations changed only the live state, instead of a
-		/// copy of the document prepare() started from (Prepared::documentKept): for callers that land it on main.
+		/// @brief Leave Prepared::document (and built) null when the operations changed only the live state, instead of
+		/// a copy of the document prepare() started from (Prepared::documentKept): for callers that land it on main.
 		bool keepUnchanged = false;
 	};
 
 	/// @brief What the permission rules say about a change.
 	struct Verdict {
+		/// @brief What to do with a change.
 		enum class Kind { Allow, Ask, Deny } kind; ///< Apply it, propose it or refuse it.
 		std::string reason;                        ///< For Ask and Deny.
 		bool askedByRule = false;                  ///< An "ask" rule matched: "don't ask again" can't cover it.
@@ -612,9 +635,9 @@ private:
 	/// @param patch The operations.
 	/// @return One line each.
 	[[nodiscard]] static std::vector<std::string> changeLines(const json& patch);
-	/// Most conflicts and later commits an undo's plan lists; the rest are counted.
+	/// @brief Most conflicts and later commits an undo's plan lists; the rest are counted.
 	static constexpr std::size_t maxUndoListed = 64;
-	/// Most commits an undo's plan walks back through to find who built on what it undoes.
+	/// @brief Most commits an undo's plan walks back through to find who built on what it undoes.
 	static constexpr std::size_t maxUndoWalk = 65536;
 	/// @brief Describes a commit.
 	/// @param commit The commit.
@@ -1088,7 +1111,7 @@ private:
 
 	const DocumentRules& rules_;          ///< What is valid and who may change what.
 	VersionObserver* observer_ = nullptr; ///< The renderer.
-	/// Asset bytes by SHA-256: those revisions brought, and those read from the history folder.
+	/// @brief Asset bytes by SHA-256: those revisions brought, and those read from the history folder.
 	mutable std::unordered_map<std::string, std::shared_ptr<const std::string>> blobs_;
 	mutable std::unordered_map<std::string, json> checkedBlobs_; ///< "<sha256> <type>" checked, and its details.
 	detail::HistoryStore* loading_ = nullptr;    ///< The folder being loaded (openHistory()), before it is history_.
@@ -1107,10 +1130,11 @@ private:
 		/// @brief Deletes it. @param cache The cache.
 		void operator()(TreeCache* cache) const noexcept;
 	};
-	/// main's head's text by sections, for storeOnMain(); made at the first commit stored on main, never on load.
+	/// @brief main's head's text by sections, for storeOnMain(); made at the first commit stored on main, never on
+	/// load.
 	std::unique_ptr<TreeCache, TreeCacheDeleter> treeCache_;
-	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): storeOnMain() and judgeProgram() work out
-	/// in full what they took a shorter way to, and log any difference ("store check:", "build check:").
+	/// @brief Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): storeOnMain() and judgeProgram()
+	/// work out in full what they took a shorter way to, and log any difference ("store check:", "build check:").
 	bool verifyShortcuts_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 
 	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
@@ -1136,13 +1160,13 @@ private:
 		std::string key; ///< historyKey() then.
 		json authors;    ///< The answer; null: none kept.
 	};
-	/// programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the program.
-	/// Forgotten when a preview begins and when a history is loaded (historyKey()).
+	/// @brief programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the
+	/// program. Forgotten when a preview begins and when a history is loaded (historyKey()).
 	mutable KnownAuthors knownAuthors_;
-	/// The undo undoRevision() last worked out; checkUndo() takes it.
+	/// @brief The undo undoRevision() last worked out; checkUndo() takes it.
 	mutable std::optional<WorkedUndo> workedUndo_;
-	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in full
-	/// even when it may take the remembered one, and logs any difference.
+	/// @brief Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in
+	/// full even when it may take the remembered one, and logs any difference.
 	bool verifyUndo_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 };
 

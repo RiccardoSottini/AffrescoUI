@@ -15,7 +15,7 @@ namespace affresco::vcs::detail {
 
 namespace {
 
-/// Stands in for masked-out parts: equal on both sides, whatever was there.
+/// @brief Stands in for masked-out parts: equal on both sides, whatever was there.
 constexpr const char* masked = "\x01masked";
 
 /// @brief Splits a JSON Pointer into its (still escaped) segments.
