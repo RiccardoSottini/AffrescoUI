@@ -1,5 +1,5 @@
 /// @file
-/// @brief Migrations: reading them, applying their steps to records, and their inverses (Migration.hpp).
+/// Migrations: reading them, applying their steps to records, and their inverses (Migration.hpp).
 
 #include "affresco/data/Migration.hpp"
 #include "Places.hpp"
@@ -12,12 +12,12 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief Fails with a document error at a place.
+/// Fails with a document error at a place.
 /// @param where The place.
 /// @param message What is wrong.
 [[noreturn]] void malformed(const std::string& where, const std::string& message) { expect::fail(where, message); }
 
-/// @brief Reads a field's name in a step.
+/// Reads a field's name in a step.
 /// @param value The value.
 /// @param where Its place.
 /// @return The name.
@@ -27,7 +27,7 @@ std::string fieldName(const json& value, const std::string& where) {
 	return value.get<std::string>();
 }
 
-/// @brief Reads a list of at least two field names.
+/// Reads a list of at least two field names.
 /// @param value The value.
 /// @param where Its place.
 /// @return The names.
@@ -39,7 +39,7 @@ std::vector<std::string> fieldNames(const json& value, const std::string& where)
 	return names;
 }
 
-/// @brief Checks that a step has only the keys it reads.
+/// Checks that a step has only the keys it reads.
 /// @param step The step.
 /// @param keys Its keys.
 /// @param where Its place.
@@ -48,7 +48,7 @@ void onlyKeys(const json& step, std::initializer_list<std::string_view> keys, co
 		if(key != "note" && std::ranges::find(keys, key) == keys.end()) malformed(placeOf(where, key), "unknown key");
 }
 
-/// @brief Reads a list of values or expressions, one per field.
+/// Reads a list of values or expressions, one per field.
 /// @param value The value.
 /// @param count How many.
 /// @param where Its place.
@@ -56,7 +56,7 @@ void expectList(const json& value, std::size_t count, const std::string& where) 
 	if(!value.is_array() || value.size() != count) malformed(where, std::format("expected a list of {}", count));
 }
 
-/// @brief A key a step needs.
+/// A key a step needs.
 /// @param step The step.
 /// @param key The key.
 /// @param where The step's place.
@@ -68,7 +68,7 @@ const json& needed(const json& step, const char* key, const std::string& where, 
 	return *it;
 }
 
-/// @brief Reads one step.
+/// Reads one step.
 /// @param step The step.
 /// @param where Its place.
 /// @return It.
@@ -118,7 +118,7 @@ MigrationStep parseStep(const json& step, const std::string& where) {
 	return read;
 }
 
-/// @brief A value of a step: as written, or an expression's result.
+/// A value of a step: as written, or an expression's result.
 /// @param with The value or expression.
 /// @param variables `value` and `record`.
 /// @param evaluate The evaluator.
@@ -135,7 +135,7 @@ json valueOf(const json& with, const json& variables, const Evaluator& evaluate)
 	}
 }
 
-/// @brief A field's value, or null.
+/// A field's value, or null.
 /// @param fields The fields.
 /// @param name The field.
 /// @return The value.
@@ -144,7 +144,7 @@ json valueAt(const json& fields, const std::string& name) {
 	return it == fields.end() ? json() : *it;
 }
 
-/// @brief Sets a field, or removes it for null.
+/// Sets a field, or removes it for null.
 /// @param fields The fields.
 /// @param name The field.
 /// @param value The value.
@@ -193,7 +193,7 @@ std::vector<Migration> migrationsOf(const Model& model, const std::string& where
 
 namespace {
 
-/// @brief Applies a split: one field's value becomes several fields.
+/// Applies a split: one field's value becomes several fields.
 /// @param step The step.
 /// @param fields The record's fields.
 /// @param evaluate The expressions' evaluator.
@@ -206,7 +206,7 @@ void applySplit(const MigrationStep& step, json& fields, const Evaluator& evalua
 	for(std::size_t i = 0; i < step.into.size(); ++i) put(fields, step.into[i], std::move(parts[i]));
 }
 
-/// @brief Applies a merge: several fields become one.
+/// Applies a merge: several fields become one.
 /// @param step The step.
 /// @param fields The record's fields.
 /// @param evaluate The expressions' evaluator.

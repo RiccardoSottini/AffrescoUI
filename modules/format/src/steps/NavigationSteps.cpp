@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps that move the user: focus, scrollTo, navigate, dismiss.
+/// The steps that move the user: focus, scrollTo, navigate, dismiss.
 
 #include "Engine.hpp"
 
@@ -7,7 +7,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Scrolls a panel by id into view once it has its place: deferred tasks run before the frame's layout, so a
+/// Scrolls a panel by id into view once it has its place: deferred tasks run before the frame's layout, so a
 /// panel the update just made, or one in an overlay just opened, waits for the layouts that place it.
 /// @param engine The engine.
 /// @param path The panel's id, or a path of ids (Events::findByPath()).
@@ -23,7 +23,7 @@ void scrollLater(Engine& engine, const std::string& path, int frames) {
 	});
 }
 
-/// @brief "focus" or "scrollTo": a panel by id, or by a path of ids ("#form #input": the input inside form), after
+/// "focus" or "scrollTo": a panel by id, or by a path of ids ("#form #input": the input inside form), after
 /// the update and its layout, so it exists and has its place. A panel that takes no focus passes it to its first
 /// focusable node.
 /// @param s The step.
@@ -39,7 +39,7 @@ void focusOrScroll(const Running& s) {
 	engine.events.focusStep(std::move(path));
 }
 
-/// @brief "navigate": shows a screen of "screens" in the outlets, or "back".
+/// "navigate": shows a screen of "screens" in the outlets, or "back".
 /// @param s The step.
 void navigate(const Running& s) {
 	Engine& engine = s.steps.engine();
@@ -55,7 +55,7 @@ void navigate(const Running& s) {
 	engine.document.markGlobalChanged("screen"); // a full update follows (Reconciler::fullReason())
 }
 
-/// @brief Runs a navigation step.
+/// Runs a navigation step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runNavigationStep(const Running& s) {

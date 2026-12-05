@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for inline images and outlined regions (Bitmap::fromDataUri, ImageView::highlighted): base64 and
+/// Unit tests for inline images and outlined regions (Bitmap::fromDataUri, ImageView::highlighted): base64 and
 /// the URI's form checked before decoding, and a region kept near the image whatever a peer sends.
 
 #include <affresco/render/Bitmap.hpp>
@@ -23,7 +23,7 @@ using affresco::Rect;
 
 namespace {
 
-/// @brief A file's bytes in base64.
+/// A file's bytes in base64.
 /// @param file The file.
 /// @return Its base64, padded.
 std::string base64(const std::filesystem::path& file) {
@@ -43,7 +43,7 @@ std::string base64(const std::filesystem::path& file) {
 	return out;
 }
 
-/// @brief The rendering check's badge, a small PNG.
+/// The rendering check's badge, a small PNG.
 std::filesystem::path badge() {
 	return std::filesystem::path(AFFRESCOUI_TEST_FONTS_DIR).parent_path() / "screens/images/badge.png";
 }

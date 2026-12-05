@@ -1,5 +1,5 @@
 /// @file
-/// @brief The browser's watch backend: there is none. A page's files (MEMFS) change only through the page itself, and
+/// The browser's watch backend: there is none. A page's files (MEMFS) change only through the page itself, and
 /// the browser build has no threads, so a folder can't be watched; the `watch` provider isn't registered there either.
 
 #include "files/Watcher.hpp"

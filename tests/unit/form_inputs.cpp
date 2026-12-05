@@ -1,5 +1,5 @@
 /// @file
-/// @brief Form inputs (render's TextArea and CodeInput, format's TextFieldProperties, CodeInputType and
+/// Form inputs (render's TextArea and CodeInput, format's TextFieldProperties, CodeInputType and
 /// ExpressionFunctionsForm): secret fields, maxLength and accept, the one-time-code input, and the passwordStrength()
 /// and isEmail() functions.
 
@@ -19,13 +19,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const std::string& text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -33,14 +33,14 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Types characters into the focused panel.
+	/// Types characters into the focused panel.
 	/// @param text The characters (ASCII).
 	void type(const std::string& text) {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});
 		window->render();
 	}
 
-	/// @brief Presses a key in the focused panel, as the platform delivers it.
+	/// Presses a key in the focused panel, as the platform delivers it.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(affresco::Key key, int mods = 0) const {
@@ -49,13 +49,13 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
 };
 
-/// @brief A screen with one focused field.
+/// A screen with one focused field.
 /// @param keys The field's other keys, as JSON members (a leading comma included).
 /// @return The screen.
 std::string fieldScreen(const std::string& keys) {
@@ -65,7 +65,7 @@ std::string fieldScreen(const std::string& keys) {
 	       keys + "}] } }";
 }
 
-/// @brief Evaluates an expression with no state, as a screen would.
+/// Evaluates an expression with no state, as a screen would.
 /// @param expression The expression, without braces.
 /// @return Its value.
 json evaluate(const std::string& expression) {

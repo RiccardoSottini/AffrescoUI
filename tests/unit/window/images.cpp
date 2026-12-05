@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: pictures of a screen for peers ("render"), of main and of a proposal, drawn
+/// Tests that need a window: pictures of a screen for peers ("render"), of main and of a proposal, drawn
 /// without changing what the person sees.
 ///
 /// Built into affrescoui_window_tests: drawing needs an OpenGL context, so a display or Xvfb. The windows are never
@@ -20,7 +20,7 @@ using affresco::test::MemoryChannel;
 
 namespace {
 
-/// @brief A screen with a white board the agent may only propose changes to, and a studio that reviews.
+/// A screen with a white board the agent may only propose changes to, and a studio that reviews.
 constexpr const char* boardScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -32,7 +32,7 @@ constexpr const char* boardScreen = R"json({
 	] }
 })json";
 
-/// @brief Sends a message from a peer and returns the answer carrying its id.
+/// Sends a message from a peer and returns the answer carrying its id.
 /// @param channel The peer's channel.
 /// @param message The message, with an "id".
 /// @return The answer.
@@ -45,7 +45,7 @@ json ask(MemoryChannel& channel, const json& message) {
 	return *answer;
 }
 
-/// @brief Whether any message of a type was sent.
+/// Whether any message of a type was sent.
 /// @param channel The channel.
 /// @param type The type.
 bool sentAny(const MemoryChannel& channel, const std::string& type) {

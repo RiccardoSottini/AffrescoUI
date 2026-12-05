@@ -1,5 +1,5 @@
 /// @file
-/// @brief The documents the `lsp` service has open with its server (LspDocuments.hpp).
+/// The documents the `lsp` service has open with its server (LspDocuments.hpp).
 
 #include "lsp/LspDocuments.hpp"
 #include "lsp/LspProtocol.hpp"
@@ -16,7 +16,7 @@ namespace {
 
 constexpr std::size_t mostDocuments = 256; ///< Documents open at once; then the least recent closes.
 
-/// @brief A line of a document.
+/// A line of a document.
 /// @param document The document.
 /// @param line The line, from 0, within it.
 /// @return Its text, without its line break.
@@ -27,7 +27,7 @@ std::string_view lineOf(const Document& document, std::size_t line) {
 	return std::string_view(document.text).substr(start, end - start);
 }
 
-/// @brief A line or a column a call gives.
+/// A line or a column a call gives.
 /// @param value Its value.
 /// @return It, within 0 and largestPosition, or 0 if it isn't a whole number.
 std::size_t count(const json& value) {

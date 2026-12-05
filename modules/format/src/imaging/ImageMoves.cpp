@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the two edits that move pixels about, moving a layer and cropping, tile by tile.
+/// format::editing: the two edits that move pixels about, moving a layer and cropping, tile by tile.
 
 #include "ImageDocuments.hpp"
 
@@ -16,7 +16,7 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief Where a tile lands in another image, and that image's size in tiles.
+/// Where a tile lands in another image, and that image's size in tiles.
 struct Placement {
 	int left = 0;    ///< Where the tile's left edge lands, in the other image.
 	int top = 0;     ///< Where its top edge lands.
@@ -24,7 +24,7 @@ struct Placement {
 	int rows = 0;    ///< The other image's rows.
 };
 
-/// @brief A rectangle of an image, in pixels.
+/// A rectangle of an image, in pixels.
 struct Area {
 	int left = 0;   ///< Its left edge.
 	int top = 0;    ///< Its top edge.
@@ -32,7 +32,7 @@ struct Area {
 	int height = 0; ///< Its height.
 };
 
-/// @brief Copies a tile's pixels, placed at an offset, onto the tiles of another image they land on.
+/// Copies a tile's pixels, placed at an offset, onto the tiles of another image they land on.
 /// @param tile The source tile.
 /// @param placement Where it lands, and the other image's size in tiles.
 /// @param destinationOf The other image's tile to write at a column and row (of the same format).
@@ -61,7 +61,7 @@ void copyPlaced(const imaging::Tile& tile, const Placement& placement,
 		}
 }
 
-/// @brief An image's tiles, the transparent ones (or a mask's white ones) left out.
+/// An image's tiles, the transparent ones (or a mask's white ones) left out.
 /// @param image The image.
 [[nodiscard]] std::map<std::pair<int, int>, std::shared_ptr<const imaging::Tile>> tilesOf(const imaging::Image& image) {
 	std::map<std::pair<int, int>, std::shared_ptr<const imaging::Tile>> tiles;
@@ -71,7 +71,7 @@ void copyPlaced(const imaging::Tile& tile, const Placement& placement,
 	return tiles;
 }
 
-/// @brief A part of an image as a new image; a mask's absent tiles stay absent (white).
+/// A part of an image as a new image; a mask's absent tiles stay absent (white).
 /// @param image The image.
 /// @param part The part, inside the image.
 /// @param limits The limits.

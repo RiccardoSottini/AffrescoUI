@@ -1,5 +1,5 @@
 /// @file
-/// @brief The folder step: chooseFolder, which asks the person for the folder a root names, in the OS's folder dialog.
+/// The folder step: chooseFolder, which asks the person for the folder a root names, in the OS's folder dialog.
 /// The host lets them choose it (Services::choosable); their choice is the grant. The services that use the root start
 /// again on it; the document learns only the folder's own name, never where it is.
 
@@ -14,7 +14,7 @@ namespace {
 
 constexpr std::size_t maxTitle = 200; ///< The longest dialog title, in bytes (untrusted input).
 
-/// @brief A folder's own name, as UTF-8.
+/// A folder's own name, as UTF-8.
 /// @param folder The folder (UTF-8).
 /// @return Its name.
 std::string folderName(std::string_view folder) {
@@ -23,7 +23,7 @@ std::string folderName(std::string_view folder) {
 	return {name.begin(), name.end()};
 }
 
-/// @brief "chooseFolder": shows the folder dialog after the event, then points the root at the chosen folder and runs
+/// "chooseFolder": shows the folder dialog after the event, then points the root at the chosen folder and runs
 /// "onDone" with result {name}; "onError" with error {code, message} if it can't. Nothing runs if the person cancels.
 /// @param s The step.
 /// @return true.
@@ -64,7 +64,7 @@ bool chooseFolder(const Running& s) {
 	return true;
 }
 
-/// @brief Runs a folder step.
+/// Runs a folder step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runFolderStep(const Running& s) {

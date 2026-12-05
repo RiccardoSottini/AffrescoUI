@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Programs: loading a document's program, calling its functions, and the checks by author.
+/// format::Programs: loading a document's program, calling its functions, and the checks by author.
 
 #include "Programs.hpp"
 #include "ProgramScopes.hpp"
@@ -18,9 +18,9 @@ namespace affresco::format {
 
 namespace {
 
-/// The steps any author's code may run: what a revision may add to a handler by itself. The record steps are among them
-/// as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here is a
-/// control step, so a step added later is refused until someone says otherwise.
+/// The steps any author's code may run: what a revision may add to a handler by itself. The record steps are
+/// among them as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here
+/// is a control step, so a step added later is refused until someone says otherwise.
 constexpr auto freeSteps = std::to_array<std::string_view>(
     {"set",      "push",    "remove",    "toggle", "increment", "if",       "forEach",    "while",       "run",
 	 "stop",     "note",    "log",       "focus",  "scrollTo",  "navigate", "edit",       "press",       "after",
@@ -32,7 +32,7 @@ constexpr auto reviewSteps =
     std::to_array<std::string_view>({"accept", "reject", "preview", "endPreview", "restore", "revert", "undo",
 	                                 "evaluate", "allowRun", "denyRun", "undoRun"});
 
-/// @brief Credits the entries of a program no author is known for, so that none runs as if nobody wrote it.
+/// Credits the entries of a program no author is known for, so that none runs as if nobody wrote it.
 /// @param section The section.
 /// @param authors The authors.
 void creditTheRest(const json& section, json& authors) {

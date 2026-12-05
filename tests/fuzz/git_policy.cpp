@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the git grant's policy (services/src/grants/GitPolicy.cpp): a screen, or a revision of it, chooses
+/// Fuzzes the git grant's policy (services/src/grants/GitPolicy.cpp): a screen, or a revision of it, chooses
 /// every argument of a git run, and the policy is all that stands between them and git's options that run programs.
 ///
 /// The input is arguments separated by zero bytes. What the policy accepts names no option after `--`, a path inside
@@ -21,7 +21,7 @@ namespace {
 
 constexpr std::size_t maxArguments = 64; ///< Arguments in one input, at most.
 
-/// @brief The options the policy may accept, anywhere before `--`.
+/// The options the policy may accept, anywhere before `--`.
 const std::set<std::string_view> listed = {"--porcelain=v2",
                                            "-z",
                                            "--branch",
@@ -35,7 +35,7 @@ const std::set<std::string_view> listed = {"--porcelain=v2",
                                            "--format=%H%x00%an%x00%at%x00%s",
                                            "-n"};
 
-/// @brief Checks what the policy accepted.
+/// Checks what the policy accepted.
 /// @param arguments The arguments.
 void checkAccepted(const std::vector<std::string>& arguments) {
 	bool paths = false;
@@ -56,7 +56,7 @@ void checkAccepted(const std::vector<std::string>& arguments) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

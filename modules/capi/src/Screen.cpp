@@ -1,5 +1,5 @@
 /// @file
-/// @brief The C API's screens: creating and showing them, their document and state, the host's callbacks, and peers.
+/// The C API's screens: creating and showing them, their document and state, the host's callbacks, and peers.
 
 #include "Handle.hpp"
 
@@ -19,13 +19,13 @@ using affresco::capi::require;
 
 namespace {
 
-/// @brief The largest window, in window units or pixels.
+/// The largest window, in window units or pixels.
 constexpr int largestSize = affresco::Embedding::maximumSize;
 
-/// @brief The most names options.native_actions may list.
+/// The most names options.native_actions may list.
 constexpr std::size_t maximumNativeActions = 4096;
 
-/// @brief Checks the options' mode.
+/// Checks the options' mode.
 /// @param mode The mode, as the host gave it: by reference, as loading a value no afr_mode has is undefined.
 /// @throws Failure If it isn't an afr_mode.
 void checkMode(const afr_mode& mode) {
@@ -34,7 +34,7 @@ void checkMode(const afr_mode& mode) {
 		throw Failure{AFR_ERROR_ARGUMENT, "options.mode is not an afr_mode"};
 }
 
-/// @brief Checks the options' window size and scale.
+/// Checks the options' window size and scale.
 /// @param options The options.
 /// @throws Failure If one is out of range.
 void checkArea(const afr_options& options) {
@@ -44,7 +44,7 @@ void checkArea(const afr_options& options) {
 		throw Failure{AFR_ERROR_ARGUMENT, "options.scale must be 0.25 to 16"};
 }
 
-/// @brief Reads the host's options, of this version or an older one (a smaller size), checking each.
+/// Reads the host's options, of this version or an older one (a smaller size), checking each.
 /// @param given The host's, or NULL.
 /// @return The options.
 /// @throws Failure If one is out of range.
@@ -63,14 +63,14 @@ afr_options readOptions(const afr_options* given) {
 	return options;
 }
 
-/// @brief The window section's title and size, as the host's Runtime reads them, the options' size first.
+/// The window section's title and size, as the host's Runtime reads them, the options' size first.
 struct WindowSettings {
 	std::string title = "AffrescoUI"; ///< The title.
 	int width = 800;                  ///< In window units.
 	int height = 600;                 ///< In window units.
 };
 
-/// @brief Reads the document's "window" section.
+/// Reads the document's "window" section.
 /// @param screen The screen.
 /// @param options The options, whose size wins.
 /// @return The settings.
@@ -91,7 +91,7 @@ WindowSettings windowSettings(const affresco::Screen& screen, const afr_options&
 	return settings;
 }
 
-/// @brief Builds the screen into a window of the options' mode, and starts its channels.
+/// Builds the screen into a window of the options' mode, and starts its channels.
 /// @param handle The screen, its document loaded.
 /// @param options The options.
 void show(afr_screen& handle, const afr_options& options) {
@@ -120,7 +120,7 @@ void show(afr_screen& handle, const afr_options& options) {
 	handle.window = &handle.embedding->window();
 }
 
-/// @brief Finishes a screen whose document is loaded: the socket folder, the event listener, the window.
+/// Finishes a screen whose document is loaded: the socket folder, the event listener, the window.
 /// @param handle The screen.
 /// @param options The options.
 /// @param out Receives it.
@@ -150,7 +150,7 @@ afr_status finish(std::unique_ptr<afr_screen> handle, const afr_options& options
 	return AFR_OK;
 }
 
-/// @brief Turns a path of the state, dotted or a JSON Pointer, into a JSON Pointer.
+/// Turns a path of the state, dotted or a JSON Pointer, into a JSON Pointer.
 /// @param path "a.b.0", "/a/b/0" or "".
 /// @return The pointer, e.g. "/a/b/0".
 std::string pointerOf(std::string_view path) {
@@ -165,7 +165,7 @@ std::string pointerOf(std::string_view path) {
 	return pointer;
 }
 
-/// @brief Applies a revision as the application, refused only by the document's deny rules.
+/// Applies a revision as the application, refused only by the document's deny rules.
 /// @param handle The screen.
 /// @param revision The revision.
 /// @return AFR_OK.
@@ -177,7 +177,7 @@ afr_status applyAsApplication(afr_screen& handle, const affresco::json& revision
 	return AFR_OK;
 }
 
-/// @brief Checks a screen handle.
+/// Checks a screen handle.
 /// @param screen The handle.
 /// @return It.
 afr_screen& checked(afr_screen* screen) {

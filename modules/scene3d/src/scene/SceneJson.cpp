@@ -1,5 +1,5 @@
 /// @file
-/// @brief Scenes and animation clips as JSON (SceneJson.hpp).
+/// Scenes and animation clips as JSON (SceneJson.hpp).
 
 #include "affresco/scene3d/SceneJson.hpp"
 
@@ -13,12 +13,12 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief Throws a DocumentError naming a place. @param where The place. @param what The fault.
+/// Throws a DocumentError naming a place. @param where The place. @param what The fault.
 [[noreturn]] void fail(std::string_view where, std::string_view what) {
 	throw DocumentError(std::string(where) + ": " + std::string(what));
 }
 
-/// @brief A finite number member, or a default. @param object The object. @param key The member. @param fallback If
+/// A finite number member, or a default. @param object The object. @param key The member. @param fallback If
 /// absent. @param where Names the object. @return The number. @throws DocumentError If not a finite number.
 float number(const json& object, const char* key, float fallback, std::string_view where) {
 	const auto found = object.find(key);
@@ -28,7 +28,7 @@ float number(const json& object, const char* key, float fallback, std::string_vi
 	return *read;
 }
 
-/// @brief A string member, or empty. @param object The object. @param key The member. @param where Names the
+/// A string member, or empty. @param object The object. @param key The member. @param where Names the
 /// object. @return The string. @throws DocumentError If not a string.
 std::string text(const json& object, const char* key, std::string_view where) {
 	const auto found = object.find(key);
@@ -37,7 +37,7 @@ std::string text(const json& object, const char* key, std::string_view where) {
 	return found->get<std::string>();
 }
 
-/// @brief A boolean member, or a default. @param object The object. @param key The member. @param fallback If
+/// A boolean member, or a default. @param object The object. @param key The member. @param fallback If
 /// absent. @param where Names the object. @return It. @throws DocumentError If not a boolean.
 bool flag(const json& object, const char* key, bool fallback, std::string_view where) {
 	const auto found = object.find(key);
@@ -46,7 +46,7 @@ bool flag(const json& object, const char* key, bool fallback, std::string_view w
 	return found->get<bool>();
 }
 
-/// @brief Up to 4 finite numbers from an array of exactly @p count. @param value It. @param count How many.
+/// Up to 4 finite numbers from an array of exactly @p count. @param value It. @param count How many.
 /// @param where Names it. @return The numbers. @throws DocumentError If malformed.
 std::array<float, 4> numbers(const json& value, std::size_t count, std::string_view where) {
 	if(!value.is_array() || value.size() != count)
@@ -64,7 +64,7 @@ const std::array<const char*, 3> lightTypes{"directional", "point", "spot"}; ///
 const std::array<const char*, 3> alphaModes{"opaque", "mask", "blend"};      ///< By AlphaMode.
 const std::array<const char*, 3> displays{"solid", "wire", "bounds"};        ///< By Display.
 
-/// @brief An enumerator by name. @param names The names, by value. @param name The name. @param where Names it.
+/// An enumerator by name. @param names The names, by value. @param name The name. @param where Names it.
 /// @return The index. @throws DocumentError If unknown.
 std::size_t named(const std::array<const char*, 3>& names, const std::string& name, std::string_view where) {
 	for(std::size_t i = 0; i < names.size(); ++i)
@@ -72,7 +72,7 @@ std::size_t named(const std::array<const char*, 3>& names, const std::string& na
 	fail(where, "unknown value '" + name + "'");
 }
 
-/// @brief A light from JSON. @param value It. @param where Names it. @return The light.
+/// A light from JSON. @param value It. @param where Names it. @return The light.
 Light lightFromJson(const json& value, const std::string& where) {
 	if(!value.is_object()) fail(where, "expected an object");
 	Light light;
@@ -86,7 +86,7 @@ Light lightFromJson(const json& value, const std::string& where) {
 	return light;
 }
 
-/// @brief A lens from JSON. @param value It. @param where Names it. @return The lens.
+/// A lens from JSON. @param value It. @param where Names it. @return The lens.
 Lens lensFromJson(const json& value, const std::string& where) {
 	if(!value.is_object()) fail(where, "expected an object");
 	Lens lens;
@@ -101,7 +101,7 @@ Lens lensFromJson(const json& value, const std::string& where) {
 	return lens;
 }
 
-/// @brief A node from JSON. @param value It. @param where Names it. @return The node.
+/// A node from JSON. @param value It. @param where Names it. @return The node.
 Node nodeFromJson(const json& value, const std::string& where) {
 	if(!value.is_object()) fail(where, "expected an object");
 	Node node;
@@ -128,7 +128,7 @@ Node nodeFromJson(const json& value, const std::string& where) {
 	return node;
 }
 
-/// @brief A material from JSON. @param value It. @param where Names it. @return The material.
+/// A material from JSON. @param value It. @param where Names it. @return The material.
 Material materialFromJson(const json& value, const std::string& where) {
 	if(!value.is_object()) fail(where, "expected an object");
 	Material material;
@@ -155,7 +155,7 @@ Material materialFromJson(const json& value, const std::string& where) {
 	return material;
 }
 
-/// @brief A track from JSON. @param value It. @param where Names it. @return The track.
+/// A track from JSON. @param value It. @param where Names it. @return The track.
 Track trackFromJson(const json& value, const std::string& where) {
 	if(!value.is_object()) fail(where, "expected an object");
 	Track track;

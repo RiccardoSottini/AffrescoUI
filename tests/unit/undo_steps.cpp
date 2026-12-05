@@ -1,5 +1,5 @@
 /// @file
-/// @brief The steps of an undo that keeps later changes (SCREEN_FORMAT.md, the steps table): "revert" with the
+/// The steps of an undo that keeps later changes (SCREEN_FORMAT.md, the steps table): "revert" with the
 /// person's choice ("drop", "keep", "head"), "undoPlan", which reads what an undo would do from any handler, and
 /// Rules::brokenLines(), the features an undo would leave out; on a headless window.
 
@@ -27,7 +27,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with its own history view: actions that plan and undo revisions, a title and a subtitle that
+/// A screen with its own history view: actions that plan and undo revisions, a title and a subtitle that
 /// revisions change, and a person who asks the agents (whose changes wait for review).
 constexpr const char* historyScreen = R"json({
 	"format": "affrescoui-screen",
@@ -53,7 +53,7 @@ constexpr const char* historyScreen = R"json({
 	] }
 })json";
 
-/// @brief A screen built in a headless window, with two revisions by the studio: the title, then the subtitle. The
+/// A screen built in a headless window, with two revisions by the studio: the title, then the subtitle. The
 /// channel comes first: it outlives the screen.
 struct History {
 	affresco::test::MemoryChannel agent;      ///< What the agent is sent.
@@ -62,11 +62,11 @@ struct History {
 	affresco::Screen screen;                  ///< The screen.
 	std::vector<std::string> errors;          ///< What the screen reported.
 
-	/// @brief Builds a screen written as JSON and makes its two revisions.
+	/// Builds a screen written as JSON and makes its two revisions.
 	/// @param text The screen.
 	explicit History(const std::string& text = historyScreen) : History(affresco::Screen::fromString(text)) {}
 
-	/// @brief Builds a screen and makes its two revisions by the studio.
+	/// Builds a screen and makes its two revisions by the studio.
 	/// @param made The screen, loaded.
 	/// @param first The first revision: by default, it renames the title.
 	/// @param second The second: by default, it changes the subtitle.
@@ -86,7 +86,7 @@ struct History {
 		window->render();
 	}
 
-	/// @brief Runs one of the screen's actions, as the end of the event would.
+	/// Runs one of the screen's actions, as the end of the event would.
 	/// @param name The action.
 	void run(const char* name) {
 		screen.runAction(name, window->root(), "{}");
@@ -94,7 +94,7 @@ struct History {
 		window->render();
 	}
 
-	/// @brief Clicks the window at a point, as the person would.
+	/// Clicks the window at a point, as the person would.
 	/// @param x Horizontal position.
 	/// @param y Vertical position.
 	void click(float x, float y) const {
@@ -104,18 +104,18 @@ struct History {
 		window->render();
 	}
 
-	/// @brief The screen's state.
+	/// The screen's state.
 	/// @return It.
 	[[nodiscard]] const json& state() { return screen.versions().state(); }
 
-	/// @brief A label's text in the document on main.
+	/// A label's text in the document on main.
 	/// @param index The label's place among the root's children.
 	/// @return Its text.
 	[[nodiscard]] std::string text(std::size_t index) {
 		return screen.versions().document()["root"]["children"][index]["text"].get<std::string>();
 	}
 
-	/// @brief Whether the screen reported an error containing a text.
+	/// Whether the screen reported an error containing a text.
 	/// @param part The text.
 	/// @return true if it did.
 	[[nodiscard]] bool reported(const std::string& part) const {
@@ -123,7 +123,7 @@ struct History {
 	}
 };
 
-/// @brief A feature that puts a label in a contribution point, as an installed record.
+/// A feature that puts a label in a contribution point, as an installed record.
 /// @param name Its name.
 /// @param order Its place among the features.
 /// @return The record.

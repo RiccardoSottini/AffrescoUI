@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::stepKeys(): the reference of the steps.
+/// format::stepKeys(): the reference of the steps.
 ///
 /// Each entry is a key: the schema of its value and its row in SCREEN_FORMAT.md (Reference.hpp). Which keys exist,
 /// and in what order, the registries decide; ReferenceTest checks this table against them.

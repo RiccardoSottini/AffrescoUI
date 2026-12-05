@@ -1,5 +1,5 @@
 /// @file
-/// @brief The compiler (Compiler.hpp): functions, variables, calls, destructuring. The special forms are in
+/// The compiler (Compiler.hpp): functions, variables, calls, destructuring. The special forms are in
 /// CompilerForms.cpp.
 
 #include "compiler/Compiler.hpp"
@@ -19,10 +19,10 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief Counts a level of a recursion, for as long as it lasts.
+/// Counts a level of a recursion, for as long as it lasts.
 class DepthGuard {
 public:
-	/// @brief Enters a level.
+	/// Enters a level.
 	/// @param depth The counter.
 	explicit DepthGuard(int& depth) noexcept : depth_(depth) { ++depth_; }
 	~DepthGuard() { --depth_; }

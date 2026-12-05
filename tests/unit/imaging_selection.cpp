@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's selections (shapes, wand, colour range, combining, feather) and filters.
+/// The imaging module's selections (shapes, wand, colour range, combining, feather) and filters.
 
 #include "affresco/core/Json.hpp"
 #include "affresco/imaging/Filter.hpp"
@@ -15,7 +15,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A coverage's value at a pixel, 0 to 255.
+/// A coverage's value at a pixel, 0 to 255.
 /// @param coverage The coverage.
 /// @param x Across.
 /// @param y Down.
@@ -26,7 +26,7 @@ namespace {
 	    ->bytes()[static_cast<std::size_t>(y % tileSize) * tileSize + static_cast<std::size_t>(x % tileSize)];
 }
 
-/// @brief The selection's value at a pixel, 0 to 255.
+/// The selection's value at a pixel, 0 to 255.
 /// @param document The document.
 /// @param x Across.
 /// @param y Down.
@@ -34,7 +34,7 @@ namespace {
 	return byteFromUnit(document.selection().pixel(x, y).alpha);
 }
 
-/// @brief Paints a rectangle of one colour on an image, as one step.
+/// Paints a rectangle of one colour on an image, as one step.
 /// @param document The document.
 /// @param image The image.
 /// @param area x, y, width and height.

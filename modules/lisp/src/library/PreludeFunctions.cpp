@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's further functions on collections and functions (Machine.hpp, defineFunctions()): those that
+/// The language's further functions on collections and functions (Machine.hpp, defineFunctions()): those that
 /// call a function back, written in the language as entries of the library (Library.hpp), like Prelude.cpp's; and the
 /// native ones that build maps (`zipmap`, `frequencies`, `hash-map`, `select-keys`), which find a key through a hash
 /// index, so that building a map of n keys walks n items, not n times n. A map's key stays text (decision D3): a key
@@ -26,17 +26,17 @@ namespace {
 
 using Arguments = std::span<const Value>; ///< A function's arguments.
 
-/// @brief A map being built, a key at a time, with an index from each key to its member.
+/// A map being built, a key at a time, with an index from each key to its member.
 class MapBuilder {
 public:
-	/// @brief Starts one. @param machine The machine. @param expected How many keys it expects, to reserve.
+	/// Starts one. @param machine The machine. @param expected How many keys it expects, to reserve.
 	MapBuilder(Machine& machine, std::size_t expected) : machine_(machine) {
 		machine.heap.charge(expected * (sizeof(MapEntry) + 4 * sizeof(std::size_t)));
 		members_.reserve(expected);
 		index_.reserve(expected);
 	}
 
-	/// @brief A key's member, made with a value if the map hasn't it yet.
+	/// A key's member, made with a value if the map hasn't it yet.
 	/// @param key The key, as a keyword or a string.
 	/// @param fallback The value it starts with.
 	/// @param fix What to write instead when the key isn't text (textKey()).
@@ -52,10 +52,10 @@ public:
 		return members_.back().value;
 	}
 
-	/// @brief The members so far, to change before the map is made. @return Them.
+	/// The members so far, to change before the map is made. @return Them.
 	std::vector<MapEntry>& members() noexcept { return members_; }
 
-	/// @brief The map. @return It, its keys in the order they first came.
+	/// The map. @return It, its keys in the order they first came.
 	Value made() { return machine_.heap.map(std::move(members_)); }
 
 private:
@@ -64,7 +64,7 @@ private:
 	std::unordered_map<std::string_view, std::size_t> index_; ///< Each key's member.
 };
 
-/// @brief A map from keys and values in step, a later key's value replacing an earlier one's.
+/// A map from keys and values in step, a later key's value replacing an earlier one's.
 /// @param machine The machine.
 /// @param keys The keys.
 /// @param values The values: as many are used as there are both.
@@ -80,14 +80,14 @@ Value mapOf(Machine& machine, const Value& keys, const Value& values, std::strin
 	return map.made();
 }
 
-/// @brief `zipmap`. @param machine The machine. @param arguments Keys and values. @return The map of each key to the
+/// `zipmap`. @param machine The machine. @param arguments Keys and values. @return The map of each key to the
 /// value in its place, up to the shorter.
 Value zipMap(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "zipmap");
 	return mapOf(machine, arguments[0], arguments[1], "zipmap", "(zipmap (map str ks) vs)");
 }
 
-/// @brief `%map-of`: what `update-keys` and `update-vals` end with.
+/// `%map-of`: what `update-keys` and `update-vals` end with.
 /// @param machine The machine.
 /// @param arguments Keys, values, and what to write instead when a key isn't text.
 /// @return The map.
@@ -96,7 +96,7 @@ Value mapOfKeys(Machine& machine, Arguments arguments) {
 	return mapOf(machine, arguments[0], arguments[1], "%map-of", arguments[2].text());
 }
 
-/// @brief `hash-map`. @param machine The machine. @param arguments Keys and values, in turn. @return The map of them.
+/// `hash-map`. @param machine The machine. @param arguments Keys and values, in turn. @return The map of them.
 Value hashMap(Machine& machine, Arguments arguments) {
 	if(arguments.size() % 2 != 0) throw Problem("\"hash-map\" takes pairs of a key and a value");
 	MapBuilder map(machine, arguments.size() / 2);
@@ -105,7 +105,7 @@ Value hashMap(Machine& machine, Arguments arguments) {
 	return map.made();
 }
 
-/// @brief `frequencies`. @param machine The machine. @param arguments A collection of keywords or strings. @return The
+/// `frequencies`. @param machine The machine. @param arguments A collection of keywords or strings. @return The
 /// map of each to how many times it comes.
 Value frequencies(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "frequencies");
@@ -118,7 +118,7 @@ Value frequencies(Machine& machine, Arguments arguments) {
 	return map.made();
 }
 
-/// @brief `%group-by`: what `group-by` ends with.
+/// `%group-by`: what `group-by` ends with.
 /// @param machine The machine.
 /// @param arguments A vector of keys, and a vector of items as long.
 /// @return The map of each key to the vector of the items with it, in order.
@@ -143,7 +143,7 @@ Value groupBy(Machine& machine, Arguments arguments) {
 	return map.made();
 }
 
-/// @brief `select-keys`. @param machine The machine. @param arguments A map or nil, and keys. @return The map of the
+/// `select-keys`. @param machine The machine. @param arguments A map or nil, and keys. @return The map of the
 /// members with those keys that it has.
 Value selectKeys(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "select-keys");
@@ -328,8 +328,8 @@ constexpr auto functions = std::to_array<LibraryEntry>({
 	 .takesFunctions = true},
 });
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%group-by", groupBy},
     {"%map-of", mapOfKeys},

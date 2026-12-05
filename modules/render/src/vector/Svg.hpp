@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief SVG icons: a small subset of SVG, read and rasterised into a Bitmap with the vector path meshes.
+/// SVG icons: a small subset of SVG, read and rasterised into a Bitmap with the vector path meshes.
 
 #include "affresco/render/Bitmap.hpp"
 
@@ -11,11 +11,11 @@
 
 namespace affresco::vector {
 
-/// @brief Tells whether bytes look like an SVG document: text starting with a tag, with an svg element early on.
+/// Tells whether bytes look like an SVG document: text starting with a tag, with an svg element early on.
 /// @param bytes The bytes.
 [[nodiscard]] bool looksLikeSvg(std::span<const std::uint8_t> bytes);
 
-/// @brief Rasterises an SVG document at twice its size (at most 2048 pixels a side), for crisp icons.
+/// Rasterises an SVG document at twice its size (at most 2048 pixels a side), for crisp icons.
 ///
 /// The subset icons use: svg (width, height, viewBox), g, path, rect (rx, ry), circle, ellipse, line, polyline and
 /// polygon; fill, stroke and their opacities, fill-rule, stroke-width, -linejoin, -linecap, -miterlimit and

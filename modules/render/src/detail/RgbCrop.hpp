@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::cropToRgba: a rectangle of an image of RGB pixels (as a renderer reads them back) as opaque RGBA.
+/// detail::cropToRgba: a rectangle of an image of RGB pixels (as a renderer reads them back) as opaque RGBA.
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 
 namespace affresco::detail {
 
-/// @brief A rectangle of an image, in pixels from its top left corner.
+/// A rectangle of an image, in pixels from its top left corner.
 struct PixelArea {
 	int left = 0;   ///< Its left edge.
 	int top = 0;    ///< Its top edge.
@@ -18,7 +18,7 @@ struct PixelArea {
 	int height = 0; ///< Its height.
 };
 
-/// @brief Whether a rectangle has pixels and lies inside an image of tightly packed RGB pixels.
+/// Whether a rectangle has pixels and lies inside an image of tightly packed RGB pixels.
 /// @param bytes The image's size, in bytes.
 /// @param imageWidth Its width, in pixels.
 /// @param area The rectangle.
@@ -31,7 +31,7 @@ struct PixelArea {
 	return rows >= static_cast<std::size_t>(area.top) + static_cast<std::size_t>(area.height);
 }
 
-/// @brief Copies a rectangle of tightly packed RGB pixels as opaque RGBA.
+/// Copies a rectangle of tightly packed RGB pixels as opaque RGBA.
 /// @param rgb The whole image, top row first.
 /// @param imageWidth Its width, in pixels.
 /// @param area The rectangle: left, top, width and height in pixels, inside the image.

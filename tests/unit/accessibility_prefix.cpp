@@ -1,5 +1,5 @@
 /// @file
-/// @brief An editor's accessible value is read from the start of its text alone: the same value as cutting a copy of
+/// An editor's accessible value is read from the start of its text alone: the same value as cutting a copy of
 /// the whole text, at and around the cap, with characters of 2, 3 and 4 bytes straddling it, line feeds and invalid
 /// UTF-8; and its time doesn't grow with the text.
 
@@ -25,7 +25,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief What the value was before: the whole text, cut to the cap at the start of a code point.
+/// What the value was before: the whole text, cut to the cap at the start of a code point.
 /// @param text The whole text.
 /// @return Its beginning.
 std::string cut(std::string text) {
@@ -36,19 +36,19 @@ std::string cut(std::string text) {
 	return text;
 }
 
-/// @brief A window holding one editor.
+/// A window holding one editor.
 struct Editing {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< 300 by 200.
 	TextEditor* editor = nullptr;             ///< The editor.
 
-	/// @brief Opens it.
+	/// Opens it.
 	Editing() : window(createHeadlessWindow(300, 200, clock)), editor(&window->root().add<TextEditor>()) {
 		editor->setSize(affresco::px(300), affresco::px(200));
 		window->render(); // laid out: only shown panels are in the tree
 	}
 
-	/// @brief The editor's accessible value.
+	/// The editor's accessible value.
 	/// @return It.
 	[[nodiscard]] std::string value() const {
 		const affresco::AccessibleNode tree = affresco::accessibilityTree(window->root());

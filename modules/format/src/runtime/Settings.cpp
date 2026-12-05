@@ -1,5 +1,5 @@
 /// @file
-/// @brief Settings: the "settings" section, its checked writes, and the `settings` and `settingsList` variables.
+/// Settings: the "settings" section, its checked writes, and the `settings` and `settingsList` variables.
 
 #include "Settings.hpp"
 #include "Contributions.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The value a setting has: the one in `state.settings`, else its default.
+/// The value a setting has: the one in `state.settings`, else its default.
 /// @param state The state.
 /// @param key The setting.
 /// @param type Its type.
@@ -26,7 +26,7 @@ const json& settingValue(const json& state, const std::string& key, const json& 
 	return type["default"];
 }
 
-/// @brief The `settings` variable: each setting's value, nested by the dots of its key.
+/// The `settings` variable: each setting's value, nested by the dots of its key.
 /// @param engine The runtime.
 /// @return The object, e.g. `{ "editor": { "fontSize": 14 } }`.
 json settingsOf(Engine& engine) {
@@ -48,7 +48,7 @@ json settingsOf(Engine& engine) {
 	return nested;
 }
 
-/// @brief The `settingsList` variable: one entry per setting, for a settings page.
+/// The `settingsList` variable: one entry per setting, for a settings page.
 /// @param engine The runtime.
 /// @return `{ key, title, description, type, value, default, modified, enum, minimum, maximum }` per setting, by key.
 json settingsListOf(Engine& engine) {

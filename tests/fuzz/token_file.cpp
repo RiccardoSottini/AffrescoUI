@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the document server's token file (apps/server/TokenFile.hpp): the file of `<sha256 hex> <name>`
+/// Fuzzes the document server's token file (apps/server/TokenFile.hpp): the file of `<sha256 hex> <name>`
 /// lines the server reads at start, which whoever can write that folder controls, and the tokens peers present.
 ///
 /// The input is written to a file and read. A file that reads lists valid names only, at most maxEntries of them, and
@@ -20,7 +20,7 @@
 
 namespace {
 
-/// @brief The file the input is written to: one per process, so parallel runs (-fork, -jobs) don't share it.
+/// The file the input is written to: one per process, so parallel runs (-fork, -jobs) don't share it.
 /// @return Its path.
 const std::filesystem::path& tokenFile() {
 	static const std::filesystem::path file =
@@ -30,7 +30,7 @@ const std::filesystem::path& tokenFile() {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

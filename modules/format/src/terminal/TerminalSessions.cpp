@@ -1,5 +1,5 @@
 /// @file
-/// @brief The terminals' sessions (TerminalSessions.hpp) and their calls to the `pty` service they run on.
+/// The terminals' sessions (TerminalSessions.hpp) and their calls to the `pty` service they run on.
 
 #include "TerminalSessions.hpp"
 
@@ -23,15 +23,15 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The most bytes one `write` call carries (the provider takes at most 64 KiB characters).
+/// The most bytes one `write` call carries (the provider takes at most 64 KiB characters).
 constexpr std::size_t mostWriteBytes = std::size_t{16} * 1024;
-/// @brief The status of a terminal in a host that starts no program (a scripted run, a test).
+/// The status of a terminal in a host that starts no program (a scripted run, a test).
 constexpr std::string_view notStarted = "This host starts no programs.";
 
-/// @brief The call that opens a pty: its events and its end go to the main thread, to the session that made it.
+/// The call that opens a pty: its events and its end go to the main thread, to the session that made it.
 class OpenCall final : public services::Call {
 public:
-	/// @brief A call for a session.
+	/// A call for a session.
 	/// @param arguments `{cols, rows}`.
 	/// @param stop Ends it.
 	/// @param sessions The store (gone with the screen).
@@ -42,20 +42,20 @@ public:
 	    : arguments_(std::move(arguments)), stop_(std::move(stop)), sessions_(std::move(sessions)), executor_(executor),
 	      serial_(serial) {}
 
-	/// @brief `{cols, rows}`.
+	/// The session's arguments: `{cols, rows}`.
 	[[nodiscard]] const json& arguments() const noexcept override { return arguments_; }
-	/// @brief Requested when the session closes.
+	/// Requested when the session closes.
 	[[nodiscard]] std::stop_token stopToken() const noexcept override { return stop_; }
-	/// @brief The provider reports none.
+	/// The provider reports none.
 	void progress(json /*progress*/) override {}
-	/// @brief Takes `{session}` or `{data}` to the session.
+	/// Takes `{session}` or `{data}` to the session.
 	/// @param event The event.
 	void event(json event) override {
 		post([event = std::move(event)](TerminalSessions& sessions, std::uint64_t serial) {
 			sessions.received(serial, event);
 		});
 	}
-	/// @brief The program exited: `{code}`.
+	/// The program exited: `{code}`.
 	/// @param result The result.
 	void finish(json result) override {
 		const std::optional<int> code = result.contains("code") && result["code"].is_number_integer()
@@ -63,7 +63,7 @@ public:
 		                                    : std::nullopt;
 		post([code](TerminalSessions& sessions, std::uint64_t serial) { sessions.ended(serial, code, ""); });
 	}
-	/// @brief The program couldn't start, or was ended.
+	/// The program couldn't start, or was ended.
 	/// @param message Why.
 	void fail(std::string /*code*/, std::string message, json /*data*/) override {
 		post([message = std::move(message)](TerminalSessions& sessions, std::uint64_t serial) {
@@ -72,7 +72,7 @@ public:
 	}
 
 private:
-	/// @brief Runs a task on the main thread, if the store is still there.
+	/// Runs a task on the main thread, if the store is still there.
 	/// @param task Takes the store and the serial.
 	template <typename Task> void post(Task task) {
 		executor_.post([sessions = sessions_, serial = serial_, task = std::move(task)] {
@@ -87,30 +87,30 @@ private:
 	std::uint64_t serial_;                     ///< See the constructor.
 };
 
-/// @brief A call whose result doesn't matter: `write`, `resize` and `signal` answer `{}` at once.
+/// A call whose result doesn't matter: `write`, `resize` and `signal` answer `{}` at once.
 class QuietCall final : public services::Call {
 public:
-	/// @brief A call.
+	/// A call.
 	/// @param arguments Its arguments.
 	explicit QuietCall(json arguments) : arguments_(std::move(arguments)) {}
-	/// @brief Its arguments.
+	/// Its arguments.
 	[[nodiscard]] const json& arguments() const noexcept override { return arguments_; }
-	/// @brief Never requested.
+	/// Never requested.
 	[[nodiscard]] std::stop_token stopToken() const noexcept override { return {}; }
-	/// @brief Ignored.
+	/// Ignored.
 	void progress(json /*progress*/) override {}
-	/// @brief Ignored.
+	/// Ignored.
 	void event(json /*event*/) override {}
-	/// @brief Ignored.
+	/// Ignored.
 	void finish(json /*result*/) override {}
-	/// @brief Ignored: the session's own call says when the terminal ends.
+	/// Ignored: the session's own call says when the terminal ends.
 	void fail(std::string /*code*/, std::string /*message*/, json /*data*/) override {}
 
 private:
 	json arguments_; ///< See arguments().
 };
 
-/// @brief Where a cut of UTF-8 text may go: at most @p most bytes in, never inside a character.
+/// Where a cut of UTF-8 text may go: at most @p most bytes in, never inside a character.
 /// @param bytes The text.
 /// @param most The most bytes before the cut.
 /// @return The cut.
@@ -123,7 +123,7 @@ std::size_t cutBefore(std::string_view bytes, std::size_t most) noexcept {
 
 } // namespace
 
-/// @brief Shows a session in a view, making it (and starting its program) at its first use.
+/// Shows a session in a view, making it (and starting its program) at its first use.
 /// @param id The session.
 /// @param service The service a new session's program runs on.
 /// @param view The view.
@@ -147,14 +147,14 @@ TerminalSession* TerminalSessions::attach(const std::string& id, const std::stri
 	return session;
 }
 
-/// @brief A view stops showing a session; it keeps running.
+/// A view stops showing a session; it keeps running.
 /// @param id The session.
 /// @param view The view.
 void TerminalSessions::detach(const std::string& id, const TerminalView& view) noexcept {
 	if(TerminalSession* session = find(id); session && session->view == &view) session->view = nullptr;
 }
 
-/// @brief Starts a session's program, or says why it doesn't run.
+/// Starts a session's program, or says why it doesn't run.
 /// @param session The session.
 void TerminalSessions::start(TerminalSession& session) {
 	session.started = true;
@@ -172,7 +172,7 @@ void TerminalSessions::start(TerminalSession& session) {
 	session.status = error ? *error : "Starting…";
 }
 
-/// @brief Sends bytes to a session's program, or keeps them (bounded) until its pty is open.
+/// Sends bytes to a session's program, or keeps them (bounded) until its pty is open.
 /// @param session The session.
 /// @param bytes Typed keys and replies to the program's queries.
 void TerminalSessions::send(TerminalSession& session, const std::string& bytes) {
@@ -188,7 +188,7 @@ void TerminalSessions::send(TerminalSession& session, const std::string& bytes) 
 	}
 }
 
-/// @brief Runs a line in a terminal: types it with a newline, now or when a view first shows the terminal.
+/// Runs a line in a terminal: types it with a newline, now or when a view first shows the terminal.
 /// @param id The terminal.
 /// @param line The line, without its newline.
 void TerminalSessions::run(const std::string& id, const std::string& line) {
@@ -198,7 +198,7 @@ void TerminalSessions::run(const std::string& id, const std::string& line) {
 	if(queued.size() + line.size() + 1 <= mostPendingOutput) queued += line + "\n";
 }
 
-/// @brief Writes one chunk to a session's pty.
+/// Writes one chunk to a session's pty.
 /// @param session The session, with its pty open.
 /// @param bytes At most mostWriteBytes.
 void TerminalSessions::write(const TerminalSession& session, std::string_view bytes) {
@@ -207,7 +207,7 @@ void TerminalSessions::write(const TerminalSession& session, std::string_view by
 	(void)calls_->services()->invoke(session.service, "write", std::make_shared<QuietCall>(with)); // busy: dropped
 }
 
-/// @brief Resizes a session's screen and pty.
+/// Resizes a session's screen and pty.
 /// @param session The session.
 /// @param rows Its rows.
 /// @param columns Its columns.
@@ -217,7 +217,7 @@ void TerminalSessions::resize(TerminalSession& session, int rows, int columns) {
 	sendSize(session);
 }
 
-/// @brief Tells a session's pty its screen's size.
+/// Tells a session's pty its screen's size.
 /// @param session The session; nothing is sent before its pty is open.
 void TerminalSessions::sendSize(const TerminalSession& session) {
 	if(!session.pty || !calls_ || !calls_->services()) return;
@@ -225,7 +225,7 @@ void TerminalSessions::sendSize(const TerminalSession& session) {
 	(void)calls_->services()->invoke(session.service, "resize", std::make_shared<QuietCall>(with));
 }
 
-/// @brief Ends a session's program and forgets it.
+/// Ends a session's program and forgets it.
 /// @param id The session.
 void TerminalSessions::close(const std::string& id) {
 	queued_.erase(id); // a line for it not run yet isn't run in a terminal of that id made later
@@ -236,7 +236,7 @@ void TerminalSessions::close(const std::string& id) {
 	sessions_.erase(found);
 }
 
-/// @brief Clears a session's scrollback, and asks its program to redraw.
+/// Clears a session's scrollback, and asks its program to redraw.
 /// @param id The session.
 void TerminalSessions::clear(const std::string& id) {
 	TerminalSession* session = find(id);
@@ -246,13 +246,13 @@ void TerminalSessions::clear(const std::string& id) {
 	if(session->view) session->view->contentChanged();
 }
 
-/// @brief Ends every program and stops calling the services: the engine is going, the views may stay a while.
+/// Ends every program and stops calling the services: the engine is going, the views may stay a while.
 void TerminalSessions::forget() noexcept {
 	for(auto& [id, session] : sessions_) session->stop.request_stop();
 	calls_ = nullptr;
 }
 
-/// @brief The session an open call belongs to.
+/// The session an open call belongs to.
 /// @param serial The call's serial.
 /// @return The session, or nullptr if it was closed.
 TerminalSession* TerminalSessions::bySerial(std::uint64_t serial) noexcept {
@@ -261,7 +261,7 @@ TerminalSession* TerminalSessions::bySerial(std::uint64_t serial) noexcept {
 	return found == sessions_.end() ? nullptr : found->second.get();
 }
 
-/// @brief An event of a session's open call: its pty's id, or what the program wrote.
+/// An event of a session's open call: its pty's id, or what the program wrote.
 /// @param serial The call's serial.
 /// @param event `{session}` or `{data}`.
 void TerminalSessions::received(std::uint64_t serial, const json& event) {
@@ -282,7 +282,7 @@ void TerminalSessions::received(std::uint64_t serial, const json& event) {
 	if(session->view) session->view->contentChanged();
 }
 
-/// @brief A session's program ended, or never started.
+/// A session's program ended, or never started.
 /// @param serial The call's serial.
 /// @param code Its exit code, if it exited.
 /// @param error Why it ended otherwise.

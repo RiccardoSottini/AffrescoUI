@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for Interpreter::callableNames(): every name code can call or read now, which an editor's
+/// Unit tests for Interpreter::callableNames(): every name code can call or read now, which an editor's
 /// completion offers.
 
 #include <affresco/lisp/Interpreter.hpp>
@@ -15,7 +15,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief Tells whether a sorted list of names holds one.
+/// Tells whether a sorted list of names holds one.
 /// @param names The names, sorted.
 /// @param name The name.
 /// @return true if it is there.

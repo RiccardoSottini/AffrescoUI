@@ -1,5 +1,5 @@
 /// @file
-/// @brief What assetBytesProblem() accepts as an asset's bytes, and where text that is UTF-8 by its shape only
+/// What assetBytesProblem() accepts as an asset's bytes, and where text that is UTF-8 by its shape only
 /// (overlong forms, surrogates, code points past U+10FFFF) goes: kept and handed back as bytes, refused by the types
 /// that parse it, with the reason reported, never thrown as another error.
 
@@ -29,7 +29,7 @@ constexpr std::string_view shapedOnly = "a\xE0\x80\x80"
                                         "c\xF4\x90\x80\x80"
                                         "d";
 
-/// @brief A revision bringing an asset given as base64.
+/// A revision bringing an asset given as base64.
 /// @param name Its name.
 /// @param type Its type.
 /// @param bytes Its bytes.

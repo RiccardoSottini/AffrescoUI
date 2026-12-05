@@ -1,5 +1,5 @@
 /// @file
-/// @brief Programs (Program.hpp): the split into entries, loading, and the pure build into a tree.
+/// Programs (Program.hpp): the split into entries, loading, and the pure build into a tree.
 
 #include <affresco/lisp/Program.hpp>
 
@@ -38,7 +38,7 @@ std::size_t pastSameLineComment(std::string_view text, std::size_t end) {
 
 namespace {
 
-/// @brief Where the next entry's text starts: the first character that isn't a space.
+/// Where the next entry's text starts: the first character that isn't a space.
 /// @param text The text.
 /// @param at Where to look from.
 /// @return The start.
@@ -47,7 +47,7 @@ std::size_t pastSpaces(std::string_view text, std::size_t at) {
 	return at;
 }
 
-/// @brief The last character of a text that isn't a space, plus one.
+/// The last character of a text that isn't a space, plus one.
 /// @param text The text.
 /// @return The end.
 std::size_t trimmedEnd(std::string_view text) {
@@ -56,7 +56,7 @@ std::size_t trimmedEnd(std::string_view text) {
 	return at;
 }
 
-/// @brief Advances a line and a column over a text.
+/// Advances a line and a column over a text.
 /// @param text The text.
 /// @param line The line.
 /// @param column The column.
@@ -87,10 +87,10 @@ std::optional<ReadForm> readUncharged(Heap& heap, Reader& reader, Budget& budget
 
 namespace {
 
-/// @brief Counts a level of top-level forms inside each other, for as long as it lasts.
+/// Counts a level of top-level forms inside each other, for as long as it lasts.
 class TopLevelDepth {
 public:
-	/// @brief Enters a level.
+	/// Enters a level.
 	/// @param machine The machine.
 	/// @param where The closest place known: what a macro gives may have none.
 	explicit TopLevelDepth(Machine& machine, Place where) : machine_(machine) {
@@ -106,7 +106,7 @@ private:
 	Machine& machine_; ///< See the constructor.
 };
 
-/// @brief A form's items after its head.
+/// A form's items after its head.
 /// @param form The form.
 /// @return The items.
 std::vector<Value> argumentsOf(const Value& form) {
@@ -116,7 +116,7 @@ std::vector<Value> argumentsOf(const Value& form) {
 	return arguments;
 }
 
-/// @brief The macro a form calls, if it does.
+/// The macro a form calls, if it does.
 /// @param machine The machine.
 /// @param form The form.
 /// @return The macro's global, or nullptr.
@@ -126,7 +126,7 @@ Global* macroOf(const Machine& machine, const Value& form) {
 	return global && global->macro ? global : nullptr;
 }
 
-/// @brief Expands a macro's call at the top level, where no compiler sees it: a library macro is refused where the
+/// Expands a macro's call at the top level, where no compiler sees it: a library macro is refused where the
 /// program defines a word it calls (Compiler::checkUses() does the rest inside code).
 /// @param machine The machine.
 /// @param macro The macro.
@@ -235,7 +235,7 @@ namespace {
 /// The forms at the top level of a text, counted from its tokens as they come, up to two.
 class TopForms {
 public:
-	/// @brief Takes the next token.
+	/// Takes the next token.
 	/// @param token The token.
 	/// @return true once a second form starts, or a bracket closes nothing after a definition (the program's reader
 	/// says where); std::nullopt for any other bracket that closes nothing (the reader says so); else false.
@@ -254,7 +254,7 @@ public:
 		return startsForm();
 	}
 
-	/// @brief Whether the text, all its tokens taken, is one definition form.
+	/// Whether the text, all its tokens taken, is one definition form.
 	/// @return std::nullopt if a bracket is left open (the reader says so), else whether it is. A definition left open
 	/// is a program, whose reader says where.
 	[[nodiscard]] std::optional<bool> oneDefinition() const {
@@ -262,12 +262,12 @@ public:
 		return forms_ == 1 && startsWithDefinition(); // or a file with only its ns form
 	}
 
-	/// @brief Whether the first form is a definition or an ns form.
+	/// Whether the first form is a definition or an ns form.
 	/// @return Whether it is.
 	[[nodiscard]] bool startsWithDefinition() const { return isDefinitionWord(head_) || head_ == "ns"; }
 
 private:
-	/// @brief Takes a 'x, `x or ~x: at the top, the form it prefixes is the same form.
+	/// Takes a prefix (a quote, a backquote, `~` or `~@`): at the top, the form it prefixes is the same form.
 	/// @return true once a second form starts.
 	bool prefix() {
 		if(depth_ == 0 && !prefixed_ && ++forms_ == 2) return true;
@@ -275,7 +275,7 @@ private:
 		return false;
 	}
 
-	/// @brief Takes an opening bracket.
+	/// Takes an opening bracket.
 	/// @param kind Which.
 	/// @return true once a second form starts.
 	bool open(notation::TokenKind kind) {
@@ -286,7 +286,7 @@ private:
 		return false;
 	}
 
-	/// @brief Counts a form starting at the top level.
+	/// Counts a form starting at the top level.
 	/// @return true once there are two.
 	bool startsForm() {
 		if(depth_ != 0) return false;
@@ -297,7 +297,8 @@ private:
 
 	std::size_t depth_ = 0; ///< How deep in brackets the tokens are.
 	std::size_t forms_ = 0; ///< The forms started at the top level.
-	bool prefixed_ = false; ///< After 'x, `x or ~x at the top: the form it prefixes is the same form.
+	bool prefixed_ = false; ///< After a prefix (a quote, a backquote, `~` or `~@`) at the top: the form it prefixes is
+	                        ///< the same form.
 	bool wantHead_ = false; ///< The token after the first form's own "(".
 	std::string_view head_; ///< The first form's head.
 };
@@ -320,7 +321,7 @@ std::optional<bool> isProgramByTokens(std::string_view text) {
 
 namespace {
 
-/// @brief Whether a text is a program, for a text that may not read.
+/// Whether a text is a program, for a text that may not read.
 /// @param text The text.
 /// @return true if it reads as one.
 bool isProgramQuietly(std::string_view text) {
@@ -375,13 +376,13 @@ json buildText(std::string_view text, const std::string& file, const Limits& lim
 
 namespace {
 
-/// @brief Takes a heap's budget away for as long as it lasts, and gives it back however that ends: reading is bounded
+/// Takes a heap's budget away for as long as it lasts, and gives it back however that ends: reading is bounded
 /// by the text's size, so it spends nothing.
 class UnchargedReading {
 public:
-	/// @brief Takes the budget away. @param machine The machine whose heap reads, which outlives the guard.
+	/// Takes the budget away. @param machine The machine whose heap reads, which outlives the guard.
 	explicit UnchargedReading(Machine& machine) : machine_(machine) { machine_.heap.setBudget(nullptr); }
-	/// @brief Gives the budget back.
+	/// Gives the budget back.
 	~UnchargedReading() { machine_.heap.setBudget(&machine_.budget()); }
 	UnchargedReading(const UnchargedReading&) = delete;
 	UnchargedReading& operator=(const UnchargedReading&) = delete;
@@ -392,7 +393,7 @@ private:
 	Machine& machine_; ///< See the constructor.
 };
 
-/// @brief Reads an entry's form into a machine's heap, uncharged, and checks it is the definition the entry names.
+/// Reads an entry's form into a machine's heap, uncharged, and checks it is the definition the entry names.
 /// @param machine The machine.
 /// @param entry The entry.
 /// @return The form.
@@ -409,7 +410,7 @@ Value readForLoading(Machine& machine, const Entry& entry) {
 	return *read;
 }
 
-/// @brief Notes where an entry goes among a program's entries, by its name.
+/// Notes where an entry goes among a program's entries, by its name.
 /// @param names Where each entry is, by its name.
 /// @param entries The entries so far: the entry goes at their end.
 /// @param entry The entry.

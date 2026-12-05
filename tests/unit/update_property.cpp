@@ -1,5 +1,5 @@
 /// @file
-/// @brief The property of partial updates, over generated documents: after any series of steps, verify mode reports
+/// The property of partial updates, over generated documents: after any series of steps, verify mode reports
 /// nothing, and the panels are those a full build of the same document and state gives.
 
 #include "Headless.hpp"
@@ -23,7 +23,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Writes a panel tree down: each panel's id, frame, visibility, colour and label text, depth first.
+/// Writes a panel tree down: each panel's id, frame, visibility, colour and label text, depth first.
 /// @param panel The subtree's root.
 /// @param out Gets the text.
 void describe(const affresco::Panel& panel, std::string& out) {
@@ -39,7 +39,7 @@ void describe(const affresco::Panel& panel, std::string& out) {
 	out += ']';
 }
 
-/// @brief The state every generated document starts with: scalars, an object, and lists of objects and of text.
+/// The state every generated document starts with: scalars, an object, and lists of objects and of text.
 /// @return It.
 json startState() {
 	return json::parse(R"json({
@@ -54,7 +54,7 @@ json startState() {
 	})json");
 }
 
-/// @brief The steps every generated document has, as actions run with "event" values.
+/// The steps every generated document has, as actions run with "event" values.
 /// @return They.
 json actions() {
 	return json::parse(R"json({
@@ -81,7 +81,7 @@ json actions() {
 	})json");
 }
 
-/// @brief The parts a generated document chooses from: labels reading the state, the computed values and the
+/// The parts a generated document chooses from: labels reading the state, the computed values and the
 /// settings, a let, lists in lists, a filtered list, a component.
 /// @param lisp Whether the item labels are written as a program's function, called as lisp('name', item).
 /// @return The parts.
@@ -119,7 +119,7 @@ std::vector<json> partsOf(bool lisp) {
 	};
 }
 
-/// @brief Generates a document: a seeded choice of the parts below, nested in panels, rows and columns.
+/// Generates a document: a seeded choice of the parts below, nested in panels, rows and columns.
 /// @param random The generator.
 /// @param lisp Whether the item labels are written as a program's function, called as lisp('name', item).
 /// @return The document.
@@ -158,7 +158,7 @@ json generate(std::mt19937& random, bool lisp) {
 	return document;
 }
 
-/// @brief Runs one generated step: an action on a place that exists or one that doesn't.
+/// Runs one generated step: an action on a place that exists or one that doesn't.
 /// @param screen The screen.
 /// @param sender A panel to send it from.
 /// @param random The generator.
@@ -180,7 +180,7 @@ void step(affresco::Screen& screen, affresco::Panel& sender, std::mt19937& rando
 	screen.runAction(name, sender, event.dump());
 }
 
-/// @brief Runs generated documents and steps, and checks every update.
+/// Runs generated documents and steps, and checks every update.
 /// @param seeds The seeds.
 /// @param steps The updates per seed.
 void checkProperty(unsigned seeds, int steps) {

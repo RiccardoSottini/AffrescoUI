@@ -1,5 +1,5 @@
 /// @file
-/// @brief Sound descriptions (audio/Sound.hpp): read and bounded, rendered the same every time from any frame, and
+/// Sound descriptions (audio/Sound.hpp): read and bounded, rendered the same every time from any frame, and
 /// played as an asset of a screen ("asset:<name>.sound.json") like a file.
 
 #include "Headless.hpp"
@@ -28,7 +28,7 @@ constexpr const char* groove = R"({ "tempo": 120, "tracks": [
 	{ "instrument": "triangle", "release": 0.2, "notes": [
 		{ "at": 0, "note": "C4", "length": 1 }, { "at": 1, "note": "E4" }, { "at": 2, "note": 67, "velocity": 0.6 } ] } ] })";
 
-/// @brief The error a description gives, or "".
+/// The error a description gives, or "".
 /// @param text The description.
 /// @return The error.
 std::string soundError(const std::string& text) {
@@ -36,7 +36,7 @@ std::string soundError(const std::string& text) {
 	return audio::readSound(text, error) ? std::string() : error;
 }
 
-/// @brief The largest absolute sample in a range of frames.
+/// The largest absolute sample in a range of frames.
 /// @param frames Interleaved stereo frames.
 /// @param from The first frame.
 /// @param to The frame after the last.

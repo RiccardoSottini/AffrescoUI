@@ -1,5 +1,5 @@
 /// @file
-/// @brief Calendar: the month view's state, layout, keyboard, mouse and drawing.
+/// Calendar: the month view's state, layout, keyboard, mouse and drawing.
 
 #include "affresco/render/Calendar.hpp"
 
@@ -18,15 +18,15 @@ namespace {
 
 constexpr int daysShown = Calendar::weeksShown * 7; ///< The days drawn: six weeks.
 
-/// @brief The English months, the names until setNames() gives others.
+/// The English months, the names until setNames() gives others.
 constexpr std::array<const char*, 12> englishMonths = {"January",   "February", "March",    "April",
                                                        "May",       "June",     "July",     "August",
                                                        "September", "October",  "November", "December"};
 
-/// @brief The English days of the week, Sunday first.
+/// The English days of the week, Sunday first.
 constexpr std::array<const char*, 7> englishDays = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
 
-/// @brief Writes a number with ASCII digits.
+/// Writes a number with ASCII digits.
 /// @param number The number.
 /// @return The text.
 std::u32string numberText(int number) {
@@ -34,7 +34,7 @@ std::u32string numberText(int number) {
 	return {digits.begin(), digits.end()};
 }
 
-/// @brief Draws a text centred in a rectangle.
+/// Draws a text centred in a rectangle.
 /// @param painter Where to draw.
 /// @param font The font.
 /// @param text The text.
@@ -46,7 +46,7 @@ void centred(Painter& painter, const Font& font, std::u32string_view text, const
 	painter.drawText(font, text, {std::round(rect.left + (rect.width() - width) / 2.0f), baseline}, color);
 }
 
-/// @brief How opaque a day's number is: faint when it can't be picked, dimmer outside the month shown.
+/// How opaque a day's number is: faint when it can't be picked, dimmer outside the month shown.
 /// @param enabled Whether it can be picked.
 /// @param inMonth Whether it is in the month shown.
 /// @return The alpha its colour is multiplied by.

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief OAuthTimer: runs tasks on the main thread after a delay (a device sign-in's polls, a token's refresh before
+/// OAuthTimer: runs tasks on the main thread after a delay (a device sign-in's polls, a token's refresh before
 /// it expires), from one thread of its own.
 
 #include "affresco/core/Executor.hpp"
@@ -17,39 +17,39 @@
 
 namespace affresco::net {
 
-/// @brief Tasks due later, posted to an Executor when due. Destroying it cancels every task not yet run.
+/// Tasks due later, posted to an Executor when due. Destroying it cancels every task not yet run.
 class OAuthTimer {
 public:
-	/// @brief A task's handle, for cancel().
+	/// A task's handle, for cancel().
 	using Id = std::uint64_t;
 
-	/// @brief Starts the thread.
+	/// Starts the thread.
 	/// @param executor Runs the tasks on the main thread; outlives this object.
 	explicit OAuthTimer(Executor& executor);
-	/// @brief Cancels every task and joins the thread.
+	/// Cancels every task and joins the thread.
 	~OAuthTimer();
 	OAuthTimer(const OAuthTimer&) = delete;
 	OAuthTimer& operator=(const OAuthTimer&) = delete;
 	OAuthTimer(OAuthTimer&&) = delete;
 	OAuthTimer& operator=(OAuthTimer&&) = delete;
 
-	/// @brief Runs a task on the main thread after a delay.
+	/// Runs a task on the main thread after a delay.
 	/// @param delay The delay.
 	/// @param task The task.
 	/// @return Its handle.
 	Id after(std::chrono::milliseconds delay, std::function<void()> task);
-	/// @brief Cancels a task (on the main thread): it doesn't run, even if it is already posted.
+	/// Cancels a task (on the main thread): it doesn't run, even if it is already posted.
 	/// @param id Its handle; an unknown one does nothing.
 	void cancel(Id id);
 
 private:
-	/// @brief A task waiting.
+	/// A task waiting.
 	struct Waiting {
 		std::chrono::steady_clock::time_point due; ///< When it runs.
 		std::function<void()> task;                ///< What runs.
 	};
 
-	/// @brief The thread: posts each task when due, until stopped.
+	/// The thread: posts each task when due, until stopped.
 	/// @param stop Set when the timer goes away.
 	void run(const std::stop_token& stop);
 

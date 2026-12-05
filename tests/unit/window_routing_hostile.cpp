@@ -1,5 +1,5 @@
 /// @file
-/// @brief Hostile handlers during the window's input routing: a panel that, while it hears a hover, a focus change, a
+/// Hostile handlers during the window's input routing: a panel that, while it hears a hover, a focus change, a
 /// press, a key or a scroll, destroys itself or its parent (and so panels the window still holds pointers to for the
 /// rest of that delivery). Nothing may be called on a destroyed panel (run under AddressSanitizer).
 
@@ -26,42 +26,42 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A panel that runs a callback when it hears an event of one kind, and touches nothing of its own after it,
+/// A panel that runs a callback when it hears an event of one kind, and touches nothing of its own after it,
 /// since the callback may destroy it. Every event it hears is counted in a counter that outlives it.
 class Doomed : public Panel {
 public:
-	/// @brief The kind of event that runs the callback.
+	/// The kind of event that runs the callback.
 	enum class On { HoverIn, HoverOut, FocusOut, Press, Key, Scroll };
 
-	/// @brief A panel that calls @p run on @p on.
+	/// A panel that calls @p run on @p on.
 	/// @param on The kind of event.
 	/// @param heard The counter of events it hears; outlives it.
 	/// @param run The callback.
 	Doomed(On on, int& heard, std::function<void()> run) : on_(on), heard_(heard), run_(std::move(run)) {}
 
 protected:
-	/// @brief Runs the callback on HoverIn or HoverOut.
+	/// Runs the callback on HoverIn or HoverOut.
 	/// @param hovered Whether the pointer entered.
 	void hoverEvent(bool hovered) override { hear(hovered ? On::HoverIn : On::HoverOut); }
-	/// @brief Runs the callback on FocusOut.
+	/// Runs the callback on FocusOut.
 	/// @param focused Whether it gained the focus.
 	void focusEvent(bool focused) override {
 		if(!focused) hear(On::FocusOut);
 		else ++heard_;
 	}
-	/// @brief Runs the callback on Press.
+	/// Runs the callback on Press.
 	/// @param event The button.
 	void mouseButtonEvent(const MouseButtonEvent& event) override {
 		if(event.action == Action::Press) hear(On::Press);
 		else ++heard_;
 	}
-	/// @brief Runs the callback on Key.
+	/// Runs the callback on Key.
 	void keyEvent(const KeyEvent& /*event*/) override { hear(On::Key); }
-	/// @brief Runs the callback on Scroll.
+	/// Runs the callback on Scroll.
 	void scrollEvent(const ScrollEvent& /*event*/) override { hear(On::Scroll); }
 
 private:
-	/// @brief Counts an event, then runs the callback if it is of the kind: the last thing this panel does.
+	/// Counts an event, then runs the callback if it is of the kind: the last thing this panel does.
 	/// @param kind The event's kind.
 	void hear(On kind) {
 		++heard_;
@@ -73,7 +73,7 @@ private:
 	std::function<void()> run_; ///< See Doomed(); runs once.
 };
 
-/// @brief A window holding, at its top-left, a holder with an outer panel of 400 by 400 holding an inner one of 200 by
+/// A window holding, at its top-left, a holder with an outer panel of 400 by 400 holding an inner one of 200 by
 /// 200; either may be Doomed.
 struct Nested {
 	ManualClock clock;                        ///< The window's clock.
@@ -83,7 +83,7 @@ struct Nested {
 	Panel* inner = nullptr;                   ///< The inner panel.
 	int heard = 0;                            ///< Events the Doomed panels heard.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param doomOuter Whether the outer panel is the Doomed one, else the inner one.
 	/// @param on What runs the callback.
 	/// @param run The callback: given this.
@@ -98,11 +98,11 @@ struct Nested {
 		window->render();
 	}
 
-	/// @brief Destroys the outer panel, and the inner one with it.
+	/// Destroys the outer panel, and the inner one with it.
 	void removeOuter() const { holder->removeChildren(0); }
-	/// @brief Destroys the inner panel.
+	/// Destroys the inner panel.
 	void removeInner() const { outer->removeChildren(0); }
-	/// @brief Presses or releases the left button.
+	/// Presses or releases the left button.
 	/// @param at Where.
 	/// @param action Press or Release.
 	void button(Vec2 at, Action action) const { window->routeMouseButton({MouseButton::Left, action, {}, at}); }

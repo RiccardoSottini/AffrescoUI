@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "persist" paths are read from the document once and kept: every save writes exactly the places the list
+/// The "persist" paths are read from the document once and kept: every save writes exactly the places the list
 /// names, a revision can't change them, and the state file is read back whole, whatever its size and line breaks.
 
 #include "Headless.hpp"
@@ -20,7 +20,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with two persisted places and one that isn't.
+/// A screen with two persisted places and one that isn't.
 constexpr const char* persisting = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "count": 0, "dirty": false, "loose": 0, "notes": "" },
@@ -33,7 +33,7 @@ constexpr const char* persisting = R"json({
 	"root": { "type": "panel", "id": "root" }
 })json";
 
-/// @brief Reads a file whole.
+/// Reads a file whole.
 /// @param path The file.
 /// @return Its text.
 std::string readText(const std::filesystem::path& path) {
@@ -41,11 +41,11 @@ std::string readText(const std::filesystem::path& path) {
 	return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-/// @brief A folder of its own for one case, emptied before and after.
+/// A folder of its own for one case, emptied before and after.
 struct Folder {
 	std::filesystem::path path; ///< The folder.
 
-	/// @brief Makes the folder, empty.
+	/// Makes the folder, empty.
 	/// @param name Its name under the temporary folder.
 	explicit Folder(const std::string& name) : path(std::filesystem::temp_directory_path() / name) {
 		std::filesystem::remove_all(path);
@@ -57,13 +57,13 @@ struct Folder {
 	Folder(Folder&&) = delete;
 	Folder& operator=(Folder&&) = delete;
 
-	/// @brief Removes the folder (Windows may keep a file a screen still has open: the next run empties it first).
+	/// Removes the folder (Windows may keep a file a screen still has open: the next run empties it first).
 	~Folder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
 	}
 
-	/// @brief The state file the screen keeps.
+	/// The state file the screen keeps.
 	/// @return Its path.
 	[[nodiscard]] std::filesystem::path stateFile() const { return path / "data" / "persist.state.json"; }
 };

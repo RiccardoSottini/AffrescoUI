@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::PdfResources: images, transparency states and the shared resource dictionary.
+/// detail::PdfResources: images, transparency states and the shared resource dictionary.
 
 #include "PdfResources.hpp"
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "audio" section: the sounds a screen plays, each from one source it names (a file, a URL, a source the
+/// The "audio" section: the sounds a screen plays, each from one source it names (a file, a URL, a source the
 /// host gives, or a tone), with how it starts. A capability: revisions can never change it.
 
 #include "AudioPlayers.hpp"
@@ -17,7 +17,7 @@ namespace {
 /// The keys that name a sound's source: exactly one of them.
 constexpr std::array<std::string_view, 4> sourceKeys = {"file", "url", "source", "tone"};
 
-/// @brief Fails unless a value is a number in a range.
+/// Fails unless a value is a number in a range.
 /// @param value The value.
 /// @param at Its place.
 /// @param low The least.
@@ -27,7 +27,7 @@ void checkRange(const json& value, const std::string& at, double low, double hig
 		expect::fail(at, std::format("expected a number from {} to {}", low, high));
 }
 
-/// @brief A tone: its frequency, length and amplitude.
+/// A tone: its frequency, length and amplitude.
 /// @param tone The value.
 /// @param at Its place.
 void checkTone(const json& tone, const std::string& at) {
@@ -42,7 +42,7 @@ void checkTone(const json& tone, const std::string& at) {
 		expect::fail(at, "a tone needs a \"frequency\" and \"seconds\"");
 }
 
-/// @brief One key of a sound.
+/// One key of a sound.
 /// @param key The key.
 /// @param item Its value.
 /// @param at Its place.
@@ -70,7 +70,7 @@ void checkKey(const std::string& key, const json& item, const std::string& at) {
 		                 "bands, maxBytes or note)");
 }
 
-/// @brief "audio": at most 32 sounds, each with one source.
+/// "audio": at most 32 sounds, each with one source.
 /// @param value The value.
 /// @param name "audio".
 void checkAudio(const json& value, const std::string& name) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief How the screen reads a file whole (ScreenFiles.hpp, readAll()): every byte, sized once for a file, up to a
+/// How the screen reads a file whole (ScreenFiles.hpp, readAll()): every byte, sized once for a file, up to a
 /// limit, from where the stream stands, and a stream that can't be sought read all the same.
 
 #include "ScreenFiles.hpp"
@@ -16,7 +16,7 @@
 
 namespace {
 
-/// @brief A file of some text, in the temporary folder.
+/// A file of some text, in the temporary folder.
 /// @param name Its name.
 /// @param text What it holds.
 /// @return It.
@@ -26,7 +26,7 @@ std::filesystem::path fileOf(const std::string& name, const std::string& text) {
 	return file;
 }
 
-/// @brief What master read: `std::stringstream << rdbuf()`.
+/// What master read: `std::stringstream << rdbuf()`.
 /// @param file The file.
 /// @return Its bytes.
 std::string streamed(const std::filesystem::path& file) {
@@ -36,15 +36,15 @@ std::string streamed(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// @brief A buffer that can't be sought, as a pipe's: it gives its text a few bytes at a time.
+/// A buffer that can't be sought, as a pipe's: it gives its text a few bytes at a time.
 class Unseekable : public std::streambuf {
 public:
-	/// @brief A buffer of a text.
+	/// A buffer of a text.
 	/// @param text The text.
 	explicit Unseekable(std::string text) : text_(std::move(text)) {}
 
 protected:
-	/// @brief The next few bytes.
+	/// The next few bytes.
 	/// @return The next one, or eof at the end.
 	int_type underflow() override {
 		if(at_ >= text_.size()) return traits_type::eof();

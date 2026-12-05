@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a history in proportion to the changes (VERSION_CONTROL.md): deltas, snapshots, packs, ids
+/// Unit tests for a history in proportion to the changes (VERSION_CONTROL.md): deltas, snapshots, packs, ids
 /// that stay what they were, histories written before deltas, and blame.
 
 #include "Helpers.hpp"
@@ -35,7 +35,7 @@ using affresco::vcs::detail::sha256;
 
 namespace {
 
-/// @brief A random JSON value: what documents and states are made of, with the cases deltas must keep apart (1 and
+/// A random JSON value: what documents and states are made of, with the cases deltas must keep apart (1 and
 /// 1.0, 0.0 and -0.0, keys that need escaping in a pointer).
 /// @param random The generator.
 /// @param depth How deep it may nest.
@@ -70,7 +70,7 @@ json randomValue(std::mt19937& random, int depth) {
 	}
 }
 
-/// @brief Changes a value a little, as revisions do: one member, an item added, removed or moved, keys reordered, or
+/// Changes a value a little, as revisions do: one member, an item added, removed or moved, keys reordered, or
 /// the whole value replaced.
 /// @param value The value.
 /// @param random The generator.
@@ -102,7 +102,7 @@ json mutate(json value, std::mt19937& random) {
 	return value;
 }
 
-/// @brief Applies a delta to a copy.
+/// Applies a delta to a copy.
 /// @param from The document before.
 /// @param delta The delta.
 /// @return The document after.
@@ -111,13 +111,13 @@ json applied(json from, const json& delta) {
 	return from;
 }
 
-/// @brief A value with its objects' keys in any order: for comparing documents a JSON Patch from json::diff rebuilt,
+/// A value with its objects' keys in any order: for comparing documents a JSON Patch from json::diff rebuilt,
 /// which may put keys in another order (the history's own rebuilds check the order against the commit's tree).
 /// @param value The value.
 /// @return It, as nlohmann::json (whose objects are sorted by key).
 nlohmann::json unordered(const json& value) { return nlohmann::json::parse(value.dump()); }
 
-/// @brief A commit's id as it was computed when every commit kept its whole document: the SHA-256 of its tree (the
+/// A commit's id as it was computed when every commit kept its whole document: the SHA-256 of its tree (the
 /// SHA-256 of the document's JSON), parents, author, committer, time, patch, proposal and message.
 /// @param commit The commit.
 /// @param document Its document.
@@ -132,7 +132,7 @@ std::string idWithDocument(const affresco::CommitInfo& commit, const json& docum
 	return sha256(object + "\n" + commit.message);
 }
 
-/// @brief A random revision on permissionsScreen(): a text, a node added, removed or moved, the colours replaced with
+/// A random revision on permissionsScreen(): a text, a node added, removed or moved, the colours replaced with
 /// their keys in any order, or the live state.
 /// @param random The generator.
 /// @param step Which revision, for unique ids and texts.
@@ -166,7 +166,7 @@ json randomRevision(std::mt19937& random, int step, std::size_t extra) {
 	}
 }
 
-/// @brief Commits a revision that must apply.
+/// Commits a revision that must apply.
 /// @param repository The history.
 /// @param revision The revision.
 void commit(Repository& repository, const json& revision) {
@@ -175,7 +175,7 @@ void commit(Repository& repository, const json& revision) {
 	REQUIRE_FALSE(error);
 }
 
-/// @brief Every object a history folder holds, loose and packed, by id.
+/// Every object a history folder holds, loose and packed, by id.
 /// @param history The folder.
 /// @return Their texts.
 std::vector<std::pair<std::string, std::string>> objectsIn(const std::filesystem::path& history) {

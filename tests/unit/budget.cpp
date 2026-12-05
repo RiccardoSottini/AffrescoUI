@@ -1,5 +1,5 @@
 /// @file
-/// @brief Every event and every update has a work budget (steps, expression operations, bytes written into the
+/// Every event and every update has a work budget (steps, expression operations, bytes written into the
 /// state), and revisions, documents and states have sizes they can't pass (SECURITY.md, "Limits").
 
 #include "Expression.hpp"
@@ -21,16 +21,16 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Collects the errors the library logs while it lives.
+/// Collects the errors the library logs while it lives.
 class Errors {
 public:
-	/// @brief Starts collecting.
+	/// Starts collecting.
 	Errors() {
 		affresco::setLogSink([this](affresco::LogLevel level, std::string_view message) {
 			if(level == affresco::LogLevel::Error) lines.emplace_back(message);
 		});
 	}
-	/// @brief Gives the log back to stderr.
+	/// Gives the log back to stderr.
 	~Errors() { affresco::setLogSink(nullptr); }
 	Errors(const Errors&) = delete;
 	Errors& operator=(const Errors&) = delete;
@@ -40,13 +40,13 @@ public:
 	std::vector<std::string> lines; ///< The errors, oldest first.
 };
 
-/// @brief A screen with actions, built on a headless window.
+/// A screen with actions, built on a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param actions Its "actions".
 	/// @param root Its root's children.
 	explicit Built(const char* actions, const char* root = "[]")
@@ -56,13 +56,13 @@ struct Built {
 	          R"(, "root": {"id": "root", "children": )" + root + "}}"))) {
 		screen->build(*window);
 	}
-	/// @brief Runs an action and the update it asks for.
+	/// Runs an action and the update it asks for.
 	/// @param action The action.
 	void run(std::string_view action) const {
 		screen->runAction(action, window->root());
 		window->render();
 	}
-	/// @brief A state value.
+	/// A state value.
 	/// @param key Its key.
 	/// @return The value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen->stateJson())[key]; }

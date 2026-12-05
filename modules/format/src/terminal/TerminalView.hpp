@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::TerminalView: the `terminal` node (TerminalType.cpp), which shows a session of
+/// format::TerminalView: the `terminal` node (TerminalType.cpp), which shows a session of
 /// TerminalSessions.hpp and types into it.
 
 #include "TerminalModel.hpp"
@@ -21,19 +21,19 @@ namespace affresco::format {
 
 class PropertyReader;
 
-/// @brief The service a terminal's program runs on when its node names none.
+/// The service a terminal's program runs on when its node names none.
 constexpr std::string_view defaultService = "terminal";
-/// @brief How many layouts a view tries to attach to its session while mostTerminals are open, before it stops.
+/// How many layouts a view tries to attach to its session while mostTerminals are open, before it stops.
 constexpr int mostAttachTries = 16;
-/// @brief The longest session id.
+/// The longest session id.
 constexpr std::size_t mostSessionIdBytes = 256;
 
-/// @brief The `terminal` node: shows a session, and types into it.
+/// The `terminal` node: shows a session, and types into it.
 class TerminalView final : public Panel {
 public:
-	/// @brief A view of no session yet.
+	/// A view of no session yet.
 	TerminalView() { setCursor(Cursor::IBeam); }
-	/// @brief Leaves its session running.
+	/// Leaves its session running.
 	~TerminalView() override {
 		if(sessions_) sessions_->detach(attached_, *this);
 	}
@@ -44,10 +44,10 @@ public:
 
 	void apply(std::shared_ptr<TerminalSessions> sessions, const json& values, const PropertyReader& reader,
 	           const std::string& path);
-	/// @brief How many lines scrolled off the top its session keeps (the `scrollback` property).
+	/// How many lines scrolled off the top its session keeps (the `scrollback` property).
 	/// @return The lines.
 	[[nodiscard]] std::size_t scrollback() const noexcept { return scrollback_; }
-	/// @brief Its session's screen changed: draws it again.
+	/// Its session's screen changed: draws it again.
 	void contentChanged() noexcept { invalidatePaint(); }
 
 protected:

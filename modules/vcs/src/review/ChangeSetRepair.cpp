@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::ChangeSetRepairs: installing change sets that carry a proof, and repairing them through review.
+/// vcs::ChangeSetRepairs: installing change sets that carry a proof, and repairing them through review.
 
 #include "affresco/vcs/ChangeSetRepair.hpp"
 
@@ -16,12 +16,12 @@ using expect::fail;
 
 namespace {
 
-/// @brief A change set's name, as importChanges() names its author.
+/// A change set's name, as importChanges() names its author.
 /// @param changes The change set.
 /// @return Its "name", or "changes".
 [[nodiscard]] std::string nameOf(const json& changes) { return changes.value("name", std::string("changes")); }
 
-/// @brief Checks the repair fields of a change set, where present.
+/// Checks the repair fields of a change set, where present.
 /// @param changes The change set.
 /// @throws DocumentError Naming the field.
 void checkFields(const json& changes) {

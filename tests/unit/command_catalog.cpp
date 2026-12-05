@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests of the commands as tools: the list a peer gets (CommandCatalog), from a JSON app and a Lisp app.
+/// Tests of the commands as tools: the list a peer gets (CommandCatalog), from a JSON app and a Lisp app.
 
 #include "LispApp.hpp"
 
@@ -24,7 +24,7 @@ using affresco::vcs::Repository;
 // NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
 // throws, failing the test
 
-/// @brief A JSON screen on a headless window.
+/// A JSON screen on a headless window.
 struct JsonApp {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -32,7 +32,7 @@ struct JsonApp {
 	Repository repository;                    ///< The history.
 	std::unique_ptr<Runtime> runtime;         ///< The running screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param document The document.
 	explicit JsonApp(const json& document)
 	    : window(createHeadlessWindow(400, 300, clock)), repository(rules, document),
@@ -42,7 +42,7 @@ struct JsonApp {
 	}
 };
 
-/// @brief A screen with some actions.
+/// A screen with some actions.
 /// @param actions Its `actions`.
 /// @return The document.
 json screenWith(const json& actions) {
@@ -155,7 +155,7 @@ TEST_CASE("format: a command list holds at most 1,024 commands") {
 
 namespace {
 
-/// @brief The error a screen with run rules gives when it is read.
+/// The error a screen with run rules gives when it is read.
 /// @param run Its `permissions.run`.
 /// @return The message, or "".
 std::string runRulesError(const json& run) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::SecondWindows: the windows of the "windows" section, each showing a named image, and the section's
+/// format::SecondWindows: the windows of the "windows" section, each showing a named image, and the section's
 /// check.
 
 #include "SecondWindows.hpp"
@@ -27,7 +27,7 @@ constexpr int largestSide = 8192;        ///< The largest.
 constexpr std::size_t longestText = 200; ///< The longest title or image name, in bytes.
 constexpr double watchMs = 500.0;        ///< How often a closed window is noticed.
 
-/// @brief Whether a window's name is one: a letter, then letters, digits, "-" or "_", 64 at most, never "main".
+/// Whether a window's name is one: a letter, then letters, digits, "-" or "_", 64 at most, never "main".
 /// @param name The name.
 /// @return Whether it is.
 [[nodiscard]] bool validName(std::string_view name) noexcept {
@@ -38,7 +38,7 @@ constexpr double watchMs = 500.0;        ///< How often a closed window is notic
 	return true;
 }
 
-/// @brief Checks one property of a window's entry.
+/// Checks one property of a window's entry.
 /// @param key Its key.
 /// @param value Its value.
 /// @param place Its place.
@@ -57,7 +57,7 @@ void checkEntryProperty(const std::string& key, const json& value, const std::st
 	}
 }
 
-/// @brief Checks one window's entry.
+/// Checks one window's entry.
 /// @param entry The entry.
 /// @param at Its place.
 /// @throws DocumentError If it is wrong.

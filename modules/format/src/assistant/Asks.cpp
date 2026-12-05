@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Asks: the requests a screen's own person sends its agents, and their replies.
+/// format::Asks: the requests a screen's own person sends its agents, and their replies.
 
 #include "Asks.hpp"
 #include "Engine.hpp"
@@ -11,14 +11,14 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Now, for the ledger.
+/// Now, for the ledger.
 /// @return Milliseconds since 1970 (UTC), as `$now()` reads them.
 std::int64_t millisecondsNow() {
 	using namespace std::chrono;
 	return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
 }
 
-/// @brief Reads a text a peer sent, cut to a size at a character boundary.
+/// Reads a text a peer sent, cut to a size at a character boundary.
 /// @param value The value: anything but a string reads as "".
 /// @param most The most bytes.
 /// @return The text.
@@ -32,7 +32,7 @@ std::string bounded(const json& value, std::size_t most) {
 	return text;
 }
 
-/// @brief The request a reply answers.
+/// The request a reply answers.
 /// @param reply The reply.
 /// @return Its "request", or nullptr if it names none.
 const std::string* requestOf(const json& reply) {
@@ -41,7 +41,7 @@ const std::string* requestOf(const json& reply) {
 	return request == reply.end() || !request->is_string() ? nullptr : &request->get_ref<const std::string&>();
 }
 
-/// @brief Whether a reply is the last one: unless it says "done": false.
+/// Whether a reply is the last one: unless it says "done": false.
 /// @param reply The reply.
 /// @return true if it is.
 bool replyDone(const json& reply) {
@@ -49,17 +49,17 @@ bool replyDone(const json& reply) {
 	return done == reply.end() || !done->is_boolean() || done->get<bool>();
 }
 
-/// @brief Sets a flag for as long as it lives.
+/// Sets a flag for as long as it lives.
 class Raised {
 public:
-	/// @brief Sets the flag.
+	/// Sets the flag.
 	/// @param flag The flag; outlives this object.
 	explicit Raised(bool& flag) noexcept : flag_(flag) { flag_ = true; }
 	Raised(const Raised&) = delete;
 	Raised& operator=(const Raised&) = delete;
 	Raised(Raised&&) = delete;
 	Raised& operator=(Raised&&) = delete;
-	/// @brief Clears the flag.
+	/// Clears the flag.
 	~Raised() { flag_ = false; }
 
 private:

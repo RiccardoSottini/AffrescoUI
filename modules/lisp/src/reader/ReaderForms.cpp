@@ -1,5 +1,5 @@
 /// @file
-/// @brief The reader's forms after a '#' (Reader.hpp): a function literal `#(...)`, a set literal `#{...}` and a
+/// The reader's forms after a '#' (Reader.hpp): a function literal `#(...)`, a set literal `#{...}` and a
 /// reader conditional `#?(...)`. The lexer gives each its own token, and the bracket after it is read here. And
 /// Clojure's ways to write a character or a number, read as the nearest JSON value.
 
@@ -22,7 +22,7 @@ namespace {
 /// The most parameters a function literal takes, `%` to `%20`.
 constexpr int mostLambdaParameters = 20;
 
-/// @brief How many bytes a UTF-8 character takes, from its first byte.
+/// How many bytes a UTF-8 character takes, from its first byte.
 /// @param lead The first byte.
 /// @return 1 to 4, or 0 if no character starts with it.
 constexpr std::size_t characterLength(unsigned char lead) noexcept {
@@ -33,7 +33,7 @@ constexpr std::size_t characterLength(unsigned char lead) noexcept {
 	return 0;
 }
 
-/// @brief Reads digits as a whole number.
+/// Reads digits as a whole number.
 /// @param digits The digits, maybe after a '-'.
 /// @param base 10 or 16.
 /// @return The number, or std::nullopt if they aren't all digits or it doesn't fit 64 bits.
@@ -44,7 +44,7 @@ std::optional<std::int64_t> wholeOf(std::string_view digits, int base) {
 	return number;
 }
 
-/// @brief Tells whether a text is digits, maybe after a '-'.
+/// Tells whether a text is digits, maybe after a '-'.
 /// @param text The text.
 /// @param hex Whether hexadecimal digits count.
 /// @return true if it is, with a digit at least.
@@ -55,7 +55,7 @@ bool isDigits(std::string_view text, bool hex) {
 	});
 }
 
-/// @brief Tells whether a text is a ratio of whole numbers, as `1/2` and `-3/4`: no sign after the slash.
+/// Tells whether a text is a ratio of whole numbers, as `1/2` and `-3/4`: no sign after the slash.
 /// @param text The text.
 /// @return true if it is.
 bool isRatioText(std::string_view text) {
@@ -64,7 +64,7 @@ bool isRatioText(std::string_view text) {
 	       isDigits(text.substr(slash + 1), false) && text[slash + 1] != '-';
 }
 
-/// @brief The digits of a hexadecimal number, as `0x1F` writes it, its sign aside.
+/// The digits of a hexadecimal number, as `0x1F` writes it, its sign aside.
 /// @param unsigned_ The number's text without its '-'.
 /// @return The digits after `0x`, or nothing if the text is no hexadecimal number.
 std::optional<std::string_view> hexadecimalDigits(std::string_view unsigned_) {
@@ -74,7 +74,7 @@ std::optional<std::string_view> hexadecimalDigits(std::string_view unsigned_) {
 	return digits;
 }
 
-/// @brief Tells whether a form is its own value, so that a set of such forms is made as the reader reads it: neither a
+/// Tells whether a form is its own value, so that a set of such forms is made as the reader reads it: neither a
 /// word nor a list, nor a vector or a map holding one. The reader's nesting limit bounds the depth.
 /// @param form The form.
 /// @param depth How many forms hold it.

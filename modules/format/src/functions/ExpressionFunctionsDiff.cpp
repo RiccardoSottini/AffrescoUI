@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions for diffs and JSON: diffLines, atPointer, applyPatch and formatJson.
+/// Expression functions for diffs and JSON: diffLines, atPointer, applyPatch and formatJson.
 ///
 /// diffLines() gives what a diff view draws: hunks with their unified-diff headers, numbered lines and, for a split
 /// view, side-by-side rows. atPointer() and applyPatch() read and change JSON as RFC 6901 and RFC 6902 say, so a view
@@ -34,7 +34,7 @@ constexpr std::size_t mostOperations = 10'000;
 /// Most values the copy operations of one patch may copy, in all (a copy of a copy doubles).
 constexpr std::size_t mostCopied = std::size_t{1} << 22;
 
-/// @brief What diffLines() is asked for.
+/// What diffLines() is asked for.
 struct DiffOptions {
 	std::int64_t context = 3;      ///< Unchanged lines shown around a change; -1 for the whole text.
 	bool ignoreWhitespace = false; ///< Lines that differ only in whitespace are the same.
@@ -42,7 +42,7 @@ struct DiffOptions {
 	std::size_t limit = 5'000;     ///< Most lines given.
 };
 
-/// @brief One line of a diff: kept, deleted or inserted, with its number in each text.
+/// One line of a diff: kept, deleted or inserted, with its number in each text.
 struct DiffLine {
 	DiffEdit::Kind kind = DiffEdit::Kind::Equal; ///< What happened to it.
 	std::size_t old = 0;                         ///< Its number in the original, from 1 (0: not in it).
@@ -51,14 +51,14 @@ struct DiffLine {
 	std::string_view newText;                    ///< Its text in the modified text.
 };
 
-/// @brief A hunk: lines [begin, end) of the diff, and the unchanged lines left out before it.
+/// A hunk: lines [begin, end) of the diff, and the unchanged lines left out before it.
 struct Hunk {
 	std::size_t begin = 0;  ///< Its first line.
 	std::size_t end = 0;    ///< After its last line.
 	std::size_t hidden = 0; ///< Unchanged lines between it and the hunk before (or the start).
 };
 
-/// @brief Reads diffLines()'s options.
+/// Reads diffLines()'s options.
 /// @param call The call; its third argument, if any, is the options.
 /// @return They.
 /// @throws DocumentError If they are not an object.
@@ -77,7 +77,7 @@ struct Hunk {
 	return options;
 }
 
-/// @brief The lines of a text as a diff counts them: none for "", and no empty line after a final "\n".
+/// The lines of a text as a diff counts them: none for "", and no empty line after a final "\n".
 /// @param text The text.
 /// @param truncated Set if the text has more than mostLines lines (the rest is left out).
 /// @return Views into the text.
@@ -97,7 +97,7 @@ struct Hunk {
 	return lines;
 }
 
-/// @brief A line without its whitespace, to compare lines that differ only in it.
+/// A line without its whitespace, to compare lines that differ only in it.
 /// @param line The line.
 /// @return Its other characters.
 [[nodiscard]] std::string withoutWhitespace(std::string_view line) {
@@ -108,7 +108,7 @@ struct Hunk {
 	return kept;
 }
 
-/// @brief The edit script between two lists of lines, comparing them whole or without their whitespace.
+/// The edit script between two lists of lines, comparing them whole or without their whitespace.
 /// @param original The original's lines.
 /// @param modified The modified text's lines.
 /// @param ignoreWhitespace Whether lines that differ only in whitespace are the same.
@@ -127,7 +127,7 @@ struct Hunk {
 	return diffLines(aViews, bViews);
 }
 
-/// @brief Lists every line of an edit script, numbered in both texts.
+/// Lists every line of an edit script, numbered in both texts.
 /// @param edits The script.
 /// @param original The original's lines.
 /// @param modified The modified text's lines.
@@ -146,7 +146,7 @@ struct Hunk {
 	return lines;
 }
 
-/// @brief Groups the changed lines with the unchanged lines around them into hunks; hunks that touch are one.
+/// Groups the changed lines with the unchanged lines around them into hunks; hunks that touch are one.
 /// @param lines The diff's lines.
 /// @param context Unchanged lines kept around a change; -1 for all of them.
 /// @return The hunks, in order.
@@ -165,7 +165,7 @@ struct Hunk {
 	return hunks;
 }
 
-/// @brief A range of a unified-diff header: "start,count", or "start" alone for one line.
+/// A range of a unified-diff header: "start,count", or "start" alone for one line.
 /// @param start Its first line (for no lines: the line before them).
 /// @param count Its lines.
 /// @return The text.
@@ -173,14 +173,14 @@ struct Hunk {
 	return count == 1 ? std::to_string(start) : std::to_string(start) + "," + std::to_string(count);
 }
 
-/// @brief A line number, or null for a line not in that text.
+/// A line number, or null for a line not in that text.
 /// @param number The number, 0 for none.
 /// @return The value.
 [[nodiscard]] Value lineNumber(std::size_t number) {
 	return number == 0 ? Value() : Value::fromInteger(static_cast<std::int64_t>(number));
 }
 
-/// @brief One line of a hunk, as the unified view draws it: { kind, old, new, text }.
+/// One line of a hunk, as the unified view draws it: { kind, old, new, text }.
 /// @param line The line.
 /// @return The object.
 [[nodiscard]] Value unifiedLine(const DiffLine& line) {
@@ -194,7 +194,7 @@ struct Hunk {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief One side of a split row: { n, text, kind }.
+/// One side of a split row: { n, text, kind }.
 /// @param number The line's number in that side's text.
 /// @param text Its text.
 /// @param kind "context", "delete" or "insert".
@@ -207,7 +207,7 @@ struct Hunk {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief A split row: { left, right }, either null where that side has no line.
+/// A split row: { left, right }, either null where that side has no line.
 /// @param left The original's side.
 /// @param right The modified text's side.
 /// @return The object.
@@ -218,7 +218,7 @@ struct Hunk {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief The side-by-side rows of a hunk's lines: kept lines on both sides, deletions paired with the insertions
+/// The side-by-side rows of a hunk's lines: kept lines on both sides, deletions paired with the insertions
 /// after them.
 /// @param lines The lines.
 /// @return The rows.
@@ -247,12 +247,18 @@ struct Hunk {
 	return Value::fromList(std::move(rows));
 }
 
-/// @brief Where a hunk starts and how long it is in each text, counted from the lines before it.
+/// Where a hunk starts and how long it is in each text, counted from the lines before it.
 struct HunkRanges {
+	/// @var oldStart
+	/// Its first line in the old text, as the header writes it.
+	/// @var oldLines
+	/// How many lines it has in the old text, as the header writes it.
+	/// @var newStart
+	/// Its first line in the new text, as the header writes it; newLines is below.
 	std::size_t oldStart = 0, oldLines = 0, newStart = 0, newLines = 0; ///< As the header writes them.
 };
 
-/// @brief Measures a hunk.
+/// Measures a hunk.
 /// @param lines The hunk's lines.
 /// @param oldBefore The original's lines before it.
 /// @param newBefore The modified text's lines before it.
@@ -268,7 +274,7 @@ struct HunkRanges {
 	return ranges;
 }
 
-/// @brief A hunk as diffLines() gives it.
+/// A hunk as diffLines() gives it.
 /// @param ranges Its ranges.
 /// @param hidden The unchanged lines left out before it.
 /// @param lines The lines given (all of the hunk's, or the first ones when the limit is reached).
@@ -293,7 +299,7 @@ struct HunkRanges {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief Counts a diff's lines of each kind.
+/// Counts a diff's lines of each kind.
 /// @param lines Its lines.
 /// @return { added, removed, same }, as fields.
 [[nodiscard]] std::vector<Value::Field> countsOf(std::span<const DiffLine> lines) {
@@ -310,7 +316,7 @@ struct HunkRanges {
 	return fields;
 }
 
-/// @brief diffLines(original, modified, options?): the hunks of a line diff, with numbered lines.
+/// diffLines(original, modified, options?): the hunks of a line diff, with numbered lines.
 /// @param call original and modified (texts; anything else as its text) and the options.
 /// @return { hunks, added, removed, same, hiddenAfter, truncated }.
 Value diffLinesOf(const Call& call) {
@@ -347,7 +353,7 @@ Value diffLinesOf(const Call& call) {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief A JSON Pointer's token, with ~1 read as "/" and ~0 as "~".
+/// A JSON Pointer's token, with ~1 read as "/" and ~0 as "~".
 /// @param token The token as written.
 /// @return It unescaped.
 [[nodiscard]] std::string unescapedToken(std::string_view token) {
@@ -361,7 +367,7 @@ Value diffLinesOf(const Call& call) {
 	return out;
 }
 
-/// @brief Steps from a value to one of its parts by a pointer's token.
+/// Steps from a value to one of its parts by a pointer's token.
 /// @param value An object or a list.
 /// @param token A key, or an index written without leading zeros.
 /// @return The part, or std::nullopt if there is none.
@@ -374,7 +380,7 @@ Value diffLinesOf(const Call& call) {
 	return value.item(index);
 }
 
-/// @brief atPointer(value, pointer): the part of a value a JSON Pointer names ("/nodes/0/id"), "" for all of it.
+/// atPointer(value, pointer): the part of a value a JSON Pointer names ("/nodes/0/id"), "" for all of it.
 /// @param call The value and the pointer.
 /// @return The part, or null if there is none.
 Value atPointer(const Call& call) {
@@ -393,7 +399,7 @@ Value atPointer(const Call& call) {
 	return at;
 }
 
-/// @brief Counts the values in a JSON value (itself and everything in it), stopping past a number.
+/// Counts the values in a JSON value (itself and everything in it), stopping past a number.
 /// @param value The value.
 /// @param most Where to stop counting.
 /// @return The count, or a number past most.
@@ -410,7 +416,7 @@ Value atPointer(const Call& call) {
 	return count;
 }
 
-/// @brief Whether a value can be added at a pointer: its parent, if there, holds values (or is null, which becomes an
+/// Whether a value can be added at a pointer: its parent, if there, holds values (or is null, which becomes an
 /// object). nlohmann::json asserts, rather than throwing, when an "add" reaches inside a number or a text.
 /// @param document The document.
 /// @param path Where the value goes.
@@ -423,7 +429,7 @@ Value atPointer(const Call& call) {
 	return holder.is_structured() || holder.is_null();
 }
 
-/// @brief A text member of a patch operation.
+/// A text member of a patch operation.
 /// @param operation The operation.
 /// @param key The member.
 /// @return Its text; nothing if the operation isn't an object or the member isn't a text.
@@ -434,7 +440,7 @@ Value atPointer(const Call& call) {
 	return found->get<std::string>();
 }
 
-/// @brief Applies one operation of a patch: a move as JSON Patch defines it (a remove, then an add), so that where
+/// Applies one operation of a patch: a move as JSON Patch defines it (a remove, then an add), so that where
 /// the value goes is checked after the remove.
 /// @param document The document, changed.
 /// @param operation The operation.
@@ -461,7 +467,7 @@ Value atPointer(const Call& call) {
 	return true;
 }
 
-/// @brief applyPatch(value, patch): a value with a JSON Patch applied, operation after operation.
+/// applyPatch(value, patch): a value with a JSON Patch applied, operation after operation.
 /// @param call The value and the patch (a list of { op, path, from?, value? }).
 /// @return The patched value, or null if the patch doesn't apply (or is bigger than its limits).
 Value applyPatch(const Call& call) {
@@ -478,7 +484,7 @@ Value applyPatch(const Call& call) {
 	return Value::ownJson(std::move(document));
 }
 
-/// @brief formatJson(value, indent?): a value as JSON text, one member or item per line.
+/// formatJson(value, indent?): a value as JSON text, one member or item per line.
 /// @param call The value and the indent (spaces per level, 2 unless given, 0 for one line).
 /// @return The text.
 /// @throws DocumentError If it would be longer than textLimit.

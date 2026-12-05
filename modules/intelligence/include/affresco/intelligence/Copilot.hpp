@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The copilot provider: the person's own GitHub Copilot command line (`copilot`, npm `@github/copilot`),
+/// The copilot provider: the person's own GitHub Copilot command line (`copilot`, npm `@github/copilot`),
 /// with their own GitHub sign-in and subscription, run headless for one answer with no tools at all (no shell, no
 /// files, no web, none of any MCP server's tools; no built-in or workspace MCP servers, no custom instructions), in an
 /// empty temporary folder, from an argument vector (no shell), with a time limit. Its input goes to stdin, never on the
@@ -19,18 +19,18 @@
 
 namespace affresco::intelligence {
 
-/// @brief Where the command line is.
+/// Where the command line is.
 /// @return `copilot` on the PATH (or where its installers put it), or nullopt if it isn't installed.
 [[nodiscard]] std::optional<std::filesystem::path> findCopilot();
 
-/// @brief The arguments a run passes after the program: JSON lines out, the model, no tools (an allowlist naming
+/// The arguments a run passes after the program: JSON lines out, the model, no tools (an allowlist naming
 /// none of them, and every kind of tool denied besides), no built-in MCP servers, no custom instructions, no
 /// questions, no temporary folder, nothing synced to the account, no update, no telemetry, no logs.
 /// @param model A model id, e.g. "claude-sonnet-5.5" or "auto".
 /// @return The arguments.
 [[nodiscard]] std::vector<std::string> copilotArguments(const std::string& model);
 
-/// @brief The environment a run gets: only what the command line needs from the host's (the home and user, PATH,
+/// The environment a run gets: only what the command line needs from the host's (the home and user, PATH,
 /// the temporary folder, the locale, its own home and cache, the GitHub host, the session bus its keyring is read
 /// through; on Windows the profile folders and SystemRoot), never the rest (no GitHub tokens, so the person's own
 /// sign-in is used; no COPILOT_ALLOW_ALL, provider, model, instructions or skills variables; no AFFRESCOUI_
@@ -39,15 +39,15 @@ namespace affresco::intelligence {
 /// @return "NAME=value" entries.
 [[nodiscard]] std::vector<std::string> copilotEnvironment();
 
-/// @brief What the command line reads on stdin: the system prompt, then the input, with every "@" that would name a
-/// file or folder (`@/`, `@~`, `@.`, `@\`, `@C:`) broken by a word joiner (U+2060), so the screen's content can't
-/// make it list a file of the person's.
+/// What the command line reads on stdin: the system prompt, then the input, with every "@" that would name a file or
+/// folder broken by a word joiner (U+2060), so the screen's content can't make it list a file of the person's. Those
+/// are `@/`, `@~`, `@.`, `@\` and `@C:`.
 /// @param system The system prompt.
 /// @param input The request, with the screen.
 /// @return The text.
 [[nodiscard]] std::string copilotInput(const std::string& system, const std::string& input);
 
-/// @brief Runs the command line once (runCommandLine()): copilotInput() goes to its stdin (so the screen's content
+/// Runs the command line once (runCommandLine()): copilotInput() goes to its stdin (so the screen's content
 /// never shows in the list of processes), its JSON lines are read from its stdout (at most 4 MiB), with
 /// copilotEnvironment().
 /// @param program The command line (findCopilot()).
@@ -61,7 +61,7 @@ namespace affresco::intelligence {
                                            const std::string& system, const std::string& input,
                                            std::chrono::milliseconds timeout, const std::function<bool()>& stopped);
 
-/// @brief Reads the command line's output (`--output-format json`: one JSON object a line): the last assistant
+/// Reads the command line's output (`--output-format json`: one JSON object a line): the last assistant
 /// message's content as it is (the agent finds the JSON object in it, in a code fence or not), or the session's
 /// error. A line that isn't JSON, or that nests too deep, is skipped.
 /// @param output What it printed.

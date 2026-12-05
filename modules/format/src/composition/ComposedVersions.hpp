@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::ComposedVersions: a document's version control as the runtime sees it, with the enabled features
+/// format::ComposedVersions: a document's version control as the runtime sees it, with the enabled features
 /// merged in (Composition.hpp).
 
 #include "affresco/core/VersionControl.hpp"
@@ -12,147 +12,147 @@
 
 namespace affresco::format {
 
-/// @brief Version control whose document is the composed screen: everything else is the inner one's.
+/// Version control whose document is the composed screen: everything else is the inner one's.
 ///
 /// History, diffs and reviews stay on the document as written, each feature whole in its record; the runtime builds
 /// what document() returns. When the document changes, the live state gains the state of each feature just enabled
 /// and loses that of each one disabled or removed, then the observer is told.
 class ComposedVersions final : public VersionControl, private VersionObserver {
 public:
-	/// @brief Wraps a version control.
+	/// Wraps a version control.
 	/// @param inner The version control, which must outlive this.
 	explicit ComposedVersions(VersionControl& inner);
 
-	/// @brief Stops observing the inner version control.
+	/// Stops observing the inner version control.
 	~ComposedVersions() override;
 
 	ComposedVersions(const ComposedVersions&) = delete;            ///< Not copyable.
 	ComposedVersions& operator=(const ComposedVersions&) = delete; ///< Not copyable.
 
-	/// @copydoc VersionControl::setObserver
+	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
-	/// @brief The composed screen, or the inner document when it has nothing to compose.
+	/// The composed screen, or the inner document when it has nothing to compose.
 	[[nodiscard]] const json& document() const override;
-	/// @brief The document as versioned.
+	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
-	/// @brief Who last wrote each definition.
+	/// Who last wrote each definition.
 	/// @return The inner one's.
 	[[nodiscard]] json programAuthors() const override { return inner_.programAuthors(); }
-	/// @copydoc VersionControl::state
+	/// @copydoc affresco::VersionControl::state()
 	[[nodiscard]] json& state() override { return inner_.state(); }
-	/// @brief The features the composition merged: those whose program runs (lisp::effectiveProgram()).
+	/// The features the composition merged: those whose program runs (lisp::effectiveProgram()).
 	/// @return Their names.
 	[[nodiscard]] const std::vector<std::string>& mergedFeatures() const noexcept { return merged_; }
-	/// @copydoc VersionControl::state
+	/// @copydoc affresco::VersionControl::state() const
 	[[nodiscard]] const json& state() const override { return inner_.state(); }
-	/// @copydoc VersionControl::head
+	/// @copydoc affresco::VersionControl::head
 	[[nodiscard]] CommitInfo head() const override { return inner_.head(); }
-	/// @copydoc VersionControl::assets
+	/// @copydoc affresco::VersionControl::assets
 	[[nodiscard]] std::vector<AssetInfo> assets() const override { return inner_.assets(); }
-	/// @copydoc VersionControl::assetBytes
+	/// @copydoc affresco::VersionControl::assetBytes
 	[[nodiscard]] std::shared_ptr<const std::string> assetBytes(std::string_view name) const override {
 		return inner_.assetBytes(name);
 	}
-	/// @copydoc VersionControl::attach
+	/// @copydoc affresco::VersionControl::attach
 	Attached attach(std::string_view name, std::string_view type, std::string bytes, json details) override {
 		return inner_.attach(name, type, std::move(bytes), std::move(details));
 	}
-	/// @copydoc VersionControl::attachment
+	/// @copydoc affresco::VersionControl::attachment
 	[[nodiscard]] std::optional<AttachmentInfo> attachment(std::string_view id) const override {
 		return inner_.attachment(id);
 	}
-	/// @copydoc VersionControl::submit
+	/// @copydoc affresco::VersionControl::submit
 	RevisionResult submit(const json& revision) override { return inner_.submit(revision); }
-	/// @copydoc VersionControl::propose
+	/// @copydoc affresco::VersionControl::propose
 	RevisionResult propose(const json& revision) override { return inner_.propose(revision); }
-	/// @copydoc VersionControl::commitOwnInput
+	/// @copydoc affresco::VersionControl::commitOwnInput
 	std::optional<std::string> commitOwnInput(const json& revision) override { return inner_.commitOwnInput(revision); }
-	/// @copydoc VersionControl::readable
+	/// @copydoc affresco::VersionControl::readable
 	[[nodiscard]] std::optional<json> readable(std::string_view author) const override {
 		return inner_.readable(author);
 	}
-	/// @copydoc VersionControl::commit
+	/// @copydoc affresco::VersionControl::commit
 	std::optional<std::string> commit(const json& revision) override { return inner_.commit(revision); }
-	/// @copydoc VersionControl::resolve
+	/// @copydoc affresco::VersionControl::resolve
 	[[nodiscard]] CommitInfo resolve(const json& revision) const override { return inner_.resolve(revision); }
-	/// @copydoc VersionControl::restoreRevision
+	/// @copydoc affresco::VersionControl::restoreRevision
 	[[nodiscard]] json restoreRevision(const json& revision, std::string_view author) const override {
 		return inner_.restoreRevision(revision, author);
 	}
-	/// @copydoc VersionControl::revertRevision
+	/// @copydoc affresco::VersionControl::revertRevision
 	[[nodiscard]] json revertRevision(const json& revision, std::string_view author) const override {
 		return inner_.revertRevision(revision, author);
 	}
-	/// @copydoc VersionControl::undoPlan
+	/// @copydoc affresco::VersionControl::undoPlan
 	[[nodiscard]] UndoPlan undoPlan(const json& revision, std::string_view author,
 	                                const UndoOptions& options = {}) const override {
 		return inner_.undoPlan(revision, author, options);
 	}
-	/// @copydoc VersionControl::undoRevision
+	/// @copydoc affresco::VersionControl::undoRevision
 	[[nodiscard]] json undoRevision(const json& revision, std::string_view author,
 	                                const UndoOptions& options = {}) const override {
 		return inner_.undoRevision(revision, author, options);
 	}
-	/// @copydoc VersionControl::diff
+	/// @copydoc affresco::VersionControl::diff
 	[[nodiscard]] json diff(const json& from, const json& to) const override { return inner_.diff(from, to); }
-	/// @copydoc VersionControl::blame
+	/// @copydoc affresco::VersionControl::blame
 	[[nodiscard]] CommitInfo blame(std::string_view target) const override { return inner_.blame(target); }
-	/// @copydoc VersionControl::proposals
+	/// @copydoc affresco::VersionControl::proposals
 	[[nodiscard]] std::vector<ProposalInfo> proposals() const override { return inner_.proposals(); }
-	/// @copydoc VersionControl::proposalDiff
+	/// @copydoc affresco::VersionControl::proposalDiff
 	[[nodiscard]] json proposalDiff(int proposal) const override { return inner_.proposalDiff(proposal); }
-	/// @copydoc VersionControl::accept
+	/// @copydoc affresco::VersionControl::accept
 	std::optional<std::string> accept(int proposal, const Approval& approval) override {
 		return inner_.accept(proposal, approval);
 	}
-	/// @copydoc VersionControl::reject
+	/// @copydoc affresco::VersionControl::reject
 	bool reject(int proposal, std::string_view reason) override { return inner_.reject(proposal, reason); }
-	/// @copydoc VersionControl::resolveLeftOut
+	/// @copydoc affresco::VersionControl::resolveLeftOut
 	std::optional<std::string> resolveLeftOut(int proposal, std::string_view path, bool theirs,
 	                                          std::string_view reviewer) override {
 		return inner_.resolveLeftOut(proposal, path, theirs, reviewer);
 	}
-	/// @copydoc VersionControl::preview
+	/// @copydoc affresco::VersionControl::preview
 	std::optional<std::string> preview(int proposal) override { return inner_.preview(proposal); }
-	/// @copydoc VersionControl::endPreview
+	/// @copydoc affresco::VersionControl::endPreview
 	void endPreview() override { inner_.endPreview(); }
-	/// @copydoc VersionControl::previewing
+	/// @copydoc affresco::VersionControl::previewing
 	[[nodiscard]] std::optional<int> previewing() const override { return inner_.previewing(); }
-	/// @copydoc VersionControl::mayReview
+	/// @copydoc affresco::VersionControl::mayReview
 	[[nodiscard]] bool mayReview(std::string_view author) const override { return inner_.mayReview(author); }
-	/// @copydoc VersionControl::setMode
+	/// @copydoc affresco::VersionControl::setMode
 	void setMode(Mode mode) override { inner_.setMode(mode); }
-	/// @copydoc VersionControl::mode
+	/// @copydoc affresco::VersionControl::mode
 	[[nodiscard]] Mode mode() const override { return inner_.mode(); }
-	/// @copydoc VersionControl::grants
+	/// @copydoc affresco::VersionControl::grants
 	[[nodiscard]] std::vector<Grant> grants() const override { return inner_.grants(); }
-	/// @copydoc VersionControl::revokeGrant
+	/// @copydoc affresco::VersionControl::revokeGrant
 	bool revokeGrant(std::string_view rule) override { return inner_.revokeGrant(rule); }
-	/// @copydoc VersionControl::log
+	/// @copydoc affresco::VersionControl::log
 	[[nodiscard]] std::vector<CommitInfo> log() const override { return inner_.log(); }
-	/// @copydoc VersionControl::exportChanges
+	/// @copydoc affresco::VersionControl::exportChanges
 	[[nodiscard]] json exportChanges(const json& from, std::string_view name) const override {
 		return inner_.exportChanges(from, name);
 	}
-	/// @copydoc VersionControl::importChanges
+	/// @copydoc affresco::VersionControl::importChanges
 	std::optional<std::string> importChanges(const json& changes) override { return inner_.importChanges(changes); }
-	/// @copydoc VersionControl::coordination
+	/// @copydoc affresco::VersionControl::coordination
 	[[nodiscard]] json coordination() const override { return inner_.coordination(); }
 
 private:
-	/// @brief Recomposes the screen and brings the live state in line with the features, then tells the observer.
+	/// Recomposes the screen and brings the live state in line with the features, then tells the observer.
 	void documentChanged() override;
-	/// @brief As documentChanged(), passing on what changed: as it is when nothing is composed, or only the state
+	/// As documentChanged(), passing on what changed: as it is when nothing is composed, or only the state
 	/// changed (the composed screen is then kept, the same object); everything when composing, since a place of the
 	/// document as written isn't one of the composed screen. The screen of before lives until the observer returns.
 	/// @param change What the inner version control says changed.
 	void documentChangedWith(const DocumentChange& change) override;
-	/// @brief Tells the observer.
+	/// Tells the observer.
 	void proposalsChanged() override;
-	/// @brief Recomposes the screen from the inner document.
+	/// Recomposes the screen from the inner document.
 	void recompose();
-	/// @brief Gives the live state each enabled feature's state it lacks, and drops that of features gone.
+	/// Gives the live state each enabled feature's state it lacks, and drops that of features gone.
 	/// @return The places of the state it changed.
 	std::vector<std::string> syncState();
 

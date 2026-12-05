@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Runtime: brings a screen document to life with the rendering engine.
+/// format::Runtime: brings a screen document to life with the rendering engine.
 
 #include "affresco/core/CallProgress.hpp"
 #include "affresco/core/Commands.hpp"
@@ -47,13 +47,13 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief Which file holds an entry of a JSON document, as a reviewer knows it (Runtime::setFileOf()).
+/// Which file holds an entry of a JSON document, as a reviewer knows it (Runtime::setFileOf()).
 struct FileOf {
 	std::string name{};  ///< The file's name, e.g. "board.json"; empty when the host can't tell.
 	bool shared = false; ///< The file lies outside the application's folder.
 };
 
-/// @brief What the last update of the panels cost: read with Runtime::lastUpdate(), for an inspector.
+/// What the last update of the panels cost: read with Runtime::lastUpdate(), for an inspector.
 struct UpdateStatistics {
 	std::uint64_t updates = 0;         ///< Updates since the runtime started.
 	double milliseconds = 0;           ///< How long the last one took.
@@ -67,12 +67,12 @@ struct UpdateStatistics {
 	std::size_t variablesBuilt = 0;    ///< Variables the host builds that it built.
 	std::size_t alwaysReaders = 0;     ///< Panels it applied that read what no change announces (every update does).
 	bool full = false;                 ///< Whether it evaluated everything rather than what read the changes.
-	/// Why it was full: "revision", "resize", "appearance", "screen", "too many changes", "requested" or "first";
-	/// empty when it wasn't.
+	/// Why it was full: "revision", "resize", "appearance", "screen", "too many changes", "requested" or
+	/// "first"; empty when it wasn't.
 	std::string_view fullReason{};
 };
 
-/// @brief Brings a screen document to life: builds it into panels, keeps them in line with it, and runs actions.
+/// Brings a screen document to life: builds it into panels, keeps them in line with it, and runs actions.
 ///
 /// The document and the state come from a VersionControl (which must outlive the runtime). The runtime observes it:
 /// when a revision lands, panels are reconciled in place, so focus, typing and drags survive. State changes during
@@ -84,17 +84,18 @@ public:
 	/// A native function for "call" steps: takes the step's "with" value, returns what "into" stores. Throwing
 	/// std::exception runs the step's "onError" steps (with `error`).
 	using Call = std::function<json(const json& arguments)>;
-	/// A slow native function for "call" steps, run on a worker thread: like Call, and it may report progress and
-	/// partial results, and should stop soon once the call is cancelled (both through @p call).
+	/// A slow native function for "call" steps, run on a worker thread: like Call, and it may report progress
+	/// and partial results, and should stop soon once the call is cancelled (both through @p call).
 	using AsyncCall = std::function<json(const json& arguments, CallProgress& call)>;
 	using Factory = std::function<std::unique_ptr<Panel>()>; ///< Creates a custom node type.
-	/// Applies a custom type's own properties to one of its panels: the node's evaluated values for the names given at
-	/// registration (only those it has; colours and fonts as written, see resolveColor() and font()). Called when they
-	/// change, so a name that is missing means its default. Throwing std::exception reports the error at the node.
+	/// Applies a custom type's own properties to one of its panels: the node's evaluated values for the names
+	/// given at registration (only those it has; colours and fonts as written, see resolveColor() and font()). Called
+	/// when they change, so a name that is missing means its default. Throwing std::exception reports the error at the
+	/// node.
 	using ApplyProperties = std::function<void(Panel& panel, const json& properties)>;
 	using UnhandledAction = std::function<void(const std::string& action, Panel& sender)>; ///< Fallback handler.
 
-	/// @brief Reads the document's colours and fonts and starts observing @p versions.
+	/// Reads the document's colours and fonts and starts observing @p versions.
 	/// @param versions The document's version control; must outlive the runtime.
 	/// @param baseDirectory Where relative paths (fonts, images) are resolved from; image files must be inside it.
 	/// @throws DocumentError If a colour or font is invalid (e.g. a missing font file).
@@ -106,7 +107,7 @@ public:
 
 	/* Before building */
 
-	/// @brief Registers a custom "type" usable in the document, through the same registry as the built-in types. It
+	/// Registers a custom "type" usable in the document, through the same registry as the built-in types. It
 	/// has the properties of the built-in widget its panel derives from (e.g. a TextEditor subclass has those of
 	/// "editor"), plus its own. Under the name of a built-in type, it replaces that type.
 	/// @param name The type name.
@@ -116,22 +117,22 @@ public:
 	void registerType(std::string name, Factory factory, std::vector<std::string> properties = {},
 	                  ApplyProperties apply = {});
 
-	/// @brief Registers a GPU surface that "surface" nodes may name: documents only name the host's surfaces, and never
+	/// Registers a GPU surface that "surface" nodes may name: documents only name the host's surfaces, and never
 	/// supply shader source. Under the name of one already there, it replaces it for panels made from then on.
 	/// @param name Its name.
 	/// @param factory Makes one for each panel that shows it.
 	/// @param options Its framebuffer's options (a depth and stencil buffer).
 	void registerSurface(std::string name, SurfaceFactory factory, SurfaceOptions options = {});
 
-	/// @brief Makes unknown types plain panels instead of an error.
+	/// Makes unknown types plain panels instead of an error.
 	/// @param enabled true to allow them.
 	void setPlaceholderTypes(bool enabled);
-	/// @brief Lets the screen show the open and save dialogs (`saveFile`, `openFile`, `export`, an image's open and
+	/// Lets the screen show the open and save dialogs (`saveFile`, `openFile`, `export`, an image's open and
 	/// save), or not: a step refused runs its "onError" with the code "notAllowed". On by default; a host that asks
 	/// the person (the stock host's "files" capability) turns it off until they allow it.
 	/// @param allowed Whether it may.
 	void allowFileDialogs(bool allowed);
-	/// @brief Lets the screen open the windows of its "windows" section, or not: an `openWindow` refused opens nothing
+	/// Lets the screen open the windows of its "windows" section, or not: an `openWindow` refused opens nothing
 	/// and says so. On by default; a host that asks the person (the stock host's "windows" capability) turns it off
 	/// until they allow it.
 	/// @param allowed Whether it may.
@@ -139,19 +140,19 @@ public:
 
 	/* Building */
 
-	/// @brief Creates a window from the "window" section, then builds the document into it. The image files the screen
+	/// Creates a window from the "window" section, then builds the document into it. The image files the screen
 	/// asks for are decoded before it returns (within a short bound), so its first frame shows them.
 	/// @param app The application that owns the window.
 	/// @return The window.
 	/// @throws DocumentError If the document can't be built.
 	Window& createWindow(Application& app);
 
-	/// @brief Builds the document into a window's root panel.
+	/// Builds the document into a window's root panel.
 	/// @param window The window.
 	/// @throws DocumentError If the document can't be built.
 	void build(Window& window);
 
-	/// @brief Builds a copy of a template as a new child ("repeat" in the document is usually simpler).
+	/// Builds a copy of a template as a new child ("repeat" in the document is usually simpler).
 	/// @param name The template's name.
 	/// @param parent Where to add it.
 	/// @return The new panel.
@@ -160,17 +161,17 @@ public:
 
 	/* Behaviour */
 
-	/// @brief Registers a native action, used when the document has no action of that name.
+	/// Registers a native action, used when the document has no action of that name.
 	/// @param name The action name.
 	/// @param action The handler.
 	void onAction(std::string name, Action action);
 
-	/// @brief Registers a native function for `{"call": name, "with": ..., "into": "state.x"}` steps.
+	/// Registers a native function for `{"call": name, "with": ..., "into": "state.x"}` steps.
 	/// @param name The function's name.
 	/// @param call The function.
 	void onCall(std::string name, Call call);
 
-	/// @brief Registers a slow native function for "call" steps: it runs on a worker thread, so no frame waits for it.
+	/// Registers a slow native function for "call" steps: it runs on a worker thread, so no frame waits for it.
 	/// The step may add "loading" (a state path, true while it runs), "progress" (a state path, from 0 to 1),
 	/// "timeout" (milliseconds) and "then" (steps run with `result`); `{"cancel": name}` stops its calls. Results
 	/// arrive through the Executor (the Application, from createWindow()); without one, it runs at once. Destroying the
@@ -179,104 +180,105 @@ public:
 	/// @param call The function; called on a worker thread, so it must not touch panels or the runtime.
 	void onAsyncCall(std::string name, AsyncCall call);
 
-	/// @brief Sets where the results of asynchronous calls are posted, for a window the runtime didn't create.
+	/// Sets where the results of asynchronous calls are posted, for a window the runtime didn't create.
 	/// @param executor The executor (outlives the runtime), or nullptr to run them at once.
 	void setExecutor(Executor* executor) noexcept;
 
-	/// @brief Sets the services the document's "services" section declares (RFC 0002): it loads them now and again
+	/// Sets the services the document's "services" section declares (RFC 0002): it loads them now and again
 	/// whenever the section changes, reporting each one refused through onError. "invoke", "subscribe" and "respond"
 	/// steps talk to them; results arrive through the Executor, like those of asynchronous calls.
 	/// @param services The services (outlive the runtime, or are replaced first), or nullptr for none.
 	void setServices(services::Services* services);
 
-	/// @brief Sets the network the document's "connections" section uses (RFC 0003): "request" and "subscribe" steps
+	/// Sets the network the document's "connections" section uses (RFC 0003): "request" and "subscribe" steps
 	/// reach a connection only through it, and only once the host allowed the connection's origin. The connections
 	/// load again.
 	/// @param network The network (outlives the runtime, or is replaced first), or nullptr: every connection is
 	/// refused.
 	void setNetwork(network::Network* network);
-	/// @brief Sets the sign-in the connections' "auth" use (net::SignIn): it is told the providers the document
+	/// Sets the sign-in the connections' "auth" use (net::SignIn): it is told the providers the document
 	/// declares, adds the bearer token to their requests, and shows its states as the "auth" variable.
 	/// @param identity The sign-in (outlives the runtime, or is replaced first), or nullptr: no connection with "auth"
 	/// is signed in.
 	void setIdentity(identity::Identity* identity);
-	/// @brief Sets the locale the host found on the computer (systemLocale()): the `locale` variable, the language
+	/// Sets the locale the host found on the computer (systemLocale()): the `locale` variable, the language
 	/// `t()` translates to and the formats of numbers and dates, where the "strings" section names no "locale".
 	/// @param tag "fr-CA" or "fr_CA.UTF-8"; "" for the section's "default", else "en".
 	void setLocale(std::string tag);
 
-	/// @brief Registers a data model the document shows with `"repeat": {"in": "models.<name>"}`: its rows are read
-	/// one at a time, and a change of a row updates only what reads that row. Agents see its count, shape and a sample.
+	/// Registers a data model the document shows by repeating over its name: its rows are read one at a time, and a
+	/// change of a row updates only what reads that row. The document writes `"repeat": {"in": "models.<name>"}`;
+	/// agents see its count, shape and a sample.
 	/// @param name Its name: letters, digits and "_", not starting with a digit.
 	/// @param model The model, or nullptr to remove it.
 	/// @throws std::invalid_argument If the name isn't one.
 	void setModel(std::string name, std::shared_ptr<DataModel> model);
 
-	/// @brief Gives the screen the store its records live in (the document's "models"; SCREEN_FORMAT.md, "Data:
+	/// Gives the screen the store its records live in (the document's "models"; SCREEN_FORMAT.md, "Data:
 	/// models and records"); it follows the models from now on. Until one is given, the runtime keeps its records in
 	/// memory.
 	/// @param store The store (outlives the runtime, or is replaced first), or nullptr for an in-memory one.
 	/// @param oldState A state an earlier version of the app kept on disk, for the models' "importFrom" (or nullptr).
 	/// @throws DocumentError If the store's records don't fit the models.
 	void setDataStore(data::Store* store, const json* oldState = nullptr);
-	/// @brief The store the screen's records live in: the host's, or the runtime's own in-memory one.
+	/// The store the screen's records live in: the host's, or the runtime's own in-memory one.
 	/// @return It (while a proposal is previewed, still main's: the preview writes a copy).
 	[[nodiscard]] data::Store& dataStore() noexcept;
-	/// @brief What expressions read as `data`: each collection's records and each declared query's results.
+	/// What expressions read as `data`: each collection's records and each declared query's results.
 	/// @return It (an object).
 	[[nodiscard]] json dataValue();
-	/// @brief Sets who the write steps (insert, update, delete, importCsv) write as: "app" (the person using the app)
+	/// Sets who the write steps (insert, update, delete, importCsv) write as: "app" (the person using the app)
 	/// by default. A host running steps for an agent (a reviewed run-once step) sets the agent's name around them, so
 	/// the journal names it and the screen's data rules (`/data/<collection>`) apply.
 	/// @param author The author ("" for "app").
 	void setDataAuthor(std::string author);
-	/// @brief Lets importCsv steps read files in a folder besides the screen's own.
+	/// Lets importCsv steps read files in a folder besides the screen's own.
 	/// @param directory The folder.
 	void allowDataDirectory(const std::filesystem::path& directory);
 
-	/// @brief Sets what happens with actions nobody handles (default: a message on stderr).
+	/// Sets what happens with actions nobody handles (default: a message on stderr).
 	/// @param fallback The handler.
 	void onUnhandledAction(UnhandledAction fallback);
 
-	/// @brief Runs an action as if a panel triggered it.
+	/// Runs an action as if a panel triggered it.
 	/// @param name The action (from the document, else native).
 	/// @param sender The panel it comes from.
 	/// @param event Available to the action as "event".
 	void runAction(std::string_view name, Panel& sender, const json& event);
-	/// @brief Runs an action for the application's own code (Screen::runAction()): what it starts counts as the
+	/// Runs an action for the application's own code (Screen::runAction()): what it starts counts as the
 	/// person's, as their press does, so a step only the person may start (filling the display) runs from it.
 	/// @param name The action (from the document, else native).
 	/// @param sender The panel it comes from.
 	/// @param event Available to the action as "event".
 	void runHostAction(std::string_view name, Panel& sender, const json& event);
 
-	/// @brief Runs steps a commit carries ("run": VERSION_CONTROL.md, "Assets"), once, as the root panel's, after the
+	/// Runs steps a commit carries ("run": VERSION_CONTROL.md, "Assets"), once, as the root panel's, after the
 	/// event or update in progress (at once without a window): the steps a revision runs when it lands. Errors are
 	/// reported, never thrown. They aren't the person's input: control steps, which the rules refuse in "run", fail.
 	/// @param steps The steps.
 	/// @param commit The commit, for errors and as `event.commit`.
 	void runOnce(const json& steps, const std::string& commit);
 
-	/// @brief Keeps the panels in line with the document without running what the document runs because they
+	/// Keeps the panels in line with the document without running what the document runs because they
 	/// changed: while suspended, no "onShow", "onHide" or "watch" handler is scheduled, "autofocus" takes no focus,
 	/// and colours change without their transitions. For a document shown only for a moment, e.g. a proposal drawn
 	/// for a picture, which must change nothing the person sees or what runs next.
 	/// @param suspended true to suspend them, false to go back to normal.
 	void setHandlersSuspended(bool suspended) noexcept;
-	/// @brief Turns verify mode on or off: after every partial update, a full pass over the same panels (with
-	/// handlers suspended, leaving no trace) must give the same panels, or onError gets "update check: <place>.
-	/// <property>: a partial update and a full update differ" (the two values go only to the log). For tests and
-	/// fuzzing: it makes every update cost a full one. AFFRESCOUI_VERIFY_UPDATES=1 turns it on when the runtime is
-	/// made. Nothing in a document, a revision, a channel or MCP reaches it.
+	/// Turns verify mode on or off: after every partial update, a full pass over the same panels (with handlers
+	/// suspended, leaving no trace) must give the same panels. Otherwise onError gets
+	/// `update check: <place>.<property>: a partial update and a full update differ` (the two values go only to the
+	/// log). For tests and fuzzing: it makes every update cost a full one. AFFRESCOUI_VERIFY_UPDATES=1 turns it on when
+	/// the runtime is made. Nothing in a document, a revision, a channel or MCP reaches it.
 	/// @param on true to check every partial update.
 	void setVerifyUpdates(bool on) noexcept;
 
-	/// @brief Tells whether the document has an action of that name.
+	/// Tells whether the document has an action of that name.
 	/// @param name The action.
 	/// @return true if "actions" has it.
 	[[nodiscard]] bool hasAction(std::string_view name) const;
 
-	/// @brief Takes a reply to a request the screen sent (onAsk): it is kept in the "requests" variable with the
+	/// Takes a reply to a request the screen sent (onAsk): it is kept in the "requests" variable with the
 	/// proposals its replier made since, and runs the action "ask:reply" with `{"request", "from", "text", "done",
 	/// "error", "proposals", "time"}`. A reply never approves anything: that action can't accept, reject, restore,
 	/// revert or undo.
@@ -285,37 +287,37 @@ public:
 	/// @return false if it answers none of the screen's requests (it is for someone else).
 	bool receiveReply(const json& reply);
 
-	/// @brief What the format offers, for agents: node types and their properties, events, steps, operators, the
+	/// What the format offers, for agents: node types and their properties, events, steps, operators, the
 	/// registered types, native actions and calls.
 	/// @return The catalog (see SCREEN_FORMAT.md, "Catalog").
 	[[nodiscard]] json catalog() const;
 
-	/// @brief The JSON Schema of the format, with the types, sections and steps registered here (the application's
+	/// The JSON Schema of the format, with the types, sections and steps registered here (the application's
 	/// types among them).
 	/// @return The schema; schema/affrescoui-screen.schema.json is the one of the built-in types.
 	[[nodiscard]] json schema() const;
 
-	/// @brief Writes SCREEN_FORMAT.md's generated tables from the registries: the text between each
+	/// Writes SCREEN_FORMAT.md's generated tables from the registries: the text between each
 	/// "<!-- generated: name -->" and "<!-- end generated -->".
 	/// @param markdown The document.
 	/// @return The document with its tables generated.
 	/// @throws std::invalid_argument If a marker has no end, or names a table that doesn't exist.
 	[[nodiscard]] std::string referenceTables(std::string_view markdown) const;
 
-	/// @brief The window built into, or nullptr before build().
+	/// The window built into, or nullptr before build().
 	[[nodiscard]] Window* window() const noexcept;
 
 	/* Inspection */
 
-	/// @brief What the last update of the panels cost.
+	/// What the last update of the panels cost.
 	[[nodiscard]] const UpdateStatistics& lastUpdate() const noexcept;
-	/// @brief The places the last update changed, as JSON Pointers into the state (and places outside it, which
+	/// The places the last update changed, as JSON Pointers into the state (and places outside it, which
 	/// start with "/~"), for the host to skip work no change asked for (a state file written only when a place it
 	/// holds changed). They tell what the screen did: the host keeps them to itself, never sends them to a peer.
 	/// @return They, valid until the next update; nullopt if that update may have changed anything.
 	[[nodiscard]] std::optional<std::span<const std::string>> lastChanges() const noexcept;
 
-	/// @brief What the document says about a panel, for an inspector: the node it was built from (the nearest
+	/// What the document says about a panel, for an inspector: the node it was built from (the nearest
 	/// ancestor built from one, for a panel a type creates itself) and its bindings as written. Never a value: what
 	/// a binding gives now stays out, so the state never shows.
 	/// @param panel A panel of the window.
@@ -323,25 +325,25 @@ public:
 	/// [key]}`, or null if no node built it.
 	[[nodiscard]] json inspect(const Panel& panel);
 
-	/// @brief Where a node is written (SCREEN_FORMAT.md, "Pointing at a node"): its definition's exact text for a
+	/// Where a node is written (SCREEN_FORMAT.md, "Pointing at a node"): its definition's exact text for a
 	/// program, the node printed as JSON for a JSON document. It reads the versioned document only, never a file.
 	/// @param at "#id", a JSON Pointer to a node, or a definition's address (`/program/<file>/<name>`).
 	/// @return `{"node"?, "pointer"?, "notation": "lisp" or "json", "address", "kind"?, "file"?, "line"?, "column"?,
 	/// "shared"?, "text", "cut"?}`; `text` is at most 16 KiB, and `cut` is true when it was cut.
 	/// @throws DocumentError Naming @p at, if nothing is there or it is longer than 512 bytes.
 	[[nodiscard]] json source(std::string_view at) const;
-	/// @brief The pick records the person made (the "pick" step) and neither removed nor sent, oldest first.
+	/// The pick records the person made (the "pick" step) and neither removed nor sent, oldest first.
 	/// @return `[record]` (SCREEN_FORMAT.md, "Pointing at a node").
 	[[nodiscard]] json picks() const;
-	/// @brief The screen's program, for an editor connected to the app (net::EditorServer): evaluating as the person
+	/// The screen's program, for an editor connected to the app (net::EditorServer): evaluating as the person
 	/// and looking names up. Only the host's own code evaluates through it, after the person paired the editor.
 	/// @return It, owned by the runtime and valid for its life.
 	[[nodiscard]] ProgramConsole& console() noexcept;
-	/// @brief Says which file holds an entry of a JSON document, for the `file` of a pick's and a source's `source`;
+	/// Says which file holds an entry of a JSON document, for the `file` of a pick's and a source's `source`;
 	/// without it, `file` is left out.
 	/// @param fileOf Gives the file holding a JSON Pointer of the document; must not outlive what it reads.
 	void setFileOf(std::function<FileOf(std::string_view pointer)> fileOf);
-	/// @brief Sets what opens a web address in the browser, for the openUrl step: it runs only for an http:// or
+	/// Sets what opens a web address in the browser, for the openUrl step: it runs only for an http:// or
 	/// https:// address the person said yes to, in a question the window draws itself (Window::confirm()). Without
 	/// one, the step asks nothing and reports that this host opens no web addresses.
 	/// @param open Opens the address; returns whether it did (net::openWebAddress()).
@@ -349,51 +351,51 @@ public:
 
 	/* Commands as tools */
 
-	/// @brief Sets who may run the commands as peers, and the runs that wait (vcs::Runs): the `runs` and `runGrants`
+	/// Sets who may run the commands as peers, and the runs that wait (vcs::Runs): the `runs` and `runGrants`
 	/// variables read it, and the allowRun and denyRun steps decide through it. Without one, those variables are empty
 	/// and those steps fail with "this screen runs no commands for peers".
 	/// @param control The run control (outlives the runtime, or is replaced first), or nullptr.
 	void setRunControl(RunControl* control);
-	/// @brief Main's commands: the actions that describe themselves; plain actions are never listed.
+	/// Main's commands: the actions that describe themselves; plain actions are never listed.
 	/// @return `[{name, title, category, description, arguments, enabled, key?}]`.
 	[[nodiscard]] json commandList() const;
-	/// @brief One of main's commands.
+	/// One of main's commands.
 	/// @param name Its name.
 	/// @return It, as in commandList(), or std::nullopt.
 	[[nodiscard]] std::optional<json> command(std::string_view name) const;
-	/// @brief What a command can reach, from its steps: what decides whether a peer may run it.
+	/// What a command can reach, from its steps: what decides whether a peer may run it.
 	/// @param name Its name.
 	/// @return What it reaches; for no such command, a control reach.
 	[[nodiscard]] CommandReach commandReach(std::string_view name) const;
-	/// @brief Checks a run's arguments against what the command declares, and fills in their defaults.
+	/// Checks a run's arguments against what the command declares, and fills in their defaults.
 	/// @param name The command's name.
 	/// @param arguments An object, changed in place.
 	/// @return Why they are refused, or std::nullopt.
 	std::optional<std::string> checkCommandArguments(std::string_view name, json& arguments) const;
-	/// @brief Runs a command as its runner, whose authority every step and write is judged by; the person's yes, if
+	/// Runs a command as its runner, whose authority every step and write is judged by; the person's yes, if
 	/// one was needed, adds none. A refusal rolls it back whole.
 	/// @param run What to run, its arguments checked (checkCommandArguments()).
 	/// @return What happened.
 	CommandOutcome runCommandAs(const CommandRun& run);
-	/// @brief Undoes a run: puts back what it changed, refused when that was changed since.
+	/// Undoes a run: puts back what it changed, refused when that was changed since.
 	/// @param run The run's number.
 	/// @return What happened; `refusal` says why it was refused.
 	CommandOutcome undoCommandRun(int run);
 
 	/* Lookup */
 
-	/// @brief Finds a built panel by id.
+	/// Finds a built panel by id.
 	/// @param id The id.
 	/// @return The panel, or nullptr.
 	[[nodiscard]] Panel* find(std::string_view id) noexcept;
 
-	/// @brief Looks a colour up in "colors".
+	/// Looks a colour up in "colors".
 	/// @param name The name.
 	/// @return The colour.
 	/// @throws DocumentError If there is no such colour.
 	[[nodiscard]] Color color(std::string_view name) const;
 
-	/// @brief Reads a colour as the document writes it, e.g. in a custom type's properties.
+	/// Reads a colour as the document writes it, for example in a custom type's properties.
 	/// @param value "#rgb", "#rrggbb", "#rrggbbaa", "@name" (from "colors", in the current theme) or "transparent".
 	/// @return The colour.
 	/// @throws DocumentError If it is not a colour.
@@ -401,37 +403,37 @@ public:
 
 	/* Images */
 
-	/// @brief Sets, replaces or removes an image the document can show by name (`"source"` of an image node), e.g. a
+	/// Sets, replaces or removes an image the document can show by name (`"source"` of an image node), for example a
 	/// picture the application made. Nodes showing it are updated.
 	/// @param name The name.
 	/// @param bitmap The image, or nullptr to remove it.
 	void setImage(const std::string& name, const std::shared_ptr<const Bitmap>& bitmap);
 
-	/// @brief Allows image files from a folder too: by default only the screen's own folder (and those inside it).
+	/// Allows image files from a folder too: by default only the screen's own folder (and those inside it).
 	/// @param directory The folder.
 	void allowImageDirectory(const std::filesystem::path& directory);
 
-	/// @brief Waits until every image file asked for is decoded, and shows them: before a picture of the screen.
+	/// Waits until every image file asked for is decoded, and shows them: before a picture of the screen.
 	void waitForImages();
 
 	/* Audio */
 
-	/// @brief Sets the engine the "audio" section's sounds play on (affresco/audio/Engine.hpp). Without one, every
+	/// Sets the engine the "audio" section's sounds play on (affresco/audio/Engine.hpp). Without one, every
 	/// "audio" step says "this host plays no audio" in the sound's state. Sounds playing on another engine stop.
 	/// @param engine The engine, or null.
 	void setAudio(std::shared_ptr<audio::Engine> engine);
-	/// @brief The engine the sounds play on, or null.
+	/// The engine the sounds play on, or null.
 	[[nodiscard]] std::shared_ptr<audio::Engine> audio() const;
-	/// @brief Names a source the host makes (a live PcmStream or EncodedStream, bytes it decoded, a generator) for the
+	/// Names a source the host makes (a live PcmStream or EncodedStream, bytes it decoded, a generator) for the
 	/// sounds that say `"source": name`.
 	/// @param name The name.
 	/// @param source The source, or null to remove it.
 	void setAudioSource(const std::string& name, std::shared_ptr<audio::Source> source);
-	/// @brief Allows sounds' files from a folder too: by default only the screen's own folder (and those inside it).
+	/// Allows sounds' files from a folder too: by default only the screen's own folder (and those inside it).
 	/// @param directory The folder.
 	void allowAudioDirectory(const std::filesystem::path& directory);
 
-	/// @brief Looks a font up in "fonts".
+	/// Looks a font up in "fonts".
 	/// @param name The name.
 	/// @return The font.
 	/// @throws DocumentError If there is no such font.
@@ -441,16 +443,17 @@ public:
 	Signal<const std::string&> onError; ///< Errors in handlers and deferred changes (also printed on stderr).
 	Signal<const std::string&, const json&> onSend; ///< "send" steps: a channel's name and the message.
 	Signal<const std::string&> onConnect;           ///< "connect" steps: a channel's name.
-	/// "ask" steps, after the event: `{"type": "request", "id", "text", "from": "user", "source": "screen",
-	/// "options"?}`, a request from the screen's own person for the peers. Answer it with receiveReply().
-	/// "cancelAsk" steps send `{"type": "cancel", "request", "from": "user", "source": "screen"}` the same way.
+	/// "ask" steps, after the event: a request from the screen's own person for the peers. Answer it with
+	/// receiveReply(). The request is `{"type": "request", "id", "text", "from": "user", "source": "screen",
+	/// "options"?}`. "cancelAsk" steps send `{"type": "cancel", "request", "from": "user", "source": "screen"}` the
+	/// same way.
 	Signal<const json&> onAsk;
 	Signal<> onUpdated; ///< The panels were brought in line with the document and state.
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 
 private:
 	struct Impl;
-	/// @brief The engine, for the parts of the runtime defined in other files (RuntimeCommands.cpp).
+	/// The engine, for the parts of the runtime defined in other files (RuntimeCommands.cpp).
 	/// @return It.
 	[[nodiscard]] Engine& engine() const noexcept;
 	std::unique_ptr<Impl> impl_; ///< Everything else, out of the header.

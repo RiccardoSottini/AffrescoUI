@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the audio module's decoders on untrusted bytes (miniaudio's WAV, FLAC and MP3): a screen may play any
+/// Fuzzes the audio module's decoders on untrusted bytes (miniaudio's WAV, FLAC and MP3): a screen may play any
 /// file in an allowed folder or any stream the host's network allows, and its bytes can hold anything.
 ///
 /// The first byte picks how the rest arrives: its lowest bit, as bytes in memory or as an encoded stream pushed in
@@ -25,7 +25,7 @@ namespace {
 /// The engine's limits: small, so that inputs reach them.
 constexpr double maxSeconds = 2;
 
-/// @brief Pulls the engine until the voice stops, checking every sample and the spectrum after each block.
+/// Pulls the engine until the voice stops, checking every sample and the spectrum after each block.
 /// @param engine The engine.
 /// @param voice The voice.
 /// @param streamed Whether its frames come from a decoding thread (which may be late).
@@ -51,11 +51,17 @@ void playOut(affresco::audio::Engine& engine, affresco::audio::Voice& voice, boo
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: decodes the bytes after the first, which chooses how they arrive.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	namespace audio = affresco::audio;
 	if(size == 0) return 0;

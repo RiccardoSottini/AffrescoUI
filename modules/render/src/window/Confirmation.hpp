@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Window::Asking: the question Window::confirm() asks, drawn by the window above everything a screen draws.
+/// Window::Asking: the question Window::confirm() asks, drawn by the window above everything a screen draws.
 
 #include "affresco/render/Label.hpp"
 #include "affresco/render/TextEditor.hpp"
@@ -14,7 +14,7 @@
 
 namespace affresco {
 
-/// @brief The question shown: its panels, which no screen holds, and who gets the answer.
+/// The question shown: its panels, which no screen holds, and who gets the answer.
 ///
 /// Invariants: every pointer points into backdrop, which the window owns and lays out last. Main thread only.
 struct Window::Asking {
@@ -24,7 +24,7 @@ struct Window::Asking {
 	Panel* card = nullptr;              ///< The question's box, in the middle.
 	TextEditor* text = nullptr;         ///< What it is about, read only.
 	Label* accept = nullptr;            ///< The button that says yes.
-	Label* decline = nullptr;           ///< The button that says no.
+	Label* decline = nullptr;           ///< The button that declines.
 	Panel* pressedOn = nullptr;         ///< The button a click began on, while it lasts.
 	std::optional<Key> pressedKey;      ///< The answering key pressed while it was shown, until let go.
 	double shownAt = 0.0;               ///< When it was shown, by the window's clock: a yes waits a moment.

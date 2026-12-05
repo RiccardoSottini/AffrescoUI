@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the order of an object's keys after a three-way merge (vcs/Merge.hpp): a key one side added
+/// Unit tests for the order of an object's keys after a three-way merge (vcs/Merge.hpp): a key one side added
 /// stays after the key it followed there, so a definition added in the middle of a program file stays in the middle;
 /// and a definition is merged whole, never inside its text.
 
@@ -15,7 +15,7 @@ using affresco::vcs::mergeDocuments;
 
 namespace {
 
-/// @brief The keys of an object, in order.
+/// The keys of an object, in order.
 /// @param object The object.
 /// @return Its keys.
 std::vector<std::string> keysOf(const json& object) {
@@ -24,7 +24,7 @@ std::vector<std::string> keysOf(const json& object) {
 	return keys;
 }
 
-/// @brief Keys a, b, c and d, each holding its own name.
+/// Keys a, b, c and d, each holding its own name.
 /// @return The object.
 json abcd() { return {{"a", "a"}, {"b", "b"}, {"c", "c"}, {"d", "d"}}; }
 

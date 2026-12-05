@@ -1,5 +1,5 @@
 /// @file
-/// @brief The word before the caret that an editor in a declared language reports as it types ("onType"'s
+/// The word before the caret that an editor in a declared language reports as it types ("onType"'s
 /// `event.word`, src/languages/LanguageEditorCommands.cpp): letters, digits, '_' and any character past ASCII by
 /// default, or the language's "wordPattern".
 
@@ -18,13 +18,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a focused editor in language "x", which pushes the word of each character typed.
+/// A screen with a focused editor in language "x", which pushes the word of each character typed.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	/// @param text The editor's text.
 	/// @param language Language "x", as JSON.
 	explicit Built(const std::string& text, const std::string& language = "{}")
@@ -40,7 +40,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Puts the caret at a place.
+	/// Puts the caret at a place.
 	/// @param line Its line.
 	/// @param column Its column, in characters.
 	void goTo(std::size_t line, std::size_t column) {
@@ -50,14 +50,14 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Types one character.
+	/// Types one character.
 	/// @param c The character.
 	void type(char32_t c) const {
 		window->routeChar({c});
 		window->render();
 	}
 
-	/// @brief The words reported so far.
+	/// The words reported so far.
 	/// @return They.
 	[[nodiscard]] json typed() const { return json::parse(screen.stateJson())["typed"]; }
 };

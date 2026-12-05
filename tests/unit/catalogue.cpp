@@ -1,5 +1,5 @@
 /// @file
-/// @brief The AffrescoUI catalogue (catalogue/ in the repository): an index that lists packages beside features, a
+/// The AffrescoUI catalogue (catalogue/ in the repository): an index that lists packages beside features, a
 /// listed package reviewed and installed through the `packages` service as one from disk, a file that isn't the one
 /// the index lists refused, an unsigned index refused unless the host was told to trust it, and `affrescoui catalogue
 /// check` on a folder with one good entry and one broken. The keys are made when the tests run, every folder in the
@@ -32,7 +32,7 @@ namespace detail = affresco::detail;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const fs::path& path, const std::string& text) {
@@ -40,7 +40,7 @@ void write(const fs::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief Reads a whole file.
+/// Reads a whole file.
 /// @param path The file.
 /// @return Its text, "" if there is none.
 std::string read(const fs::path& path) {
@@ -48,7 +48,7 @@ std::string read(const fs::path& path) {
 	return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
+/// A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 fs::path freshFolder(const std::string& name) {
@@ -59,7 +59,7 @@ fs::path freshFolder(const std::string& name) {
 	return fs::canonical(root);
 }
 
-/// @brief Writes an app "notes" of one label: generated test data only.
+/// Writes an app "notes" of one label: generated test data only.
 /// @param folder Its folder.
 void writeNotes(const fs::path& folder) {
 	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
@@ -71,7 +71,7 @@ void writeNotes(const fs::path& folder) {
 		"root": { "type": "label", "id": "title", "text": "{{state.title}}" } })json");
 }
 
-/// @brief The folders of a test: the examples (notes), the person's apps, the host's data and a catalogue.
+/// The folders of a test: the examples (notes), the person's apps, the host's data and a catalogue.
 struct Folders {
 	fs::path top = {};       ///< All of them.
 	fs::path examples = {};  ///< The examples' root.
@@ -79,7 +79,7 @@ struct Folders {
 	fs::path data = {};      ///< The host's data folder.
 	fs::path catalogue = {}; ///< The catalogue's folder.
 
-	/// @brief The grant the Launcher gets, with the catalogue and the keys it trusts to have signed its index.
+	/// The grant the Launcher gets, with the catalogue and the keys it trusts to have signed its index.
 	/// @param trusted Those keys.
 	/// @param trustUnsigned Whether an unsigned index is read, as a development build may be told to.
 	/// @return It.
@@ -95,7 +95,7 @@ struct Folders {
 	}
 };
 
-/// @brief Makes the folders, and a package of notes: the person's copy changed by one commit and exported.
+/// Makes the folders, and a package of notes: the person's copy changed by one commit and exported.
 /// @param name The test's folder.
 /// @param patch The commit's patch.
 /// @param whole Whether the package is the whole app, else its changes.
@@ -126,7 +126,7 @@ Folders withChange(const std::string& name, const json& patch, bool whole, json&
 	return folders;
 }
 
-/// @brief Makes the folders, and a package of notes that counts two: the person's copy changed by one commit and
+/// Makes the folders, and a package of notes that counts two: the person's copy changed by one commit and
 /// exported as its changes.
 /// @param name The test's folder.
 /// @param package Set to the package.
@@ -136,7 +136,7 @@ Folders withPackage(const std::string& name, json& package) {
 	                  false, package);
 }
 
-/// @brief Writes a package into a catalogue's folder and an index that lists it, beside no feature.
+/// Writes a package into a catalogue's folder and an index that lists it, beside no feature.
 /// @param folder The catalogue's folder.
 /// @param package The package.
 /// @return The index, unsigned.
@@ -161,7 +161,7 @@ json listPackage(const fs::path& folder, const json& package) {
 	               {"base", {{"app", "notes"}, {"release", "1.0.0"}}}}}}}}}}};
 }
 
-/// @brief The failure a call of the service ends with.
+/// The failure a call of the service ends with.
 /// @param work The call.
 /// @return Its code and message, or two empty texts if it succeeded.
 std::pair<std::string, std::string> failure(const std::function<void()>& work) {
@@ -174,7 +174,7 @@ std::pair<std::string, std::string> failure(const std::function<void()>& work) {
 }
 
 #ifdef AFFRESCOUI_CLI
-/// @brief Runs `affrescoui catalogue check` on a folder, from a child started with no shell.
+/// Runs `affrescoui catalogue check` on a folder, from a child started with no shell.
 /// @param folder The catalogue's folder.
 /// @param examples The examples' folder.
 /// @param said Set to the lines it printed.
@@ -190,7 +190,7 @@ int runCheck(const fs::path& folder, const fs::path& examples, std::string& said
 	return child->wait();
 }
 
-/// @brief Lists a package of notes in a catalogue for the check: with a licence and a proof, its base the examples'
+/// Lists a package of notes in a catalogue for the check: with a licence and a proof, its base the examples'
 /// notes (`<examples>/notes/json`, as `examples/` holds an app), and an unsigned index.
 /// @param folders The test's folders.
 /// @param package The package.

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief ColorPicker: a colour chosen on a saturation-value square with a hue strip (or a hue wheel with a value
+/// ColorPicker: a colour chosen on a saturation-value square with a hue strip (or a hue wheel with a value
 /// strip), an alpha strip, typed fields (hex, RGB, HSL, HSV, OKLCH), swatches and the recent colours.
 
 #include "affresco/render/ColorSpaces.hpp"
@@ -23,19 +23,19 @@ namespace detail {
 class BitmapSlot;
 } // namespace detail
 
-/// @brief A colour picker. Everything works from the keyboard: Tab moves between its parts (then out of it), the
+/// A colour picker. Everything works from the keyboard: Tab moves between its parts (then out of it), the
 /// arrows move within a part (Shift for larger steps), typing edits a field (Enter or Tab applies it, Escape drops
 /// it), Enter applies a swatch. Pressing on the preview and releasing over any panel of the window picks that
 /// panel's colour (an eyedropper within the window only).
 class ColorPicker : public Panel {
 public:
-	/// @brief How the hue and saturation are chosen.
+	/// How the hue and saturation are chosen.
 	enum class Mode {
 		Square, ///< A saturation-value square and a hue strip.
 		Wheel,  ///< A hue-saturation wheel and a value strip.
 	};
 
-	/// @brief The parts Tab moves between, in order.
+	/// The parts Tab moves between, in order.
 	enum class Part : std::uint8_t {
 		Plane,    ///< The square or the wheel.
 		Strip,    ///< The hue strip (the value strip for a wheel).
@@ -52,54 +52,54 @@ public:
 	static constexpr std::size_t maxRecent = 8;    ///< The most recent colours kept.
 	static constexpr std::size_t fieldCount = 5;   ///< The number of typed fields.
 
-	/// @brief An opaque white picker, square mode, with alpha and fields, a transparent background.
+	/// An opaque white picker, square mode, with alpha and fields, a transparent background.
 	ColorPicker();
-	/// @brief Frees the cached bitmaps.
+	/// Frees the cached bitmaps.
 	~ColorPicker() override;
 
-	/// @brief Sets the colour, without firing onValueChanged. The hue is kept when the colour has none (a grey).
+	/// Sets the colour, without firing onValueChanged. The hue is kept when the colour has none (a grey).
 	/// @param value The colour.
 	void setValue(Color value);
-	/// @brief The colour.
+	/// The colour.
 	[[nodiscard]] Color value() const noexcept;
 
-	/// @brief Sets how the hue and saturation are chosen.
+	/// Sets how the hue and saturation are chosen.
 	/// @param mode The mode.
 	void setMode(Mode mode);
-	/// @brief The mode.
+	/// The mode.
 	[[nodiscard]] Mode mode() const noexcept { return mode_; }
-	/// @brief Shows or hides the alpha strip (hidden, the colour stays opaque).
+	/// Shows or hides the alpha strip (hidden, the colour stays opaque).
 	/// @param shown Whether it shows.
 	void setShowsAlpha(bool shown);
-	/// @brief Shows or hides the typed fields.
+	/// Shows or hides the typed fields.
 	/// @param shown Whether they show.
 	void setShowsFields(bool shown);
 
-	/// @brief Sets the swatches offered under the fields.
+	/// Sets the swatches offered under the fields.
 	/// @param swatches The colours; only the first maxSwatches are kept.
 	void setSwatches(std::span<const Color> swatches);
-	/// @brief The swatches.
+	/// The swatches.
 	[[nodiscard]] std::span<const Color> swatches() const noexcept { return swatches_; }
-	/// @brief The colours chosen last, newest first (at most maxRecent).
+	/// The colours chosen last, newest first (at most maxRecent).
 	[[nodiscard]] std::span<const Color> recentColors() const noexcept { return recent_; }
-	/// @brief Adds the current colour to the recent ones (the picker does this when a drag ends or a field applies).
+	/// Adds the current colour to the recent ones (the picker does this when a drag ends or a field applies).
 	void rememberValue();
 
-	/// @brief Sets the font of the fields.
+	/// Sets the font of the fields.
 	/// @param font The font; nullptr for the window's default.
 	void setFont(std::shared_ptr<const Font> font);
-	/// @brief Sets the colours of the text and of the active part's outline.
+	/// Sets the colours of the text and of the active part's outline.
 	/// @param text The fields' text.
 	/// @param accent The active part's outline and the caret.
 	void setColors(Color text, Color accent);
 
-	/// @brief The part the keyboard acts on.
+	/// The part the keyboard acts on.
 	[[nodiscard]] Part activePart() const noexcept { return active_; }
-	/// @brief A field's text: what is being typed in the active field, else the colour in that field's form.
+	/// A field's text: what is being typed in the active field, else the colour in that field's form.
 	/// @param field Hex, Rgb, Hsl, Hsv or Oklch.
 	/// @return The text (ASCII).
 	[[nodiscard]] std::string fieldText(Part field) const;
-	/// @brief Applies a text to a field as if typed, firing onValueChanged if the colour changed.
+	/// Applies a text to a field as if typed, firing onValueChanged if the colour changed.
 	/// @param field Hex, Rgb, Hsl, Hsv or Oklch.
 	/// @param text The text, e.g. "#ff8000", "255, 128, 0", "30, 100%, 50%", "0.7 0.15 30".
 	/// @return false if the text isn't a colour in that form (nothing changes).
@@ -116,7 +116,7 @@ protected:
 	void paint(Painter& painter) const override;
 
 private:
-	/// @brief Where each part is, in window units, for the current frame.
+	/// Where each part is, in window units, for the current frame.
 	struct Layout {
 		Rect plane;                            ///< The square, or the wheel's bounding square.
 		Rect strip;                            ///< The hue (or value) strip.
@@ -127,68 +127,68 @@ private:
 		std::size_t perRow = 1;                ///< Swatches per row.
 	};
 
-	/// @brief Computes where the parts are within frame().
+	/// Computes where the parts are within frame().
 	[[nodiscard]] Layout layout() const noexcept;
-	/// @brief The font the fields use, or nullptr.
+	/// The font the fields use, or nullptr.
 	[[nodiscard]] const Font* font() const noexcept;
-	/// @brief The colour from the HSV state and the alpha.
+	/// The colour from the HSV state and the alpha.
 	[[nodiscard]] color::Rgb rgb() const noexcept;
-	/// @brief The number of swatches and recent colours shown.
+	/// The number of swatches and recent colours shown.
 	[[nodiscard]] std::size_t swatchCount() const noexcept { return swatches_.size() + recent_.size(); }
-	/// @brief A swatch or recent colour by its position in the swatch area.
+	/// A swatch or recent colour by its position in the swatch area.
 	/// @param index Swatches first, then the recent colours.
 	[[nodiscard]] Color swatchAt(std::size_t index) const noexcept;
-	/// @brief The swatch area's cell for a swatch.
+	/// The swatch area's cell for a swatch.
 	/// @param area The swatch area.
 	/// @param index The swatch's position.
 	[[nodiscard]] Rect swatchRect(const Layout& area, std::size_t index) const noexcept;
-	/// @brief Whether a part is shown, so Tab stops there.
+	/// Whether a part is shown, so Tab stops there.
 	/// @param part The part.
 	[[nodiscard]] bool hasPart(Part part) const noexcept;
-	/// @brief Moves the keyboard to the next or previous shown part.
+	/// Moves the keyboard to the next or previous shown part.
 	/// @param forward Towards the end.
 	/// @return false when there is no such part (the focus should leave).
 	bool stepPart(bool forward);
-	/// @brief Changes the HSV state and alpha, refreshing the field texts and firing onValueChanged.
+	/// Changes the HSV state and alpha, refreshing the field texts and firing onValueChanged.
 	/// @param hsv The new HSV.
 	/// @param alpha The new alpha.
 	void change(color::Hsv hsv, double alpha);
-	/// @brief Sets the colour from sRGB, keeping the hue of greys, and fires onValueChanged.
+	/// Sets the colour from sRGB, keeping the hue of greys, and fires onValueChanged.
 	/// @param srgb The colour.
 	/// @param alpha Its opacity.
 	void changeRgb(color::Rgb srgb, double alpha);
-	/// @brief Rebuilds the field texts from the colour.
+	/// Rebuilds the field texts from the colour.
 	void refreshTexts();
-	/// @brief Sets the colour from a pointer position in a part.
+	/// Sets the colour from a pointer position in a part.
 	/// @param part The part pressed.
 	/// @param position The pointer, in window units.
 	void pick(Part part, Vec2 position);
-	/// @brief Handles the arrow keys for the active part.
+	/// Handles the arrow keys for the active part.
 	/// @param event The key.
 	/// @return Whether it was handled.
 	bool arrowKey(const KeyEvent& event);
-	/// @brief Handles a key while a field is active.
+	/// Handles a key while a field is active.
 	/// @param event The key.
 	/// @return Whether it was handled.
 	bool fieldKey(const KeyEvent& event);
-	/// @brief Applies the text being typed in the active field, if any.
+	/// Applies the text being typed in the active field, if any.
 	void commitField();
-	/// @brief Picks the colour of the panel under a point (the eyedropper).
+	/// Picks the colour of the panel under a point (the eyedropper).
 	/// @param position In window units.
 	void pickFromWindow(Vec2 position);
-	/// @brief Draws the plane (square or wheel) and its marker.
+	/// Draws the plane (square or wheel) and its marker.
 	/// @param painter Where to draw.
 	/// @param area The layout.
 	void paintPlane(Painter& painter, const Layout& area) const;
-	/// @brief Draws the strips, the preview and their markers.
+	/// Draws the strips, the preview and their markers.
 	/// @param painter Where to draw.
 	/// @param area The layout.
 	void paintStrips(Painter& painter, const Layout& area) const;
-	/// @brief Draws the fields.
+	/// Draws the fields.
 	/// @param painter Where to draw.
 	/// @param area The layout.
 	void paintFields(Painter& painter, const Layout& area) const;
-	/// @brief Draws the swatches and the recent colours.
+	/// Draws the swatches and the recent colours.
 	/// @param painter Where to draw.
 	/// @param area The layout.
 	void paintSwatches(Painter& painter, const Layout& area) const;

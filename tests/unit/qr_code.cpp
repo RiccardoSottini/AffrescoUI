@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests of the QR code encoder and the qrCode expression function: the function patterns, the format and
+/// Tests of the QR code encoder and the qrCode expression function: the function patterns, the format and
 /// version bits, the capacities, a whole code against a reference matrix, the path data and the errors.
 
 #include "Expression.hpp"
@@ -27,7 +27,7 @@ using affresco::format::detail::QrLevel;
 
 namespace {
 
-/// @brief The 15 format bits the standard gives a level and a mask: BCH(15, 5), then the fixed mask 0x5412.
+/// The 15 format bits the standard gives a level and a mask: BCH(15, 5), then the fixed mask 0x5412.
 /// @param level The level.
 /// @param mask The mask pattern.
 /// @return The bits, bit 0 first in the reading order.
@@ -39,7 +39,7 @@ int formatBits(QrLevel level, int mask) {
 	return ((data << 10) | remainder) ^ 0x5412;
 }
 
-/// @brief Reads the format bits of a code from its copy around the top-left finder.
+/// Reads the format bits of a code from its copy around the top-left finder.
 /// @param code The code.
 /// @return The bits.
 int readFormatBits(const QrCode& code) {
@@ -50,7 +50,7 @@ int readFormatBits(const QrCode& code) {
 	return bits;
 }
 
-/// @brief Reads the format bits from their second copy, under the top-right finder and right of the bottom-left one.
+/// Reads the format bits from their second copy, under the top-right finder and right of the bottom-left one.
 /// @param code The code.
 /// @return The bits.
 int readSecondFormatBits(const QrCode& code) {
@@ -60,7 +60,7 @@ int readSecondFormatBits(const QrCode& code) {
 	return bits;
 }
 
-/// @brief Reads the 18 version bits from the block left of the top-right finder.
+/// Reads the 18 version bits from the block left of the top-right finder.
 /// @param code The code, version 7 or above.
 /// @return The bits.
 int readVersionBits(const QrCode& code) {
@@ -69,7 +69,7 @@ int readVersionBits(const QrCode& code) {
 	return bits;
 }
 
-/// @brief Tells whether a finder pattern (7 by 7, its separator light) has its top-left corner at a place.
+/// Tells whether a finder pattern (7 by 7, its separator light) has its top-left corner at a place.
 /// @param code The code.
 /// @param left The finder's first column.
 /// @param top The finder's first row.
@@ -85,7 +85,7 @@ bool hasFinder(const QrCode& code, int left, int top) {
 	return true;
 }
 
-/// @brief Encodes, failing the test when the bytes don't fit.
+/// Encodes, failing the test when the bytes don't fit.
 /// @param bytes The bytes.
 /// @param level The level.
 /// @param mask The mask, or -1.
@@ -96,7 +96,7 @@ QrCode encode(std::string_view bytes, QrLevel level, int mask = -1) {
 	return *code;
 }
 
-/// @brief Evaluates an expression with no state, as a screen would.
+/// Evaluates an expression with no state, as a screen would.
 /// @param expression The expression, without braces.
 /// @return Its value.
 json evaluate(const std::string& expression) {

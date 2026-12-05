@@ -1,5 +1,5 @@
 /// @file
-/// @brief EditorSessions (EditorSessions.hpp): a connection's nREPL sessions and their ids.
+/// EditorSessions (EditorSessions.hpp): a connection's nREPL sessions and their ids.
 
 #include "EditorSessions.hpp"
 
@@ -15,7 +15,7 @@ namespace {
 
 constexpr std::size_t recentValues = 3; ///< `*1`, `*2` and `*3`.
 
-/// @brief A new session id: 16 random bytes as 32 lower-case hex characters, which no other connection can guess.
+/// A new session id: 16 random bytes as 32 lower-case hex characters, which no other connection can guess.
 /// @return It.
 std::string newSessionId() {
 	std::array<std::byte, 16> raw{};

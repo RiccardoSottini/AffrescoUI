@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Launcher (examples/launcher) on temporary folders, headless: an app made shows at the top of My apps,
+/// The Launcher (examples/launcher) on temporary folders, headless: an app made shows at the top of My apps,
 /// the apps are listed last changed first and once each, its assistant's changes wait for review, a name whose folder
 /// something else holds is refused with a clear reason (and that folder kept), Settings save the provider the form
 /// shows, with no pick first, and the window that asks for a new app's permissions shows no empty reason for a screen
@@ -34,7 +34,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param file The file.
 /// @param bytes What it holds.
 void writeFile(const fs::path& file, const std::string& bytes) {
@@ -42,7 +42,7 @@ void writeFile(const fs::path& file, const std::string& bytes) {
 	std::ofstream(file, std::ios::binary) << bytes;
 }
 
-/// @brief Whether a subtree holds a label whose text starts with some text.
+/// Whether a subtree holds a label whose text starts with some text.
 /// @param panel The subtree's root.
 /// @param start The text.
 /// @return Whether it does.
@@ -55,7 +55,7 @@ bool showsLabelStarting(const affresco::Panel& panel, const std::string& start) 
 /// The Launcher's two versions: its JSON, and its program.
 constexpr std::array<const char*, 2> notations = {"json", "lisp"};
 
-/// @brief Plays scenarios on the Launcher, headless, with a host's grants.
+/// Plays scenarios on the Launcher, headless, with a host's grants.
 /// @param scenarios The scenarios (a JSON list).
 /// @param grant Grants what the screen uses, before it is built.
 /// @param notation Which version: "json" or "lisp".
@@ -72,17 +72,17 @@ automation::Report playLauncher(const json& scenarios, const std::function<void(
 	                       options);
 }
 
-/// @brief The Launcher's folders, as affrescoui_launcher grants them, on a temporary folder: the examples to read,
+/// The Launcher's folders, as affrescoui_launcher grants them, on a temporary folder: the examples to read,
 /// the apps folder, and app programs that aren't there (opening an app fails, and it is made all the same).
 struct LauncherFolders {
 	TemporaryFolder folder;                            ///< Everything is in it.
 	fs::path apps = folder.path() / "AffrescoUI";      ///< The person's apps.
 	fs::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY; ///< The examples.
 
-	/// @brief Makes the apps folder.
+	/// Makes the apps folder.
 	LauncherFolders() { fs::create_directories(apps); }
 
-	/// @brief Grants them to a screen.
+	/// Grants them to a screen.
 	/// @param screen The Launcher's screen.
 	void grant(affresco::Screen& screen) const {
 		screen.services().addRoot("examples", examples, true);
@@ -96,7 +96,7 @@ struct LauncherFolders {
 		REQUIRE_FALSE(services::grantAppPrograms(screen.services(), "affresco", programs));
 	}
 
-	/// @brief Puts an app in the apps folder, last changed some days ago.
+	/// Puts an app in the apps folder, last changed some days ago.
 	/// @param id Its folder.
 	/// @param title Its window's title.
 	/// @param daysAgo When its screen was last changed.

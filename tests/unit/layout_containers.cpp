@@ -1,5 +1,5 @@
 /// @file
-/// @brief Rows, columns and grids laid out in a headless window: the flexible and grid properties of Stack, Grid and
+/// Rows, columns and grids laid out in a headless window: the flexible and grid properties of Stack, Grid and
 /// Panel, with tables of the frames expected.
 
 #include "Headless.hpp"
@@ -23,7 +23,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Checks the frames of some panels.
+/// Checks the frames of some panels.
 /// @param panels The panels.
 /// @param expected Their frames, in window units.
 void checkFrames(const std::vector<Panel*>& panels, const std::vector<Rect>& expected) {
@@ -34,7 +34,7 @@ void checkFrames(const std::vector<Panel*>& panels, const std::vector<Rect>& exp
 	}
 }
 
-/// @brief Adds a child of a given size.
+/// Adds a child of a given size.
 /// @param parent The container.
 /// @param width Its width.
 /// @param height Its height.

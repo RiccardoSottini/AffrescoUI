@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the creative controls: the gradient and curve maths, the editors' operations and bounds, the
+/// Unit tests for the creative controls: the gradient and curve maths, the editors' operations and bounds, the
 /// colour picker's fields, swatches and recent colours, the JSON values, and the curve() and gradientColor() functions.
 
 #include "CreativeValues.hpp"
@@ -22,7 +22,7 @@ using namespace affresco;
 
 namespace {
 
-/// @brief Evaluates a value with a small state ("points", "gradient"), as a screen would.
+/// Evaluates a value with a small state ("points", "gradient"), as a screen would.
 /// @param value The value, e.g. "{{curve(state.points, 0.5)}}".
 /// @return The result.
 /// @throws DocumentError If the value is invalid.
@@ -37,17 +37,17 @@ json evaluate(const json& value) {
 	return format::evaluate(value, context, "test");
 }
 
-/// @brief Counts the changes a signal reports.
+/// Counts the changes a signal reports.
 /// @param signal The signal.
 /// @param count Incremented on each change.
 template <typename Signal> void countChanges(Signal& signal, int& count) {
 	signal.connect([&count](const auto&) { ++count; });
 }
 
-/// @brief A Painter that counts the rectangles it fills, and draws nothing.
+/// A Painter that counts the rectangles it fills, and draws nothing.
 class CountingPainter final : public Painter {
 public:
-	/// @brief Counts a rectangle.
+	/// Counts a rectangle.
 	/// @param rect Ignored.
 	/// @param color Ignored.
 	void fillRect(const Rect& rect, Color color) override {
@@ -56,7 +56,7 @@ public:
 		++rects;
 	}
 
-	/// @brief Draws no text.
+	/// Draws no text.
 	/// @param font Ignored.
 	/// @param text Ignored.
 	/// @param origin Ignored.
@@ -71,10 +71,10 @@ public:
 	std::size_t rects = 0; ///< The rectangles filled.
 };
 
-/// @brief A curves editor whose paint() a test can call.
+/// A curves editor whose paint() a test can call.
 class PaintableCurves final : public CurvesEditor {
 public:
-	/// @brief Paints the editor, as the renderer would.
+	/// Paints the editor, as the renderer would.
 	/// @param painter The painter.
 	void paintWith(Painter& painter) const { paint(painter); }
 };

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What values point at, and the heap that owns them all.
+/// What values point at, and the heap that owns them all.
 ///
 /// Every object of a run lives in one heap and goes with it, in one flat loop, so that freeing a long list or a chain
 /// of closures takes no recursion, and a Value is a plain copy. The heap makes its objects in chunks of its own
@@ -31,14 +31,14 @@ namespace affresco::lisp {
 
 class Machine;
 
-/// @brief What a primitive or the machine raises: a condition a `try` can catch, unless a limit ran out.
+/// What a primitive or the machine raises: a condition a `try` can catch, unless a limit ran out.
 struct Problem : std::runtime_error {
-	/// @brief A problem.
+	/// A problem.
 	/// @param what What is wrong: what an uncaught error says.
 	/// @param limit A limit ran out: no `try` catches it.
 	explicit Problem(const std::string& what, bool limit = false)
 	    : std::runtime_error(what), message(what), exhausted(limit) {}
-	/// @brief What `throw` raises.
+	/// What `throw` raises.
 	/// @param what What an uncaught error says.
 	/// @param thrown What `catch` binds.
 	Problem(const std::string& what, const Value& thrown)
@@ -49,7 +49,7 @@ struct Problem : std::runtime_error {
 	bool exhausted = false; ///< See the constructor.
 };
 
-/// @brief An object of the heap.
+/// An object of the heap.
 struct Object {
 	Object() = default;
 	Object(const Object&) = delete;
@@ -57,20 +57,20 @@ struct Object {
 	virtual ~Object() = default;
 };
 
-/// @brief A string, a symbol or a keyword.
+/// A string, a symbol or a keyword.
 struct TextObject final : Object {
 	std::string text; ///< Its text.
 	Place place;      ///< Where it was read, if it was.
 };
 
-/// @brief The storage of lists and vectors. It only grows: a value sees the part it was made with, so that `conj` on a
+/// The storage of lists and vectors. It only grows: a value sees the part it was made with, so that `conj` on a
 /// vector's end needn't copy.
 struct Items final : Object {
 	std::vector<Value> values; ///< The items.
 	std::uint64_t epoch = 0;   ///< The region it was made in: another region's values may not be added to it.
 };
 
-/// @brief A list or a vector: a part of some Items.
+/// A list or a vector: a part of some Items.
 struct SequenceObject final : Object {
 	const Items* items = nullptr; ///< The storage.
 	std::uint32_t offset = 0;     ///< Its first item there.
@@ -78,18 +78,18 @@ struct SequenceObject final : Object {
 	Place place;                  ///< Where it was read, if it was.
 };
 
-/// @brief One member of a map. The key's text is in the heap, or in JSON a view keeps alive.
+/// One member of a map. The key's text is in the heap, or in JSON a view keeps alive.
 struct MapEntry {
 	std::string_view key; ///< Its key.
 	Value value;          ///< Its value.
 };
 
-/// @brief A map: its members in the order written, with a hash index past a few.
+/// A map: its members in the order written, with a hash index past a few.
 struct MapObject final : Object {
 	std::vector<MapEntry> entries; ///< The members.
 	Place place;                   ///< Where it was read, if it was.
 
-	/// @brief The index of a key. Past a few members the first search builds an index, so a big map isn't searched
+	/// The index of a key. Past a few members the first search builds an index, so a big map isn't searched
 	/// member by member.
 	/// @param key The key.
 	/// @return Its index, or entries.size().
@@ -101,7 +101,7 @@ private:
 	mutable std::unique_ptr<std::map<std::string_view, std::uint32_t, std::less<>>> index_; ///< See find().
 };
 
-/// @brief The storage of sets. Like Items it only grows: a set sees its first members, so that `conj` onto the set that
+/// The storage of sets. Like Items it only grows: a set sees its first members, so that `conj` onto the set that
 /// ends it needn't copy, and a set's items are a vector over the same Items, without a copy.
 struct SetStorage final : Object {
 	Items* items = nullptr;          ///< The members, in the order they were added. Owned by the heap.
@@ -111,23 +111,23 @@ struct SetStorage final : Object {
 	std::unordered_multimap<std::size_t, std::uint32_t> index;
 };
 
-/// @brief A set: the first members of some SetStorage.
+/// A set: the first members of some SetStorage.
 struct SetObject final : Object {
 	const SetStorage* storage = nullptr; ///< The storage.
 	std::uint32_t size = 0;              ///< How many members it has.
 	Place place;                         ///< Where it was read, if it was.
 };
 
-/// @brief What adding to a set's index costs, beyond the member's Value: a node of the unordered_multimap.
+/// What adding to a set's index costs, beyond the member's Value: a node of the unordered_multimap.
 inline constexpr std::size_t setIndexCost = 5 * sizeof(std::size_t); // and its hash
 
-/// @brief A set of authors, by their number in the machine's table. Sets are interned: one pointer per set.
+/// A set of authors, by their number in the machine's table. Sets are interned: one pointer per set.
 struct AuthorSet {
 	std::vector<std::uint32_t> authors;       ///< The authors, sorted.
 	mutable std::vector<std::string> names{}; ///< Their names, sorted, once asked for (Machine::authorsOnStack()).
 };
 
-/// @brief What an instruction does (Machine.cpp, one function each).
+/// What an instruction does (Machine.cpp, one function each).
 enum class Op : std::uint8_t {
 	Const,            ///< Pushes constant a.
 	Local,            ///< Pushes local a.
@@ -159,7 +159,7 @@ enum class Op : std::uint8_t {
 	Count             ///< How many there are.
 };
 
-/// @brief An instruction.
+/// An instruction.
 struct Instruction {
 	Op op = Op::Pop;     ///< What it does.
 	std::uint32_t a = 0; ///< Its first operand.
@@ -168,9 +168,9 @@ struct Instruction {
 
 struct Code;
 
-/// @brief A global: a name, and what it holds.
+/// A global: a name, and what it holds.
 struct Global {
-	/// @brief What is known of its value.
+	/// What is known of its value.
 	enum class State : std::uint8_t {
 		Undefined, ///< Nothing defines it.
 		Deferred,  ///< Defined, not compiled yet: pending does that.
@@ -192,22 +192,23 @@ struct Global {
 	std::function<void()> pending;  ///< What compiles it.
 };
 
-/// A CaptureSource::index that stands for the closure being run, which a function inside it captures by its name.
+/// A CaptureSource::index that stands for the closure being run, which a function inside it captures by its
+/// name.
 inline constexpr std::uint32_t selfCapture = 0xFFFFFFFFU;
 
-/// @brief Where a closure's captured value comes from, in the function that makes it.
+/// Where a closure's captured value comes from, in the function that makes it.
 struct CaptureSource {
 	bool local = true;       ///< From its locals, else from its own captures.
 	std::uint32_t index = 0; ///< Its index there.
 };
 
-/// @brief A call of a global whose first argument is a text written out: `(run "save")`, `(invoke :files.read)`.
+/// A call of a global whose first argument is a text written out: `(run "save")`, `(invoke :files.read)`.
 struct NamedCall {
 	std::uint32_t global = 0; ///< The global's index in Code::globals.
 	std::string text;         ///< The text: a string's, or a keyword's without its colon.
 };
 
-/// @brief A compiled function, or a thunk: what runs when a form does.
+/// A compiled function, or a thunk: what runs when a form does.
 struct Code final : Object {
 	std::string name;                    ///< The function's name, or "".
 	std::string definition;              ///< The definition it is in, or "".
@@ -227,16 +228,16 @@ struct Code final : Object {
 	std::vector<std::string> parameters; ///< Its parameters' names, without a rest parameter; "" for a pattern.
 };
 
-/// @brief A closure: a function and what it captured.
+/// A closure: a function and what it captured.
 struct ClosureObject final : Object {
 	const Code* code = nullptr;  ///< The function.
 	std::vector<Value> captured; ///< What it captured.
 };
 
-/// @brief A function of the language's own.
+/// A function of the language's own.
 using NativeFunction = Value (*)(Machine&, std::span<const Value>);
 
-/// @brief A function of the language's own, or a host's primitive.
+/// A function of the language's own, or a host's primitive.
 struct NativeObject final : Object {
 	std::string name;                  ///< Its name.
 	NativeFunction function = nullptr; ///< The language's own function, or nullptr for a host's.
@@ -245,27 +246,27 @@ struct NativeObject final : Object {
 	Value wrapped;                     ///< The function a host wraps with it (Interpreter::wrapGlobal()), or nil.
 };
 
-/// @brief A value `~@` spreads.
+/// A value `~@` spreads.
 struct SpliceObject final : Object {
 	Value value; ///< It.
 };
 
-/// @brief Owns a run's objects, and counts what they cost against a budget.
+/// Owns a run's objects, and counts what they cost against a budget.
 class Heap {
 public:
-	/// @brief Sets what allocating spends. @param budget The budget, or nullptr to spend nothing, as reading text does.
+	/// Sets what allocating spends. @param budget The budget, or nullptr to spend nothing, as reading text does.
 	void setBudget(Budget* budget) noexcept { budget_ = budget; }
 
-	/// @brief An empty heap.
+	/// An empty heap.
 	Heap() = default;
-	/// @brief Destroys every object, last made first.
+	/// Destroys every object, last made first.
 	~Heap();
 	Heap(const Heap&) = delete;
 	Heap& operator=(const Heap&) = delete;
 	Heap(Heap&&) = delete;
 	Heap& operator=(Heap&&) = delete;
 
-	/// @brief Makes an object, in the heap's own storage (allocate()).
+	/// Makes an object, in the heap's own storage (allocate()).
 	/// @tparam T Its type.
 	/// @param extra What it holds besides itself, in bytes.
 	/// @return It, owned by the heap.
@@ -284,30 +285,30 @@ public:
 		return made;
 	}
 
-	/// @brief What a region starts from: the objects made before it stay.
+	/// What a region starts from: the objects made before it stay.
 	struct Mark {
 		std::size_t objects = 0; ///< How many objects there were.
 		std::size_t adopted = 0; ///< How many JSON values were kept.
 		std::size_t chunks = 0;  ///< How many chunks of storage were in use.
 		std::size_t offset = 0;  ///< Where the next object went in the last of them.
 	};
-	/// @brief Starts a region: release() gives back what is made from now on.
+	/// Starts a region: release() gives back what is made from now on.
 	/// @return Where it starts.
 	[[nodiscard]] Mark mark() noexcept {
 		++epoch_;
 		pinned_ = false;
 		return {.objects = objects_.size(), .adopted = adopted_.size(), .chunks = used_, .offset = offset_};
 	}
-	/// @brief Ends a region: what it made goes, unless something lasting points at it (pin()). No value of the region
+	/// Ends a region: what it made goes, unless something lasting points at it (pin()). No value of the region
 	/// may be read afterwards, and its storage is made again.
 	/// @param start Where it started.
 	void release(const Mark& start);
-	/// @brief How many objects it holds. @return The count.
+	/// How many objects it holds. @return The count.
 	[[nodiscard]] std::size_t size() const noexcept { return objects_.size(); }
-	/// @brief Keeps what the running region made: something lasting (a global, compiled code) may point at it.
+	/// Keeps what the running region made: something lasting (a global, compiled code) may point at it.
 	void pin() noexcept { pinned_ = true; }
 
-	/// @brief Spends bytes. @param bytes How many.
+	/// Spends bytes. @param bytes How many.
 	/// @throws Problem If the budget runs out.
 	void charge(std::size_t bytes) {
 		if(!budget_) return;
@@ -315,69 +316,69 @@ public:
 		budget_->bytes -= bytes;
 	}
 
-	/// @brief A string. @param written Its text. @param place Where it was read. @return The value.
+	/// A string. @param written Its text. @param place Where it was read. @return The value.
 	Value string(std::string_view written, Place place = {});
-	/// @brief A symbol. @param written Its text. @param place Where it was read. @return The value.
+	/// A symbol. @param written Its text. @param place Where it was read. @return The value.
 	Value symbol(std::string_view written, Place place = {});
-	/// @brief A keyword. @param written Its text, without ':'. @param place Where it was read. @return The value.
+	/// A keyword. @param written Its text, without ':'. @param place Where it was read. @return The value.
 	Value keyword(std::string_view written, Place place = {});
-	/// @brief A list or a vector, of a copy of its items.
+	/// A list or a vector, of a copy of its items.
 	/// @param kind Kind::List or Kind::Vector.
 	/// @param items Its items.
 	/// @param place Where it was read.
 	/// @return The value.
 	Value sequence(Kind kind, std::span<const Value> items, Place place = {});
-	/// @brief A list or a vector that owns the storage it is given.
+	/// A list or a vector that owns the storage it is given.
 	/// @param kind Kind::List or Kind::Vector.
 	/// @param items Its items.
 	/// @param place Where it was read.
 	/// @return The value.
 	Value sequence(Kind kind, std::vector<Value>&& items, Place place = {});
-	/// @brief A part of a list or a vector, sharing its storage; a view of JSON is copied in first.
+	/// A part of a list or a vector, sharing its storage; a view of JSON is copied in first.
 	/// @param from The list or the vector.
 	/// @param offset Its first item.
 	/// @param size How many.
 	/// @return The value, of the same kind.
 	Value part(const Value& from, std::size_t offset, std::size_t size);
-	/// @brief A vector with one more item: no copy when @p from ends its storage.
+	/// A vector with one more item: no copy when @p from ends its storage.
 	/// @param from The vector.
 	/// @param item The item.
 	/// @return The value.
 	Value appended(const Value& from, const Value& item);
-	/// @brief A map. @param entries Its members. @param place Where it was read. @return The value.
+	/// A map. @param entries Its members. @param place Where it was read. @return The value.
 	Value map(std::vector<MapEntry>&& entries, Place place = {});
-	/// @brief A set of distinct members.
+	/// A set of distinct members.
 	/// @param members The members, in order, no two equal.
 	/// @param hashes Each one's hash (valueHash()).
 	/// @param place Where it was read.
 	/// @return The value.
 	Value set(std::vector<Value>&& members, std::span<const std::size_t> hashes, Place place = {});
-	/// @brief A set with one more member: no copy when @p from ends its storage.
+	/// A set with one more member: no copy when @p from ends its storage.
 	/// @param from The set.
 	/// @param item The item, which isn't a member of it.
 	/// @param hash Its hash.
 	/// @return The value.
 	Value setAppended(const Value& from, const Value& item, std::size_t hash);
-	/// @brief A set's members as a vector, sharing its storage.
+	/// A set's members as a vector, sharing its storage.
 	/// @param from The set.
 	/// @return The vector.
 	Value setItems(const Value& from);
-	/// @brief Copies a text into the heap, for a map's key. @param written The text. @return The copy.
+	/// Copies a text into the heap, for a map's key. @param written The text. @return The copy.
 	std::string_view keep(std::string_view written);
-	/// @brief Keeps a file's name for the places that name it. @param name The name. @return The kept name.
+	/// Keeps a file's name for the places that name it. @param name The name. @return The kept name.
 	const std::string* file(const std::string& name);
-	/// @brief Keeps JSON alive as long as the heap. @param value The JSON.
+	/// Keeps JSON alive as long as the heap. @param value The JSON.
 	void adopt(std::shared_ptr<const json> value) { adopted_.push_back(std::move(value)); }
 
 private:
-	/// @brief A symbol, a keyword or a string.
+	/// A symbol, a keyword or a string.
 	/// @param kind Which.
 	/// @param written Its text.
 	/// @param place Where it was read.
 	/// @return The value.
 	Value text(Kind kind, std::string_view written, Place place);
 
-	/// @brief Raw storage for objects: chunks, each filled from its start, so that an object costs no allocation of
+	/// Raw storage for objects: chunks, each filled from its start, so that an object costs no allocation of
 	/// its own and a region's objects go by moving back to where it started.
 	struct Chunk {
 		// NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays): raw storage, sized at run time
@@ -389,15 +390,15 @@ private:
 	/// The size chunks grow to: past it an object larger than a chunk has a chunk of its own size.
 	static constexpr std::size_t largestChunk = std::size_t{64} << 10U;
 
-	/// @brief Space for an object, after the last one made.
+	/// Space for an object, after the last one made.
 	/// @param size Its size.
 	/// @param alignment Its alignment: at most what a chunk's start has.
 	/// @return The space.
 	void* allocate(std::size_t size, std::size_t alignment);
-	/// @brief Moves to the next chunk, with room for an object: the spare one if it is large enough, else a new one.
+	/// Moves to the next chunk, with room for an object: the spare one if it is large enough, else a new one.
 	/// @param size The object's size.
 	void nextChunk(std::size_t size);
-	/// @brief Destroys the objects made after a count, last made first: no destructor follows a pointer to another.
+	/// Destroys the objects made after a count, last made first: no destructor follows a pointer to another.
 	/// @param count How many stay.
 	void destroy(std::size_t count) noexcept;
 
@@ -412,18 +413,18 @@ private:
 	std::vector<std::shared_ptr<const json>> adopted_; ///< See adopt().
 };
 
-/// @brief A set's object. @param value The set. @return It.
+/// A set's object. @param value The set. @return It.
 [[nodiscard]] inline const SetObject& setObjectOf(const Value& value) noexcept {
 	return *static_cast<const SetObject*>(value.pointer());
 }
 
-/// @brief A map's key from a value: a string's or a keyword's text.
+/// A map's key from a value: a string's or a keyword's text.
 /// @param key The value.
 /// @return Its text.
 /// @throws Problem If it is neither.
 [[nodiscard]] std::string_view keyText(const Value& key);
 
-/// @brief A number as an index, a count or a position takes it: an integer, or a number whose value is whole (`1.0`,
+/// A number as an index, a count or a position takes it: an integer, or a number whose value is whole (`1.0`,
 /// as JSON and an expression's arithmetic give some), up to 2^53, where every whole number has a double.
 /// @param value The value.
 /// @return Its whole value, or std::nullopt if it isn't a whole number.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the PNG reader golden images go through (modules/automation/src/PngReader.hpp): any file in a goldens
+/// Fuzzes the PNG reader golden images go through (modules/automation/src/PngReader.hpp): any file in a goldens
 /// folder is read, so a damaged or hostile one must be refused, never crash or read past its bytes.
 ///
 /// The input is a file's bytes. Decoding gives a picture of width * height * 3 bytes within the pixel limit, or an
@@ -15,7 +15,7 @@
 #include <span>
 #include <string>
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

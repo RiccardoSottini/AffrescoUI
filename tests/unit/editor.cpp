@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for render's TextEditor in a headless window: what a document can make it do with sizes far out
+/// Unit tests for render's TextEditor in a headless window: what a document can make it do with sizes far out
 /// of range, and the bound on what its undo steps keep.
 
 #include "Headless.hpp"
@@ -23,9 +23,9 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A headless window holding one focused editor, 400 by 300, with three lines of text.
+/// A headless window holding one focused editor, 400 by 300, with three lines of text.
 struct EditorWindow {
-	/// @brief Opens the window and adds the editor.
+	/// Opens the window and adds the editor.
 	EditorWindow() {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
 		editor.setText("one\ntwo\nthree");
@@ -34,7 +34,7 @@ struct EditorWindow {
 		window->setFocus(&editor);
 	}
 
-	/// @brief Presses a key, as the user would.
+	/// Presses a key, as the user would.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(Key key, int mods = 0) const { window->routeKey({key, 0, Action::Press, affresco::Mods{mods}}); }

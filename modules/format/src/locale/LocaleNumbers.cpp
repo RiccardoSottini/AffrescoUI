@@ -1,5 +1,5 @@
 /// @file
-/// @brief Locales: numbers, percents and currencies by CLDR's patterns ("#,##0.00 ¤"), lists, and text compared for
+/// Locales: numbers, percents and currencies by CLDR's patterns ("#,##0.00 ¤"), lists, and text compared for
 /// sorting.
 
 #include "Locale.hpp"
@@ -16,7 +16,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief A CLDR number pattern, read: "¤#,##0.00" is the prefix "¤", groups of 3 and 2 decimals.
+/// A CLDR number pattern, read: "¤#,##0.00" is the prefix "¤", groups of 3 and 2 decimals.
 struct NumberPattern {
 	std::string_view prefix;   ///< Before the number.
 	std::string_view suffix;   ///< After it.
@@ -27,7 +27,7 @@ struct NumberPattern {
 	int mostDecimals = 0;      ///< "0" and "#" after it.
 };
 
-/// @brief Reads one sub-pattern (the positive or the negative one).
+/// Reads one sub-pattern (the positive or the negative one).
 /// @param pattern "#,##0.###".
 /// @return Its parts.
 NumberPattern readPattern(std::string_view pattern) {
@@ -58,7 +58,7 @@ NumberPattern readPattern(std::string_view pattern) {
 	return result;
 }
 
-/// @brief Appends a pattern's prefix or suffix with the locale's symbols: "¤", "%", "-", text between quotes.
+/// Appends a pattern's prefix or suffix with the locale's symbols: "¤", "%", "-", text between quotes.
 /// @param out Where.
 /// @param affix The prefix or suffix.
 /// @param locale The locale.
@@ -79,7 +79,7 @@ void appendAffix(std::string& out, std::string_view affix, const LocaleData& loc
 	}
 }
 
-/// @brief Writes a non-negative number with a fixed count of decimals, rounded half away from zero as JavaScript's
+/// Writes a non-negative number with a fixed count of decimals, rounded half away from zero as JavaScript's
 /// Intl does: the shortest decimal that reads back as the number is rounded, so 0.125 and 1.005 round up as written.
 /// @param value The number (finite, not negative).
 /// @param decimals The decimals (0 to 20).
@@ -106,7 +106,7 @@ std::string fixedDecimals(double value, int decimals) {
 	return plain;
 }
 
-/// @brief Drops a number's trailing zero decimals past the fewest, and its point if no decimal is left.
+/// Drops a number's trailing zero decimals past the fewest, and its point if no decimal is left.
 /// @param plain The number, as fixedDecimals() writes it.
 /// @param fewest Fewest decimals.
 void trimDecimals(std::string& plain, int fewest) {
@@ -118,7 +118,7 @@ void trimDecimals(std::string& plain, int fewest) {
 	plain.resize(keep);
 }
 
-/// @brief Writes a number's integer digits, grouped with the locale's separator as the pattern says.
+/// Writes a number's integer digits, grouped with the locale's separator as the pattern says.
 /// @param integer The digits.
 /// @param pattern Its grouping.
 /// @param locale The locale.
@@ -136,7 +136,7 @@ std::string groupedInteger(std::string_view integer, const NumberPattern& patter
 	return out;
 }
 
-/// @brief Writes the digits of a non-negative number, grouped and with the locale's separators.
+/// Writes the digits of a non-negative number, grouped and with the locale's separators.
 /// @param value The number.
 /// @param pattern Its grouping.
 /// @param locale The locale.
@@ -155,7 +155,7 @@ std::string digits(double value, const NumberPattern& pattern, const LocaleData&
 	return out;
 }
 
-/// @brief Formats a number by a full pattern ("positive;negative").
+/// Formats a number by a full pattern ("positive;negative").
 /// @param locale The locale.
 /// @param value The number.
 /// @param pattern The pattern.
@@ -181,7 +181,7 @@ std::string byPattern(const LocaleData& locale, double value, std::string_view p
 	return out;
 }
 
-/// @brief Decodes the next UTF-8 character.
+/// Decodes the next UTF-8 character.
 /// @param text The text.
 /// @param at Where; moved past it.
 /// @return Its code point (the byte itself for a malformed one).
@@ -194,7 +194,7 @@ char32_t nextCharacter(std::string_view text, std::size_t& at) noexcept {
 	return value;
 }
 
-/// @brief A character's base letter, lowercase and without accents (Latin letters, U+00C0 to U+017F).
+/// A character's base letter, lowercase and without accents (Latin letters, U+00C0 to U+017F).
 /// @param character The character.
 /// @return Its base; itself, lowercased if ASCII, for the others.
 char32_t baseLetter(char32_t character) noexcept {
@@ -208,7 +208,7 @@ char32_t baseLetter(char32_t character) noexcept {
 	return character;
 }
 
-/// @brief Tells whether a character is an uppercase Latin letter (U+0000 to U+017F).
+/// Tells whether a character is an uppercase Latin letter (U+0000 to U+017F).
 /// @param character The character.
 /// @return Whether.
 bool isUpper(char32_t character) noexcept {
@@ -220,7 +220,7 @@ bool isUpper(char32_t character) noexcept {
 	return (evenPairs && character % 2 == 0) || (oddPairs && character % 2 == 1);
 }
 
-/// @brief Lowercases a Latin letter (U+0000 to U+017F).
+/// Lowercases a Latin letter (U+0000 to U+017F).
 /// @param character The character.
 /// @return Its lowercase; itself for the others.
 char32_t lowerCase(char32_t character) noexcept {
@@ -228,7 +228,7 @@ char32_t lowerCase(char32_t character) noexcept {
 	return character < 0x100 ? character + 0x20 : character + 1;
 }
 
-/// @brief Uppercases a Latin letter (U+0000 to U+017F).
+/// Uppercases a Latin letter (U+0000 to U+017F).
 /// @param character The character.
 /// @return Its capital; itself for the others.
 char32_t upperCase(char32_t character) noexcept {
@@ -239,7 +239,7 @@ char32_t upperCase(char32_t character) noexcept {
 	return character;
 }
 
-/// @brief Compares two texts at one strength.
+/// Compares two texts at one strength.
 /// @param a A text.
 /// @param b Another.
 /// @param key What is compared of each character.
@@ -253,7 +253,7 @@ template <typename Key> int compareBy(std::string_view a, std::string_view b, Ke
 	return (i < a.size()) - (j < b.size());
 }
 
-/// @brief Writes a list pattern up to its "{1}", with an item in place of "{0}".
+/// Writes a list pattern up to its "{1}", with an item in place of "{0}".
 /// @param out Receives it.
 /// @param pattern The pattern.
 /// @param item The item.
@@ -267,7 +267,7 @@ std::size_t writeListPart(std::string& out, std::string_view pattern, std::strin
 	return std::string_view::npos;
 }
 
-/// @brief The pattern that joins a list's item with the rest of it: the pair's for two items, else the start's, the
+/// The pattern that joins a list's item with the rest of it: the pair's for two items, else the start's, the
 /// middle's or the end's.
 /// @param patterns The start's, the middle's, the end's and the pair's.
 /// @param i The item.

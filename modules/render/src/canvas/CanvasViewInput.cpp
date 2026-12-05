@@ -1,5 +1,5 @@
 /// @file
-/// @brief CanvasView: the pointer and the keys. Panning, zooming at the pointer, selecting, the handles and guides
+/// CanvasView: the pointer and the keys. Panning, zooming at the pointer, selecting, the handles and guides
 /// dragged out of the rulers; dragging the selection, and its snapping, are in CanvasViewDrag.cpp.
 
 #include "canvas/CanvasViewInternals.hpp"
@@ -17,14 +17,14 @@
 namespace affresco {
 namespace {
 
-/// @brief The angle of a point around a centre, in degrees clockwise from the right.
+/// The angle of a point around a centre, in degrees clockwise from the right.
 /// @param centre The centre.
 /// @param point The point.
 [[nodiscard]] float angleOf(Vec2 centre, Vec2 point) noexcept {
 	return std::atan2(point.y - centre.y, point.x - centre.x) * 180.0f / std::numbers::pi_v<float>;
 }
 
-/// @brief Whether a press pans rather than selects: the middle button, or the left one while Space is held.
+/// Whether a press pans rather than selects: the middle button, or the left one while Space is held.
 /// @param event The press.
 /// @param space Whether Space is held.
 /// @return true if it pans.
@@ -32,7 +32,7 @@ namespace {
 	return event.button == MouseButton::Middle || (event.button == MouseButton::Left && space);
 }
 
-/// @brief Which ruler a point is on.
+/// Which ruler a point is on.
 enum class RulerHit {
 	none,   ///< Neither.
 	top,    ///< The top one: it drags out a horizontal guide.
@@ -40,7 +40,7 @@ enum class RulerHit {
 	corner, ///< Where they meet: nothing.
 };
 
-/// @brief Tells which ruler a point is on; the rulers are never thicker than the view.
+/// Tells which ruler a point is on; the rulers are never thicker than the view.
 /// @param box The view's frame.
 /// @param position The point.
 /// @return The ruler.
@@ -51,7 +51,7 @@ enum class RulerHit {
 	return onTop ? RulerHit::top : onLeft ? RulerHit::left : RulerHit::none;
 }
 
-/// @brief A selection with an id toggled: taken out if it is in, added at the end if not.
+/// A selection with an id toggled: taken out if it is in, added at the end if not.
 /// @param ids The selection.
 /// @param id The id.
 /// @return The new selection.
@@ -61,13 +61,13 @@ enum class RulerHit {
 	return ids;
 }
 
-/// @brief A guide found under the pointer.
+/// A guide found under the pointer.
 struct GuideHit {
 	bool vertical = false; ///< Whether it is a vertical one.
 	int index = -1;        ///< Its index along its axis.
 };
 
-/// @brief Finds the first guide near a world point: the vertical ones first, each axis in order.
+/// Finds the first guide near a world point: the vertical ones first, each axis in order.
 /// @param guides The guides.
 /// @param world The point, in world units.
 /// @param reach How near counts, in world units.
@@ -82,7 +82,7 @@ struct GuideHit {
 	return std::nullopt;
 }
 
-/// @brief Moves the guide being dragged, adding it on its first move (if its axis has room).
+/// Moves the guide being dragged, adding it on its first move (if its axis has room).
 /// @param axis The guides along its axis.
 /// @param index Its index, or -1 before it is added.
 /// @param at Where it goes, in world units.
@@ -97,7 +97,7 @@ struct GuideHit {
 	return index;
 }
 
-/// @brief How far the rotation handle has turned a box: the pointer's angle around its middle, from where it was
+/// How far the rotation handle has turned a box: the pointer's angle around its middle, from where it was
 /// pressed.
 /// @param box The box, on screen.
 /// @param pressed Where the handle was pressed.
@@ -108,14 +108,14 @@ struct GuideHit {
 	return angleOf(middle, pointer) - angleOf(middle, pressed);
 }
 
-/// @brief Whether a marquee is small enough to be a click.
+/// Whether a marquee is small enough to be a click.
 /// @param marquee The marquee, on screen.
 /// @return true if it is.
 [[nodiscard]] bool isClick(const Rect& marquee) noexcept {
 	return marquee.width() < canvas::clickPixels && marquee.height() < canvas::clickPixels;
 }
 
-/// @brief Carries the items a gesture moved from the box they started in to the one it ended in.
+/// Carries the items a gesture moved from the box they started in to the one it ended in.
 /// @param items The items, as they were pressed.
 /// @param from The box they started in.
 /// @param to The box it ended in.
@@ -130,7 +130,7 @@ bool carry(std::vector<CanvasTransform>& items, const Rect& from, const Rect& to
 	return true;
 }
 
-/// @brief Whether a key is one the zoom modifier (Control, or Command on a Mac) is held after.
+/// Whether a key is one the zoom modifier (Control, or Command on a Mac) is held after.
 /// @param event The key event.
 /// @param down Whether it is a press or a repeat.
 /// @return Whether the modifier is held after it.
@@ -146,7 +146,7 @@ bool carry(std::vector<CanvasTransform>& items, const Rect& from, const Rect& to
 	}
 }
 
-/// @brief Where a key zooms at: the pointer if it is on the view, else the view's middle.
+/// Where a key zooms at: the pointer if it is on the view, else the view's middle.
 /// @param box The view's frame.
 /// @param pointer The pointer.
 /// @return The point.
@@ -154,7 +154,7 @@ bool carry(std::vector<CanvasTransform>& items, const Rect& from, const Rect& to
 	return box.contains(pointer) ? pointer : Vec2{(box.left + box.right) / 2.0f, (box.top + box.bottom) / 2.0f};
 }
 
-/// @brief What a zoom key multiplies the zoom by.
+/// What a zoom key multiplies the zoom by.
 /// @param key The key.
 /// @param zoom The zoom now.
 /// @return The factor, or nothing if it isn't one: + and - step, 0 goes back to 100%.
@@ -173,7 +173,7 @@ bool carry(std::vector<CanvasTransform>& items, const Rect& from, const Rect& to
 	}
 }
 
-/// @brief How far an arrow key nudges the selection.
+/// How far an arrow key nudges the selection.
 /// @param key The key.
 /// @param step How far, in world units.
 /// @return The move, or nothing if it isn't an arrow.
@@ -192,7 +192,7 @@ bool carry(std::vector<CanvasTransform>& items, const Rect& from, const Rect& to
 	}
 }
 
-/// @brief What a key press does.
+/// What a key press does.
 enum class KeyAction {
 	none,     ///< Nothing.
 	zoom,     ///< Zooms by KeyCommand::factor.
@@ -201,7 +201,7 @@ enum class KeyAction {
 	nudge,    ///< Moves the selection by KeyCommand::delta.
 };
 
-/// @brief A key press, decided.
+/// A key press, decided.
 struct KeyCommand {
 	KeyAction action = KeyAction::none; ///< What it does.
 	float factor = 1.0f;                ///< For zoom.
@@ -209,7 +209,7 @@ struct KeyCommand {
 	Vec2 delta{};                       ///< For nudge.
 };
 
-/// @brief Decides what a key press does: + - 0 zoom, Shift+1 and Shift+2 fit, Escape deselects, the arrows nudge
+/// Decides what a key press does: + - 0 zoom, Shift+1 and Shift+2 fit, Escape deselects, the arrows nudge
 /// (ten units with Shift).
 /// @param event The press.
 /// @param zoom The zoom now.

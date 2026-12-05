@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Linux watch backend: one inotify watch per folder (at most mostWatchedFolders), read on a thread of
+/// The Linux watch backend: one inotify watch per folder (at most mostWatchedFolders), read on a thread of
 /// its own that a pipe wakes to stop. New folders get watches as they appear; a queue overflow is a rescan.
 
 #include "files/Watcher.hpp"
@@ -21,16 +21,17 @@ namespace affresco::services {
 
 namespace {
 
+/// The inotify events watched on each folder: entries made, removed, moved or changed, and the folder's end.
 constexpr std::uint32_t watchedEvents = IN_CREATE | IN_DELETE | IN_MODIFY | IN_MOVED_FROM | IN_MOVED_TO | IN_ATTRIB |
                                         IN_CLOSE_WRITE | IN_DELETE_SELF | IN_ONLYDIR;
 
-/// @brief A file descriptor, closed when it goes.
+/// A file descriptor, closed when it goes.
 struct Descriptor {
 	int value = -1; ///< The descriptor, or -1.
-	/// @brief Takes a descriptor.
+	/// Takes a descriptor.
 	/// @param descriptor It.
 	explicit Descriptor(int descriptor) noexcept : value(descriptor) {}
-	/// @brief Closes it.
+	/// Closes it.
 	~Descriptor() {
 		if(value >= 0) close(value);
 	}
@@ -40,10 +41,10 @@ struct Descriptor {
 	Descriptor& operator=(Descriptor&&) = delete;
 };
 
-/// @brief inotify watches over a tree, and the thread that reads them.
+/// inotify watches over a tree, and the thread that reads them.
 class InotifyBackend final : public WatchBackend {
 public:
-	/// @brief Watches every folder under the root, then starts reading.
+	/// Watches every folder under the root, then starts reading.
 	/// @param root The folder.
 	/// @param sink Where changes go.
 	/// @throws std::runtime_error If inotify can't start.
@@ -57,7 +58,7 @@ public:
 		if(!watchTree(root)) throw std::runtime_error("the folder can't be watched");
 		thread_ = std::jthread([this](const std::stop_token& stop) { read(stop); });
 	}
-	/// @brief Wakes the thread and joins it.
+	/// Wakes the thread and joins it.
 	~InotifyBackend() override {
 		thread_.request_stop();
 		const char byte = 0;
@@ -72,7 +73,7 @@ public:
 	[[nodiscard]] bool complete() const noexcept override { return complete_; }
 
 private:
-	/// @brief Watches a folder and the folders under it that aren't ignored.
+	/// Watches a folder and the folders under it that aren't ignored.
 	/// @param folder The folder.
 	/// @return Whether the folder itself is watched.
 	bool watchTree(const std::filesystem::path& folder) {
@@ -85,7 +86,7 @@ private:
 		}
 		return true;
 	}
-	/// @brief Watches one folder.
+	/// Watches one folder.
 	/// @param folder It.
 	/// @return Whether it is watched.
 	bool watchFolder(const std::filesystem::path& folder) {
@@ -101,7 +102,7 @@ private:
 		folders_[watch] = folder;
 		return true;
 	}
-	/// @brief Reads events until stopped.
+	/// Reads events until stopped.
 	/// @param stop Says to stop.
 	void read(const std::stop_token& stop) {
 		alignas(inotify_event) std::array<char, 64 * 1024> buffer{};
@@ -116,7 +117,7 @@ private:
 			}
 		}
 	}
-	/// @brief Handles a buffer of events.
+	/// Handles a buffer of events.
 	/// @param bytes The events.
 	/// @param length Their size.
 	void handle(const char* bytes, std::size_t length) {
@@ -144,8 +145,10 @@ private:
 
 	WatchSink sink_;                                         ///< See the constructor.
 	Descriptor inotify_;                                     ///< The inotify instance.
-	std::array<int, 2> stopPipe_{-1, -1};                    ///< Its ends, owned by wake_ and sleep_.
-	std::unique_ptr<Descriptor> wake_, sleep_;               ///< The pipe that wakes the thread to stop.
+	std::array<int, 2> stopPipe_{-1, -1};                    ///< The stop pipe's ends, owned by wake_ and sleep_.
+	std::unique_ptr<Descriptor> wake_, sleep_;               ///< The pipe's end the thread waits on.
+	/// @var wake_
+	/// The pipe's end written to wake the thread to stop.
 	std::unordered_map<int, std::filesystem::path> folders_; ///< Each watch's folder (the thread's once started).
 	std::atomic<bool> complete_{true};                       ///< Whether every folder got a watch.
 	std::jthread thread_;                                    ///< Reads events.

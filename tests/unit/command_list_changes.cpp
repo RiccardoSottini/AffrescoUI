@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that a peer's command list (getCommands) after each kind of change is the list a fresh screen of the
+/// Tests that a peer's command list (getCommands) after each kind of change is the list a fresh screen of the
 /// same document gives: a revision that changes what a command reaches, adds or removes one, a change to the run
 /// rules, a grant given and revoked, a program's definition changed, and a feature installed. The list's entries, their
 /// `run` and `reason` and their order must all match, so nothing kept from an earlier list can survive a change.
@@ -16,7 +16,7 @@ using commandboard::MemoryChannel;
 
 namespace {
 
-/// @brief A peer's whole command list, in its order.
+/// A peer's whole command list, in its order.
 /// @param board The app.
 /// @param peer Who asks.
 /// @return The `commands` of its getCommands answer, `all` given.
@@ -26,7 +26,7 @@ json listed(Board& board, MemoryChannel& peer) {
 	return answer["commands"];
 }
 
-/// @brief Checks that both peers list what they would list on a fresh screen of the board's document now.
+/// Checks that both peers list what they would list on a fresh screen of the board's document now.
 /// @param board The app, changed.
 void sameAsFresh(Board& board) {
 	Board fresh(false, board.screen.documentJson());
@@ -34,7 +34,7 @@ void sameAsFresh(Board& board) {
 	CHECK(listed(board, board.studio) == listed(fresh, fresh.studio));
 }
 
-/// @brief Puts a reviewer's revision on main: applied, or proposed and then accepted by the person (program code and
+/// Puts a reviewer's revision on main: applied, or proposed and then accepted by the person (program code and
 /// service uses wait for them).
 /// @param board The app.
 /// @param revision The revision message: `set` or `remove`.
@@ -54,7 +54,7 @@ void revise(Board& board, json revision) {
 	board.executor.pumpUntil();
 }
 
-/// @brief A peer's entry for a command.
+/// A peer's entry for a command.
 /// @param list The list.
 /// @param name The command.
 /// @return Its entry, or null.

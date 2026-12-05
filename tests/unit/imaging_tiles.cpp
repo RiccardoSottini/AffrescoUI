@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's tile store (affresco/imaging/Image.hpp) and its undo by tile differences
+/// The imaging module's tile store (affresco/imaging/Image.hpp) and its undo by tile differences
 /// (affresco/imaging/History.hpp): sparse tiles, copy on write, half floats, lazy sources and their cache, mip levels,
 /// versions, and steps that keep only the tiles they changed within a memory budget.
 
@@ -21,15 +21,15 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A source that paints each tile one colour from its place, and counts its loads.
+/// A source that paints each tile one colour from its place, and counts its loads.
 class CountingSource : public TileSource {
 public:
-	/// @brief Gives levels up to and including a level.
+	/// Gives levels up to and including a level.
 	/// @param levels The highest level it gives.
 	explicit CountingSource(int levels) : levels_(levels) {}
-	/// @brief See TileSource.
+	/// Whether it gives a level: any up to its highest. @param level The level.
 	[[nodiscard]] bool providesLevel(int level) const override { return level <= levels_; }
-	/// @brief See TileSource.
+	/// Paints a tile one colour from its place, and counts the load. @param key The tile. @return The tile.
 	[[nodiscard]] std::shared_ptr<const Tile> load(const TileKey& key) override {
 		++loads;
 		const float shade = static_cast<float>((key.column + key.row) % 4) / 4.0f;
@@ -41,7 +41,7 @@ private:
 	int levels_; ///< See the constructor.
 };
 
-/// @brief An image id resolver over a map.
+/// An image id resolver over a map.
 /// @param images The images by id.
 [[nodiscard]] std::function<Image*(std::uint64_t)> resolver(std::map<std::uint64_t, Image*>& images) {
 	return [&images](std::uint64_t id) -> Image* {
@@ -50,7 +50,7 @@ private:
 	};
 }
 
-/// @brief Paints a square of pixels as one step, recording its tiles.
+/// Paints a square of pixels as one step, recording its tiles.
 /// @param image The image (id 1).
 /// @param left The square's left.
 /// @param top Its top.

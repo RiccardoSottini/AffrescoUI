@@ -1,5 +1,5 @@
 /// @file
-/// @brief The RAII layer over SQLite (Sqlite.hpp).
+/// The RAII layer over SQLite (Sqlite.hpp).
 
 #include "Sqlite.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::data::sql {
 
 namespace {
 
-/// @brief Fails with the connection's error.
+/// Fails with the connection's error.
 /// @param db The connection.
 /// @param what What was being done.
 [[noreturn]] void failed(sqlite3* db, const std::string& what) {

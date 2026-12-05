@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the render module's size guards: which images fit the driver's largest texture or
+/// Unit tests for the render module's size guards: which images fit the driver's largest texture or
 /// renderbuffer (detail::fitsTexture), the canvas that refuses a size past it, reading back a size below a pixel, and
 /// cropping a read-back image (detail::cropToRgba). None of them needs an OpenGL context: every refusal comes before
 /// the first OpenGL call.

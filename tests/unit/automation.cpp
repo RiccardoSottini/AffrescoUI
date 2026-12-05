@@ -1,5 +1,5 @@
 /// @file
-/// @brief The automation module, headless: reading scenarios files (and the errors that name the place), key names,
+/// The automation module, headless: reading scenarios files (and the errors that name the place), key names,
 /// state paths, the PNG reader golden images go through, and scenarios played on a small screen.
 
 #include "HistoryFiles.hpp" // TemporaryFolder
@@ -33,7 +33,7 @@ namespace automation = affresco::automation;
 
 namespace {
 
-/// @brief A screen with a counter, a text field that adds what is typed to a list, and a delayed message.
+/// A screen with a counter, a text field that adds what is typed to a list, and a delayed message.
 constexpr std::string_view counterScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -51,14 +51,14 @@ constexpr std::string_view counterScreen = R"json({
 	] }
 })json";
 
-/// @brief A folder with the counter screen in it, and a scenarios file next to it.
+/// A folder with the counter screen in it, and a scenarios file next to it.
 class Fixture {
 public:
 	Fixture() {
 		std::ofstream(folder_.path() / "counter.screen.json") << counterScreen;
 	}
 
-	/// @brief Reads scenarios written for the counter screen.
+	/// Reads scenarios written for the counter screen.
 	/// @param scenarios The "scenarios" list, as JSON text.
 	/// @return The file.
 	[[nodiscard]] automation::ScenarioFile scenarios(std::string_view scenarios) const {
@@ -67,7 +67,7 @@ public:
 		                                       folder_.path() / "counter.scenarios.json");
 	}
 
-	/// @brief The folder the screen is in.
+	/// The folder the screen is in.
 	/// @return It.
 	[[nodiscard]] const std::filesystem::path& folder() const { return folder_.path(); }
 
@@ -75,7 +75,7 @@ private:
 	affresco::test::TemporaryFolder folder_; ///< Holds the screen.
 };
 
-/// @brief The error reading a scenarios file gives.
+/// The error reading a scenarios file gives.
 /// @param text The file.
 /// @return Its message, or "" if it reads.
 std::string errorOf(std::string_view text) {
@@ -87,29 +87,29 @@ std::string errorOf(std::string_view text) {
 	return "";
 }
 
-/// @brief Reads a key as a step writes it.
+/// Reads a key as a step writes it.
 /// @param text The key.
 /// @return It, or Key::Unknown with no modifiers if it isn't one.
 automation::detail::KeyPress key(std::string_view text) {
 	return automation::detail::parseKey(text).value_or(automation::detail::KeyPress{});
 }
 
-/// @brief A scenarios file with one scenario of one step.
+/// A scenarios file with one scenario of one step.
 /// @param step The step, as JSON text.
 /// @return The file.
 std::string oneStep(std::string_view step) {
 	return R"({"version": 2, "screen": "a.json", "scenarios": [{"name": "a", "steps": [)" + std::string(step) + "]}]}";
 }
 
-/// @brief An Executor that drops what it is given: a server that listens, and never answers.
+/// An Executor that drops what it is given: a server that listens, and never answers.
 class Dropping final : public affresco::Executor {
 public:
-	/// @brief Drops @p task.
+	/// Drops @p task.
 	/// @param task The task.
 	void post(std::function<void()> task) override { static_cast<void>(task); }
 };
 
-/// @brief A scenarios file with one scenario at a scale.
+/// A scenarios file with one scenario at a scale.
 /// @param scale The scale, as JSON text.
 /// @return The file.
 std::string atScale(std::string_view scale) {
@@ -371,7 +371,7 @@ TEST_CASE("automation: a golden image is never written through a link, nor read 
 
 namespace {
 
-/// @brief The scenarios of "scenarios play headless": two that pass, three that fail in different ways.
+/// The scenarios of "scenarios play headless": two that pass, three that fail in different ways.
 /// @return Their JSON.
 std::string_view headlessScenarios() {
 	return R"([

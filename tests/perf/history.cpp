@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "history" workloads: the Kanban template's version control after 10,000 small commits, in memory and
+/// The "history" workloads: the Kanban template's version control after 10,000 small commits, in memory and
 /// read back from disk (VERSION_CONTROL.md, "History in proportion to the changes"), and undoing an early commit on
 /// it ("Undo that keeps what came later").
 
@@ -22,7 +22,7 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief A small commit: the logo's text, a different one each time, as the "commits" workload makes.
+/// A small commit: the logo's text, a different one each time, as the "commits" workload makes.
 /// @param number Which one.
 /// @return The revision.
 json rename(int number) {
@@ -31,13 +31,13 @@ json rename(int number) {
 	        {"set", {{"#logo/text", "Flow " + std::to_string(number)}}}};
 }
 
-/// @brief A Kanban history with many small commits, and the next commit's number.
+/// A Kanban history with many small commits, and the next commit's number.
 struct History {
 	format::Rules rules;                      ///< The format's rules.
 	std::unique_ptr<vcs::Repository> history; ///< The history.
 	int next = 0;                             ///< The next rename's number.
 
-	/// @brief Makes a history of a number of renames.
+	/// Makes a history of a number of renames.
 	/// @param document The Kanban template.
 	/// @param commits How many.
 	/// @throws std::runtime_error If a commit is refused.
@@ -45,7 +45,7 @@ struct History {
 		commitRenames(commits);
 	}
 
-	/// @brief Commits more renames.
+	/// Commits more renames.
 	/// @param commits How many.
 	/// @throws std::runtime_error If one is refused.
 	void commitRenames(int commits) {
@@ -54,10 +54,10 @@ struct History {
 	}
 };
 
-/// @brief A folder in the system's temporary folder, removed with what it holds when the last workload goes.
+/// A folder in the system's temporary folder, removed with what it holds when the last workload goes.
 class TemporaryFolder {
 public:
-	/// @brief Makes the folder.
+	/// Makes the folder.
 	TemporaryFolder()
 	    : path_(std::filesystem::temp_directory_path() /
 		        ("affrescoui-bench-history-" +
@@ -66,7 +66,7 @@ public:
 	}
 	TemporaryFolder(const TemporaryFolder&) = delete;
 	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~TemporaryFolder() {
 		try {
 			std::filesystem::remove_all(path_);
@@ -74,7 +74,7 @@ public:
 			std::fputs("affrescoui_bench: the history folder in the temporary folder couldn't be removed\n", stderr);
 		}
 	}
-	/// @brief The folder.
+	/// The folder.
 	[[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
 private:
@@ -84,7 +84,7 @@ private:
 /// How many commits the large history has.
 constexpr int largeHistory = 10'000;
 
-/// @brief "history/commit/<n>": 100 more small commits on a history of n, per commit: their cost doesn't grow with
+/// "history/commit/<n>": 100 more small commits on a history of n, per commit: their cost doesn't grow with
 /// the history, and retainedBytes is what each one keeps.
 /// @param history The history of n commits; each run adds 100.
 /// @param commits n.
@@ -95,7 +95,7 @@ Workload commitWorkload(const std::shared_ptr<History>& history, int commits) {
 	return workload;
 }
 
-/// @brief "history/blame" and "history/diff" on the large history: blame of a node no commit changed (it reads every
+/// "history/blame" and "history/diff" on the large history: blame of a node no commit changed (it reads every
 /// commit back to revision 0), and a diff between two commits rebuilt from their snapshot (the farthest from it).
 /// @param history The large history.
 /// @param workloads Receives them.
@@ -116,7 +116,7 @@ void readWorkloads(const std::shared_ptr<History>& history, std::vector<Workload
 	workloads.push_back(std::move(diff));
 }
 
-/// @brief An action of the bench's own: a top-level entry of the document, which the undo's merge takes as one part.
+/// An action of the bench's own: a top-level entry of the document, which the undo's merge takes as one part.
 /// @param name Its name.
 /// @param text What it logs.
 /// @return The revision that sets it.
@@ -124,7 +124,7 @@ json setAction(const std::string& name, const std::string& text) {
 	return {{"author", "bench"}, {"message", "Set an action"}, {"set", {{"/actions/" + name, {{{"log", text}}}}}}};
 }
 
-/// @brief Commits a revision, or throws.
+/// Commits a revision, or throws.
 /// @param history The history.
 /// @param revision The revision.
 /// @param what The workload, for the error.
@@ -132,7 +132,7 @@ void commitOrThrow(vcs::Repository& history, const json& revision, const std::st
 	if(const auto error = history.commit(revision)) throw std::runtime_error(what + ": " + *error);
 }
 
-/// @brief "history/undo/independent/<n>": undoing revision 1, which set an action no later commit touched, on a
+/// "history/undo/independent/<n>": undoing revision 1, which set an action no later commit touched, on a
 /// history of n commits: worked out and committed. Between runs the undo is undone again, unmeasured, so each run
 /// undoes the same change; the history grows by two commits a run.
 /// @param document The Kanban template.
@@ -160,7 +160,7 @@ Workload undoIndependentWorkload(const json& document, int commits) {
 /// How many parts the conflicting undo's commit changed that later commits changed again.
 constexpr int conflictingParts = 8;
 
-/// @brief "history/undoPlan/conflicts/10000": the plan of an undo of revision 1, 9,999 commits back, which set 8
+/// "history/undoPlan/conflicts/10000": the plan of an undo of revision 1, 9,999 commits back, which set 8
 /// actions that later commits, spread over the history, set again: 8 conflicts, each traced to the commit that built
 /// on it.
 /// @param document The Kanban template.
@@ -188,7 +188,7 @@ Workload undoPlanWorkload(const json& document) {
 	return workload;
 }
 
-/// @brief "history/load/10000": opening a folder that holds a history of 10,000 commits (written once, unmeasured,
+/// "history/load/10000": opening a folder that holds a history of 10,000 commits (written once, unmeasured,
 /// as one change set: one save instead of 10,000).
 /// @param document The Kanban template.
 /// @return The workload.
@@ -215,7 +215,7 @@ Workload loadWorkload(const json& document) {
 	return workload;
 }
 
-/// @brief "history/hash/1mib": the hex SHA-256 of 1 MiB of JSON text, as a commit's tree is hashed (the processor's
+/// "history/hash/1mib": the hex SHA-256 of 1 MiB of JSON text, as a commit's tree is hashed (the processor's
 /// SHA-256 instructions where the target has them).
 /// @param document The Kanban template, written out again and again to make the text.
 /// @return The workload.
@@ -231,7 +231,7 @@ Workload hashWorkload(const json& document) {
 	return workload;
 }
 
-/// @brief The Kanban template's JSON document (the template the Launcher shows is its program, whose nodes the
+/// The Kanban template's JSON document (the template the Launcher shows is its program, whose nodes the
 /// program builds, so a revision can't set them).
 /// @param context The context.
 /// @return The document.

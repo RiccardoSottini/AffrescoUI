@@ -1,5 +1,5 @@
 /// @file
-/// @brief vector::Canvas: triangles with interpolated coverage, blended into premultiplied pixels.
+/// vector::Canvas: triangles with interpolated coverage, blended into premultiplied pixels.
 
 #include "MeshRasterizer.hpp"
 
@@ -12,18 +12,19 @@ namespace affresco::vector {
 
 namespace {
 
-/// @brief Twice the signed area of the triangle a, b, p: positive when p is left of a→b (in pixel axes, y down).
+/// Twice the signed area of the triangle a, b, p: positive when p is left of a→b (in pixel axes, y down).
+/// @param a The edge's start. @param b Its end. @param p The point.
 [[nodiscard]] float edgeAt(Vec2 a, Vec2 b, Vec2 p) noexcept {
 	return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 }
 
-/// @brief Whether a pixel exactly on an edge belongs to the triangle: only on its top and left edges, so a pixel two
+/// Whether a pixel exactly on an edge belongs to the triangle: only on its top and left edges, so a pixel two
 /// triangles share is drawn once.
 /// @param a The edge's start.
 /// @param b The edge's end, the triangle turning counter-clockwise (in pixel axes).
 [[nodiscard]] bool ownsEdge(Vec2 a, Vec2 b) noexcept { return a.y > b.y || (a.y == b.y && a.x < b.x); }
 
-/// @brief Whether a pixel centre is inside a triangle: on the inner side of each edge, or on one the triangle owns.
+/// Whether a pixel centre is inside a triangle: on the inner side of each edge, or on one the triangle owns.
 /// @param weight Its edge functions, one per edge.
 /// @param owns Per edge, whether the triangle owns it (ownsEdge()).
 [[nodiscard]] bool covers(const std::array<float, 3>& weight, const std::array<bool, 3>& owns) noexcept {
@@ -33,7 +34,7 @@ namespace {
 	return inside;
 }
 
-/// @brief The whole pixels around a triangle, within a canvas.
+/// The whole pixels around a triangle, within a canvas.
 struct PixelBox {
 	float left;   ///< Its left edge.
 	float top;    ///< Its top edge.
@@ -41,7 +42,7 @@ struct PixelBox {
 	float bottom; ///< Its bottom edge.
 };
 
-/// @brief The whole pixels around a triangle that are on a canvas.
+/// The whole pixels around a triangle that are on a canvas.
 /// @param p Its corners.
 /// @param width The canvas's width.
 /// @param height Its height.
@@ -55,7 +56,7 @@ struct PixelBox {
 	return box;
 }
 
-/// @brief Converts a channel in [0, 1] to a byte.
+/// A channel in [0, 1] as a byte. @param value The channel, clamped to [0, 1].
 [[nodiscard]] std::uint8_t toByte(float value) noexcept {
 	return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
 }

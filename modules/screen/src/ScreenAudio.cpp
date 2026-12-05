@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen's audio: the engine its "audio" section plays on, made at the first call of audio().
+/// affresco::Screen's audio: the engine its "audio" section plays on, made at the first call of audio().
 
 #include "ScreenImpl.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Where the engine plays: AFFRESCOUI_AUDIO_OUTPUT=null plays to no hardware (a host under test, CI), anything
+/// Where the engine plays: AFFRESCOUI_AUDIO_OUTPUT=null plays to no hardware (a host under test, CI), anything
 /// else to the system's output.
 /// @return The output.
 audio::Output outputFromEnvironment() {

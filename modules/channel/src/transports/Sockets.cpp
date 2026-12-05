@@ -1,5 +1,5 @@
 /// @file
-/// @brief SocketChannel and SocketServer. What differs between POSIX and Winsock is in SocketPlatform.hpp; the channel
+/// SocketChannel and SocketServer. What differs between POSIX and Winsock is in SocketPlatform.hpp; the channel
 /// and the server above it are written once.
 
 #include "affresco/channel/Sockets.hpp"
@@ -18,12 +18,12 @@ bool peerIsThisUser(SocketHandle socket) { return detail::sameUser(socket); }
 
 /* SocketServer::Listener */
 
-/// @brief A listening socket, and the wake-up that lets the destructor stop a thread blocked accepting on it.
+/// A listening socket, and the wake-up that lets the destructor stop a thread blocked accepting on it.
 ///
 /// accept() runs on the server's acceptor thread; stop() on the main thread.
 class SocketServer::Listener {
 public:
-	/// @brief Creates the socket file and listens on it.
+	/// Creates the socket file and listens on it.
 	/// @param path The socket file.
 	/// @throws std::runtime_error If it can't be created.
 	explicit Listener(const std::filesystem::path& path) : socket_(detail::listenAt(path)) {
@@ -33,13 +33,13 @@ public:
 			throw std::runtime_error("AffrescoUI: could not listen at " + path.string() + ": " + reason);
 		}
 	}
-	/// @brief Closes the socket (the file stays: the server removes it).
+	/// Closes the socket (the file stays: the server removes it).
 	~Listener() { detail::closeSocket(socket_); }
 
 	Listener(const Listener&) = delete;
 	Listener& operator=(const Listener&) = delete;
 
-	/// @brief Waits for the next connection.
+	/// Waits for the next connection.
 	/// @return The connection, or nothing once stop() was called.
 	[[nodiscard]] std::optional<SocketHandle> accept() {
 		while(wait_.waitForConnection())
@@ -48,7 +48,7 @@ public:
 		return std::nullopt;
 	}
 
-	/// @brief Ends accept(), now or at its next call.
+	/// Ends accept(), now or at its next call.
 	void stop() noexcept { wait_.stop(); }
 
 private:

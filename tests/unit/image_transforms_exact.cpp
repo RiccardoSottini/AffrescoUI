@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "image" step's resampling operations keep their exact pixels: transformLayer, imageSize, rotateCanvas
+/// The "image" step's resampling operations keep their exact pixels: transformLayer, imageSize, rotateCanvas
 /// and transformSelection on a painted image (seeded strokes and fills, a mask, a soft selection), in 8 bits and in
 /// 16-bit floats, each pinned by a hash of every resulting tile's bytes. The hashes were recorded on the code before
 /// its sampling was made faster, so any change in a single byte shows here. They hold where they were recorded (clang
@@ -26,7 +26,7 @@ namespace imaging = affresco::imaging;
 
 namespace {
 
-/// @brief Runs an operation on an image.
+/// Runs an operation on an image.
 /// @param image The image.
 /// @param name The operation.
 /// @param with Its arguments.
@@ -36,14 +36,14 @@ void run(editing::ImageDocument& image, std::string_view name, const json& with 
 	operation->run(image, with, nullptr);
 }
 
-/// @brief A small deterministic generator (a linear congruential one), so the image is the same on every platform.
+/// A small deterministic generator (a linear congruential one), so the image is the same on every platform.
 class Seeded {
 public:
-	/// @brief A generator from a seed.
+	/// A generator from a seed.
 	/// @param seed The seed.
 	explicit Seeded(std::uint32_t seed) : state_(seed) {}
 
-	/// @brief A whole number from 0 to below a bound.
+	/// A whole number from 0 to below a bound.
 	/// @param bound The bound, above 0.
 	/// @return It.
 	[[nodiscard]] int below(int bound) {
@@ -55,7 +55,7 @@ private:
 	std::uint32_t state_; ///< The state.
 };
 
-/// @brief A colour as "#rrggbb".
+/// A colour as "#rrggbb".
 /// @param random The generator.
 /// @return It.
 std::string colourOf(Seeded& random) {
@@ -65,7 +65,7 @@ std::string colourOf(Seeded& random) {
 	return colour;
 }
 
-/// @brief A painted image of 600 × 520 (three by three tiles, the last ones partial): a layer "Ink" over the white
+/// A painted image of 600 × 520 (three by three tiles, the last ones partial): a layer "Ink" over the white
 /// background, filled through soft and hard selections, crossed by brush strokes, and given a mask painted soft.
 /// @param store The store.
 /// @param sixteen Whether the image is turned to 16-bit floats first.
@@ -105,14 +105,14 @@ editing::ImageDocument& painted(editing::ImageDocuments& store, bool sixteen) {
 	return image;
 }
 
-/// @brief Adds bytes to an FNV-1a hash.
+/// Adds bytes to an FNV-1a hash.
 /// @param hash The hash, changed.
 /// @param bytes The bytes.
 void mix(std::uint64_t& hash, std::span<const std::uint8_t> bytes) {
 	for(const std::uint8_t byte : bytes) hash = (hash ^ byte) * 1099511628211u;
 }
 
-/// @brief An FNV-1a hash of every image of the document (layers, masks and the selection, by id), each tile's bytes
+/// An FNV-1a hash of every image of the document (layers, masks and the selection, by id), each tile's bytes
 /// in order, an absent tile as a marker.
 /// @param image The image.
 /// @return The hash.
@@ -138,7 +138,7 @@ std::uint64_t hashOf(const editing::ImageDocument& image) {
 	return hash;
 }
 
-/// @brief The hash after an operation on a freshly painted image.
+/// The hash after an operation on a freshly painted image.
 /// @param sixteen Whether the image is in 16-bit floats.
 /// @param name The operation.
 /// @param with Its arguments.
@@ -156,7 +156,7 @@ std::uint64_t hashAfter(bool sixteen, std::string_view name, const json& with, b
 	return hashOf(image);
 }
 
-/// @brief One operation and the hash it must give, in each format.
+/// One operation and the hash it must give, in each format.
 struct Expected {
 	std::string_view name;     ///< The operation.
 	json with;                 ///< Its arguments.
@@ -165,7 +165,7 @@ struct Expected {
 	std::uint64_t sixteen = 0; ///< The hash in 16-bit floats.
 };
 
-/// @brief Whether this build is where the hashes were recorded.
+/// Whether this build is where the hashes were recorded.
 constexpr bool recordedHere =
 #if defined(__APPLE__) && defined(__aarch64__) && defined(__clang__)
     true;

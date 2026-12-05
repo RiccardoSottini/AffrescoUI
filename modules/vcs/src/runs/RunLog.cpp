@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Runs, the runs: numbering a run, the runs that wait for a decision and their limits, allowing, denying
+/// vcs::Runs, the runs: numbering a run, the runs that wait for a decision and their limits, allowing, denying
 /// and expiring them, and the log of the newest runs.
 
 #include "affresco/vcs/Runs.hpp"
@@ -13,12 +13,12 @@ namespace affresco::vcs {
 
 namespace {
 
-/// @brief The size of a value as JSON text.
+/// The size of a value as JSON text.
 /// @param value The value.
 /// @return Its bytes.
 std::size_t textSize(const json& value) { return value.dump().size(); }
 
-/// @brief A run's arguments as the log keeps them: at most Runs::maxArgumentBytes of JSON text, the largest values
+/// A run's arguments as the log keeps them: at most Runs::maxArgumentBytes of JSON text, the largest values
 /// shown as Runs::tooLargeToShow until they fit.
 /// @param arguments The arguments.
 /// @return Them, cut.
@@ -42,7 +42,7 @@ json keptArguments(const json& arguments) {
 	return kept;
 }
 
-/// @brief Tells whether a kept run is Waiting (for a decision, or while it runs).
+/// Tells whether a kept run is Waiting (for a decision, or while it runs).
 /// @param state Its state.
 /// @return true if it is.
 bool waiting(RunState state) { return state == RunState::Waiting; }

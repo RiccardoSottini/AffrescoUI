@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "editor" node type: a TextEditor, its font, line numbers and colours, its text, and its view: wrapping,
+/// The "editor" node type: a TextEditor, its font, line numbers and colours, its text, and its view: wrapping,
 /// folds, decorations, the find highlight, brackets, indentation guides and read-only. An application's TextEditor
 /// subclass has these properties too. Its "caret" and "viewport" are the runtime's (Events.cpp), as it writes the
 /// state.
@@ -29,8 +29,9 @@ namespace {
 
 constexpr std::size_t maxListed = 100'000; ///< The most decorations or folds read from a node (untrusted input).
 
-/// @brief Decodes UTF-8 (an invalid byte stands for itself).
+/// Decodes UTF-8 (an invalid byte stands for itself).
 /// @param text The text.
+/// @return Its code points.
 std::u32string codepoints(std::string_view text) {
 	std::u32string out;
 	for(std::size_t i = 0; i < text.size();) {
@@ -44,19 +45,21 @@ std::u32string codepoints(std::string_view text) {
 	return out;
 }
 
-/// @brief Reads a line number (from 0), clamped to what a size holds.
+/// Reads a line number (from 0), clamped to what a size holds.
 /// @param value The number.
 /// @param path Its place, for errors.
+/// @return The line number.
 std::size_t lineNumber(const json& value, const std::string& path) {
 	const float n = number(value, path);
 	if(!(n >= 0.0f)) fail(path, "expected a line number, from 0");
 	return n >= 1e15f ? SIZE_MAX : static_cast<std::size_t>(n);
 }
 
-/// @brief Reads one decoration: {line, endLine, column, endColumn, kind, color, icon, text}.
+/// Reads one decoration: {line, endLine, column, endColumn, kind, color, icon, text}.
 /// @param value The decoration.
 /// @param reader Reads its colour.
 /// @param path Its place, for errors.
+/// @return The decoration.
 EditorDecoration readDecoration(const json& value, const PropertyReader& reader, const std::string& path) {
 	object(value, path);
 	EditorDecoration d;
@@ -83,11 +86,14 @@ EditorDecoration readDecoration(const json& value, const PropertyReader& reader,
 	return d;
 }
 
-/// @brief Reads a list of up to maxListed items.
+/// Reads a list of up to maxListed items.
+/// @tparam Item The type of an item.
+/// @tparam Read The function that reads one.
 /// @param values The node's values.
 /// @param key The list's key.
 /// @param path The node's place, for errors.
 /// @param read Reads one item, given it and its place.
+/// @return The items.
 template <typename Item, typename Read>
 std::vector<Item> readList(const json& values, const char* key, const std::string& path, Read read) {
 	std::vector<Item> items;
@@ -101,7 +107,7 @@ std::vector<Item> readList(const json& values, const char* key, const std::strin
 	return items;
 }
 
-/// @brief Runs the find step a find object asks for, once per "request": "step" is first, next, previous, replace or
+/// Runs the find step a find object asks for, once per "request": "step" is first, next, previous, replace or
 /// replaceAll, and "replace" the replacement.
 /// @param editor The editor.
 /// @param find The find object.
@@ -127,7 +133,7 @@ void applyFindStep(TextEditor& editor, const json& find, const std::string& at) 
 	static_cast<void>(editor.findStep(found->second, replacement, asked));
 }
 
-/// @brief Sets an editor's find highlight: {text, regex, wholeWord, caseSensitive, inSelection}, or none, and runs
+/// Sets an editor's find highlight: {text, regex, wholeWord, caseSensitive, inSelection}, or none, and runs
 /// its step (applyFindStep()).
 /// @param editor The editor.
 /// @param values The node's values.
@@ -149,7 +155,7 @@ void applyFind(TextEditor& editor, const json& values, const std::string& path) 
 	applyFindStep(editor, find, at);
 }
 
-/// @brief A highlighter's palette: each style's colour from "@syntax.<style>", or its nearest parent style's.
+/// A highlighter's palette: each style's colour from "@syntax.<style>", or its nearest parent style's.
 /// @param styles The highlighter's styles.
 /// @param reader Reads colours.
 /// @param at The grammar's place, for errors.
@@ -171,7 +177,7 @@ std::map<std::string, Color, std::less<>> paletteOf(const std::vector<std::strin
 	return palette;
 }
 
-/// @brief Sets an editor's grammar: a highlighter for the language "grammar" names (or a file name's), its styles in
+/// Sets an editor's grammar: a highlighter for the language "grammar" names (or a file name's), its styles in
 /// the colours "@syntax.<style>" gives (or its parent style's), or none. Only a highlighter this key installed is
 /// replaced or removed: a subclass may install its own.
 /// @param editor The editor.
@@ -207,7 +213,7 @@ void applyGrammar(TextEditor& editor, const json& values, const PropertyReader& 
 	});
 }
 
-/// @brief Sets an editor's language: the editing rules of the language "language" names (by name, alias or file
+/// Sets an editor's language: the editing rules of the language "language" names (by name, alias or file
 /// name, in the document's "languages"), and its colours unless a "grammar" is given: each scope in "@syntax.<scope>"
 /// or its parent scope's. Only a highlighter this key installed is replaced or removed.
 /// @param editor The editor.
@@ -243,7 +249,7 @@ void applyLanguage(TextEditor& editor, const json& values, const PropertyReader&
 	});
 }
 
-/// @brief Reads one of an editor's yes-or-no keys.
+/// Reads one of an editor's yes-or-no keys.
 /// @param values The node's values.
 /// @param key The key.
 /// @param path The node's place, for errors.
@@ -253,7 +259,7 @@ bool flagOf(const json& values, const char* key, const std::string& path) {
 	return values.contains(key) && boolean(values[key], path + "." + key);
 }
 
-/// @brief Reads one of an editor's keys that names one of two styles.
+/// Reads one of an editor's keys that names one of two styles.
 /// @param values The node's values.
 /// @param key The key.
 /// @param first The style when it isn't given.
@@ -268,7 +274,7 @@ bool secondChoice(const json& values, const char* key, const char* first, const 
 	return chosen == second;
 }
 
-/// @brief Reads an editor's "tabSize".
+/// Reads an editor's "tabSize".
 /// @param values The node's values.
 /// @param path The node's place, for errors.
 /// @return Its spaces, or 4 if not given.
@@ -281,7 +287,7 @@ std::size_t tabSizeOf(const json& values, const std::string& path) {
 	return static_cast<std::size_t>(spaces);
 }
 
-/// @brief Reads an editor's "caretStyle".
+/// Reads an editor's "caretStyle".
 /// @param values The node's values.
 /// @param path The node's place, for errors.
 /// @return The style, a line if not given.
@@ -294,7 +300,7 @@ TextEditor::CaretStyle caretStyleOf(const json& values, const std::string& path)
 	fail(path + ".caretStyle", "expected line, block or underline");
 }
 
-/// @brief Sets an editor's minimap: minimap with minimapWidth, minimapStyle and minimapViewport, and scrollMarks.
+/// Sets an editor's minimap: minimap with minimapWidth, minimapStyle and minimapViewport, and scrollMarks.
 /// @param editor The editor.
 /// @param values The node's values.
 /// @param path The node's place, for errors.
@@ -307,7 +313,7 @@ void applyMinimap(TextEditor& editor, const json& values, const std::string& pat
 	editor.setMinimapViewportOnHover(secondChoice(values, "minimapViewport", "always", "hover", path));
 }
 
-/// @brief Sets an editor's folds, if the node gives them, and its decorations.
+/// Sets an editor's folds, if the node gives them, and its decorations.
 /// @param editor The editor.
 /// @param values The node's values.
 /// @param reader Reads colours.
@@ -326,7 +332,7 @@ void applyMarks(TextEditor& editor, const json& values, const PropertyReader& re
 	    }));
 }
 
-/// @brief Sets an editor's view: wrap, folds, decorations, find and matchStyle, brackets and bracketStyle,
+/// Sets an editor's view: wrap, folds, decorations, find and matchStyle, brackets and bracketStyle,
 /// indentGuides, whitespace, foldMarkers, tabSize, rulers, minimap with minimapStyle, minimapWidth and minimapViewport,
 /// scrollMarks, composition, caretStyle and readOnly. Each key is read in this order, so the first error is the same.
 /// @param editor The editor.
@@ -352,7 +358,7 @@ void applyView(TextEditor& editor, const json& values, const PropertyReader& rea
 	applyFind(editor, values, path);
 }
 
-/// @brief Sets a text editor's look: the defaults, then what the node gives.
+/// Sets a text editor's look: the defaults, then what the node gives.
 /// @param panel The panel, a TextEditor.
 /// @param values Its font, textColor, lineNumbers, colours and view keys, if given.
 /// @param reader Reads colours and fonts.
@@ -388,7 +394,7 @@ void applyEditor(Panel& panel, const json& values, const PropertyReader& reader,
 	applyCodeKeys(*editor, values, path);
 }
 
-/// @brief Shows an editor's text: its bound value always, else "text" when it changed (so typing isn't overwritten
+/// Shows an editor's text: its bound value always, else "text" when it changed (so typing isn't overwritten
 /// by every update).
 /// @param panel The panel, a TextEditor.
 /// @param bound The bound state value, or nullptr.
@@ -416,7 +422,7 @@ void showText(Panel& panel, const json* bound, const json& properties, std::opti
 	settleCodeKeys(*editor);
 }
 
-/// @brief Reports text the user changed.
+/// Reports text the user changed.
 /// @param panel The panel, a TextEditor.
 /// @param changed Gets the text.
 /// @return The connection.
@@ -426,14 +432,14 @@ Connection listenToEditor(Panel& panel, std::function<void(const json&)> changed
 	return editor->onTextChanged.connect([changed = std::move(changed)](const std::string& value) { changed(value); });
 }
 
-/// @brief Disconnects listenToEditor().
+/// Disconnects listenToEditor().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToEditor(Panel& panel, Connection connection) {
 	if(auto* editor = dynamic_cast<TextEditor*>(&panel)) editor->onTextChanged.disconnect(connection);
 }
 
-/// @brief Runs "onGutterClick" on a press in the gutter, "onWordHover" when the pointer moves onto a word or off
+/// Runs "onGutterClick" on a press in the gutter, "onWordHover" when the pointer moves onto a word or off
 /// one, and the code events (LanguageKeys.hpp).
 /// @param panel The panel, a TextEditor.
 /// @param sink Runs a handler.
@@ -461,7 +467,7 @@ EventConnections listenToEditorEvents(Panel& panel, EventSink sink) {
 	return {gutter, hover, code, 0};
 }
 
-/// @brief Disconnects listenToEditorEvents().
+/// Disconnects listenToEditorEvents().
 /// @param panel The panel.
 /// @param connections The connections.
 void stopListeningToEditorEvents(Panel& panel, const EventConnections& connections) {

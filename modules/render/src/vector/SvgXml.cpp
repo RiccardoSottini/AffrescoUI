@@ -1,5 +1,5 @@
 /// @file
-/// @brief vector::XmlReader: tags and attributes, with the five predefined entities replaced.
+/// vector::XmlReader: tags and attributes, with the five predefined entities replaced.
 
 #include "SvgXml.hpp"
 
@@ -13,7 +13,7 @@ namespace {
 
 constexpr std::size_t attributeLimit = 256; ///< The most attributes a tag has.
 
-/// @brief Replaces the predefined entities (&amp; &lt; &gt; &quot; &apos;); others are kept as they are.
+/// Replaces the predefined entities (&amp; &lt; &gt; &quot; &apos;); others are kept as they are.
 /// @param text The text.
 /// @return It, replaced.
 std::string unescape(std::string_view text) {
@@ -35,7 +35,7 @@ std::string unescape(std::string_view text) {
 	return result;
 }
 
-/// @brief Tells whether a character may be in a name.
+/// Tells whether a character may be in a name. @param character The character.
 [[nodiscard]] bool isNameCharacter(char character) noexcept {
 	return std::isalnum(static_cast<unsigned char>(character)) != 0 || character == '-' || character == '_' ||
 	       character == ':' || character == '.';

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The editor server's nREPL protocol (modules/net/src/nrepl): every operation's replies and statuses, the
+/// The editor server's nREPL protocol (modules/net/src/nrepl): every operation's replies and statuses, the
 /// sessions of a connection, and pairing: nothing of the app is read or evaluated before the person says yes.
 
 #ifndef __EMSCRIPTEN__ // a page can't listen for an editor: the protocol isn't built there
@@ -12,12 +12,12 @@ using namespace nrepl_test;
 
 namespace {
 
-/// @brief A request. @param op Its operation. @param id Its id. @return It, to add keys to.
+/// A request. @param op Its operation. @param id Its id. @return It, to add keys to.
 Value::Dictionary request(std::string_view op, std::string_view id) {
 	return Value::Dictionary{{"op", text(op)}, {"id", text(id)}};
 }
 
-/// @brief An eval request. @param id Its id. @param code Its text. @param session Its session, or "".
+/// An eval request. @param id Its id. @param code Its text. @param session Its session, or "".
 /// @return It.
 Value evalRequest(std::string_view id, std::string_view code, std::string_view session = {}) {
 	Value::Dictionary entries = request("eval", id);
@@ -26,7 +26,7 @@ Value evalRequest(std::string_view id, std::string_view code, std::string_view s
 	return Value(std::move(entries));
 }
 
-/// @brief Checks that a request's replies end with exactly one `done`, in the last message, and echo its id.
+/// Checks that a request's replies end with exactly one `done`, in the last message, and echo its id.
 /// @param replies Its replies.
 void checkEnds(const std::vector<Value>& replies) {
 	REQUIRE_FALSE(replies.empty());
@@ -40,13 +40,13 @@ void checkEnds(const std::vector<Value>& replies) {
 	CHECK(hasStatus(replies.back(), "done"));
 }
 
-/// @brief A connection the person paired, with a session.
+/// A connection the person paired, with a session.
 struct Paired {
 	FakeHost fake;               ///< The host.
 	Connection connection{fake}; ///< The connection.
 	std::string session;         ///< Its session.
 
-	/// @brief Pairs it with an evaluation the person accepts.
+	/// Pairs it with an evaluation the person accepts.
 	Paired() {
 		session = connection.clone();
 		connection.send(evalRequest("pair", "(+ 1 2)", session));
@@ -217,7 +217,7 @@ TEST_CASE("nrepl_protocol: a screen without a program answers with an error") {
 
 namespace {
 
-/// @brief Checks `completions` and `complete`.
+/// Checks `completions` and `complete`.
 /// @param paired A paired connection whose program knows add-item, add-ons and and.
 void checkCompletions(Paired& paired) {
 	Value::Dictionary completions = request("completions", "c");
@@ -235,7 +235,7 @@ void checkCompletions(Paired& paired) {
 	CHECK(paired.connection.send(Value(complete)).front().find("completions")->list().size() == 2U);
 }
 
-/// @brief Checks `lookup`: a name with a file, one without, and an unknown one.
+/// Checks `lookup`: a name with a file, one without, and an unknown one.
 /// @param paired A paired connection whose program knows add-item, add-ons and and.
 void checkLookup(Paired& paired) {
 	Value::Dictionary lookup = request("lookup", "l");
@@ -257,7 +257,7 @@ void checkLookup(Paired& paired) {
 	CHECK(statusOf(missing.front()) == std::vector<std::string>{"done", "no-info"});
 }
 
-/// @brief Checks `info`: a known name and an unknown one.
+/// Checks `info`: a known name and an unknown one.
 /// @param paired A paired connection whose program knows add-item, add-ons and and.
 void checkInfo(Paired& paired) {
 	Value::Dictionary infoRequest = request("info", "i");
@@ -270,7 +270,7 @@ void checkInfo(Paired& paired) {
 	CHECK(statusOf(paired.connection.send(Value(infoRequest)).front()) == std::vector<std::string>{"done", "no-info"});
 }
 
-/// @brief Checks `eldoc`: a function, a variable and an unknown name.
+/// Checks `eldoc`: a function, a variable and an unknown name.
 /// @param paired A paired connection whose program knows add-item, add-ons and and.
 void checkEldoc(Paired& paired) {
 	Value::Dictionary eldoc = request("eldoc", "o");

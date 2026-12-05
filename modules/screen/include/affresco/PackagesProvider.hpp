@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Packages for a host: the service it grants a screen to export the running app and install shared versions.
+/// Packages for a host: the service it grants a screen to export the running app and install shared versions.
 ///
 /// A screen declares it as `"services": {"packages": {"provider": "packages"}}`. `export` makes a package of an app
 /// in a granted root (its changes, or the app as a whole), `inspect` says what installing one would do, and `install`
@@ -23,7 +23,7 @@
 
 namespace affresco {
 
-/// @brief A catalogue the `packages` service lists and installs from: a folder with an `index.json` that lists
+/// A catalogue the `packages` service lists and installs from: a folder with an `index.json` that lists
 /// packages and features, each file pinned by its digest.
 struct PackagesCatalogue {
 	std::filesystem::path folder = {};     ///< The index's folder, or empty for no catalogue.
@@ -32,7 +32,7 @@ struct PackagesCatalogue {
 	bool trustUnsigned = false;
 };
 
-/// @brief What the `packages` service may touch.
+/// What the `packages` service may touch.
 struct PackagesGrant {
 	/// The folders of apps it reads, by the names a screen gives them ("examples", "apps").
 	std::map<std::string, std::filesystem::path, std::less<>> roots = {};
@@ -41,7 +41,7 @@ struct PackagesGrant {
 	PackagesCatalogue catalogue = {};           ///< The catalogue it lists, if any.
 };
 
-/// @brief Makes the `packages` provider.
+/// Makes the `packages` provider.
 /// @param grant What it may touch.
 /// @return The provider, for ServiceRegistry::add().
 [[nodiscard]] std::unique_ptr<services::Provider> makePackagesProvider(PackagesGrant grant);

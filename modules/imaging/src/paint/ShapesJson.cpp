@@ -1,5 +1,5 @@
 /// @file
-/// @brief Vector content as JSON: a type or shape layer's content and a path's anchors, written and read back checked
+/// Vector content as JSON: a type or shape layer's content and a path's anchors, written and read back checked
 /// and bounded.
 
 #include "affresco/imaging/Shapes.hpp"
@@ -19,14 +19,14 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The names of the content kinds, in ContentKind's order.
+/// The names of the content kinds, in ContentKind's order.
 constexpr std::array<std::string_view, 3> contentNames{"none", "text", "shape"};
-/// @brief The names of the shape kinds, in ShapeKind's order.
+/// The names of the shape kinds, in ShapeKind's order.
 constexpr std::array<std::string_view, 5> shapeNames{"rectangle", "ellipse", "polygon", "line", "path"};
-/// @brief The names of the alignments, in TextAlign's order.
+/// The names of the alignments, in TextAlign's order.
 constexpr std::array<std::string_view, 3> alignNames{"left", "center", "right"};
 
-/// @brief A colour as "#rrggbbaa".
+/// A colour as "#rrggbbaa".
 /// @param pixel The colour.
 [[nodiscard]] std::string hexOfPixel(const Pixel& pixel) {
 	const Pixel colour = clamped(pixel);
@@ -37,7 +37,7 @@ constexpr std::array<std::string_view, 3> alignNames{"left", "center", "right"};
 	return text.data();
 }
 
-/// @brief A colour from "#rrggbb" or "#rrggbbaa".
+/// A colour from "#rrggbb" or "#rrggbbaa".
 /// @param value The text.
 /// @return It, or std::nullopt.
 [[nodiscard]] std::optional<Pixel> pixelOfHex(const json& value) {
@@ -56,7 +56,7 @@ constexpr std::array<std::string_view, 3> alignNames{"left", "center", "right"};
 	return Pixel{channels[0], channels[1], channels[2], channels[3]};
 }
 
-/// @brief A finite number of an object, clamped to a range, or the fallback.
+/// A finite number of an object, clamped to a range, or the fallback.
 /// @param value The object.
 /// @param key The key.
 /// @param low The least.
@@ -71,7 +71,7 @@ constexpr std::array<std::string_view, 3> alignNames{"left", "center", "right"};
 	return static_cast<float>(std::clamp(found->get<double>(), static_cast<double>(low), static_cast<double>(high)));
 }
 
-/// @brief The index of a name among names, or a DocumentError.
+/// The index of a name among names, or a DocumentError.
 /// @param names The names.
 /// @param value The name.
 /// @param what What it names, for the error.
@@ -82,7 +82,7 @@ constexpr std::array<std::string_view, 3> alignNames{"left", "center", "right"};
 	throw DocumentError(std::string("unknown ") + what);
 }
 
-/// @brief The farthest a coordinate of vector content goes from the image.
+/// The farthest a coordinate of vector content goes from the image.
 constexpr float farthest = 1e6f;
 
 } // namespace
@@ -156,7 +156,7 @@ json contentToJson(const LayerContent& content) {
 
 namespace {
 
-/// @brief Reads the spacing of a layer's text (tracking, kerning), each kept when absent.
+/// Reads the spacing of a layer's text (tracking, kerning), each kept when absent.
 /// @param value The content's JSON object.
 /// @param content The content to update.
 /// @throws DocumentError If a field is invalid.
@@ -175,7 +175,7 @@ void readSpacingFields(const json& value, LayerContent& content) {
 	}
 }
 
-/// @brief Reads the type fields of a layer's content (text, font, size, leading, bold, italic, align, tracking,
+/// Reads the type fields of a layer's content (text, font, size, leading, bold, italic, align, tracking,
 /// kerning), each kept when absent.
 /// @param value The content's JSON object.
 /// @param content The content to update.
@@ -201,7 +201,7 @@ void readTextFields(const json& value, LayerContent& content) {
 	readSpacingFields(value, content);
 }
 
-/// @brief Reads the shape fields of a layer's content (shape, radius, sides, strokeWidth, closed, points), each kept
+/// Reads the shape fields of a layer's content (shape, radius, sides, strokeWidth, closed, points), each kept
 /// when absent.
 /// @param value The content's JSON object.
 /// @param content The content to update.

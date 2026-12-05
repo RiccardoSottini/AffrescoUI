@@ -1,5 +1,5 @@
 /// @file
-/// @brief The pseudo terminal and the `pty` provider: a program's output read back, what is typed, a resize the
+/// The pseudo terminal and the `pty` provider: a program's output read back, what is typed, a resize the
 /// program hears, an interrupt it traps, and output split mid-character kept as valid text.
 
 #include "Helpers.hpp"
@@ -47,32 +47,38 @@ TEST_CASE("pty: output split inside a character waits for the rest, and bytes th
 
 namespace {
 
-/// @brief An `open` call the test reads: its arguments, its events' text, and how it ended.
+/// An `open` call the test reads: its arguments, its events' text, and how it ended.
 class TerminalCall final : public affresco::services::Call {
 public:
-	/// @brief A call with arguments.
+	/// A call with arguments.
 	/// @param arguments Its `with`.
 	explicit TerminalCall(json arguments = json::object()) : arguments_(std::move(arguments)) {}
+	/// The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// Ignores progress.
 	void progress(json) override {}
+	/// Keeps the session's id, or adds the output's text, and wakes the waits. @param event The event.
 	void event(json event) override {
 		const std::scoped_lock lock(mutex_);
 		if(event.contains("session")) session_ = event.at("session").get<std::uint64_t>();
 		else output_ += event.at("data").get<std::string>();
 		changed_.notify_all();
 	}
+	/// Keeps the exit code (-2 if none) and wakes the waits. @param result The result.
 	void finish(json result) override {
 		const std::scoped_lock lock(mutex_);
 		code_ = result.value("code", -2);
 		changed_.notify_all();
 	}
+	/// Keeps the failure's code and wakes the waits. @param code A short code.
 	void fail(std::string code, std::string, json) override {
 		const std::scoped_lock lock(mutex_);
 		failure_ = std::move(code);
 		changed_.notify_all();
 	}
-	/// @brief Waits until the output holds some text.
+	/// Waits until the output holds some text.
 	/// @param text The text.
 	/// @param within How long to wait on a quick machine, scaled by timeLimit() on a slow or instrumented one.
 	/// @return Whether it did in time.
@@ -80,21 +86,21 @@ public:
 		std::unique_lock lock(mutex_);
 		return changed_.wait_for(lock, scaled(within), [&] { return output_.contains(text); });
 	}
-	/// @brief Waits for the call to finish or fail.
+	/// Waits for the call to finish or fail.
 	/// @return Its exit code, or std::nullopt if it failed or didn't end within 10 seconds (scaled by timeLimit()).
 	std::optional<int> waitForEnd() {
 		std::unique_lock lock(mutex_);
 		changed_.wait_for(lock, scaled(10.0), [&] { return code_ || failure_; });
 		return code_;
 	}
-	/// @brief The session's id, once the first event came.
+	/// The session's id, once the first event came.
 	/// @return The id, or 0.
 	std::uint64_t session() {
 		std::unique_lock lock(mutex_);
 		changed_.wait_for(lock, scaled(10.0), [&] { return session_ != 0; });
 		return session_;
 	}
-	/// @brief A wait's length on this machine.
+	/// A wait's length on this machine.
 	/// @param seconds Its length on a quick one.
 	/// @return It, scaled by timeLimit().
 	static std::chrono::duration<double> scaled(double seconds) {
@@ -112,19 +118,20 @@ private:
 	std::optional<std::string> failure_; ///< Once failed.
 };
 
-/// @brief An executor that never runs anything: the pty service posts nothing.
+/// An executor that never runs anything: the pty service posts nothing.
 class UnusedExecutor final : public affresco::Executor {
 public:
+	/// Drops the task: nothing is posted.
 	void post(std::function<void()>) override {}
 };
 
-/// @brief A `pty` service whose program is `/bin/sh -c script`.
+/// A `pty` service whose program is `/bin/sh -c script`.
 struct ShellService {
 	UnusedExecutor executor; ///< The main thread, unused.
 	std::unique_ptr<affresco::services::Provider> provider = affresco::services::makePtyProvider(); ///< The provider.
 	std::unique_ptr<affresco::services::Service> service;                                           ///< The service.
 
-	/// @brief Creates it.
+	/// Creates it.
 	/// @param script What the shell runs.
 	/// @param root The service's root (canonical), or empty.
 	explicit ShellService(const std::string& script, const std::filesystem::path& root = {}) {
@@ -133,7 +140,7 @@ struct ShellService {
 		                                      "sh"};
 		service = provider->create({{"process", "sh"}}, {executor, grant, {}, {}});
 	}
-	/// @brief Invokes a method.
+	/// Invokes a method.
 	/// @param name The method.
 	/// @param call The call.
 	/// @return The refusal, or std::nullopt.

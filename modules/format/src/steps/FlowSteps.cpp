@@ -1,5 +1,5 @@
 /// @file
-/// @brief The control flow steps: if, forEach, while, run.
+/// The control flow steps: if, forEach, while, run.
 
 #include "Engine.hpp"
 
@@ -7,7 +7,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief "forEach": runs "do" for each item of a list, with "as" (item) and "index".
+/// "forEach": runs "do" for each item of a list, with "as" (item) and "index".
 /// @param s The step.
 /// @return false if a "stop" step ended it.
 bool forEach(const Running& s) {
@@ -26,7 +26,7 @@ bool forEach(const Running& s) {
 	return true;
 }
 
-/// @brief "run": runs an action by name, with "with" as its own variables.
+/// "run": runs an action by name, with "with" as its own variables.
 /// @param s The step.
 void runAction(const Running& s) {
 	// "with": the action's own variables, e.g. {"run": "moveCard", "with": {"to": "{{c + 1}}"}}
@@ -40,7 +40,7 @@ void runAction(const Running& s) {
 	s.steps.runNamed(text(s.value("run")), s.sender, s.event, scope, s.where + ".run");
 }
 
-/// @brief Runs a control flow step.
+/// Runs a control flow step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runFlowStep(const Running& s) {

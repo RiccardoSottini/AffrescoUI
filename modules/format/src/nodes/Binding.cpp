@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Binding: values compiled once, then evaluated on the expression machine as evaluate() would.
+/// format::Binding: values compiled once, then evaluated on the expression machine as evaluate() would.
 
 #include "Binding.hpp"
 
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace detail {
 
-/// @brief A value written in a document, compiled: what Machine::evaluateDocument() does to it, decided once.
+/// A value written in a document, compiled: what Machine::evaluateDocument() does to it, decided once.
 struct CompiledValue {
 	/// What evaluating it does.
 	enum class Kind : std::uint8_t {
@@ -32,7 +32,7 @@ struct CompiledValue {
 
 namespace {
 
-/// @brief Compiles a value.
+/// Compiles a value.
 /// @param written The value as written; outlives the result.
 /// @return Its compiled form (Kind::Constant if evaluating it gives it back).
 CompiledValue compileValue(const json& written) {
@@ -70,7 +70,7 @@ CompiledValue compileValue(const json& written) {
 	return value;
 }
 
-/// @brief Evaluates a compiled value, as Machine::evaluateDocument() evaluates the value as written.
+/// Evaluates a compiled value, as Machine::evaluateDocument() evaluates the value as written.
 /// @param machine The machine.
 /// @param value The compiled value.
 /// @param place Its place.

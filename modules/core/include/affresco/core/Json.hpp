@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The data the document modules exchange: JSON values, document errors and type-checked readers.
+/// The data the document modules exchange: JSON values, document errors and type-checked readers.
 
 #include <nlohmann/json.hpp>
 
@@ -20,7 +20,7 @@ namespace affresco {
 
 using json = nlohmann::ordered_json; ///< A JSON value.
 
-/// @brief A malformed document or a refused change.
+/// A malformed document or a refused change.
 ///
 /// what() names the place, e.g. "root.children[1].anchors: unknown edge 'lefft'".
 class DocumentError : public std::runtime_error {
@@ -28,18 +28,18 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
-/// Deepest nesting accepted from outside the app: far beyond real screens (about 15 levels), shallow enough that the
-/// recursive work done on a value (copying, comparing, evaluating) can't overflow the stack.
+/// Deepest nesting accepted from outside the app: far beyond real screens (about 15 levels), shallow enough that
+/// the recursive work done on a value (copying, comparing, evaluating) can't overflow the stack.
 inline constexpr int maxNesting = 256;
 
-/// Longest number accepted from outside the app, in characters: far more than a double needs (17 digits, a sign, a
-/// point and an exponent). Some platforms' strtod(), which nlohmann::json reads numbers with, stops the program on
+/// Longest number accepted from outside the app, in characters: far more than a double needs (17 digits, a sign,
+/// a point and an exponent). Some platforms' strtod(), which nlohmann::json reads numbers with, stops the program on
 /// certain numbers a few hundred digits long.
 inline constexpr std::size_t maxNumberLength = 40;
 
 namespace detail {
 
-/// @brief Builds a value from the parser's events, as json::parse() does, but finds the keys of a large object in a
+/// Builds a value from the parser's events, as json::parse() does, but finds the keys of a large object in a
 /// hash table.
 ///
 /// An ordered_json object searches its keys one by one, so json::parse() takes time in proportion to the square of
@@ -48,47 +48,47 @@ namespace detail {
 /// interface (json::sax_parse()).
 class UntrustedBuilder {
 public:
-	/// @brief Builds into @p root.
+	/// Builds into @p root.
 	/// @param root Receives the value.
 	explicit UntrustedBuilder(json& root) noexcept : root_(root) {}
 
-	/// @brief A null. @return true, to go on.
+	/// A null. @return true, to go on.
 	bool null() { return place(json()); }
-	/// @brief A boolean. @param value It. @return true, to go on.
+	/// A boolean. @param value It. @return true, to go on.
 	bool boolean(bool value) { return place(json(value)); }
-	/// @brief A negative integer. @param value It. @return true, to go on.
+	/// A negative integer. @param value It. @return true, to go on.
 	bool number_integer(json::number_integer_t value) { return place(json(value)); }
-	/// @brief A positive integer. @param value It. @return true, to go on.
+	/// A positive integer. @param value It. @return true, to go on.
 	bool number_unsigned(json::number_unsigned_t value) { return place(json(value)); }
-	/// @brief A number with a fraction or an exponent. @param value It. @return true, to go on.
+	/// A number with a fraction or an exponent. @param value It. @return true, to go on.
 	bool number_float(json::number_float_t value, const json::string_t& /*text*/) { return place(json(value)); }
-	/// @brief A string. @param value It (moved from). @return true, to go on.
+	/// A string. @param value It (moved from). @return true, to go on.
 	bool string(json::string_t& value) { return place(json(std::move(value))); }
-	/// @brief Binary data (never in JSON text). @param value It (moved from). @return true, to go on.
+	/// Binary data (never in JSON text). @param value It (moved from). @return true, to go on.
 	bool binary(json::binary_t& value) {
 		json result = json::binary({});
 		result.get_binary() = std::move(value);
 		return place(std::move(result));
 	}
-	/// @brief An object starts. @return true, to go on.
+	/// An object starts. @return true, to go on.
 	/// @throws DocumentError If it would nest deeper than maxNesting.
 	bool start_object(std::size_t /*size*/) { return open(json::object()); }
-	/// @brief The key of an object's next member. @param name It. @return true, to go on.
+	/// The key of an object's next member. @param name It. @return true, to go on.
 	bool key(json::string_t& name);
-	/// @brief An object ends. @return true, to go on.
+	/// An object ends. @return true, to go on.
 	bool end_object() {
 		open_.pop_back();
 		return true;
 	}
-	/// @brief An array starts. @return true, to go on.
+	/// An array starts. @return true, to go on.
 	/// @throws DocumentError If it would nest deeper than maxNesting.
 	bool start_array(std::size_t /*size*/) { return open(json::array()); }
-	/// @brief An array ends. @return true, to go on.
+	/// An array ends. @return true, to go on.
 	bool end_array() {
 		open_.pop_back();
 		return true;
 	}
-	/// @brief The text isn't JSON. @param error What the parser found. @return Never: throws @p error.
+	/// The text isn't JSON. @param error What the parser found. @return Never: throws @p error.
 	template <typename Exception>
 	bool parse_error(std::size_t /*position*/, const std::string& /*token*/, const Exception& error) {
 		throw error;
@@ -99,14 +99,14 @@ private:
 	/// Members found by a search one by one; past this many, through the hash table.
 	static constexpr std::size_t searchedMembers = 16;
 
-	/// @brief An object or array being built.
+	/// An object or array being built.
 	struct Open {
 		json* value;                                     ///< It, inside its parent (or the root).
 		json* member = nullptr;                          ///< In an object: where the value of the last key goes.
 		std::unordered_map<std::string, std::size_t> at; ///< In a large object: each key's place.
 	};
 
-	/// @brief Puts a value where the next one goes: the root, the end of an array, or an object's last key.
+	/// Puts a value where the next one goes: the root, the end of an array, or an object's last key.
 	/// @param value The value.
 	/// @return Where it is now.
 	json* put(json value) {
@@ -115,12 +115,12 @@ private:
 		if(parent.value->is_array()) return &parent.value->emplace_back(std::move(value));
 		return &(*parent.member = std::move(value));
 	}
-	/// @brief Puts a value that isn't an object or an array. @param value It. @return true, to go on.
+	/// Puts a value that isn't an object or an array. @param value It. @return true, to go on.
 	bool place(json value) {
 		put(std::move(value));
 		return true;
 	}
-	/// @brief Puts an empty object or array, and opens it for what goes inside.
+	/// Puts an empty object or array, and opens it for what goes inside.
 	/// @param container The object or array.
 	/// @return true, to go on.
 	/// @throws DocumentError If it would nest deeper than maxNesting.
@@ -154,7 +154,7 @@ inline bool UntrustedBuilder::key(json::string_t& name) {
 	return true;
 }
 
-/// @brief Skips a string of JSON text.
+/// Skips a string of JSON text.
 /// @param text The JSON text.
 /// @param at Where the string's opening quote is.
 /// @return Where its closing quote is, past escaped characters (the text's size if it has none).
@@ -164,7 +164,7 @@ inline std::size_t endOfString(std::string_view text, std::size_t at) {
 	return std::min(at, text.size());
 }
 
-/// @brief Tells whether JSON text holds a number longer than maxNumberLength, outside its strings and comments.
+/// Tells whether JSON text holds a number longer than maxNumberLength, outside its strings and comments.
 /// @param text The JSON text.
 /// @param allowComments Whether comments are skipped, as the parser skips them.
 /// @return true if it does.
@@ -187,7 +187,7 @@ inline bool hasOverlongNumber(std::string_view text, bool allowComments) {
 
 } // namespace detail
 
-/// @brief Parses JSON that comes from outside the app (peers, revisions, change sets).
+/// Parses JSON that comes from outside the app (peers, revisions, change sets).
 ///
 /// Takes time in proportion to the text, however many keys an object has (see detail::UntrustedBuilder).
 /// @param text The JSON text.
@@ -211,7 +211,7 @@ inline json parseUntrusted(std::string_view text, bool allowComments = false) {
 	}
 }
 
-/// @brief JSON as settings files write it, with comments (`//` and `/* */`) and trailing commas, made plain JSON:
+/// JSON as settings files write it, with comments (`//` and `/* */`) and trailing commas, made plain JSON:
 /// each comment and each trailing comma becomes spaces, strings stay as they are. The result is as long as the text, so
 /// a parse error's offset is still the text's; what else isn't JSON stays so.
 /// @param text The text.
@@ -245,13 +245,13 @@ inline std::string plainJson(std::string_view text) {
 	return out;
 }
 
-/// Deepest a screen's document, or its live state, may become through revisions and steps. maxNesting holds for each
-/// message, not for what messages build: a revision can add a value inside one an earlier revision added, and a step
-/// can wrap a value in itself. This limit stays below maxNesting so that the few levels a message, a history file or
-/// the state file wrap a document in still leave it readable with parseUntrusted().
+/// Deepest a screen's document, or its live state, may become through revisions and steps. maxNesting holds for
+/// each message, not for what messages build: a revision can add a value inside one an earlier revision added, and a
+/// step can wrap a value in itself. This limit stays below maxNesting so that the few levels a message, a history file
+/// or the state file wrap a document in still leave it readable with parseUntrusted().
 inline constexpr int maxDocumentNesting = 200;
 
-/// @brief How deeply a value nests, counted the way parseUntrusted() counts: 0 for text or a number, 1 for a list of
+/// How deeply a value nests, counted the way parseUntrusted() counts: 0 for text or a number, 1 for a list of
 /// them, and so on. Walks without recursion, since the value may be deeper than the stack allows.
 /// @param value The value.
 /// @return Its depth.
@@ -269,7 +269,7 @@ inline constexpr int maxDocumentNesting = 200;
 	return deepest;
 }
 
-/// @brief How many levels hold the value a JSON Pointer names: one per segment ("/a/0" is held by two).
+/// How many levels hold the value a JSON Pointer names: one per segment ("/a/0" is held by two).
 /// @param pointer The pointer.
 /// @return Its number of segments.
 [[nodiscard]] inline std::size_t pointerDepth(const json::json_pointer& pointer) {
@@ -277,7 +277,7 @@ inline constexpr int maxDocumentNesting = 200;
 	return static_cast<std::size_t>(std::ranges::count(text, '/'));
 }
 
-/// @brief Formats a value as it appears inside text.
+/// Formats a value as it appears inside text.
 /// @param value Any value.
 /// @return Strings as they are, null as "", whole numbers without decimals, the rest as JSON.
 inline std::string toText(const json& value) {
@@ -290,10 +290,10 @@ inline std::string toText(const json& value) {
 	return value.dump();
 }
 
-/// @brief Typed reads that throw a DocumentError naming the place in the document.
+/// Typed reads that throw a DocumentError naming the place in the document.
 namespace expect {
 
-/// @brief Reports a problem in a document.
+/// Reports a problem in a document.
 /// @param path Where the problem is (may be empty).
 /// @param message What is wrong.
 /// @throws DocumentError Always: "AffrescoUI screen: <path>: <message>".
@@ -301,7 +301,7 @@ namespace expect {
 	throw DocumentError("AffrescoUI screen: " + (path.empty() ? message : path + ": " + message));
 }
 
-/// @brief Reads an object.
+/// Reads an object.
 ///
 /// @p path is a view, not a `const std::string&`: GCC's -Wdangling-reference would take the temporary path string
 /// for what the returned reference points into.
@@ -314,7 +314,7 @@ inline const json& object(const json& value, std::string_view path) {
 	return value; // NOLINT(bugprone-return-const-ref-from-parameter): returning the value read is the point
 }
 
-/// @brief Reads a number.
+/// Reads a number.
 /// @param value The value.
 /// @param path Its place, for the error.
 /// @return The number.
@@ -324,7 +324,7 @@ inline float number(const json& value, const std::string& path) {
 	return value.get<float>();
 }
 
-/// @brief Reads an integer.
+/// Reads an integer.
 /// @param value The value.
 /// @param path Its place, for the error.
 /// @return The integer.
@@ -334,7 +334,7 @@ inline int integer(const json& value, const std::string& path) {
 	return value.get<int>();
 }
 
-/// @brief Reads a boolean.
+/// Reads a boolean.
 /// @param value The value.
 /// @param path Its place, for the error.
 /// @return The boolean.
@@ -344,7 +344,7 @@ inline bool boolean(const json& value, const std::string& path) {
 	return value.get<bool>();
 }
 
-/// @brief Reads a string.
+/// Reads a string.
 /// @param value The value.
 /// @param path Its place, for the error.
 /// @return The string.
@@ -354,7 +354,7 @@ inline std::string string(const json& value, const std::string& path) {
 	return value.get<std::string>();
 }
 
-/// @brief Refuses a value whose place would make a document or the live state nest deeper than maxDocumentNesting.
+/// Refuses a value whose place would make a document or the live state nest deeper than maxDocumentNesting.
 /// @param value The value written.
 /// @param levelsAbove How many levels hold it: the segments of its JSON Pointer (see pointerDepth()), one more for
 /// an item added to the list there.

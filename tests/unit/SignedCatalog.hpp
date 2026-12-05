@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Signed feature catalogues for tests: a local catalogue in a temporary folder, its releases signed by a key
+/// Signed feature catalogues for tests: a local catalogue in a temporary folder, its releases signed by a key
 /// the test makes, and the reason a call is refused.
 
 #include "FeatureSignatures.hpp"
@@ -17,7 +17,7 @@
 
 namespace affresco::test {
 
-/// @brief Writes a file.
+/// Writes a file.
 /// @param file The file.
 /// @param text Its bytes.
 inline void write(const std::filesystem::path& file, const std::string& text) {
@@ -27,12 +27,12 @@ inline void write(const std::filesystem::path& file, const std::string& text) {
 	REQUIRE(out);
 }
 
-/// @brief A local catalogue in a temporary folder, removed with it.
+/// A local catalogue in a temporary folder, removed with it.
 struct Catalog {
 	std::filesystem::path folder; ///< Its folder.
 	json index;                   ///< Its index, unsigned.
 
-	/// @brief Makes an empty catalogue.
+	/// Makes an empty catalogue.
 	Catalog() {
 		std::random_device random;
 		folder = std::filesystem::temp_directory_path() / ("affrescoui-catalog-" + std::to_string(random()));
@@ -50,7 +50,7 @@ struct Catalog {
 	Catalog(const Catalog&) = delete;
 	Catalog& operator=(const Catalog&) = delete;
 
-	/// @brief Adds a release: its manifest signed and written, listed in the index with its digest and size.
+	/// Adds a release: its manifest signed and written, listed in the index with its digest and size.
 	/// @param manifest The manifest.
 	/// @param key Who signs it.
 	/// @return The manifest's file.
@@ -69,7 +69,7 @@ struct Catalog {
 		return folder / url;
 	}
 
-	/// @brief Signs the index and writes it.
+	/// Signs the index and writes it.
 	/// @param key Who signs it.
 	/// @return The index's file.
 	std::filesystem::path publish(const format::SigningKey& key) const {
@@ -78,7 +78,7 @@ struct Catalog {
 	}
 };
 
-/// @brief The reason something is refused, or "" if it isn't.
+/// The reason something is refused, or "" if it isn't.
 /// @param run What to run.
 /// @return The reason.
 template <typename Run> std::string refusal(Run run) {

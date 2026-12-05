@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Events, the focus and overlays: modal overlays, the tab order, and overlays closed by a click
+/// format::Events, the focus and overlays: modal overlays, the tab order, and overlays closed by a click
 /// outside.
 
 #include "Events.hpp"
@@ -17,7 +17,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Tells whether a point is on a shown panel inside another, an overlay such as a submenu being one.
+/// Tells whether a point is on a shown panel inside another, an overlay such as a submenu being one.
 /// @param panel The outer panel.
 /// @param position The point.
 /// @return true if it is.
@@ -27,7 +27,7 @@ bool insideShown(const Panel& panel, Vec2 position) {
 	return std::ranges::any_of(panel.children(), [&](const auto& child) { return insideShown(*child, position); });
 }
 
-/// @brief Tells whether a node was written with "autofocus" true, as last applied.
+/// Tells whether a node was written with "autofocus" true, as last applied.
 /// @param reconciler The records.
 /// @param panel The node's panel.
 /// @return true if it was.
@@ -40,7 +40,7 @@ bool autofocused(Reconciler& reconciler, const Panel* panel) {
 	return value == true;
 }
 
-/// @brief The tab order being collected inside a scope: the stops with a positive "tabIndex", sorted by it, then the
+/// The tab order being collected inside a scope: the stops with a positive "tabIndex", sorted by it, then the
 /// rest in document order.
 struct TabOrder {
 	Reconciler& reconciler;       ///< The records.
@@ -49,7 +49,7 @@ struct TabOrder {
 	std::vector<Panel*> positive; ///< The stops with a positive "tabIndex", sorted by it.
 	std::vector<Panel*> rest;     ///< The others, in document order.
 
-	/// @brief Adds a stop.
+	/// Adds a stop.
 	/// @param panel The stop.
 	/// @param tabIndex The "tabIndex" that places it.
 	void add(Panel* panel, int tabIndex) {
@@ -65,7 +65,7 @@ struct TabOrder {
 
 std::vector<Panel*> focusablesIn(Reconciler& reconciler, const Panel* focused, Panel& scope, bool list);
 
-/// @brief Tells whether a panel is a tab stop: focusable or a text input, with a "tabIndex" of 0 or more.
+/// Tells whether a panel is a tab stop: focusable or a text input, with a "tabIndex" of 0 or more.
 /// @param panel The panel.
 /// @param record Its record.
 /// @return true if it is.
@@ -74,7 +74,7 @@ bool tabStop(const Panel& panel, const Record& record) {
 	return record.tabIndex >= 0 && (record.focusable || input);
 }
 
-/// @brief Adds the one stop Tab makes in an "arrows" node: its focused item, else its first, placed by the first
+/// Adds the one stop Tab makes in an "arrows" node: its focused item, else its first, placed by the first
 /// item's "tabIndex".
 /// @param order The tab order.
 /// @param list The "arrows" node.
@@ -85,7 +85,7 @@ void addListStop(TabOrder& order, Panel& list) {
 	order.add(it != items.end() ? *it : items.front(), order.reconciler.recordOf(items.front())->tabIndex);
 }
 
-/// @brief Collects the stops in a panel and its descendants: shown, not disabled, skipping nested modal overlays
+/// Collects the stops in a panel and its descendants: shown, not disabled, skipping nested modal overlays
 /// (for Tab) or nested "arrows" nodes (for a list).
 /// @param scope The scope, which is no stop itself.
 /// @param panel The panel to look in.
@@ -105,7 +105,7 @@ void collect(const Panel& scope, Panel& panel, TabOrder& order) {
 	for(const auto& child : panel.children()) collect(scope, *child, order);
 }
 
-/// @brief The panels the focus can move to inside a scope, in tab order (Events::focusables).
+/// The panels the focus can move to inside a scope, in tab order (Events::focusables).
 /// @param reconciler The records.
 /// @param focused The focused panel, or nullptr.
 /// @param scope The scope.
@@ -118,7 +118,7 @@ std::vector<Panel*> focusablesIn(Reconciler& reconciler, const Panel* focused, P
 	return std::move(order.positive);
 }
 
-/// @brief Tells whether a panel is a scope or inside it.
+/// Tells whether a panel is a scope or inside it.
 /// @param panel The panel, or nullptr.
 /// @param scope The scope.
 /// @return true if it is.
@@ -128,7 +128,7 @@ bool within(const Panel* panel, const Panel& scope) {
 	return false;
 }
 
-/// @brief Whether a scheduled focus gives way: the focus a closing menu or dialog gives back (a panel, no scope) yields
+/// Whether a scheduled focus gives way: the focus a closing menu or dialog gives back (a panel, no scope) yields
 /// to a node that took the focus since it was scheduled, such as an editor the chosen item opened with autofocus.
 /// @param panel The panel it would focus.
 /// @param scope The dialog whose first focusable node it would focus, if that is what it does.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the limits on peers: the token bucket, a Session's limits on size, messages and changes, the
+/// Unit tests for the limits on peers: the token bucket, a Session's limits on size, messages and changes, the
 /// user check on accepted connections, and a SocketChannel's bounded send queue.
 
 #include "Helpers.hpp"
@@ -44,10 +44,10 @@ using namespace std::chrono_literals;
 
 namespace {
 
-/// @brief A screen under version control, a peer connected to it through a Session with the given limits, and what
+/// A screen under version control, a peer connected to it through a Session with the given limits, and what
 /// the log said.
 struct LimitedPeer {
-	/// @brief Connects the peer, as the author "studio" (who may change anything), and catches the log.
+	/// Connects the peer, as the author "studio" (who may change anything), and catches the log.
 	/// @param limits Its limits.
 	/// @param images What draws its pictures, if anything; must outlive the peer.
 	explicit LimitedPeer(const PeerLimits& limits, affresco::ScreenImages* images = nullptr)
@@ -55,12 +55,12 @@ struct LimitedPeer {
 		affresco::setLogSink([this](affresco::LogLevel, std::string_view message) { logged.emplace_back(message); });
 		channel.sent.clear(); // hello
 	}
-	/// @brief Restores the default log.
+	/// Restores the default log.
 	~LimitedPeer() { affresco::setLogSink(nullptr); }
 	LimitedPeer(const LimitedPeer&) = delete;
 	LimitedPeer& operator=(const LimitedPeer&) = delete;
 
-	/// @brief Sends a message and returns its answer: the last message the peer got (an applied change is first
+	/// Sends a message and returns its answer: the last message the peer got (an applied change is first
 	/// announced as "committed", to every peer).
 	/// @param line The message.
 	/// @return The answer.
@@ -78,24 +78,26 @@ struct LimitedPeer {
 	std::vector<std::string> logged;                                                ///< Every log message.
 };
 
-/// @brief Pictures that cost nothing: counts how many were drawn.
+/// Pictures that cost nothing: counts how many were drawn.
 class CountingImages final : public affresco::ScreenImages {
 public:
+	/// Draws a one-pixel picture and counts it. @param image Receives it. @return std::nullopt.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& /*request*/,
 	                                                affresco::Image& image) override {
 		++drawn;
 		image = {"png", 1, 1};
 		return std::nullopt;
 	}
+	/// Whether it is drawing: never, as it draws at once.
 	[[nodiscard]] bool rendering() const noexcept override { return false; }
 
 	int drawn = 0; ///< Pictures drawn so far.
 };
 
-/// @brief An Executor whose tasks run on the test's thread, inside runUntil().
+/// An Executor whose tasks run on the test's thread, inside runUntil().
 class QueueExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task. Safe from any thread.
+	/// Queues a task. Safe from any thread.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		{
@@ -105,7 +107,7 @@ public:
 		ready_.notify_one();
 	}
 
-	/// @brief Runs queued tasks until @p done says so, or thirty seconds pass (scaled as timeLimit() scales a build's
+	/// Runs queued tasks until @p done says so, or thirty seconds pass (scaled as timeLimit() scales a build's
 	/// times). Only a failing wait waits that long: a loaded machine, or Windows refusing a connection, can take
 	/// seconds to do what an idle one does at once.
 	/// @param done Checked before each task.
@@ -130,22 +132,22 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< Queued, oldest first.
 };
 
-/// @brief Log messages from any thread (a server logs on its own).
+/// Log messages from any thread (a server logs on its own).
 class SharedLog {
 public:
-	/// @brief Catches the log.
+	/// Catches the log.
 	SharedLog() {
 		affresco::setLogSink([this](affresco::LogLevel, std::string_view message) {
 			const std::scoped_lock lock(mutex_);
 			messages_.emplace_back(message);
 		});
 	}
-	/// @brief Restores the default log.
+	/// Restores the default log.
 	~SharedLog() { affresco::setLogSink(nullptr); }
 	SharedLog(const SharedLog&) = delete;
 	SharedLog& operator=(const SharedLog&) = delete;
 
-	/// @brief Every message so far.
+	/// Every message so far.
 	/// @return A copy.
 	[[nodiscard]] std::vector<std::string> messages() const {
 		const std::scoped_lock lock(mutex_);
@@ -157,11 +159,11 @@ private:
 	std::vector<std::string> messages_; ///< Oldest first.
 };
 
-/// @brief A temporary folder with a short name (socket paths are limited to about 100 bytes), removed at the end.
+/// A temporary folder with a short name (socket paths are limited to about 100 bytes), removed at the end.
 struct TemporaryFolder {
-	/// @brief Creates the folder.
+	/// Creates the folder.
 	TemporaryFolder() { std::filesystem::create_directories(path); }
-	/// @brief Removes it and what is in it.
+	/// Removes it and what is in it.
 	~TemporaryFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -173,7 +175,7 @@ struct TemporaryFolder {
 	                             ("aup-" + std::to_string(std::random_device{}())); ///< The folder.
 };
 
-/// @brief Asks again, every 10 ms, until the answer is yes: for what a test can only see by asking, such as a rate
+/// Asks again, every 10 ms, until the answer is yes: for what a test can only see by asking, such as a rate
 /// that has refilled.
 /// @param yes Asks, and says whether the answer is yes.
 /// @return Whether it was yes within ten seconds (scaled as timeLimit() scales a build's times).

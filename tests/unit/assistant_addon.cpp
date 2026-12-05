@@ -1,5 +1,5 @@
 /// @file
-/// @brief The assistant add-on (examples/shared/addons/assistant), through the rendering check's screen that includes
+/// The assistant add-on (examples/shared/addons/assistant), through the rendering check's screen that includes
 /// it: the launcher shows by default (an app that hides it shows it again for an agent, a conversation or a request),
 /// the panel opens on the composer and says when no agent is connected, Escape gives the focus back to the launcher, a
 /// message sent is kept, a request to a connected agent comes back as a proposal card the person accepts or rejects,
@@ -32,13 +32,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A folder of its own for one test's "persist" state, removed after it.
+/// A folder of its own for one test's "persist" state, removed after it.
 struct DataFolder {
-	/// @brief Creates it.
+	/// Creates it.
 	DataFolder() { std::filesystem::create_directories(path); }
 	DataFolder(const DataFolder&) = delete;
 	DataFolder& operator=(const DataFolder&) = delete;
-	/// @brief Removes it and what is in it.
+	/// Removes it and what is in it.
 	~DataFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -53,20 +53,20 @@ struct DataFolder {
 #endif
 };
 
-/// @brief The rendering check's screen that includes the add-on.
+/// The rendering check's screen that includes the add-on.
 /// @return Its path.
 std::filesystem::path assistantScreen() {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" / "render" / "screens" /
 	       "assistant.screen.json";
 }
 
-/// @brief The add-on's screen built in a headless window of its size, with its data in a given folder.
+/// The add-on's screen built in a headless window of its size, with its data in a given folder.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Loads and builds the screen.
+	/// Loads and builds the screen.
 	/// @param data The folder its "persist" state is kept in.
 	/// @param before What to do with the screen before it is built (the host's calls, which its onShow steps use), or
 	/// nothing.
@@ -78,14 +78,14 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Runs a document action, then lets its animation and its deferred steps finish.
+	/// Runs a document action, then lets its animation and its deferred steps finish.
 	/// @param name The action.
 	void run(const std::string& name) {
 		screen.runAction(name, window->root(), "{}");
 		settle();
 	}
 
-	/// @brief Renders frames a quarter of a second apart, so animations and deferred steps finish.
+	/// Renders frames a quarter of a second apart, so animations and deferred steps finish.
 	void settle() {
 		for(int frame = 0; frame < 4; ++frame) {
 			clock.advance(250.0);
@@ -93,14 +93,14 @@ struct Built {
 		}
 	}
 
-	/// @brief Types characters into the focused panel.
+	/// Types characters into the focused panel.
 	/// @param text The characters (ASCII).
 	void type(const std::string& text) {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});
 		window->render();
 	}
 
-	/// @brief Presses and releases a key, as a keyboard does before the next character.
+	/// Presses and releases a key, as a keyboard does before the next character.
 	/// @param key The key.
 	/// @param mods The modifier bits held.
 	void press(affresco::Key key, int mods = 0) {
@@ -109,7 +109,7 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Whether a panel with this id exists and is shown.
+	/// Whether a panel with this id exists and is shown.
 	/// @param id The id.
 	/// @return Whether it is.
 	[[nodiscard]] bool shown(const std::string& id) {
@@ -117,7 +117,7 @@ struct Built {
 		return panel != nullptr && panel->isVisible();
 	}
 
-	/// @brief Whether the focus is on the panel with this id or inside it.
+	/// Whether the focus is on the panel with this id or inside it.
 	/// @param id The id.
 	/// @return Whether it is.
 	[[nodiscard]] bool focusIn(const std::string& id) const {
@@ -126,7 +126,7 @@ struct Built {
 		return false;
 	}
 
-	/// @brief Clicks the button with this accessible label inside a panel, at its middle.
+	/// Clicks the button with this accessible label inside a panel, at its middle.
 	/// @param id The panel's id.
 	/// @param label The button's label.
 	void click(const std::string& id, const std::string& label) {
@@ -139,7 +139,7 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Finds a panel by its accessible label.
+	/// Finds a panel by its accessible label.
 	/// @param in Where to look (it and its descendants), or nullptr.
 	/// @param label The label.
 	/// @return The first found, depth first, or nullptr.
@@ -150,11 +150,11 @@ struct Built {
 		return nullptr;
 	}
 
-	/// @brief Reads the add-on's state.
+	/// Reads the add-on's state.
 	/// @return state.assistant.
 	[[nodiscard]] json assistant() const { return json::parse(screen.stateJson())["assistant"]; }
 
-	/// @brief Clicks the middle of the panel with this id, as the mouse does.
+	/// Clicks the middle of the panel with this id, as the mouse does.
 	/// @param id The id.
 	void clickAt(const std::string& id) {
 		const affresco::Panel* panel = screen.find(id);
@@ -166,7 +166,7 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Presses the add-on's point shortcut, mod+alt+a ("mod" is Cmd on macOS, Ctrl elsewhere).
+	/// Presses the add-on's point shortcut, mod+alt+a ("mod" is Cmd on macOS, Ctrl elsewhere).
 	void pressPoint() {
 #ifdef __APPLE__
 		press(affresco::Key::A, 0x0008 | 0x0004); // Super and Alt
@@ -327,13 +327,13 @@ TEST_CASE("assistant add-on: New conversation keeps the one shown with the past 
 	CHECK(again.shown("assistantHistoryEmpty"));
 }
 
-/// @brief The add-on with an agent connected: the person asks, the agent proposes and replies.
+/// The add-on with an agent connected: the person asks, the agent proposes and replies.
 struct Conversation {
 	affresco::test::MemoryChannel agent; ///< What the agent is sent; it outlives the screen.
 	DataFolder data;                     ///< The persisted conversation.
 	Built built{data.path};              ///< The screen.
 
-	/// @brief Connects the agent, then the person types a request and sends it with Enter.
+	/// Connects the agent, then the person types a request and sends it with Enter.
 	Conversation() {
 		built.screen.connect(agent, "agent");
 		built.run("assistant.open");
@@ -341,7 +341,7 @@ struct Conversation {
 		built.press(affresco::Key::Enter);
 	}
 
-	/// @brief The requests the agent was sent.
+	/// The requests the agent was sent.
 	/// @return Them, oldest first.
 	[[nodiscard]] std::vector<json> requests() const {
 		std::vector<json> found;
@@ -350,7 +350,7 @@ struct Conversation {
 		return found;
 	}
 
-	/// @brief The agent proposes a new page title and replies to the request.
+	/// The agent proposes a new page title and replies to the request.
 	/// @return The proposal's id.
 	int propose() {
 		const std::vector<json> asked = requests();

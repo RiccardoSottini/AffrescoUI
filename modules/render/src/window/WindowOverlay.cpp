@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window: where an overlay goes next to its anchor (its placement, mirrored right to left, flipped to the
+/// Window: where an overlay goes next to its anchor (its placement, mirrored right to left, flipped to the
 /// side with room) and kept inside the window.
 
 #include "affresco/render/Window.hpp"
@@ -11,7 +11,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Where an overlay's top left corner goes next to its anchor.
+/// Where an overlay's top left corner goes next to its anchor.
 /// @param placement Its placement.
 /// @param a The anchor's frame.
 /// @param size The overlay's size.
@@ -39,7 +39,7 @@ Vec2 placedAt(Placement placement, const Rect& a, Vec2 size, Vec2 window) noexce
 	return {};
 }
 
-/// @brief The placement on the other side of the anchor.
+/// The placement on the other side of the anchor.
 /// @param placement A placement.
 /// @return Above for below, left for right, ...; itself for Center and Window.
 Placement opposite(Placement placement) noexcept {
@@ -61,7 +61,7 @@ Placement opposite(Placement placement) noexcept {
 	}
 }
 
-/// @brief The placement at the other end of the anchor, for right to left.
+/// The placement at the other end of the anchor, for right to left.
 /// @param placement A placement.
 /// @return Below-end for below, left for right, ...; itself for Center and Window.
 Placement mirrored(Placement placement) noexcept {
@@ -83,7 +83,7 @@ Placement mirrored(Placement placement) noexcept {
 	}
 }
 
-/// @brief Whether an overlay that flips goes on the other side: its own has no room for it, the other more.
+/// Whether an overlay that flips goes on the other side: its own has no room for it, the other more.
 /// @param placement Its placement.
 /// @param a The anchor's frame.
 /// @param size The overlay's size.

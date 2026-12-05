@@ -1,5 +1,5 @@
 /// @file
-/// @brief One remote peer's connection on the server side (RFC 0003).
+/// One remote peer's connection on the server side (RFC 0003).
 
 #include "peers/PeerConnection.hpp"
 
@@ -19,12 +19,12 @@ constexpr std::chrono::milliseconds openingWriteTimeout{1000};
 constexpr std::chrono::milliseconds writeTimeout{10000};
 /// The longest one receive() waits when there is no deadline (close() ends it sooner).
 constexpr std::chrono::milliseconds idleSlice{60000};
-/// The most messages posted to the main thread and not yet handled, as many as a client keeps undelivered by default
-/// (ClientOptions::maxUndelivered): a peer that sends faster than they are handled is closed (1008), so it can't make
-/// the main thread hold an unbounded queue.
+/// The most messages posted to the main thread and not yet handled, as many as a client keeps undelivered by
+/// default (ClientOptions::maxUndelivered): a peer that sends faster than they are handled is closed (1008), so it
+/// can't make the main thread hold an unbounded queue.
 constexpr std::size_t maxUnhandledMessages = 4096;
-/// The most bytes those unhandled messages may hold together: messages of up to maxMessageBytes each mustn't add up
-/// to gigabytes before the count above is reached.
+/// The most bytes those unhandled messages may hold together: messages of up to maxMessageBytes each mustn't add
+/// up to gigabytes before the count above is reached.
 constexpr std::size_t maxUnhandledBytes = std::size_t{64} << 20;
 
 } // namespace

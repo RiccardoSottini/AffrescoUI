@@ -1,5 +1,5 @@
 /// @file
-/// @brief The places of the state an expression reads are recorded exactly as before when a path of names and positions
+/// The places of the state an expression reads are recorded exactly as before when a path of names and positions
 /// from `state` records its place built ahead, once per evaluation (the read memo, ExpressionMachine.hpp): every row of
 /// the expressions table, and expressions over a repeat's item, list functions, computed values, panels and the clock,
 /// evaluated with the memo off and on, give the same values and the same read sets.
@@ -19,13 +19,13 @@ using affresco::json;
 
 namespace {
 
-/// @brief What evaluating a value gave: its result or its error, and what it read.
+/// What evaluating a value gave: its result or its error, and what it read.
 struct Recorded {
 	std::string result;                ///< The value as JSON text, or the error's message.
 	affresco::format::ReadSet reads{}; ///< What it read.
 };
 
-/// @brief The state and variables the expressions see: expressions.cpp's, and a repeat's item lying in the state.
+/// The state and variables the expressions see: expressions.cpp's, and a repeat's item lying in the state.
 struct Inputs {
 	json state = json::parse(R"({"count": 3, "items": ["a", "b", "c"], "scores": [4, 9, 2], "my-list": [1, 2],
 	    "name": "Ünïcødé ✓", "big": 18446744073709551615, "negative": -7, "half": 0.5, "flag": true, "none": null,
@@ -46,7 +46,7 @@ struct Inputs {
 		return json();
 	}; ///< `computed.<name>`.
 
-	/// @brief Puts the repeat's item where it lies in the state.
+	/// Puts the repeat's item where it lies in the state.
 	Inputs() {
 		repeat.parent = &outer;
 		repeat.vars = {{"card", state["cards"][1]}, {"i", 1}};
@@ -57,7 +57,7 @@ struct Inputs {
 	}
 };
 
-/// @brief Evaluates a value, recording what it reads.
+/// Evaluates a value, recording what it reads.
 /// @param value The value.
 /// @param inputs What it sees.
 /// @param memo Whether a place read again is skipped (the read memo).
@@ -77,7 +77,7 @@ Recorded record(const json& value, const Inputs& inputs, bool memo) {
 	return recorded;
 }
 
-/// @brief Expressions that read the state many ways: a repeat's item, list functions inside list functions,
+/// Expressions that read the state many ways: a repeat's item, list functions inside list functions,
 /// computed values, panels, the clock, the same places again, and more places than a read set keeps.
 /// @return Them.
 std::vector<json> readingExpressions() {
@@ -126,7 +126,7 @@ std::vector<json> readingExpressions() {
 	return values;
 }
 
-/// @brief Checks that the memo off and on give the same value and read set.
+/// Checks that the memo off and on give the same value and read set.
 /// @param value The value.
 /// @param inputs What it sees.
 void checkSame(const json& value, const Inputs& inputs) {

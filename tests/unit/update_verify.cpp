@@ -1,5 +1,5 @@
 /// @file
-/// @brief Verify mode: after every partial update a full pass over the same panels must give the same panels, or the
+/// Verify mode: after every partial update a full pass over the same panels must give the same panels, or the
 /// first difference is reported, naming the node and the property, without the values.
 
 #include "Headless.hpp"
@@ -19,7 +19,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A counter with a label that reads it, and one that doesn't.
+/// A counter with a label that reads it, and one that doesn't.
 constexpr const char* counter = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -32,7 +32,7 @@ constexpr const char* counter = R"json({
 	] }
 })json";
 
-/// @brief A screen made in verify mode (AFFRESCOUI_VERIFY_UPDATES=1 while it is made), with its errors collected.
+/// A screen made in verify mode (AFFRESCOUI_VERIFY_UPDATES=1 while it is made), with its errors collected.
 struct Verified {
 	ManualClock clock;                                                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(320, 240, clock); ///< The window.
@@ -40,7 +40,7 @@ struct Verified {
 	std::vector<std::string> errors;                                                  ///< What it reported.
 	affresco::Connection listening;                                                   ///< The errors' listener.
 
-	/// @brief Makes and builds the screen.
+	/// Makes and builds the screen.
 	/// @param document The document.
 	explicit Verified(const char* document) : screen(made(document)) {
 		listening = screen.onError([this](const std::string& message) { errors.push_back(message); });
@@ -48,7 +48,7 @@ struct Verified {
 		window->render();
 	}
 
-	/// @brief A screen made with the environment variable set.
+	/// A screen made with the environment variable set.
 	/// @param document The document.
 	/// @return It.
 	static affresco::Screen made(const char* document) {
@@ -58,7 +58,7 @@ struct Verified {
 		return screen;
 	}
 
-	/// @brief The errors that are update checks.
+	/// The errors that are update checks.
 	/// @return They.
 	[[nodiscard]] std::vector<std::string> checks() const {
 		std::vector<std::string> found;

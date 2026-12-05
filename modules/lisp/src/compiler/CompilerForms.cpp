@@ -1,5 +1,5 @@
 /// @file
-/// @brief The special forms (Compiler.hpp): what isn't a call. Templates (backquote) are here too.
+/// The special forms (Compiler.hpp): what isn't a call. Templates (backquote) are here too.
 
 #include "compiler/Compiler.hpp"
 
@@ -355,7 +355,7 @@ void Compiler::formMap(const Value& form, Position /*position*/) {
 
 namespace {
 
-/// @brief Tells whether a list's head is that of a literal the reader leaves to be made when it runs: a map with a key
+/// Tells whether a list's head is that of a literal the reader leaves to be made when it runs: a map with a key
 /// that isn't text, `(%map ...)`, or a set with a form in it, `(%set ...)`.
 /// @param head The head.
 /// @return true if so.

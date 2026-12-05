@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the console an editor evaluates through (Runtime::console()): what it lands lands as the
+/// Unit tests for the console an editor evaluates through (Runtime::console()): what it lands lands as the
 /// person's own input, in the file the rule picks, and never more than the step `evaluate` may do.
 
 #include "LispApp.hpp"
@@ -38,7 +38,7 @@ constexpr const char* kTools = R"lisp((defn tool "A tool." [a b] (+ a b))
 (defn other "Another." [] 2)
 )lisp";
 
-/// @brief A screen on a program of two files, app.lisp and tools.lisp, on a headless window: both as the app's own.
+/// A screen on a program of two files, app.lisp and tools.lisp, on a headless window: both as the app's own.
 struct Console {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -48,7 +48,7 @@ struct Console {
 	int hits = 0;                             ///< How many times the application's function ran.
 	std::vector<std::string> errors;          ///< What was reported.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param main The screen's file.
 	/// @param scan Whether revisions are scanned for new ways to reach control steps.
 	explicit Console(const std::string& main = kMain, bool scan = true)
@@ -63,7 +63,7 @@ struct Console {
 		window->render();
 	}
 
-	/// @brief The program's document: the screen's file and tools.lisp.
+	/// The program's document: the screen's file and tools.lisp.
 	/// @param main The screen's file.
 	/// @return It.
 	static json documentOf(const std::string& main) {
@@ -72,7 +72,7 @@ struct Console {
 		return document;
 	}
 
-	/// @brief Evaluates a text through the console, as an editor does.
+	/// Evaluates a text through the console, as an editor does.
 	/// @param text The text.
 	/// @param file The editor's file.
 	/// @param space The editor's namespace.
@@ -88,7 +88,7 @@ struct Console {
 		return result;
 	}
 
-	/// @brief The file a definition is in. @param name Its address. @return The file; "" for none.
+	/// The file a definition is in. @param name Its address. @return The file; "" for none.
 	[[nodiscard]] std::string fileOf(const std::string& name) const {
 		for(const auto& [file, entries] : repository.document()["program"].items())
 			if(entries.contains(name)) return file;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes what a debug adapter writes (modules/services/src/dap/DapProtocol.hpp): one message body, read, then
+/// Fuzzes what a debug adapter writes (modules/services/src/dap/DapProtocol.hpp): one message body, read, then
 /// bounded and placed as the `dap` service gives it to a screen; and the same bytes as a request's arguments.
 ///
 /// A message is read or refused with a reason; what a screen gets is UTF-8, its lists within their limits, and every
@@ -17,7 +17,7 @@
 
 namespace {
 
-/// @brief Checks the limits of what a screen gets, at any depth, and that every source it names is placed: a source
+/// Checks the limits of what a screen gets, at any depth, and that every source it names is placed: a source
 /// with a path says whether it is inside the folder, and one inside gives its path under it.
 /// @param value The value.
 /// @param depth How deep it is.
@@ -42,7 +42,7 @@ void checkBounded(const affresco::json& value, int depth) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

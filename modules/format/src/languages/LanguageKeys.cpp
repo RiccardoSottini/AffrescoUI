@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "editor" keys of code editing: the keys bound to code commands, the popup, the one-off requests and
+/// The "editor" keys of code editing: the keys bound to code commands, the popup, the one-off requests and
 /// the runs painted over the colours, each read from untrusted input with its limits.
 
 #include "LanguageKeys.hpp"
@@ -21,7 +21,7 @@ using expect::object;
 
 constexpr double maxPlace = 1e9; ///< Lines, columns and counts read are kept below this.
 
-/// @brief A whole number of a request, from 0, kept below maxPlace.
+/// A whole number of a request, from 0, kept below maxPlace.
 /// @param value The request.
 /// @param key The key.
 /// @param at The request's place.
@@ -34,7 +34,7 @@ std::size_t place(const json& value, const char* key, const std::string& at) {
 	return static_cast<std::size_t>(std::min(static_cast<double>(n), maxPlace));
 }
 
-/// @brief A request's number: the request applies once per number.
+/// A request's number: the request applies once per number.
 /// @param value The request.
 /// @param at Its place.
 /// @return It; 0 without one.
@@ -45,7 +45,7 @@ double requestOf(const json& value, const std::string& at) {
 	return found->get<double>();
 }
 
-/// @brief Reads "commands": `{ "mod+/": "toggleComment", ... }`.
+/// Reads "commands": `{ "mod+/": "toggleComment", ... }`.
 /// @param value The value.
 /// @param at Its place.
 /// @return The normalised shortcuts and their commands.
@@ -68,7 +68,7 @@ std::map<std::string, std::string, std::less<>> commandsOf(const json& value, co
 	return out;
 }
 
-/// @brief Reads "tokens": `[{ "line", "column", "length", "style" }]` (from 0), at most
+/// Reads "tokens": `[{ "line", "column", "length", "style" }]` (from 0), at most
 /// SyntaxHighlighter::maxOverlays.
 /// @param value The value.
 /// @param at Its place.
@@ -90,7 +90,7 @@ std::vector<SyntaxHighlighter::Overlay> runsOf(const json& value, const std::str
 	return runs;
 }
 
-/// @brief Applies "tokens" to the editor's highlighter, when they changed since the last time.
+/// Applies "tokens" to the editor's highlighter, when they changed since the last time.
 /// @param editor The editor.
 /// @param values The node's values.
 /// @param path The node's place.

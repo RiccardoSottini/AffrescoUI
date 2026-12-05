@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes history deltas (vcs/src/Deltas.hpp): a history on disk keeps each commit as a delta that its id
+/// Fuzzes history deltas (vcs/src/Deltas.hpp): a history on disk keeps each commit as a delta that its id
 /// doesn't cover, and loading applies it; and a delta must rebuild its document exactly, keys in order.
 ///
 /// The input is a JSON object `{"from": a, "to": b, "delta": d}`. Applying d to a must give a document or throw
@@ -17,7 +17,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Applies a delta as a history read from disk does with a commit's.
+/// Applies a delta as a history read from disk does with a commit's.
 /// @param document The document.
 /// @param delta The delta.
 /// @return Whether it applied (else it threw what a history reports as damage).
@@ -34,7 +34,7 @@ bool applies(json document, const json& delta) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

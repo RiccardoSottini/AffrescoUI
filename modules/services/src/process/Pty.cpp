@@ -1,5 +1,5 @@
 /// @file
-/// @brief PseudoTerminal, once for Windows (a pseudo console, ConPTY, and a job object) and once for POSIX
+/// PseudoTerminal, once for Windows (a pseudo console, ConPTY, and a job object) and once for POSIX
 /// (forkpty). Neither goes through a shell.
 
 #include "process/Pty.hpp"
@@ -15,7 +15,7 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief An environment with TERM set, unless it sets TERM itself.
+/// An environment with TERM set, unless it sets TERM itself.
 /// @param entries "NAME=value" entries.
 /// @return Them, and TERM=xterm-256color if none was TERM.
 std::vector<std::string> withTerm(std::vector<std::string> entries) {
@@ -42,14 +42,14 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Closes a handle if it is open, and forgets it.
+/// Closes a handle if it is open, and forgets it.
 /// @param handle The handle; nullptr afterwards.
 void closeHandle(HANDLE& handle) noexcept {
 	if(handle && handle != INVALID_HANDLE_VALUE) CloseHandle(handle);
 	handle = nullptr;
 }
 
-/// @brief Converts UTF-8 to the UTF-16 Windows takes.
+/// Converts UTF-8 to the UTF-16 Windows takes.
 /// @param text UTF-8 text.
 /// @return The text in UTF-16.
 /// @throws std::runtime_error If @p text isn't valid UTF-8.
@@ -63,7 +63,7 @@ std::wstring widen(std::string_view text) {
 	return wide;
 }
 
-/// @brief Quotes one argument the way CommandLineToArgvW and the C runtime read it back (as Process.cpp does).
+/// Quotes one argument the way CommandLineToArgvW and the C runtime read it back (as Process.cpp does).
 /// @param argument The argument, in UTF-16.
 /// @return It, quoted.
 std::wstring quote(const std::wstring& argument) {
@@ -82,7 +82,7 @@ std::wstring quote(const std::wstring& argument) {
 	return quoted + L"\"";
 }
 
-/// @brief The environment block CreateProcessW takes, with TERM set.
+/// The environment block CreateProcessW takes, with TERM set.
 /// @param launch The launch: its environment, or the host's.
 /// @return The block.
 std::wstring environmentBlock(const Launch& launch) {
@@ -102,14 +102,14 @@ std::wstring environmentBlock(const Launch& launch) {
 	return block + L'\0';
 }
 
-/// @brief A pseudo console's size.
+/// A pseudo console's size.
 /// @param size The size.
 /// @return It, as ConPTY takes it.
 COORD coordinates(TerminalSize size) noexcept {
 	return {static_cast<SHORT>(size.columns), static_cast<SHORT>(size.rows)};
 }
 
-/// @brief Starts the program on a pseudo console, suspended until it is in the job.
+/// Starts the program on a pseudo console, suspended until it is in the job.
 /// @param launch What to start.
 /// @param console The pseudo console it runs on.
 /// @param job The job it is put in before it runs.
@@ -150,9 +150,9 @@ HANDLE startOnConsole(const Launch& launch, HPCON console, HANDLE job) {
 
 } // namespace
 
-/// @brief The program, the job holding it, the pseudo console and the parent's ends of its pipes.
+/// The program, the job holding it, the pseudo console and the parent's ends of its pipes.
 struct PseudoTerminal::Platform {
-	/// @brief Closes every handle still open; closing the job ends anything still in it.
+	/// Closes every handle still open; closing the job ends anything still in it.
 	~Platform() {
 		if(console) ClosePseudoConsole(console);
 		for(HANDLE* handle : {&toConsole, &fromConsole, &process, &job}) closeHandle(*handle);
@@ -267,24 +267,24 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief Closes a descriptor if it is open, and forgets it.
+/// Closes a descriptor if it is open, and forgets it.
 /// @param fd The descriptor; -1 afterwards.
 void closeDescriptor(int& fd) noexcept {
 	if(fd >= 0) close(fd);
 	fd = -1;
 }
 
-/// @brief The exit code waitpid reported.
+/// The exit code waitpid reported.
 /// @param status Its status.
 /// @return The code, or -1 if a signal ended the program.
 int exitCode(int status) noexcept { return WIFEXITED(status) ? WEXITSTATUS(status) : -1; }
 
-/// @brief The size as the kernel takes it.
+/// The size as the kernel takes it.
 /// @param size The size.
 /// @return It.
 winsize windowSize(TerminalSize size) noexcept { return {size.rows, size.columns, 0, 0}; }
 
-/// @brief Closes every descriptor from one on, in a child after fork: closefrom where the C library has it, else one
+/// Closes every descriptor from one on, in a child after fork: closefrom where the C library has it, else one
 /// by one.
 /// @param first The first to close.
 /// @param count How many a process may have open (sysconf(_SC_OPEN_MAX), read before fork), or -1 if unknown.
@@ -299,9 +299,9 @@ void closeFrom(int first, long count) noexcept {
 
 } // namespace
 
-/// @brief The program, the leader of a session of its own, the terminal's parent end, and a pipe that wakes a read.
+/// The program, the leader of a session of its own, the terminal's parent end, and a pipe that wakes a read.
 struct PseudoTerminal::Platform {
-	/// @brief Closes the descriptors still open.
+	/// Closes the descriptors still open.
 	~Platform() {
 		for(int* fd : {&terminal, &wakeRead, &wakeWrite}) closeDescriptor(*fd);
 	}

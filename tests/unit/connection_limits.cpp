@@ -1,5 +1,5 @@
 /// @file
-/// @brief The limits of a "connections" section (src/connections/ConnectionSpec.cpp, Connections.cpp), one refusal
+/// The limits of a "connections" section (src/connections/ConnectionSpec.cpp, Connections.cpp), one refusal
 /// each: literal URLs, paths and headers, how many connections and operations, the longest timeout, what a `with`
 /// value may put in a path, and how many requests a second a connection sends.
 
@@ -29,7 +29,7 @@ using affresco::test::ThreadExecutor;
 
 namespace {
 
-/// @brief A screen whose connection "api" is declared as given.
+/// A screen whose connection "api" is declared as given.
 /// @param api The connection.
 /// @return The screen, as JSON.
 json screenWith(const json& api) {
@@ -39,21 +39,21 @@ json screenWith(const json& api) {
 	        {"root", {{"type", "label"}}}};
 }
 
-/// @brief A connection with one operation, "item", at a path.
+/// A connection with one operation, "item", at a path.
 /// @param path The path.
 /// @return The connection, as JSON.
 json connectionAt(const std::string& path) {
 	return {{"url", "https://api.example.com"}, {"operations", {{"item", {{"path", path}}}}}};
 }
 
-/// @brief Checks that a document passes.
+/// Checks that a document passes.
 /// @param document The document.
 void passes(const json& document) {
 	const affresco::format::Rules rules;
 	CHECK_NOTHROW(rules.validate(document));
 }
 
-/// @brief Checks that a document is refused with a message.
+/// Checks that a document is refused with a message.
 /// @param document The document.
 /// @param message A part of the message.
 void refused(const json& document, const char* message) {
@@ -61,18 +61,18 @@ void refused(const json& document, const char* message) {
 	CHECK_THROWS_WITH_AS(rules.validate(document), doctest::Contains(message), affresco::DocumentError);
 }
 
-/// @brief The request lines a local server has seen, kept from its thread.
+/// The request lines a local server has seen, kept from its thread.
 struct Seen {
 	std::mutex mutex;               ///< Guards lines.
 	std::vector<std::string> lines; ///< Each request's first line.
 
-	/// @brief Keeps a request's first line.
+	/// Keeps a request's first line.
 	/// @param head The request's head.
 	void add(const std::string& head) {
 		const std::scoped_lock lock(mutex);
 		lines.push_back(head.substr(0, head.find("\r\n")));
 	}
-	/// @brief The lines so far.
+	/// The lines so far.
 	/// @return A copy.
 	std::vector<std::string> all() {
 		const std::scoped_lock lock(mutex);
@@ -80,7 +80,7 @@ struct Seen {
 	}
 };
 
-/// @brief A screen with a connection to a local server: action "go" requests "item" with `{id: event.value}`, and
+/// A screen with a connection to a local server: action "go" requests "item" with `{id: event.value}`, and
 /// pushes each result's id and each error's code.
 /// @param origin The server's origin.
 /// @return The screen's text.
@@ -99,7 +99,7 @@ std::string serverScreen(const std::string& origin) {
 	    .dump();
 }
 
-/// @brief A screen on a headless window, connected to a local server that answers every request with `{}`.
+/// A screen on a headless window, connected to a local server that answers every request with `{}`.
 struct Served {
 	Seen seen;                                ///< The requests the server saw.
 	LocalServer server;                       ///< The server.
@@ -108,7 +108,7 @@ struct Served {
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Starts the server and builds the screen.
+	/// Starts the server and builds the screen.
 	Served()
 	    : server([this](affresco::net::tcp::Connection& connection) {
 		      seen.add(readRequest(connection).head);
@@ -121,12 +121,12 @@ struct Served {
 		screen.build(*window);
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
 
-	/// @brief Runs "go" with a value, and waits until it ends.
+	/// Runs "go" with a value, and waits until it ends.
 	/// @param value The value of `id`.
 	/// @return True if it ended in time.
 	bool go(const json& value) {

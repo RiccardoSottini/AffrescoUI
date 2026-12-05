@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the tests of the in-process agent share (affresco/intelligence/Agent.hpp): a fake network, an executor
+/// What the tests of the in-process agent share (affresco/intelligence/Agent.hpp): a fake network, an executor
 /// the test's thread runs, and a harness whose stand-in screen answers the agent. No real API is called.
 
 #include <affresco/intelligence/Agent.hpp>
@@ -36,14 +36,14 @@ using affresco::json;
 namespace intelligence = affresco::intelligence;
 namespace network = affresco::network;
 
-/// @brief An Executor safe from any thread, run by the test's thread: runUntil() asks its condition after each task.
+/// An Executor safe from any thread, run by the test's thread: runUntil() asks its condition after each task.
 class ThreadExecutor final : public affresco::test::PumpedExecutor {
 public:
-	/// @brief An executor that asks its condition after each task.
+	/// An executor that asks its condition after each task.
 	ThreadExecutor() : PumpedExecutor(Check::AfterTask) {}
 };
 
-/// @brief What the fake network was asked and answers, shared by the networks it makes.
+/// What the fake network was asked and answers, shared by the networks it makes.
 struct FakeServer {
 	std::mutex mutex;                       ///< Guards everything.
 	std::vector<std::string> allowed;       ///< Every origin allowed.
@@ -52,15 +52,15 @@ struct FakeServer {
 	    answer; ///< A body or a failure.
 };
 
-/// @brief A Network that answers from a FakeServer, through the session's own executor.
+/// A Network that answers from a FakeServer, through the session's own executor.
 class FakeNetwork final : public network::Network {
 public:
-	/// @brief Takes the server and the executor.
+	/// Takes the server and the executor.
 	/// @param server The server.
 	/// @param executor Where the handlers run.
 	FakeNetwork(std::shared_ptr<FakeServer> server, affresco::Executor& executor)
 	    : server_(std::move(server)), executor_(executor) {}
-	/// @brief Records the origin.
+	/// Records the origin.
 	/// @param origin The origin.
 	/// @return nullopt.
 	std::optional<std::string> allow(std::string_view origin) override {
@@ -68,7 +68,7 @@ public:
 		server_->allowed.emplace_back(origin);
 		return std::nullopt;
 	}
-	/// @brief Refuses a URL outside the allowed origins.
+	/// Refuses a URL outside the allowed origins.
 	/// @param url The URL.
 	/// @return An error, or nullopt.
 	[[nodiscard]] std::optional<std::string> check(std::string_view url) const override {
@@ -77,7 +77,7 @@ public:
 			if(url.starts_with(origin + "/")) return std::nullopt;
 		return "not allowed";
 	}
-	/// @brief Answers a request.
+	/// Answers a request.
 	/// @param request The request.
 	/// @param handlers Told the answer.
 	/// @return A transfer.
@@ -96,7 +96,7 @@ public:
 		});
 		return std::make_unique<network::Transfer>();
 	}
-	/// @brief Not used.
+	/// Not used.
 	/// @return Nothing.
 	std::unique_ptr<network::WebSocket> connect(std::string /*url*/, network::Headers /*headers*/,
 	                                            network::SocketHandlers /*handlers*/) override {
@@ -108,13 +108,13 @@ private:
 	affresco::Executor& executor_;       ///< See the constructor.
 };
 
-/// @brief A data folder of its own, removed after the test.
+/// A data folder of its own, removed after the test.
 struct DataFolder {
-	/// @brief Creates it.
+	/// Creates it.
 	DataFolder() { std::filesystem::create_directories(path); }
 	DataFolder(const DataFolder&) = delete;
 	DataFolder& operator=(const DataFolder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~DataFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -128,7 +128,7 @@ struct DataFolder {
 #endif
 };
 
-/// @brief An agent with a fake network and keychain, and a stand-in screen that answers it.
+/// An agent with a fake network and keychain, and a stand-in screen that answers it.
 struct Harness {
 	DataFolder data;                                                     ///< intelligence.json.
 	ThreadExecutor executor;                                             ///< The "main thread".
@@ -157,7 +157,7 @@ struct Harness {
 	std::function<intelligence::ClaudeAnswer(const std::function<bool()>&)> claudeRun;
 	std::unique_ptr<intelligence::ProviderAgent> agent; ///< The agent.
 
-	/// @brief Sets the provider up and starts the agent.
+	/// Sets the provider up and starts the agent.
 	/// @param provider The provider in use.
 	/// @param model Its model.
 	/// @param steps The most steps.
@@ -196,7 +196,7 @@ struct Harness {
 		agent->onMessage.connect([this](const std::string& line) { answer(json::parse(line)); });
 	}
 
-	/// @brief The stand-in screen answers what the agent sent.
+	/// The stand-in screen answers what the agent sent.
 	/// @param message The message.
 	void answer(const json& message) {
 		sent.push_back(message);
@@ -222,7 +222,7 @@ struct Harness {
 		agent->send(reply.dump());
 	}
 
-	/// @brief The person asks, from the screen's chat; waits for the final reply.
+	/// The person asks, from the screen's chat; waits for the final reply.
 	/// @param text The request.
 	/// @param attachments What the person attached to it, if anything.
 	/// @param options Its options (e.g. the model the chat chose), or null.
@@ -243,7 +243,7 @@ struct Harness {
 		return *finalReply();
 	}
 
-	/// @brief The requests the provider got.
+	/// The requests the provider got.
 	/// @return Them.
 	[[nodiscard]] std::vector<network::Request> requests() const {
 		const std::scoped_lock lock(server->mutex);
@@ -251,7 +251,7 @@ struct Harness {
 	}
 };
 
-/// @brief A Messages API answer that calls one tool.
+/// A Messages API answer that calls one tool.
 /// @param id The call's id.
 /// @param name The tool.
 /// @param input Its arguments.

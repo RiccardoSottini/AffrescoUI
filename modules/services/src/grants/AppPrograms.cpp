@@ -1,5 +1,5 @@
 /// @file
-/// @brief The app-programs grant: the host's sibling programs, each opening an app from a granted folder, detached,
+/// The app-programs grant: the host's sibling programs, each opening an app from a granted folder, detached,
 /// with the host's data folder and a socket folder per app (Grants.hpp). For a launcher.
 
 #include "Providers.hpp"
@@ -27,7 +27,7 @@ constexpr std::size_t longestAsk = 4096;              ///< `--ask TEXT`, at most
 constexpr std::size_t longestAppName = 48;            ///< An app's socket folder's name, at most.
 constexpr std::string_view ownPrefix = "affrescoui_"; ///< What the host's sibling programs' names start with.
 
-/// @brief A path as UTF-8 text, as arguments are.
+/// A path as UTF-8 text, as arguments are.
 /// @param path The path.
 /// @return Its text.
 std::string utf8(const fs::path& path) {
@@ -35,7 +35,7 @@ std::string utf8(const fs::path& path) {
 	return {text.begin(), text.end()};
 }
 
-/// @brief Resolves `ROOT:PATH` inside one of the grant's roots (links resolved, kept inside it).
+/// Resolves `ROOT:PATH` inside one of the grant's roots (links resolved, kept inside it).
 /// @param programs The grant.
 /// @param reference The reference.
 /// @param rootName Receives the root's name.
@@ -52,7 +52,7 @@ std::optional<fs::path> inRoot(const AppPrograms& programs, std::string_view ref
 	return underRoot(root->second, relative);
 }
 
-/// @brief A character of a socket folder's name.
+/// A character of a socket folder's name.
 /// @param c A character.
 /// @return It as an ASCII lower-case letter or a digit, or 0 if it is neither.
 char socketCharacter(char c) noexcept {
@@ -61,7 +61,7 @@ char socketCharacter(char c) noexcept {
 	return 0;
 }
 
-/// @brief An app's socket folder's name: the text's ASCII letters and digits in lower case, other runs as one `-`,
+/// An app's socket folder's name: the text's ASCII letters and digits in lower case, other runs as one `-`,
 /// at most longestAppName long.
 /// @param text E.g. "apps-My budget".
 /// @return E.g. "apps-my-budget", or "app" if nothing is left.
@@ -76,7 +76,7 @@ std::string socketName(std::string_view text) {
 	return name.empty() ? "app" : name;
 }
 
-/// @brief The desktop's file manager: open on macOS, Explorer on Windows, xdg-open elsewhere.
+/// The desktop's file manager: open on macOS, Explorer on Windows, xdg-open elsewhere.
 /// @return Its file, or empty if there is none.
 fs::path fileManager() {
 #ifdef _WIN32
@@ -89,7 +89,7 @@ fs::path fileManager() {
 #endif
 }
 
-/// @brief Whether a folder is one a file manager shows and never opens as something else: an existing directory
+/// Whether a folder is one a file manager shows and never opens as something else: an existing directory
 /// reached through no link (the path as given is its own resolved path), absolute, whose name has no extension (an
 /// `.app` or another package or bundle is opened, not shown) and, on macOS, that isn't a bundle
 /// (`Contents/Info.plist`).
@@ -110,7 +110,7 @@ bool plainFolder(const fs::path& root, std::string_view relative, const fs::path
 	return true;
 }
 
-/// @brief Shapes `reveal ROOT:FOLDER`: the folder shown in the desktop's file manager (macOS: `open -R`, selected
+/// Shapes `reveal ROOT:FOLDER`: the folder shown in the desktop's file manager (macOS: `open -R`, selected
 /// in Finder, never launched), passed as an absolute path, so it can't be read as an option.
 /// @param programs The grant.
 /// @param run The run.
@@ -137,7 +137,7 @@ std::optional<std::string> shapeReveal(const AppPrograms& programs, ProcessRun& 
 	return std::nullopt;
 }
 
-/// @brief Reads an app program's ROOT:PATH: a folder with an app.json or app.lisp, either of those files, or a
+/// Reads an app program's ROOT:PATH: a folder with an app.json or app.lisp, either of those files, or a
 /// .screen.json, inside a granted root.
 /// @param programs The grant.
 /// @param reference The argument, or nullptr if there is none.
@@ -162,7 +162,7 @@ std::optional<fs::path> appScreen(const AppPrograms& programs, const std::string
 	return screen;
 }
 
-/// @brief Reads an app program's last arguments: `--ask TEXT` once, if the program takes it.
+/// Reads an app program's last arguments: `--ask TEXT` once, if the program takes it.
 /// @param program The program.
 /// @param given The arguments, the program's name first.
 /// @param at Where they start.
@@ -182,7 +182,7 @@ std::optional<std::string> readAsk(const AppProgram& program, const std::vector<
 	return std::nullopt;
 }
 
-/// @brief Shapes `PROGRAM [ROOT:SCREEN] [--ask TEXT]`.
+/// Shapes `PROGRAM [ROOT:SCREEN] [--ask TEXT]`.
 /// @param programs The grant.
 /// @param run The run.
 /// @return Why it is refused, or std::nullopt.
@@ -216,6 +216,7 @@ std::optional<std::string> shapeApp(const AppPrograms& programs, ProcessRun& run
 
 } // namespace
 
+/// @copydoc affresco::services::findAppProgram(const std::filesystem::path&, std::string_view)
 fs::path findAppProgram(const fs::path& folder, std::string_view name) {
 	if(name.empty() || name.contains('/') || name.contains('\\') || name.contains(':') || name.starts_with('.'))
 		return {};
@@ -239,6 +240,7 @@ fs::path findAppProgram(const fs::path& folder, std::string_view name) {
 	return {};
 }
 
+/// @copydoc affresco::services::rootsOverlap(const std::filesystem::path&, const std::filesystem::path&)
 bool rootsOverlap(const fs::path& first, const fs::path& second) {
 	std::error_code error;
 	const fs::path one = fs::weakly_canonical(fs::absolute(first, error), error);

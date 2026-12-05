@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "graph" node type: a GraphView of nodes and links from state, its camera and selection, and its edits
+/// The "graph" node type: a GraphView of nodes and links from state, its camera and selection, and its edits
 /// (connect, disconnect, a link dropped on empty space, move, select, delete) as the node's handlers.
 
 #include "NodeKeys.hpp"
@@ -24,13 +24,13 @@ constexpr double maxCoordinate = 1'000'000.0; ///< The farthest a node or the pa
 constexpr double maxNodeSize = 4'000.0;       ///< The widest a node, and the tallest its body, in graph units.
 constexpr double maxPortLinks = 1'000.0;      ///< The most links a port can be said to take.
 
-/// @brief The place of an item of a list, for errors: "path[3]".
+/// The place of an item of a list, for errors: "path[3]".
 /// @param path The list's place.
 /// @param index The item's position.
 /// @return The place.
 std::string itemPlace(const std::string& path, std::size_t index) { return path + "[" + std::to_string(index) + "]"; }
 
-/// @brief Reads a number within a range.
+/// Reads a number within a range.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @param low The smallest it may be.
@@ -44,7 +44,7 @@ float numberWithin(const json& value, const std::string& at, double low, double 
 	return static_cast<float>(read);
 }
 
-/// @brief Reads a text key of an object, or a default when it is missing.
+/// Reads a text key of an object, or a default when it is missing.
 /// @param object The object.
 /// @param key The key.
 /// @param path The object's place, for errors.
@@ -54,7 +54,7 @@ std::string textOr(const json& object, const char* key, const std::string& path,
 	return object.contains(key) ? string(object[key], path + "." + key) : std::move(otherwise);
 }
 
-/// @brief Reads a node's "inputs" or "outputs": texts (the id), or { id, label, kind, links }.
+/// Reads a node's "inputs" or "outputs": texts (the id), or { id, label, kind, links }.
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @return The ports.
@@ -86,7 +86,7 @@ std::vector<GraphPort> portsOf(const json& value, const std::string& path) {
 	return ports;
 }
 
-/// @brief Reads "nodes": { id, title, x, y, width, bodyHeight, inputs, outputs }.
+/// Reads "nodes": { id, title, x, y, width, bodyHeight, inputs, outputs }.
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @return The nodes.
@@ -124,7 +124,7 @@ std::vector<GraphNode> nodesOf(const json& value, const std::string& path) {
 	return nodes;
 }
 
-/// @brief Reads "links": { from, output, to, input }.
+/// Reads "links": { from, output, to, input }.
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @return The links (whether they name real ports isn't checked: the view skips those that don't).
@@ -145,7 +145,7 @@ std::vector<GraphLink> linksOf(const json& value, const std::string& path) {
 	return links;
 }
 
-/// @brief Reads "pan": [x, y], where the graph's origin is in the view.
+/// Reads "pan": [x, y], where the graph's origin is in the view.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The pan.
@@ -156,7 +156,7 @@ Vec2 panOf(const json& value, const std::string& at) {
 	        numberWithin(value[1], at + "[1]", -maxCoordinate, maxCoordinate)};
 }
 
-/// @brief Reads "selectedIds": an id, or a list of ids.
+/// Reads "selectedIds": an id, or a list of ids.
 /// @param value The value.
 /// @return The ids (at most as many as the nodes a graph keeps).
 std::vector<std::string> idsOf(const json& value) {
@@ -168,7 +168,7 @@ std::vector<std::string> idsOf(const json& value) {
 	return ids;
 }
 
-/// @brief Gives a graph the colours its node gives each kind of node, in "kindColors".
+/// Gives a graph the colours its node gives each kind of node, in "kindColors".
 /// @param view The graph.
 /// @param values The node's values.
 /// @param reader Reads colours, through the theme.
@@ -183,7 +183,7 @@ void applyKindColors(GraphView& view, const json& values, const PropertyReader& 
 		view.setKindColor(kind, reader.color(color, concatenate(path, ".kindColors.", kind)));
 }
 
-/// @brief Gives a graph the camera its node asks for, if it asks for one.
+/// Gives a graph the camera its node asks for, if it asks for one.
 /// @param view The graph.
 /// @param values The node's values: "zoom" and "pan".
 /// @param path The node's place, for errors.
@@ -197,7 +197,7 @@ void applyGraphCamera(GraphView& view, const json& values, const std::string& pa
 	view.setGivenCamera(camera);
 }
 
-/// @brief Shows a graph node: its nodes and links, rules, colours, font, minimap, camera and selection.
+/// Shows a graph node: its nodes and links, rules, colours, font, minimap, camera and selection.
 /// @param panel The panel, a GraphView.
 /// @param values Its values, if given.
 /// @param reader Reads colours and fonts, through the theme.
@@ -223,7 +223,7 @@ void applyGraph(Panel& panel, const json& values, const PropertyReader& reader, 
 	if(values.contains("selectedIds")) view->setGivenSelection(idsOf(values["selectedIds"]));
 }
 
-/// @brief A link as an event's fields.
+/// A link as an event's fields.
 /// @param link The link.
 /// @param type The event's type.
 /// @return {"type", "from", "output", "to", "input"}.
@@ -231,7 +231,7 @@ json linkEvent(const GraphLink& link, const char* type) {
 	return {{"type", type}, {"from", link.from}, {"output", link.output}, {"to", link.to}, {"input", link.input}};
 }
 
-/// @brief The ids of nodes given by their indices.
+/// The ids of nodes given by their indices.
 /// @param model The model.
 /// @param indices The indices.
 /// @return The ids.
@@ -242,7 +242,7 @@ json idsAt(const GraphModel& model, const std::vector<std::size_t>& indices) {
 	return ids;
 }
 
-/// @brief Runs "onConnect", "onDisconnect", "onLinkDrop", "onMove", "onSelect" and "onDelete" for the user's edits.
+/// Runs "onConnect", "onDisconnect", "onLinkDrop", "onMove", "onSelect" and "onDelete" for the user's edits.
 /// @param panel The panel, a GraphView.
 /// @param sink Runs a handler.
 /// @return The connections.
@@ -296,7 +296,7 @@ EventConnections listenToGraphEvents(Panel& panel, EventSink sink) {
 	return {edit, 0, 0, 0};
 }
 
-/// @brief Disconnects listenToGraphEvents().
+/// Disconnects listenToGraphEvents().
 /// @param panel The panel.
 /// @param connections The connections.
 void stopListeningToGraphEvents(Panel& panel, const EventConnections& connections) {

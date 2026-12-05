@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What SignIn's sources share: one provider's entry (its state, tokens and what is in progress).
+/// What SignIn's sources share: one provider's entry (its state, tokens and what is in progress).
 
 #include "affresco/net/SignIn.hpp"
 
@@ -18,7 +18,7 @@
 
 namespace affresco::net {
 
-/// @brief One provider's sign-in. The tokens live only here and in the SecretStore (the refresh token).
+/// One provider's sign-in. The tokens live only here and in the SecretStore (the refresh token).
 struct SignIn::Entry {
 	std::string name;                                      ///< The provider's name.
 	identity::Provider provider;                           ///< As declared.

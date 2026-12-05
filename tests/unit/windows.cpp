@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "windows" section and its steps without a display: the section is checked, and the `windows` variable
+/// The "windows" section and its steps without a display: the section is checked, and the `windows` variable
 /// follows openWindow, closeWindow and fullscreen, though nothing is shown.
 
 #include "Headless.hpp"
@@ -16,7 +16,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with an audience window, actions that work it, and a computed copy of the variable in the state.
+/// A screen with an audience window, actions that work it, and a computed copy of the variable in the state.
 constexpr const char* windowsScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"windows": { "audience": { "title": "Slide show", "image": "slide", "background": "#000000" } },
@@ -30,7 +30,7 @@ constexpr const char* windowsScreen = R"json({
 	"root": { "id": "root" }
 })json";
 
-/// @brief Builds a screen from a document with one more top-level section.
+/// Builds a screen from a document with one more top-level section.
 /// @param section The section's JSON.
 /// @return Whether the document was accepted.
 bool acceptsWindows(const std::string& section) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes composition across apps (CompositionProof.hpp): a feature's manifest, its adapter and the host's
+/// Fuzzes composition across apps (CompositionProof.hpp): a feature's manifest, its adapter and the host's
 /// contribution points are untrusted input (SECURITY.md, "Installing across apps").
 ///
 /// The input is `{ manifest, adapter, points, exports, program }`; the host is the JSON template with those points,
@@ -21,14 +21,14 @@
 using affresco::json;
 namespace format = affresco::format;
 
-/// @brief Silences the log.
+/// Silences the log.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: proves the input's feature on the template, and lists the template's contributions.
+/// libFuzzer's entry point: proves the input's feature on the template, and lists the template's contributions.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

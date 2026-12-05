@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Engine: the runtime's composition root, which owns its registries and subsystems.
+/// format::Engine: the runtime's composition root, which owns its registries and subsystems.
 ///
 /// The runtime is split into subsystems, each a class with its own header that says what it does, what it keeps true
 /// and who calls it:
@@ -61,13 +61,13 @@
 
 namespace affresco::format {
 
-/// @brief The runtime's state: its registries and subsystems, and what the application registered. It observes the
+/// The runtime's state: its registries and subsystems, and what the application registered. It observes the
 /// VersionControl.
 ///
 /// Subsystems reach each other through it. Declaration order is construction order: the registries first, then the
 /// subsystems, which only keep a reference to the engine while it is built. Main thread only.
 struct Engine : VersionObserver {
-	/// @brief Sets the runtime up: registers the built-in types and steps.
+	/// Sets the runtime up: registers the built-in types and steps.
 	/// @param runtime The public object, for its signals.
 	/// @param vcs The document and state; outlive the engine.
 	/// @param baseDirectory Where font paths are resolved from.
@@ -77,7 +77,7 @@ struct Engine : VersionObserver {
 	Engine& operator=(const Engine&) = delete;
 	Engine(Engine&&) = delete;
 	Engine& operator=(Engine&&) = delete;
-	/// @brief Stops listening to the version control, which outlives the engine, detaches its image documents and ends
+	/// Stops listening to the version control, which outlives the engine, detaches its image documents and ends
 	/// its terminals' programs.
 	~Engine() override;
 
@@ -149,31 +149,31 @@ struct Engine : VersionObserver {
 	CommandRuns commandRuns{*this};       ///< Runs them as their runners, and undoes runs.
 
 	/* VersionObserver (EngineVersions.cpp) */
-	/// @brief Re-reads colours and fonts, then reconciles.
+	/// Re-reads colours and fonts, then reconciles.
 	void documentChanged() override;
-	/// @brief As documentChanged(), doing only what the change needs: a change of the state only is an update of what
+	/// As documentChanged(), doing only what the change needs: a change of the state only is an update of what
 	/// reads it; otherwise each part that reads sections of the document reads them again only if the change touched
 	/// one, the compiled nodes of what didn't change are kept, and every panel is reconciled.
 	/// @param change What changed.
 	void documentChangedWith(const DocumentChange& change) override;
-	/// @brief Has each part that reads sections of the document read again those a revision changed, keeps the
+	/// Has each part that reads sections of the document read again those a revision changed, keeps the
 	/// compiled nodes of what didn't change, and moves the state's version on (documentChangedWith()).
 	/// @param change What changed: some sections, with the document of before.
 	void readChangedSections(const DocumentChange& change);
-	/// @brief Marks what the review shows changed (the review globals and the `peers`, `runs` and `runGrants`
+	/// Marks what the review shows changed (the review globals and the `peers`, `runs` and `runGrants`
 	/// variables) and schedules an update of what reads them only: a proposal, a decision or a run never changes the
 	/// document, so nothing else is evaluated again.
 	void proposalsChanged() override;
 
-	/// @brief Logs an error (stderr unless the application set a log sink) and fires onError.
+	/// Logs an error (stderr unless the application set a log sink) and fires onError.
 	/// @param message The error.
 	void report(const std::string& message);
-	/// @brief Reports what a section of the screen can't use: what the host chose not to give (a folder, a program, the
+	/// Reports what a section of the screen can't use: what the host chose not to give (a folder, a program, the
 	/// network, a host to connect to) is logged as information, since the app runs without it and shows it as refused;
 	/// anything else (a declaration that is wrong) is reported as an error.
 	/// @param message What is refused.
 	void reportRefused(const std::string& message);
-	/// @brief Seconds on the window's clock, which its timers read too (a steady clock before build()).
+	/// Seconds on the window's clock, which its timers read too (a steady clock before build()).
 	/// @return Now.
 	[[nodiscard]] double now() const noexcept;
 };

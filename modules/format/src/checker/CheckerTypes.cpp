@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's reading of typed state ("stateTypes"): what the state may hold, the kinds of value a
+/// The checker's reading of typed state ("stateTypes"): what the state may hold, the kinds of value a
 /// document's values may give, and the writes, bindings and comparisons that don't fit a declared type.
 
 #include "CheckerImpl.hpp"
@@ -19,7 +19,7 @@ constexpr auto booleanOperators = std::to_array<std::string_view>(
 /// Operators that give a number.
 constexpr auto numberOperators = std::to_array<std::string_view>({"$subtract", "$multiply", "$divide", "$mod"});
 
-/// @brief Tells whether a value as written holds an expression anywhere: a `{{ }}` or a `$` operator.
+/// Tells whether a value as written holds an expression anywhere: a `{{ }}` or a `$` operator.
 /// @param value The value.
 /// @param depth Values inside values so far.
 /// @return false for a value that is used as it is.
@@ -30,7 +30,7 @@ bool holdsExpression(const json& value, int depth = 0) {
 	return std::ranges::any_of(value, [depth](const json& item) { return holdsExpression(item, depth + 1); });
 }
 
-/// @brief The kinds of value a widget writes into the state it binds, by node type.
+/// The kinds of value a widget writes into the state it binds, by node type.
 /// @param type The node's "type".
 /// @return Them; anyKind for a type the checker doesn't know (an application's).
 Kinds writtenByWidget(std::string_view type) noexcept {
@@ -41,14 +41,14 @@ Kinds writtenByWidget(std::string_view type) noexcept {
 	return anyKind;
 }
 
-/// @brief What a widget is called in a message.
+/// What a widget is called in a message.
 /// @param type The node's "type".
 /// @return E.g. "a slider".
 std::string widgetName(std::string_view type) {
 	return std::string(type == "editor" || type == "textarea" ? "an " : "a ") + std::string(type);
 }
 
-/// @brief The setting a path names: "settings.editor.fontSize" → "editor.fontSize".
+/// The setting a path names: "settings.editor.fontSize" → "editor.fontSize".
 /// @param keys The path's keys, the variable first.
 /// @return The setting's key, or std::nullopt if the path isn't under "settings" or has an index.
 std::optional<std::string> settingOf(const std::vector<PathKey>& keys) {
@@ -61,7 +61,7 @@ std::optional<std::string> settingOf(const std::vector<PathKey>& keys) {
 	return key;
 }
 
-/// @brief The state key a path starts with, for a type's place.
+/// The state key a path starts with, for a type's place.
 /// @param keys The path's keys, "state" first.
 /// @return "stateTypes.<key>".
 std::string typePlace(const std::vector<PathKey>& keys) {
@@ -69,7 +69,7 @@ std::string typePlace(const std::vector<PathKey>& keys) {
 	return "stateTypes." + (keys.size() > 1 && keys[1].name.is_string() ? keys[1].name.get<std::string>() : "");
 }
 
-/// @brief A path as written, for a message: "state.cards[...].title".
+/// A path as written, for a message: "state.cards[...].title".
 /// @param keys The path's keys, the variable first.
 /// @return The path.
 std::string written(const std::vector<PathKey>& keys) {
@@ -81,7 +81,7 @@ std::string written(const std::vector<PathKey>& keys) {
 	return text;
 }
 
-/// @brief The keys of a compiled path into the state.
+/// The keys of a compiled path into the state.
 /// @param path A tree: `{"$get": ["state", key, ...]}`.
 /// @return Its keys, "state" first (a key an expression gives is null); std::nullopt if it isn't a state path.
 std::optional<std::vector<PathKey>> stateKeys(const json& path) {
@@ -93,7 +93,7 @@ std::optional<std::vector<PathKey>> stateKeys(const json& path) {
 	return keys;
 }
 
-/// @brief A literal of a compiled expression: `{"$value": ...}`, a number or a boolean.
+/// A literal of a compiled expression: `{"$value": ...}`, a number or a boolean.
 /// @param tree The tree.
 /// @return The value; null if it isn't one.
 json literalOf(const json& tree) {

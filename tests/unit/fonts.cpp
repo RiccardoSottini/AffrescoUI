@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for render's FontCache: fonts kept by file, size and fallbacks within a bound, the least recently
+/// Unit tests for render's FontCache: fonts kept by file, size and fallbacks within a bound, the least recently
 /// used dropped first and those in use never; shared font files; system fallbacks that can't be used left out.
 ///
 /// The fonts are the examples' (AFFRESCOUI_FONTS_DIR) and the rendering check's subsets (AFFRESCOUI_TEST_FONTS_DIR).
@@ -20,9 +20,9 @@ using affresco::FontCache;
 
 namespace {
 
-/// @brief The examples' fonts.
+/// The examples' fonts.
 std::filesystem::path fonts() { return AFFRESCOUI_FONTS_DIR; }
-/// @brief The rendering check's font subsets.
+/// The rendering check's font subsets.
 std::filesystem::path testFonts() { return AFFRESCOUI_TEST_FONTS_DIR; }
 
 } // namespace

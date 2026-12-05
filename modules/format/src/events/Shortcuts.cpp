@@ -1,5 +1,5 @@
 /// @file
-/// @brief Key names and shortcuts.
+/// Key names and shortcuts.
 
 #include "Shortcuts.hpp"
 #include "KeyNotation.hpp"
@@ -96,7 +96,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 14> keyAlias
                                                                                        {"[", "leftbracket"},
                                                                                        {"]", "rightbracket"}}};
 
-/// @brief The parts of a shortcut as written, in lower case and without spaces: "Shift + K" is "shift", "k".
+/// The parts of a shortcut as written, in lower case and without spaces: "Shift + K" is "shift", "k".
 /// @param text The shortcut.
 /// @return Its parts.
 std::vector<std::string> shortcutParts(std::string_view text) {
@@ -108,7 +108,7 @@ std::vector<std::string> shortcutParts(std::string_view text) {
 	return parts;
 }
 
-/// @brief The modifier a document names.
+/// The modifier a document names.
 /// @param name The name, in lower case.
 /// @return The modifier, or std::nullopt if it isn't one.
 std::optional<Modifier> modifierNamed(std::string_view name) {
@@ -189,7 +189,7 @@ char32_t typedBy(const KeyEvent& event) noexcept {
 
 namespace {
 
-/// @brief Splits a chord at its spaces into presses, joining the words of one press: a word next to a '+', or after a
+/// Splits a chord at its spaces into presses, joining the words of one press: a word next to a '+', or after a
 /// press with no key yet ("ctrl s" is "ctrl+s").
 /// @param text The chord.
 /// @return The presses, as written.
@@ -229,7 +229,7 @@ std::string normalizeChord(std::string_view text) {
 
 namespace {
 
-/// @brief The count ChordForms::normalised() reads.
+/// The count ChordForms::normalised() reads.
 /// @return It.
 std::atomic<std::uint64_t>& chordsNormalised() {
 	static std::atomic<std::uint64_t> count = 0;

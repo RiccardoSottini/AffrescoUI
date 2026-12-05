@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checks of the service steps a revision adds (ServiceRules.hpp).
+/// The checks of the service steps a revision adds (ServiceRules.hpp).
 
 #include "ServiceRules.hpp"
 #include "ConnectionSpec.hpp"
@@ -17,14 +17,14 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief A use's name as text: "{{computed}}" if it isn't text.
+/// A use's name as text: "{{computed}}" if it isn't text.
 /// @param name The name.
 /// @return The text.
 std::string nameText(const json& name) {
 	return name.is_string() ? name.get<std::string>() : std::string("{{computed}}");
 }
 
-/// @brief Collects a `terminal` node's use: it runs its service's program, as a use of its "open" with its session
+/// Collects a `terminal` node's use: it runs its service's program, as a use of its "open" with its session
 /// (TerminalView.hpp). (Its steps, `runInTerminal` among them, are control steps: no revision adds one.)
 /// @param value An object.
 /// @param found Receives the use.
@@ -36,7 +36,7 @@ void collectTerminalUse(const json& value, std::vector<std::string>& found) {
 	                ".open\n" + json{{"session", value.value("session", json())}}.dump());
 }
 
-/// @brief Collects the "invoke", "request" and "subscribe" steps in a value, as "<step> <name>" (e.g. "request
+/// Collects the "invoke", "request" and "subscribe" steps in a value, as "<step> <name>" (for example "request
 /// api.save"), then a line with the step's "with" if it has one: a use whose arguments change is a new use (a write to
 /// another path). A name that isn't text counts as "{{computed}}". A terminal node counts too (collectTerminalUse()).
 /// @param value The value.
@@ -55,7 +55,7 @@ void collectUses(const json& value, std::vector<std::string>& found) {
 	}
 }
 
-/// @brief The uses in a document, sorted: everywhere but its state, services and connections, which hold values.
+/// The uses in a document, sorted: everywhere but its state, services and connections, which hold values.
 /// @param document The document.
 /// @return The names.
 std::vector<std::string> usesIn(const json& document) {
@@ -68,7 +68,7 @@ std::vector<std::string> usesIn(const json& document) {
 	return found;
 }
 
-/// @brief The uses a revision adds: those after it that weren't before, counted (a second copy is added too), a use
+/// The uses a revision adds: those after it that weren't before, counted (a second copy is added too), a use
 /// whose arguments changed among them.
 /// @param before The document before.
 /// @param after The document after.
@@ -80,7 +80,7 @@ std::vector<std::string> addedUses(const json& before, const json& after) {
 	return added;
 }
 
-/// @brief The connections a document declares; none if its section is wrong (its own check refuses it).
+/// The connections a document declares; none if its section is wrong (its own check refuses it).
 /// @param document The document.
 /// @return The connections.
 ConnectionMap connectionsIn(const json& document) {
@@ -92,7 +92,7 @@ ConnectionMap connectionsIn(const json& document) {
 	}
 }
 
-/// @brief Splits a use into its step and its name, leaving out its arguments.
+/// Splits a use into its step and its name, leaving out its arguments.
 /// @param use "<step> <name>", then perhaps a line with its arguments.
 /// @return The step and the name.
 std::pair<std::string, std::string> split(const std::string& use) {
@@ -101,9 +101,9 @@ std::pair<std::string, std::string> split(const std::string& use) {
 	return {use.substr(0, space), use.substr(space + 1, line == std::string::npos ? line : line - space - 1)};
 }
 
-/// @brief The state a use's arguments read that a revision changes: the first `state.<key>` its arguments name whose
-/// value differs, or the whole state if they name it otherwise (`state[...]`) and any of it differs. A use reads
-/// what it names only: state copied first into other state, or passed in by the caller, isn't followed.
+/// The state a use's arguments read that a revision changes. It is the first `state.<key>` its arguments name whose
+/// value differs, or the whole state if they name it otherwise (`state[...]`) and any of it differs. A use reads what
+/// it names only: state copied first into other state, or passed in by the caller, isn't followed.
 /// @param use The use, "<step> <name>" then its arguments.
 /// @param before The document before the revision.
 /// @param after The document after it.
@@ -129,7 +129,7 @@ std::string changedStateRead(const std::string& use, const json& before, const j
 	return "";
 }
 
-/// @brief The reviewer's line for a use of a method or operation that writes or runs; none for one that only reads.
+/// The reviewer's line for a use of a method or operation that writes or runs; none for one that only reads.
 /// @param step The step ("invoke", "request" or "subscribe").
 /// @param name What it uses: "service.method".
 /// @param connections The connections after the revision.
@@ -157,7 +157,7 @@ std::optional<std::string> useLine(const std::string& step, const std::string& n
 	       (spec->about.empty() ? "" : ": " + spec->about) + ")";
 }
 
-/// @brief Refuses a use of a connection's operation the connection doesn't declare: revisions use operations, never
+/// Refuses a use of a connection's operation the connection doesn't declare: revisions use operations, never
 /// add them (the section is a capability).
 /// @param connections The connections after the revision.
 /// @param name "connection.operation".
@@ -173,7 +173,7 @@ void checkOperation(const ConnectionMap& connections, const std::string& name, s
 		                    name.substr(dot + 1) + "\"");
 }
 
-/// @brief Refuses a service step's name unless it is "service.method", written out.
+/// Refuses a service step's name unless it is "service.method", written out.
 /// @param name The name.
 /// @param dot Where its first dot is.
 /// @throws DocumentError If it isn't.
@@ -184,7 +184,7 @@ void checkUseName(const std::string& name, std::size_t dot) {
 		                    name + "\"");
 }
 
-/// @brief Refuses a use of a service's method the screen doesn't declare, or one the host doesn't let revisions add.
+/// Refuses a use of a service's method the screen doesn't declare, or one the host doesn't let revisions add.
 /// @param declared The screen's "services" after the revision.
 /// @param services The host's services, or nullptr (then the method is checked again when it runs).
 /// @param name "service.method".

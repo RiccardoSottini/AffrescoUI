@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Channels to a child process and over this process's stdin/stdout.
+/// Channels to a child process and over this process's stdin/stdout.
 
 #include "affresco/core/Channel.hpp"
 #include "affresco/core/Executor.hpp"
@@ -14,7 +14,7 @@
 
 namespace affresco::channel {
 
-/// @brief A Channel to a child process: messages go to its stdin, its stdout lines come back.
+/// A Channel to a child process: messages go to its stdin, its stdout lines come back.
 ///
 /// The command runs through the system shell: `/bin/sh -c` on macOS and Linux, `cmd.exe /d /s /c` on Windows. Its
 /// stderr is inherited, so it can log. The child and everything it starts form one group (a process group on POSIX,
@@ -26,21 +26,21 @@ namespace affresco::channel {
 /// vectors started through ChildProcess under a grant, never a shell.
 class ProcessChannel final : public Channel {
 public:
-	/// @brief Starts the child process and a thread reading its output.
+	/// Starts the child process and a thread reading its output.
 	/// @param executor Where messages are delivered (the main thread). Must outlive the channel.
 	/// @param command A shell command.
 	/// @throws std::runtime_error If the process can't be started.
 	ProcessChannel(Executor& executor, const std::string& command);
-	/// @brief Closes the child's stdin, ends the child and everything it started, and waits for them.
+	/// Closes the child's stdin, ends the child and everything it started, and waits for them.
 	~ProcessChannel() override;
 
 	ProcessChannel(const ProcessChannel&) = delete;
 	ProcessChannel& operator=(const ProcessChannel&) = delete;
 
-	/// @brief Writes one message and a line break to the child's stdin; does nothing once the child has gone.
+	/// Writes one message and a line break to the child's stdin; does nothing once the child has gone.
 	/// @param message The message.
 	void send(std::string_view message) override;
-	/// @brief Whether the child's output is still open.
+	/// Whether the child's output is still open.
 	[[nodiscard]] bool isRunning() const noexcept { return running_; }
 
 private:
@@ -54,22 +54,22 @@ private:
 	    std::make_shared<std::atomic<bool>>(true); ///< Guards tasks still queued after destruction.
 };
 
-/// @brief A Channel over this process's own stdin/stdout: the app is the other end's child process.
+/// A Channel over this process's own stdin/stdout: the app is the other end's child process.
 ///
 /// This is how MCP clients run servers. Nothing else may write to stdout while it is in use. A detached thread reads
 /// stdin for the rest of the process's life, because a blocked read of stdin can't be interrupted portably.
 class StdioChannel final : public Channel {
 public:
-	/// @brief Starts a thread reading stdin.
+	/// Starts a thread reading stdin.
 	/// @param executor Where messages are delivered (the main thread). Must outlive the process's use of stdin.
 	explicit StdioChannel(Executor& executor);
-	/// @brief Stops delivering messages; the reading thread ends with the process.
+	/// Stops delivering messages; the reading thread ends with the process.
 	~StdioChannel() override;
 
 	StdioChannel(const StdioChannel&) = delete;
 	StdioChannel& operator=(const StdioChannel&) = delete;
 
-	/// @brief Writes one message and a line break to stdout.
+	/// Writes one message and a line break to stdout.
 	/// @param message The message.
 	void send(std::string_view message) override;
 

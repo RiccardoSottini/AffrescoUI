@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `lsp` provider: a language server the host granted, spoken to in the Language Server Protocol through a
+/// The `lsp` provider: a language server the host granted, spoken to in the Language Server Protocol through a
 /// `jsonrpc` service. It initializes the server at the first call, keeps the documents a screen syncs (whole texts),
 /// asks at positions counted as a screen counts them (from 0, columns in code points), and gives back the server's
 /// results normalised and bounded (LspProtocol.hpp); the server's diagnostics are a stream. The requests servers
@@ -32,7 +32,7 @@ constexpr std::size_t mostSubscriptions = 256;              ///< Subscriptions t
 constexpr std::size_t longestName = 256;                    ///< Bytes of a rename's new name, or a symbol query.
 constexpr std::size_t mostConfigurationItems = 256;         ///< Sections a `workspace/configuration` may ask for.
 
-/// @brief A request a screen may make, and what it asks the server.
+/// A request a screen may make, and what it asks the server.
 struct Kind {
 	std::string_view name;       ///< The method, as a screen invokes it.
 	std::string_view method;     ///< The LSP method.
@@ -41,7 +41,7 @@ struct Kind {
 	std::string_view about;      ///< For the catalog.
 };
 
-/// @brief The requests the service knows.
+/// The requests the service knows.
 constexpr std::array<Kind, 10> kinds = {{
     {"hover", "textDocument/hover", "hoverProvider", true, "what is at a position, as markdown"},
     {"completion", "textDocument/completion", "completionProvider", true, "what may be typed at a position"},
@@ -55,7 +55,7 @@ constexpr std::array<Kind, 10> kinds = {{
     {"tokens", "textDocument/semanticTokens/full", "semanticTokensProvider", false, "a file's semantic tokens, styled"},
 }};
 
-/// @brief The semantic token types asked for (those styleOfToken() knows, and the common rest).
+/// The semantic token types asked for (those styleOfToken() knows, and the common rest).
 /// @return Them; a function, since a json built at static initialization could throw where nothing can catch it.
 json tokenTypes() {
 	return {"namespace", "type",     "class",      "enum",   "interface", "struct",   "typeParameter", "parameter",
@@ -63,7 +63,7 @@ json tokenTypes() {
 	        "modifier",  "comment",  "string",     "number", "regexp",    "operator", "decorator",     "concept"};
 }
 
-/// @brief What the client tells a server it can do.
+/// What the client tells a server it can do.
 /// @return The ClientCapabilities.
 json clientCapabilities() {
 	return {{"general", {{"positionEncodings", {"utf-32", "utf-16"}}}},
@@ -86,14 +86,14 @@ json clientCapabilities() {
 	            {"formats", {"relative"}}}}}}};
 }
 
-/// @brief A method of the jsonrpc service, as the client invokes it.
+/// A method of the jsonrpc service, as the client invokes it.
 /// @param method The LSP method.
 /// @return Its spec (the jsonrpc service takes any name).
 MethodSpec methodOf(std::string_view method) {
 	return {std::string(method), Effect::Run, false, false, nullptr, {}};
 }
 
-/// @brief A value of a JSON object, or null.
+/// A value of a JSON object, or null.
 /// @param object The object.
 /// @param key The key.
 /// @return It, or a null value.
@@ -104,7 +104,7 @@ const json& member(const json& object, std::string_view key) {
 	return found == object.end() ? none : *found;
 }
 
-/// @brief A section of the settings a server asks for, by its dotted name.
+/// A section of the settings a server asks for, by its dotted name.
 /// @param settings The service's `settings`.
 /// @param section E.g. "python.analysis"; "" for all of them.
 /// @return It, or null.
@@ -118,7 +118,7 @@ json section(const json& settings, std::string_view section) {
 	return section.empty() ? *at : json();
 }
 
-/// @brief What the client answers itself of a server's request: its settings (`workspace/configuration`), its folder
+/// What the client answers itself of a server's request: its settings (`workspace/configuration`), its folder
 /// (`workspace/workspaceFolders`), and null to the registrations and progress tokens it takes and doesn't use.
 /// @param settings The configuration's `settings`.
 /// @param root The granted folder, or empty.
@@ -147,7 +147,7 @@ std::optional<json> clientAnswer(const json& settings, const fs::path& root, con
 	return std::nullopt;
 }
 
-/// @brief Answers a server's request with an error if it wasn't answered yet, never throwing (the request failed).
+/// Answers a server's request with an error if it wasn't answered yet, never throwing (the request failed).
 /// @param respond The responder, or empty if it was given already.
 void answerQuietly(Responder& respond) noexcept {
 	try {
@@ -157,15 +157,15 @@ void answerQuietly(Responder& respond) noexcept {
 	}
 }
 
-/// @brief A call the service makes to its jsonrpc service, answered on the main thread.
+/// A call the service makes to its jsonrpc service, answered on the main thread.
 class InnerCall final : public Call {
 public:
-	/// @brief Gets the result, or no result and the error's code and message. Main thread.
+	/// Gets the result, or no result and the error's code and message. Main thread.
 	using Answer = std::function<void(std::optional<json> result, std::string code, std::string message)>;
-	/// @brief Gets one event of a subscription. Main thread.
+	/// Gets one event of a subscription. Main thread.
 	using Events = std::function<void(json event)>;
 
-	/// @brief A call.
+	/// Takes the call's arguments and where its answer goes.
 	/// @param arguments Its params.
 	/// @param stop Its stop token: the screen's call's, or the service's own.
 	/// @param executor The main thread.
@@ -175,20 +175,27 @@ public:
 	    : arguments_(std::move(arguments)), stop_(std::move(stop)), executor_(executor), answer_(std::move(answer)),
 	      events_(std::move(events)) {}
 
+	/// The arguments the inner call was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// The token that asks the service to stop: the screen's call's, or the service's own.
 	std::stop_token stopToken() const noexcept override { return stop_; }
+	/// Ignores progress: nothing shows it.
 	void progress(json /*progress*/) override {}
+	/// Posts an event of a subscription to the main thread, until the call ends or is stopped.
+	/// @param event The event.
 	void event(json event) override {
 		if(events_ && !ended_ && !stop_.stop_requested())
 			executor_.post([events = events_, event = std::move(event)]() mutable { events(std::move(event)); });
 	}
+	/// Ends the call with its result. @param result The result.
 	void finish(json result) override { end(std::move(result), {}, {}); }
+	/// Ends the call with an error. @param code A short code. @param message For people.
 	void fail(std::string code, std::string message, json /*data*/) override {
 		end(std::nullopt, std::move(code), std::move(message));
 	}
 
 private:
-	/// @brief Hands the answer to the main thread, once.
+	/// Hands the answer to the main thread, once.
 	/// @param result The result, or nothing.
 	/// @param code The error's code.
 	/// @param message The error's message.
@@ -206,10 +213,10 @@ private:
 	std::atomic<bool> ended_{false}; ///< Whether it was answered.
 };
 
-/// @brief What the service knows of its server, kept on the main thread; the calls' answers find it by weak pointer.
+/// What the service knows of its server, kept on the main thread; the calls' answers find it by weak pointer.
 class Client final : public std::enable_shared_from_this<Client> {
 public:
-	/// @brief A client of a jsonrpc service.
+	/// A client of a jsonrpc service.
 	/// @param configuration The `lsp` configuration.
 	/// @param context The service's context.
 	/// @param inner The jsonrpc service.
@@ -218,7 +225,7 @@ public:
 	      options_(configuration.contains("initializationOptions") ? configuration["initializationOptions"] : json()),
 	      documents_(root_, configuration.value("language", std::string()),
 		             [this](std::string_view method, json params) { notify(method, std::move(params)); }) {}
-	/// @brief Fails the calls still waiting, and ends the jsonrpc service.
+	/// Fails the calls still waiting, and ends the jsonrpc service.
 	~Client() {
 		stop_.request_stop();
 		for(const std::shared_ptr<Call>& call : waiting_) failQuietly(*call, "the service ended");
@@ -230,7 +237,7 @@ public:
 	Client(Client&&) = delete;
 	Client& operator=(Client&&) = delete;
 
-	/// @brief Starts a call: at once if the server is initialized, else once it is (initializing it first).
+	/// Starts a call: at once if the server is initialized, else once it is (initializing it first).
 	/// @param method The method.
 	/// @param call The call.
 	/// @return An error if it can't start.
@@ -246,7 +253,7 @@ public:
 		return std::nullopt;
 	}
 
-	/// @brief Adds a subscriber to the diagnostics.
+	/// Adds a subscriber to the diagnostics.
 	/// @param call The subscriber.
 	/// @return An error if there are too many.
 	std::optional<std::string> subscribe(std::shared_ptr<Call> call) {
@@ -257,10 +264,10 @@ public:
 	}
 
 private:
-	/// @brief How far the server is.
+	/// How far the server is.
 	enum class State { Down, Starting, Ready };
 
-	/// @brief Sends `initialize`; its answer runs the waiting calls.
+	/// Sends `initialize`; its answer runs the waiting calls.
 	void initialize() {
 		state_ = State::Starting;
 		const json rootUri = root_.empty() ? json() : json(lsp::uriOf(root_, ""));
@@ -278,7 +285,7 @@ private:
 		        });
 	}
 
-	/// @brief Takes the server's `initialize` answer: says `initialized`, subscribes to its diagnostics, and runs the
+	/// Takes the server's `initialize` answer: says `initialized`, subscribes to its diagnostics, and runs the
 	/// waiting calls (or fails them).
 	/// @param result The result, or nothing.
 	/// @param error Why there is none.
@@ -314,7 +321,7 @@ private:
 		for(std::size_t i = 0; i < waiting.size(); ++i) perform(methods[i], waiting[i]);
 	}
 
-	/// @brief Hands a server's diagnostics to the subscribers, normalised; those of a file outside the folder are
+	/// Hands a server's diagnostics to the subscribers, normalised; those of a file outside the folder are
 	/// dropped.
 	/// @param params publishDiagnostics' params.
 	void published(const json& params) {
@@ -328,7 +335,7 @@ private:
 		for(const auto& call : subscribers_) call->event(event);
 	}
 
-	/// @brief Runs a call, the server ready.
+	/// Runs a call, the server ready.
 	/// @param method The method.
 	/// @param call The call.
 	void perform(const std::string& method, const std::shared_ptr<Call>& call) {
@@ -352,7 +359,7 @@ private:
 		}
 	}
 
-	/// @brief Sends a request's params, and normalises its answer for the call.
+	/// Sends a request's params, and normalises its answer for the call.
 	/// @param kind The request.
 	/// @param call The screen's call.
 	/// @throws std::runtime_error If its file can't be opened.
@@ -381,7 +388,7 @@ private:
 		        });
 	}
 
-	/// @brief Hands a server's answer to a request to the screen's call, normalised.
+	/// Hands a server's answer to a request to the screen's call, normalised.
 	/// @param name The request's kind.
 	/// @param path The file it was about, relative, or empty.
 	/// @param result The result, or nothing.
@@ -400,7 +407,7 @@ private:
 		}
 	}
 
-	/// @brief The file a call names, relative to the folder.
+	/// The file a call names, relative to the folder.
 	/// @param with The call's arguments.
 	/// @return Its path, with `/`, normal.
 	/// @throws std::runtime_error If it names none, or one outside the folder.
@@ -412,7 +419,7 @@ private:
 		return fs::path(path.get<std::string>()).lexically_normal().generic_string();
 	}
 
-	/// @brief Maps the server's columns to code points through the open documents' lines, for a UTF-16 server.
+	/// Maps the server's columns to code points through the open documents' lines, for a UTF-16 server.
 	/// @return The mapper, or none.
 	lsp::ColumnMapper mapper() const {
 		if(!utf16_) return {};
@@ -421,7 +428,7 @@ private:
 		};
 	}
 
-	/// @brief Opens a document with the server, or sends its new text: the call's `text`, or else the file's.
+	/// Opens a document with the server, or sends its new text: the call's `text`, or else the file's.
 	/// @param path The file, relative.
 	/// @param with The call's arguments: `text` and `language`, each optional.
 	/// @return The version sent.
@@ -430,7 +437,7 @@ private:
 		return documents_.sync(path, member(with, "text"), member(with, "language"));
 	}
 
-	/// @brief Sends a request to the jsonrpc service; its answer runs on the main thread while the client lives.
+	/// Sends a request to the jsonrpc service; its answer runs on the main thread while the client lives.
 	/// @param method The LSP method.
 	/// @param params Its params.
 	/// @param stop The call's stop token.
@@ -450,7 +457,7 @@ private:
 		}
 	}
 
-	/// @brief Sends a notification to the jsonrpc service (one its configuration lists as such).
+	/// Sends a notification to the jsonrpc service (one its configuration lists as such).
 	/// @param method The LSP method.
 	/// @param params Its params.
 	/// @throws std::runtime_error If it can't be sent (the server's input is full, or it ended).
@@ -473,10 +480,10 @@ private:
 	lsp::Documents documents_;                                ///< Open with the server; after notify's members.
 };
 
-/// @brief The service: its client, which the answers find by weak pointer.
+/// The service: its client, which the answers find by weak pointer.
 class LspService final : public Service {
 public:
-	/// @brief A service over a jsonrpc service.
+	/// A service over a jsonrpc service.
 	/// @param configuration The `lsp` configuration.
 	/// @param context The service's context.
 	/// @param inner The jsonrpc service.
@@ -494,7 +501,7 @@ private:
 	std::shared_ptr<Client> client_; ///< See the constructor.
 };
 
-/// @brief The `lsp` provider.
+/// The `lsp` provider.
 class LspProvider final : public Provider {
 public:
 	std::string_view name() const override { return "lsp"; }

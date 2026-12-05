@@ -1,5 +1,5 @@
 /// @file
-/// @brief The repository the git grant runs on: its own folder, and a configuration that names no program (Grants.hpp).
+/// The repository the git grant runs on: its own folder, and a configuration that names no program (Grants.hpp).
 ///
 /// A folder may arrive with its `.git` (an unpacked archive, a copied project), and git runs programs that the
 /// repository's own configuration names: filter drivers, textconv, gpg, pagers, editors. The grant reads that
@@ -23,14 +23,14 @@ namespace {
 
 constexpr std::size_t longestConfig = 1 << 20; ///< A repository's config, at most 1 MiB.
 
-/// @brief A section's keys the grant allows, as git spells them in lower case.
+/// A section's keys the grant allows, as git spells them in lower case.
 struct AllowedSection {
 	std::string_view section;                ///< The section ("core").
 	bool subsection;                         ///< Whether it has one ([remote "origin"]) rather than none ([core]).
 	std::array<std::string_view, 18> keys{}; ///< Its keys; the empty ones are unused.
 };
 
-/// @brief The keys a repository's own config may set: data git reads, never a program, a file or another repository.
+/// The keys a repository's own config may set: data git reads, never a program, a file or another repository.
 constexpr std::array<AllowedSection, 11> allowedSections = {{
     {"core",
 	 false,
@@ -49,12 +49,12 @@ constexpr std::array<AllowedSection, 11> allowedSections = {{
     {"lfs", false, {"repositoryformatversion"}},
 }};
 
-/// @brief Whether a character is a blank git skips.
+/// Whether a character is a blank git skips.
 /// @param c The character.
 /// @return Whether it is.
 bool blank(char c) noexcept { return c == ' ' || c == '\t' || c == '\v' || c == '\f'; }
 
-/// @brief An ASCII text in lower case.
+/// An ASCII text in lower case.
 /// @param text The text.
 /// @return It in lower case.
 std::string lower(std::string_view text) {
@@ -64,7 +64,7 @@ std::string lower(std::string_view text) {
 	return result;
 }
 
-/// @brief Whether a key is one the grant allows.
+/// Whether a key is one the grant allows.
 /// @param section Its section, in lower case.
 /// @param subsection Whether the section has a subsection.
 /// @param key The key, in lower case.
@@ -76,18 +76,18 @@ bool allowed(std::string_view section, bool subsection, std::string_view key) {
 	});
 }
 
-/// @brief Where a config line's section is read.
+/// Where a config line's section is read.
 struct Section {
 	std::string name;        ///< The section, in lower case; empty before the first header.
 	bool subsection = false; ///< Whether it has a subsection.
 };
 
-/// @brief Whether a character may be in a section header's name.
+/// Whether a character may be in a section header's name.
 /// @param c The character.
 /// @return Whether it may.
 bool nameCharacter(char c) noexcept { return std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '.'; }
 
-/// @brief A line without the blanks it starts with.
+/// A line without the blanks it starts with.
 /// @param line The line.
 /// @return The rest of it.
 std::string_view skipBlanks(std::string_view line) noexcept {
@@ -95,7 +95,7 @@ std::string_view skipBlanks(std::string_view line) noexcept {
 	return line;
 }
 
-/// @brief Reads the quoted subsection of a header, ` "sub"]`, where escaped characters are skipped.
+/// Reads the quoted subsection of a header, ` "sub"]`, where escaped characters are skipped.
 /// @param line The header's line.
 /// @param at Where the blanks before the quote start.
 /// @return Where what follows the header starts, or std::nullopt if it is malformed.
@@ -108,7 +108,7 @@ std::optional<std::size_t> readSubsection(std::string_view line, std::size_t at)
 	return at + 2;
 }
 
-/// @brief Reads a section header, `[name]`, `[name.sub]` or `[name "sub"]`.
+/// Reads a section header, `[name]`, `[name.sub]` or `[name "sub"]`.
 /// @param line The line, from its `[`.
 /// @param section Gets the section.
 /// @return What follows the header on its line, or std::nullopt if it is malformed.
@@ -129,7 +129,7 @@ std::optional<std::string_view> readHeader(std::string_view line, Section& secti
 	return line.substr(*after);
 }
 
-/// @brief Checks a key line, `name [= value]`.
+/// Checks a key line, `name [= value]`.
 /// @param line The line, from the key's first character.
 /// @param section Its section.
 /// @return Why it is refused, or std::nullopt.
@@ -148,7 +148,7 @@ std::optional<std::string> checkKey(std::string_view line, const Section& sectio
 	return std::nullopt;
 }
 
-/// @brief Checks one line of a config: a section header (and what follows it), a key, a comment or nothing.
+/// Checks one line of a config: a section header (and what follows it), a key, a comment or nothing.
 /// @param line The line, without its '\n'.
 /// @param section The section it is in; a header changes it.
 /// @return Why it is refused, or std::nullopt.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Runtime: the public API, forwarding to the engine's subsystems (Engine.hpp).
+/// format::Runtime: the public API, forwarding to the engine's subsystems (Engine.hpp).
 
 #include "Catalog.hpp"
 #include "ComposedVersions.hpp"
@@ -15,24 +15,24 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The document's version control as the engine sees it, a base so it is made before the engine.
+/// The document's version control as the engine sees it, a base so it is made before the engine.
 struct ComposedHolder {
-	/// @brief Wraps the document's version control.
+	/// Wraps the document's version control.
 	/// @param versions It.
 	explicit ComposedHolder(VersionControl& versions) : composed(versions) {}
 	ComposedVersions composed; ///< The document with its features merged in (Composition.hpp).
 };
 
-/// @brief How long createWindow() waits at most for the images the first screen asks for, so its first frame shows
+/// How long createWindow() waits at most for the images the first screen asks for, so its first frame shows
 /// them; a slower one arrives a frame later, as images do after it.
 constexpr std::chrono::milliseconds firstFrameImageWait{400};
 
 } // namespace
 
-/// @brief The runtime's private parts: the engine, out of the public header.
+/// The runtime's private parts: the engine, out of the public header.
 // NOLINTNEXTLINE(misc-multiple-inheritance): base-from-member, the holder is built before the engine that uses it
 struct Runtime::Impl final : ComposedHolder, Engine {
-	/// @brief Builds the engine on the composed document.
+	/// Builds the engine on the composed document.
 	/// @param runtime The runtime.
 	/// @param control The document's version control.
 	/// @param baseDirectory Where relative paths start.

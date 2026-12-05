@@ -1,6 +1,6 @@
 """clang-tidy: runs it on the project's files in parallel, with the repository's .clang-tidy, and collects what it finds.
 
-The gate does what clang-tidy-diff.py does (--line-filter with the changed lines), here rather than through that
+The gate does what clang-tidy-diff.py does (keeps the findings on the changed lines), here rather than through that
 script because the gate also needs the changed lines for the function checks, runs changed headers too, and fails
 when a changed file can't be parsed: a file clang-tidy can't read would otherwise pass without being checked.
 """
@@ -108,9 +108,6 @@ def run(clang_tidy, build, root, files, sources, jobs, changed_lines=None, confi
     command = [clang_tidy, "-p", build, "--quiet"]
     if config_file is not None:
         command.append("--config-file=" + config_file)
-    if changed_lines is not None:
-        command.append("--line-filter=" + json.dumps(
-            [{"name": path, "lines": [list(lines) for lines in ranges]} for path, ranges in changed_lines.items()]))
 
     headers = include_arguments(build)
 
@@ -124,7 +121,7 @@ def run(clang_tidy, build, root, files, sources, jobs, changed_lines=None, confi
         for path, result in pool.map(check, files):
             for line in result.stdout.splitlines():
                 finding = parse(line, root, sources)
-                if finding:
+                if finding and on_lines(finding, changed_lines):
                     findings[(finding["file"], finding["line"], finding["column"], finding["check"])] = finding
             # clang-tidy exits with 0 after warnings, so any other status means the file wasn't fully checked: a
             # compile error, or a crash that printed no "error:" at all
@@ -132,6 +129,15 @@ def run(clang_tidy, build, root, files, sources, jobs, changed_lines=None, confi
                 output = (result.stdout + result.stderr).strip()
                 failures.append((path, output or f"clang-tidy exited with status {result.returncode}"))
     return sorted(findings.values(), key=lambda f: (f["file"], f["line"], f["column"])), failures
+
+
+def on_lines(finding, changed_lines):
+    """Whether a finding is on the changed lines ({path: [(first, last)]}), or any line when that is None. The filter
+    is applied here rather than with clang-tidy's --line-filter: that is one argument, which a change to many files
+    makes longer than the system allows one argument to be (128 KiB on Linux)."""
+    if changed_lines is None:
+        return True
+    return any(first <= finding["line"] <= last for first, last in changed_lines.get(finding["file"], ()))
 
 
 def part_number(text):

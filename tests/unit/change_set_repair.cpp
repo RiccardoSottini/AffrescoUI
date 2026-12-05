@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for self-repairing change sets (vcs::ChangeSetRepairs, VERSION_CONTROL.md): the "Blocked column"
+/// Unit tests for self-repairing change sets (vcs::ChangeSetRepairs, VERSION_CONTROL.md): the "Blocked column"
 /// change set on the Kanban template, installed, broken by a change to the template, repaired by
 /// tests/repair/fake_agent.py through a ProcessChannel, and accepted by a reviewer; and what a repair may never do.
 
@@ -37,10 +37,10 @@ using namespace std::chrono_literals;
 
 namespace {
 
-/// @brief An Executor whose tasks, posted from a channel's reading thread, run on the test's thread when it asks.
+/// An Executor whose tasks, posted from a channel's reading thread, run on the test's thread when it asks.
 class ThreadedExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task.
+	/// Queues a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
@@ -48,7 +48,7 @@ public:
 		ready_.notify_one();
 	}
 
-	/// @brief Runs tasks as they arrive until @p done says so, or until @p timeout passes.
+	/// Runs tasks as they arrive until @p done says so, or until @p timeout passes.
 	/// @param done Checked before each task.
 	/// @param timeout How long to wait in all.
 	/// @return Whether @p done became true in time.
@@ -71,11 +71,11 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< Waiting to run, oldest first.
 };
 
-/// @brief The shipped screens' folder.
+/// The shipped screens' folder.
 /// @return It.
 std::filesystem::path screens() { return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "lisp"; }
 
-/// @brief The Kanban template, as shipped or changed: what its app builds (a program, RFC 0005), its include merged in,
+/// The Kanban template, as shipped or changed: what its app builds (a program, RFC 0005), its include merged in,
 /// since a Repository takes a whole document.
 /// @param change Changes it (may be empty).
 /// @return The document.
@@ -86,7 +86,7 @@ json kanban(const std::function<void(json&)>& change = {}) {
 	return document;
 }
 
-/// @brief The "Blocked column" change set: a Blocked column before Done, with its request, base and proof.
+/// The "Blocked column" change set: a Blocked column before Done, with its request, base and proof.
 /// @return It.
 json blockedColumn() {
 	const json changes = {{"format", "affrescoui-changes"},
@@ -110,7 +110,7 @@ json blockedColumn() {
 	                                  proof);
 }
 
-/// @brief Plays a proof's scenarios on a document, headless, as affrescoui_launcher does.
+/// Plays a proof's scenarios on a document, headless, as affrescoui_launcher does.
 /// @param document The document with its state, as JSON text.
 /// @param proof The proof, as JSON text.
 /// @return The failures, or "".
@@ -132,23 +132,23 @@ std::string playProof(const std::string& document, const std::string& proof) {
 	return failed;
 }
 
-/// @brief A screen's repairs, read back.
+/// A screen's repairs, read back.
 /// @param screen The screen.
 /// @return Its first change set's row.
 json firstRepair(const affresco::Screen& screen) { return json::parse(screen.repairs())["changeSets"][0]; }
 
-/// @brief The Kanban template with Done renamed: the Blocked column's patch no longer applies.
+/// The Kanban template with Done renamed: the Blocked column's patch no longer applies.
 /// @param document The template.
 void renameDone(json& document) { document["state"]["lanes"]["launch"][3]["name"] = "Shipped"; }
 
-/// @brief A repository on the changed template, with the proof check, for tests below the Screen.
+/// A repository on the changed template, with the proof check, for tests below the Screen.
 struct Repairs {
 	affresco::format::Rules rules;                                ///< The screen format.
 	affresco::vcs::Repository repository{rules, kanban(renameDone)}; ///< The changed template.
 	ChangeSetRepairs repairs{repository, "index.screen.json"};   ///< Under test.
 	std::vector<json> broadcast;                                  ///< What it told every peer.
 
-	/// @brief Sets the proof check and records the broadcasts.
+	/// Sets the proof check and records the broadcasts.
 	Repairs() {
 		repairs.setProofCheck([](const json& document, const json& proof) -> std::optional<std::string> {
 			std::string failed = playProof(document.dump(), proof.dump());
@@ -158,11 +158,11 @@ struct Repairs {
 		repairs.onMessage.connect([this](const json& message) { broadcast.push_back(message); });
 	}
 
-	/// @brief The open repair request's id.
+	/// The open repair request's id.
 	/// @return It.
 	[[nodiscard]] std::string requestId() const { return repairs.openRequest().value_or(json()).at("id").get<std::string>(); }
 
-	/// @brief Sends the agent's answer to the open request.
+	/// Sends the agent's answer to the open request.
 	/// @param patch The revision's patch.
 	/// @param from The channel's author.
 	/// @return What the host answered.
@@ -174,7 +174,7 @@ struct Repairs {
 	}
 };
 
-/// @brief The fake agent's right repair, on the changed template.
+/// The fake agent's right repair, on the changed template.
 /// @return Its patch.
 json blockedBeforeShipped() {
 	return {{{"op", "add"},

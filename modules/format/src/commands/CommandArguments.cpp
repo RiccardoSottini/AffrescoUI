@@ -1,5 +1,5 @@
 /// @file
-/// @brief The typed arguments of a command (CommandArguments.hpp).
+/// The typed arguments of a command (CommandArguments.hpp).
 
 #include "CommandArguments.hpp"
 #include "Contributions.hpp"
@@ -20,7 +20,7 @@ namespace {
 /// How many bytes of arguments a run may send.
 constexpr std::size_t maxArgumentBytes = std::size_t{64} * 1024U;
 
-/// @brief Tells whether a token opens a form.
+/// Tells whether a token opens a form.
 /// @param kind The token's kind.
 /// @return true for '(', '[' and '{'.
 bool opensForm(notation::TokenKind kind) {
@@ -28,7 +28,7 @@ bool opensForm(notation::TokenKind kind) {
 	return kind == TokenKind::OpenNode || kind == TokenKind::OpenList || kind == TokenKind::OpenMap;
 }
 
-/// @brief Tells whether a token closes a form.
+/// Tells whether a token closes a form.
 /// @param kind The token's kind.
 /// @return true for ')', ']' and '}'.
 bool closesForm(notation::TokenKind kind) {
@@ -36,7 +36,7 @@ bool closesForm(notation::TokenKind kind) {
 	return kind == TokenKind::CloseNode || kind == TokenKind::CloseList || kind == TokenKind::CloseMap;
 }
 
-/// @brief Tells whether a token stands before the form it makes: a quote, an unquote, a reader form after '#'.
+/// Tells whether a token stands before the form it makes: a quote, an unquote, a reader form after '#'.
 /// @param kind The token's kind.
 /// @return true if so.
 bool prefixesForm(notation::TokenKind kind) {
@@ -46,7 +46,7 @@ bool prefixesForm(notation::TokenKind kind) {
 	       kind == TokenKind::Conditional || kind == TokenKind::ConditionalSplice;
 }
 
-/// @brief Skips one form of a definition's text, the token that starts it already read (a prefix's form with it).
+/// Skips one form of a definition's text, the token that starts it already read (a prefix's form with it).
 /// @param lexer The lexer.
 /// @param first The form's first token.
 /// @return false if the text ends first.
@@ -63,7 +63,7 @@ bool skipForm(notation::Lexer& lexer, const notation::Token& first) {
 	return true;
 }
 
-/// @brief The parameters of a function's definition, read from its text: `(defn name "doc" :key value [a b & more]
+/// The parameters of a function's definition, read from its text: `(defn name "doc" :key value [a b & more]
 /// ...)`. One that destructures, or has several arities, isn't read.
 /// @param text The definition's text.
 /// @return The names, or std::nullopt if they can't be read.
@@ -91,7 +91,7 @@ std::optional<std::vector<std::string>> parametersOf(std::string_view text) {
 	}
 }
 
-/// @brief The text of a program's definition.
+/// The text of a program's definition.
 /// @param document The document.
 /// @param name The definition's name.
 /// @return Its text, or nullptr.
@@ -106,7 +106,7 @@ const std::string* definitionText(const json& document, const std::string& name)
 	return nullptr;
 }
 
-/// @brief The function of the program a command's `do` runs: `[{"lisp": f}]`, or the name of a function that no
+/// The function of the program a command's `do` runs: `[{"lisp": f}]`, or the name of a function that no
 /// action of the document has.
 /// @param document The document.
 /// @param command The command.
@@ -124,7 +124,7 @@ std::string functionRun(const json& document, const json& command) {
 	return (*step)["lisp"].get<std::string>();
 }
 
-/// @brief Names a list of texts: "card, to", or "none".
+/// Names a list of texts: "card, to", or "none".
 /// @param names The texts.
 /// @return The words.
 std::string listed(const std::vector<std::string>& names) {
@@ -133,7 +133,7 @@ std::string listed(const std::vector<std::string>& names) {
 	return words.empty() ? std::string("none") : words;
 }
 
-/// @brief Checks that a command's typed arguments are its function's parameters.
+/// Checks that a command's typed arguments are its function's parameters.
 /// @param document The document.
 /// @param name The command.
 /// @param command The command's value.
@@ -152,7 +152,7 @@ void checkParameters(const json& document, const std::string& name, const json& 
 			                         listed(*parameters)));
 }
 
-/// @brief What a mismatch says, for a run: the problem without the value sent, an enumeration of texts unquoted.
+/// What a mismatch says, for a run: the problem without the value sent, an enumeration of texts unquoted.
 /// @param mismatch The mismatch.
 /// @param type The argument's type.
 /// @param argument The argument's name.
@@ -170,7 +170,7 @@ std::string mismatchText(const Mismatch& mismatch, const json& type, const std::
 	return place + ": expected one of " + cutToCharacter(listed(names), 400);
 }
 
-/// @brief Checks the names a run sends: every one an argument the command declares.
+/// Checks the names a run sends: every one an argument the command declares.
 /// @param name The command.
 /// @param types Its arguments' types.
 /// @param arguments The arguments sent.

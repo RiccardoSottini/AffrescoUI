@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the in-process agent tells a model (Agent.cpp): the rules of its system prompt, each a text sent as it
+/// What the in-process agent tells a model (Agent.cpp): the rules of its system prompt, each a text sent as it
 /// is, and the tools an API model may call. Constant texts and a pure function, on any thread.
 
 #include "affresco/intelligence/Providers.hpp"
@@ -34,7 +34,7 @@ extern const char* const programRules;
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 
-/// @brief The tools an API model may call, mirroring the MCP server's (mcp/affrescoui_mcp/tools.py).
+/// The tools an API model may call, mirroring the MCP server's (mcp/affrescoui_mcp/tools.py).
 /// @return Them.
 [[nodiscard]] std::vector<ToolSpec> agentTools();
 

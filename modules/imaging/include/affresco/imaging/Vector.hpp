@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Vector content (the types; Shapes.hpp draws them): paths of anchor points with curve handles (the pen's), and
+/// Vector content (the types; Shapes.hpp draws them): paths of anchor points with curve handles (the pen's), and
 /// the content a type or shape layer is drawn from, rendered into the layer's pixels whenever it changes.
 
 #include "affresco/imaging/Pixels.hpp"
@@ -16,43 +16,43 @@
 
 namespace affresco::imaging {
 
-/// @brief A point of vector content, in image pixels (the top left of the image 0, 0).
+/// A point of vector content, in image pixels (the top left of the image 0, 0).
 struct VectorPoint {
 	float x = 0.0f; ///< Across.
 	float y = 0.0f; ///< Down.
 
-	/// @brief Whether two points are the same.
+	/// Whether two points are the same.
 	[[nodiscard]] friend bool operator==(const VectorPoint&, const VectorPoint&) = default;
 };
 
-/// @brief One anchor of a path, with the handles of the curves into and out of it (both at the anchor for a corner).
+/// One anchor of a path, with the handles of the curves into and out of it (both at the anchor for a corner).
 struct PathPoint {
 	VectorPoint anchor; ///< Where the path passes.
 	VectorPoint in;     ///< The handle of the curve that arrives here.
 	VectorPoint out;    ///< The handle of the curve that leaves here.
 
-	/// @brief Whether two points are the same.
+	/// Whether two points are the same.
 	[[nodiscard]] friend bool operator==(const PathPoint&, const PathPoint&) = default;
 };
 
-/// @brief A path of the document (the Paths panel's rows): cubic curves through anchors, open or closed.
+/// A path of the document (the Paths panel's rows): cubic curves through anchors, open or closed.
 struct VectorPath {
 	std::string name;              ///< Its name, at most 255 bytes.
 	std::vector<PathPoint> points; ///< Its anchors, in drawing order.
 	bool closed = false;           ///< Whether the last anchor joins the first.
 
-	/// @brief Whether two paths are the same.
+	/// Whether two paths are the same.
 	[[nodiscard]] friend bool operator==(const VectorPath&, const VectorPath&) = default;
 };
 
-/// @brief What a layer's pixels are drawn from: nothing (painted pixels), text, or a shape.
+/// What a layer's pixels are drawn from: nothing (painted pixels), text, or a shape.
 enum class ContentKind : std::uint8_t {
 	none,  ///< Painted pixels.
 	text,  ///< A type layer.
 	shape, ///< A shape layer.
 };
 
-/// @brief The outline of a shape layer.
+/// The outline of a shape layer.
 enum class ShapeKind : std::uint8_t {
 	rectangle, ///< A rectangle between two corners, its corners rounded by a radius.
 	ellipse,   ///< The ellipse a rectangle encloses.
@@ -61,14 +61,14 @@ enum class ShapeKind : std::uint8_t {
 	path,      ///< A path's anchors.
 };
 
-/// @brief How lines of text line up.
+/// How lines of text line up.
 enum class TextAlign : std::uint8_t {
 	left,   ///< On the origin's left edge.
 	center, ///< Centred on the origin.
 	right,  ///< Ending at the origin.
 };
 
-/// @brief The content a type or shape layer is drawn from. Kept on the layer, so each edit draws it again, sharp.
+/// The content a type or shape layer is drawn from. Kept on the layer, so each edit draws it again, sharp.
 struct LayerContent {
 	ContentKind kind = ContentKind::none; ///< What it is.
 	// text
@@ -94,24 +94,24 @@ struct LayerContent {
 	Pixel stroke{0.0f, 0.0f, 0.0f, 0.0f};   ///< shape: its stroke's colour (transparent for none).
 	float strokeWidth = 0.0f;               ///< shape: its stroke's width in pixels.
 
-	/// @brief Whether two contents are the same.
+	/// Whether two contents are the same.
 	[[nodiscard]] friend bool operator==(const LayerContent&, const LayerContent&) = default;
 };
 
-/// @brief The most anchors a path or a shape keeps.
+/// The most anchors a path or a shape keeps.
 inline constexpr std::size_t maxPathPoints = 4096;
-/// @brief The most paths a document keeps.
+/// The most paths a document keeps.
 inline constexpr std::size_t maxPaths = 256;
-/// @brief The most pairs a type layer's kerning holds.
+/// The most pairs a type layer's kerning holds.
 inline constexpr std::size_t maxKerningPairs = 256;
-/// @brief The most bytes of a type layer's text.
+/// The most bytes of a type layer's text.
 inline constexpr std::size_t maxTextBytes = 16384;
 
-/// @brief The names of the content kinds ("none", "text", "shape").
+/// The names of the content kinds ("none", "text", "shape").
 [[nodiscard]] std::span<const std::string_view> contentKindNames() noexcept;
-/// @brief The names of the shape kinds ("rectangle", "ellipse", "polygon", "line", "path").
+/// The names of the shape kinds ("rectangle", "ellipse", "polygon", "line", "path").
 [[nodiscard]] std::span<const std::string_view> shapeKindNames() noexcept;
-/// @brief The names of the alignments ("left", "center", "right").
+/// The names of the alignments ("left", "center", "right").
 [[nodiscard]] std::span<const std::string_view> textAlignNames() noexcept;
 
 } // namespace affresco::imaging

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tasks, underRoot(), genericUtf8(), isUtf8() and EitherStop: what the general providers share.
+/// Tasks, underRoot(), genericUtf8(), isUtf8() and EitherStop: what the general providers share.
 
 #include "Providers.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief The length of the UTF-8 sequence a byte leads.
+/// The length of the UTF-8 sequence a byte leads.
 /// @param lead The byte.
 /// @return 1 to 4, or 0 if the byte leads none (a continuation byte, or 0xF8 and above).
 constexpr std::size_t sequenceLength(std::uint8_t lead) noexcept {
@@ -26,7 +26,7 @@ constexpr std::size_t sequenceLength(std::uint8_t lead) noexcept {
 	return 0;
 }
 
-/// @brief Whether one sequence encodes a Unicode scalar value: continuation bytes after its lead, in its shortest
+/// Whether one sequence encodes a Unicode scalar value: continuation bytes after its lead, in its shortest
 /// form (not overlong), at most U+10FFFF and not a surrogate.
 /// @param sequence The sequence, as long as its lead byte says.
 /// @return Whether it does.

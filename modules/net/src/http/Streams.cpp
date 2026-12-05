@@ -1,5 +1,5 @@
 /// @file
-/// @brief Server-sent events and line streams.
+/// Server-sent events and line streams.
 
 #include "http/Streams.hpp"
 

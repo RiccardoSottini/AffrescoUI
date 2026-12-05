@@ -1,5 +1,5 @@
 /// @file
-/// @brief Services (RFC 0002): a screen invokes the prototype JSON-RPC server end to end, reads a granted folder and
+/// Services (RFC 0002): a screen invokes the prototype JSON-RPC server end to end, reads a granted folder and
 /// nothing outside it, frames are bounded, and revisions may add uses of declared, revisable methods only, with the
 /// ones that write reviewed.
 
@@ -35,15 +35,16 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread.
+/// An executor whose posted tasks the test runs by hand, on the main thread.
 class PumpedExecutor final : public affresco::Executor {
 public:
+	/// Queues a task for the test to run. @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 		posted_.notify_all();
 	}
-	/// @brief Runs posted tasks until a condition holds.
+	/// Runs posted tasks until a condition holds.
 	/// @param done The condition, checked after each batch.
 	/// @param most How long at most.
 	/// @return Whether it held in time.
@@ -62,12 +63,12 @@ public:
 	}
 
 private:
-	std::mutex mutex_;
-	std::condition_variable posted_;
-	std::vector<std::function<void()>> tasks_;
+	std::mutex mutex_;                         ///< Guards tasks_.
+	std::condition_variable posted_;           ///< Signalled when a task is posted.
+	std::vector<std::function<void()>> tasks_; ///< Tasks not yet run.
 };
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.
@@ -75,7 +76,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).at(json::json_pointer(pointer));
 }
 
-/// @brief A screen whose "read" action reads README.md from the prototype service, and "escape" a file outside the
+/// A screen whose "read" action reads README.md from the prototype service, and "escape" a file outside the
 /// granted folder.
 constexpr const char* serviceScreen = R"json({
 	"format": "affrescoui-screen",
@@ -96,17 +97,17 @@ constexpr const char* serviceScreen = R"json({
 	"root": { "type": "label", "text": "{{state.text}}" }
 })json";
 
-/// @brief A folder of its own under the system's temporary folder, removed at the end.
+/// A folder of its own under the system's temporary folder, removed at the end.
 struct TemporaryFolder {
 	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
 	std::filesystem::path path = made.path(); ///< The folder.
-	/// @brief Fills it.
+	/// Fills it.
 	TemporaryFolder() {
 		std::filesystem::create_directories(path / "work");
 	}
 };
 
-/// @brief Writes a text file.
+/// Writes a text file.
 /// @param path Where.
 /// @param text What.
 void writeText(const std::filesystem::path& path, const std::string& text) { std::ofstream(path) << text; }
@@ -210,7 +211,7 @@ TEST_CASE("services: inline, a call's result arrives before the action returns, 
 	CHECK(stateAt(screen, "/denied") != "");
 }
 
-/// @brief A screen whose actions make, move, copy, describe and delete entries of a granted folder.
+/// A screen whose actions make, move, copy, describe and delete entries of a granted folder.
 constexpr const char* entriesScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,

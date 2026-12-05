@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The Language Server Protocol as the `lsp` service reads it: file URIs, positions in UTF-16 units or code
+/// The Language Server Protocol as the `lsp` service reads it: file URIs, positions in UTF-16 units or code
 /// points, and a server's results turned into the small, bounded shapes a screen gets. Plain functions with no process,
 /// so the unit tests (tests/unit/lsp.cpp) and the fuzzer (tests/fuzz/lsp.cpp) use them too.
 ///
@@ -20,7 +20,7 @@
 
 namespace affresco::services::lsp {
 
-/// @brief How much of a server's answer is kept.
+/// How much of a server's answer is kept.
 struct Limits {
 	std::size_t diagnostics = 500;     ///< Diagnostics per file.
 	std::size_t completions = 1000;    ///< Completion items.
@@ -33,24 +33,23 @@ struct Limits {
 	int depth = 32;                    ///< Nesting of document symbols.
 };
 
-/// @brief Turns a server's column into code points, e.g. from UTF-16 units with the line's text.
-/// Arguments: the file (relative to the folder), the line (from 0), the server's column. Empty: the columns are code
-/// points already.
+/// Turns a server's column into code points, for example from UTF-16 units with the line's text. Arguments: the file
+/// (relative to the folder), the line (from 0), the server's column. Empty: the columns are code points already.
 using ColumnMapper = std::function<std::size_t(const std::string& path, std::size_t line, std::size_t column)>;
 
-/// @brief The `file://` URI of a file of the folder, its path percent-encoded.
+/// The `file://` URI of a file of the folder, its path percent-encoded.
 /// @param root The folder, absolute.
 /// @param path The file, relative to it with `/`; "" for the folder itself.
 /// @return The URI.
 [[nodiscard]] std::string uriOf(const std::filesystem::path& root, std::string_view path);
 
-/// @brief The file of the folder a URI names.
+/// The file of the folder a URI names.
 /// @param root The folder, absolute.
 /// @param uri A URI from a server.
 /// @return Its path (relative, with `/`), or std::nullopt if it isn't a `file://` URI of a file inside the folder.
 [[nodiscard]] std::optional<std::string> pathOfUri(const std::filesystem::path& root, std::string_view uri);
 
-/// @brief A server's result, or a notification's params, as a screen gets it.
+/// A server's result, or a notification's params, as a screen gets it.
 /// @param kind What it answers:
 ///   - "hover" → `{ "text" }` (markdown or plain, cut to `documentation`);
 ///   - "completion" → `{ "items": [{ "label", "detail", "insert", "filter", "kind" }], "incomplete", "truncated" }`
@@ -77,29 +76,29 @@ using ColumnMapper = std::function<std::size_t(const std::string& path, std::siz
 [[nodiscard]] json normalize(std::string_view kind, const json& result, const std::filesystem::path& root,
                              const std::string& path = {}, const Limits& limits = {}, const ColumnMapper& columns = {});
 
-/// @brief A text cut to a number of bytes, at a character boundary.
+/// A text cut to a number of bytes, at a character boundary.
 /// @param text The text.
 /// @param bytes At most this many bytes.
 /// @return It, cut with "…" if it was longer.
 [[nodiscard]] std::string cut(std::string_view text, std::size_t bytes);
 
-/// @brief A snippet's text without its placeholders: `${1:name}` becomes `name`, `$1` and `$0` nothing, `\$` `$`.
+/// A snippet's text without its placeholders: `${1:name}` becomes `name`, `$1` and `$0` nothing, `\$` `$`.
 /// @param snippet The snippet.
 /// @return The plain text.
 [[nodiscard]] std::string plainSnippet(std::string_view snippet);
 
-/// @brief The style a semantic token type colours as, among a grammar's ("type", "keyword", "string", ...).
+/// The style a semantic token type colours as, among a grammar's ("type", "keyword", "string", ...).
 /// @param type The token type, e.g. "class", "macro".
 /// @return The style.
 [[nodiscard]] std::string styleOfToken(std::string_view type);
 
-/// @brief UTF-16 units of a line's first code points.
+/// UTF-16 units of a line's first code points.
 /// @param line The line, UTF-8.
 /// @param codePoints How many code points.
 /// @return Their UTF-16 units (past the line's end, one unit per code point).
 [[nodiscard]] std::size_t utf16Units(std::string_view line, std::size_t codePoints) noexcept;
 
-/// @brief Code points of a line's first UTF-16 units.
+/// Code points of a line's first UTF-16 units.
 /// @param line The line, UTF-8.
 /// @param units How many UTF-16 units.
 /// @return Their code points (a unit in the middle of a pair counts its code point; past the end, one per unit).

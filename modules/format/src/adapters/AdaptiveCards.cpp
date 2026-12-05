@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Adaptive Cards 1.6 adapter's elements (AdaptiveCards.hpp): the card, text, images, containers, column
+/// The Adaptive Cards 1.6 adapter's elements (AdaptiveCards.hpp): the card, text, images, containers, column
 /// sets, fact sets and the card's `${...}` templating.
 
 #include "AdaptiveCards.hpp"
@@ -16,7 +16,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief A TextBlock's size.
+/// A TextBlock's size.
 /// @param size "small", "default", "medium", "large" or "extraLarge".
 /// @return Its text size.
 [[nodiscard]] TextSize textSize(const std::string& size) noexcept {
@@ -26,7 +26,7 @@ namespace {
 	return TextSize::Normal;
 }
 
-/// @brief A TextBlock's colour.
+/// A TextBlock's colour.
 /// @param color "default", "accent", "good", "warning", "attention", "dark" or "light".
 /// @param subtle Its "isSubtle".
 /// @return A palette colour.
@@ -35,7 +35,7 @@ namespace {
 	return subtle || color == "light" ? "@muted" : "@text";
 }
 
-/// @brief An Image's size in pixels.
+/// An Image's size in pixels.
 /// @param size "small", "medium", "large", "auto" or "stretch".
 /// @return Its height (and width).
 [[nodiscard]] float imageSize(const std::string& size) noexcept {
@@ -45,7 +45,7 @@ namespace {
 	return 120;
 }
 
-/// @brief Whether a `${...}` expression is a plain path into the card's data (`name`, `$root.user.name`).
+/// Whether a `${...}` expression is a plain path into the card's data (`name`, `$root.user.name`).
 /// @param expression The expression, without `${` and `}`.
 /// @return Whether it is.
 [[nodiscard]] bool plainPath(std::string_view expression) noexcept {
@@ -55,7 +55,7 @@ namespace {
 	});
 }
 
-/// @brief A plain path as a state expression: `$root.user.name` and `user.name` are `state.data.user.name`.
+/// A plain path as a state expression: `$root.user.name` and `user.name` are `state.data.user.name`.
 /// @param expression The path.
 /// @return The expression.
 [[nodiscard]] std::string dataExpression(std::string_view expression) {
@@ -68,13 +68,13 @@ namespace {
 	return statePath(segments);
 }
 
-/// @brief Width spec of a Column: a weight (a number, "stretch", "auto") or pixels ("80px").
+/// Width spec of a Column: a weight (a number, "stretch", "auto") or pixels ("80px").
 struct ColumnWidth {
 	float weight = 1; ///< Its share of what fixed columns leave.
 	float pixels = 0; ///< Its width in pixels, when fixed (else 0).
 };
 
-/// @brief A Column's "width".
+/// A Column's "width".
 /// @param width The value.
 /// @return Its spec.
 [[nodiscard]] ColumnWidth columnWidth(const json& width) {
@@ -92,11 +92,11 @@ struct ColumnWidth {
 	return {};
 }
 
-/// @brief The input elements it converts.
+/// The input elements it converts.
 constexpr std::array<std::string_view, 6> inputTypes = {"Input.Text", "Input.Number", "Input.Date",
                                                         "Input.Time", "Input.Toggle", "Input.ChoiceSet"};
 
-/// @brief A RichTextBlock's text: its "inlines" (texts, or TextRuns' "text") joined.
+/// A RichTextBlock's text: its "inlines" (texts, or TextRuns' "text") joined.
 /// @param element The element.
 /// @return The text, before its templates are expanded.
 std::string inlinesText(const json& element) {

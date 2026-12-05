@@ -1,5 +1,5 @@
 /// @file
-/// @brief The intelligence module's in-process agent (affresco/intelligence/Agent.hpp), with a fake network and a
+/// The intelligence module's in-process agent (affresco/intelligence/Agent.hpp), with a fake network and a
 /// stand-in screen: the tool loop reads, revises and replies within its bounds, only the provider's origin is allowed,
 /// a missing key or a refused one is a reply without the key, claude-code retries a rejected revision once, and only
 /// the screen's own requests are taken; an undo of an earlier change reads its plan first, with tools or without, and
@@ -463,7 +463,7 @@ TEST_CASE("intelligence agent: assets and run-once steps reach the screen, attac
 
 namespace {
 
-/// @brief A plan written by hand, in the shape of SCREEN_FORMAT.md's undoPlan: undoing revision 2 meets a later
+/// A plan written by hand, in the shape of SCREEN_FORMAT.md's undoPlan: undoing revision 2 meets a later
 /// change of the title's text.
 /// @return It.
 json titlePlan() {

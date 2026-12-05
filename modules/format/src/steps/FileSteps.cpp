@@ -1,5 +1,5 @@
 /// @file
-/// @brief The file steps: saveFile, which writes a value as a JSON file where the person chooses, and openFile, which
+/// The file steps: saveFile, which writes a value as a JSON file where the person chooses, and openFile, which
 /// reads a JSON file the person chooses into the state (or, "as": "image", a PNG or JPEG picture as a data URI). Both
 /// show the OS's dialog after the event; the person's choice is the grant, and the document learns only the chosen
 /// file's own name, never where it is.
@@ -22,7 +22,7 @@ constexpr std::size_t maxTitle = 200;     ///< The longest dialog title, in byte
 constexpr std::size_t maxNameBytes = 120; ///< The longest suggested file name, in bytes.
 constexpr std::size_t maxImageBytes = std::size_t{8} << 20; ///< The largest picture openFile reads ("as": "image").
 
-/// @brief A big-endian number of two or four bytes.
+/// A big-endian number of two or four bytes.
 /// @param bytes The bytes.
 /// @param at Where it starts (checked by the caller).
 /// @param count 2 or 4.
@@ -33,7 +33,7 @@ std::uint32_t bigEndian(std::string_view bytes, std::size_t at, std::size_t coun
 	return value;
 }
 
-/// @brief A PNG's or a JPEG's size in pixels, from its header (a PNG's IHDR, a JPEG's first start-of-frame marker).
+/// A PNG's or a JPEG's size in pixels, from its header (a PNG's IHDR, a JPEG's first start-of-frame marker).
 /// @param bytes The file's bytes, already known to start as a PNG or a JPEG does.
 /// @param png Whether it is a PNG.
 /// @return {width, height}, or {0, 0} when the header doesn't say.
@@ -53,7 +53,7 @@ std::pair<std::uint32_t, std::uint32_t> pictureSize(std::string_view bytes, bool
 	return {0, 0};
 }
 
-/// @brief A file's own name, as UTF-8.
+/// A file's own name, as UTF-8.
 /// @param file Its path (UTF-8).
 /// @return Its name.
 std::string fileNameOf(std::string_view file) {
@@ -61,7 +61,7 @@ std::string fileNameOf(std::string_view file) {
 	return {name.begin(), name.end()};
 }
 
-/// @brief The dialog's title, from the step's "title".
+/// The dialog's title, from the step's "title".
 /// @param s The step.
 /// @param fallback The title when there is none.
 /// @return It.
@@ -72,7 +72,7 @@ std::string titleOf(const Running& s, std::string_view fallback) {
 	return title;
 }
 
-/// @brief The extension of a file name, without the dot, in lower case.
+/// The extension of a file name, without the dot, in lower case.
 /// @param name The name.
 /// @return It, or empty.
 std::string extensionOf(std::string_view name) {
@@ -83,7 +83,7 @@ std::string extensionOf(std::string_view name) {
 	return extension;
 }
 
-/// @brief Writes bytes to a file.
+/// Writes bytes to a file.
 /// @param path The file (UTF-8).
 /// @param bytes Them.
 /// @return An error, or nothing.
@@ -94,7 +94,7 @@ std::optional<std::string> writeBytes(const std::string& path, const std::vector
 	return std::nullopt;
 }
 
-/// @brief The path of one file of a numbered series beside the chosen one: "Deck.png" becomes "Deck-3.png".
+/// The path of one file of a numbered series beside the chosen one: "Deck.png" becomes "Deck-3.png".
 /// @param chosen The chosen file (UTF-8).
 /// @param number The file's number, from 1.
 /// @return Its path (UTF-8), in the chosen file's folder.
@@ -108,7 +108,7 @@ std::string numberedPath(const std::string& chosen, std::size_t number) {
 	return {text.begin(), text.end()};
 }
 
-/// @brief Whether a numbered series beside the chosen file would write over a file already there (the save dialog
+/// Whether a numbered series beside the chosen file would write over a file already there (the save dialog
 /// asked about the chosen name only).
 /// @param chosen The chosen file (UTF-8).
 /// @param count How many files the series has (a single file goes under the chosen name, so nothing to check).
@@ -123,7 +123,7 @@ std::optional<std::string> seriesTaken(const std::string& chosen, std::size_t co
 	return std::nullopt;
 }
 
-/// @brief Reads a file of at most @p limit bytes.
+/// Reads a file of at most @p limit bytes.
 /// @param path The file (UTF-8).
 /// @param bytes Filled in with its text.
 /// @param limit The most it may hold (maxOpenedBytes or maxImageBytes).
@@ -141,7 +141,7 @@ std::optional<std::string> readText(const std::string& path, std::string& bytes,
 	return std::nullopt;
 }
 
-/// @brief "saveFile": the value as a JSON file (tab-indented) where the person chooses, named "name" at first.
+/// "saveFile": the value as a JSON file (tab-indented) where the person chooses, named "name" at first.
 /// @param s The step.
 /// @return true.
 bool saveFile(const Running& s) {
@@ -157,7 +157,7 @@ bool saveFile(const Running& s) {
 	return true;
 }
 
-/// @brief Reads a chosen picture as a data URI ("data:image/png;base64,..."), which an image node's "source" shows and
+/// Reads a chosen picture as a data URI ("data:image/png;base64,..."), which an image node's "source" shows and
 /// a saved document carries.
 /// @param path The chosen file.
 /// @param value Filled in with the data URI.
@@ -174,7 +174,7 @@ std::optional<std::string> readPicture(const std::string& path, json& value, jso
 	return std::nullopt;
 }
 
-/// @brief Reads the chosen file into the state, then runs onDone with result {name, bytes} (a picture's also with
+/// Reads the chosen file into the state, then runs onDone with result {name, bytes} (a picture's also with
 /// {width, height}), or onError.
 /// @param engine The runtime.
 /// @param path The chosen file.
@@ -213,7 +213,7 @@ void openChosen(Engine& engine, const std::string& path, const json::json_pointe
 	followers.succeeded();
 }
 
-/// @brief An "openFile" step's "extensions": 1 to 16 of them, each 1 to 16 characters without a dot or a slash.
+/// An "openFile" step's "extensions": 1 to 16 of them, each 1 to 16 characters without a dot or a slash.
 /// @param s The step.
 /// @param image Whether it opens a picture: then "png", "jpg" and "jpeg" if it gives none.
 /// @return Its extensions, or "json" if it gives none.
@@ -234,7 +234,7 @@ std::vector<std::string> extensionsOf(const Running& s, bool image) {
 	return extensions;
 }
 
-/// @brief "openFile": a JSON file the person chooses (of the "extensions" given, "json" by default), into a state
+/// "openFile": a JSON file the person chooses (of the "extensions" given, "json" by default), into a state
 /// path; with "comments": true, its comments and trailing commas are read too; with "as": "image", a PNG or JPEG
 /// picture of at most 8 MB, as a data URI.
 /// @param s The step.
@@ -270,7 +270,7 @@ bool openFile(const Running& s) {
 	return true;
 }
 
-/// @brief Runs a file step.
+/// Runs a file step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runFileStep(const Running& s) {

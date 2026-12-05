@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The language's further functions written as plain words (Words.hpp): those beyond the core, on numbers,
+/// The language's further functions written as plain words (Words.hpp): those beyond the core, on numbers,
 /// collections and sequences.
 
 #include <array>

@@ -1,5 +1,6 @@
 /// @file
-/// @brief Expression functions: choices, logic and comparisons (`c ? a : b`, `&&`, `||`, `??`, `!`, `==`, `<`, ...).
+/// Expression functions: choices, logic and comparisons. The operators: `c ? a : b`, `&&`, `||`, `??`, `!`, `==`, `<`
+/// and the like.
 
 #include "ExpressionFunctions.hpp"
 
@@ -8,12 +9,12 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief `c ? a : b`: evaluates only the branch it gives.
+/// The choice, evaluating only the branch it gives. It is written `c ? a : b`.
 /// @param call [condition, then, else].
 /// @return The branch's value.
 Value choose(const Call& call) { return truthy(call.evaluate(0)) ? call.evaluate(1) : call.evaluate(2); }
 
-/// @brief `a && b`: the first operand that is false, else the last one, like JavaScript (D1); later ones aren't
+/// `a && b`: the first operand that is false, else the last one, like JavaScript (D1); later ones aren't
 /// evaluated.
 /// @param call The operands.
 /// @return An operand (true when there are none).
@@ -26,7 +27,7 @@ Value both(const Call& call) {
 	return last;
 }
 
-/// @brief `a || b`: the first operand that is true, else the last one, like JavaScript (D1); later ones aren't
+/// `a || b`: the first operand that is true, else the last one, like JavaScript (D1); later ones aren't
 /// evaluated.
 /// @param call The operands.
 /// @return An operand (false when there are none).
@@ -39,7 +40,7 @@ Value either(const Call& call) {
 	return last;
 }
 
-/// @brief `a ?? b`: the first operand that isn't null; later ones aren't evaluated.
+/// The first operand that isn't null; later ones aren't evaluated. It is written `a ?? b`.
 /// @param call The operands.
 /// @return It, or null.
 Value firstPresent(const Call& call) {
@@ -48,22 +49,22 @@ Value firstPresent(const Call& call) {
 	return {};
 }
 
-/// @brief `!a`.
+/// `!a`.
 /// @param call [a].
 /// @return Whether a is false.
 Value negate(const Call& call) { return Value::fromBoolean(!truthy(call[0])); }
 
-/// @brief `a == b`: as JSON compares (1 == 1.0, lists item by item).
+/// `a == b`: as JSON compares (1 == 1.0, lists item by item).
 /// @param call [a, b].
 /// @return Whether they are equal.
 Value equal(const Call& call) { return Value::fromBoolean(call[0] == call[1]); }
 
-/// @brief `a != b`.
+/// `a != b`.
 /// @param call [a, b].
 /// @return Whether they differ.
 Value unequal(const Call& call) { return Value::fromBoolean(!(call[0] == call[1])); }
 
-/// @brief Compares two texts alphabetically or two numbers by size.
+/// Compares two texts alphabetically or two numbers by size.
 /// @param call [a, b].
 /// @return Negative, zero or positive.
 /// @throws DocumentError If they are neither two texts nor two numbers.
@@ -73,24 +74,24 @@ int compare(const Call& call) {
 	return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/// @brief `a > b`.
+/// `a > b`.
 /// @param call [a, b].
 /// @return The comparison.
 Value greater(const Call& call) { return Value::fromBoolean(compare(call) > 0); }
-/// @brief `a < b`.
+/// `a < b`.
 /// @param call [a, b].
 /// @return The comparison.
 Value less(const Call& call) { return Value::fromBoolean(compare(call) < 0); }
-/// @brief `a >= b`.
+/// `a >= b`.
 /// @param call [a, b].
 /// @return The comparison.
 Value greaterOrEqual(const Call& call) { return Value::fromBoolean(compare(call) >= 0); }
-/// @brief `a <= b`.
+/// `a <= b`.
 /// @param call [a, b].
 /// @return The comparison.
 Value lessOrEqual(const Call& call) { return Value::fromBoolean(compare(call) <= 0); }
 
-/// @brief `empty(x)`: null, "", [] or {} (false and 0 are values).
+/// `empty(x)`: null, "", [] or {} (false and 0 are values).
 /// @param call [x].
 /// @return Whether it is empty.
 Value empty(const Call& call) {
@@ -98,7 +99,7 @@ Value empty(const Call& call) {
 	return Value::fromBoolean(!truthy(value) && !value.isBoolean() && !value.isNumber());
 }
 
-/// @brief `type(x)`.
+/// `type(x)`.
 /// @param call [x].
 /// @return "null", "boolean", "number", "string", "list" or "object".
 Value typeName(const Call& call) {
@@ -119,7 +120,7 @@ Value typeName(const Call& call) {
 	return Value::fromText("object");
 }
 
-/// @brief `lisp(name, ...)`: a function of the document's program, for a value it reads.
+/// `lisp(name, ...)`: a function of the document's program, for a value it reads.
 /// @param call [name, arguments...].
 /// @return What it gives.
 Value callLisp(const Call& call) {

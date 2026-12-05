@@ -1,5 +1,5 @@
 /// @file
-/// @brief Splits and tabs on a headless window: a split's panes, minimums, sashes dragged, double-clicked and moved by
+/// Splits and tabs on a headless window: a split's panes, minimums, sashes dragged, double-clicked and moved by
 /// keyboard; a tab strip's picking, closing, reordering, keyboard and scrolling; and both as screen nodes, their
 /// values bound to state and their events run.
 ///
@@ -37,7 +37,7 @@ namespace {
 
 constexpr float tabWidth = 46.0f; ///< A closable tab with no font: padding, the close button's gap and side, padding.
 
-/// @brief A split filling a window with some panes.
+/// A split filling a window with some panes.
 struct SplitFixture {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< 200 by 100.
@@ -45,7 +45,7 @@ struct SplitFixture {
 	std::vector<Panel*> panes;                ///< Its panes.
 	std::vector<std::vector<float>> changes;  ///< Every onSizesChanged, oldest first.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param count How many panes.
 	/// @param direction Its axis.
 	explicit SplitFixture(std::size_t count, Split::Direction direction = Split::Direction::Row)
@@ -57,7 +57,7 @@ struct SplitFixture {
 		window->render();
 	}
 
-	/// @brief Presses and releases the left button somewhere.
+	/// Presses and releases the left button somewhere.
 	/// @param position Where.
 	void click(Vec2 position) const {
 		window->routeMouseButton({MouseButton::Left, Action::Press, {}, position});
@@ -65,7 +65,7 @@ struct SplitFixture {
 		window->render();
 	}
 
-	/// @brief Drags with the left button.
+	/// Drags with the left button.
 	/// @param from Where it goes down.
 	/// @param to Where it goes up.
 	void drag(Vec2 from, Vec2 to) const {
@@ -75,7 +75,7 @@ struct SplitFixture {
 		window->render();
 	}
 
-	/// @brief Presses a key on the focused panel.
+	/// Presses a key on the focused panel.
 	/// @param key The key.
 	void press(Key key) const {
 		window->routeKey({key, 0, Action::Press, {}});
@@ -83,7 +83,7 @@ struct SplitFixture {
 	}
 };
 
-/// @brief A strip of tabs a, b, c (and more), 'a' active, along the top of a window.
+/// A strip of tabs a, b, c (and more), 'a' active, along the top of a window.
 struct TabsFixture {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< 300 by 100.
@@ -92,7 +92,7 @@ struct TabsFixture {
 	std::vector<std::string> closed;          ///< Every onCloseRequested.
 	std::vector<TabMove> moved;               ///< Every onMoved.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param ids The tabs' ids.
 	/// @param width The strip's width.
 	explicit TabsFixture(const std::vector<std::string>& ids, float width = 300.0f)
@@ -110,11 +110,11 @@ struct TabsFixture {
 		window->render();
 	}
 
-	/// @brief The middle of a tab's label, away from its close button.
+	/// The middle of a tab's label, away from its close button.
 	/// @param index The tab.
 	/// @return The point.
 	[[nodiscard]] static Vec2 label(std::size_t index) { return {static_cast<float>(index) * tabWidth + 8.0f, 16.0f}; }
-	/// @brief The middle of a tab's close button.
+	/// The middle of a tab's close button.
 	/// @param index The tab.
 	/// @return The point.
 	[[nodiscard]] static Vec2 close(std::size_t index) {

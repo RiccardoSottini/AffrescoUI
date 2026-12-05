@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's colour management: built-in profiles, conversions, soft proofing, the display table,
+/// The imaging module's colour management: built-in profiles, conversions, soft proofing, the display table,
 /// and profiles parsed under limits.
 
 #include "affresco/core/Json.hpp"
@@ -13,7 +13,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief Whether two pixels are the same within a tolerance.
+/// Whether two pixels are the same within a tolerance.
 /// @param left One.
 /// @param right The other.
 /// @param tolerance Per channel.

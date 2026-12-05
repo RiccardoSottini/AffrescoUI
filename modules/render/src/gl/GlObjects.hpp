@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Move-only RAII owners for OpenGL object names: no leaks, no double deletes.
+/// Move-only RAII owners for OpenGL object names: no leaks, no double deletes.
 ///
 /// They must be created and destroyed while their context is current.
 
@@ -11,23 +11,23 @@
 
 namespace affresco::gl {
 
-/// @brief Owns one OpenGL object name and deletes it when destroyed.
+/// Owns one OpenGL object name and deletes it when destroyed.
 /// @tparam Traits Provides `create()` and `destroy(GLuint)`.
 template <typename Traits> class Object {
 public:
 	Object() = default;
-	/// @brief Takes ownership of a name.
+	/// Takes ownership of a name.
 	/// @param id The name (0: nothing).
 	explicit Object(GLuint id) noexcept : id_(id) {}
-	/// @brief Deletes the object, if any.
+	/// Deletes the object, if any.
 	~Object() { reset(); }
 
 	Object(const Object&) = delete;
 	Object& operator=(const Object&) = delete;
-	/// @brief Takes another owner's name.
+	/// Takes another owner's name.
 	/// @param other The other owner: it owns nothing after.
 	Object(Object&& other) noexcept : id_(std::exchange(other.id_, 0)) {}
-	/// @brief Deletes this owner's object, then takes another owner's name.
+	/// Deletes this owner's object, then takes another owner's name.
 	/// @param other The other owner: it owns nothing after.
 	/// @return This owner.
 	Object& operator=(Object&& other) noexcept {
@@ -38,13 +38,13 @@ public:
 		return *this;
 	}
 
-	/// @brief Creates an object in the current context.
+	/// Creates an object in the current context.
 	/// @return Its owner.
 	[[nodiscard]] static Object create() { return Object(Traits::create()); }
-	/// @brief The name, or 0.
+	/// The name, or 0.
 	[[nodiscard]] GLuint id() const noexcept { return id_; }
 
-	/// @brief Deletes the object, if any.
+	/// Deletes the object, if any.
 	void reset() noexcept {
 		if(id_ != 0) Traits::destroy(id_);
 		id_ = 0;
@@ -54,49 +54,59 @@ private:
 	GLuint id_ = 0; ///< 0: nothing.
 };
 
-/// @brief Buffer object lifetime.
+/// Buffer object lifetime.
 struct BufferTraits {
+	/// Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenBuffers(1, &id);
 		return id;
 	}
+	/// Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteBuffers(1, &id); }
 };
 
-/// @brief Vertex array object lifetime.
+/// Vertex array object lifetime.
 struct VertexArrayTraits {
+	/// Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenVertexArrays(1, &id);
 		return id;
 	}
+	/// Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteVertexArrays(1, &id); }
 };
 
-/// @brief Shader program lifetime.
+/// Shader program lifetime.
 struct ProgramTraits {
+	/// Creates one. @return Its name.
 	static GLuint create() { return glCreateProgram(); }
+	/// Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteProgram(id); }
 };
 
-/// @brief Texture lifetime.
+/// Texture lifetime.
 struct TextureTraits {
+	/// Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenTextures(1, &id);
 		return id;
 	}
+	/// Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteTextures(1, &id); }
 };
 
-/// @brief Framebuffer object lifetime.
+/// Framebuffer object lifetime.
 struct FramebufferTraits {
+	/// Creates one. @return Its name.
 	static GLuint create() {
 		GLuint id = 0;
 		glGenFramebuffers(1, &id);
 		return id;
 	}
+	/// Deletes one. @param id Its name.
 	static void destroy(GLuint id) noexcept { glDeleteFramebuffers(1, &id); }
 };
 

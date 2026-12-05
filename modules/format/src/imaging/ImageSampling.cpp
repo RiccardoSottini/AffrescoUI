@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: an image sampled anew through a mapping (ImageSampling.hpp): a reader that keeps the tiles
+/// format::editing: an image sampled anew through a mapping (ImageSampling.hpp): a reader that keeps the tiles
 /// it read, and the ways of sampling, chosen once a tile.
 
 #include "ImageSampling.hpp"
@@ -19,24 +19,24 @@ namespace {
 using imaging::Pixel;
 using imaging::tileSize;
 
-/// @brief What an image's absent tiles hold: transparent, or a layer mask's white (which reveals).
+/// What an image's absent tiles hold: transparent, or a layer mask's white (which reveals).
 /// @param format The image's format.
 /// @return The pixel.
 [[nodiscard]] Pixel absentOf(imaging::PixelFormat format) noexcept {
 	return format == imaging::PixelFormat::mask8 ? Pixel{1.0f, 1.0f, 1.0f, 1.0f} : Pixel{};
 }
 
-/// @brief Reads an image's pixels, keeping the last few tiles it read; outside the image, its absent pixel.
+/// Reads an image's pixels, keeping the last few tiles it read; outside the image, its absent pixel.
 class Reader {
 public:
-	/// @brief A reader of an image, which must outlive it.
+	/// A reader of an image, which must outlive it.
 	/// @param image The image.
 	/// @param absent Its absent pixel, when not its format's (the selection's is unselected, not white).
 	/// @param decodes Whether the tiles kept are decoded whole, for a sampling that reads each pixel many times.
 	Reader(const imaging::Image& image, std::optional<Pixel> absent, bool decodes)
 	    : image_(image), absent_(absent.value_or(absentOf(image.format()))), decodes_(decodes) {}
 
-	/// @brief One pixel.
+	/// One pixel.
 	/// @param x Across.
 	/// @param y Down.
 	/// @return It.
@@ -46,7 +46,7 @@ public:
 		return pixelOf(kept, x % tileSize, y % tileSize);
 	}
 
-	/// @brief The colour at a continuous point, between the four nearest pixels.
+	/// The colour at a continuous point, between the four nearest pixels.
 	/// @param x Across.
 	/// @param y Down.
 	/// @return It, straight alpha.
@@ -76,7 +76,7 @@ public:
 	}
 
 private:
-	/// @brief Whether the weighted mean of four copies of a pixel is the pixel, so between() can give it unweighed.
+	/// Whether the weighted mean of four copies of a pixel is the pixel, so between() can give it unweighed.
 	/// The sums are of terms of one sign, each within a few doubles' rounding of the exact one, so their quotient
 	/// is the channel within far less than half a float's step, and rounds back to it; so does the coverage, under 1
 	/// (or capped at it). A zero comes out +0, as the sums of ±0 do; an infinite channel times a zero weight would
@@ -88,7 +88,7 @@ private:
 		       std::isfinite(pixel.blue);
 	}
 
-	/// @brief A tile kept.
+	/// A tile kept.
 	struct Kept {
 		int column = -1;                           ///< Its column.
 		int row = -1;                              ///< Its row.
@@ -97,10 +97,10 @@ private:
 		std::uint64_t used = 0;                    ///< When it was read last.
 	};
 
-	/// @brief The tiles kept: the few a tile of a turned image reads from.
+	/// The tiles kept: the few a tile of a turned image reads from.
 	static constexpr std::size_t keptTiles = 8;
 
-	/// @brief A tile of the image, from the ones kept when it is one of them, otherwise in place of the one read
+	/// A tile of the image, from the ones kept when it is one of them, otherwise in place of the one read
 	/// longest ago.
 	/// @param column Its column, within the image.
 	/// @param row Its row, within the image.
@@ -136,7 +136,7 @@ private:
 		return replaced;
 	}
 
-	/// @brief A pixel of a tile kept.
+	/// A pixel of a tile kept.
 	/// @param kept The tile.
 	/// @param x Across, within it.
 	/// @param y Down, within it.
@@ -147,7 +147,7 @@ private:
 		                : kept.tile->pixel(x, y);
 	}
 
-	/// @brief The pixels at (column, row), one to the right, one below, and one below and right, as at() reads them;
+	/// The pixels at (column, row), one to the right, one below, and one below and right, as at() reads them;
 	/// from one tile at once when all four are inside it.
 	/// @param column The first's column.
 	/// @param row Its row.
@@ -169,7 +169,7 @@ private:
 	std::uint64_t clock_ = 0;            ///< Counts the reads, to find the tile read longest ago.
 };
 
-/// @brief Whether an image has a present tile under a rectangle of its pixels (one pixel more each side).
+/// Whether an image has a present tile under a rectangle of its pixels (one pixel more each side).
 /// @param image The image.
 /// @param left Its left edge.
 /// @param top Its top edge.
@@ -190,10 +190,10 @@ private:
 	return false;
 }
 
-/// @brief A new image's pixels sampled from an old one, the way of sampling chosen once a tile.
+/// A new image's pixels sampled from an old one, the way of sampling chosen once a tile.
 class Resampler {
 public:
-	/// @brief A resampler of an image, which must outlive it.
+	/// A resampler of an image, which must outlive it.
 	/// @param source The old image.
 	/// @param sampling How it is sampled.
 	/// @param absentPixel Its absent pixel, when not its format's.
@@ -204,7 +204,7 @@ public:
 			offsets_[static_cast<std::size_t>(across)] = (across + 0.5) / samples_;
 	}
 
-	/// @brief Samples a tile of the new image.
+	/// Samples a tile of the new image.
 	/// @param column The tile's column.
 	/// @param row Its row.
 	/// @param width The new image's width.
@@ -219,7 +219,7 @@ public:
 	}
 
 private:
-	/// @brief Fills a tile's pixels through one way of sampling.
+	/// Fills a tile's pixels through one way of sampling.
 	/// @tparam sample The way: (x, y) to the pixel there.
 	/// @param column The tile's column.
 	/// @param row Its row.
@@ -241,7 +241,7 @@ private:
 		return plain;
 	}
 
-	/// @brief The nearest pixel to a pixel's centre.
+	/// The nearest pixel to a pixel's centre.
 	/// @param x Across, in the new image.
 	/// @param y Down.
 	/// @return The pixel.
@@ -251,7 +251,7 @@ private:
 		                  static_cast<int>(std::floor(std::clamp(fromY, -farthest, farthest))));
 	}
 
-	/// @brief The alpha-weighted mean of samples by samples points across a pixel.
+	/// The alpha-weighted mean of samples by samples points across a pixel.
 	/// @tparam smooth Each point between pixels, or the nearest.
 	/// @param x Across, in the new image.
 	/// @param y Down.
@@ -284,7 +284,7 @@ private:
 	std::array<double, mostSamples> offsets_{}; ///< Where each sample is within a pixel, along either axis.
 };
 
-/// @brief Whether the old image has a present tile under a tile of the new one: the rectangle its corners map to.
+/// Whether the old image has a present tile under a tile of the new one: the rectangle its corners map to.
 /// @param source The old image.
 /// @param mapping Where the new image's points come from.
 /// @param column The new tile's column.

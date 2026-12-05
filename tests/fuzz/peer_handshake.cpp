@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes a remote peer's opening on the server side (modules/net/src/peers/PeerHandshake.hpp): the upgrade
+/// Fuzzes a remote peer's opening on the server side (modules/net/src/peers/PeerHandshake.hpp): the upgrade
 /// request and the first "auth" message.
 ///
 /// The first byte picks what is read (bit 0: the upgrade request, else a first message); the rest is the bytes. A
@@ -17,7 +17,7 @@
 
 namespace {
 
-/// @brief Checks what the upgrade request reader made of a head.
+/// Checks what the upgrade request reader made of a head.
 /// @param head The bytes, up to the limit.
 void checkUpgrade(std::string_view head) {
 	namespace peer = affresco::net::peer;
@@ -41,7 +41,7 @@ void checkUpgrade(std::string_view head) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

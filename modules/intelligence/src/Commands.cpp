@@ -1,5 +1,5 @@
 /// @file
-/// @brief The app's commands as the in-process agent tells a model of them (Commands.hpp).
+/// The app's commands as the in-process agent tells a model of them (Commands.hpp).
 
 #include "Commands.hpp"
 
@@ -14,14 +14,14 @@ using affresco::json;
 
 namespace {
 
-/// @brief A value as text: a string as itself, anything else as JSON.
+/// A value as text: a string as itself, anything else as JSON.
 /// @param value The value.
 /// @return It.
 std::string textOf(const json& value) {
 	return value.is_string() ? value.get<std::string>() : value.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-/// @brief An enum's values in a few words, joined by "|" (null left out).
+/// An enum's values in a few words, joined by "|" (null left out).
 /// @param choices The values.
 /// @return The words, or "null" when only null is left.
 std::string enumText(const json& choices) {
@@ -31,7 +31,7 @@ std::string enumText(const json& choices) {
 	return out.empty() ? "null" : out;
 }
 
-/// @brief Whether one of a schema's types is said: a word, but "null" beside other types (an optional argument).
+/// Whether one of a schema's types is said: a word, but "null" beside other types (an optional argument).
 /// @param kind The type.
 /// @param kinds The schema's "type": the type, or a list of them.
 /// @return Whether it is.
@@ -39,7 +39,7 @@ bool saidKind(const json& kind, const json& kinds) {
 	return kind.is_string() && (kind != "null" || !kinds.is_array() || kinds.size() <= 1);
 }
 
-/// @brief An argument's type in a few words: its enum's values joined by "|", "list of <type>", its basic type, or
+/// An argument's type in a few words: its enum's values joined by "|", "list of <type>", its basic type, or
 /// "any" for {} (and anything that isn't a schema).
 /// @param schema The argument's schema.
 /// @return The words.
@@ -58,7 +58,7 @@ std::string typeText(const json& schema) {
 	return out.empty() ? "any" : out;
 }
 
-/// @brief One argument as a command's line shows it: `name: type`, `name?` when it has a default, then ` = default`.
+/// One argument as a command's line shows it: `name: type`, `name?` when it has a default, then ` = default`.
 /// @param name Its name.
 /// @param schema Its schema.
 /// @return The text.
@@ -69,7 +69,7 @@ std::string argumentText(const std::string& name, const json& schema) {
 	return text;
 }
 
-/// @brief What a command's line says of running it: nothing when it runs at once, [ask], [person] or [deny: why],
+/// What a command's line says of running it: nothing when it runs at once, [ask], [person] or [deny: why],
 /// and [disabled now] when it can't run now.
 /// @param command The command.
 /// @return The marks, or "".
@@ -85,7 +85,7 @@ std::string marksOf(const json& command) {
 	return marks;
 }
 
-/// @brief One command on one line: `name(arguments)  description  [marks]`, the title when it has no description.
+/// One command on one line: `name(arguments)  description  [marks]`, the title when it has no description.
 /// @param command The command.
 /// @return The line.
 std::string commandLine(const json& command) {
@@ -102,7 +102,7 @@ std::string commandLine(const json& command) {
 	return line;
 }
 
-/// @brief One JSON Patch operation on one line: `replace /state/x 3`, `remove /state/y`, `move /from -> /to`.
+/// One JSON Patch operation on one line: `replace /state/x 3`, `remove /state/y`, `move /from -> /to`.
 /// @param operation The operation.
 /// @return The line.
 std::string operationLine(const json& operation) {
@@ -115,7 +115,7 @@ std::string operationLine(const json& operation) {
 	return line;
 }
 
-/// @brief How many changes a `ran` answer says a run made, then each on its line.
+/// How many changes a `ran` answer says a run made, then each on its line.
 /// @param answer The answer.
 /// @return The text.
 std::string changesText(const json& answer) {
@@ -133,7 +133,7 @@ std::string changesText(const json& answer) {
 	return out;
 }
 
-/// @brief The records a run wrote: `records: tasks +1 ~0 -0`, a collection each.
+/// The records a run wrote: `records: tasks +1 ~0 -0`, a collection each.
 /// @param records The answer's "records".
 /// @return The line, or "".
 std::string recordsText(const json& records) {
@@ -149,7 +149,7 @@ std::string recordsText(const json& records) {
 	return parts.empty() ? "" : "records: " + parts;
 }
 
-/// @brief A `ran` answer: what ran and what it changed, its errors, the records, and whether it can be undone.
+/// A `ran` answer: what ran and what it changed, its errors, the records, and whether it can be undone.
 /// @param answer The answer.
 /// @param command The command asked for.
 /// @return The lines.

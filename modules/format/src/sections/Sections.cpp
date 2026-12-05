@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::SectionRegistry, and the built-in sections that aren't capabilities.
+/// format::SectionRegistry, and the built-in sections that aren't capabilities.
 
 #include "ProgramRules.hpp"
 #include "SectionRegistry.hpp"
@@ -23,18 +23,18 @@ namespace affresco::format {
 
 namespace {
 
-/// Format versions this library reads: version 1 is migrated to version 2 when it is read (Migrate.hpp), and what it
-/// wrote two ways is checked in its version 2 form.
+/// Format versions this library reads: version 1 is migrated to version 2 when it is read (Migrate.hpp), and
+/// what it wrote two ways is checked in its version 2 form.
 constexpr std::array<int, 2> supportedVersions = {1, 2};
 
-/// @brief "format": "affrescoui-screen".
+/// "format": "affrescoui-screen".
 /// @param value The value.
 /// @param name "format".
 void checkFormat(const json& value, const std::string& name) {
 	if(expect::string(value, name) != "affrescoui-screen") expect::fail(name, "expected \"affrescoui-screen\"");
 }
 
-/// @brief "version": one this library reads.
+/// "version": one this library reads.
 /// @param value The value.
 /// @param name "version".
 void checkVersion(const json& value, const std::string& name) {
@@ -43,12 +43,12 @@ void checkVersion(const json& value, const std::string& name) {
 		expect::fail(name, "unsupported version " + std::to_string(v) + " (this library reads versions 1 and 2)");
 }
 
-/// @brief A section that is an object of named entries ("actions", "styles", ...).
+/// A section that is an object of named entries ("actions", "styles", ...).
 /// @param value The value.
 /// @param name Its name.
 void checkObject(const json& value, const std::string& name) { expect::object(value, name); }
 
-/// @brief "keyBindings": the state path of the person's own key bindings.
+/// "keyBindings": the state path of the person's own key bindings.
 /// @param value The value.
 /// @param name "keyBindings".
 void checkKeyBindings(const json& value, const std::string& name) {
@@ -56,7 +56,7 @@ void checkKeyBindings(const json& value, const std::string& name) {
 		expect::fail(name, "expected a path under state, e.g. \"state.keyBindings\"");
 }
 
-/// @brief Checks "languages" by compiling them (LanguageCatalog::read()); the last valid one is remembered, as
+/// Checks "languages" by compiling them (LanguageCatalog::read()); the last valid one is remembered, as
 /// each revision checks the whole document and languages seldom change.
 /// @param value The section.
 /// @param name Its name.
@@ -68,7 +68,7 @@ void checkLanguages(const json& value, const std::string& name) {
 	lastValid = value;
 }
 
-/// @brief "components": named components, each with a "node" and optional "params", "runsActions" (the parameter
+/// "components": named components, each with a "node" and optional "params", "runsActions" (the parameter
 /// naming the actions it runs, or true) and "note".
 /// @param value The value.
 /// @param name "components".

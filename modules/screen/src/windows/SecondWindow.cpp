@@ -1,5 +1,5 @@
 /// @file
-/// @brief Screen::createWindow(app, sharing): a screen in a second window that shares another's OpenGL context.
+/// Screen::createWindow(app, sharing): a screen in a second window that shares another's OpenGL context.
 
 #include "affresco/Screen.hpp"
 #include "affresco/core/Json.hpp"

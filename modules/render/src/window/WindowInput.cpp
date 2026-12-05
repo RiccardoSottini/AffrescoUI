@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window's input: routing the platform's typed events to the focused, hovered or grabbed panel, hover and
+/// Window's input: routing the platform's typed events to the focused, hovered or grabbed panel, hover and
 /// its tooltip, and the cursor. Tests and automation call the same functions.
 
 #include "Confirmation.hpp"
@@ -28,7 +28,7 @@ constexpr float scrollSpeed = 24.0f;       ///< Pixels per wheel step.
 constexpr std::size_t maxDropPaths = 4096; ///< The most paths a drop delivers.
 constexpr std::size_t maxDropPath = 32768; ///< The longest path a drop delivers, in bytes.
 
-/// @brief Whether a dropped path can be delivered: the screens put paths in JSON, which needs valid UTF-8, and a NUL
+/// Whether a dropped path can be delivered: the screens put paths in JSON, which needs valid UTF-8, and a NUL
 /// would cut the path short in the C functions that open it.
 /// @param path The path, as the platform gave it.
 /// @return true if it is not empty, not too long, has no NUL and is valid UTF-8.
@@ -42,7 +42,7 @@ constexpr std::size_t maxDropPath = 32768; ///< The longest path a drop delivers
 	return true;
 }
 
-/// @brief A pointer event as a panel hears it: its position in the panel's layout space (through its transforms).
+/// A pointer event as a panel hears it: its position in the panel's layout space (through its transforms).
 /// @tparam Event An event with a position.
 /// @param panel The panel.
 /// @param event The event, in window units.
@@ -54,16 +54,16 @@ template <typename Event> Event inSpaceOf(const Panel& panel, Event event) noexc
 
 } // namespace
 
-/// @brief See its declaration in Window.hpp. A watch notes where forgotten_ stood when it started, so a panel forgotten
+/// See its declaration in Window.hpp. A watch notes where forgotten_ stood when it started, so a panel forgotten
 /// before it (whose address a new panel may have taken since) doesn't count.
 class Window::ForgottenWatch {
 public:
-	/// @brief Starts watching.
+	/// Starts watching.
 	/// @param window The window.
 	explicit ForgottenWatch(Window& window) noexcept : window_(window), start_(window.forgotten_.size()) {
 		++window.watching_;
 	}
-	/// @brief Stops watching; the last watch drops the record.
+	/// Stops watching; the last watch drops the record.
 	~ForgottenWatch() {
 		if(--window_.watching_ > 0) return;
 		window_.forgotten_.clear();
@@ -74,7 +74,7 @@ public:
 	ForgottenWatch& operator=(const ForgottenWatch&) = delete;
 	ForgottenWatch& operator=(ForgottenWatch&&) = delete;
 
-	/// @brief Whether a panel was forgotten since this watch started: its pointer may dangle, so it is called no more.
+	/// Whether a panel was forgotten since this watch started: its pointer may dangle, so it is called no more.
 	/// @param panel The panel; only compared, never read.
 	/// @return true if it was (or if the record ran out of room).
 	[[nodiscard]] bool forgot(const Panel* panel) const noexcept {

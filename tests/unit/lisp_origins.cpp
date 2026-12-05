@@ -1,5 +1,5 @@
 /// @file
-/// @brief Where a program's nodes come from (lisp::nodeOrigins()): the definition that holds the form that built each
+/// Where a program's nodes come from (lisp::nodeOrigins()): the definition that holds the form that built each
 /// node with an id written out, and the line and column of that form inside the definition's own text.
 
 #include <affresco/affresco.hpp>
@@ -20,14 +20,14 @@ using affresco::json;
 
 namespace {
 
-/// @brief The origins of a program's nodes, the program given as one file's text.
+/// The origins of a program's nodes, the program given as one file's text.
 /// @param text The program.
 /// @return The origins.
 lisp::NodeOrigins originsOf(const char* text) {
 	return *lisp::nodeOrigins(lisp::sourceDocument(text, "app.lisp")["program"]);
 }
 
-/// @brief The byte where a line and a column, in characters, are in a text.
+/// The byte where a line and a column, in characters, are in a text.
 /// @param text The text.
 /// @param line The line, from 1.
 /// @param column The column, from 1, in characters.
@@ -43,20 +43,20 @@ std::size_t offsetOf(std::string_view text, std::uint32_t line, std::uint32_t co
 	return at;
 }
 
-/// @brief Reads the items directly inside a list, one byte at a time (itemsOfList()).
+/// Reads the items directly inside a list, one byte at a time (itemsOfList()).
 struct ListScan {
 	std::string_view text{};                    ///< The text.
 	std::vector<std::string> items{};           ///< The items read so far.
 	int depth = 0;                              ///< How many brackets the byte read is inside.
 	std::size_t start = std::string_view::npos; ///< Where the item being read started, or npos for none.
 
-	/// @brief Starts an item at a byte, unless one is being read; only at the list's own depth.
+	/// Starts an item at a byte, unless one is being read; only at the list's own depth.
 	/// @param at The byte.
 	void open(std::size_t at) {
 		if(depth == 1 && start == std::string_view::npos) start = at;
 	}
 
-	/// @brief Ends the item being read, if it is at the list's own depth.
+	/// Ends the item being read, if it is at the list's own depth.
 	/// @param end Where it ends.
 	void close(std::size_t end) {
 		if(depth != 1) return;
@@ -64,7 +64,7 @@ struct ListScan {
 		start = std::string_view::npos;
 	}
 
-	/// @brief Reads a string, an item of its own at the list's depth.
+	/// Reads a string, an item of its own at the list's depth.
 	/// @param at Where its '"' is.
 	/// @return Where its closing '"' is, or the text's size.
 	std::size_t string(std::size_t at) {
@@ -75,7 +75,7 @@ struct ListScan {
 		return at;
 	}
 
-	/// @brief Reads a comment, which ends the item before it.
+	/// Reads a comment, which ends the item before it.
 	/// @param at Where its ';' is.
 	/// @return Where the line ends, or the text's size.
 	std::size_t comment(std::size_t at) {
@@ -84,7 +84,7 @@ struct ListScan {
 		return at;
 	}
 
-	/// @brief Reads a closing bracket.
+	/// Reads a closing bracket.
 	/// @param at Where it is.
 	/// @return true if it closes the list.
 	bool shut(std::size_t at) {
@@ -94,7 +94,7 @@ struct ListScan {
 	}
 };
 
-/// @brief The words, strings and bracketed forms directly inside the list that starts at a byte, each as its text.
+/// The words, strings and bracketed forms directly inside the list that starts at a byte, each as its text.
 /// @param text The text.
 /// @param at Where the list's '(' is.
 /// @return Them; empty if no list starts there.
@@ -124,7 +124,7 @@ std::vector<std::string> itemsOfList(std::string_view text, std::size_t at) {
 	return scan.items;
 }
 
-/// @brief Whether a list's items give a node that id, written out: `type#id`, or `:id "id"`.
+/// Whether a list's items give a node that id, written out: `type#id`, or `:id "id"`.
 /// @param items The list's items (itemsOfList()).
 /// @param id The id.
 /// @return true if so.
@@ -136,7 +136,7 @@ bool writesId(const std::vector<std::string>& items, const std::string& id) {
 	return false;
 }
 
-/// @brief Whether a list's items give a node an id with an expression: `:id ~name` or `:id ~(str "row" i)`.
+/// Whether a list's items give a node an id with an expression: `:id ~name` or `:id ~(str "row" i)`.
 /// @param items The list's items (itemsOfList()).
 /// @return true if so.
 bool computesId(const std::vector<std::string>& items) {
@@ -145,7 +145,7 @@ bool computesId(const std::vector<std::string>& items) {
 	return false;
 }
 
-/// @brief The ids of the nodes in a tree: those of the objects with a `type`, a `use` or `children` beside an `id`.
+/// The ids of the nodes in a tree: those of the objects with a `type`, a `use` or `children` beside an `id`.
 /// @param tree The tree.
 /// @param ids Gets them.
 void collectNodeIds(const json& tree, std::set<std::string>& ids) {

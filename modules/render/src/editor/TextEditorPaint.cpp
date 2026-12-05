@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor drawing: the visible rows in runs of one colour, the selections, the gutter, the caret and the
+/// TextEditor drawing: the visible rows in runs of one colour, the selections, the gutter, the caret and the
 /// scroll bar (what goes under and over the text is in TextEditorPaintView.cpp).
 
 #include "affresco/render/Painter.hpp"
@@ -16,13 +16,13 @@
 namespace affresco {
 namespace {
 
-/// @brief Where the colouring of the visible lines starts, and the state it carries from line to line.
+/// Where the colouring of the visible lines starts, and the state it carries from line to line.
 struct ColorCursor {
 	std::size_t line = 0; ///< The line coloured next.
 	int state = 0;        ///< The state it starts with.
 };
 
-/// @brief Where the colouring starts: at the first visible line with a highlighter, which keeps its own state, or else
+/// Where the colouring starts: at the first visible line with a highlighter, which keeps its own state, or else
 /// at the last line whose state is known (an open block comment may come from above the visible lines).
 /// @param states The state each line starts with, for the lines coloured so far; seeded with the first line's.
 /// @param firstLine The first visible line.
@@ -35,7 +35,7 @@ ColorCursor colorStart(std::vector<int>& states, std::size_t firstLine, bool hig
 	return {line, states[line]};
 }
 
-/// @brief Steps the colouring past a line: over the folded lines after it, when a highlighter colours the lines or
+/// Steps the colouring past a line: over the folded lines after it, when a highlighter colours the lines or
 /// when the state they end with is known, or else into them.
 /// @param at The line just coloured and its state; moved on.
 /// @param next The next line shown after it.
@@ -48,7 +48,7 @@ void colorStep(ColorCursor& at, std::size_t next, bool highlighted, const std::v
 	else if(next < states.size()) at = {next, states[next]};
 }
 
-/// @brief Splits a row into runs of one colour, each placed where the whole line's shaping puts it (so the caret
+/// Splits a row into runs of one colour, each placed where the whole line's shaping puts it (so the caret
 /// matches): left to right, a run starts where the one before it ends; otherwise (bidirectional text) at its leftmost
 /// caret.
 /// @param colors The line's colours.
@@ -77,14 +77,14 @@ void colorRuns(const std::vector<Color>& colors, const Font::ShapedText& shaped,
 	}
 }
 
-/// @brief Where a gutter decoration goes on its line, in window units.
+/// Where a gutter decoration goes on its line, in window units.
 struct MarkPlace {
 	float left = 0.0f;     ///< The gutter's left edge.
 	float baseline = 0.0f; ///< The line's text baseline, for an icon.
 	float middle = 0.0f;   ///< The line's middle, for a dot.
 };
 
-/// @brief Draws a gutter decoration: its icon, or else a dot.
+/// Draws a gutter decoration: its icon, or else a dot.
 /// @param painter The painter.
 /// @param font The editor's font.
 /// @param mark The decoration.
@@ -96,7 +96,7 @@ void paintGutterMark(Painter& painter, const Font& font, const EditorDecoration&
 	                        CornerRadii::all(3.0f), mark.color);
 }
 
-/// @brief Whether a row is among those drawn.
+/// Whether a row is among those drawn.
 /// @param row The row.
 /// @param first The first row drawn.
 /// @param last The row after the last one drawn.
@@ -105,7 +105,7 @@ constexpr bool drawnRow(std::size_t row, std::size_t first, std::size_t last) no
 	return row >= first && row < last;
 }
 
-/// @brief Draws a small chevron, 8 units wide, as two strokes.
+/// Draws a small chevron, 8 units wide, as two strokes.
 /// @param painter The painter.
 /// @param centre Its centre, in window units.
 /// @param right true points it right (a folded line), false down (a line that folds).
@@ -128,7 +128,7 @@ void paintChevron(Painter& painter, Vec2 centre, bool right, Color color) {
 	painter.fillMesh(quads, {}, color);
 }
 
-/// @brief The top of the band paintColumns() draws in a row.
+/// The top of the band paintColumns() draws in a row.
 /// @param bottom The row's bottom.
 /// @param lineHeight The row's height.
 /// @param thickness The band's thickness; 0 or less for the whole row.
@@ -137,7 +137,7 @@ float bandTop(float bottom, float lineHeight, float thickness) noexcept {
 	return thickness > 0.0f ? bottom - thickness : bottom - lineHeight;
 }
 
-/// @brief Fills a band of columns, or outlines it with rounded corners.
+/// Fills a band of columns, or outlines it with rounded corners.
 /// @param painter The painter.
 /// @param rect The band.
 /// @param color The colour.

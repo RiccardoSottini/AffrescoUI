@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "timeline" node type: a TimelineView of tracks, keyframes and clips from state, its playhead, camera
+/// The "timeline" node type: a TimelineView of tracks, keyframes and clips from state, its playhead, camera
 /// and selection, and its edits (scrub, a keyframe moved, a clip moved or trimmed, select, open, mute, lock) as the
 /// node's handlers.
 
@@ -24,13 +24,13 @@ namespace {
 constexpr std::size_t maxTotalItems = 100'000; ///< The most keyframes and clips a timeline has in all.
 constexpr double maxValue = 1.0e12;            ///< The largest a keyframe's value is, either side of 0.
 
-/// @brief The place of an item of a list, for errors: "path[3]".
+/// The place of an item of a list, for errors: "path[3]".
 /// @param path The list's place.
 /// @param index The item's position.
 /// @return The place.
 std::string itemPlace(const std::string& path, std::size_t index) { return path + "[" + std::to_string(index) + "]"; }
 
-/// @brief Reads a number within a range, keeping its precision.
+/// Reads a number within a range, keeping its precision.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @param low The smallest it may be.
@@ -44,7 +44,7 @@ double numberWithin(const json& value, const std::string& at, double low, double
 	return read;
 }
 
-/// @brief Reads a time in seconds, from 0 to the longest a timeline is.
+/// Reads a time in seconds, from 0 to the longest a timeline is.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The time.
@@ -53,7 +53,7 @@ double secondsOf(const json& value, const std::string& at) {
 	return numberWithin(value, at, 0.0, TimelineView::maximumDuration);
 }
 
-/// @brief Reads a text key of an object, or a default when it is missing.
+/// Reads a text key of an object, or a default when it is missing.
 /// @param object The object.
 /// @param key The key.
 /// @param path The object's place, for errors.
@@ -62,7 +62,7 @@ std::string textOr(const json& object, const char* key, const std::string& path)
 	return object.contains(key) ? string(object[key], path + "." + key) : std::string{};
 }
 
-/// @brief Reads a flag key of an object, or a default when it is missing or not a flag.
+/// Reads a flag key of an object, or a default when it is missing or not a flag.
 /// @param object The object.
 /// @param key The key.
 /// @param otherwise The default.
@@ -71,7 +71,7 @@ bool flagOr(const json& object, const char* key, bool otherwise) {
 	return object.contains(key) && object[key].is_boolean() ? object[key].get<bool>() : otherwise;
 }
 
-/// @brief Reads a keyframe's "easing": "step", "linear", "bezier" (CSS's ease-in-out), or [x1, y1, x2, y2].
+/// Reads a keyframe's "easing": "step", "linear", "bezier" (CSS's ease-in-out), or [x1, y1, x2, y2].
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @param keyframe The keyframe it sets.
@@ -92,7 +92,7 @@ void easingOf(const json& value, const std::string& at, TimelineKeyframe& keyfra
 	else fail(at, R"(expected "step", "linear", "bezier" or [x1, y1, x2, y2])");
 }
 
-/// @brief Reads a track's "keyframes": { time, value, easing }.
+/// Reads a track's "keyframes": { time, value, easing }.
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @return The keyframes.
@@ -116,7 +116,7 @@ std::vector<TimelineKeyframe> keyframesOf(const json& value, const std::string& 
 	return keyframes;
 }
 
-/// @brief Reads a track's "clips": { id, label, start, duration, color }.
+/// Reads a track's "clips": { id, label, start, duration, color }.
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @param reader Reads colours, through the theme.
@@ -144,13 +144,13 @@ std::vector<TimelineClip> clipsOf(const json& value, const std::string& path, co
 	return clips;
 }
 
-/// @brief The tracks read so far, with their keyframes and clips counted against the timeline's limit.
+/// The tracks read so far, with their keyframes and clips counted against the timeline's limit.
 struct TracksRead {
 	std::vector<TimelineTrack> tracks; ///< Flat: each group followed by its tracks.
 	std::size_t items = 0;             ///< The keyframes and clips in all of them.
 };
 
-/// @brief Reads "tracks" into a flat list, each group followed by its tracks (a group is a track with "tracks").
+/// Reads "tracks" into a flat list, each group followed by its tracks (a group is a track with "tracks").
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @param reader Reads colours, through the theme.
@@ -182,7 +182,7 @@ void tracksOf(const json& value, const std::string& path, const PropertyReader& 
 	}
 }
 
-/// @brief Fails when two of the names are the same; sorting copies is O(n log n) where comparing pairs would be O(n²).
+/// Fails when two of the names are the same; sorting copies is O(n log n) where comparing pairs would be O(n²).
 /// @param names Each name and its place, for errors.
 /// @param what What they name, for errors.
 /// @throws DocumentError If two are the same.
@@ -194,7 +194,7 @@ void checkUnique(std::vector<std::pair<std::string_view, std::string>> names, co
 			     std::string("another ") + what + " has the id \"" + std::string(names[i].first) + "\"");
 }
 
-/// @brief Reads "markers": times, or { time, label } (at most 1,000).
+/// Reads "markers": times, or { time, label } (at most 1,000).
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @return The markers.
@@ -215,7 +215,7 @@ std::vector<TimelineMarker> markersOf(const json& value, const std::string& path
 	return markers;
 }
 
-/// @brief Reads "selectedKeys": a key, or a list of keys (a clip's id, or a track's id, ":" and a keyframe's index).
+/// Reads "selectedKeys": a key, or a list of keys (a clip's id, or a track's id, ":" and a keyframe's index).
 /// @param value The value.
 /// @return The keys (at most as many items as a timeline keeps).
 std::vector<std::string> keysOf(const json& value) {
@@ -227,7 +227,7 @@ std::vector<std::string> keysOf(const json& value) {
 	return keys;
 }
 
-/// @brief Reads a timeline's "tracks", and checks that no two tracks, and no two clips, share an id.
+/// Reads a timeline's "tracks", and checks that no two tracks, and no two clips, share an id.
 /// @param value The list.
 /// @param path Its place, for errors.
 /// @param reader Reads colours, through the theme.
@@ -247,7 +247,7 @@ std::vector<TimelineTrack> timelineTracksOf(const json& value, const std::string
 	return std::move(read.tracks);
 }
 
-/// @brief Reads what a timeline holds: its tracks, markers, duration, frame rate and play range.
+/// Reads what a timeline holds: its tracks, markers, duration, frame rate and play range.
 /// @param values The node's values.
 /// @param reader Reads colours, through the theme.
 /// @param path The node's place, for errors.
@@ -268,7 +268,7 @@ TimelineModel timelineModelOf(const json& values, const PropertyReader& reader, 
 	return model;
 }
 
-/// @brief Reads a timeline's "timeFormat".
+/// Reads a timeline's "timeFormat".
 /// @param values The node's values.
 /// @param path The node's place, for errors.
 /// @return The format: frames when none is given.
@@ -283,7 +283,7 @@ TimeFormat timeFormatOf(const json& values, const std::string& path) {
 	fail(path + ".timeFormat", R"(expected "frames", "seconds", "timecode" or "none")");
 }
 
-/// @brief Gives a timeline the camera its node asks for, if it asks for one.
+/// Gives a timeline the camera its node asks for, if it asks for one.
 /// @param view The timeline.
 /// @param values The node's values: "pixelsPerSecond" and "offset".
 /// @param path The node's place, for errors.
@@ -301,7 +301,7 @@ void applyTimelineCamera(TimelineView& view, const json& values, const std::stri
 	view.setGivenCamera(camera);
 }
 
-/// @brief Shows a timeline node: its tracks, markers, play range, playhead, look, camera and selection.
+/// Shows a timeline node: its tracks, markers, play range, playhead, look, camera and selection.
 /// @param panel The panel, a TimelineView.
 /// @param values Its values, if given.
 /// @param reader Reads colours and fonts, through the theme.
@@ -330,12 +330,12 @@ void applyTimeline(Panel& panel, const json& values, const PropertyReader& reade
 	if(values.contains("selectedKeys")) view->setGivenSelection(keysOf(values["selectedKeys"]));
 }
 
-/// @brief A time for an event: rounded to a millionth of a second, so a drag doesn't give 1.0000000002.
+/// A time for an event: rounded to a millionth of a second, so a drag doesn't give 1.0000000002.
 /// @param time In seconds.
 /// @return The time.
 double eventTime(double time) { return std::round(time * 1.0e6) / 1.0e6; }
 
-/// @brief The name of a clip's dragged part.
+/// The name of a clip's dragged part.
 /// @param edge The part.
 /// @return "move", "start" or "end".
 const char* edgeName(TimelineEvent::Edge edge) {
@@ -350,7 +350,7 @@ const char* edgeName(TimelineEvent::Edge edge) {
 	return "move";
 }
 
-/// @brief Runs "onScrub", "onKeyframeMove", "onClipChange", "onSelect", "onExpand" and "onChange" for the user's
+/// Runs "onScrub", "onKeyframeMove", "onClipChange", "onSelect", "onExpand" and "onChange" for the user's
 /// edits.
 /// @param panel The panel, a TimelineView.
 /// @param sink Runs a handler.
@@ -413,7 +413,7 @@ EventConnections listenToTimelineEvents(Panel& panel, EventSink sink) {
 	return {edit, 0, 0, 0};
 }
 
-/// @brief Disconnects listenToTimelineEvents().
+/// Disconnects listenToTimelineEvents().
 /// @param panel The panel.
 /// @param connections The connections.
 void stopListeningToTimelineEvents(Panel& panel, const EventConnections& connections) {

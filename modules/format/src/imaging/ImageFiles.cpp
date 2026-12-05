@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's file operations: newImage, open, save and revert. Files are read and
+/// format::editing: the "image" step's file operations: newImage, open, save and revert. Files are read and
 /// written only where the person chooses in the window's file dialogs.
 
 #include "ImageOperations.hpp"
@@ -21,10 +21,10 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief The longest file extension a document names.
+/// The longest file extension a document names.
 constexpr std::size_t maxExtensionLength = 16;
 
-/// @brief Reads a file the size limits allow.
+/// Reads a file the size limits allow.
 /// @param path Its path.
 /// @param limit The most bytes.
 /// @return Its bytes.
@@ -41,7 +41,7 @@ constexpr std::size_t maxExtensionLength = 16;
 	return bytes;
 }
 
-/// @brief A document of one layer, "Background", holding a decoded picture.
+/// A document of one layer, "Background", holding a decoded picture.
 /// @param decoded The picture.
 /// @param limits The document's bounds.
 /// @return The document, with no history.
@@ -56,7 +56,7 @@ constexpr std::size_t maxExtensionLength = 16;
 	return document;
 }
 
-/// @brief Opens a project, PNG or JPEG from its bytes as the document, with its working space.
+/// Opens a project, PNG or JPEG from its bytes as the document, with its working space.
 /// @param image The image.
 /// @param bytes The file.
 /// @throws DocumentError When it is malformed or beyond the limits.
@@ -80,7 +80,7 @@ void openBytes(ImageDocument& image, std::vector<std::uint8_t> bytes) {
 	updateDisplay(image);
 }
 
-/// @brief The flattened document as one rgba8 image; over the background colour for a format without alpha.
+/// The flattened document as one rgba8 image; over the background colour for a format without alpha.
 /// @param image The image.
 /// @param opaque Whether to composite onto the background colour.
 /// @return The flattened image.
@@ -105,7 +105,7 @@ void openBytes(ImageDocument& image, std::vector<std::uint8_t> bytes) {
 	return flat;
 }
 
-/// @brief A file extension argument: letters and digits, at most maxExtensionLength.
+/// A file extension argument: letters and digits, at most maxExtensionLength.
 /// @param with The arguments.
 /// @param key Its key.
 /// @param fallback When absent.
@@ -119,7 +119,7 @@ void openBytes(ImageDocument& image, std::vector<std::uint8_t> bytes) {
 	return extension;
 }
 
-/// @brief newImage: a new document of one layer filled with the background colour (or transparent).
+/// newImage: a new document of one layer filled with the background colour (or transparent).
 /// @param image The image.
 /// @param with width, height (the definition's by default), format ("rgba8" or "rgba16f"), background (a colour or
 /// "transparent"; the background colour by default).
@@ -151,7 +151,7 @@ void newImage(ImageDocument& image, const json& with, Window*) {
 	updateDisplay(image);
 }
 
-/// @brief open: opens a file the open dialog chooses (a cancel changes nothing).
+/// open: opens a file the open dialog chooses (a cancel changes nothing).
 /// @param image The image.
 /// @param with projectExtension (the project files' extension, "project" by default).
 /// @param window Shows the dialog; opening needs one.
@@ -169,7 +169,7 @@ void openFile(ImageDocument& image, const json& with, Window* window) {
 	openBytes(image, std::move(bytes));
 }
 
-/// @brief save: encodes the document, keeps the bytes for revert, and writes them where the save dialog says when
+/// save: encodes the document, keeps the bytes for revert, and writes them where the save dialog says when
 /// there is a window (a cancel writes nothing).
 /// @param image The image.
 /// @param with format ("project", "png" or "jpeg"; "project" by default), extension (the file's; "project", "png" or
@@ -201,7 +201,7 @@ void saveFile(ImageDocument& image, const json& with, Window* window) {
 	image.saved = std::move(bytes);
 }
 
-/// @brief revert: opens again the bytes last saved or opened.
+/// revert: opens again the bytes last saved or opened.
 /// @param image The image.
 /// @throws DocumentError If nothing was saved or opened.
 void revert(ImageDocument& image, const json&, Window*) {

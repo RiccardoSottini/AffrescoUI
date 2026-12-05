@@ -1,5 +1,5 @@
 /// @file
-/// @brief The CPU compositor, flattening and thumbnails.
+/// The CPU compositor, flattening and thumbnails.
 
 #include "affresco/imaging/Composite.hpp"
 
@@ -14,7 +14,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief An image's tile, if there is the image and it has the tile.
+/// An image's tile, if there is the image and it has the tile.
 /// @param image The image, or nullptr.
 /// @param key The tile.
 /// @return The tile, or nullptr (which pixelOf() reads as transparent).
@@ -22,7 +22,7 @@ namespace {
 	return image != nullptr && image->contains(key) ? image->tile(key) : nullptr;
 }
 
-/// @brief A layer's mask, when it has one and it is enabled.
+/// A layer's mask, when it has one and it is enabled.
 /// @param document The document.
 /// @param layer The layer.
 /// @return The mask, or nullptr.
@@ -30,7 +30,7 @@ namespace {
 	return layer.mask != 0 && layer.maskEnabled ? document.image(layer.mask) : nullptr;
 }
 
-/// @brief One row of a tile's pixels, read in its format (an absent tile reads as transparent).
+/// One row of a tile's pixels, read in its format (an absent tile reads as transparent).
 /// @param tile The tile, or nullptr.
 /// @param y The row.
 /// @param row The pixels, filled.
@@ -46,7 +46,7 @@ void readRow(const Tile* tile, int y, std::span<Pixel, tileSize> row) noexcept {
 	});
 }
 
-/// @brief One row of a mask's coverage: its pixels' alpha (an absent tile covers nothing).
+/// One row of a mask's coverage: its pixels' alpha (an absent tile covers nothing).
 /// @param mask The mask's tile, or nullptr.
 /// @param y The row.
 /// @param row The coverage, filled.
@@ -62,7 +62,7 @@ void readCoverage(const Tile* mask, int y, std::span<float, tileSize> row) noexc
 	});
 }
 
-/// @brief Whether blending a transparent pixel in normal mode leaves a backdrop's pixel as it is (but for -0, which
+/// Whether blending a transparent pixel in normal mode leaves a backdrop's pixel as it is (but for -0, which
 /// becomes +0), so the blend can be skipped.
 ///
 /// Why it is exact: blendPixels() takes sourceAlpha = clamped(0 * opacity), which is 0 for every opacity (clamped
@@ -78,11 +78,11 @@ void readCoverage(const Tile* mask, int y, std::span<float, tileSize> row) noexc
 	       std::isfinite(backdrop.green) && std::isfinite(backdrop.blue);
 }
 
-/// @brief A layer blended onto a tile's backdrop, a row at a time: per pixel exactly the steps of blending one pixel
+/// A layer blended onto a tile's backdrop, a row at a time: per pixel exactly the steps of blending one pixel
 /// (its coverage, its clipping base, then blendPixels()), with the layer's kind and the skip chosen once.
 class Rows {
 public:
-	/// @brief The rows of a layer.
+	/// The rows of a layer.
 	/// @param layer The layer, which must outlive this.
 	/// @param masked Whether its mask applies.
 	/// @param base The clipping base's alpha at its depth, changed.
@@ -90,7 +90,7 @@ public:
 	Rows(const Layer& layer, bool masked, std::span<float> base, std::span<Pixel> backdrop) noexcept
 	    : layer_(layer), masked_(masked), base_(base), backdrop_(backdrop) {}
 
-	/// @brief Blends one row.
+	/// Blends one row.
 	/// @tparam adjustment Whether the layer is an adjustment (its alpha is the backdrop's, its own coverage 1).
 	/// @tparam skipsAbsent Whether its source is an absent tile in normal mode, so keepsBackdrop() may skip a blend.
 	/// @tparam mode The layer's blend mode.
@@ -128,7 +128,7 @@ private:
 	std::span<Pixel> backdrop_; ///< The backdrop.
 };
 
-/// @brief An adjustment layer's sources for a row: each pixel of the backdrop adjusted.
+/// An adjustment layer's sources for a row: each pixel of the backdrop adjusted.
 /// @param layer The adjustment layer.
 /// @param backdrop The row's backdrop.
 /// @param sources The row's sources, set.
@@ -137,7 +137,7 @@ void adjustRow(const Layer& layer, std::span<const Pixel> backdrop, std::array<P
 	for(std::size_t x = 0; x < tileSize; ++x) sources[x] = adjustPixel(layer.adjustment, backdrop[x]);
 }
 
-/// @brief Blends a row of a layer, with the loop of its kind, its mode and whether it may skip chosen once.
+/// Blends a row of a layer, with the loop of its kind, its mode and whether it may skip chosen once.
 /// @param rows The layer's rows.
 /// @param layer The layer.
 /// @param absent Whether it is a pixel layer whose tile is absent.

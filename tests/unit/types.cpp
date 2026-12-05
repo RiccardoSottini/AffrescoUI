@@ -1,5 +1,5 @@
 /// @file
-/// @brief Typed state ("stateTypes"): types read and described, values matched against them, the rules that refuse a
+/// Typed state ("stateTypes"): types read and described, values matched against them, the rules that refuse a
 /// document or a revision that breaks them, and the checker's findings in writes, bindings and comparisons.
 
 #include "Checker.hpp"
@@ -17,7 +17,7 @@ using namespace affresco::format;
 
 namespace {
 
-/// @brief The first mismatch of a value, as one line.
+/// The first mismatch of a value, as one line.
 /// @param value The value, as JSON text.
 /// @param type The type, as JSON text.
 /// @return "<place>: <problem>", or "" if it matches.
@@ -26,7 +26,7 @@ std::string mismatchOf(const char* value, const char* type) {
 	return found ? found->text() : "";
 }
 
-/// @brief A screen with typed state.
+/// A screen with typed state.
 /// @param state The state.
 /// @param types Its "stateTypes".
 /// @param extra More sections, as JSON text after a comma, or "".
@@ -36,7 +36,7 @@ json typedScreen(const char* state, const char* types, const std::string& extra 
 	                   R"(, "root": {"id": "root"}})");
 }
 
-/// @brief The checker's findings in a screen, against its own state.
+/// The checker's findings in a screen, against its own state.
 /// @param document The document.
 /// @return One line each.
 std::vector<std::string> findingsOf(const json& document) {

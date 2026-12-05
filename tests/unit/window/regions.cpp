@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: a frame drawn only where it changed (render's gl::QuadRenderer with a region) makes
+/// Tests that need a window: a frame drawn only where it changed (render's gl::QuadRenderer with a region) makes
 /// no more draw calls than a full frame, one per texture switch, and draws only the quads in the region.
 ///
 /// Built into affrescoui_window_tests: it draws with its own renderer in a hidden window's context.

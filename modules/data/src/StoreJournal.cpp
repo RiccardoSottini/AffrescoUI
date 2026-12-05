@@ -1,5 +1,5 @@
 /// @file
-/// @brief data::Store: the journal of writes, undo and redo, and the archive (Store.hpp).
+/// data::Store: the journal of writes, undo and redo, and the archive (Store.hpp).
 
 #include "StoreImpl.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief Parses a column holding a JSON object, or null.
+/// Parses a column holding a JSON object, or null.
 /// @param statement The statement on a row.
 /// @param column The column.
 /// @return The value.
@@ -19,7 +19,7 @@ json jsonColumn(const sql::Statement& statement, int column) {
 	return statement.isNull(column) ? json() : storedObject(statement.textView(column));
 }
 
-/// @brief One journal entry of the current row of a statement over the journal.
+/// One journal entry of the current row of a statement over the journal.
 /// @param read The statement: seq, grp, time, author, action, collection, id, before, after, state.
 /// @return The entry.
 JournalEntry entryOf(const sql::Statement& read) {
@@ -27,14 +27,14 @@ JournalEntry entryOf(const sql::Statement& read) {
 	        read.text(5),    read.text(6),    jsonColumn(read, 7), jsonColumn(read, 8), read.integer(9) == 1};
 }
 
-/// @brief The entries of a group, with their record's sequence and model version.
+/// The entries of a group, with their record's sequence and model version.
 struct GroupEntry {
 	JournalEntry entry;        ///< The entry.
 	std::int64_t sequence = 0; ///< The record's sequence.
 	int version = 0;           ///< The model version it was written at.
 };
 
-/// @brief Reads a group's entries, in journal order.
+/// Reads a group's entries, in journal order.
 /// @param impl The store.
 /// @param group The group.
 /// @return They.
@@ -47,7 +47,7 @@ std::vector<GroupEntry> groupEntries(Store::Impl& impl, std::int64_t group) {
 	return entries;
 }
 
-/// @brief The group undo would undo, or redo redo.
+/// The group undo would undo, or redo redo.
 /// @param impl The store.
 /// @param undo Undo (the newest done group) or redo (the oldest undone one).
 /// @return It, or std::nullopt.

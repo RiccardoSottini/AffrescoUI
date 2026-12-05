@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's sequence functions, native (Machine.hpp, defineSequences()): `seq`, `next`, `peek`, `pop`,
+/// The language's sequence functions, native (Machine.hpp, defineSequences()): `seq`, `next`, `peek`, `pop`,
 /// `subvec`, `partition`, `interleave`, `distinct`, `flatten`, `into` and the like. None calls a function back (those
 /// are written in Lisp, PreludeFunctions.cpp). Each spends one operation per item it walks, and the heap charges what
 /// it makes. Nothing is lazy: a result is a vector, or a part of the list or the vector it was given, sharing its
@@ -29,7 +29,7 @@ using Arguments = std::span<const Value>; ///< A function's arguments.
 /// The most arguments a function that takes any number of them is counted against.
 constexpr std::size_t any = static_cast<std::size_t>(-1);
 
-/// @brief A count or an index a function is given.
+/// A count or an index a function is given.
 /// @param value The argument.
 /// @param function The function, for the error.
 /// @return Its whole value.
@@ -42,7 +42,7 @@ std::int64_t wholeArgument(const Value& value, std::string_view function) {
 	return *whole;
 }
 
-/// @brief A count a function takes, at least 1: a size or a step.
+/// A count a function takes, at least 1: a size or a step.
 /// @param value The argument.
 /// @param function The function, for the error.
 /// @return It.
@@ -53,7 +53,7 @@ std::size_t stepArgument(const Value& value, std::string_view function) {
 	return static_cast<std::size_t>(step);
 }
 
-/// @brief A count clamped into a collection's size: below 0 is 0, past the end the end.
+/// A count clamped into a collection's size: below 0 is 0, past the end the end.
 /// @param value The count.
 /// @param size The collection's size.
 /// @param function The function, for the error.
@@ -63,7 +63,7 @@ std::size_t clampedCount(const Value& value, std::size_t size, std::string_view 
 	return count <= 0 ? 0 : std::min(static_cast<std::size_t>(count), size);
 }
 
-/// @brief A part of a list or a vector, or nil when it would be empty, as `next` gives.
+/// A part of a list or a vector, or nil when it would be empty, as `next` gives.
 /// @param machine The machine.
 /// @param items The list or the vector.
 /// @param offset Its first item.
@@ -73,12 +73,12 @@ Value partOrNil(Machine& machine, const Value& items, std::size_t offset, std::s
 	return size == 0 ? Value() : machine.heap.part(items, offset, size);
 }
 
-/// @brief A vector of items. @param machine The machine. @param items The items. @return The vector.
+/// A vector of items. @param machine The machine. @param items The items. @return The vector.
 Value vectorOf(Machine& machine, std::vector<Value>&& items) {
 	return machine.heap.sequence(Kind::Vector, std::move(items));
 }
 
-/// @brief `seq`. @param machine The machine. @param arguments A collection, a string or nil. @return Its items: nil
+/// `seq`. @param machine The machine. @param arguments A collection, a string or nil. @return Its items: nil
 /// when it has none; a list or a vector as it is; a map's [key value] pairs; a string's characters.
 Value toSeq(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "seq");
@@ -86,7 +86,7 @@ Value toSeq(Machine& machine, Arguments arguments) {
 	return items.count() == 0 ? Value() : items;
 }
 
-/// @brief What `next` and `nnext` share.
+/// What `next` and `nnext` share.
 /// @param machine The machine.
 /// @param value The collection.
 /// @param skip How many items to leave out.
@@ -97,45 +97,45 @@ Value after(Machine& machine, const Value& value, std::size_t skip, std::string_
 	return items.count() <= skip ? Value() : machine.heap.part(items, skip, items.count() - skip);
 }
 
-/// @brief A collection's first item. @param machine The machine. @param value The collection. @param function The
+/// A collection's first item. @param machine The machine. @param value The collection. @param function The
 /// function, for an error. @return The item, or nil.
 Value firstOf(Machine& machine, const Value& value, std::string_view function) {
 	const Value items = sequenceOf(machine, value, function);
 	return items.count() == 0 ? Value() : items.at(0);
 }
 
-/// @brief `next`. @param machine The machine. @param arguments A collection. @return All but its first item, or nil.
+/// `next`. @param machine The machine. @param arguments A collection. @return All but its first item, or nil.
 Value next(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "next");
 	return after(machine, arguments[0], 1, "next");
 }
 
-/// @brief `nnext`. @param machine The machine. @param arguments A collection. @return All but its first two, or nil.
+/// `nnext`. @param machine The machine. @param arguments A collection. @return All but its first two, or nil.
 Value nextOfNext(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "nnext");
 	return after(machine, arguments[0], 2, "nnext");
 }
 
-/// @brief `ffirst`. @param machine The machine. @param arguments A collection. @return The first of its first.
+/// `ffirst`. @param machine The machine. @param arguments A collection. @return The first of its first.
 Value firstOfFirst(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "ffirst");
 	return firstOf(machine, firstOf(machine, arguments[0], "ffirst"), "ffirst");
 }
 
-/// @brief `fnext`. @param machine The machine. @param arguments A collection. @return Its second item, or nil.
+/// `fnext`. @param machine The machine. @param arguments A collection. @return Its second item, or nil.
 Value firstOfNext(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "fnext");
 	const Value items = sequenceOf(machine, arguments[0], "fnext");
 	return items.count() < 2 ? Value() : items.at(1);
 }
 
-/// @brief `nfirst`. @param machine The machine. @param arguments A collection. @return The next of its first.
+/// `nfirst`. @param machine The machine. @param arguments A collection. @return The next of its first.
 Value nextOfFirst(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "nfirst");
 	return after(machine, firstOf(machine, arguments[0], "nfirst"), 1, "nfirst");
 }
 
-/// @brief `nthrest`. @param machine The machine. @param arguments A collection and a count. @return Its items after
+/// `nthrest`. @param machine The machine. @param arguments A collection and a count. @return Its items after
 /// that many: empty past its end.
 Value nthRest(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "nthrest");
@@ -144,7 +144,7 @@ Value nthRest(Machine& machine, Arguments arguments) {
 	return machine.heap.part(items, skip, items.count() - skip);
 }
 
-/// @brief `nthnext`. @param machine The machine. @param arguments A collection and a count. @return Its items after
+/// `nthnext`. @param machine The machine. @param arguments A collection and a count. @return Its items after
 /// that many, or nil.
 Value nthNext(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "nthnext");
@@ -153,15 +153,14 @@ Value nthNext(Machine& machine, Arguments arguments) {
 	return partOrNil(machine, items, skip, items.count() - skip);
 }
 
-/// @brief Checks `peek`'s and `pop`'s argument. @param value It. @param function The function, for the error.
+/// Checks `peek`'s and `pop`'s argument. @param value It. @param function The function, for the error.
 void needStack(const Value& value, std::string_view function) {
 	if(!value.isSequence() && !value.isNil())
 		throw Problem("\"" + std::string(function) + "\" takes a list or a vector, and was given " +
 		              std::string(describeKind(value)));
 }
 
-/// @brief `peek`. @param machine The machine. @param arguments A list, a vector or nil. @return A vector's last item,
-/// a list's first, or nil.
+/// `peek`. @param arguments A list, a vector or nil. @return A vector's last item, a list's first, or nil.
 Value peek(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 1, "peek");
 	const Value& items = arguments[0];
@@ -170,7 +169,7 @@ Value peek(Machine& /*machine*/, Arguments arguments) {
 	return items.kind() == Kind::Vector ? items.at(items.count() - 1) : items.at(0);
 }
 
-/// @brief `pop`. @param machine The machine. @param arguments A list, a vector or nil. @return A vector without its
+/// `pop`. @param machine The machine. @param arguments A list, a vector or nil. @return A vector without its
 /// last item, a list without its first; nil for nil.
 Value pop(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "pop");
@@ -182,7 +181,7 @@ Value pop(Machine& machine, Arguments arguments) {
 	                                    : machine.heap.part(items, 1, items.count() - 1);
 }
 
-/// @brief `subvec`. @param machine The machine. @param arguments A vector, a start and maybe an end. @return The
+/// `subvec`. @param machine The machine. @param arguments A vector, a start and maybe an end. @return The
 /// vector's items from the start up to the end, or its end.
 Value subvector(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 3, "subvec");
@@ -197,14 +196,14 @@ Value subvector(Machine& machine, Arguments arguments) {
 	return machine.heap.part(items, static_cast<std::size_t>(start), static_cast<std::size_t>(end - start));
 }
 
-/// @brief `butlast`. @param machine The machine. @param arguments A collection. @return All but its last item, or nil.
+/// `butlast`. @param machine The machine. @param arguments A collection. @return All but its last item, or nil.
 Value butLast(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "butlast");
 	const Value items = sequenceOf(machine, arguments[0], "butlast");
 	return items.count() <= 1 ? Value() : machine.heap.part(items, 0, items.count() - 1);
 }
 
-/// @brief `take-last`. @param machine The machine. @param arguments A count and a collection. @return Its last items,
+/// `take-last`. @param machine The machine. @param arguments A count and a collection. @return Its last items,
 /// that many, or nil.
 Value takeLast(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "take-last");
@@ -213,7 +212,7 @@ Value takeLast(Machine& machine, Arguments arguments) {
 	return partOrNil(machine, items, items.count() - size, size);
 }
 
-/// @brief `drop-last`. @param machine The machine. @param arguments Maybe a count (1), and a collection. @return All
+/// `drop-last`. @param machine The machine. @param arguments Maybe a count (1), and a collection. @return All
 /// but its last items, that many.
 Value dropLast(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 2, "drop-last");
@@ -223,7 +222,7 @@ Value dropLast(Machine& machine, Arguments arguments) {
 	return machine.heap.part(items, 0, items.count() - size);
 }
 
-/// @brief `take-nth`. @param machine The machine. @param arguments A step and a collection. @return Its first item,
+/// `take-nth`. @param machine The machine. @param arguments A step and a collection. @return Its first item,
 /// and every step-th after it.
 Value takeNth(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "take-nth");
@@ -236,7 +235,7 @@ Value takeNth(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief `split-at`. @param machine The machine. @param arguments A count and a collection. @return A vector of its
+/// `split-at`. @param machine The machine. @param arguments A count and a collection. @return A vector of its
 /// first items, that many, and the rest.
 Value splitAt(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "split-at");
@@ -247,7 +246,7 @@ Value splitAt(Machine& machine, Arguments arguments) {
 	return machine.heap.sequence(Kind::Vector, std::span<const Value>(halves));
 }
 
-/// @brief `interpose`. @param machine The machine. @param arguments A separator and a collection. @return Its items,
+/// `interpose`. @param machine The machine. @param arguments A separator and a collection. @return Its items,
 /// the separator between each two.
 Value interpose(Machine& machine, Arguments arguments) {
 	needCount(arguments, 2, 2, "interpose");
@@ -262,7 +261,7 @@ Value interpose(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief `interleave`. @param machine The machine. @param arguments Collections. @return The first item of each, then
+/// `interleave`. @param machine The machine. @param arguments Collections. @return The first item of each, then
 /// the second of each..., up to the shortest.
 Value interleave(Machine& machine, Arguments arguments) {
 	std::vector<Value> collections;
@@ -281,7 +280,7 @@ Value interleave(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief The last part of `partition`, shorter than the size, completed from the pad as far as it goes.
+/// The last part of `partition`, shorter than the size, completed from the pad as far as it goes.
 /// @param machine The machine.
 /// @param items The collection.
 /// @param start Where the part starts.
@@ -296,7 +295,7 @@ Value paddedPart(Machine& machine, const Value& items, std::size_t start, const 
 	return machine.heap.sequence(items.kind(), std::move(padded));
 }
 
-/// @brief What `partition` and `partition-all` share.
+/// What `partition` and `partition-all` share.
 /// @param machine The machine.
 /// @param arguments A size, maybe a step, maybe what pads the last part (`partition` only), and a collection.
 /// @param all Whether the parts at the end shorter than the size are kept (`partition-all`).
@@ -323,17 +322,17 @@ Value partitioned(Machine& machine, Arguments arguments, bool all, std::string_v
 	return vectorOf(machine, std::move(parts));
 }
 
-/// @brief `partition`. @param machine The machine. @param arguments A size, maybe a step and a pad, a collection.
+/// `partition`. @param machine The machine. @param arguments A size, maybe a step and a pad, a collection.
 /// @return Its parts of that size, each a step after the last; a shorter one at the end only with a pad.
 Value partition(Machine& machine, Arguments arguments) { return partitioned(machine, arguments, false, "partition"); }
 
-/// @brief `partition-all`. @param machine The machine. @param arguments A size, maybe a step, a collection.
+/// `partition-all`. @param machine The machine. @param arguments A size, maybe a step, a collection.
 /// @return Its parts of that size, each a step after the last, and shorter ones at the end.
 Value partitionAll(Machine& machine, Arguments arguments) {
 	return partitioned(machine, arguments, true, "partition-all");
 }
 
-/// @brief `distinct`: hashes each item as `=` compares it (valueHash()), and compares those whose hashes meet.
+/// `distinct`: hashes each item as `=` compares it (valueHash()), and compares those whose hashes meet.
 /// @param machine The machine.
 /// @param arguments A collection.
 /// @return Its items, each once, where it first comes.
@@ -356,7 +355,7 @@ Value distinct(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief `dedupe`. @param machine The machine. @param arguments A collection. @return Its items, each run of equal
+/// `dedupe`. @param machine The machine. @param arguments A collection. @return Its items, each run of equal
 /// ones once.
 Value dedupe(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "dedupe");
@@ -369,7 +368,7 @@ Value dedupe(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief `flatten`, on a stack of its own rather than the native one, so that a deep value ends at a limit.
+/// `flatten`, on a stack of its own rather than the native one, so that a deep value ends at a limit.
 /// @param machine The machine.
 /// @param arguments A value.
 /// @return The items of its lists and vectors, however nested, in order; empty for anything else.
@@ -398,7 +397,7 @@ Value flatten(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief `into` a vector, a list or nil: a vector gets the items at its end, a list at its front, one at a time.
+/// `into` a vector, a list or nil: a vector gets the items at its end, a list at its front, one at a time.
 /// @param machine The machine.
 /// @param target The vector, the list or nil.
 /// @param items The items.
@@ -417,7 +416,7 @@ Value intoSequence(Machine& machine, const Value& target, const Value& items) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief `into`. A map takes [key value] pairs or maps, as `conj` onto it does (conjMap()); a set the items that
+/// `into`. A map takes [key value] pairs or maps, as `conj` onto it does (conjMap()); a set the items that
 /// aren't members yet, at its end.
 /// @param machine The machine.
 /// @param arguments A vector, a list, a map, a set or nil, and a collection.
@@ -443,10 +442,10 @@ Value into(Machine& machine, Arguments arguments) {
 	return conjMap(machine, both);
 }
 
-/// @brief `vector`. @param machine The machine. @param arguments The items. @return The vector of them.
+/// `vector`. @param machine The machine. @param arguments The items. @return The vector of them.
 Value makeVector(Machine& machine, Arguments arguments) { return machine.heap.sequence(Kind::Vector, arguments); }
 
-/// @brief `list*`. @param machine The machine. @param arguments Items, then a collection. @return A list of the items
+/// `list*`. @param machine The machine. @param arguments Items, then a collection. @return A list of the items
 /// and the collection's, or nil when there are none.
 Value listStar(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, any, "list*");
@@ -458,8 +457,7 @@ Value listStar(Machine& machine, Arguments arguments) {
 	return made.empty() ? Value() : machine.heap.sequence(Kind::List, std::move(made));
 }
 
-/// @brief `not-empty`. @param machine The machine. @param arguments A collection, a string or nil. @return It, or nil
-/// when it has nothing.
+/// `not-empty`. @param arguments A collection, a string or nil. @return It, or nil when it has nothing.
 Value notEmpty(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 1, "not-empty");
 	const Value& value = arguments[0];
@@ -470,7 +468,7 @@ Value notEmpty(Machine& /*machine*/, Arguments arguments) {
 	return value.count() == 0 ? Value() : value;
 }
 
-/// @brief `rseq`. @param machine The machine. @param arguments A vector. @return Its items backwards, or nil.
+/// `rseq`. @param machine The machine. @param arguments A vector. @return Its items backwards, or nil.
 Value reversedSeq(Machine& machine, Arguments arguments) {
 	needCount(arguments, 1, 1, "rseq");
 	const Value& items = arguments[0];
@@ -484,7 +482,7 @@ Value reversedSeq(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// @brief What `key` and `val` share. @param arguments A [key value] pair. @param index 0 for the key, 1 for the
+/// What `key` and `val` share. @param arguments A [key value] pair. @param index 0 for the key, 1 for the
 /// value. @param function The function, for an error. @return It.
 Value ofPair(Arguments arguments, std::size_t index, std::string_view function) {
 	needCount(arguments, 1, 1, function);
@@ -494,25 +492,25 @@ Value ofPair(Arguments arguments, std::size_t index, std::string_view function) 
 	return arguments[0].at(index);
 }
 
-/// @brief `key`. @param arguments A [key value] pair, as `seq` gives a map's. @return Its key.
+/// `key`. @param arguments A [key value] pair, as `seq` gives a map's. @return Its key.
 Value keyOf(Machine& /*machine*/, Arguments arguments) { return ofPair(arguments, 0, "key"); }
 
-/// @brief `val`. @param arguments A [key value] pair. @return Its value.
+/// `val`. @param arguments A [key value] pair. @return Its value.
 Value valueOf(Machine& /*machine*/, Arguments arguments) { return ofPair(arguments, 1, "val"); }
 
-/// @brief `doall`. @param arguments Maybe a count, and a collection. @return The collection: nothing is lazy.
+/// `doall`. @param arguments Maybe a count, and a collection. @return The collection: nothing is lazy.
 Value doAll(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 2, "doall");
 	return arguments.back();
 }
 
-/// @brief `dorun`. @param arguments Maybe a count, and a collection. @return nil: nothing is lazy.
+/// `dorun`. @param arguments Maybe a count, and a collection. @return nil: nothing is lazy.
 Value doRun(Machine& /*machine*/, Arguments arguments) {
 	needCount(arguments, 1, 2, "dorun");
 	return {};
 }
 
-/// @brief `%columns`: what `map` over several collections calls its function with.
+/// `%columns`: what `map` over several collections calls its function with.
 /// @param machine The machine.
 /// @param arguments A list or a vector of collections.
 /// @return A vector of vectors: of the collections' first items, of their second..., up to the shortest.
@@ -538,8 +536,8 @@ Value columns(Machine& machine, Arguments arguments) {
 	return vectorOf(machine, std::move(made));
 }
 
-/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those it
-/// calls.
+/// The functions made on first use (Machine::defineLazyNatives()), sorted by name: a program pays only for those
+/// it calls.
 constexpr auto natives = std::to_array<LazyNative>({
     {"%columns", columns},
     {"butlast", butLast},

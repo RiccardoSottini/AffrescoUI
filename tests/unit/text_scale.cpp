@@ -1,5 +1,5 @@
 /// @file
-/// @brief Text on HiDPI displays (render's Font::rasterAt()): glyphs rasterised at the frame's pixels per unit, while
+/// Text on HiDPI displays (render's Font::rasterAt()): glyphs rasterised at the frame's pixels per unit, while
 /// shaping, measuring, wrapping and where glyphs go stay in window units, the same at any scale.
 ///
 /// The font is the examples' Roboto (AFFRESCOUI_FONTS_DIR).
@@ -33,14 +33,14 @@ using affresco::detail::PaintStep;
 
 namespace {
 
-/// @brief Loads Roboto.
+/// Loads Roboto.
 /// @param pixelHeight Its size.
 /// @return The font.
 std::shared_ptr<const Font> roboto(float pixelHeight) {
 	return Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", pixelHeight);
 }
 
-/// @brief What a font lays a text out as: its width, its advances and carets, where its glyphs go, and its lines.
+/// What a font lays a text out as: its width, its advances and carets, where its glyphs go, and its lines.
 struct Layout {
 	float width = 0.0f;                   ///< measure().
 	std::vector<float> advances;          ///< shape(): per code point.
@@ -48,11 +48,11 @@ struct Layout {
 	std::vector<float> pens;              ///< shape(): each glyph's pen position.
 	std::vector<std::size_t> lineLengths; ///< wrap() at 120 pixels: each line's length.
 
-	/// @brief Equal when every number is, to the last bit.
+	/// Equal when every number is, to the last bit.
 	bool operator==(const Layout&) const = default;
 };
 
-/// @brief Lays a text out.
+/// Lays a text out.
 /// @param font The font.
 /// @param text The text.
 /// @return Its layout.
@@ -67,7 +67,7 @@ Layout layOut(const Font& font, std::u32string_view text) {
 	return layout;
 }
 
-/// @brief Records a text as a panel's paint() would, for frames of some pixels per unit.
+/// Records a text as a panel's paint() would, for frames of some pixels per unit.
 /// @param font The font.
 /// @param text The text.
 /// @param scale The frames' pixels per unit.
@@ -80,7 +80,7 @@ PaintRecord record(const Font& font, std::u32string_view text, float scale) {
 	return record;
 }
 
-/// @brief The font a record's text is drawn from: its first glyph step's.
+/// The font a record's text is drawn from: its first glyph step's.
 /// @param record The record.
 /// @return The font, or nullptr if no glyph was drawn.
 const Font* drawnFrom(const PaintRecord& record) {
@@ -89,7 +89,7 @@ const Font* drawnFrom(const PaintRecord& record) {
 	return nullptr;
 }
 
-/// @brief How many texels wide and tall a glyph's bitmap is in its font's atlas.
+/// How many texels wide and tall a glyph's bitmap is in its font's atlas.
 /// @param font The font (or raster) that holds it.
 /// @param glyph The glyph.
 /// @return Width and height, in texels.
@@ -98,7 +98,7 @@ affresco::Vec2 texels(const Font& font, const Font::Glyph& glyph) {
 	return {std::round(glyph.uv.width() * size), std::round(glyph.uv.height() * size)};
 }
 
-/// @brief Where a record's glyphs are drawn: each glyph quad's left and top edges, in window units.
+/// Where a record's glyphs are drawn: each glyph quad's left and top edges, in window units.
 /// @param record The record.
 /// @return One corner per glyph quad, in the order they were recorded.
 std::vector<affresco::Vec2> glyphCorners(const PaintRecord& record) {
@@ -118,7 +118,7 @@ std::vector<affresco::Vec2> glyphCorners(const PaintRecord& record) {
 	return corners;
 }
 
-/// @brief How far a length in window units is from a whole number of a frame's pixels.
+/// How far a length in window units is from a whole number of a frame's pixels.
 /// @param units The length.
 /// @param scale The frame's pixels per unit.
 /// @return The distance, in pixels.
@@ -257,7 +257,7 @@ TEST_CASE("text scale: a frame at another scale records its text again, from tha
 
 namespace {
 
-/// @brief Where a record draws each glyph of a shaped text, as fitGlyph() fits it.
+/// Where a record draws each glyph of a shaped text, as fitGlyph() fits it.
 /// @param raster The font or raster the text is drawn from.
 /// @param shaped The text, shaped by its font.
 /// @param origin The text's pen, in window units.

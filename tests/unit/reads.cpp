@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what values read and what changed (src/Reads.hpp), and for the readers of the state by the
+/// Unit tests for what values read and what changed (src/Reads.hpp), and for the readers of the state by the
 /// place they read (src/PlaceIndex.hpp).
 
 #include "Expression.hpp"
@@ -22,7 +22,7 @@ using affresco::format::StateChanges;
 
 namespace {
 
-/// @brief Changes of some places.
+/// Changes of some places.
 /// @param paths The places.
 /// @return The changes.
 StateChanges changesOf(const std::vector<std::string>& paths) {
@@ -31,7 +31,7 @@ StateChanges changesOf(const std::vector<std::string>& paths) {
 	return changes;
 }
 
-/// @brief A read set of some places.
+/// A read set of some places.
 /// @param paths The places.
 /// @return The set.
 ReadSet readsOf(const std::vector<std::string>& paths) {
@@ -96,7 +96,7 @@ TEST_CASE("format: changes of too many places count as a change of everything") 
 
 namespace {
 
-/// @brief The readers some changes touch, sorted.
+/// The readers some changes touch, sorted.
 /// @param index The index.
 /// @param changes The changes.
 /// @return Their handles.
@@ -107,7 +107,7 @@ std::vector<ReaderId> collected(PlaceIndex& index, const StateChanges& changes) 
 	return out;
 }
 
-/// @brief A handle of a slot and a generation.
+/// A handle of a slot and a generation.
 /// @param slot The slot.
 /// @param generation The generation.
 /// @return The handle.

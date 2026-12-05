@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's project file: layers, groups, masks, adjustments and the profile round-trip, tiles
+/// The imaging module's project file: layers, groups, masks, adjustments and the profile round-trip, tiles
 /// load lazily and are copied when saved again, and damaged or oversized files are refused.
 
 #include "affresco/core/Json.hpp"
@@ -16,7 +16,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A document of a painted layer with a mask, a group holding a layer, and an adjustment on top.
+/// A document of a painted layer with a mask, a group holding a layer, and an adjustment on top.
 /// @return The document.
 [[nodiscard]] std::unique_ptr<Document> sample() {
 	auto document = std::make_unique<Document>(600, 300);
@@ -41,14 +41,15 @@ namespace {
 	return document;
 }
 
-/// @brief Loads bytes as a project.
+/// Loads bytes as a project.
 /// @param bytes The file.
 /// @param limits The limits.
+/// @return The project. @throws affresco::DocumentError When it is malformed or beyond the limits.
 [[nodiscard]] LoadedProject load(std::vector<std::uint8_t> bytes, const Limits& limits = {}) {
 	return loadProject(std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes)), limits);
 }
 
-/// @brief A file of a manifest's text and no blobs.
+/// A file of a manifest's text and no blobs.
 /// @param text The manifest.
 [[nodiscard]] std::vector<std::uint8_t> withManifest(const std::string& text) {
 	std::vector<std::uint8_t> file(projectMagic.begin(), projectMagic.end());

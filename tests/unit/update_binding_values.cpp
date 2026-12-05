@@ -1,5 +1,5 @@
 /// @file
-/// @brief A compiled binding's objects and lists (Binding::evaluate(), their members appended to reserved storage)
+/// A compiled binding's objects and lists (Binding::evaluate(), their members appended to reserved storage)
 /// against evaluate() of the same value as written: values made at random, with constants and bindings at every level
 /// and objects of many keys, give the same members in the same order.
 
@@ -17,7 +17,7 @@ using namespace affresco::format;
 
 namespace {
 
-/// @brief A value made at random: constants, bindings reading the state and a variable, and objects and lists of
+/// A value made at random: constants, bindings reading the state and a variable, and objects and lists of
 /// them, some with many members.
 /// @param random The generator.
 /// @param depth How many levels may still nest.

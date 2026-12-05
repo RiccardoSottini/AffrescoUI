@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: arithmetic (`+ - * / %`), rounding, min, max and clamp (powers, roots and angles are
+/// Expression functions: arithmetic (`+ - * / %`), rounding, min, max and clamp (powers, roots and angles are
 /// ExpressionFunctionsMaths.cpp's). Integers in, integers out, so indices and counters stay integers; `+` with a text
 /// joins texts.
 
@@ -12,7 +12,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief Folds the arguments, all numbers, with an operation.
+/// Folds the arguments, all numbers, with an operation.
 /// @param call The arguments (at least one).
 /// @param operation How two numbers combine.
 /// @return The result: an integer if every argument is one and the result is whole.
@@ -22,7 +22,7 @@ template <typename Operation> Value fold(const Call& call, Operation operation) 
 	return numeric(result, call.allIntegers());
 }
 
-/// @brief `a + b + ...`: numbers add; if any is a text, all join as texts ("{{n + ' cards'}}").
+/// `a + b + ...`: numbers add; if any is a text, all join as texts ("{{n + ' cards'}}").
 /// @param call The operands.
 /// @return The sum or the text.
 Value add(const Call& call) {
@@ -34,28 +34,28 @@ Value add(const Call& call) {
 	return fold(call, [](double a, double b) { return a + b; });
 }
 
-/// @brief `a * b * ...`.
+/// `a * b * ...`.
 /// @param call The operands.
 /// @return The product.
 Value multiply(const Call& call) {
 	return fold(call, [](double a, double b) { return a * b; });
 }
 
-/// @brief `min(a, b, ...)` or `min(list)`.
+/// `min(a, b, ...)` or `min(list)`.
 /// @param call The numbers.
 /// @return The smallest.
 Value smallest(const Call& call) {
 	return fold(call, [](double a, double b) { return std::min(a, b); });
 }
 
-/// @brief `max(a, b, ...)` or `max(list)`.
+/// `max(a, b, ...)` or `max(list)`.
 /// @param call The numbers.
 /// @return The largest.
 Value largest(const Call& call) {
 	return fold(call, [](double a, double b) { return std::max(a, b); });
 }
 
-/// @brief `a - b` (and `-a`, which is `0 - a`).
+/// `a - b` (and `-a`, which is `0 - a`).
 /// @param call [a, b].
 /// @return The difference.
 Value subtract(const Call& call) {
@@ -63,7 +63,7 @@ Value subtract(const Call& call) {
 	return numeric(a - call.number(1), call.allIntegers());
 }
 
-/// @brief Reads a divisor.
+/// Reads a divisor.
 /// @param call [a, divisor].
 /// @return The divisor.
 /// @throws DocumentError If it is 0 ("division by zero").
@@ -73,7 +73,7 @@ double divisorOf(const Call& call) {
 	return divisor;
 }
 
-/// @brief `a / b`: always a double (`8 / 2` is 4.0).
+/// `a / b`: always a double (`8 / 2` is 4.0).
 /// @param call [a, b].
 /// @return The quotient.
 Value divide(const Call& call) {
@@ -81,7 +81,7 @@ Value divide(const Call& call) {
 	return Value::fromNumber(call.number(0) / divisor);
 }
 
-/// @brief `a % b`.
+/// `a % b`.
 /// @param call [a, b].
 /// @return The remainder, with a's sign.
 Value modulo(const Call& call) {
@@ -89,7 +89,7 @@ Value modulo(const Call& call) {
 	return numeric(std::fmod(call.number(0), divisor), call.allIntegers());
 }
 
-/// @brief `clamp(value, low, high)`.
+/// `clamp(value, low, high)`.
 /// @param call [value, low, high].
 /// @return The value, kept between low and high (high below low counts as low).
 Value clamp(const Call& call) {
@@ -97,19 +97,19 @@ Value clamp(const Call& call) {
 	return numeric(std::clamp(call.number(0), low, std::max(low, high)), call.allIntegers());
 }
 
-/// @brief `round(x)`: halves away from zero.
+/// `round(x)`: halves away from zero.
 /// @param call [x].
 /// @return The whole number.
 Value roundNumber(const Call& call) { return numeric(std::round(call.number(0)), true); }
-/// @brief `floor(x)`.
+/// `floor(x)`.
 /// @param call [x].
 /// @return The whole number below.
 Value floorNumber(const Call& call) { return numeric(std::floor(call.number(0)), true); }
-/// @brief `ceil(x)`.
+/// `ceil(x)`.
 /// @param call [x].
 /// @return The whole number above.
 Value ceilNumber(const Call& call) { return numeric(std::ceil(call.number(0)), true); }
-/// @brief `abs(x)`.
+/// `abs(x)`.
 /// @param call [x].
 /// @return Its size.
 Value absolute(const Call& call) { return numeric(std::abs(call.number(0)), call[0].isInteger()); }

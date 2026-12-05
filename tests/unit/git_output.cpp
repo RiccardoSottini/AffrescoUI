@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for services' GitOutput: git's status and branch list read strictly (each field checked, every
+/// Unit tests for services' GitOutput: git's status and branch list read strictly (each field checked, every
 /// size bounded), and the status of a real repository made in a temporary folder (skipped where git isn't installed).
 
 #include "process/Process.hpp"
@@ -24,9 +24,10 @@ using namespace std::string_literals;
 namespace {
 
 const std::string zeros(40, '0'); ///< An object name.
+/// A porcelain v2 record of a changed file whose path has a space.
 const std::string ordinaryEntry = "1 .M N... 100644 100644 100644 " + zeros + " " + zeros + " src/main file.cpp"s;
 
-/// @brief Joins records the way `-z` ends them, each with a NUL.
+/// Joins records the way `-z` ends them, each with a NUL.
 /// @param records The records.
 /// @return The output.
 std::string nulEnded(const std::vector<std::string>& records) {
@@ -35,7 +36,7 @@ std::string nulEnded(const std::vector<std::string>& records) {
 	return output;
 }
 
-/// @brief Runs git in a folder and returns what it wrote.
+/// Runs git in a folder and returns what it wrote.
 /// @param git The program.
 /// @param folder The folder.
 /// @param arguments Its arguments.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "anchors" and "fill" keys a node's layout reads: the edges written as text, each with an optional offset,
+/// The "anchors" and "fill" keys a node's layout reads: the edges written as text, each with an optional offset,
 /// and what each wrong one is refused with, naming its place.
 
 #include "Headless.hpp"

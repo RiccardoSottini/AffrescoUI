@@ -1,5 +1,5 @@
 /// @file
-/// @brief The QR code expression function, qrCode.
+/// The QR code expression function, qrCode.
 
 #include "ExpressionFunctions.hpp"
 #include "QrCode.hpp"
@@ -11,15 +11,15 @@
 namespace affresco::format::detail {
 namespace {
 
-/// The most commands and bytes of path data a path node draws (render's VectorPath::Limits, which the format module
-/// doesn't see): a larger code fails here, clearly, rather than not drawing.
+/// The most commands and bytes of path data a path node draws (render's VectorPath::Limits, which the format
+/// module doesn't see): a larger code fails here, clearly, rather than not drawing.
 constexpr std::size_t mostCommands = 16384;
 /// The longest path data a path node draws.
 constexpr std::size_t mostBytes = std::size_t{64} << 10;
 /// The light modules the standard asks around a code, which its viewBox frames.
 constexpr int quietZone = 4;
 
-/// @brief `qrCode(text, level?)`: a QR code of a text, as the path data of its dark modules.
+/// `qrCode(text, level?)`: a QR code of a text, as the path data of its dark modules.
 /// @param call [text, level "L", "M" (the default), "Q" or "H"].
 /// @return {size: modules on a side, version, d: the path data, viewBox: the code and its quiet zone}.
 Value qrCode(const Call& call) {

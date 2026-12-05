@@ -1,5 +1,5 @@
 /// @file
-/// @brief The desktop (src/Contributions.cpp, src/Events.cpp, render's Window): files dropped from the OS reach
+/// The desktop (src/Contributions.cpp, src/Events.cpp, render's Window): files dropped from the OS reach
 /// `onDrop` as `event.files`, the display's scale and colour scheme reach `window`, and `window.menuBar` gives the
 /// window its menus, whose items run their actions.
 
@@ -17,12 +17,12 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief A label's text.
+/// A label's text.
 /// @param screen The screen.
 /// @param id The label's id.
 /// @return Its text.
@@ -32,7 +32,7 @@ std::string text(affresco::Screen& screen, const std::string& id) {
 	return label->text();
 }
 
-/// @brief A screen with a drop target, labels showing the window's variables, and a native menu bar.
+/// A screen with a drop target, labels showing the window's variables, and a native menu bar.
 constexpr const char* desktopScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"window": { "menuBar": [{ "menu": "file", "title": "File" }, { "menu": "edit" }] },

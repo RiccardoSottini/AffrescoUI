@@ -1,5 +1,5 @@
 /// @file
-/// @brief Derived values as tracked values: a computed value, a watched path and a query are kept until a place they
+/// Derived values as tracked values: a computed value, a watched path and a query are kept until a place they
 /// read changes, evaluated again only then, and their readers are evaluated only when the new value differs; a changed
 /// record updates only what reads it, its collection or a query over it.
 
@@ -23,7 +23,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A document's runtime, built in a headless window.
+/// A document's runtime, built in a headless window.
 struct Built {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(480, 320, clock); ///< Outlives the runtime.
@@ -31,14 +31,14 @@ struct Built {
 	affresco::vcs::Repository repository;                                             ///< The document.
 	affresco::format::Runtime runtime{repository, "."};                               ///< The panels.
 
-	/// @brief Builds a document.
+	/// Builds a document.
 	/// @param document The document.
 	explicit Built(const json& document) : repository(rules, document) {
 		runtime.build(*window);
 		window->render();
 	}
 
-	/// @brief Runs an action, then the updates and handlers it queued.
+	/// Runs an action, then the updates and handlers it queued.
 	/// @param action The action.
 	/// @param event Its event.
 	void run(const char* action, const json& event = json::object()) {
@@ -46,11 +46,11 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief What the last update cost.
+	/// What the last update cost.
 	/// @return It.
 	[[nodiscard]] const affresco::format::UpdateStatistics& last() const { return runtime.lastUpdate(); }
 
-	/// @brief A label's text.
+	/// A label's text.
 	/// @param id Its id.
 	/// @return The text.
 	std::string text(std::string_view id) {
@@ -59,12 +59,12 @@ struct Built {
 		return label->text();
 	}
 
-	/// @brief The state.
+	/// The state.
 	/// @return It.
 	[[nodiscard]] json state() const { return repository.state(); }
 };
 
-/// @brief A computed list of 400 items, shown and named by a watch, and a state key neither reads.
+/// A computed list of 400 items, shown and named by a watch, and a state key neither reads.
 /// @return The document.
 json computedScreen() {
 	json document = json::parse(R"json({
@@ -84,7 +84,7 @@ json computedScreen() {
 	return document;
 }
 
-/// @brief Notes and tags, with queries over the notes and one over the tags: generated test data only.
+/// Notes and tags, with queries over the notes and one over the tags: generated test data only.
 /// @return The document.
 json recordsScreen() {
 	return json::parse(R"json({

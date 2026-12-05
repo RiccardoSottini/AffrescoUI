@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for shaped text (render's Font with HarfBuzz and FreeType): ligatures, kerning, marks, Arabic,
+/// Unit tests for shaped text (render's Font with HarfBuzz and FreeType): ligatures, kerning, marks, Arabic,
 /// fallback by coverage, colour emoji, caches and wrapping, and font files that aren't fonts.
 ///
 /// The fonts are the examples' (AFFRESCOUI_FONTS_DIR: Roboto, JetBrains Mono) and the rendering check's subsets
@@ -27,7 +27,7 @@ using affresco::Font;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -41,12 +41,12 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief The examples' fonts.
+/// The examples' fonts.
 std::filesystem::path fonts() { return AFFRESCOUI_FONTS_DIR; }
-/// @brief The rendering check's font subsets.
+/// The rendering check's font subsets.
 std::filesystem::path testFonts() { return AFFRESCOUI_TEST_FONTS_DIR; }
 
-/// @brief Roboto at 16 px, with fallbacks.
+/// Roboto at 16 px, with fallbacks.
 /// @param fallbacks Files in the rendering check's fonts.
 /// @return The font.
 std::shared_ptr<const Font> roboto(std::initializer_list<const char*> fallbacks = {}) {
@@ -55,7 +55,7 @@ std::shared_ptr<const Font> roboto(std::initializer_list<const char*> fallbacks 
 	return Font::load(fonts() / "Roboto-Regular.ttf", 16.0f, files);
 }
 
-/// @brief The sum of shaped text's advances.
+/// The sum of shaped text's advances.
 /// @param shaped The shaped text.
 float sumOfAdvances(const Font::ShapedText& shaped) {
 	float sum = 0.0f;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Operations on the current context, in what OpenGL 4.1 core and OpenGL ES 3.0 share (Context.hpp).
+/// Operations on the current context, in what OpenGL 4.1 core and OpenGL ES 3.0 share (Context.hpp).
 
 #include "gl/Context.hpp"
 
@@ -38,7 +38,7 @@ void beginFrame(int framebufferWidth, int framebufferHeight) {
 
 namespace {
 
-/// @brief Reads the current read buffer.
+/// Reads the current read buffer.
 /// @param buffer GL_BACK, or a colour attachment.
 /// @param width In pixels.
 /// @param height In pixels.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "image" node type: an ImageView showing a file (decoded on a worker thread), an inline `data:` image or
+/// The "image" node type: an ImageView showing a file (decoded on a worker thread), an inline `data:` image or
 /// an image the host names, fitted to the node, with a region of it outlined if asked.
 
 #include "NodeKeys.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Reads "fit".
+/// Reads "fit".
 /// @param value "contain", "cover" or "fill".
 /// @param at Its place, for errors.
 /// @return The fit.
@@ -32,7 +32,7 @@ ImageFit fitOf(const json& value, const std::string& at) {
 	fail(at, R"(expected "contain", "cover" or "fill")");
 }
 
-/// @brief Reads "highlight".
+/// Reads "highlight".
 /// @param value null for none, or `[x, y, width, height]`: four finite numbers, in the image's pixels.
 /// @param at Its place, for errors.
 /// @return The region, or nullopt.
@@ -49,7 +49,7 @@ std::optional<std::array<double, 4>> highlightOf(const json& value, const std::s
 	return region;
 }
 
-/// @brief Shows an image node's picture: the host's named image or an inline `data:` one ("source"), else a file
+/// Shows an image node's picture: the host's named image or an inline `data:` one ("source"), else a file
 /// ("file"), else none; and outlines its "highlight".
 /// @param panel The panel, an ImageView.
 /// @param values Its file, source, fit, highlight and highlightColor, if given.

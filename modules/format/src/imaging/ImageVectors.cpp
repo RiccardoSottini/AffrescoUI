@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: type and shape layers (drawn from their content whenever it changes), the document's paths,
+/// format::editing: type and shape layers (drawn from their content whenever it changes), the document's paths,
 /// and the vector gestures (text, shape, pen, path-select) that make and change them.
 
 #include "ImageOperations.hpp"
@@ -21,11 +21,11 @@ namespace {
 namespace im = affresco::imaging;
 using imaging::Point;
 
-/// @brief The text sizes type is drawn from: the smallest one at least as large as the text, so a document loads a
+/// The text sizes type is drawn from: the smallest one at least as large as the text, so a document loads a
 /// few fonts whatever sizes its type takes.
 constexpr std::array<float, 7> rasterSizes{16.0f, 32.0f, 64.0f, 96.0f, 128.0f, 192.0f, 256.0f};
 
-/// @brief The size a text of a size is drawn from.
+/// The size a text of a size is drawn from.
 /// @param size The text's size.
 [[nodiscard]] float rasterSizeOf(float size) noexcept {
 	for(const float raster : rasterSizes)
@@ -33,7 +33,7 @@ constexpr std::array<float, 7> rasterSizes{16.0f, 32.0f, 64.0f, 96.0f, 128.0f, 1
 	return rasterSizes.back();
 }
 
-/// @brief The active layer if it holds text or a shape, else a DocumentError.
+/// The active layer if it holds text or a shape, else a DocumentError.
 /// @param image The image.
 /// @param with The arguments ("id" names another layer).
 [[nodiscard]] const im::Layer& contentLayer(const ImageDocument& image, const json& with) {
@@ -43,7 +43,7 @@ constexpr std::array<float, 7> rasterSizes{16.0f, 32.0f, 64.0f, 96.0f, 128.0f, 1
 	return *layer;
 }
 
-/// @brief A short name for a type layer: its first line, at most 32 bytes (not cutting a character).
+/// A short name for a type layer: its first line, at most 32 bytes (not cutting a character).
 /// @param text The text.
 [[nodiscard]] std::string typeLayerName(const std::string& text) {
 	std::string name = text.substr(0, text.find('\n'));
@@ -55,7 +55,7 @@ constexpr std::array<float, 7> rasterSizes{16.0f, 32.0f, 64.0f, 96.0f, 128.0f, 1
 	return name.empty() ? std::string("Text") : name;
 }
 
-/// @brief The name of a new shape layer.
+/// The name of a new shape layer.
 /// @param content Its content.
 [[nodiscard]] std::string shapeLayerName(const im::LayerContent& content) {
 	std::string name(im::shapeKindNames()[static_cast<std::size_t>(content.shape)]);
@@ -63,7 +63,7 @@ constexpr std::array<float, 7> rasterSizes{16.0f, 32.0f, 64.0f, 96.0f, 128.0f, 1
 	return name + " 1";
 }
 
-/// @brief Makes a type layer, active, drawn from a content.
+/// Makes a type layer, active, drawn from a content.
 /// @param image The image.
 /// @param content The content (kind text).
 void makeTypeLayer(const ImageDocument& image, im::LayerContent content) {
@@ -72,7 +72,7 @@ void makeTypeLayer(const ImageDocument& image, im::LayerContent content) {
 	image.canvas->document().addContentLayer(typeLayerName(content.text), content, drawContent(image, content));
 }
 
-/// @brief Makes a shape layer, active, drawn from a content.
+/// Makes a shape layer, active, drawn from a content.
 /// @param image The image.
 /// @param content The content (kind shape).
 void makeShapeLayer(const ImageDocument& image, im::LayerContent content) {
@@ -80,7 +80,7 @@ void makeShapeLayer(const ImageDocument& image, im::LayerContent content) {
 	image.canvas->document().addContentLayer(shapeLayerName(content), content, drawContent(image, content));
 }
 
-/// @brief The bounds of a layer's content: {left, top, right, bottom} (text laid out with its font).
+/// The bounds of a layer's content: {left, top, right, bottom} (text laid out with its font).
 /// @param image The image.
 /// @param content The content.
 [[nodiscard]] std::array<float, 4> boundsOf(const ImageDocument& image, const im::LayerContent& content) {
@@ -101,7 +101,7 @@ void makeShapeLayer(const ImageDocument& image, im::LayerContent content) {
 	return box;
 }
 
-/// @brief The topmost visible type layer whose text is under a point.
+/// The topmost visible type layer whose text is under a point.
 /// @param image The image.
 /// @param at The point.
 /// @return Its id, or 0.
@@ -147,7 +147,7 @@ void addPath(im::Structure& structure, std::string name) {
 
 namespace {
 
-/// @brief The index argument of a path ("index"), or the active one.
+/// The index argument of a path ("index"), or the active one.
 /// @param image The image.
 /// @param with The arguments.
 [[nodiscard]] int pathIndexOf(const ImageDocument& image, const json& with) {
@@ -157,7 +157,7 @@ namespace {
 	return index;
 }
 
-/// @brief addText: adds a type layer.
+/// addText: adds a type layer.
 /// @param image The image.
 /// @param with text, x, y, size, font, bold, italic, align, leading, tracking, kerning, fill (the foreground's when
 /// absent).
@@ -169,7 +169,7 @@ void addText(ImageDocument& image, const json& with, Window* /*window*/) {
 	makeTypeLayer(image, content);
 }
 
-/// @brief addShape: adds a shape layer.
+/// addShape: adds a shape layer.
 /// @param image The image.
 /// @param with shape, x, y, x2, y2, radius, sides, points, closed, fill (the foreground's when absent), stroke,
 /// strokeWidth.
@@ -181,7 +181,7 @@ void addShape(ImageDocument& image, const json& with, Window* /*window*/) {
 	makeShapeLayer(image, content);
 }
 
-/// @brief editContent: changes a type or shape layer's content (text, font, size, colours, box...) and draws it again;
+/// editContent: changes a type or shape layer's content (text, font, size, colours, box...) and draws it again;
 /// typing and sliders coalesce into one step.
 /// @param image The image.
 /// @param with id, and the content's keys.
@@ -206,7 +206,7 @@ void editContent(ImageDocument& image, const json& with, Window* /*window*/) {
 	}
 }
 
-/// @brief rasterize: makes a type or shape layer a pixel layer of the same pixels.
+/// rasterize: makes a type or shape layer a pixel layer of the same pixels.
 /// @param image The image.
 /// @param with id.
 void rasterize(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -216,7 +216,7 @@ void rasterize(ImageDocument& image, const json& with, Window* /*window*/) {
 	    layer.id, layer.content.kind == im::ContentKind::text ? "Rasterize Type" : "Rasterize Layer", {}, nullptr);
 }
 
-/// @brief newPath: adds an empty path, the active one, which the pen then draws.
+/// newPath: adds an empty path, the active one, which the pen then draws.
 /// @param image The image.
 /// @param with name.
 void newPath(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -224,7 +224,7 @@ void newPath(ImageDocument& image, const json& with, Window* /*window*/) {
 	changePaths(image, "New Path", [&](im::Structure& structure) { addPath(structure, name); });
 }
 
-/// @brief textToPath: adds the outlines of a type layer's text as paths (Create Work Path), one per contour of each
+/// textToPath: adds the outlines of a type layer's text as paths (Create Work Path), one per contour of each
 /// glyph, named after the layer; the last becomes the active one.
 /// @param image The image.
 /// @param with id (the active layer when absent).
@@ -248,7 +248,7 @@ void textToPath(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief selectPath: makes a path the active one (-1 for none: the paths hide).
+/// selectPath: makes a path the active one (-1 for none: the paths hide).
 /// @param image The image.
 /// @param with index.
 void selectPath(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -261,7 +261,7 @@ void selectPath(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief deletePath: deletes a path.
+/// deletePath: deletes a path.
 /// @param image The image.
 /// @param with index (the active path's when absent).
 void deletePath(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -274,7 +274,7 @@ void deletePath(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief renamePath: renames a path.
+/// renamePath: renames a path.
 /// @param image The image.
 /// @param with index, name.
 void renamePath(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -285,7 +285,7 @@ void renamePath(ImageDocument& image, const json& with, Window* /*window*/) {
 	            [&](im::Structure& structure) { structure.paths[static_cast<std::size_t>(index)].name = name; });
 }
 
-/// @brief setPath: replaces the active path's anchors, or closes or opens it.
+/// setPath: replaces the active path's anchors, or closes or opens it.
 /// @param image The image.
 /// @param with points, closed.
 void setPath(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -299,7 +299,7 @@ void setPath(ImageDocument& image, const json& with, Window* /*window*/) {
 	});
 }
 
-/// @brief The active path flattened, closed or not.
+/// The active path flattened, closed or not.
 /// @param image The image.
 [[nodiscard]] std::vector<Point> flattenedPath(const ImageDocument& image) {
 	const im::VectorPath& path = activePath(image.canvas->document());
@@ -307,7 +307,7 @@ void setPath(ImageDocument& image, const json& with, Window* /*window*/) {
 	return im::flattenPath(path.points, path.closed);
 }
 
-/// @brief The pixel layer a path is stroked or filled on, or a DocumentError.
+/// The pixel layer a path is stroked or filled on, or a DocumentError.
 /// @param image The image.
 [[nodiscard]] std::uint64_t pathTarget(const ImageDocument& image) {
 	const im::Document& document = image.canvas->document();
@@ -317,7 +317,7 @@ void setPath(ImageDocument& image, const json& with, Window* /*window*/) {
 	return layer->pixels;
 }
 
-/// @brief strokePath: strokes the active path on the active layer with the foreground colour.
+/// strokePath: strokes the active path on the active layer with the foreground colour.
 /// @param image The image.
 /// @param with width (the brush's size when absent).
 void strokePath(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -332,7 +332,7 @@ void strokePath(ImageDocument& image, const json& with, Window* /*window*/) {
 	                 image.settings.foreground, 1.0f, "Stroke Path");
 }
 
-/// @brief fillPath: fills the active path on the active layer with the foreground colour.
+/// fillPath: fills the active path on the active layer with the foreground colour.
 /// @param image The image.
 void fillPath(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
 	settle(image);
@@ -344,7 +344,7 @@ void fillPath(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
 	                 image.settings.foreground, 1.0f, "Fill Path");
 }
 
-/// @brief pathToSelection: makes a selection of the active path's inside.
+/// pathToSelection: makes a selection of the active path's inside.
 /// @param image The image.
 /// @param with mode (replace, add, subtract, intersect).
 void pathToSelection(ImageDocument& image, const json& with, Window* /*window*/) {
@@ -357,7 +357,7 @@ void pathToSelection(ImageDocument& image, const json& with, Window* /*window*/)
 	           selectionModeOf(textOf(with, "mode"), im::SelectionMode::replace));
 }
 
-/// @brief pathToShape: makes a shape layer of the active path, filled with the foreground colour.
+/// pathToShape: makes a shape layer of the active path, filled with the foreground colour.
 /// @param image The image.
 void pathToShape(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
 	settle(image);
@@ -371,7 +371,7 @@ void pathToShape(ImageDocument& image, const json& /*with*/, Window* /*window*/)
 	makeShapeLayer(image, content);
 }
 
-/// @brief The corners of a shape dragged from a press: Shift keeps a square (or circle), Alt draws from the centre.
+/// The corners of a shape dragged from a press: Shift keeps a square (or circle), Alt draws from the centre.
 /// @param image The image.
 [[nodiscard]] std::pair<Point, Point> shapeBox(const ImageDocument& image) {
 	return {image.press.boxFrom, image.press.boxTo};

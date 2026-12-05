@@ -1,5 +1,5 @@
 /// @file
-/// @brief CodeInput: cells, their colours, and painting one character in each.
+/// CodeInput: cells, their colours, and painting one character in each.
 
 #include "affresco/render/CodeInput.hpp"
 #include "affresco/render/Painter.hpp"

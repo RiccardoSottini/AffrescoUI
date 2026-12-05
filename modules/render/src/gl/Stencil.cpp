@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::StencilClips: pushing and popping clips by counting up and down in the stencil buffer.
+/// gl::StencilClips: pushing and popping clips by counting up and down in the stencil buffer.
 
 #include "gl/Stencil.hpp"
 

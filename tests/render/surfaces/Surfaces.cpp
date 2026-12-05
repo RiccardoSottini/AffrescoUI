@@ -1,5 +1,5 @@
 /// @file
-/// @brief The example GPU surfaces: plasma (a shader over the whole surface), cube (depth-tested, turned by a drag) and
+/// The example GPU surfaces: plasma (a shader over the whole surface), cube (depth-tested, turned by a drag) and
 /// blur (a pattern blurred in two passes).
 
 #include "Surfaces.hpp"
@@ -25,7 +25,7 @@ namespace {
 using affresco::json;
 using affresco::SurfaceFrame;
 
-/// @brief A triangle over the whole viewport, from gl_VertexID alone (no buffers); uv is 0..1 over the viewport.
+/// A triangle over the whole viewport, from gl_VertexID alone (no buffers); uv is 0..1 over the viewport.
 constexpr const char* fullscreenVertex = R"(
 out vec2 uv;
 void main() {
@@ -35,7 +35,7 @@ void main() {
 }
 )";
 
-/// @brief Moving colour waves.
+/// Moving colour waves.
 constexpr const char* plasmaFragment = R"(
 precision highp float;
 in vec2 uv;
@@ -50,7 +50,7 @@ void main() {
 }
 )";
 
-/// @brief The cube's vertices, transformed, with their face's colour.
+/// The cube's vertices, transformed, with their face's colour.
 constexpr const char* cubeVertex = R"(
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 shade;
@@ -62,7 +62,7 @@ void main() {
 }
 )";
 
-/// @brief The face's colour, opaque.
+/// The face's colour, opaque.
 constexpr const char* cubeFragment = R"(
 precision highp float;
 in vec3 faceColor;
@@ -70,7 +70,7 @@ layout(location = 0) out vec4 color;
 void main() { color = vec4(faceColor, 1.0); }
 )";
 
-/// @brief Stripes and a ring that move with time: something with edges to blur.
+/// Stripes and a ring that move with time: something with edges to blur.
 constexpr const char* patternFragment = R"(
 precision highp float;
 in vec2 uv;
@@ -85,7 +85,7 @@ void main() {
 }
 )";
 
-/// @brief One direction of a Gaussian blur of the source.
+/// One direction of a Gaussian blur of the source.
 constexpr const char* blurFragment = R"(
 precision highp float;
 in vec2 uv;
@@ -106,7 +106,7 @@ void main() {
 }
 )";
 
-/// @brief Compiles a shader.
+/// Compiles a shader.
 /// @param kind GL_VERTEX_SHADER or GL_FRAGMENT_SHADER.
 /// @param prelude The version line (SurfaceSetup::prelude).
 /// @param body The rest.
@@ -128,7 +128,7 @@ GLuint compile(GLenum kind, std::string_view prelude, const char* body) {
 	throw std::runtime_error(std::string("a shader didn't compile: ") + log.data());
 }
 
-/// @brief Compiles and links a program.
+/// Compiles and links a program.
 /// @param prelude The version line.
 /// @param vertex The vertex shader, after the prelude.
 /// @param fragment The fragment shader, after the prelude.
@@ -156,7 +156,7 @@ GLuint link(std::string_view prelude, const char* vertex, const char* fragment) 
 	throw std::runtime_error("a program didn't link");
 }
 
-/// @brief A number parameter.
+/// A number parameter.
 /// @param params The parameters.
 /// @param key Its name.
 /// @param fallback When it is missing or not a number.
@@ -166,7 +166,7 @@ double number(const json& params, const char* key, double fallback) {
 	return found != params.end() && found->is_number() ? found->get<double>() : fallback;
 }
 
-/// @brief The time a surface draws at: its "time" parameter, else the fixed time, else the window's clock.
+/// The time a surface draws at: its "time" parameter, else the fixed time, else the window's clock.
 /// @param frame The frame.
 /// @param fixedTime The fixed time, if any.
 /// @return Seconds.
@@ -174,10 +174,10 @@ double timeOf(const SurfaceFrame& frame, std::optional<double> fixedTime) {
 	return number(frame.params(), "time", fixedTime.value_or(frame.time));
 }
 
-/// @brief A surface that draws with full-viewport triangles, so needs an empty vertex array.
+/// A surface that draws with full-viewport triangles, so needs an empty vertex array.
 class FullscreenSurface : public affresco::GpuSurface {
 public:
-	/// @brief Frees the vertex array and the programs.
+	/// Frees the vertex array and the programs.
 	void release() override {
 		glDeleteVertexArrays(1, &vertexArray_);
 		vertexArray_ = 0;
@@ -188,7 +188,7 @@ public:
 	}
 
 protected:
-	/// @brief Makes the vertex array and the programs once.
+	/// Makes the vertex array and the programs once.
 	/// @param prelude The version line.
 	/// @param fragments The programs' fragment shaders (at most two).
 	void make(std::string_view prelude, std::initializer_list<const char*> fragments) {
@@ -197,15 +197,15 @@ protected:
 		std::size_t index = 0;
 		for(const char* fragment : fragments) programs_.at(index++) = link(prelude, fullscreenVertex, fragment);
 	}
-	/// @brief Binds a program and the vertex array, for its uniforms and then draw().
+	/// Binds a program and the vertex array, for its uniforms and then draw().
 	/// @param program Which of the programs.
 	void use(std::size_t program) const {
 		glUseProgram(programs_.at(program));
 		glBindVertexArray(vertexArray_);
 	}
-	/// @brief Draws the triangle into the bound framebuffer, with the program use() bound.
+	/// Draws the triangle into the bound framebuffer, with the program use() bound.
 	static void draw() { glDrawArrays(GL_TRIANGLES, 0, 3); }
-	/// @brief A uniform's location.
+	/// A uniform's location.
 	/// @param program Which of the programs.
 	/// @param name The uniform.
 	/// @return Its location.
@@ -218,17 +218,17 @@ private:
 	std::array<GLuint, 2> programs_ = {}; ///< The programs.
 };
 
-/// @brief Moving colour waves over the whole surface.
+/// Moving colour waves over the whole surface.
 class PlasmaSurface : public FullscreenSurface {
 public:
-	/// @brief A plasma.
+	/// A plasma.
 	/// @param fixedTime If given, the time it draws at.
 	explicit PlasmaSurface(std::optional<double> fixedTime) noexcept : fixedTime_(fixedTime) {}
 
-	/// @brief Makes its program.
+	/// Makes its program. @param setup The size, scale and shader prelude.
 	void prepare(const affresco::SurfaceSetup& setup) override { make(setup.prelude, {plasmaFragment}); }
 
-	/// @brief Draws the waves at this frame's time times "speed".
+	/// Draws the waves at this frame's time times "speed". @param frame The frame, its size and parameters.
 	void render(SurfaceFrame& frame) override {
 		const double time = timeOf(frame, fixedTime_) * number(frame.params(), "speed", 1.0);
 		use(0);
@@ -241,18 +241,19 @@ private:
 	std::optional<double> fixedTime_; ///< See the constructor.
 };
 
-/// @brief A two-pass Gaussian blur of a moving pattern: pattern into "source", across into "across", down into the
+/// A two-pass Gaussian blur of a moving pattern: pattern into "source", across into "across", down into the
 /// surface.
 class BlurSurface : public FullscreenSurface {
 public:
-	/// @brief A blur.
+	/// A blur.
 	/// @param fixedTime If given, the time it draws at.
 	explicit BlurSurface(std::optional<double> fixedTime) noexcept : fixedTime_(fixedTime) {}
 
-	/// @brief Makes its programs.
+	/// Makes its programs. @param setup The size, scale and shader prelude.
 	void prepare(const affresco::SurfaceSetup& setup) override { make(setup.prelude, {patternFragment, blurFragment}); }
 
-	/// @brief Draws the pattern and blurs it, across then down.
+	/// Draws the pattern and blurs it, across then down.
+	/// @param frame The frame, its size, passes and parameters.
 	void render(SurfaceFrame& frame) override {
 		const int width = frame.width, height = frame.height;
 		const affresco::SurfacePass source = frame.pass("source", {width, height});
@@ -269,7 +270,7 @@ public:
 	}
 
 private:
-	/// @brief One direction of the blur.
+	/// One direction of the blur.
 	/// @param target The framebuffer it draws into.
 	/// @param texture The texture it blurs.
 	/// @param x One texel across, or 0.
@@ -288,10 +289,10 @@ private:
 	std::optional<double> fixedTime_; ///< See the constructor.
 };
 
-/// @brief A 4x4 matrix, column after column.
+/// A 4x4 matrix, column after column.
 using Matrix = std::array<float, 16>;
 
-/// @brief a times b.
+/// a times b.
 /// @param a The left matrix.
 /// @param b The right matrix.
 /// @return The product.
@@ -303,7 +304,7 @@ Matrix multiply(const Matrix& a, const Matrix& b) noexcept {
 	return product;
 }
 
-/// @brief The cube's transform: turned by yaw and pitch, three units away, in perspective.
+/// The cube's transform: turned by yaw and pitch, three units away, in perspective.
 /// @param yaw The turn about y, in radians.
 /// @param pitch The turn about x, in radians.
 /// @param aspect Width over height.
@@ -333,7 +334,7 @@ Matrix cubeTransform(float yaw, float pitch, float aspect) noexcept {
 	return multiply(perspective, multiply(away, multiply(turnX, turnY)));
 }
 
-/// @brief The cube's triangles: per vertex, its position and its face's colour (36 vertices of 6 floats).
+/// The cube's triangles: per vertex, its position and its face's colour (36 vertices of 6 floats).
 /// @return The vertices.
 std::array<float, 216> cubeVertices() {
 	constexpr std::array<std::array<float, 3>, 8> corners{
@@ -357,14 +358,14 @@ std::array<float, 216> cubeVertices() {
 	return vertices;
 }
 
-/// @brief A cube turning about y, depth-tested; dragging over it turns it further.
+/// A cube turning about y, depth-tested; dragging over it turns it further.
 class CubeSurface : public affresco::GpuSurface {
 public:
-	/// @brief A cube.
+	/// A cube.
 	/// @param fixedTime If given, the time it draws at.
 	explicit CubeSurface(std::optional<double> fixedTime) noexcept : fixedTime_(fixedTime) {}
 
-	/// @brief Makes its program, vertex array and buffer once.
+	/// Makes its program, vertex array and buffer once. @param setup The size, scale and shader prelude.
 	void prepare(const affresco::SurfaceSetup& setup) override {
 		if(program_ != 0) return;
 		program_ = link(setup.prelude, cubeVertex, cubeFragment);
@@ -381,7 +382,8 @@ public:
 		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(3 * sizeof(float)));
 	}
 
-	/// @brief Follows the drags since the last frame, then draws the cube with the depth test on.
+	/// Follows the drags since the last frame, then draws the cube with the depth test on.
+	/// @param frame The frame, its size, input and parameters.
 	void render(SurfaceFrame& frame) override {
 		follow(frame);
 		const double turns = timeOf(frame, fixedTime_) * number(frame.params(), "speed", 1.0) / 10.0;
@@ -397,7 +399,7 @@ public:
 		glDrawArrays(GL_TRIANGLES, 0, 36);
 	}
 
-	/// @brief Frees its program, vertex array and buffer.
+	/// Frees its program, vertex array and buffer.
 	void release() override {
 		glDeleteProgram(program_);
 		glDeleteVertexArrays(1, &vertexArray_);
@@ -406,7 +408,7 @@ public:
 	}
 
 private:
-	/// @brief Turns the cube by the drags in this frame's input (in its pixels).
+	/// Turns the cube by the drags in this frame's input (in its pixels).
 	/// @param frame The frame.
 	void follow(const SurfaceFrame& frame) {
 		constexpr float perPixel = 0.01f;

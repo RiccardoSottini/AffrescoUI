@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::ImageTextures: uploading images, packed with an edge border or alone, and freeing them when they are
+/// gl::ImageTextures: uploading images, packed with an edge border or alone, and freeing them when they are
 /// gone.
 
 #include "gl/ImageTextures.hpp"
@@ -17,7 +17,7 @@ namespace affresco::gl {
 
 namespace {
 
-/// @brief Makes an RGBA texture, linearly filtered, clamped at its edges.
+/// Makes an RGBA texture, linearly filtered, clamped at its edges.
 /// @param width Its width.
 /// @param height Its height.
 /// @param pixels Its texels, top row first, or nullptr to leave them undefined.
@@ -34,7 +34,7 @@ Texture createTexture(int width, int height, const std::uint8_t* pixels) {
 	return texture;
 }
 
-/// @brief An image with a one-texel border that repeats its edge texels.
+/// An image with a one-texel border that repeats its edge texels.
 /// @param bitmap The image.
 /// @return (width + 2) * (height + 2) RGBA texels, top row first.
 std::vector<std::uint8_t> withBorder(const Bitmap& bitmap) {

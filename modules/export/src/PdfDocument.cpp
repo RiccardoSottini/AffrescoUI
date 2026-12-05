@@ -1,5 +1,5 @@
 /// @file
-/// @brief PdfDocument: pages drawn by walking panel trees through a PdfPainter, then the file's structure.
+/// PdfDocument: pages drawn by walking panel trees through a PdfPainter, then the file's structure.
 
 #include "affresco/export/PdfDocument.hpp"
 
@@ -17,7 +17,7 @@
 
 namespace affresco {
 
-/// @brief The document being written.
+/// The document being written.
 struct PdfDocument::State {
 	PdfLimits limits;                 ///< What it may grow to.
 	detail::PdfObjects objects;       ///< The file's objects.
@@ -25,7 +25,7 @@ struct PdfDocument::State {
 	std::uint32_t pagesId;            ///< The page tree's object.
 	std::vector<std::uint32_t> pages; ///< The page objects, in order.
 
-	/// @brief An empty document.
+	/// An empty document.
 	/// @param chosen Its limits.
 	explicit State(const PdfLimits& chosen)
 	    : limits(chosen), objects(chosen.bytes), resources(objects, chosen), pagesId(objects.reserve()) {}
@@ -33,7 +33,7 @@ struct PdfDocument::State {
 
 namespace {
 
-/// @brief Draws a panel and its subtree, as the window does: the panel, its children in its bounds, then what it
+/// Draws a panel and its subtree, as the window does: the panel, its children in its bounds, then what it
 /// draws over them. Each panel is a graphics state of its own, with its transform and its clip.
 /// @param panel The panel.
 /// @param painter The page's painter.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief shellLine()'s line, run by a POSIX shell: every word arrives as it was, whatever it holds, and a line break
+/// shellLine()'s line, run by a POSIX shell: every word arrives as it was, whatever it holds, and a line break
 /// or carriage return is refused; and Forge types the debug adapter's line into `sh`, never the person's login shell
 /// (which may be fish, csh or cmd.exe, where single quotes don't protect a word).
 
@@ -20,7 +20,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief shellLine() of some words and variables, evaluated as a screen would.
+/// shellLine() of some words and variables, evaluated as a screen would.
 /// @param words The words.
 /// @param variables The variables, or null.
 /// @return The line, or null.
@@ -31,7 +31,7 @@ json shellLineOf(const json& words, const json& variables = nullptr) {
 	return affresco::format::evaluate("{{shellLine(state.words, state.variables)}}", context, "test");
 }
 
-/// @brief Runs a line with `/bin/sh -c` and reads what it prints.
+/// Runs a line with `/bin/sh -c` and reads what it prints.
 /// @param line The line.
 /// @return Its output.
 std::string runLine(const std::string& line) {

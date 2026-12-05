@@ -1,3 +1,6 @@
+/// @file
+/// Label (Label.hpp): its text, runs and icon, wrapped and justified lines, selection, and drawing.
+
 #include "affresco/render/Label.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"
@@ -14,7 +17,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Places content in a space, along one axis.
+/// Places content in a space, along one axis.
 /// @param align The placement.
 /// @param start Where the space starts.
 /// @param available The space's size.
@@ -32,7 +35,7 @@ float aligned(Align align, float start, float available, float used) noexcept {
 	return start;
 }
 
-/// @brief An icon's name with "left" and "right" swapped, as it reads right to left.
+/// An icon's name with "left" and "right" swapped, as it reads right to left.
 /// @param name The name, e.g. "chevron-left".
 /// @return It mirrored, e.g. "chevron-right".
 std::string mirroredIconName(std::string_view name) {
@@ -276,7 +279,7 @@ void Label::paintLine(Painter& painter, const Font& font, std::u32string_view li
 
 namespace {
 
-/// @brief Whether a code point is in a Private Use Area, where icon fonts put their glyphs.
+/// Whether a code point is in a Private Use Area, where icon fonts put their glyphs.
 /// @param codepoint The code point.
 /// @return true for U+E000 to U+F8FF and planes 15 and 16.
 bool privateUse(char32_t codepoint) noexcept {

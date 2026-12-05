@@ -1,5 +1,5 @@
 /// @file
-/// @brief readNumber and numberLengthFits (affresco/core/Numbers.hpp): numbers from outside the app are read only up
+/// readNumber and numberLengthFits (affresco/core/Numbers.hpp): numbers from outside the app are read only up
 /// to maxNumberLength characters, as JSON's are.
 
 #include <affresco/core/Numbers.hpp>

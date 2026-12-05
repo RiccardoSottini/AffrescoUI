@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `search` provider (SearchProvider.hpp): the search engine (affresco/services/Search.hpp) over a granted
+/// The `search` provider (SearchProvider.hpp): the search engine (affresco/services/Search.hpp) over a granted
 /// folder, on worker threads.
 
 #include "search/SearchProvider.hpp"
@@ -20,7 +20,7 @@ constexpr std::size_t mostAtOnce = 4;                           ///< Calls runni
 constexpr std::uintmax_t largestFile = std::uintmax_t{8} << 20; ///< A file replaced in, at most 8 MiB.
 constexpr std::size_t mostFiles = 100000;                       ///< A `files` listing, at most.
 
-/// @brief The pattern options of a call's arguments.
+/// The pattern options of a call's arguments.
 /// @param with The arguments (checked against the schema).
 /// @return The options.
 PatternOptions optionsOf(const json& with) {
@@ -29,7 +29,7 @@ PatternOptions optionsOf(const json& with) {
 	        .caseSensitive = with.value("caseSensitive", false)};
 }
 
-/// @brief The characters (code points) in UTF-8 text: its bytes that don't continue one.
+/// The characters (code points) in UTF-8 text: its bytes that don't continue one.
 /// @param text The text.
 /// @return How many.
 std::size_t characters(std::string_view text) {
@@ -37,7 +37,7 @@ std::size_t characters(std::string_view text) {
 	    std::ranges::count_if(text, [](char byte) { return (static_cast<unsigned char>(byte) & 0xC0U) != 0x80U; }));
 }
 
-/// @brief The match as the document sees it.
+/// The match as the document sees it.
 /// @param match The match.
 /// @return {line, column, length, text, at, first, count}: `first` and `count` are `at` and `length` in characters,
 /// for a list item's marks.
@@ -53,7 +53,7 @@ json matchJson(const SearchMatch& match) {
 	        {"count", characters(text.substr(at, match.length))}};
 }
 
-/// @brief Runs a `find` call: one event {file, matches} per file with matches, then {files, matches, searched,
+/// Runs a `find` call: one event {file, matches} per file with matches, then {files, matches, searched,
 /// skipped, truncated}.
 /// @param root The root.
 /// @param stop The worker's stop token.
@@ -84,7 +84,7 @@ void find(const std::filesystem::path& root, const std::stop_token& stop, Call& 
 	             {"truncated", summary.truncated}});
 }
 
-/// @brief Runs a `files` call: {files: [paths], truncated}, the files a find would search.
+/// Runs a `files` call: {files: [paths], truncated}, the files a find would search.
 /// @param root The root.
 /// @param stop The worker's stop token.
 /// @param call The call.
@@ -106,7 +106,7 @@ void files(const std::filesystem::path& root, const std::stop_token& stop, Call&
 	call.finish({{"files", std::move(paths)}, {"truncated", truncated}});
 }
 
-/// @brief Runs a `replace` call: the file's text with every match replaced, {text, replacements}; nothing is written.
+/// Runs a `replace` call: the file's text with every match replaced, {text, replacements}; nothing is written.
 /// A file that can't be read fails the call ("failed"), never giving an empty text to write back.
 /// @param path The file (under the root).
 /// @param call The call.
@@ -124,10 +124,10 @@ void replace(const std::filesystem::path& path, Call& call) {
 	call.finish({{"text", std::move(replaced.text)}, {"replacements", replaced.count}});
 }
 
-/// @brief One `search` service: a root and its worker threads.
+/// One `search` service: a root and its worker threads.
 class SearchService final : public Service {
 public:
-	/// @brief Serves a root.
+	/// Serves a root.
 	/// @param root The root (canonical).
 	/// @param now Whether each call's work runs before invoke() returns (ServiceContext::now).
 	SearchService(std::filesystem::path root, bool now) : root_(std::move(root)), tasks_(mostAtOnce, now) {}
@@ -155,7 +155,7 @@ private:
 	Tasks tasks_;                ///< The calls running (last, so they end first).
 };
 
-/// @brief The `search` provider.
+/// The `search` provider.
 class SearchProvider final : public Provider {
 public:
 	std::string_view name() const override { return "search"; }

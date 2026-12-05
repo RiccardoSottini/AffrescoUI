@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Lisp notation's reader (Lisp.hpp): text into the JSON tree it spells, nothing evaluated.
+/// The Lisp notation's reader (Lisp.hpp): text into the JSON tree it spells, nothing evaluated.
 ///
 /// One pass over the text, a token at a time. The reader descends one call per container, and refuses a container
 /// before it would nest deeper than maxNesting, so the stack it uses is bounded whatever the text.
@@ -23,13 +23,13 @@ namespace affresco::notation::detail {
 
 namespace {
 
-/// @brief An object being read: its members in the order written, a key at most once.
+/// An object being read: its members in the order written, a key at most once.
 ///
 /// An ordered_json object finds a key by searching its members one by one; past a few, the keys seen are also kept in
 /// a hash set, so reading an object of many keys takes time in proportion to its size (as parseUntrusted() does).
 class ObjectBuilder {
 public:
-	/// @brief Adds a member at the end.
+	/// Adds a member at the end.
 	/// @param key Its key.
 	/// @param value Its value.
 	/// @return false if the object has that key already (nothing is added).
@@ -43,9 +43,9 @@ public:
 		members.emplace_back(std::move(key), std::move(value)); // the vector's own: no search
 		return true;
 	}
-	/// @brief How many members it has so far. @return The count.
+	/// How many members it has so far. @return The count.
 	[[nodiscard]] std::size_t size() const noexcept { return object_.size(); }
-	/// @brief The object read. @return It (moved out).
+	/// The object read. @return It (moved out).
 	json take() noexcept { return std::move(object_); }
 
 private:
@@ -63,17 +63,17 @@ struct MemberPlace {
 	std::size_t index = 0;       ///< Its index.
 };
 
-/// @brief Reads one value from a text in the Lisp notation.
+/// Reads one value from a text in the Lisp notation.
 class Reader {
 public:
-	/// @brief Reads @p text.
+	/// Reads @p text.
 	/// @param text The text; it must outlive the reader.
 	/// @param comments Where to keep its comments, or nullptr to skip them.
 	explicit Reader(std::string_view text, DocumentComments* comments = nullptr) : lexer_(text), comments_(comments) {
 		if(comments_) lexer_.keepComments();
 	}
 
-	/// @brief Reads the text's one value.
+	/// Reads the text's one value.
 	/// @return It.
 	/// @throws NotationError If the text isn't one value.
 	json document() {
@@ -95,7 +95,7 @@ public:
 private:
 	using Inner = std::unique_ptr<CommentTree>; ///< The comments inside a value, if it has any.
 
-	/// @brief Gives the comments read so far to their places: one that ends the previous member's line is that
+	/// Gives the comments read so far to their places: one that ends the previous member's line is that
 	/// member's, the rest stand before the next member, or at the end of the container.
 	/// @param previous The member before them, if any.
 	/// @param next The member after them; without a tree, they are at the end of @p closing.
@@ -109,14 +109,14 @@ private:
 		}
 	}
 
-	/// @brief Keeps a container's comments for its parent, if it has any.
+	/// Keeps a container's comments for its parent, if it has any.
 	/// @param tree The container's comments.
 	/// @param inner Where its parent keeps them; may be nullptr.
 	static void keep(CommentTree&& tree, Inner* inner) {
 		if(inner && !tree.empty()) *inner = std::make_unique<CommentTree>(std::move(tree));
 	}
 
-	/// @brief Reads a value that starts with a token.
+	/// Reads a value that starts with a token.
 	/// @param first The token.
 	/// @param depth How many objects and lists hold the value.
 	/// @param inner Where the comments inside it go; may be nullptr.
@@ -145,7 +145,7 @@ private:
 		}
 	}
 
-	/// @brief Refuses a container that would nest deeper than maxNesting.
+	/// Refuses a container that would nest deeper than maxNesting.
 	/// @param open Its opening token.
 	/// @param levels How many levels it would reach.
 	/// @throws NotationError If it would.
@@ -154,7 +154,7 @@ private:
 			lexer_.fail(open.offset, "nested more than " + std::to_string(maxNesting) + " levels deep");
 	}
 
-	/// @brief Reads a node's head, `type`, `node`, `type#id` or `node#id`, after its '('.
+	/// Reads a node's head, `type`, `node`, `type#id` or `node#id`, after its '('.
 	/// @param object The node, which gets its type and its id.
 	void head(ObjectBuilder& object) {
 		const Token token = lexer_.next();
@@ -172,7 +172,7 @@ private:
 		if(hasId) object.add("id", std::string(token.text.substr(hash + 1)));
 	}
 
-	/// @brief Reads a node, `(type#id :key value ... child ...)`, after its '('.
+	/// Reads a node, `(type#id :key value ... child ...)`, after its '('.
 	/// @param open The '('.
 	/// @param depth How many objects and lists hold it.
 	/// @param inner Where the comments inside it go; may be nullptr.
@@ -213,7 +213,7 @@ private:
 		return object.take();
 	}
 
-	/// @brief Reads one of a node's children.
+	/// Reads one of a node's children.
 	/// @param children The children read so far.
 	/// @param tree The comments of the children.
 	/// @param item The child's first token.
@@ -225,7 +225,7 @@ private:
 		if(inner) tree.members[children.size() - 1].inner = std::move(inner);
 	}
 
-	/// @brief Reads one of a node's properties: `#id`, or `:key value`.
+	/// Reads one of a node's properties: `#id`, or `:key value`.
 	/// @param object The node.
 	/// @param tree The comments of its properties.
 	/// @param item The id or the key.
@@ -240,7 +240,7 @@ private:
 		add(object, item, std::move(member), std::move(key));
 	}
 
-	/// @brief Reads a list, `[value ...]`, after its '['.
+	/// Reads a list, `[value ...]`, after its '['.
 	/// @param open The '['.
 	/// @param depth How many objects and lists hold it.
 	/// @param inner Where the comments inside it go; may be nullptr.
@@ -266,7 +266,7 @@ private:
 		return items;
 	}
 
-	/// @brief Reads an object, `{:key value ...}` (a key can also be a string in quotes), after its '{'.
+	/// Reads an object, `{:key value ...}` (a key can also be a string in quotes), after its '{'.
 	/// @param open The '{'.
 	/// @param depth How many objects and lists hold it.
 	/// @param inner Where the comments inside it go; may be nullptr.
@@ -298,7 +298,7 @@ private:
 		return object.take();
 	}
 
-	/// @brief Adds a member to an object being read.
+	/// Adds a member to an object being read.
 	/// @param object The object.
 	/// @param item The member's key or id token, for the error.
 	/// @param member Its value.
@@ -310,7 +310,7 @@ private:
 			lexer_.fail(item.offset, "the key \"" + written + "\" twice: a key has one value");
 	}
 
-	/// @brief Reads a bare word: true, false, nil, a number or a string.
+	/// Reads a bare word: true, false, nil, a number or a string.
 	/// @param token The word.
 	/// @return Its value.
 	/// @throws NotationError If it is none of these.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::readUpTo reads a stream whole up to its limit, and stops past it: a file read after its size was
+/// format::readUpTo reads a stream whole up to its limit, and stops past it: a file read after its size was
 /// checked is never read further than the limit, whatever it grew to.
 
 #include "BoundedRead.hpp"
@@ -13,7 +13,7 @@
 
 namespace {
 
-/// @brief Reads a text through readUpTo().
+/// Reads a text through readUpTo().
 /// @param text The text.
 /// @param limit The limit.
 /// @return What it gave.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the A2UI and Adaptive Cards adapters (format::adapters, SCREEN_FORMAT.md "Other formats"):
+/// Unit tests for the A2UI and Adaptive Cards adapters (format::adapters, SCREEN_FORMAT.md "Other formats"):
 /// the samples in tests/render/screens convert to their committed screens and build; detection; placeholders and
 /// warnings; text that is never evaluated; links and images; A2UI updates as revisions; and the limits.
 
@@ -22,11 +22,11 @@ namespace adapters = affresco::format::adapters;
 
 namespace {
 
-/// @brief The render check's screens, where the samples are.
+/// The render check's screens, where the samples are.
 /// @return The folder.
 std::filesystem::path screens() { return std::filesystem::path(AFFRESCOUI_TEST_FONTS_DIR).parent_path() / "screens"; }
 
-/// @brief A file's text.
+/// A file's text.
 /// @param path The file.
 /// @return Its text.
 std::string read(const std::filesystem::path& path) {
@@ -36,7 +36,7 @@ std::string read(const std::filesystem::path& path) {
 	return text.str();
 }
 
-/// @brief The options the committed samples were written with (`affrescoui import --font`).
+/// The options the committed samples were written with (`affrescoui import --font`).
 /// @return The options.
 adapters::Options sampleOptions() {
 	adapters::Options options;
@@ -44,12 +44,12 @@ adapters::Options sampleOptions() {
 	return options;
 }
 
-/// @brief A card with these elements in its body.
+/// A card with these elements in its body.
 /// @param body The elements.
 /// @return The card.
 json card(json body) { return {{"type", "AdaptiveCard"}, {"version", "1.6"}, {"body", std::move(body)}}; }
 
-/// @brief Whether a screen's warnings mention a text.
+/// Whether a screen's warnings mention a text.
 /// @param converted The conversion.
 /// @param text The text.
 /// @return Whether one does.
@@ -59,7 +59,7 @@ bool warned(const adapters::Converted& converted, const std::string& text) {
 	return false;
 }
 
-/// @brief Builds a screen document in a window without a display.
+/// Builds a screen document in a window without a display.
 /// @param document The document.
 /// @param base The folder its files are relative to.
 void build(const json& document, const std::filesystem::path& base) {

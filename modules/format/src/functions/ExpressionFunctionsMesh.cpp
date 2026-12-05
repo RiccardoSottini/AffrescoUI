@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of polygon meshes: what a modeller's edit mode does to the meshes a "scene" node's
+/// Expression functions of polygon meshes: what a modeller's edit mode does to the meshes a "scene" node's
 /// `"meshes"` list holds ({vertices, faces, smooth}), each giving a new mesh (scene3d's PolyMesh.hpp); and of node
 /// transforms, composed and taken into a parent's space.
 
@@ -24,7 +24,7 @@ namespace {
 using scene3d::PolyMesh;
 using scene3d::Vec3;
 
-/// @brief A mesh argument. @param call The call. @param index Its position. @return The mesh.
+/// A mesh argument. @param call The call. @param index Its position. @return The mesh.
 /// @throws DocumentError If it isn't a mesh.
 PolyMesh meshAt(const Call& call, std::size_t index) {
 	try {
@@ -36,7 +36,7 @@ PolyMesh meshAt(const Call& call, std::size_t index) {
 	}
 }
 
-/// @brief A list of indices argument (a single number counts as a list of one). @param call The call.
+/// A list of indices argument (a single number counts as a list of one). @param call The call.
 /// @param index Its position. @return The non-negative integers it holds.
 std::vector<std::uint32_t> indicesAt(const Call& call, std::size_t index) {
 	std::vector<std::uint32_t> result;
@@ -51,7 +51,7 @@ std::vector<std::uint32_t> indicesAt(const Call& call, std::size_t index) {
 	return result;
 }
 
-/// @brief A point argument [x, y, z]. @param call The call. @param index Its position. @return It.
+/// A point argument [x, y, z]. @param call The call. @param index Its position. @return It.
 Vec3 pointAt(const Call& call, std::size_t index) {
 	const Value& value = call[index];
 	if(!value.isList() || value.size() != 3) call.fail("expected [x, y, z]");
@@ -64,7 +64,7 @@ Vec3 pointAt(const Call& call, std::size_t index) {
 	return point;
 }
 
-/// @brief An optional number argument. @param call The call. @param index Its position. @param fallback If absent.
+/// An optional number argument. @param call The call. @param index Its position. @param fallback If absent.
 /// @return It.
 float numberOr(const Call& call, std::size_t index, float fallback) {
 	if(index >= call.size() || call[index].isNull()) return fallback;
@@ -72,10 +72,10 @@ float numberOr(const Call& call, std::size_t index, float fallback) {
 	return std::isfinite(read) ? static_cast<float>(read) : fallback;
 }
 
-/// @brief A mesh result. @param mesh It. @return The value.
+/// A mesh result. @param mesh It. @return The value.
 Value result(const PolyMesh& mesh) { return Value::ownJson(scene3d::toJson(mesh)); }
 
-/// @brief An axis argument: 'x', 'y', 'z' or 0 to 2. @param call The call. @param index Its position. @return 0 to 2.
+/// An axis argument: 'x', 'y', 'z' or 0 to 2. @param call The call. @param index Its position. @return 0 to 2.
 int axisAt(const Call& call, std::size_t index) {
 	const Value& value = call[index];
 	if(value.isText() && value.text().size() == 1 && value.text()[0] >= 'x' && value.text()[0] <= 'z')
@@ -84,56 +84,56 @@ int axisAt(const Call& call, std::size_t index) {
 	call.fail("expected 'x', 'y' or 'z'");
 }
 
-/// @brief meshPrimitive(name): a primitive as polygons. @param call The call. @return The mesh, or null.
+/// meshPrimitive(name): a primitive as polygons. @param call The call. @return The mesh, or null.
 Value meshPrimitive(const Call& call) {
 	const auto primitive = scene3d::primitiveNamed(call[0].text());
 	return primitive ? result(scene3d::polyPrimitive(*primitive)) : Value{};
 }
 
-/// @brief meshExtrude(mesh, faces, distance). @param call The call. @return The mesh.
+/// meshExtrude(mesh, faces, distance). @param call The call. @return The mesh.
 Value meshExtrude(const Call& call) {
 	return result(scene3d::extrudeFaces(meshAt(call, 0), indicesAt(call, 1), numberOr(call, 2, 0.5f)));
 }
 
-/// @brief meshInset(mesh, faces, amount). @param call The call. @return The mesh.
+/// meshInset(mesh, faces, amount). @param call The call. @return The mesh.
 Value meshInset(const Call& call) {
 	return result(scene3d::insetFaces(meshAt(call, 0), indicesAt(call, 1), numberOr(call, 2, 0.25f)));
 }
 
-/// @brief meshDeleteFaces(mesh, faces). @param call The call. @return The mesh.
+/// meshDeleteFaces(mesh, faces). @param call The call. @return The mesh.
 Value meshDeleteFaces(const Call& call) { return result(scene3d::deleteFaces(meshAt(call, 0), indicesAt(call, 1))); }
 
-/// @brief meshDeleteVertices(mesh, vertices). @param call The call. @return The mesh.
+/// meshDeleteVertices(mesh, vertices). @param call The call. @return The mesh.
 Value meshDeleteVertices(const Call& call) {
 	return result(scene3d::deleteVertices(meshAt(call, 0), indicesAt(call, 1)));
 }
 
-/// @brief meshLoopCut(mesh, [a, b]). @param call The call. @return The mesh.
+/// meshLoopCut(mesh, [a, b]). @param call The call. @return The mesh.
 Value meshLoopCut(const Call& call) {
 	const std::vector<std::uint32_t> edge = indicesAt(call, 1);
 	if(edge.size() != 2) call.fail("expected an edge [a, b]");
 	return result(scene3d::loopCut(meshAt(call, 0), edge[0], edge[1]));
 }
 
-/// @brief meshBevel(mesh, [a, b], amount?). @param call The call. @return The mesh, the new face last.
+/// meshBevel(mesh, [a, b], amount?). @param call The call. @return The mesh, the new face last.
 Value meshBevel(const Call& call) {
 	const std::vector<std::uint32_t> edge = indicesAt(call, 1);
 	if(edge.size() != 2) call.fail("expected an edge [a, b]");
 	return result(scene3d::bevelEdge(meshAt(call, 0), edge[0], edge[1], numberOr(call, 2, 0.2f)));
 }
 
-/// @brief meshMove(mesh, vertices, [dx, dy, dz], radius?). @param call The call. @return The mesh.
+/// meshMove(mesh, vertices, [dx, dy, dz], radius?). @param call The call. @return The mesh.
 Value meshMove(const Call& call) {
 	return result(scene3d::moveVertices(meshAt(call, 0), indicesAt(call, 1), pointAt(call, 2), numberOr(call, 3, 0)));
 }
 
-/// @brief meshScale(mesh, vertices, factor, radius?). @param call The call. @return The mesh.
+/// meshScale(mesh, vertices, factor, radius?). @param call The call. @return The mesh.
 Value meshScale(const Call& call) {
 	return result(
 	    scene3d::scaleVertices(meshAt(call, 0), indicesAt(call, 1), numberOr(call, 2, 1), numberOr(call, 3, 0)));
 }
 
-/// @brief meshRotate(mesh, vertices, [x, y, z, w], radius?): vertices turned by a rotation about their centre.
+/// meshRotate(mesh, vertices, [x, y, z, w], radius?): vertices turned by a rotation about their centre.
 /// @param call The call. @return The mesh.
 Value meshRotate(const Call& call) {
 	const Value& given = call[2];
@@ -144,14 +144,14 @@ Value meshRotate(const Call& call) {
 	return result(scene3d::rotateVertices(meshAt(call, 0), indicesAt(call, 1), rotation, numberOr(call, 3, 0)));
 }
 
-/// @brief meshFaceVertices(mesh, faces). @param call The call. @return The vertex indices.
+/// meshFaceVertices(mesh, faces). @param call The call. @return The vertex indices.
 Value meshFaceVertices(const Call& call) {
 	json indices = json::array();
 	for(const std::uint32_t v : scene3d::faceVertices(meshAt(call, 0), indicesAt(call, 1))) indices.push_back(v);
 	return Value::ownJson(std::move(indices));
 }
 
-/// @brief meshFaces(mesh, faces, offset?): those faces alone, pushed out along their normals (to draw a highlight).
+/// meshFaces(mesh, faces, offset?): those faces alone, pushed out along their normals (to draw a highlight).
 /// @param call The call. @return The mesh.
 Value meshFaces(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
@@ -170,7 +170,7 @@ Value meshFaces(const Call& call) {
 	return result(part);
 }
 
-/// @brief meshCentre(mesh, vertices): the middle of some vertices. @param call The call. @return [x, y, z], or null
+/// meshCentre(mesh, vertices): the middle of some vertices. @param call The call. @return [x, y, z], or null
 /// when none is the mesh's.
 Value meshCentre(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
@@ -187,14 +187,14 @@ Value meshCentre(const Call& call) {
 	return Value::ownJson(json::array({round(centre.x), round(centre.y), round(centre.z)}));
 }
 
-/// @brief A modifier's number. @param modifier The modifier. @param key The member. @param fallback When it has
+/// A modifier's number. @param modifier The modifier. @param key The member. @param fallback When it has
 /// none, or one that isn't a finite number. @return The number.
 double modifierNumber(const Value& modifier, const char* key, double fallback) {
 	const std::optional<Value> v = modifier.member(key);
 	return v && v->isNumber() && std::isfinite(v->number()) ? v->number() : fallback;
 }
 
-/// @brief An array modifier's offset: its "offset" when it is [dx, dy, dz], else [2, 0, 0].
+/// An array modifier's offset: its "offset" when it is [dx, dy, dz], else [2, 0, 0].
 /// @param modifier The modifier. @return The offset.
 Vec3 arrayOffset(const Value& modifier) {
 	Vec3 offset{2.0f, 0.0f, 0.0f};
@@ -204,7 +204,7 @@ Vec3 arrayOffset(const Value& modifier) {
 	return offset;
 }
 
-/// @brief Applies one modifier of meshModifiers() to a mesh: mirror, array or subdivision; others leave it as it is.
+/// Applies one modifier of meshModifiers() to a mesh: mirror, array or subdivision; others leave it as it is.
 /// @param mesh The mesh. @param modifier The modifier. @param type Its type. @return The mesh.
 PolyMesh applyModifier(PolyMesh mesh, const Value& modifier, std::string_view type) {
 	if(type == "mirror") {
@@ -223,7 +223,7 @@ PolyMesh applyModifier(PolyMesh mesh, const Value& modifier, std::string_view ty
 	return mesh;
 }
 
-/// @brief meshModifiers(mesh, modifiers): a stack of modifiers applied in order: {type: 'mirror', axis},
+/// meshModifiers(mesh, modifiers): a stack of modifiers applied in order: {type: 'mirror', axis},
 /// {type: 'array', count, offset} and {type: 'subdivision', levels}; others are skipped. @param call The call.
 /// @return The mesh.
 Value meshModifiers(const Call& call) {
@@ -239,7 +239,7 @@ Value meshModifiers(const Call& call) {
 	return result(mesh);
 }
 
-/// @brief meshEdges(mesh, thickness, edges?): thin bars along a mesh's edges (all, or a list of [a, b]).
+/// meshEdges(mesh, thickness, edges?): thin bars along a mesh's edges (all, or a list of [a, b]).
 /// @param call The call. @return The bars, a mesh.
 Value meshEdges(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
@@ -258,13 +258,13 @@ Value meshEdges(const Call& call) {
 	return result(bars);
 }
 
-/// @brief meshFlip(mesh). @param call The call. @return The mesh.
+/// meshFlip(mesh). @param call The call. @return The mesh.
 Value meshFlip(const Call& call) { return result(scene3d::flipFaces(meshAt(call, 0))); }
 
-/// @brief meshMirror(mesh, axis). @param call The call. @return The mesh.
+/// meshMirror(mesh, axis). @param call The call. @return The mesh.
 Value meshMirror(const Call& call) { return result(scene3d::mirrorMesh(meshAt(call, 0), axisAt(call, 1))); }
 
-/// @brief meshArray(mesh, count, [dx, dy, dz]). @param call The call. @return The mesh.
+/// meshArray(mesh, count, [dx, dy, dz]). @param call The call. @return The mesh.
 Value meshArray(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
 	const int count = std::clamp(static_cast<int>(numberOr(call, 1, 1)), 1, 64);
@@ -272,7 +272,7 @@ Value meshArray(const Call& call) {
 	return result(scene3d::arrayMesh(mesh, count, pointAt(call, 2)));
 }
 
-/// @brief meshSubdivide(mesh, levels). @param call The call. @return The mesh.
+/// meshSubdivide(mesh, levels). @param call The call. @return The mesh.
 Value meshSubdivide(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
 	const int levels = std::clamp(static_cast<int>(numberOr(call, 1, 1)), 0, 4);
@@ -282,7 +282,7 @@ Value meshSubdivide(const Call& call) {
 	return result(smoothed);
 }
 
-/// @brief A node's transform, from {translation, rotation | rotationDegrees, scale}; missing parts take their defaults.
+/// A node's transform, from {translation, rotation | rotationDegrees, scale}; missing parts take their defaults.
 /// @param node The node, or anything else for none. @return The transform.
 scene3d::Transform transformOf(const Value& node) {
 	scene3d::Transform transform;
@@ -310,7 +310,7 @@ scene3d::Transform transformOf(const Value& node) {
 	return transform;
 }
 
-/// @brief A world point in a node's own space. @param node The node {translation, rotation | rotationDegrees, scale},
+/// A world point in a node's own space. @param node The node {translation, rotation | rotationDegrees, scale},
 /// or null. @param point The point. @return In the node's space.
 Vec3 intoNode(const Value& node, Vec3 point) {
 	if(!node.isObject()) return point;
@@ -320,7 +320,7 @@ Vec3 intoNode(const Value& node, Vec3 point) {
 	return {local.x / safe(transform.scale.x), local.y / safe(transform.scale.y), local.z / safe(transform.scale.z)};
 }
 
-/// @brief meshPick(mesh, point, 'vertex' | 'edge' | 'face', node?): what of the mesh is at a picked world point.
+/// meshPick(mesh, point, 'vertex' | 'edge' | 'face', node?): what of the mesh is at a picked world point.
 /// @param call The call. @return A vertex index, an edge [a, b], a face index, or null.
 Value meshPick(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
@@ -334,7 +334,7 @@ Value meshPick(const Call& call) {
 	return found ? Value::fromInteger(*found) : Value{};
 }
 
-/// @brief A transform as {translation, rotationDegrees, scale}, rounded. @param transform It. @return The value.
+/// A transform as {translation, rotationDegrees, scale}, rounded. @param transform It. @return The value.
 Value transformValue(const scene3d::Transform& transform) {
 	const auto round = [](float x) { return std::round(static_cast<double>(x) * 1e4) / 1e4; };
 	const auto list = [&](Vec3 v) { return json::array({round(v.x), round(v.y), round(v.z)}); };
@@ -345,7 +345,7 @@ Value transformValue(const scene3d::Transform& transform) {
 	    {"scale", list(transform.scale)}});
 }
 
-/// @brief transformCompose(outer, inner): a child's transform in its parent's space taken out to the parent's.
+/// transformCompose(outer, inner): a child's transform in its parent's space taken out to the parent's.
 /// @param call The call. @return {translation, rotationDegrees, scale}, or null when it can't be split (a shear).
 Value transformCompose(const Call& call) {
 	const scene3d::Mat4 matrix = transformOf(call[0]).matrix() * transformOf(call[1]).matrix();
@@ -353,7 +353,7 @@ Value transformCompose(const Call& call) {
 	return split ? transformValue(*split) : Value{};
 }
 
-/// @brief transformRelative(transform, outer): a transform taken into another's space (what a new parent keeps).
+/// transformRelative(transform, outer): a transform taken into another's space (what a new parent keeps).
 /// @param call The call. @return {translation, rotationDegrees, scale}, or null when it can't be.
 Value transformRelative(const Call& call) {
 	const scene3d::Mat4 outer = transformOf(call[1]).matrix();
@@ -363,7 +363,7 @@ Value transformRelative(const Call& call) {
 	return split ? transformValue(*split) : Value{};
 }
 
-/// @brief gltfScene(gltf, prefix): a .gltf file's JSON (buffers and images as data: URIs, never other files) as a
+/// gltfScene(gltf, prefix): a .gltf file's JSON (buffers and images as data: URIs, never other files) as a
 /// scene's {nodes, meshes, materials}, the meshes editable, every id prefixed; textures and animations are left out.
 /// @param call The call. @return The scene part, or null when the file can't be loaded.
 Value gltfScene(const Call& call) {
@@ -415,7 +415,7 @@ Value gltfScene(const Call& call) {
 	}
 }
 
-/// @brief meshStats(mesh): {vertices, edges, faces}, counted. @param call The call. @return The counts.
+/// meshStats(mesh): {vertices, edges, faces}, counted. @param call The call. @return The counts.
 Value meshStats(const Call& call) {
 	const PolyMesh mesh = meshAt(call, 0);
 	return Value::ownJson(

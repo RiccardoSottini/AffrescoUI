@@ -1,5 +1,5 @@
 /// @file
-/// @brief The one reader of a scene's JSON numbers as floats: finite, and within a float's range. Private to scene3d.
+/// The one reader of a scene's JSON numbers as floats: finite, and within a float's range. Private to scene3d.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 
 namespace affresco::scene3d::detail {
 
-/// @brief A JSON number as a float, if it is one a float holds: not NaN, not infinite, and no larger in magnitude
+/// A JSON number as a float, if it is one a float holds: not NaN, not infinite, and no larger in magnitude
 /// than the largest float (1e39 would become infinite).
 /// @param value The value.
 /// @return The float, or nothing.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief ColorPicker's drawing: the plane, the strips, the fields and the swatches, from cached CPU bitmaps, and
+/// ColorPicker's drawing: the plane, the strips, the fields and the swatches, from cached CPU bitmaps, and
 /// the font it draws in.
 
 #include "affresco/render/ColorPicker.hpp"
@@ -19,7 +19,7 @@ constexpr float pi = std::numbers::pi_v<float>; ///< Half a turn, in radians.
 constexpr int stripPixels = 128;                ///< The width of a strip's bitmap.
 constexpr int planePixels = 128;                ///< The side of the plane's bitmap.
 
-/// @brief Outlines the part the keyboard is on.
+/// Outlines the part the keyboard is on.
 /// @param painter Where to draw.
 /// @param rect The part.
 /// @param color The outline's colour.
@@ -28,7 +28,7 @@ void outline(Painter& painter, const Rect& rect, Color color) {
 	painter.strokeRoundedRect(around, CornerRadii::all(3.0f), 1.5f, color);
 }
 
-/// @brief The colour of a pixel of the hue-saturation wheel at full value.
+/// The colour of a pixel of the hue-saturation wheel at full value.
 /// @param x The pixel's column.
 /// @param y Its row.
 /// @param value The value (brightness) of the wheel.

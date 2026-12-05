@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Label: a panel that draws text.
+/// Label: a panel that draws text.
 
 #include "affresco/render/Font.hpp"
 #include "affresco/render/Panel.hpp"
@@ -19,7 +19,7 @@
 
 namespace affresco {
 
-/// @brief A panel that draws text, with padding, alignment, optional wrap and optional fit-to-text sizing.
+/// A panel that draws text, with padding, alignment, optional wrap and optional fit-to-text sizing.
 ///
 /// The text is one style, or rich: runs of their own font, colour, link or inline icon (setRuns()). A selectable
 /// label lets the user select its text with the mouse and copy it with Cmd/Ctrl+C.
@@ -28,110 +28,110 @@ namespace affresco {
 /// which keeps them sharp.
 class Label : public Panel {
 public:
-	/// @brief An empty label.
+	/// An empty label.
 	Label();
 
-	/// @brief A label showing some text.
+	/// A label showing some text.
 	/// @param text UTF-8 text.
 	explicit Label(std::string_view text);
 
-	/// @brief Replaces the text.
+	/// Replaces the text.
 	/// @param utf8 UTF-8 text; invalid sequences become U+FFFD.
 	void setText(std::string_view utf8);
-	/// @brief The text, as UTF-8.
+	/// The text, as UTF-8.
 	[[nodiscard]] std::string text() const;
-	/// @brief The text, one element per code point.
+	/// The text, one element per code point.
 	[[nodiscard]] const std::u32string& codepoints() const noexcept { return text_; }
 
-	/// @brief Replaces the text with runs of styled text; setText() goes back to one style.
+	/// Replaces the text with runs of styled text; setText() goes back to one style.
 	/// @param runs The runs, in order; text() is their text, without icons.
 	void setRuns(std::vector<TextRun> runs);
-	/// @brief The runs, or empty when the text has one style.
+	/// The runs, or empty when the text has one style.
 	[[nodiscard]] const std::vector<TextRun>& runs() const noexcept { return runs_; }
 
-	/// @brief Lets the user select the text with the mouse, and copy it with Cmd/Ctrl+C (Cmd/Ctrl+A selects all).
+	/// Lets the user select the text with the mouse, and copy it with Cmd/Ctrl+C (Cmd/Ctrl+A selects all).
 	/// @param selectable true to allow it.
 	void setSelectable(bool selectable);
-	/// @brief Whether the text can be selected.
+	/// Whether the text can be selected.
 	[[nodiscard]] bool selectable() const noexcept { return selectable_; }
-	/// @brief The selection, as code point positions in textLayout().text(): from and to, from <= to.
+	/// The selection, as code point positions in textLayout().text(): from and to, from <= to.
 	[[nodiscard]] std::pair<std::size_t, std::size_t> selection() const noexcept {
 		return {std::min(anchor_, caret_), std::max(anchor_, caret_)};
 	}
-	/// @brief Selects code points of textLayout().text().
+	/// Selects code points of textLayout().text().
 	/// @param from The first.
 	/// @param to One past the last.
 	void select(std::size_t from, std::size_t to);
-	/// @brief The selected text as UTF-8, without icons (code points in the Private Use Areas, where icon fonts put
+	/// The selected text as UTF-8, without icons (code points in the Private Use Areas, where icon fonts put
 	/// their glyphs).
 	[[nodiscard]] std::string selectedText() const;
-	/// @brief Sets the selection's colour.
+	/// Sets the selection's colour.
 	/// @param color The colour.
 	void setSelectionColor(Color color);
-	/// @brief The selection's colour.
+	/// The selection's colour.
 	/// @return See setSelectionColor().
 	[[nodiscard]] Color selectionColor() const noexcept { return selectionColor_; }
 
-	/// @brief The text as laid out for the label's current box: lines of pieces, from the block of lines' top-left.
+	/// The text as laid out for the label's current box: lines of pieces, from the block of lines' top-left.
 	/// Empty without a font.
 	[[nodiscard]] const TextLayout& textLayout() const;
 
-	/// @brief Shows an icon before the text (with a space between when there is text), in the text's colour.
+	/// Shows an icon before the text (with a space between when there is text), in the text's colour.
 	///
 	/// The icon is a glyph named in the label's font or its fallbacks (Font::codepointNamed()): give the font an icon
 	/// font as a fallback, and the icon is drawn at the text's size, in the same batch. A name no face has shows
 	/// nothing.
 	/// @param name The glyph's name, e.g. "search"; empty for none.
 	void setIcon(std::string name);
-	/// @brief The icon's name, or empty.
+	/// The icon's name, or empty.
 	[[nodiscard]] const std::string& icon() const noexcept { return icon_; }
-	/// @brief Sets whether the icon is mirrored right to left: "left" and "right" swap in its name ("chevron-left"
+	/// Sets whether the icon is mirrored right to left: "left" and "right" swap in its name ("chevron-left"
 	/// draws "chevron-right"), when the font has the swapped one.
 	/// @param mirrored Whether it is.
 	void setIconMirrored(bool mirrored);
 
-	/// @brief Sets the label's own font.
+	/// Sets the label's own font.
 	/// @param font The font, or nullptr for the window's default.
 	void setFont(std::shared_ptr<const Font> font);
-	/// @brief The font in use: its own, else the window's default, else nullptr (nothing is drawn).
+	/// The font in use: its own, else the window's default, else nullptr (nothing is drawn).
 	[[nodiscard]] const Font* font() const noexcept;
 
-	/// @brief Sets the text colour.
+	/// Sets the text colour.
 	/// @param color The colour.
 	void setTextColor(Color color);
-	/// @brief The text colour.
+	/// The text colour.
 	[[nodiscard]] Color textColor() const noexcept { return textColor_; }
 
-	/// @brief Sets the space between the edges and the text.
+	/// Sets the space between the edges and the text.
 	/// @param padding In pixels, on every side.
 	void setPadding(float padding);
-	/// @brief The space between the edges and the text, in pixels.
+	/// The space between the edges and the text, in pixels.
 	[[nodiscard]] float padding() const noexcept { return padding_; }
 
-	/// @brief Sets where the text sits.
+	/// Sets where the text sits.
 	/// @param horizontal Each line's placement.
 	/// @param vertical The block of lines' placement.
 	void setAlignment(Align horizontal, Align vertical);
 
-	/// @brief Turns word wrap on or off.
+	/// Turns word wrap on or off.
 	/// @param wrap true to break lines that don't fit the width.
 	void setWrap(bool wrap);
-	/// @brief Justifies wrapped text, plain or rich (runs): every line but a paragraph's last is stretched to the full
+	/// Justifies wrapped text, plain or rich (runs): every line but a paragraph's last is stretched to the full
 	/// width, the room left shared between its spaces. Lines are placed from the start otherwise; right-to-left text is
 	/// left as it is.
 	/// @param justify true to justify.
 	void setJustify(bool justify);
-	/// @brief Whether wrapped lines are justified (setJustify()).
+	/// Whether wrapped lines are justified (setJustify()).
 	[[nodiscard]] bool justify() const noexcept { return justify_; }
-	/// @brief Sets extra room between the characters of plain text (headings, small capitals), as CSS's
+	/// Sets extra room between the characters of plain text (headings, small capitals), as CSS's
 	/// letter-spacing: after each character but the last, counted in the alignment, in wrapping, in justified lines
 	/// and when fitted to the text. Rich text (runs) keeps the font's own spacing.
 	/// @param pixels The room, in pixels; negative tightens; 0 (the default) is the font's.
 	void setLetterSpacing(float pixels);
-	/// @brief The extra room between characters, in pixels (setLetterSpacing()).
+	/// The extra room between characters, in pixels (setLetterSpacing()).
 	[[nodiscard]] float letterSpacing() const noexcept { return letterSpacing_; }
 
-	/// @brief Sizes the label to its text plus padding, instead of its width and height.
+	/// Sizes the label to its text plus padding, instead of its width and height.
 	/// @param fit true to fit the text.
 	/// @param maxWidth With wrap on, the widest the label may get.
 	void setFitToText(bool fit, float maxWidth = std::numeric_limits<float>::infinity());
@@ -146,53 +146,53 @@ protected:
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	void focusEvent(bool focused) override;
 
-	/// @brief The frame minus the padding.
+	/// The frame minus the padding.
 	[[nodiscard]] Rect contentRect() const noexcept;
-	/// @brief What is drawn: the icon and the text, as of the last layout. Without an icon, the text.
+	/// What is drawn: the icon and the text, as of the last layout. Without an icon, the text.
 	[[nodiscard]] const std::u32string& shown() const noexcept { return icon_.empty() ? text_ : shown_; }
 
 	std::u32string text_; ///< One element per code point.
 
 private:
-	/// @brief Draws one line of text, placed by the horizontal alignment.
+	/// Draws one line of text, placed by the horizontal alignment.
 	/// @param painter The painter.
 	/// @param font The font.
 	/// @param line The line.
 	/// @param top Its top, in window units.
 	void paintLine(Painter& painter, const Font& font, std::u32string_view line, float top) const;
-	/// @brief Paints one line stretched to the content's width: its words placed as measured, the room left shared
+	/// Paints one line stretched to the content's width: its words placed as measured, the room left shared
 	/// between its spaces (setJustify()).
 	/// @param painter The painter.
 	/// @param font The font.
 	/// @param line The line, without the spaces it ends with.
 	/// @param top The line's top.
 	void paintJustifiedLine(Painter& painter, const Font& font, std::u32string_view line, float top) const;
-	/// @brief Whether a wrapped line is drawn justified: justify and wrap are on, the text reads left to right, and
+	/// Whether a wrapped line is drawn justified: justify and wrap are on, the text reads left to right, and
 	/// the line doesn't end a paragraph (the text's last line, or one a '\n' ends, keeps its natural spacing).
 	/// @param line The line, a view into shown().
 	/// @param lastLine Whether it is the last of the lines.
 	/// @return Whether it is.
 	[[nodiscard]] bool justifies(std::u32string_view line, bool lastLine) const;
-	/// @brief Whether plain text is drawn with letterSpacing(): wrapped or not, no runs.
+	/// Whether plain text is drawn with letterSpacing(): wrapped or not, no runs.
 	[[nodiscard]] bool spaced() const noexcept;
-	/// @brief A line's width with letterSpacing() when spaced(), else the font's.
+	/// A line's width with letterSpacing() when spaced(), else the font's.
 	/// @param font The font.
 	/// @param line The line.
 	/// @return Its width, in pixels.
 	[[nodiscard]] float lineWidth(const Font& font, std::u32string_view line) const;
-	/// @brief Puts the icon before the text in shown_, if the text, the icon or the font changed.
+	/// Puts the icon before the text in shown_, if the text, the icon or the font changed.
 	void updateShown();
-	/// @brief Draws the runs.
+	/// Draws the runs.
 	/// @param painter The painter.
 	/// @param origin The block of lines' top-left.
 	void paintRuns(Painter& painter, Vec2 origin) const;
-	/// @brief How much each space of a line of rich text widens when it is justified: the room left over the line,
+	/// How much each space of a line of rich text widens when it is justified: the room left over the line,
 	/// shared between its spaces (not those it ends with); 0 when it isn't justified or is a paragraph's last line.
 	/// @param line The line, of textLayout().
 	/// @param lastLine Whether it is the text's last line.
 	/// @return The extra room per space, in pixels.
 	[[nodiscard]] float justifiedShare(const TextLayout::Line& line, bool lastLine) const;
-	/// @brief Paints a piece of a justified line of rich text word by word, each space widened by `share`, with its
+	/// Paints a piece of a justified line of rich text word by word, each space widened by `share`, with its
 	/// run's background, shadow and lines under each word.
 	/// @param painter Where to paint.
 	/// @param piece The piece.
@@ -202,20 +202,20 @@ private:
 	/// @param share The extra room per space.
 	void paintJustifiedPiece(Painter& painter, const TextLayout::Piece& piece, const TextRun& run, Color color, Vec2 at,
 	                         float share) const;
-	/// @brief How many spaces a stretch of text holds.
+	/// How many spaces a stretch of text holds.
 	/// @param text The text.
 	/// @param begin Its first code point.
 	/// @param end One past its last (clamped to the text).
 	/// @return The count.
 	[[nodiscard]] static std::size_t spacesIn(std::u32string_view text, std::size_t begin, std::size_t end) noexcept;
-	/// @brief Highlights the selection.
+	/// Highlights the selection.
 	/// @param painter The painter.
 	/// @param origin The block of lines' top-left.
 	void paintSelection(Painter& painter, Vec2 origin) const;
-	/// @brief Where the block of lines starts: the content's left, and its top by the vertical alignment.
+	/// Where the block of lines starts: the content's left, and its top by the vertical alignment.
 	[[nodiscard]] Vec2 blockOrigin() const;
 
-	/// @brief What layout_ was made from, to make it again only when it changes.
+	/// What layout_ was made from, to make it again only when it changes.
 	struct LaidOut {
 		std::uint64_t text = 0;     ///< textVersion_ (0: not yet).
 		std::uint64_t font = 0;     ///< Font::id().
@@ -224,7 +224,7 @@ private:
 		Align align = Align::Start; ///< Their placement.
 		std::size_t length = 0;     ///< The shown text's length (a text area changes it without a version).
 		bool justified = false;     ///< Whether its wrapped lines are justified (setJustify()).
-		/// @brief Whether two are the same.
+		/// Whether two are the same.
 		friend bool operator==(const LaidOut&, const LaidOut&) = default;
 	};
 
@@ -254,7 +254,7 @@ private:
 	bool fitToText_ = false;           ///< See setFitToText().
 	float fitMaxWidth_ = std::numeric_limits<float>::infinity(); ///< See setFitToText().
 
-	/// @brief What prepareLayout() last fitted the label to, so a layout that changes none of it (a resize, a
+	/// What prepareLayout() last fitted the label to, so a layout that changes none of it (a resize, a
 	/// sibling's change) doesn't shape the text again.
 	struct Fitted {
 		std::u32string text;    ///< The text.
@@ -262,7 +262,7 @@ private:
 		float maxWidth = 0.0f;  ///< The widest a line could be.
 		float width = 0.0f;     ///< The widest line.
 		std::size_t lines = 0;  ///< How many lines.
-	} fitted_;
+	} fitted_; ///< See Fitted.
 };
 
 } // namespace affresco

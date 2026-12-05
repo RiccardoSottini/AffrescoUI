@@ -1,5 +1,5 @@
 /// @file
-/// @brief The focus of modal overlays (src/events/EventsFocus.cpp): a dialog opened from a dialog, both open at once
+/// The focus of modal overlays (src/events/EventsFocus.cpp): a dialog opened from a dialog, both open at once
 /// or one closing as the other opens in the same update, a focus scheduled inside one, and the focus given back.
 
 #include "Headless.hpp"
@@ -17,13 +17,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen on a headless window, laid out and settled.
+/// A screen on a headless window, laid out and settled.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const std::string& text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -31,14 +31,14 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Draws a frame, runs what waits for the next turn (a modal's focus), and draws again.
+	/// Draws a frame, runs what waits for the next turn (a modal's focus), and draws again.
 	void settle() {
 		window->render();
 		clock.advance(1.0);
 		window->render();
 	}
 
-	/// @brief Presses and releases a key, then settles.
+	/// Presses and releases a key, then settles.
 	/// @param key The key.
 	void press(affresco::Key key) {
 		window->routeKey({key, 0, affresco::Action::Press, affresco::Mods{0}});
@@ -46,17 +46,17 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
 
-	/// @brief The id of the focused panel.
+	/// The id of the focused panel.
 	/// @return It, or "" if none has the focus.
 	[[nodiscard]] std::string focusedId() const { return window->focusedPanel() ? window->focusedPanel()->id() : ""; }
 };
 
-/// @brief A modal overlay's node.
+/// A modal overlay's node.
 /// @param id Its id.
 /// @param open The state path that opens it.
 /// @param children Its children, as JSON.
@@ -69,7 +69,7 @@ std::string dialog(const std::string& id, const std::string& open, const std::st
 	       children + "] }";
 }
 
-/// @brief A screen of an opener and dialogs.
+/// A screen of an opener and dialogs.
 /// @param state The state, as JSON.
 /// @param nodes The nodes after the opener, as JSON.
 /// @return The screen.

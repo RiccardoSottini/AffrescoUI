@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes how the git grant's output is read (services' GitOutput.hpp, the `gitStatus` and `gitBranches`
+/// Fuzzes how the git grant's output is read (services' GitOutput.hpp, the `gitStatus` and `gitBranches`
 /// expression functions): `git status --porcelain=v2 -z`, `git for-each-ref`, and the line diff of two texts git shows
 /// (core's diffLines(), under the `diffLines` function). A repository's file names and contents are untrusted: whoever
 /// made the repository chose them.
@@ -22,10 +22,10 @@
 
 namespace {
 
-/// @brief The limits the readers are fuzzed with, small so inputs reach them.
+/// The limits the readers are fuzzed with, small so inputs reach them.
 constexpr affresco::services::GitOutputLimits limits{.bytes = 4096, .entries = 16, .path = 64};
 
-/// @brief Reads a status and checks it.
+/// Reads a status and checks it.
 /// @param output git's output.
 void readStatus(std::string_view output) {
 	static const std::set<std::string> kinds = {"modified", "added", "deleted", "renamed", "copied", "typechange",
@@ -39,7 +39,7 @@ void readStatus(std::string_view output) {
 	}
 }
 
-/// @brief Reads branches and checks them.
+/// Reads branches and checks them.
 /// @param output git's output.
 void readBranches(std::string_view output) {
 	const affresco::json branches = affresco::services::readGitBranches(output, limits);
@@ -49,7 +49,7 @@ void readBranches(std::string_view output) {
 	if(current > 1) affresco::fuzz::broken("at most one branch is current");
 }
 
-/// @brief Diffs the lines on either side of the first NUL, within small limits, and checks the runs.
+/// Diffs the lines on either side of the first NUL, within small limits, and checks the runs.
 /// @param input The texts.
 void diff(std::string_view input) {
 	const std::size_t nul = input.find('\0');
@@ -71,7 +71,7 @@ void diff(std::string_view input) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

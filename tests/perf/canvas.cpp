@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "canvas" workloads: a canvas of 100,000 items panned to a new place and recorded, on a headless window,
+/// The "canvas" workloads: a canvas of 100,000 items panned to a new place and recorded, on a headless window,
 /// and the same with 1,000 items, so that a lock shows the cost follows what is in view, not what the canvas holds.
 
 #include "Bench.hpp"
@@ -21,7 +21,7 @@ namespace {
 
 constexpr float spacing = 20.0f; ///< World units from one item to the next, across and down.
 
-/// @brief A headless window holding a canvas that fills it, kept as long as the workloads that use them.
+/// A headless window holding a canvas that fills it, kept as long as the workloads that use them.
 struct HeadlessCanvas {
 	detail::ManualClock clock;      ///< The window's clock.
 	std::unique_ptr<Window> window; ///< 800 by 600.
@@ -29,7 +29,7 @@ struct HeadlessCanvas {
 	CanvasView* canvas = nullptr;   ///< The canvas, owned by the window.
 	float extent = 0.0f;            ///< How far the items reach, across and down, in world units.
 
-	/// @brief Opens the window and gives the canvas a square grid of items, each 10 units wide, with some text.
+	/// Opens the window and gives the canvas a square grid of items, each 10 units wide, with some text.
 	/// @param count How many items.
 	explicit HeadlessCanvas(std::size_t count) : window(detail::createHeadlessWindow(800, 600, clock)) {
 		const auto columns = static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(count))));
@@ -49,7 +49,7 @@ struct HeadlessCanvas {
 	}
 };
 
-/// @brief A workload that pans a canvas to a new place each run, within its items where they reach past the view,
+/// A workload that pans a canvas to a new place each run, within its items where they reach past the view,
 /// then lays out and records a frame (all but OpenGL).
 /// @param name The workload's name.
 /// @param count How many items the canvas holds.

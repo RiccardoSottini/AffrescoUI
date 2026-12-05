@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a revision of the nodes: only the lists of children it changed are reconciled, and only the
+/// Unit tests for a revision of the nodes: only the lists of children it changed are reconciled, and only the
 /// nodes it changed are applied again (modules/format/src/runtime/EngineVersions.cpp, CompiledCache::carryOver()).
 /// Every screen runs in verify mode, so each partial update is compared with a full pass.
 
@@ -27,9 +27,10 @@ namespace {
 
 /// Groups of the large screen, and labels in each: with the root and the button, 5,002 panels.
 constexpr int groups = 50;
+/// Labels in each group of the large screen.
 constexpr int labels = 99;
 
-/// @brief The large screen: a button, a label of the state, then groups of labels, each with an id.
+/// The large screen: a button, a label of the state, then groups of labels, each with an id.
 /// @return Its document.
 json largeScreen() {
 	json list = json::array();
@@ -58,7 +59,7 @@ json largeScreen() {
 			    {{"id", "groups"}, {"type", "row"}, {"y", 80}, {"children", std::move(list)}}})}}}};
 }
 
-/// @brief The Kanban template's JSON twin, its board filled to a number of cards (as tests/perf/screens.cpp does).
+/// The Kanban template's JSON twin, its board filled to a number of cards (as tests/perf/screens.cpp does).
 /// @param cards The cards: at least the template's own.
 /// @return Its document.
 json kanban(int cards) {
@@ -80,7 +81,7 @@ json kanban(int cards) {
 	return document;
 }
 
-/// @brief A screen built in a headless window in verify mode, with the errors it reports.
+/// A screen built in a headless window in verify mode, with the errors it reports.
 struct Built {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the screen.
@@ -88,7 +89,7 @@ struct Built {
 	std::vector<std::string> errors;                                                  ///< What it reported.
 	affresco::Connection listening;                                                   ///< To its errors.
 
-	/// @brief Builds a screen, every update of it checked against a full pass.
+	/// Builds a screen, every update of it checked against a full pass.
 	/// @param document Its document.
 	/// @param folder Where its files are.
 	explicit Built(const json& document, const std::filesystem::path& folder = ".") {
@@ -103,7 +104,7 @@ struct Built {
 	Built& operator=(const Built&) = delete;
 	~Built() = default;
 
-	/// @brief Applies a revision, which must apply, and renders.
+	/// Applies a revision, which must apply, and renders.
 	/// @param revision Its edits.
 	/// @return What its update cost.
 	const affresco::format::UpdateStatistics& apply(json revision) const {
@@ -116,7 +117,7 @@ struct Built {
 		window->render();
 		return screen->lastUpdate();
 	}
-	/// @brief A label's text.
+	/// A label's text.
 	/// @param id Its id.
 	/// @return The text.
 	[[nodiscard]] std::string text(const char* id) const {
@@ -124,7 +125,7 @@ struct Built {
 		REQUIRE(label != nullptr);
 		return label->text();
 	}
-	/// @brief The ids of a panel's children.
+	/// The ids of a panel's children.
 	/// @param id Its id.
 	/// @return Them, in order.
 	[[nodiscard]] std::vector<std::string> childIds(const char* id) const {
@@ -134,7 +135,7 @@ struct Built {
 		for(const auto& child : panel->children()) ids.emplace_back(child->id());
 		return ids;
 	}
-	/// @brief Clicks a panel in its middle.
+	/// Clicks a panel in its middle.
 	/// @param id Its id.
 	void click(const char* id) const {
 		const affresco::Rect bounds = screen->find(id)->bounds();
@@ -143,7 +144,7 @@ struct Built {
 		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, at});
 		window->render();
 	}
-	/// @brief A value of the state.
+	/// A value of the state.
 	/// @param key Its key.
 	/// @return It.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen->stateJson()).at(key); }

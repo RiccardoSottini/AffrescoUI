@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's documents: layers, groups, masks, clipping, adjustment layers, the CPU compositor and
+/// The imaging module's documents: layers, groups, masks, clipping, adjustment layers, the CPU compositor and
 /// the history of both pixels and structure.
 
 #include "affresco/core/Json.hpp"
@@ -14,7 +14,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief Fills a whole layer's image with one colour, as one step.
+/// Fills a whole layer's image with one colour, as one step.
 /// @param document The document.
 /// @param image The image.
 /// @param pixel The colour.
@@ -27,7 +27,7 @@ void fill(Document& document, std::uint64_t image, const Pixel& pixel) {
 	document.commit();
 }
 
-/// @brief The flattened document's colour at a pixel.
+/// The flattened document's colour at a pixel.
 /// @param document The document.
 /// @param x Across.
 /// @param y Down.
@@ -36,7 +36,7 @@ void fill(Document& document, std::uint64_t image, const Pixel& pixel) {
 	return {unitFromByte(bytes[0]), unitFromByte(bytes[1]), unitFromByte(bytes[2]), unitFromByte(bytes[3])};
 }
 
-/// @brief Whether two colours are within 2/255.
+/// Whether two colours are within 2/255.
 /// @param left One.
 /// @param right The other.
 [[nodiscard]] bool near(const Pixel& left, const Pixel& right) {

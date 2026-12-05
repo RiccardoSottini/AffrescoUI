@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::takePicture: draws what a window shows, and compares it with a golden image or saves it.
+/// detail::takePicture: draws what a window shows, and compares it with a golden image or saves it.
 
 #include "affresco/automation/Scenarios.hpp"
 
@@ -17,13 +17,13 @@ struct RgbImage;
 
 namespace affresco::automation::detail {
 
-/// @brief What a picture step asks for.
+/// What a picture step asks for.
 enum class PictureKind {
 	Expect, ///< `expect image`: compare with the golden image.
 	Capture ///< `capture`: save it, compare nothing.
 };
 
-/// @brief What a picture is drawn from: a window at a scale, through a folder of the run's own. Holds references
+/// What a picture is drawn from: a window at a scale, through a folder of the run's own. Holds references
 /// only, for the length of one takePicture call.
 struct Camera {
 	Window& window;                       ///< The window; it must be able to draw (not headless).
@@ -31,7 +31,7 @@ struct Camera {
 	const std::filesystem::path& scratch; ///< A folder of this run's own, for the drawn frame.
 };
 
-/// @brief Draws what a window shows offscreen, as the rendering check always has (Window::saveScreenshot at a fixed
+/// Draws what a window shows offscreen, as the rendering check always has (Window::saveScreenshot at a fixed
 /// scale), then compares it with its golden image or saves it, as the options say.
 /// @param camera The window, its scale, and the folder for the drawn frame.
 /// @param name The picture's name: `<scenario>-<name in the step>`.
@@ -41,7 +41,7 @@ struct Camera {
 [[nodiscard]] Picture takePicture(const Camera& camera, const std::string& name, PictureKind kind,
                                   const Options& options);
 
-/// @brief Records a frame as its golden image, or compares it with the one there, as the options' policy says. A
+/// Records a frame as its golden image, or compares it with the one there, as the options' policy says. A
 /// golden image that is a link is never written through, and one over 256 MiB is never read.
 /// @param frame What the window showed.
 /// @param picture The picture: Recorded, Same, or Differs with its problem.

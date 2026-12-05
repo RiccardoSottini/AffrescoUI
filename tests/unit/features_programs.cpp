@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for features written as programs (SCREEN_FORMAT.md, "A feature written as a program"): the
+/// Unit tests for features written as programs (SCREEN_FORMAT.md, "A feature written as a program"): the
 /// manifest, the names, the build, what the code reaches, hooks and advice, and the composed screen.
 
 #include "Composition.hpp"
@@ -15,7 +15,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief The word count's program: its state, a computed value, a function, a view, a command, a part and a key.
+/// The word count's program: its state, a computed value, a function, a view, a command, a part and a key.
 /// @return Its definitions, by address.
 json wordCount() {
 	return {
@@ -30,12 +30,12 @@ json wordCount() {
 	    {"defkey mod+k", R"((defkey "mod+k" "Toggles the count." wordCount.toggle))"}};
 }
 
-/// @brief A program of one file, `feature.lisp`.
+/// A program of one file, `feature.lisp`.
 /// @param definitions Its definitions, by address.
 /// @return The program.
 json programOf(const json& definitions) { return {{"feature.lisp", definitions}}; }
 
-/// @brief The word count's program with a definition added or changed.
+/// The word count's program with a definition added or changed.
 /// @param address The definition's address.
 /// @param text Its text.
 /// @return The program.
@@ -45,7 +45,7 @@ json withDefinition(const std::string& address, const std::string& text) {
 	return programOf(definitions);
 }
 
-/// @brief A feature's record holding a program.
+/// A feature's record holding a program.
 /// @param program The program.
 /// @param order Its place among the features.
 /// @return The record, enabled, placed in the status bar.
@@ -58,7 +58,7 @@ json record(const json& program, int order = 0) {
 	        {"provides", {{"program", program}}}};
 }
 
-/// @brief An app written as a program: a status bar point that lists the hook point `after-save` and receives the
+/// An app written as a program: a status bar point that lists the hook point `after-save` and receives the
 /// export `editor.save`, an action, a key and a View menu.
 /// @return The document, with no feature.
 json app() {
@@ -81,7 +81,7 @@ json app() {
 	})json");
 }
 
-/// @brief The app with one feature installed.
+/// The app with one feature installed.
 /// @param featureRecord The feature's record.
 /// @param name The feature's name.
 /// @return The document.
@@ -91,7 +91,7 @@ json appWith(const json& featureRecord, const std::string& name = "wordCount") {
 	return document;
 }
 
-/// @brief The problems composing a document gives.
+/// The problems composing a document gives.
 /// @param document The document.
 /// @return Each with its place, joined by newlines.
 std::string problems(const json& document) {
@@ -101,7 +101,7 @@ std::string problems(const json& document) {
 	return text;
 }
 
-/// @brief Whether composing the app with the word count, one definition added or changed, gives a problem with a text.
+/// Whether composing the app with the word count, one definition added or changed, gives a problem with a text.
 /// @param address The definition's address.
 /// @param definition Its text.
 /// @param text The text the problem must hold.
@@ -112,7 +112,7 @@ bool refused(const std::string& address, const std::string& definition, const st
 	return found.contains(text);
 }
 
-/// @brief A manifest holding a program.
+/// A manifest holding a program.
 /// @param program The program.
 /// @return The manifest.
 json manifest(const json& program) {

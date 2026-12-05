@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's find and replace (plain, whole word or PCRE2, line by line) and bracket matching.
+/// TextEditor's find and replace (plain, whole word or PCRE2, line by line) and bracket matching.
 
 #include "affresco/render/TextEditor.hpp"
 
@@ -19,7 +19,7 @@ namespace {
 constexpr std::size_t maxMatchesPerLine = 1000;   ///< Matches highlighted on one line, at most.
 constexpr std::size_t maxVisibleMatches = 10'000; ///< Matches highlighted on the lines drawn, at most.
 
-/// @brief Encodes a line to UTF-8, and where one of its columns starts.
+/// Encodes a line to UTF-8, and where one of its columns starts.
 /// @param text The line.
 /// @param column The column.
 /// @param out Gets the line in UTF-8.
@@ -34,7 +34,7 @@ std::size_t encodeLine(const std::u32string& text, std::size_t column, std::stri
 	return at == std::string::npos ? out.size() : at;
 }
 
-/// @brief The code points in some bytes of UTF-8 (those that aren't continuation bytes).
+/// The code points in some bytes of UTF-8 (those that aren't continuation bytes).
 /// @param text The UTF-8.
 /// @param from The first byte.
 /// @param to One past the last.
@@ -44,7 +44,7 @@ std::size_t codepoints(std::string_view text, std::size_t from, std::size_t to) 
 	return n;
 }
 
-/// @brief The bracket that pairs with one, and whether it is found after it.
+/// The bracket that pairs with one, and whether it is found after it.
 /// @param c The code point.
 /// @return The other bracket (0: c isn't one) and true if c opens.
 std::pair<char32_t, bool> pairOf(char32_t c) noexcept {
@@ -66,7 +66,7 @@ std::pair<char32_t, bool> pairOf(char32_t c) noexcept {
 	}
 }
 
-/// @brief The bracket next to a caret: the one after it, else the one before it.
+/// The bracket next to a caret: the one after it, else the one before it.
 /// @param text The caret's line.
 /// @param column The caret's column.
 /// @return The bracket's column, or std::nullopt if neither is a bracket.
@@ -76,7 +76,7 @@ std::optional<std::size_t> bracketNear(const std::u32string& text, std::size_t c
 	return std::nullopt;
 }
 
-/// @brief Where the next search on a line starts after a match: past it (or one byte past an empty one), on a code
+/// Where the next search on a line starts after a match: past it (or one byte past an empty one), on a code
 /// point's first byte.
 /// @param subject The line, in UTF-8.
 /// @param match The match.
@@ -87,7 +87,7 @@ std::size_t afterMatch(std::string_view subject, const PatternMatch& match) noex
 	return byte;
 }
 
-/// @brief The column of the code point a bracket scan stepped over, onto a position.
+/// The column of the code point a bracket scan stepped over, onto a position.
 /// @param line The position's line.
 /// @param column The position's column.
 /// @param forward Whether the scan goes forward.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The server side of a remote peer's opening: the upgrade request, its answers and the "auth" message.
+/// The server side of a remote peer's opening: the upgrade request, its answers and the "auth" message.
 
 #include "peers/PeerHandshake.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco::net::peer {
 
 namespace {
 
-/// @brief The headers of an upgrade request that matter, as found.
+/// The headers of an upgrade request that matter, as found.
 struct Fields {
 	std::optional<std::string> upgrade;       ///< Upgrade.
 	std::optional<std::string> connection;    ///< Connection.
@@ -26,7 +26,7 @@ struct Fields {
 	bool repeated = false;                    ///< One of them came twice.
 };
 
-/// @brief Removes spaces and tabs at both ends.
+/// Removes spaces and tabs at both ends.
 /// @param text The text.
 /// @return The trimmed text.
 std::string_view trim(std::string_view text) noexcept {
@@ -35,7 +35,7 @@ std::string_view trim(std::string_view text) noexcept {
 	return text;
 }
 
-/// @brief Keeps a header if it is one of the fields.
+/// Keeps a header if it is one of the fields.
 /// @param fields The fields.
 /// @param name Its name.
 /// @param value Its value, trimmed.
@@ -52,7 +52,7 @@ void keep(Fields& fields, std::string_view name, std::string_view value) {
 	}
 }
 
-/// @brief Reads the header lines after the request line.
+/// Reads the header lines after the request line.
 /// @param lines The head after the request line.
 /// @param fields Receives the fields.
 /// @return An error, or empty.
@@ -73,7 +73,7 @@ std::string_view readHeaders(std::string_view lines, Fields& fields) {
 	return {};
 }
 
-/// @brief A refusal.
+/// A refusal.
 /// @param status The HTTP status.
 /// @param reason Why.
 /// @return The upgrade that says so.
@@ -84,7 +84,7 @@ Upgrade refuse(int status, std::string reason) {
 	return upgrade;
 }
 
-/// @brief The reason phrase of a status.
+/// The reason phrase of a status.
 /// @param status The status.
 /// @return Its phrase.
 std::string_view phrase(int status) noexcept {
@@ -101,14 +101,14 @@ std::string_view phrase(int status) noexcept {
 	}
 }
 
-/// @brief Whether the fields ask to upgrade to WebSocket.
+/// Whether the fields ask to upgrade to WebSocket.
 /// @param fields The fields.
 bool asksForWebSocket(const Fields& fields) {
 	return fields.upgrade && equalsIgnoringCase(*fields.upgrade, "websocket") && fields.connection &&
 	       hasToken(*fields.connection, "upgrade");
 }
 
-/// @brief Takes the bearer token of an Authorization field into an upgrade.
+/// Takes the bearer token of an Authorization field into an upgrade.
 /// @param upgrade The upgrade.
 /// @param authorization The field's value.
 /// @return The upgrade with it, or its refusal.
@@ -121,7 +121,7 @@ Upgrade withToken(Upgrade upgrade, std::string_view authorization) {
 	return upgrade;
 }
 
-/// @brief Checks the fields of an upgrade, and takes its key, origin and token.
+/// Checks the fields of an upgrade, and takes its key, origin and token.
 /// @param fields The fields.
 /// @return The upgrade, or its refusal.
 Upgrade checkFields(Fields fields) {

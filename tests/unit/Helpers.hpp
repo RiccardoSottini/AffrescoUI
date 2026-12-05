@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What several unit tests share: a small screen with permissions, a Channel kept in memory, an Executor
+/// What several unit tests share: a small screen with permissions, a Channel kept in memory, an Executor
 /// that runs posted tasks when a test asks, and the measures, waits and folder names that hold on a busy machine.
 
 #include "../perf/InstructionCounter.hpp"
@@ -36,8 +36,8 @@
 
 namespace affresco::test {
 
-/// @brief A screen with three nodes and permissions: the studio changes anything and reviews; the agent may change
-/// #board only; nobody may change #statusBar.
+/// A screen with three nodes and permissions: the studio changes anything and reviews; the agent may change
+/// `#board` only; nobody may change `#statusBar`.
 /// @return The document.
 inline json permissionsScreen() {
 	return json::parse(R"json({
@@ -57,28 +57,28 @@ inline json permissionsScreen() {
 	})json");
 }
 
-/// @brief A Channel that keeps what is sent, for a test to read; receive() plays a message from the other end.
+/// A Channel that keeps what is sent, for a test to read; receive() plays a message from the other end.
 class MemoryChannel final : public Channel {
 public:
-	/// @brief Keeps a message.
+	/// Keeps a message.
 	/// @param message The message.
 	void send(std::string_view message) override { sent.push_back(json::parse(message)); }
 
-	/// @brief Delivers a message as if the other end had sent it.
+	/// Delivers a message as if the other end had sent it.
 	/// @param line The message, without a line break.
 	void receive(const std::string& line) { onMessage(line); }
 
 	std::vector<json> sent; ///< Every message sent, parsed, oldest first.
 };
 
-/// @brief An Executor for tests without an Application: tasks wait until runPosted(). Main thread only.
+/// An Executor for tests without an Application: tasks wait until runPosted(). Main thread only.
 class QueueExecutor final : public Executor {
 public:
-	/// @brief Keeps a task.
+	/// Keeps a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override { tasks_.push_back(std::move(task)); }
 
-	/// @brief Runs the tasks posted so far, and those they post.
+	/// Runs the tasks posted so far, and those they post.
 	void runPosted() {
 		while(!tasks_.empty()) {
 			std::vector<std::function<void()>> tasks;
@@ -91,8 +91,9 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Posted, not yet run.
 };
 
-/// Whether this build runs under a sanitizer, which checks memory or threads but slows the code down: timing checks
-/// skip it. UndefinedBehaviorSanitizer, which barely slows anything, isn't counted: its timing checks keep running.
+/// Whether this build runs under a sanitizer, which checks memory or threads but slows the code down: timing
+/// checks skip it. UndefinedBehaviorSanitizer, which barely slows anything, isn't counted: its timing checks keep
+/// running.
 /// @return True under AddressSanitizer or ThreadSanitizer (GCC or clang), or MemorySanitizer (clang).
 constexpr bool underSanitizer() {
 #if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
@@ -108,7 +109,7 @@ constexpr bool underSanitizer() {
 #endif
 }
 
-/// @brief Whether this build's times mean anything: an optimised build (NDEBUG) without a sanitizer. A Debug build,
+/// Whether this build's times mean anything: an optimised build (NDEBUG) without a sanitizer. A Debug build,
 /// such as the quality report's with coverage, runs several times slower.
 /// @return true if a test may hold the build to a time.
 constexpr bool timedBuild() {
@@ -119,9 +120,9 @@ constexpr bool timedBuild() {
 #endif
 }
 
-/// The time limit of a test that checks its cost grows no faster than its size: the seconds given in an optimised
-/// build, 24 times as many in a debug or sanitized one, which runs up to 40 times slower (where the cost the test
-/// guards against takes many minutes).
+/// The time limit of a test that checks its cost grows no faster than its size: the seconds given in an
+/// optimised build, 24 times as many in a debug or sanitized one, which runs up to 40 times slower (where the cost the
+/// test guards against takes many minutes).
 /// @param seconds The limit in an optimised build.
 /// @return The limit in this build.
 constexpr double timeLimit(double seconds) {
@@ -132,7 +133,7 @@ constexpr double timeLimit(double seconds) {
 #endif
 }
 
-/// @brief How many times longer a piece of work takes at four times a size: about 4 when its cost follows the size,
+/// How many times longer a piece of work takes at four times a size: about 4 when its cost follows the size,
 /// 16 when it grows with its square. Each size takes the fastest of a few runs, and a loaded or instrumented machine
 /// slows both sizes alike, so the ratio holds where a wall-clock limit fails.
 /// @param seconds Runs the work at a size, and says how many seconds what it measures took.
@@ -148,7 +149,7 @@ inline double growthOfFour(const std::function<double(std::size_t)>& seconds, st
 	return fastest(size) / fastest(size / 4U);
 }
 
-/// @brief growthOfFour(), measured again, at most twice, while it isn't below a limit, keeping the lowest. A machine
+/// growthOfFour(), measured again, at most twice, while it isn't below a limit, keeping the lowest. A machine
 /// busy for a moment (another job on a shared runner) gives one high ratio; work that grows faster than its size gives
 /// a high one every time, so it still fails.
 /// @param limit The ratio it must stay below.
@@ -164,7 +165,7 @@ inline double growthBelow(double limit, const std::function<double(std::size_t)>
 	return growth;
 }
 
-/// @brief How long something takes, in seconds.
+/// How long something takes, in seconds.
 /// @param work It.
 /// @return The seconds.
 inline double secondsOf(const std::function<void()>& work) {
@@ -173,7 +174,7 @@ inline double secondsOf(const std::function<void()>& work) {
 	return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 }
 
-/// @brief What a piece of work costs, for growth checks (growthBelow(), growthOfFour()): the instructions the processor
+/// What a piece of work costs, for growth checks (growthBelow(), growthOfFour()): the instructions the processor
 /// retired doing it where the hardware counter can be read (InstructionCounter.hpp), else its seconds. Instructions
 /// barely move on a busy machine, where seconds vary by 5 to 17%. Whether the counter is read is decided once per
 /// process, so the two costs of one ratio are always in the same measure; never compare a cost with a fixed limit.
@@ -187,7 +188,7 @@ inline double costOf(const std::function<void()>& work) {
 	return static_cast<double>(after - before);
 }
 
-/// @brief Waits until a condition holds, checking it every millisecond at first and less often (up to every 20 ms) as
+/// Waits until a condition holds, checking it every millisecond at first and less often (up to every 20 ms) as
 /// the wait goes on. The deadline is a hang guard: the wait returns as soon as the condition holds, so a generous one
 /// costs nothing, and it is scaled by timeLimit() for slower builds.
 /// @param done The condition, checked on the calling thread.
@@ -204,7 +205,7 @@ inline bool waitUntil(const std::function<bool()>& done, double seconds = 30.0) 
 	return true;
 }
 
-/// @brief The deadline of a wait that ends as soon as its condition holds (an executor's pump). One of a second or
+/// The deadline of a wait that ends as soon as its condition holds (an executor's pump). One of a second or
 /// more is a hang guard: timeLimit()'s longer one in a Debug or sanitized build, where tasks run many times slower.
 /// A shorter one is a window a test watches to see that nothing more comes, and stays as given.
 /// @param wait The deadline in an optimised build.
@@ -214,21 +215,21 @@ inline std::chrono::milliseconds scaledWait(std::chrono::milliseconds wait) {
 	return std::chrono::milliseconds(static_cast<std::int64_t>(timeLimit(static_cast<double>(wait.count()))));
 }
 
-/// @brief An Executor any thread may post to, whose tasks the test's thread runs while it waits for a condition. The
+/// An Executor any thread may post to, whose tasks the test's thread runs while it waits for a condition. The
 /// command, board, network and agent tests share it; a test file may still keep its own.
 class PumpedExecutor : public Executor {
 public:
-	/// @brief When the condition is asked.
+	/// When the condition is asked.
 	enum class Check : std::uint8_t {
 		AfterBatch, ///< After every task posted so far has run (and before those they post).
 		AfterTask,  ///< After each task: what was posted after the one that made it hold waits for the next pump.
 	};
 
-	/// @brief An executor that asks its condition after each batch, or after each task.
+	/// An executor that asks its condition after each batch, or after each task.
 	/// @param check When the condition is asked.
 	explicit PumpedExecutor(Check check = Check::AfterBatch) : check_(check) {}
 
-	/// @brief Keeps a task (from any thread).
+	/// Keeps a task (from any thread).
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		{
@@ -238,7 +239,7 @@ public:
 		posted_.notify_all();
 	}
 
-	/// @brief Runs the tasks posted, and those they post, until a condition holds.
+	/// Runs the tasks posted, and those they post, until a condition holds.
 	/// @param done The condition; none to run only what is posted already (and what that posts).
 	/// @param limit The longest to wait in an optimised build; one of a second or more is longer in a slower build
 	/// (scaledWait()).
@@ -261,7 +262,7 @@ public:
 		return true;
 	}
 
-	/// @brief The same as pumpUntil(), under the name the network and agent tests use.
+	/// The same as pumpUntil(), under the name the network and agent tests use.
 	/// @param done The condition.
 	/// @param limit The longest to wait in an optimised build (scaledWait()).
 	/// @return Whether the condition holds.
@@ -269,7 +270,7 @@ public:
 		return pumpUntil(done, limit);
 	}
 
-	/// @brief Runs what is posted within a short time (to see that nothing more comes).
+	/// Runs what is posted within a short time (to see that nothing more comes).
 	/// @param time How long.
 	void runFor(std::chrono::milliseconds time) {
 		static_cast<void>(pumpUntil([] { return false; }, time));
@@ -282,7 +283,7 @@ private:
 	std::deque<std::function<void()>> tasks_ = {}; ///< The tasks not run yet.
 };
 
-/// @brief A path under the system's temporary folder that no other test, and no other process, uses: the prefix, the
+/// A path under the system's temporary folder that no other test, and no other process, uses: the prefix, the
 /// process's id, a count of the names made and the steady clock. Two runs of the tests at once never share a folder.
 /// @param prefix What the folder is for, e.g. "affrescoui-history-test".
 /// @return The path; nothing is created.
@@ -298,7 +299,7 @@ inline std::filesystem::path uniqueTemporaryPath(std::string_view prefix) {
 	        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 }
 
-/// @brief Turns verify mode on or off for the runtimes made next: each reads AFFRESCOUI_VERIFY_UPDATES as it starts.
+/// Turns verify mode on or off for the runtimes made next: each reads AFFRESCOUI_VERIFY_UPDATES as it starts.
 /// @param on Whether it is on.
 inline void verifyNextRuntimes(bool on) {
 #ifdef _WIN32

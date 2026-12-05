@@ -1,5 +1,5 @@
 /// @file
-/// @brief The repository the git grant runs on (Grants.hpp, checkGitRepository()): its own `.git` folder, and a config
+/// The repository the git grant runs on (Grants.hpp, checkGitRepository()): its own `.git` folder, and a config
 /// whose keys name no program. A folder that arrives with its `.git` can't make a granted git run its filter.
 
 #include "process/Process.hpp" // modules/services/src
@@ -19,7 +19,7 @@ using affresco::services::checkGitConfig;
 
 namespace {
 
-/// @brief Runs git and waits for it.
+/// Runs git and waits for it.
 /// @param git The program.
 /// @param folder Where it runs.
 /// @param arguments Its arguments.

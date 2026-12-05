@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::evaluateExpression: a value of the screen format (`"{{value * 1000}}"`, a template, an operator)
+/// format::evaluateExpression: a value of the screen format (`"{{value * 1000}}"`, a template, an operator)
 /// evaluated with some variables and nothing else: no state, no window. Data migrations, imports and CSV
 /// conversions use it (data::Evaluator).
 
@@ -11,7 +11,7 @@
 
 namespace affresco::format {
 
-/// @brief Evaluates a value with only the given variables, within one event's work budget.
+/// Evaluates a value with only the given variables, within one event's work budget.
 /// @param value The value: an expression in `{{ }}`, a template, an operator or plain JSON.
 /// @param variables The variables, by name (`{"value": 3, "record": {...}}`).
 /// @param where Its place, for errors.

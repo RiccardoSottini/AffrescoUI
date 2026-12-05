@@ -1,5 +1,5 @@
 /// @file
-/// @brief The review and history steps: accept, reject, preview, endPreview, restore, revert, undo; and undoPlan,
+/// The review and history steps: accept, reject, preview, endPreview, restore, revert, undo; and undoPlan,
 /// which reads what undoing a commit would do and changes nothing.
 
 #include "Engine.hpp"
@@ -15,7 +15,7 @@ namespace {
 /// step's "then" is a list of steps, never the protocol's patch, and a step has no "message".
 constexpr std::array undoChoiceKeys = {"drop", "keep", "head"};
 
-/// @brief Reads the undo's choice a step carries, its values evaluated: only its "drop", "keep" and "head".
+/// Reads the undo's choice a step carries, its values evaluated: only its "drop", "keep" and "head".
 /// @param control The step, its values evaluated.
 /// @param where Where it is, for errors ("actions.undo.steps[0]").
 /// @return The options; empty without those keys.
@@ -27,7 +27,7 @@ UndoOptions undoChoice(const json& control, const std::string& where) {
 	return undoOptionsFrom(choice, where);
 }
 
-/// @brief Evaluates a review or history step's values, and checks their types.
+/// Evaluates a review or history step's values, and checks their types.
 /// @param s The step.
 /// @return The step with its values evaluated.
 /// @throws DocumentError If a value has the wrong type, or an accept names no head.
@@ -48,7 +48,7 @@ json evaluateControl(const Running& s) {
 	return control;
 }
 
-/// @brief Commits what the person's undo gives: when it is the person's input and only touches the program, as
+/// Commits what the person's undo gives: when it is the person's input and only touches the program, as
 /// evaluating did, so that what an evaluation added to what reaches a control step can be undone by the same hand.
 /// @param versions The version control.
 /// @param revision The revision.
@@ -63,7 +63,7 @@ std::optional<std::string> commitOwn(VersionControl& versions, const json& revis
 	return ownInput && onlyProgram ? versions.commitOwnInput(revision) : versions.commit(revision);
 }
 
-/// @brief Carries out an evaluated review or history step on the version control.
+/// Carries out an evaluated review or history step on the version control.
 /// @param versions The version control.
 /// @param control The step, its values evaluated.
 /// @param ownInput Whether the person's own input started it.
@@ -97,7 +97,7 @@ std::optional<std::string> carryOut(VersionControl& versions, const json& contro
 	}
 }
 
-/// @brief "undoPlan": what undoing a commit would do, worked out without changing anything, "into" a state path and
+/// "undoPlan": what undoing a commit would do, worked out without changing anything, "into" a state path and
 /// as "then"'s result; "onError" if the commit or the choice is wrong. Not a control step: it only reads.
 /// @param s The step.
 /// @return Whether to keep going.
@@ -132,7 +132,7 @@ bool undoPlanStep(const Running& s) {
 	return true;
 }
 
-/// @brief Runs a review or history step: they change the document, so they are done after the event, like revisions.
+/// Runs a review or history step: they change the document, so they are done after the event, like revisions.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runReviewStep(const Running& s) {

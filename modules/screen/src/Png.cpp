@@ -1,5 +1,5 @@
 /// @file
-/// @brief A small PNG encoder (RFC 2083, with RFC 1950/1951 zlib and deflate) and a PPM reader.
+/// A small PNG encoder (RFC 2083, with RFC 1950/1951 zlib and deflate) and a PPM reader.
 
 #include "Png.hpp"
 
@@ -12,7 +12,7 @@ namespace affresco::detail {
 
 namespace {
 
-/// @brief The CRC-32 lookup table PNG chunks use (polynomial 0xEDB88320).
+/// The CRC-32 lookup table PNG chunks use (polynomial 0xEDB88320).
 constexpr std::array<std::uint32_t, 256> crcTable = [] {
 	std::array<std::uint32_t, 256> table{};
 	for(std::uint32_t n = 0; n < 256; ++n) {
@@ -23,7 +23,7 @@ constexpr std::array<std::uint32_t, 256> crcTable = [] {
 	return table;
 }();
 
-/// @brief The CRC-32 of some bytes.
+/// The CRC-32 of some bytes.
 /// @param bytes The bytes.
 /// @return The checksum.
 std::uint32_t crc32(std::string_view bytes) {
@@ -32,7 +32,7 @@ std::uint32_t crc32(std::string_view bytes) {
 	return c ^ 0xFFFFFFFFu;
 }
 
-/// @brief The Adler-32 checksum that ends a zlib stream.
+/// The Adler-32 checksum that ends a zlib stream.
 /// @param bytes The uncompressed bytes.
 /// @return The checksum.
 std::uint32_t adler32(std::span<const std::uint8_t> bytes) {
@@ -44,21 +44,21 @@ std::uint32_t adler32(std::span<const std::uint8_t> bytes) {
 	return (b << 16) | a;
 }
 
-/// @brief Appends a 32-bit number, most significant byte first (PNG's and zlib's order).
+/// Appends a 32-bit number, most significant byte first (PNG's and zlib's order).
 /// @param out Where to append.
 /// @param value The number.
 void appendBigEndian(std::string& out, std::uint32_t value) {
 	for(int shift = 24; shift >= 0; shift -= 8) out.push_back(static_cast<char>((value >> shift) & 0xFF));
 }
 
-/// @brief Writes bits least significant first, as deflate packs them.
+/// Writes bits least significant first, as deflate packs them.
 class BitWriter {
 public:
-	/// @brief Starts writing at the end of a string.
+	/// Starts writing at the end of a string.
 	/// @param out Where the bytes go; must outlive the writer.
 	explicit BitWriter(std::string& out) : out_(out) {}
 
-	/// @brief Writes a number's low bits, least significant first (deflate's extra bits and block header).
+	/// Writes a number's low bits, least significant first (deflate's extra bits and block header).
 	/// @param value The number.
 	/// @param count How many bits (at most 16).
 	void write(std::uint32_t value, int count) {
@@ -71,7 +71,7 @@ public:
 		}
 	}
 
-	/// @brief Writes a Huffman code, most significant bit first.
+	/// Writes a Huffman code, most significant bit first.
 	/// @param code The code.
 	/// @param length Its length in bits.
 	void writeCode(std::uint32_t code, int length) {
@@ -80,7 +80,7 @@ public:
 		write(reversed, length);
 	}
 
-	/// @brief Writes the last, partly filled byte.
+	/// Writes the last, partly filled byte.
 	void flush() {
 		if(used_ > 0) out_.push_back(static_cast<char>(buffer_ & 0xFF));
 		buffer_ = 0;
@@ -105,7 +105,7 @@ constexpr std::array<int, 30> distanceBase = {1,    2,    3,    4,    5,    7,  
 constexpr std::array<int, 30> distanceExtra = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                                6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13}; ///< See above.
 
-/// @brief Writes a literal/length symbol with deflate's fixed Huffman codes (RFC 1951, 3.2.6).
+/// Writes a literal/length symbol with deflate's fixed Huffman codes (RFC 1951, 3.2.6).
 /// @param bits The stream.
 /// @param symbol 0..255 a byte, 256 the end of the block, 257..285 a length.
 void writeSymbol(BitWriter& bits, int symbol) {
@@ -116,7 +116,7 @@ void writeSymbol(BitWriter& bits, int symbol) {
 	else bits.writeCode(0xC0 + s - 280, 8);
 }
 
-/// @brief Writes a back-reference: copy @p length bytes from @p distance bytes back.
+/// Writes a back-reference: copy @p length bytes from @p distance bytes back.
 /// @param bits The stream.
 /// @param length 3..258.
 /// @param distance 1..32768.
@@ -132,19 +132,19 @@ void writeMatch(BitWriter& bits, int length, int distance) {
 	bits.write(static_cast<std::uint32_t>(distance - distanceBase[distanceCode]), distanceExtra[distanceCode]);
 }
 
-/// @brief Finds earlier copies of the bytes ahead in a 32 KiB window (LZ77), through chains of 3-byte hashes.
+/// Finds earlier copies of the bytes ahead in a 32 KiB window (LZ77), through chains of 3-byte hashes.
 class MatchFinder {
 public:
 	static constexpr int window = 32768; ///< The farthest deflate can refer back.
 	static constexpr int minimum = 3;    ///< The shortest match deflate can encode.
 	static constexpr int maximum = 258;  ///< The longest.
 
-	/// @brief Searches some bytes.
+	/// Searches some bytes.
 	/// @param data The bytes; must outlive the finder.
 	explicit MatchFinder(std::span<const std::uint8_t> data)
 	    : data_(data), head_(std::size_t{1} << hashBits, -1), previous_(window, -1) {}
 
-	/// @brief Remembers that the bytes at a position start here, for later matches.
+	/// Remembers that the bytes at a position start here, for later matches.
 	/// @param position The position.
 	void insert(int position) {
 		if(position + minimum > size()) return;
@@ -153,7 +153,7 @@ public:
 		head = position;
 	}
 
-	/// @brief The longest earlier copy of the bytes at a position, among the most recent candidates.
+	/// The longest earlier copy of the bytes at a position, among the most recent candidates.
 	/// @param position The position (not inserted yet).
 	/// @return {length, distance}; length is 0 if there is none of at least `minimum` bytes.
 	[[nodiscard]] std::pair<int, int> find(int position) const {
@@ -180,12 +180,12 @@ private:
 	static constexpr int hashBits = 15; ///< Size of the hash table, as a power of two.
 	static constexpr int maxProbes = 8; ///< Candidates tried per position: speed over the last few percent of size.
 
-	/// @brief The number of bytes.
+	/// The number of bytes.
 	[[nodiscard]] int size() const { return static_cast<int>(data_.size()); }
-	/// @brief The byte at a position.
+	/// The byte at a position.
 	/// @param position The position.
 	[[nodiscard]] std::uint8_t at(int position) const { return data_[static_cast<std::size_t>(position)]; }
-	/// @brief The hash of the three bytes at a position.
+	/// The hash of the three bytes at a position.
 	/// @param position The position.
 	[[nodiscard]] std::size_t hash(int position) const {
 		const std::uint32_t key =
@@ -198,7 +198,7 @@ private:
 	std::vector<int> previous_;          ///< position % window -> the previous position with the same hash, or -1.
 };
 
-/// @brief Compresses bytes into a zlib stream: one deflate block with the fixed Huffman codes.
+/// Compresses bytes into a zlib stream: one deflate block with the fixed Huffman codes.
 /// @param data The bytes.
 /// @return The stream.
 std::string zlibCompress(std::span<const std::uint8_t> data) {
@@ -225,10 +225,10 @@ std::string zlibCompress(std::span<const std::uint8_t> data) {
 	return out;
 }
 
-/// @brief The PNG row filters tried (Paeth is left out: flat screens gain little from it over Sub and Up).
+/// The PNG row filters tried (Paeth is left out: flat screens gain little from it over Sub and Up).
 enum class Filter : std::uint8_t { None = 0, Sub = 1, Up = 2 };
 
-/// @brief Filters one row: each byte minus its left (Sub) or upper (Up) neighbour, or as is.
+/// Filters one row: each byte minus its left (Sub) or upper (Up) neighbour, or as is.
 /// @param filter The filter.
 /// @param row The row's bytes.
 /// @param above The row above (zeros for the first row).
@@ -242,7 +242,7 @@ void filterRow(Filter filter, std::span<const std::uint8_t> row, std::span<const
 	}
 }
 
-/// @brief Filters every row with whichever filter leaves the smallest values (the usual PNG heuristic).
+/// Filters every row with whichever filter leaves the smallest values (the usual PNG heuristic).
 /// @param width In pixels.
 /// @param height In pixels.
 /// @param rgb The pixels.
@@ -275,7 +275,7 @@ std::vector<std::uint8_t> filterRows(int width, int height, std::span<const std:
 	return filtered;
 }
 
-/// @brief Appends a PNG chunk: length, type, data and CRC.
+/// Appends a PNG chunk: length, type, data and CRC.
 /// @param out The file.
 /// @param type The four-letter type.
 /// @param data Its data.

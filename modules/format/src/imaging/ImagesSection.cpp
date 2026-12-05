@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "images" section: the images a screen edits, each with its size, its fill, where its snapshot goes, the
+/// The "images" section: the images a screen edits, each with its size, its fill, where its snapshot goes, the
 /// tools it names after the library's gestures, and limits that only lower the library's. A capability: a revision
 /// that adds an image, or changes one, is reviewed like any other.
 
@@ -17,14 +17,14 @@ namespace editing {
 
 namespace {
 
-/// @brief A limit the section may lower: its key and the member it sets.
+/// A limit the section may lower: its key and the member it sets.
 struct LimitKey {
 	std::string_view name;                        ///< Its key in "limits".
 	std::size_t (*read)(const imaging::Limits&);  ///< Its value.
 	void (*write)(imaging::Limits&, std::size_t); ///< Sets it.
 };
 
-/// @brief Makes the LimitKey of an imaging::Limits member.
+/// Makes the LimitKey of an imaging::Limits member.
 /// @tparam Member The member.
 /// @param name Its key.
 /// @return The key.
@@ -35,7 +35,7 @@ template <auto Member> [[nodiscard]] constexpr LimitKey limitKey(std::string_vie
 	        }};
 }
 
-/// @brief The limits a document may lower, by their keys.
+/// The limits a document may lower, by their keys.
 constexpr std::array<LimitKey, 18> limitKeys{
     limitKey<&imaging::Limits::side>("side"),
     limitKey<&imaging::Limits::pixels>("pixels"),
@@ -57,11 +57,11 @@ constexpr std::array<LimitKey, 18> limitKeys{
     limitKey<&imaging::Limits::polygonPoints>("polygonPoints"),
 };
 
-/// @brief The keys of an image's entry.
+/// The keys of an image's entry.
 constexpr std::array<std::string_view, 8> entryKeys{"width",  "height", "format", "background",
                                                     "into",   "tools",  "tool",   "limits"};
 
-/// @brief Reads "limits": each a known key, a whole number from 1 to the library's own.
+/// Reads "limits": each a known key, a whole number from 1 to the library's own.
 /// @param value The object.
 /// @param at Its place.
 /// @return The library's limits, lowered.
@@ -83,7 +83,7 @@ constexpr std::array<std::string_view, 8> entryKeys{"width",  "height", "format"
 	return limits;
 }
 
-/// @brief Reads one tool: {"gesture": <a gesture>, ...options}; the options are checked by setting them.
+/// Reads one tool: `{"gesture": gesture, ...options}`; the options are checked by setting them.
 /// @param name The document's name for it.
 /// @param value Its object.
 /// @param limits The image's limits.
@@ -114,7 +114,7 @@ constexpr std::array<std::string_view, 8> entryKeys{"width",  "height", "format"
 	return tool;
 }
 
-/// @brief Reads "tools", or names every gesture after itself when there is none.
+/// Reads "tools", or names every gesture after itself when there is none.
 /// @param entry The image's entry.
 /// @param limits Its limits.
 /// @param at Its place.
@@ -136,7 +136,7 @@ constexpr std::array<std::string_view, 8> entryKeys{"width",  "height", "format"
 	return tools;
 }
 
-/// @brief Reads a side: a whole number from 1 to the side limit.
+/// Reads a side: a whole number from 1 to the side limit.
 /// @param entry The image's entry.
 /// @param key "width" or "height".
 /// @param limits Its limits.
@@ -152,7 +152,7 @@ constexpr std::array<std::string_view, 8> entryKeys{"width",  "height", "format"
 	return side.get<int>();
 }
 
-/// @brief Reads the parts of an entry besides its tools and limits: format, background, into.
+/// Reads the parts of an entry besides its tools and limits: format, background, into.
 /// @param entry The entry.
 /// @param definition Filled in.
 /// @param at Its place.
@@ -217,7 +217,7 @@ std::vector<std::pair<std::string_view, std::size_t>> libraryLimits() {
 
 namespace {
 
-/// @brief Checks the "images" section: an object of at most maxImages images, each read as the runtime reads it.
+/// Checks the "images" section: an object of at most maxImages images, each read as the runtime reads it.
 /// @param value The section.
 /// @param name "images".
 /// @throws DocumentError If it is malformed.

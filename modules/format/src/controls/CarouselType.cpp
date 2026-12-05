@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "carousel" node type: a Carousel whose children are pages shown one at a time, its arrows, dots and
+/// The "carousel" node type: a Carousel whose children are pages shown one at a time, its arrows, dots and
 /// colours, and the page shown as its value.
 
 #include "NodeKeys.hpp"
@@ -17,7 +17,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets a carousel from its node: loop, arrows, dots and colours, the defaults for those it doesn't give.
+/// Sets a carousel from its node: loop, arrows, dots and colours, the defaults for those it doesn't give.
 /// @param panel The panel, a Carousel.
 /// @param values Its keys.
 /// @param reader Reads colours.
@@ -38,7 +38,7 @@ void applyCarousel(Panel& panel, const json& values, const PropertyReader& reade
 	                    colorOr("activeColor", colors::accent));
 }
 
-/// @brief Shows a carousel's page: its bound value, else "index", else the first.
+/// Shows a carousel's page: its bound value, else "index", else the first.
 /// Its last text is not used: a carousel shows a page.
 /// @param panel The panel, a Carousel.
 /// @param bound The bound state value, or nullptr.
@@ -51,7 +51,7 @@ void showPage(Panel& panel, const json* bound, const json& properties, std::opti
 	carousel->setIndex(std::isfinite(index) && index > 0.0 ? static_cast<std::size_t>(std::min(index, 1.0e6)) : 0);
 }
 
-/// @brief Reports a page the user turned to.
+/// Reports a page the user turned to.
 /// @param panel The panel, a Carousel.
 /// @param changed Gets its index.
 /// @return The connection.
@@ -61,7 +61,7 @@ Connection listenToCarousel(Panel& panel, std::function<void(const json&)> chang
 	return carousel->onIndexChanged.connect([changed = std::move(changed)](std::size_t index) { changed(index); });
 }
 
-/// @brief Disconnects listenToCarousel().
+/// Disconnects listenToCarousel().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToCarousel(Panel& panel, Connection connection) {

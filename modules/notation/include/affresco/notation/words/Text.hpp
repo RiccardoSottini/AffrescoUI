@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The language's text functions written as plain words (Words.hpp): `format`, errors as values and the `parse-`
+/// The language's text functions written as plain words (Words.hpp): `format`, errors as values and the `parse-`
 /// functions.
 
 #include <array>

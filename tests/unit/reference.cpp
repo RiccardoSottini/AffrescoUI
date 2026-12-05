@@ -1,5 +1,5 @@
 /// @file
-/// @brief The format's reference (Reference.hpp): the JSON Schema and SCREEN_FORMAT.md's tables generated from the
+/// The format's reference (Reference.hpp): the JSON Schema and SCREEN_FORMAT.md's tables generated from the
 /// registries, and the reference covering every key the registries have.
 
 #include "Reference.hpp"
@@ -17,13 +17,13 @@ using namespace affresco::format;
 
 namespace {
 
-/// @brief A screen with only the built-in registries.
+/// A screen with only the built-in registries.
 /// @return The screen.
 affresco::Screen emptyScreen() {
 	return affresco::Screen::fromString(R"({"format": "affrescoui-screen", "version": 2, "root": {}})");
 }
 
-/// @brief Whether a reference has an entry of a name.
+/// Whether a reference has an entry of a name.
 /// @param reference The reference.
 /// @param name The name.
 /// @return Whether it has.
@@ -31,7 +31,7 @@ bool hasEntry(std::span<const KeyReference> reference, std::string_view name) {
 	return std::ranges::find(reference, name, &KeyReference::name) != reference.end();
 }
 
-/// @brief Checks that the keys a schema generates and those a reference lists are the same: every registered key has
+/// Checks that the keys a schema generates and those a reference lists are the same: every registered key has
 /// its entry, and every entry in a table is a registered key (or stands for several, "…").
 /// @param properties The generated schema's properties.
 /// @param reference The reference.

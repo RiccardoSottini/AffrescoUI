@@ -1,5 +1,5 @@
 /// @file
-/// @brief Writing a package (PackageExport.cpp, Repository::versionParts(), Screen::exportPackage()): a version holds
+/// Writing a package (PackageExport.cpp, Repository::versionParts(), Screen::exportPackage()): a version holds
 /// its document and the base it grew from, the state keys and assets its commits added, and nothing about the person:
 /// not their records, saved or live state, history, paths or keys, nor a file of the app's folder its manifest doesn't
 /// reach.
@@ -23,7 +23,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -34,7 +34,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 /// A secret-looking text in a stray file of the folder: generated test data only.
 constexpr std::string_view strayKey = "sk-qqqqqqqqqqqqqqqqqqqqqqqq";
 
-/// @brief Writes an app: an entry that includes a part (which includes another, from its own folder) and the shared
+/// Writes an app: an entry that includes a part (which includes another, from its own folder) and the shared
 /// kit, a theme, data models with a seed file, an icon and a folder of pictures, and two stray files its manifest
 /// doesn't reach. Generated test data only.
 /// @param root The folder the app's folder and the shared folder are made in.
@@ -62,7 +62,7 @@ std::filesystem::path writeApp(const std::filesystem::path& root) {
 	return app;
 }
 
-/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
+/// A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 std::filesystem::path freshFolder(const std::string& name) {
@@ -73,7 +73,7 @@ std::filesystem::path freshFolder(const std::string& name) {
 	return std::filesystem::canonical(root);
 }
 
-/// @brief Removes a test's folder at its end. Windows keeps a file the screen still has open, so what it keeps stays
+/// Removes a test's folder at its end. Windows keeps a file the screen still has open, so what it keeps stays
 /// until freshFolder() empties it next time.
 /// @param root The folder.
 void removeAfter(const std::filesystem::path& root) {
@@ -81,7 +81,7 @@ void removeAfter(const std::filesystem::path& root) {
 	std::filesystem::remove_all(root, ignored);
 }
 
-/// @brief Commits a change by an author.
+/// Commits a change by an author.
 /// @param screen The screen.
 /// @param author Its author.
 /// @param message Its message.
@@ -91,7 +91,7 @@ void commitBy(affresco::Screen& screen, const std::string& author, const std::st
 	REQUIRE_MESSAGE(!error, error.value_or(""));
 }
 
-/// @brief What the package's options are in these tests.
+/// What the package's options are in these tests.
 /// @return Them.
 format::PackageOptions options() {
 	format::PackageOptions result;

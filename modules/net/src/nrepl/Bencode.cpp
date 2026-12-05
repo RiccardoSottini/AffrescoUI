@@ -1,5 +1,5 @@
 /// @file
-/// @brief Bencode's Reader, decode() and encode() (Bencode.hpp). Reading keeps its own stack of the lists and
+/// Bencode's Reader, decode() and encode() (Bencode.hpp). Reading keeps its own stack of the lists and
 /// dictionaries it is inside, so an editor's nesting never reaches the native stack, and it allocates a string only
 /// once all its bytes are there.
 
@@ -12,7 +12,7 @@ namespace affresco::net::bencode {
 
 namespace {
 
-/// @brief What readDigits() read.
+/// What readDigits() read.
 struct Digits {
 	Read status = Read::NeedMore; ///< Value (read up to the terminator), NeedMore or Malformed.
 	std::uint64_t value = 0;      ///< The number, when status is Read::Value.
@@ -20,7 +20,7 @@ struct Digits {
 	const char* why = "";         ///< What is wrong, when status is Read::Malformed.
 };
 
-/// @brief Checks the next byte of a number and adds it to the value read so far.
+/// Checks the next byte of a number and adds it to the value read so far.
 /// @param character The byte.
 /// @param afterZero Whether the number so far is a leading zero.
 /// @param limit The largest number allowed.
@@ -37,7 +37,7 @@ const char* addDigit(char character, bool afterZero, std::uint64_t limit, bool i
 	return nullptr;
 }
 
-/// @brief Reads a decimal number up to a terminator: digits only, no leading zero, at most a limit. It reads at most
+/// Reads a decimal number up to a terminator: digits only, no leading zero, at most a limit. It reads at most
 /// twenty digits before it stops, so reading it again as more bytes come costs little.
 /// @param bytes The bytes.
 /// @param at Where the digits start.
@@ -57,7 +57,7 @@ Digits readDigits(std::string_view bytes, std::size_t at, char terminator, std::
 	return {.status = Read::Value, .value = value, .end = index + 1};
 }
 
-/// @brief What a value's first byte starts.
+/// What a value's first byte starts.
 enum class Start {
 	String,    ///< A digit: a string's length.
 	Integer,   ///< `i`.
@@ -66,7 +66,7 @@ enum class Start {
 	Nothing,   ///< Any other byte.
 };
 
-/// @brief What a byte starts.
+/// What a byte starts.
 /// @param byte The byte.
 /// @return Its kind.
 Start startOf(char byte) noexcept {
@@ -84,7 +84,7 @@ Start startOf(char byte) noexcept {
 	}
 }
 
-/// @brief Appends a value's bytes.
+/// Appends a value's bytes.
 /// @param value The value (a few levels deep: values written are the protocol's own).
 /// @param into Receives them.
 void write(const Value& value, std::string& into) {

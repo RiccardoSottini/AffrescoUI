@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the search service's globs (services/src/search/SearchGlob.hpp): a screen's "include" and "exclude"
+/// Fuzzes the search service's globs (services/src/search/SearchGlob.hpp): a screen's "include" and "exclude"
 /// lists and the `.gitignore` files of a searched folder come from peers and from anywhere on disk, so a list must
 /// compile or fail, and matching must stay within its limits.
 ///
@@ -21,7 +21,7 @@ namespace {
 
 constexpr std::size_t maxPaths = 64; ///< Paths matched in one input, at most.
 
-/// @brief Splits the input at a zero byte.
+/// Splits the input at a zero byte.
 /// @param input What is left; loses the part and its zero.
 /// @return The part before the zero (all of it, without one).
 std::string_view until(std::string_view& input) noexcept {
@@ -31,7 +31,7 @@ std::string_view until(std::string_view& input) noexcept {
 	return part;
 }
 
-/// @brief Checks one path against the list and the rules.
+/// Checks one path against the list and the rules.
 /// @param globs The list.
 /// @param rules The rules.
 /// @param path The path.
@@ -51,11 +51,17 @@ void check(const affresco::services::GlobList& globs, const affresco::services::
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: compiles the input's glob list and ignore rules, then matches its paths.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::string_view input = affresco::fuzz::text(data, size);
 	const std::string_view list = until(input), ignore = until(input);

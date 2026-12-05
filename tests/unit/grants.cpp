@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a host grants from its command line (Grants.hpp): the git policy's commands and branch names, programs
+/// What a host grants from its command line (Grants.hpp): the git policy's commands and branch names, programs
 /// by spec, a root the person chooses, which the services that use it wait for and then start on, and git that runs no
 /// hook a repository plants (skipped where git isn't installed).
 
@@ -26,17 +26,17 @@ using affresco::services::isFolderPath;
 
 namespace {
 
-/// @brief A folder of its own under the system's temporary folder, removed at the end.
+/// A folder of its own under the system's temporary folder, removed at the end.
 struct TemporaryFolder {
 	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
 	std::filesystem::path path = made.path(); ///< The folder.
-	/// @brief Fills it.
+	/// Fills it.
 	TemporaryFolder() {
 		std::filesystem::create_directories(path / "chosen");
 	}
 };
 
-/// @brief A folder as the chooser gives it: UTF-8.
+/// A folder as the chooser gives it: UTF-8.
 /// @param path The folder.
 /// @return Its text.
 std::string utf8(const std::filesystem::path& path) {
@@ -44,7 +44,7 @@ std::string utf8(const std::filesystem::path& path) {
 	return {text.begin(), text.end()};
 }
 
-/// @brief Runs git in a folder and returns what it wrote.
+/// Runs git in a folder and returns what it wrote.
 /// @param git The program.
 /// @param folder The folder.
 /// @param arguments Its arguments.

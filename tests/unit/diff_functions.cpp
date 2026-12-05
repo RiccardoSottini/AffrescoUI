@@ -1,5 +1,5 @@
 /// @file
-/// @brief The diff and JSON expression functions (format's ExpressionFunctionsDiff): diffLines() as unified diffs
+/// The diff and JSON expression functions (format's ExpressionFunctionsDiff): diffLines() as unified diffs
 /// write it, atPointer(), applyPatch() and formatJson().
 
 #include "Expression.hpp"
@@ -14,7 +14,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Evaluates an expression with a state.
+/// Evaluates an expression with a state.
 /// @param expression The expression, without its braces.
 /// @param state What it sees as `state`.
 /// @return Its value.
@@ -26,7 +26,7 @@ json evaluate(const std::string& expression, const json& state = json::object())
 	return affresco::format::evaluate("{{" + expression + "}}", context, "test");
 }
 
-/// @brief A text of numbered lines, "1\n2\n...".
+/// A text of numbered lines, "1\n2\n...".
 /// @param count How many.
 /// @param changed A line to write as "x" instead, or 0.
 /// @return The text.

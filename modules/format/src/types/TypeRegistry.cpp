@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::TypeRegistry: adding, finding and creating node types.
+/// format::TypeRegistry: adding, finding and creating node types.
 
 #include "TypeRegistry.hpp"
 

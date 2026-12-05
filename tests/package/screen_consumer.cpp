@@ -1,5 +1,5 @@
 /// @file
-/// @brief Uses the whole installed library (affrescoui::affrescoui) through the umbrella header: loads a screen,
+/// Uses the whole installed library (affrescoui::affrescoui) through the umbrella header: loads a screen,
 /// changes it with a revision and reads it back, with no window. Exits with 0 when every check holds.
 ///
 ///   screen_consumer            the checks only (what check.py runs: it needs no display)
@@ -13,7 +13,7 @@
 
 namespace {
 
-/// @brief A screen with one label.
+/// A screen with one label.
 constexpr std::string_view screenText = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -25,7 +25,7 @@ constexpr std::string_view screenText = R"json({
 
 } // namespace
 
-/// @brief Runs the checks, then shows the screen if asked.
+/// Runs the checks, then shows the screen if asked.
 /// @param argc The number of arguments.
 /// @param argv The arguments: "--window" to show the screen.
 /// @return 0 if every check holds, 1 otherwise.

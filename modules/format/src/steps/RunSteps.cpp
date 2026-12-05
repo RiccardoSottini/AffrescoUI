@@ -1,5 +1,5 @@
 /// @file
-/// @brief The run steps: allowRun, denyRun and undoRun, the person's decisions on the commands peers run.
+/// The run steps: allowRun, denyRun and undoRun, the person's decisions on the commands peers run.
 
 #include "Engine.hpp"
 
@@ -10,7 +10,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Evaluates a run step's values, and checks their types.
+/// Evaluates a run step's values, and checks their types.
 /// @param s The step.
 /// @return The step with its values evaluated.
 /// @throws DocumentError If a value has the wrong type.
@@ -28,7 +28,7 @@ json evaluateRun(const Running& s) {
 	return control;
 }
 
-/// @brief Carries out an evaluated run step: the person ("user") decides through the run control, or undoes a run.
+/// Carries out an evaluated run step: the person ("user") decides through the run control, or undoes a run.
 /// @param engine The runtime.
 /// @param control The step, its values evaluated.
 /// @return An error, or std::nullopt.
@@ -42,7 +42,7 @@ std::optional<std::string> carryOut(Engine& engine, const json& control) {
 	return engine.commandRuns.undo(control["undoRun"].get<int>()).refusal;
 }
 
-/// @brief Runs a run step: like the review steps, a control step done after the event, never from an agent's reply.
+/// Runs a run step: like the review steps, a control step done after the event, never from an agent's reply.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runRunStep(const Running& s) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `jsonrpc` provider: a granted program spoken to in JSON-RPC 2.0 over its stdin and stdout, framed LSP's
+/// The `jsonrpc` provider: a granted program spoken to in JSON-RPC 2.0 over its stdin and stdout, framed LSP's
 /// way or one message per line. Calls wait by id, `$/cancelRequest` cancels them, `$/progress` and notifications that
 /// name a call reach it, other notifications reach the streams subscribed to them, and the program's own requests go
 /// to the screen.
@@ -28,13 +28,13 @@ constexpr std::size_t longestMessage = 1000;                 ///< An error messa
 constexpr int internalError = -32603;                        ///< JSON-RPC's InternalError.
 constexpr int methodNotFoundCode = -32601;                   ///< JSON-RPC's MethodNotFound.
 
-/// @brief A call waiting for its answer.
+/// A call waiting for its answer.
 struct Waiting {
 	std::shared_ptr<Call> call;                                       ///< The call.
 	std::unique_ptr<std::stop_callback<std::function<void()>>> watch; ///< Sends `$/cancelRequest` when it stops.
 };
 
-/// @brief What the service's threads and the responders it hands out share; responders keep it by weak pointer.
+/// What the service's threads and the responders it hands out share; responders keep it by weak pointer.
 struct Link {
 	std::mutex mutex;                          ///< Guards everything below.
 	std::condition_variable wake;              ///< The writer waits on it.
@@ -46,7 +46,7 @@ struct Link {
 	std::multimap<std::string, std::shared_ptr<Call>, std::less<>> streams; ///< Subscriptions by method.
 	Framing framing = Framing::ContentLength;  ///< How messages are framed.
 
-	/// @brief Queues a message to write.
+	/// Queues a message to write.
 	/// @param message The message.
 	/// @return false if the link is closed or the outbox is full.
 	bool send(const json& message) {
@@ -60,7 +60,7 @@ struct Link {
 	}
 };
 
-/// @brief The answer to the program's request, as the screen gave it.
+/// The answer to the program's request, as the screen gave it.
 /// @param id The request's id.
 /// @param value The value, or std::nullopt.
 /// @param error Why not, if there is no value.
@@ -71,7 +71,7 @@ json response(const json& id, const std::optional<json>& value, const std::strin
 	return {{"jsonrpc", "2.0"}, {"id", id}, {"error", {{"code", code}, {"message", error}}}};
 }
 
-/// @brief Text from the program, for a message: cut to longestMessage, and only if it is UTF-8.
+/// Text from the program, for a message: cut to longestMessage, and only if it is UTF-8.
 /// @param value The value.
 /// @return The text.
 std::string messageOf(const json& value) {
@@ -80,10 +80,10 @@ std::string messageOf(const json& value) {
 	return isUtf8(text) ? text : "the service answered with an error";
 }
 
-/// @brief One `jsonrpc` service: its program, a reader and a writer thread, and the calls waiting.
+/// One `jsonrpc` service: its program, a reader and a writer thread, and the calls waiting.
 class JsonRpcService final : public Service {
 public:
-	/// @brief Starts the program and its threads.
+	/// Starts the program and its threads.
 	/// @param launch What to run.
 	/// @param framing How messages are framed.
 	/// @param context What the service works with.
@@ -97,7 +97,7 @@ public:
 		readerThread_ = std::jthread([this] { readLoop(); });
 	}
 
-	/// @brief Closes the link, ends the program and joins the threads. The calls waiting hear nothing more.
+	/// Closes the link, ends the program and joins the threads. The calls waiting hear nothing more.
 	~JsonRpcService() override {
 		std::map<std::int64_t, Waiting> waiting;
 		{
@@ -154,7 +154,7 @@ public:
 	}
 
 private:
-	/// @brief Watches a call's stop token: when it stops, the call is forgotten and the program told.
+	/// Watches a call's stop token: when it stops, the call is forgotten and the program told.
 	/// @param id The call's id.
 	/// @param stop Its stop token.
 	void watch(std::int64_t id, const std::stop_token& stop) {
@@ -178,7 +178,7 @@ private:
 		// else it was answered or stopped already, and the callback ends here
 	}
 
-	/// @brief Writes the outbox to the program until the link closes.
+	/// Writes the outbox to the program until the link closes.
 	void writeLoop() {
 		for(;;) {
 			std::string bytes;
@@ -194,7 +194,7 @@ private:
 		}
 	}
 
-	/// @brief Reads the program's messages until it ends or breaks the protocol.
+	/// Reads the program's messages until it ends or breaks the protocol.
 	void readLoop() {
 		std::array<char, 65536> buffer{};
 		std::vector<std::string> bodies;
@@ -208,7 +208,7 @@ private:
 		close("the service ended");
 	}
 
-	/// @brief Handles one message from the program.
+	/// Handles one message from the program.
 	/// @param body The message.
 	/// @return Why it is malformed, or std::nullopt.
 	std::optional<std::string> handle(const std::string& body) {
@@ -233,7 +233,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Ends a call with its answer.
+	/// Ends a call with its answer.
 	/// @param id The answer's id.
 	/// @param message The answer.
 	void answer(const json& id, const json& message) {
@@ -256,7 +256,7 @@ private:
 		}
 	}
 
-	/// @brief Delivers a notification: progress or an event to the call it names, and an event to its subscribers.
+	/// Delivers a notification: progress or an event to the call it names, and an event to its subscribers.
 	/// @param method Its method.
 	/// @param params Its parameters.
 	void notify(const std::string& method, const json& params) {
@@ -278,7 +278,7 @@ private:
 		for(const std::shared_ptr<Call>& subscriber : to) subscriber->event(params);
 	}
 
-	/// @brief Hands the program's request to the screen; its answer is sent back, if the link still exists.
+	/// Hands the program's request to the screen; its answer is sent back, if the link still exists.
 	/// @param id The request's id.
 	/// @param method Its method.
 	/// @param params Its parameters.
@@ -291,7 +291,7 @@ private:
 		                 });
 	}
 
-	/// @brief Closes the link once: the calls waiting and the subscriptions fail, and the service reports Failed.
+	/// Closes the link once: the calls waiting and the subscriptions fail, and the service reports Failed.
 	/// @param reason Why.
 	void close(const std::string& reason) {
 		std::map<std::int64_t, Waiting> waiting;
@@ -319,7 +319,7 @@ private:
 	std::jthread readerThread_;                       ///< Reads the program's messages.
 };
 
-/// @brief Reads `methods` into specs: effect "read", "write" or "run", or "event" for a notification stream.
+/// Reads `methods` into specs: effect "read", "write" or "run", or "event" for a notification stream.
 /// @param methods The `methods` object of a configuration.
 /// @return The specs.
 std::vector<MethodSpec> declaredMethods(const json& methods) {
@@ -334,7 +334,7 @@ std::vector<MethodSpec> declaredMethods(const json& methods) {
 	return specs;
 }
 
-/// @brief The `jsonrpc` provider.
+/// The `jsonrpc` provider.
 class JsonRpcProvider final : public Provider {
 public:
 	std::string_view name() const override { return "jsonrpc"; }

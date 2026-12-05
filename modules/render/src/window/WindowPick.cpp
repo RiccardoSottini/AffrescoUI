@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window::pick(): the person points at one of the window's panels, in a mode the window owns, while the screen
+/// Window::pick(): the person points at one of the window's panels, in a mode the window owns, while the screen
 /// hears no input; and detail::PickLayer, what the mode draws.
 
 #include "Picking.hpp"
@@ -25,7 +25,7 @@ constexpr float tintAlpha = 0.15f;     ///< How strong the tint over the panel o
 constexpr float captionWidth = 360.0f; ///< The widest the caption is before it wraps.
 constexpr float hintWidth = 480.0f;    ///< The widest the hint is before it wraps.
 
-/// @brief The panel a pick offers for a panel: what its caller's candidate gives, or the panel itself.
+/// The panel a pick offers for a panel: what its caller's candidate gives, or the panel itself.
 /// @param options The pick's options.
 /// @param panel The panel, or nullptr.
 /// @return The panel offered, or nullptr.
@@ -34,7 +34,7 @@ Panel* offered(const PickOptions& options, Panel* panel) {
 	return options.candidate ? options.candidate(panel) : panel;
 }
 
-/// @brief Whether the keyboard can stop on a panel: it is shown, and offered for itself.
+/// Whether the keyboard can stop on a panel: it is shown, and offered for itself.
 /// @param options The pick's options.
 /// @param panel The panel.
 /// @return true if it is.
@@ -42,7 +42,7 @@ bool accepted(const PickOptions& options, Panel& panel) {
 	return panel.isShown() && offered(options, &panel) == &panel;
 }
 
-/// @brief Collects the panels accepted right below one: in its subtree, not inside another accepted one, in tree order.
+/// Collects the panels accepted right below one: in its subtree, not inside another accepted one, in tree order.
 /// @param options The pick's options.
 /// @param top The panel.
 /// @param out Gets them.
@@ -54,7 +54,7 @@ void collectBelow(const PickOptions& options, const Panel& top, std::vector<Pane
 	}
 }
 
-/// @brief Collects every panel accepted in a subtree, in tree order (Tab's order).
+/// Collects every panel accepted in a subtree, in tree order (Tab's order).
 /// @param options The pick's options.
 /// @param panel The subtree.
 /// @param out Gets them.
@@ -64,7 +64,7 @@ void collectAll(const PickOptions& options, Panel& panel, std::vector<Panel*>& o
 	for(const auto& child : panel.children()) collectAll(options, *child, out);
 }
 
-/// @brief The nearest accepted ancestor of a panel.
+/// The nearest accepted ancestor of a panel.
 /// @param options The pick's options.
 /// @param panel The panel.
 /// @return It, or nullptr.
@@ -74,7 +74,7 @@ Panel* acceptedAncestor(const PickOptions& options, const Panel& panel) {
 	return nullptr;
 }
 
-/// @brief The panel before or after one in a list, wrapping or not.
+/// The panel before or after one in a list, wrapping or not.
 /// @param list The list.
 /// @param from The panel.
 /// @param forward true for the one after.
@@ -90,7 +90,7 @@ Panel* neighbour(const std::vector<Panel*>& list, Panel* from, bool forward, boo
 	return index > 0U ? list[index - 1U] : (wrap ? list.back() : from);
 }
 
-/// @brief Where a key moves the keyboard among the panels a pick accepts (ACCESSIBILITY.md, "Pointing with the
+/// Where a key moves the keyboard among the panels a pick accepts (ACCESSIBILITY.md, "Pointing with the
 /// keyboard"): Up to the nearest accepted ancestor, Down to the first accepted descendant, Left and Right to the
 /// accepted siblings (the panels accepted right below that ancestor), Tab and Shift+Tab through all, wrapping.
 /// @param options The pick's options.
@@ -121,7 +121,7 @@ std::optional<Panel*> movedTo(const PickOptions& options, Panel& root, Panel* fr
 	return neighbour(list, from, key == Key::Right, false);
 }
 
-/// @brief Where the keyboard starts (Window::pick()): the panel offered for the first of the start, the focused and the
+/// Where the keyboard starts (Window::pick()): the panel offered for the first of the start, the focused and the
 /// hovered panels that offers a shown one, else the first panel accepted in tree order.
 /// @param options The pick's options.
 /// @param root The window's root panel.
@@ -135,7 +135,7 @@ Panel* startingPanel(const PickOptions& options, Panel& root, std::initializer_l
 	return all.empty() ? nullptr : all.front();
 }
 
-/// @brief Makes one of the layer's labels: white text on a colour, sized to its text.
+/// Makes one of the layer's labels: white text on a colour, sized to its text.
 /// @param layer The layer.
 /// @param background Its background.
 /// @param maxWidth The widest it is before it wraps.

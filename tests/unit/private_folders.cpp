@@ -1,5 +1,5 @@
 /// @file
-/// @brief The folders a screen's data goes in (StateFile.hpp, makePrivateFolders()): each new one its owner's only,
+/// The folders a screen's data goes in (StateFile.hpp, makePrivateFolders()): each new one its owner's only,
 /// and one that is already there as it was.
 
 #include "StateFile.hpp"
@@ -21,7 +21,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief A fresh folder for one test case.
+/// A fresh folder for one test case.
 /// @param name Its name.
 /// @return It, empty.
 fs::path freshFolder(const std::string& name) {
@@ -31,7 +31,7 @@ fs::path freshFolder(const std::string& name) {
 	return folder;
 }
 
-/// @brief A folder's permissions.
+/// A folder's permissions.
 /// @param folder The folder.
 /// @return Them.
 fs::perms permissionsOf(const fs::path& folder) { return fs::status(folder).permissions() & fs::perms::mask; }

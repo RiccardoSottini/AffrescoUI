@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window::confirm(): a question the window asks the person itself, drawn above everything a screen draws, and
+/// Window::confirm(): a question the window asks the person itself, drawn above everything a screen draws, and
 /// answered only by the person's own press.
 
 #include "Confirmation.hpp"
@@ -19,11 +19,12 @@ constexpr float cardHeight = 480.0f;  ///< The tallest it is.
 constexpr float margin = 16.0f;       ///< The least room around it, and inside it.
 constexpr float buttonWidth = 112.0f; ///< A button's width.
 constexpr float buttonHeight = 32.0f; ///< A button's height.
-/// How long the question is shown before a press can say yes: the person's next press may already be on its way when
-/// it comes up (the second click of a double click, Enter typed on after the evaluating key), and a yes is read first.
+/// How long the question is shown before a press can say yes: the person's next press may already be on its way
+/// when it comes up (the second click of a double click, Enter typed on after the evaluating key), and a yes is read
+/// first.
 constexpr double yesDelay = 0.5;
 
-/// @brief Makes one of the question's two buttons.
+/// Makes one of the question's two buttons.
 /// @param card The box it goes in.
 /// @param text What it says, which is also its accessible name.
 /// @param right Its distance from the box's right edge.
@@ -45,7 +46,7 @@ Label& button(Panel& card, const std::string& text, float right, bool strong) {
 	return made;
 }
 
-/// @brief Makes a line of the question's text.
+/// Makes a line of the question's text.
 /// @param card The box it goes in.
 /// @param text What it says.
 /// @param top Its distance from the box's top.
@@ -64,7 +65,7 @@ Label& line(Panel& card, const std::string& text, float top, float height) {
 	return made;
 }
 
-/// @brief Tells whether a panel is another or inside it.
+/// Tells whether a panel is another or inside it.
 /// @param panel The panel, or nullptr.
 /// @param other The other.
 /// @return true if it is.

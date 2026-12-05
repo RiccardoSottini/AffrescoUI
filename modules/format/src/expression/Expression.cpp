@@ -1,5 +1,5 @@
 /// @file
-/// @brief The expression API: the compile cache, and evaluate(), lookup() and statePointer() on the machine
+/// The expression API: the compile cache, and evaluate(), lookup() and statePointer() on the machine
 /// (ExpressionMachine.hpp). The parser is in ExpressionParser.cpp, the functions in ExpressionFunctions*.cpp.
 
 #include "Expression.hpp"
@@ -20,7 +20,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief Tells whether text that isn't an expression may be a path written before expressions: "state.items[0]".
+/// Tells whether text that isn't an expression may be a path written before expressions: "state.items[0]".
 /// @param text The text.
 /// @return true for names, dots and brackets, starting with a variable's name (never a digit: "99999999999999999999"
 /// is a number too large), nested no deeper than an expression may be.
@@ -35,34 +35,34 @@ bool looksLikePath(std::string_view text) {
 	});
 }
 
-/// @brief Hashes texts and views of them alike, so the cache is searched without copying the text.
+/// Hashes texts and views of them alike, so the cache is searched without copying the text.
 struct TextHash {
 	using is_transparent = void; ///< Lets find() take a std::string_view.
-	/// @brief Hashes a text.
+	/// Hashes a text.
 	/// @param text The text.
 	/// @return Its hash.
 	std::size_t operator()(std::string_view text) const noexcept { return std::hash<std::string_view>{}(text); }
 };
 
-/// @brief Things made from texts, by text, searched without copying the text.
+/// Things made from texts, by text, searched without copying the text.
 /// @tparam T What is made.
 template <typename T>
 using TextCache = std::unordered_map<std::string, std::shared_ptr<const T>, TextHash, std::equal_to<>>;
 
-/// @brief The compiled expressions and the split templates: the main thread's, because they repeat on every update.
+/// The compiled expressions and the split templates: the main thread's, because they repeat on every update.
 struct Caches {
 	TextCache<detail::Compiled> expressions; ///< By the expression's text, trimmed.
 	TextCache<detail::Template> templates;   ///< By the whole text of the template.
 };
 
-/// @brief The caches.
+/// The caches.
 /// @return Them.
 Caches& caches() {
 	static Caches cache;
 	return cache;
 }
 
-/// @brief Parses and lowers an expression.
+/// Parses and lowers an expression.
 /// @param text The expression, trimmed.
 /// @param where Its place, for errors.
 /// @return It compiled.
@@ -82,7 +82,7 @@ std::shared_ptr<const detail::Compiled> build(const std::string& text, const std
 	return result;
 }
 
-/// @brief The keys of a JSON Pointer, outermost first.
+/// The keys of a JSON Pointer, outermost first.
 /// @param pointer The pointer.
 /// @return Its keys, unescaped.
 std::vector<std::string> keysOf(const json::json_pointer& pointer) {
@@ -92,7 +92,7 @@ std::vector<std::string> keysOf(const json::json_pointer& pointer) {
 	return keys;
 }
 
-/// @brief Reads a key into a list as a position, as JSON Pointers write them: digits, without a leading zero.
+/// Reads a key into a list as a position, as JSON Pointers write them: digits, without a leading zero.
 /// @param key The key.
 /// @return The position, or std::nullopt if the key isn't one.
 std::optional<std::size_t> positionOf(std::string_view key) noexcept {
@@ -103,7 +103,7 @@ std::optional<std::size_t> positionOf(std::string_view key) noexcept {
 	return position;
 }
 
-/// @brief The outermost place: what a caller gave.
+/// The outermost place: what a caller gave.
 /// @param where Its text.
 /// @return The place.
 detail::Place outermost(const std::string& where) noexcept { return detail::Place(where); }

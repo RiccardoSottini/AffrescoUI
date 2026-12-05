@@ -1,5 +1,5 @@
 /// @file
-/// @brief ProviderAgent (Agent.hpp): the queue and the thread, and AgentRun, one request's work: the prompt, the
+/// ProviderAgent (Agent.hpp): the queue and the thread, and AgentRun, one request's work: the prompt, the
 /// API providers' bounded tool loop, and the JSON answers of a model without tools (claude-code, or a server that
 /// refuses tools). What the model is told is in AgentPrompts.cpp, how its answers are read in Answers.cpp and how its
 /// assets are checked in Assets.cpp.
@@ -37,16 +37,16 @@ constexpr std::size_t maxReply = 4000;
 /// The most characters of a tool's result the model is sent.
 constexpr std::size_t maxToolResult = 24 * 1024;
 
-/// @brief One answer of a model without tools: its text, or why there is none.
+/// One answer of a model without tools: its text, or why there is none.
 struct Answer {
 	bool ok = false;  ///< Whether it answered.
 	std::string text; ///< Its text, or why it failed, for people.
 };
 
-/// @brief Asks a model without tools once: (system prompt, input) to its answer.
+/// Asks a model without tools once: (system prompt, input) to its answer.
 using Ask = std::function<Answer(const std::string& system, const std::string& input)>;
 
-/// @brief The model a request asks for: its `options.model`, if it is a short text.
+/// The model a request asks for: its `options.model`, if it is a short text.
 /// @param request The request.
 /// @return It, or "" (any other value is ignored; the run checks the provider lists it).
 std::string requestedModel(const json& request) {
@@ -65,13 +65,13 @@ constexpr int maxReads = 3;
 /// request.
 constexpr int maxRetries = 2;
 
-/// @brief The rounds so far of one request to a model without tools.
+/// The rounds so far of one request to a model without tools.
 struct Rounds {
 	int reads = 0;   ///< Rounds of reading.
 	int retries = 0; ///< Rejected revisions it was asked to fix.
 };
 
-/// @brief Whether an answer of a model without tools asks to see more: nodes, a search, topics of the guide or an
+/// Whether an answer of a model without tools asks to see more: nodes, a search, topics of the guide or an
 /// undo's plan.
 /// @param said Its answer.
 /// @return Whether it does.
@@ -80,7 +80,7 @@ bool asksToRead(const json& said) {
 	       said.value("commands", json(false)) == json(true);
 }
 
-/// @brief The texts of a list in an answer of a model without tools; anything else in it is skipped.
+/// The texts of a list in an answer of a model without tools; anything else in it is skipped.
 /// @param said Its answer.
 /// @param key The list's key.
 /// @return The texts, or none if it isn't a list.
@@ -93,7 +93,7 @@ std::vector<std::string> textsOf(const json& said, const char* key) {
 	return texts;
 }
 
-/// @brief Whether a message is a request of the app's own chat (its ask step, from "user"), with an id.
+/// Whether a message is a request of the app's own chat (its ask step, from "user"), with an id.
 /// @param in The message.
 /// @return Whether it is.
 bool fromChat(const json& in) {
@@ -101,7 +101,7 @@ bool fromChat(const json& in) {
 	       in["id"].is_string();
 }
 
-/// @brief A message's text field.
+/// A message's text field.
 /// @param in The message.
 /// @param key The field.
 /// @return It, or "" if it isn't a string.
@@ -109,7 +109,7 @@ std::string stringOf(const json& in, const char* key) {
 	return in.contains(key) && in[key].is_string() ? in[key].get<std::string>() : "";
 }
 
-/// @brief The files attached before that a request doesn't attach again.
+/// The files attached before that a request doesn't attach again.
 /// @param before The files attached before.
 /// @param attached The request's.
 /// @return Them, in order.
@@ -120,7 +120,7 @@ json notIn(const json& before, const json& attached) {
 	return out;
 }
 
-/// @brief A sum of tokens with an answer's count added: never lower (a negative count adds nothing) and never past
+/// A sum of tokens with an answer's count added: never lower (a negative count adds nothing) and never past
 /// the largest long long (it saturates), so the request's limit (AgentOptions::maxOutputTokens) always holds.
 /// @param sum The tokens so far.
 /// @param count The answer's count (Turn::outputTokens).
@@ -132,10 +132,10 @@ long long withTokens(long long sum, long long count) {
 
 } // namespace
 
-/// @brief One request's work, on the agent's thread.
+/// One request's work, on the agent's thread.
 class AgentRun {
 public:
-	/// @brief Prepares it.
+	/// Prepares it.
 	/// @param agent The agent.
 	/// @param job The request.
 	AgentRun(ProviderAgent& agent, const ProviderAgent::Job& job)
@@ -143,7 +143,7 @@ public:
 	      earlier_(job.earlier), picks_(job.picks),
 	      deadline_(std::chrono::steady_clock::now() + agent.options_.budget) {}
 
-	/// @brief Works on it.
+	/// Works on it.
 	/// @return The reply's text, or (with error true) why it failed, for people.
 	std::pair<std::string, bool> run() {
 		if(const std::optional<std::string> problem = chooseEndpoint()) return {*problem, true};
@@ -159,7 +159,7 @@ public:
 	}
 
 private:
-	/// @brief Chooses the provider and model the settings give (the chat's model, if the provider lists it), and checks
+	/// Chooses the provider and model the settings give (the chat's model, if the provider lists it), and checks
 	/// an API provider can be asked.
 	/// @return Why it can't be asked, for people, or nullopt.
 	std::optional<std::string> chooseEndpoint() {
@@ -175,7 +175,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Checks an API provider before a request: its base URL, its key (read now) and its model.
+	/// Checks an API provider before a request: its base URL, its key (read now) and its model.
 	/// @return Why it can't be asked, for people, or nullopt.
 	std::optional<std::string> apiProblem() {
 		const Provider& provider = *endpoint_.provider;
@@ -188,7 +188,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Opens the HTTP session to an API provider's origin (http_).
+	/// Opens the HTTP session to an API provider's origin (http_).
 	/// @return Why it can't be, for people, or nullopt.
 	std::optional<std::string> openSession() {
 		const std::optional<std::string> origin = originOf(endpoint_.baseUrl);
@@ -201,7 +201,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Reads the screen: its document, with the live state as its "state".
+	/// Reads the screen: its document, with the live state as its "state".
 	/// @return Whether it answered.
 	bool readScreen() {
 		const std::optional<json> answer = agent_.ask({{"type", "getDocument"}});
@@ -213,13 +213,13 @@ private:
 		return true;
 	}
 
-	/// @brief Whether the request ran out of time, the person cancelled it, or the agent is stopping.
+	/// Whether the request ran out of time, the person cancelled it, or the agent is stopping.
 	/// @return Whether it did.
 	[[nodiscard]] bool overTime() const {
 		return agent_.stopping() || agent_.cancelled() || std::chrono::steady_clock::now() > deadline_;
 	}
 
-	/// @brief The system prompt: the rules, the way of working, the format's introduction and its revisions.
+	/// The system prompt: the rules, the way of working, the format's introduction and its revisions.
 	/// @param tools Whether the model has tools.
 	/// @return It.
 	[[nodiscard]] std::string systemPrompt(bool tools) const {
@@ -236,14 +236,14 @@ private:
 		return prompt;
 	}
 
-	/// @brief Whether the screen, as last read, is a program: its document has definitions in a "program" section.
+	/// Whether the screen, as last read, is a program: its document has definitions in a "program" section.
 	/// @return Whether it is.
 	[[nodiscard]] bool isProgram() const {
 		const auto program = document_.find("program");
 		return program != document_.end() && program->is_object() && !program->empty();
 	}
 
-	/// @brief The first message: the request and the screen (whole when small, else its outline), or, when the person
+	/// The first message: the request and the screen (whole when small, else its outline), or, when the person
 	/// pointed at something, the request, what they pointed at and one line about the rest (Picks.hpp).
 	/// @return It.
 	[[nodiscard]] std::string context() const {
@@ -271,10 +271,10 @@ private:
 		return "The person asks: " + text_ + files + "\n\n" + screen;
 	}
 
-	/// @brief Runs a tool on its arguments: sets `error` if the call failed, returns what the model is told.
+	/// Runs a tool on its arguments: sets `error` if the call failed, returns what the model is told.
 	using ToolRunner = std::string (*)(AgentRun& self, const json& input, bool& error);
 
-	/// @brief The tools agentTools() gives the model, by name, but reply (runTool() sends its text).
+	/// The tools agentTools() gives the model, by name, but reply (runTool() sends its text).
 	/// @return Them.
 	static const std::array<std::pair<std::string_view, ToolRunner>, 8>& toolRunners() {
 		static const std::array<std::pair<std::string_view, ToolRunner>, 8> runners{{
@@ -311,7 +311,7 @@ private:
 		return runners;
 	}
 
-	/// @brief The runner of a tool, by its name.
+	/// The runner of a tool, by its name.
 	/// @param name The tool's name.
 	/// @return Its runner, or nullptr when no tool (but reply) has that name.
 	static ToolRunner runnerOf(std::string_view name) {
@@ -320,7 +320,7 @@ private:
 		return nullptr;
 	}
 
-	/// @brief Runs a tool call.
+	/// Runs a tool call.
 	/// @param call The call.
 	/// @param replied Set to the reply's text when the call is reply.
 	/// @return Its result.
@@ -343,7 +343,7 @@ private:
 		return result;
 	}
 
-	/// @brief get_screen.
+	/// get_screen.
 	/// @param input Its arguments.
 	/// @return The part asked for.
 	std::string screenTool(const json& input) {
@@ -358,7 +358,7 @@ private:
 		return compact(document_);
 	}
 
-	/// @brief Submits a revision as the agent: only the edits are taken from the model, so it can't send anything
+	/// Submits a revision as the agent: only the edits are taken from the model, so it can't send anything
 	/// else (no accept, no mode). A later revision of the same request goes onto the proposal the first one opened.
 	/// @param input The model's revision.
 	/// @param error Set if it was rejected.
@@ -382,7 +382,7 @@ private:
 		return outcomeOf(*answer, error);
 	}
 
-	/// @brief The revision the agent sends for a model's: its edits, its message (a default one if it gave none), the
+	/// The revision the agent sends for a model's: its edits, its message (a default one if it gave none), the
 	/// provider as author, and the proposal a former revision of the request opened. Nothing else the model wrote.
 	/// @param input The model's revision.
 	/// @return It.
@@ -397,7 +397,7 @@ private:
 		return revision;
 	}
 
-	/// @brief What the app's answer to a revision means, for the model; a proposal it opened is kept for the request's
+	/// What the app's answer to a revision means, for the model; a proposal it opened is kept for the request's
 	/// next revisions.
 	/// @param answer The answer.
 	/// @param error Set if it was rejected.
@@ -418,7 +418,7 @@ private:
 		return "rejected: " + answer.value("error", std::string("the app refused it"));
 	}
 
-	/// @brief list_commands, and the "commands" of a model without tools: the app's commands, one line each
+	/// list_commands, and the "commands" of a model without tools: the app's commands, one line each
 	/// (Commands.hpp).
 	/// @param filter The words to match, or null.
 	/// @return The lines.
@@ -432,7 +432,7 @@ private:
 		return commandList(*answer);
 	}
 
-	/// @brief Runs one of the app's commands as the agent, within the request's runs and steps: only the command and
+	/// Runs one of the app's commands as the agent, within the request's runs and steps: only the command and
 	/// its arguments are taken from the model, never a decision on a run. A run that waits for the person's yes is
 	/// waited for until a quarter of the budget is left, so the model can still reply.
 	/// @param command The command's name.
@@ -454,7 +454,7 @@ private:
 		return runText(*answer, command.get<std::string>());
 	}
 
-	/// @brief The runs of a model without tools, beside its reply: in order, stopping at the first one refused.
+	/// The runs of a model without tools, beside its reply: in order, stopping at the first one refused.
 	/// @param said Its answer.
 	/// @return Why the runs stopped, for the person, or nullopt when every run ran or waits.
 	std::optional<std::string> runListed(const json& said) {
@@ -478,7 +478,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief The tools an API provider's model has: the agent's own (agentTools), then the app's commands.
+	/// The tools an API provider's model has: the agent's own (agentTools), then the app's commands.
 	/// @return Them.
 	static std::vector<ToolSpec> allTools() {
 		std::vector<ToolSpec> tools = agentTools();
@@ -486,7 +486,7 @@ private:
 		return tools;
 	}
 
-	/// @brief Counts a change the model sends (a revision or an undo), unless the request can make no more: the person
+	/// Counts a change the model sends (a revision or an undo), unless the request can make no more: the person
 	/// cancelled it, or it made options_.maxRevisions already.
 	/// @return Why it can't, for the model, or nullopt (and it is counted).
 	std::optional<std::string> takeChange() {
@@ -496,7 +496,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief revert_revision, or the "undo" of a model without tools: with dry_run, the plan (nothing changes); else
+	/// revert_revision, or the "undo" of a model without tools: with dry_run, the plan (nothing changes); else
 	/// the undo of one earlier revision, sent as the agent like a revision (submit()): only the revision and the
 	/// choices are taken from the model. The host decides whether it applies or waits for review (with drop or then it
 	/// always waits).
@@ -531,7 +531,7 @@ private:
 		                          : "");
 	}
 
-	/// @brief The plan of an undo (the host's undoPlan), cut to what the model needs (planSummary()).
+	/// The plan of an undo (the host's undoPlan), cut to what the model needs (planSummary()).
 	/// @param input The model's arguments, checked.
 	/// @param error Set if the host refused it.
 	/// @return The plan in one line of JSON, or why there is none.
@@ -546,7 +546,7 @@ private:
 		return "error: " + answer->value("error", answer->value("message", std::string("the app refused it")));
 	}
 
-	/// @brief The API providers: answers of the model and the tools it calls, within the bounds.
+	/// The API providers: answers of the model and the tools it calls, within the bounds.
 	/// @return The reply, or the failure; or nullopt to go on without tools, when the server refused them in its first
 	/// answer (remembered for this server and model), or when a provider whose tools are only tried (Tools::Tried)
 	/// answered first with no tool call.
@@ -581,7 +581,7 @@ private:
 		                 lastText.empty()};
 	}
 
-	/// @brief One answer of the model with tools, read; its tokens counted.
+	/// One answer of the model with tools, read; its tokens counted.
 	/// @param conversation The conversation so far.
 	/// @param tools The tools it may call.
 	/// @param ended Without a turn, set to what ends the request (its failure), or left nullopt to go on without
@@ -615,18 +615,18 @@ private:
 		return turn;
 	}
 
-	/// @brief The key under which a server and model that refused tools are remembered (ProviderAgent::noTools_).
+	/// The key under which a server and model that refused tools are remembered (ProviderAgent::noTools_).
 	/// @return It.
 	[[nodiscard]] std::string toolsKey() const { return endpoint_.baseUrl + " " + endpoint_.model; }
 
-	/// @brief Remembers that the server refused tools for this model, so the agent's later requests go without them
+	/// Remembers that the server refused tools for this model, so the agent's later requests go without them
 	/// at once (at most 64 kept).
 	void rememberNoTools() {
 		if(agent_.noTools_.size() >= 64) agent_.noTools_.clear();
 		agent_.noTools_.insert(toolsKey());
 	}
 
-	/// @brief How a command line (claude-code, copilot) is asked: run once with no tools.
+	/// How a command line (claude-code, copilot) is asked: run once with no tools.
 	/// @return It.
 	Ask commandLineAsker() {
 		const CommandLineRunner& run = endpoint_.provider->kind == Kind::Copilot ? options_.copilot : options_.claude;
@@ -636,7 +636,7 @@ private:
 		};
 	}
 
-	/// @brief How an API provider is asked without tools: one request with no tools, the input its only message,
+	/// How an API provider is asked without tools: one request with no tools, the input its only message,
 	/// within the request's tokens (AgentOptions::maxOutputTokens).
 	/// @return It.
 	Ask chatAsker() {
@@ -661,7 +661,7 @@ private:
 		};
 	}
 
-	/// @brief A model without tools (a command line, or a server that refuses tools): one JSON answer, after at most
+	/// A model without tools (a command line, or a server that refuses tools): one JSON answer, after at most
 	/// three rounds of reading, and two retries of a rejected revision (a program's first one is often on a built
 	/// node, and its fix needs the definition read first).
 	/// @param ask How the model is asked, once.
@@ -696,7 +696,7 @@ private:
 		}
 	}
 
-	/// @brief Why a request ends when the model's answers can't be read, for people.
+	/// Why a request ends when the model's answers can't be read, for people.
 	/// @return It.
 	[[nodiscard]] std::string unreadableNote() const {
 		return endpoint_.provider->name + "'s model (" + endpoint_.model +
@@ -705,7 +705,7 @@ private:
 		       proposalNote();
 	}
 
-	/// @brief One answer of a model without tools: a read (what it asked for is added to the input), a revision
+	/// One answer of a model without tools: a read (what it asked for is added to the input), a revision
 	/// (submitted; a rejected one is told, to be fixed), or the reply.
 	/// @param said The answer.
 	/// @param input The input, which a read or a rejection adds to.
@@ -732,7 +732,7 @@ private:
 		return reply.empty() ? nothingSaid() : std::pair{reply, false};
 	}
 
-	/// @brief Whether an answer of a model without tools only asks to read: no change, no reply.
+	/// Whether an answer of a model without tools only asks to read: no change, no reply.
 	/// @param said The answer.
 	/// @param revising Whether it holds a revision.
 	/// @param undoing Whether it holds an undo.
@@ -741,7 +741,7 @@ private:
 		return !revising && !undoing && !said.contains("reply") && asksToRead(said);
 	}
 
-	/// @brief A reading round of a model without tools: what it asked for is added to the input, unless it read too
+	/// A reading round of a model without tools: what it asked for is added to the input, unless it read too
 	/// many times already.
 	/// @param said The answer.
 	/// @param input The input, which the parts are added to.
@@ -757,7 +757,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief The change in an answer of a model without tools: its revision, or its undo (sent as a revert, never a
+	/// The change in an answer of a model without tools: its revision, or its undo (sent as a revert, never a
 	/// dry run: a plan is read in a reading round). An answer may hold one of them, not both.
 	/// @param said The answer.
 	/// @param revising Whether it holds a revision.
@@ -775,7 +775,7 @@ private:
 		return undo(undone, rejected);
 	}
 
-	/// @brief The reply when the model said nothing: "Done." only if a change reached the screen, else that none did.
+	/// The reply when the model said nothing: "Done." only if a change reached the screen, else that none did.
 	/// @return It.
 	[[nodiscard]] std::pair<std::string, bool> nothingSaid() const {
 		if(changed_) return {"Done." + proposalNote(), false};
@@ -783,7 +783,7 @@ private:
 		        true};
 	}
 
-	/// @brief What a model without tools asked to read: searches, nodes and definitions, and topics of the guide.
+	/// What a model without tools asked to read: searches, nodes and definitions, and topics of the guide.
 	/// @param said Its answer.
 	/// @return Them, as text.
 	std::string readParts(const json& said) {
@@ -799,7 +799,7 @@ private:
 		return out.empty() ? "(nothing)" : out;
 	}
 
-	/// @brief The parts of the screen a model without tools asked to read, once the screen is read: its searches,
+	/// The parts of the screen a model without tools asked to read, once the screen is read: its searches,
 	/// then its nodes and definitions, while they stay within the inline document's size.
 	/// @param finds The texts to find.
 	/// @param reads The nodes and definitions to read.
@@ -814,7 +814,7 @@ private:
 		return out;
 	}
 
-	/// @brief The app's commands, for a model without tools that asked for them, or why they couldn't be listed.
+	/// The app's commands, for a model without tools that asked for them, or why they couldn't be listed.
 	/// @return Them, as text.
 	std::string commandsPart() {
 		try {
@@ -824,7 +824,7 @@ private:
 		}
 	}
 
-	/// @brief The plan a model without tools asked to read: of a revision, or of an undo with its choices.
+	/// The plan a model without tools asked to read: of a revision, or of an undo with its choices.
 	/// @param asked A revision number or commit id, or {"revision", "drop"?, "keep"?, "then"?, "head"?}.
 	/// @return A line: the plan, or why there is none.
 	std::string planPart(const json& asked) {
@@ -834,7 +834,7 @@ private:
 		return "plan of revision " + compact(input["revision"]) + ": " + plan(input, error) + "\n";
 	}
 
-	/// @brief One node, value or definition a model without tools asked to read, or why there is none.
+	/// One node, value or definition a model without tools asked to read, or why there is none.
 	/// @param at Its address: "#id" or a JSON Pointer.
 	/// @return A line: the address, then it.
 	std::string readPart(const std::string& at) const {
@@ -845,7 +845,7 @@ private:
 		}
 	}
 
-	/// @brief A sentence about the proposal this request opened, if any.
+	/// A sentence about the proposal this request opened, if any.
 	/// @return It, or "".
 	[[nodiscard]] std::string proposalNote() const {
 		return proposal_ ? " The change made so far waits for your review." : "";

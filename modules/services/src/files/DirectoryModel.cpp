@@ -1,5 +1,5 @@
 /// @file
-/// @brief DirectoryModel: the first listing and rescans on a worker thread, the watcher's changes resolved there too,
+/// DirectoryModel: the first listing and rescans on a worker thread, the watcher's changes resolved there too,
 /// and applied to the rows on the main thread as ranges.
 
 #include "affresco/services/DirectoryModel.hpp"
@@ -23,20 +23,20 @@ namespace affresco::services {
 
 namespace {
 
-using Entry = DirectoryModel::Entry;
-using Kind = DirectoryModel::Kind;
+using Entry = DirectoryModel::Entry; ///< One file or folder.
+using Kind = DirectoryModel::Kind;   ///< What an entry is.
 
 constexpr std::size_t mostJobs = 256; ///< Jobs waiting at most; past them the queue becomes one rescan.
 constexpr std::size_t mostRuns = 64;  ///< Ranges one change emits at most; past them it emits a Reset.
 
-/// @brief The name rows use for a kind.
+/// The name rows use for a kind.
 /// @param kind The kind.
 /// @return "folder", "file" or "other".
 [[nodiscard]] std::string_view kindName(Kind kind) noexcept {
 	return kind == Kind::Folder ? "folder" : kind == Kind::File ? "file" : "other";
 }
 
-/// @brief Describes a directory entry. A link is its target's kind, except that a link to a folder is "other", so
+/// Describes a directory entry. A link is its target's kind, except that a link to a folder is "other", so
 /// it is never listed into (it may lead outside the root).
 /// @param item The entry.
 /// @param relative Its path, relative to the root.
@@ -53,7 +53,7 @@ constexpr std::size_t mostRuns = 64;  ///< Ranges one change emits at most; past
 	return entry;
 }
 
-/// @brief What is at a path now.
+/// What is at a path now.
 /// @param root The root.
 /// @param relative The path, relative to it.
 /// @return It, or std::nullopt if nothing is.
@@ -64,13 +64,13 @@ constexpr std::size_t mostRuns = 64;  ///< Ranges one change emits at most; past
 	return describe(item, relative);
 }
 
-/// @brief A listing: entries in the model's order, and whether some were left out.
+/// A listing: entries in the model's order, and whether some were left out.
 struct Listing {
 	std::vector<Entry> entries; ///< The entries.
 	bool truncated = false;     ///< Whether some were left out.
 };
 
-/// @brief Lists everything under a folder (not the folder itself), skipping ignored paths, in the model's order.
+/// Lists everything under a folder (not the folder itself), skipping ignored paths, in the model's order.
 /// @param root The root.
 /// @param under The folder, relative to the root ("" for the root).
 /// @param options What to ignore, how many at most.
@@ -101,7 +101,7 @@ struct Listing {
 	return listing;
 }
 
-/// @brief Posts work on a model to the main thread, if the model is still there then.
+/// Posts work on a model to the main thread, if the model is still there then.
 /// @param executor The main thread.
 /// @param model The model.
 /// @param work The work.
@@ -112,7 +112,7 @@ template <typename Work> void postTo(Executor& executor, std::weak_ptr<Directory
 	});
 }
 
-/// @brief Whether a new entry has a place in a model's rows: at the root, or in a folder the rows have or that
+/// Whether a new entry has a place in a model's rows: at the root, or in a folder the rows have or that
 /// comes in with it. An entry whose folder is gone (or became a file) is dropped.
 /// @param model The model.
 /// @param path The entry's path.
@@ -130,7 +130,7 @@ template <typename Work> void postTo(Executor& executor, std::weak_ptr<Directory
 
 } // namespace
 
-/// @brief The model's thread, its queue of jobs, and its watcher.
+/// The model's thread, its queue of jobs, and its watcher.
 struct DirectoryModel::Worker {
 	using Job = std::function<void(const std::stop_token&)>; ///< Work for the thread.
 
@@ -141,7 +141,7 @@ struct DirectoryModel::Worker {
 	std::jthread thread;               ///< Runs the jobs.
 	std::unique_ptr<Watcher> watcher;  ///< Feeds it changes (last, so it stops first).
 
-	/// @brief Queues a job; a full queue becomes one rescan.
+	/// Queues a job; a full queue becomes one rescan.
 	/// @param job The job.
 	void push(Job job) {
 		const std::scoped_lock lock(mutex);
@@ -152,7 +152,7 @@ struct DirectoryModel::Worker {
 		jobs.push_back(std::move(job));
 		woken.notify_one();
 	}
-	/// @brief Runs jobs until stopped.
+	/// Runs jobs until stopped.
 	/// @param stop Says to stop.
 	void run(const std::stop_token& stop) {
 		std::unique_lock lock(mutex);

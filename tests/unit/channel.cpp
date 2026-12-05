@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the channel module: the live protocol (Session) over a Channel kept in memory, the
+/// Unit tests for the channel module: the live protocol (Session) over a Channel kept in memory, the
 /// line framing of SocketChannel over a socket pair, and ProcessChannel with small programs run by the system
 /// shell.
 
@@ -44,7 +44,7 @@ using namespace std::chrono_literals;
 namespace {
 
 #ifndef _WIN32
-/// @brief Writes all of a text to a descriptor, as the other end of a channel.
+/// Writes all of a text to a descriptor, as the other end of a channel.
 /// @param fd The descriptor.
 /// @param text The bytes.
 void writeAll(int fd, std::string_view text) {
@@ -56,17 +56,17 @@ void writeAll(int fd, std::string_view text) {
 }
 #endif
 
-/// @brief A screen under version control, and a peer connected to it.
+/// A screen under version control, and a peer connected to it.
 struct Peer {
 	affresco::format::Rules rules;                                                  ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
 	MemoryChannel channel;                                                          ///< What the peer receives.
 };
 
-/// @brief An Executor whose tasks run when the test asks, on the test's thread: it stands in for the main thread.
+/// An Executor whose tasks run when the test asks, on the test's thread: it stands in for the main thread.
 class QueueExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task. Called from a channel's reading thread.
+	/// Queues a task. Called from a channel's reading thread.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
@@ -74,7 +74,7 @@ public:
 		ready_.notify_one();
 	}
 
-	/// @brief Runs tasks as they arrive until @p done says so, or until @p timeout passes.
+	/// Runs tasks as they arrive until @p done says so, or until @p timeout passes.
 	/// @param done Checked before each task.
 	/// @param timeout How long to wait in all, in a release build (longer in a Debug or sanitizer one).
 	/// @return Whether @p done became true in time.
@@ -99,9 +99,9 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< Waiting to run, oldest first.
 };
 
-/// @brief What a ProcessChannel delivered.
+/// What a ProcessChannel delivered.
 struct Received {
-	/// @brief Records the messages and the close of @p channel.
+	/// Records the messages and the close of @p channel.
 	/// @param channel The channel.
 	explicit Received(affresco::Channel& channel) {
 		channel.onMessage.connect([this](const std::string& line) { lines.push_back(line); });
@@ -112,7 +112,7 @@ struct Received {
 	bool closed = false;            ///< Whether onClosed fired.
 };
 
-/// @brief Picks the command for this platform's shell.
+/// Picks the command for this platform's shell.
 /// @param posix The command for /bin/sh.
 /// @param windows The command for cmd.exe.
 /// @return The one this platform runs.
@@ -294,24 +294,24 @@ TEST_CASE("channel: the shared line framing drops CRs when asked, and ends the s
 
 namespace {
 
-/// @brief An Executor any thread may post to; the test's thread runs what was posted with runPosted().
+/// An Executor any thread may post to; the test's thread runs what was posted with runPosted().
 class LockedExecutor final : public affresco::Executor {
 public:
-	/// @brief Keeps a task (from any thread).
+	/// Keeps a task (from any thread).
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 	}
 
-	/// @brief How many tasks wait to run.
+	/// How many tasks wait to run.
 	/// @return Their count.
 	std::size_t waiting() {
 		const std::scoped_lock lock(mutex_);
 		return tasks_.size();
 	}
 
-	/// @brief Runs the tasks posted so far.
+	/// Runs the tasks posted so far.
 	/// @return How many ran.
 	std::size_t runPosted() {
 		std::vector<std::function<void()>> tasks;
@@ -328,7 +328,7 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Posted, not yet run.
 };
 
-/// @brief A moment some seconds from now (longer in a Debug or sanitizer build): only a loaded machine reaches it.
+/// A moment some seconds from now (longer in a Debug or sanitizer build): only a loaded machine reaches it.
 /// @param seconds How many seconds in a release build.
 /// @return The moment.
 std::chrono::steady_clock::time_point deadlineIn(double seconds) {
@@ -336,7 +336,7 @@ std::chrono::steady_clock::time_point deadlineIn(double seconds) {
 	                                              std::chrono::duration<double>(affresco::test::timeLimit(seconds)));
 }
 
-/// @brief Waits until a reader has posted enough lines to fill its backlog: it then waits for room before its next
+/// Waits until a reader has posted enough lines to fill its backlog: it then waits for room before its next
 /// read, so what it has read stays as it is while no task runs. (Before, a count that hadn't grown for 300 ms was taken
 /// as held back, which a reader that a loaded machine didn't run for that long also was.)
 /// @param executor Where the reader posts; nothing runs its tasks meanwhile.
@@ -543,14 +543,17 @@ TEST_CASE("channel: a ProcessChannel's child doesn't inherit another channel's p
 
 namespace {
 
-/// @brief Pictures without a window: keeps each request, and previews the proposal asked for while "drawing", as
+/// Pictures without a window: keeps each request, and previews the proposal asked for while "drawing", as
 /// the real one does.
 class FakeImages final : public affresco::ScreenImages {
 public:
-	/// @brief Draws pictures of a document.
+	/// Draws pictures of a document.
 	/// @param versions The document; must outlive this object.
 	explicit FakeImages(affresco::VersionControl& versions) : versions_(versions) {}
 
+	/// Keeps the request, then gives a picture, or the error if one is set; it previews the proposal asked for
+	/// while it draws. @param request What to draw. @param image Receives the picture.
+	/// @return The error set, or the preview's, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& request,
 	                                                affresco::Image& image) override {
 		requests.push_back(request);
@@ -565,6 +568,7 @@ public:
 		image = {std::string("\x89PNG\0", 5), 4 * request.scale, 3 * request.scale};
 		return failure;
 	}
+	/// Whether it is drawing a picture now.
 	[[nodiscard]] bool rendering() const noexcept override { return rendering_; }
 
 	std::vector<affresco::ImageRequest> requests; ///< Every request, oldest first.

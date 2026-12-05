@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the rules' judges with their shortcuts: a JSON object `{"document", "patch"}` (the document defaults
+/// Fuzzes the rules' judges with their shortcuts: a JSON object `{"document", "patch"}` (the document defaults
 /// to the JSON template, given the state `{}` if it has none; the patch is RFC 6902, applied to the whole document,
 /// state included), judged by one kept Rules in verify mode (`AFFRESCOUI_VERIFY_UPDATES=1`): the revision, then a
 /// state-only revision of what it made, then the way back.
@@ -23,7 +23,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Runs a judge and says what happened, stopping the run if verify mode found a shortcut that differs.
+/// Runs a judge and says what happened, stopping the run if verify mode found a shortcut that differs.
 /// @param judge The judge.
 /// @return "passes", or what it threw.
 template <typename Judge> std::string outcomeOf(const Judge& judge) {
@@ -38,7 +38,7 @@ template <typename Judge> std::string outcomeOf(const Judge& judge) {
 	}
 }
 
-/// @brief Judges a change by the kept Rules and by a fresh one: each judge must say the same.
+/// Judges a change by the kept Rules and by a fresh one: each judge must say the same.
 /// @param kept The kept Rules.
 /// @param from The document before.
 /// @param to The document after.
@@ -52,7 +52,7 @@ void judgeBoth(const affresco::format::Rules& kept, const json& from, const json
 		affresco::fuzz::broken("a kept Rules judges an own change as a fresh one does");
 }
 
-/// @brief The kept Rules, made in verify mode.
+/// The kept Rules, made in verify mode.
 /// @return It.
 const affresco::format::Rules& keptRules() {
 	static const affresco::format::Rules rules = [] {
@@ -68,11 +68,17 @@ const affresco::format::Rules& keptRules() {
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: judges the input's revision, a state-only one of what it made, and the way back.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const json input = affresco::fuzz::untrusted(affresco::fuzz::text(data, size));
 	if(!input.is_object()) return 0;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: texts and conversions (upper, trim, split, pad, plural, number, json, applyEdits, ...).
+/// Expression functions: texts and conversions (upper, trim, split, pad, plural, number, json, applyEdits, ...).
 
 #include "ExpressionFunctions.hpp"
 #include "Locale.hpp"
@@ -16,19 +16,19 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief `upper(text)`: Latin letters, accented ones too, in capitals (changeCase()).
+/// `upper(text)`: Latin letters, accented ones too, in capitals (changeCase()).
 /// @param call [text].
 /// @return The text.
 Value upper(const Call& call) { return Value::fromText(changeCase(call[0].toText(), true)); }
 
-/// @brief `lower(text)`: Latin letters, accented ones too, in small letters (changeCase()).
+/// `lower(text)`: Latin letters, accented ones too, in small letters (changeCase()).
 /// @param call [text].
 /// @return The text.
 Value lower(const Call& call) { return Value::fromText(changeCase(call[0].toText(), false)); }
 
 constexpr std::int64_t longestSlug = 256; ///< slug()'s most, at most.
 
-/// @brief `slug(text, most?)`: an id made of the text, as a file or a theme is named after a title.
+/// `slug(text, most?)`: an id made of the text, as a file or a theme is named after a title.
 /// @param call [text, most?].
 /// @return Its ASCII letters and digits in small letters, each run of anything else as one dash, without dashes at
 /// either end; at most `most` characters (64 by default, 1 to 256); "" if nothing is left.
@@ -47,17 +47,17 @@ Value slug(const Call& call) {
 	return Value::fromText(std::move(id));
 }
 
-/// @brief `trim(text)`.
+/// `trim(text)`.
 /// @param call [text].
 /// @return It without surrounding whitespace.
 Value trimmed(const Call& call) { return Value::fromText(trim(call[0].toText())); }
 
-/// @brief `text(x)`: as a template writes it.
+/// `text(x)`: as a template writes it.
 /// @param call [x].
 /// @return The text.
 Value text(const Call& call) { return Value::fromText(call[0].toText()); }
 
-/// @brief `number(x)`: a number as it is, a text read as a number.
+/// `number(x)`: a number as it is, a text read as a number.
 /// @param call [x].
 /// @return The number (an integer if the text has no fraction or exponent), or null if it isn't one.
 Value number(const Call& call) {
@@ -72,12 +72,12 @@ Value number(const Call& call) {
 	}
 }
 
-/// @brief `json(x)`.
+/// `json(x)`.
 /// @param call [x].
 /// @return x as JSON text.
 Value toJsonText(const Call& call) { return Value::fromText(call[0].dump()); }
 
-/// @brief `parseJson(text)`.
+/// `parseJson(text)`.
 /// @param call [text].
 /// @return The value, or null if it isn't JSON (or nests too deeply).
 Value parseJson(const Call& call) {
@@ -88,7 +88,7 @@ Value parseJson(const Call& call) {
 	}
 }
 
-/// @brief `parseJsonc(text)`.
+/// `parseJsonc(text)`.
 /// @param call [text].
 /// @return The value, comments and trailing commas allowed, or null if it isn't JSON (or nests too deeply).
 Value parseJsonc(const Call& call) {
@@ -103,7 +103,7 @@ constexpr std::size_t longestShellWord = 4096;  ///< A word of shellLine(), at m
 constexpr std::size_t mostShellWords = 1000;    ///< Words, and variables, of shellLine(), at most 1000 of each.
 constexpr std::size_t longestShellLine = 60000; ///< shellLine()'s line: under a terminal's 64 KiB write.
 
-/// @brief A word quoted for a POSIX shell: in single quotes, a quote as `'\''`.
+/// A word quoted for a POSIX shell: in single quotes, a quote as `'\''`.
 /// @param word The word.
 /// @param out The line, to add it to.
 /// @return Whether it could be: text of at most longestShellWord bytes, with no control character.
@@ -121,7 +121,7 @@ bool appendShellWord(std::string_view word, std::string& out) {
 	return true;
 }
 
-/// @brief Whether a text is a name an environment variable may have: a letter or `_`, then letters, digits or `_`.
+/// Whether a text is a name an environment variable may have: a letter or `_`, then letters, digits or `_`.
 /// @param name The text.
 /// @return Whether it is (at most 200 bytes).
 bool variableName(std::string_view name) {
@@ -130,7 +130,7 @@ bool variableName(std::string_view name) {
 	       std::ranges::all_of(name, [&word](char c) { return word(c) || (c >= '0' && c <= '9'); });
 }
 
-/// @brief `shellLine(words, variables?)`.
+/// `shellLine(words, variables?)`.
 /// @param call [words, variables?].
 /// @return The words as a POSIX shell's line, each in single quotes, after `env 'NAME=value'` for each variable that
 /// isn't null; or null if a word or value isn't plain text, a name isn't a variable's, or the line is too long.
@@ -156,7 +156,7 @@ Value shellLine(const Call& call) {
 	return Value::fromText(std::move(line));
 }
 
-/// @brief `fixed(number, digits)`.
+/// `fixed(number, digits)`.
 /// @param call [number, digits].
 /// @return The number with that many digits after the point (0 to 12).
 Value fixed(const Call& call) {
@@ -166,7 +166,7 @@ Value fixed(const Call& call) {
 	return Value::fromText(std::string_view(buffer.data()));
 }
 
-/// @brief `pad(value, width, fill?)`: the fill (default "0") put before the text until it is that wide.
+/// `pad(value, width, fill?)`: the fill (default "0") put before the text until it is that wide.
 /// @param call [value, width, fill?].
 /// @return The text.
 Value pad(const Call& call) {
@@ -183,7 +183,7 @@ Value pad(const Call& call) {
 	return Value::fromText(result + text);
 }
 
-/// @brief `plural(n, word, plural?)`: "1 card", "2 cards".
+/// `plural(n, word, plural?)`: "1 card", "2 cards".
 /// @param call [n, word, plural?].
 /// @return The count and the word.
 Value plural(const Call& call) {
@@ -192,7 +192,7 @@ Value plural(const Call& call) {
 	return Value::fromText(call[0].toText() + " " + word);
 }
 
-/// @brief `split(text, separator)`; with "" as the separator, the characters (not bytes, so "é" stays whole).
+/// `split(text, separator)`; with "" as the separator, the characters (not bytes, so "é" stays whole).
 /// @param call [text, separator].
 /// @return The parts.
 Value split(const Call& call) {
@@ -213,7 +213,7 @@ Value split(const Call& call) {
 	return Value::fromList(std::move(parts));
 }
 
-/// @brief A place's number: a whole number from 0.
+/// A place's number: a whole number from 0.
 /// @param edit An edit.
 /// @param key Its member.
 /// @return The number, or std::nullopt if it is missing or isn't one.
@@ -225,7 +225,7 @@ std::optional<std::size_t> placeOf(const Value& edit, std::string_view key) {
 	return static_cast<std::size_t>(n);
 }
 
-/// @brief The byte offset of a place (from 0, columns in characters) in a text.
+/// The byte offset of a place (from 0, columns in characters) in a text.
 /// @param lineStarts Where each line starts.
 /// @param text The text.
 /// @param line The line.
@@ -243,7 +243,7 @@ std::optional<std::size_t> offsetIn(const std::vector<std::size_t>& lineStarts, 
 	return at;
 }
 
-/// @brief `applyEdits(text, edits)`: each edit `{ line, column, endLine, endColumn, text }` (from 0, columns in
+/// `applyEdits(text, edits)`: each edit `{ line, column, endLine, endColumn, text }` (from 0, columns in
 /// characters) replaces its range with its text; the ranges are those of the text given, so the edits may come in
 /// any order.
 /// @param call [text, edits].

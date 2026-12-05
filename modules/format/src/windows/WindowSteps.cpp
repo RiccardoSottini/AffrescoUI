@@ -1,5 +1,5 @@
 /// @file
-/// @brief The window steps: openWindow, closeWindow and fullscreen, on the windows of the "windows" section
+/// The window steps: openWindow, closeWindow and fullscreen, on the windows of the "windows" section
 /// (SecondWindows) and the screen's own; and openUrl, which opens a web address in the browser on the person's yes.
 
 #include "Engine.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Reads a step's "fullscreen": true, false, or (with @p toggle) "toggle".
+/// Reads a step's "fullscreen": true, false, or (with @p toggle) "toggle".
 /// @param s The step.
 /// @param value The value under its key.
 /// @param at Its place.
@@ -29,7 +29,7 @@ std::optional<bool> readFullscreen(const Running& s, const json& value, const st
 	fail(at, toggle ? R"(expected true, false or "toggle")" : "expected true or false");
 }
 
-/// @brief Whether a text is a web address the openUrl step may offer: http:// or https:// (any case) and a host,
+/// Whether a text is a web address the openUrl step may offer: http:// or https:// (any case) and a host,
 /// at most 2,048 bytes, with no spaces, control characters or user information ('@' before the host).
 /// @param url The text.
 /// @return true if so.
@@ -46,7 +46,7 @@ bool webAddress(std::string_view url) {
 	return std::ranges::none_of(url, [](char c) { return static_cast<unsigned char>(c) <= ' ' || c == 0x7f; });
 }
 
-/// @brief Runs an openUrl step: asks the person, in a question the window draws itself, whether to open the address
+/// Runs an openUrl step: asks the person, in a question the window draws itself, whether to open the address
 /// in their browser; opens it only on their yes. Whoever ran the step (a click, a timer, a revision's code), the
 /// answer is the person's: the window takes it only from their own input.
 /// @param s The step.
@@ -82,7 +82,7 @@ void openUrlStep(const Running& s) {
 	if(engine.webQuestion == 0) engine.report("AffrescoUI screen: " + s.where + ": a question is shown already");
 }
 
-/// @brief Runs an openWindow, closeWindow or fullscreen step.
+/// Runs an openWindow, closeWindow or fullscreen step.
 /// @param s The step.
 /// @return std::nullopt if it is none of them, else true.
 std::optional<bool> runWindowStep(const Running& s) {

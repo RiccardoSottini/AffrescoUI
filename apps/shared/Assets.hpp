@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Where the examples find their screens and fonts: the examples folder of the source tree they were built
+/// Where the examples find their screens and fonts: the examples folder of the source tree they were built
 /// from, or, in a downloaded release (tools/release), the "assets" folder next to the program, laid out the same way.
 
 #include <filesystem>
@@ -24,7 +24,7 @@
 #include <cstdint>
 #endif
 
-/// @brief The file of the running program.
+/// The file of the running program.
 /// @return Its path, or an empty one if the system doesn't say.
 inline std::filesystem::path programFile() {
 #ifdef _WIN32
@@ -45,7 +45,7 @@ inline std::filesystem::path programFile() {
 #endif
 }
 
-/// @brief The examples' folder (one folder per template, shared/ for the fonts): the one in the source tree they
+/// The examples' folder (one folder per template, shared/ for the fonts): the one in the source tree they
 /// were built from (AFFRESCOUI_EXAMPLES_ASSETS) while it is there, else "assets" next to the program.
 /// @return The folder.
 inline std::filesystem::path assetsDirectory() {

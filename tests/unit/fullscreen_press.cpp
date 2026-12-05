@@ -1,5 +1,5 @@
 /// @file
-/// @brief Filling the display (SecondWindows::mayFill(), Window::setFullscreen()): only the person's own click or key,
+/// Filling the display (SecondWindows::mayFill(), Window::setFullscreen()): only the person's own click or key,
 /// or the application's code, starts it; the window then shows a hint it draws itself, and Esc always leaves; and a
 /// revision may not add the step.
 
@@ -18,7 +18,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen that tries to fill the display on load, from a timer and from the person's click and key.
+/// A screen that tries to fill the display on load, from a timer and from the person's click and key.
 constexpr const char* fillingScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"windows": { "audience": { "image": "slide" } },
@@ -34,7 +34,7 @@ constexpr const char* fillingScreen = R"json({
 	"root": { "id": "root", "onClick": "fill" }
 })json";
 
-/// @brief Whether the window shows the hint that Esc leaves full screen, once it has run its due timers.
+/// Whether the window shows the hint that Esc leaves full screen, once it has run its due timers.
 /// @param window The window.
 /// @return Whether it does.
 bool showsHint(affresco::Window& window) {
@@ -42,7 +42,7 @@ bool showsHint(affresco::Window& window) {
 	return window.showsFullscreenHint();
 }
 
-/// @brief Presses and lets go of a key on a window.
+/// Presses and lets go of a key on a window.
 /// @param window The window.
 /// @param key The key.
 void type(affresco::Window& window, affresco::Key key) {

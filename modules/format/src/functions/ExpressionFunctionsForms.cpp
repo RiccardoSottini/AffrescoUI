@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions on forms of Lisp in a text (RFC 0005): what a code editor, a spreadsheet or anything
+/// Expression functions on forms of Lisp in a text (RFC 0005): what a code editor, a spreadsheet or anything
 /// that holds code needs to evaluate what is at a position.
 
 #include "Expression.hpp"
@@ -22,7 +22,7 @@ namespace {
 
 constexpr std::size_t maxKeywords = 64; ///< The keywords formKeyword() and setFormKeyword() follow, at most.
 
-/// @brief A form as a value.
+/// A form as a value.
 /// @param form The form.
 /// @return `{text, line, column, endLine, endColumn, kind, name}`, or null.
 Value formValue(const std::optional<lisp::FormAt>& form) {
@@ -36,7 +36,7 @@ Value formValue(const std::optional<lisp::FormAt>& form) {
 	                           {"name", form->name}});
 }
 
-/// @brief Reads the arguments of a function on a position.
+/// Reads the arguments of a function on a position.
 /// @param call The call: a text, a line and a column.
 /// @param find What finds the form.
 /// @return The form.
@@ -49,13 +49,13 @@ Value atPosition(const Call& call, std::optional<lisp::FormAt> (*find)(std::stri
 	return formValue(find(call[0].text(), static_cast<std::size_t>(line), static_cast<std::size_t>(column)));
 }
 
-/// @brief `formBefore(text, line, column)`. @param call The call. @return The form.
+/// `formBefore(text, line, column)`. @param call The call. @return The form.
 Value formBeforeOf(const Call& call) { return atPosition(call, lisp::formBefore); }
 
-/// @brief `formAround(text, line, column)`. @param call The call. @return The form.
+/// `formAround(text, line, column)`. @param call The call. @return The form.
 Value formAroundOf(const Call& call) { return atPosition(call, lisp::formAround); }
 
-/// @brief `printForm(value)`: a value as Lisp. @param call The call. @return The text.
+/// `printForm(value)`: a value as Lisp. @param call The call. @return The text.
 Value printFormOf(const Call& call) {
 	thread_local lisp::Interpreter interpreter; // making one costs far more than printing with it
 	const lisp::Interpreter::Transient region(interpreter);
@@ -64,7 +64,7 @@ Value printFormOf(const Call& call) {
 	return Value::ownJson(json(interpreter.print(interpreter.viewJson(value))));
 }
 
-/// @brief The keywords a function on a keyword's value is given: a text, or a list of texts.
+/// The keywords a function on a keyword's value is given: a text, or a list of texts.
 /// @param call The call: the text, then the keywords.
 /// @return The keywords, without their ':'.
 std::vector<std::string> keywordsOf(const Call& call) {
@@ -87,7 +87,7 @@ std::vector<std::string> keywordsOf(const Call& call) {
 	return keywords;
 }
 
-/// @brief `formKeyword(text, keywords)`: a keyword's value in a text of Lisp, read as data (lisp::findKeyword()).
+/// `formKeyword(text, keywords)`: a keyword's value in a text of Lisp, read as data (lisp::findKeyword()).
 /// @param call The call.
 /// @return The value, or null if no form has it, or it or the text isn't plain data.
 Value formKeywordOf(const Call& call) {
@@ -103,7 +103,7 @@ Value formKeywordOf(const Call& call) {
 	}
 }
 
-/// @brief `setFormKeyword(text, keywords, value)`: a text of Lisp with a keyword's value replaced, every other byte
+/// `setFormKeyword(text, keywords, value)`: a text of Lisp with a keyword's value replaced, every other byte
 /// kept (lisp::withKeyword()).
 /// @param call The call.
 /// @return The new text, or null if no form has the keyword, or the text doesn't read as forms.

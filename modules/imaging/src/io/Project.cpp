@@ -1,5 +1,5 @@
 /// @file
-/// @brief The project file: the header and manifest are read at once; each image's tiles stay deflated in the file,
+/// The project file: the header and manifest are read at once; each image's tiles stay deflated in the file,
 /// held in memory, and are inflated by a tile source when first used. Saving deflates each distinct tile once and
 /// copies tiles still in the file a document came from as they are.
 
@@ -23,39 +23,40 @@ using project::whole;
 
 constexpr std::size_t headerBytes = projectMagic.size() + 8; ///< The magic, the version and the manifest's length.
 
-/// @brief Where bytes are among the blobs.
+/// Where bytes are among the blobs.
 struct Blob {
 	std::size_t offset = 0; ///< From the first blob.
 	std::size_t length = 0; ///< Bytes.
 };
 
-/// @brief Where each tile of an image is.
+/// Where each tile of an image is.
 using BlobMap = std::unordered_map<TileKey, Blob, TileKeyHash>;
 
-/// @brief Reads a big-endian 32-bit number.
+/// Reads a big-endian 32-bit number.
 /// @param bytes At least 4 bytes.
+/// @return The number.
 [[nodiscard]] std::uint32_t read32(std::span<const std::uint8_t> bytes) noexcept {
 	return static_cast<std::uint32_t>(bytes[0]) << 24 | static_cast<std::uint32_t>(bytes[1]) << 16 |
 	       static_cast<std::uint32_t>(bytes[2]) << 8 | bytes[3];
 }
 
-/// @brief Appends a big-endian 32-bit number.
+/// Appends a big-endian 32-bit number.
 /// @param bytes The bytes.
 /// @param value The number.
 void write32(std::vector<std::uint8_t>& bytes, std::uint32_t value) {
 	for(int shift = 24; shift >= 0; shift -= 8) bytes.push_back(static_cast<std::uint8_t>(value >> shift));
 }
 
-/// @brief The manifest's name of a pixel format.
+/// The manifest's name of a pixel format.
 /// @param format rgba8 or rgba16f.
 [[nodiscard]] const char* formatName(PixelFormat format) noexcept {
 	return format == PixelFormat::rgba16f ? "rgba16f" : "rgba8";
 }
 
-/// @brief An image's tiles, deflated in a project file kept in memory.
+/// An image's tiles, deflated in a project file kept in memory.
 class ProjectTileSource final : public TileSource {
 public:
-	/// @brief A source.
+	/// A source.
 	/// @param file The file.
 	/// @param base Where its blobs start.
 	/// @param format The tiles' format.
@@ -64,11 +65,12 @@ public:
 	                  BlobMap blobs)
 	    : file_(std::move(file)), base_(base), format_(format), blobs_(std::move(blobs)) {}
 
-	/// @brief Mips are made from the tiles.
+	/// Mips are made from the tiles.
 	[[nodiscard]] bool providesLevel(int /*level*/) const override { return false; }
 
-	/// @brief Inflates a tile: null when absent or damaged.
+	/// Inflates a tile: null when absent or damaged.
 	/// @param key Which.
+	/// @return The tile, or null.
 	[[nodiscard]] std::shared_ptr<const Tile> load(const TileKey& key) override {
 		const auto found = blobs_.find(key);
 		if(key.level != 0 || found == blobs_.end()) return nullptr;
@@ -78,12 +80,12 @@ public:
 		return std::make_shared<const Tile>(format_, std::move(*bytes));
 	}
 
-	/// @brief A blob's bytes, deflated.
+	/// A blob's bytes, deflated.
 	/// @param blob The blob.
 	[[nodiscard]] std::span<const std::uint8_t> raw(const Blob& blob) const noexcept {
 		return std::span(*file_).subspan(base_ + blob.offset, blob.length);
 	}
-	/// @brief Where each tile is.
+	/// Where each tile is.
 	[[nodiscard]] const BlobMap& blobs() const noexcept { return blobs_; }
 
 private:
@@ -93,10 +95,10 @@ private:
 	BlobMap blobs_;                                         ///< Where each tile is.
 };
 
-/// @brief Gathers the blobs of a file being saved.
+/// Gathers the blobs of a file being saved.
 class Writer {
 public:
-	/// @brief Adds bytes as a blob.
+	/// Adds bytes as a blob.
 	/// @param bytes The bytes.
 	/// @return [offset, length].
 	[[nodiscard]] json add(std::span<const std::uint8_t> bytes) {
@@ -105,7 +107,7 @@ public:
 		return place;
 	}
 
-	/// @brief Adds an image's tiles that aren't transparent.
+	/// Adds an image's tiles that aren't transparent.
 	/// @param image The image.
 	/// @return [[column, row, offset, length], …], top row first.
 	[[nodiscard]] json tiles(const Image& image) {
@@ -124,11 +126,11 @@ public:
 		return list;
 	}
 
-	/// @brief The blobs.
+	/// The blobs.
 	[[nodiscard]] const std::vector<std::uint8_t>& blobs() const noexcept { return blobs_; }
 
 private:
-	/// @brief A tile deflated, once however many places share it; null when transparent.
+	/// A tile deflated, once however many places share it; null when transparent.
 	/// @param tile The tile.
 	[[nodiscard]] json deflated(const std::shared_ptr<const Tile>& tile) {
 		if(!tile || tile->empty()) return nullptr;
@@ -136,7 +138,7 @@ private:
 		return deflated_[tile.get()] = add(stb::deflate(tile->bytes()));
 	}
 
-	/// @brief A tile still deflated in a loaded file, copied; null when absent.
+	/// A tile still deflated in a loaded file, copied; null when absent.
 	/// @param source The file's tiles.
 	/// @param key Which.
 	[[nodiscard]] json copied(const ProjectTileSource& source, const TileKey& key) {
@@ -152,7 +154,7 @@ private:
 	std::unordered_map<const std::uint8_t*, json> copied_; ///< Blobs copied, by where they were.
 };
 
-/// @brief A layer and the layers in it, as the manifest lists them.
+/// A layer and the layers in it, as the manifest lists them.
 /// @param document The document.
 /// @param id The layer.
 /// @param writer Takes the tiles.
@@ -170,17 +172,17 @@ private:
 	return value;
 }
 
-/// @brief Builds a document's layers from a manifest.
+/// Builds a document's layers from a manifest.
 class Reader {
 public:
-	/// @brief A reader.
+	/// A reader.
 	/// @param file The file.
 	/// @param base Where its blobs start.
 	/// @param document The document, for its size, format and limits.
 	Reader(std::shared_ptr<const std::vector<std::uint8_t>> file, std::size_t base, const Document& document)
 	    : file_(std::move(file)), base_(base), document_(document) {}
 
-	/// @brief A blob from its [offset, length], checked to be inside the file.
+	/// A blob from its [offset, length], checked to be inside the file.
 	/// @param value The JSON.
 	[[nodiscard]] Blob blob(const json& value) const {
 		const std::size_t room = file_->size() - base_;
@@ -190,13 +192,13 @@ public:
 		return {found.offset, static_cast<std::size_t>(whole(value[1], room - found.offset, "blob length"))};
 	}
 
-	/// @brief A blob's bytes.
+	/// A blob's bytes.
 	/// @param blob The blob.
 	[[nodiscard]] std::span<const std::uint8_t> bytes(const Blob& blob) const noexcept {
 		return std::span(*file_).subspan(base_ + blob.offset, blob.length);
 	}
 
-	/// @brief Reads a layer and the layers in it into a structure.
+	/// Reads a layer and the layers in it into a structure.
 	/// @param value Its JSON.
 	/// @param parent Its group, or 0.
 	/// @param depth Its depth (0 at the top level).
@@ -227,11 +229,11 @@ public:
 		return id;
 	}
 
-	/// @brief The tiles the manifest listed.
+	/// The tiles the manifest listed.
 	[[nodiscard]] std::size_t tiles() const noexcept { return tiles_; }
 
 private:
-	/// @brief Makes an image whose tiles are in the file.
+	/// Makes an image whose tiles are in the file.
 	/// @param list [[column, row, offset, length], …].
 	/// @param format Its format.
 	/// @param structure Takes it.
@@ -263,7 +265,7 @@ private:
 	std::size_t tiles_ = 0;                                 ///< See tiles().
 };
 
-/// @brief Reads the header and parses the manifest.
+/// Reads the header and parses the manifest.
 /// @param file The file.
 /// @param limits Its limits.
 /// @return The manifest, and where the blobs start.
@@ -280,7 +282,7 @@ private:
 	return {parseUntrusted(text), headerBytes + length};
 }
 
-/// @brief Makes the empty document a manifest describes: its size and pixel format.
+/// Makes the empty document a manifest describes: its size and pixel format.
 /// @param manifest The manifest.
 /// @param limits Its limits.
 /// @return The document.
@@ -293,7 +295,7 @@ private:
 	                                  limits, format == "rgba16f" ? PixelFormat::rgba16f : PixelFormat::rgba8);
 }
 
-/// @brief Reads the paths of a manifest into a structure, at most a project's layer limit of them.
+/// Reads the paths of a manifest into a structure, at most a project's layer limit of them.
 /// @param manifest The manifest.
 /// @param structure The structure.
 void readPaths(const json& manifest, Structure& structure) {

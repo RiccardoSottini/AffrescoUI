@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "raster" node: its first view fits the image and publishes it, the pointer on it plays the current tool
+/// The "raster" node: its first view fits the image and publishes it, the pointer on it plays the current tool
 /// through the "pointer" operation's path, the space bar pans and the wheel zooms, it names itself for assistive
 /// technology, and a node that goes stops hearing of its image.
 
@@ -19,7 +19,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a whiteboard of 64 × 32 pixels shown by a raster node of 128 × 64, while state.shown.
+/// A screen with a whiteboard of 64 × 32 pixels shown by a raster node of 128 × 64, while state.shown.
 /// @param image The image the node names.
 /// @return The document.
 std::string boardScreen(const std::string& image = "board") {
@@ -36,7 +36,7 @@ std::string boardScreen(const std::string& image = "board") {
 	})json";
 }
 
-/// @brief Where a document point of the board lands in the window, from its published view.
+/// Where a document point of the board lands in the window, from its published view.
 /// @param board The board's snapshot.
 /// @param frame The node's frame.
 /// @param x Across, in document pixels.
@@ -48,7 +48,7 @@ affresco::Vec2 toWindow(const json& board, const affresco::Rect& frame, double x
 	        static_cast<float>(frame.top + frame.height() / 2.0 + (y - board["view"]["y"].get<double>()) * zoom)};
 }
 
-/// @brief Drags with the left button.
+/// Drags with the left button.
 /// @param window The window.
 /// @param from Where it presses.
 /// @param to Where it releases.

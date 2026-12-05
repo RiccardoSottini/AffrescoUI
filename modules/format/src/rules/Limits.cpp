@@ -1,5 +1,5 @@
 /// @file
-/// @brief The measure of a value's size the limits use.
+/// The measure of a value's size the limits use.
 
 #include "Limits.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The size of a value that holds no others.
+/// The size of a value that holds no others.
 /// @param value A number, a text, a boolean or null.
 /// @return Its size as JSON.
 std::size_t scalarBytes(const json& value) {

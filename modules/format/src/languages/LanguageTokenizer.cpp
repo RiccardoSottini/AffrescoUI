@@ -1,5 +1,5 @@
 /// @file
-/// @brief LanguageTokenizer: a walk along a line that, at each place, finds the earliest match among the rules the
+/// LanguageTokenizer: a walk along a line that, at each place, finds the earliest match among the rules the
 /// innermost region (or the top level) tries, keeping each rule's find while it stays ahead, so a line costs about
 /// one find per token.
 
@@ -14,7 +14,7 @@ namespace {
 
 constexpr std::size_t none = std::string::npos; ///< No place.
 
-/// @brief Where the next character starts.
+/// Where the next character starts.
 /// @param text UTF-8 text.
 /// @param at A character's start.
 /// @return The next one's.
@@ -26,9 +26,9 @@ std::size_t nextCharacter(std::string_view text, std::size_t at) noexcept {
 
 } // namespace
 
-/// @brief One line's walk: where it is, the regions open, the finds kept and the tokens so far.
+/// One line's walk: where it is, the regions open, the finds kept and the tokens so far.
 struct LanguageTokenizer::Walk {
-	/// @brief A rule's find, kept while it stays ahead of the walk.
+	/// A rule's find, kept while it stays ahead of the walk.
 	struct Found {
 		std::size_t from = none;                         ///< Where it searched from; none: not searched.
 		std::optional<PatternMatch> match;               ///< What it found.
@@ -44,7 +44,7 @@ struct LanguageTokenizer::Walk {
 	std::vector<Found> kept;                        ///< Each rule's find at the current place.
 	Found endFound;                                 ///< The innermost region's end's.
 
-	/// @brief The scopes at the walk's place.
+	/// The scopes at the walk's place.
 	/// @param inEnd Whether for the innermost region's end, which is outside its content.
 	/// @return Them, outermost first.
 	[[nodiscard]] std::vector<ScopeId> path(bool inEnd = false) const {
@@ -57,7 +57,7 @@ struct LanguageTokenizer::Walk {
 		return scopes;
 	}
 
-	/// @brief Adds a token, its end kept to the line.
+	/// Adds a token, its end kept to the line.
 	/// @param from Its first byte.
 	/// @param to The byte after it.
 	/// @param scopes Its scopes.
@@ -66,7 +66,7 @@ struct LanguageTokenizer::Walk {
 			out.tokens.push_back({static_cast<std::uint32_t>(from), static_cast<std::uint32_t>(to), std::move(scopes)});
 	}
 
-	/// @brief Adds a match's tokens: the whole, then its groups.
+	/// Adds a match's tokens: the whole, then its groups.
 	/// @param match The match.
 	/// @param base Its scopes.
 	/// @param captures The scopes of its groups.
@@ -85,7 +85,7 @@ struct LanguageTokenizer::Walk {
 		}
 	}
 
-	/// @brief Finds a pattern's next match from the walk's place, counted among its finds.
+	/// Finds a pattern's next match from the walk's place, counted among its finds.
 	/// @param pattern The pattern.
 	/// @param found Receives the match and its groups.
 	/// @param groups Room for groups.
@@ -96,7 +96,7 @@ struct LanguageTokenizer::Walk {
 		++finds;
 	}
 
-	/// @brief Tells whether a rule's kept find still holds at the walk's place: searched from before it, not anchored,
+	/// Tells whether a rule's kept find still holds at the walk's place: searched from before it, not anchored,
 	/// and not found behind it.
 	/// @param found The find.
 	/// @param rule Its rule.
@@ -106,12 +106,12 @@ struct LanguageTokenizer::Walk {
 		       (!found.match || found.match->offset >= position);
 	}
 
-	/// @brief Forgets the finds kept: the regions open changed, so the rules tried did.
+	/// Forgets the finds kept: the regions open changed, so the rules tried did.
 	/// @param count How many rules the new place tries.
 	void forget(std::size_t count) { kept.assign(count, Found{}); }
 };
 
-/// @brief The winner at one place of a walk.
+/// The winner at one place of a walk.
 struct LanguageTokenizer::Best {
 	const Walk::Found* found = nullptr; ///< Its find.
 	std::uint32_t rule = 0;             ///< Its rule, if not the end.
@@ -141,7 +141,7 @@ std::shared_ptr<const TextPattern> LanguageTokenizer::endOf(const LanguageRule& 
 	return pattern;
 }
 
-/// @brief Finds the earliest match at the walk's place among the innermost region's end and the rules it tries.
+/// Finds the earliest match at the walk's place among the innermost region's end and the rules it tries.
 /// @param walk The walk.
 /// @param language The language.
 /// @param groups Room for groups.
@@ -164,7 +164,7 @@ LanguageTokenizer::Best LanguageTokenizer::earliest(Walk& walk, const Language& 
 	return best;
 }
 
-/// @brief Takes one step of a walk: the earliest match, its tokens, and the region it opens or closes.
+/// Takes one step of a walk: the earliest match, its tokens, and the region it opens or closes.
 /// @param walk The walk.
 /// @return Whether to go on.
 bool LanguageTokenizer::step(Walk& walk) {
@@ -192,7 +192,7 @@ bool LanguageTokenizer::step(Walk& walk) {
 	return true;
 }
 
-/// @brief Applies the innermost region's end: its tokens, then the region closes.
+/// Applies the innermost region's end: its tokens, then the region closes.
 /// @param walk The walk.
 /// @param match The end's match.
 void LanguageTokenizer::closeRegion(Walk& walk, PatternMatch match) {
@@ -205,7 +205,7 @@ void LanguageTokenizer::closeRegion(Walk& walk, PatternMatch match) {
 	walk.forget(language_->rules[open.empty() ? 0 : open.back().rule].candidates.size());
 }
 
-/// @brief Applies a rule's match: its tokens, and the region it opens if it begins one.
+/// Applies a rule's match: its tokens, and the region it opens if it begins one.
 /// @param walk The walk.
 /// @param index The rule.
 /// @param match Its match.

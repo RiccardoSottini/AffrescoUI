@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for channel::Session's command messages (getCommands, runCommand, undoRun, allowRun, denyRun,
+/// Unit tests for channel::Session's command messages (getCommands, runCommand, undoRun, allowRun, denyRun,
 /// revokeRun) over a fake CommandService: what the session checks, what it passes on, and what it limits.
 
 #include "Helpers.hpp"
@@ -21,10 +21,10 @@ using affresco::test::MemoryChannel;
 
 namespace {
 
-/// @brief A command service that records what it was asked, and answers what a test gives it.
+/// A command service that records what it was asked, and answers what a test gives it.
 class FakeService final : public affresco::CommandService {
 public:
-	/// @brief One call, as the service heard it.
+	/// One call, as the service heard it.
 	struct Call {
 		std::string kind = {};         ///< "list", "run", "undo" or "decide".
 		std::string author = {};       ///< Who asked.
@@ -36,38 +36,42 @@ public:
 	json ranAnswer = {{"type", "ran"}, {"run", 1}, {"changed", json::array()}, {"changes", 0}}; ///< run()'s answer.
 	std::vector<Answer> answers = {}; ///< The answers run() was given, to answer later.
 
-	/// @brief Records the call.
+	/// Records the call.
+	/// @param author Who asks. @param filter The filter. @param all Whether every command is asked for.
 	/// @return The commands the test gave.
 	[[nodiscard]] json list(std::string_view author, std::string_view filter, bool all) const override {
 		calls.push_back({"list", std::string(author), {{"filter", filter}, {"all", all}}});
 		return {{"type", "commands"}, {"commands", listed}};
 	}
-	/// @brief Records the call, keeps the answer and answers ranAnswer.
+	/// Records the call, keeps the answer and answers ranAnswer.
+	/// @param author Who runs it. @param message The runCommand. @param answer Gives its answers.
 	void run(std::string_view author, const json& message, Answer answer) override {
 		calls.push_back({"run", std::string(author), message});
 		answers.push_back(answer);
 		answer(ranAnswer);
 	}
-	/// @brief Records the call.
+	/// Records the call.
+	/// @param author Who undoes it. @param message The undo.
 	/// @return "undone".
 	json undo(std::string_view author, const json& message) override {
 		calls.push_back({"undo", std::string(author), message});
 		return {{"type", "undone"}, {"run", message["run"]}, {"changed", json::array({1})}, {"changes", 1}};
 	}
-	/// @brief Records the call.
+	/// Records the call.
+	/// @param reviewer Who decided. @param message The decision.
 	/// @return "done".
 	json decide(std::string_view reviewer, const json& message) override {
 		calls.push_back({"decide", std::string(reviewer), message});
 		return {{"type", "done"}};
 	}
-	/// @brief No runs.
+	/// No runs.
 	/// @return Empty lists.
 	[[nodiscard]] json pending(std::string_view /*reader*/) const override {
 		return {{"runs", json::array()}, {"runGrants", json::array()}};
 	}
 };
 
-/// @brief A screen whose studio reviews and whose agent reads only the theme and the "open" action.
+/// A screen whose studio reviews and whose agent reads only the theme and the "open" action.
 /// @return The document.
 json limitedScreen() {
 	json document = affresco::test::permissionsScreen();
@@ -77,7 +81,7 @@ json limitedScreen() {
 	return document;
 }
 
-/// @brief A screen, a peer on it, and the service.
+/// A screen, a peer on it, and the service.
 struct Fixture {
 	affresco::format::Rules rules;                                                  ///< The format.
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
@@ -85,7 +89,7 @@ struct Fixture {
 	FakeService service;                                                            ///< The commands.
 	affresco::channel::Session session;                                             ///< The protocol.
 
-	/// @brief Connects the peer as @p author, with the service.
+	/// Connects the peer as @p author, with the service.
 	/// @param author The channel's author.
 	/// @param limits What the peer may send.
 	explicit Fixture(std::string author = "agent", const affresco::channel::PeerLimits& limits = {})
@@ -93,7 +97,7 @@ struct Fixture {
 		session.setCommands(&service);
 	}
 
-	/// @brief Sends a message as the peer and gives the last answer.
+	/// Sends a message as the peer and gives the last answer.
 	/// @param message The message.
 	/// @return The answer.
 	json ask(const json& message) {

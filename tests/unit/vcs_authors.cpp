@@ -1,5 +1,5 @@
 /// @file
-/// @brief Who each definition of the program counts as (Repository::programAuthors()), kept from one call to the next
+/// Who each definition of the program counts as (Repository::programAuthors()), kept from one call to the next
 /// while main's head and the preview stay: after every kind of change, what a repository that kept its answers gives
 /// equals what a repository that replayed the same changes works out fresh.
 
@@ -18,13 +18,13 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// @brief Rules that let anything through: who wrote what is all these tests read.
+/// Rules that let anything through: who wrote what is all these tests read.
 class AnythingGoes final : public affresco::DocumentRules {
 public:
-	/// @brief Nothing is checked.
+	/// Nothing is checked.
 	/// @param document The document.
 	void validate([[maybe_unused]] const json& document) const override {}
-	/// @brief No node is found.
+	/// No node is found.
 	/// @param document The document.
 	/// @param id The id.
 	/// @return Nothing.
@@ -32,36 +32,36 @@ public:
 	                                                  [[maybe_unused]] std::string_view id) const override {
 		return std::nullopt;
 	}
-	/// @brief No rules, so every change applies.
+	/// No rules, so every change applies.
 	/// @param document The document.
 	/// @return None.
 	[[nodiscard]] affresco::Permissions permissions([[maybe_unused]] const json& document) const override { return {}; }
-	/// @brief Nothing is forbidden.
+	/// Nothing is forbidden.
 	/// @param before The document before.
 	/// @param after The document after.
 	void checkChange([[maybe_unused]] const json& before, [[maybe_unused]] const json& after) const override {}
 };
 
-/// @brief An observer that can't show a document holding the text "Unshowable", so the repository rolls it back.
+/// An observer that can't show a document holding the text "Unshowable", so the repository rolls it back.
 class FussyObserver final : public affresco::VersionObserver {
 public:
-	/// @brief Watches a repository.
+	/// Watches a repository.
 	/// @param repository The repository; it outlives this observer.
 	explicit FussyObserver(const Repository& repository) : repository_(repository) {}
-	/// @brief Refuses the document if it holds "Unshowable".
+	/// Refuses the document if it holds "Unshowable".
 	/// @throws affresco::DocumentError Then.
 	void documentChanged() override {
 		if(repository_.document().dump().contains("Unshowable"))
 			throw affresco::DocumentError("AffrescoUI screen: fonts.body: can't read 'gone.ttf'");
 	}
-	/// @brief Does nothing.
+	/// Does nothing.
 	void proposalsChanged() override {}
 
 private:
 	const Repository& repository_; ///< See the constructor.
 };
 
-/// @brief The screen file: a program of two files, and a feature the file ships but never installed.
+/// The screen file: a program of two files, and a feature the file ships but never installed.
 /// @return The document.
 json screenFile() {
 	return {{"program",
@@ -71,7 +71,7 @@ json screenFile() {
 	        {"features", {{"count", {{"enabled", false}, {"provides", json::object()}}}}}};
 }
 
-/// @brief A revision that sets values.
+/// A revision that sets values.
 /// @param author Its author.
 /// @param values `{pointer: value}`.
 /// @return The revision.
@@ -79,7 +79,7 @@ json setting(const std::string& author, json values) {
 	return {{"author", author}, {"message", "m"}, {"set", std::move(values)}};
 }
 
-/// @brief Applies a revision that must apply.
+/// Applies a revision that must apply.
 /// @param repository The repository.
 /// @param revision The revision.
 void applied(Repository& repository, const json& revision) {
@@ -89,7 +89,7 @@ void applied(Repository& repository, const json& revision) {
 /// One step of the series: what it does to a repository.
 using Step = std::function<void(Repository&)>;
 
-/// @brief The series: program edits by two authors, a person's restore and a revert, a feature installed and its
+/// The series: program edits by two authors, a person's restore and a revert, a feature installed and its
 /// origin taken away, a proposal previewed and its preview ended, an edit the observer can't show, and a proposal
 /// rejected.
 /// @return The steps, in order.
@@ -122,7 +122,7 @@ std::vector<Step> series() {
 	};
 }
 
-/// @brief What a repository that replayed the first steps of the series works out, asked once at the end.
+/// What a repository that replayed the first steps of the series works out, asked once at the end.
 /// @param rules The rules.
 /// @param count How many steps.
 /// @return programAuthors().

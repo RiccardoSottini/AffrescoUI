@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "path" node type: a PathView drawing SVG path data, filled and stroked, fitted to the node.
+/// The "path" node type: a PathView drawing SVG path data, filled and stroked, fitted to the node.
 
 #include "NodeKeys.hpp"
 #include "TypeRegistry.hpp"
@@ -20,7 +20,7 @@ namespace {
 
 constexpr std::size_t dashLimit = 64; ///< The most dash and gap lengths.
 
-/// @brief Reads a word that names one of a few choices.
+/// Reads a word that names one of a few choices.
 /// @param value The word.
 /// @param at Its place, for errors.
 /// @param choices The words and what they mean.
@@ -36,7 +36,7 @@ Choice choiceOf(const json& value, const std::string& at,
 	fail(at, "expected " + std::string(expected));
 }
 
-/// @brief Reads "viewBox": four numbers, "x y width height", the width and height above zero.
+/// Reads "viewBox": four numbers, "x y width height", the width and height above zero.
 /// @param value The text.
 /// @param at Its place, for errors.
 /// @return The box.
@@ -60,7 +60,7 @@ Rect viewBoxOf(const json& value, const std::string& at) {
 	return {numbers[0], numbers[1], numbers[2], numbers[3]};
 }
 
-/// @brief Reads "strokeDash": dash and gap lengths, at least zero, at most 64.
+/// Reads "strokeDash": dash and gap lengths, at least zero, at most 64.
 /// @param value The lengths.
 /// @param at Its place, for errors.
 /// @return The lengths.
@@ -77,7 +77,7 @@ std::vector<float> dashOf(const json& value, const std::string& at) {
 	return lengths;
 }
 
-/// @brief Reads "fillGradient": { "kind": "linear" or "radial", "angle": degrees, "stops": [{ "at", "color" }] }, with
+/// Reads "fillGradient": { "kind": "linear" or "radial", "angle": degrees, "stops": [{ "at", "color" }] }, with
 /// 1 to 32 stops, each at 0 to 1.
 /// @param value The gradient.
 /// @param reader Reads the stops' colours, through the theme.
@@ -111,7 +111,7 @@ Gradient gradientOf(const json& value, const PropertyReader& reader, const std::
 	return gradient;
 }
 
-/// @brief Reads the stroke's shape: width, joins, caps and dashes.
+/// Reads the stroke's shape: width, joins, caps and dashes.
 /// @param values The node's values.
 /// @param path The node's place, for errors.
 /// @return The style.
@@ -134,7 +134,7 @@ StrokeStyle strokeOf(const json& values, const std::string& path) {
 	return style;
 }
 
-/// @brief Draws a path node: its data ("d"), view box and fit, fill (and its edge's "feather") and stroke.
+/// Draws a path node: its data ("d"), view box and fit, fill (and its edge's "feather") and stroke.
 /// @param panel The panel, a PathView.
 /// @param values Its values, if given.
 /// @param reader Reads colours, through the theme.

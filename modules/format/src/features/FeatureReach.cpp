@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a feature's code reaches (FeaturePrograms.hpp, programReachProblems()): the steps it runs, the paths
+/// What a feature's code reaches (FeaturePrograms.hpp, programReachProblems()): the steps it runs, the paths
 /// it writes and reads, and the names it uses.
 
 #include "ExpressionFunctions.hpp"
@@ -44,13 +44,14 @@ constexpr auto valueRoots = std::to_array<std::string_view>({"app.", "state.", "
 /// The steps the language says itself, which a program can't name as steps (Programs::defineSteps()).
 constexpr auto unspokenSteps = std::to_array<std::string_view>({"if", "forEach", "while", "stop", "note", "lisp"});
 
-/// The app's bare values a running program reads by name (Programs' app variables): the app's, never a feature's.
+/// The app's bare values a running program reads by name (Programs' app variables): the app's, never a
+/// feature's.
 constexpr auto appVariables = std::to_array<std::string_view>(
     {"window",       "revision", "proposals",   "history",  "preview",     "mode",  "theme",
 	 "locale",       "screen",   "context",     "commands", "keybindings", "menus", "settings",
 	 "settingsList", "services", "connections", "auth",     "requests",    "peers", "windows"});
 
-/// @brief Tells whether a word of a program is a step when it runs: every step is a primitive of its word, but those
+/// Tells whether a word of a program is a step when it runs: every step is a primitive of its word, but those
 /// the language says itself, and `remove` and `update`, which are the language's (their steps are `remove-state`
 /// and `update-record`).
 /// @param word The word.
@@ -61,7 +62,7 @@ bool stepWord(std::string_view word) {
 	return !among(unspokenSteps, step) && stepKind(step) != StepKind::None;
 }
 
-/// @brief The app's paths a definition's text names as words (`state.other.x`, `app.editor.text`): outside its
+/// The app's paths a definition's text names as words (`state.other.x`, `app.editor.text`): outside its
 /// strings and comments, each word starting with one of the roots.
 /// @param text The text.
 /// @param roots The roots ("app.", ...).
@@ -90,8 +91,8 @@ std::vector<std::string> pathsWritten(std::string_view text, std::span<const std
 	return found;
 }
 
-/// @brief Tells whether a path of the app is the feature's own: `state.<feature>`, `computed.<feature>` or
-/// `settings.<feature>-...`/`settings.<feature>.<...>`, or below one.
+/// Tells whether a path of the app is one of the feature's own, or below one. The feature's own are `state.<feature>`,
+/// `computed.<feature>` and `settings.<feature>-...`/`settings.<feature>.<...>`.
 /// @param path The path ("state.wordCount.characters").
 /// @param feature The feature.
 /// @return true if it is.
@@ -106,14 +107,14 @@ bool ownPath(std::string_view path, std::string_view feature) {
 	return false;
 }
 
-/// @brief Tells whether a word is an argument of a `#(...)` function: `%`, `%&` or `%1` to `%9`.
+/// Tells whether a word is an argument of a `#(...)` function: `%`, `%&` or `%1` to `%9`.
 /// @param word The word.
 /// @return Whether it is.
 bool lambdaArgument(std::string_view word) {
 	return word == "%" || word == "%&" || (word.size() == 2 && word[1] >= '1' && word[1] <= '9');
 }
 
-/// @brief What a feature's code may reach, for one definition.
+/// What a feature's code may reach, for one definition.
 struct Reach {
 	const std::string& feature;                         ///< The feature.
 	const BuiltFeature& built;                          ///< What its program built.
@@ -122,14 +123,14 @@ struct Reach {
 	const std::set<std::string, std::less<>>& commands; ///< Its commands.
 	std::vector<std::string>& problems;                 ///< Receives each problem.
 
-	/// @brief Adds a problem of a definition.
+	/// Adds a problem of a definition.
 	/// @param entry The definition.
 	/// @param message What is wrong.
 	void problem(const lisp::Entry& entry, const std::string& message) const {
 		problems.push_back(std::format("{}.{}.{}: {}", programPlace(feature), entry.file, entry.name, message));
 	}
 
-	/// @brief The texts a definition calls a name with, written out, if it calls it no other way.
+	/// The texts a definition calls a name with, written out, if it calls it no other way.
 	/// @param entry The definition.
 	/// @param word The name.
 	/// @return Them, or nullptr if it calls it with a computed text or uses it as a value.
@@ -140,7 +141,7 @@ struct Reach {
 		return texts == calls->second.texts.end() ? nullptr : &texts->second;
 	}
 
-	/// @brief Checks a step a definition uses.
+	/// Checks a step a definition uses.
 	/// @param entry The definition.
 	/// @param word The step's word.
 	void checkStep(const lisp::Entry& entry, const std::string& word) const {
@@ -169,7 +170,7 @@ struct Reach {
 				                    text));
 	}
 
-	/// @brief Tells whether a feature may run something by name.
+	/// Tells whether a feature may run something by name.
 	/// @param text The name: one of its commands, or `app.<need>`.
 	/// @return true if it may.
 	[[nodiscard]] bool runnable(std::string_view text) const {
@@ -179,7 +180,7 @@ struct Reach {
 		return need != needs.end() && need->is_object() && need->value("kind", "") == "action";
 	}
 
-	/// @brief Checks one name a definition uses, not a path: a step, an app variable, or something undefined.
+	/// Checks one name a definition uses, not a path: a step, an app variable, or something undefined.
 	/// @param entry The definition.
 	/// @param word The name.
 	/// @param function Whether the definition is a function.
@@ -194,7 +195,7 @@ struct Reach {
 			        std::format("uses '{}', which the feature doesn't define and the language doesn't have", word));
 	}
 
-	/// @brief Checks the names a definition's text writes that the language keeps for what it compiles (`%read`, which
+	/// Checks the names a definition's text writes that the language keeps for what it compiles (`%read`, which
 	/// a path compiles to, reads any path), and the function that would make one (`symbol`).
 	/// @param entry The definition.
 	/// @param names The names its code uses.
@@ -207,7 +208,7 @@ struct Reach {
 			problem(entry, "uses 'symbol': a feature's code writes out the names it uses");
 	}
 
-	/// @brief Checks what one definition uses.
+	/// Checks what one definition uses.
 	/// @param entry The definition.
 	/// @param names The names its code uses.
 	/// @param undefined What it uses that nothing defines.

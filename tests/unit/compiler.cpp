@@ -1,5 +1,5 @@
 /// @file
-/// @brief Nodes compiled once per version (CompiledNode, Binding): a node in, its slots and bindings out; and the
+/// Nodes compiled once per version (CompiledNode, Binding): a node in, its slots and bindings out; and the
 /// runtime that applies them, which leaves a panel alone only while nothing it reads has changed.
 
 #include "Binding.hpp"
@@ -22,18 +22,18 @@ using namespace affresco::format;
 
 namespace {
 
-/// @brief Compiles a node written as JSON.
+/// Compiles a node written as JSON.
 /// @param text The node.
 /// @return It compiled.
 CompiledRef compiledFrom(const char* text) { return compileNode(std::make_shared<const json>(json::parse(text))); }
 
-/// @brief A screen built on a headless window.
+/// A screen built on a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Builds a document.
+	/// Builds a document.
 	/// @param document The document.
 	explicit Built(const json& document)
 	    : window(createHeadlessWindow(400, 300, clock)),
@@ -41,7 +41,7 @@ struct Built {
 		screen->build(*window);
 		window->render();
 	}
-	/// @brief Runs an action, then the update it asks for.
+	/// Runs an action, then the update it asks for.
 	/// @param action The action.
 	/// @param event Its event.
 	void run(std::string_view action, std::string_view event = "{}") const {

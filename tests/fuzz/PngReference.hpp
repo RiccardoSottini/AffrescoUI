@@ -1,5 +1,5 @@
 /// @file
-/// @brief The golden-image PNG reader as it was before its table-driven inflate: a bit-at-a-time decoder after zlib's
+/// The golden-image PNG reader as it was before its table-driven inflate: a bit-at-a-time decoder after zlib's
 /// "puff", kept unchanged as the reference the `png` fuzz target compares the library's decoder with. Test-only.
 
 #pragma once
@@ -17,13 +17,13 @@
 #include <string_view>
 #include <vector>
 
-/// @brief The reference PNG decoder: the library's decoder must give the same pixels and the same refusals.
+/// The reference PNG decoder: the library's decoder must give the same pixels and the same refusals.
 namespace affresco::fuzz::png_reference {
 
 using affresco::automation::detail::maxPicturePixels;
 using affresco::automation::detail::Pixels;
 
-/// @brief Why a stream or file can't be read; caught at the boundary and turned into an error message.
+/// Why a stream or file can't be read; caught at the boundary and turned into an error message.
 class Malformed : public std::runtime_error {
 public:
 	using std::runtime_error::runtime_error;
@@ -33,29 +33,29 @@ inline constexpr int maxCodeLength = 15;     ///< Deflate's longest Huffman code
 inline constexpr int lengthSymbols = 286;    ///< Literal/length symbols deflate can use (0-285).
 inline constexpr int distanceSymbols = 30;   ///< Distance symbols deflate can use (0-29).
 
-/// @brief Base lengths of length symbols 257-285 (RFC 1951, 3.2.5).
+/// Base lengths of length symbols 257-285 (RFC 1951, 3.2.5).
 inline constexpr std::array<int, 29> lengthBase = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
                                             31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258};
-/// @brief Extra bits of length symbols 257-285.
+/// Extra bits of length symbols 257-285.
 inline constexpr std::array<int, 29> lengthExtra = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
                                              2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
-/// @brief Base distances of distance symbols 0-29.
+/// Base distances of distance symbols 0-29.
 inline constexpr std::array<int, 30> distanceBase = {1,   2,   3,   4,   5,   7,    9,    13,   17,   25,   33,   49,   65,    97,    129,
                                               193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
-/// @brief Extra bits of distance symbols 0-29.
+/// Extra bits of distance symbols 0-29.
 inline constexpr std::array<int, 30> distanceExtra = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                                6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
-/// @brief The order code length code lengths come in (RFC 1951, 3.2.7).
+/// The order code length code lengths come in (RFC 1951, 3.2.7).
 inline constexpr std::array<int, 19> codeLengthOrder = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
 
-/// @brief Reads a stream a bit at a time, least significant bit first, as deflate packs them.
+/// Reads a stream a bit at a time, least significant bit first, as deflate packs them.
 class Bits {
 public:
-	/// @brief Reads from bytes.
+	/// Reads from bytes.
 	/// @param bytes The stream; must outlive the reader.
 	explicit Bits(std::span<const std::uint8_t> bytes) : bytes_(bytes) {}
 
-	/// @brief Reads a number of bits.
+	/// Reads a number of bits.
 	/// @param count How many, up to 16.
 	/// @return Them, the first read in the lowest bit.
 	/// @throws Malformed If the stream ends first.
@@ -65,7 +65,7 @@ public:
 		return value;
 	}
 
-	/// @brief Reads one bit.
+	/// Reads one bit.
 	/// @return 0 or 1.
 	/// @throws Malformed If the stream ends.
 	int bit() {
@@ -75,10 +75,10 @@ public:
 		return value;
 	}
 
-	/// @brief Skips to the next whole byte, as a stored block starts.
+	/// Skips to the next whole byte, as a stored block starts.
 	void alignToByte() noexcept { position_ = (position_ + 7) / 8 * 8; }
 
-	/// @brief Reads a whole byte; only after alignToByte().
+	/// Reads a whole byte; only after alignToByte().
 	/// @return The byte.
 	/// @throws Malformed If the stream ends.
 	std::uint8_t byte() { return static_cast<std::uint8_t>(read(8)); }
@@ -88,10 +88,10 @@ private:
 	std::size_t position_ = 0;            ///< The next bit.
 };
 
-/// @brief A canonical Huffman code: how many codes each length has, and the symbols in code order.
+/// A canonical Huffman code: how many codes each length has, and the symbols in code order.
 class Huffman {
 public:
-	/// @brief Builds the code from each symbol's code length.
+	/// Builds the code from each symbol's code length.
 	/// @param lengths 0 (unused) to 15, per symbol.
 	/// @throws Malformed If the lengths overfill the code space.
 	explicit Huffman(std::span<const int> lengths) : symbols_(lengths.size()) {
@@ -110,7 +110,7 @@ public:
 				    static_cast<int>(symbol);
 	}
 
-	/// @brief Reads one symbol.
+	/// Reads one symbol.
 	/// @param bits The stream.
 	/// @return The symbol.
 	/// @throws Malformed If no code matches.
@@ -133,15 +133,15 @@ private:
 	std::vector<int> symbols_;                    ///< Symbols, in canonical code order.
 };
 
-/// @brief Inflates deflate blocks into a buffer of a known size.
+/// Inflates deflate blocks into a buffer of a known size.
 class Inflater {
 public:
-	/// @brief Reads a stream.
+	/// Reads a stream.
 	/// @param bits The deflate data.
 	/// @param expected The size the output must have.
 	Inflater(Bits& bits, std::size_t expected) : bits_(bits), expected_(expected) { out_.reserve(expected); }
 
-	/// @brief Inflates every block.
+	/// Inflates every block.
 	/// @return The output.
 	/// @throws Malformed If the data is malformed or gives another size.
 	std::vector<std::uint8_t> run() {
@@ -160,14 +160,14 @@ public:
 	}
 
 private:
-	/// @brief Appends a byte, never past the expected size.
+	/// Appends a byte, never past the expected size.
 	/// @param byte The byte.
 	void put(std::uint8_t byte) {
 		if(out_.size() >= expected_) throw Malformed("the image data is longer than the image");
 		out_.push_back(byte);
 	}
 
-	/// @brief An uncompressed block.
+	/// An uncompressed block.
 	void stored() {
 		bits_.alignToByte();
 		const int length = bits_.byte() | (bits_.byte() << 8);
@@ -176,7 +176,7 @@ private:
 		for(int i = 0; i < length; ++i) put(bits_.byte());
 	}
 
-	/// @brief A block with deflate's fixed codes.
+	/// A block with deflate's fixed codes.
 	void fixed() {
 		static const std::pair<Huffman, Huffman> fixedCodes = [] {
 			std::array<int, 288> lengths{};
@@ -191,7 +191,7 @@ private:
 		codes(fixedCodes.first, fixedCodes.second);
 	}
 
-	/// @brief A block with its own codes, which come first, themselves Huffman-coded.
+	/// A block with its own codes, which come first, themselves Huffman-coded.
 	void dynamic() {
 		const int literals = bits_.read(5) + 257, distances = bits_.read(5) + 1, codeLengths = bits_.read(4) + 4;
 		if(literals > lengthSymbols || distances > distanceSymbols) throw Malformed("a block with too many codes");
@@ -206,7 +206,7 @@ private:
 		      Huffman(all.subspan(static_cast<std::size_t>(literals))));
 	}
 
-	/// @brief Reads a block's code lengths, which repeat themselves with the symbols 16 to 18.
+	/// Reads a block's code lengths, which repeat themselves with the symbols 16 to 18.
 	/// @param lengthCode The code they are written in.
 	/// @param total How many there are: the literal/length codes', then the distance codes'.
 	/// @return The code lengths.
@@ -228,7 +228,7 @@ private:
 		return lengths;
 	}
 
-	/// @brief Decodes literals and back-references until the end of the block.
+	/// Decodes literals and back-references until the end of the block.
 	/// @param literal The literal/length code.
 	/// @param distance The distance code.
 	void codes(const Huffman& literal, const Huffman& distance) {
@@ -254,7 +254,7 @@ private:
 	std::vector<std::uint8_t> out_;  ///< The output so far.
 };
 
-/// @brief Reads a big-endian 32-bit number (PNG's and zlib's order).
+/// Reads a big-endian 32-bit number (PNG's and zlib's order).
 /// @param bytes At least 4 bytes.
 /// @return The number.
 inline std::uint32_t bigEndian(std::span<const std::uint8_t> bytes) {
@@ -262,7 +262,7 @@ inline std::uint32_t bigEndian(std::span<const std::uint8_t> bytes) {
 	       std::uint32_t{bytes[3]};
 }
 
-/// @brief The Adler-32 checksum that ends a zlib stream.
+/// The Adler-32 checksum that ends a zlib stream.
 /// @param data The data.
 /// @return Its checksum.
 inline std::uint32_t adler32(std::span<const std::uint8_t> data) {
@@ -274,7 +274,7 @@ inline std::uint32_t adler32(std::span<const std::uint8_t> data) {
 	return (b << 16) | a;
 }
 
-/// @brief Paeth's predictor (PNG filter 4).
+/// Paeth's predictor (PNG filter 4).
 /// @param left The byte to the left.
 /// @param up The byte above.
 /// @param corner The byte above to the left.
@@ -286,7 +286,7 @@ inline int paeth(int left, int up, int corner) {
 	return toUp <= toCorner ? up : corner;
 }
 
-/// @brief What a row filter predicts a byte to be, from the bytes before it.
+/// What a row filter predicts a byte to be, from the bytes before it.
 /// @param filter The row's filter: 1 Sub, 2 Up, 3 Average, 4 Paeth.
 /// @param left The byte one pixel to the left.
 /// @param up The byte above.
@@ -296,7 +296,7 @@ inline int predict(int filter, int left, int up, int corner) {
 	return filter == 1 ? left : filter == 2 ? up : filter == 3 ? (left + up) / 2 : paeth(left, up, corner);
 }
 
-/// @brief Undoes the row filters, in place.
+/// Undoes the row filters, in place.
 /// @param data The rows, each after its filter byte.
 /// @param stride Bytes per row, without the filter byte.
 /// @param channels Bytes per pixel.
@@ -317,14 +317,15 @@ inline void unfilter(std::vector<std::uint8_t>& data, std::size_t stride, std::s
 	}
 }
 
-/// @brief What a PNG's chunks say: its header's numbers and its compressed image data.
+/// What a PNG's chunks say: its header's numbers and its compressed image data.
 struct Chunks {
-	std::uint32_t width = 0, height = 0; ///< In pixels.
+	/// The width, in pixels.
+	std::uint32_t width = 0, height = 0; ///< The height, in pixels.
 	std::size_t channels = 0;            ///< 3 (RGB) or 4 (RGBA).
 	std::vector<std::uint8_t> data;      ///< The IDAT chunks, joined.
 };
 
-/// @brief Reads a PNG's header chunk (IHDR) into its numbers.
+/// Reads a PNG's header chunk (IHDR) into its numbers.
 /// @param body The chunk's data.
 /// @param chunks Receives the size and the channels.
 /// @throws Malformed If it isn't an 8-bit RGB or RGBA image without interlacing.
@@ -338,7 +339,7 @@ inline void readHeader(std::span<const std::uint8_t> body, Chunks& chunks) {
 	chunks.channels = body[9] == 2 ? 3 : 4;
 }
 
-/// @brief Reads a PNG's chunks.
+/// Reads a PNG's chunks.
 /// @param file The file.
 /// @return Its header and image data.
 /// @throws Malformed If it isn't a PNG of the kind decodePng() reads.
@@ -368,7 +369,7 @@ inline Chunks readChunks(std::span<const std::uint8_t> file) {
 	return chunks;
 }
 
-/// @brief Decompresses a zlib stream, throwing.
+/// Decompresses a zlib stream, throwing.
 /// @param stream The stream.
 /// @param expected The size it must give.
 /// @return The bytes.
@@ -383,7 +384,7 @@ inline std::vector<std::uint8_t> inflateOrThrow(std::span<const std::uint8_t> st
 	return out;
 }
 
-/// @brief Decompresses a zlib stream of a known size.
+/// Decompresses a zlib stream of a known size.
 /// @param stream The stream.
 /// @param expected The size it must give.
 /// @param error Receives why, when it can't.
@@ -398,7 +399,7 @@ inline std::optional<std::vector<std::uint8_t>> inflateZlib(std::span<const std:
 	}
 }
 
-/// @brief Decodes an 8-bit RGB or RGBA PNG without interlacing.
+/// Decodes an 8-bit RGB or RGBA PNG without interlacing.
 /// @param file The file.
 /// @param error Receives why, when it can't.
 /// @return Its pixels, or nothing.

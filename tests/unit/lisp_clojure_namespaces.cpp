@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a program file's `(ns name (:require ...))` form (modules/lisp/reference/namespaces.md): each
+/// Unit tests for a program file's `(ns name (:require ...))` form (modules/lisp/reference/namespaces.md): each
 /// clause and its errors, places kept, aliases of one file only, required files loaded once and only from the app's
 /// folder, the form kept from revisions, and the command line's ns.
 
@@ -36,7 +36,7 @@ namespace {
 /// The files of an app, by path from its folder.
 using Files = std::map<std::string, std::string>;
 
-/// @brief Writes an app's files into a fresh folder, in a folder of this run's own (removed when the tests end), with
+/// Writes an app's files into a fresh folder, in a folder of this run's own (removed when the tests end), with
 /// an app.json.
 /// @param name The folder's name.
 /// @param files The files.
@@ -57,7 +57,7 @@ std::filesystem::path writeApp(const std::string& name, const Files& files) {
 	return app;
 }
 
-/// @brief An app's program, as the library loads it, built.
+/// An app's program, as the library loads it, built.
 /// @param name A name for its folder.
 /// @param files Its files; index.screen.lisp is the entry.
 /// @return The tree its program builds.
@@ -66,7 +66,7 @@ json built(const std::string& name, const Files& files) {
 	return lisp::programOf(screen.versions().sourceDocument().at("program")).build();
 }
 
-/// @brief Why an app doesn't open or build.
+/// Why an app doesn't open or build.
 /// @param name A name for its folder.
 /// @param files Its files.
 /// @return The error, or "it built".
@@ -79,7 +79,7 @@ std::string refusal(const std::string& name, const Files& files) {
 	return "it built";
 }
 
-/// @brief A one-screen program whose label shows a form's value.
+/// A one-screen program whose label shows a form's value.
 /// @param head What comes before the screen: an ns form, definitions.
 /// @param form The form.
 /// @return The text.
@@ -87,7 +87,7 @@ std::string screenShowing(const std::string& head, const std::string& form) {
 	return head + "\n(defscreen main (label#shown :text ~" + form + "))\n";
 }
 
-/// @brief The error a program file gives when it is read and built, alone.
+/// The error a program file gives when it is read and built, alone.
 /// @param text Its text.
 /// @return The error, or "it built".
 std::string fileError(std::string_view text) {
@@ -99,7 +99,7 @@ std::string fileError(std::string_view text) {
 	return "it built";
 }
 
-/// @brief What a text evaluates to at the command line, in a new interpreter.
+/// What a text evaluates to at the command line, in a new interpreter.
 /// @param text The text.
 /// @return The value printed, or the error's message.
 std::string atCommandLine(std::string_view text) {
@@ -111,7 +111,7 @@ std::string atCommandLine(std::string_view text) {
 	}
 }
 
-/// @brief Where an app's error is: its file, line and column, as `file:line:column`.
+/// Where an app's error is: its file, line and column, as `file:line:column`.
 /// @param name A name for its folder.
 /// @param files Its files.
 /// @param call A form run once the program is loaded, as an event's function runs, or "" to only build.
@@ -132,7 +132,7 @@ std::string errorPlace(const std::string& name, const Files& files, const std::s
 	return "no error";
 }
 
-/// @brief A file whose form on line 4 has an error of a kind: its place is column 22 for the reader (the bracket too
+/// A file whose form on line 4 has an error of a kind: its place is column 22 for the reader (the bracket too
 /// many), 20 to compile (the let's vector) and 15 to run (the sum).
 /// @param head The file's first line: its ns form, or a comment.
 /// @param kind What is wrong: "reader" (a bracket too many), "compile" (a let of an odd vector), "run" (a sum of a
@@ -145,7 +145,7 @@ std::string withError(const std::string& head, std::string_view kind) {
 	return head + "\n\n;; f\n   " + form + "\n";
 }
 
-/// @brief The fixture app's three files (tests/unit/fixtures/namespaces), as a test writes them.
+/// The fixture app's three files (tests/unit/fixtures/namespaces), as a test writes them.
 /// @return The files.
 Files board() {
 	return {

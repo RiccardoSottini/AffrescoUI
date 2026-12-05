@@ -1,5 +1,5 @@
 /// @file
-/// @brief Strings: messages, a subset of ICU MessageFormat, checked and formatted: `{name}`, `{n, number}`,
+/// Strings: messages, a subset of ICU MessageFormat, checked and formatted: `{name}`, `{n, number}`,
 /// `{t, date, short}`, `{n, plural, offset:1 =0 {...} one {# item} other {# items}}`, `{x, select, a {...} other
 /// {...}}`, and quotes ('' is a quote, '{' starts quoted text).
 
@@ -16,13 +16,13 @@
 namespace affresco::format {
 namespace {
 
-/// @brief Walks a message once, writing its text and checking it.
+/// Walks a message once, writing its text and checking it.
 ///
 /// Every branch of a plural or select is walked (each into its own text, the chosen one kept), so a check sees
 /// every part and the work stays linear in the message's length.
 class MessageWalker {
 public:
-	/// @brief Prepares a walk.
+	/// Prepares a walk.
 	/// @param message The message.
 	/// @param parameters An object of the parameters' values, or null.
 	/// @param locale How numbers are written and plurals chosen.
@@ -31,7 +31,7 @@ public:
 	              std::vector<std::string>* names) noexcept
 	    : text_(message), parameters_(parameters), locale_(locale), names_(names) {}
 
-	/// @brief Walks the whole message.
+	/// Walks the whole message.
 	/// @param out Gets its text.
 	/// @return The problem, or "".
 	[[nodiscard]] std::string run(std::string& out) {
@@ -42,19 +42,19 @@ public:
 	}
 
 private:
-	/// @brief Records the first problem and stops the walk.
+	/// Records the first problem and stops the walk.
 	/// @param problem What is wrong.
 	void fail(std::string problem) {
 		if(error_.empty()) error_ = std::move(problem) + std::format(" (at character {})", at_ + 1);
 		at_ = text_.size();
 	}
 
-	/// @brief Skips spaces.
+	/// Skips spaces.
 	void skipSpaces() noexcept {
 		while(at_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[at_]))) ++at_;
 	}
 
-	/// @brief Reads a name, keyword or selector: letters, digits, '_', '-', '.', '=' and ':'.
+	/// Reads a name, keyword or selector: letters, digits, dots, '_', '-', '=' and ':'.
 	/// @return It ("" if none).
 	// NOLINTNEXTLINE(bugprone-exception-escape): the word starts inside the text, so substr doesn't throw
 	std::string_view word() noexcept {
@@ -70,7 +70,7 @@ private:
 		return text_.substr(start, at_ - start);
 	}
 
-	/// @brief Consumes a character after spaces.
+	/// Consumes a character after spaces.
 	/// @param character It.
 	/// @return Whether it was there.
 	bool take(char character) noexcept {
@@ -80,7 +80,7 @@ private:
 		return true;
 	}
 
-	/// @brief A parameter's value, recording its name.
+	/// A parameter's value, recording its name.
 	/// @param name The name.
 	/// @return Its value, or nothing if it is missing.
 	std::optional<Value> parameter(std::string_view name) {
@@ -89,7 +89,7 @@ private:
 		return parameters_.member(name);
 	}
 
-	/// @brief Writes text up to the end, or up to a '}' closing the current branch (not consumed).
+	/// Writes text up to the end, or up to a '}' closing the current branch (not consumed).
 	/// @param out Gets it.
 	/// @param depth How many plurals and selects hold it.
 	/// @param pound What '#' writes (a plural's number), or nullptr outside plurals.
@@ -110,7 +110,7 @@ private:
 		if(depth > 0) fail("a '{' is never closed");
 	}
 
-	/// @brief Writes a quote: '' is one, '{...' is quoted text up to the next one, any other is itself.
+	/// Writes a quote: '' is one, '{...' is quoted text up to the next one, any other is itself.
 	/// @param out Gets it.
 	void quote(std::string& out) {
 		++at_;
@@ -127,7 +127,7 @@ private:
 		at_ = end == std::string_view::npos ? text_.size() : end + 1;
 	}
 
-	/// @brief Writes an argument: from its '{' to its '}'.
+	/// Writes an argument: from its '{' to its '}'.
 	/// @param out Gets it.
 	/// @param depth How many plurals and selects hold it.
 	/// @param pound What '#' writes in the branch holding it.
@@ -145,7 +145,7 @@ private:
 		typed(out, depth, pound, value, missing);
 	}
 
-	/// @brief Writes an argument of a kind: from its kind to its '}'.
+	/// Writes an argument of a kind: from its kind to its '}'.
 	/// @param out Gets it.
 	/// @param depth How many plurals and selects hold it.
 	/// @param pound What '#' writes in the branch holding it.
@@ -164,7 +164,7 @@ private:
 		} else fail(std::format("'{}' isn't number, date, time, plural or select", kind));
 	}
 
-	/// @brief Writes a number, date or time argument: from after its kind to its '}'.
+	/// Writes a number, date or time argument: from after its kind to its '}'.
 	/// @param out Gets it.
 	/// @param kind "number", "date" or "time".
 	/// @param value The parameter's value.
@@ -177,14 +177,14 @@ private:
 		if(!value) out += missing;
 	}
 
-	/// @brief Writes a value as a plain argument: numbers in the locale's way, the rest as text.
+	/// Writes a value as a plain argument: numbers in the locale's way, the rest as text.
 	/// @param value The value.
 	/// @return The text.
 	[[nodiscard]] std::string plain(const Value& value) const {
 		return value.isNumber() ? detail::formatNumber(locale_, value.number()) : value.toText();
 	}
 
-	/// @brief Writes a number, date or time argument.
+	/// Writes a number, date or time argument.
 	/// @param out Gets it (if the parameter isn't missing).
 	/// @param value The parameter's value.
 	/// @param kind "number", "date" or "time".
@@ -206,7 +206,7 @@ private:
 		return true;
 	}
 
-	/// @brief Tells whether a style is one of a kind's.
+	/// Tells whether a style is one of a kind's.
 	/// @param kind "number", "date" or "time".
 	/// @param style The style ("" is every kind's).
 	/// @return Whether.
@@ -216,7 +216,7 @@ private:
 		return style == "short" || style == "medium" || style == "long" || style == "full";
 	}
 
-	/// @brief Reads a plural's "offset:N", if it has one.
+	/// Reads a plural's "offset:N", if it has one.
 	/// @param offset Gets N (it stays 0 without one).
 	/// @return Whether it is well formed (or absent).
 	bool readOffset(double& offset) {
@@ -234,7 +234,7 @@ private:
 		return true;
 	}
 
-	/// @brief Reads a plural's or select's branches, each into its own text, up to its '}'.
+	/// Reads a plural's or select's branches, each into its own text, up to its '}'.
 	/// @param branches Gets each selector and its text.
 	/// @param depth How many plurals and selects hold its branches.
 	/// @param plural A plural, not a select.
@@ -262,7 +262,7 @@ private:
 		return error_.empty();
 	}
 
-	/// @brief Writes a plural's or select's branches, keeping the chosen one: from after its ',' to its '}'.
+	/// Writes a plural's or select's branches, keeping the chosen one: from after its ',' to its '}'.
 	/// @param out Gets the chosen branch.
 	/// @param depth How many plurals and selects hold its branches.
 	/// @param plural A plural, not a select.
@@ -284,7 +284,7 @@ private:
 		out += chosen(branches, plural, value, number, numeric)->second;
 	}
 
-	/// @brief Tells whether a selector fits: a plural's "=3" or category, a select's word.
+	/// Tells whether a selector fits: a plural's "=3" or category, a select's word.
 	/// @param selector The selector.
 	/// @param plural A plural's.
 	/// @return Whether.
@@ -297,7 +297,7 @@ private:
 		                           [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; });
 	}
 
-	/// @brief The branch a value chooses: an exact "=N", then its plural category, else "other".
+	/// The branch a value chooses: an exact "=N", then its plural category, else "other".
 	/// @param branches The branches (one is "other").
 	/// @param plural A plural's.
 	/// @param value The parameter's value.

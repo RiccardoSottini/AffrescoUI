@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "raster" node type: a RasterView showing an image the "images" section declares, the pointer playing
+/// The "raster" node type: a RasterView showing an image the "images" section declares, the pointer playing
 /// the current tool on it.
 
 #include "NodeKeys.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Shows a raster node's image with its look.
+/// Shows a raster node's image with its look.
 /// @param panel The panel, a RasterView.
 /// @param values Its image, checker, overlayColor and shadeColor, if given.
 /// @param reader Reads its colours.

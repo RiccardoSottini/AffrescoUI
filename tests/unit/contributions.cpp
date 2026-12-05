@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for composition across apps: contribution points, needs bound directly or through an adapter, kind
+/// Unit tests for composition across apps: contribution points, needs bound directly or through an adapter, kind
 /// checks, refused widenings, adapters' limits and proof records, passing and failing.
 ///
 /// The host is a small image editor with Tempera's exports and dock point; the feature is a slide sorter with
@@ -22,7 +22,7 @@ namespace format = affresco::format;
 
 namespace {
 
-/// @brief A host with Tempera's layer exports, three of its actions passed on by one dock point, and one kept back.
+/// A host with Tempera's layer exports, three of its actions passed on by one dock point, and one kept back.
 /// @return The document.
 json host() {
 	return json::parse(R"json({
@@ -58,7 +58,7 @@ json host() {
 	})json");
 }
 
-/// @brief A slide sorter with Sinopia's needs: pages renderable to an image, reorder, select and duplicate, a dock.
+/// A slide sorter with Sinopia's needs: pages renderable to an image, reorder, select and duplicate, a dock.
 /// @return The manifest.
 json sorter() {
 	return json::parse(R"json({
@@ -86,7 +86,7 @@ json sorter() {
 	})json");
 }
 
-/// @brief The demo's adapter: top-level layers are pages, the sorter's actions are the layer actions.
+/// The demo's adapter: top-level layers are pages, the sorter's actions are the layer actions.
 /// @return The adapter.
 json adapter() {
 	return json::parse(R"json({
@@ -103,7 +103,7 @@ json adapter() {
 	})json");
 }
 
-/// @brief The why of an unmet need.
+/// The why of an unmet need.
 /// @param bound What binding gave.
 /// @param need The need.
 /// @return Its why, or empty if it is met.
@@ -113,7 +113,7 @@ std::string unmetWhy(const format::BoundNeeds& bound, const std::string& need) {
 	return {};
 }
 
-/// @brief Whether a call throws a DocumentError containing a text.
+/// Whether a call throws a DocumentError containing a text.
 /// @param call The call.
 /// @param text The text.
 /// @return true if it does.
@@ -127,7 +127,7 @@ template <typename Call> bool throwsWith(const Call& call, const std::string& te
 	return false;
 }
 
-/// @brief Proves the demo composition, with a runner whose one scenario passes.
+/// Proves the demo composition, with a runner whose one scenario passes.
 /// @param adapted The adapter, or null.
 /// @return The proven composition.
 format::ProvenComposition prove(const json& adapted) {
@@ -146,7 +146,7 @@ format::ProvenComposition prove(const json& adapted) {
 	                                runner);
 }
 
-/// @brief A proof's check by name.
+/// A proof's check by name.
 /// @param proof The proof.
 /// @param name The check.
 /// @return It, or null.

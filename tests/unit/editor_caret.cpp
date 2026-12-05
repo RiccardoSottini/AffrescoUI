@@ -1,5 +1,5 @@
 /// @file
-/// @brief The editor's caret styles (src/editor/TextEditorCaret.cpp): a document's "caretStyle" sets the line, block
+/// The editor's caret styles (src/editor/TextEditorCaret.cpp): a document's "caretStyle" sets the line, block
 /// or underline caret, a {{binding}} changes it, and any other value is an error.
 
 #include "Headless.hpp"
@@ -19,16 +19,16 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Collects the errors logged while it lives.
+/// Collects the errors logged while it lives.
 class Errors {
 public:
-	/// @brief Starts collecting.
+	/// Starts collecting.
 	Errors() {
 		affresco::setLogSink([this](affresco::LogLevel level, std::string_view message) {
 			if(level == affresco::LogLevel::Error) lines.emplace_back(message);
 		});
 	}
-	/// @brief Gives the log back to stderr.
+	/// Gives the log back to stderr.
 	~Errors() { affresco::setLogSink(nullptr); }
 	Errors(const Errors&) = delete;
 	Errors& operator=(const Errors&) = delete;
@@ -38,13 +38,13 @@ public:
 	std::vector<std::string> lines; ///< The errors, oldest first.
 };
 
-/// @brief A screen with a focused editor whose caret style is bound to state.caret, on a headless window.
+/// A screen with a focused editor whose caret style is bound to state.caret, on a headless window.
 struct Caret {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	/// @param style The editor's "caretStyle", as JSON, or empty to leave it out.
 	explicit Caret(const std::string& style)
 	    : window(createHeadlessWindow(400, 300, clock)),
@@ -57,12 +57,12 @@ struct Caret {
 		screen->build(*window);
 		window->render();
 	}
-	/// @brief Presses and releases the right arrow.
+	/// Presses and releases the right arrow.
 	void right() const {
 		window->routeKey({affresco::Key::Right, 0, affresco::Action::Press, {}});
 		window->routeKey({affresco::Key::Right, 0, affresco::Action::Release, {}});
 	}
-	/// @brief The editor.
+	/// The editor.
 	/// @return It.
 	[[nodiscard]] TextEditor& editor() const { return dynamic_cast<TextEditor&>(*window->root().findById("code")); }
 };

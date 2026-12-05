@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::SurfaceState: what a SurfaceView shares with the renderer that draws its surface.
+/// detail::SurfaceState: what a SurfaceView shares with the renderer that draws its surface.
 
 #include "affresco/render/GpuSurface.hpp"
 
@@ -12,7 +12,7 @@
 
 namespace affresco::detail {
 
-/// @brief A SurfaceView's surface as the renderer sees it. The view owns it; the renderer holds it weakly, so it frees
+/// A SurfaceView's surface as the renderer sees it. The view owns it; the renderer holds it weakly, so it frees
 /// the GL side of a view that is gone. Main thread.
 struct SurfaceState {
 	static constexpr std::size_t maxInput = 256; ///< Pointer events kept between renders; older ones are dropped.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief A history on disk is untrusted input: files written by hand or swapped for others, refs that name what isn't
+/// A history on disk is untrusted input: files written by hand or swapped for others, refs that name what isn't
 /// there, and names of revisions out of range. Each is refused with the reason it gives today, names the file, and
 /// loads nothing; nothing overflows.
 
@@ -37,7 +37,7 @@ using affresco::vcs::detail::sha256;
 
 namespace {
 
-/// @brief Commits a revision, which must apply.
+/// Commits a revision, which must apply.
 /// @param repository The repository.
 /// @param revision The revision.
 void commit(Repository& repository, const json& revision) {
@@ -46,7 +46,7 @@ void commit(Repository& repository, const json& revision) {
 	REQUIRE_FALSE(error.has_value());
 }
 
-/// @brief Writes a history of three renames in a folder.
+/// Writes a history of three renames in a folder.
 /// @param history The folder.
 /// @return The ids of main's commits, revision 0 first.
 std::vector<std::string> threeRenames(const std::filesystem::path& history) {
@@ -60,7 +60,7 @@ std::vector<std::string> threeRenames(const std::filesystem::path& history) {
 	return ids;
 }
 
-/// @brief Opens a history in a new repository, which must refuse it.
+/// Opens a history in a new repository, which must refuse it.
 /// @param history The folder.
 /// @return The error.
 std::string refusal(const std::filesystem::path& history) {
@@ -77,7 +77,7 @@ std::string refusal(const std::filesystem::path& history) {
 	return error;
 }
 
-/// @brief What a revision's name resolves to, or why it doesn't.
+/// What a revision's name resolves to, or why it doesn't.
 /// @param repository The repository.
 /// @param name The name.
 /// @return "#<number>", or the error.

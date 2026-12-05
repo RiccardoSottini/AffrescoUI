@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene3d module's editable polygon meshes: their JSON, triangles, edit operations, modifiers and picking.
+/// The scene3d module's editable polygon meshes: their JSON, triangles, edit operations, modifiers and picking.
 
 #include <affresco/scene3d/Gltf.hpp>
 #include <affresco/scene3d/PolyMesh.hpp>
@@ -18,7 +18,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Whether every face's normal points away from the mesh's centre (a closed convex mesh).
+/// Whether every face's normal points away from the mesh's centre (a closed convex mesh).
 /// @param mesh It. @return Whether they do.
 bool outward(const PolyMesh& mesh) {
 	Vec3 centre;
@@ -29,7 +29,7 @@ bool outward(const PolyMesh& mesh) {
 	return true;
 }
 
-/// @brief Whether every edge of a mesh is held by exactly two faces (it is closed). @param mesh It. @return Whether.
+/// Whether every edge of a mesh is held by exactly two faces (it is closed). @param mesh It. @return Whether.
 bool closed(const PolyMesh& mesh) {
 	for(const auto& edge : mesh.edges()) {
 		int uses = 0;

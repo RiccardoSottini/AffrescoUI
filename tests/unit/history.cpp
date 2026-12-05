@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the vcs module's history on disk: save and load, a changed screen file, damage and the lock.
+/// Unit tests for the vcs module's history on disk: save and load, a changed screen file, damage and the lock.
 ///
 /// Each test works in its own temporary folder, removed at the end.
 
@@ -36,28 +36,28 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// @brief A renderer that can't show a screen titled "Unshowable", as one can't when a font file the screen names is
+/// A renderer that can't show a screen titled "Unshowable", as one can't when a font file the screen names is
 /// gone.
 class FussyObserver final : public affresco::VersionObserver {
 public:
-	/// @brief Watches a repository.
+	/// Watches a repository.
 	/// @param repository The repository; it outlives this observer.
 	explicit FussyObserver(const Repository& repository) : repository_(repository) {}
 
-	/// @brief Refuses the document if it is titled "Unshowable".
+	/// Refuses the document if it is titled "Unshowable".
 	/// @throws affresco::DocumentError Then.
 	void documentChanged() override {
 		if(repository_.document().dump().contains("\"Unshowable\""))
 			throw affresco::DocumentError("AffrescoUI screen: fonts.body: can't read 'gone.ttf'");
 	}
-	/// @brief Does nothing.
+	/// Does nothing.
 	void proposalsChanged() override {}
 
 private:
 	const Repository& repository_; ///< The repository watched.
 };
 
-/// @brief Fills a history with one of everything it keeps: commits on main, a merged proposal, a grant, an open
+/// Fills a history with one of everything it keeps: commits on main, a merged proposal, a grant, an open
 /// proposal with two commits, and a mode.
 /// @param repository A repository with permissionsScreen().
 /// @return The open proposal's id.

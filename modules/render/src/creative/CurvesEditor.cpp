@@ -1,5 +1,5 @@
 /// @file
-/// @brief CurvesEditor and the curve maths: normalising and evaluating (monotone cubic, linear, Bézier).
+/// CurvesEditor and the curve maths: normalising and evaluating (monotone cubic, linear, Bézier).
 
 #include "affresco/render/CurvesEditor.hpp"
 #include "affresco/render/Window.hpp"
@@ -21,7 +21,7 @@ constexpr std::size_t sampleCount = 256; ///< The samples the drawn curve is mad
 constexpr float maxColumns = 4096.0f;    ///< The most columns the curve and the histogram are drawn in.
 constexpr std::array<const char32_t*, curveChannelCount> tabLabels{U"RGB", U"R", U"G", U"B"}; ///< The tab labels.
 
-/// @brief The columns a plot is drawn in: one per unit, and wider ones (a screen sets the size) in steps, so a frame
+/// The columns a plot is drawn in: one per unit, and wider ones (a screen sets the size) in steps, so a frame
 /// costs the same.
 /// @param width The plot's width.
 /// @param least The fewest columns.
@@ -31,7 +31,7 @@ constexpr std::array<const char32_t*, curveChannelCount> tabLabels{U"RGB", U"R",
 	return {static_cast<std::size_t>(maxColumns), std::isfinite(width) ? width / maxColumns : 1.0f};
 }
 
-/// @brief The slope of a monotone cubic at a point (Fritsch–Butland), from the secants on each side.
+/// The slope of a monotone cubic at a point (Fritsch–Butland), from the secants on each side.
 /// @param points The points.
 /// @param index The point.
 /// @return The slope: 0 at a peak or valley, one-sided at the ends.
@@ -48,7 +48,7 @@ constexpr std::array<const char32_t*, curveChannelCount> tabLabels{U"RGB", U"R",
 	return 3.0 * (h0 + h1) / ((2.0 * h1 + h0) / before + (h1 + 2.0 * h0) / after);
 }
 
-/// @brief A Bézier curve's point at a parameter (de Casteljau), on the stack.
+/// A Bézier curve's point at a parameter (de Casteljau), on the stack.
 /// @param points The control points (at most maxCurvePoints).
 /// @param t The parameter, 0..1.
 /// @return The point.
@@ -65,7 +65,7 @@ constexpr std::array<const char32_t*, curveChannelCount> tabLabels{U"RGB", U"R",
 	return work[0];
 }
 
-/// @brief A Bézier curve's output at an input, finding the parameter by bisection (x grows with t, the points being
+/// A Bézier curve's output at an input, finding the parameter by bisection (x grows with t, the points being
 /// sorted).
 /// @param points The control points.
 /// @param x The input.
@@ -79,7 +79,7 @@ constexpr std::array<const char32_t*, curveChannelCount> tabLabels{U"RGB", U"R",
 	return bezierAt(points, (low + high) / 2.0).y;
 }
 
-/// @brief A cache key for a curve.
+/// A cache key for a curve.
 /// @param points The points.
 /// @param interpolation The interpolation.
 /// @return The key.
@@ -89,7 +89,7 @@ constexpr std::array<const char32_t*, curveChannelCount> tabLabels{U"RGB", U"R",
 	return key;
 }
 
-/// @brief Clamps a coordinate to 0..1 (not a number becomes 0).
+/// Clamps a coordinate to 0..1 (not a number becomes 0).
 /// @param value The coordinate.
 /// @return The clamped coordinate.
 [[nodiscard]] double unit(double value) noexcept { return std::isfinite(value) ? std::clamp(value, 0.0, 1.0) : 0.0; }

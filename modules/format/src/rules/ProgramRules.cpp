@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Rules on programs (RFC 0005, VERSION_CONTROL.md, "Programs"): the "program" section, what a document
+/// format::Rules on programs (RFC 0005, VERSION_CONTROL.md, "Programs"): the "program" section, what a document
 /// builds, the edit of one keyword inside a definition, and what a change of definitions does beyond what it builds.
 
 #include "ProgramRules.hpp"
@@ -24,7 +24,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief A JSON Pointer's segments, unescaped.
+/// A JSON Pointer's segments, unescaped.
 /// @param pointer The pointer.
 /// @return Them; each with where it starts in the pointer.
 std::vector<std::pair<std::string, std::size_t>> segmentsOf(const std::string& pointer) {
@@ -42,7 +42,7 @@ std::vector<std::pair<std::string, std::size_t>> segmentsOf(const std::string& p
 	return segments;
 }
 
-/// @brief The definition a document's program has at an address.
+/// The definition a document's program has at an address.
 /// @param document The document.
 /// @param file The file.
 /// @param name The definition's address.
@@ -56,7 +56,7 @@ const json* entryAt(const json& document, const std::string& file, const std::st
 	return text == entries->end() || !text->is_string() ? nullptr : &*text;
 }
 
-/// @brief The kinds of definition that only build a part of the tree, with nothing a handler can call: a section's
+/// The kinds of definition that only build a part of the tree, with nothing a handler can call: a section's
 /// member (`defstate`, `defcomputed`, `defstyle`, `defcomponent`, `defmenu`, `deftokens`) or several (`defpart`,
 /// `defdefaults`). What one does is in what it builds, judged as a JSON section is.
 /// @param kind The form's head.
@@ -67,7 +67,7 @@ bool isBuiltOnly(std::string_view kind) {
 	return std::ranges::find(kinds, kind) != kinds.end();
 }
 
-/// @brief The kinds of definition that do something beyond what they build: a function a handler may call one day, what
+/// The kinds of definition that do something beyond what they build: a function a handler may call one day, what
 /// a macro writes, a value they read, a hook.
 /// @param kind The form's head.
 /// @return Whether it is one.
@@ -75,7 +75,7 @@ bool isBehaviour(const std::string& kind) {
 	return kind != "defscreen" && kind != "defkey" && kind != "defcustom" && !isBuiltOnly(kind);
 }
 
-/// @brief What a change does to one view's definitions.
+/// What a change does to one view's definitions.
 struct DefinitionChange {
 	std::string verb; ///< "adds", "changes" or "removes".
 	std::string name; ///< The definition's address.
@@ -83,7 +83,7 @@ struct DefinitionChange {
 	std::string kind; ///< Its head.
 };
 
-/// @brief A definition's head, read from its text.
+/// A definition's head, read from its text.
 /// @param text The text, which has been built.
 /// @return The head, or "" if it can't be read.
 std::string kindOf(const std::string& text) {
@@ -95,7 +95,7 @@ std::string kindOf(const std::string& text) {
 	}
 }
 
-/// @brief The definitions a change adds, changes or removes.
+/// The definitions a change adds, changes or removes.
 /// @param before The view before it.
 /// @param after The view after it.
 /// @return Them, by file and name.
@@ -121,7 +121,7 @@ std::vector<DefinitionChange> definitionChanges(const json& before, const json& 
 	return changes;
 }
 
-/// @brief What a `run` written out may name, in the order the run step looks (Steps::runNamedAction): an action of the
+/// What a `run` written out may name, in the order the run step looks (Steps::runNamedAction): an action of the
 /// document, then a function of the program, then the application's own.
 struct RunTargets {
 	const json* actions = nullptr; ///< The document's actions, or nullptr.
@@ -131,11 +131,11 @@ struct RunTargets {
 	std::map<std::string, std::string> features; ///< The feature of each definition in a feature's file.
 };
 
-/// @brief What a definition's words reach: the definitions they name, and whether one reaches a control or a review
+/// What a definition's words reach: the definitions they name, and whether one reaches a control or a review
 /// step by itself.
 class Reach {
 public:
-	/// @brief Sets it up.
+	/// Sets it up.
 	/// @param used What each definition uses by name.
 	/// @param named What each only calls with a text written out first.
 	/// @param targets What a `run` written out may name.
@@ -143,7 +143,7 @@ public:
 	      const RunTargets& targets)
 	    : used_(used), named_(named), targets_(targets) {}
 
-	/// @brief The definitions from which a control or a review step can be reached.
+	/// The definitions from which a control or a review step can be reached.
 	/// @return Them.
 	std::set<std::string> control() {
 		for(const auto& [name, names] : used_)
@@ -157,7 +157,7 @@ public:
 	}
 
 private:
-	/// @brief Notes what one word of a definition reaches.
+	/// Notes what one word of a definition reaches.
 	/// @param name The definition.
 	/// @param word The word.
 	void note(const std::string& name, const std::string& word) {
@@ -181,7 +181,7 @@ private:
 		if(!byUse) reaches(name);
 	}
 
-	/// @brief Notes what a `run` of a name written out reaches, as the run step finds it.
+	/// Notes what a `run` of a name written out reaches, as the run step finds it.
 	/// @param name The definition.
 	/// @param target What it runs.
 	void follow(const std::string& name, const std::string& target) {
@@ -202,7 +202,7 @@ private:
 		else reaches(name); // the application's own action: its code, which may do anything
 	}
 
-	/// @brief The texts a definition only calls a word with.
+	/// The texts a definition only calls a word with.
 	/// @param name The definition.
 	/// @param word The word.
 	/// @return Them, or nullptr if it uses the word any other way.
@@ -213,7 +213,7 @@ private:
 		return texts == calls->second.texts.end() ? nullptr : &texts->second;
 	}
 
-	/// @brief Marks a definition as reaching one.
+	/// Marks a definition as reaching one.
 	/// @param name It.
 	void reaches(const std::string& name) {
 		if(control_.insert(name).second) waiting_.push_back(name);
@@ -227,7 +227,7 @@ private:
 	std::set<std::string> control_;                               ///< Those found to reach one.
 };
 
-/// @brief Notes the feature of each definition in a feature's file of a document's program (lisp::featureFiles()).
+/// Notes the feature of each definition in a feature's file of a document's program (lisp::featureFiles()).
 /// @param document The document, its program the one that runs (lisp::effectiveProgram()).
 /// @param features Gets each definition's feature.
 void noteFeatures(const json& document, std::map<std::string, std::string>& features) {
@@ -238,7 +238,7 @@ void noteFeatures(const json& document, std::map<std::string, std::string>& feat
 	}
 }
 
-/// @brief What a `run` written out may name in a document.
+/// What a `run` written out may name in a document.
 /// @param document The document.
 /// @param built What its program built.
 /// @param controlActions Its actions that may run a control step, or nullptr when that isn't known.
@@ -255,7 +255,7 @@ RunTargets runTargetsOf(const json& document, const lisp::BuiltProgram& built,
 	return targets;
 }
 
-/// @brief Marks the definitions from which a control or a review step can be reached.
+/// Marks the definitions from which a control or a review step can be reached.
 /// @param used What each uses by name.
 /// @param named What each only calls with a text written out first.
 /// @param targets What a `run` written out may name.
@@ -269,7 +269,7 @@ std::set<std::string> reachingControl(const std::map<std::string, std::vector<st
 
 namespace {
 
-/// @brief What each definition uses, with what hooks and advice add: a function runs its advice, and `run-hooks` runs
+/// What each definition uses, with what hooks and advice add: a function runs its advice, and `run-hooks` runs
 /// every hook, as nothing says which point it names.
 /// @param built What a program built.
 /// @return The names each uses.
@@ -287,7 +287,7 @@ std::map<std::string, std::vector<std::string>> usedWithExtensions(const lisp::B
 	return used;
 }
 
-/// @brief Tells whether a document's hook points can stand in the way of a control step: a definition that reaches one
+/// Tells whether a document's hook points can stand in the way of a control step: a definition that reaches one
 /// also runs hooks, or uses what does.
 /// @param built What the program built.
 /// @param control What reaches a control step.
@@ -306,7 +306,7 @@ bool hooksMeetControl(const lisp::BuiltProgram& built, const std::set<std::strin
 	return std::ranges::any_of(running, [&](const std::string& name) { return control.contains(name); });
 }
 
-/// @brief The hooks and advice of a document's program, by address.
+/// The hooks and advice of a document's program, by address.
 /// @param document The document.
 /// @return Them; none if it can't be built, which the build reports.
 std::map<std::string, lisp::Extension> extensionsOf(const json& document) {
@@ -321,7 +321,7 @@ std::map<std::string, lisp::Extension> extensionsOf(const json& document) {
 	return found;
 }
 
-/// @brief Where following a program starts: its roots, the functions added to every hook point when hooks run, and
+/// Where following a program starts: its roots, the functions added to every hook point when hooks run, and
 /// the advice on a root.
 /// @param built The built program.
 /// @param roots The roots.
@@ -338,7 +338,7 @@ std::vector<std::string> followRoots(const lisp::BuiltProgram& built, const std:
 	return waiting;
 }
 
-/// @brief Adds what a definition calls with a text written out: the names it runs that the program doesn't define,
+/// Adds what a definition calls with a text written out: the names it runs that the program doesn't define,
 /// and its uses of services.
 /// @param built The built program.
 /// @param name The definition.
@@ -360,7 +360,7 @@ void followCalls(const lisp::BuiltProgram& built, const std::string& name,
 
 namespace {
 
-/// @brief Tells whether a document holds a feature whose record gives a program.
+/// Tells whether a document holds a feature whose record gives a program.
 /// @param document The document.
 /// @return true if one does.
 bool holdsFeaturePrograms(const json& document) {
@@ -374,7 +374,7 @@ bool holdsFeaturePrograms(const json& document) {
 	});
 }
 
-/// @brief The names a view's program defines in a feature's file.
+/// The names a view's program defines in a feature's file.
 /// @param view The view (runningView()).
 /// @return Them.
 std::set<std::string> featureDefinitions(const json& view) {
@@ -523,7 +523,7 @@ void checkProgramSection(const json& value, const std::string& name) {
 
 namespace {
 
-/// @brief Refuses a revision that adds, changes or removes a file's `ns` form: it names files the loader reads, so it
+/// Refuses a revision that adds, changes or removes a file's `ns` form: it names files the loader reads, so it
 /// comes with the file, never with a revision.
 /// @param before The program before.
 /// @param after The program after.
@@ -588,7 +588,7 @@ std::size_t programLogic(const json& rawBefore, const json& rawAfter) {
 
 namespace {
 
-/// @brief The names some definition of a program uses, or std::nullopt if it can't be built.
+/// The names some definition of a program uses, or std::nullopt if it can't be built.
 /// @param document The document.
 /// @return Them; none without a program.
 std::optional<std::set<std::string>> namesUsedIn(const json& document) {
@@ -604,7 +604,7 @@ std::optional<std::set<std::string>> namesUsedIn(const json& document) {
 	return names;
 }
 
-/// @brief Tells whether a definition's text, before or after a change, is a screen's, or one that only builds a part of
+/// Tells whether a definition's text, before or after a change, is a screen's, or one that only builds a part of
 /// the tree (isBuiltOnly()).
 /// @param view The view.
 /// @param change The change.
@@ -643,22 +643,22 @@ bool Rules::changesCodeUnder(const json& before, const json& after, std::string_
 
 namespace {
 
-/// @brief Builds kept by builtTree(): the document before a revision and the one after it.
+/// Builds kept by builtTree(): the document before a revision and the one after it.
 constexpr std::size_t treesKept = 2U;
 
-/// @brief A document and what its program builds.
+/// A document and what its program builds.
 struct KeptTree {
 	json source;                      ///< The document as versioned.
 	std::shared_ptr<const json> tree; ///< What it builds.
 };
 
-/// @brief The builds builtTree() keeps on this thread, the latest first, and how many it made.
+/// The builds builtTree() keeps on this thread, the latest first, and how many it made.
 struct KeptTrees {
 	std::vector<KeptTree> trees; ///< At most treesKept.
 	std::size_t builds = 0;      ///< Builds made.
 };
 
-/// @brief This thread's kept builds.
+/// This thread's kept builds.
 /// @return Them.
 KeptTrees& keptTrees() {
 	thread_local KeptTrees kept;

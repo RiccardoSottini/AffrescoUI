@@ -1,5 +1,5 @@
 /// @file
-/// @brief The tokens of Lisp text (Lexer.hpp).
+/// The tokens of Lisp text (Lexer.hpp).
 
 #include "affresco/notation/Lexer.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco::notation {
 
 namespace {
 
-/// @brief Moves past digits.
+/// Moves past digits.
 /// @param text The text.
 /// @param at Where they may start.
 /// @return Past the last of them (@p at if there are none).
@@ -24,7 +24,7 @@ std::size_t pastDigits(std::string_view text, std::size_t at) noexcept {
 	return at;
 }
 
-/// @brief Moves past an optional part of a number: one of its marks, an optional sign, then digits (".5", "e+10").
+/// Moves past an optional part of a number: one of its marks, an optional sign, then digits (".5", "e+10").
 /// @param text The text.
 /// @param at Where the part may start.
 /// @param marks The characters that start it: "." or "eE".
@@ -38,7 +38,7 @@ std::size_t pastPart(std::string_view text, std::size_t at, std::string_view mar
 	return end == at ? std::string_view::npos : end;
 }
 
-/// @brief Tells whether a string in quotes is plain ASCII without an escape, as most strings are.
+/// Tells whether a string in quotes is plain ASCII without an escape, as most strings are.
 /// @param written The string, with its quotes.
 /// @return true if what is between its quotes is itself.
 bool isPlainQuoted(std::string_view written) {
@@ -49,7 +49,7 @@ bool isPlainQuoted(std::string_view written) {
 	       });
 }
 
-/// @brief Escapes the line breaks and tabs typed inside a string's quotes, for JSON to read them.
+/// Escapes the line breaks and tabs typed inside a string's quotes, for JSON to read them.
 /// @param written The string, with its quotes.
 /// @return It, with each typed as its escape; one after a backslash is no escape JSON knows, and stays as it is.
 std::string escapedBreaks(std::string_view written) {
@@ -66,13 +66,13 @@ std::string escapedBreaks(std::string_view written) {
 	return escaped;
 }
 
-/// @brief Whether a token is a prefix, which stands before the form it applies to: a quote, a backquote, an unquote, a
+/// Whether a token is a prefix, which stands before the form it applies to: a quote, a backquote, an unquote, a
 /// splice, or one of the reader's forms after '#'.
 /// @param kind The token's kind.
 /// @return true if so.
 bool isPrefix(TokenKind kind) noexcept { return kind >= TokenKind::Quote && kind <= TokenKind::Splice; }
 
-/// @brief Refuses the end of the text where a discarded form, or the form after metadata, is still owed.
+/// Refuses the end of the text where a discarded form, or the form after metadata, is still owed.
 /// @param lexer The lexer.
 /// @param end The end of the text.
 /// @param start Where the `#_` or the `^` is.

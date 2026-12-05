@@ -1,6 +1,6 @@
 /// @file
-/// @brief The checker's reading of the data layer: `data.<collection>` and `data.<query>` hold lists of records with
-/// the fields their model declares, and nothing else.
+/// The checker's reading of the data layer: each collection and query under `data` holds a list of records with the
+/// fields its model declares, and nothing else. Expressions read them as `data.<collection>` and `data.<query>`.
 
 #include "CheckerImpl.hpp"
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for catalogue v0 (RFC 0004, "The catalogue"): a signed feature installs and upgrades from a local
+/// Unit tests for catalogue v0 (RFC 0004, "The catalogue"): a signed feature installs and upgrades from a local
 /// catalogue, and a tampered one is refused with the reason. The keys are made when the tests run, the catalogue in a
 /// temporary folder.
 
@@ -28,16 +28,16 @@ using affresco::test::write;
 
 namespace {
 
-/// @brief Forge's example catalogue (examples/forge/json/catalog), signed by a key whose private half was discarded.
+/// Forge's example catalogue (examples/forge/json/catalog), signed by a key whose private half was discarded.
 /// @return Its folder.
 std::filesystem::path exampleCatalog() {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "json" / "catalog";
 }
 
-/// @brief The example catalogue's publisher, as the rendering check trusts it (tests/render/runner.cpp).
+/// The example catalogue's publisher, as the rendering check trusts it (tests/render/runner.cpp).
 constexpr std::string_view examplePublisher = "ed25519:wvzomDMyk9aPCGQCvTzNPugq4saaDmJdO_8LaeLFYQc";
 
-/// @brief Forge's word count package, unsigned.
+/// Forge's word count package, unsigned.
 /// @return Its manifest.
 json wordCount() {
 	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/forge/json/features/word-count/feature.json");
@@ -47,7 +47,7 @@ json wordCount() {
 	return manifest;
 }
 
-/// @brief An app with the status bar and the export word count needs.
+/// An app with the status bar and the export word count needs.
 /// @return The document.
 json app() {
 	return json::parse(R"json({
@@ -62,7 +62,7 @@ json app() {
 	})json");
 }
 
-/// @brief Replaces one byte of a file, keeping its size.
+/// Replaces one byte of a file, keeping its size.
 /// @param file The file.
 /// @param from The text to find.
 /// @param to What replaces it, as long.

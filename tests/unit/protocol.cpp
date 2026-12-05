@@ -1,5 +1,5 @@
 /// @file
-/// @brief The live protocol as a table: every message a peer may send, from the table in SCREEN_FORMAT.md ("Peers and
+/// The live protocol as a table: every message a peer may send, from the table in SCREEN_FORMAT.md ("Peers and
 /// the live protocol"), paired with the answer it gets, or the error. A message added to the format without a row
 /// here, or a row for a message the format doesn't list, fails the test.
 
@@ -27,35 +27,39 @@ using affresco::json;
 
 namespace {
 
-/// @brief Pictures without a window: a few bytes, the size the scale asks for.
+/// Pictures without a window: a few bytes, the size the scale asks for.
 class FakeImages final : public affresco::ScreenImages {
 public:
+	/// Gives a picture of a few bytes, the size the scale asks for.
+	/// @param request What to draw. @param image Receives the picture. @return std::nullopt.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& request,
 	                                                affresco::Image& image) override {
 		image = {"png", 4 * request.scale, 3 * request.scale};
 		return std::nullopt;
 	}
+	/// Whether it is drawing: never, as it draws at once.
 	[[nodiscard]] bool rendering() const noexcept override { return false; }
 };
 
-/// @brief The test screen, an agent (may propose) and the studio (a reviewer), each with its own session.
+/// The test screen, an agent (may propose) and the studio (a reviewer), each with its own session.
 struct Peers {
 	affresco::format::Rules rules;                                                  ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
 	FakeImages images;                                                              ///< For "render".
-	affresco::test::MemoryChannel agentChannel, studioChannel;                      ///< What each peer is sent.
+	/// What the agent is sent.
+	affresco::test::MemoryChannel agentChannel, studioChannel; ///< What the studio is sent.
 	affresco::channel::Session agent{agentChannel, versions, "agent", [] { return json{{"types", json::array()}}; },
-	                                 &images}; ///< May change #board, proposes the rest.
+	                                 &images}; ///< May change `#board`, proposes the rest.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, &images}; ///< Changes anything, reviews.
 	std::vector<json> relayed; ///< "request" and "reply" messages the sessions handed on.
 
-	/// @brief Records what the sessions relay.
+	/// Records what the sessions relay.
 	Peers() {
 		agent.onRelay.connect([this](const json& message) { relayed.push_back(message); });
 		studio.onRelay.connect([this](const json& message) { relayed.push_back(message); });
 	}
 
-	/// @brief Proposes a change as the agent.
+	/// Proposes a change as the agent.
 	/// @return The proposal's id and head commit.
 	std::pair<int, std::string> propose() {
 		const affresco::RevisionResult result =
@@ -65,7 +69,7 @@ struct Peers {
 	}
 };
 
-/// @brief One row: a message, who sends it, and the answer it gets.
+/// One row: a message, who sends it, and the answer it gets.
 struct Row {
 	std::string type;                    ///< The message's "type", as SCREEN_FORMAT.md lists it.
 	bool reviewer;                       ///< Sent by the studio (true) or the agent.
@@ -74,14 +78,14 @@ struct Row {
 	std::string contains;                ///< Text the answer's error or message holds ("" for none).
 };
 
-/// @brief A message without setup.
+/// A message without setup.
 /// @param message The message.
 /// @return A builder that returns it.
 std::function<json(Peers&)> plain(json message) {
 	return [message = std::move(message)](Peers&) { return message; };
 }
 
-/// @brief The message types of SCREEN_FORMAT.md's protocol table, in the rows sent by peers ("peer →",
+/// The message types of SCREEN_FORMAT.md's protocol table, in the rows sent by peers ("peer →",
 /// "reviewer →", "peer → other peers").
 /// @return The types.
 std::set<std::string> documentedMessages() {
@@ -104,7 +108,7 @@ std::set<std::string> documentedMessages() {
 	return types;
 }
 
-/// @brief The rows of the commands as tools, on a host that runs none (session_commands.cpp tests one that does).
+/// The rows of the commands as tools, on a host that runs none (session_commands.cpp tests one that does).
 /// @return The rows.
 std::vector<Row> commandRows() {
 	return {
@@ -119,7 +123,7 @@ std::vector<Row> commandRows() {
 	};
 }
 
-/// @brief The rows of convert: text in the Lisp notation into its value and back, and its errors.
+/// The rows of convert: text in the Lisp notation into its value and back, and its errors.
 /// @return The rows.
 std::vector<Row> convertRows() {
 	return {
@@ -133,7 +137,7 @@ std::vector<Row> convertRows() {
 	};
 }
 
-/// @brief The rows of the history's changes: revert (with an undo's choices), restore and undo, and undoPlan.
+/// The rows of the history's changes: revert (with an undo's choices), restore and undo, and undoPlan.
 /// @return The rows.
 std::vector<Row> historyRows() {
 	return {
@@ -169,7 +173,7 @@ std::vector<Row> historyRows() {
 	};
 }
 
-/// @brief The table: every message, and its answer or error.
+/// The table: every message, and its answer or error.
 /// @return The rows.
 std::vector<Row> protocolTable() {
 	const auto proposal = [](Peers& peers) { return peers.propose(); };
@@ -245,7 +249,7 @@ std::vector<Row> protocolTable() {
 	return rows;
 }
 
-/// @brief The answer a row's message gets: the last message its sender received, which carries the message's id.
+/// The answer a row's message gets: the last message its sender received, which carries the message's id.
 /// @param peers The peers.
 /// @param row The row.
 /// @return The answer, or null if the sender got none.

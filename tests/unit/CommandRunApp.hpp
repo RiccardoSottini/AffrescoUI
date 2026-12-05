@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the tests of commands run by peers share: a screen (JSON or Lisp) on a headless window, a run control
+/// What the tests of commands run by peers share: a screen (JSON or Lisp) on a headless window, a run control
 /// that records what it is told, and runs under a runner's name.
 
 #include "Headless.hpp"
@@ -39,10 +39,10 @@ using affresco::detail::ManualClock;
 
 constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
 
-/// @brief A run control that records what it is told; its stateDenial is what a test gives it.
+/// A run control that records what it is told; its stateDenial is what a test gives it.
 class RecordingRunControl final : public affresco::RunControl {
 public:
-	/// @brief One finish() call.
+	/// One finish() call.
 	struct Finished {
 		int run = 0;                                        ///< The run.
 		affresco::RunState state = affresco::RunState::Ran; ///< How it ended.
@@ -55,32 +55,32 @@ public:
 	/// What stateDenial() says, given the runner and the state before and after; empty: nothing is refused.
 	std::function<std::optional<std::string>(std::string_view, const json&, const json&)> denial = {};
 
-	/// @brief Allows everything.
+	/// Allows everything.
 	/// @return Allow.
 	[[nodiscard]] affresco::RunJudgement judge(std::string_view /*author*/, std::string_view /*command*/,
 	                                           const affresco::CommandReach& /*reach*/) const override {
 		return {affresco::RunVerdict::Allow, ""};
 	}
-	/// @brief Begins nothing.
+	/// Begins nothing.
 	/// @return No run.
 	Begun begin(std::string_view /*author*/, std::string_view /*command*/, const json& /*arguments*/,
 	            std::string_view /*title*/, affresco::RunVerdict /*verdict*/, std::string_view /*reason*/) override {
 		return {0, "no"};
 	}
-	/// @brief Counts the call.
+	/// Counts the call.
 	/// @return std::nullopt.
 	std::optional<std::string> allow(int /*run*/, std::string_view /*reviewer*/, bool /*always*/,
 	                                 std::string_view /*duration*/) override {
 		++allowed;
 		return std::nullopt;
 	}
-	/// @brief Counts the call.
+	/// Counts the call.
 	/// @return std::nullopt.
 	std::optional<std::string> deny(int /*run*/, std::string_view /*reason*/) override {
 		++denied;
 		return std::nullopt;
 	}
-	/// @brief Records the call.
+	/// Records the call.
 	/// @param run The run.
 	/// @param state How it ended.
 	/// @param changes How many changes.
@@ -88,18 +88,18 @@ public:
 	            std::vector<std::string> /*errors*/, affresco::Undoable /*undoable*/) override {
 		finished.push_back({run, state, changes});
 	}
-	/// @brief None.
+	/// None.
 	/// @return Nothing.
 	[[nodiscard]] std::vector<affresco::RunRecord> runs() const override { return {}; }
-	/// @brief None.
+	/// None.
 	/// @return Nothing.
 	[[nodiscard]] std::vector<affresco::Grant> grants() const override { return {}; }
-	/// @brief Revokes nothing.
+	/// Revokes nothing.
 	/// @return false.
 	bool revoke(std::string_view /*rule*/) override { return false; }
-	/// @brief Expires nothing.
+	/// Expires nothing.
 	void expire(std::int64_t /*now*/) override {}
-	/// @brief What the test gave.
+	/// What the test gave.
 	/// @param author The runner.
 	/// @param before The state before.
 	/// @param after The state after.
@@ -110,37 +110,37 @@ public:
 	}
 };
 
-/// @brief The format's rules, without checking documents: a screen may hold any step, written any way, so that every
+/// The format's rules, without checking documents: a screen may hold any step, written any way, so that every
 /// control step can be tried in a run, whatever it would need to be valid.
 class Unchecked final : public affresco::DocumentRules {
 public:
-	/// @brief Checks nothing.
+	/// Checks nothing.
 	void validate(const json& /*document*/) const override {}
-	/// @copydoc DocumentRules::findNode
+	/// @copydoc affresco::DocumentRules::findNode
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override {
 		return rules_.findNode(document, id);
 	}
-	/// @copydoc DocumentRules::permissions
+	/// @copydoc affresco::DocumentRules::permissions
 	[[nodiscard]] affresco::Permissions permissions(const json& document) const override {
 		return rules_.permissions(document);
 	}
-	/// @brief Checks nothing.
+	/// Checks nothing.
 	void checkChange(const json& /*before*/, const json& /*after*/) const override {}
 
 private:
 	affresco::format::Rules rules_; ///< The rules.
 };
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread (pumpUntil()).
+/// An executor whose posted tasks the test runs by hand, on the main thread (pumpUntil()).
 using affresco::test::PumpedExecutor;
 
-/// @brief A folder of its own under the system's temporary folder, holding one file, removed at the end. Its name is
+/// A folder of its own under the system's temporary folder, holding one file, removed at the end. Its name is
 /// its own, so two runs of the tests at once don't share it.
 struct TemporaryFolder {
 	std::filesystem::path path = affresco::test::uniqueTemporaryPath("affrescoui-command-runs-test"); ///< It.
-	/// @brief Makes it, with note.txt.
+	/// Makes it, with note.txt.
 	TemporaryFolder();
-	/// @brief Removes it.
+	/// Removes it.
 	~TemporaryFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -159,7 +159,7 @@ inline TemporaryFolder::TemporaryFolder() {
 	file << "inside";
 }
 
-/// @brief A screen on a headless window with a run control, whose commands peers run.
+/// A screen on a headless window with a run control, whose commands peers run.
 struct App {
 	ManualClock clock;                                  ///< The window's clock.
 	std::unique_ptr<affresco::Window> window;           ///< The window.
@@ -174,7 +174,7 @@ struct App {
 	std::vector<std::string> errors;                    ///< What was reported.
 	int next = 0;                                       ///< The last run's number.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param document The document.
 	/// @param checked Whether the document is checked as valid (else any step, written any way, may be in it).
 	/// @param work A folder granted as the root "work", or empty.
@@ -204,18 +204,18 @@ struct App {
 	App& operator=(const App&) = delete;
 	App(App&&) = delete;
 	App& operator=(App&&) = delete;
-	/// @brief Takes the run control and the services away first: they go after the runtime.
+	/// Takes the run control and the services away first: they go after the runtime.
 	~App() {
 		runtime->setRunControl(nullptr);
 		runtime.reset();
 	}
 
-	/// @brief A screen of a Lisp program, from the app's file.
+	/// A screen of a Lisp program, from the app's file.
 	/// @param text The program.
 	/// @return Its document.
 	[[nodiscard]] static json lisp(const std::string& text) { return affresco::lisp::sourceDocument(text, "app.lisp"); }
 
-	/// @brief Runs a command as a peer, then lets a frame pass.
+	/// Runs a command as a peer, then lets a frame pass.
 	/// @param command The command.
 	/// @param arguments Its arguments.
 	/// @param author The runner.
@@ -227,7 +227,7 @@ struct App {
 		return outcome;
 	}
 
-	/// @brief Undoes a run, then lets a frame pass.
+	/// Undoes a run, then lets a frame pass.
 	/// @param run The run.
 	/// @return What happened.
 	affresco::CommandOutcome undo(int run) const {
@@ -236,7 +236,7 @@ struct App {
 		return outcome;
 	}
 
-	/// @brief Runs an action as the screen does for the person, then what it deferred.
+	/// Runs an action as the screen does for the person, then what it deferred.
 	/// @param name The action.
 	void act(const char* name) const {
 		runtime->runAction(name, window->root(), json::object());
@@ -244,7 +244,7 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Presses Ctrl and a key, the person's own input.
+	/// Presses Ctrl and a key, the person's own input.
 	/// @param key The key.
 	void press(affresco::Key key) const {
 		window->routeKey({key, 0, affresco::Action::Press, affresco::Mods{controlKey}});
@@ -252,7 +252,7 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Moves the clock on, with frames: timers fire by themselves.
+	/// Moves the clock on, with frames: timers fire by themselves.
 	/// @param ms How long.
 	void wait(double ms) {
 		clock.advance(ms);
@@ -260,14 +260,14 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value, or null.
 	[[nodiscard]] json state(const char* key) const {
 		return repository.state().contains(key) ? repository.state()[key] : json();
 	}
 
-	/// @brief The records of a collection.
+	/// The records of a collection.
 	/// @param collection Its name.
 	/// @return How many it holds.
 	[[nodiscard]] std::size_t records(const std::string& collection) const {
@@ -276,7 +276,7 @@ struct App {
 		return runtime->dataStore().count(query);
 	}
 
-	/// @brief Whether an error holding a text was reported.
+	/// Whether an error holding a text was reported.
 	/// @param text The text.
 	/// @return true if one was.
 	[[nodiscard]] bool reported(std::string_view text) const {
@@ -284,7 +284,7 @@ struct App {
 	}
 };
 
-/// @brief A screen whose state and actions a test gives, around a label showing state.n.
+/// A screen whose state and actions a test gives, around a label showing state.n.
 /// @param state The state.
 /// @param actions The actions.
 /// @param extra Other sections (models, permissions, services).
@@ -302,12 +302,12 @@ inline json screen(const json& state, const json& actions, const json& extra = j
 	return document;
 }
 
-/// @brief A command of a JSON screen.
+/// A command of a JSON screen.
 /// @param steps What it does.
 /// @return `{"title", "do"}`.
 inline json command(const json& steps) { return {{"title", "C"}, {"do", steps}}; }
 
-/// @brief A model of notes, with a title.
+/// A model of notes, with a title.
 /// @return The "models" section.
 inline json notesModel() { return {{"notes", {{"version", 1}, {"fields", {{"title", {{"type", "string"}}}}}}}}; }
 

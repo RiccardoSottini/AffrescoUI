@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Line framing shared by the channels: one message per line, read on a background thread.
+/// Line framing shared by the channels: one message per line, read on a background thread.
 ///
 /// The framing doesn't know the transport: it reads and writes through a callable, so a socket (recv/send on
 /// Windows) and a descriptor (read/write) share it. The descriptor overloads are what the process channels use.
@@ -31,15 +31,15 @@
 
 namespace affresco::channel::detail {
 
-/// @brief Reads up to `size` bytes into `data`: returns how many, 0 at the end of the stream, or less on an error.
+/// Reads up to `size` bytes into `data`: returns how many, 0 at the end of the stream, or less on an error.
 template <typename Read>
 concept ChunkReader = std::invocable<Read&, char*, std::size_t>;
 
-/// @brief Writes up to `size` bytes from `data`: returns how many, or 0 or less on an error.
+/// Writes up to `size` bytes from `data`: returns how many, or 0 or less on an error.
 template <typename Write>
 concept ChunkWriter = std::invocable<Write&, const char*, std::size_t>;
 
-/// @brief Where the lines read go: posted to a channel's signals on the main thread, while the channel lives.
+/// Where the lines read go: posted to a channel's signals on the main thread, while the channel lives.
 struct Delivery {
 	Executor& executor;                       ///< Delivers on the main thread.
 	Channel& channel;                         ///< The channel whose signals fire.
@@ -48,14 +48,14 @@ struct Delivery {
 	    maxMessageBytes; ///< The reader stops reading while this much waits for the main thread.
 };
 
-/// @brief The bytes of the lines a reader posted that the main thread hasn't handled yet, shared with the tasks.
+/// The bytes of the lines a reader posted that the main thread hasn't handled yet, shared with the tasks.
 struct Backlog {
 	std::mutex mutex;                ///< Guards bytes.
 	std::condition_variable handled; ///< Notified as a task takes its line.
 	std::size_t bytes = 0;           ///< Posted, not yet handled.
 };
 
-/// @brief Waits until less than Delivery::maxWaitingBytes waits for the main thread, so a peer that sends faster than
+/// Waits until less than Delivery::maxWaitingBytes waits for the main thread, so a peer that sends faster than
 /// the host handles its messages is held back by its own connection, not buffered: the stream isn't read meanwhile.
 /// @param backlog What waits.
 /// @param to Where the lines go.
@@ -72,7 +72,7 @@ inline bool waitForRoom(Backlog& backlog, const Delivery& to) {
 	return true;
 }
 
-/// @brief Tells whether a line, ended or not, fits in maxMessageBytes; logs the one that doesn't.
+/// Tells whether a line, ended or not, fits in maxMessageBytes; logs the one that doesn't.
 /// @param length Its length in bytes.
 /// @return true if it fits.
 inline bool fitsInMessage(std::size_t length) {
@@ -82,7 +82,7 @@ inline bool fitsInMessage(std::size_t length) {
 	return false;
 }
 
-/// @brief Takes the lines that have ended out of what was read, and posts each to the channel's onMessage.
+/// Takes the lines that have ended out of what was read, and posts each to the channel's onMessage.
 ///
 /// Every line is checked against maxMessageBytes, ended or not: the read that takes a line past the limit may also
 /// bring its end.
@@ -120,7 +120,7 @@ inline bool deliverLines(std::string& buffer, std::size_t searched, bool dropCar
 	return fits && fitsInMessage(buffer.size());
 }
 
-/// @brief Reads a stream until it ends, posting each line to the channel's onMessage, then onClosed.
+/// Reads a stream until it ends, posting each line to the channel's onMessage, then onClosed.
 ///
 /// A line that grows past maxMessageBytes ends the stream too. Each byte is searched for a line break once, so a
 /// long line costs time in proportion to its length. While Delivery::maxWaitingBytes of lines wait for the main thread
@@ -149,7 +149,7 @@ void readLines(Read read, const Delivery& to, std::atomic<bool>* running, bool d
 	});
 }
 
-/// @brief Writes a message followed by a line break.
+/// Writes a message followed by a line break.
 /// @param write Writes part of the line (see ChunkWriter); called until all of it is written.
 /// @param message The message.
 /// @return false if a write failed (the other end went away).
@@ -164,7 +164,7 @@ template <ChunkWriter Write> [[nodiscard]] bool writeAll(Write write, std::strin
 	return true;
 }
 
-/// @brief Reads from a file descriptor (a pipe, or stdin).
+/// Reads from a file descriptor (a pipe, or stdin).
 /// @param fd The descriptor.
 /// @param data Receives the bytes.
 /// @param size The most to read.
@@ -180,7 +180,7 @@ inline std::ptrdiff_t readDescriptor(int fd, char* data, std::size_t size) {
 #endif
 }
 
-/// @brief Writes to a file descriptor (a pipe, or stdout).
+/// Writes to a file descriptor (a pipe, or stdout).
 /// @param fd The descriptor.
 /// @param data The bytes.
 /// @param size How many to write; a large message may take several calls.
@@ -197,7 +197,7 @@ inline std::ptrdiff_t writeDescriptor(int fd, const char* data, std::size_t size
 #endif
 }
 
-/// @brief Reads @p fd until it closes, posting each line to the channel's onMessage, then onClosed.
+/// Reads @p fd until it closes, posting each line to the channel's onMessage, then onClosed.
 /// @param fd The descriptor to read.
 /// @param to Where the lines go.
 /// @param running Set to false when the stream ends (may be nullptr).
@@ -205,7 +205,7 @@ inline void readLines(int fd, const Delivery& to, std::atomic<bool>* running) {
 	readLines([fd](char* data, std::size_t size) { return readDescriptor(fd, data, size); }, to, running);
 }
 
-/// @brief Writes a message followed by a line break.
+/// Writes a message followed by a line break.
 /// @param fd The descriptor.
 /// @param message The message.
 /// @return false if the write failed (the other end went away).

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "surface" node type: a SurfaceView showing a GPU surface the host registered (Screen::registerSurface).
+/// The "surface" node type: a SurfaceView showing a GPU surface the host registered (Screen::registerSurface).
 /// A document only names one and gives it parameters: it never supplies shader source.
 
 #include "NodeKeys.hpp"
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Shows a surface node's surface with its parameters.
+/// Shows a surface node's surface with its parameters.
 /// @param surfaces The surfaces the host registered.
 /// @param panel The panel, a SurfaceView.
 /// @param values Its surface, params and continuous, if given.

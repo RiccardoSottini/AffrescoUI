@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `dap` service: an adapter's messages are read, bounded and placed against the granted folder; and a
+/// The `dap` service: an adapter's messages are read, bounded and placed against the granted folder; and a
 /// screen drives the deterministic fake adapter (tests/dap/fake_adapter.py) through framing, correlation, events, a
 /// reverse request (`runInTerminal`), a timeout and a crash said once.
 
@@ -40,19 +40,20 @@ namespace dap = affresco::services::dap;
 
 namespace {
 
-/// @brief The fake adapter (tests/dap), by an absolute path: it starts in the screen's folder, and __FILE__ may be
+/// The fake adapter (tests/dap), by an absolute path: it starts in the screen's folder, and __FILE__ may be
 /// relative (as the compile cache gives it).
 const std::filesystem::path fakeAdapter = AFFRESCOUI_FAKE_ADAPTER;
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread.
+/// An executor whose posted tasks the test runs by hand, on the main thread.
 class PumpedExecutor final : public affresco::Executor {
 public:
+	/// Queues a task for the test to run. @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 		posted_.notify_all();
 	}
-	/// @brief Runs posted tasks until a condition holds.
+	/// Runs posted tasks until a condition holds.
 	/// @param done The condition, checked after each batch.
 	/// @return Whether it held within 30 seconds (longer in a Debug or sanitizer build): a deadline for a loaded
 	/// machine, as it returns once the condition holds.
@@ -77,18 +78,18 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Tasks not yet run.
 };
 
-/// @brief A folder of its own under the system's temporary folder, removed at the end.
+/// A folder of its own under the system's temporary folder, removed at the end.
 struct TemporaryFolder {
 	affresco::test::TemporaryFolder made;     ///< A folder of a unique name, removed with what it holds at the end.
 	std::filesystem::path path = made.path(); ///< The folder.
-	/// @brief Fills it.
+	/// Fills it.
 	TemporaryFolder() {
 		std::filesystem::create_directories(path / "work");
 		std::ofstream(path / "work" / "main.py") << "print('hello')\n";
 	}
 };
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.
@@ -96,7 +97,7 @@ json stateAt(const affresco::Screen& screen, const char* pointer) {
 	return json::parse(screen.stateJson()).at(json::json_pointer(pointer));
 }
 
-/// @brief A screen that drives a debug session step by step, one action per request. Its requests wait 30 s for an
+/// A screen that drives a debug session step by step, one action per request. Its requests wait 30 s for an
 /// answer, so a loaded machine's slow answer isn't taken for a hang; hangingScreen() waits less.
 constexpr const char* debugScreen = R"json({
 	"format": "affrescoui-screen",
@@ -136,7 +137,7 @@ constexpr const char* debugScreen = R"json({
 	"root": { "type": "label", "text": "debug" }
 })json";
 
-/// @brief debugScreen, its requests waiting 1.5 s for an answer: for the request never answered.
+/// debugScreen, its requests waiting 1.5 s for an answer: for the request never answered.
 /// @return Its text.
 std::string hangingScreen() {
 	std::string text = debugScreen;
@@ -144,7 +145,7 @@ std::string hangingScreen() {
 	return text.replace(text.find(longWait), longWait.size(), R"("timeout": 1500)");
 }
 
-/// @brief A screen with the fake adapter granted, the folder added and an executor set.
+/// A screen with the fake adapter granted, the folder added and an executor set.
 struct Session {
 	TemporaryFolder folder;                                                           ///< The granted folder.
 	PumpedExecutor executor;                                                          ///< Runs what the service posts.
@@ -152,7 +153,7 @@ struct Session {
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(200, 100, clock); ///< A window with no screen.
 	affresco::Screen screen;                                                          ///< The screen.
 
-	/// @brief Starts it.
+	/// Starts it.
 	/// @param text The screen's text.
 	explicit Session(const std::string& text = debugScreen) : screen(affresco::Screen::fromString(text)) {
 		screen.services().allowProcess("adapter", AFFRESCOUI_PYTHON, {fakeAdapter.string()});
@@ -160,7 +161,7 @@ struct Session {
 		screen.setExecutor(&executor);
 		screen.build(*window);
 	}
-	/// @brief Runs an action and pumps until a condition on the state holds.
+	/// Runs an action and pumps until a condition on the state holds.
 	/// @param action The action.
 	/// @param done The condition.
 	/// @return Whether it held in time.
@@ -168,7 +169,7 @@ struct Session {
 		screen.runAction(action, window->root());
 		return executor.pumpUntil(done);
 	}
-	/// @brief The value at a path of the state.
+	/// The value at a path of the state.
 	/// @param pointer The path.
 	/// @return The value.
 	json at(const char* pointer) const { return stateAt(screen, pointer); }

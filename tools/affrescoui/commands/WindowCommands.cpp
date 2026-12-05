@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui run` and `affrescoui render`: the commands that open a window.
+/// `affrescoui run` and `affrescoui render`: the commands that open a window.
 
 #include "Cli.hpp"
 #include "JsonText.hpp"
@@ -31,11 +31,11 @@ namespace affresco::cli {
 
 namespace {
 
-/// The widest and tallest frame `render` draws, in pixels: the renderbuffer size every desktop OpenGL driver offers
-/// (Apple's and Mesa's llvmpipe have 16,384). A larger one came back black, after allocating gigabytes for it.
+/// The widest and tallest frame `render` draws, in pixels: the renderbuffer size every desktop OpenGL driver
+/// offers (Apple's and Mesa's llvmpipe have 16,384). A larger one came back black, after allocating gigabytes for it.
 constexpr int maxFrameSide = 16384;
 
-/// @brief Reads a whole number from the command line.
+/// Reads a whole number from the command line.
 /// @param text The digits.
 /// @param option The option, for the error.
 /// @return The number.
@@ -48,7 +48,7 @@ int wholeNumber(std::string_view text, std::string_view option) {
 	return value;
 }
 
-/// @brief Reads a display scale from the command line: a whole number of quarters from 1 to ScreenImages::maxScale
+/// Reads a display scale from the command line: a whole number of quarters from 1 to ScreenImages::maxScale
 /// (1, 1.25, 1.5, 1.75, 2), the scales displays are set to; text is rasterised at a quarter, so it matches exactly.
 /// @param text The number, e.g. "1.25".
 /// @return The scale.
@@ -68,7 +68,7 @@ float quarterScale(std::string_view text) {
 	return static_cast<float>(scale);
 }
 
-/// @brief Reads a mode.
+/// Reads a mode.
 /// @param text "default", "acceptEdits" or "plan".
 /// @return The mode.
 /// @throws UsageError If it is none of them.
@@ -78,7 +78,7 @@ Mode modeOf(const std::string& text) {
 	return *mode;
 }
 
-/// @brief Applies change sets the screen's history doesn't have yet, like affrescoui_launcher --plugin.
+/// Applies change sets the screen's history doesn't have yet, like affrescoui_launcher --plugin.
 /// @param screen The screen.
 /// @param plugins The change set files.
 /// @throws std::runtime_error If one can't be read or applied.
@@ -92,7 +92,7 @@ void applyPlugins(Screen& screen, const std::vector<std::string>& plugins) {
 	}
 }
 
-/// @brief What `run` is told.
+/// What `run` is told.
 struct RunOptions {
 	std::filesystem::path file;                                               ///< The screen.
 	std::filesystem::path socketDirectory = Screen::defaultSocketDirectory(); ///< Where peers connect.
@@ -104,7 +104,7 @@ struct RunOptions {
 	std::uint16_t editorPort = 0; ///< Their port on 127.0.0.1 (--nrepl PORT); 0 for any free one.
 };
 
-/// @brief Reads the port that may follow --nrepl.
+/// Reads the port that may follow --nrepl.
 /// @param text The argument after it.
 /// @return The port, or nothing if the argument isn't one (then it is read as itself).
 std::optional<std::uint16_t> portOf(std::string_view text) {
@@ -114,7 +114,7 @@ std::optional<std::uint16_t> portOf(std::string_view text) {
 	return static_cast<std::uint16_t>(port);
 }
 
-/// @brief Reads `run`'s command line. Options repeat (--plugin), so Arguments doesn't read it.
+/// Reads `run`'s command line. Options repeat (--plugin), so Arguments doesn't read it.
 /// @param args The arguments.
 /// @return The options.
 /// @throws UsageError If they are wrong.
@@ -151,7 +151,7 @@ RunOptions runOptions(std::span<const std::string_view> args) {
 	return options;
 }
 
-/// @brief The app a file opens as: an app's folder, its app.json or app.lisp, or the entry screen its manifest names,
+/// The app a file opens as: an app's folder, its app.json or app.lisp, or the entry screen its manifest names,
 /// in either notation (a program's entry names its other files with an `include` form only an app's loader reads).
 /// @param file The file, or a folder.
 /// @return The app's folder, or nothing for a screen of its own.
@@ -165,7 +165,7 @@ std::optional<std::filesystem::path> appLocation(const std::filesystem::path& fi
 }
 
 #ifndef __EMSCRIPTEN__
-/// @brief With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
+/// With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
 /// in .nrepl-port in the app's folder while it runs; a plain screenshot (AFFRESCOUI_SCREENSHOT alone) takes none.
 /// @param screen The screen, with its window.
 /// @param app The application, which delivers the server's messages.

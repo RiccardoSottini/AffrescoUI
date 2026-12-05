@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Features that hold Lisp: a feature's program, kept in its record and merged by the runtime, never written
+/// Features that hold Lisp: a feature's program, kept in its record and merged by the runtime, never written
 /// into the screen's `/program`.
 ///
 /// A feature's `provides.program` (`{ "<file>": { "<definition's address>": "<its text>" } }`) is built alone, as a
@@ -23,7 +23,7 @@
 
 namespace affresco::format {
 
-/// @brief What a feature's program built, ready to merge.
+/// What a feature's program built, ready to merge.
 struct BuiltFeature {
 	json parts = json::object();                       ///< The built sections, `provides`' keys, under full names.
 	std::shared_ptr<const lisp::BuiltProgram> program; ///< What the build gave, for the reach checks; null on failure.
@@ -31,7 +31,7 @@ struct BuiltFeature {
 	std::vector<std::string> problems;                 ///< Each with its place; the parts are empty when there is one.
 };
 
-/// @brief Checks the addresses of a feature's definitions (SCREEN_FORMAT.md, "A feature written as a program"):
+/// Checks the addresses of a feature's definitions (SCREEN_FORMAT.md, "A feature written as a program"). The rules:
 /// `defstate` and `defcomputed` exactly `<feature>`, `defcommand` `<feature>.<word>`, the other definitions
 /// `<feature>-<word>`, keys and extensions as written; `defscreen`, `defdefaults`, `defmenu`, `deftokens`, `ns` and
 /// `include` refused.
@@ -40,17 +40,17 @@ struct BuiltFeature {
 /// @return The problems, each "features.<feature>.provides.program.<file>.<address>: ..."; empty if it reads well.
 [[nodiscard]] std::vector<std::string> programNameProblems(const std::string& feature, const json& section);
 
-/// @brief Builds a feature's program alone and checks what it built: only `provides`' sections, every member inside
+/// Builds a feature's program alone and checks what it built: only `provides`' sections, every member inside
 /// the feature's namespace, no control step, and the same as a member the record's JSON parts give.
 /// @param feature The feature's name.
 /// @param provides Its record's `provides`, with a `program`.
 /// @return The parts, with the JSON parts' members joined under their full names; or the problems.
 [[nodiscard]] BuiltFeature builtFeature(const std::string& feature, const json& provides);
 
-/// @brief Checks what a feature's code reaches: its own definitions, the language's and the expressions' functions,
-/// and the steps `set`, `toggle`, `push`, `remove-state` (paths written out, under `state.<feature>`), `after`,
-/// `debounce`, `run` (its own commands, or an action it needs), `copy` and `log`; a function's body reads none of the
-/// app's values but the feature's own.
+/// Checks what a feature's code reaches. It may reach its own definitions, the language's and the expressions'
+/// functions, and the steps `set`, `toggle`, `push`, `remove-state` (paths written out, under `state.<feature>`),
+/// `after`, `debounce`, `run` (its own commands, or an action it needs), `copy` and `log`; a function's body reads none
+/// of the app's values but the feature's own.
 /// @param feature The feature's name.
 /// @param built What its program built (builtFeature(), with no problem).
 /// @param needs Its record's `needs`.
@@ -58,9 +58,9 @@ struct BuiltFeature {
 [[nodiscard]] std::vector<std::string> programReachProblems(const std::string& feature, const BuiltFeature& built,
                                                             const json& needs);
 
-/// @brief Checks a feature's hooks and advice: a hook only on a hook point the app declares with `defhook` and lists
-/// in a point the feature is placed in (`points.<name>.hooks`), advice only on an action export such a point receives,
-/// and each one's function the feature's own.
+/// Checks a feature's hooks and advice. The rules: a hook only on a hook point the app declares with `defhook` and
+/// lists in a point the feature is placed in (`points.<name>.hooks`), advice only on an action export such a point
+/// receives, and each one's function the feature's own.
 /// @param feature The feature's name.
 /// @param built What its program built (builtFeature(), with no problem).
 /// @param document The app's document (its `points`, `exports` and `program`).

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for translations and locales (src/Strings.hpp, src/Locale.hpp): plural categories, the fallback
+/// Unit tests for translations and locales (src/Strings.hpp, src/Locale.hpp): plural categories, the fallback
 /// chain of a "strings" section, messages with parameters, plurals and selects, the formats of numbers, currencies,
 /// dates, relative times and lists from the CLDR subset, text compared for sorting, and what the checker reports.
 
@@ -26,12 +26,12 @@ namespace {
 /// 2026-03-14 15:09:26 UTC, in milliseconds since 1970.
 constexpr double saturdayAfternoon = 1773500966000.0;
 
-/// @brief Makes the parameters of a message.
+/// Makes the parameters of a message.
 /// @param fields Their names and values.
 /// @return An object of them.
 Value parameters(std::vector<Value::Field> fields) { return Value::fromObject(std::move(fields)); }
 
-/// @brief Formats a message in a locale.
+/// Formats a message in a locale.
 /// @param message The message.
 /// @param values Its parameters.
 /// @param tag The locale.
@@ -42,7 +42,7 @@ std::string formatted(std::string_view message, const Value& values, std::string
 	return affresco::format::formatMessage(message, values, findLocale(tag));
 }
 
-/// @brief Checks a document and returns its findings as lines.
+/// Checks a document and returns its findings as lines.
 /// @param document The document.
 /// @return Each finding's text.
 std::vector<std::string> findings(const json& document) {
@@ -54,7 +54,7 @@ std::vector<std::string> findings(const json& document) {
 	return lines;
 }
 
-/// @brief Tells whether some line holds a text.
+/// Tells whether some line holds a text.
 /// @param lines The lines.
 /// @param part The text.
 /// @return Whether.

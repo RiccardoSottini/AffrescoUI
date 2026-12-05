@@ -1,5 +1,5 @@
 /// @file
-/// @brief The orbit camera (Camera.hpp).
+/// The orbit camera (Camera.hpp).
 
 #include "affresco/scene3d/Camera.hpp"
 #include "affresco/scene3d/SceneJson.hpp"
@@ -16,7 +16,7 @@ namespace {
 constexpr float halfPi = 1.5707963267948966f; ///< A quarter turn.
 constexpr float pi = std::numbers::pi_v<float>; ///< Half a turn.
 
-/// @brief The views by name.
+/// The views by name.
 constexpr std::array<std::pair<StandardView, const char*>, 6> viewNames{{{StandardView::Front, "front"},
                                                                          {StandardView::Back, "back"},
                                                                          {StandardView::Left, "left"},
@@ -24,7 +24,7 @@ constexpr std::array<std::pair<StandardView, const char*>, 6> viewNames{{{Standa
                                                                          {StandardView::Top, "top"},
                                                                          {StandardView::Bottom, "bottom"}}};
 
-/// @brief A number member, if present. @param value The object. @param key Its name. @param fallback If absent.
+/// A number member, if present. @param value The object. @param key Its name. @param fallback If absent.
 /// @return The value. @throws DocumentError If present but not a finite number.
 [[nodiscard]] float numberMember(const json& value, const char* key, float fallback) {
 	const auto found = value.find(key);

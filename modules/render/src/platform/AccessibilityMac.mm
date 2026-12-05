@@ -1,5 +1,5 @@
 /// @file
-/// @brief The accessibility adapter on macOS (Cocoa, ARC): AccessKit subclasses the window's content view, which then
+/// The accessibility adapter on macOS (Cocoa, ARC): AccessKit subclasses the window's content view, which then
 /// answers NSAccessibility (VoiceOver) from the tree AccessKitTree builds.
 
 #include "platform/Accessibility.hpp"
@@ -17,16 +17,16 @@ namespace affresco::platform {
 
 namespace {
 
-/// @brief Raises the events AccessKit queued, if any.
+/// Raises the events AccessKit queued, if any.
 /// @param events What an update returned; may be null.
 void raise(accesskit_macos_queued_events* events) {
 	if(events) accesskit_macos_queued_events_raise(events);
 }
 
-/// @brief A window's adapter on macOS.
+/// A window's adapter on macOS.
 class MacAccessibility final : public AccessibilityAdapter {
 public:
-	/// @brief Subclasses the window's content view.
+	/// Subclasses the window's content view.
 	/// @param window The window, shown in an OS window.
 	explicit MacAccessibility(Window& window)
 	    : window_(&window), tree_(window, window.contentScale()) { // AccessKit takes backing pixels, as elsewhere
@@ -34,12 +34,12 @@ public:
 		adapter_ = accesskit_macos_subclassing_adapter_new((__bridge void*)view, AccessKitTree::activate, &tree_,
 		                                                   AccessKitTree::act, &tree_);
 	}
-	/// @brief Frees the adapter first: its callbacks, which hold the tree, end with it.
+	/// Frees the adapter first: its callbacks, which hold the tree, end with it.
 	~MacAccessibility() override { accesskit_macos_subclassing_adapter_free(adapter_); }
 	MacAccessibility(const MacAccessibility&) = delete;
 	MacAccessibility& operator=(const MacAccessibility&) = delete;
 
-	/// @brief Runs the actions asked for, and tells AccessKit when the window gains or loses the focus.
+	/// Runs the actions asked for, and tells AccessKit when the window gains or loses the focus.
 	void poll() override {
 		tree_.runActions();
 		const bool focused = glfwGetWindowAttrib(window_->nativeHandle(), GLFW_FOCUSED) != 0;
@@ -49,13 +49,13 @@ public:
 		}
 		if(tree_.takeStale()) frameDrawn();
 	}
-	/// @brief Sends what changed in the tree, while VoiceOver (or another client) reads it.
+	/// Sends what changed in the tree, while VoiceOver (or another client) reads it.
 	void frameDrawn() override {
 		tree_.setScale(window_->contentScale());
 		if(tree_.readChanges())
 			raise(accesskit_macos_subclassing_adapter_update_if_active(adapter_, AccessKitTree::changesOf, &tree_));
 	}
-	/// @brief Sends the new focus now.
+	/// Sends the new focus now.
 	void focusChanged() override { frameDrawn(); }
 
 private:

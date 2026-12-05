@@ -1,5 +1,5 @@
 /// @file
-/// @brief LoopbackRedirect: a browser sign-in's one-time redirect listener (LoopbackRedirect.hpp).
+/// LoopbackRedirect: a browser sign-in's one-time redirect listener (LoopbackRedirect.hpp).
 
 #include "oauth/LoopbackRedirect.hpp"
 
@@ -17,7 +17,7 @@ constexpr std::size_t maxRequestBytes = 8192;              ///< The largest requ
 constexpr std::chrono::seconds requestTimeout{10};         ///< The longest a request may take to arrive.
 constexpr std::string_view callbackPath = "/callback";     ///< The one path answered.
 
-/// @brief A whole response with a small HTML page.
+/// A whole response with a small HTML page.
 /// @param status The status line's code and reason.
 /// @param message The page's text.
 /// @return The bytes.
@@ -29,7 +29,7 @@ std::string page(std::string_view status, std::string_view message) {
 	       "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n" + body;
 }
 
-/// @brief Reads a request's head, within the size and time a request may take.
+/// Reads a request's head, within the size and time a request may take.
 /// @param connection The request's connection.
 /// @param head Receives the bytes read, the head and maybe more.
 /// @return Whether the whole head came.
@@ -44,7 +44,7 @@ bool readHead(tcp::Connection& connection, std::string& head) {
 	return true;
 }
 
-/// @brief A GET request's target: "/callback?state=...".
+/// A GET request's target: "/callback?state=...".
 /// @param head The request's head.
 /// @return It, or empty if the request isn't a GET.
 std::string_view requestTarget(std::string_view head) {

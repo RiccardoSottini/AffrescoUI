@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene's id lookups: world matrices, subtrees, picking and draw lists found through an index reach
+/// The scene's id lookups: world matrices, subtrees, picking and draw lists found through an index reach
 /// exactly what the linear lookups they replaced reached, on random scenes with cycles, missing parents, self-parents
 /// and repeated ids.
 
@@ -24,7 +24,7 @@ using namespace affresco::scene3d;
 
 namespace {
 
-/// @brief The world matrices as they were found before the index: each parent by a linear search, the first node of
+/// The world matrices as they were found before the index: each parent by a linear search, the first node of
 /// an id winning. @param scene The scene. @return By node id, with whether each is visible.
 std::map<std::string, std::pair<Mat4, bool>, std::less<>> referenceWorld(const Scene& scene) {
 	std::map<std::string, std::pair<Mat4, bool>, std::less<>> world;
@@ -46,7 +46,7 @@ std::map<std::string, std::pair<Mat4, bool>, std::less<>> referenceWorld(const S
 	return world;
 }
 
-/// @brief A subtree as it was found before the index: breadth first, every node scanned for each parent.
+/// A subtree as it was found before the index: breadth first, every node scanned for each parent.
 /// @param scene The scene. @param id The node. @return The ids, the node first.
 std::vector<std::string> referenceSubtree(const Scene& scene, std::string_view id) {
 	std::vector<std::string> result;
@@ -59,7 +59,7 @@ std::vector<std::string> referenceSubtree(const Scene& scene, std::string_view i
 	return result;
 }
 
-/// @brief A random scene whose ids repeat, whose parents may be missing, themselves or in a cycle, and whose nodes
+/// A random scene whose ids repeat, whose parents may be missing, themselves or in a cycle, and whose nodes
 /// may be hidden. @param random The generator. @param count Its nodes. @return It.
 Scene randomScene(std::mt19937& random, std::size_t count) {
 	std::uniform_int_distribution<std::size_t> idOf(0, count + count / 4);

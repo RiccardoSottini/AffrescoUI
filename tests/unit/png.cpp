@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the PNG encoder behind pictures of the screen ("render"): every image is decoded again
+/// Unit tests for the PNG encoder behind pictures of the screen ("render"): every image is decoded again
 /// here, chunk by chunk, and compared pixel for pixel.
 
 #include <Png.hpp>
@@ -19,7 +19,7 @@ using affresco::detail::encodePng;
 
 namespace {
 
-/// @brief Reads a 32-bit number stored most significant byte first.
+/// Reads a 32-bit number stored most significant byte first.
 /// @param bytes The bytes.
 /// @param at Where it starts.
 /// @return The number.
@@ -29,7 +29,7 @@ std::uint32_t bigEndian(const std::string& bytes, std::size_t at) {
 	return value;
 }
 
-/// @brief CRC-32 (the PNG polynomial), bit by bit: slow, and independent of the encoder's table.
+/// CRC-32 (the PNG polynomial), bit by bit: slow, and independent of the encoder's table.
 /// @param bytes The bytes.
 /// @return The checksum.
 std::uint32_t crc32(std::string_view bytes) {
@@ -41,27 +41,29 @@ std::uint32_t crc32(std::string_view bytes) {
 	return ~crc;
 }
 
-/// @brief Reads a deflate stream's bits, least significant first.
+/// Reads a deflate stream's bits, least significant first.
 struct BitReader {
 	std::span<const std::uint8_t> data; ///< The stream.
 	std::size_t position = 0;           ///< In bits.
 
-	/// @brief Reads one bit.
+	/// Reads one bit. @return The bit.
 	std::uint32_t bit() {
 		if(position / 8 >= data.size()) throw std::runtime_error("the deflate stream ends early");
 		const std::uint32_t value = (data[position / 8] >> (position % 8)) & 1;
 		++position;
 		return value;
 	}
-	/// @brief Reads a number stored least significant bit first.
+	/// Reads a number stored least significant bit first.
 	/// @param count How many bits.
+	/// @return The number.
 	std::uint32_t bits(int count) {
 		std::uint32_t value = 0;
 		for(int i = 0; i < count; ++i) value |= bit() << i;
 		return value;
 	}
-	/// @brief Reads a Huffman code, most significant bit first.
+	/// Reads a Huffman code, most significant bit first.
 	/// @param count How many bits.
+	/// @return The code.
 	std::uint32_t code(int count) {
 		std::uint32_t value = 0;
 		for(int i = 0; i < count; ++i) value = (value << 1) | bit();
@@ -69,7 +71,7 @@ struct BitReader {
 	}
 };
 
-/// @brief Reads a literal/length symbol in deflate's fixed Huffman code (RFC 1951, 3.2.6).
+/// Reads a literal/length symbol in deflate's fixed Huffman code (RFC 1951, 3.2.6).
 /// @param in The stream.
 /// @return 0..287.
 int fixedSymbol(BitReader& in) {
@@ -82,7 +84,7 @@ int fixedSymbol(BitReader& in) {
 	return static_cast<int>(144 + code - 0x190);
 }
 
-/// @brief Decompresses a zlib stream made of fixed-Huffman blocks, and checks its header and Adler-32.
+/// Decompresses a zlib stream made of fixed-Huffman blocks, and checks its header and Adler-32.
 /// @param stream The stream.
 /// @return The bytes.
 std::vector<std::uint8_t> inflate(const std::string& stream) {
@@ -129,7 +131,7 @@ std::vector<std::uint8_t> inflate(const std::string& stream) {
 	return out;
 }
 
-/// @brief Decodes a PNG the encoder wrote (8-bit RGB, one IDAT), checking every chunk's CRC.
+/// Decodes a PNG the encoder wrote (8-bit RGB, one IDAT), checking every chunk's CRC.
 /// @param png The file.
 /// @param width Receives its width.
 /// @param height Receives its height.
@@ -172,7 +174,7 @@ std::vector<std::uint8_t> decode(const std::string& png, int& width, int& height
 	return rgb;
 }
 
-/// @brief Something like a screen: a background, a panel, and lines of grey shades standing in for text.
+/// Something like a screen: a background, a panel, and lines of grey shades standing in for text.
 /// @param width In pixels.
 /// @param height In pixels.
 /// @return Its pixels.

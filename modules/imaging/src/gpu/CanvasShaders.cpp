@@ -1,5 +1,5 @@
 /// @file
-/// @brief The canvas's GLSL: a layer composited onto a pass a cell at a time with blendPixels(), its mask, its
+/// The canvas's GLSL: a layer composited onto a pass a cell at a time with blendPixels(), its mask, its
 /// clipping base and its adjustment; and the composite shown with the display table, a checkerboard, the quick mask
 /// and marching ants.
 
@@ -19,7 +19,7 @@ namespace affresco::imaging::canvas {
 
 namespace {
 
-/// @brief A triangle over the whole viewport, from gl_VertexID alone.
+/// A triangle over the whole viewport, from gl_VertexID alone.
 constexpr std::string_view fullscreenVertex = R"(
 void main() {
 	vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
@@ -27,10 +27,10 @@ void main() {
 }
 )";
 
-/// @brief Precision first, for GLSL ES (blendShaderSource() follows it).
+/// Precision first, for GLSL ES (blendShaderSource() follows it).
 constexpr std::string_view precision = "precision highp float;\nprecision highp int;\n";
 
-/// @brief A layer onto the backdrop, its coverage, or a mask's coverage, at one pixel of the region's pass.
+/// A layer onto the backdrop, its coverage, or a mask's coverage, at one pixel of the region's pass.
 constexpr std::string_view layerFragment = R"(
 uniform sampler2D source;
 uniform sampler2D maskTile;
@@ -86,7 +86,7 @@ void main() {
 }
 )";
 
-/// @brief The composite at a surface pixel: through the display table, over a checkerboard, with the overlays.
+/// The composite at a surface pixel: through the display table, over a checkerboard, with the overlays.
 constexpr std::string_view displayFragment = R"(
 uniform sampler2D composite;
 uniform sampler2D selection;
@@ -137,7 +137,7 @@ void main() {
 }
 )";
 
-/// @brief Compiles a shader from parts.
+/// Compiles a shader from parts.
 /// @param kind GL_VERTEX_SHADER or GL_FRAGMENT_SHADER.
 /// @param parts Its source, in order.
 /// @return The shader.
@@ -161,7 +161,7 @@ GLuint compile(GLenum kind, const std::array<std::string_view, 5>& parts) {
 	throw std::runtime_error(std::string("imaging: a canvas shader didn't compile: ") + log.data());
 }
 
-/// @brief Links a program of the fullscreen vertex shader and a fragment shader.
+/// Links a program of the fullscreen vertex shader and a fragment shader.
 /// @param prelude The version line.
 /// @param fragment The fragment shader's parts after the prelude.
 /// @return The program.
@@ -188,7 +188,7 @@ GLuint link(std::string_view prelude, const std::array<std::string_view, 4>& fra
 	throw std::runtime_error("imaging: a canvas program didn't link");
 }
 
-/// @brief Sets a program's samplers to their units.
+/// Sets a program's samplers to their units.
 /// @param program The program.
 /// @param names Each sampler's name, by unit.
 void bindSamplers(GLuint program, std::initializer_list<const char*> names) {

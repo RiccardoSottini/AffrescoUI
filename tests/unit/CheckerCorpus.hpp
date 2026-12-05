@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The corpus the rules' proofs run on: every example in both notations and every screen file the repository
+/// The corpus the rules' proofs run on: every example in both notations and every screen file the repository
 /// ships, each with seeded mutations that bring findings, and seeded revisions of each (checker_corpus.cpp,
 /// rules_fast.cpp).
 
@@ -21,23 +21,23 @@
 
 namespace affresco::test::corpus {
 
-/// @brief A document of the corpus, with the live state it runs with.
+/// A document of the corpus, with the live state it runs with.
 struct Document {
 	std::string name; ///< Where it comes from: "flow/json", "tests/render/screens/lists.screen.json".
 	json document;    ///< The document as the rules judge it (a program's, built), with the state as its "state".
 };
 
-/// @brief A document changed one way, named for the line that records it.
+/// A document changed one way, named for the line that records it.
 struct Variant {
 	std::string name; ///< What changed: "action deleted".
 	json document;    ///< The changed document.
 };
 
-/// @brief The repository's folder.
+/// The repository's folder.
 /// @return It.
 inline std::filesystem::path repository() { return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY).parent_path(); }
 
-/// @brief A stable number from a text (FNV-1a), so a seed is the same on every platform.
+/// A stable number from a text (FNV-1a), so a seed is the same on every platform.
 /// @param text The text.
 /// @return The number.
 inline std::uint64_t seedOf(const std::string& text) {
@@ -46,7 +46,7 @@ inline std::uint64_t seedOf(const std::string& text) {
 	return hash;
 }
 
-/// @brief Loads an example's app the way the launcher does, with its state, built when it has a program.
+/// Loads an example's app the way the launcher does, with its state, built when it has a program.
 /// @param file Its app.json or app.lisp.
 /// @return The document, or std::nullopt if it doesn't load here.
 inline std::optional<json> exampleDocument(const std::filesystem::path& file) {
@@ -61,7 +61,7 @@ inline std::optional<json> exampleDocument(const std::filesystem::path& file) {
 	}
 }
 
-/// @brief A sample of the corpus for the tests that judge each document many times, in verify mode or under a
+/// A sample of the corpus for the tests that judge each document many times, in verify mode or under a
 /// sanitizer: one document in eight by default, all of them with AFFRESCOUI_FULL_CORPUS=1 (checker_corpus.cpp reads
 /// every document against its golden file, except under a sanitizer).
 /// @param documents The corpus.
@@ -74,7 +74,7 @@ inline std::vector<Document> sampled(std::vector<Document> documents, std::size_
 	return sample;
 }
 
-/// @brief The corpus: every example in both notations, then every screen file under examples/ and tests/, by name.
+/// The corpus: every example in both notations, then every screen file under examples/ and tests/, by name.
 /// @return The documents.
 inline std::vector<Document> documents() {
 	std::vector<Document> found;
@@ -102,7 +102,7 @@ inline std::vector<Document> documents() {
 	return found;
 }
 
-/// @brief Calls a function on every string of a value, in document order, until it returns true.
+/// Calls a function on every string of a value, in document order, until it returns true.
 /// @param value The value.
 /// @param change Gets each string; returns true when it changed it (the walk stops).
 /// @return true if one was changed.
@@ -114,7 +114,7 @@ inline bool changeFirstString(json& value, const std::function<bool(std::string&
 	return false;
 }
 
-/// @brief A name of an object's members chosen by a seed.
+/// A name of an object's members chosen by a seed.
 /// @param object The object.
 /// @param seed The seed.
 /// @return The name, or std::nullopt if it has none.
@@ -125,7 +125,7 @@ inline std::optional<std::string> memberChosen(const json& object, std::uint64_t
 	return it.key();
 }
 
-/// @brief The first node with an id under a node, in document order.
+/// The first node with an id under a node, in document order.
 /// @param node The node.
 /// @return It, or nullptr.
 inline json* firstIdentified(json& node) {
@@ -137,7 +137,7 @@ inline json* firstIdentified(json& node) {
 	return nullptr;
 }
 
-/// @brief The seeded mutations of a document that bring findings: a state key read renamed, an action, a component and
+/// The seeded mutations of a document that bring findings: a state key read renamed, an action, a component and
 /// a style deleted, a duplicate id, an unknown step, an expression broken.
 /// @param document The corpus document.
 /// @return The mutations it has a place for.
@@ -186,7 +186,7 @@ inline std::vector<Variant> mutations(const Document& document) {
 	return found;
 }
 
-/// @brief The seeded revisions of a document: state keys set to a value of the same shape, of another shape and a new
+/// The seeded revisions of a document: state keys set to a value of the same shape, of another shape and a new
 /// one; a label's text; an action added, removed and changed; a control step added under "state" and in an action; a
 /// section that fails validation; and each mutation.
 /// @param document The corpus document.
@@ -252,7 +252,7 @@ inline std::vector<Variant> revisions(const Document& document) {
 	return found;
 }
 
-/// @brief Runs a judge and says what happened.
+/// Runs a judge and says what happened.
 /// @param judge The judge.
 /// @return "passes", or what it threw.
 inline std::string outcomeOf(const std::function<void()>& judge) {

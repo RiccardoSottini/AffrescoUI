@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Starts a program of the site (web/README.md) in its page: the host with one template. What it runs comes from
+ * Starts a program of the site (web/README.md) in its page: the host with one template. What it runs comes from
  * the page's own <body> (data-program, data-screen), written by tools/web/build.sh, and never from the page's
  * address: the site trusts nothing in its URL.
  */
@@ -14,7 +14,7 @@ const affrescoScreenName = /^[a-z][a-z0-9-]{0,63}$/;
 const affrescoFolderName = /^[a-z][a-z0-9-]{0,63}\/json$/;
 
 /**
- * @brief Shows a line in the page's status bar.
+ * Shows a line in the page's status bar.
  * @param text The line.
  */
 function affrescoStatus(text) {
@@ -23,7 +23,7 @@ function affrescoStatus(text) {
 }
 
 /**
- * @brief Builds the Emscripten Module of the page's program and loads it.
+ * Builds the Emscripten Module of the page's program and loads it.
  * @return Nothing: errors go to the status bar.
  */
 function affrescoStart() {

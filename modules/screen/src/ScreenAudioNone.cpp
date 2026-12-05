@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen's audio in a build without the audio module (AFFRESCOUI_AUDIO=OFF, or the browser): there
+/// affresco::Screen's audio in a build without the audio module (AFFRESCOUI_AUDIO=OFF, or the browser): there
 /// is no engine, and the screen's "audio" steps say the build has no audio.
 
 #include "ScreenImpl.hpp"

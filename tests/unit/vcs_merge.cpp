@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the three-way JSON merge (vcs/src/Merge.hpp) and for proposals rebasing themselves onto a
+/// Unit tests for the three-way JSON merge (vcs/src/Merge.hpp) and for proposals rebasing themselves onto a
 /// newer main with it: a clean rebase, a conflict, and lists of nodes merged by id (D15).
 
 #include "Helpers.hpp"
@@ -19,7 +19,7 @@ using affresco::vcs::detail::merge;
 
 namespace {
 
-/// @brief The ids of a list of nodes, in order.
+/// The ids of a list of nodes, in order.
 /// @param list The list.
 /// @return The ids.
 std::vector<std::string> idsOf(const json& list) {

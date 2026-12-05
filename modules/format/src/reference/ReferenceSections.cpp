@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::sectionKeys(), definitions(): the reference of the sections and the shared values (the steps' are in
+/// format::sectionKeys(), definitions(): the reference of the sections and the shared values (the steps' are in
 /// ReferenceSteps.cpp).
 ///
 /// Each entry is a key: the schema of its value and its row in SCREEN_FORMAT.md (Reference.hpp). Which keys exist,

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the notation module: the Lisp notation spells exactly the JSON tree (every example file, key
+/// Unit tests for the notation module: the Lisp notation spells exactly the JSON tree (every example file, key
 /// order included), is written canonically, reads the edge cases right, and refuses bad text with its line and column
 /// within its limits.
 
@@ -22,17 +22,17 @@ using affresco::notation::NotationError;
 
 namespace {
 
-/// @brief Writes a value in the Lisp notation.
+/// Writes a value in the Lisp notation.
 /// @param value The value.
 /// @return Its text.
 std::string lisp(const json& value) { return affresco::notation::write(value, Notation::Lisp); }
 
-/// @brief Reads a text in the Lisp notation.
+/// Reads a text in the Lisp notation.
 /// @param text The text.
 /// @return Its value.
 json fromLisp(std::string_view text) { return affresco::notation::read(text, Notation::Lisp); }
 
-/// @brief Reads a file's text.
+/// Reads a file's text.
 /// @param file The file.
 /// @return Its bytes.
 std::string textOf(const std::filesystem::path& file) {
@@ -42,7 +42,7 @@ std::string textOf(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// @brief Checks that a value reads back from its Lisp text exactly, key order included, and that writing it again
+/// Checks that a value reads back from its Lisp text exactly, key order included, and that writing it again
 /// gives the same text.
 /// @param value The value.
 void roundTrips(const json& value) {
@@ -52,7 +52,7 @@ void roundTrips(const json& value) {
 	CHECK(lisp(back) == text);
 }
 
-/// @brief The error reading a text gives.
+/// The error reading a text gives.
 /// @param text The text.
 /// @return The error, or a NotationError at line 0 if it read.
 NotationError errorOf(std::string_view text) {

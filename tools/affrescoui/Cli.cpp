@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the commands share: arguments, files and the application types (Cli.hpp).
+/// What the commands share: arguments, files and the application types (Cli.hpp).
 
 #include "Cli.hpp"
 

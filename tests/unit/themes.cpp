@@ -1,5 +1,5 @@
 /// @file
-/// @brief The shipped kits and themes (modules/themes) and the lookup the format reads them through (core's
+/// The shipped kits and themes (modules/themes) and the lookup the format reads them through (core's
 /// ComponentLibrary): every component well formed, the tokens' variants, a library swapped in, a document's own
 /// component winning, and "runsActions" declared by any component.
 
@@ -16,7 +16,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief A library of one component, "greeting", and one token, "brand.accent", standing for another theme.
+/// A library of one component, "greeting", and one token, "brand.accent", standing for another theme.
 class OneComponentLibrary final : public affresco::ComponentLibrary {
 public:
 	/// @copydoc affresco::ComponentLibrary::component
@@ -40,7 +40,7 @@ private:
 	json themed_ = json::parse(R"({"brand.accent": {"dark": "#ff8800", "light": "#cc6600"}})"); ///< Both variants.
 };
 
-/// @brief A screen whose root holds one node.
+/// A screen whose root holds one node.
 /// @param node The node.
 /// @return The document.
 json screenWith(const json& node) {
@@ -49,7 +49,7 @@ json screenWith(const json& node) {
 	        {"root", {{"type", "panel"}, {"id", "main"}, {"children", json::array({node})}}}};
 }
 
-/// @brief Whether the format accepts a document: its rules, and its checker without a finding.
+/// Whether the format accepts a document: its rules, and its checker without a finding.
 /// @param document The document.
 /// @return true if it does.
 bool valid(const json& document) {
@@ -62,12 +62,12 @@ bool valid(const json& document) {
 	return findings && findings->empty();
 }
 
-/// @brief Installs a library for one test, and the shipped one again after it.
+/// Installs a library for one test, and the shipped one again after it.
 struct InstalledFor {
-	/// @brief Installs it.
+	/// Installs it.
 	/// @param library The library (nullptr: none).
 	explicit InstalledFor(const affresco::ComponentLibrary* library) { affresco::installComponentLibrary(library); }
-	/// @brief Installs the shipped kits and themes again.
+	/// Installs the shipped kits and themes again.
 	~InstalledFor() { affresco::themes::install(); }
 	InstalledFor(const InstalledFor&) = delete;            ///< Not copied.
 	InstalledFor& operator=(const InstalledFor&) = delete; ///< Not assigned.

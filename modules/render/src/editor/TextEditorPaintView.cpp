@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor drawing under and over the text: background decorations, find matches and brackets; squiggles,
+/// TextEditor drawing under and over the text: background decorations, find matches and brackets; squiggles,
 /// inline text, indentation guides, folded lines' ellipses, the extra carets and the IME composition.
 
 #include "affresco/render/Painter.hpp"
@@ -12,7 +12,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief The columns of a decoration on one row.
+/// The columns of a decoration on one row.
 /// @param d The decoration.
 /// @param line The row's line.
 /// @param start The row's first column.
@@ -25,7 +25,7 @@ std::pair<std::size_t, std::size_t> decorationColumns(const EditorDecoration& d,
 	return {from, to};
 }
 
-/// @brief The columns of a span of one line (a match, a bracket) on one of its rows.
+/// The columns of a span of one line (a match, a bracket) on one of its rows.
 /// @param column The span's first column.
 /// @param length Its code points.
 /// @param start The row's first column.
@@ -36,7 +36,7 @@ std::pair<std::size_t, std::size_t> spanColumns(std::size_t column, std::size_t 
 	return {std::max(column, start), std::min(column + length, end)};
 }
 
-/// @brief Whether a decoration is drawn under the text and reaches the visible lines.
+/// Whether a decoration is drawn under the text and reaches the visible lines.
 /// @param d The decoration.
 /// @param firstLine The first visible line.
 /// @return true if it is.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The rich text properties of labels: "runs" (parts of the text with their own font, size, bold, italic,
+/// The rich text properties of labels: "runs" (parts of the text with their own font, size, bold, italic,
 /// colour, underline, strike, background, shadow, link or icon), "selectable" and "selectionColor".
 
 #include "NodeKeys.hpp"
@@ -23,11 +23,11 @@ constexpr std::size_t linkLimit = 2048;                        ///< Bytes of one
 constexpr double smallestSize = 4.0;                           ///< A run's smallest "size", in pixels.
 constexpr double largestSize = 256.0;                          ///< Its largest.
 
-/// @brief The keys a run object may have.
+/// The keys a run object may have.
 constexpr std::array<std::string_view, 12> runKeys = {"text",  "icon",      "font",   "size",       "bold",   "italic",
                                                       "color", "underline", "strike", "background", "shadow", "link"};
 
-/// @brief A run's font: the one it names or the label's, in the size and style it asks for.
+/// A run's font: the one it names or the label's, in the size and style it asks for.
 /// @param run The run.
 /// @param label The label.
 /// @param reader Reads the font.
@@ -51,7 +51,7 @@ std::shared_ptr<const Font> runFont(const json& run, const Label& label, const P
 	return named;
 }
 
-/// @brief Reads a run object's look: its colour, underline, strike, background and shadow.
+/// Reads a run object's look: its colour, underline, strike, background and shadow.
 /// @param run The run.
 /// @param reader Reads colours.
 /// @param at Its place, for errors.
@@ -67,7 +67,7 @@ void readRunLook(const json& run, const PropertyReader& reader, const std::strin
 	if(run.contains("shadow") && !run["shadow"].is_null()) result.shadow = reader.color(run["shadow"], at + ".shadow");
 }
 
-/// @brief Reads one run: text, or an object with "text" or "icon" and its style.
+/// Reads one run: text, or an object with "text" or "icon" and its style.
 /// @param run The run.
 /// @param label The label, whose font a run without "font" is based on.
 /// @param reader Reads colours and fonts.
@@ -97,7 +97,7 @@ TextRun readRun(const json& run, const Label& label, const PropertyReader& reade
 	return result;
 }
 
-/// @brief Reads "runs".
+/// Reads "runs".
 /// @param value The list.
 /// @param label The label.
 /// @param reader Reads colours and fonts.
@@ -119,7 +119,7 @@ std::vector<TextRun> readRuns(const json& value, const Label& label, const Prope
 	return runs;
 }
 
-/// @brief Applies "runs", "selectable", "selectionColor" and "letterSpacing" to a label.
+/// Applies "runs", "selectable", "selectionColor" and "letterSpacing" to a label.
 /// @param panel The panel, a Label.
 /// @param values Those it has.
 /// @param reader Reads colours and fonts.

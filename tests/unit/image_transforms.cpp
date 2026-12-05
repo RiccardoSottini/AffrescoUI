@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "image" step's geometry and merges (format/src/imaging/ImageTransforms.cpp): canvas and image size,
+/// The "image" step's geometry and merges (format/src/imaging/ImageTransforms.cpp): canvas and image size,
 /// turning and mirroring the canvas, a layer's transform, merging down and visible, flattening, deleting hidden
 /// layers, and copy, cut, paste and clear; what forgets the history and what is one undoable step.
 
@@ -20,7 +20,7 @@ namespace editing = affresco::format::editing;
 
 namespace {
 
-/// @brief Runs an operation on an image.
+/// Runs an operation on an image.
 /// @param image The image.
 /// @param name The operation.
 /// @param with Its arguments.
@@ -30,7 +30,7 @@ void run(editing::ImageDocument& image, std::string_view name, const json& with 
 	operation->run(image, with, nullptr);
 }
 
-/// @brief One pixel of the flattened image.
+/// One pixel of the flattened image.
 /// @param image The image.
 /// @param x Across.
 /// @param y Down.
@@ -39,7 +39,7 @@ std::vector<std::uint8_t> at(const editing::ImageDocument& image, int x, int y) 
 	return affresco::imaging::flatten(image.canvas->document(), 0, x, y, 1, 1);
 }
 
-/// @brief An image of 40 × 30 on white, its left 10 columns black (on a layer of their own, "Ink", the active one).
+/// An image of 40 × 30 on white, its left 10 columns black (on a layer of their own, "Ink", the active one).
 /// @param store The store.
 /// @return The image.
 editing::ImageDocument& inked(editing::ImageDocuments& store) {
@@ -51,7 +51,7 @@ editing::ImageDocument& inked(editing::ImageDocuments& store) {
 	return image;
 }
 
-/// @brief The layers' names, top first.
+/// The layers' names, top first.
 /// @param image The image.
 /// @return The names.
 std::vector<std::string> names(const editing::ImageDocument& image) {

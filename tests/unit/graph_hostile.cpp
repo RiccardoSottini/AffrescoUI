@@ -1,5 +1,5 @@
 /// @file
-/// @brief Hostile-input tests for GraphView: node positions and sizes that are NaN or infinite, and an owner that
+/// Hostile-input tests for GraphView: node positions and sizes that are NaN or infinite, and an owner that
 /// answers an edit by replacing the model with a smaller one from inside the handler, through the keys, a drag, the
 /// minimap and painting.
 
@@ -33,7 +33,7 @@ namespace {
 constexpr float notANumber = std::numeric_limits<float>::quiet_NaN(); ///< A NaN.
 constexpr float infinity = std::numeric_limits<float>::infinity();    ///< Positive infinity.
 
-/// @brief A node with one input and one output of any kind.
+/// A node with one input and one output of any kind.
 /// @param id Its id.
 /// @param position Its top-left corner.
 /// @param width Its width.
@@ -43,7 +43,7 @@ GraphNode node(std::string id, Vec2 position, float width = 120.0f, float body =
 	return {std::move(id), "", position, width, body, {{"in", "", "any", 0}}, {{"out", "", "any", 0}}};
 }
 
-/// @brief Nodes at NaN and infinite places and of NaN and infinite sizes, between ordinary ones, linked in a chain.
+/// Nodes at NaN and infinite places and of NaN and infinite sizes, between ordinary ones, linked in a chain.
 /// @return The model.
 GraphModel hostileModel() {
 	GraphModel model;
@@ -58,13 +58,13 @@ GraphModel hostileModel() {
 	return model;
 }
 
-/// @brief A graph in a 600 by 400 window, with the minimap on.
+/// A graph in a 600 by 400 window, with the minimap on.
 struct HostileGraph {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< 600 by 400.
 	GraphView* view = nullptr;                ///< The graph.
 
-	/// @brief Opens the window with a model.
+	/// Opens the window with a model.
 	/// @param model The model.
 	explicit HostileGraph(GraphModel model)
 	    : window(createHeadlessWindow(600, 400, clock)), view(&window->root().add<GraphView>()) {
@@ -75,7 +75,7 @@ struct HostileGraph {
 		window->setFocus(view);
 	}
 
-	/// @brief Presses a key, then draws.
+	/// Presses a key, then draws.
 	/// @param key The key.
 	/// @param mods The modifier keys held.
 	void press(Key key, Mods mods = {}) const {
@@ -83,7 +83,7 @@ struct HostileGraph {
 		window->render();
 	}
 
-	/// @brief Drags with the left button, then draws.
+	/// Drags with the left button, then draws.
 	/// @param from Where it is pressed.
 	/// @param to Where it is released.
 	void drag(Vec2 from, Vec2 to) const {
@@ -94,7 +94,7 @@ struct HostileGraph {
 		window->render();
 	}
 
-	/// @brief Every key the graph reads, alone and with Shift, then a drag from each node's header.
+	/// Every key the graph reads, alone and with Shift, then a drag from each node's header.
 	void exercise() const {
 		for(const Key key : {Key::PageDown, Key::RightBracket, Key::LeftBracket, Key::PageDown, Key::Right, Key::Down,
 		                     Key::Left, Key::Up, Key::Enter, Key::RightBracket, Key::Enter, Key::Escape, Key::Home,

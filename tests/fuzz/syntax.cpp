@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the syntax engine (affresco/services/Syntax.hpp): an editor's text and its edits come from anywhere,
+/// Fuzzes the syntax engine (affresco/services/Syntax.hpp): an editor's text and its edits come from anywhere,
 /// so any text, in any language, edited any way, must parse within its limits and read back sane runs, folds and
 /// bracket pairs.
 ///
@@ -27,13 +27,13 @@ using affresco::services::SyntaxSpan;
 
 constexpr std::size_t maxEdits = 32; ///< Edits applied from one input, at most.
 
-/// @brief Reads a text kept whole, a few bytes at a time (as an editor's chunks are).
-/// @param text The text.
+/// A reader of a text kept whole that gives a few bytes at a time (as an editor's chunks are).
+/// @param text The text, which must outlive the reader.
 affresco::services::SyntaxReader readerOf(const std::string& text) {
 	return [&text](std::size_t byte, SyntaxPoint) { return std::string_view(text).substr(byte, 7); };
 }
 
-/// @brief A byte offset as a point.
+/// A byte offset as a point.
 /// @param text The text.
 /// @param byte The offset, at most its size.
 SyntaxPoint pointOf(std::string_view text, std::size_t byte) {
@@ -43,7 +43,7 @@ SyntaxPoint pointOf(std::string_view text, std::size_t byte) {
 	        static_cast<std::uint32_t>(byte - lineStart)};
 }
 
-/// @brief A document's highlights, checked against its text.
+/// A document's highlights, checked against its text.
 /// @param document The document, parsed.
 /// @param text Its text.
 /// @param complete Gets whether no limit cut them short.
@@ -63,7 +63,7 @@ std::vector<SyntaxSpan> highlights(SyntaxDocument& document, const std::string& 
 	return spans;
 }
 
-/// @brief Checks the bracket pairs at every place of the text.
+/// Checks the bracket pairs at every place of the text.
 /// @param document The document, parsed.
 /// @param text Its text.
 void checkBrackets(const SyntaxDocument& document, std::string_view text) {
@@ -76,7 +76,7 @@ void checkBrackets(const SyntaxDocument& document, std::string_view text) {
 	}
 }
 
-/// @brief Tells whether two highlights are the same.
+/// Tells whether two highlights are the same.
 /// @param a One.
 /// @param b The other.
 bool same(const std::vector<SyntaxSpan>& a, const std::vector<SyntaxSpan>& b) {
@@ -87,11 +87,17 @@ bool same(const std::vector<SyntaxSpan>& a, const std::vector<SyntaxSpan>& b) {
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: parses the input's text in the language its first byte picks, again after each edit.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	if(size == 0) return 0;
 	const std::vector<std::string> languages = SyntaxDocument::languages();

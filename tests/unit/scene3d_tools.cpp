@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene3d module's tools: the orbit camera, ray picking and box select, gizmo handles and drags, and the
+/// The scene3d module's tools: the orbit camera, ray picking and box select, gizmo handles and drags, and the
 /// material graph's checks and assembly.
 
 #include <affresco/scene3d/Camera.hpp>
@@ -21,11 +21,11 @@ using affresco::json;
 
 namespace {
 
-/// @brief Whether two vectors are within a tolerance. @param a One. @param b The other. @param tolerance It.
+/// Whether two vectors are within a tolerance. @param a One. @param b The other. @param tolerance It.
 /// @return true if so.
 bool near(Vec3 a, Vec3 b, float tolerance = 1e-3f) { return length(a - b) <= tolerance; }
 
-/// @brief A scene of named cubes at some places. @param places Where. @param assets Receives the cube.
+/// A scene of named cubes at some places. @param places Where. @param assets Receives the cube.
 /// @return The scene, nodes "a", "b", ...
 Scene cubes(std::initializer_list<Vec3> places, Assets& assets) {
 	assets.setMesh("cube", makeCube());
@@ -41,13 +41,13 @@ Scene cubes(std::initializer_list<Vec3> places, Assets& assets) {
 	return scene;
 }
 
-/// @brief The ray from a far point towards another. @param from Where. @param to Towards. @return The ray.
+/// The ray from a far point towards another. @param from Where. @param to Towards. @return The ray.
 Ray rayFrom(Vec3 from, Vec3 to) { return {from, normalize(to - from)}; }
 
-/// @brief A graph node for an operation. @param op It. @param id Its id. @return The node.
+/// A graph node for an operation. @param op It. @param id Its id. @return The node.
 json node(const char* op, const char* id) { return makeMaterialNode(op, id, 0, 0); }
 
-/// @brief A link. @param from Source node. @param to Target node. @param input Target port. @return The link.
+/// A link. @param from Source node. @param to Target node. @param input Target port. @return The link.
 json link(const char* from, const char* to, const char* input) {
 	return {{"from", from}, {"output", "out"}, {"to", to}, {"input", input}};
 }

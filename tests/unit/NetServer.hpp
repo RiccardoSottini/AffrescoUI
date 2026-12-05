@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the network tests share: a local server on the loopback that answers with what a test scripts, and an
+/// What the network tests share: a local server on the loopback that answers with what a test scripts, and an
 /// Executor that worker threads may post to.
 
 #include "http/Http.hpp"
@@ -19,16 +19,16 @@
 
 namespace affresco::test {
 
-/// @brief An Executor that any thread may post to; the test's thread runs the tasks in runUntil().
+/// An Executor that any thread may post to; the test's thread runs the tasks in runUntil().
 using ThreadExecutor = PumpedExecutor;
 
-/// @brief A request the server read.
+/// A request the server read.
 struct ServedRequest {
 	std::string head; ///< The request line and the headers.
 	std::string body; ///< The body (by Content-Length).
 };
 
-/// @brief Reads one request from a connection: the head, then a body of Content-Length bytes.
+/// Reads one request from a connection: the head, then a body of Content-Length bytes.
 /// @param connection The connection.
 /// @return The request, or an empty head if it didn't come.
 inline ServedRequest readRequest(net::tcp::Connection& connection) {
@@ -45,7 +45,7 @@ inline ServedRequest readRequest(net::tcp::Connection& connection) {
 	return request;
 }
 
-/// @brief A whole HTTP/1.1 response.
+/// A whole HTTP/1.1 response.
 /// @param status The status line's code and reason, e.g. "200 OK".
 /// @param body The body.
 /// @param headers Extra header lines, each ending in "\r\n".
@@ -55,21 +55,21 @@ inline std::string httpResponse(const std::string& status, const std::string& bo
 	       "Connection: close\r\n\r\n" + body;
 }
 
-/// @brief A server on 127.0.0.1 and a free port: each connection goes to the handler, on the server's thread, one
+/// A server on 127.0.0.1 and a free port: each connection goes to the handler, on the server's thread, one
 /// after another. It stops when destroyed.
 class LocalServer {
 public:
-	/// @brief The handler of one connection.
+	/// The handler of one connection.
 	using Handler = std::function<void(net::tcp::Connection&)>;
 
-	/// @brief Starts listening.
+	/// Starts listening.
 	/// @param handler Called with each connection.
 	explicit LocalServer(Handler handler) : handler_(std::move(handler)) {
 		std::string error;
 		listener_ = net::tcp::Listener::open("127.0.0.1", 0, error);
 		if(listener_) thread_ = std::jthread([this] { serve(); });
 	}
-	/// @brief Stops listening, and waits for the thread.
+	/// Stops listening, and waits for the thread.
 	~LocalServer() {
 		if(listener_) listener_->close();
 	}
@@ -78,16 +78,16 @@ public:
 	LocalServer(LocalServer&&) = delete;
 	LocalServer& operator=(LocalServer&&) = delete;
 
-	/// @brief The server's origin, e.g. "http://127.0.0.1:50123".
+	/// The server's origin, for example "http://127.0.0.1:50123".
 	/// @param scheme "http" or "ws".
 	[[nodiscard]] std::string origin(const std::string& scheme = "http") const {
 		return scheme + "://127.0.0.1:" + std::to_string(listener_ ? listener_->port() : 0);
 	}
-	/// @brief How many connections it took.
+	/// How many connections it took.
 	[[nodiscard]] int connections() const noexcept { return connections_; }
 
 private:
-	/// @brief The thread: accepts and handles connections until closed.
+	/// The thread: accepts and handles connections until closed.
 	void serve() {
 		while(auto connection = listener_->accept()) {
 			++connections_;

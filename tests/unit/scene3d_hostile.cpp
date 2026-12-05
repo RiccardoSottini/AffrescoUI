@@ -1,5 +1,5 @@
 /// @file
-/// @brief scene3d against hostile input: numbers past a float's range, meshes whose indices or coordinates are out of
+/// scene3d against hostile input: numbers past a float's range, meshes whose indices or coordinates are out of
 /// range, triangles with NaN corners, and links out of a glTF file's folder.
 
 #include <affresco/scene3d/Bounds.hpp>
@@ -27,7 +27,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief The message a scene's JSON is refused with, or "". @param text The JSON. @return It.
+/// The message a scene's JSON is refused with, or "". @param text The JSON. @return It.
 std::string sceneError(const std::string& text) {
 	try {
 		static_cast<void>(sceneFromJson(json::parse(text)));
@@ -37,7 +37,7 @@ std::string sceneError(const std::string& text) {
 	return {};
 }
 
-/// @brief The message a polygon mesh's JSON is refused with, or "". @param text The JSON. @return It.
+/// The message a polygon mesh's JSON is refused with, or "". @param text The JSON. @return It.
 std::string meshError(const std::string& text) {
 	try {
 		static_cast<void>(polyMeshFromJson(json::parse(text)));
@@ -47,7 +47,7 @@ std::string meshError(const std::string& text) {
 	return {};
 }
 
-/// @brief A triangle facing +z at z = 0, the corners (0,0), (1,0) and (0,1). @return It.
+/// A triangle facing +z at z = 0, the corners (0,0), (1,0) and (0,1). @return It.
 MeshData triangle() {
 	MeshData mesh;
 	mesh.positions = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
@@ -56,7 +56,7 @@ MeshData triangle() {
 	return mesh;
 }
 
-/// @brief A ray down -z onto the triangle's inside. @return It.
+/// A ray down -z onto the triangle's inside. @return It.
 Ray downOnto() { return {{0.25f, 0.25f, 5.0f}, {0, 0, -1}}; }
 
 } // namespace

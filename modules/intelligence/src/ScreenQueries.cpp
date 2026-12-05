@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading a screen document the way an agent needs it (ScreenQueries.hpp).
+/// Reading a screen document the way an agent needs it (ScreenQueries.hpp).
 
 #include "affresco/intelligence/ScreenQueries.hpp"
 
@@ -27,7 +27,7 @@ namespace {
 /// The most characters a topic of the guide gives (about 1,800 tokens), as the MCP server's GUIDE_TOPIC.
 constexpr std::size_t guideTopic = 6000;
 
-/// @brief One node of a walk.
+/// One node of a walk.
 struct Visit {
 	const json* node;    ///< The node.
 	std::string address; ///< "#id", or a path from the nearest node with one.
@@ -35,7 +35,7 @@ struct Visit {
 	std::string parent;  ///< The parent's address, or "".
 };
 
-/// @brief The trees of a document: root, screens, templates, overlays, then components' nodes.
+/// The trees of a document: root, screens, templates, overlays, then components' nodes.
 /// @param document The document.
 /// @return (JSON Pointer, node) pairs.
 std::vector<std::pair<std::string, const json*>> trees(const json& document) {
@@ -52,14 +52,14 @@ std::vector<std::pair<std::string, const json*>> trees(const json& document) {
 	return found;
 }
 
-/// @brief One definition of a document's program.
+/// One definition of a document's program.
 struct Definition {
 	std::string address;     ///< "/program/<file>/<name>", escaped as a JSON Pointer.
 	std::string form;        ///< Its head after its comments ("defcommand"), or "".
 	const std::string* text; ///< Its exact text.
 };
 
-/// @brief A name as one token of a JSON Pointer: "~" is "~0", "/" is "~1".
+/// A name as one token of a JSON Pointer: "~" is "~0", "/" is "~1".
 /// @param name The name.
 /// @return It.
 std::string escaped(const std::string& name) {
@@ -68,7 +68,7 @@ std::string escaped(const std::string& name) {
 	return out;
 }
 
-/// @brief A definition's form, from its text: the head after its comments ("defcommand"), or "" if none shows.
+/// A definition's form, from its text: the head after its comments ("defcommand"), or "" if none shows.
 /// @param text The text.
 /// @return It.
 std::string formOf(const std::string& text) {
@@ -83,7 +83,7 @@ std::string formOf(const std::string& text) {
 	return "";
 }
 
-/// @brief A document's program, one entry per definition, as the MCP server lists it (document.py, definitions).
+/// A document's program, one entry per definition, as the MCP server lists it (document.py, definitions).
 /// @param document The document.
 /// @return The definitions, file by file.
 std::vector<Definition> definitions(const json& document) {
@@ -100,7 +100,7 @@ std::vector<Definition> definitions(const json& document) {
 	return found;
 }
 
-/// @brief Every node of a tree, parents first.
+/// Every node of a tree, parents first.
 /// @param node The tree.
 /// @param address Its address.
 /// @param depth Its depth.
@@ -118,7 +118,7 @@ void walk(const json& node, std::string address, int depth, const std::string& p
 		walk(node["children"][i], address + "/children/" + std::to_string(i), depth + 1, address, visit);
 }
 
-/// @brief The byte after a count of characters (UTF-8 code points) of a text, or its size if it is shorter.
+/// The byte after a count of characters (UTF-8 code points) of a text, or its size if it is shorter.
 /// @param text The text.
 /// @param count The characters.
 /// @return The byte.
@@ -130,7 +130,7 @@ std::size_t afterCharacters(const std::string& text, std::size_t count) {
 	return at;
 }
 
-/// @brief How many characters (UTF-8 code points) a text has: what the MCP server's len() counts.
+/// How many characters (UTF-8 code points) a text has: what the MCP server's len() counts.
 /// @param text The text.
 /// @return The count.
 std::size_t characters(const std::string& text) {
@@ -138,7 +138,7 @@ std::size_t characters(const std::string& text) {
 	    std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0U) != 0x80U; }));
 }
 
-/// @brief The character (UTF-8 code point) starting at a byte; U+FFFD for one cut short.
+/// The character (UTF-8 code point) starting at a byte; U+FFFD for one cut short.
 /// @param text The text.
 /// @param at The byte.
 /// @return It.
@@ -151,7 +151,7 @@ char32_t characterAt(const std::string& text, std::size_t at) {
 	return c;
 }
 
-/// @brief Whether a character is white space as Python's str.isspace() says: what the MCP server's rstrip() drops.
+/// Whether a character is white space as Python's str.isspace() says: what the MCP server's rstrip() drops.
 /// @param c The character.
 /// @return Whether it is.
 bool spaceLike(char32_t c) {
@@ -168,7 +168,7 @@ bool spaceLike(char32_t c) {
 	return std::ranges::any_of(spaces, [c](const auto& range) { return c >= range.first && c <= range.second; });
 }
 
-/// @brief A text without the white space it ends with, as the MCP server's rstrip().
+/// A text without the white space it ends with, as the MCP server's rstrip().
 /// @param text The text.
 /// @return It.
 std::string trimmedEnd(std::string text) {
@@ -181,7 +181,7 @@ std::string trimmedEnd(std::string text) {
 	return text;
 }
 
-/// @brief A document's name as part of one line: a control character or a line or paragraph separator becomes a
+/// A document's name as part of one line: a control character or a line or paragraph separator becomes a
 /// space, as the MCP server's one_line().
 /// @param text The name.
 /// @return It.
@@ -198,7 +198,7 @@ std::string oneLine(const std::string& text) {
 	return out;
 }
 
-/// @brief A value in a few characters: text quoted, cut after 24 characters with "...".
+/// A value in a few characters: text quoted, cut after 24 characters with "...".
 /// @param value The value.
 /// @return It.
 std::string shortly(const json& value) {
@@ -207,17 +207,17 @@ std::string shortly(const json& value) {
 	return compact(json(text));
 }
 
-/// @brief A value as a line says it: a text as written, anything else shortly().
+/// A value as a line says it: a text as written, anything else shortly().
 /// @param value The value.
 /// @return It.
 std::string said(const json& value) { return value.is_string() ? value.get<std::string>() : shortly(value); }
 
-/// @brief A value as the state, models and assets lines write it: a text as written, anything else as compact JSON.
+/// A value as the state, models and assets lines write it: a text as written, anything else as compact JSON.
 /// @param value The value.
 /// @return It.
 std::string written(const json& value) { return value.is_string() ? value.get<std::string>() : compact(value); }
 
-/// @brief Whether a value is true as Python takes it: not null, false, zero, nor an empty text, list or object.
+/// Whether a value is true as Python takes it: not null, false, zero, nor an empty text, list or object.
 /// @param value The value.
 /// @return Whether it is.
 bool truthy(const json& value) {
@@ -227,7 +227,7 @@ bool truthy(const json& value) {
 	return !value.is_null() && !value.empty();
 }
 
-/// @brief A node's type as the outline writes it: its type, else its style's, else "panel"; "use <name>" for a use.
+/// A node's type as the outline writes it: its type, else its style's, else "panel"; "use <name>" for a use.
 /// @param node The node.
 /// @param styles The document's styles.
 /// @return The type.
@@ -244,7 +244,7 @@ std::string typeOf(const json& node, const json& styles) {
 	return "panel";
 }
 
-/// @brief A node's repeat as the outline says it: "repeat card in state.cards", or "" without one.
+/// A node's repeat as the outline says it: "repeat card in state.cards", or "" without one.
 /// @param node The node.
 /// @return It.
 std::string repeatSaid(const json& node) {
@@ -254,7 +254,7 @@ std::string repeatSaid(const json& node) {
 	       said(repeat->value("in", json()));
 }
 
-/// @brief What an agent needs of a node to find and change it, without its styling.
+/// What an agent needs of a node to find and change it, without its styling.
 /// @param node The node.
 /// @param address Its address.
 /// @param styles The document's styles.
@@ -275,7 +275,7 @@ std::string summary(const json& node, const std::string& address, const json& st
 
 std::string describeType(const json& type, int depth = 0);
 
-/// @brief An enum's values as the runtime says them: text quoted, the rest as JSON, the first 8 and then "...".
+/// An enum's values as the runtime says them: text quoted, the rest as JSON, the first 8 and then "...".
 /// @param values The values.
 /// @return E.g. "'all' | 'bug' | 3".
 std::string describeValues(const json& values) {
@@ -286,7 +286,7 @@ std::string describeValues(const json& values) {
 	return values.size() > 8 ? text + " | ..." : text;
 }
 
-/// @brief One of a state type's JSON types in words, its items or properties three levels deep.
+/// One of a state type's JSON types in words, its items or properties three levels deep.
 /// @param name The name ("array").
 /// @param type The type.
 /// @param depth Types inside types so far.
@@ -315,7 +315,7 @@ std::string describeName(const json& name, const json& type, int depth) {
 	return found == words.end() ? "" : std::string(found->second);
 }
 
-/// @brief A state type in a few words, as the runtime says it (the format's describeType) and the MCP server does:
+/// A state type in a few words, as the runtime says it (the format's describeType) and the MCP server does:
 /// "number", "'all' | 'bug'", "list of {title: text}".
 /// @param type The type.
 /// @param depth Types inside types so far.
@@ -334,7 +334,7 @@ std::string describeType(const json& type, int depth) {
 	return text.empty() ? "anything" : text;
 }
 
-/// @brief The state's declared types on one line: "state: filter: 'all' | 'bug'; volume: number".
+/// The state's declared types on one line: "state: filter: 'all' | 'bug'; volume: number".
 /// @param document The document.
 /// @return It, or "" if it declares none.
 std::string stateLine(const json& document) {
@@ -345,7 +345,7 @@ std::string stateLine(const json& document) {
 	return "state: " + text;
 }
 
-/// @brief A model's fields as the models line says them: "title: text (required), done: boolean".
+/// A model's fields as the models line says them: "title: text (required), done: boolean".
 /// @param fields The model's "fields".
 /// @return Them.
 std::string fieldsSaid(const json& fields) {
@@ -359,7 +359,7 @@ std::string fieldsSaid(const json& fields) {
 	return text;
 }
 
-/// @brief The screen's models on one line: "models: notes v2: title: text (required), done: boolean".
+/// The screen's models on one line: "models: notes v2: title: text (required), done: boolean".
 /// @param document The document.
 /// @return It, or "" if it declares none.
 std::string modelsLine(const json& document) {
@@ -375,7 +375,7 @@ std::string modelsLine(const json& document) {
 	return text.empty() ? "" : "models: " + text;
 }
 
-/// @brief The screen's assets on one line, by name: "assets: moon-sea.svg (image/svg+xml, 412 bytes)".
+/// The screen's assets on one line, by name: "assets: moon-sea.svg (image/svg+xml, 412 bytes)".
 /// @param document The document.
 /// @return It, or "" without any.
 std::string assetsLine(const json& document) {
@@ -392,7 +392,7 @@ std::string assetsLine(const json& document) {
 	return "assets: " + text;
 }
 
-/// @brief The lines the whole outline starts with: the state's types, the models and the assets, when the screen
+/// The lines the whole outline starts with: the state's types, the models and the assets, when the screen
 /// declares them, then a program's definitions, one line each.
 /// @param document The document.
 /// @return The lines.
@@ -405,7 +405,7 @@ std::vector<std::string> headerLines(const json& document) {
 	return lines;
 }
 
-/// @brief The document's styles, or an empty object: what a node's type may be read through.
+/// The document's styles, or an empty object: what a node's type may be read through.
 /// @param document The document.
 /// @return They.
 const json& stylesOf(const json& document) {
@@ -414,14 +414,14 @@ const json& stylesOf(const json& document) {
 	return styles == document.end() ? none : *styles;
 }
 
-/// @brief One line of a tree's outline.
+/// One line of a tree's outline.
 struct Entry {
 	std::size_t level = 0; ///< Levels below the tree's start.
 	std::string line;      ///< Its address and summary, indented by its level.
 	std::size_t below = 0; ///< The nodes inside it.
 };
 
-/// @brief A tree's outline lines, parents first: what outline() cuts at any depth.
+/// A tree's outline lines, parents first: what outline() cuts at any depth.
 /// @param start The tree.
 /// @param pointer Its JSON Pointer.
 /// @param styles The document's styles.
@@ -442,7 +442,7 @@ std::vector<Entry> treeEntries(const json& start, const std::string& pointer, co
 	return entries;
 }
 
-/// @brief Adds a tree's lines down to a depth, each line at that depth saying how many nodes it hides ("+12").
+/// Adds a tree's lines down to a depth, each line at that depth saying how many nodes it hides ("+12").
 /// @param entries The tree's lines.
 /// @param depth The depth (-1: all).
 /// @param lines Where they go.
@@ -454,7 +454,7 @@ void addTreeLines(const std::vector<Entry>& entries, int depth, std::vector<std:
 	}
 }
 
-/// @brief Lines as one text, each ending with a new line.
+/// Lines as one text, each ending with a new line.
 /// @param lines The lines.
 /// @return The text.
 std::string textOf(const std::vector<std::string>& lines) {
@@ -463,7 +463,7 @@ std::string textOf(const std::vector<std::string>& lines) {
 	return text;
 }
 
-/// @brief headerLines() for the outline map: the state's types by their names only, each type one read away.
+/// headerLines() for the outline map: the state's types by their names only, each type one read away.
 /// @param document The document.
 /// @return The lines.
 std::vector<std::string> mapHeaderLines(const json& document) {
@@ -476,10 +476,10 @@ std::vector<std::string> mapHeaderLines(const json& document) {
 	return lines;
 }
 
-/// @brief A document's trees with their outline lines.
+/// A document's trees with their outline lines.
 using Forest = std::vector<std::pair<std::string, std::vector<Entry>>>;
 
-/// @brief The components' trees on one line, each by its name and how many nodes it holds: "components: card +12".
+/// The components' trees on one line, each by its name and how many nodes it holds: "components: card +12".
 /// @param forest The trees.
 /// @return It, or "" without any.
 std::string componentsLine(const Forest& forest) {
@@ -493,7 +493,7 @@ std::string componentsLine(const Forest& forest) {
 	return text.empty() ? "" : "components: " + text;
 }
 
-/// @brief The JSON Pointer of the node with an id, like the host's #id paths.
+/// The JSON Pointer of the node with an id, like the host's `#id` paths.
 /// @param document The document.
 /// @param id The id.
 /// @return It, or nullopt.
@@ -513,7 +513,7 @@ std::optional<std::string> pointerOf(const json& document, const std::string& id
 	return found;
 }
 
-/// @brief The JSON Pointer an address names.
+/// The JSON Pointer an address names.
 /// @param document The document.
 /// @param at "#id", "#id/rest" or a JSON Pointer.
 /// @return The pointer.
@@ -527,7 +527,7 @@ std::string resolve(const json& document, const std::string& at) {
 	return *pointer + (slash == std::string::npos ? "" : at.substr(slash));
 }
 
-/// @brief The value at a JSON Pointer.
+/// The value at a JSON Pointer.
 /// @param document The document.
 /// @param pointer The pointer.
 /// @param said The address as given, for the error.
@@ -541,7 +541,7 @@ const json& valueAt(const json& document, const std::string& pointer, const std:
 	}
 }
 
-/// @brief A node with what is deeper than @p depth levels replaced by its children's addresses.
+/// A node with what is deeper than @p depth levels replaced by its children's addresses.
 /// @param node The node.
 /// @param address Its address.
 /// @param depth Levels to keep.
@@ -562,7 +562,7 @@ json pruned(const json& node, const std::string& address, int depth) {
 	return copy;
 }
 
-/// @brief Text in lower case (ASCII letters).
+/// Text in lower case (ASCII letters).
 /// @param text The text.
 /// @return It.
 std::string lower(std::string text) {
@@ -570,7 +570,7 @@ std::string lower(std::string text) {
 	return text;
 }
 
-/// @brief Whether a node is of a type: its own (or its style's), or the component it uses.
+/// Whether a node is of a type: its own (or its style's), or the component it uses.
 /// @param node The node.
 /// @param type The type, or "" for any.
 /// @param styles The document's styles.
@@ -579,7 +579,7 @@ bool matchesType(const json& node, const std::string& type, const json& styles) 
 	return type.empty() || typeOf(node, styles) == type || (node.contains("use") && node["use"] == type);
 }
 
-/// @brief Whether a node shows a text, in its text, placeholder or tooltip, any case.
+/// Whether a node shows a text, in its text, placeholder or tooltip, any case.
 /// @param node The node.
 /// @param needle The text in lower case, or "" for any.
 /// @return Whether it does.
@@ -590,7 +590,7 @@ bool matchesText(const json& node, const std::string& needle) {
 	});
 }
 
-/// @brief Whether a node has a property, with a value: equal, or written so when the value is a text.
+/// Whether a node has a property, with a value: equal, or written so when the value is a text.
 /// @param node The node.
 /// @param property The property, or "" for any.
 /// @param value Its value, or a null value for any.
@@ -602,7 +602,7 @@ bool matchesProperty(const json& node, const std::string& property, const json& 
 	return value.is_string() && compact(node[property]) == value.get<std::string>();
 }
 
-/// @brief A program's definitions of a form, holding a text, one line each as in the outline.
+/// A program's definitions of a form, holding a text, one line each as in the outline.
 /// @param document The document.
 /// @param form The form ("defn"), or "" for any.
 /// @param needle The text in lower case, or "" for any.
@@ -617,7 +617,7 @@ std::vector<std::string> matchingDefinitions(const json& document, const std::st
 	return found;
 }
 
-/// @brief What a search found: "N found", then at most @p limit lines, then how many more there are.
+/// What a search found: "N found", then at most @p limit lines, then how many more there are.
 /// @param found The lines.
 /// @param limit The most shown (at least one).
 /// @return The text.
@@ -630,7 +630,7 @@ std::string foundLines(const std::vector<std::string>& found, int limit) {
 	return out;
 }
 
-/// @brief A text without the white space it starts and ends with, as the MCP server's strip().
+/// A text without the white space it starts and ends with, as the MCP server's strip().
 /// @param text The text.
 /// @return It.
 std::string stripped(const std::string& text) {
@@ -642,14 +642,14 @@ std::string stripped(const std::string& text) {
 	return out.substr(start);
 }
 
-/// @brief One heading of the guide.
+/// One heading of the guide.
 struct Heading {
 	std::size_t line = 0; ///< Where it is.
 	int level = 1;        ///< 1 for the introduction, 2 for "##", 3 for "###".
 	std::string title;    ///< Its text, stripped.
 };
 
-/// @brief A text without its backticks: a topic's title as listed and asked for.
+/// A text without its backticks: a topic's title as listed and asked for.
 /// @param text The text.
 /// @return It.
 std::string unquoted(std::string text) {
@@ -657,7 +657,7 @@ std::string unquoted(std::string text) {
 	return text;
 }
 
-/// @brief A text's lines, split at each new line (a last empty one kept), as the MCP server's split("\n").
+/// A text's lines, split at each new line (a last empty one kept), as the MCP server's split("\n").
 /// @param text The text.
 /// @return The lines.
 std::vector<std::string> splitLines(const std::string& text) {
@@ -670,7 +670,7 @@ std::vector<std::string> splitLines(const std::string& text) {
 	}
 }
 
-/// @brief Lines joined with new lines, from one to another.
+/// Lines joined with new lines, from one to another.
 /// @param lines The lines.
 /// @param from The first.
 /// @param to One past the last.
@@ -681,7 +681,7 @@ std::string joined(const std::vector<std::string>& lines, std::size_t from, std:
 	return text;
 }
 
-/// @brief Where the guide's topics start: the introduction at line 0, then each "##" and "###" outside code.
+/// Where the guide's topics start: the introduction at line 0, then each "##" and "###" outside code.
 /// @param lines The guide's lines.
 /// @return The headings.
 std::vector<Heading> headings(const std::vector<std::string>& lines) {
@@ -695,7 +695,7 @@ std::vector<Heading> headings(const std::vector<std::string>& lines) {
 	return starts;
 }
 
-/// @brief Where a topic ends: at the next heading of its level or above (the introduction at the first heading).
+/// Where a topic ends: at the next heading of its level or above (the introduction at the first heading).
 /// @param lines The guide's lines.
 /// @param starts The headings.
 /// @param n The topic.
@@ -707,7 +707,7 @@ std::size_t sectionEnd(const std::vector<std::string>& lines, const std::vector<
 	return next == starts.end() ? lines.size() : next->line;
 }
 
-/// @brief The text of a topic: down to the next heading of its level or above, its "###" ones only named when they
+/// The text of a topic: down to the next heading of its level or above, its "###" ones only named when they
 /// would make a "##" topic longer than guideTopic.
 /// @param lines The guide's lines.
 /// @param starts The headings.
@@ -726,13 +726,13 @@ std::string section(const std::vector<std::string>& lines, const std::vector<Hea
 	return part + ".";
 }
 
-/// @brief One topic of the guide, or one page of a long one.
+/// One topic of the guide, or one page of a long one.
 struct Page {
 	std::string title; ///< Its title: the heading's, then "title (2)" and on.
 	std::string text;  ///< Its text.
 };
 
-/// @brief The characters of lines joined with new lines.
+/// The characters of lines joined with new lines.
 /// @param lines The lines.
 /// @return Their count.
 std::size_t joinedCharacters(const std::vector<std::string>& lines) {
@@ -741,7 +741,7 @@ std::size_t joinedCharacters(const std::vector<std::string>& lines) {
 	return total;
 }
 
-/// @brief A long topic's lines as pages of at most guideTopic - 80 characters, split between lines, as the MCP
+/// A long topic's lines as pages of at most guideTopic - 80 characters, split between lines, as the MCP
 /// server's pages(): a page that starts inside a table repeats its header, and one inside a code block closes it and
 /// the next opens it again.
 /// @param part The topic's text.
@@ -773,7 +773,7 @@ std::vector<std::vector<std::string>> splitPages(const std::string& part) {
 	return result;
 }
 
-/// @brief A topic as pages of at most guideTopic characters (splitPages()): the first keeps the title, the next ones
+/// A topic as pages of at most guideTopic characters (splitPages()): the first keeps the title, the next ones
 /// are "title (2)" and on, each but the last naming the next.
 /// @param title The topic's title.
 /// @param part Its text.
@@ -791,7 +791,7 @@ std::vector<Page> pages(const std::string& title, const std::string& part) {
 	return named;
 }
 
-/// @brief The guide as its topics: the introduction ("introduction") and each "##" and "###" heading, a long one
+/// The guide as its topics: the introduction ("introduction") and each "##" and "###" heading, a long one
 /// in pages().
 /// @param guide The guide's text.
 /// @return The topics.
@@ -804,7 +804,7 @@ std::vector<Page> guideSections(const std::string& guide) {
 	return found;
 }
 
-/// @brief The outline map's first line: fixed text and numbers only, saying how to read it and go further.
+/// The outline map's first line: fixed text and numbers only, saying how to read it and go further.
 /// @param depth The depth it shows.
 /// @param deepest The deepest level of the screen.
 /// @param nodes How many nodes it has.
@@ -818,7 +818,7 @@ std::string mapFirstLine(std::size_t depth, std::size_t deepest, std::size_t nod
 	       (folded ? "; a component of the components line: at=\"/components/<name>/node\"" : "");
 }
 
-/// @brief Adds the lines of every tree of a forest down to a depth; folded, the components' trees as one line.
+/// Adds the lines of every tree of a forest down to a depth; folded, the components' trees as one line.
 /// @param forest The trees.
 /// @param depth The depth.
 /// @param folded Whether the components go on one line (componentsLine()).
@@ -830,7 +830,7 @@ void addForestLines(const Forest& forest, std::size_t depth, bool folded, std::v
 	if(std::string components = componentsLine(forest); !components.empty()) lines.push_back(std::move(components));
 }
 
-/// @brief Page titles after the first, as a list: "a, b, c".
+/// Page titles after the first, as a list: "a, b, c".
 /// @param pages The pages.
 /// @return Their titles, from the second.
 std::string titlesAfterFirst(const std::vector<const Page*>& pages) {
@@ -839,7 +839,7 @@ std::string titlesAfterFirst(const std::vector<const Page*>& pages) {
 	return out;
 }
 
-/// @brief The topics a wanted title names: those it is (any case), else those holding it.
+/// The topics a wanted title names: those it is (any case), else those holding it.
 /// @param sections The guide's topics.
 /// @param wanted The title, lower case and without backticks.
 /// @return The topics.

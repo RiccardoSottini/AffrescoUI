@@ -1,5 +1,5 @@
 /// @file
-/// @brief The data kept for a place is set aside, never erased (Screen::setDataAside()): an app deleted, or a folder
+/// The data kept for a place is set aside, never erased (Screen::setDataAside()): an app deleted, or a folder
 /// about to hold a new one, so that a new app of an old one's name starts empty, and another place's data stays.
 
 #include "HistoryFiles.hpp"
@@ -20,7 +20,7 @@ using affresco::json;
 constexpr const char* draftScreen = R"({ "format": "affrescoui-screen", "version": 2, "state": { "draft": "" },
 	"persist": ["state.draft"], "root": { "type": "label", "id": "draft", "text": "{{state.draft}}" } })";
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -28,7 +28,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path) << text;
 }
 
-/// @brief Writes an app "notes" in a folder, its entry keeping a draft.
+/// Writes an app "notes" in a folder, its entry keeping a draft.
 /// @param folder The folder.
 void writeNotes(const std::filesystem::path& folder) {
 	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
@@ -36,7 +36,7 @@ void writeNotes(const std::filesystem::path& folder) {
 	write(folder / "index.screen.json", draftScreen);
 }
 
-/// @brief The entries in a folder whose names start with a text.
+/// The entries in a folder whose names start with a text.
 /// @param folder The folder.
 /// @param start The text.
 /// @return How many there are.
@@ -47,7 +47,7 @@ int countStarting(const std::filesystem::path& folder, const std::string& start)
 	return count;
 }
 
-/// @brief The draft a screen file opens with.
+/// The draft a screen file opens with.
 /// @param screenFile The file.
 /// @param data The data folder.
 /// @return The draft.

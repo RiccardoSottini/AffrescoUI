@@ -1,5 +1,5 @@
 /// @file
-/// @brief openInBrowser and openWebAddress (SignIn.hpp) in the browser build: a new tab, with no opener, for the same
+/// openInBrowser and openWebAddress (SignIn.hpp) in the browser build: a new tab, with no opener, for the same
 /// URLs as OAuthBrowser.cpp. Under Node (the scenarios) there is no browser, and nothing opens.
 
 #include "affresco/net/SignIn.hpp"
@@ -15,7 +15,7 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief Opens a URL already checked in a new tab, with no opener.
+/// Opens a URL already checked in a new tab, with no opener.
 /// @param url The URL.
 /// @return Whether there was a browser window to open it from.
 bool launchBrowser(const std::string& url) {

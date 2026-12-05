@@ -1,5 +1,5 @@
 /// @file
-/// @brief The window's tree as AccessKit sees it (platform/AccessKitTree.hpp): the flat table, the updates built from
+/// The window's tree as AccessKit sees it (platform/AccessKitTree.hpp): the flat table, the updates built from
 /// it, the roles mapped to AccessKit's, and the queued actions.
 
 #include "platform/AccessKitTree.hpp"
@@ -19,9 +19,10 @@ namespace affresco::platform {
 
 namespace {
 
+/// The flattened elements by id, as AccessKitTree::flatten() fills them.
 using Table = std::unordered_map<std::uint64_t, FlatNode>;
 
-/// @brief The AccessKit role of each role name (ARIA's names, and the window's).
+/// The AccessKit role of each role name (ARIA's names, and the window's).
 constexpr std::array<std::pair<std::string_view, accesskit_role>, 50> roles{{
     {"window", ACCESSKIT_ROLE_WINDOW},
     {"button", ACCESSKIT_ROLE_BUTTON},
@@ -75,7 +76,7 @@ constexpr std::array<std::pair<std::string_view, accesskit_role>, 50> roles{{
     {"form", ACCESSKIT_ROLE_FORM},
 }};
 
-/// @brief Our actions and AccessKit's.
+/// Our actions and AccessKit's.
 constexpr std::array<std::pair<AccessibleAction, accesskit_action>, 6> actions{{
     {AccessibleAction::Press, ACCESSKIT_ACTION_CLICK},
     {AccessibleAction::Focus, ACCESSKIT_ACTION_FOCUS},
@@ -85,7 +86,7 @@ constexpr std::array<std::pair<AccessibleAction, accesskit_action>, 6> actions{{
     {AccessibleAction::Collapse, ACCESSKIT_ACTION_COLLAPSE},
 }};
 
-/// @brief The AccessKit role of a role name.
+/// The AccessKit role of a role name.
 /// @param role The name.
 /// @return The role; a generic container for an unknown name.
 accesskit_role roleOf(std::string_view role) {
@@ -94,7 +95,7 @@ accesskit_role roleOf(std::string_view role) {
 	return found != roles.end() ? found->second : ACCESSKIT_ROLE_GENERIC_CONTAINER;
 }
 
-/// @brief Whether two elements of the table read the same.
+/// Whether two elements of the table read the same.
 /// @param a One.
 /// @param b The other.
 /// @return Whether they do.
@@ -106,7 +107,7 @@ bool same(const FlatNode& a, const FlatNode& b) {
 	       x.state == y.state && x.selection == y.selection && x.bounds == y.bounds && x.actions == y.actions;
 }
 
-/// @brief Sets a node's states: checked, range, expanded, selected, disabled, live.
+/// Sets a node's states: checked, range, expanded, selected, disabled, live.
 /// @param node The AccessKit node.
 /// @param element The element.
 void setStates(accesskit_node* node, const AccessibleNode& element) {

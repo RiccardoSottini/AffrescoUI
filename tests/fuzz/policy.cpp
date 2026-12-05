@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes budgets and data rules (VERSION_CONTROL.md, "Budgets" and "Data rules"): the JSON template with the
+/// Fuzzes budgets and data rules (VERSION_CONTROL.md, "Budgets" and "Data rules"): the JSON template with the
 /// input's "permissions" (when the format accepts them), judging the input's "revision" by an agent.
 ///
 /// Besides not crashing, judging changes nothing and gives the same decision twice, and what an agent reads never
@@ -19,7 +19,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Checks that an agent's readable view holds none of the paths its data rules say it may never touch.
+/// Checks that an agent's readable view holds none of the paths its data rules say it may never touch.
 /// @param repository The repository.
 /// @param permissions The permissions it was loaded with.
 void checkNeverRead(const affresco::vcs::Repository& repository, const json& permissions) {
@@ -38,7 +38,7 @@ void checkNeverRead(const affresco::vcs::Repository& repository, const json& per
 
 } // namespace
 
-/// @brief libFuzzer's entry point: one input, `{"permissions": {...}, "revision": {...}}`.
+/// libFuzzer's entry point: one input, `{"permissions": {...}, "revision": {...}}`.
 /// @param data The input's bytes.
 /// @param size How many.
 /// @return 0.

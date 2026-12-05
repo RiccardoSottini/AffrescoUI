@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the three-way merge of JSON documents (vcs/Merge.hpp): a proposal's rebase merges what any peer
+/// Fuzzes the three-way merge of JSON documents (vcs/Merge.hpp): a proposal's rebase merges what any peer
 /// wrote, and a merge proposal or an undo merges versions that come from outside the history.
 ///
 /// The input is a JSON object `{"base": b, "main": m, "proposal": p}`. mergeDocuments(b, m, p) must give a document
@@ -22,7 +22,7 @@ using affresco::vcs::mergeDocuments;
 
 namespace {
 
-/// @brief Tells whether a key is a key of some side's object.
+/// Tells whether a key is a key of some side's object.
 /// @param sides The base, main and the proposal at that place (each may be any value).
 /// @param key The key.
 /// @return true if one of them is an object with that key.
@@ -31,7 +31,7 @@ bool onSomeSide(const std::array<const json*, 3>& sides, const std::string& key)
 	                           [&key](const json* side) { return side && side->is_object() && side->contains(key); });
 }
 
-/// @brief The member of a value, if it is an object that has it.
+/// The member of a value, if it is an object that has it.
 /// @param value The value, or nullptr.
 /// @param key The key.
 /// @return The member, or nullptr.
@@ -41,7 +41,7 @@ const json* memberOf(const json* value, const std::string& key) {
 	return it == value->end() ? nullptr : &*it;
 }
 
-/// @brief Checks that the merged keys at the top two levels each come from some side.
+/// Checks that the merged keys at the top two levels each come from some side.
 /// @param merged The merged document.
 /// @param sides The base, main and the proposal.
 void expectKnownKeys(const json& merged, const std::array<const json*, 3>& sides) {
@@ -56,7 +56,7 @@ void expectKnownKeys(const json& merged, const std::array<const json*, 3>& sides
 	}
 }
 
-/// @brief Checks a merge where two sides are equal: clean, and giving the side that changed.
+/// Checks a merge where two sides are equal: clean, and giving the side that changed.
 /// @param base The base.
 /// @param main main's.
 /// @param proposal The proposal's.
@@ -69,7 +69,7 @@ void expectClean(const json& base, const json& main, const json& proposal, const
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

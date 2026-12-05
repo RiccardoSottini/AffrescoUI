@@ -1,5 +1,5 @@
 /// @file
-/// @brief Strokes stamped on the CPU: each touched tile keeps its pixels from before the stroke and what the stroke
+/// Strokes stamped on the CPU: each touched tile keeps its pixels from before the stroke and what the stroke
 /// covers of it, so flow builds up to the opacity and never past it, and each pixel is recomposed from its original.
 
 #include "affresco/imaging/Brush.hpp"
@@ -16,7 +16,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The built-in brushes, as brushPresets() lists them.
+/// The built-in brushes, as brushPresets() lists them.
 constexpr std::array<BrushPreset, 7> presets{{
     {"Hard Round 5", {5.0f, 1.0f, 0.25f, 1.0f, 1.0f, true, false}},
     {"Hard Round 20", {20.0f, 1.0f, 0.25f, 1.0f, 1.0f, true, false}},
@@ -27,30 +27,30 @@ constexpr std::array<BrushPreset, 7> presets{{
     {"Chalk 40", {40.0f, 0.5f, 0.5f, 0.8f, 0.6f, true, true}},
 }};
 
-/// @brief A colour's lightness, what it paints on a mask.
+/// A colour's lightness, what it paints on a mask.
 /// @param colour The colour.
 [[nodiscard]] float lightness(const Pixel& colour) noexcept {
 	return clamped(0.2126f * colour.red + 0.7152f * colour.green + 0.0722f * colour.blue);
 }
 
-/// @brief The most dabs a segment walks one by one. Beyond, a point thrown far off the image would cost billions of
+/// The most dabs a segment walks one by one. Beyond, a point thrown far off the image would cost billions of
 /// dabs, and float steps that no longer move the position would never end, so only the stretch near it is walked.
 constexpr double longWalk = 1 << 20;
 
-/// @brief Where a dab can touch an image: its size, and how far from it a dab's centre still reaches it.
+/// Where a dab can touch an image: its size, and how far from it a dab's centre still reaches it.
 struct Area {
 	double width;  ///< The image's width.
 	double height; ///< Its height.
 	double reach;  ///< The largest dab's radius, and a pixel more.
 };
 
-/// @brief Where a walk starts and how it steps, along its segment.
+/// Where a walk starts and how it steps, along its segment.
 struct Spacing {
 	double start; ///< The first dab's distance from the segment's start.
 	double step;  ///< The distance between dabs.
 };
 
-/// @brief Walks a long segment's dabs in doubles, only those on the stretch where they can touch the image.
+/// Walks a long segment's dabs in doubles, only those on the stretch where they can touch the image.
 /// @details Dabs land within a pixel while the points are within about 2^44 of the image; past that, doubles place them
 /// only roughly, and the walk still lays no more dabs than the stretch holds.
 /// @param from The segment's start. @param to Its end. @param area Where a dab can touch the image.
@@ -87,7 +87,7 @@ float walkVisible(const StrokePoint& from, const StrokePoint& to, const Area& ar
 	return static_cast<float>(std::fmod(length - spacing.start, spacing.step));
 }
 
-/// @brief The image a stroke paints, once it is known to be paintable.
+/// The image a stroke paints, once it is known to be paintable.
 /// @param document The document.
 /// @param target The image's id.
 /// @return The image.
@@ -99,7 +99,7 @@ float walkVisible(const StrokePoint& from, const StrokePoint& to, const Area& ar
 	return *image;
 }
 
-/// @brief A dab's radius: half the tip's size, scaled by the pressure when the tip says so (never below 5%).
+/// A dab's radius: half the tip's size, scaled by the pressure when the tip says so (never below 5%).
 /// @param tip The tip.
 /// @param pressure The pressure, 0 to 1.
 /// @return The radius, in pixels.
@@ -107,7 +107,7 @@ float walkVisible(const StrokePoint& from, const StrokePoint& to, const Area& ar
 	return tip.size / 2.0f * (tip.pressureSize ? std::max(pressure, 0.05f) : 1.0f);
 }
 
-/// @brief The most a stroke covers a pixel: the tip's opacity, scaled by the pressure when the tip says so.
+/// The most a stroke covers a pixel: the tip's opacity, scaled by the pressure when the tip says so.
 /// @param tip The tip.
 /// @param pressure The pressure, 0 to 1.
 /// @return The cap, 0 to 1.

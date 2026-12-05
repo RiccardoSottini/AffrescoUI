@@ -1,5 +1,5 @@
 /// @file
-/// @brief The shape properties of a screen (radius, borderWidth, borderColor, shadow), how
+/// The shape properties of a screen (radius, borderWidth, borderColor, shadow), how
 /// they are read and reset, and the border colour's transition.
 ///
 /// A screen applies its properties once it has a window: a headless one here.
@@ -18,7 +18,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with one node, "card", that has every shape property.
+/// A screen with one node, "card", that has every shape property.
 constexpr std::string_view cardScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -33,7 +33,7 @@ constexpr std::string_view cardScreen = R"json({
 	] }
 })json";
 
-/// @brief Applies a revision that should fail, and returns its error.
+/// Applies a revision that should fail, and returns its error.
 /// @param screen The screen.
 /// @param revision The revision.
 /// @return The error text.

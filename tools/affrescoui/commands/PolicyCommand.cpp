@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui policy test`: plays the example revisions and command runs of `*.policy.json` files against their
+/// `affrescoui policy test`: plays the example revisions and command runs of `*.policy.json` files against their
 /// screens' permissions and reports the ones whose decision (allow, ask, person or deny) isn't the one expected
 /// (VERSION_CONTROL.md, "Policy tests"). Nothing is applied and nothing runs.
 
@@ -21,10 +21,10 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief The most cases one policy file holds: what it reads from a file is bounded.
+/// The most cases one policy file holds: what it reads from a file is bounded.
 constexpr std::size_t maxCases = 1000;
 
-/// @brief What one case gave.
+/// What one case gave.
 struct CaseResult {
 	std::string name;     ///< As written.
 	std::string expected; ///< "allow", "ask", "deny" or, for a run, "person".
@@ -33,7 +33,7 @@ struct CaseResult {
 	bool passed = false;  ///< The decision is the one expected, and the reason holds the expected text.
 };
 
-/// @brief Where a policy file's screen is.
+/// Where a policy file's screen is.
 /// @param policyFile The policy file.
 /// @param policy Its content.
 /// @return The screen's file, from the policy file's folder.
@@ -41,7 +41,7 @@ std::filesystem::path screenFile(const std::filesystem::path& policyFile, const 
 	return policyFile.parent_path() / expect::string(policy.value("screen", json()), "screen");
 }
 
-/// @brief Loads a policy file's screen as the library does ("include"s in place), with its log quiet.
+/// Loads a policy file's screen as the library does ("include"s in place), with its log quiet.
 /// @param policyFile The policy file.
 /// @param policy Its content.
 /// @return The screen's document as version control keeps it (a program's source, not what it builds, which a
@@ -62,14 +62,14 @@ json screenOf(const std::filesystem::path& policyFile, const json& policy) {
 	}
 }
 
-/// @brief What judges a policy file's cases: its screen's permissions, and its commands' run rules.
+/// What judges a policy file's cases: its screen's permissions, and its commands' run rules.
 struct Judges {
 	const vcs::Repository& repository; ///< Judges revisions.
 	const format::Runtime& runtime;    ///< Knows the commands: their arguments and what they reach.
 	const vcs::Runs& runs;             ///< Judges runs.
 };
 
-/// @brief Judges a run without running it: its arguments checked as a peer's would be, then the run rules.
+/// Judges a run without running it: its arguments checked as a peer's would be, then the run rules.
 /// @param judges The screen's.
 /// @param run The case's "run": "author", "command" and, if any, "arguments".
 /// @param at Where it is, for errors.
@@ -94,7 +94,7 @@ void judgeRun(const Judges& judges, const json& run, const std::string& at, Case
 	result.reason = judgement.reason;
 }
 
-/// @brief Plays one case.
+/// Plays one case.
 /// @param judges The screen's.
 /// @param item The case: "name", "revision" or "run", "expect" and, if any, "reason".
 /// @param at Where it is, for errors.
@@ -120,7 +120,7 @@ CaseResult play(const Judges& judges, const json& item, const std::string& at) {
 	return result;
 }
 
-/// @brief Plays a policy file.
+/// Plays a policy file.
 /// @param file The file.
 /// @return Each case's result, in order.
 /// @throws FileProblem If the file, or its screen, is malformed.
@@ -154,7 +154,7 @@ std::vector<CaseResult> playFile(const std::filesystem::path& file) {
 	}
 }
 
-/// @brief Prints a file's results.
+/// Prints a file's results.
 /// @param file The file.
 /// @param results Its results.
 /// @param asJson One JSON line instead of text.

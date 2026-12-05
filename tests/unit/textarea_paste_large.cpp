@@ -1,5 +1,5 @@
 /// @file
-/// @brief A TextArea given a 16 MB paste, on a headless window (whose clipboard stands in for the platform's): it takes
+/// A TextArea given a 16 MB paste, on a headless window (whose clipboard stands in for the platform's): it takes
 /// the whole text as one line, draws it, and answers a second paste and Backspace. The time and the memory it takes
 /// are reported, not bounded.
 
@@ -30,7 +30,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief The largest resident memory of this process so far.
+/// The largest resident memory of this process so far.
 /// @return In megabytes (the unit getrusage() reports is bytes on macOS, kilobytes elsewhere); 0 where there is no
 /// getrusage() (Windows): it is only reported.
 double peakMegabytes() {
@@ -47,7 +47,7 @@ double peakMegabytes() {
 #endif
 }
 
-/// @brief The seconds since a time.
+/// The seconds since a time.
 /// @param start The time.
 /// @return The seconds.
 double secondsSince(std::chrono::steady_clock::time_point start) {

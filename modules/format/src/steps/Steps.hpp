@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Steps: runs actions and their steps.
+/// format::Steps: runs actions and their steps.
 
 #include "Record.hpp"
 #include "StepRegistry.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief Runs handlers: an action's name (from "actions", else native, else the unhandled fallback) or inline steps,
+/// Runs handlers: an action's name (from "actions", else native, else the unhandled fallback) or inline steps,
 /// each step in the group of the StepRegistry that recognises it.
 ///
 /// Invariants: actions nest at most maxActionDepth deep; errors in a handler are reported, never thrown into the
@@ -25,18 +25,18 @@ struct Engine;
 /// groups for nested steps. Main thread only.
 class Steps {
 public:
-	/// @brief The step runner of an engine.
+	/// The step runner of an engine.
 	/// @param engine The runtime; outlives this object.
 	explicit Steps(Engine& engine) : engine_(engine) {}
 
-	/// @brief Runs an event handler (an action name or inline steps); errors are reported, never thrown.
+	/// Runs an event handler (an action name or inline steps); errors are reported, never thrown.
 	/// @param handler The handler.
 	/// @param sender The panel it comes from.
 	/// @param event The event.
 	/// @param locals The sender's variables.
 	/// @param where Its place, for errors.
 	void handle(const json& handler, Panel& sender, const json& event, const Scope& locals, const std::string& where);
-	/// @brief Runs a handler as handle() does, and gives the error that ended it instead of reporting it: a peer's run
+	/// Runs a handler as handle() does, and gives the error that ended it instead of reporting it: a peer's run
 	/// tells its runner what went wrong (CommandRuns).
 	/// @param handler The handler.
 	/// @param sender The panel it comes from.
@@ -46,7 +46,7 @@ public:
 	/// @return The error that ended it, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> attempt(const json& handler, Panel& sender, const json& event,
 	                                                 const Scope& locals, const std::string& where);
-	/// @brief Runs an action from "actions", else a function of the document's program, else a native one, else the
+	/// Runs an action from "actions", else a function of the document's program, else a native one, else the
 	/// unhandled fallback, after the advice on it.
 	/// @param name The action.
 	/// @param sender The panel it comes from.
@@ -56,7 +56,7 @@ public:
 	/// @throws DocumentError If a step fails, or nobody handles the action.
 	void runNamed(const std::string& name, Panel& sender, const json& event, const Scope& locals,
 	              const std::string& where);
-	/// @brief What runNamed() runs, once its advice has had its turn.
+	/// What runNamed() runs, once its advice has had its turn.
 	/// @param name The action.
 	/// @param sender The panel it comes from.
 	/// @param event The event.
@@ -65,7 +65,8 @@ public:
 	/// @throws DocumentError If a step fails, or nobody handles the action.
 	void runNamedAction(const std::string& name, Panel& sender, const json& event, const Scope& locals,
 	                    const std::string& where);
-	/// @brief Runs `app.<need>` for a feature's code: the action the app hands it, `<feature>.adapted.<need>`.
+	/// Runs, for a feature's code, the action the app hands it. The code names it `app.<need>`; it is
+	/// `<feature>.adapted.<need>`.
 	/// @param name The action.
 	/// @param sender The panel it comes from.
 	/// @param event The event.
@@ -75,7 +76,7 @@ public:
 	/// @throws DocumentError If the app hands the feature no such action, or a step fails.
 	bool runForFeature(const std::string& name, Panel& sender, const json& event, const Scope& locals,
 	                   const std::string& where);
-	/// @brief Runs steps in order.
+	/// Runs steps in order.
 	/// @param steps A step or an array of steps.
 	/// @param sender The panel it comes from.
 	/// @param event The event.
@@ -84,7 +85,7 @@ public:
 	/// @return false if a "stop" step ended the action.
 	/// @throws DocumentError If a step fails or actions nest more than 48 levels deep.
 	bool runSteps(const json& steps, Panel& sender, const json& event, const Scope& locals, const std::string& where);
-	/// @brief Runs steps later, from a timer or after the event, with a sender that may be gone by then (the root
+	/// Runs steps later, from a timer or after the event, with a sender that may be gone by then (the root
 	/// stands in).
 	/// @param steps The steps.
 	/// @param sender The panel they come from.
@@ -94,20 +95,20 @@ public:
 	/// @return The task.
 	[[nodiscard]] std::function<void()> later(json steps, Panel& sender, json event, SharedScope locals,
 	                                          std::string where);
-	/// @brief Refuses a control step (call, send, connect, patch, review and history) while a proposal is previewed,
+	/// Refuses a control step (call, send, connect, patch, review and history) while a proposal is previewed,
 	/// unless the user's input runs it.
 	/// @param where The step's place, for the error.
 	/// @throws DocumentError If it may not run now.
 	void checkControl(const std::string& where) const;
-	/// @brief Watches the steps that run from now on for one whose effect lies outside the state and the records (a
+	/// Watches the steps that run from now on for one whose effect lies outside the state and the records (a
 	/// sound, the clipboard, an event, a window, a service, a timer), until called again with nullptr (CommandRuns).
 	/// @param seen Set to true when such a step runs; outlives the watch; nullptr: no watch.
 	void watchOutside(bool* seen) noexcept { outsideSeen_ = seen; }
-	/// @brief The runtime, for the step groups.
+	/// The runtime, for the step groups.
 	[[nodiscard]] Engine& engine() const noexcept { return engine_; }
 
 private:
-	/// @brief Runs one step.
+	/// Runs one step.
 	/// @param step The step.
 	/// @param sender The panel it comes from.
 	/// @param event The event.

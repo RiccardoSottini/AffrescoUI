@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for hostile texts in the text model and the editor: an 8 MB line, invalid UTF-8 cut where the
+/// Unit tests for hostile texts in the text model and the editor: an 8 MB line, invalid UTF-8 cut where the
 /// piece tree cuts its pieces and its 64 MiB buffers, and a find pattern that backtracks without end on every line.
 
 #include "Headless.hpp"
@@ -30,7 +30,7 @@ namespace {
 
 constexpr std::size_t chunkEdge = std::size_t{64} << 20; ///< Where the piece tree cuts a large text in buffers.
 
-/// @brief The length of the UTF-8 sequence a lead byte starts.
+/// The length of the UTF-8 sequence a lead byte starts.
 /// @param lead The lead byte.
 /// @return 1 to 4, or 0 if it can't start one.
 std::size_t sequenceLength(unsigned char lead) {
@@ -41,7 +41,7 @@ std::size_t sequenceLength(unsigned char lead) {
 	                                     : 0;
 }
 
-/// @brief Whether a decoded code point is one its sequence may encode: not overlong, not a surrogate, not past
+/// Whether a decoded code point is one its sequence may encode: not overlong, not a surrogate, not past
 /// U+10FFFF.
 /// @param c The code point.
 /// @param length The length of its sequence, 1 to 4.
@@ -50,7 +50,7 @@ bool validCodePoint(char32_t c, std::size_t length) {
 	return c >= least && c <= 0x10FFFF && (c < 0xD800 || c >= 0xE000);
 }
 
-/// @brief Whether text is valid UTF-8: no stray continuation, short or overlong sequence, surrogate or code point past
+/// Whether text is valid UTF-8: no stray continuation, short or overlong sequence, surrogate or code point past
 /// U+10FFFF.
 /// @param text The text.
 bool validUtf8(std::string_view text) {
@@ -70,7 +70,7 @@ bool validUtf8(std::string_view text) {
 	return true;
 }
 
-/// @brief Checks that a model's lines and offsets agree with its text, on some lines.
+/// Checks that a model's lines and offsets agree with its text, on some lines.
 /// @param model The model.
 /// @param lines The lines to check.
 void checkLines(const TextModel& model, std::initializer_list<std::size_t> lines) {
@@ -84,9 +84,9 @@ void checkLines(const TextModel& model, std::initializer_list<std::size_t> lines
 	}
 }
 
-/// @brief A headless window holding one editor, 600 by 400, in Roboto.
+/// A headless window holding one editor, 600 by 400, in Roboto.
 struct EditorWindow {
-	/// @brief Opens the window and sizes the editor.
+	/// Opens the window and sizes the editor.
 	EditorWindow() {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
 		editor.setSize(affresco::px(600.0f), affresco::px(400.0f));

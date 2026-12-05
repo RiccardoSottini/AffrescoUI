@@ -1,5 +1,5 @@
 /// @file
-/// @brief Typed state: types checked, values matched against them, and types described.
+/// Typed state: types checked, values matched against them, and types described.
 
 #include "StateTypes.hpp"
 
@@ -12,7 +12,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Where a value is, built on the stack as matching goes down and written out only for a mismatch, so that a
+/// Where a value is, built on the stack as matching goes down and written out only for a mismatch, so that a
 /// value that matches costs no allocation.
 struct Where {
 	const Where* parent = nullptr;     ///< The enclosing place, or nullptr for the outermost.
@@ -22,7 +22,7 @@ struct Where {
 
 	static constexpr std::size_t noIndex = static_cast<std::size_t>(-1); ///< No index.
 
-	/// @brief The place as text: "state.cards[2].title".
+	/// The place as text: "state.cards[2].title".
 	/// @return It.
 	[[nodiscard]] std::string text() const {
 		std::string result = parent ? parent->text() : root ? *root : std::string();
@@ -32,14 +32,14 @@ struct Where {
 	}
 };
 
-/// @brief The first way a value doesn't match a type.
+/// The first way a value doesn't match a type.
 /// @param value The value.
 /// @param type The type.
 /// @param place The value's place.
 /// @return The first mismatch, or std::nullopt.
 std::optional<Mismatch> matchAt(const json& value, const json& type, const Where& place);
 
-/// @brief A name "type" may give, with its kinds.
+/// A name "type" may give, with its kinds.
 struct TypeName {
 	std::string_view name; ///< E.g. "integer".
 	Kinds kinds;           ///< What it allows.
@@ -62,7 +62,7 @@ constexpr auto keywords = std::to_array<std::string_view>(
     {"type", "enum", "const", "properties", "required", "additionalProperties", "items", "minimum", "maximum",
 	 "minLength", "maxLength", "minItems", "maxItems", "description", "title", "default", "examples", "note"});
 
-/// @brief Finds a name "type" may give.
+/// Finds a name "type" may give.
 /// @param name The name.
 /// @return It, or nullptr.
 const TypeName* typeNamed(std::string_view name) noexcept {
@@ -71,7 +71,7 @@ const TypeName* typeNamed(std::string_view name) noexcept {
 	return it == typeNames.end() ? nullptr : &*it;
 }
 
-/// @brief A value, short, for a message.
+/// A value, short, for a message.
 /// @param value The value.
 /// @return Its JSON, cut at 40 characters.
 std::string shortly(const json& value) {
@@ -80,7 +80,7 @@ std::string shortly(const json& value) {
 	return text;
 }
 
-/// @brief Counts the characters of UTF-8 text, as JSON Schema's lengths do.
+/// Counts the characters of UTF-8 text, as JSON Schema's lengths do.
 /// @param text The text.
 /// @return Its code points.
 std::size_t characters(const std::string& text) noexcept {
@@ -88,7 +88,7 @@ std::size_t characters(const std::string& text) noexcept {
 	    std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0U) != 0x80U; }));
 }
 
-/// @brief Checks "type": a name, or a list of names.
+/// Checks "type": a name, or a list of names.
 /// @param value The value.
 /// @param place Its place.
 void checkTypeNames(const json& value, const std::string& place) {
@@ -101,7 +101,7 @@ void checkTypeNames(const json& value, const std::string& place) {
 	for(const json& name : value) checkTypeNames(expect::string(name, place), place);
 }
 
-/// @brief Checks a keyword whose value is a count: a whole number of 0 or more.
+/// Checks a keyword whose value is a count: a whole number of 0 or more.
 /// @param value The value.
 /// @param place Its place.
 void checkCount(const json& value, const std::string& place) {
@@ -109,14 +109,14 @@ void checkCount(const json& value, const std::string& place) {
 		expect::fail(place, "expected a whole number of 0 or more");
 }
 
-/// @brief Checks one keyword of a type.
+/// Checks one keyword of a type.
 /// @param key The keyword.
 /// @param value Its value.
 /// @param place Its place.
 /// @param depth Types inside types so far.
 void checkKeyword(const std::string& key, const json& value, const std::string& place, int depth);
 
-/// @brief Checks a type, counting how deep it is.
+/// Checks a type, counting how deep it is.
 /// @param type The type.
 /// @param place Its place.
 /// @param depth Types inside types so far.
@@ -127,7 +127,7 @@ void checkTypeAt(const json& type, const std::string& place, int depth) {
 		checkKeyword(key, value, std::format("{}.{}", place, key), depth);
 }
 
-/// @brief Checks a keyword that holds no type: enum, required, the limits and the notes.
+/// Checks a keyword that holds no type: enum, required, the limits and the notes.
 /// @param key The keyword.
 /// @param value Its value.
 /// @param place Its place.
@@ -156,7 +156,7 @@ void checkKeyword(const std::string& key, const json& value, const std::string& 
 	else checkValueKeyword(key, value, place);
 }
 
-/// @brief Checks what a type says about a number: "minimum" and "maximum".
+/// Checks what a type says about a number: "minimum" and "maximum".
 /// @param value The number.
 /// @param type The type.
 /// @param place The value's place.
@@ -171,7 +171,7 @@ std::optional<Mismatch> numberLimits(const json& value, const json& type, const 
 	return std::nullopt;
 }
 
-/// @brief Checks what a type says about the size of text ("minLength", "maxLength") or a list ("minItems",
+/// Checks what a type says about the size of text ("minLength", "maxLength") or a list ("minItems",
 /// "maxItems").
 /// @param value The text or the list.
 /// @param type The type.
@@ -190,7 +190,7 @@ std::optional<Mismatch> sizeLimits(const json& value, const json& type, const Wh
 	return std::nullopt;
 }
 
-/// @brief Checks what a type says about numbers, text and lists.
+/// Checks what a type says about numbers, text and lists.
 /// @param value The value.
 /// @param type The type.
 /// @param place The value's place.
@@ -201,7 +201,7 @@ std::optional<Mismatch> limits(const json& value, const json& type, const Where&
 	return std::nullopt;
 }
 
-/// @brief Matches an object's properties.
+/// Matches an object's properties.
 /// @param value The object.
 /// @param type Its type.
 /// @param place Its place.
@@ -304,7 +304,7 @@ void checkStateTypes(const json& section, const std::string& name) {
 
 namespace {
 
-/// @brief Matches what a type says the value is: one of its "enum", its "const", one of its "type"s.
+/// Matches what a type says the value is: one of its "enum", its "const", one of its "type"s.
 /// @param value The value.
 /// @param type The type, an object.
 /// @param place The value's place.
@@ -324,7 +324,7 @@ std::optional<Mismatch> valueMismatch(const json& value, const json& type, const
 	return std::nullopt;
 }
 
-/// @brief Matches a list's items.
+/// Matches a list's items.
 /// @param value The list.
 /// @param type Its type.
 /// @param place Its place.
@@ -337,7 +337,7 @@ std::optional<Mismatch> itemsMismatch(const json& value, const json& type, const
 	return std::nullopt;
 }
 
-/// @brief Describes an "enum": its values, joined.
+/// Describes an "enum": its values, joined.
 /// @param values The values.
 /// @return E.g. "'all' | 'bug' | 3".
 std::string describeValues(const json& values) {
@@ -349,7 +349,7 @@ std::string describeValues(const json& values) {
 	return values.size() > 8 ? text + " | ..." : text;
 }
 
-/// @brief Describes an object's properties: "{title: text, done: boolean}".
+/// Describes an object's properties: "{title: text, done: boolean}".
 /// @param properties The properties.
 /// @param depth Types inside types so far.
 /// @return The description.
@@ -361,7 +361,7 @@ std::string describeProperties(const json& properties, int depth) {
 	return text + '}';
 }
 
-/// @brief Describes one of a type's "type" names, with its items or properties.
+/// Describes one of a type's "type" names, with its items or properties.
 /// @param name The name.
 /// @param type The type.
 /// @param depth Types inside types so far.

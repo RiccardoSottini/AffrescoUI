@@ -1,5 +1,5 @@
 /// @file
-/// @brief Screen::fileChanges(): a change as a reviewer reads it, in the files that hold what it changes.
+/// Screen::fileChanges(): a change as a reviewer reads it, in the files that hold what it changes.
 
 #include "HistoryFiles.hpp" // TemporaryFolder
 
@@ -19,7 +19,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// @brief Writes a file, making its folders.
+/// Writes a file, making its folders.
 /// @param file The file.
 /// @param text What it holds.
 void writeText(const fs::path& file, const std::string& text) {
@@ -27,7 +27,7 @@ void writeText(const fs::path& file, const std::string& text) {
 	std::ofstream(file, std::ios::binary) << text;
 }
 
-/// @brief A screen in three files: the entry, a part it includes, and a language file that part includes.
+/// A screen in three files: the entry, a part it includes, and a language file that part includes.
 /// @param folder The folder.
 /// @return The entry.
 fs::path writeApp(const fs::path& folder) {
@@ -42,7 +42,7 @@ fs::path writeApp(const fs::path& folder) {
 	return folder / "index.screen.json";
 }
 
-/// @brief Proposes a patch as the agent.
+/// Proposes a patch as the agent.
 /// @param screen The screen.
 /// @param patch The patch.
 /// @return The proposal's id.
@@ -53,7 +53,7 @@ int propose(Screen& screen, const json& patch) {
 	return result.proposal;
 }
 
-/// @brief A file's row in a change.
+/// A file's row in a change.
 /// @param changes The change.
 /// @param file The file's name.
 /// @return The row, or null.
@@ -63,7 +63,7 @@ json rowOf(const json& changes, const std::string& file) {
 	return nullptr;
 }
 
-/// @brief The files a change lists.
+/// The files a change lists.
 /// @param changes The change.
 /// @return How many.
 std::size_t fileCount(const json& changes) { return changes["files"].size(); }

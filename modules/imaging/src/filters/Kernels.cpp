@@ -1,5 +1,5 @@
 /// @file
-/// @brief The filters' kernels: three box blurs for a Gaussian (running sums), the motion blur's line average, and
+/// The filters' kernels: three box blurs for a Gaussian (running sums), the motion blur's line average, and
 /// hashed noise.
 
 #include "Kernels.hpp"
@@ -15,13 +15,13 @@ namespace affresco::imaging::kernels {
 
 namespace {
 
-/// @brief How a pass walks a region, in floats: rows (step 4, stride side × 4) or columns (step side × 4, stride 4).
+/// How a pass walks a region, in floats: rows (step 4, stride side × 4) or columns (step side × 4, stride 4).
 struct Walk {
 	std::size_t step;   ///< From one pixel to the next along a line.
 	std::size_t stride; ///< From one line to the next.
 };
 
-/// @brief One box blur along rows or columns.
+/// One box blur along rows or columns.
 /// @param data The region.
 /// @param side Its side.
 /// @param radius The box's radius.
@@ -50,7 +50,7 @@ void boxPass(std::vector<float>& data, int side, int radius, Walk walk, std::vec
 	}
 }
 
-/// @brief A region's pixel, bilinear, its edges extended.
+/// A region's pixel, bilinear, its edges extended.
 /// @param region The region.
 /// @param side Its side.
 /// @param x Across.

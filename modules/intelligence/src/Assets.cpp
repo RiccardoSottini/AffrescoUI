@@ -1,5 +1,5 @@
 /// @file
-/// @brief The files a model's revision brings (Assets.hpp).
+/// The files a model's revision brings (Assets.hpp).
 
 #include "Assets.hpp"
 
@@ -16,7 +16,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Why a revision's list of assets or of run steps can't be sent, if it can't: a list of objects, at most
+/// Why a revision's list of assets or of run steps can't be sent, if it can't: a list of objects, at most
 /// maxAssets.
 /// @param input The model's revision.
 /// @param key "assets" or "run".
@@ -31,7 +31,7 @@ std::optional<std::string> listProblem(const json& input, const char* key) {
 	return std::nullopt;
 }
 
-/// @brief Why one asset of a revision can't be sent, if it can't: named, written as text (at most maxTextAsset
+/// Why one asset of a revision can't be sent, if it can't: named, written as text (at most maxTextAsset
 /// bytes) or linking a file the person attached, never bytes of its own.
 /// @param asset The asset, an object (listProblem()).
 /// @param attached The attachments the person gave.
@@ -50,7 +50,7 @@ std::optional<std::string> oneAssetProblem(const json& asset, const json& attach
 	return std::nullopt;
 }
 
-/// @brief What is kept of one attachment: its texts (id, name, type), cut to 200 bytes, and its numbers (size,
+/// What is kept of one attachment: its texts (id, name, type), cut to 200 bytes, and its numbers (size,
 /// duration, width, height).
 /// @param item The attachment, an object.
 /// @return It.

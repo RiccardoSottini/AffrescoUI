@@ -1,5 +1,5 @@
 /// @file
-/// @brief What the adapters share (Layout.hpp): the screen they write, its limits, safe text and placeholders.
+/// What the adapters share (Layout.hpp): the screen they write, its limits, safe text and placeholders.
 
 #include "Layout.hpp"
 
@@ -15,7 +15,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief The colours every converted screen names.
+/// The colours every converted screen names.
 /// @return `{name: "#rrggbb"}`.
 [[nodiscard]] json palette() {
 	return {{"background", "#f8fafc"},  {"card", "#ffffff"},        {"text", "#0f172a"},
@@ -25,7 +25,7 @@ namespace {
 	        {"attention", "#dc2626"}};
 }
 
-/// @brief A text size's font name.
+/// A text size's font name.
 /// @param size The size.
 /// @return "small", "default", "large" or "title".
 [[nodiscard]] std::string_view fontName(TextSize size) noexcept {
@@ -38,7 +38,7 @@ namespace {
 	return "default";
 }
 
-/// @brief Whether a path ends with one of the image extensions, in any case.
+/// Whether a path ends with one of the image extensions, in any case.
 /// @param path The path.
 /// @return Whether it ends with .png, .jpg, .jpeg or .svg.
 [[nodiscard]] bool imageExtension(std::string_view path) noexcept {

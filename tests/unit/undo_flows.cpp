@@ -1,5 +1,5 @@
 /// @file
-/// @brief Whole flows of an undo that keeps later changes (VERSION_CONTROL.md, "Undo that keeps what came later"),
+/// Whole flows of an undo that keeps later changes (VERSION_CONTROL.md, "Undo that keeps what came later"),
 /// through a channel::Session over a MemoryChannel as a peer drives them: a program's definitions, a definition another
 /// uses, a keyword edit, a model with records, a feature's point, an agent's undo and its review, a stale choice, a
 /// limited reader, the changes rate and a forged undo mark. Written as a second look at the engine: each case asks
@@ -31,12 +31,12 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// @brief A peer: its channel and its session on a history. The channel comes first: it outlives the session.
+/// A peer: its channel and its session on a history. The channel comes first: it outlives the session.
 struct Peer {
 	MemoryChannel channel; ///< What the peer is sent.
 	Session session;       ///< Its session, whose author is the channel's.
 
-	/// @brief Opens a session on a history.
+	/// Opens a session on a history.
 	/// @param versions The history; it must outlive this.
 	/// @param author The channel's author.
 	/// @param limits Its limits.
@@ -44,7 +44,7 @@ struct Peer {
 	     const affresco::channel::PeerLimits& limits = {})
 	    : session(channel, versions, author, {}, nullptr, limits) {}
 
-	/// @brief Sends a message and gives the answer.
+	/// Sends a message and gives the answer.
 	/// @param message The message.
 	/// @return The last message the peer was sent.
 	json send(const json& message) {
@@ -53,7 +53,7 @@ struct Peer {
 		return channel.sent.back();
 	}
 
-	/// @brief Asks for the plan of an undo.
+	/// Asks for the plan of an undo.
 	/// @param revision The commit to undo.
 	/// @param choices More keys of the message ("drop", "keep", "then").
 	/// @return The plan.
@@ -66,7 +66,7 @@ struct Peer {
 		return answer["plan"];
 	}
 
-	/// @brief Asks for an undo.
+	/// Asks for an undo.
 	/// @param revision The commit to undo.
 	/// @param choices More keys of the message ("drop", "keep", "then", "head").
 	/// @return The answer.
@@ -76,7 +76,7 @@ struct Peer {
 		return send(choices);
 	}
 
-	/// @brief Sends a revision that must land.
+	/// Sends a revision that must land.
 	/// @param revision The revision's keys ("set", "patch", ...).
 	void land(json revision) {
 		revision["type"] = "revision";
@@ -86,7 +86,7 @@ struct Peer {
 	}
 };
 
-/// @brief The text of every definition of a program, by file and name.
+/// The text of every definition of a program, by file and name.
 /// @param versions The history.
 /// @return `{file: {name: text}}`.
 json programOf(const affresco::VersionControl& versions) { return versions.sourceDocument()["program"]; }
@@ -98,12 +98,12 @@ constexpr const char* program = R"lisp((def greeting "The greeting." "Hello")
 (defscreen main (column#list (label#title :text greeting) (label#end :text farewell)))
 )lisp";
 
-/// @brief The pointer of one of program's definitions.
+/// The pointer of one of program's definitions.
 /// @param name Its name.
 /// @return `/program/app.lisp/<name>`.
 std::string at(const std::string& name) { return "/program/app.lisp/" + name; }
 
-/// @brief A history of program, and a peer for each of the agent, the studio and the person.
+/// A history of program, and a peer for each of the agent, the studio and the person.
 struct ProgramFlow {
 	affresco::format::Rules rules;                                                   ///< The format's rules.
 	Repository versions{rules, affresco::lisp::sourceDocument(program, "app.lisp")}; ///< The history.
@@ -113,7 +113,7 @@ struct ProgramFlow {
 	const json original = programOf(versions);                                       ///< The texts as loaded.
 	std::vector<json> greetings{original["app.lisp"]["greeting"]}; ///< Every text "greeting" held on main.
 
-	/// @brief Lands a revision of a peer, and keeps the text "greeting" holds after it.
+	/// Lands a revision of a peer, and keeps the text "greeting" holds after it.
 	/// @param peer Who sends it.
 	/// @param revision The revision's keys.
 	void land(Peer& peer, const json& revision) {
@@ -188,7 +188,7 @@ TEST_CASE("undo flows: a keyword edit nothing edited later comes back byte for b
 
 namespace {
 
-/// @brief A notes screen with a model and a label that counts its records: made-up test data only.
+/// A notes screen with a model and a label that counts its records: made-up test data only.
 /// @return The document.
 json notesScreen() {
 	return json::parse(R"json({
@@ -202,7 +202,7 @@ json notesScreen() {
 })json");
 }
 
-/// @brief The revision that renames a field of the notes, with its migration: "title" to "name" for version 2, then
+/// The revision that renames a field of the notes, with its migration: "title" to "name" for version 2, then
 /// another for version 3.
 /// @param from The field's name now.
 /// @param to Its new name.
@@ -220,7 +220,7 @@ json renameField(const std::string& from, const std::string& to, int version) {
 	        {"remove", {"/models/notes/fields/" + from}}};
 }
 
-/// @brief A screen built in a headless window, and the person's session on its history. The window comes first: the
+/// A screen built in a headless window, and the person's session on its history. The window comes first: the
 /// screen is built into it; the peer comes last, after the screen whose history it holds.
 struct ScreenFlow {
 	affresco::detail::ManualClock clock;      ///< The window's time.
@@ -229,7 +229,7 @@ struct ScreenFlow {
 	std::unique_ptr<Peer> person;             ///< The person's session.
 	std::unique_ptr<Peer> studio;             ///< The studio's.
 
-	/// @brief Loads and builds a screen.
+	/// Loads and builds a screen.
 	/// @param document The screen.
 	explicit ScreenFlow(const json& document)
 	    : window(affresco::detail::createHeadlessWindow(400, 300, clock)),
@@ -240,11 +240,11 @@ struct ScreenFlow {
 		studio = std::make_unique<Peer>(screen.versions(), "studio");
 	}
 
-	/// @brief Every record of the notes, as a query gives them, sorted by id.
+	/// Every record of the notes, as a query gives them, sorted by id.
 	/// @return The records.
 	json notes() { return json(screen.data().run({{"from", "notes"}, {"sort", "id"}}, "q")); }
 
-	/// @brief Has one peer send a message whose change is always reviewed (a migration, or its undo), and the other
+	/// Has one peer send a message whose change is always reviewed (a migration, or its undo), and the other
 	/// accept it on the head it was proposed with.
 	/// @param author Who sends it.
 	/// @param reviewer Who accepts it.
@@ -317,7 +317,7 @@ TEST_CASE("undo flows: a model with records: the migration's undo takes the reco
 
 namespace {
 
-/// @brief A feature that puts a label in the "footer.right" point, as an installed record.
+/// A feature that puts a label in the "footer.right" point, as an installed record.
 /// @return The record.
 json clockFeature() {
 	const json manifest = json::parse(R"json({
@@ -381,7 +381,7 @@ TEST_CASE("undo flows: a feature on a point the undo takes away: the plan refuse
 
 namespace {
 
-/// @brief A screen whose root has three labels, where the agent may change anything and only the studio reviews.
+/// A screen whose root has three labels, where the agent may change anything and only the studio reviews.
 /// @return The document.
 json agentScreen() {
 	return json::parse(R"json({
@@ -395,7 +395,7 @@ json agentScreen() {
 	})json");
 }
 
-/// @brief A history of agentScreen() with three commits: A appends #fourth, B renames it, C renames #first; a peer
+/// A history of agentScreen() with three commits: A appends `#fourth`, B renames it, C renames `#first`; a peer
 /// for the agent and one for the studio.
 struct AgentFlow {
 	affresco::format::Rules rules;             ///< The format's rules.
@@ -403,7 +403,7 @@ struct AgentFlow {
 	Peer agent{versions, "agent"};             ///< The agent: changes anything, reviews nothing.
 	Peer studio{versions, "studio"};           ///< The reviewer.
 
-	/// @brief Makes the three commits, as the agent.
+	/// Makes the three commits, as the agent.
 	AgentFlow() {
 		agent.land({{"patch", json::array({{{"op", "add"},
 		                                    {"path", "/root/children/-"},
@@ -412,7 +412,7 @@ struct AgentFlow {
 		agent.land({{"set", {{"#first/text", "Uno"}}}});
 	}
 
-	/// @brief The text of a child of the root.
+	/// The text of a child of the root.
 	/// @param id Its id.
 	/// @return The text, or null if there is no such child.
 	[[nodiscard]] json text(const std::string& id) const {
@@ -421,7 +421,7 @@ struct AgentFlow {
 		return nullptr;
 	}
 
-	/// @brief Has the studio accept a proposal on the head it saw.
+	/// Has the studio accept a proposal on the head it saw.
 	/// @param proposed The "proposed" answer.
 	void accept(const json& proposed) {
 		const json done =

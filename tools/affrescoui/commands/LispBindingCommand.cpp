@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui lisp-binding`: an expression's text (`{{state.view == 'board'}}`, or a text with values in it)
+/// `affrescoui lisp-binding`: an expression's text (`{{state.view == 'board'}}`, or a text with values in it)
 /// written as the Lisp form a program writes for it (`~(= state.view "board")`), and `--prove`, which translates every
 /// such text in some JSON files, builds each form back to a binding as a program does, and compares the two parsed
 /// trees (SCREEN_FORMAT.md, "Writing an app as a program").
@@ -34,13 +34,13 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief What can't be written as a Lisp form, and why.
+/// What can't be written as a Lisp form, and why.
 class Untranslatable : public std::runtime_error {
 public:
 	using std::runtime_error::runtime_error;
 };
 
-/// @brief An expression's operator and the language's word for it.
+/// An expression's operator and the language's word for it.
 struct Operator {
 	std::string_view name; ///< The operator: "$equals".
 	std::string_view word; ///< The language's word: "=".
@@ -65,7 +65,7 @@ constexpr std::array<Operator, 13> operators{{{"$equals", "="},
 constexpr std::array<std::pair<std::string_view, std::string_view>, 5> renamed{
     {{"length", "count"}, {"values", "vals"}, {"upper", "upper-case"}, {"lower", "lower-case"}, {"empty", "empty?"}}};
 
-/// @brief Tells whether a name is a plain word an expression and the language both read the same way.
+/// Tells whether a name is a plain word an expression and the language both read the same way.
 /// @param name The name.
 /// @return true if it is.
 bool isPlainKey(std::string_view name) {
@@ -74,19 +74,19 @@ bool isPlainKey(std::string_view name) {
 	       std::ranges::all_of(name, [&](char c) { return letter(c) || (c >= '0' && c <= '9'); });
 }
 
-/// @brief Tells whether a name is one an item function gives its function: `it`, `index` or `acc`.
+/// Tells whether a name is one an item function gives its function: `it`, `index` or `acc`.
 /// @param name The name.
 /// @return true if it is.
 bool isItemName(std::string_view name) { return name == "it" || name == "index" || name == "acc"; }
 
-/// @brief Writes an operator tree (ExpressionParser.hpp) as a Lisp form.
+/// Writes an operator tree (ExpressionParser.hpp) as a Lisp form.
 class Translator {
 public:
-	/// @brief Prepares to translate.
+	/// Prepares to translate.
 	/// @param language A fresh interpreter: what the language defines, which a path can't be named.
 	explicit Translator(lisp::Interpreter& language) : language_(language) {}
 
-	/// @brief Writes a tree.
+	/// Writes a tree.
 	/// @param tree The tree.
 	/// @return The form's text.
 	/// @throws Untranslatable If it can't.
@@ -106,12 +106,12 @@ public:
 		return function(name.substr(1), arguments);
 	}
 
-	/// @brief The names a path starts with that the language has too: they read the running app only as a local's,
+	/// The names a path starts with that the language has too: they read the running app only as a local's,
 	/// a `repeat`'s item or a component's parameter, which hides the language's.
 	/// @return Them.
 	[[nodiscard]] const std::set<std::string>& localNames() const noexcept { return localNames_; }
 
-	/// @brief Tells whether a word is a special form or a definition's, which no local can hide.
+	/// Tells whether a word is a special form or a definition's, which no local can hide.
 	/// @param word The word.
 	/// @return true if it is.
 	static bool isForm(std::string_view word) {
@@ -155,15 +155,15 @@ public:
 		return forms.contains(word);
 	}
 
-	/// @brief The names of the program's functions the text calls through `lisp(...)`.
+	/// The names of the program's functions the text calls through `lisp(...)`.
 	/// @return Them.
 	[[nodiscard]] const std::set<std::string>& programNames() const noexcept { return programNames_; }
 
 private:
-	/// @brief A member that writes one operator's tree, given its arguments.
+	/// A member that writes one operator's tree, given its arguments.
 	using Writer = std::string (Translator::*)(const json&);
 
-	/// @brief The member that writes an operator the language has a form of its own for.
+	/// The member that writes an operator the language has a form of its own for.
 	/// @param name The operator: "$get".
 	/// @return It, or nullptr for an operator written as a call.
 	static Writer writerOf(std::string_view name) {
@@ -181,14 +181,14 @@ private:
 		return found == writers.end() ? nullptr : found->second;
 	}
 
-	/// @brief `-`: `(- x)` for `0 - x`, else `(- a b ...)`.
+	/// `-`: `(- x)` for `0 - x`, else `(- a b ...)`.
 	/// @param arguments The operands.
 	/// @return The form.
 	std::string subtract(const json& arguments) {
 		return arguments.size() == 2 && arguments[0] == 0 ? "(- " + form(arguments[1]) + ")" : call("-", arguments);
 	}
 
-	/// @brief A literal: text, a number, true, false, nil, or a list.
+	/// A literal: text, a number, true, false, nil, or a list.
 	/// @param value The value.
 	/// @return Its form.
 	std::string literal(const json& value) {
@@ -209,7 +209,7 @@ private:
 		return value.dump(-1, ' ', false, json::error_handler_t::replace);
 	}
 
-	/// @brief `(word a b ...)`.
+	/// `(word a b ...)`.
 	/// @param word The head.
 	/// @param arguments The operands.
 	/// @return The form.
@@ -219,7 +219,7 @@ private:
 		return text + ")";
 	}
 
-	/// @brief A path: `state.items`, `(get state.items state.at)`, `(get-in x [a :b c])`.
+	/// A path: `state.items`, `(get state.items state.at)`, `(get-in x [a :b c])`.
 	/// @param keys Its root, then its keys.
 	/// @return The form.
 	std::string path(const json& keys) {
@@ -236,7 +236,7 @@ private:
 		return access(base, rest);
 	}
 
-	/// @brief A path's root name, checked: a name the language has too is noted as a local.
+	/// A path's root name, checked: a name the language has too is noted as a local.
 	/// @param root The name.
 	/// @return It.
 	/// @throws Untranslatable If it isn't a plain word, or is a form of the language.
@@ -250,7 +250,7 @@ private:
 		return root;
 	}
 
-	/// @brief Adds a key to a path written with dots (`state.items.0`), if it can be.
+	/// Adds a key to a path written with dots (`state.items.0`), if it can be.
 	/// @param key The key.
 	/// @param base The path so far; gets `.key`.
 	/// @return true if it was added: a plain word, or an index.
@@ -262,12 +262,12 @@ private:
 		return true;
 	}
 
-	/// @brief A path's key written out: `:name` for a plain word, else the text in quotes.
+	/// A path's key written out: `:name` for a plain word, else the text in quotes.
 	/// @param key The key.
 	/// @return Its form.
 	static std::string keyword(const std::string& key) { return isPlainKey(key) ? ":" + key : json(key).dump(); }
 
-	/// @brief The form that reads keys from a value: the value itself, `(:key x)`, `(get x k)` or `(get-in x [...])`.
+	/// The form that reads keys from a value: the value itself, `(:key x)`, `(get x k)` or `(get-in x [...])`.
 	/// @param base The value's form.
 	/// @param rest The keys' forms.
 	/// @return The form.
@@ -280,7 +280,7 @@ private:
 		return text + "])";
 	}
 
-	/// @brief `{:key value ...}`.
+	/// `{:key value ...}`.
 	/// @param fields The object's fields.
 	/// @return The form.
 	std::string object(const json& fields) {
@@ -294,7 +294,7 @@ private:
 		return text + "}";
 	}
 
-	/// @brief `(if c a b)`, or `(cond ...)` for a chain.
+	/// `(if c a b)`, or `(cond ...)` for a chain.
 	/// @param arguments Condition, then, otherwise.
 	/// @return The form.
 	std::string conditional(const json& arguments) {
@@ -311,7 +311,7 @@ private:
 		return text + " :else " + form(*next) + ")";
 	}
 
-	/// @brief `+`: `(str "a" x)` when one of its first two operands is text, so it joins text; else `(+ ...)`.
+	/// `+`: `(str "a" x)` when one of its first two operands is text, so it joins text; else `(+ ...)`.
 	/// @param arguments The operands.
 	/// @return The form.
 	std::string add(const json& arguments) {
@@ -322,7 +322,7 @@ private:
 		return call(isText(0) || isText(1) ? "str" : "+", arguments); // text in the first two: it joins text
 	}
 
-	/// @brief `lisp('name', ...)`: a call of the program's function.
+	/// `lisp('name', ...)`: a call of the program's function.
 	/// @param arguments Its name, then its arguments.
 	/// @return The form.
 	std::string programCall(const json& arguments) {
@@ -334,7 +334,7 @@ private:
 		return call(name, json(arguments.begin() + 1, arguments.end()));
 	}
 
-	/// @brief `(fn [it] body)`, or with more parameters.
+	/// `(fn [it] body)`, or with more parameters.
 	/// @param names Its parameters.
 	/// @param body Its body.
 	/// @return The form.
@@ -342,7 +342,7 @@ private:
 		return "(fn [" + std::string(names) + "] " + form(body) + ")";
 	}
 
-	/// @brief Tells whether an item's expression reads `index`.
+	/// Tells whether an item's expression reads `index`.
 	/// @param tree The expression.
 	/// @return true if it does.
 	static bool readsIndex(const json& tree) {
@@ -354,7 +354,7 @@ private:
 		return false;
 	}
 
-	/// @brief The function an item's value is worked out by: a keyword for one of its members, as in Clojure
+	/// The function an item's value is worked out by: a keyword for one of its members, as in Clojure
 	/// (`it.title` is `:title`), else a function of the item.
 	/// @param body The value, of `it`.
 	/// @return The form.
@@ -365,7 +365,7 @@ private:
 		return function;
 	}
 
-	/// @brief A function on each item: `filter(list, c)` is `(filter (fn [it] c) list)`.
+	/// A function on each item: `filter(list, c)` is `(filter (fn [it] c) list)`.
 	/// @param name The function.
 	/// @param arguments Its arguments.
 	/// @return The form, or "" if it is no such function.
@@ -383,7 +383,7 @@ private:
 		return itemCall(name, arguments, params);
 	}
 
-	/// @brief A function on each item, given its list and its function at least.
+	/// A function on each item, given its list and its function at least.
 	/// @param name The function.
 	/// @param arguments Its list, its function of the item, and what else it takes.
 	/// @param params The parameters of its function: "it", or "it index".
@@ -408,7 +408,7 @@ private:
 		return "";
 	}
 
-	/// @brief `map(list, value)`: `(map f list)`, or `(map-indexed f list)` when the value reads `index`.
+	/// `map(list, value)`: `(map f list)`, or `(map-indexed f list)` when the value reads `index`.
 	/// @param list The list.
 	/// @param body The value, of `it` and `index`.
 	/// @return The form.
@@ -417,7 +417,7 @@ private:
 		                        : "(map " + keyOrLambda(body) + " " + form(list) + ")";
 	}
 
-	/// @brief `sort(list, key)` or `sort(list, key, order)`: `(sort-by f list)`, with `>` for 'desc'.
+	/// `sort(list, key)` or `sort(list, key, order)`: `(sort-by f list)`, with `>` for 'desc'.
 	/// @param arguments The list, the key, and maybe the order.
 	/// @param params The parameters of the key's function.
 	/// @return The form.
@@ -433,7 +433,7 @@ private:
 		       form(list) + ")";
 	}
 
-	/// @brief `sum(list, value, ...)` or `scan(list, value, ...)`: the same call, its value as a function.
+	/// `sum(list, value, ...)` or `scan(list, value, ...)`: the same call, its value as a function.
 	/// @param name "sum" or "scan".
 	/// @param arguments The list, the value, and what else it takes.
 	/// @param params The parameters of sum's function; scan's takes "acc it".
@@ -447,7 +447,7 @@ private:
 		return text + ")";
 	}
 
-	/// @brief An expression's function: `(name args...)`, under the language's name when it has another.
+	/// An expression's function: `(name args...)`, under the language's name when it has another.
 	/// @param name The function.
 	/// @param arguments Its argument, or its arguments.
 	/// @return The form.
@@ -465,7 +465,7 @@ private:
 		return namedCall(name, list);
 	}
 
-	/// @brief `(name args...)`, under the language's name when it has another.
+	/// `(name args...)`, under the language's name when it has another.
 	/// @param name The function.
 	/// @param list Its arguments.
 	/// @return The form.
@@ -485,7 +485,7 @@ private:
 		return call(name, list);
 	}
 
-	/// @brief Tells whether the language defines a name, so that a path can't be called by it.
+	/// Tells whether the language defines a name, so that a path can't be called by it.
 	/// @param name The name.
 	/// @return true if it does.
 	bool isLanguageName(const std::string& name) const {
@@ -498,13 +498,13 @@ private:
 	std::set<std::string> localNames_;   ///< See localNames().
 };
 
-/// @brief A text's parts: text as it is, and the expressions inside `{{ }}`.
+/// A text's parts: text as it is, and the expressions inside `{{ }}`.
 struct TextPart {
 	std::string text;        ///< The text, or the expression.
 	bool expression = false; ///< It is an expression.
 };
 
-/// @brief Cuts a text into its parts, as a template is read (a `}}` inside quotes or an object doesn't close one).
+/// Cuts a text into its parts, as a template is read (a `}}` inside quotes or an object doesn't close one).
 /// @param text The text.
 /// @return The parts.
 std::vector<TextPart> partsOf(std::string_view text) {
@@ -524,7 +524,7 @@ std::vector<TextPart> partsOf(std::string_view text) {
 	return parts;
 }
 
-/// @brief Writes a value's text as the form a program writes for it: `~form`, or the text itself without `{{`.
+/// Writes a value's text as the form a program writes for it: `~form`, or the text itself without `{{`.
 /// @param text The text.
 /// @param translator The translator.
 /// @return The form, after `~`.
@@ -546,12 +546,12 @@ std::string translate(std::string_view text, Translator& translator) {
 	return form + ")";
 }
 
-/// @brief Tells whether a tree reads nothing but the names an item function gives (`it`, `index`, `acc`).
+/// Tells whether a tree reads nothing but the names an item function gives (`it`, `index`, `acc`).
 /// @param tree The tree.
 /// @return true if it does.
 bool readsNothing(const json& tree);
 
-/// @brief Tells whether a path reads nothing but an item function's names, with keys that read nothing either.
+/// Tells whether a path reads nothing but an item function's names, with keys that read nothing either.
 /// @param keys The path: its root, then its keys.
 /// @return true if it does.
 bool readsItemOnly(const json& keys) {
@@ -560,14 +560,14 @@ bool readsItemOnly(const json& keys) {
 	       std::all_of(keys.begin() + 1, keys.end(), [](const json& key) { return readsNothing(key); });
 }
 
-/// @brief Tells whether an operator reads something outside its tree: the program, the clock or the locale.
+/// Tells whether an operator reads something outside its tree: the program, the clock or the locale.
 /// @param name The operator: "$now".
 /// @return true if it does.
 bool readsOutside(std::string_view name) {
 	return name == "$lisp" || name == "$now" || name == "$today" || name == "$t";
 }
 
-/// @brief Tells whether a tree reads nothing but the names an item function gives (`it`, `index`, `acc`).
+/// Tells whether a tree reads nothing but the names an item function gives (`it`, `index`, `acc`).
 /// @param tree The tree.
 /// @return true if it does.
 bool readsNothing(const json& tree) {
@@ -580,7 +580,7 @@ bool readsNothing(const json& tree) {
 	return true;
 }
 
-/// @brief A value as the tree of a literal.
+/// A value as the tree of a literal.
 /// @param value The value.
 /// @return The tree.
 json literalTree(const json& value) {
@@ -598,7 +598,7 @@ json literalTree(const json& value) {
 	return value;
 }
 
-/// @brief The value of an operator that reads nothing, which the build may work out: compared as its value.
+/// The value of an operator that reads nothing, which the build may work out: compared as its value.
 /// @param tree An operator tree of one operator, its operands made comparable.
 /// @return Its value as a literal's tree; nullopt for a literal, a path, or what can't be worked out alone.
 std::optional<json> workedOut(const json& tree) {
@@ -611,14 +611,14 @@ std::optional<json> workedOut(const json& tree) {
 	}
 }
 
-/// @brief Tells whether a tree is a literal text: `{"$value": "..."}`.
+/// Tells whether a tree is a literal text: `{"$value": "..."}`.
 /// @param tree The tree.
 /// @return true if it is.
 bool isLiteralText(const json& tree) {
 	return tree.is_object() && tree.contains("$value") && tree["$value"].is_string();
 }
 
-/// @brief `range(n)` worked out: the list 0, 1, ... n - 1.
+/// `range(n)` worked out: the list 0, 1, ... n - 1.
 /// @param count n.
 /// @return The list.
 json numbersTo(const json& count) {
@@ -627,7 +627,7 @@ json numbersTo(const json& count) {
 	return items;
 }
 
-/// @brief Literal texts joined with `+`, worked out: the joined text's tree.
+/// Literal texts joined with `+`, worked out: the joined text's tree.
 /// @param texts The texts' trees.
 /// @return The tree.
 json joinedText(const json& texts) {
@@ -636,7 +636,7 @@ json joinedText(const json& texts) {
 	return {{"$value", text}};
 }
 
-/// @brief The value the build works out for `range(n)`, text joined with `+`, or `0 - n`.
+/// The value the build works out for `range(n)`, text joined with `+`, or `0 - n`.
 /// @param key The operator: "$range".
 /// @param value Its operands, made comparable.
 /// @return The value's tree; nullopt for any other operator, or other operands.
@@ -648,7 +648,7 @@ std::optional<json> builtValue(const std::string& key, const json& value) {
 	return std::nullopt;
 }
 
-/// @brief An operator the language writes another way, as it is written: `count(l)` as `length(l)`, `count(l, c)`
+/// An operator the language writes another way, as it is written: `count(l)` as `length(l)`, `count(l, c)`
 /// as `length(filter(l, c))`, `reduce(l, e)` with a null start, and `sort(l, k, 'asc')` as `sort(l, k)`.
 /// @param tree An operator tree of one operator, its operands made comparable.
 /// @return It, rewritten if it is one of those.
@@ -664,7 +664,7 @@ json asTheLanguageWrites(json tree) {
 	return tree;
 }
 
-/// @brief An operator tree, made comparable: the forms the language writes another way, as they are written.
+/// An operator tree, made comparable: the forms the language writes another way, as they are written.
 /// @param tree The tree.
 /// @return It, with `count(l)` as `length(l)`, `count(l, c)` as `length(filter(l, c))`, `reduce(l, e)` with a null
 /// start, and `sort(l, k, 'asc')` as `sort(l, k)`.
@@ -684,7 +684,7 @@ json normal(const json& tree) {
 	return asTheLanguageWrites(std::move(result));
 }
 
-/// @brief Builds a form back to what a program puts in the tree for it.
+/// Builds a form back to what a program puts in the tree for it.
 /// @param form The form's text.
 /// @param calls The program's functions it calls, defined as functions that read the app.
 /// @param locals The names it reads that the language has: each a repeat's item.
@@ -704,7 +704,7 @@ json buildBack(const std::string& form, const std::set<std::string>& calls, cons
 	return built["x"];
 }
 
-/// @brief Tells whether an expression means what a text built back with text in it does (`'a' + x` built as
+/// Tells whether an expression means what a text built back with text in it does (`'a' + x` built as
 /// `a{{x}}`): the expression, and the built text's parts joined with `+`, are the same trees.
 /// @param expression The original expression.
 /// @param got The built text's parts.
@@ -716,7 +716,7 @@ bool sameJoined(const std::string& expression, const std::vector<TextPart>& got)
 	return normal(format::detail::parse(expression, "a")) == normal(json{{"$add", joined}});
 }
 
-/// @brief Tells whether a part of a text built back means what the original's part does: the same text, or the
+/// Tells whether a part of a text built back means what the original's part does: the same text, or the
 /// same tree.
 /// @param want The original's part.
 /// @param got The built text's part.
@@ -727,7 +727,7 @@ bool samePart(const TextPart& want, const TextPart& got) {
 	return normal(format::detail::parse(want.text, "a")) == normal(format::detail::parse(got.text, "b"));
 }
 
-/// @brief Tells whether a text built back means what the original does: the same trees, part by part; a form the
+/// Tells whether a text built back means what the original does: the same trees, part by part; a form the
 /// build worked out must be the value the original gives.
 /// @param original The original text.
 /// @param built What the form built.
@@ -747,7 +747,7 @@ std::string compare(const std::string& original, const json& built) {
 	return "";
 }
 
-/// @brief Adds every text with `{{` in a JSON value.
+/// Adds every text with `{{` in a JSON value.
 /// @param value The value.
 /// @param texts Gets them.
 void textsIn(const json& value, std::vector<std::string>& texts) {
@@ -758,7 +758,7 @@ void textsIn(const json& value, std::vector<std::string>& texts) {
 	}
 }
 
-/// @brief The files `--prove` reads, in order.
+/// The files `--prove` reads, in order.
 /// @param paths The files, or folders to search for `.json` files (a locale's messages aren't searched).
 /// @return Them, sorted.
 std::vector<std::filesystem::path> filesToProve(const std::vector<std::string>& paths) {
@@ -777,7 +777,7 @@ std::vector<std::filesystem::path> filesToProve(const std::vector<std::string>& 
 	return files;
 }
 
-/// @brief Translates a text and builds it back.
+/// Translates a text and builds it back.
 /// @param text The text.
 /// @param language A fresh interpreter (see Translator).
 /// @return An empty string if it is proven, else why not.
@@ -791,14 +791,14 @@ std::string problemOf(const std::string& text, lisp::Interpreter& language) {
 	}
 }
 
-/// @brief What `--prove` has counted so far.
+/// What `--prove` has counted so far.
 struct Tally {
 	std::size_t total = 0;                      ///< The texts.
 	std::size_t proven = 0;                     ///< The texts proven.
 	std::map<std::string, std::size_t> reasons; ///< How many texts failed for each reason.
 };
 
-/// @brief Translates and proves every text with `{{` in a JSON file; a file that isn't JSON has none.
+/// Translates and proves every text with `{{` in a JSON file; a file that isn't JSON has none.
 /// @param file The file.
 /// @param language A fresh interpreter (see Translator).
 /// @param verbose Whether to list each text that fails.
@@ -823,7 +823,7 @@ void proveFile(const std::filesystem::path& file, lisp::Interpreter& language, b
 	}
 }
 
-/// @brief Translates and proves every text with `{{` in some JSON files.
+/// Translates and proves every text with `{{` in some JSON files.
 /// @param paths The files, or folders to search for `.json` files.
 /// @param verbose Whether to list each text that fails.
 /// @return Success if every one is proven.

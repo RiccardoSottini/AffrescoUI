@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes what the person pointed at, as the in-process agent reads it (modules/intelligence/src/Picks.hpp):
+/// Fuzzes what the person pointed at, as the in-process agent reads it (modules/intelligence/src/Picks.hpp):
 /// any JSON as a request's "picks", through picksOf() and pickBlock() against a small program and a small JSON screen.
 ///
 /// Besides not crashing, the records must stay within their bounds (at most 4, each with a "node" text) and the block
@@ -19,7 +19,7 @@ namespace {
 /// The most bytes of the block: its header, then 4 picks of at most 12 KiB each and a line break.
 constexpr std::size_t mostBlock = 64 + affresco::intelligence::maxPicks * (affresco::intelligence::maxPickBlock + 1);
 
-/// @brief A small document with a program, built nodes and a state that a pick must never bring.
+/// A small document with a program, built nodes and a state that a pick must never bring.
 /// @return It.
 json document() {
 	return json::parse(R"json({
@@ -36,11 +36,17 @@ json document() {
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: reads the input's JSON as a request's picks, and makes their block.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const json input = affresco::fuzz::untrusted(affresco::fuzz::text(data, size));
 	if(input.is_discarded()) return 0;

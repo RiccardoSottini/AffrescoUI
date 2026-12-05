@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::Inspector: a debug overlay on a screen's window, for the person reviewing it.
+/// detail::Inspector: a debug overlay on a screen's window, for the person reviewing it.
 
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
@@ -22,7 +22,7 @@ class Window;
 
 namespace affresco::detail {
 
-/// @brief Shows, above everything, the panel under the pointer: its node, bounds, bindings as written and the
+/// Shows, above everything, the panel under the pointer: its node, bounds, bindings as written and the
 /// commit that last changed it (VersionControl::blame), with the window's frame statistics, the runtime's last
 /// update and a trace of the latest events.
 ///
@@ -31,65 +31,65 @@ namespace affresco::detail {
 /// The overlay isn't hit: clicks reach what is under it. Main thread only.
 class Inspector {
 public:
-	/// @brief The latest events the trace keeps.
+	/// The latest events the trace keeps.
 	static constexpr std::size_t traceLength = 64;
 
-	/// @brief Inspects a screen; off until setOn(true).
+	/// Inspects a screen; off until setOn(true).
 	/// @param versions Its document; must outlive this object.
 	/// @param runtime Its panels and window; must outlive this object.
 	Inspector(VersionControl& versions, format::Runtime& runtime) : versions_(versions), runtime_(runtime) {}
-	/// @brief Turns the overlay off.
+	/// Turns the overlay off.
 	~Inspector();
 	Inspector(const Inspector&) = delete;
 	Inspector& operator=(const Inspector&) = delete;
 
-	/// @brief Turns the overlay on or off.
+	/// Turns the overlay on or off.
 	/// @param on true to show it.
 	/// @return An error (no window yet), or std::nullopt.
 	std::optional<std::string> setOn(bool on);
-	/// @brief Whether the overlay is on.
+	/// Whether the overlay is on.
 	[[nodiscard]] bool on() const noexcept { return window_ != nullptr; }
-	/// @brief Shows times and counts, or leaves them out so that a picture of the overlay is the same every time
+	/// Shows times and counts, or leaves them out so that a picture of the overlay is the same every time
 	/// (the rendering check).
 	/// @param show true (the default) to show them.
 	void setShowStatistics(bool show) { showStatistics_ = show; }
-	/// @brief Shows or hides the overlay while it stays on, e.g. while a picture is drawn for a peer.
+	/// Shows or hides the overlay while it stays on, for example while a picture is drawn for a peer.
 	/// @param visible false to hide it.
 	void setVisible(bool visible) const;
-	/// @brief Brings the overlay up to date with the panel under the pointer.
+	/// Brings the overlay up to date with the panel under the pointer.
 	void refresh();
-	/// @brief The latest events, oldest first: at most traceLength lines.
+	/// The latest events, oldest first: at most traceLength lines.
 	[[nodiscard]] const std::deque<std::string>& trace() const noexcept { return trace_; }
 
 private:
-	/// @brief Builds the overlay in a window and starts listening to it.
+	/// Builds the overlay in a window and starts listening to it.
 	/// @param window The screen's window.
 	void start(Window& window);
-	/// @brief Takes the overlay out of the window and stops listening (the destructor's part of setOn(false)).
+	/// Takes the overlay out of the window and stops listening (the destructor's part of setOn(false)).
 	void stop();
-	/// @brief Listens to the window, the runtime and the document, for the trace.
+	/// Listens to the window, the runtime and the document, for the trace.
 	void connect();
-	/// @brief Adds a line to the trace, forgetting the oldest beyond traceLength.
+	/// Adds a line to the trace, forgetting the oldest beyond traceLength.
 	/// @param line The line.
 	void record(std::string line);
-	/// @brief Re-reads the statistics every half second, while on.
+	/// Re-reads the statistics every half second, while on.
 	void scheduleRefresh();
-	/// @brief The lines the overlay shows for a panel.
+	/// The lines the overlay shows for a panel.
 	/// @param panel The panel under the pointer, or nullptr.
 	/// @return The lines.
 	[[nodiscard]] std::vector<std::string> describe(const Panel* panel);
-	/// @brief The lines that say who last changed a node.
+	/// The lines that say who last changed a node.
 	/// @param node "#id" or the node's place.
 	/// @return One line.
 	[[nodiscard]] std::string blameLine(const std::string& node) const;
-	/// @brief The lines of the window's and the runtime's statistics.
+	/// The lines of the window's and the runtime's statistics.
 	/// @return The lines, or one that says they are left out.
 	[[nodiscard]] std::vector<std::string> statisticsLines() const;
-	/// @brief The node a panel was built from, for the trace.
+	/// The node a panel was built from, for the trace.
 	/// @param panel A panel, or nullptr.
 	/// @return "#id", the node's place, or "nothing".
 	[[nodiscard]] std::string nodeOf(const Panel* panel);
-	/// @brief Puts the highlight on a panel and the information next to it.
+	/// Puts the highlight on a panel and the information next to it.
 	/// @param panel The panel, or nullptr.
 	/// @param text The information.
 	void place(const Panel* panel, const std::string& text);

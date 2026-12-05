@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of animation: keyframeValue, a timeline track's value at a time.
+/// Expression functions of animation: keyframeValue, a timeline track's value at a time.
 ///
 /// The keyframes are read as a "timeline" node reads them ({ time, value, easing }) and eased as TimelineView draws
 /// them, by keyframeValueAt(): step, linear or a cubic Bézier.
@@ -18,7 +18,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief Reads a keyframe's easing: "step", "linear", "bezier", or [x1, y1, x2, y2].
+/// Reads a keyframe's easing: "step", "linear", "bezier", or [x1, y1, x2, y2].
 /// @param value The value.
 /// @param keyframe The keyframe it sets; anything else leaves it linear.
 void readEasing(const Value& value, TimelineKeyframe& keyframe) {
@@ -39,7 +39,7 @@ void readEasing(const Value& value, TimelineKeyframe& keyframe) {
 	keyframe.handles = handles;
 }
 
-/// @brief keyframeValue(track, time): a track's value at a time, between its keyframes.
+/// keyframeValue(track, time): a track's value at a time, between its keyframes.
 /// @param call The track ({ keyframes } or the list of them) and the time, in seconds.
 /// @return The value, or null when the track has no keyframes.
 Value keyframeValue(const Call& call) {

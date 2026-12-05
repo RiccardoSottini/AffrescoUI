@@ -1,5 +1,5 @@
 /// @file
-/// @brief Key labels and chords, characterised: the library's `keyLabel` and `normalizeChord` compared byte for byte
+/// Key labels and chords, characterised: the library's `keyLabel` and `normalizeChord` compared byte for byte
 /// with reference copies of the functions as they were before they were split into named helpers, over every key name
 /// the tables know, every set of modifiers and every notation.
 
@@ -64,14 +64,22 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 18> letterLa
 
 /// The characters Shift makes of the keys that type one.
 constexpr std::string_view plainKeys = "`1234567890-=[]\\;',./", shiftedKeys = "~!@#$%^&*()_+{}|:\"<>?";
+/// @var shiftedKeys
+/// What Shift makes of each of plainKeys, in the same order.
 
 /// One normalised press taken apart.
 struct Press {
-	bool cmd = false, ctrl = false, alt = false, shift = false; ///< The modifiers held.
-	std::string key;                                            ///< The key's name.
+	/// Whether Command is held.
+	bool cmd = false, ctrl = false, alt = false, shift = false; ///< Whether Shift is held.
+	/// @var ctrl
+	/// Whether Control is held.
+	/// @var alt
+	/// Whether Alt (Option) is held.
+
+	std::string key; ///< The key's name.
 };
 
-/// @brief Takes a normalised press apart (the reference copy).
+/// Takes a normalised press apart (the reference copy).
 /// @param press "cmd+shift+k".
 /// @return Its modifiers and key.
 Press parse(std::string_view press) {
@@ -81,7 +89,7 @@ Press parse(std::string_view press) {
 	        std::string(last == std::string_view::npos ? press : press.substr(last + 1))};
 }
 
-/// @brief A press in the mac or pc notation (the reference copy).
+/// A press in the mac or pc notation (the reference copy).
 /// @param press The press.
 /// @param mac Whether in the mac notation.
 /// @return Its label.
@@ -98,7 +106,7 @@ std::string platformLabel(const Press& press, bool mac) {
 	       (press.cmd ? "Super+" : "") + key;
 }
 
-/// @brief A key named by a word, in the letters notation (the reference copy).
+/// A key named by a word, in the letters notation (the reference copy).
 /// @param key The key's name, of more than one character.
 /// @return Its label: the table's, else the name in angle brackets.
 std::string letterName(const std::string& key) {
@@ -107,7 +115,7 @@ std::string letterName(const std::string& key) {
 	return "<" + key + ">";
 }
 
-/// @brief The modifiers before a key in the letters notation (the reference copy).
+/// The modifiers before a key in the letters notation (the reference copy).
 /// @param press The press.
 /// @param shift Whether Shift is still written.
 /// @return Them, as "C-M-S-s-" or a part of it.
@@ -116,7 +124,7 @@ std::string letterModifiers(const Press& press, bool shift) {
 	       (press.cmd ? "s-" : "");
 }
 
-/// @brief A press in the letters notation (the reference copy).
+/// A press in the letters notation (the reference copy).
 /// @param press The press.
 /// @return Its label.
 std::string lettersLabel(const Press& press) {
@@ -141,7 +149,7 @@ std::string lettersLabel(const Press& press) {
 	return letterModifiers(press, shift) + key;
 }
 
-/// @brief A chord's label in a notation (the reference copy).
+/// A chord's label in a notation (the reference copy).
 /// @param chord The normalised chord.
 /// @param notation The notation.
 /// @return Its label.
@@ -162,7 +170,7 @@ std::string keyLabel(std::string_view chord, std::string_view notation) {
 	return label;
 }
 
-/// @brief A chord's normal form (the reference copy).
+/// A chord's normal form (the reference copy).
 /// @param text The chord as written.
 /// @return Its normal form.
 std::string normalizeChord(std::string_view text) {
@@ -196,7 +204,7 @@ std::string normalizeChord(std::string_view text) {
 
 } // namespace reference
 
-/// @brief Every key name the label tables, the key codes and a few unknown names give.
+/// Every key name the label tables, the key codes and a few unknown names give.
 /// @return The names, some repeated.
 std::vector<std::string> keyNames() {
 	std::vector<std::string> names;
@@ -220,7 +228,7 @@ std::vector<std::string> keyNames() {
 	return names;
 }
 
-/// @brief The 16 sets of ctrl, alt, shift and cmd, written in normal order before a key.
+/// The 16 sets of ctrl, alt, shift and cmd, written in normal order before a key.
 /// @return The prefixes, from "" to "cmd+ctrl+alt+shift+".
 std::vector<std::string> modifierPrefixes() {
 	std::vector<std::string> prefixes;
@@ -231,7 +239,7 @@ std::vector<std::string> modifierPrefixes() {
 	return prefixes;
 }
 
-/// @brief A text in mixed case: every other letter capitalised.
+/// A text in mixed case: every other letter capitalised.
 /// @param text The text.
 /// @return It in mixed case.
 std::string mixedCase(std::string text) {
@@ -240,7 +248,7 @@ std::string mixedCase(std::string text) {
 	return text;
 }
 
-/// @brief A text with "+" written as " + ", or as spaces alone.
+/// A text with "+" written as " + ", or as spaces alone.
 /// @param text The text.
 /// @param plus Whether the "+" stays.
 /// @return It spaced.

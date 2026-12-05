@@ -1,5 +1,5 @@
 /// @file
-/// @brief A feature's hooks and advice (FeaturePrograms.hpp, programExtensionProblems()): each joins only what the
+/// A feature's hooks and advice (FeaturePrograms.hpp, programExtensionProblems()): each joins only what the
 /// points it is placed in offer.
 
 #include "ContributionPoints.hpp"
@@ -22,14 +22,14 @@ namespace {
 using featurecode::headWord;
 using featurecode::programPlace;
 
-/// @brief What the points a feature is placed in offer its extensions.
+/// What the points a feature is placed in offer its extensions.
 struct Offered {
 	std::set<std::string, std::less<>> hooks;   ///< The hook points they list, that the app declares with `defhook`.
 	std::set<std::string, std::less<>> listed;  ///< The hook points they list, declared or not.
 	std::set<std::string, std::less<>> actions; ///< The actions of the action exports they receive.
 };
 
-/// @brief Adds what one point offers: the hook points it lists, and the actions of the action exports it receives.
+/// Adds what one point offers: the hook points it lists, and the actions of the action exports it receives.
 /// @param point The point.
 /// @param exports The app's exports.
 /// @param offered Receives them.
@@ -43,7 +43,7 @@ void addOffers(const json& point, const json& exports, Offered& offered) {
 	}
 }
 
-/// @brief The hook points of a list that the app's program declares with `defhook`.
+/// The hook points of a list that the app's program declares with `defhook`.
 /// @param document The app's document.
 /// @param listed The hook points.
 /// @return Those it declares.
@@ -61,7 +61,7 @@ std::set<std::string, std::less<>> declaredHooks(const json& document,
 	return declared;
 }
 
-/// @brief What the points a feature is placed in offer its hooks and advice.
+/// What the points a feature is placed in offer its hooks and advice.
 /// @param document The app's document.
 /// @param placed The points.
 /// @return What they offer.
@@ -77,7 +77,7 @@ Offered offeredBy(const json& document, const std::vector<std::string>& placed) 
 	return offered;
 }
 
-/// @brief Why an extension of a feature can't join the app, if it can't.
+/// Why an extension of a feature can't join the app, if it can't.
 /// @param extension The extension.
 /// @param defined The feature's definitions.
 /// @param offered What its points offer.

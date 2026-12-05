@@ -1,5 +1,5 @@
 /// @file
-/// @brief Locales: dates and times by CLDR patterns ("EEEE d MMMM y", "h:mm a"), and relative times ("in 3 days").
+/// Locales: dates and times by CLDR patterns ("EEEE d MMMM y", "h:mm a"), and relative times ("in 3 days").
 
 #include "Locale.hpp"
 
@@ -14,14 +14,14 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief A time broken down, with what patterns read of it.
+/// A time broken down, with what patterns read of it.
 struct Moment {
 	std::tm fields{};       ///< Year, month, day, hours, ... in the chosen time zone.
 	int milliseconds = 0;   ///< Below the second.
 	bool universal = false; ///< In UTC.
 };
 
-/// @brief Breaks a time down.
+/// Breaks a time down.
 /// @param milliseconds Since 1970, UTC.
 /// @param universal In UTC rather than the computer's time zone.
 /// @return It.
@@ -36,7 +36,7 @@ Moment momentOf(double milliseconds, bool universal) noexcept {
 	return moment;
 }
 
-/// @brief A number padded with zeros.
+/// A number padded with zeros.
 /// @param value The number.
 /// @param width Its fewest digits.
 /// @return The text.
@@ -46,7 +46,7 @@ std::string padded(int value, std::size_t width) {
 	return text;
 }
 
-/// @brief The style's position in LocaleData's arrays.
+/// The style's position in LocaleData's arrays.
 /// @param style "full", "long", "medium" or "short".
 /// @return 0 to 3, or -1 for a pattern.
 int styleIndex(std::string_view style) noexcept {
@@ -56,7 +56,7 @@ int styleIndex(std::string_view style) noexcept {
 	return -1;
 }
 
-/// @brief Writes a date field of a pattern: the year, the month, the day or the weekday.
+/// Writes a date field of a pattern: the year, the month, the day or the weekday.
 /// @param out Where.
 /// @param letter The letter.
 /// @param count How many times it is repeated.
@@ -86,7 +86,7 @@ bool appendDateField(std::string& out, char letter, std::size_t count, const std
 	}
 }
 
-/// @brief Writes an hour field of a pattern: the hour on a 12 or 24 hour clock, or the period (AM or PM).
+/// Writes an hour field of a pattern: the hour on a 12 or 24 hour clock, or the period (AM or PM).
 /// @param out Where.
 /// @param letter The letter.
 /// @param count How many times it is repeated.
@@ -117,7 +117,7 @@ bool appendHourField(std::string& out, char letter, std::size_t count, int hour,
 	}
 }
 
-/// @brief Writes one field of a pattern: a run of the same letter.
+/// Writes one field of a pattern: a run of the same letter.
 /// @param out Where.
 /// @param letter The letter.
 /// @param count How many times it is repeated.
@@ -152,7 +152,7 @@ void appendField(std::string& out, char letter, std::size_t count, const Moment&
 	}
 }
 
-/// @brief Formats a time by a CLDR pattern.
+/// Formats a time by a CLDR pattern.
 /// @param pattern The pattern: letters are fields, text between quotes is written as is ('' is a quote).
 /// @param moment The time.
 /// @param locale The locale.
@@ -176,7 +176,7 @@ std::string byPattern(std::string_view pattern, const Moment& moment, const Loca
 	return out;
 }
 
-/// @brief A relative time's unit, singular or plural ("day", "days").
+/// A relative time's unit, singular or plural ("day", "days").
 /// @param unit Its name.
 /// @return Its index, or relativeUnitCount if none.
 std::size_t relativeUnitIndex(std::string_view unit) noexcept {
@@ -188,7 +188,7 @@ std::size_t relativeUnitIndex(std::string_view unit) noexcept {
 	return index;
 }
 
-/// @brief Writes a relative time's pattern with its number in place of "{0}".
+/// Writes a relative time's pattern with its number in place of "{0}".
 /// @param text Receives it.
 /// @param pattern The pattern.
 /// @param number The number, formatted.

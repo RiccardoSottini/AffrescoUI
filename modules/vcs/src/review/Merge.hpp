@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The three-way merge of JSON documents that rebases a proposal onto a newer main: objects merge key by key,
+/// The three-way merge of JSON documents that rebases a proposal onto a newer main: objects merge key by key,
 /// and lists of nodes merge by their ids (D15), so two peers who change different nodes never conflict.
 
 #include "affresco/core/Json.hpp"
@@ -9,12 +9,12 @@
 
 namespace affresco::vcs::detail {
 
-/// @brief What merge() gives (vcs::MergeResult).
+/// What merge() gives (vcs::MergeResult).
 using vcs::MergeResult;
-/// @brief How merge() settles its conflicts (vcs::MergeOptions).
+/// How merge() settles its conflicts (vcs::MergeOptions).
 using vcs::MergeOptions;
 
-/// @brief Merges the changes two sides made to a common base, like `git merge-file` for JSON.
+/// Merges the changes two sides made to a common base, like `git merge-file` for JSON.
 ///
 /// The code behind vcs::mergeDocuments(), under the name vcs's own code uses. A value only one side changed takes
 /// that side's value. Objects merge key by key, in main's order, a key only the proposal added after the key it

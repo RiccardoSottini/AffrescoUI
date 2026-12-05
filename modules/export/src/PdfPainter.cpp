@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::PdfPainter: Painter calls as PDF operators.
+/// detail::PdfPainter: Painter calls as PDF operators.
 
 #include "PdfPainter.hpp"
 
@@ -23,7 +23,7 @@ constexpr float italicSlant = 0.19438f;
 /// How many layers draw a blurred shadow.
 constexpr int shadowLayers = 6;
 
-/// @brief A rectangle grown on every side.
+/// A rectangle grown on every side.
 /// @param rect The rectangle.
 /// @param by How much (negative shrinks).
 /// @return It.
@@ -31,7 +31,7 @@ Rect grown(const Rect& rect, float by) noexcept {
 	return {rect.left - by, rect.top - by, rect.right + by, rect.bottom + by};
 }
 
-/// @brief A colour glyph's texels, cut from its atlas page and no longer premultiplied.
+/// A colour glyph's texels, cut from its atlas page and no longer premultiplied.
 /// @param font The font.
 /// @param glyph The glyph, on a colour page.
 /// @param width Set to its width in texels.

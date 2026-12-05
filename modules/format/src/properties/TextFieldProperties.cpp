@@ -1,5 +1,5 @@
 /// @file
-/// @brief The form properties of text inputs: "secret" (a password, shown as dots), "maxLength" and "accept" (which
+/// The form properties of text inputs: "secret" (a password, shown as dots), "maxLength" and "accept" (which
 /// characters typing and pasting may add).
 
 #include "NodeKeys.hpp"
@@ -19,7 +19,7 @@ namespace {
 /// The most characters "maxLength" may ask for.
 constexpr int longestField = 100000;
 
-/// @brief Reads "accept".
+/// Reads "accept".
 /// @param value "any", "digits", "letters" or "alphanumeric".
 /// @param at Its place, for errors.
 /// @return The characters a text input takes.
@@ -33,7 +33,7 @@ TextArea::Accept acceptFrom(const json& value, const std::string& at) {
 	fail(at, "expected any, digits, letters or alphanumeric");
 }
 
-/// @brief Sets a text input's form properties: those the node gives, the defaults for the others.
+/// Sets a text input's form properties: those the node gives, the defaults for the others.
 /// @param panel The panel, a TextArea.
 /// @param values Its "secret", "maxLength" and "accept", if given.
 /// @param reader Not used: none of them is a colour or a font.

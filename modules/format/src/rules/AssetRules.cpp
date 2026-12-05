@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Rules on assets (VERSION_CONTROL.md, "Assets"): the "assets" section, what a revision may do to the
+/// format::Rules on assets (VERSION_CONTROL.md, "Assets"): the "assets" section, what a revision may do to the
 /// "audio" section, what only the person accepts, the steps a revision runs once, and an asset's bytes checked by
 /// the decoders that will read them.
 
@@ -31,7 +31,7 @@ constexpr const char* runAction = "revisionRun";
 /// The most a revision's "run" steps take, written as JSON.
 constexpr std::size_t maxRunBytes = std::size_t{1} << 20;
 
-/// @brief "assets": what each asset of the document is, `name → {"type", "size", "sha256"}` (version control writes
+/// "assets": what each asset of the document is, `name → {"type", "size", "sha256"}` (version control writes
 /// it from a revision's "assets"; its bytes are kept with the history).
 /// @param value The value.
 /// @param name "assets".
@@ -54,7 +54,7 @@ void checkAssets(const json& value, const std::string& name) {
 	}
 }
 
-/// @brief The sounds of a document.
+/// The sounds of a document.
 /// @param document The document.
 /// @return Its "audio" section, or an empty object.
 const json& soundsOf(const json& document) {
@@ -63,7 +63,7 @@ const json& soundsOf(const json& document) {
 	return it != document.end() && it->is_object() ? *it : none;
 }
 
-/// @brief The asset references of nodes that show a file (`"file": "asset:<name>"`), by node id.
+/// The asset references of nodes that show a file (`"file": "asset:<name>"`), by node id.
 /// @param document The document.
 /// @return `id → name` (a node without an id by its pointer).
 std::map<std::string, std::string> shownAssets(const json& document) {

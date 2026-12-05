@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "budgets" group: the budgets of BENCHMARKS.md that no other workload measures. An idle second of the
+/// The "budgets" group: the budgets of BENCHMARKS.md that no other workload measures. An idle second of the
 /// Kanban template and of each template, a 50 MB file opened, Forge started cold to its first frame, and Forge with 10 tabs and a terminal.
 /// The memory budgets report "residentBytes", the whole process's memory: run.py runs each in a process of its own.
 /// Every setup happens on the first run, so selecting one workload sets up only its own.
@@ -36,7 +36,7 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief The memory the process holds now: its footprint on macOS (what Activity Monitor shows), its resident set on
+/// The memory the process holds now: its footprint on macOS (what Activity Monitor shows), its resident set on
 /// Linux.
 /// @return The bytes, or std::nullopt where it can't be read (Windows).
 std::optional<std::int64_t> residentBytes() {
@@ -56,7 +56,7 @@ std::optional<std::int64_t> residentBytes() {
 #endif
 }
 
-/// @brief Adds "residentBytes" (residentBytes()) to a workload's result, read after its last run.
+/// Adds "residentBytes" (residentBytes()) to a workload's result, read after its last run.
 /// @param workload The workload.
 void reportMemory(Workload& workload) {
 	workload.report = [](json& result) {
@@ -64,7 +64,7 @@ void reportMemory(Workload& workload) {
 	};
 }
 
-/// @brief The CPU time of the whole process, every thread, in nanoseconds.
+/// The CPU time of the whole process, every thread, in nanoseconds.
 /// @return The time; 0 where it can't be read (Windows).
 std::int64_t processTime() {
 #ifndef _WIN32
@@ -76,14 +76,15 @@ std::int64_t processTime() {
 #endif
 }
 
-/// @brief A folder of its own under the system's temporary folder, removed with the object.
+/// A folder of its own under the system's temporary folder, removed with the object.
 struct TempFolder {
+	/// Where it is: a random name, so that runs don't meet.
 	std::filesystem::path path =
 	    std::filesystem::temp_directory_path() / ("aui-bench-budgets-" + std::to_string(std::random_device{}()));
 
-	/// @brief Creates it.
+	/// Creates it.
 	TempFolder() { std::filesystem::create_directories(path); }
-	/// @brief Removes it.
+	/// Removes it.
 	~TempFolder() {
 		std::error_code error;
 		std::filesystem::remove_all(path, error);
@@ -91,7 +92,7 @@ struct TempFolder {
 	TempFolder(const TempFolder&) = delete;
 	TempFolder& operator=(const TempFolder&) = delete;
 
-	/// @brief Writes a file of code-like lines, the same on every machine, until it reaches a size.
+	/// Writes a file of code-like lines, the same on every machine, until it reaches a size.
 	/// @param name The file, in the folder.
 	/// @param bytes Its size, at least.
 	void write(const std::string& name, std::size_t bytes) const {
@@ -105,7 +106,7 @@ struct TempFolder {
 	}
 };
 
-/// @brief An idle second of a template: shown, with nothing happening, for one second of its event loop. The value is
+/// An idle second of a template: shown, with nothing happening, for one second of its event loop. The value is
 /// the main thread's CPU time in that second, and "processMs" every thread's (the budget: 0% CPU). After its runs its
 /// window is closed, so the event loop of a later idle workload in the same process doesn't run it too (its screen's
 /// threads keep running: budgets.py runs each budget in a process of its own).
@@ -143,7 +144,7 @@ Workload idleWorkload(Context& context, std::string name, std::string templateNa
 	return workload;
 }
 
-/// @brief A whole file's bytes, read in one call into a string of its size: it holds the file once, where a
+/// A whole file's bytes, read in one call into a string of its size: it holds the file once, where a
 /// std::stringstream grows by doubling and copies again (about 2.5 times the file, kept in the process footprint).
 /// @param path The file.
 /// @return Its bytes.
@@ -157,7 +158,7 @@ std::string readWhole(const std::filesystem::path& path) {
 	return bytes;
 }
 
-/// @brief "budgets/open-50mb": a 50 MB file read into the library's text editor (the editor node's view), with the
+/// "budgets/open-50mb": a 50 MB file read into the library's text editor (the editor node's view), with the
 /// process's memory once it is open. The file is read with readWhole() and handed over, so the number is the
 /// editor's, not the harness's read.
 /// @return The workload.
@@ -178,14 +179,14 @@ Workload openWorkload() {
 	return workload;
 }
 
-/// @brief Where Forge's services post their results: the 10-tab workload pumps it until its files are read.
+/// Where Forge's services post their results: the 10-tab workload pumps it until its files are read.
 /// @return The executor, which outlives every screen (the Context goes first).
 PumpedExecutor& forgeExecutor() {
 	static PumpedExecutor executor;
 	return executor;
 }
 
-/// @brief Builds Forge into a new window as the host does, a folder open as its workspace and no program granted (a
+/// Builds Forge into a new window as the host does, a folder open as its workspace and no program granted (a
 /// terminal that starts no shell), and draws its first frame.
 /// @param context The context.
 /// @param folder The folder.
@@ -203,7 +204,7 @@ LoadedScreen startForge(Context& context, const std::filesystem::path& folder) {
 	return {screen, window};
 }
 
-/// @brief "budgets/forge-cold-start": Forge from its document to its first frame, the folder of the rendering check
+/// "budgets/forge-cold-start": Forge from its document to its first frame, the folder of the rendering check
 /// open: the window, parsing, building, indexing, layout and drawing.
 /// @param context The context.
 /// @return The workload.
@@ -213,7 +214,7 @@ Workload coldStartWorkload(Context& context) {
 	return workload;
 }
 
-/// @brief Runs one of Forge's actions with an event, then its updates, as a routed event ends.
+/// Runs one of Forge's actions with an event, then its updates, as a routed event ends.
 /// @param loaded Forge.
 /// @param action The action.
 /// @param event The event.
@@ -222,7 +223,7 @@ void runAction(const LoadedScreen& loaded, const char* action, const json& event
 	loaded.window.routeKey({Key::Unknown, 0, Action::Release, {}});
 }
 
-/// @brief "budgets/forge-10-tabs": Forge with 10 files of 64 KB open in tabs and a terminal, with the process's memory.
+/// "budgets/forge-10-tabs": Forge with 10 files of 64 KB open in tabs and a terminal, with the process's memory.
 /// The first run opens them; each run then switches to the next tab and draws it.
 /// @param context The context.
 /// @return The workload.

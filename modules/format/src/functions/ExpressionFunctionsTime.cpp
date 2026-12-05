@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: the clock and times as text (now, time).
+/// Expression functions: the clock and times as text (now, time).
 
 #include "ExpressionFunctions.hpp"
 
@@ -13,7 +13,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief Formats a time like "HH:mm" or "ddd D MMM": YYYY, MM, MMM, DD, D, ddd, HH, mm, ss.
+/// Formats a time like "HH:mm" or "ddd D MMM": YYYY, MM, MMM, DD, D, ddd, HH, mm, ss.
 /// @param milliseconds Since 1970, UTC.
 /// @param pattern The format.
 /// @return The local time as text.
@@ -48,7 +48,7 @@ std::string formatTime(double milliseconds, std::string_view pattern) {
 	return result;
 }
 
-/// @brief `now()`.
+/// `now()`.
 /// @return Milliseconds since 1970, UTC.
 Value now(const Call& /*call*/) {
 	return Value::fromInteger(
@@ -56,7 +56,7 @@ Value now(const Call& /*call*/) {
 	        .count());
 }
 
-/// @brief `time(ms, pattern)`.
+/// `time(ms, pattern)`.
 /// @param call [milliseconds, pattern].
 /// @return The local time as text.
 Value time(const Call& call) { return Value::fromText(formatTime(call.number(0), call[1].toText())); }

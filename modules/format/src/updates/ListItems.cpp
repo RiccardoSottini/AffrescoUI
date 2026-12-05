@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading list, tree and table items: one pass, no recursion, so a deep or huge tree can't exhaust the stack.
+/// Reading list, tree and table items: one pass, no recursion, so a deep or huge tree can't exhaust the stack.
 
 #include "ListItems.hpp"
 #include "NodeKeys.hpp"
@@ -15,7 +15,7 @@ namespace {
 constexpr std::size_t maxMarks = 64;              ///< An item's marked parts, at most.
 constexpr std::uint64_t maxMarkedText = 1u << 20; ///< A part's first character and length, at most.
 
-/// @brief A list of children being read.
+/// A list of children being read.
 struct Level {
 	const json* children = nullptr; ///< The list.
 	std::size_t next = 0;           ///< The next child to read.
@@ -23,7 +23,7 @@ struct Level {
 	std::string path;               ///< The list's place, for errors.
 };
 
-/// @brief An item's place, for errors.
+/// An item's place, for errors.
 /// @param level The list it is in.
 /// @param index Its place there.
 /// @return "path[index]".
@@ -31,7 +31,7 @@ std::string placeOf(const Level& level, std::size_t index) {
 	return concatenate(level.path, "[", std::to_string(index) + "]");
 }
 
-/// @brief Reads an item's cells: its "cells", else its "label", else its id.
+/// Reads an item's cells: its "cells", else its "label", else its id.
 /// @param value The item, an object.
 /// @param place Its place, for errors.
 /// @param item Gets them.
@@ -48,7 +48,7 @@ void readCells(const json& value, const auto& place, ListItem& item) {
 	for(const json& cell : *cells) item.cells.push_back(cell.is_null() ? std::string() : text(cell));
 }
 
-/// @brief Reads an item's "icon" and "iconColor".
+/// Reads an item's "icon" and "iconColor".
 /// @param value The item, an object.
 /// @param place Its place, for errors.
 /// @param item Gets them.
@@ -61,7 +61,7 @@ void readIcon(const json& value, const auto& place, ListItem& item) {
 	if(!item.iconColor) fail(place() + ".iconColor", "expected a hex colour: #rgb, #rrggbb or #rrggbbaa");
 }
 
-/// @brief Reads an item's "marks": [[first, count], ...], the parts of its label drawn highlighted.
+/// Reads an item's "marks": [[first, count], ...], the parts of its label drawn highlighted.
 /// @param value The item, an object.
 /// @param place Its place, for errors.
 /// @param item Gets them.
@@ -84,7 +84,7 @@ void readMarks(const json& value, const auto& place, ListItem& item) {
 	}
 }
 
-/// @brief Reads one item, without its children.
+/// Reads one item, without its children.
 /// @param value A string, or {id, label, cells, expandable, icon, iconColor, marks}.
 /// @param level The list it is in.
 /// @param index Its place there.
@@ -112,7 +112,7 @@ ListItem readItem(const json& value, const Level& level, std::size_t index) {
 	return item;
 }
 
-/// @brief A tree item's children.
+/// A tree item's children.
 /// @param entry The item.
 /// @param tree Whether the items are a tree's.
 /// @param level The list it is in.

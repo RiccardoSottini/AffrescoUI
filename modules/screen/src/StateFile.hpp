@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::writeStateFile: writes a screen's "persist" state file, readable by this user only when it is new;
+/// detail::writeStateFile: writes a screen's "persist" state file, readable by this user only when it is new;
 /// detail::makePrivateFolders: makes the folders a screen's data goes in, this user's only when they are new.
 
 #include <algorithm>
@@ -21,7 +21,7 @@
 
 namespace affresco::detail {
 
-/// @brief Writes a screen's "persist" state file, replacing what it holds.
+/// Writes a screen's "persist" state file, replacing what it holds.
 ///
 /// The state is the screen's, as its history is, so a new file is its owner's only (`0600`) whatever the process's
 /// umask, as the history's files are. A file that is already there keeps its permissions. It is written through
@@ -52,7 +52,7 @@ namespace affresco::detail {
 #endif
 }
 
-/// @brief Makes a folder for a screen's data and the folders above it that are missing, as
+/// Makes a folder for a screen's data and the folders above it that are missing, as
 /// std::filesystem::create_directories() does, each new one its owner's only (`0700`) whatever the process's umask,
 /// as the history's folder is: the data folder holds the person's history, state, data and decisions. A folder that is
 /// already there keeps its permissions, as a state file does.

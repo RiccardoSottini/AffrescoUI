@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for `describe-form`: what a text would define if the person evaluated it, told only to the
+/// Unit tests for `describe-form`: what a text would define if the person evaluated it, told only to the
 /// person's own code, and nothing changed by asking.
 
 #include "LispApp.hpp"

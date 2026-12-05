@@ -1,5 +1,5 @@
 /// @file
-/// @brief Carousels (render's Carousel, format's CarouselType): one page shown at a time, turned by the arrows, the
+/// Carousels (render's Carousel, format's CarouselType): one page shown at a time, turned by the arrows, the
 /// dots, the keyboard (mirrored right to left) and a sideways swipe, with the page bound to state.
 
 #include "Headless.hpp"
@@ -17,7 +17,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A carousel of three pages bound to state.page, focused.
+/// A carousel of three pages bound to state.page, focused.
 constexpr const char* carouselScreen = R"json({
 	"format": "affrescoui-screen", "version": 2, "state": { "page": 0 },
 	"root": { "id": "root", "children": [{ "id": "shots", "type": "carousel", "bind": "state.page",
@@ -26,13 +26,13 @@ constexpr const char* carouselScreen = R"json({
 	] }] }
 })json";
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const char* text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -40,7 +40,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Presses and releases a key.
+	/// Presses and releases a key.
 	/// @param key The key.
 	void press(affresco::Key key) {
 		window->routeKey({key, 0, affresco::Action::Press, {}});
@@ -48,7 +48,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Clicks a point.
+	/// Clicks a point.
 	/// @param at The point, in window units.
 	void click(affresco::Vec2 at) {
 		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, at});
@@ -56,7 +56,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief The bound page.
+	/// The bound page.
 	/// @return state.page.
 	[[nodiscard]] json page() const { return json::parse(screen.stateJson())["page"]; }
 };

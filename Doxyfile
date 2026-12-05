@@ -30,6 +30,9 @@ STRIP_FROM_INC_PATH    = modules/core/include \
 # Implementation details stay out of the reference
 EXCLUDE_SYMBOLS        = detail detail::*
 
+# The first sentence of a comment is its brief: the code uses no @brief
+JAVADOC_AUTOBRIEF      = YES
+
 # Only what is documented, and everything public must be
 EXTRACT_ALL            = NO
 EXTRACT_PRIVATE        = NO

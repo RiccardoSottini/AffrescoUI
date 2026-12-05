@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::Player: the steps that act (pointer, keyboard, revisions, actions, resizing, time) and the ones that
+/// detail::Player: the steps that act (pointer, keyboard, revisions, actions, resizing, time) and the ones that
 /// draw. Expectations of state and nodes are in Expectations.cpp.
 
 #include "Player.hpp"
@@ -24,7 +24,7 @@ namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief The name a step's kind: the key that says what it does.
+/// The name a step's kind: the key that says what it does.
 /// @param step The step.
 /// @return The kind, or "note" for a step that is only a comment.
 std::string kindOf(const json& step) {
@@ -36,7 +36,7 @@ std::string kindOf(const json& step) {
 	return "note";
 }
 
-/// @brief Where a target is looked for: the question the window asks (Window::confirm()), when it is shown and holds a
+/// Where a target is looked for: the question the window asks (Window::confirm()), when it is shown and holds a
 /// node of that role and name, as a person sees it on top; else the screen.
 /// @param window The window.
 /// @param target "#id" or { "role", "name"? }.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of source control: gitStatus and gitBranches, which read the git grant's output
+/// Expression functions of source control: gitStatus and gitBranches, which read the git grant's output
 /// (services' GitOutput.hpp) for a source control view.
 
 #include "ExpressionFunctions.hpp"
@@ -12,7 +12,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief `gitStatus(output)`.
+/// `gitStatus(output)`.
 /// @param call [output].
 /// @return services::readGitStatus()'s result, or null if the output isn't git's status or is over a limit.
 Value gitStatus(const Call& call) {
@@ -23,7 +23,7 @@ Value gitStatus(const Call& call) {
 	}
 }
 
-/// @brief `gitBranches(output)`.
+/// `gitBranches(output)`.
 /// @param call [output].
 /// @return services::readGitBranches()'s result, or null if the output isn't git's branch list or is over a limit.
 Value gitBranches(const Call& call) {

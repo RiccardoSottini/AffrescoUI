@@ -1,5 +1,5 @@
 /// @file
-/// @brief The rules' shortcuts reach the full judge's verdict: one Rules kept across a sequence of revisions (its
+/// The rules' shortcuts reach the full judge's verdict: one Rules kept across a sequence of revisions (its
 /// memos warm, verify mode on) judges each as a fresh Rules does, message for message.
 
 #include "CheckerCorpus.hpp"
@@ -14,7 +14,7 @@ namespace corpus = affresco::test::corpus;
 
 namespace {
 
-/// @brief A Rules made in verify mode: each shortcut also runs the full judge and throws std::logic_error on a
+/// A Rules made in verify mode: each shortcut also runs the full judge and throws std::logic_error on a
 /// difference.
 /// @return It.
 affresco::format::Rules verifyingRules() {
@@ -24,7 +24,7 @@ affresco::format::Rules verifyingRules() {
 	return rules;
 }
 
-/// @brief A document with one more state change.
+/// A document with one more state change.
 /// @param document The document.
 /// @param step Which change: each gives the key another value.
 /// @return It.
@@ -34,7 +34,7 @@ json withStateStep(const json& document, int step) {
 	return changed;
 }
 
-/// @brief Judges a revision by a kept Rules and by a fresh one, and checks both say the same.
+/// Judges a revision by a kept Rules and by a fresh one, and checks both say the same.
 /// @param kept The kept Rules.
 /// @param before The document before.
 /// @param after The document after.
@@ -49,8 +49,8 @@ void judgeBoth(const affresco::format::Rules& kept, const json& before, const js
 	CHECK(corpus::outcomeOf([&] { kept.validate(after); }) == valid);
 }
 
-/// One document in how many the corpus tests judge: in eight, in 24 under a sanitizer, which runs them many times
-/// slower (AFFRESCOUI_FULL_CORPUS=1 judges all of them).
+/// One document in how many the corpus tests judge: in eight, in 24 under a sanitizer, which runs them many
+/// times slower (AFFRESCOUI_FULL_CORPUS=1 judges all of them).
 constexpr std::size_t sampleEvery = affresco::test::underSanitizer() ? 24 : 8;
 
 } // namespace

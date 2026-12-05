@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief PieceTree: text as pieces of a few large buffers, in a balanced tree, edited in O(log n), with a line index.
+/// PieceTree: text as pieces of a few large buffers, in a balanced tree, edited in O(log n), with a line index.
 
 #include <algorithm>
 #include <cstddef>
@@ -13,7 +13,7 @@
 
 namespace affresco::detail {
 
-/// @brief Bytes of text kept as pieces of buffers that are never edited, only appended to, in a treap ordered by
+/// Bytes of text kept as pieces of buffers that are never edited, only appended to, in a treap ordered by
 /// position: inserting or erasing splits and joins pieces in O(log n), whatever the size of the text.
 ///
 /// Large inserts get buffers of their own (opening a file copies it once), small ones are appended to a shared
@@ -22,38 +22,38 @@ namespace affresco::detail {
 /// any more is freed.
 class PieceTree {
 public:
-	/// @brief The bytes, in order.
+	/// The bytes, in order.
 	[[nodiscard]] std::size_t size() const noexcept { return root_ == none ? 0 : nodes_[root_].bytes; }
-	/// @brief The line feeds ('\n') in the text.
+	/// The line feeds ('\n') in the text.
 	[[nodiscard]] std::size_t lineFeeds() const noexcept { return root_ == none ? 0 : nodes_[root_].lineFeeds; }
-	/// @brief Where a line starts.
+	/// Where a line starts.
 	/// @param line The line, from 0; at most lineFeeds().
 	/// @return Its first byte's offset.
 	[[nodiscard]] std::size_t lineStart(std::size_t line) const noexcept;
-	/// @brief How many line feeds come before an offset: the line it is on.
+	/// How many line feeds come before an offset: the line it is on.
 	/// @param offset The offset, at most size().
 	[[nodiscard]] std::size_t lineFeedsBefore(std::size_t offset) const noexcept;
-	/// @brief The longest line, in bytes, without its line feed: a bound on its width in code points.
+	/// The longest line, in bytes, without its line feed: a bound on its width in code points.
 	[[nodiscard]] std::size_t longestLine() const noexcept;
-	/// @brief The memory kept: the buffers, their line feed offsets and the tree, in bytes.
+	/// The memory kept: the buffers, their line feed offsets and the tree, in bytes.
 	[[nodiscard]] std::size_t memory() const noexcept;
 
-	/// @brief Inserts bytes.
+	/// Inserts bytes.
 	/// @param offset Where, at most size().
 	/// @param bytes The bytes.
 	void insert(std::size_t offset, std::string_view bytes);
-	/// @brief Inserts bytes, taking the string itself as a buffer when it is large and holds little spare room, so a
+	/// Inserts bytes, taking the string itself as a buffer when it is large and holds little spare room, so a
 	/// whole file is not copied; otherwise it copies them, as insert(std::size_t, std::string_view) does.
 	/// @param offset Where, at most size().
 	/// @param bytes The bytes; taken when they are at least 64 KiB, at most 64 MiB, and their capacity at most an
 	/// eighth (plus 4 KiB) over their size, left as they were otherwise.
 	void insert(std::size_t offset, std::string&& bytes);
-	/// @brief Erases bytes.
+	/// Erases bytes.
 	/// @param offset The first, at most size().
 	/// @param length How many; fewer if the text ends first.
 	void erase(std::size_t offset, std::size_t length);
 
-	/// @brief Calls a function with the bytes of a range, in order, a piece at a time.
+	/// Calls a function with the bytes of a range, in order, a piece at a time.
 	/// @param offset The first byte.
 	/// @param length How many bytes; fewer if the text ends first.
 	/// @param visit Called with each part, as a std::string_view.
@@ -67,14 +67,14 @@ public:
 private:
 	static constexpr std::uint32_t none = UINT32_MAX; ///< No node, no buffer.
 
-	/// @brief A buffer: bytes only ever appended to, and where its line feeds are.
+	/// A buffer: bytes only ever appended to, and where its line feeds are.
 	struct Buffer {
 		std::string bytes;                 ///< The bytes.
 		std::vector<std::uint32_t> breaks; ///< The offsets of its line feeds, in order.
 		std::size_t pieces = 0;            ///< The pieces using it: freed at 0.
 	};
 
-	/// @brief A run of one buffer's bytes.
+	/// A run of one buffer's bytes.
 	struct Piece {
 		std::uint32_t buffer = none;  ///< The buffer.
 		std::uint32_t start = 0;      ///< Its first byte in the buffer.
@@ -83,7 +83,7 @@ private:
 		std::uint32_t lineFeeds = 0;  ///< Its line feeds.
 	};
 
-	/// @brief A tree node: a piece, its children and what is under it.
+	/// A tree node: a piece, its children and what is under it.
 	struct Node {
 		Piece piece;                ///< The piece.
 		std::uint32_t left = none;  ///< The pieces before it.
@@ -93,7 +93,7 @@ private:
 		std::size_t lineFeeds = 0;  ///< The line feeds of its subtree.
 	};
 
-	/// @brief Visits a range under a node.
+	/// Visits a range under a node.
 	/// @param node The node.
 	/// @param base The offset of the node's subtree.
 	/// @param from The range's start.
@@ -113,55 +113,56 @@ private:
 		readRange(n.right, end, from, to, visit);
 	}
 
-	/// @brief Bytes under a node (0 for none).
+	/// Bytes under a node (0 for none).
 	/// @param node The node.
 	[[nodiscard]] std::size_t bytesOf(std::uint32_t node) const noexcept {
 		return node == none ? 0 : nodes_[node].bytes;
 	}
-	/// @brief Line feeds under a node (0 for none).
+	/// Line feeds under a node (0 for none).
 	/// @param node The node.
 	[[nodiscard]] std::size_t feedsOf(std::uint32_t node) const noexcept {
 		return node == none ? 0 : nodes_[node].lineFeeds;
 	}
-	/// @brief Works out a node's totals from its piece and children.
+	/// Works out a node's totals from its piece and children.
 	/// @param node The node.
 	void update(std::uint32_t node) noexcept;
-	/// @brief Makes a piece of a buffer, finding its line feeds (makeNode counts it as a user of the buffer).
+	/// Makes a piece of a buffer, finding its line feeds (makeNode counts it as a user of the buffer).
 	/// @param buffer The buffer.
 	/// @param start Its first byte.
 	/// @param length Its bytes.
+	/// @return The piece.
 	[[nodiscard]] Piece makePiece(std::uint32_t buffer, std::size_t start, std::size_t length);
-	/// @brief A new node holding a piece, reusing a freed one.
+	/// A new node holding a piece, reusing a freed one.
 	/// @param piece The piece.
 	[[nodiscard]] std::uint32_t makeNode(const Piece& piece);
-	/// @brief A new empty buffer, reusing a freed slot.
+	/// A new empty buffer, reusing a freed slot.
 	[[nodiscard]] std::uint32_t makeBuffer();
-	/// @brief Appends bytes to a buffer and records their line feeds.
+	/// Appends bytes to a buffer and records their line feeds.
 	/// @param buffer The buffer.
 	/// @param bytes The bytes.
 	void append(std::uint32_t buffer, std::string_view bytes);
-	/// @brief Records where bytes about to be appended to a buffer have their line feeds.
+	/// Records where bytes about to be appended to a buffer have their line feeds.
 	/// @param target The buffer.
 	/// @param base Where the bytes will start in it.
 	/// @param bytes The bytes.
 	static void recordBreaks(Buffer& target, std::size_t base, std::string_view bytes);
-	/// @brief Forgets a piece's use of its buffer, freeing the buffer when nothing uses it.
+	/// Forgets a piece's use of its buffer, freeing the buffer when nothing uses it.
 	/// @param buffer The buffer.
 	void dropUse(std::uint32_t buffer) noexcept;
-	/// @brief Frees a subtree's nodes.
+	/// Frees a subtree's nodes.
 	/// @param node The subtree.
 	void release(std::uint32_t node) noexcept;
-	/// @brief Splits a subtree at an offset, splitting the piece there if it is inside one.
+	/// Splits a subtree at an offset, splitting the piece there if it is inside one.
 	/// @param node The subtree.
 	/// @param offset Bytes in the first part.
 	/// @return The first part and the rest.
 	[[nodiscard]] std::pair<std::uint32_t, std::uint32_t> split(std::uint32_t node, std::size_t offset);
-	/// @brief Joins two subtrees, all of @p left before @p right.
+	/// Joins two subtrees, all of @p left before @p right.
 	/// @param left The first.
 	/// @param right The second.
 	/// @return The joined tree.
 	[[nodiscard]] std::uint32_t merge(std::uint32_t left, std::uint32_t right) noexcept;
-	/// @brief Typing: appends small bytes to the shared buffer, growing the last piece of a subtree if it ends there.
+	/// Typing: appends small bytes to the shared buffer, growing the last piece of a subtree if it ends there.
 	/// @param tree The subtree before the insert.
 	/// @param bytes The bytes.
 	/// @return A node for them, or none if the last piece grew.

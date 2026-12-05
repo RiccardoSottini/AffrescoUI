@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the signatures of features and catalogues (RFC 0004, D12): base64url, canonical JSON (RFC
+/// Unit tests for the signatures of features and catalogues (RFC 0004, D12): base64url, canonical JSON (RFC
 /// 8785), Ed25519 with Monocypher, and SHA-512 digests. Every key is made when the tests run; none is kept.
 
 #include "FeatureSignatures.hpp"
@@ -19,7 +19,7 @@ using affresco::format::SigningKey;
 
 namespace {
 
-/// @brief The reason verifying a document gives, or "" if it is valid.
+/// The reason verifying a document gives, or "" if it is valid.
 /// @param document The document.
 /// @return The reason.
 std::string refusal(const json& document) {
@@ -110,7 +110,7 @@ TEST_CASE("signatures: keys and digests are parsed at their length and compared 
 
 namespace {
 
-/// @brief The encodings of Ed25519's points of small order, with y below the field's prime (libsodium's list, less
+/// The encodings of Ed25519's points of small order, with y below the field's prime (libsodium's list, less
 /// its non-canonical entries): each is taken with x's sign bit clear and set.
 /// @return Their 32 bytes each.
 std::vector<std::array<std::uint8_t, 32>> smallOrderPoints() {
@@ -137,7 +137,7 @@ std::vector<std::array<std::uint8_t, 32>> smallOrderPoints() {
 	return points;
 }
 
-/// @brief A document signed as a given key and signature claim it, whatever they are.
+/// A document signed as a given key and signature claim it, whatever they are.
 /// @param key The public key's bytes.
 /// @param signature The signature's bytes.
 /// @return The document.

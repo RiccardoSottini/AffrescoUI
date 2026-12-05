@@ -1,5 +1,5 @@
 /// @file
-/// @brief The sign-in steps: signIn and signOut, for the connections whose "auth" declares a provider. They run the
+/// The sign-in steps: signIn and signOut, for the connections whose "auth" declares a provider. They run the
 /// host's Identity (net::SignIn); the tokens stay in it and never reach the document, the state or a step.
 
 #include "Engine.hpp"
@@ -8,7 +8,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief "signIn": signs in to a connection's provider, then runs "onDone", or "onError" with the error.
+/// "signIn": signs in to a connection's provider, then runs "onDone", or "onError" with the error.
 /// @param s The step.
 void signIn(const Running& s) {
 	const std::string name = string(s.value("signIn"), s.where + ".signIn");
@@ -38,7 +38,7 @@ void signIn(const Running& s) {
 	});
 }
 
-/// @brief Runs a sign-in step.
+/// Runs a sign-in step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runAuthStep(const Running& s) {

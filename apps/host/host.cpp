@@ -1,5 +1,5 @@
 /// @file
-/// @brief affrescoui_launcher: runs an app, a folder of files with an app.json, and lets other programs change it
+/// affrescoui_launcher: runs an app, a folder of files with an app.json, and lets other programs change it
 /// while it runs.
 //
 //   affrescoui_launcher [APP] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--auto-accept]
@@ -90,7 +90,7 @@ namespace {
 using host::environmentHas;
 using host::Options;
 
-/// @brief Lets a proposal's evidence play the screen's scenarios (`<name>.scenarios.json` beside its `.screen.json` or
+/// Lets a proposal's evidence play the screen's scenarios (`<name>.scenarios.json` beside its `.screen.json` or
 /// `.screen.lisp`)
 /// on the proposal: those that draw no picture, headless, on a screen connected to nobody.
 /// @param screen The screen.
@@ -128,7 +128,7 @@ void checkScenariosForEvidence(affresco::Screen& screen, const std::filesystem::
 	});
 }
 
-/// @brief Applies the --plugin change sets, skipping those the screen's history already has from an earlier start.
+/// Applies the --plugin change sets, skipping those the screen's history already has from an earlier start.
 /// @param screen The screen.
 /// @param plugins The change set files, in order.
 /// @throws std::runtime_error If one can't be read or applied.
@@ -148,7 +148,7 @@ void applyPlugins(affresco::Screen& screen, const std::vector<std::string>& plug
 	}
 }
 
-/// @brief What the host opens.
+/// What the host opens.
 struct Opened {
 	std::filesystem::path location;         ///< The app's folder, or a bare screen file.
 	bool app = false;                       ///< An app, with its app.json: opened with Screen::fromApp().
@@ -157,7 +157,7 @@ struct Opened {
 	std::vector<std::string> undeclared;    ///< The capabilities its screen uses that its manifest doesn't declare.
 };
 
-/// @brief Whether a screen file is the entry of the app in its folder (an app.json there that names it), so opening
+/// Whether a screen file is the entry of the app in its folder (an app.json there that names it), so opening
 /// the file opens the app. A damaged app.json counts, so that opening it says what is wrong.
 /// @param file The file.
 /// @return Whether it is.
@@ -177,7 +177,7 @@ bool isAppEntry(const std::filesystem::path& file) {
 	}
 }
 
-/// @brief The name a bare screen file is known by: its name without ".screen.json", or its folder's for an index.
+/// The name a bare screen file is known by: its name without ".screen.json", or its folder's for an index.
 /// @param file The file.
 /// @return The name.
 std::string screenName(const std::filesystem::path& file) {
@@ -189,7 +189,7 @@ std::string screenName(const std::filesystem::path& file) {
 	return name == "index" ? std::filesystem::absolute(file).parent_path().filename().string() : name;
 }
 
-/// @brief The name a person knows a bare screen by: its window's title, when it is plain text (no expression), else the
+/// The name a person knows a bare screen by: its window's title, when it is plain text (no expression), else the
 /// name of its file (screenName()). Its id stays the file's, so its data and decisions don't follow a new title.
 /// @param document The screen.
 /// @param file Its file.
@@ -203,7 +203,7 @@ std::string bareName(const affresco::json& document, const std::filesystem::path
 	return text.empty() || text.contains("{{") ? screenName(file) : text;
 }
 
-/// @brief Reads a bare screen file as fromString() does, keeping nothing on disk.
+/// Reads a bare screen file as fromString() does, keeping nothing on disk.
 /// @param file The file.
 /// @return The screen.
 /// @throws affresco::ScreenError If it can't be read, or isn't a screen.
@@ -215,7 +215,7 @@ affresco::Screen bareScreen(const std::filesystem::path& file) {
 	return affresco::Screen::fromString(affresco::lisp::jsonText(text, file), file.parent_path());
 }
 
-/// @brief Finds what to open and reads what it asks for, keeping nothing on disk: an app's folder or its app.json, a
+/// Finds what to open and reads what it asks for, keeping nothing on disk: an app's folder or its app.json, a
 /// screen that is its folder's app's entry (both opened as the app), or a bare screen, whose manifest declares what it
 /// uses. With nothing given, the Launcher.
 /// @param given The command line's file, or "".
@@ -248,14 +248,14 @@ Opened locate(const std::string& given) {
 	return opened;
 }
 
-/// @brief Whether this is a plain screenshot run (AFFRESCOUI_SCREENSHOT without AFFRESCOUI_SCREENSHOT_AFTER), which
+/// Whether this is a plain screenshot run (AFFRESCOUI_SCREENSHOT without AFFRESCOUI_SCREENSHOT_AFTER), which
 /// draws one frame and exits.
 /// @return true if it is.
 bool firstFrameOnly() {
 	return environmentHas("AFFRESCOUI_SCREENSHOT") && !environmentHas("AFFRESCOUI_SCREENSHOT_AFTER");
 }
 
-/// @brief Switches usage summaries on with --usage, asking the person once, on the terminal, the first time: without a
+/// Switches usage summaries on with --usage, asking the person once, on the terminal, the first time: without a
 /// terminal to ask on, or without a "yes", nothing is counted.
 /// @param screen The screen.
 void enableUsage(affresco::Screen& screen) {
@@ -276,7 +276,7 @@ void enableUsage(affresco::Screen& screen) {
 	if(!screen.usageConsented()) std::cerr << "affrescoui_launcher: usage summaries stay off: no consent\n";
 }
 
-/// @brief Gives the screen the assistant's agent, when the person allowed the app the `assistant` capability (it
+/// Gives the screen the assistant's agent, when the person allowed the app the `assistant` capability (it
 /// answers with the provider set up then, or says none is), and with --ask the first request once the window is up;
 /// the Launcher (the screen opened without a file) gets the settings' natives instead, never the agent: the screen
 /// that holds the provider, its key and the grants to the person's folders has no agent.
@@ -297,7 +297,7 @@ void startAssistant(affresco::intelligence::HostAssistant& assistant, affresco::
 	if(!options.ask.empty()) affresco::intelligence::askOnStart(app, screen, window, options.ask);
 }
 
-/// @brief The catalogue the Launcher lists (catalogue/README.md): the one shipped beside the examples (or --catalogue
+/// The catalogue the Launcher lists (catalogue/README.md): the one shipped beside the examples (or --catalogue
 /// DIR), its index signed by the release key built into this program (AFFRESCOUI_CATALOGUE_KEY, empty in a
 /// development build, which so trusts no catalogue). --trust-unsigned-catalogue reads DIR's index unsigned, saying so.
 /// @param options The command line.
@@ -331,7 +331,7 @@ affresco::PackagesCatalogue launcherCatalogue(const Options& options, const std:
 	return catalogue;
 }
 
-/// @brief Grants the Launcher (the screen the host opens without a file) what it uses: the examples folder to read
+/// Grants the Launcher (the screen the host opens without a file) what it uses: the examples folder to read
 /// ("examples"), the person's apps folder ("apps", made if missing), and the sibling programs that open the apps
 /// ("affresco", detached: each with --data DIR and a socket folder of its own in DIR; Grants.hpp, grantAppPrograms),
 /// the packages service on both folders, installing into the apps folder (PackagesProvider.hpp) and listing the
@@ -368,7 +368,7 @@ void grantLauncher(affresco::Screen& screen, const Options& options) {
 	screen.allowFileDialogs(true);
 }
 
-/// @brief Whether an app's manifest declares a capability.
+/// Whether an app's manifest declares a capability.
 /// @param app The manifest.
 /// @param key The capability's key.
 /// @return Whether it does.
@@ -376,7 +376,7 @@ bool declares(const affresco::format::AppManifest& app, std::string_view key) {
 	return std::ranges::any_of(app.capabilities, [&](const auto& capability) { return capability.key() == key; });
 }
 
-/// @brief Says on the terminal what the app uses that its manifest doesn't declare, and refuses a --grant of a
+/// Says on the terminal what the app uses that its manifest doesn't declare, and refuses a --grant of a
 /// capability it doesn't declare.
 /// @param opened The app.
 /// @param options The command line: its --grant keys.
@@ -391,7 +391,7 @@ void checkDeclared(const Opened& opened, const Options& options) {
 			throw std::runtime_error("--grant " + key + ": not a capability " + app.id + " declares");
 }
 
-/// @brief The capabilities the person hasn't decided about, nor --grant allowed for this run.
+/// The capabilities the person hasn't decided about, nor --grant allowed for this run.
 /// @param app The manifest.
 /// @param decisions What the person decided before.
 /// @param grants The --grant keys.
@@ -406,7 +406,7 @@ std::vector<affresco::format::AppCapability> undecided(const affresco::format::A
 	return asked;
 }
 
-/// @brief Decides what the app may use: what the person decided before, and, when @p ask, what the person answers
+/// Decides what the app may use: what the person decided before, and, when @p ask, what the person answers
 /// now about the rest (asked in a window, remembered), and --grant for this run. A capability its manifest doesn't
 /// declare is never allowed, and said so.
 /// @param opened The app.
@@ -434,7 +434,7 @@ host::Allowed decide(const Opened& opened, const Options& options, bool ask) {
 	return allowed;
 }
 
-/// @brief Forgets what the person decided about an app (--permissions): it asks again the next time it opens.
+/// Forgets what the person decided about an app (--permissions): it asks again the next time it opens.
 /// @param options The command line.
 /// @return The exit status.
 /// @throws std::exception If the app can't be read.
@@ -445,7 +445,7 @@ int forgetPermissions(const Options& options) {
 	return EXIT_SUCCESS;
 }
 
-/// @brief Opens the app's screen, with its history, state and data in the data folder.
+/// Opens the app's screen, with its history, state and data in the data folder.
 /// @param opened The app.
 /// @param options The command line.
 /// @param history Where its history is kept.
@@ -459,7 +459,7 @@ affresco::Screen openScreen(const Opened& opened, const Options& options, affres
 }
 
 #ifndef __EMSCRIPTEN__
-/// @brief With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
+/// With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
 /// in .nrepl-port in the app's folder while it runs.
 /// @param screen The app's screen, with its window.
 /// @param app The application, which delivers the server's messages.
@@ -477,7 +477,7 @@ std::unique_ptr<EditorPort> listenForEditors(affresco::Screen& screen, affresco:
 }
 #endif
 
-/// @brief Gives the screen what this run grants it: what the person allowed the app, this host's sockets for its
+/// Gives the screen what this run grants it: what the person allowed the app, this host's sockets for its
 /// channels, the command line's folder, programs and mode, the Launcher's own grants, and usage and the locale.
 /// @param screen The screen.
 /// @param opened The app.
@@ -505,7 +505,7 @@ void grantRun(affresco::Screen& screen, const Opened& opened, const Options& opt
 }
 
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
-/// @brief Lets peers change the screen over this host's two sockets: studio.sock for a reviewing client, agent.sock
+/// Lets peers change the screen over this host's two sockets: studio.sock for a reviewing client, agent.sock
 /// for an agent.
 /// @param screen The screen.
 /// @param app The application, which delivers their messages.
@@ -520,7 +520,7 @@ void listenForPeers(affresco::Screen& screen, affresco::Application& app, const 
 }
 #endif
 
-/// @brief Shows the screen and lets peers change it, until the window closes.
+/// Shows the screen and lets peers change it, until the window closes.
 /// @param options The command line.
 /// @return The exit status.
 /// @throws std::exception If the screen, a plugin or a socket can't be opened.
@@ -560,6 +560,9 @@ int run(const Options& options) {
 
 } // namespace
 
+/// Opens the app named on the command line, or the Launcher, or forgets an app's permissions (--forget).
+/// @param argc The number of arguments. @param argv The arguments.
+/// @return The exit status: 2 for wrong arguments, 1 on an error.
 int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own signature
 	try {
 		const std::optional<Options> options = host::parseArguments(argc, argv, std::cerr);

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions for forms: passwordStrength and isEmail.
+/// Expression functions for forms: passwordStrength and isEmail.
 
 #include "ExpressionFunctions.hpp"
 
@@ -13,7 +13,7 @@ namespace {
 /// The longest text the form functions read (longer texts are judged on this prefix).
 constexpr std::size_t longestText = 4096;
 
-/// @brief Tells which kinds of characters a text holds.
+/// Tells which kinds of characters a text holds.
 struct Kinds {
 	bool upper = false;  ///< A capital ASCII letter.
 	bool lower = false;  ///< A small ASCII letter.
@@ -21,7 +21,7 @@ struct Kinds {
 	bool symbol = false; ///< Anything else that isn't a space.
 };
 
-/// @brief Reads the kinds of characters of a text.
+/// Reads the kinds of characters of a text.
 /// @param text The text.
 /// @return Its kinds.
 [[nodiscard]] Kinds kindsOf(std::string_view text) noexcept {
@@ -36,7 +36,7 @@ struct Kinds {
 	return kinds;
 }
 
-/// @brief Counts the characters (not bytes) of a UTF-8 text.
+/// Counts the characters (not bytes) of a UTF-8 text.
 /// @param text The text.
 /// @return Its length.
 [[nodiscard]] std::size_t characters(std::string_view text) noexcept {
@@ -46,7 +46,7 @@ struct Kinds {
 	return count;
 }
 
-/// @brief `passwordStrength(text)`: how strong a password is.
+/// `passwordStrength(text)`: how strong a password is.
 /// @param call [text].
 /// @return {score 0 to 4, label "empty"/"weak"/"fair"/"good"/"strong", missing: the words of what would help}.
 Value passwordStrength(const Call& call) {
@@ -74,7 +74,7 @@ Value passwordStrength(const Call& call) {
 	return Value::fromObject(std::move(fields));
 }
 
-/// @brief Tells whether a part of an address uses only allowed characters.
+/// Tells whether a part of an address uses only allowed characters.
 /// @param part The part.
 /// @param extra Characters allowed besides letters, digits and bytes beyond ASCII.
 /// @return true when it is not empty and every character is allowed.
@@ -85,7 +85,7 @@ Value passwordStrength(const Call& call) {
 	});
 }
 
-/// @brief `isEmail(text)`: whether the text has the shape of an email address.
+/// `isEmail(text)`: whether the text has the shape of an email address.
 /// @param call [text].
 /// @return true for name@domain.tld without spaces.
 Value isEmail(const Call& call) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tile: reading and writing its pixels in each format.
+/// Tile: reading and writing its pixels in each format.
 
 #include "affresco/imaging/Tile.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The byte offset of a pixel.
+/// The byte offset of a pixel.
 /// @param x Its column.
 /// @param y Its row.
 /// @param format The format.

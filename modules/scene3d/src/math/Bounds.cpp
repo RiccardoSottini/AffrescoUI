@@ -1,5 +1,5 @@
 /// @file
-/// @brief Bounding volumes, rays and the view frustum (Bounds.hpp).
+/// Bounding volumes, rays and the view frustum (Bounds.hpp).
 
 #include "affresco/scene3d/Bounds.hpp"
 

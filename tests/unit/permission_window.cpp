@@ -1,5 +1,5 @@
 /// @file
-/// @brief The window that asks for an app's capabilities (examples/shared/host/permissions.screen.json, or .lisp): a
+/// The window that asks for an app's capabilities (examples/shared/host/permissions.screen.json, or .lisp): a
 /// shell or an interpreter is named for what it gives (AppCapability::runsAnyCommand()), the app's reason is quoted as
 /// the app's, a card grows with its text, and a click anywhere on it flips its box once.
 
@@ -22,7 +22,7 @@ using affresco::format::AppCapability;
 
 namespace {
 
-/// @brief A capability.
+/// A capability.
 /// @param kind What it reaches.
 /// @param name Its origin, root or program.
 /// @param write For a folder: written.
@@ -35,7 +35,7 @@ AppCapability capability(AppCapability::Kind kind, std::string name = {}, bool w
 	return made;
 }
 
-/// @brief Whether a subtree holds a label with a text.
+/// Whether a subtree holds a label with a text.
 /// @param panel The subtree's root.
 /// @param text The text.
 /// @return Whether it does.
@@ -46,7 +46,7 @@ bool showsLabel(const affresco::Panel& panel, const std::string& text) {
 	return false;
 }
 
-/// @brief The panels of a subtree that are of a type, in order.
+/// The panels of a subtree that are of a type, in order.
 /// @tparam T The type.
 /// @param panel The subtree's root.
 /// @param found Receives them.
@@ -55,7 +55,7 @@ template <typename T> void collect(affresco::Panel& panel, std::vector<T*>& foun
 	for(const auto& child : panel.children()) collect(*child, found);
 }
 
-/// @brief The label of a subtree with a text.
+/// The label of a subtree with a text.
 /// @param panel The subtree's root.
 /// @param text The text.
 /// @return It, or nullptr.
@@ -67,7 +67,7 @@ affresco::Label* labelWith(affresco::Panel& panel, const std::string& text) {
 	return nullptr;
 }
 
-/// @brief Left-clicks at the middle of a panel.
+/// Left-clicks at the middle of a panel.
 /// @param window The window.
 /// @param panel The panel.
 void clickMiddle(affresco::Window& window, const affresco::Panel& panel) {

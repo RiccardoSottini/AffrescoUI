@@ -1,5 +1,5 @@
 /// @file
-/// @brief The data layer as rules for version control (DataRules.hpp).
+/// The data layer as rules for version control (DataRules.hpp).
 
 #include "DataRules.hpp"
 
@@ -33,7 +33,7 @@ constexpr auto viewSections = std::to_array<const char*>(
 constexpr auto logicSections = std::to_array<const char*>(
     {"actions", "computed", "watch", "keys", "onLoad", "menus", "settings", "queries", "stateTypes"});
 
-/// @brief A section, or null.
+/// A section, or null.
 /// @param document The document.
 /// @param name The section.
 /// @return It.
@@ -43,7 +43,7 @@ const json& sectionOf(const json& document, const char* name) {
 	return it == document.end() || !document.is_object() ? none : *it;
 }
 
-/// @brief Whether a value is written as an expression: `{{...}}` or a `$` operator.
+/// Whether a value is written as an expression: `{{...}}` or a `$` operator.
 /// @param value The value.
 /// @return true if it is.
 bool dynamic(const json& value) {
@@ -51,7 +51,7 @@ bool dynamic(const json& value) {
 	return value.is_object() && value.size() == 1 && value.begin().key().starts_with('$');
 }
 
-/// @brief A query declaration with its expressions taken out, to check what it says as written.
+/// A query declaration with its expressions taken out, to check what it says as written.
 /// @param value The declaration.
 /// @param depth How deep so far.
 /// @return It, each expression null.
@@ -63,7 +63,7 @@ json staticPart(const json& value, int depth = 0) {
 	return result;
 }
 
-/// @brief The models of a document, read.
+/// The models of a document, read.
 /// @param document The document.
 /// @return They (none for a malformed section: validation reports it).
 data::Models modelsOf(const json& document) {
@@ -74,7 +74,7 @@ data::Models modelsOf(const json& document) {
 	}
 }
 
-/// @brief Collects the write steps of a document: each step object whose key names a write step.
+/// Collects the write steps of a document: each step object whose key names a write step.
 /// @param value A value of the document.
 /// @param found The steps, as their JSON text.
 /// @param depth How deep so far.
@@ -88,7 +88,7 @@ void collectWrites(const json& value, std::multiset<std::string>& found, int dep
 	for(const json& item : value) collectWrites(item, found, depth + 1);
 }
 
-/// @brief The collection a write step writes, as written.
+/// The collection a write step writes, as written.
 /// @param step The step's JSON text.
 /// @return E.g. "insert into 'songs'".
 std::string describeWrite(const std::string& step) {
@@ -99,7 +99,7 @@ std::string describeWrite(const std::string& step) {
 	return "a write";
 }
 
-/// @brief How many entries of a section differ between two documents.
+/// How many entries of a section differ between two documents.
 /// @param before The document before.
 /// @param after The document after.
 /// @param name The section.
@@ -117,13 +117,13 @@ std::size_t changedEntries(const json& before, const json& after, const char* na
 	return count;
 }
 
-/// @brief A node's own part, without its children: its look (view) or its handlers (logic).
+/// A node's own part, without its children: its look (view) or its handlers (logic).
 struct NodeParts {
 	json view = json::object();  ///< Its keys but the handlers.
 	json logic = json::object(); ///< Its handlers ("on...") and "repeat", "when", "bind".
 };
 
-/// @brief The nodes of a document by id (or place, without one), split into their view and logic parts.
+/// The nodes of a document by id (or place, without one), split into their view and logic parts.
 /// @param document The document.
 /// @return They.
 std::map<std::string, NodeParts> nodePartsOf(const json& document) {
@@ -146,7 +146,7 @@ std::map<std::string, NodeParts> nodePartsOf(const json& document) {
 	return nodes;
 }
 
-/// @brief A dry run of a version of the models on a copy of the store, kept while neither changes: one change is
+/// A dry run of a version of the models on a copy of the store, kept while neither changes: one change is
 /// judged, reviewed and described by a few calls (checkChange, reviewLines, impact), which share one dry run.
 /// @param store The store.
 /// @param models The models.
@@ -166,7 +166,7 @@ const data::FollowReport& planOf(const data::Store& store, const json& models) {
 	return last.report;
 }
 
-/// @brief What a model change does to the records, from a dry run if there is a store.
+/// What a model change does to the records, from a dry run if there is a store.
 /// @param diff The model changes.
 /// @param after The document after.
 /// @param store The store, or nullptr.

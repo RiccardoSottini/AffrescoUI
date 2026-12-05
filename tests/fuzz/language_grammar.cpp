@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the "languages" section's reader (format/src/languages/Language.hpp): a document's languages come
+/// Fuzzes the "languages" section's reader (format/src/languages/Language.hpp): a document's languages come
 /// from anyone who edits it, so any JSON must be read as languages or refused with a DocumentError, within the
 /// limits; and a language it reads must tokenize any text within the tokenizer's.
 ///
@@ -27,7 +27,7 @@ using affresco::format::LanguageState;
 using affresco::format::LanguageTokenizer;
 using affresco::format::TokenizedLine;
 
-/// @brief Checks a tokenized line against its text and its language.
+/// Checks a tokenized line against its text and its language.
 /// @param line The line's tokens.
 /// @param size The line's size in bytes.
 /// @param language The language.
@@ -40,7 +40,7 @@ void checkLine(const TokenizedLine& line, std::size_t size, const Language& lang
 	if(line.end.size() > LanguageTokenizer::maxDepth) affresco::fuzz::broken("regions open stay under the limit");
 }
 
-/// @brief Tokenizes a text line by line in a language, as an editor does.
+/// Tokenizes a text line by line in a language, as an editor does.
 /// @param language The language.
 /// @param text The text.
 void tokenizeText(const std::shared_ptr<const Language>& language, std::string_view text) {
@@ -58,11 +58,17 @@ void tokenizeText(const std::shared_ptr<const Language>& language, std::string_v
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: reads the input's "languages" section, then tokenizes its text in each language.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::string_view input = affresco::fuzz::text(data, size);
 	const std::size_t zero = std::min(input.find('\0'), input.size());

@@ -1,5 +1,5 @@
 /// @file
-/// @brief A Client's HTTP requests in a browser (cmake/AffrescoUIWeb.cmake): the browser's fetch in place of the curl
+/// A Client's HTTP requests in a browser (cmake/AffrescoUIWeb.cmake): the browser's fetch in place of the curl
 /// multi loop, on the main thread. Client.cpp checks every request as it does on the desktop; this file sends it, reads
 /// the response through a stream reader with the same limits, and retries as Worker.cpp does.
 ///
@@ -22,7 +22,7 @@
 
 // clang-format off
 
-/// @brief Starts a fetch; what happens goes to the affresco_fetch_* functions below, under its handle.
+/// Starts a fetch; what happens goes to the affresco_fetch_* functions below, under its handle.
 /// @param handle The fetch's number (never 0).
 /// @param method The method.
 /// @param url The URL.
@@ -80,7 +80,7 @@ EM_JS(void, affresco_fetch_start, (unsigned handle, const char* method, const ch
 	})().catch(() => end(state.timedOut ? 28 : 7));
 });
 
-/// @brief Stops a fetch: nothing more is told about it.
+/// Stops a fetch: nothing more is told about it.
 /// @param handle Its number.
 EM_JS(void, affresco_fetch_abort, (unsigned handle), {
 	const fetches = globalThis.affrescoFetches;
@@ -91,6 +91,7 @@ EM_JS(void, affresco_fetch_abort, (unsigned handle), {
 	state.controller.abort();
 });
 
+/// The runtime functions the fetch code above calls, which the linker must keep.
 EM_JS_DEPS(affresco_fetch, "$UTF8ToString,$stringToNewUTF8,malloc,free");
 
 // clang-format on
@@ -110,33 +111,33 @@ constexpr int maxRetries = 5;
 /// The longest wait before a retry.
 constexpr std::chrono::milliseconds longestRetryWait{std::chrono::hours{1}};
 
-/// @brief A fetch in flight, as the browser's callbacks find it.
+/// A fetch in flight, as the browser's callbacks find it.
 struct Fetch {
 	Job* job = nullptr;                ///< Its job, in the worker's running jobs.
 	std::function<void(CURLcode)> end; ///< Tells the worker it ended.
 };
 
-/// @brief The fetches in flight, by handle (every worker's).
+/// The fetches in flight, by handle (every worker's).
 /// @return The map.
 std::unordered_map<std::uint32_t, Fetch>& fetches() {
 	static std::unordered_map<std::uint32_t, Fetch> map;
 	return map;
 }
 
-/// @brief A worker's retry timer.
+/// A worker's retry timer.
 struct Timer {
 	int id = 0;                ///< The browser's timer.
 	std::function<void()> run; ///< Starts the waiting jobs.
 };
 
-/// @brief The retry timers, by worker.
+/// The retry timers, by worker.
 /// @return The map.
 std::unordered_map<const void*, Timer>& timers() {
 	static std::unordered_map<const void*, Timer> map;
 	return map;
 }
 
-/// @brief A retry timer went off.
+/// A retry timer went off.
 /// @param worker The worker it is for.
 void onTimer(void* worker) {
 	auto it = timers().find(worker);
@@ -146,7 +147,7 @@ void onTimer(void* worker) {
 	run();
 }
 
-/// @brief Stops a worker's retry timer, if it has one.
+/// Stops a worker's retry timer, if it has one.
 /// @param worker The worker.
 void clearTimer(const void* worker) {
 	auto it = timers().find(worker);
@@ -155,21 +156,21 @@ void clearTimer(const void* worker) {
 	timers().erase(it);
 }
 
-/// @brief The handle of a fetch, as the running jobs know it (their "easy handle").
+/// The handle of a fetch, as the running jobs know it (their "easy handle").
 /// @param handle The fetch's number.
 /// @return It, as a key.
 CURL* easyOf(std::uint32_t handle) noexcept {
 	return reinterpret_cast<CURL*>(static_cast<std::uintptr_t>(handle)); // NOLINT(performance-no-int-to-ptr): a key
 }
 
-/// @brief The fetch's number of a running job's key.
+/// The fetch's number of a running job's key.
 /// @param easy The key.
 /// @return The number.
 std::uint32_t handleOf(CURL* easy) noexcept {
 	return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(easy));
 }
 
-/// @brief The job of a fetch still in flight.
+/// The job of a fetch still in flight.
 /// @param handle The fetch's number.
 /// @return It, or nullptr.
 Job* jobOf(std::uint32_t handle) {
@@ -177,7 +178,7 @@ Job* jobOf(std::uint32_t handle) {
 	return it == fetches().end() ? nullptr : it->second.job;
 }
 
-/// @brief Whether a status may be worth a retry.
+/// Whether a status may be worth a retry.
 /// @param status The status.
 bool retryableStatus(int status) noexcept { return status == 429 || status == 502 || status == 503 || status == 504; }
 
@@ -187,14 +188,14 @@ bool retryableStatus(int status) noexcept { return status == 429 || status == 50
 
 using affresco::net::Job;
 
-/// @brief The browser read a response's status.
+/// The browser read a response's status.
 /// @param handle The fetch.
 /// @param status The status.
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_fetch_status(std::uint32_t handle, int status) {
 	if(Job* job = affresco::net::jobOf(handle)) job->status = status;
 }
 
-/// @brief The browser read one of a response's headers (names in lower case).
+/// The browser read one of a response's headers (names in lower case).
 /// @param handle The fetch.
 /// @param name Its name.
 /// @param value Its value.
@@ -213,7 +214,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int affresco_fetch_header(std::uint32_t handle, 
 	return 1;
 }
 
-/// @brief The browser read all of a response's headers: a stream's events may start.
+/// The browser read all of a response's headers: a stream's events may start.
 /// @param handle The fetch.
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_fetch_headers_done(std::uint32_t handle) {
 	Job* job = affresco::net::jobOf(handle);
@@ -222,7 +223,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void affresco_fetch_headers_done(std::uint32_t h
 	if(job->streaming()) affresco::net::startStream(*job);
 }
 
-/// @brief The browser read bytes of a response's body: a stream's parser takes them, or the body keeps them, bounded.
+/// The browser read bytes of a response's body: a stream's parser takes them, or the body keeps them, bounded.
 /// @param handle The fetch.
 /// @param bytes The bytes.
 /// @param length How many.
@@ -233,7 +234,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int affresco_fetch_body(std::uint32_t handle, co
 	return affresco::net::acceptBody(*job, {bytes, length}) ? 1 : 0;
 }
 
-/// @brief A fetch ended.
+/// A fetch ended.
 /// @param handle The fetch.
 /// @param code How (CURLE_OK: a whole response).
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_fetch_end(std::uint32_t handle, int code) {

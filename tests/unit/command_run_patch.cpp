@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a command run changed, worked out only under the places its steps marked (patchUnder()), is exactly
+/// What a command run changed, worked out only under the places its steps marked (patchUnder()), is exactly
 /// the patch of the whole state (json::diff()), operation for operation and in its order: for each kind of state step,
 /// a list replaced, a key removed, nested lists, a record write beside a state write and a refused run, with verify
 /// mode comparing the two on every run; and patchUnder() alone, over values where its places can or can't tell.
@@ -26,7 +26,7 @@ using commandrun::screen;
 
 namespace {
 
-/// @brief The state the runs start from: keys out of alphabetical order, a list, nested lists and records in a list.
+/// The state the runs start from: keys out of alphabetical order, a list, nested lists and records in a list.
 /// @return It.
 json startState() {
 	return json::parse(R"({
@@ -38,7 +38,7 @@ json startState() {
 	})");
 }
 
-/// @brief A JSON Patch of the state, its paths under "/state", as a run reports it.
+/// A JSON Patch of the state, its paths under "/state", as a run reports it.
 /// @param patch The patch.
 /// @return It.
 json underState(json patch) {
@@ -46,16 +46,16 @@ json underState(json patch) {
 	return patch;
 }
 
-/// @brief An app with verify mode on: each run's patch is also compared with the whole state's.
+/// An app with verify mode on: each run's patch is also compared with the whole state's.
 struct CheckedApp {
 	bool verify = start(); ///< Verify mode, on as the runtime started.
 	App app;               ///< The app.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param document The document.
 	explicit CheckedApp(const json& document) : app(document) { affresco::test::verifyNextRuntimes(false); }
 
-	/// @brief Turns verify mode on for the runtime made next.
+	/// Turns verify mode on for the runtime made next.
 	/// @return true.
 	static bool start() {
 		affresco::test::verifyNextRuntimes(true);
@@ -63,7 +63,7 @@ struct CheckedApp {
 	}
 };
 
-/// @brief Runs a command of steps and checks what it reports against the whole state's patch.
+/// Runs a command of steps and checks what it reports against the whole state's patch.
 /// @param steps The command's steps.
 /// @param operations How many operations the patch has.
 void checkRun(const json& steps, std::size_t operations) {
@@ -83,7 +83,7 @@ void checkRun(const json& steps, std::size_t operations) {
 	CHECK(app.errors.empty());
 }
 
-/// @brief Checks patchUnder() gives json::diff()'s patch.
+/// Checks patchUnder() gives json::diff()'s patch.
 /// @param before The value before.
 /// @param after The value after.
 /// @param places The places changed.

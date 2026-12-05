@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scaling areas that need a window (tests/perf/README.md, "Scaling"): each workload of a group at sizes
+/// The scaling areas that need a window (tests/perf/README.md, "Scaling"): each workload of a group at sizes
 /// that double, so scaling.py can fit how its cost grows with n. The Kanban template grows by its cards; the
 /// adversarial screens grow by what a document controls: nesting, siblings and state keys.
 
@@ -16,7 +16,7 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief The first text field in a tree, depth first.
+/// The first text field in a tree, depth first.
 /// @param panel Where to start.
 /// @return The field, or nullptr.
 TextArea* firstTextArea(Panel& panel) {
@@ -26,7 +26,7 @@ TextArea* firstTextArea(Panel& panel) {
 	return nullptr;
 }
 
-/// @brief The Kanban template with n cards and a "renameBoard" action, loaded into a hidden window.
+/// The Kanban template with n cards and a "renameBoard" action, loaded into a hidden window.
 /// @param context The context.
 /// @param cards n.
 /// @return The screen.
@@ -37,7 +37,7 @@ LoadedScreen loadKanban(Context& context, int cards) {
 	return context.load(document, folder);
 }
 
-/// @brief "scaling/update/<cards>": one state change (renaming the board), its reconciliation and layout.
+/// "scaling/update/<cards>": one state change (renaming the board), its reconciliation and layout.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -57,7 +57,7 @@ std::vector<Workload> updateWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/layout/<cards>": a full layout after a resize.
+/// "scaling/layout/<cards>": a full layout after a resize.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -76,7 +76,7 @@ std::vector<Workload> layoutWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/frame/<cards>": a full frame, laid out and drawn, in the main thread's CPU time; and
+/// "scaling/frame/<cards>": a full frame, laid out and drawn, in the main thread's CPU time; and
 /// "scaling/frame/damage/<cards>": the caret of a text field shown and hidden, one small region drawn again without
 /// presenting it (about O(1): the damage, not the screen, sets its cost).
 /// @param context The context.
@@ -107,7 +107,7 @@ std::vector<Workload> frameWorkloads(Context& context, bool large) {
 	return workloads;
 }
 
-/// @brief "scaling/load/<cards>": parsing, validating and building into a window opened beforehand.
+/// "scaling/load/<cards>": parsing, validating and building into a window opened beforehand.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -125,7 +125,7 @@ std::vector<Workload> loadWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/build/<cards>": building only, the document read beforehand.
+/// "scaling/build/<cards>": building only, the document read beforehand.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -145,7 +145,7 @@ std::vector<Workload> buildWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/revision/<cards>": the same small revision (the logo's text) applied to a growing document: a
+/// "scaling/revision/<cards>": the same small revision (the logo's text) applied to a growing document: a
 /// commit, then reconciliation and layout.
 /// @param context The context.
 /// @param large Nightly sizes.
@@ -167,7 +167,7 @@ std::vector<Workload> revisionWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief A screen document around a root node and a state.
+/// A screen document around a root node and a state.
 /// @param root The root node.
 /// @param state The state.
 /// @return The document.
@@ -175,7 +175,7 @@ json screenOf(json root, json state = json::object()) {
 	return {{"format", "affrescoui-screen"}, {"version", 2}, {"state", std::move(state)}, {"root", std::move(root)}};
 }
 
-/// @brief Panels nested n deep around a label: two JSON levels per panel, so 96 stays under the parser's limit.
+/// Panels nested n deep around a label: two JSON levels per panel, so 96 stays under the parser's limit.
 /// @param depth n.
 /// @return The document.
 json nestedScreen(int depth) {
@@ -185,7 +185,7 @@ json nestedScreen(int depth) {
 	return screenOf(std::move(node));
 }
 
-/// @brief A stack of n labels.
+/// A stack of n labels.
 /// @param count n.
 /// @return The document.
 json siblingsScreen(int count) {
@@ -194,7 +194,7 @@ json siblingsScreen(int count) {
 	return screenOf({{"type", "stack"}, {"id", "list"}, {"children", std::move(children)}});
 }
 
-/// @brief Building and laying out a document in a window opened beforehand.
+/// Building and laying out a document in a window opened beforehand.
 /// @param context The context.
 /// @param name The workload's name.
 /// @param document The document.
@@ -212,7 +212,7 @@ Workload buildAndLayOut(Context& context, std::string name, const json& document
 	return workload;
 }
 
-/// @brief "scaling/adversarial/deep/<n>": building and laying out panels nested n deep.
+/// "scaling/adversarial/deep/<n>": building and laying out panels nested n deep.
 /// @param context The context.
 /// @return One workload per size: the same sizes at night, as nesting stays under the parser's limit.
 std::vector<Workload> deepWorkloads(Context& context, bool /*large*/) {
@@ -221,7 +221,7 @@ std::vector<Workload> deepWorkloads(Context& context, bool /*large*/) {
 	});
 }
 
-/// @brief "scaling/adversarial/siblings/<n>": building and laying out a stack of n labels.
+/// "scaling/adversarial/siblings/<n>": building and laying out a stack of n labels.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -231,7 +231,7 @@ std::vector<Workload> siblingWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/adversarial/keys/<n>": one state change in a screen whose state has n keys.
+/// "scaling/adversarial/keys/<n>": one state change in a screen whose state has n keys.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.

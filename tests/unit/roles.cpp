@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for several agents at once (VERSION_CONTROL.md, "Roles" and "Leases"): two agents on the Kanban
+/// Unit tests for several agents at once (VERSION_CONTROL.md, "Roles" and "Leases"): two agents on the Kanban
 /// template, one leasing a column and the other refused until the lease ends; and that an agent can never grant itself
 /// a role, a lease beyond its rules, or end another's lease.
 
@@ -26,7 +26,7 @@ using affresco::test::MemoryChannel;
 
 namespace {
 
-/// @brief The Kanban template's document, its state in "state", as a host gives it to its repository.
+/// The Kanban template's document, its state in "state", as a host gives it to its repository.
 /// @return The document.
 json kanban() {
 	// A program (RFC 0005): what its app builds, as a host opens it
@@ -39,18 +39,18 @@ json kanban() {
 	return document;
 }
 
-/// @brief One peer: a channel and the session on it.
+/// One peer: a channel and the session on it.
 struct Peer {
 	MemoryChannel channel;            ///< What the peer was sent.
 	std::unique_ptr<Session> session; ///< Its session.
 
-	/// @brief Connects a peer.
+	/// Connects a peer.
 	/// @param versions The document's version control.
 	/// @param author Its channel, e.g. "agent".
 	Peer(affresco::VersionControl& versions, const std::string& author)
 	    : session(std::make_unique<Session>(channel, versions, author, std::function<json()>{})) {}
 
-	/// @brief Sends a message and returns the answer to it.
+	/// Sends a message and returns the answer to it.
 	/// @param message The message; given the id 1.
 	/// @return The last message sent back with that id.
 	json ask(json message) {
@@ -62,7 +62,7 @@ struct Peer {
 	}
 };
 
-/// @brief A revision that renames a Kanban column.
+/// A revision that renames a Kanban column.
 /// @param name The agent's own name.
 /// @param column Which column.
 /// @return The message.

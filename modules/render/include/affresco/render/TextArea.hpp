@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief TextArea: a single-line text input.
+/// TextArea: a single-line text input.
 
 #include "affresco/render/Label.hpp"
 
@@ -13,80 +13,80 @@
 
 namespace affresco {
 
-/// @brief A single-line text input: collects what is typed while it has focus (click it to focus it).
+/// A single-line text input: collects what is typed while it has focus (click it to focus it).
 ///
 /// Shows a placeholder when empty and a caret when focused, and scrolls so the end of the text stays visible.
 /// Backspace deletes; Cmd+V / Ctrl+V pastes, with line breaks and tabs turned into spaces. Cmd+A / Ctrl+A selects the
 /// whole text: typing or pasting then replaces it, Backspace or Delete clears it, Cmd+C copies and Cmd+X cuts it.
 class TextArea : public Label {
 public:
-	/// @brief An empty input with a white background and an I-beam cursor.
+	/// An empty input with a white background and an I-beam cursor.
 	TextArea();
 
-	/// @brief Empties the text, without firing onTextChanged.
+	/// Empties the text, without firing onTextChanged.
 	void clear() noexcept;
 
-	/// @brief Sets the text shown while empty.
+	/// Sets the text shown while empty.
 	/// @param utf8 UTF-8 text.
 	void setPlaceholder(std::string_view utf8);
 
-	/// @brief Sets the placeholder's colour.
+	/// Sets the placeholder's colour.
 	/// @param color The colour.
 	void setPlaceholderColor(Color color);
 
-	/// @brief Which characters typing and pasting may add.
+	/// Which characters typing and pasting may add.
 	enum class Accept : std::uint8_t {
 		Any,          ///< Every character.
 		Digits,       ///< 0 to 9.
 		Letters,      ///< Letters of any script.
 		Alphanumeric, ///< Letters and digits.
 	};
-	/// @brief Hides the text behind one dot per character, for passwords; assistive technology gets no value.
+	/// Hides the text behind one dot per character, for passwords; assistive technology gets no value.
 	/// @param secret Whether to hide it.
 	void setSecret(bool secret);
-	/// @brief Whether the text is hidden.
+	/// Whether the text is hidden.
 	/// @return See setSecret().
 	[[nodiscard]] bool secret() const noexcept { return secret_; }
-	/// @brief Limits how many characters typing and pasting may give the text (0: no limit).
+	/// Limits how many characters typing and pasting may give the text (0: no limit).
 	/// @param length The most characters.
 	void setMaxLength(std::size_t length) noexcept { maxLength_ = length; }
-	/// @brief The most characters, 0 for no limit.
+	/// The most characters, 0 for no limit.
 	/// @return See setMaxLength().
 	[[nodiscard]] std::size_t maxLength() const noexcept { return maxLength_; }
-	/// @brief Limits which characters typing and pasting may add.
+	/// Limits which characters typing and pasting may add.
 	/// @param accept The characters.
 	void setAccept(Accept accept) noexcept { accept_ = accept; }
-	/// @brief Whether typing or pasting may add a character.
+	/// Whether typing or pasting may add a character.
 	/// @param codepoint The character.
 	/// @return True if setAccept() lets it in.
 	[[nodiscard]] bool accepts(char32_t codepoint) const noexcept;
-	/// @brief Adds text at the end as typing would (keeping the characters accepted and within the most; replacing
+	/// Adds text at the end as typing would (keeping the characters accepted and within the most; replacing
 	/// the whole text when it is selected), firing onTextChanged if it changed: what a script types.
 	/// @param utf8 UTF-8 text.
 	/// @return Whether the text changed.
 	bool insertText(std::string_view utf8);
-	/// @brief Removes the last characters, firing onTextChanged if it changed.
+	/// Removes the last characters, firing onTextChanged if it changed.
 	/// @param count How many (at most all of them).
 	/// @return The text removed, as UTF-8.
 	std::string removeLast(std::size_t count);
 
-	/// @brief Whether the whole text is selected (Cmd+A / Ctrl+A), so that typing replaces it.
+	/// Whether the whole text is selected (Cmd+A / Ctrl+A), so that typing replaces it.
 	/// @return See selectAll().
 	[[nodiscard]] bool allSelected() const noexcept { return allSelected_; }
-	/// @brief Selects the whole text, as Cmd+A / Ctrl+A does (nothing when it is empty).
+	/// Selects the whole text, as Cmd+A / Ctrl+A does (nothing when it is empty).
 	void selectAll();
 
-	/// @copydoc Panel::takeTyped
+	/// @copydoc affresco::Panel::takeTyped
 	[[nodiscard]] bool takeTyped() noexcept override { return std::exchange(typedNow_, false); }
 
 	Signal<const std::string&> onTextChanged; ///< The user edited the text (not setText() or clear()); UTF-8.
 
 protected:
-	/// @brief Adds typed or pasted characters, keeping those accepted and within the most characters.
+	/// Adds typed or pasted characters, keeping those accepted and within the most characters.
 	/// @param added The characters.
 	/// @return Whether the text changed.
 	bool insert(std::u32string_view added);
-	/// @brief The characters painted: the text, or one dot per character when secret.
+	/// The characters painted: the text, or one dot per character when secret.
 	/// @return The shown text.
 	[[nodiscard]] std::u32string shownText() const;
 
@@ -97,10 +97,10 @@ protected:
 	void paint(Painter& painter) const override;
 
 private:
-	/// @brief Reports what a key of the person's changed: as typing, unless the field is a secret or the key was pressed
+	/// Reports what a key of the person's changed: as typing, unless the field is a secret or the key was pressed
 	/// for the screen.
 	void reportKey();
-	/// @brief Handles a key while the whole text is selected: copy, cut, clear or replace by a paste.
+	/// Handles a key while the whole text is selected: copy, cut, clear or replace by a paste.
 	/// @param event The key, pressed or repeated.
 	/// @return Whether the key was used.
 	bool selectionKey(const KeyEvent& event);

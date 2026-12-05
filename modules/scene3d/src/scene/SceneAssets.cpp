@@ -1,5 +1,5 @@
 /// @file
-/// @brief Placing glTF files in a scene by name (SceneAssets.hpp).
+/// Placing glTF files in a scene by name (SceneAssets.hpp).
 
 #include "affresco/scene3d/SceneAssets.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief Adds a file's nodes under the node that places it, with ids it prefixes.
+/// Adds a file's nodes under the node that places it, with ids it prefixes.
 /// @param placed The scene being placed. @param owner The placing node's id. @param file The file.
 /// @param limits What the scene may hold. @param where Names the placing node, for errors.
 /// @throws DocumentError If the scene would have too many nodes.
@@ -30,7 +30,7 @@ void placeNodes(PlacedScene& placed, const std::string& owner, const GltfImport&
 	}
 }
 
-/// @brief Adds a file's materials. @param placed The scene being placed. @param file The file.
+/// Adds a file's materials. @param placed The scene being placed. @param file The file.
 /// @param limits What the scene may hold. @param where Names the placing node, for errors.
 /// @throws DocumentError If the scene would have too many materials.
 void placeMaterials(PlacedScene& placed, const GltfImport& file, const SceneLimits& limits, const std::string& where) {

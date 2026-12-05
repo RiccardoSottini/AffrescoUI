@@ -1,5 +1,5 @@
 /// @file
-/// @brief The layout verify mode (see LayoutVerify.hpp): a subtree laid out incrementally is recorded, laid out again
+/// The layout verify mode (see LayoutVerify.hpp): a subtree laid out incrementally is recorded, laid out again
 /// as Window::invalidate() would have it (every panel, every size measured again), and compared.
 
 #include "panel/LayoutVerify.hpp"
@@ -22,7 +22,7 @@ namespace detail {
 
 namespace {
 
-/// @brief The switch: read from the environment the first time it is asked.
+/// The switch: read from the environment the first time it is asked.
 /// @return It.
 std::atomic<bool>& verifySwitch() noexcept {
 	static std::atomic<bool> on{[] noexcept {
@@ -35,7 +35,7 @@ std::atomic<bool>& verifySwitch() noexcept {
 	return on;
 }
 
-/// @brief The differences found.
+/// The differences found.
 /// @return Their count.
 std::atomic<std::uint64_t>& mismatches() noexcept {
 	static std::atomic<std::uint64_t> count{0};
@@ -54,7 +54,7 @@ std::uint64_t layoutMismatches() noexcept { return mismatches().load(std::memory
 
 namespace {
 
-/// @brief What a pass decides for one panel.
+/// What a pass decides for one panel.
 struct Placed {
 	const Panel* panel = nullptr; ///< The panel.
 	Rect frame;                   ///< Its frame.
@@ -64,24 +64,24 @@ struct Placed {
 	bool shown = false;           ///< Whether it is shown.
 };
 
-/// @brief Writes a rectangle for the log.
+/// Writes a rectangle for the log.
 /// @param rect The rectangle.
 /// @return Its edges, left, top, right and bottom.
 std::string text(const Rect& rect) {
 	return std::format("({}, {}, {}, {})", rect.left, rect.top, rect.right, rect.bottom);
 }
 
-/// @brief Writes a vector for the log.
+/// Writes a vector for the log.
 /// @param vec The vector.
 /// @return Its two values.
 std::string text(Vec2 vec) { return std::format("({}, {})", vec.x, vec.y); }
 
-/// @brief Writes a flag for the log.
+/// Writes a flag for the log.
 /// @param flag The flag.
 /// @return "true" or "false".
 std::string text(bool flag) { return flag ? "true" : "false"; }
 
-/// @brief Names a panel for the log: its id, else its path of child indices from the subtree checked.
+/// Names a panel for the log: its id, else its path of child indices from the subtree checked.
 /// @param panel The panel.
 /// @param top The subtree checked.
 /// @return The name.
@@ -97,7 +97,7 @@ std::string nameOf(const Panel& panel, const Panel& top) {
 	return "root" + path;
 }
 
-/// @brief Records a subtree's results, depth first.
+/// Records a subtree's results, depth first.
 /// @param panel The subtree.
 /// @param into Where to.
 void recordPlaced(const Panel& panel, std::vector<Placed>& into) {

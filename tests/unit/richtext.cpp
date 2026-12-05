@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for rich text: TextLayout (runs broken into lines across styles), a label's "runs" with bold,
+/// Unit tests for rich text: TextLayout (runs broken into lines across styles), a label's "runs" with bold,
 /// italic, size, colour, underline, strike, highlight, shadow, links and icons, "selectable" with Cmd/Ctrl+A and
 /// Cmd/Ctrl+C, "onLink", and the limits.
 
@@ -22,7 +22,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a label of runs, a selectable label, and one that shows the last link pressed.
+/// A screen with a label of runs, a selectable label, and one that shows the last link pressed.
 /// @return The document.
 json richScreen() {
 	const std::string roboto = (std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf").string();
@@ -58,7 +58,7 @@ json richScreen() {
 	            {{"type", "label"}, {"id", "shown"}, {"x", 0}, {"y", 90}, {"text", "{{state.link}}"}}}}}}};
 }
 
-/// @brief A panel of the screen, as a type.
+/// A panel of the screen, as a type.
 /// @tparam T The panel's type.
 /// @param screen The screen.
 /// @param id Its id.
@@ -69,7 +69,7 @@ template <typename T> T& panel(affresco::Screen& screen, std::string_view id) {
 	return *found;
 }
 
-/// @brief Tells whether a document with this "runs" is refused, with this text in the error.
+/// Tells whether a document with this "runs" is refused, with this text in the error.
 /// @param runs The runs.
 /// @param expected Part of the error.
 void checkRefused(const json& runs, const std::string& expected) {

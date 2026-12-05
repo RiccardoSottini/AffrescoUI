@@ -1,5 +1,5 @@
 /// @file
-/// @brief Remote peers (RFC 0003): the server that accepts them, with its caps, and the client that connects as one.
+/// Remote peers (RFC 0003): the server that accepts them, with its caps, and the client that connects as one.
 
 #include "affresco/net/RemotePeers.hpp"
 
@@ -23,15 +23,15 @@ namespace affresco::net {
 
 namespace {
 
-/// The longest the acceptor waits to read a refused request, then again to send the refusal (429, 503), before it
-/// closes the connection anyway.
+/// The longest the acceptor waits to read a refused request, then again to send the refusal (429, 503), before
+/// it closes the connection anyway.
 constexpr std::chrono::milliseconds turnAwayTimeout{50};
 /// The most of a refused request the acceptor reads: an upgrade request's headers.
 constexpr std::size_t turnAwayRequestBytes = 16384;
 /// Addresses whose rate is tracked; past it, those back to a full burst are forgotten.
 constexpr std::size_t maxTrackedAddresses = 4096;
 
-/// @brief Refuses a connection, and logs why. What the peer has sent of its request is read first, for a short while:
+/// Refuses a connection, and logs why. What the peer has sent of its request is read first, for a short while:
 /// a socket closed with bytes it hasn't read is reset, and Windows then drops the refusal before the peer reads it.
 /// @param connection The connection.
 /// @param status 429 or 503.
@@ -48,10 +48,10 @@ void turnAway(tcp::Connection& connection, int status, std::string_view reason) 
 	connection.close();
 }
 
-/// @brief A Channel over a WebSocket client connection (connectPeer()).
+/// A Channel over a WebSocket client connection (connectPeer()).
 class ClientPeer final : public Channel {
 public:
-	/// @brief Connects.
+	/// Connects.
 	/// @param executor The main thread.
 	/// @param options How to connect.
 	/// @param url The server's URL, checked.
@@ -64,7 +64,7 @@ public:
 		                        std::move(handlers));
 	}
 
-	/// @brief Sends one message (it waits for the handshake; a full queue drops it, as the connection is failing).
+	/// Sends one message (it waits for the handshake; a full queue drops it, as the connection is failing).
 	/// @param message The message.
 	void send(std::string_view message) override { static_cast<void>(socket_->send(message)); }
 
@@ -74,10 +74,10 @@ private:
 
 } // namespace
 
-/// @brief The listener, the connections still opening, and the rate per address.
+/// The listener, the connections still opening, and the rate per address.
 class PeerServer::State : public std::enable_shared_from_this<State> {
 public:
-	/// @brief Takes the server's parts (listen() starts it).
+	/// Takes the server's parts (listen() starts it).
 	/// @param shared What every connection shares.
 	/// @param onConnection Receives each authenticated peer.
 	/// @param listener The listening socket.
@@ -88,15 +88,15 @@ public:
 	State& operator=(const State&) = delete;
 	State(State&&) = delete;
 	State& operator=(State&&) = delete;
-	/// @brief Stops (stop() must have run).
+	/// Stops (stop() must have run).
 	~State() = default;
 
-	/// @brief Starts the acceptor thread.
+	/// Starts the acceptor thread.
 	void start() {
 		acceptor_ = std::thread([this] { acceptLoop(); });
 	}
 
-	/// @brief Stops listening, waits for the acceptor, and closes the connections still opening.
+	/// Stops listening, waits for the acceptor, and closes the connections still opening.
 	void stop() {
 		listener_->close();
 		if(acceptor_.joinable()) acceptor_.join();
@@ -107,25 +107,25 @@ public:
 		}
 	}
 
-	/// @brief The port listened on.
+	/// The port listened on.
 	[[nodiscard]] std::uint16_t port() const noexcept { return listener_->port(); }
 
 private:
-	/// @brief A token bucket for one address.
+	/// A token bucket for one address.
 	struct Bucket {
 		double tokens = 0;                          ///< Connections it may still open now.
 		std::chrono::steady_clock::time_point at{}; ///< When tokens was last brought up to date.
 		bool refused = false;                       ///< It was refused since it was last admitted.
 	};
 
-	/// @brief What admit() decides for a new connection.
+	/// What admit() decides for a new connection.
 	enum class Admission {
 		Admitted, ///< It may open.
 		Refused,  ///< Over the rate: refuse it with 429.
 		Dropped,  ///< Over the rate again, already told so: close it at once.
 	};
 
-	/// @brief Accepts connections until stop().
+	/// Accepts connections until stop().
 	void acceptLoop() {
 		const std::size_t maxPeers = shared_->options.maxPeers;
 		while(auto connection = listener_->accept()) {
@@ -159,7 +159,7 @@ private:
 		}
 	}
 
-	/// @brief Whether an address may open one more connection now (its bucket refills at connectionsPerSecond). Only
+	/// Whether an address may open one more connection now (its bucket refills at connectionsPerSecond). Only
 	/// its first connection over the rate is answered; the next ones are dropped until it may open one again, so a
 	/// flood from one address doesn't hold the acceptor for a refusal's time each.
 	/// @param address The address.
@@ -179,7 +179,7 @@ private:
 		return Admission::Admitted;
 	}
 
-	/// @brief Forgets the addresses whose bucket is full again (or all, if none is), so the map stays bounded.
+	/// Forgets the addresses whose bucket is full again (or all, if none is), so the map stays bounded.
 	/// @param now The time.
 	/// @param burst A full bucket.
 	void forgetFull(std::chrono::steady_clock::time_point now, double burst) {
@@ -190,7 +190,7 @@ private:
 		if(buckets_.size() >= maxTrackedAddresses) buckets_.clear();
 	}
 
-	/// @brief Ends a connection's opening, on the main thread: hands an authenticated peer over, drops a refused one.
+	/// Ends a connection's opening, on the main thread: hands an authenticated peer over, drops a refused one.
 	/// @param connection The connection.
 	/// @param author Its author, or nullopt.
 	void finish(PeerConnection* connection, std::optional<std::string> author) {

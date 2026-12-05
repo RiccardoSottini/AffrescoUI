@@ -1,14 +1,14 @@
 #pragma once
 
 /// @file
-/// @brief The GLSL of gl::QuadRenderer's programs: one vertex shader, and the parts its four fragment shaders are
+/// The GLSL of gl::QuadRenderer's programs: one vertex shader, and the parts its four fragment shaders are
 /// joined from (with or without shapes, with or without colour glyphs). Each starts after shaderPrelude().
 
 #include <string_view>
 
 namespace affresco::gl::quadShaders {
 
-/// @brief Vertex shader: window units to clip space.
+/// Vertex shader: window units to clip space.
 inline constexpr std::string_view vertexSource = R"glsl(
 	uniform vec2 uScale; // (2 / width, -2 / height): window units -> clip space, y pointing down
 
@@ -32,7 +32,7 @@ inline constexpr std::string_view vertexSource = R"glsl(
 	}
 )glsl";
 
-/// @brief The coverage curve of every fragment shader: a glyph's coverage (FreeType's, linear) raised by an enhanced
+/// The coverage curve of every fragment shader: a glyph's coverage (FreeType's, linear) raised by an enhanced
 /// contrast that grows with the text's luminance. Blending in the framebuffer's sRGB values makes a half-covered pixel
 /// of light text on a dark ground much dimmer than half its light, so such text looks thin and washed out; dark text
 /// on a light ground already looks heavier, and is raised less. Coverage 0 and 1 stay as they are, so solid
@@ -45,7 +45,7 @@ inline constexpr std::string_view coverageFunctions = R"glsl(
 	}
 )glsl";
 
-/// @brief Fragment shader for frames without shapes. The texture holds coverage: 1 for the white texel (solid
+/// Fragment shader for frames without shapes. The texture holds coverage: 1 for the white texel (solid
 /// rectangles), the glyph's shape for text. It reads none of the shape's inputs: some drivers (Mesa's llvmpipe) round
 /// text differently as soon as a fragment shader reads more of them, so frames without shapes keep their exact pixels.
 inline constexpr std::string_view plainFragmentSource = R"glsl(
@@ -60,7 +60,7 @@ inline constexpr std::string_view plainFragmentSource = R"glsl(
 	}
 )glsl";
 
-/// @brief The inputs of the fragment shaders with shapes or colour glyphs. Those with shapes are as
+/// The inputs of the fragment shaders with shapes or colour glyphs. Those with shapes are as
 /// plainFragmentSource, and shapes multiply the coverage by the share of the pixel inside their edge.
 inline constexpr std::string_view shapeInputs = R"glsl(
 	uniform sampler2D uAtlas;
@@ -72,7 +72,7 @@ inline constexpr std::string_view shapeInputs = R"glsl(
 	out vec4 fColor;
 )glsl";
 
-/// @brief The shape functions of the fragment shaders with shapes.
+/// The shape functions of the fragment shaders with shapes.
 inline constexpr std::string_view shapeFunctions = R"glsl(
 
 	// erf, approximated (Abramowitz and Stegun 7.1.27, error under 5e-4): the share of a Gaussian blur inside an edge
@@ -98,7 +98,7 @@ inline constexpr std::string_view shapeFunctions = R"glsl(
 	}
 )glsl";
 
-/// @brief The main of the fragment shader with shapes.
+/// The main of the fragment shader with shapes.
 inline constexpr std::string_view shapeMain = R"glsl(
 	void main() {
 		float alpha = vColor.a * textCoverage(texture(uAtlas, vTexCoord).r, vColor.rgb);
@@ -108,7 +108,7 @@ inline constexpr std::string_view shapeMain = R"glsl(
 	}
 )glsl";
 
-/// @brief The colour page of the fragment shaders with colour glyphs, and what they do first: a colour glyph's pixel is
+/// The colour page of the fragment shaders with colour glyphs, and what they do first: a colour glyph's pixel is
 /// the page's colour, with the text's opacity.
 inline constexpr std::string_view colorFunctions = R"glsl(
 	uniform sampler2D uColorAtlas; // the batch's colour page: premultiplied RGBA
@@ -121,7 +121,7 @@ inline constexpr std::string_view colorFunctions = R"glsl(
 	}
 )glsl";
 
-/// @brief The main of the fragment shader with colour glyphs and no shapes.
+/// The main of the fragment shader with colour glyphs and no shapes.
 inline constexpr std::string_view colorMain = R"glsl(
 	void main() {
 		if(colorGlyph()) return;
@@ -129,7 +129,7 @@ inline constexpr std::string_view colorMain = R"glsl(
 	}
 )glsl";
 
-/// @brief The main of the fragment shader with colour glyphs and shapes.
+/// The main of the fragment shader with colour glyphs and shapes.
 inline constexpr std::string_view shapeColorMain = R"glsl(
 	void main() {
 		if(colorGlyph()) return;

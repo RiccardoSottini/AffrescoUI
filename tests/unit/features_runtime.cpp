@@ -1,5 +1,5 @@
 /// @file
-/// @brief Features that hold programs, running: their code in the app's interpreter, the actions the app hands them,
+/// Features that hold programs, running: their code in the app's interpreter, the actions the app hands them,
 /// and their going when they are switched off or taken out.
 
 #include "FeatureApp.hpp"

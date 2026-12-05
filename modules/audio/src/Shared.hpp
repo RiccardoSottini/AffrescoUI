@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::Shared and detail::VoiceCore: an engine's voices and the lock that guards them, and one voice's
+/// detail::Shared and detail::VoiceCore: an engine's voices and the lock that guards them, and one voice's
 /// transport, gain, rate conversion and reporting. Everything here is guarded by Shared::mutex.
 
 #include "Reader.hpp"
@@ -28,24 +28,25 @@ namespace affresco::audio::detail {
 inline constexpr std::size_t blockFrames = 512;
 /// Frames read from a reader at a time.
 inline constexpr std::size_t inputFrames = 256;
-/// The most events posted and not yet run: past it, Position events are dropped (the others are a few per voice).
+/// The most events posted and not yet run: past it, Position events are dropped (the others are a few per
+/// voice).
 inline constexpr std::size_t maxQueuedEvents = 1024;
 
-/// @brief The gains of the first two channels for a balance: the side away from it is turned down, the centre leaves
+/// The gains of the first two channels for a balance: the side away from it is turned down, the centre leaves
 /// both at 1.
 struct PanGains {
 	float left = 1;  ///< Channel 0.
 	float right = 1; ///< Channel 1.
 };
 
-/// @brief The gains of a balance.
+/// The gains of a balance.
 /// @param pan From -1 (left) to 1 (right).
 /// @return The gains.
 [[nodiscard]] constexpr PanGains panGains(float pan) noexcept {
 	return {pan > 0 ? 1 - pan : 1, pan < 0 ? 1 + pan : 1};
 }
 
-/// @brief Clamps a value to a range; NaN becomes the low end.
+/// Clamps a value to a range; NaN becomes the low end.
 /// @param value The value.
 /// @param low The least.
 /// @param high The most.
@@ -54,31 +55,31 @@ struct PanGains {
 	return value >= low ? (value <= high ? value : high) : low;
 }
 
-/// The largest magnitude a source's sample keeps: a decoder may give anything a file holds (IEEE float WAV can hold
-/// infinities and NaN), and the mix must stay finite.
+/// The largest magnitude a source's sample keeps: a decoder may give anything a file holds (IEEE float WAV can
+/// hold infinities and NaN), and the mix must stay finite.
 inline constexpr float maxSample = 16;
 
-/// @brief A source's sample made safe to mix: NaN is silence, and anything past maxSample is clamped to it.
+/// A source's sample made safe to mix: NaN is silence, and anything past maxSample is clamped to it.
 /// @param sample The sample.
 /// @return It, finite.
 [[nodiscard]] float finiteSample(float sample) noexcept;
 
-/// @brief Adds a block's levels: the peak and the root mean square of its first two channels.
+/// Adds a block's levels: the peak and the root mean square of its first two channels.
 /// @param frames Interleaved samples.
 /// @param count Frames.
 /// @param channels Samples per frame.
 /// @return The levels.
 [[nodiscard]] Levels measure(const float* frames, std::size_t count, std::uint32_t channels) noexcept;
 
-/// @brief One peaking filter of an equaliser (the RBJ cookbook's biquad), with each channel's memory, in direct form
+/// One peaking filter of an equaliser (the RBJ cookbook's biquad), with each channel's memory, in direct form
 /// II transposed.
 struct Biquad {
-	/// @brief A filter for a band at a sample rate.
+	/// A filter for a band at a sample rate.
 	/// @param band The band, already clamped.
 	/// @param sampleRate The engine's rate.
 	/// @param channels The engine's channels.
 	Biquad(const EqualizerBand& band, std::uint32_t sampleRate, std::uint32_t channels);
-	/// @brief Filters one sample of a channel.
+	/// Filters one sample of a channel.
 	/// @param sample It.
 	/// @param channel Its channel.
 	/// @return It, filtered.
@@ -88,12 +89,12 @@ struct Biquad {
 	std::vector<float> z1, z2;                    ///< Each channel's two delays.
 };
 
-/// @brief One voice: its reader, transport, gain and rate conversion, and what it has to report.
+/// One voice: its reader, transport, gain and rate conversion, and what it has to report.
 ///
 /// The rate converter interpolates linearly between two frames of the source, `last` and `next`, at `t` (0 to 1),
 /// stepping t by the rate for each frame out: at rate 1 it gives the source's frames exactly.
 struct VoiceCore {
-	/// @brief A voice on a reader, stopped at its start.
+	/// A voice on a reader, stopped at its start.
 	/// @param source The source it plays (kept for the voice's life).
 	/// @param reader Its reader.
 	/// @param format The engine's format.
@@ -102,22 +103,22 @@ struct VoiceCore {
 	VoiceCore(std::shared_ptr<Source> source, std::unique_ptr<Reader> reader, Format format,
 	          const VoiceOptions& options, std::uint64_t maxFrames);
 
-	/// @brief Mixes the next frames into a block, if it plays.
+	/// Mixes the next frames into a block, if it plays.
 	/// @param mix The block: frames * format.channels floats, added to.
 	/// @param frames How many, at most blockFrames.
 	void render(float* mix, std::size_t frames);
-	/// @brief Starts or resumes it (from the start after its end).
+	/// Starts or resumes it (from the start after its end).
 	/// @return Whether it could.
 	bool start();
-	/// @brief Stops it and goes back to the start where it can.
+	/// Stops it and goes back to the start where it can.
 	void halt();
-	/// @brief Moves the reader and the converter to a frame.
+	/// Moves the reader and the converter to a frame.
 	/// @param frame The frame.
 	/// @return Whether the reader could.
 	bool moveTo(std::uint64_t frame);
-	/// @brief Where it is, in frames of the source from its start.
+	/// Where it is, in frames of the source from its start.
 	[[nodiscard]] double cursor() const noexcept;
-	/// @brief Seconds in all, if known.
+	/// Seconds in all, if known.
 	[[nodiscard]] std::optional<double> durationSeconds() const noexcept;
 
 	std::shared_ptr<Source> source;        ///< What it plays.
@@ -173,22 +174,22 @@ struct VoiceCore {
 	bool released = false;         ///< Its last handle is gone.
 
 private:
-	/// @brief Fills `fetched` with the next frame of the source, looping at its end if it may.
+	/// Fills `fetched` with the next frame of the source, looping at its end if it may.
 	/// @return Ok, or why there is none (Starving, End, Failed).
 	ReadStatus fetch();
-	/// @brief Steps the converter until t is below 1, fetching frames.
+	/// Steps the converter until t is below 1, fetching frames.
 	/// @return Ok, or why it can't go on.
 	ReadStatus advance();
-	/// @brief Makes the next frames of the source, at the rate, into scratch.
+	/// Makes the next frames of the source, at the rate, into scratch.
 	/// @param frames How many.
 	/// @return How many it made (fewer when it ends or runs dry).
 	std::size_t pull(std::size_t frames);
-	/// @brief Notes that the source ended or failed: the voice stops there.
+	/// Notes that the source ended or failed: the voice stops there.
 	/// @param status End or Failed.
 	void finish(ReadStatus status);
 };
 
-/// @brief An engine's state: the voices, the lock, the master gain and the meter, and where events go. Shared with
+/// An engine's state: the voices, the lock, the master gain and the meter, and where events go. Shared with
 /// the voices' handles, so it may outlive the engine (closed then).
 struct Shared {
 	mutable std::mutex mutex;                        ///< Guards everything here but the atomics.
@@ -204,11 +205,11 @@ struct Shared {
 	std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true); ///< For posted events.
 	std::shared_ptr<std::atomic<std::size_t>> queued = std::make_shared<std::atomic<std::size_t>>(0); ///< Posted.
 
-	/// @brief Mixes every playing voice into a buffer, under the lock, then applies the master gain and measures.
+	/// Mixes every playing voice into a buffer, under the lock, then applies the master gain and measures.
 	/// @param out frames * format.channels floats, overwritten.
 	/// @param frames How many.
 	void mix(float* out, std::size_t frames);
-	/// @brief Posts the voices' events and forgets the voices that are released and not playing. Not on the audio
+	/// Posts the voices' events and forgets the voices that are released and not playing. Not on the audio
 	/// thread.
 	void gather();
 };

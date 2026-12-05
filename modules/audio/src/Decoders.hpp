@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The readers that decode: a file or bytes in memory, decoded on the audio thread a little at a time, and an
+/// The readers that decode: a file or bytes in memory, decoded on the audio thread a little at a time, and an
 /// encoded stream, decoded on a thread of its own into a ring (miniaudio's WAV, FLAC and MP3 decoders, which also
 /// convert to the engine's rate and channels).
 
@@ -15,7 +15,7 @@
 
 namespace affresco::audio::detail {
 
-/// @brief Opens a file to decode.
+/// Opens a file to decode.
 /// @param path The file.
 /// @param hint Its encoding.
 /// @param output The engine's format.
@@ -25,7 +25,7 @@ namespace affresco::audio::detail {
 [[nodiscard]] std::unique_ptr<Reader> openFile(const std::filesystem::path& path, Encoding hint, const Format& output,
                                                const Limits& limits, std::string& error);
 
-/// @brief Opens bytes in memory to decode.
+/// Opens bytes in memory to decode.
 /// @param bytes The bytes, shared with the source.
 /// @param hint Their encoding.
 /// @param output The engine's format.
@@ -36,7 +36,7 @@ namespace affresco::audio::detail {
                                                  Encoding hint, const Format& output, const Limits& limits,
                                                  std::string& error);
 
-/// @brief Starts decoding a stream of encoded bytes on a thread of its own.
+/// Starts decoding a stream of encoded bytes on a thread of its own.
 /// @param bytes The queue the stream pushes into.
 /// @param hint The encoding.
 /// @param output The engine's format.

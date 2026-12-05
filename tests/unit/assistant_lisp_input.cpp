@@ -1,5 +1,5 @@
 /// @file
-/// @brief The assistant add-on's input takes Lisp (examples/shared/addons/assistant, "The input takes Lisp"), through
+/// The assistant add-on's input takes Lisp (examples/shared/addons/assistant, "The input takes Lisp"), through
 /// tests/render/screens/assistant-lisp.screen.lisp, a small program that includes its Lisp version: a draft that
 /// reads as forms the program knows shows what evaluating it would do, Enter evaluates it as the person's and its
 /// value or error joins the conversation, a draft the person didn't type waits for their yes to the window's own
@@ -45,14 +45,14 @@ constexpr int modKey = controlKey;
 
 constexpr double answerDelayMs = 600.0; ///< More than the window's question waits before a yes counts.
 
-/// @brief The screen: a program that includes the add-on's Lisp version.
+/// The screen: a program that includes the add-on's Lisp version.
 /// @return Its path.
 std::filesystem::path screenFile() {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" / "render" / "screens" /
 	       "assistant-lisp.screen.lisp";
 }
 
-/// @brief The screen in a headless window, with an agent connected in the process, its panel open.
+/// The screen in a headless window, with an agent connected in the process, its panel open.
 struct Built {
 	affresco::test::MemoryChannel agent; ///< What the agent is sent; it outlives the screen.
 	/// The folder of its "persist" state: unique to this process, so parallel runs don't meet.
@@ -66,7 +66,7 @@ struct Built {
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
 
-	/// @brief Loads and builds the screen, connects the agent and opens the panel.
+	/// Loads and builds the screen, connects the agent and opens the panel.
 	Built() : window(createHeadlessWindow(800, 700, clock)) {
 		std::filesystem::remove_all(data);
 		std::filesystem::create_directories(data);
@@ -79,21 +79,21 @@ struct Built {
 	}
 	Built(const Built&) = delete;
 	Built& operator=(const Built&) = delete;
-	/// @brief Takes the screen down before its folder goes.
+	/// Takes the screen down before its folder goes.
 	~Built() {
 		screen.reset();
 		std::error_code ignored;
 		std::filesystem::remove_all(data, ignored);
 	}
 
-	/// @brief Runs a document action, then lets its deferred steps finish.
+	/// Runs a document action, then lets its deferred steps finish.
 	/// @param name The action.
 	void run(const std::string& name) {
 		screen->runAction(name, window->root(), "{}");
 		settle();
 	}
 
-	/// @brief Renders frames a quarter of a second apart, so animations and deferred steps finish.
+	/// Renders frames a quarter of a second apart, so animations and deferred steps finish.
 	void settle() {
 		for(int frame = 0; frame < 4; ++frame) {
 			clock.advance(250.0);
@@ -101,14 +101,14 @@ struct Built {
 		}
 	}
 
-	/// @brief Types characters into the focused field, as the person's keys do.
+	/// Types characters into the focused field, as the person's keys do.
 	/// @param text The characters (ASCII).
 	void type(const std::string& text) const {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});
 		window->render();
 	}
 
-	/// @brief Presses and releases a key.
+	/// Presses and releases a key.
 	/// @param key The key.
 	/// @param mods The modifier bits held.
 	void press(Key key, int mods = 0) {
@@ -117,14 +117,14 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Puts a text on the clipboard and pastes it into the focused field with the person's own key.
+	/// Puts a text on the clipboard and pastes it into the focused field with the person's own key.
 	/// @param text The text.
 	void paste(const std::string& text) {
 		window->setClipboardText(text);
 		press(Key::V, controlKey);
 	}
 
-	/// @brief Whether a panel with this id exists and is shown.
+	/// Whether a panel with this id exists and is shown.
 	/// @param id The id.
 	/// @return Whether it is.
 	[[nodiscard]] bool shown(const std::string& id) const {
@@ -132,7 +132,7 @@ struct Built {
 		return panel != nullptr && panel->isVisible();
 	}
 
-	/// @brief The text of the label with this id.
+	/// The text of the label with this id.
 	/// @param id The id.
 	/// @return Its text, its runs' when it has runs; "" if there is none.
 	[[nodiscard]] std::string text(const std::string& id) const {
@@ -140,11 +140,11 @@ struct Built {
 		return label == nullptr ? std::string() : label->text();
 	}
 
-	/// @brief Reads the add-on's state.
+	/// Reads the add-on's state.
 	/// @return state.assistant.
 	[[nodiscard]] json assistant() const { return json::parse(screen->stateJson())["assistant"]; }
 
-	/// @brief The requests the agent was sent.
+	/// The requests the agent was sent.
 	/// @return Their texts, oldest first.
 	[[nodiscard]] std::vector<std::string> requests() const {
 		std::vector<std::string> found;
@@ -153,7 +153,7 @@ struct Built {
 		return found;
 	}
 
-	/// @brief Clicks one of the window's question's buttons, once it has been shown long enough, as the person does.
+	/// Clicks one of the window's question's buttons, once it has been shown long enough, as the person does.
 	/// @param name The button's accessible name.
 	void answer(const std::string& name) {
 		clock.advance(answerDelayMs);
@@ -168,11 +168,7 @@ struct Built {
 		settle();
 	}
 
-	/// @brief Finds a panel by its accessible label.
-	/// @param in Where to look (it and its descendants), or nullptr.
-	/// @param label The label.
-	/// @return The first found, depth first, or nullptr.
-	/// @brief Finds the first text editor in a panel and its descendants.
+	/// Finds the first text editor in a panel and its descendants.
 	/// @param in Where to look, or nullptr.
 	/// @return The editor, depth first, or nullptr.
 	[[nodiscard]] static const affresco::TextEditor* editorIn(const Panel* in) {
@@ -183,6 +179,10 @@ struct Built {
 		return nullptr;
 	}
 
+	/// Finds a panel by its accessible label.
+	/// @param in Where to look (it and its descendants), or nullptr.
+	/// @param label The label.
+	/// @return The first found, depth first, or nullptr.
 	[[nodiscard]] static const Panel* labelled(const Panel* in, const std::string& label) {
 		if(in == nullptr || in->accessibleLabel() == label) return in;
 		for(const std::unique_ptr<Panel>& child : in->children())

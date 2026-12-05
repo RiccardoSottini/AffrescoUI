@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `fs` provider: text files under a granted folder, read, written and listed on worker threads, and its
+/// The `fs` provider: text files under a granted folder, read, written and listed on worker threads, and its
 /// entries made, moved, deleted, copied and described (FileEntries.hpp).
 
 #include "FileEntries.hpp"
@@ -25,7 +25,7 @@ constexpr std::uintmax_t largestFile = std::uintmax_t{8} << 20; ///< A file read
 constexpr std::size_t mostEntries = 10000;                      ///< A listing, at most 10,000 entries.
 constexpr std::size_t mostAtOnce = 16;                          ///< Calls running at once, per service.
 
-/// @brief Reads a text file.
+/// Reads a text file.
 /// @param path The file (under the root).
 /// @param call Where its text goes.
 void readFile(const std::filesystem::path& path, Call& call) {
@@ -33,7 +33,7 @@ void readFile(const std::filesystem::path& path, Call& call) {
 }
 
 #ifndef _WIN32
-/// @brief Writes all of a text to a file, resuming after a signal.
+/// Writes all of a text to a file, resuming after a signal.
 /// @param descriptor The file, open for writing.
 /// @param text Its bytes.
 /// @return Whether all of them were written.
@@ -47,7 +47,7 @@ bool writeAll(int descriptor, const std::string& text) {
 }
 #endif
 
-/// @brief Creates a new file and writes it; fails rather than open what is already there, a link included.
+/// Creates a new file and writes it; fails rather than open what is already there, a link included.
 /// @param file The new file.
 /// @param text Its bytes.
 /// @param permissions Its permissions.
@@ -75,7 +75,7 @@ bool createWith(const std::filesystem::path& file, const std::string& text, std:
 #endif
 }
 
-/// @brief Writes a text file, replacing it, through a new file beside it so a reader never sees half of it. The new
+/// Writes a text file, replacing it, through a new file beside it so a reader never sees half of it. The new
 /// file's name is drawn at random and it is created only if nothing is there: a fixed name let a link planted beside
 /// the file (a cloned repository can hold one) have the text written wherever it pointed, outside the root.
 /// @param path The file (under the root); its folder must exist.
@@ -105,7 +105,7 @@ void writeFile(const std::filesystem::path& path, const std::string& text, Call&
 	call.fail("failed", "the file couldn't be written");
 }
 
-/// @brief Whether a name comes before another in a listing: case aside (ASCII), then byte by byte.
+/// Whether a name comes before another in a listing: case aside (ASCII), then byte by byte.
 /// @param left A name.
 /// @param right Another.
 /// @return true if left comes first.
@@ -119,7 +119,7 @@ void writeFile(const std::filesystem::path& path, const std::string& text, Call&
 	return a != b ? a < b : left < right;
 }
 
-/// @brief Lists a folder: {entries: [{name, kind, size}]}, kind "file", "folder" or "other", by name (listedBefore):
+/// Lists a folder: {entries: [{name, kind, size}]}, kind "file", "folder" or "other", by name (listedBefore):
 /// the system gives them in no set order (Linux in its hash order), so every system lists a folder alike.
 /// @param path The folder (under the root).
 /// @param stop Says to give up.
@@ -148,15 +148,15 @@ void listFolder(const std::filesystem::path& path, const std::stop_token& stop, 
 	call.finish({{"entries", std::move(entries)}});
 }
 
-/// @brief A path for an error message, cut if it is long.
+/// A path for an error message, cut if it is long.
 /// @param path The path.
 /// @return It, or an ellipsis.
 std::string shortened(const std::string& path) { return path.size() > 200 ? "…" : path; }
 
-/// @brief One `fs` service: a root and its worker threads.
+/// One `fs` service: a root and its worker threads.
 class FileService final : public Service {
 public:
-	/// @brief Serves a root.
+	/// Serves a root.
 	/// @param root The root (canonical).
 	/// @param readOnly Whether writing is refused.
 	/// @param now Whether each call's work runs before invoke() returns (ServiceContext::now).
@@ -178,14 +178,14 @@ public:
 	}
 
 private:
-	/// @brief Where a call's work happens.
+	/// Where a call's work happens.
 	struct Target {
 		std::filesystem::path path{}; ///< The path the call names.
 		std::filesystem::path to{};   ///< Where a rename or a copy goes.
 		bool plain = false;           ///< From another root: no link, no execute bit.
 	};
 
-	/// @brief The root a call's path is in: this one, or for a copy, another root it copies from (only ever read).
+	/// The root a call's path is in: this one, or for a copy, another root it copies from (only ever read).
 	/// @param name The method.
 	/// @param with The arguments.
 	/// @param from Gets the root.
@@ -201,7 +201,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Resolves a call's paths under their roots.
+	/// Resolves a call's paths under their roots.
 	/// @param name The method.
 	/// @param with The arguments.
 	/// @param target Gets the paths.
@@ -226,7 +226,7 @@ private:
 		return std::nullopt;
 	}
 
-	/// @brief Does a call's work, on a worker thread.
+	/// Does a call's work, on a worker thread.
 	/// @param root The root.
 	/// @param name The method.
 	/// @param target Its paths.
@@ -254,7 +254,7 @@ private:
 	Tasks tasks_; ///< The calls running (last, so they end first).
 };
 
-/// @brief The `fs` provider.
+/// The `fs` provider.
 class FileProvider final : public Provider {
 public:
 	std::string_view name() const override { return "fs"; }

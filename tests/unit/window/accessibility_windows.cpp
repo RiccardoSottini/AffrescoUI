@@ -1,5 +1,5 @@
 /// @file
-/// @brief The accessibility tree a window exposes on Windows, read back through UI Automation as Narrator reads it:
+/// The accessibility tree a window exposes on Windows, read back through UI Automation as Narrator reads it:
 /// control types, names, values, a toggle's state, bounds in physical pixels, and a press. Compiled on Windows only;
 /// elsewhere it holds no test.
 ///
@@ -29,12 +29,12 @@ namespace {
 
 using Microsoft::WRL::ComPtr;
 
-/// @brief COM, for the test's thread, as long as it lives.
+/// COM, for the test's thread, as long as it lives.
 class ComApartment {
 public:
-	/// @brief Enters a single-threaded apartment.
+	/// Enters a single-threaded apartment.
 	ComApartment() noexcept : result_(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)) {}
-	/// @brief Leaves it.
+	/// Leaves it.
 	~ComApartment() {
 		if(SUCCEEDED(result_)) CoUninitialize();
 	}
@@ -45,7 +45,7 @@ private:
 	HRESULT result_; ///< What entering gave.
 };
 
-/// @brief An element's name, as UTF-16.
+/// An element's name, as UTF-16.
 /// @param element The element.
 /// @return Its name; empty if none.
 std::wstring nameOf(IUIAutomationElement* element) {
@@ -56,7 +56,7 @@ std::wstring nameOf(IUIAutomationElement* element) {
 	return result;
 }
 
-/// @brief The descendant of an element with a name.
+/// The descendant of an element with a name.
 /// @param automation UI Automation.
 /// @param root The element.
 /// @param name The name.
@@ -75,7 +75,7 @@ ComPtr<IUIAutomationElement> find(IUIAutomation* automation, IUIAutomationElemen
 	return nullptr;
 }
 
-/// @brief An element's control type.
+/// An element's control type.
 /// @param element The element.
 /// @return Its UIA_*ControlTypeId.
 CONTROLTYPEID controlTypeOf(IUIAutomationElement* element) {

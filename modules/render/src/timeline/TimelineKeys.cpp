@@ -1,5 +1,5 @@
 /// @file
-/// @brief TimelineView's keys: each is worked out into a command from what the view holds, then done, so the owner,
+/// TimelineView's keys: each is worked out into a command from what the view holds, then done, so the owner,
 /// told of a change, may hand the view a new model without the key's own reading of the old one going stale.
 
 #include "timeline/TimelineShared.hpp"
@@ -20,10 +20,10 @@ using timeline::timeOf;
 
 namespace {
 
-/// @brief What a key does.
+/// What a key does.
 enum class KeyAction { None, Move, Scrub, Row, Pick, Expand, Flag, Clear, Zoom };
 
-/// @brief What a key does, worked out before any of it is done.
+/// What a key does, worked out before any of it is done.
 struct KeyCommand {
 	KeyAction action = KeyAction::None; ///< What.
 	double time = 0.0;                  ///< Move: how far; Scrub: where to; Zoom: the new scale.
@@ -33,7 +33,7 @@ struct KeyCommand {
 	bool lock = false;                  ///< Flag: lock rather than mute.
 };
 
-/// @brief What the keys read of the view.
+/// What the keys read of the view.
 struct KeyState {
 	const TimelineModel& model;           ///< The timeline.
 	std::span<const TimelineItem> chosen; ///< The selected items, sorted.
@@ -44,7 +44,7 @@ struct KeyState {
 	std::size_t track;                    ///< The keyboard's track, or none.
 };
 
-/// @brief The arrows: Alt moves the selection, else Left and Right step the playhead a frame (a second with Shift),
+/// The arrows: Alt moves the selection, else Left and Right step the playhead a frame (a second with Shift),
 /// Up and Down the keyboard's row.
 /// @param state The view.
 /// @param event The key.
@@ -69,7 +69,7 @@ KeyCommand stepKey(const KeyState& state, const KeyEvent& event) {
 	}
 }
 
-/// @brief The item after (or before) the first selected one on the keyboard's track, in time order; the first (or
+/// The item after (or before) the first selected one on the keyboard's track, in time order; the first (or
 /// last) when none is selected there.
 /// @param state The view.
 /// @param forward Whether after.
@@ -92,7 +92,7 @@ std::optional<TimelineItem> cycledItem(const KeyState& state, bool forward) {
 	return items[forward ? (index + 1) % items.size() : (index + items.size() - 1) % items.size()];
 }
 
-/// @brief The stops comma and period move between: the markers, and the keyboard's track's keyframes and clip edges.
+/// The stops comma and period move between: the markers, and the keyboard's track's keyframes and clip edges.
 /// @param state The view.
 /// @return Their times, unsorted.
 std::vector<double> stopsOf(const KeyState& state) {
@@ -110,7 +110,7 @@ std::vector<double> stopsOf(const KeyState& state) {
 	return stops;
 }
 
-/// @brief The nearest stop after (or before) the playhead, by more than half a frame.
+/// The nearest stop after (or before) the playhead, by more than half a frame.
 /// @param state The view.
 /// @param forward Whether after.
 /// @return It, or std::nullopt.
@@ -125,7 +125,7 @@ std::optional<double> nearestStop(const KeyState& state, bool forward) {
 	return best;
 }
 
-/// @brief The jumps: Page Up and Down pick the keyboard's track's items in turn, Home and End go to the play range's
+/// The jumps: Page Up and Down pick the keyboard's track's items in turn, Home and End go to the play range's
 /// ends, comma and period to the nearest stop.
 /// @param state The view.
 /// @param event The key.
@@ -152,7 +152,7 @@ KeyCommand jumpKey(const KeyState& state, const KeyEvent& event) {
 	}
 }
 
-/// @brief The actions: Enter opens or closes the keyboard's group, M mutes and L locks its track, Escape clears the
+/// The actions: Enter opens or closes the keyboard's group, M mutes and L locks its track, Escape clears the
 /// selection, + and - zoom.
 /// @param state The view.
 /// @param event The key.
@@ -176,7 +176,7 @@ KeyCommand actionKey(const KeyState& state, const KeyEvent& event) {
 	}
 }
 
-/// @brief What a key does.
+/// What a key does.
 /// @param state The view.
 /// @param event The key.
 /// @return The command.
@@ -187,7 +187,7 @@ KeyCommand keyCommand(const KeyState& state, const KeyEvent& event) {
 	return command;
 }
 
-/// @brief The camera that brings a time on screen, a quarter of the way in, if it is off screen.
+/// The camera that brings a time on screen, a quarter of the way in, if it is off screen.
 /// @param camera The camera.
 /// @param time The time.
 /// @param width The lanes' width.

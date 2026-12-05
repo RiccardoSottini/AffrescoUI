@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `syntax` provider (Providers.hpp): the syntax engine (affresco/services/Syntax.hpp) for a screen, on
+/// The `syntax` provider (Providers.hpp): the syntax engine (affresco/services/Syntax.hpp) for a screen, on
 /// worker threads. Each call parses the text it gives; natives keep a SyntaxDocument and follow edits instead.
 
 #include "Providers.hpp"
@@ -12,13 +12,13 @@ namespace {
 constexpr std::size_t mostAtOnce = 4;                     ///< Calls running at once, per service.
 constexpr std::size_t largestText = std::size_t{4} << 20; ///< A call's text, at most 4 MiB.
 
-/// @brief Reads a text kept whole, in one chunk.
-/// @param text The text.
+/// A reader of a text kept whole, which gives it in one chunk.
+/// @param text The text; it must outlive the reader.
 SyntaxReader readerOf(const std::string& text) {
 	return [&text](std::size_t byte, SyntaxPoint) { return std::string_view(text).substr(byte); };
 }
 
-/// @brief Parses a call's text in its language, or fails the call.
+/// Parses a call's text in its language, or fails the call.
 /// @param call The call: {language, text}.
 /// @param text Gets the text.
 /// @return The parsed document, or nullptr (the call has failed).
@@ -43,7 +43,7 @@ std::unique_ptr<SyntaxDocument> parsed(Call& call, std::string& text) {
 	return document;
 }
 
-/// @brief Runs a `highlight` call: {styles, spans: [[line, start, end, style]], complete}.
+/// Runs a `highlight` call: {styles, spans: [[line, start, end, style]], complete}.
 /// @param call The call.
 void highlight(Call& call) {
 	std::string text;
@@ -58,7 +58,7 @@ void highlight(Call& call) {
 	call.finish({{"styles", document->styles()}, {"spans", std::move(list)}, {"complete", complete}});
 }
 
-/// @brief Runs a `folds` call: {folds: [[first, last]]}.
+/// Runs a `folds` call: {folds: [[first, last]]}.
 /// @param call The call.
 void folds(Call& call) {
 	std::string text;
@@ -71,10 +71,10 @@ void folds(Call& call) {
 	call.finish({{"folds", std::move(list)}});
 }
 
-/// @brief One `syntax` service: its worker threads.
+/// One `syntax` service: its worker threads.
 class SyntaxService final : public Service {
 public:
-	/// @brief Starts with no calls.
+	/// Starts with no calls.
 	/// @param now Whether each call's work runs before invoke() returns (ServiceContext::now).
 	explicit SyntaxService(bool now) : tasks_(mostAtOnce, now) {}
 
@@ -94,7 +94,7 @@ private:
 	Tasks tasks_; ///< The calls running.
 };
 
-/// @brief The `syntax` provider.
+/// The `syntax` provider.
 class SyntaxProvider final : public Provider {
 public:
 	std::string_view name() const override { return "syntax"; }

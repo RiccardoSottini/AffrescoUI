@@ -1,5 +1,5 @@
 /// @file
-/// @brief The document: its layers' structure, its pixel steps, and its history.
+/// The document: its layers' structure, its pixel steps, and its history.
 
 #include "affresco/imaging/Document.hpp"
 
@@ -13,10 +13,10 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The longest layer name kept.
+/// The longest layer name kept.
 constexpr std::size_t maxNameBytes = 255;
 
-/// @brief A layer list of a structure: a group's children, or the top level's.
+/// A layer list of a structure: a group's children, or the top level's.
 /// @param structure The structure.
 /// @param parent The group, or 0.
 [[nodiscard]] std::vector<std::uint64_t>& listOf(Structure& structure, std::uint64_t parent) {
@@ -24,7 +24,7 @@ constexpr std::size_t maxNameBytes = 255;
 	return structure.layers.at(parent).children;
 }
 
-/// @brief An estimate of a structure's memory, for the history's budget.
+/// An estimate of a structure's memory, for the history's budget.
 /// @param structure The structure.
 [[nodiscard]] std::size_t bytesOf(const Structure& structure) noexcept {
 	std::size_t bytes = sizeof(Structure) + structure.root.size() * sizeof(std::uint64_t);
@@ -40,7 +40,7 @@ constexpr std::size_t maxNameBytes = 255;
 	return bytes;
 }
 
-/// @brief Every image a layer and its descendants use.
+/// Every image a layer and its descendants use.
 /// @param structure The structure.
 /// @param id The layer.
 /// @param images Where they go.
@@ -51,7 +51,7 @@ void collectImages(const Structure& structure, std::uint64_t id, std::vector<std
 	for(const std::uint64_t child : layer.children) collectImages(structure, child, images);
 }
 
-/// @brief The deepest nesting below a layer: 0 for a layer, 1 for a group of layers, 2 for a group of groups.
+/// The deepest nesting below a layer: 0 for a layer, 1 for a group of layers, 2 for a group of groups.
 /// @param structure The structure.
 /// @param id The layer.
 [[nodiscard]] int heightOf(const Structure& structure, std::uint64_t id) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Adaptive Cards 1.6 adapter's inputs and actions (AdaptiveCards.hpp), and fromAdaptiveCard().
+/// The Adaptive Cards 1.6 adapter's inputs and actions (AdaptiveCards.hpp), and fromAdaptiveCard().
 
 #include "AdaptiveCards.hpp"
 
@@ -11,13 +11,13 @@ namespace detail {
 
 namespace {
 
-/// @brief An action's button colours by its "style".
+/// An action's button colours by its "style".
 struct ButtonColors {
 	std::string background; ///< The button.
 	std::string text;       ///< Its title.
 };
 
-/// @brief The colours of a button.
+/// The colours of a button.
 /// @param style "default", "positive" or "destructive".
 /// @return Its colours.
 [[nodiscard]] ButtonColors buttonColors(const std::string& style) {
@@ -26,7 +26,7 @@ struct ButtonColors {
 	return {"@card", "@accent"};
 }
 
-/// @brief The values of a multi-select ChoiceSet's "value": `"a,b"` is {"a", "b"}.
+/// The values of a multi-select ChoiceSet's "value": `"a,b"` is {"a", "b"}.
 /// @param value The value.
 /// @return The values.
 [[nodiscard]] json splitValues(const std::string& value) {

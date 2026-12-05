@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the editor's tab size: what Tab and Shift+Tab do with it, the tabs in a text it replaces, its
+/// Unit tests for the editor's tab size: what Tab and Shift+Tab do with it, the tabs in a text it replaces, its
 /// bounds, and the editor node's `tabSize` key.
 
 #include "Headless.hpp"
@@ -24,9 +24,9 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A headless window holding one focused editor.
+/// A headless window holding one focused editor.
 struct TabWindow {
-	/// @brief Opens the window and adds the editor, showing "x".
+	/// Opens the window and adds the editor, showing "x".
 	TabWindow() {
 		editor.setFont(affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
 		editor.setText("x");
@@ -35,7 +35,7 @@ struct TabWindow {
 		window->setFocus(&editor);
 	}
 
-	/// @brief Presses a key, as the user would.
+	/// Presses a key, as the user would.
 	/// @param key The key.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
 	void press(Key key, int mods = 0) const { window->routeKey({key, 0, Action::Press, affresco::Mods{mods}}); }

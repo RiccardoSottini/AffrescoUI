@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief glTF 2.0: loading `.gltf` and `.glb` files (through cgltf) into a Scene, and exporting a scene as `.gltf`.
+/// glTF 2.0: loading `.gltf` and `.glb` files (through cgltf) into a Scene, and exporting a scene as `.gltf`.
 ///
 /// A file is untrusted input. Its buffers and images come only from the GLB's binary chunk, from `data:` URIs, or
 /// from relative files in its own directory (no `..`, no absolute path, no scheme): never from the network. Every
@@ -20,13 +20,13 @@
 
 namespace affresco::scene3d {
 
-/// @brief A file that can't be loaded at all: malformed, over a limit, or asking for a refused buffer.
+/// A file that can't be loaded at all: malformed, over a limit, or asking for a refused buffer.
 class GltfError : public std::runtime_error {
 public:
 	using std::runtime_error::runtime_error;
 };
 
-/// @brief What a glTF file may hold.
+/// What a glTF file may hold.
 struct GltfLimits {
 	std::size_t fileBytes = std::size_t{256} << 20;   ///< The file, and each buffer and image file.
 	std::size_t bufferBytes = std::size_t{512} << 20; ///< All buffers together.
@@ -43,7 +43,7 @@ struct GltfLimits {
 	std::size_t depth = 64;                           ///< The deepest node hierarchy.
 };
 
-/// @brief What a file held, ready to be merged into a scene.
+/// What a file held, ready to be merged into a scene.
 struct GltfImport {
 	Scene scene;                           ///< Its nodes and materials, with fresh ids.
 	Assets assets;                         ///< Its meshes and textures, by the ids the scene uses.
@@ -51,7 +51,7 @@ struct GltfImport {
 	std::vector<std::string> warnings;     ///< What was skipped, and why.
 };
 
-/// @brief Loads a glTF file from memory.
+/// Loads a glTF file from memory.
 /// @param bytes The `.gltf` (JSON) or `.glb` (binary) file.
 /// @param directory Where relative buffer and image files are looked for; empty to refuse them.
 /// @param limits What it may hold.
@@ -61,7 +61,7 @@ struct GltfImport {
 [[nodiscard]] GltfImport loadGltf(std::span<const std::uint8_t> bytes, const std::filesystem::path& directory,
                                   const GltfLimits& limits = {}, std::string_view idPrefix = "");
 
-/// @brief Loads a glTF file.
+/// Loads a glTF file.
 /// @param file A `.gltf` or `.glb` file; relative buffers are looked for beside it.
 /// @param limits What it may hold.
 /// @param idPrefix Prefixed to every id it makes.
@@ -70,7 +70,7 @@ struct GltfImport {
 [[nodiscard]] GltfImport loadGltfFile(const std::filesystem::path& file, const GltfLimits& limits = {},
                                       std::string_view idPrefix = "");
 
-/// @brief A scene as a `.gltf` file, its buffer embedded as a `data:` URI.
+/// A scene as a `.gltf` file, its buffer embedded as a `data:` URI.
 ///
 /// Nodes, meshes (positions, normals, texture coordinates, indices), material factors, lights
 /// (KHR_lights_punctual), cameras and animations are written; textures are not (each one is named in the warnings).
@@ -83,7 +83,7 @@ struct GltfImport {
                                      const std::vector<AnimationClip>& animations,
                                      std::vector<std::string>* warnings = nullptr);
 
-/// @brief Whether a URI names a file this loader may read: relative, no `..`, no scheme, no drive, no backslash.
+/// Whether a URI names a file this loader may read: relative, no `..`, no scheme, no drive, no backslash.
 /// @param uri The URI, percent-decoded.
 /// @return true if it may be read.
 [[nodiscard]] bool isSafeRelativeUri(std::string_view uri) noexcept;

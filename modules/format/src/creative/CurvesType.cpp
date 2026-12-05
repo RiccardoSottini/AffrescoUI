@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "curves" node type: a CurvesEditor, its interpolation, channels, histogram and colours, and its value
+/// The "curves" node type: a CurvesEditor, its interpolation, channels, histogram and colours, and its value
 /// as { "points": [[x, y], ...] } (with "red", "green" and "blue" lists when the channels show).
 
 #include "CreativeValues.hpp"
@@ -19,7 +19,7 @@ namespace {
 constexpr std::array<CurveChannel, curveChannelCount> channels = {CurveChannel::Rgb, CurveChannel::Red,
                                                                   CurveChannel::Green, CurveChannel::Blue};
 
-/// @brief Reads the histogram: a list of counts, at most maxHistogramBins (others are 0).
+/// Reads the histogram: a list of counts, at most maxHistogramBins (others are 0).
 /// @param editor The editor.
 /// @param given The list, if given.
 /// @param path The node's place, for errors.
@@ -36,7 +36,7 @@ void applyHistogram(CurvesEditor& editor, const json* given, const std::string& 
 	editor.setHistogram(std::span<const double>(bins.data(), count));
 }
 
-/// @brief Sets an editor's interpolation, channels, histogram, font and colours: those the node gives, the defaults
+/// Sets an editor's interpolation, channels, histogram, font and colours: those the node gives, the defaults
 /// for the others.
 /// @param panel The panel, a CurvesEditor.
 /// @param values Its interpolation, channels, histogram, font, textColor and accentColor, if given.
@@ -60,7 +60,7 @@ void applyCurves(Panel& panel, const json& values, const PropertyReader& reader,
 	editor->setColors(colorOr("textColor", colors::black), colorOr("accentColor", colors::accent));
 }
 
-/// @brief Shows an editor's curves: its bound value, else "value"; a missing channel is the diagonal.
+/// Shows an editor's curves: its bound value, else "value"; a missing channel is the diagonal.
 /// Its last text is not used.
 /// @param panel The panel, a CurvesEditor.
 /// @param bound The bound state value, or nullptr.
@@ -76,7 +76,7 @@ void showCurves(Panel& panel, const json* bound, const json& properties, std::op
 	}
 }
 
-/// @brief The value of an editor's curves: "points", and each colour channel's when the channels show.
+/// The value of an editor's curves: "points", and each colour channel's when the channels show.
 /// @param editor The editor.
 /// @return The value.
 [[nodiscard]] json curvesValue(const CurvesEditor& editor) {
@@ -88,7 +88,7 @@ void showCurves(Panel& panel, const json* bound, const json& properties, std::op
 	return value;
 }
 
-/// @brief Reports curves the user changed.
+/// Reports curves the user changed.
 /// @param panel The panel, a CurvesEditor.
 /// @param changed Gets the value.
 /// @return The connection.
@@ -99,7 +99,7 @@ Connection listenToCurves(Panel& panel, std::function<void(const json&)> changed
 	    [editor, changed = std::move(changed)](CurveChannel) { changed(curvesValue(*editor)); });
 }
 
-/// @brief Disconnects listenToCurves().
+/// Disconnects listenToCurves().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToCurves(Panel& panel, Connection connection) {

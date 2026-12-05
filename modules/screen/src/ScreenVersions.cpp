@@ -1,5 +1,5 @@
 /// @file
-/// @brief affresco::Screen's version control: revisions, proposals, history, change sets and modes, forwarded to its
+/// affresco::Screen's version control: revisions, proposals, history, change sets and modes, forwarded to its
 /// repository.
 
 #include "ScreenImpl.hpp"
@@ -10,7 +10,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Parses JSON text.
+/// Parses JSON text.
 /// @param text The text.
 /// @param what What it is, for the error.
 /// @param error Receives the error, if any (may be nullptr).
@@ -26,7 +26,7 @@ std::optional<json> parseJson(std::string_view text, const char* what, std::stri
 	return std::nullopt;
 }
 
-/// @brief Turns an optional error into a bool.
+/// Turns an optional error into a bool.
 /// @param failure The error, if any.
 /// @param error Receives it (may be nullptr).
 /// @return true if there was no error.

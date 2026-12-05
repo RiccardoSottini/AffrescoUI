@@ -1,3 +1,6 @@
+/// @file
+/// TextArea (TextArea.hpp): typing, pasting, keys and selection in a single-line input, and drawing it.
+
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"
@@ -11,12 +14,12 @@ namespace affresco {
 
 namespace {
 
-/// @brief Whether a character is an ASCII digit.
+/// Whether a character is an ASCII digit.
 /// @param codepoint The character.
 /// @return true for 0 to 9.
 constexpr bool isDigit(char32_t codepoint) noexcept { return codepoint >= U'0' && codepoint <= U'9'; }
 
-/// @brief Whether a character is a letter: an ASCII one, or any past Latin-1's symbols that isn't punctuation we
+/// Whether a character is a letter: an ASCII one, or any past Latin-1's symbols that isn't punctuation we
 /// know (the general and CJK punctuation, the arrows, the symbols and the box drawing).
 /// @param codepoint The character.
 /// @return true if it counts as a letter.
@@ -27,14 +30,14 @@ constexpr bool isLetter(char32_t codepoint) noexcept {
 	return (codepoint < 0x2000 || codepoint > 0x2BFF) && (codepoint < 0x3000 || codepoint > 0x303F);
 }
 
-/// @brief Whether a key event pastes: V with Command or Control, pressed or repeated.
+/// Whether a key event pastes: V with Command or Control, pressed or repeated.
 /// @param event The event.
 /// @return true if it pastes.
 bool isPaste(const KeyEvent& event) noexcept {
 	return event.key == Key::V && event.action != Action::Release && (event.mods.super() || event.mods.control());
 }
 
-/// @brief Whether a key event holds Command or Control, pressed or repeated.
+/// Whether a key event holds Command or Control, pressed or repeated.
 /// @param event The event.
 /// @param key The key.
 /// @return true for that key with Command or Control.
@@ -42,7 +45,7 @@ bool isShortcut(const KeyEvent& event, Key key) noexcept {
 	return event.key == key && event.action != Action::Release && (event.mods.super() || event.mods.control());
 }
 
-/// @brief Clipboard text as one line: its line breaks and tabs become spaces.
+/// Clipboard text as one line: its line breaks and tabs become spaces.
 /// @param utf8 The text.
 /// @return The line.
 std::u32string pastedLine(std::string_view utf8) {
@@ -53,7 +56,7 @@ std::u32string pastedLine(std::string_view utf8) {
 	return pasted;
 }
 
-/// @brief Whether a key moves the caret (arrows, Home, End).
+/// Whether a key moves the caret (arrows, Home, End).
 /// @param key The key.
 /// @return true for a caret key.
 bool isCaretKey(Key key) noexcept {
@@ -61,7 +64,7 @@ bool isCaretKey(Key key) noexcept {
 	       key == Key::End;
 }
 
-/// @brief Whether a key clears selected text: Backspace, Delete, cut (never in a secret field) or paste.
+/// Whether a key clears selected text: Backspace, Delete, cut (never in a secret field) or paste.
 /// @param event The key.
 /// @param secret Whether the field is secret.
 /// @return true when it clears the selection's text.

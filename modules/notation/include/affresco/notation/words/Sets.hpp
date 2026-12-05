@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The language's set functions written as plain words (Words.hpp): the core's that make and change a set.
+/// The language's set functions written as plain words (Words.hpp): the core's that make and change a set.
 /// The `clojure.set` namespace's are written with it (`set/union`), and so aren't plain words.
 
 #include <array>

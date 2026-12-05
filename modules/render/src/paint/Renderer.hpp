@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::Renderer: what a Window draws its panels with. gl::OpenGlRenderer (OpenGL 4.1 core) is the one
+/// detail::Renderer: what a Window draws its panels with. gl::OpenGlRenderer (OpenGL 4.1 core) is the one
 /// implementation; a headless window has none.
 
 #include "platform/Platform.hpp"
@@ -20,7 +20,7 @@ class Panel;
 
 namespace detail {
 
-/// @brief What one frame shows: a laid-out tree, then its overlays, then the tooltip; and what the window knows changed
+/// What one frame shows: a laid-out tree, then its overlays, then the tooltip; and what the window knows changed
 /// since the last frame it drew, besides what the panels say themselves.
 struct Frame {
 	Panel& root;                       ///< The tree, laid out; the renderer keeps its geometry up to date.
@@ -34,7 +34,7 @@ struct Frame {
 	bool damageAll = false;            ///< Everything is damage: the window was resized, or invalidated.
 };
 
-/// @brief Draws a window's frames. Deciding whether a frame is needed, and laying it out, is the Window's job; the
+/// Draws a window's frames. Deciding whether a frame is needed, and laying it out, is the Window's job; the
 /// renderer keeps each panel's geometry and draws again only where something changed (with a full frame as the
 /// fallback), so the pixels are those a full frame would have.
 ///
@@ -50,34 +50,34 @@ public:
 	Renderer(Renderer&&) = delete;
 	Renderer& operator=(Renderer&&) = delete;
 
-	/// @brief Clears the window's back buffer and draws a frame into it.
+	/// Clears the window's back buffer and draws a frame into it.
 	/// @param frame The frame.
 	/// @param size The framebuffer's size.
 	virtual void draw(const Frame& frame, platform::PixelSize size) = 0;
 
-	/// @brief Reads the window's back buffer, e.g. after draw().
+	/// Reads the window's back buffer, for example after draw().
 	/// @param size The framebuffer's size.
 	/// @return Tightly packed 8-bit RGB, top row first.
 	[[nodiscard]] virtual std::vector<std::uint8_t> readBack(platform::PixelSize size) = 0;
 
-	/// @brief Draws a frame into an image of its own, whatever the window's size on the display, and reads it.
+	/// Draws a frame into an image of its own, whatever the window's size on the display, and reads it.
 	/// @param frame The frame.
 	/// @param size The image's size, in pixels.
 	/// @return Tightly packed 8-bit RGB, top row first.
 	[[nodiscard]] virtual std::vector<std::uint8_t> drawOffscreen(const Frame& frame, platform::PixelSize size) = 0;
 
-	/// @brief Draws a frame into an image of its own from nothing: every panel recorded afresh, nothing retained used
+	/// Draws a frame into an image of its own from nothing: every panel recorded afresh, nothing retained used
 	/// or kept. What the frames drawn from retained geometry and damage must look like (tests compare them).
 	/// @param frame The frame.
 	/// @param size The image's size, in pixels.
 	/// @return Tightly packed 8-bit RGB, top row first.
 	[[nodiscard]] virtual std::vector<std::uint8_t> drawFromScratch(const Frame& frame, platform::PixelSize size) = 0;
 
-	/// @brief How many draw calls the last frame made, for Window::frameStatistics().
+	/// How many draw calls the last frame made, for Window::frameStatistics().
 	/// @return The count, or 0 if this renderer doesn't count them.
 	[[nodiscard]] virtual std::size_t drawCalls() const noexcept { return 0; }
 
-	/// @brief Sets where draw() copies each frame: the window's own framebuffer (0, the default), or one an embedding
+	/// Sets where draw() copies each frame: the window's own framebuffer (0, the default), or one an embedding
 	/// owns (see affresco/render/Embedding.hpp).
 	/// @param framebuffer An OpenGL framebuffer name in this renderer's context.
 	virtual void setOutputFramebuffer(unsigned framebuffer) noexcept { static_cast<void>(framebuffer); }

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's vector content: paths flattened, strokes, shape layers drawn, and a layer's content and
+/// The imaging module's vector content: paths flattened, strokes, shape layers drawn, and a layer's content and
 /// pixels changed and undone together.
 
 #include "affresco/core/Json.hpp"
@@ -17,7 +17,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief A coverage's value at a pixel, 0 to 255.
+/// A coverage's value at a pixel, 0 to 255.
 /// @param coverage The coverage.
 /// @param x Across.
 /// @param y Down.
@@ -28,7 +28,7 @@ namespace {
 	    ->bytes()[static_cast<std::size_t>(y % tileSize) * tileSize + static_cast<std::size_t>(x % tileSize)];
 }
 
-/// @brief A rectangle shape's content, filled red.
+/// A rectangle shape's content, filled red.
 [[nodiscard]] LayerContent redBox() {
 	LayerContent content;
 	content.kind = ContentKind::shape;

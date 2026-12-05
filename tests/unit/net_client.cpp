@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of net::Client against a local server on the loopback: responses, failures, redirects, retries,
+/// Unit tests of net::Client against a local server on the loopback: responses, failures, redirects, retries,
 /// limits, server-sent events, cancellation and WebSocket connections.
 
 #include "Helpers.hpp"
@@ -26,7 +26,7 @@ using affresco::test::ThreadExecutor;
 
 namespace {
 
-/// @brief What one request ended with.
+/// What one request ended with.
 struct Outcome {
 	std::optional<network::Response> response;       ///< Its response.
 	std::optional<network::Failure> failure;         ///< Or its failure.
@@ -34,7 +34,7 @@ struct Outcome {
 	[[nodiscard]] bool ended() const noexcept { return response || failure; } ///< Whether it ended.
 };
 
-/// @brief Handlers that record into an outcome.
+/// Handlers that record into an outcome.
 /// @param outcome The outcome.
 network::Handlers recordInto(Outcome& outcome) {
 	return {[&outcome](network::Response response) { outcome.response = std::move(response); },
@@ -42,7 +42,7 @@ network::Handlers recordInto(Outcome& outcome) {
 	        [&outcome](network::StreamEvent event) { outcome.events.push_back(std::move(event)); }};
 }
 
-/// @brief A client allowed to reach one server.
+/// A client allowed to reach one server.
 /// @param executor Its executor.
 /// @param server The server.
 std::unique_ptr<Client> clientFor(ThreadExecutor& executor, const LocalServer& server) {
@@ -51,7 +51,7 @@ std::unique_ptr<Client> clientFor(ThreadExecutor& executor, const LocalServer& s
 	return client;
 }
 
-/// @brief Waits on the server's thread until the test's thread says so (a deadline guards a test that never does).
+/// Waits on the server's thread until the test's thread says so (a deadline guards a test that never does).
 /// @param flag Set by the test's thread.
 /// @return Whether it was set in time.
 bool waitFor(const std::atomic<bool>& flag) {
@@ -313,7 +313,7 @@ TEST_CASE("net client: a WebSocket to a server that doesn't upgrade fails with i
 
 namespace {
 
-/// @brief Answers a WebSocket upgrade request.
+/// Answers a WebSocket upgrade request.
 /// @param connection The connection.
 /// @return Whether the request was an upgrade, and the answer went.
 bool upgrade(tcp::Connection& connection) {

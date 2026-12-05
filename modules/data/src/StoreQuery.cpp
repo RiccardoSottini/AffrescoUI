@@ -1,5 +1,5 @@
 /// @file
-/// @brief data::Store's reads: the query builder, query(), count(), run() and refresh(), which brings a query's
+/// data::Store's reads: the query builder, query(), count(), run() and refresh(), which brings a query's
 /// results up to date record by record from the touch log (Store.hpp).
 
 #include "StoreImpl.hpp"
@@ -11,7 +11,7 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief What a field's value is in SQL, appending its parameters: a column for the record's own fields, else
+/// What a field's value is in SQL, appending its parameters: a column for the record's own fields, else
 /// json_extract with the field's path bound.
 /// @param field The field.
 /// @param parameters The parameters so far.
@@ -22,7 +22,7 @@ std::string fieldSql(const std::string& field, json& parameters) {
 	return std::format("json_extract(body, ?{})", parameters.size() + 1);
 }
 
-/// @brief Binds a value: appends it to the parameters.
+/// Binds a value: appends it to the parameters.
 /// @param value The value.
 /// @param parameters The parameters so far.
 /// @return Its place in the SQL, "?N".
@@ -31,7 +31,7 @@ std::string bound(json value, json& parameters) {
 	return std::format("?{}", parameters.size() + 1);
 }
 
-/// @brief A comparison of a field's value with a value, in SQL (a null compared with "==" or "!=" aside).
+/// A comparison of a field's value with a value, in SQL (a null compared with "==" or "!=" aside).
 /// @param op The comparison.
 /// @param value The field's value, in SQL.
 /// @param operand The value it is compared with.
@@ -53,7 +53,7 @@ std::string comparisonSql(const std::string& op, const std::string& value, const
 	throw DataError("invalid", "unknown comparison");
 }
 
-/// @brief A condition in SQL.
+/// A condition in SQL.
 /// @param condition The condition.
 /// @param model The collection's model.
 /// @param parameters The parameters so far.
@@ -72,7 +72,7 @@ std::string conditionSql(const Condition& condition, const Model& model, json& p
 	return comparisonSql(condition.op, value, condition.value, parameters);
 }
 
-/// @brief A filter in SQL.
+/// A filter in SQL.
 /// @param filter The filter.
 /// @param model The collection's model.
 /// @param parameters The parameters so far.
@@ -89,7 +89,7 @@ std::string filterSql(const Filter& filter, const Model& model, json& parameters
 	return sql.empty() ? "1" : "(" + sql + ")";
 }
 
-/// @brief Binds a query's parameters: the collection first, then the others.
+/// Binds a query's parameters: the collection first, then the others.
 /// @param statement The statement.
 /// @param collection The collection.
 /// @param parameters The others.
@@ -98,7 +98,7 @@ void bindAll(sql::Statement& statement, const std::string& collection, const jso
 	for(std::size_t i = 0; i < parameters.size(); ++i) statement.bindValue(static_cast<int>(i + 2), parameters[i]);
 }
 
-/// @brief A field of a record's JSON, as a query reads it.
+/// A field of a record's JSON, as a query reads it.
 /// @param record The record.
 /// @param field The field (its own or one the model declares).
 /// @return Its value, or null if it has none.
@@ -108,7 +108,7 @@ const json& fieldOf(const json& record, const std::string& field) {
 	return value == record.end() ? none : *value;
 }
 
-/// @brief The fields a filter reads, appended.
+/// The fields a filter reads, appended.
 /// @param filter The filter.
 /// @param fields The fields so far.
 void filterFields(const Filter& filter, std::vector<std::string>& fields) {
@@ -117,7 +117,7 @@ void filterFields(const Filter& filter, std::vector<std::string>& fields) {
 		for(const Filter& inner : group) filterFields(inner, fields);
 }
 
-/// @brief The statement reading a query's records, in its order and within its limit and offset.
+/// The statement reading a query's records, in its order and within its limit and offset.
 /// @param query The query.
 /// @param model Its collection's model.
 /// @param parameters Takes the values to bind, from ?2.
@@ -133,7 +133,7 @@ std::string selectSql(const Query& query, const Model& model, json& parameters) 
 	return text;
 }
 
-/// @brief A query's results read whole: what Store::run() gives.
+/// A query's results read whole: what Store::run() gives.
 /// @param store The store.
 /// @param impl Its implementation.
 /// @param query The query.
@@ -149,7 +149,7 @@ json resultsOf(const Store& store, Store::Impl& impl, const Query& query) {
 	return records;
 }
 
-/// @brief A result's id: its "id" field, first in a store's records (looked for elsewhere too).
+/// A result's id: its "id" field, first in a store's records (looked for elsewhere too).
 /// @param record The result.
 /// @return The id, or nullptr if it has no "id" string.
 const std::string* idOf(const json& record) {
@@ -160,7 +160,7 @@ const std::string* idOf(const json& record) {
 	return id == fields.end() ? nullptr : id->second.get_ptr<const std::string*>();
 }
 
-/// @brief Whether two ids are the same, their last characters compared first (ids differ most there).
+/// Whether two ids are the same, their last characters compared first (ids differ most there).
 /// @param a One.
 /// @param b The other.
 /// @return true if they are equal.
@@ -168,17 +168,17 @@ bool sameId(const std::string& a, const std::string& b) noexcept {
 	return a.size() == b.size() && (a.empty() || a.back() == b.back()) && a == b;
 }
 
-/// @brief What refresh() does to results, record by record.
+/// What refresh() does to results, record by record.
 struct Edits {
 	std::vector<std::pair<std::size_t, json>> replaced; ///< Places (before) and their records now.
 	std::optional<std::size_t> removed;                 ///< A place (before) to take out.
 	std::optional<json> appended;                       ///< A record to add at the end.
 };
 
-/// @brief A place in no results: a record followed that isn't in them.
+/// A place in no results: a record followed that isn't in them.
 constexpr std::size_t nowhere = static_cast<std::size_t>(-1);
 
-/// @brief Where each record followed is in a query's results.
+/// Where each record followed is in a query's results.
 /// @param results The results (a list).
 /// @param touched The records followed.
 /// @return Their places (nowhere if not there), or std::nullopt if the results aren't a store's records.
@@ -197,13 +197,13 @@ std::optional<std::vector<std::size_t>> placesOf(const json& results,
 	return places;
 }
 
-/// @brief A record followed as it is now, if the query matches it.
+/// A record followed as it is now, if the query matches it.
 struct Now {
 	json record;               ///< As the results hold records.
 	std::int64_t sequence = 0; ///< Its place in the stored order.
 };
 
-/// @brief Reads a record followed, if the query matches it now.
+/// Reads a record followed, if the query matches it now.
 /// @param match The query's statement with `AND id = ?N` after its filter.
 /// @param query The query.
 /// @param model Its collection's model.
@@ -224,7 +224,7 @@ std::optional<Now> nowOf(sql::Statement& match, const Query& query, const Model&
 	return now;
 }
 
-/// @brief A query's results as refresh() follows the records written since, one by one.
+/// A query's results as refresh() follows the records written since, one by one.
 struct Following {
 	const Query& query;                ///< The query.
 	const json& results;               ///< Its results then.
@@ -234,7 +234,7 @@ struct Following {
 	std::int64_t appendedSequence = 0; ///< The stored sequence of the record appended.
 };
 
-/// @brief Follows a record that is in the results.
+/// Follows a record that is in the results.
 /// @param following The results.
 /// @param record The record's writes.
 /// @param place Its place in them.
@@ -255,7 +255,7 @@ bool followIn(Following& following, const Store::Impl::Touched& record, std::siz
 	return true;
 }
 
-/// @brief Follows a record that isn't in the results.
+/// Follows a record that isn't in the results.
 /// @param following The results.
 /// @param record The record's writes.
 /// @param now It now, if the query matches it.
@@ -275,7 +275,7 @@ bool followOut(Following& following, const Store::Impl::Touched& record, std::op
 	                            [&](const std::string& field) { return std::ranges::contains(following.read, field); });
 }
 
-/// @brief Whether a record appended comes after the last of the results, in the stored order.
+/// Whether a record appended comes after the last of the results, in the stored order.
 /// @param impl The store.
 /// @param following The results.
 /// @param places Where the records followed were in them.
@@ -289,7 +289,7 @@ bool appendsAfterLast(Store::Impl& impl, const Following& following, const std::
 	return last->step() && last->integer(0) < following.appendedSequence;
 }
 
-/// @brief Follows the records of a query's collection written since a change, one by one.
+/// Follows the records of a query's collection written since a change, one by one.
 /// @param impl The store.
 /// @param model The collection's model.
 /// @param query The query (not a count).
@@ -329,7 +329,7 @@ std::optional<Edits> editsOf(Store::Impl& impl, const Model& model, const Query&
 
 } // namespace
 
-/// @brief Whether two values of a field are the same to a query: of one type and equal, lists and objects as text
+/// Whether two values of a field are the same to a query: of one type and equal, lists and objects as text
 /// (as SQL compares and sorts them).
 /// @param a One.
 /// @param b The other.

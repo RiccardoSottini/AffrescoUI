@@ -1,5 +1,5 @@
 /// @file
-/// @brief Affine2::inverse, out of line: inlined into a caller whose matrix is a constant that flattens the plane,
+/// Affine2::inverse, out of line: inlined into a caller whose matrix is a constant that flattens the plane,
 /// MSVC warns of a division by 0 (C4723) on the path that returns before dividing.
 
 #include "affresco/render/Transform.hpp"

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the OAuth 2 and OpenID Connect readers (modules/net/src/oauth/OAuth.hpp): a token endpoint's answer, a
+/// Fuzzes the OAuth 2 and OpenID Connect readers (modules/net/src/oauth/OAuth.hpp): a token endpoint's answer, a
 /// device authorization endpoint's answer, an error answer, a redirect's query and base64url, all of which come from
 /// the network.
 ///
@@ -19,7 +19,7 @@
 
 namespace {
 
-/// @brief The provider the answers are read for.
+/// The provider the answers are read for.
 /// @param issuer Whether it names an issuer (an id token is then required and checked).
 /// @return It.
 affresco::identity::Provider provider(bool issuer) {
@@ -31,7 +31,7 @@ affresco::identity::Provider provider(bool issuer) {
 	return result;
 }
 
-/// @brief Checks that a refused token answer says why and never quotes its access token.
+/// Checks that a refused token answer says why and never quotes its access token.
 /// @tparam Read A function that reads an answer as body was read.
 /// @param body The answer.
 /// @param error Why it was refused.
@@ -51,7 +51,7 @@ template <typename Read> void checkRefusal(std::string_view body, const std::str
 	if(otherError && !otherError->contains(token)) affresco::fuzz::broken("an error never quotes the access token");
 }
 
-/// @brief Reads a token endpoint's answer and checks what it gives.
+/// Reads a token endpoint's answer and checks what it gives.
 /// @param body The answer.
 /// @param issuer Whether the provider names an issuer.
 void readTokens(std::string_view body, bool issuer) {
@@ -73,7 +73,7 @@ void readTokens(std::string_view body, bool issuer) {
 	}
 }
 
-/// @brief Reads a device authorization endpoint's answer and checks what it gives.
+/// Reads a device authorization endpoint's answer and checks what it gives.
 /// @param body The answer.
 void readDeviceCodes(std::string_view body) {
 	namespace oauth = affresco::net::oauth;
@@ -89,7 +89,7 @@ void readDeviceCodes(std::string_view body) {
 	}
 }
 
-/// @brief Reads base64url and a query, and checks that what reads writes back the same.
+/// Reads base64url and a query, and checks that what reads writes back the same.
 /// @param text The text.
 void readEncodings(std::string_view text) {
 	namespace oauth = affresco::net::oauth;
@@ -105,7 +105,7 @@ void readEncodings(std::string_view text) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the "image" step's edits: select, feather, fillSelection, crop, trim, and the filters with a
+/// format::editing: the "image" step's edits: select, feather, fillSelection, crop, trim, and the filters with a
 /// live preview (previewFilter, applyFilter, cancelFilter).
 
 #include "ImageOperations.hpp"
@@ -15,10 +15,10 @@ namespace affresco::format::editing {
 
 namespace {
 
-/// @brief The most tiles a filter preview computes per call: what is visible first, the rest on applyFilter.
+/// The most tiles a filter preview computes per call: what is visible first, the rest on applyFilter.
 constexpr std::size_t previewTiles = 256;
 
-/// @brief The coverage of a polygon argument, its points at most the limits' polygonPoints.
+/// The coverage of a polygon argument, its points at most the limits' polygonPoints.
 /// @param image The image.
 /// @param with points: [{x, y}].
 /// @return The coverage.
@@ -37,7 +37,7 @@ constexpr std::size_t previewTiles = 256;
 	return imaging::polygonCoverage(document.width(), document.height(), points, image.limits);
 }
 
-/// @brief The coverage of a colour range argument.
+/// The coverage of a colour range argument.
 /// @param image The image; its foreground is the colour when none is given.
 /// @param with color, fuzziness (0 to 255), allLayers.
 /// @return The coverage.
@@ -49,7 +49,7 @@ constexpr std::size_t previewTiles = 256;
 	return imaging::colorRangeCoverage(image.canvas->document(), *colour, fuzziness, flagOf(with, "allLayers", false));
 }
 
-/// @brief select's rectangle or ellipse: the box between two points.
+/// select's rectangle or ellipse: the box between two points.
 /// @param document The document.
 /// @param kind "rectangle" or "ellipse".
 /// @param with from and to.
@@ -64,7 +64,7 @@ void selectBox(imaging::Document& document, const std::string& kind, const json&
 	                mode);
 }
 
-/// @brief select's reselect: again the selection the last "none" took away.
+/// select's reselect: again the selection the last "none" took away.
 /// @param image The image.
 /// @throws DocumentError If there is none.
 void reselect(const ImageDocument& image) {
@@ -72,7 +72,7 @@ void reselect(const ImageDocument& image) {
 	imaging::select(image.canvas->document(), "Reselect", image.lastSelection, imaging::SelectionMode::replace);
 }
 
-/// @brief select: selects by a shape, a wand click or a colour range; or all, none, the inverse, or again the
+/// select: selects by a shape, a wand click or a colour range; or all, none, the inverse, or again the
 /// selection that the last "none" took away (reselect).
 /// @param image The image.
 /// @param with kind ("all", "none", "reselect", "invert", "rectangle", "ellipse", "polygon", "wand", "colorRange"),
@@ -97,7 +97,7 @@ void select(ImageDocument& image, const json& with, Window*) {
 	throw DocumentError("Unknown selection " + kind);
 }
 
-/// @brief feather: softens the selection's edge.
+/// feather: softens the selection's edge.
 /// @param image The image.
 /// @param with radius (pixels, 4 by default, at most the filterRadius limit).
 void feather(ImageDocument& image, const json& with, Window*) {
@@ -106,7 +106,7 @@ void feather(ImageDocument& image, const json& with, Window*) {
 	imaging::featherSelection(image.canvas->document(), static_cast<float>(radius));
 }
 
-/// @brief The image the filters and fill change: the active pixel layer's, or its mask's when "mask" is true.
+/// The image the filters and fill change: the active pixel layer's, or its mask's when "mask" is true.
 /// @param image The image.
 /// @param with mask.
 /// @return Its id.
@@ -120,7 +120,7 @@ void feather(ImageDocument& image, const json& with, Window*) {
 	return target;
 }
 
-/// @brief fillSelection: fills the selection (or all) of the active layer with a colour at the fill opacity.
+/// fillSelection: fills the selection (or all) of the active layer with a colour at the fill opacity.
 /// @param image The image.
 /// @param with color (the foreground by default), mask.
 /// @throws DocumentError If the colour isn't one or the layer can't be painted.
@@ -131,7 +131,7 @@ void fillSelection(ImageDocument& image, const json& with, Window*) {
 	imaging::fillSelection(image.canvas->document(), filterTarget(image, with), *colour, image.settings.opacity);
 }
 
-/// @brief crop: keeps a rectangle of the image (and forgets the history).
+/// crop: keeps a rectangle of the image (and forgets the history).
 /// @param image The image.
 /// @param with x, y, width, height.
 void cropImage(ImageDocument& image, const json& with, Window*) {
@@ -139,7 +139,7 @@ void cropImage(ImageDocument& image, const json& with, Window*) {
 	crop(image, wholeOf(with, "x", 0), wholeOf(with, "y", 0), wholeOf(with, "width", 0), wholeOf(with, "height", 0));
 }
 
-/// @brief trim: crops the image to the box around its visible pixels that aren't transparent (and forgets the history);
+/// trim: crops the image to the box around its visible pixels that aren't transparent (and forgets the history);
 /// an image with none, or with none transparent at its edges, stays as it is.
 /// @param image The image.
 void trimImage(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
@@ -165,7 +165,7 @@ void trimImage(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
 	crop(image, left, top, right - left, bottom - top);
 }
 
-/// @brief A filter argument.
+/// A filter argument.
 /// @param image The image, for its limits.
 /// @param with kind, radius, amount (percent), threshold, angle, distance, monochrome, seed.
 /// @return The filter, within the limits.
@@ -187,7 +187,7 @@ void trimImage(ImageDocument& image, const json& /*with*/, Window* /*window*/) {
 	return filter;
 }
 
-/// @brief previewFilter: previews a filter over what the view shows; a step in progress until applied or cancelled.
+/// previewFilter: previews a filter over what the view shows; a step in progress until applied or cancelled.
 /// @param image The image.
 /// @param with The filter (filterOf()), name (the step's), mask.
 /// @throws DocumentError If the filter or the target is wrong.
@@ -207,7 +207,7 @@ void previewFilter(ImageDocument& image, const json& with, Window*) {
 	if(right > left && bottom > top) image.preview->runRegion(left, top, right - left, bottom - top, previewTiles);
 }
 
-/// @brief applyFilter: finishes the filter previewed (or, given a kind, previews it first) as one step.
+/// applyFilter: finishes the filter previewed (or, given a kind, previews it first) as one step.
 /// @param image The image.
 /// @param with As previewFilter, or nothing to apply the preview.
 /// @param window Unused.
@@ -218,7 +218,7 @@ void applyFilter(ImageDocument& image, const json& with, Window* window) {
 	image.preview.reset();
 }
 
-/// @brief cancelFilter: drops the preview, leaving the layer as it was.
+/// cancelFilter: drops the preview, leaving the layer as it was.
 /// @param image The image.
 void cancelFilter(ImageDocument& image, const json&, Window*) {
 	if(image.preview) image.preview->cancel();

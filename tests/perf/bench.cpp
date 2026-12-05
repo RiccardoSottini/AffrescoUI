@@ -1,5 +1,5 @@
 /// @file
-/// @brief affrescoui_bench: runs the workloads and prints one JSON object per workload (tests/perf/README.md).
+/// affrescoui_bench: runs the workloads and prints one JSON object per workload (tests/perf/README.md).
 ///
 /// Usage: affrescoui_bench [--only a,b] [--skip a,b] [--runs n] [--callgrind] [--scaling small|large]
 ///                         [--examples dir] [--edits dir]
@@ -46,23 +46,23 @@ namespace {
 using affresco::bench::Workload;
 
 #ifdef AFFRESCOUI_BENCH_CALLGRIND
-/// @brief Whether this build can tell callgrind where a measured run starts and ends.
+/// Whether this build can tell callgrind where a measured run starts and ends.
 constexpr bool callgrindAvailable = true;
 
-/// @brief Starts counting: instruments the code from here on, from zero.
+/// Starts counting: instruments the code from here on, from zero.
 void startCounting() {
 	CALLGRIND_START_INSTRUMENTATION;
 	CALLGRIND_ZERO_STATS;
 }
 
-/// @brief Stops counting, and writes the counts since startCounting() to a dump named after the workload.
+/// Stops counting, and writes the counts since startCounting() to a dump named after the workload.
 /// @param name The workload.
 void stopCounting(const std::string& name) {
 	CALLGRIND_DUMP_STATS_AT(name.c_str());
 	CALLGRIND_STOP_INSTRUMENTATION;
 }
 
-/// @brief Whether the program runs under valgrind.
+/// Whether the program runs under valgrind.
 /// @return True under valgrind.
 bool underValgrind() { return RUNNING_ON_VALGRIND != 0; }
 #if defined(__GNUC__)
@@ -70,16 +70,16 @@ bool underValgrind() { return RUNNING_ON_VALGRIND != 0; }
 #endif
 #else
 constexpr bool callgrindAvailable = false; ///< Built without valgrind's header: --callgrind is refused.
-/// @brief Does nothing: built without valgrind's header.
+/// Does nothing: built without valgrind's header.
 void startCounting() {}
-/// @brief Does nothing: built without valgrind's header.
+/// Does nothing: built without valgrind's header.
 void stopCounting(const std::string& /*name*/) {}
-/// @brief False: built without valgrind's header, which tells.
+/// False: built without valgrind's header, which tells.
 /// @return False.
 bool underValgrind() { return false; }
 #endif
 
-/// @brief What the command line asked for.
+/// What the command line asked for.
 struct Options {
 	std::vector<std::string> only; ///< Run only the workloads whose names start with one of these.
 	std::vector<std::string> skip; ///< Leave out the workloads whose names start with one of these.
@@ -90,7 +90,7 @@ struct Options {
 	std::filesystem::path edits = AFFRESCOUI_PERF_DIR "/edits";  ///< The canonical agent edits.
 };
 
-/// @brief Splits a comma-separated list.
+/// Splits a comma-separated list.
 /// @param text E.g. "update,frame".
 /// @return Its items.
 std::vector<std::string> splitList(std::string_view text) {
@@ -101,7 +101,7 @@ std::vector<std::string> splitList(std::string_view text) {
 	return items;
 }
 
-/// @brief Reads the command line.
+/// Reads the command line.
 /// @param arguments The arguments, without the program's name.
 /// @return The options.
 /// @throws std::invalid_argument If an argument is unknown or lacks its value.
@@ -126,7 +126,7 @@ Options parseOptions(const std::vector<std::string_view>& arguments) {
 	return options;
 }
 
-/// @brief Whether a name starts with one of the prefixes.
+/// Whether a name starts with one of the prefixes.
 /// @param name A workload's name.
 /// @param prefixes The prefixes.
 /// @return true if one matches.
@@ -134,7 +134,7 @@ bool startsWithAny(std::string_view name, const std::vector<std::string>& prefix
 	return std::ranges::any_of(prefixes, [name](const std::string& prefix) { return name.starts_with(prefix); });
 }
 
-/// @brief Whether the options select a workload.
+/// Whether the options select a workload.
 /// @param options The options.
 /// @param name Its name.
 /// @return true to run it.
@@ -142,7 +142,7 @@ bool selected(const Options& options, std::string_view name) {
 	return (options.only.empty() || startsWithAny(name, options.only)) && !startsWithAny(name, options.skip);
 }
 
-/// @brief Whether the options may select one of a group's workloads, so it is worth setting the group up.
+/// Whether the options may select one of a group's workloads, so it is worth setting the group up.
 /// @param options The options.
 /// @param prefix The group's prefix.
 /// @return true to create its workloads.
@@ -153,7 +153,7 @@ bool groupSelected(const Options& options, const std::string& prefix) {
 	return wanted && !startsWithAny(prefix, options.skip);
 }
 
-/// @brief The time now, in nanoseconds.
+/// The time now, in nanoseconds.
 /// @param cpuTime The main thread's CPU time instead of the wall clock.
 /// @return The time, from an arbitrary start.
 std::int64_t now(bool cpuTime) {
@@ -170,7 +170,7 @@ std::int64_t now(bool cpuTime) {
 	    .count();
 }
 
-/// @brief The median of some numbers.
+/// The median of some numbers.
 /// @param values The numbers; not empty.
 /// @return Their median.
 double median(std::vector<double> values) {
@@ -179,7 +179,7 @@ double median(std::vector<double> values) {
 	return values.size() % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2.0;
 }
 
-/// @brief A percentile of some numbers, by nearest rank.
+/// A percentile of some numbers, by nearest rank.
 /// @param sorted The numbers, sorted; not empty.
 /// @param percent The percentile, from 0 to 100.
 /// @return The smallest number with at least that percent of them at or below it.
@@ -188,7 +188,7 @@ double percentile(const std::vector<double>& sorted, double percent) {
 	return sorted[std::clamp<std::size_t>(rank, 1U, sorted.size()) - 1U];
 }
 
-/// @brief How much measured times vary: their interquartile range over their median.
+/// How much measured times vary: their interquartile range over their median.
 /// @param times The times; not empty.
 /// @return (p75 - p25) / median, 0 when the median is 0.
 double spreadOf(std::vector<double> times) {
@@ -197,7 +197,7 @@ double spreadOf(std::vector<double> times) {
 	return middle > 0.0 ? (percentile(times, 75.0) - percentile(times, 25.0)) / middle : 0.0;
 }
 
-/// @brief Rounds a number for the output.
+/// Rounds a number for the output.
 /// @param value The number.
 /// @param decimals Decimals to keep.
 /// @return The rounded number.
@@ -206,7 +206,7 @@ double rounded(double value, int decimals) {
 	return std::round(value * scale) / scale;
 }
 
-/// @brief Nanoseconds in one of a workload's units.
+/// Nanoseconds in one of a workload's units.
 /// @param unit "ns", "us" or "ms".
 /// @return The factor.
 /// @throws std::invalid_argument If the unit is unknown.
@@ -217,14 +217,14 @@ double nanosecondsIn(const std::string& unit) {
 	throw std::invalid_argument("unknown unit '" + unit + "'");
 }
 
-/// @brief What a workload's measured runs gave, one entry per run and per operation.
+/// What a workload's measured runs gave, one entry per run and per operation.
 struct Samples {
 	std::vector<double> times{};        ///< Nanoseconds.
 	std::vector<double> allocations{};  ///< Calls to operator new.
 	std::vector<double> retained{};     ///< Bytes still allocated after the run.
 	std::vector<double> instructions{}; ///< Retired instructions; empty when the counter isn't read.
 
-	/// @brief Reserves room for every run, before the first one.
+	/// Reserves room for every run, before the first one.
 	/// @param runs The measured runs.
 	explicit Samples(int runs) {
 		for(std::vector<double>* values : {&times, &allocations, &retained, &instructions})
@@ -232,7 +232,7 @@ struct Samples {
 	}
 };
 
-/// @brief A workload's result: the medians of its samples, as one JSON object.
+/// A workload's result: the medians of its samples, as one JSON object.
 /// @param workload The workload.
 /// @param runs Its measured runs.
 /// @param samples What they gave; not empty.
@@ -255,7 +255,7 @@ affresco::json resultOf(const Workload& workload, int runs, const Samples& sampl
 	return result;
 }
 
-/// @brief Measures a workload: a warm-up run, then its measured runs.
+/// Measures a workload: a warm-up run, then its measured runs.
 /// @param workload The workload.
 /// @param options The options.
 /// @return Its result, as one JSON object.
@@ -293,7 +293,7 @@ affresco::json measure(const Workload& workload, const Options& options) {
 	return result;
 }
 
-/// @brief Runs the selected workloads of every group, printing each result as it comes.
+/// Runs the selected workloads of every group, printing each result as it comes.
 /// @param options The options.
 /// @param context What the groups share.
 /// @return EXIT_SUCCESS, or EXIT_FAILURE if a workload failed.
@@ -336,6 +336,9 @@ int runAll(const Options& options, affresco::bench::Context& context) {
 
 int affresco::bench::slowdown() { return underValgrind() ? 100 : 1; }
 
+/// Runs the workloads the options choose and prints their results.
+/// @param argc The argument count. @param argv The arguments (see the usage line).
+/// @return 2 on bad options; otherwise it exits with how the run went, without returning.
 int main(int argc, char** argv) {
 	affresco::themes::install(); // the kits' components and tokens, for the workloads that check documents alone
 	// Every message to stderr: stdout carries only the results

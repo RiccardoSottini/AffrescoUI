@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes readPackage, packageSummary and installing (format/PackageFiles.hpp, format/PackageInstall.hpp,
+/// Fuzzes readPackage, packageSummary and installing (format/PackageFiles.hpp, format/PackageInstall.hpp,
 /// Screen::proposePackage()): a package is a file a person shares, untrusted input (VERSION_CONTROL.md, "Sharing a
 /// version: packages" and "Installing a package").
 ///
@@ -32,17 +32,18 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// The program the second app "notes" is: the corpus's packages are made for its base (corpus.py, package_seeds()).
+/// The program the second app "notes" is: the corpus's packages are made for its base (corpus.py,
+/// package_seeds()).
 constexpr const char* programScreen = R"json({"format": "affrescoui-screen", "version": 2,
 	"state": {"title": "Notes", "columns": ["To do", "Done"]},
 	"program": {"app.lisp": {"count": "(defn count [] 1)"}},
 	"root": {"type": "label", "id": "title", "text": "{{state.title}}"}})json";
 
-/// @brief The folder the two apps are written in, this process's own.
+/// The folder the two apps are written in, this process's own.
 /// @return It.
 fs::path appsFolder() { return fs::temp_directory_path() / ("affrescoui-fuzz-package-" + std::to_string(::getpid())); }
 
-/// @brief Writes an app "notes" whose entry is a screen.
+/// Writes an app "notes" whose entry is a screen.
 /// @param name The folder's name in appsFolder().
 /// @param screen The entry screen's text.
 /// @return The folder.
@@ -55,14 +56,14 @@ fs::path writeApp(const std::string& name, const std::string& screen) {
 	return folder;
 }
 
-/// @brief The two apps "notes" to install on, opened once (LLVMFuzzerInitialize()): a program, then a JSON template.
+/// The two apps "notes" to install on, opened once (LLVMFuzzerInitialize()): a program, then a JSON template.
 /// @return Them.
 std::vector<affresco::Screen>& apps() {
 	static std::vector<affresco::Screen> opened;
 	return opened;
 }
 
-/// @brief Installs the package on an app twice, as Screen::proposePackage() does: refused or a proposal, never
+/// Installs the package on an app twice, as Screen::proposePackage() does: refused or a proposal, never
 /// applied; the second time never a second proposal. A proposal is then rejected, so the next input meets the app
 /// as it was.
 /// @param screen The app.
@@ -83,7 +84,7 @@ void install(affresco::Screen& screen, std::string_view text) {
 		static_cast<void>(screen.versions().reject(first.proposal, "the next input"));
 }
 
-/// @brief The summary against a person's copy that isn't its base: one of each kind of part, never an exception.
+/// The summary against a person's copy that isn't its base: one of each kind of part, never an exception.
 /// @param package The package.
 void summariseAgainstCopy(const affresco::format::Package& package) {
 	affresco::format::PackageReceiver receiver;
@@ -100,7 +101,7 @@ void summariseAgainstCopy(const affresco::format::Package& package) {
 
 } // namespace
 
-/// @brief libFuzzer's set-up: a quiet log, and the two apps "notes" written and opened.
+/// libFuzzer's set-up: a quiet log, and the two apps "notes" written and opened.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
@@ -118,7 +119,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: reads the input as a package, writes it back, sums it up and installs it.
+/// libFuzzer's entry point: reads the input as a package, writes it back, sums it up and installs it.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

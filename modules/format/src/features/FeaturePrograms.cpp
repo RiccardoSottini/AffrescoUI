@@ -1,5 +1,5 @@
 /// @file
-/// @brief Features that hold Lisp (FeaturePrograms.hpp): their names, their build, what their code reaches, and their
+/// Features that hold Lisp (FeaturePrograms.hpp): their names, their build, what their code reaches, and their
 /// hooks and advice.
 
 #include "FeaturePrograms.hpp"
@@ -43,8 +43,8 @@ constexpr auto refusedForms = std::to_array<std::pair<std::string_view, std::str
 	 {"include", "a feature's files are all in its record"},
 	 {"ns", "a feature's names are written in full, with its prefix"}});
 
-/// @brief Tells whether a text is a word after a feature's prefix: letters, digits, '_', '-' and '.', starting with a
-/// letter or '_'.
+/// Tells whether a text is a word after a feature's prefix: letters, digits, '_', '-' and dots, starting with a letter
+/// or '_'.
 /// @param word The text.
 /// @return true if it is one, and at most maxWordLength long.
 bool featureWord(std::string_view word) {
@@ -56,7 +56,7 @@ bool featureWord(std::string_view word) {
 	       word.front() != '.' && std::ranges::all_of(word, part);
 }
 
-/// @brief Tells whether a name is inside a feature's namespace: `<feature><separator><word>`.
+/// Tells whether a name is inside a feature's namespace: `<feature><separator><word>`.
 /// @param name The name.
 /// @param feature The feature.
 /// @param separator '.' or '-'.
@@ -66,7 +66,7 @@ bool namespaced(std::string_view name, std::string_view feature, char separator)
 	       featureWord(name.substr(feature.size() + 1));
 }
 
-/// @brief The sections each definition form builds by itself: a defpart's are those it names.
+/// The sections each definition form builds by itself: a defpart's are those it names.
 /// @param kind The form.
 /// @return The section, or "".
 std::string_view sectionOfKind(std::string_view kind) {
@@ -83,7 +83,7 @@ std::string_view sectionOfKind(std::string_view kind) {
 	return {};
 }
 
-/// @brief Why a feature can't hold a form, if it can't.
+/// Why a feature can't hold a form, if it can't.
 /// @param kind The form.
 /// @return The reason, or "" if it may.
 std::string_view refusalOf(std::string_view kind) {
@@ -92,7 +92,7 @@ std::string_view refusalOf(std::string_view kind) {
 	return {};
 }
 
-/// @brief A definition's name, from its address: a section's definitions are kept under "<section>.<name>", a
+/// A definition's name, from its address: a section's definitions are kept under "<section>.<name>", a
 /// defpart's under "part.<name>" (lisp's addresses), the others under their names.
 /// @param kind The definition's form.
 /// @param address Its address.
@@ -107,7 +107,7 @@ std::string_view nameAt(std::string_view kind, std::string_view address) {
 	return address;
 }
 
-/// @brief The problem with a command's name, if any.
+/// The problem with a command's name, if any.
 /// @param feature The feature.
 /// @param name The name.
 /// @return What is wrong, or "".
@@ -116,7 +116,7 @@ std::string commandNameProblem(const std::string& feature, std::string_view name
 	return name.substr(feature.size() + 1).starts_with("adapted.") ? "\"adapted.\" names are the adapter's" : "";
 }
 
-/// @brief The problem with one definition's address, if any.
+/// The problem with one definition's address, if any.
 /// @param feature The feature.
 /// @param kind The definition's form.
 /// @param address Its address.
@@ -134,7 +134,7 @@ std::string addressProblem(const std::string& feature, std::string_view kind, st
 	return std::format("a feature can't hold a {}", kind);
 }
 
-/// @brief A build's error as a problem, at the definition it names.
+/// A build's error as a problem, at the definition it names.
 /// @param feature The feature.
 /// @param error The error.
 /// @return "features.<feature>.provides.program.<file>.<definition>: ... (line L, column C)".
@@ -148,7 +148,7 @@ std::string buildProblem(const std::string& feature, const lisp::LispError& erro
 	                         : std::format("{}: {}{}", place, error.message(), at);
 }
 
-/// @brief The definitions of a feature's program, read without building it.
+/// The definitions of a feature's program, read without building it.
 /// @param feature The feature.
 /// @param section Its program.
 /// @param problems Receives why it can't be read.
@@ -166,7 +166,7 @@ std::vector<lisp::Entry> entriesOf(const std::string& feature, const json& secti
 	}
 }
 
-/// @brief The definitions that may have built a section, for a problem to name: those whose form builds it, and the
+/// The definitions that may have built a section, for a problem to name: those whose form builds it, and the
 /// defparts that name it (or every defpart, when none does by its text).
 /// @param entries The feature's definitions.
 /// @param section The section.
@@ -186,7 +186,7 @@ std::string buildersOf(const std::vector<lisp::Entry>& entries, std::string_view
 	return text.empty() ? std::string("the program") : text;
 }
 
-/// @brief A copy of a feature's built views without the ids a view's node repeats from its key, so that they check
+/// A copy of a feature's built views without the ids a view's node repeats from its key, so that they check
 /// as a JSON feature's views do.
 /// @param views The built views.
 /// @return Them, each node without an "id" equal to its key.
@@ -199,7 +199,7 @@ json viewsWithoutIds(const json& views) {
 	return result;
 }
 
-/// @brief Menus as composition merges them, `{ "<menu>": { "<item>": {...} } }`: a menu's "items" read as its items.
+/// Menus as composition merges them, `{ "<menu>": { "<item>": {...} } }`: a menu's "items" read as its items.
 /// @param menus The built menus (an object).
 /// @return Them.
 json flatMenus(const json& menus) {
@@ -209,7 +209,7 @@ json flatMenus(const json& menus) {
 	return result;
 }
 
-/// @brief Checks a built menu's items: each an object named in the feature's namespace.
+/// Checks a built menu's items: each an object named in the feature's namespace.
 /// @param feature The feature.
 /// @param items The menu's items.
 /// @param at The menu's place.
@@ -225,7 +225,7 @@ void checkMenuItems(const std::string& feature, const json& items, const std::st
 			problems.push_back(std::format("{}.{}: an item must be an object named '{}.<word>'", at, item, feature));
 }
 
-/// @brief Checks one built section's members: each inside the feature's namespace, in the shape a feature gives.
+/// Checks one built section's members: each inside the feature's namespace, in the shape a feature gives.
 /// @param feature The feature.
 /// @param section The section's name.
 /// @param members The section (an object).
@@ -248,7 +248,7 @@ void checkMembers(const std::string& feature, const std::string& section, const 
 	}
 }
 
-/// @brief Adds the steps written as data in what a feature's program built that its code couldn't run: the app runs
+/// Adds the steps written as data in what a feature's program built that its code couldn't run: the app runs
 /// them later, from a key, a menu or a view, with no feature's authority to check them then.
 /// @param feature The feature.
 /// @param value A part, or a value inside it.
@@ -276,7 +276,7 @@ void checkDataSteps(const std::string& feature, const json& value, const std::st
 	}
 }
 
-/// @brief Joins the sections a feature's program built to its parts: only the parts a feature provides, as objects,
+/// Joins the sections a feature's program built to its parts: only the parts a feature provides, as objects,
 /// each member in its namespace.
 /// @param feature The feature.
 /// @param place The program's place, for problems.
@@ -301,7 +301,7 @@ void joinBuiltSections(const std::string& feature, const std::string& place, Bui
 	}
 }
 
-/// @brief Checks what a feature's program built: only the parts a feature provides, each member in its namespace, its
+/// Checks what a feature's program built: only the parts a feature provides, each member in its namespace, its
 /// views and exports as a JSON feature's, and no control step.
 /// @param feature The feature.
 /// @param built The feature being built: its tree's sections join its parts.
@@ -321,7 +321,7 @@ void checkBuiltTree(const std::string& feature, BuiltFeature& built) {
 			checkDataSteps(feature, part, std::format("{}.{}", place, section), built.problems, 1);
 }
 
-/// @brief Adds the problems with the addresses of a feature's definitions.
+/// Adds the problems with the addresses of a feature's definitions.
 /// @param feature The feature.
 /// @param entries Its definitions.
 /// @param problems Receives each, with the definition's place.

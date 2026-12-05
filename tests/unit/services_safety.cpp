@@ -1,5 +1,5 @@
 /// @file
-/// @brief The services' safety: a path holding a NUL is refused (the system would open a shorter name), children start
+/// The services' safety: a path holding a NUL is refused (the system would open a shorter name), children start
 /// with SIGPIPE at its default and no signal blocked, names that aren't ASCII come back as they are, and work that
 /// throws on a worker thread fails its call instead of ending the app.
 
@@ -39,31 +39,37 @@ namespace services = affresco::services;
 
 namespace {
 
-/// @brief A call the test reads: its arguments, and how it ended.
+/// A call the test reads: its arguments, and how it ended.
 class RecordedCall final : public services::Call {
 public:
-	/// @brief A call with arguments.
+	/// A call with arguments.
 	/// @param arguments Its `with`.
 	explicit RecordedCall(json arguments) : arguments_(std::move(arguments)) {}
+	/// The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// Ignores progress.
 	void progress(json /*progress*/) override {}
+	/// Ignores a stream's events.
 	void event(json /*event*/) override {}
+	/// Keeps the result, under the lock. @param result The result.
 	void finish(json result) override {
 		const std::scoped_lock lock(mutex_);
 		result_ = std::move(result);
 	}
+	/// Keeps the failure's code, under the lock. @param code A short code.
 	void fail(std::string code, std::string /*message*/, json /*data*/) override {
 		const std::scoped_lock lock(mutex_);
 		failure_ = std::move(code);
 	}
-	/// @brief The result, once finished.
+	/// The result, once finished.
 	/// @return It, or std::nullopt.
 	std::optional<json> result() {
 		const std::scoped_lock lock(mutex_);
 		return result_;
 	}
-	/// @brief The failure's code, once failed.
+	/// The failure's code, once failed.
 	/// @return It, or std::nullopt.
 	std::optional<std::string> failure() {
 		const std::scoped_lock lock(mutex_);
@@ -78,17 +84,18 @@ private:
 	std::optional<std::string> failure_; ///< Once failed.
 };
 
-/// @brief An executor that never runs anything: the services tested here post nothing.
+/// An executor that never runs anything: the services tested here post nothing.
 class UnusedExecutor final : public affresco::Executor {
 public:
+	/// Drops the task: nothing is posted.
 	void post(std::function<void()> /*task*/) override {}
 };
 
-/// @brief A folder of the test's own under the temporary folder, removed at the end.
+/// A folder of the test's own under the temporary folder, removed at the end.
 struct Folder {
 	std::filesystem::path path; ///< The folder (canonical).
 
-	/// @brief Makes it.
+	/// Makes it.
 	/// @param name Its name.
 	explicit Folder(const std::string& name) {
 		const std::filesystem::path made = std::filesystem::temp_directory_path() /
@@ -96,7 +103,7 @@ struct Folder {
 		std::filesystem::create_directories(made);
 		path = std::filesystem::canonical(made);
 	}
-	/// @brief Removes it.
+	/// Removes it.
 	~Folder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -107,14 +114,14 @@ struct Folder {
 	Folder& operator=(Folder&&) = delete;
 };
 
-/// @brief Writes a file.
+/// Writes a file.
 /// @param path The file.
 /// @param text Its bytes.
 void writeBytes(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief A file's bytes.
+/// A file's bytes.
 /// @param path The file.
 /// @return Its bytes.
 std::string bytesOf(const std::filesystem::path& path) {
@@ -122,13 +129,13 @@ std::string bytesOf(const std::filesystem::path& path) {
 	return {std::istreambuf_iterator<char>(in), {}};
 }
 
-/// @brief A service of a provider on a root, each call's work run before invoke() returns (ServiceContext::now).
+/// A service of a provider on a root, each call's work run before invoke() returns (ServiceContext::now).
 struct RootService {
 	UnusedExecutor executor;                      ///< The main thread, unused.
 	std::unique_ptr<services::Provider> provider; ///< The provider.
 	std::unique_ptr<services::Service> service;   ///< The service.
 
-	/// @brief Creates it.
+	/// Creates it.
 	/// @param made The provider.
 	/// @param root The root (canonical).
 	RootService(std::unique_ptr<services::Provider> made, const std::filesystem::path& root)
@@ -136,7 +143,7 @@ struct RootService {
 		const services::Grant grant{root, "root", std::nullopt, ""};
 		service = provider->create({{"root", "root"}}, {executor, grant, {}, {}, true});
 	}
-	/// @brief Invokes a method.
+	/// Invokes a method.
 	/// @param name The method.
 	/// @param call The call.
 	/// @return The refusal, or std::nullopt.
@@ -151,14 +158,14 @@ struct RootService {
 
 namespace {
 
-/// @brief A lead byte's sequence by the Unicode Standard's table of well-formed byte sequences.
+/// A lead byte's sequence by the Unicode Standard's table of well-formed byte sequences.
 struct Lead {
 	std::size_t length = 0; ///< Its bytes, or 0 if the byte leads none.
 	unsigned low = 0x80;    ///< The second byte's smallest.
 	unsigned high = 0xBF;   ///< The second byte's largest.
 };
 
-/// @brief What a byte leads.
+/// What a byte leads.
 /// @param lead The byte.
 /// @return Its sequence.
 Lead leadOf(unsigned lead) {
@@ -171,7 +178,7 @@ Lead leadOf(unsigned lead) {
 	return {};
 }
 
-/// @brief Whether bytes are well-formed UTF-8, by the table, one byte at a time: the reference isUtf8 is checked
+/// Whether bytes are well-formed UTF-8, by the table, one byte at a time: the reference isUtf8 is checked
 /// against.
 /// @param bytes The bytes.
 /// @return Whether they are.
@@ -271,7 +278,7 @@ TEST_CASE("services: work that throws on a worker fails its call instead of endi
 
 namespace {
 
-/// @brief What an fs `read` of a path gives.
+/// What an fs `read` of a path gives.
 /// @param files The service.
 /// @param path The path.
 /// @return The text, or the failure's code, or the refusal.
@@ -374,7 +381,7 @@ TEST_CASE("services: names that aren't ASCII are listed and searched as they are
 
 namespace {
 
-/// @brief What a child wrote until it closed its output.
+/// What a child wrote until it closed its output.
 /// @param child The child.
 /// @return Its output.
 std::string outputOf(services::ChildProcess& child) {
@@ -385,7 +392,7 @@ std::string outputOf(services::ChildProcess& child) {
 	return output;
 }
 
-/// @brief What a terminal's program wrote until the terminal closed.
+/// What a terminal's program wrote until the terminal closed.
 /// @param terminal The terminal.
 /// @return Its output.
 std::string outputOf(services::PseudoTerminal& terminal) {
@@ -396,14 +403,14 @@ std::string outputOf(services::PseudoTerminal& terminal) {
 	return output;
 }
 
-/// @brief A shell that sends itself a signal, then says it is alive.
+/// A shell that sends itself a signal, then says it is alive.
 /// @param signal The signal's name, for kill.
 /// @return Its launch.
 services::Launch selfSignal(const std::string& signal) {
 	return {"/bin/sh", {"-c", "kill -" + signal + " $$; echo alive"}, {}, std::nullopt};
 }
 
-/// @brief Waits for a file to appear, at most 10 seconds.
+/// Waits for a file to appear, at most 10 seconds.
 /// @param path The file.
 /// @return Whether it did.
 bool appears(const std::filesystem::path& path) {

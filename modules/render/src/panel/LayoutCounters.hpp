@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::LayoutCounters: exact counts of the work a layout pass does, for tests that prove a pass costs what
+/// detail::LayoutCounters: exact counts of the work a layout pass does, for tests that prove a pass costs what
 /// moved. Off unless a test turns them on, so a pass pays one load and one branch per place counted.
 
 #include <atomic>
@@ -9,7 +9,7 @@
 
 namespace affresco::detail {
 
-/// @brief The work layout passes did since the counters were last reset.
+/// The work layout passes did since the counters were last reset.
 struct LayoutCounters {
 	std::uint64_t laidOut = 0;           ///< Panels laid out past Panel::layout()'s skip test.
 	std::uint64_t visited = 0;           ///< Children visited by Panel::layoutChildren().
@@ -18,7 +18,7 @@ struct LayoutCounters {
 	std::uint64_t continuedArranges = 0; ///< Stacks that continued their last arrange (an edit at the end).
 };
 
-/// @brief Where layout counts, or null: a switch for tests, like the log sink (the one global that is documented). Set
+/// Where layout counts, or null: a switch for tests, like the log sink (the one global that is documented). Set
 /// and read on the main thread, where layout runs; atomic so that reading it is never a data race.
 /// @return The switch.
 inline std::atomic<LayoutCounters*>& layoutCounting() noexcept {
@@ -26,22 +26,22 @@ inline std::atomic<LayoutCounters*>& layoutCounting() noexcept {
 	return counters;
 }
 
-/// @brief The counters layout counts into now.
+/// The counters layout counts into now.
 /// @return They, or null when nothing counts.
 [[nodiscard]] inline LayoutCounters* layoutCounters() noexcept {
 	return layoutCounting().load(std::memory_order_relaxed);
 }
 
-/// @brief Makes layout count into some counters, for as long as it lives (a test's scope).
+/// Makes layout count into some counters, for as long as it lives (a test's scope).
 class CountLayout {
 public:
-	/// @brief Starts counting into @p counters.
+	/// Starts counting into @p counters.
 	/// @param counters Reset first; they must outlive this.
 	explicit CountLayout(LayoutCounters& counters) noexcept {
 		counters = {};
 		layoutCounting().store(&counters, std::memory_order_relaxed);
 	}
-	/// @brief Stops counting.
+	/// Stops counting.
 	~CountLayout() { layoutCounting().store(nullptr, std::memory_order_relaxed); }
 	CountLayout(const CountLayout&) = delete;
 	CountLayout& operator=(const CountLayout&) = delete;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the expression parser and evaluator (format/src/Expression.hpp): a revision can put any template,
+/// Fuzzes the expression parser and evaluator (format/src/Expression.hpp): a revision can put any template,
 /// expression or operator into a screen, and the screen evaluates it on every update.
 ///
 /// The input is a JSON value to evaluate (a `{{...}}` template, a `$` operator, or anything holding them) or, when it
@@ -25,7 +25,7 @@ namespace {
 /// The operations one input may evaluate: a fiftieth of an update's (operationsPerEvent), as the lisp target's.
 constexpr std::size_t fuzzOperations = 200000;
 
-/// @brief Evaluates a value as a screen would, with the JSON template's state.
+/// Evaluates a value as a screen would, with the JSON template's state.
 /// @param value The value.
 /// @param reads Where to record what it reads, or null.
 /// @return Its value.
@@ -48,13 +48,13 @@ json evaluate(const json& value, affresco::format::ReadSet* reads = nullptr) {
 	return affresco::format::evaluate(value, context, "fuzz");
 }
 
-/// @brief What evaluating a value gave, recording its reads with the read memo on or off.
+/// What evaluating a value gave, recording its reads with the read memo on or off.
 struct Tracked {
 	std::string result;                ///< The value as JSON text, or the error's message.
 	affresco::format::ReadSet reads{}; ///< What it read.
 };
 
-/// @brief Evaluates a value recording what it reads.
+/// Evaluates a value recording what it reads.
 /// @param value The value.
 /// @param memo Whether the read memo is on.
 /// @return What it gave and read.
@@ -72,7 +72,7 @@ Tracked tracked(const json& value, bool memo) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

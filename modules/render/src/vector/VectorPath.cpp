@@ -1,5 +1,5 @@
 /// @file
-/// @brief VectorPath: building, bounds and flattening, and the parser of SVG path data (arcs become cubic curves).
+/// VectorPath: building, bounds and flattening, and the parser of SVG path data (arcs become cubic curves).
 
 #include "affresco/render/VectorPath.hpp"
 
@@ -49,10 +49,10 @@ std::optional<Rect> VectorPath::bounds() const noexcept {
 
 namespace {
 
-/// @brief Collects flattened contours, within flattenPointLimit points.
+/// Collects flattened contours, within flattenPointLimit points.
 class Flattener {
 public:
-	/// @brief Starts a contour.
+	/// Starts a contour.
 	/// @param point Its first point, in window units.
 	void start(Vec2 point) {
 		finish();
@@ -61,13 +61,13 @@ public:
 		++count_;
 	}
 
-	/// @brief Starts a contour at a point unless one is under way (a line after Z starts at the closed one's start).
+	/// Starts a contour at a point unless one is under way (a line after Z starts at the closed one's start).
 	/// @param point Where.
 	void ensureStarted(Vec2 point) {
 		if(current_.points.empty()) start(point);
 	}
 
-	/// @brief Adds a point to the current contour, unless it repeats the last one or the limit is reached.
+	/// Adds a point to the current contour, unless it repeats the last one or the limit is reached.
 	/// @param point In window units.
 	void add(Vec2 point) {
 		if(count_ >= flattenPointLimit) return;
@@ -77,8 +77,9 @@ public:
 		}
 	}
 
-	/// @brief Adds a cubic curve from the last point, as enough straight lines to stay within the tolerance.
-	/// @param from The last point; @p first, @p second, @p end The curve's other points, in window units.
+	/// Adds a cubic curve from the last point, as enough straight lines to stay within the tolerance.
+	/// @param from The last point, in window units.
+	/// @param first The first control point. @param second The second control point. @param end The curve's end.
 	/// @param tolerance How far the lines may stray from the curve.
 	void addCubic(Vec2 from, Vec2 first, Vec2 second, Vec2 end, float tolerance) {
 		// The second differences bound how far a flattened curve strays: 3/4 of their size over n squared
@@ -96,23 +97,24 @@ public:
 		}
 	}
 
-	/// @brief Closes the current contour.
+	/// Closes the current contour.
 	void close() {
 		current_.closed = true;
 		finish();
 	}
 
-	/// @brief Ends the current contour and hands every contour over.
+	/// Ends the current contour and hands every contour over.
+	/// @return The contours.
 	[[nodiscard]] std::vector<VectorPath::Contour> take() {
 		finish();
 		return std::move(contours_);
 	}
 
-	/// @brief The current contour's last point, or the origin.
+	/// The current contour's last point, or the origin.
 	[[nodiscard]] Vec2 last() const noexcept { return current_.points.empty() ? Vec2{} : current_.points.back(); }
 
 private:
-	/// @brief Ends the current contour, keeping it if it has a point.
+	/// Ends the current contour, keeping it if it has a point.
 	void finish() {
 		if(!current_.points.empty()) contours_.push_back(std::move(current_));
 		current_ = {};
@@ -160,15 +162,15 @@ std::vector<VectorPath::Contour> VectorPath::flatten(const PathTransform& transf
 
 namespace {
 
-/// @brief Reads SVG path data into a VectorPath.
+/// Reads SVG path data into a VectorPath.
 class PathParser {
 public:
-	/// @brief Prepares to read.
+	/// Prepares to read.
 	/// @param data The data.
 	/// @param limits What is accepted.
 	PathParser(std::string_view data, const VectorPath::Limits& limits) : data_(data), limits_(limits) {}
 
-	/// @brief Reads the whole data.
+	/// Reads the whole data.
 	/// @return The path.
 	VectorPath read() {
 		if(data_.size() > limits_.dataBytes)
@@ -189,7 +191,7 @@ public:
 	}
 
 private:
-	/// @brief Reads the next command's letter; without one, the last command repeats with new numbers.
+	/// Reads the next command's letter; without one, the last command repeats with new numbers.
 	/// @param last The last command, or 0 before the first.
 	/// @return The command to run.
 	char nextCommand(char last) {
@@ -198,7 +200,7 @@ private:
 		return last;
 	}
 
-	/// @brief Runs one command, reading its numbers.
+	/// Runs one command, reading its numbers.
 	/// @param command Its letter.
 	void runCommand(char command) {
 		const bool relative = std::islower(static_cast<unsigned char>(command)) != 0;
@@ -239,7 +241,7 @@ private:
 		}
 	}
 
-	/// @brief Starts a contour.
+	/// Starts a contour. @param point Its first point.
 	void moveTo(Vec2 point) {
 		path_.moveTo(point);
 		current_ = start_ = control_ = point;
@@ -247,7 +249,7 @@ private:
 		closed_ = false; // a move after Z starts the new contour itself
 	}
 
-	/// @brief Adds a line.
+	/// Adds a line. @param point Its end.
 	void lineTo(Vec2 point) {
 		ensureStarted();
 		path_.lineTo(point);
@@ -255,7 +257,7 @@ private:
 		curve_ = Curve::none;
 	}
 
-	/// @brief Closes the contour; the next command starts at its start.
+	/// Closes the contour; the next command starts at its start.
 	void close() {
 		ensureStarted();
 		path_.close();
@@ -264,14 +266,16 @@ private:
 		closed_ = true;
 	}
 
-	/// @brief After Z, a drawing command starts a new contour at the old one's start, as SVG says.
+	/// After Z, a drawing command starts a new contour at the old one's start, as SVG says.
 	void ensureStarted() {
 		if(!closed_) return;
 		path_.moveTo(start_);
 		closed_ = false;
 	}
 
-	/// @brief Reads C or S (@p smooth): a cubic curve, the first control point reflected for S.
+	/// Reads C or S (@p smooth): a cubic curve, the first control point reflected for S.
+	/// @param base What its numbers are relative to (the origin, or the current point for c and s).
+	/// @param smooth Whether it is S.
 	void runCubic(Vec2 base, bool smooth) {
 		const Vec2 first = smooth ? reflected(Curve::cubic) : plus(base, pair());
 		const Vec2 second = plus(base, pair()), end = plus(base, pair());
@@ -279,7 +283,9 @@ private:
 		curve_ = Curve::cubic;
 	}
 
-	/// @brief Reads Q or T (@p smooth): a quadratic curve, which is added as the cubic curve equal to it.
+	/// Reads Q or T (@p smooth): a quadratic curve, which is added as the cubic curve equal to it.
+	/// @param base What its numbers are relative to (the origin, or the current point for q and t).
+	/// @param smooth Whether it is T.
 	void runQuadratic(Vec2 base, bool smooth) {
 		const Vec2 control = smooth ? reflected(Curve::quadratic) : plus(base, pair());
 		const Vec2 end = plus(base, pair()), from = current_;
@@ -289,7 +295,8 @@ private:
 		curve_ = Curve::quadratic;
 	}
 
-	/// @brief Adds a cubic curve and moves on to its end.
+	/// Adds a cubic curve and moves on to its end.
+	/// @param first The first control point. @param second The second control point. @param end The curve's end.
 	void addCubic(Vec2 first, Vec2 second, Vec2 end) {
 		ensureStarted();
 		path_.cubicTo(first, second, end);
@@ -297,7 +304,8 @@ private:
 		current_ = end;
 	}
 
-	/// @brief Reads A: an elliptical arc, added as cubic curves.
+	/// Reads A: an elliptical arc, added as cubic curves.
+	/// @param base What its end is relative to (the origin, or the current point for a).
 	void runArc(Vec2 base) {
 		const float radiusX = std::abs(number()), radiusY = std::abs(number()), rotation = number();
 		const bool large = flag(), sweep = flag();
@@ -307,16 +315,17 @@ private:
 		curve_ = Curve::none;
 	}
 
-	/// @brief The kinds of curve a smooth command can follow.
+	/// The kinds of curve a smooth command can follow.
 	enum class Curve : std::uint8_t { none, cubic, quadratic };
 
-	/// @brief The control point a smooth curve starts with: the last one reflected, if the last command was a curve
+	/// The control point a smooth curve starts with: the last one reflected, if the last command was a curve
 	/// of the kind, else the current point.
+	/// @param kind The kind of the smooth curve.
 	[[nodiscard]] Vec2 reflected(Curve kind) const noexcept {
 		return curve_ == kind ? minus(times(current_, 2.0f), control_) : current_;
 	}
 
-	/// @brief An SVG arc's shape, as A gives it.
+	/// An SVG arc's shape, as A gives it.
 	struct Arc {
 		Vec2 radii;         ///< The ellipse's radii, not negative.
 		float degrees = 0;  ///< The ellipse's rotation, in degrees.
@@ -324,37 +333,37 @@ private:
 		bool sweep = false; ///< Whether the arc turns at positive angles.
 	};
 
-	/// @brief The digits of a number: the value they make without the point, and where the point goes.
+	/// The digits of a number: the value they make without the point, and where the point goes.
 	struct Decimal {
 		double mantissa = 0.0; ///< The digits as an integer.
 		int digits = 0;        ///< How many digits there were.
 		int exponent = 0;      ///< The power of ten the mantissa is scaled by (minus the digits after the point).
 	};
 
-	/// @brief Adds an elliptical arc as cubic curves and makes its end the current point.
+	/// Adds an elliptical arc as cubic curves and makes its end the current point.
 	/// @param from Where the arc starts. @param arc Its shape. @param to Where it ends.
 	void appendArc(Vec2 from, const Arc& arc, Vec2 to);
-	/// @brief Adds the cubic curves of an arc of an ellipse, each at most a quarter turn.
+	/// Adds the cubic curves of an arc of an ellipse, each at most a quarter turn.
 	/// @param center The ellipse's centre. @param radii Its radii. @param rotation Its rotation, in radians.
-	/// @param startAngle Where the arc starts, @p sweepAngle how far it turns, in radians.
+	/// @param startAngle Where the arc starts, in radians. @param sweepAngle How far it turns, in radians.
 	void appendArcSegments(Vec2 center, Vec2 radii, float rotation, float startAngle, float sweepAngle);
-	/// @brief Skips white space and commas.
+	/// Skips white space and commas.
 	void skipSpace() noexcept;
-	/// @brief Reads two numbers. @return They, as a point.
+	/// Reads two numbers. @return They, as a point.
 	[[nodiscard]] Vec2 pair();
-	/// @brief Reads a number, failing on none and beyond the magnitude limit. @return It.
+	/// Reads a number, failing on none and beyond the magnitude limit. @return It.
 	[[nodiscard]] float number();
-	/// @brief Reads a number's optional sign. @return -1 or 1.
+	/// Reads a number's optional sign. @return -1 or 1.
 	[[nodiscard]] double readSign() noexcept;
-	/// @brief Reads a number's digits and its decimal point. @return What they make.
+	/// Reads a number's digits and its decimal point. @return What they make.
 	[[nodiscard]] Decimal readDigits() noexcept;
-	/// @brief Reads a number's optional exponent, e or E then an optionally signed integer. @return It, or 0.
+	/// Reads a number's optional exponent, e or E then an optionally signed integer. @return It, or 0.
 	[[nodiscard]] int readExponent() noexcept;
-	/// @brief Whether a digit is next.
+	/// Whether a digit is next.
 	[[nodiscard]] bool digitAhead() const noexcept;
-	/// @brief Reads an arc flag. @return Whether it is 1.
+	/// Reads an arc flag. @return Whether it is 1.
 	[[nodiscard]] bool flag();
-	/// @brief Fails with where reading is.
+	/// Fails with where reading is.
 	/// @param message What went wrong.
 	[[noreturn]] void fail(const std::string& message) const;
 

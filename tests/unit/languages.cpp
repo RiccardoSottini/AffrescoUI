@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the "languages" section (format/src/languages): reading a language and its limits, finding
+/// Unit tests for the "languages" section (format/src/languages): reading a language and its limits, finding
 /// it by name, alias or file, and the tokenizer on the languages shipped in examples/shared/languages, whose scopes
 /// must give each kind of text the colour the editors gave it before (keywords, types, strings, numbers, comments,
 /// headings).
@@ -28,7 +28,7 @@ using affresco::format::LanguageTokenizer;
 
 namespace {
 
-/// @brief A shipped language file's catalog.
+/// A shipped language file's catalog.
 /// @param file Its name in examples/shared/languages.
 /// @return Its languages.
 std::shared_ptr<const LanguageCatalog> shipped(const std::string& file) {
@@ -38,7 +38,7 @@ std::shared_ptr<const LanguageCatalog> shipped(const std::string& file) {
 	return LanguageCatalog::read(json::parse(text.str())["languages"]);
 }
 
-/// @brief The letter of a scope's colour: k keyword, t type, s string, n number, c comment, h heading, '.' none.
+/// The letter of a scope's colour: k keyword, t type, s string, n number, c comment, h heading, '.' none.
 /// @param scope The scope.
 char letterOf(const std::string& scope) {
 	const std::string base = scope.substr(0, scope.find('.'));
@@ -50,7 +50,7 @@ char letterOf(const std::string& scope) {
 	return base == "heading" ? 'h' : '.';
 }
 
-/// @brief Lines tokenized one after another, each byte as the letter of its innermost coloured scope.
+/// Lines tokenized one after another, each byte as the letter of its innermost coloured scope.
 /// @param language The language.
 /// @param lines The lines.
 /// @return One string of letters per line.
@@ -73,7 +73,8 @@ std::vector<std::string> paint(const std::shared_ptr<const Language>& language, 
 	return painted;
 }
 
-/// @brief The letter a text of a line is painted in, '?' if it isn't one letter, '!' if the line lacks it.
+/// The letter a text of a line is painted in, or a sign. The sign is '?' if it isn't one letter, '!' if the line lacks
+/// it.
 /// @param lines The lines.
 /// @param painted Their letters (paint()).
 /// @param line The line.
@@ -86,7 +87,7 @@ char styleOf(const std::vector<std::string>& lines, const std::vector<std::strin
 	return letters.find_first_not_of(letters.front()) == std::string::npos ? letters.front() : '?';
 }
 
-/// @brief Checks the letters texts of lines are painted in.
+/// Checks the letters texts of lines are painted in.
 /// @param language The language.
 /// @param lines The lines.
 /// @param expected (line, text, letter) for each text.
@@ -100,7 +101,7 @@ void expectStyles(const std::shared_ptr<const Language>& language, const std::ve
 	}
 }
 
-/// @brief A catalog of one language.
+/// A catalog of one language.
 /// @param language Its declaration.
 std::shared_ptr<const LanguageCatalog> one(const char* language) {
 	return LanguageCatalog::read(json::parse(std::string(R"({"x": )") + language + "}"));

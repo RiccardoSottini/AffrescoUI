@@ -1,5 +1,5 @@
 /// @file
-/// @brief LanguageEditor's typing: the language's pairs and indentation rules, the keys bound to code commands, a
+/// LanguageEditor's typing: the language's pairs and indentation rules, the keys bound to code commands, a
 /// popup's keys, and the events it reports.
 
 #include "LanguageEditor.hpp"
@@ -20,7 +20,7 @@ constexpr std::size_t maxRuleBytes =
 constexpr std::size_t maxLookBack = 256;       ///< Lines looked back for the one an outdent compares with.
 constexpr std::uint32_t stepsPerRule = 20'000; ///< PCRE2 steps of one indentation or word find, at most.
 
-/// @brief A code point in UTF-8.
+/// A code point in UTF-8.
 /// @param c The code point.
 /// @return Its bytes.
 std::string utf8Of(char32_t c) {
@@ -36,7 +36,7 @@ std::string utf8Of(char32_t c) {
 	return out;
 }
 
-/// @brief The name a popup gets for one of its keys.
+/// The name a popup gets for one of its keys.
 /// @param key The key.
 /// @return The name, or "" for a key a popup doesn't take.
 std::string_view popupKeyName(Key key) noexcept {
@@ -61,7 +61,7 @@ std::string_view popupKeyName(Key key) noexcept {
 	}
 }
 
-/// @brief Whether a pair typed just before this character closes itself: the line's end, a blank, a closing
+/// Whether a pair typed just before this character closes itself: the line's end, a blank, a closing
 /// bracket, a comma or a semicolon (in front of a word, an opener is just typed).
 /// @param next The character after the caret, 0 at the line's end.
 bool isPairBoundary(char32_t next) noexcept {
@@ -69,7 +69,7 @@ bool isPairBoundary(char32_t next) noexcept {
 	       next == U';';
 }
 
-/// @brief Whether a character is part of a word by default: a letter or digit of ASCII, '_', or beyond ASCII.
+/// Whether a character is part of a word by default: a letter or digit of ASCII, '_', or beyond ASCII.
 /// @param c The character.
 bool isWordCharacter(char32_t c) noexcept {
 	return c == U'_' || (c >= U'0' && c <= U'9') || (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || c > 0x7F;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Split: panes along an axis, sizes kept within minimums, sashes moved by the pointer or the keyboard.
+/// Split: panes along an axis, sizes kept within minimums, sashes moved by the pointer or the keyboard.
 
 #include "affresco/render/Split.hpp"
 #include "affresco/render/Painter.hpp"
@@ -17,7 +17,7 @@ constexpr float bigKeyStep = 32.0f;        ///< With Shift.
 constexpr float sashSlop = 2.0f;           ///< Pixels on each side of a sash that still grab it.
 constexpr double doubleClickSeconds = 0.4; ///< At most this long between the presses of a double click.
 
-/// @brief The children a split lays out: visible, not overlays.
+/// The children a split lays out: visible, not overlays.
 /// @param panel The split.
 /// @return Its panes, in order.
 std::vector<Panel*> panesOf(const Panel& panel) {
@@ -28,7 +28,7 @@ std::vector<Panel*> panesOf(const Panel& panel) {
 	return result;
 }
 
-/// @brief How far an arrow key moves a sash: back with Left or Up, on with Right or Down, along the split.
+/// How far an arrow key moves a sash: back with Left or Up, on with Right or Down, along the split.
 /// @param key The key.
 /// @param row Whether the panes are in a row.
 /// @param step How far a key moves it.
@@ -39,7 +39,7 @@ constexpr float sashMove(Key key, bool row, float step) noexcept {
 	return 0.0f;
 }
 
-/// @brief The sash before or after another, wrapping around.
+/// The sash before or after another, wrapping around.
 /// @param at The sash.
 /// @param sashes How many there are; at least one.
 /// @param forward Whether to take the one after.

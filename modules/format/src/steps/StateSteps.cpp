@@ -1,5 +1,5 @@
 /// @file
-/// @brief The state steps: set, push, remove, toggle, increment.
+/// The state steps: set, push, remove, toggle, increment.
 
 #include "Engine.hpp"
 #include "Settings.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief "remove": a state path, or an item of a list at "at".
+/// "remove": a state path, or an item of a list at "at".
 /// @param s The step.
 /// @param state The state.
 /// @param removedAt Gets the index of the item removed from a list, if one was.
@@ -38,7 +38,7 @@ json::json_pointer removeFrom(const Running& s, json& state, std::optional<std::
 	return pointer; // the items after it move: the whole list changed
 }
 
-/// @brief The place a step that writes a place changes: the place, or, if it doesn't exist yet, the deepest place
+/// The place a step that writes a place changes: the place, or, if it doesn't exist yet, the deepest place
 /// above it that does (a write past a list's end grows the list, filling it with nulls; a write under a missing
 /// member adds the member), but never the whole state.
 /// @param state The state, before the write.
@@ -54,7 +54,7 @@ json::json_pointer createdPlace(const json& state, json::json_pointer pointer) {
 /// value isn't worth comparing.
 constexpr std::size_t comparedValues = 4096;
 
-/// @brief Whether two values are the same, of the same types (1 and 1.0 differ: they are shown differently; a signed
+/// Whether two values are the same, of the same types (1 and 1.0 differ: they are shown differently; a signed
 /// and an unsigned integer don't).
 /// @param a A value.
 /// @param b Another.
@@ -62,7 +62,7 @@ constexpr std::size_t comparedValues = 4096;
 /// @return true if they are the same; false if they differ, or the budget ran out first.
 bool sameValue(const json& a, const json& b, std::size_t& budget);
 
-/// @brief Whether two objects have the same members, each the same value (sameValue()).
+/// Whether two objects have the same members, each the same value (sameValue()).
 /// @param a An object.
 /// @param b Another.
 /// @param budget As sameValue()'s.
@@ -76,7 +76,7 @@ bool sameMembers(const json& a, const json& b, std::size_t& budget) {
 	return true;
 }
 
-/// @brief Whether two arrays have the same items, each the same value (sameValue()).
+/// Whether two arrays have the same items, each the same value (sameValue()).
 /// @param a An array.
 /// @param b Another.
 /// @param budget As sameValue()'s.
@@ -97,7 +97,7 @@ bool sameValue(const json& a, const json& b, std::size_t& budget) {
 	return a == b;
 }
 
-/// @brief Writes a value at a place of the state, unless it holds the same value already.
+/// Writes a value at a place of the state, unless it holds the same value already.
 /// @param s The step, for errors.
 /// @param state The state.
 /// @param pointer The place.
@@ -110,7 +110,7 @@ bool writeChanged(const Running& s, json& state, const json::json_pointer& point
 	return true;
 }
 
-/// @brief Tells whether two integers add up to one: integers stay integers, unless their sum doesn't fit (an
+/// Tells whether two integers add up to one: integers stay integers, unless their sum doesn't fit (an
 /// overflow would be undefined behaviour), when it is a double.
 /// @param a An integer.
 /// @param b Another.
@@ -120,7 +120,7 @@ bool fitsSum(std::int64_t a, std::int64_t b) noexcept {
 	              : a >= std::numeric_limits<std::int64_t>::min() - b;
 }
 
-/// @brief Tells whether a number is an integer of 64 bits with a sign: an unsigned one above the largest isn't (read as
+/// Tells whether a number is an integer of 64 bits with a sign: an unsigned one above the largest isn't (read as
 /// one it would come out negative).
 /// @param value The number.
 /// @return true if it is.
@@ -130,7 +130,7 @@ bool signedInteger(const json& value) {
 	       value.get<std::uint64_t>() <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
 }
 
-/// @brief "increment": adds "by" (1 by default) to a number in the state.
+/// "increment": adds "by" (1 by default) to a number in the state.
 /// @param s The step.
 /// @param state The state.
 /// @param pointer The place.
@@ -147,9 +147,9 @@ bool increment(const Running& s, json& state, const json::json_pointer& pointer)
 	                             : json(current.get<double>() + by.get<double>()));
 }
 
-/// @brief The default of the setting a state place holds, so a toggle of a setting still at its default flips that.
+/// The default of the setting a state place holds, so a toggle of a setting still at its default flips that.
 /// @param document The document; its "settings" are read.
-/// @param pointer The place, /settings/<key> for a setting.
+/// @param pointer The place, `/settings/<key>` for a setting.
 /// @return The default, or nullptr if the place isn't a setting's.
 const json* settingDefault(const json& document, const json::json_pointer& pointer) {
 	if(pointer.empty() || pointer.parent_pointer() != json::json_pointer("/settings")) return nullptr;
@@ -161,7 +161,7 @@ const json* settingDefault(const json& document, const json::json_pointer& point
 	return value != type->end() ? &*value : nullptr;
 }
 
-/// @brief Checks the settings a step changed (a "settings.x" write lands in state.settings), and puts them back if
+/// Checks the settings a step changed (a "settings.x" write lands in state.settings), and puts them back if
 /// one doesn't match its type.
 /// @param engine The runtime.
 /// @param before state.settings before the step.
@@ -182,7 +182,7 @@ void checkSettingsWritten(Engine& engine, const json& before, const std::string&
 	}
 }
 
-/// @brief What a state step wrote.
+/// What a state step wrote.
 struct Written {
 	json::json_pointer pointer{};         ///< The place written.
 	json::json_pointer changed{};         ///< What readers see changed: it, or what a write past it created.
@@ -191,7 +191,7 @@ struct Written {
 	bool unchanged = false;               ///< It wrote the value the place held: nothing changed.
 };
 
-/// @brief "set": writes "to" at a state path.
+/// "set": writes "to" at a state path.
 /// @param s The step.
 /// @param state The state.
 /// @return What it wrote.
@@ -207,7 +207,7 @@ Written setStep(const Running& s, json& state) {
 	return written;
 }
 
-/// @brief "push": adds "value" at the end of a list in the state, made if there is none.
+/// "push": adds "value" at the end of a list in the state, made if there is none.
 /// @param s The step.
 /// @param state The state.
 /// @return What it wrote.
@@ -227,7 +227,7 @@ Written pushStep(const Running& s, json& state) {
 	return written;
 }
 
-/// @brief "toggle": flips a truth value in the state (a setting still at its default flips that).
+/// "toggle": flips a truth value in the state (a setting still at its default flips that).
 /// @param s The step.
 /// @param state The state.
 /// @return What it wrote.
@@ -242,7 +242,7 @@ Written toggleStep(const Running& s, json& state) {
 	return written;
 }
 
-/// @brief The key a state step names its place with.
+/// The key a state step names its place with.
 /// @param step The step.
 /// @return "set", "push", "remove", "toggle" or "increment", or nullptr if it isn't a state step.
 const char* stateKey(const json& step) {
@@ -251,7 +251,7 @@ const char* stateKey(const json& step) {
 	return nullptr;
 }
 
-/// @brief Runs a state step's write.
+/// Runs a state step's write.
 /// @param s The step.
 /// @param key Its key (stateKey()).
 /// @param state The state.
@@ -276,7 +276,7 @@ Written writeStep(const Running& s, const std::string_view key, json& state) {
 	return written;
 }
 
-/// @brief Runs a state step.
+/// Runs a state step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runStateStep(const Running& s) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief "rotate", "scale", "skew", "translate", "transformOrigin" and "opacity", properties of every panel: how it is
+/// "rotate", "scale", "skew", "translate", "transformOrigin" and "opacity", properties of every panel: how it is
 /// drawn turned, scaled, skewed or moved after layout (Panel::setTransform). Layout doesn't see them. And "opacity",
 /// also of every panel: the subtree drawn as one translucent group (Panel::setOpacity()).
 
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Reads a pair of numbers: one number for both, or [x, y].
+/// Reads a pair of numbers: one number for both, or [x, y].
 /// @param value The value.
 /// @param single Whether one number may stand for both ("scale").
 /// @param path Its place, for errors.
@@ -31,7 +31,7 @@ Vec2 pair(const json& value, bool single, const std::string& path) {
 	return {number(value[0], path + "[0]"), number(value[1], path + "[1]")};
 }
 
-/// @brief Reads a transform origin: "center", an edge or a corner ("top", "bottomRight"), or [x%, y%] of the size.
+/// Reads a transform origin: "center", an edge or a corner ("top", "bottomRight"), or [x%, y%] of the size.
 /// @param value The value.
 /// @param path Its place, for errors.
 /// @return The origin, as fractions of the panel's size.
@@ -58,7 +58,7 @@ Vec2 origin(const json& value, const std::string& path) {
 	fail(path, R"(expected "center", an edge ("top", "bottomRight"...) or [x%, y%])");
 }
 
-/// @brief Sets a panel's transform from its keys; the identity when it has none.
+/// Sets a panel's transform from its keys; the identity when it has none.
 /// @param panel The panel.
 /// @param values Its "rotate", "scale", "skew", "translate" and "transformOrigin", if given.
 /// @param reader Not used.
@@ -78,7 +78,7 @@ void applyTransform(Panel& panel, const json& values, const PropertyReader& read
 	panel.setTransform(Affine2::compose(translate, degrees, scale, skew), at);
 }
 
-/// @brief Applies "opacity": the panel and its children drawn as one group that opaque; 1 when the node leaves it out.
+/// Applies "opacity": the panel and its children drawn as one group that opaque; 1 when the node leaves it out.
 /// @param panel The panel.
 /// @param values The node's keys of the set.
 /// @param reader Not used: the key is a number.

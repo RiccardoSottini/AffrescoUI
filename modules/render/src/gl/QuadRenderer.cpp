@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::QuadRenderer: its shader programs, the frame drawn from the retained geometry (all of it, or only a
+/// gl::QuadRenderer: its shader programs, the frame drawn from the retained geometry (all of it, or only a
 /// damaged region), the panels' clips, and the batches of quads with their textures.
 
 #include "gl/QuadRenderer.hpp"
@@ -24,7 +24,7 @@ namespace affresco::gl {
 
 namespace {
 
-/// @brief Joins the parts of a shader.
+/// Joins the parts of a shader.
 /// @param parts Its parts, in order.
 /// @return Its source.
 std::string join(std::initializer_list<std::string_view> parts) {
@@ -33,7 +33,7 @@ std::string join(std::initializer_list<std::string_view> parts) {
 	return source;
 }
 
-/// @brief Links quadShaders::vertexSource with a fragment shader, each after its shaderPrelude().
+/// Links quadShaders::vertexSource with a fragment shader, each after its shaderPrelude().
 /// @param fragmentParts The fragment shader's parts, in order.
 /// @return The program.
 Program linkQuadProgram(std::initializer_list<std::string_view> fragmentParts) {
@@ -44,14 +44,14 @@ Program linkQuadProgram(std::initializer_list<std::string_view> fragmentParts) {
 
 constexpr std::size_t indicesPerQuad = 6; ///< Two triangles.
 
-/// @brief Converts to a normalized 16-bit integer.
+/// Converts to a normalized 16-bit integer.
 /// @param value In [0, 1]; clamped.
 /// @return In [0, 65535].
 std::uint16_t toUnorm16(float value) noexcept {
 	return static_cast<std::uint16_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 65535.0f));
 }
 
-/// @brief Whether a panel is a translucent group whose texture, made from the records of the frame before, can be
+/// Whether a panel is a translucent group whose texture, made from the records of the frame before, can be
 /// drawn as laid out.
 /// @param opacity The panel's drawn opacity.
 /// @param geometry The panel's geometry, or null.
@@ -61,7 +61,7 @@ bool translucentCached(float opacity, const detail::PanelGeometry* geometry) noe
 	       !geometry->subtreeTransformed;
 }
 
-/// @brief A parent's clip for its children, in a child's own space.
+/// A parent's clip for its children, in a child's own space.
 /// @param parent The parent.
 /// @param child The child.
 /// @return The clip, bounding the transformed one when the child is transformed.

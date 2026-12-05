@@ -1,5 +1,5 @@
 /// @file
-/// @brief The runtime's scheduler on a headless window and a manual clock: "every", "after", "debounce", "animate",
+/// The runtime's scheduler on a headless window and a manual clock: "every", "after", "debounce", "animate",
 /// colour transitions, and tasks deferred to the end of the event.
 
 #include "Headless.hpp"
@@ -20,32 +20,32 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen on a headless window, with a manual clock.
+/// A screen on a headless window, with a manual clock.
 struct Scheduled {
 	ManualClock clock;                                                                ///< Moved by the test.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the screen.
 	affresco::Screen screen;                                                          ///< The screen.
 
-	/// @brief Builds a screen and shows its first frame.
+	/// Builds a screen and shows its first frame.
 	/// @param document The screen.
 	explicit Scheduled(std::string_view document) : screen(affresco::Screen::fromString(document)) {
 		screen.build(*window);
 		window->render();
 	}
 
-	/// @brief Moves the clock, then runs what is due and shows a frame.
+	/// Moves the clock, then runs what is due and shows a frame.
 	/// @param milliseconds How far.
 	void advance(double milliseconds) {
 		clock.advance(milliseconds);
 		window->render();
 	}
 
-	/// @brief A value of the state.
+	/// A value of the state.
 	/// @param name Its key.
 	/// @return The value.
 	[[nodiscard]] json state(const char* name) const { return json::parse(screen.stateJson())[name]; }
 
-	/// @brief Runs an action as if the root triggered it, then shows a frame.
+	/// Runs an action as if the root triggered it, then shows a frame.
 	/// @param action The action.
 	void run(std::string_view action) {
 		screen.runAction(action, window->root());

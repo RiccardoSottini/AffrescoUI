@@ -1,5 +1,5 @@
 /// @file
-/// @brief The intelligence settings, the catalogue of providers and where keys are kept (Settings.hpp).
+/// The intelligence settings, the catalogue of providers and where keys are kept (Settings.hpp).
 
 #include "affresco/intelligence/Settings.hpp"
 
@@ -33,7 +33,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief A kind by its name in providers.json.
+/// A kind by its name in providers.json.
 /// @param name The name.
 /// @return The kind.
 /// @throws std::runtime_error If it isn't one.
@@ -46,7 +46,7 @@ Kind kindOf(const std::string& name) {
 	throw std::runtime_error("providers.json: unknown kind '" + name + "'");
 }
 
-/// @brief A text member of an object, or a default when it is missing or not text.
+/// A text member of an object, or a default when it is missing or not text.
 /// @param object The object.
 /// @param key The member.
 /// @param otherwise The default.
@@ -56,7 +56,7 @@ std::string text(const json& object, const char* key, const std::string& otherwi
 	return found != object.end() && found->is_string() ? found->get<std::string>() : otherwise;
 }
 
-/// @brief Whether a provider's model is given tools: "tools" (true, false or "auto"), else its kind's default.
+/// Whether a provider's model is given tools: "tools" (true, false or "auto"), else its kind's default.
 /// @param value The provider's JSON.
 /// @param kind Its kind.
 /// @return It.
@@ -73,7 +73,7 @@ Tools toolsOf(const json& value, Kind kind) {
 	throw std::runtime_error(R"(providers.json: "tools" is true, false or "auto")");
 }
 
-/// @brief The longest one answer may take: "timeout", in seconds.
+/// The longest one answer may take: "timeout", in seconds.
 /// @param value The provider's JSON.
 /// @return It: 120 s by default.
 /// @throws std::runtime_error If it isn't a number of seconds from 10 to 600.
@@ -85,7 +85,7 @@ std::chrono::seconds timeoutOf(const json& value) {
 	return std::chrono::seconds(found->get<int>());
 }
 
-/// @brief The servers a provider's base URL can be set to: "presets", each { id, name, baseUrl }.
+/// The servers a provider's base URL can be set to: "presets", each { id, name, baseUrl }.
 /// @param value The provider's JSON.
 /// @param kind Its kind.
 /// @return Them (at most 8).
@@ -106,7 +106,7 @@ std::vector<Preset> presetsOf(const json& value, Kind kind) {
 	return presets;
 }
 
-/// @brief Reads one provider of the catalogue.
+/// Reads one provider of the catalogue.
 /// @param value Its JSON.
 /// @return It.
 /// @throws std::runtime_error If it has no id or name, or an unknown kind.
@@ -136,7 +136,7 @@ Provider providerOf(const json& value) {
 	return provider;
 }
 
-/// @brief Writes a file readable by this user only, replacing what is there at once: a new file renamed over it.
+/// Writes a file readable by this user only, replacing what is there at once: a new file renamed over it.
 /// @param file The file; its folder must exist.
 /// @param content What it holds.
 /// @throws std::runtime_error If it can't be written.
@@ -175,7 +175,7 @@ void writeAtomically(const std::filesystem::path& file, const std::string& conte
 	}
 }
 
-/// @brief The model an endpoint uses: the settings' when the provider is the one in use, else the provider's
+/// The model an endpoint uses: the settings' when the provider is the one in use, else the provider's
 /// chosen one, else its default; its default too when its models are fixed and the chosen one isn't among them.
 /// @param provider The provider.
 /// @param settings The settings.

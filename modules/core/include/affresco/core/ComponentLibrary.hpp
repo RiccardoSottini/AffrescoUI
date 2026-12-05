@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The ComponentLibrary interface: the components and design tokens every document may use without defining
+/// The ComponentLibrary interface: the components and design tokens every document may use without defining
 /// them (the kits and themes of modules/themes), and the one library a program installs for its documents.
 
 #include "affresco/core/Json.hpp"
@@ -11,7 +11,7 @@
 
 namespace affresco {
 
-/// @brief Components and design tokens a program offers every document: a document's `"use"` of a name its own
+/// Components and design tokens a program offers every document: a document's `"use"` of a name its own
 /// `components` doesn't define, and an `"@token"` its `tokens` don't, fall back on them.
 ///
 /// The format resolves names through this interface and never links the module that provides it (modules/themes, or
@@ -21,22 +21,22 @@ class ComponentLibrary {
 public:
 	virtual ~ComponentLibrary() = default;
 
-	/// @brief A component, as a document's `components` would define it: `{params, node}`, and `runsActions` when it
+	/// A component, as a document's `components` would define it: `{params, node}`, and `runsActions` when it
 	/// runs the actions its parameters name (the parameter's name, or true when it runs actions it keeps in the state).
 	/// @param name Its name.
 	/// @return Its definition, or nullptr if there is none by that name.
 	[[nodiscard]] virtual const json* component(std::string_view name) const = 0;
 
-	/// @brief Every component.
+	/// Every component.
 	/// @return An object, name → definition, in the order the library lists them.
 	[[nodiscard]] virtual const json& components() const = 0;
 
-	/// @brief Every design token, as the library describes it.
+	/// Every design token, as the library describes it.
 	/// @return An object, name → `{dark, light, about}` for a colour (dark is the base) or `{value, about}` for a size,
 	/// in the order the library lists them.
 	[[nodiscard]] virtual const json& tokens() const = 0;
 
-	/// @brief The tokens in the shape of a document's `tokens` section, for a document's defaults.
+	/// The tokens in the shape of a document's `tokens` section, for a document's defaults.
 	/// @param themed true: each colour with its light and dark variants (`{"dark": ..., "light": ...}`); false: the
 	/// dark (base) values alone.
 	/// @return The section.
@@ -45,7 +45,7 @@ public:
 
 namespace detail {
 
-/// @brief Where the installed library is kept: a pointer written once at start-up and read from any thread.
+/// Where the installed library is kept: a pointer written once at start-up and read from any thread.
 /// @return The slot.
 inline std::atomic<const ComponentLibrary*>& componentLibrarySlot() noexcept {
 	static std::atomic<const ComponentLibrary*> slot{nullptr};
@@ -54,7 +54,7 @@ inline std::atomic<const ComponentLibrary*>& componentLibrarySlot() noexcept {
 
 } // namespace detail
 
-/// @brief Installs the library every document falls back on (with the log sink, the documented exceptions to "no
+/// Installs the library every document falls back on (with the log sink, the documented exceptions to "no
 /// global state": a program has one set of kits and themes, which every document, checker and tool shares).
 ///
 /// The composition root calls it at start-up (affresco::Screen does, with modules/themes), and so does every other
@@ -66,7 +66,7 @@ inline void installComponentLibrary(const ComponentLibrary* library) noexcept {
 	detail::componentLibrarySlot().store(library, std::memory_order_release);
 }
 
-/// @brief The installed library.
+/// The installed library.
 /// @return It, or nullptr if none was installed.
 [[nodiscard]] inline const ComponentLibrary* componentLibrary() noexcept {
 	return detail::componentLibrarySlot().load(std::memory_order_acquire);

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the files of the automation module share: errors that name the place, key names, state paths, node
+/// What the files of the automation module share: errors that name the place, key names, state paths, node
 /// properties, and the limits on what a scenarios file may ask for.
 
 #include "affresco/core/Json.hpp"
@@ -31,62 +31,62 @@ inline constexpr std::size_t maxAuthorBytes = 64;        ///< The author a `comm
 inline constexpr std::size_t maxTimerRunsPerWait = 1000000; ///< Timer runs one `wait` allows: one that keeps
                                                             ///< setting itself at no delay would never end.
 
-/// @brief Reads the rest of an open file, its size read in one go (then whatever is past it, should it have grown).
+/// Reads the rest of an open file, its size read in one go (then whatever is past it, should it have grown).
 /// @param file The file, opened in binary mode.
 /// @param path Its path, for its size.
 /// @return Its bytes.
 std::string readRest(std::istream& file, const std::filesystem::path& path);
 
-/// @brief Reports a problem in a scenarios file.
+/// Reports a problem in a scenarios file.
 /// @param place Where: "scenarios[1].steps[3].click".
 /// @param message What is wrong.
 /// @throws DocumentError Always: "AffrescoUI scenarios: <place>: <message>" (load() adds the file's name).
 [[noreturn]] void fail(const std::string& place, const std::string& message);
 
-/// @brief A key and the modifiers held with it.
+/// A key and the modifiers held with it.
 struct KeyPress {
 	Key key = Key::Unknown; ///< The key.
 	Mods mods;              ///< The modifiers.
 };
 
-/// @brief Reads a key as scenarios write it: "enter", "a", "f5", "cmd+z", "shift+alt+down".
+/// Reads a key as scenarios write it: "enter", "a", "f5", "cmd+z", "shift+alt+down".
 /// @param text The key.
 /// @return The key, or std::nullopt if it isn't one.
 [[nodiscard]] std::optional<KeyPress> parseKey(std::string_view text);
 
-/// @brief Reads the modifier keys a pointer step holds: "shift", "alt+shift", "mod" (cmd on macOS, ctrl elsewhere).
+/// Reads the modifier keys a pointer step holds: "shift", "alt+shift", "mod" (cmd on macOS, ctrl elsewhere).
 /// @param text The modifiers, joined by '+'.
 /// @return Their bits, or std::nullopt if one isn't a modifier.
 [[nodiscard]] std::optional<Mods> parseModifiers(std::string_view text);
 
-/// @brief The key names parseKey() knows, for error messages.
+/// The key names parseKey() knows, for error messages.
 /// @return "enter, escape, ..., a-z, 0-9, f1-f12".
 [[nodiscard]] std::string keyNames();
 
-/// @brief Reads a path into the live state, as expressions write it without `state.`: "cards[0].title",
+/// Reads a path into the live state, as expressions write it without the `state` prefix: "cards[0].title",
 /// "cards.length", "board['my-list']". A last segment `length` on a list or a text that has no such key gives its
 /// length.
 /// @param text The path.
 /// @return Its segments (names, and indexes as their digits), or std::nullopt if it isn't a path.
 [[nodiscard]] std::optional<std::vector<std::string>> parseStatePath(std::string_view text);
 
-/// @brief Tells whether `expect` can read a node property of that name.
+/// Tells whether `expect` can read a node property of that name.
 /// @param name The property.
 /// @return true for text, textColor, color, borderColor, borderWidth, shown, visible, focused, hovered, tooltip,
 /// checked, value, x, y, width, height, scrollX, scrollY, role, name, description and scrollMarks.
 [[nodiscard]] bool isReadableProperty(std::string_view name);
 
-/// @brief The property names isReadableProperty() accepts, for error messages.
+/// The property names isReadableProperty() accepts, for error messages.
 /// @return Them, separated by commas.
 [[nodiscard]] std::string readableProperties();
 
-/// @brief Tells whether a name can be part of a file's name: scenario and picture names become file names, so they
+/// Tells whether a name can be part of a file's name: scenario and picture names become file names, so they
 /// may only have letters, digits, '-', '_' and '.', and don't start with '.'.
 /// @param name The name.
 /// @return true if it can.
 [[nodiscard]] bool isSafeFileName(std::string_view name);
 
-/// @brief Tells whether a value is an author a `command` step may run as: text of 1 to maxAuthorBytes printable ASCII
+/// Tells whether a value is an author a `command` step may run as: text of 1 to maxAuthorBytes printable ASCII
 /// bytes, like "agent" or "agent/helper".
 /// @param value The value.
 /// @return true if it is.

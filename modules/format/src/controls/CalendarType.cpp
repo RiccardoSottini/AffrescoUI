@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "calendar" node type: a Calendar, its range, today, marked days, first day of the week, names and
+/// The "calendar" node type: a Calendar, its range, today, marked days, first day of the week, names and
 /// colours, and its value as an ISO 8601 date, "YYYY-MM-DD".
 
 #include "NodeKeys.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Reads an optional date: an ISO 8601 date, or null or "" for none.
+/// Reads an optional date: an ISO 8601 date, or null or "" for none.
 /// @param values The node's values.
 /// @param key The property.
 /// @param path The node's place, for errors.
@@ -27,7 +27,7 @@ std::optional<CivilDate> dateOr(const json& values, const char* key, const std::
 	return date;
 }
 
-/// @brief Reads a list of texts.
+/// Reads a list of texts.
 /// @param values The node's values.
 /// @param key The property.
 /// @param path The node's place, for errors.
@@ -42,7 +42,7 @@ std::vector<std::string> textsOr(const json& values, const char* key, const std:
 	return texts;
 }
 
-/// @brief Sets a calendar's range, today, marked days, first day of the week, names, font and colours.
+/// Sets a calendar's range, today, marked days, first day of the week, names, font and colours.
 /// @param panel The panel, a Calendar.
 /// @param values Its properties, if given.
 /// @param reader Reads colours and fonts.
@@ -70,7 +70,7 @@ void applyCalendar(Panel& panel, const json& values, const PropertyReader& reade
 	                    colorOr("pickedTextColor", colors::white));
 }
 
-/// @brief Shows a calendar's date: its bound value, else "value"; a value that isn't a date shows none.
+/// Shows a calendar's date: its bound value, else "value"; a value that isn't a date shows none.
 /// Its last text is not used: a calendar shows a date.
 /// @param panel The panel, a Calendar.
 /// @param bound The bound state value, or nullptr.
@@ -82,7 +82,7 @@ void showDate(Panel& panel, const json* bound, const json& properties, std::opti
 	calendar->setValue(value.is_string() ? parseIsoDate(value.get<std::string>()) : std::nullopt);
 }
 
-/// @brief Reports a date the user picked, as "YYYY-MM-DD".
+/// Reports a date the user picked, as "YYYY-MM-DD".
 /// @param panel The panel, a Calendar.
 /// @param changed Gets the value.
 /// @return The connection.
@@ -92,7 +92,7 @@ Connection listenToCalendar(Panel& panel, std::function<void(const json&)> chang
 	return calendar->onValueChanged.connect([changed = std::move(changed)](CivilDate day) { changed(json(isoDate(day))); });
 }
 
-/// @brief Disconnects listenToCalendar().
+/// Disconnects listenToCalendar().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToCalendar(Panel& panel, Connection connection) {

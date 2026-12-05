@@ -1,5 +1,5 @@
 /// @file
-/// @brief The automation module's pictures, which need OpenGL: a golden image recorded, matched, and a frame that
+/// The automation module's pictures, which need OpenGL: a golden image recorded, matched, and a frame that
 /// differs written with its diff; a capture saved; pictures at a display scale of 1.25 and 1.5.
 
 #include "Headless.hpp" // drawFromScratch
@@ -24,7 +24,7 @@ namespace automation = affresco::automation;
 
 namespace {
 
-/// @brief A folder for one test, removed after it.
+/// A folder for one test, removed after it.
 class Folder {
 public:
 	Folder()
@@ -42,14 +42,14 @@ public:
 	Folder(Folder&&) = delete;
 	Folder& operator=(Folder&&) = delete;
 
-	/// @brief The folder.
+	/// The folder.
 	[[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
 private:
 	std::filesystem::path path_; ///< See path().
 };
 
-/// @brief Writes a small screen whose colour a revision step changes, and its scenarios.
+/// Writes a small screen whose colour a revision step changes, and its scenarios.
 /// @param folder Where.
 /// @return The scenarios file.
 automation::ScenarioFile write(const Folder& folder) {
@@ -65,7 +65,7 @@ automation::ScenarioFile write(const Folder& folder) {
 	                                       folder.path() / "box.scenarios.json");
 }
 
-/// @brief The size a PNG's header gives.
+/// The size a PNG's header gives.
 /// @param path The file.
 /// @return Width and height, or 0 by 0 if it isn't a PNG.
 std::pair<std::uint32_t, std::uint32_t> pngSize(const std::filesystem::path& path) {
@@ -80,7 +80,7 @@ std::pair<std::uint32_t, std::uint32_t> pngSize(const std::filesystem::path& pat
 	return {bigEndian(16), bigEndian(20)}; // IHDR's width and height
 }
 
-/// @brief The size a binary PPM's header gives, as Window::saveScreenshot writes it.
+/// The size a binary PPM's header gives, as Window::saveScreenshot writes it.
 /// @param path The file.
 /// @return Width and height, or 0 by 0 if it can't be read.
 std::pair<int, int> ppmSize(const std::filesystem::path& path) {

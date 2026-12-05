@@ -1,5 +1,5 @@
 /// @file
-/// @brief The loop of a running program (RFC 0005, stage 4): evaluating a form is submitting a revision, a text
+/// The loop of a running program (RFC 0005, stage 4): evaluating a form is submitting a revision, a text
 /// arriving from elsewhere is a proposal, and describing what is defined obeys read masks.
 
 #include "Programs.hpp"
@@ -57,7 +57,7 @@ static_assert(Programs::maxEvaluatedBytes == std::size_t{4} * lisp::maxEntryByte
 /// What a text too long to evaluate is told.
 constexpr std::string_view textTooLong = "the text is longer than a program's file may be";
 
-/// @brief A JSON Pointer's segment.
+/// A JSON Pointer's segment.
 /// @param name The name.
 /// @return It, escaped.
 std::string pointerSegment(std::string_view name) {
@@ -70,7 +70,7 @@ std::string pointerSegment(std::string_view name) {
 	return segment;
 }
 
-/// @brief The operations that set definitions in a program: each in the file that has it, else a given one.
+/// The operations that set definitions in a program: each in the file that has it, else a given one.
 /// @param section The program's section.
 /// @param definitions Each definition's address and text.
 /// @param file The file for those with none.
@@ -96,7 +96,7 @@ json definitionPatch(const json& section, const std::vector<std::pair<std::strin
 	return patch;
 }
 
-/// @brief Rethrows an error in one form's own text as one at its place in the whole text it came from; any other error
+/// Rethrows an error in one form's own text as one at its place in the whole text it came from; any other error
 /// (one in a program's file, or with no place) as it is. Only called from a catch block.
 /// @param error The error.
 /// @param form The form, with its place in the text.
@@ -107,7 +107,7 @@ json definitionPatch(const json& section, const std::vector<std::pair<std::strin
 	                      error.message(), error.exhausted());
 }
 
-/// @brief An evaluation that went wrong, and where, if the place is in the text.
+/// An evaluation that went wrong, and where, if the place is in the text.
 /// @param error The error.
 /// @return It.
 Programs::Evaluated failedAt(const lisp::LispError& error) {
@@ -120,14 +120,14 @@ Programs::Evaluated failedAt(const lisp::LispError& error) {
 	        .column = inText ? error.column() : 0};
 }
 
-/// @brief An evaluation that went wrong with no place in the text.
+/// An evaluation that went wrong with no place in the text.
 /// @param why Why.
 /// @return It.
 Programs::Evaluated failedWith(std::string why) {
 	return {.printed = {}, .error = std::move(why), .proposal = std::nullopt, .values = {}, .line = 0, .column = 0};
 }
 
-/// @brief Reads a text's value as a list of definitions, for what arrives from elsewhere: a Lisp text, or a change set.
+/// Reads a text's value as a list of definitions, for what arrives from elsewhere: a Lisp text, or a change set.
 /// @param value The text, or the change set.
 /// @param section The program's section.
 /// @param file The file for definitions that have none.
@@ -156,7 +156,7 @@ json patchOfArrival(const json& value, const json& section, const std::string& f
 	return definitionPatch(section, definitions, file);
 }
 
-/// @brief Refuses an "evaluate" step that isn't on the person's own press, or has nothing to evaluate in.
+/// Refuses an "evaluate" step that isn't on the person's own press, or has nothing to evaluate in.
 /// @param s The step.
 void checkEvaluateStep(const Running& s) {
 	const Engine& engine = s.steps.engine();
@@ -167,7 +167,7 @@ void checkEvaluateStep(const Running& s) {
 	if(const std::optional<std::string> why = engine.programs.refusalToEvaluate()) fail(where, *why);
 }
 
-/// @brief An evaluation waiting for its end: what it runs, and what `then` gets.
+/// An evaluation waiting for its end: what it runs, and what `then` gets.
 struct Pending {
 	std::string text;                       ///< The text.
 	std::string file;                       ///< The file for a definition no file has.
@@ -178,7 +178,7 @@ struct Pending {
 	bool hasThen = false;                   ///< Whether the step has a `then`: else an error is reported.
 };
 
-/// @brief Gives `then` what an evaluation gave.
+/// Gives `then` what an evaluation gave.
 /// @param engine The runtime.
 /// @param evaluated What it gave.
 /// @param pending The evaluation.
@@ -191,12 +191,12 @@ void finish(Engine& engine, const Programs::Evaluated& evaluated, const Pending&
 	engine.reconciler.requestStateUpdate();
 }
 
-/// @brief An evaluation that runs nothing, and why.
+/// An evaluation that runs nothing, and why.
 /// @param why Why.
 /// @return It.
 Programs::Evaluated nothingRan(std::string why) { return failedWith(std::move(why)); }
 
-/// @brief What the person is asked about a text they didn't type.
+/// What the person is asked about a text they didn't type.
 /// @param text The text.
 /// @return The question.
 Confirmation questionAbout(const std::string& text) {
@@ -211,7 +211,7 @@ Confirmation questionAbout(const std::string& text) {
 	        .decline = "Don't Run"};
 }
 
-/// @brief What the person's answer gives: the text run as theirs, or nothing, and why.
+/// What the person's answer gives: the text run as theirs, or nothing, and why.
 /// @param engine The runtime.
 /// @param accepted Their answer.
 /// @param pending The evaluation.
@@ -227,7 +227,7 @@ Programs::Evaluated answered(Engine& engine, bool accepted, const Pending& pendi
 	                                         *pending.outcome);
 }
 
-/// @brief Asks the person, in a question the window draws itself, whether a text they didn't type runs as theirs;
+/// Asks the person, in a question the window draws itself, whether a text they didn't type runs as theirs;
 /// their answer finishes the evaluation.
 /// @param engine The runtime.
 /// @param pending The evaluation.
@@ -249,7 +249,7 @@ void ask(Engine& engine, const std::shared_ptr<Pending>& pending) {
 	engine.programs.setQuestion(id);
 }
 
-/// @brief Runs an "evaluate" step: reads the text now, and evaluates it after the event, as revisions are.
+/// Runs an "evaluate" step: reads the text now, and evaluates it after the event, as revisions are.
 /// @param s The step.
 void evaluateStep(const Running& s) {
 	checkEvaluateStep(s);
@@ -284,7 +284,7 @@ void evaluateStep(const Running& s) {
 	});
 }
 
-/// @brief Runs a "propose" step: Lisp text or a change set, from a file or anywhere else, becomes a proposal in the
+/// Runs a "propose" step: Lisp text or a change set, from a file or anywhere else, becomes a proposal in the
 /// name of where it came from, never the person's own typing.
 /// @param s The step.
 void proposeStep(const Running& s) {
@@ -316,7 +316,7 @@ void proposeStep(const Running& s) {
 	if(s.step.contains("then")) s.run(s.step["then"], outcome, s.where + ".then");
 }
 
-/// @brief Runs an "exportChanges" step: the commits on main that touch a path, as a change set.
+/// Runs an "exportChanges" step: the commits on main that touch a path, as a change set.
 /// @param s The step.
 void exportChangesStep(const Running& s) {
 	Engine& engine = s.steps.engine();
@@ -340,7 +340,7 @@ void exportChangesStep(const Running& s) {
 	engine.document.markStateChanged(pointer);
 }
 
-/// @brief Runs a step of the loop.
+/// Runs a step of the loop.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runLoopStep(const Running& s) {
@@ -460,12 +460,12 @@ Programs::Evaluated Programs::runTyped(const FormsRead& read, const std::string&
 	const Entered entered(*this, {&sender, &event, &locals});
 	lisp::Interpreter& interpreter = entered.interpreter();
 	ownInput_ = true;
-	/// @brief Ends the person's own input with the evaluation, whatever ends it.
+	/// Ends the person's own input with the evaluation, whatever ends it.
 	class Own {
 	public:
-		/// @brief Remembers it. @param flag The flag.
+		/// Remembers the flag, @p flag.
 		explicit Own(bool& flag) : flag_(flag) {}
-		/// @brief Clears it.
+		/// Clears it.
 		~Own() { flag_ = false; }
 		Own(const Own&) = delete;
 		Own& operator=(const Own&) = delete;

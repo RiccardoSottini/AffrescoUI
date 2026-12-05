@@ -1,5 +1,5 @@
 /// @file
-/// @brief Plain TCP connections and listeners. Waits poll the socket in short slices, so close() from another thread
+/// Plain TCP connections and listeners. Waits poll the socket in short slices, so close() from another thread
 /// ends them on every platform without signals or wake pipes.
 
 #include "Tcp.hpp"
@@ -50,7 +50,7 @@ using Native = SOCKET;                      ///< A socket as the system has it.
 constexpr Native noSocket = INVALID_SOCKET; ///< What socket() and accept() return on failure.
 using AddressLength = int;                  ///< The type of an address's length.
 
-/// @brief Starts Winsock once for the process (never cleaned up: sockets may live until it exits).
+/// Starts Winsock once for the process (never cleaned up: sockets may live until it exits).
 /// @return Whether it started.
 bool startSockets() {
 	static const bool started = [] {
@@ -60,14 +60,15 @@ bool startSockets() {
 	return started;
 }
 
-/// @brief Describes the last error of this thread.
+/// Describes the last error of this thread.
+/// @return The description.
 std::string lastError() { return std::system_category().message(WSAGetLastError()); }
 
-/// @brief Closes a socket.
+/// Closes a socket.
 /// @param socket The socket.
 void closeNative(Native socket) noexcept { closesocket(socket); }
 
-/// @brief Keeps a socket from the programs the host starts: a browser opened for a sign-in, a shell or a debug
+/// Keeps a socket from the programs the host starts: a browser opened for a sign-in, a shell or a debug
 /// adapter must not hold a connection or the listener.
 /// @param socket The socket, or noSocket.
 /// @return It.
@@ -76,7 +77,7 @@ Native hostOnly(Native socket) noexcept {
 	return socket;
 }
 
-/// @brief Waits for a socket.
+/// Waits for a socket.
 /// @param socket The socket.
 /// @param events POLLIN or POLLOUT.
 /// @param milliseconds The longest wait.
@@ -86,7 +87,7 @@ int pollNative(Native socket, short events, int milliseconds) {
 	return WSAPoll(&watched, 1, milliseconds);
 }
 
-/// @brief Receives into a buffer.
+/// Receives into a buffer.
 /// @param socket The socket.
 /// @param data The buffer.
 /// @param size Its size.
@@ -95,7 +96,7 @@ std::ptrdiff_t receiveNative(Native socket, char* data, std::size_t size) {
 	return recv(socket, data, static_cast<int>(size), 0);
 }
 
-/// @brief Sends what fits now, never waiting for room (a peer that stops reading would hold it forever). Winsock has
+/// Sends what fits now, never waiting for room (a peer that stops reading would hold it forever). Winsock has
 /// no MSG_DONTWAIT, so the socket is made non-blocking; only sends see it, as receives wait for data in poll first.
 /// @param socket The socket.
 /// @param data The bytes.
@@ -109,10 +110,10 @@ std::ptrdiff_t sendNative(Native socket, const char* data, std::size_t size) {
 	return sent;
 }
 
-/// @brief Nothing to do: Winsock reports a peer that went away as an error from send(), with no signal.
+/// Nothing to do: Winsock reports a peer that went away as an error from send(), with no signal.
 void ignoreBrokenPipes(Native) noexcept {}
 
-/// @brief Ends both directions of a socket without closing it, so a call blocked on it returns.
+/// Ends both directions of a socket without closing it, so a call blocked on it returns.
 /// @param socket The socket.
 void shutDownNative(Native socket) noexcept { shutdown(socket, SD_BOTH); }
 
@@ -122,17 +123,17 @@ using Native = int;              ///< A socket as the system has it.
 constexpr Native noSocket = -1;  ///< What socket() and accept() return on failure.
 using AddressLength = socklen_t; ///< The type of an address's length.
 
-/// @brief Nothing to start on POSIX.
+/// Nothing to start on POSIX.
 bool startSockets() { return true; }
 
-/// @brief Describes the last error of this thread.
+/// Describes the last error of this thread.
 std::string lastError() { return std::strerror(errno); }
 
-/// @brief Closes a socket.
+/// Closes a socket.
 /// @param socket The socket.
 void closeNative(Native socket) noexcept { ::close(socket); }
 
-/// @brief Keeps a socket from the programs the host starts (close-on-exec): a browser opened for a sign-in, a shell
+/// Keeps a socket from the programs the host starts (close-on-exec): a browser opened for a sign-in, a shell
 /// or a debug adapter must not hold a connection or the listener.
 /// @param socket The socket, or noSocket.
 /// @return It.
@@ -141,7 +142,7 @@ Native hostOnly(Native socket) noexcept {
 	return socket;
 }
 
-/// @brief Waits for a socket.
+/// Waits for a socket.
 /// @param socket The socket.
 /// @param events POLLIN or POLLOUT.
 /// @param milliseconds The longest wait.
@@ -152,14 +153,14 @@ int pollNative(Native socket, short events, int milliseconds) {
 	return result < 0 && errno == EINTR ? 0 : result;
 }
 
-/// @brief Receives into a buffer.
+/// Receives into a buffer.
 /// @param socket The socket.
 /// @param data The buffer.
 /// @param size Its size.
 /// @return How many bytes, 0 when the peer closed, below 0 on an error.
 std::ptrdiff_t receiveNative(Native socket, char* data, std::size_t size) { return recv(socket, data, size, 0); }
 
-/// @brief Sends what fits now, never waiting for room (a peer that stops reading would hold it forever).
+/// Sends what fits now, never waiting for room (a peer that stops reading would hold it forever).
 /// @param socket The socket.
 /// @param data The bytes.
 /// @param size How many.
@@ -174,11 +175,11 @@ std::ptrdiff_t sendNative(Native socket, const char* data, std::size_t size) {
 	return sent;
 }
 
-/// @brief Ends both directions of a socket without closing it, so a call blocked on it returns.
+/// Ends both directions of a socket without closing it, so a call blocked on it returns.
 /// @param socket The socket.
 void shutDownNative(Native socket) noexcept { ::shutdown(socket, SHUT_RDWR); }
 
-/// @brief Keeps writes to a peer that went away from killing the app (SIGPIPE).
+/// Keeps writes to a peer that went away from killing the app (SIGPIPE).
 /// @param socket The socket.
 void ignoreBrokenPipes([[maybe_unused]] Native socket) noexcept {
 #ifdef SO_NOSIGPIPE
@@ -191,15 +192,15 @@ void ignoreBrokenPipes([[maybe_unused]] Native socket) noexcept {
 
 /* Shared by both */
 
-/// @brief The handle of a native socket.
+/// The handle of a native socket.
 /// @param socket The socket.
 Handle handleOf(Native socket) noexcept { return static_cast<Handle>(socket); }
 
-/// @brief The native socket of a handle.
+/// The native socket of a handle.
 /// @param handle The handle.
 Native nativeOf(Handle handle) noexcept { return static_cast<Native>(handle); }
 
-/// @brief The address of a connected peer, without its port.
+/// The address of a connected peer, without its port.
 /// @param address The address accept() gave.
 std::string addressText(const sockaddr_storage& address) {
 	std::array<char, INET6_ADDRSTRLEN> text{};
@@ -210,7 +211,7 @@ std::string addressText(const sockaddr_storage& address) {
 	return text.data();
 }
 
-/// @brief Parses an address into a socket address.
+/// Parses an address into a socket address.
 /// @param host "127.0.0.1", "::1", "0.0.0.0", "::".
 /// @param port The port.
 /// @param address Receives it.
@@ -232,7 +233,7 @@ AddressLength parseAddress(const std::string& host, std::uint16_t port, sockaddr
 	return 0;
 }
 
-/// @brief The port a bound socket has.
+/// The port a bound socket has.
 /// @param socket The socket.
 std::uint16_t boundPort(Native socket) {
 	sockaddr_storage address{};
@@ -242,7 +243,7 @@ std::uint16_t boundPort(Native socket) {
 	                                           : reinterpret_cast<const sockaddr_in&>(address).sin_port);
 }
 
-/// @brief Makes a socket for a connection: no delay (small frames go at once), no SIGPIPE.
+/// Makes a socket for a connection: no delay (small frames go at once), no SIGPIPE.
 /// @param socket The socket.
 void prepare(Native socket) noexcept {
 	const int on = 1;

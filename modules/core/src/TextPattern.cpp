@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextPattern over PCRE2's 8-bit interpreter (no JIT): compile with limits, find, expand a replacement.
+/// TextPattern over PCRE2's 8-bit interpreter (no JIT): compile with limits, find, expand a replacement.
 
 #include "affresco/core/TextPattern.hpp"
 
@@ -11,28 +11,28 @@
 
 namespace affresco {
 
-/// @brief PCRE2's compiled pattern and the match context with the limits, freed together.
+/// PCRE2's compiled pattern and the match context with the limits, freed together.
 struct TextPattern::Code {
 	pcre2_code* code = nullptr;             ///< The compiled pattern.
 	pcre2_match_context* context = nullptr; ///< The limits of each match.
 	Code() = default;
 	Code(const Code&) = delete;
 	Code& operator=(const Code&) = delete;
-	/// @brief Frees both.
+	/// Frees both.
 	~Code() {
 		pcre2_match_context_free(context);
 		pcre2_code_free(code);
 	}
 };
 
-/// @brief PCRE2's match data, grown as patterns need, and a match context with the caller's step limit.
+/// PCRE2's match data, grown as patterns need, and a match context with the caller's step limit.
 struct PatternGroups::Data {
 	pcre2_match_data* match = nullptr;      ///< Room for the groups.
 	pcre2_match_context* context = nullptr; ///< The limits of each find.
 	Data() = default;
 	Data(const Data&) = delete;
 	Data& operator=(const Data&) = delete;
-	/// @brief Frees both.
+	/// Frees both.
 	~Data() {
 		pcre2_match_context_free(context);
 		pcre2_match_data_free(match);
@@ -41,7 +41,7 @@ struct PatternGroups::Data {
 
 namespace {
 
-/// @brief PCRE2's message for an error code.
+/// PCRE2's message for an error code.
 /// @param error The code.
 /// @return The message.
 [[nodiscard]] std::string errorMessage(int error) {
@@ -51,19 +51,19 @@ namespace {
 	return {reinterpret_cast<const char*>(buffer.data()), static_cast<std::size_t>(length)};
 }
 
-/// @brief Frees a match data block when it goes out of scope.
+/// Frees a match data block when it goes out of scope.
 struct MatchData {
 	pcre2_match_data* data; ///< The block.
-	/// @brief A block for a pattern's groups.
+	/// A block for a pattern's groups.
 	/// @param code The pattern.
 	explicit MatchData(const pcre2_code* code) : data(pcre2_match_data_create_from_pattern(code, nullptr)) {}
 	MatchData(const MatchData&) = delete;
 	MatchData& operator=(const MatchData&) = delete;
-	/// @brief Frees it.
+	/// Frees it.
 	~MatchData() { pcre2_match_data_free(data); }
 };
 
-/// @brief The compile options for some pattern options.
+/// The compile options for some pattern options.
 /// @param options The pattern options.
 /// @return PCRE2's options.
 [[nodiscard]] std::uint32_t compileOptions(PatternOptions options) noexcept {

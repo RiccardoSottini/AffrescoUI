@@ -1,5 +1,5 @@
 /// @file
-/// @brief Adjustments and gradients: the formulas, their tables, and the hue/saturation GLSL.
+/// Adjustments and gradients: the formulas, their tables, and the hue/saturation GLSL.
 
 #include "affresco/imaging/Adjustment.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief The curve's output at an input: monotone cubic (Fritsch-Carlson) through its points.
+/// The curve's output at an input: monotone cubic (Fritsch-Carlson) through its points.
 /// @param points The points, sorted, at least two.
 /// @param input 0 to 1.
 [[nodiscard]] float curveAt(const std::vector<std::pair<float, float>>& points, float input) noexcept {
@@ -41,7 +41,7 @@ namespace {
 	               (t3 - t2) * width * slope(index));
 }
 
-/// @brief One channel through a per-channel adjustment.
+/// One channel through a per-channel adjustment.
 /// @param adjustment The adjustment (levels, curves, colorBalance, brightnessContrast or invert).
 /// @param channel 0 red, 1 green, 2 blue.
 /// @param value 0 to 1.
@@ -72,7 +72,7 @@ namespace {
 	}
 }
 
-/// @brief A colour turned in hue, saturated and lightened (the hue/saturation adjustment).
+/// A colour turned in hue, saturated and lightened (the hue/saturation adjustment).
 /// @param adjustment The adjustment.
 /// @param pixel The colour.
 [[nodiscard]] Pixel hueSaturation(const Adjustment& adjustment, const Pixel& pixel) noexcept {
@@ -93,7 +93,7 @@ namespace {
 	return turned;
 }
 
-/// @brief A colour in one hue at a luminosity (hue/saturation's colorize): the hue, the saturation (-1 to 1 as 0 to
+/// A colour in one hue at a luminosity (hue/saturation's colorize): the hue, the saturation (-1 to 1 as 0 to
 /// 100 %) and that luminosity as an HSL colour, then lightened or darkened.
 /// @param adjustment The adjustment.
 /// @param pixel The colour, of which only the luminosity counts.

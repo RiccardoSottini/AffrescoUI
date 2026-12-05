@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for budgets and data rules (VERSION_CONTROL.md, "Budgets" and "Data rules"): a table of revisions,
+/// Unit tests for budgets and data rules (VERSION_CONTROL.md, "Budgets" and "Data rules"): a table of revisions,
 /// authors and the decision each gets (allow, ask or deny), the reasons, what a limited author reads, and the format.
 
 #include "Helpers.hpp"
@@ -20,7 +20,7 @@ using affresco::test::permissionsScreen;
 
 namespace {
 
-/// @brief The permissions screen with three cards on the board, a secret in state, budgets and a data rule.
+/// The permissions screen with three cards on the board, a secret in state, budgets and a data rule.
 /// @return The screen.
 json budgetScreen() {
 	json screen = permissionsScreen();
@@ -37,7 +37,7 @@ json budgetScreen() {
 	return screen;
 }
 
-/// @brief A revision that adds panels to the board.
+/// A revision that adds panels to the board.
 /// @param author Its author.
 /// @param count How many.
 /// @return The revision.
@@ -50,7 +50,7 @@ json addPanels(const std::string& author, int count) {
 	return {{"author", author}, {"patch", patch}};
 }
 
-/// @brief A revision with one operation.
+/// A revision with one operation.
 /// @param author Its author.
 /// @param operation The operation.
 /// @return The revision.
@@ -58,7 +58,7 @@ json single(const std::string& author, const json& operation) {
 	return {{"author", author}, {"patch", json::array({operation})}};
 }
 
-/// @brief One row of the table: a revision and the decision it gets.
+/// One row of the table: a revision and the decision it gets.
 struct Row {
 	const char* name;     ///< What it shows.
 	json revision;        ///< The revision.

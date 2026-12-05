@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for permission rules on `/actions` in a program (VERSION_CONTROL.md, "Programs"): a rule on the
+/// Unit tests for permission rules on `/actions` in a program (VERSION_CONTROL.md, "Programs"): a rule on the
 /// actions also covers a change of a definition that can run when an action would, whose text is under `/program` and
 /// isn't in what it builds. The attack is the one the stage 6 review found, written as an attacker would.
 
@@ -21,7 +21,7 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// @brief A program whose permissions are given: a function, a command calling it, a shortcut and the main screen.
+/// A program whose permissions are given: a function, a command calling it, a shortcut and the main screen.
 /// @param permissions The `:permissions` map, in the notation.
 /// @return The program's text.
 std::string programWith(const std::string& permissions) {
@@ -34,12 +34,12 @@ std::string programWith(const std::string& permissions) {
 )lisp";
 }
 
-/// @brief A path of the program's only file.
+/// A path of the program's only file.
 /// @param name The definition's address, escaped.
 /// @return Its JSON Pointer.
 std::string at(const std::string& name) { return "/program/app.lisp/" + name; }
 
-/// @brief A revision that sets one path.
+/// A revision that sets one path.
 /// @param path The path.
 /// @param value The value.
 /// @param author Its author.
@@ -48,9 +48,9 @@ json setting(const std::string& path, const json& value, const std::string& auth
 	return {{"author", author}, {"message", "m"}, {"set", {{path, value}}}};
 }
 
-/// @brief A repository on a program, in a mode.
+/// A repository on a program, in a mode.
 struct Fixture {
-	/// @brief Loads a program.
+	/// Loads a program.
 	/// @param text Its text, as the file "app.lisp".
 	/// @param mode The reviewer's mode.
 	explicit Fixture(const std::string& text, Mode mode = Mode::AcceptEdits)

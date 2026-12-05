@@ -1,5 +1,5 @@
 /// @file
-/// @brief The format's runtime on a headless window: a shipped template built, laid out and clicked, with no display.
+/// The format's runtime on a headless window: a shipped template built, laid out and clicked, with no display.
 
 #include "Headless.hpp"
 #include "Templates.hpp"
@@ -20,7 +20,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Loads a shipped template, as affrescoui_launcher does but without its data folder (no history or state file):
+/// Loads a shipped template, as affrescoui_launcher does but without its data folder (no history or state file):
 /// an app (an app.json beside it) with its themes, models and seed records.
 /// @param name The template, e.g. "kanban".
 /// @return The screen.
@@ -41,7 +41,7 @@ affresco::Screen loadTemplate(const std::string& name) {
 	return screen;
 }
 
-/// @brief A node of a document, found by its id.
+/// A node of a document, found by its id.
 /// @param node Where to look: a node, its children and theirs.
 /// @param id The id.
 /// @return The node, or null if there is none.
@@ -54,7 +54,7 @@ json nodeWithId(const json& node, const std::string& id) {
 	return nullptr;
 }
 
-/// @brief Clicks the middle of a panel, as the user would.
+/// Clicks the middle of a panel, as the user would.
 /// @param window The window.
 /// @param panel The panel.
 void clickOn(affresco::Window& window, const affresco::Panel& panel) {
@@ -140,7 +140,7 @@ TEST_CASE("format: the shipped templates build on a headless window") {
 
 namespace {
 
-/// @brief A screen with an open overlay that "dismiss"es, whose parent is the root (so it has no anchor of its own).
+/// A screen with an open overlay that "dismiss"es, whose parent is the root (so it has no anchor of its own).
 constexpr const char* overlayScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "open": true },

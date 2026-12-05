@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what `evaluate` gives the person's authority to (RFC 0005, decision 5; SECURITY.md, "The
+/// Unit tests for what `evaluate` gives the person's authority to (RFC 0005, decision 5; SECURITY.md, "The
 /// loop"): only what the person typed themselves, proved from the keystrokes and never assumed. The attacks are written
 /// as an agent would, one per way text gets into a buffer.
 
@@ -36,7 +36,7 @@ constexpr const char* kEditor = R"lisp(
   (panel#root (editor#typed :bind "state.text" :autofocus true :width 300 :height 100)))
 )lisp";
 
-/// @brief A revision of an agent that writes a state value, as any agent may.
+/// A revision of an agent that writes a state value, as any agent may.
 /// @param app The app.
 /// @param key The state key.
 /// @param value What it holds now.
@@ -45,7 +45,7 @@ void agentWrites(App& app, const char* key, const std::string& value) {
 	app.settle();
 }
 
-/// @brief Presses the key that evaluates the buffer, and lets it happen.
+/// Presses the key that evaluates the buffer, and lets it happen.
 /// @param app The app.
 void evaluateBuffer(App& app) {
 	app.press(Key::E);

@@ -1,5 +1,5 @@
 /// @file
-/// @brief A window resized by the program: onResize fires once, before the OS's next events, on every platform (X11
+/// A window resized by the program: onResize fires once, before the OS's next events, on every platform (X11
 /// reports the size only with them, and a scenario's resize step doesn't wait for them).
 
 #include <affresco/affresco.hpp>

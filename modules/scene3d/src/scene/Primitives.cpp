@@ -1,5 +1,5 @@
 /// @file
-/// @brief The generated primitives: cube, sphere, cylinder, cone, torus and plane (Mesh.hpp).
+/// The generated primitives: cube, sphere, cylinder, cone, torus and plane (Mesh.hpp).
 
 #include "affresco/scene3d/Mesh.hpp"
 
@@ -13,7 +13,7 @@ namespace {
 
 constexpr float pi = std::numbers::pi_v<float>; ///< Half a turn.
 
-/// @brief Appends a vertex. @param mesh The mesh. @param position Where. @param normal Facing. @param uv Its texture
+/// Appends a vertex. @param mesh The mesh. @param position Where. @param normal Facing. @param uv Its texture
 /// coordinate.
 void addVertex(MeshData& mesh, Vec3 position, Vec3 normal, TexCoord uv) {
 	mesh.positions.push_back(position);
@@ -21,13 +21,13 @@ void addVertex(MeshData& mesh, Vec3 position, Vec3 normal, TexCoord uv) {
 	mesh.texCoords.push_back(uv);
 }
 
-/// @brief Appends two triangles of a quad, counter-clockwise seen from the front.
+/// Appends two triangles of a quad, counter-clockwise seen from the front.
 /// @param mesh The mesh. @param a Corner. @param b Next. @param c Next. @param d Last.
 void addQuad(MeshData& mesh, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
 	mesh.indices.insert(mesh.indices.end(), {a, b, c, a, c, d});
 }
 
-/// @brief A grid of vertices, rows by columns, from a function of (column / columns, row / rows), and its quads.
+/// A grid of vertices, rows by columns, from a function of (column / columns, row / rows), and its quads.
 /// @param mesh The mesh. @param columns Cells across. @param rows Cells down.
 /// @param vertex Makes the position and normal at (s, t).
 template <typename Vertex> void addGrid(MeshData& mesh, int columns, int rows, Vertex vertex) {
@@ -48,7 +48,7 @@ template <typename Vertex> void addGrid(MeshData& mesh, int columns, int rows, V
 		}
 }
 
-/// @brief A disc cap of the cylinder. @param mesh The mesh. @param segments Around. @param y Its height.
+/// A disc cap of the cylinder. @param mesh The mesh. @param segments Around. @param y Its height.
 /// @param up Whether it faces up.
 void addCap(MeshData& mesh, int segments, float y, bool up) {
 	const auto center = static_cast<std::uint32_t>(mesh.positions.size());
@@ -66,7 +66,7 @@ void addCap(MeshData& mesh, int segments, float y, bool up) {
 	}
 }
 
-/// @brief The finishing touches every primitive gets. @param mesh The mesh. @return It.
+/// The finishing touches every primitive gets. @param mesh The mesh. @return It.
 MeshData finish(MeshData mesh) {
 	mesh.computeBounds();
 	return mesh;

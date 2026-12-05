@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes channel::Session, the live protocol, with raw lines from two peers of the JSON template: an agent
+/// Fuzzes channel::Session, the live protocol, with raw lines from two peers of the JSON template: an agent
 /// and the reviewer ("studio"), each through an in-memory channel.
 ///
 /// The input is lines. Each goes to the agent, or to the reviewer when it starts with '>' (taken off). A peer's
@@ -25,10 +25,10 @@ using affresco::json;
 
 namespace {
 
-/// @brief A Channel kept in memory that checks every message a session sends, and drops it.
+/// A Channel kept in memory that checks every message a session sends, and drops it.
 class CheckedChannel final : public affresco::Channel {
 public:
-	/// @brief Checks a message from the session.
+	/// Checks a message from the session.
 	/// @param message The message.
 	void send(std::string_view message) override {
 		json parsed;
@@ -41,12 +41,12 @@ public:
 			affresco::fuzz::broken("a session sends objects with a \"type\"");
 	}
 
-	/// @brief Delivers a line as if the peer had sent it.
+	/// Delivers a line as if the peer had sent it.
 	/// @param line The line, without its line break.
 	void receive(const std::string& line) { onMessage(line); }
 };
 
-/// @brief Limits small enough for an input to reach them, and that never refill while it runs, so each input has
+/// Limits small enough for an input to reach them, and that never refill while it runs, so each input has
 /// one outcome however long it takes.
 /// @param burst Messages at once.
 /// @param changes Changes at once.
@@ -61,19 +61,20 @@ affresco::channel::PeerLimits fuzzLimits(double burst, double changes) {
 	return limits;
 }
 
-/// @brief The JSON template under version control, and its two peers. Members are destroyed in reverse order, so
+/// The JSON template under version control, and its two peers. Members are destroyed in reverse order, so
 /// the sessions go before the channels and the repository they use.
 struct Peers {
 	affresco::format::Rules rules;                                               ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::fuzz::jsonTemplate()}; ///< The screen.
-	CheckedChannel agentChannel, studioChannel;                                  ///< What each peer is sent.
+	/// What the agent is sent.
+	CheckedChannel agentChannel, studioChannel;                                  ///< What the studio is sent.
 	/// May propose; asks for /actions. Its limits are low enough for inputs to cross them.
 	affresco::channel::Session agent{agentChannel, versions, "agent", {}, nullptr, fuzzLimits(10, 6)};
 	/// Changes anything and reviews.
 	affresco::channel::Session studio{studioChannel, versions, "studio", {}, nullptr, fuzzLimits(1000, 1000)};
 };
 
-/// @brief Tells whether an author is a channel's name, then at most a '/' and the 64 bytes a peer may name itself
+/// Tells whether an author is a channel's name, then at most a '/' and the 64 bytes a peer may name itself
 /// with, none of them a control character.
 /// @param author The author, e.g. "agent/claude-code".
 /// @return Whether it is.
@@ -90,14 +91,14 @@ constexpr int maxLines = 12;
 
 } // namespace
 
-/// @brief Silences the log before the first input.
+/// Silences the log before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int*, char***) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: feeds the input to the two peers, one line at a time.
+/// libFuzzer's entry point: feeds the input to the two peers, one line at a time.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

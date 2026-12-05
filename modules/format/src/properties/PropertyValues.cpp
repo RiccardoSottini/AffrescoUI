@@ -1,5 +1,5 @@
 /// @file
-/// @brief Readers for property values, and the layout properties.
+/// Readers for property values, and the layout properties.
 
 #include "PropertyValues.hpp"
 #include "LayoutProperties.hpp"
@@ -48,7 +48,7 @@ Length length(const json& value, const std::string& path) {
 
 namespace {
 
-/// @brief Splits a text at its spaces.
+/// Splits a text at its spaces.
 /// @param text The text, e.g. "left right".
 /// @return Its words, without empty ones.
 std::vector<std::string> words(const std::string& text) {
@@ -62,7 +62,7 @@ std::vector<std::string> words(const std::string& text) {
 	return result;
 }
 
-/// @brief Reads an edge name: "top", "bottom", "left" or "right".
+/// Reads an edge name: "top", "bottom", "left" or "right".
 /// @param name The name.
 /// @param path Its place, for errors.
 /// @return The edge.
@@ -75,7 +75,7 @@ Edge edge(const std::string& name, const std::string& path) {
 	fail(path, "unknown edge '" + name + "' (expected top, bottom, left or right)");
 }
 
-/// @brief Anchors an edge of a panel: a length from the parent's edge, or another panel's edge ("#header.bottom + 8").
+/// Anchors an edge of a panel: a length from the parent's edge, or another panel's edge ("#header.bottom + 8").
 /// @param panel The panel.
 /// @param name The edge, e.g. "top".
 /// @param offset Its value.
@@ -190,7 +190,7 @@ CornerRadii radii(const json& value, const std::string& path) {
 
 namespace {
 
-/// @brief Anchors a panel to every edge of its parent: `true` at no offset, or a length.
+/// Anchors a panel to every edge of its parent: `true` at no offset, or a length.
 /// @param panel The panel.
 /// @param value `true`, or the offset.
 /// @param at Its place, for errors.
@@ -200,7 +200,7 @@ void fillAnchors(Panel& panel, const json& value, const std::string& at) {
 	for(const Edge e : {Edge::Top, Edge::Bottom, Edge::Left, Edge::Right}) panel.setAnchor(e, offset);
 }
 
-/// @brief Anchors a panel from edges written as text: "left right:12", each edge with an optional offset.
+/// Anchors a panel from edges written as text: "left right:12", each edge with an optional offset.
 /// @param panel The panel.
 /// @param text The edges.
 /// @param at Its place, for errors.

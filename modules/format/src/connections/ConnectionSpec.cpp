@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "connections" section read and checked (ConnectionSpec.hpp).
+/// The "connections" section read and checked (ConnectionSpec.hpp).
 
 #include "ConnectionSpec.hpp"
 #include "ConnectionAuth.hpp"
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether two header names are the same, ignoring case.
+/// Whether two header names are the same, ignoring case.
 /// @param a One.
 /// @param b The other.
 /// @return Whether they are.
@@ -26,7 +26,7 @@ bool sameName(std::string_view a, std::string_view b) {
 	});
 }
 
-/// @brief Fails unless a key is one of the allowed ones.
+/// Fails unless a key is one of the allowed ones.
 /// @param key The key.
 /// @param allowed The keys allowed.
 /// @param at Its place.
@@ -38,7 +38,7 @@ void knownKey(const std::string& key, const std::array<std::string_view, N>& all
 	expect::fail(at + "." + key, "unknown property (expected " + list + ")");
 }
 
-/// @brief Fails unless a name can be used after a "." in a step: not empty, no "." or ":", at most 64 bytes.
+/// Fails unless a name can be used after a "." in a step: not empty, no "." or ":", at most 64 bytes.
 /// @param name The name.
 /// @param at Its place.
 void checkName(const std::string& name, const std::string& at) {
@@ -46,7 +46,7 @@ void checkName(const std::string& name, const std::string& at) {
 		expect::fail(at, R"(a name of 1 to 64 characters, with no ".", ":" or {{ }})");
 }
 
-/// @brief Reads a whole number in a range.
+/// Reads a whole number in a range.
 /// @param value The value.
 /// @param low The smallest.
 /// @param high The largest.
@@ -58,7 +58,7 @@ int bounded(const json& value, int low, int high, const std::string& at) {
 	return value.get<int>();
 }
 
-/// @brief Fails unless a header's name is an HTTP token of at most 64 bytes, and not one only sign-in or the client
+/// Fails unless a header's name is an HTTP token of at most 64 bytes, and not one only sign-in or the client
 /// sets.
 /// @param name The name.
 /// @param place Its place.
@@ -75,7 +75,7 @@ void checkHeaderName(const std::string& name, const std::string& place) {
 			             "the header " + std::string(banned) + " can't be declared (sign-in or the client sets it)");
 }
 
-/// @brief Reads a header's value: literal text of at most 4096 bytes, with no control bytes but tabs.
+/// Reads a header's value: literal text of at most 4096 bytes, with no control bytes but tabs.
 /// @param text The value.
 /// @param place Its place.
 /// @return It.
@@ -90,7 +90,7 @@ std::string headerValue(const json& text, const std::string& place) {
 	return content;
 }
 
-/// @brief Reads literal headers: names that are HTTP tokens, values with no control bytes but tabs (a line break or a
+/// Reads literal headers: names that are HTTP tokens, values with no control bytes but tabs (a line break or a
 /// NUL would split or cut the request), and none a credential or one the client sets.
 /// @param value name -> text.
 /// @param at Its place.
@@ -105,7 +105,7 @@ network::Headers readHeaders(const json& value, const std::string& at) {
 	return headers;
 }
 
-/// @brief Reads an operation's `mock`: `{status, body}`.
+/// Reads an operation's `mock`: `{status, body}`.
 /// @param value The value.
 /// @param at Its place.
 /// @return It.
@@ -116,7 +116,7 @@ json readMock(const json& value, const std::string& at) {
 	        {"body", value.value("body", json())}};
 }
 
-/// @brief Reads an operation's path: "/" first, `{name}` placeholders, no query or fragment (those come from `query`).
+/// Reads an operation's path: "/" first, `{name}` placeholders, no query or fragment (those come from `query`).
 /// @param value The value.
 /// @param at Its place.
 /// @return The path.
@@ -135,7 +135,7 @@ std::string readPath(const json& value, const std::string& at) {
 	return path;
 }
 
-/// @brief Reads an operation's method: GET when it has none.
+/// Reads an operation's method: GET when it has none.
 /// @param definition The operation's definition.
 /// @param at The operation's place.
 /// @return The method.
@@ -147,7 +147,7 @@ std::string readMethod(const json& definition, const std::string& at) {
 	return method;
 }
 
-/// @brief Reads what an operation does and how it answers: its `effect` (by default, read for GET and HEAD) and its
+/// Reads what an operation does and how it answers: its `effect` (by default, read for GET and HEAD) and its
 /// `stream`.
 /// @param definition The operation's definition.
 /// @param operation The operation, its method read, which receives them.
@@ -167,7 +167,7 @@ void readEffect(const json& definition, Operation& operation, const std::string&
 	}
 }
 
-/// @brief Reads an operation's `result`: where in the body its value is.
+/// Reads an operation's `result`: where in the body its value is.
 /// @param value The value.
 /// @param at Its place.
 /// @return The JSON Pointer.
@@ -179,7 +179,7 @@ json::json_pointer readResult(const json& value, const std::string& at) {
 	}
 }
 
-/// @brief Reads one HTTP operation.
+/// Reads one HTTP operation.
 /// @param definition Its definition.
 /// @param at Its place.
 /// @return It.
@@ -205,7 +205,7 @@ Operation readOperation(const json& definition, const std::string& at) {
 	return operation;
 }
 
-/// @brief Reads a connection's operations or messages.
+/// Reads a connection's operations or messages.
 /// @param definition The connection's definition.
 /// @param connection The connection, which receives them.
 /// @param at Its place.
@@ -233,7 +233,7 @@ void readOperations(const json& definition, ConnectionSpec& connection, const st
 	}
 }
 
-/// @brief Reads a connection's URL: literal, http(s) or ws(s), with no query, fragment or user name.
+/// Reads a connection's URL: literal, http(s) or ws(s), with no query, fragment or user name.
 /// @param value The value.
 /// @param connection The connection, which receives it.
 /// @param at Its place.
@@ -249,7 +249,7 @@ void readUrl(const json& value, ConnectionSpec& connection, const std::string& a
 	while(connection.url.ends_with('/')) connection.url.pop_back(); // the paths start with "/"
 }
 
-/// @brief Reads a connection's `auth`: how it signs in, or the name of the connection whose sign-in it shares.
+/// Reads a connection's `auth`: how it signs in, or the name of the connection whose sign-in it shares.
 /// @param value The value.
 /// @param connection The connection, which receives its provider.
 /// @param at Its place.
@@ -259,7 +259,7 @@ void readAuth(const json& value, ConnectionSpec& connection, const std::string& 
 	if(value.is_object()) connection.provider = readProvider(value, at);
 }
 
-/// @brief Reads a connection's `retry`: `{times, after}`.
+/// Reads a connection's `retry`: `{times, after}`.
 /// @param value The value.
 /// @param connection The connection, which receives it.
 /// @param at Its place.
@@ -270,7 +270,7 @@ void readRetry(const json& value, ConnectionSpec& connection, const std::string&
 	if(retry.contains("after")) connection.retryAfter = bounded(retry["after"], 1, 60000, at + ".after");
 }
 
-/// @brief Reads a WebSocket's `reconnect`: true, false, or `{after}`.
+/// Reads a WebSocket's `reconnect`: true, false, or `{after}`.
 /// @param value The value.
 /// @param connection The connection, its URL read, which receives it.
 /// @param at Its place.
@@ -282,7 +282,7 @@ void readReconnect(const json& value, ConnectionSpec& connection, const std::str
 	else expect::fail(at, "true, or { \"after\": milliseconds }");
 }
 
-/// @brief Reads one connection.
+/// Reads one connection.
 /// @param definition Its definition.
 /// @param name Its name.
 /// @param at Its place.
@@ -306,7 +306,7 @@ ConnectionSpec readConnection(const json& definition, const std::string& name, c
 	return connection;
 }
 
-/// @brief The section's check: parseConnections(), the result dropped.
+/// The section's check: parseConnections(), the result dropped.
 /// @param value The section.
 /// @param name "connections".
 void checkConnections(const json& value, const std::string& name) { static_cast<void>(parseConnections(value, name)); }

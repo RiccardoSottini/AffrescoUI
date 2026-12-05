@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `fs` provider's operations on entries: mkdir, rename, delete, copy and stat.
+/// The `fs` provider's operations on entries: mkdir, rename, delete, copy and stat.
 
 #include "FileEntries.hpp"
 
@@ -15,7 +15,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief A path as the document writes it: relative to the root, with "/" between names.
+/// A path as the document writes it: relative to the root, with "/" between names.
 /// @param root The root (canonical).
 /// @param path A path under it.
 /// @return The relative path.
@@ -24,7 +24,7 @@ std::string relativeName(const fs::path& root, const fs::path& path) {
 	return {name.begin(), name.end()};
 }
 
-/// @brief Whether a path is a folder's own path or under it.
+/// Whether a path is a folder's own path or under it.
 /// @param folder The folder.
 /// @param path The path.
 /// @return Whether it is.
@@ -33,7 +33,7 @@ bool isWithin(const fs::path& folder, const fs::path& path) {
 	return !inside.empty() && *inside.begin() != "..";
 }
 
-/// @brief Counts what an entry holds, itself included, without following links, and the bytes of its files.
+/// Counts what an entry holds, itself included, without following links, and the bytes of its files.
 /// @param from The entry.
 /// @param limits Counting stops past these.
 /// @param stop Says to give up.
@@ -53,7 +53,7 @@ std::optional<std::size_t> countEntries(const fs::path& from, const EntryLimits&
 	return error ? std::nullopt : std::optional<std::size_t>(count);
 }
 
-/// @brief The first free name for a copy beside a taken path: "<name> copy<ext>", then "<name> copy 2<ext>" and on.
+/// The first free name for a copy beside a taken path: "<name> copy<ext>", then "<name> copy 2<ext>" and on.
 /// @param taken The taken path.
 /// @param limits How many names to try.
 /// @return The free path, or std::nullopt if every one tried is taken.
@@ -73,6 +73,7 @@ std::optional<fs::path> freeName(const fs::path& taken, const EntryLimits& limit
 
 } // namespace
 
+/// @copydoc affresco::services::entryUnderRoot(const std::filesystem::path&, std::string_view)
 std::optional<fs::path> entryUnderRoot(const fs::path& root, std::string_view relative) {
 	if(relative.contains('\0')) return std::nullopt; // the system would open a shorter name
 	fs::path given = fs::path(std::u8string(relative.begin(), relative.end())).lexically_normal();
@@ -145,7 +146,7 @@ bool matchesName(std::string_view glob, std::string_view name) noexcept {
 
 namespace {
 
-/// @brief Whether a copy leaves an entry out.
+/// Whether a copy leaves an entry out.
 /// @param options The copy's options.
 /// @param path The entry.
 /// @return Whether its name matches one of the excluded globs.
@@ -155,7 +156,7 @@ bool excluded(const CopyOptions& options, const fs::path& path) {
 	return std::ranges::any_of(options.exclude, [text](const std::string& glob) { return matchesName(glob, text); });
 }
 
-/// @brief Copies one entry that isn't a folder: a link as a link, a file's bytes. What is at @p to already is an error,
+/// Copies one entry that isn't a folder: a link as a link, a file's bytes. What is at @p to already is an error,
 /// unless merging: then a file there that is as new is kept, and anything else but a folder is replaced (a link
 /// removed first, never written through). A plain copy (CopyOptions::plain) leaves a link out and gives a file only
 /// read and write for its owner and read for the others.
@@ -190,7 +191,7 @@ bool copyOne(const fs::path& from, const fs::path& to, const fs::file_status& st
 	return !error;
 }
 
-/// @brief Copies one entry of a folder being copied: a folder is made (or merged into), a file or a link copied, and
+/// Copies one entry of a folder being copied: a folder is made (or merged into), a file or a link copied, and
 /// anything else (a socket, a device, a pipe) left out.
 /// @param path The entry.
 /// @param status Its own status (not following a link).
@@ -211,7 +212,7 @@ bool copyListed(const fs::path& path, const fs::file_status& status, const fs::p
 	return true;
 }
 
-/// @brief Copies a folder and what it holds, without following links, leaving out the excluded names.
+/// Copies a folder and what it holds, without following links, leaving out the excluded names.
 /// @param from The folder.
 /// @param to Its copy's path: nothing there, or a folder to merge into.
 /// @param options The copy's options.
@@ -237,7 +238,7 @@ bool copyFolder(const fs::path& from, const fs::path& to, const CopyOptions& opt
 	return !error;
 }
 
-/// @brief Settles where a copy goes: the path asked, a free name near it (CopyOptions::free), or a folder there to
+/// Settles where a copy goes: the path asked, a free name near it (CopyOptions::free), or a folder there to
 /// merge into (CopyOptions::merge).
 /// @param folder Whether the entry copied is a folder.
 /// @param to The path asked; gets the path the copy goes to.
@@ -259,7 +260,7 @@ const char* settleCopyPath(bool folder, fs::path& to, const CopyOptions& options
 	return nullptr;
 }
 
-/// @brief Whether what a copy would write is within its limits; fails the call if not (unless stopped).
+/// Whether what a copy would write is within its limits; fails the call if not (unless stopped).
 /// @param from The entry copied.
 /// @param limits The limits.
 /// @param stop Says to give up.

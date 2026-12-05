@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the node graph: the link rules (kinds, duplicates, full ports, cycles, reconnecting), the
+/// Unit tests for the node graph: the link rules (kinds, duplicates, full ports, cycles, reconnecting), the
 /// model and the camera, GraphView's pointer and keyboard edits, and the format's `graph` node with its handlers.
 
 #include "Headless.hpp"
@@ -38,7 +38,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A small material graph: a texture and a colour feed a mix, which feeds the output.
+/// A small material graph: a texture and a colour feed a mix, which feeds the output.
 /// @return The model: tex (out: color), tint (out: color), mix (a: color, takes 1; b: any; out: color),
 /// output (surface: shader); linked tex.out to mix.a.
 GraphModel material() {
@@ -57,14 +57,14 @@ GraphModel material() {
 	return model;
 }
 
-/// @brief A GraphView filling a 600 by 400 window, catching its edits.
+/// A GraphView filling a 600 by 400 window, catching its edits.
 struct GraphFixture {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< 600 by 400.
 	GraphView* view = nullptr;                ///< The graph.
 	std::vector<GraphEvent> events;           ///< Every onEdit, oldest first.
 
-	/// @brief Opens the window with the material graph.
+	/// Opens the window with the material graph.
 	GraphFixture() : window(createHeadlessWindow(600, 400, clock)) {
 		view = &window->root().add<GraphView>();
 		view->setSize(px(600), px(400));
@@ -73,7 +73,7 @@ struct GraphFixture {
 		window->render();
 	}
 
-	/// @brief Where a port is on screen.
+	/// Where a port is on screen.
 	/// @param node The node's index.
 	/// @param port The port's index.
 	/// @param output Whether it is an output.
@@ -82,7 +82,7 @@ struct GraphFixture {
 		return view->camera().toView(view->portPoint(node, port, output));
 	}
 
-	/// @brief Drags with the left button.
+	/// Drags with the left button.
 	/// @param from Where it is pressed.
 	/// @param to Where it is released.
 	/// @param mods The modifier keys held.
@@ -94,7 +94,7 @@ struct GraphFixture {
 		window->render();
 	}
 
-	/// @brief Presses a key on the graph.
+	/// Presses a key on the graph.
 	/// @param key The key.
 	/// @param mods The modifier keys held.
 	void press(Key key, Mods mods = {}) const {
@@ -103,7 +103,7 @@ struct GraphFixture {
 	}
 };
 
-/// @brief A screen whose graph keeps its nodes and links in state, edited by its handlers.
+/// A screen whose graph keeps its nodes and links in state, edited by its handlers.
 constexpr const char* graphScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": {

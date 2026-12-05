@@ -1,3 +1,7 @@
+/// @file
+/// Panel (Panel.hpp): its children, its properties, hit testing, transforms and painting; the layout is in
+/// PanelLayout.cpp.
+
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"
@@ -66,7 +70,7 @@ Panel& Panel::insertChild(std::size_t index, std::unique_ptr<Panel> child) {
 
 namespace {
 
-/// @brief Tells a window to forget a panel and every panel inside it (focus, hover, capture), as they leave it.
+/// Tells a window to forget a panel and every panel inside it (focus, hover, capture), as they leave it.
 /// @param panel The panel.
 /// @param forget Forgets one panel (Window::forget).
 template <typename Forget> void forgetAll(const Panel& panel, const Forget& forget) {

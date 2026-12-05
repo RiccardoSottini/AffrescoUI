@@ -1,5 +1,5 @@
 /// @file
-/// @brief Packages' format (schema/affrescoui-package.schema.json, Package.hpp): the schema accepts a minimal package
+/// Packages' format (schema/affrescoui-package.schema.json, Package.hpp): the schema accepts a minimal package
 /// of each kind and refuses an unknown key, an operation other than add, remove and replace in the base's delta, and a
 /// whole app without its files; a document's tree is the same whatever the order of its keys, and another when a value
 /// changes.
@@ -19,14 +19,14 @@ using affresco::json;
 
 namespace {
 
-/// @brief The package schema, read from the repository.
+/// The package schema, read from the repository.
 /// @return It.
 json packageSchema() {
 	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/../schema/affrescoui-package.schema.json");
 	return json::parse(file);
 }
 
-/// @brief A minimal package of kind "changes": generated test data only.
+/// A minimal package of kind "changes": generated test data only.
 /// @return It.
 json minimalChanges() {
 	return json::parse(R"json({
@@ -40,7 +40,7 @@ json minimalChanges() {
 	})json");
 }
 
-/// @brief A minimal package of kind "app": a minimal one of kind "changes" with the base app's files.
+/// A minimal package of kind "app": a minimal one of kind "changes" with the base app's files.
 /// @return It.
 json minimalApp() {
 	json package = minimalChanges();
@@ -51,7 +51,7 @@ json minimalApp() {
 	return package;
 }
 
-/// @brief Whether the package schema accepts a value.
+/// Whether the package schema accepts a value.
 /// @param value The value.
 /// @return Whether it does.
 bool accepted(const json& value) { return affresco::cli::Schema(packageSchema()).check(value).empty(); }

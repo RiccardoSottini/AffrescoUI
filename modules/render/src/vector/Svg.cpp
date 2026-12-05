@@ -1,5 +1,5 @@
 /// @file
-/// @brief SVG icons: the element tree walked with inherited styles, each shape filled and stroked into a Canvas.
+/// SVG icons: the element tree walked with inherited styles, each shape filled and stroked into a Canvas.
 
 #include "Svg.hpp"
 
@@ -32,7 +32,7 @@ constexpr float circleHandle = 0.5523f;                 ///< Where a quarter cir
 constexpr std::size_t gradientLimit = 256;              ///< The most gradients a document defines.
 constexpr std::size_t stopLimit = 64;                   ///< The most stops of one gradient.
 
-/// @brief A gradient a fill or a stroke names (`linearGradient`, `radialGradient`): pad spread only.
+/// A gradient a fill or a stroke names (`linearGradient`, `radialGradient`): pad spread only.
 struct Gradient {
 	bool radial = false;                                   ///< A radial one (cx, cy, r), else linear (x1, y1, x2, y2).
 	bool userSpace = false;                                ///< gradientUnits="userSpaceOnUse"; else the shape's box.
@@ -42,12 +42,12 @@ struct Gradient {
 	std::string inherits;                                  ///< The gradient its href names, for its stops.
 };
 
-/// @brief Elements whose contents aren't drawn.
+/// Elements whose contents aren't drawn.
 constexpr std::array<std::string_view, 13> skippedElements{
     "defs",   "clipPath", "mask",  "symbol", "linearGradient", "radialGradient", "pattern",
     "marker", "text",     "style", "title",  "desc",           "metadata"};
 
-/// @brief A number attribute.
+/// A number attribute.
 /// @param tag The element.
 /// @param key The attribute.
 /// @return Its value, 0 if it has none.
@@ -56,7 +56,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return value ? svgNumber(*value).value_or(0.0f) : 0.0f;
 }
 
-/// @brief An ellipse, as four cubic curves.
+/// An ellipse, as four cubic curves.
 /// @param centre Its centre.
 /// @param radius Its radii.
 [[nodiscard]] VectorPath ellipse(Vec2 centre, Vec2 radius) {
@@ -75,7 +75,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return path;
 }
 
-/// @brief A rectangle, its corners rounded by rx and ry (either given alone sets both, like SVG).
+/// A rectangle, its corners rounded by rx and ry (either given alone sets both, like SVG).
 /// @param tag The rect element.
 [[nodiscard]] VectorPath rectangle(const XmlTag& tag) {
 	const float x = numberOf(tag, "x"), y = numberOf(tag, "y"), width = numberOf(tag, "width"),
@@ -101,7 +101,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return path;
 }
 
-/// @brief A circle (radius r) or an ellipse (radii rx and ry).
+/// A circle (radius r) or an ellipse (radii rx and ry).
 /// @param tag The circle or ellipse element.
 /// @return Its path, empty unless both radii are positive.
 [[nodiscard]] VectorPath roundShape(const XmlTag& tag) {
@@ -111,7 +111,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return ellipse({numberOf(tag, "cx"), numberOf(tag, "cy")}, radius);
 }
 
-/// @brief A polyline or a polygon: its points are path data's implicit lines after a move.
+/// A polyline or a polygon: its points are path data's implicit lines after a move.
 /// @param tag The polyline or polygon element.
 /// @return Its path, empty if it has no points.
 /// @throws std::invalid_argument If its points are broken.
@@ -121,7 +121,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return VectorPath::parse("M" + std::string(points) + (tag.name == "polygon" ? "Z" : ""));
 }
 
-/// @brief The path a shape element draws.
+/// The path a shape element draws.
 /// @param tag The element.
 /// @return The path, empty if the element isn't a shape or draws nothing.
 /// @throws std::invalid_argument If its path data or points are broken.
@@ -140,7 +140,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return {};
 }
 
-/// @brief A gradient's colour at a place along it, its stops interpolated (straight alpha), padded at both ends.
+/// A gradient's colour at a place along it, its stops interpolated (straight alpha), padded at both ends.
 /// @param stops The stops, by offset.
 /// @param t Where.
 /// @return The colour.
@@ -157,15 +157,16 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return stops.back().second;
 }
 
-/// @brief Reads a stop's offset: a number or a percentage, clamped to [0, 1].
+/// Reads a stop's offset: a number or a percentage, clamped to [0, 1].
 /// @param text The value.
+/// @return The offset.
 [[nodiscard]] float offsetOf(std::string_view text) {
 	const bool percent = text.ends_with('%');
 	if(percent) text.remove_suffix(1);
 	return std::clamp(svgNumber(text).value_or(0.0f) / (percent ? 100.0f : 1.0f), 0.0f, 1.0f);
 }
 
-/// @brief Reads a stop element: its offset, stop-color and stop-opacity (attributes or style).
+/// Reads a stop element: its offset, stop-color and stop-opacity (attributes or style).
 /// @param tag The stop.
 /// @return Its offset and colour.
 [[nodiscard]] std::pair<float, Color> stopOf(const XmlTag& tag) {
@@ -191,7 +192,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return {offsetOf(tag.attribute("offset").value_or("0")), c};
 }
 
-/// @brief Reads a gradient element's attributes (its stops come after it).
+/// Reads a gradient element's attributes (its stops come after it).
 /// @param tag The linearGradient or radialGradient.
 /// @return The gradient, without stops.
 [[nodiscard]] Gradient gradientOf(const XmlTag& tag) {
@@ -216,17 +217,17 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return gradient;
 }
 
-/// @brief Whether a transform keeps a shape's axes: no rotation or skew.
+/// Whether a transform keeps a shape's axes: no rotation or skew.
 /// @param m The transform.
 [[nodiscard]] bool keepsAxes(const Affine2& m) noexcept { return m.b == 0.0f && m.c == 0.0f; }
 
-/// @brief The scale a shape's curves are flattened at: the transform's own if it keeps the axes, else its area's.
+/// The scale a shape's curves are flattened at: the transform's own if it keeps the axes, else its area's.
 /// @param m The shape's transform.
 [[nodiscard]] float flatteningScale(const Affine2& m) noexcept {
 	return keepsAxes(m) ? std::sqrt(std::abs(m.a * m.d)) : std::max(std::sqrt(std::abs(m.determinant())), 1.0e-6f);
 }
 
-/// @brief A shape's contours in pixels. Without rotation or skew, flattened straight into pixels; otherwise at the
+/// A shape's contours in pixels. Without rotation or skew, flattened straight into pixels; otherwise at the
 /// transform's scale, then mapped through the whole of it.
 /// @param path The shape.
 /// @param m Its transform.
@@ -240,7 +241,7 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return contours;
 }
 
-/// @brief A shape's box in its own units, for a gradient in its units; an empty (inverted) box if it paints none.
+/// A shape's box in its own units, for a gradient in its units; an empty (inverted) box if it paints none.
 /// @param path The shape.
 /// @param style Its style.
 [[nodiscard]] Rect userBox(const VectorPath& path, const SvgStyle& style) {
@@ -254,32 +255,32 @@ constexpr std::array<std::string_view, 13> skippedElements{
 	return box;
 }
 
-/// @brief Walks an SVG document and draws it.
+/// Walks an SVG document and draws it.
 class Renderer {
 public:
-	/// @brief Reads the root element and sets up the canvas for it.
+	/// Reads the root element and sets up the canvas for it.
 	/// @param reader The document, read up to the root.
 	/// @param root The root element.
 	Renderer(XmlReader& reader, const XmlTag& root);
 
-	/// @brief Draws the rest of the document.
+	/// Draws the rest of the document.
 	void run();
-	/// @brief The drawing.
+	/// The drawing.
 	[[nodiscard]] const Canvas& canvas() const noexcept { return canvas_; }
 
 private:
-	/// @brief Handles an opening tag.
+	/// Handles an opening tag. @param tag The tag.
 	void open(const XmlTag& tag);
-	/// @brief Draws a shape with a style.
+	/// Draws a shape with a style. @param path The shape. @param style Its style.
 	void draw(const VectorPath& path, const SvgStyle& style);
-	/// @brief Fills a shape's contours, within what is left of the document's fill work.
+	/// Fills a shape's contours, within what is left of the document's fill work.
 	/// @param contours Its contours, in pixels.
 	/// @param style Its style, which has a fill.
 	/// @param toUser From pixels to the shape's units.
 	/// @param box The shape's box, in its units.
 	void fill(std::span<const VectorPath::Contour> contours, const SvgStyle& style, const Affine2& toUser,
 	          const Rect& box);
-	/// @brief Strokes a shape's contours.
+	/// Strokes a shape's contours.
 	/// @param contours Its contours, in pixels.
 	/// @param style Its style, which has a stroke.
 	/// @param scale The scale its contours were flattened at: its line's width and dashes are scaled by it.
@@ -287,17 +288,17 @@ private:
 	/// @param box The shape's box, in its units.
 	void stroke(std::span<const VectorPath::Contour> contours, const SvgStyle& style, float scale,
 	            const Affine2& toUser, const Rect& box);
-	/// @brief Fills a mesh with a colour, or with the gradient a paint names.
+	/// Fills a mesh with a colour, or with the gradient a paint names.
 	/// @param color The colour (its alpha times the opacities).
 	/// @param gradient The gradient's id, or "".
 	/// @param opacity The opacities.
 	/// @param toUser From pixels to the shape's units.
 	/// @param box The shape's box, in its units.
 	void paint(const Color& color, const std::string& gradient, float opacity, const Affine2& toUser, const Rect& box);
-	/// @brief Reads a gradient and its stops, up to its closing tag.
+	/// Reads a gradient and its stops, up to its closing tag.
 	/// @param tag The gradient's tag.
 	void readGradient(const XmlTag& tag);
-	/// @brief Reads a gradient's stops, up to its closing tag.
+	/// Reads a gradient's stops, up to its closing tag.
 	/// @param tag The gradient's tag.
 	/// @param gradient Gets the stops.
 	/// @throws std::runtime_error If the document ends before it, or has too many elements.
@@ -313,7 +314,7 @@ private:
 	std::vector<std::pair<std::string, Gradient>> gradients_; ///< The gradients defined so far, by id.
 };
 
-/// @brief The size of an image for a root element: twice its width and height (or its viewBox's, or 300 by 150), the
+/// The size of an image for a root element: twice its width and height (or its viewBox's, or 300 by 150), the
 /// longest side at most sideLimit.
 /// @param root The svg element.
 /// @param viewBox Its viewBox numbers.
@@ -325,7 +326,7 @@ private:
 	return {std::max(std::round(size.x * scale), 1.0f), std::max(std::round(size.y * scale), 1.0f)};
 }
 
-/// @brief The transform from a root element's units to the image's pixels: its viewBox fitted inside and centred.
+/// The transform from a root element's units to the image's pixels: its viewBox fitted inside and centred.
 /// @param root The svg element.
 /// @param viewBox Its viewBox numbers.
 /// @param size The image's size.
@@ -343,7 +344,7 @@ private:
 	        (size.y - box.height() * scale) / 2.0f - box.top * scale};
 }
 
-/// @brief The canvas for a root element.
+/// The canvas for a root element. @param root The root element.
 [[nodiscard]] Canvas canvasFor(const XmlTag& root) {
 	const Vec2 size = imageSize(root, svgNumbers(root.attribute("viewBox").value_or("")));
 	return {static_cast<int>(size.x), static_cast<int>(size.y), workLimit};

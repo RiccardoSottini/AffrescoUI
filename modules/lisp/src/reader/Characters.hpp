@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Text counted in characters, as `count`, `subs` and the text functions count it: a character is a whole UTF-8
+/// Text counted in characters, as `count`, `subs` and the text functions count it: a character is a whole UTF-8
 /// sequence, never a byte of one.
 
 #include <cstddef>
@@ -9,14 +9,14 @@
 
 namespace affresco::lisp {
 
-/// @brief Tells whether a byte continues a UTF-8 sequence rather than starting a character.
+/// Tells whether a byte continues a UTF-8 sequence rather than starting a character.
 /// @param byte The byte.
 /// @return true if it continues one.
 [[nodiscard]] constexpr bool continuesCharacter(char byte) noexcept {
 	return (static_cast<unsigned char>(byte) & 0xC0U) == 0x80U;
 }
 
-/// @brief Where the character after the one at an offset starts.
+/// Where the character after the one at an offset starts.
 /// @param text The string.
 /// @param at The offset of a character, below the string's size.
 /// @return The next one's offset, or the string's size.
@@ -26,7 +26,7 @@ namespace affresco::lisp {
 	return at;
 }
 
-/// @brief Where a character starts in a string.
+/// Where a character starts in a string.
 /// @param text The string.
 /// @param index Which character.
 /// @return Its offset; the string's size for the one past the end, and past that npos.
@@ -39,7 +39,7 @@ namespace affresco::lisp {
 	return at;
 }
 
-/// @brief How many characters a string has.
+/// How many characters a string has.
 /// @param text The string.
 /// @return The count.
 [[nodiscard]] constexpr std::size_t charactersIn(std::string_view text) noexcept {

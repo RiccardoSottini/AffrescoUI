@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: translations and the locale's formats (t, formatNumber, formatPercent, formatCurrency,
+/// Expression functions: translations and the locale's formats (t, formatNumber, formatPercent, formatCurrency,
 /// formatDate, formatTime, formatRelative, formatList, compareText, sortText).
 
 #include "ExpressionFunctions.hpp"
@@ -14,7 +14,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief The locale a call formats in: the document's, or English for a tool's evaluation.
+/// The locale a call formats in: the document's, or English for a tool's evaluation.
 /// @param call The call.
 /// @return Its data.
 const LocaleData& localeOf(const Call& call) noexcept {
@@ -22,7 +22,7 @@ const LocaleData& localeOf(const Call& call) noexcept {
 	return strings != nullptr ? strings->data() : findLocale("en");
 }
 
-/// @brief An optional whole-number argument, clamped.
+/// An optional whole-number argument, clamped.
 /// @param call The call.
 /// @param index Its position.
 /// @param fallback Its value if it isn't given.
@@ -32,7 +32,7 @@ int decimalsArgument(const Call& call, std::size_t index, int fallback) {
 	return static_cast<int>(std::clamp<std::int64_t>(saturated(call.number(index)), 0, 20));
 }
 
-/// @brief Reads a date's or time's optional style and zone.
+/// Reads a date's or time's optional style and zone.
 /// @param call [milliseconds, style, zone].
 /// @param style Its style if none is given.
 /// @param universal Set to whether the zone is "utc".
@@ -44,7 +44,7 @@ std::string styleAndZone(const Call& call, std::string_view style, bool& univers
 	return call.size() > 1 && !call[1].isNull() ? call[1].toText() : std::string(style);
 }
 
-/// @brief `t(key, {params})`.
+/// `t(key, {params})`.
 /// @param call [key, parameters].
 /// @return The key's message in the locale, formatted; the key itself if no locale has it.
 Value translate(const Call& call) {
@@ -54,7 +54,7 @@ Value translate(const Call& call) {
 	return Value::fromText(strings->translate(key, call.size() > 1 ? call[1] : Value()));
 }
 
-/// @brief `formatNumber(n, fewest, most)`.
+/// `formatNumber(n, fewest, most)`.
 /// @param call [number, fewest decimals, most decimals].
 /// @return The number in the locale's way.
 Value formatNumberValue(const Call& call) {
@@ -63,21 +63,21 @@ Value formatNumberValue(const Call& call) {
 	return Value::fromText(formatNumber(localeOf(call), call.number(0), fewest, most));
 }
 
-/// @brief `formatPercent(ratio, decimals)`.
+/// `formatPercent(ratio, decimals)`.
 /// @param call [ratio, decimals].
 /// @return The percent.
 Value formatPercentValue(const Call& call) {
 	return Value::fromText(formatPercent(localeOf(call), call.number(0), decimalsArgument(call, 1, 0)));
 }
 
-/// @brief `formatCurrency(amount, code)`.
+/// `formatCurrency(amount, code)`.
 /// @param call [amount, currency code].
 /// @return The amount with the currency's symbol.
 Value formatCurrencyValue(const Call& call) {
 	return Value::fromText(formatCurrency(localeOf(call), call.number(0), call[1].toText().substr(0, 3)));
 }
 
-/// @brief `formatDate(ms, style, zone)`.
+/// `formatDate(ms, style, zone)`.
 /// @param call [milliseconds, style or pattern, "utc" or "local"].
 /// @return The date.
 Value formatDateValue(const Call& call) {
@@ -86,7 +86,7 @@ Value formatDateValue(const Call& call) {
 	return Value::fromText(formatDate(localeOf(call), call.number(0), style, universal));
 }
 
-/// @brief `formatTime(ms, style, zone)`.
+/// `formatTime(ms, style, zone)`.
 /// @param call [milliseconds, style or pattern, "utc" or "local"].
 /// @return The time of day.
 Value formatTimeValue(const Call& call) {
@@ -95,7 +95,7 @@ Value formatTimeValue(const Call& call) {
 	return Value::fromText(formatTime(localeOf(call), call.number(0), style, universal));
 }
 
-/// @brief `formatRelative(value, unit)`.
+/// `formatRelative(value, unit)`.
 /// @param call [how many units, the unit].
 /// @return "in 3 days", "yesterday".
 Value formatRelativeValue(const Call& call) {
@@ -105,7 +105,7 @@ Value formatRelativeValue(const Call& call) {
 	return Value::fromText(std::move(text));
 }
 
-/// @brief `formatList(list, kind)`.
+/// `formatList(list, kind)`.
 /// @param call [list, "and" or "or"].
 /// @return "a, b and c".
 Value formatListValue(const Call& call) {
@@ -122,7 +122,7 @@ Value formatListValue(const Call& call) {
 	return Value::fromText(formatList(localeOf(call), items, kind == "or"));
 }
 
-/// @brief `compareText(a, b)`.
+/// `compareText(a, b)`.
 /// @param call [a, b].
 /// @return -1, 0 or 1: letters first without accents or case, then accents, then case.
 Value compareTextValue(const Call& call) {
@@ -130,7 +130,7 @@ Value compareTextValue(const Call& call) {
 	return Value::fromInteger(order < 0 ? -1 : order > 0 ? 1 : 0);
 }
 
-/// @brief `sortText(list)`.
+/// `sortText(list)`.
 /// @param call [list].
 /// @return The list, sorted as compareText() orders its items' text.
 Value sortTextValue(const Call& call) {

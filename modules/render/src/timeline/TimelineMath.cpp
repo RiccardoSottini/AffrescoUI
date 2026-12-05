@@ -1,5 +1,5 @@
 /// @file
-/// @brief The timeline's arithmetic, free of any view: the time mapping, the ruler's steps, the time formats,
+/// The timeline's arithmetic, free of any view: the time mapping, the ruler's steps, the time formats,
 /// snapping and easing.
 
 #include "timeline/TimelineShared.hpp"
@@ -16,7 +16,7 @@ using timeline::nearestTarget;
 
 namespace {
 
-/// @brief Whether a duration is a whole number of frames.
+/// Whether a duration is a whole number of frames.
 /// @param seconds The duration.
 /// @param fps Frames per second.
 /// @return true if it is within a millionth of a frame of one.
@@ -25,7 +25,7 @@ bool wholeFrames(double seconds, double fps) noexcept {
 	return std::abs(frames - std::round(frames)) < 1e-6 && std::round(frames) >= 1.0;
 }
 
-/// @brief The value of a cubic Bézier coordinate from 0 to 1 with handles a and b.
+/// The value of a cubic Bézier coordinate from 0 to 1 with handles a and b.
 /// @param a The first handle's coordinate.
 /// @param b The second's.
 /// @param t The curve's parameter.
@@ -35,7 +35,7 @@ double bezierAt(double a, double b, double t) noexcept {
 	return 3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t;
 }
 
-/// @brief The labelled step in seconds: 1, 2 or 5 times a power of ten.
+/// The labelled step in seconds: 1, 2 or 5 times a power of ten.
 /// @param least The least step that leaves room for a label, in seconds.
 /// @return The step; 0 if none fits.
 double decimalStep(double least) {
@@ -45,7 +45,7 @@ double decimalStep(double least) {
 	return 0.0;
 }
 
-/// @brief The labelled step in frames or timecode: whole frames under a second, then round numbers of seconds.
+/// The labelled step in frames or timecode: whole frames under a second, then round numbers of seconds.
 /// @param least The least step that leaves room for a label, in seconds.
 /// @param fps Frames per second.
 /// @return The step, in seconds.
@@ -58,7 +58,7 @@ double frameStep(double least, double fps) {
 	return 864000.0;
 }
 
-/// @brief The small step between labelled ones: a tenth, fifth, quarter or half, roomy enough, and whole frames
+/// The small step between labelled ones: a tenth, fifth, quarter or half, roomy enough, and whole frames
 /// under a second unless the format is seconds.
 /// @param major The labelled step.
 /// @param scale Window units per second.

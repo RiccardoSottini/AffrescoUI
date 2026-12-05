@@ -1,5 +1,5 @@
 /// @file
-/// @brief Compiling and linking programs (GlProgram.hpp).
+/// Compiling and linking programs (GlProgram.hpp).
 
 #include "GlProgram.hpp"
 
@@ -14,7 +14,7 @@ namespace affresco::scene3d::detail {
 
 namespace {
 
-/// @brief Compiles a shader from parts.
+/// Compiles a shader from parts.
 /// @param kind GL_VERTEX_SHADER or GL_FRAGMENT_SHADER. @param prelude The version line.
 /// @param body The parts after it.
 /// @return The shader.

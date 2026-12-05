@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's view: the rows lines take on screen (word wrap and folds), positions on rows, and the view's
+/// TextEditor's view: the rows lines take on screen (word wrap and folds), positions on rows, and the view's
 /// settings. With neither wrap nor folds a row is a line, and none of this costs anything.
 
 #include "affresco/render/TextEditor.hpp"
@@ -20,7 +20,7 @@ namespace {
 constexpr std::size_t maxRowsPerLine = 100'000; ///< Rows one wrapped line takes, at most (the rest run past the edge).
 constexpr std::size_t maxFoldScan = 100'000;    ///< Lines foldable() reads after a line, at most.
 
-/// @brief A line number after an edit: lines before it stay, lines after it move, lines it replaced go to its start.
+/// A line number after an edit: lines before it stay, lines after it move, lines it replaced go to its start.
 /// @param line The line.
 /// @param change The edit.
 /// @return The line it is now.
@@ -30,7 +30,7 @@ std::size_t movedLine(std::size_t line, const TextChange& change) noexcept {
 	return change.from.line;
 }
 
-/// @brief Where a line goes after an edit, for the decorations and folds.
+/// Where a line goes after an edit, for the decorations and folds.
 /// @param line The line.
 /// @param change The edit.
 /// @param beforeLine Whether it inserted lines at the start of a line: that line moves down with what follows.
@@ -40,7 +40,7 @@ std::size_t shiftedLine(std::size_t line, const TextChange& change, bool beforeL
 	                                              : movedLine(line, change);
 }
 
-/// @brief Moves a fold after an edit. It stays if the edit is wholly inside what it hides, or wholly before or after
+/// Moves a fold after an edit. It stays if the edit is wholly inside what it hides, or wholly before or after
 /// it.
 /// @param fold The fold; moved if it stays.
 /// @param change The edit.

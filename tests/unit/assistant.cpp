@@ -1,5 +1,5 @@
 /// @file
-/// @brief The screen asks its agents (format's Asks, the "ask" step, Screen::Impl's relay): the request goes to the
+/// The screen asks its agents (format's Asks, the "ask" step, Screen::Impl's relay): the request goes to the
 /// peers from the person, replies come back to "ask:reply" with the proposals their author made since, the
 /// "requests" and "peers" variables show them, and a reply never decides for the person.
 
@@ -22,7 +22,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen whose person asks the agents and keeps what comes back; the agent's changes wait for review.
+/// A screen whose person asks the agents and keeps what comes back; the agent's changes wait for review.
 constexpr const char* askingScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -38,14 +38,14 @@ constexpr const char* askingScreen = R"json({
 	"root": { "type": "column", "id": "root", "children": [{ "type": "label", "id": "title", "text": "Tasks" }] }
 })json";
 
-/// @brief A screen built in a headless window, the channels first: they outlive the screen.
+/// A screen built in a headless window, the channels first: they outlive the screen.
 struct Asking {
 	affresco::test::MemoryChannel agent;      ///< What the agent is sent.
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Asking(const char* text = askingScreen)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -53,7 +53,7 @@ struct Asking {
 		window->render();
 	}
 
-	/// @brief Runs one of the screen's actions, as the end of the event would.
+	/// Runs one of the screen's actions, as the end of the event would.
 	/// @param name The action.
 	void run(const char* name) {
 		screen.runAction(name, window->root(), "{}");
@@ -61,11 +61,11 @@ struct Asking {
 		window->render();
 	}
 
-	/// @brief The screen's state.
+	/// The screen's state.
 	/// @return It.
 	[[nodiscard]] const json& state() { return screen.versions().state(); }
 
-	/// @brief The requests the agent was sent.
+	/// The requests the agent was sent.
 	/// @return Them, oldest first.
 	[[nodiscard]] std::vector<json> requests() const {
 		std::vector<json> found;
@@ -74,7 +74,7 @@ struct Asking {
 		return found;
 	}
 
-	/// @brief Plays a reply from the agent.
+	/// Plays a reply from the agent.
 	/// @param reply The reply's fields besides its type.
 	void reply(json reply) {
 		reply["type"] = "reply";

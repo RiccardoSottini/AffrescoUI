@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: GPU surfaces (render's gl::Surfaces). The window's GL state is the same after a
+/// Tests that need a window: GPU surfaces (render's gl::Surfaces). The window's GL state is the same after a
 /// surface as before it, whatever the surface changed; a GL error disables the surface with one logged error; the
 /// limits on passes hold.
 ///
@@ -32,20 +32,20 @@ namespace {
 using affresco::PassFormat;
 using affresco::SurfaceFrame;
 
-/// @brief A surface that draws with a function.
+/// A surface that draws with a function.
 class FunctionSurface : public affresco::GpuSurface {
 public:
-	/// @brief A surface.
+	/// A surface.
 	/// @param draw What its render() does.
 	explicit FunctionSurface(std::function<void(SurfaceFrame&)> draw) : draw_(std::move(draw)) {}
-	/// @brief Calls the function.
+	/// Calls the function. @param frame The frame.
 	void render(SurfaceFrame& frame) override { draw_(frame); }
 
 private:
 	std::function<void(SurfaceFrame&)> draw_; ///< What render() does.
 };
 
-/// @brief A panel's surface state, 64 by 64 units at scale 1, drawing with a function.
+/// A panel's surface state, 64 by 64 units at scale 1, drawing with a function.
 /// @param draw What its render() does.
 /// @return The state.
 std::shared_ptr<affresco::detail::SurfaceState> surfaceState(std::function<void(SurfaceFrame&)> draw) {
@@ -56,7 +56,7 @@ std::shared_ptr<affresco::detail::SurfaceState> surfaceState(std::function<void(
 	return state;
 }
 
-/// @brief Changes all the state it can, as a careless surface would.
+/// Changes all the state it can, as a careless surface would.
 /// @param frame The frame (a pass is made and left bound).
 void changeEverything(SurfaceFrame& frame) {
 	const affresco::SurfacePass pass = frame.pass("scratch", {32, 32, PassFormat::rgba16f});
@@ -85,16 +85,16 @@ void changeEverything(SurfaceFrame& frame) {
 	glBindVertexArray(vertexArray);
 }
 
-/// @brief Collects the errors logged while it lives.
+/// Collects the errors logged while it lives.
 class LoggedErrors {
 public:
-	/// @brief Collects the errors from now on.
+	/// Collects the errors from now on.
 	LoggedErrors() {
 		affresco::setLogSink([this](affresco::LogLevel level, std::string_view message) {
 			if(level == affresco::LogLevel::Error) messages.emplace_back(message);
 		});
 	}
-	/// @brief Puts the default sink back, so that nothing calls this any more.
+	/// Puts the default sink back, so that nothing calls this any more.
 	~LoggedErrors() { affresco::setLogSink(nullptr); }
 	LoggedErrors(const LoggedErrors&) = delete;
 	LoggedErrors& operator=(const LoggedErrors&) = delete;
@@ -102,7 +102,7 @@ public:
 	std::vector<std::string> messages; ///< The errors, oldest first.
 };
 
-/// @brief A hidden window whose context is current, with state a frame of the library might have set.
+/// A hidden window whose context is current, with state a frame of the library might have set.
 /// @param app The application.
 /// @return The window.
 affresco::Window& hiddenWindow(affresco::Application& app) {
@@ -117,7 +117,7 @@ affresco::Window& hiddenWindow(affresco::Application& app) {
 	return window;
 }
 
-/// @brief Whether a surface that asks for these passes fails, and with which logged error.
+/// Whether a surface that asks for these passes fails, and with which logged error.
 /// @param passes The passes it asks for, in order.
 /// @return The errors logged.
 std::vector<std::string> placeWithPasses(const std::vector<std::pair<std::string, affresco::PassSpec>>& passes) {

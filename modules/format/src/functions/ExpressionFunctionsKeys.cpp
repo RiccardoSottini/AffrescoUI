@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: keys, `keyLabel` (a chord as people read it, in a notation).
+/// Expression functions: keys, `keyLabel` (a chord as people read it, in a notation).
 
 #include "ExpressionFunctions.hpp"
 #include "KeyNotation.hpp"
@@ -10,7 +10,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief `keyLabel(chord, notation?)`: "ctrl+x ctrl+f" as "⌃X ⌃F", or "C-x C-f" in the "letters" notation.
+/// `keyLabel(chord, notation?)`: "ctrl+x ctrl+f" as "⌃X ⌃F", or "C-x C-f" in the "letters" notation.
 /// @param call [chord, notation?].
 /// @return The label, "" for no chord (null).
 Value keyLabelOf(const Call& call) {

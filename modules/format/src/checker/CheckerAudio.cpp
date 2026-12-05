@@ -1,5 +1,5 @@
 /// @file
-/// @brief The checker's look at the sounds a screen plays: the state paths the "audio" section publishes to, and the
+/// The checker's look at the sounds a screen plays: the state paths the "audio" section publishes to, and the
 /// "audio" step's operation and the sound it names.
 
 #include "AudioPlayers.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format::checker {
 
 namespace {
 
-/// @brief A value written as it is, not computed.
+/// A value written as it is, not computed.
 /// @param value The value.
 /// @return Whether it is text without "{{".
 [[nodiscard]] bool literalText(const json& value) { return value.is_string() && !isDynamic(value); }

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Contributions: commands, keybindings, menus and the `context` variable.
+/// Contributions: commands, keybindings, menus and the `context` variable.
 
 #include "Contributions.hpp"
 #include "Engine.hpp"
@@ -22,12 +22,12 @@
 namespace affresco::format {
 namespace {
 
-/// @brief Tells whether a key belongs to commands.
+/// Tells whether a key belongs to commands.
 /// @param key The key.
 /// @return true for "title", "do", ...
 bool commandKey(std::string_view key) { return std::ranges::find(commandKeys, key) != commandKeys.end(); }
 
-/// @brief The platform, as `context.platform` names it.
+/// The platform, as `context.platform` names it.
 /// @return "mac", "windows" or "linux".
 std::string_view platform() {
 #ifdef __APPLE__
@@ -39,7 +39,7 @@ std::string_view platform() {
 #endif
 }
 
-/// @brief The `context` variable: where the focus is, a chord in progress, and the nodes' own "context" keys.
+/// The `context` variable: where the focus is, a chord in progress, and the nodes' own "context" keys.
 /// @param engine The runtime.
 /// @return The variable.
 json contextOf(Engine& engine) {
@@ -70,7 +70,7 @@ json contextOf(Engine& engine) {
 	return context;
 }
 
-/// @brief Adds the bindings of one scope to the `keybindings` list.
+/// Adds the bindings of one scope to the `keybindings` list.
 /// @param engine The runtime, for the commands' titles.
 /// @param list The list.
 /// @param keys The scope's "keys".
@@ -104,7 +104,7 @@ void addBindings(Engine& engine, json& list, const json& keys, const std::string
 	}
 }
 
-/// @brief The `keybindings` variable: the document's "keys" and those of every node with an id.
+/// The `keybindings` variable: the document's "keys" and those of every node with an id.
 /// @param engine The runtime.
 /// @return The list, the screen's first, then by scope and key.
 json keybindingsOf(Engine& engine) {
@@ -129,7 +129,7 @@ json keybindingsOf(Engine& engine) {
 	return list;
 }
 
-/// @brief The `commands` variable: every command of "actions", with its first key.
+/// The `commands` variable: every command of "actions", with its first key.
 /// @param engine The runtime.
 /// @return The list, sorted by category, then title.
 json commandsOf(Engine& engine) {
@@ -169,11 +169,11 @@ json commandsOf(Engine& engine) {
 
 /// Menus open submenus at most this deep, so a menu that contains itself ends.
 constexpr int maxMenuDepth = 8;
-/// The menus resolve to at most this many items in all: items that open their own menu again would otherwise multiply
-/// at every level.
+/// The menus resolve to at most this many items in all: items that open their own menu again would otherwise
+/// multiply at every level.
 constexpr std::size_t maxMenuItems = 10000;
 
-/// @brief Tells whether a menu item's "when" holds.
+/// Tells whether a menu item's "when" holds.
 /// @param engine The runtime.
 /// @param when The expression.
 /// @param where Its place.
@@ -193,7 +193,7 @@ struct MenuBudget {
 	bool full = false;               ///< Whether an item was left out (reported once).
 };
 
-/// @brief Takes one item from a budget.
+/// Takes one item from a budget.
 /// @param engine The runtime, which hears once that the budget ran out.
 /// @param budget The budget.
 /// @param where What is being made, for the report.
@@ -216,7 +216,7 @@ struct MenuSources {
 	MenuBudget budget;                                     ///< Items still allowed.
 };
 
-/// @brief Gives a menu item what its command says: its title and icon unless the item has its own, whether it is
+/// Gives a menu item what its command says: its title and icon unless the item has its own, whether it is
 /// enabled, and its key.
 /// @param entry The resolved item.
 /// @param item The item as written.
@@ -234,7 +234,7 @@ void describeCommand(json& entry, const json& item, const std::unordered_map<std
 	entry["keyLabel"] = c["keyLabel"];
 }
 
-/// @brief A menu's item as the `menus` variable shows it, before its submenu is resolved.
+/// A menu's item as the `menus` variable shows it, before its submenu is resolved.
 /// @param engine The runtime, for its title.
 /// @param key The item's name.
 /// @param item Its declaration.
@@ -261,7 +261,7 @@ json menuEntry(Engine& engine, const std::string& key, const json& item,
 	return entry;
 }
 
-/// @brief Orders a menu's items by group, order and name, and puts a separator between groups.
+/// Orders a menu's items by group, order and name, and puts a separator between groups.
 /// @param kept The items, each with its "order", which it drops.
 /// @return The menu.
 json grouped(json kept) {
@@ -282,7 +282,7 @@ json grouped(json kept) {
 	return items;
 }
 
-/// @brief One menu of the `menus` variable: its items that pass their "when", by group, order and key, with a
+/// One menu of the `menus` variable: its items that pass their "when", by group, order and key, with a
 /// separator between groups, and what their commands say.
 /// @param engine The runtime.
 /// @param sources The "menus" section, the commands, and the items still allowed.
@@ -306,7 +306,7 @@ json menuOf(Engine& engine, MenuSources& sources, const std::string& name, int d
 	return grouped(std::move(kept));
 }
 
-/// @brief The `menus` variable: each menu of "menus", resolved (menuOf()).
+/// The `menus` variable: each menu of "menus", resolved (menuOf()).
 /// @param engine The runtime.
 /// @return `{ "<menu>": [items] }`.
 json menusOf(Engine& engine) {
@@ -322,7 +322,7 @@ json menusOf(Engine& engine) {
 	return resolved;
 }
 
-/// @brief A native menu item from a resolved one (menuOf()); choosing it runs its action, like the drawn menus do.
+/// A native menu item from a resolved one (menuOf()); choosing it runs its action, like the drawn menus do.
 /// @param engine The runtime.
 /// @param entry The resolved item.
 /// @param budget Native items still allowed in the bar.
@@ -380,7 +380,7 @@ void showWindowTitle(Engine& engine) {
 
 namespace {
 
-/// @brief The menu bar a document declares, each menu with its title shown and its items: `[{title, submenu}]`.
+/// The menu bar a document declares, each menu with its title shown and its items: `[{title, submenu}]`.
 /// @param engine The engine, for the document's menus and titles.
 /// @param document The document.
 /// @return The bar; empty if it declares none.

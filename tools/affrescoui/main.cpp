@@ -1,5 +1,5 @@
 /// @file
-/// @brief affrescoui: one command-line tool for screen files, for people, agents and CI.
+/// affrescoui: one command-line tool for screen files, for people, agents and CI.
 //
 //   affrescoui <command> [arguments]     affrescoui help     affrescoui <command> --help
 //
@@ -16,6 +16,7 @@
 #include <vector>
 
 #ifndef AFFRESCOUI_VERSION
+/// The version, as the build sets it; "unknown" when it doesn't.
 #define AFFRESCOUI_VERSION "unknown"
 #endif
 
@@ -23,7 +24,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief The commands that show, check and test a screen, and translate its expressions.
+/// The commands that show, check and test a screen, and translate its expressions.
 /// @return Them, in the order help lists them.
 constexpr std::array<Command, 8> screenCommands() {
 	return {{
@@ -56,7 +57,7 @@ constexpr std::array<Command, 8> screenCommands() {
 	}};
 }
 
-/// @brief The commands that rewrite a screen's files, and move its history and format in and out.
+/// The commands that rewrite a screen's files, and move its history and format in and out.
 /// @return Them, in the order help lists them.
 constexpr std::array<Command, 7> fileCommands() {
 	return {{
@@ -85,7 +86,7 @@ constexpr std::array<Command, 7> fileCommands() {
 	}};
 }
 
-/// @brief The commands of packages, publishers and the catalogue.
+/// The commands of packages, publishers and the catalogue.
 /// @return Them, in the order help lists them.
 constexpr std::array<Command, 6> packageCommands() {
 	return {{
@@ -116,7 +117,7 @@ constexpr std::array<Command, 6> packageCommands() {
 	}};
 }
 
-/// @brief The commands that upgrade old files and find where a node is written.
+/// The commands that upgrade old files and find where a node is written.
 /// @return Them, in the order help lists them.
 constexpr std::array<Command, 2> upkeepCommands() {
 	return {{
@@ -129,7 +130,7 @@ constexpr std::array<Command, 2> upkeepCommands() {
 	}};
 }
 
-/// @brief Lists joined into one, in order.
+/// Lists joined into one, in order.
 /// @param parts The lists.
 /// @return Their rows.
 template <std::size_t... Sizes> constexpr auto joined(const std::array<Command, Sizes>&... parts) {
@@ -150,7 +151,7 @@ std::span<const Command> commands() {
 
 namespace {
 
-/// @brief Prints what the tool does and its commands.
+/// Prints what the tool does and its commands.
 /// @param out Where.
 void printHelp(std::ostream& out) {
 	out << "affrescoui " AFFRESCOUI_VERSION ": a tool for AffrescoUI screen files\n\n"
@@ -161,7 +162,7 @@ void printHelp(std::ostream& out) {
 	       "more: tools/affrescoui/README.md\n";
 }
 
-/// @brief Runs a command, turning what it throws into a message and an exit code.
+/// Runs a command, turning what it throws into a message and an exit code.
 /// @param command The command.
 /// @param args What follows its name.
 /// @return How it ended.
@@ -186,7 +187,7 @@ affresco::cli::Exit run(const affresco::cli::Command& command, std::span<const s
 	}
 }
 
-/// @brief Runs the tool.
+/// Runs the tool.
 /// @param args The command line, without the program's name.
 /// @return How it ended.
 affresco::cli::Exit runTool(const std::vector<std::string_view>& args) {
@@ -208,6 +209,9 @@ affresco::cli::Exit runTool(const std::vector<std::string_view>& args) {
 
 } // namespace
 
+/// Runs the command the arguments name.
+/// @param argc The number of arguments. @param argv The arguments.
+/// @return The command's exit code (Exit).
 int main(int argc, char** argv) {
 	try {
 		affresco::themes::install(); // the kits' components and tokens, for the commands that check documents

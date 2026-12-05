@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a running program's loop (RFC 0005, stage 4; SECURITY.md, "The loop"): evaluating a form is a
+/// Unit tests for a running program's loop (RFC 0005, stage 4; SECURITY.md, "The loop"): evaluating a form is a
 /// revision, what a person types has their authority and what arrives from elsewhere is a proposal, and describing what
 /// is defined obeys read masks. The attacks are written as an attacker would, one per route.
 
@@ -35,7 +35,7 @@ constexpr const char* kLoop = R"lisp(
   (panel#root (editor#typed :bind "state.text" :autofocus true :width 300 :height 100)))
 )lisp";
 
-/// @brief Empties the buffer, types a text and evaluates it with the person's key.
+/// Empties the buffer, types a text and evaluates it with the person's key.
 /// @param app The app.
 /// @param text The text.
 void typeAndEvaluate(App& app, const std::string& text) {

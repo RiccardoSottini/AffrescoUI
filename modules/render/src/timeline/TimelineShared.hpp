@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the TimelineView's sources share and keep out of its public header: the sizes, and the questions
+/// What the TimelineView's sources share and keep out of its public header: the sizes, and the questions
 /// asked of a model by TimelineView.cpp (the rows and the hit tests), TimelineInput.cpp (the pointer and the keys)
 /// and TimelinePaint.cpp (the drawing).
 
@@ -29,7 +29,7 @@ constexpr std::size_t tickLimit = 4000; ///< The most ticks drawn of each kind.
 constexpr double keyZoom = 1.25;        ///< What + multiplies the zoom by.
 constexpr std::size_t none = std::numeric_limits<std::size_t>::max(); ///< No track or row.
 
-/// @brief The target nearest a time within a tolerance.
+/// The target nearest a time within a tolerance.
 /// @param time In seconds.
 /// @param targets The targets.
 /// @param tolerance How far it may be.
@@ -43,7 +43,7 @@ constexpr std::size_t none = std::numeric_limits<std::size_t>::max(); ///< No tr
 	return best;
 }
 
-/// @brief Whether a track is a group: the track after it is deeper.
+/// Whether a track is a group: the track after it is deeper.
 /// @param tracks The tracks.
 /// @param index The track's index.
 /// @return true for a group.
@@ -51,14 +51,14 @@ constexpr std::size_t none = std::numeric_limits<std::size_t>::max(); ///< No tr
 	return index + 1 < tracks.size() && tracks[index + 1].depth > tracks[index].depth;
 }
 
-/// @brief The play range's end: its own, or the duration when it has none.
+/// The play range's end: its own, or the duration when it has none.
 /// @param model The timeline.
 /// @return In seconds.
 [[nodiscard]] inline double playEndOf(const TimelineModel& model) noexcept {
 	return model.playEnd > model.playStart ? model.playEnd : model.duration;
 }
 
-/// @brief Whether an item is in a model: its track, and its clip or keyframe, exist.
+/// Whether an item is in a model: its track, and its clip or keyframe, exist.
 /// @param model The timeline.
 /// @param item The item.
 /// @return true if it is.
@@ -68,7 +68,7 @@ constexpr std::size_t none = std::numeric_limits<std::size_t>::max(); ///< No tr
 	return item.index < (item.clip ? track.clips.size() : track.keyframes.size());
 }
 
-/// @brief When an item starts: a clip's start or a keyframe's time.
+/// When an item starts: a clip's start or a keyframe's time.
 /// @param model The timeline.
 /// @param item The item.
 /// @return In seconds; 0 for an item the model doesn't hold.

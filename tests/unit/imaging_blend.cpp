@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's blend modes and adjustments (the CPU reference; the GPU is compared with it in
+/// The imaging module's blend modes and adjustments (the CPU reference; the GPU is compared with it in
 /// tests/unit/imaging_gpu.cpp).
 
 #include "affresco/imaging/Adjustment.hpp"
@@ -14,7 +14,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief Whether two colours are within a tolerance, channel by channel.
+/// Whether two colours are within a tolerance, channel by channel.
 /// @param left One.
 /// @param right The other.
 /// @param tolerance The largest difference.
@@ -23,7 +23,7 @@ namespace {
 	       std::abs(left.blue - right.blue) <= tolerance && std::abs(left.alpha - right.alpha) <= tolerance;
 }
 
-/// @brief The luminosity the non-separable modes keep.
+/// The luminosity the non-separable modes keep.
 /// @param pixel The colour.
 [[nodiscard]] float luminosity(const Pixel& pixel) {
 	return 0.3f * pixel.red + 0.59f * pixel.green + 0.11f * pixel.blue;

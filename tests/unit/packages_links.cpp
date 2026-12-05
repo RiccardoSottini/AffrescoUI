@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `packages` service (PackagesVersions.cpp) and links: an app folder that is a link exports nothing, a
+/// The `packages` service (PackagesVersions.cpp) and links: an app folder that is a link exports nothing, a
 /// history folder that is a link is not read into an export, and a base app's linked folder is not copied into an
 /// install.
 
@@ -22,7 +22,7 @@ namespace detail = affresco::detail;
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const fs::path& path, const std::string& text) {
@@ -30,7 +30,7 @@ void write(const fs::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief A fresh folder for one test case.
+/// A fresh folder for one test case.
 /// @param name Its name.
 /// @return It, empty, its links resolved.
 fs::path freshFolder(const std::string& name) {
@@ -40,7 +40,7 @@ fs::path freshFolder(const std::string& name) {
 	return fs::canonical(root);
 }
 
-/// @brief Writes an app of one label: generated test data only.
+/// Writes an app of one label: generated test data only.
 /// @param folder Its folder (its manifest's).
 /// @param id Its id.
 void writeApp(const fs::path& folder, const std::string& id) {
@@ -53,7 +53,7 @@ void writeApp(const fs::path& folder, const std::string& id) {
 		"root": { "type": "label", "id": "title", "text": "{{state.title}}" } })json");
 }
 
-/// @brief Changes an app by one commit, its window then closed.
+/// Changes an app by one commit, its window then closed.
 /// @param folder Its folder (its manifest's).
 /// @param data The host's data folder.
 void changeApp(const fs::path& folder, const fs::path& data) {
@@ -65,7 +65,7 @@ void changeApp(const fs::path& folder, const fs::path& data) {
 	REQUIRE_MESSAGE(!error, error.value_or(""));
 }
 
-/// @brief The grant the Launcher gets: examples, and the person's apps, writable.
+/// The grant the Launcher gets: examples, and the person's apps, writable.
 /// @param top The test's folder.
 /// @return It.
 affresco::PackagesGrant grantIn(const fs::path& top) {
@@ -76,7 +76,7 @@ affresco::PackagesGrant grantIn(const fs::path& top) {
 	return grant;
 }
 
-/// @brief The code of the failure a call of the service ends with.
+/// The code of the failure a call of the service ends with.
 /// @param work The call.
 /// @return It, or "" if the call succeeded.
 template <typename Work> std::string failureOf(const Work& work) {

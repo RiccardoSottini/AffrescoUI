@@ -1,5 +1,5 @@
 /// @file
-/// @brief systemSecretStore on Linux and the BSDs: the Secret Service (GNOME Keyring, KWallet) through libsecret,
+/// systemSecretStore on Linux and the BSDs: the Secret Service (GNOME Keyring, KWallet) through libsecret,
 /// loaded at run time when it is installed (it is neither linked nor shipped); else a MemorySecretStore.
 
 #include "affresco/net/SignIn.hpp"
@@ -14,13 +14,13 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief libsecret's SecretSchemaAttribute (secret-schema.h).
+/// libsecret's SecretSchemaAttribute (secret-schema.h).
 struct SchemaAttribute {
 	const char* name; ///< The attribute's name.
 	int type;         ///< SECRET_SCHEMA_ATTRIBUTE_STRING is 0.
 };
 
-/// @brief libsecret's SecretSchema (secret-schema.h): its layout, which is part of libsecret's stable ABI.
+/// libsecret's SecretSchema (secret-schema.h): its layout, which is part of libsecret's stable ABI.
 struct Schema {
 	const char* name;                         ///< The schema's name.
 	int flags;                                ///< SECRET_SCHEMA_NONE is 0.
@@ -34,10 +34,10 @@ using Lookup = char* (*)(const Schema*, void*, void**, ...);                    
 using Clear = int (*)(const Schema*, void*, void**, ...);                                         ///< secret_password_clear_sync
 using Free = void (*)(char*);                                                                     ///< secret_password_free
 
-/// @brief The Secret Service, through a libsecret loaded at run time.
+/// The Secret Service, through a libsecret loaded at run time.
 class SecretServiceStore final : public SecretStore {
 public:
-	/// @brief Takes the loaded library.
+	/// Takes the loaded library.
 	/// @param library dlopen's handle.
 	/// @param service The service.
 	SecretServiceStore(void* library, std::string service)
@@ -50,17 +50,18 @@ public:
 		schema_.attributes[0] = {"service", 0};
 		schema_.attributes[1] = {"key", 0};
 	}
-	/// @brief Unloads the library.
+	/// Unloads the library.
 	~SecretServiceStore() override { dlclose(library_); }
 	SecretServiceStore(const SecretServiceStore&) = delete;
 	SecretServiceStore& operator=(const SecretServiceStore&) = delete;
 	SecretServiceStore(SecretServiceStore&&) = delete;
 	SecretServiceStore& operator=(SecretServiceStore&&) = delete;
 
-	/// @brief Whether every function was found.
+	/// Whether every function was found.
 	[[nodiscard]] bool complete() const noexcept { return store_ && lookup_ && clear_ && free_; }
 
-	/// @brief Reads a secret (see SecretStore::read).
+	/// Reads a secret (see SecretStore::read). @param key Its key.
+	/// @return It, or nullopt if there is none (or the store can't be read).
 	[[nodiscard]] std::optional<std::string> read(const std::string& key) override {
 		char* found = lookup_(&schema_, nullptr, nullptr, "service", service_.c_str(), "key", key.c_str(), nullptr);
 		if(!found) return std::nullopt;
@@ -69,19 +70,20 @@ public:
 		return secret;
 	}
 
-	/// @brief Keeps a secret, replacing the one under the same key (see SecretStore::write).
+	/// Keeps a secret, replacing the one under the same key (see SecretStore::write). @param key Its key.
+	/// @param secret The secret. @return Whether it was kept.
 	bool write(const std::string& key, const std::string& secret) override {
 		const std::string label = service_ + " sign-in";
 		return store_(&schema_, nullptr, label.c_str(), secret.c_str(), nullptr, nullptr, "service", service_.c_str(),
 		              "key", key.c_str(), nullptr) != 0;
 	}
 
-	/// @brief Forgets a secret (see SecretStore::erase).
+	/// Forgets a secret (see SecretStore::erase). @param key Its key.
 	void erase(const std::string& key) override {
 		clear_(&schema_, nullptr, nullptr, "service", service_.c_str(), "key", key.c_str(), nullptr);
 	}
 
-	/// @brief The store's name for people (see SecretStore::name).
+	/// The store's name for people (see SecretStore::name).
 	[[nodiscard]] std::string name() const override { return "Secret Service"; }
 
 private:

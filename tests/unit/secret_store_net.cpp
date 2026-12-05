@@ -1,5 +1,5 @@
 /// @file
-/// @brief The system's secret store refuses a service or key it can't name, without reaching the store: a test must
+/// The system's secret store refuses a service or key it can't name, without reaching the store: a test must
 /// not touch the person's Keychain.
 
 #include <affresco/net/SignIn.hpp>

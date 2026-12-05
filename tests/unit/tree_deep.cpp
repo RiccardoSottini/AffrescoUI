@@ -1,5 +1,5 @@
 /// @file
-/// @brief A tree a million levels deep (each item the only child of the one before), open all the way, with indent
+/// A tree a million levels deep (each item the only child of the one before), open all the way, with indent
 /// guides and sticky folders: it builds its rows, draws, scrolls to the bottom and back, and steps with Left. The time
 /// per frame is reported, not bounded.
 

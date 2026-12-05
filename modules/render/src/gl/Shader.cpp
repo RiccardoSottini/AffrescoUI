@@ -1,5 +1,5 @@
 /// @file
-/// @brief Shader program creation, for either backend (Shader.hpp).
+/// Shader program creation, for either backend (Shader.hpp).
 
 #include "gl/Shader.hpp"
 
@@ -21,7 +21,7 @@ std::string_view shaderPrelude(ShaderStage stage) noexcept {
 
 namespace {
 
-/// @brief Compiles one shader.
+/// Compiles one shader.
 /// @param type GL_VERTEX_SHADER or GL_FRAGMENT_SHADER.
 /// @param source GLSL source.
 /// @return The shader; the caller deletes it.

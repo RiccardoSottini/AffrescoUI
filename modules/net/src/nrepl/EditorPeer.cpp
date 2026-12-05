@@ -1,5 +1,5 @@
 /// @file
-/// @brief makeEditorPeer() (EditorLink.hpp): the protocol's side of a connection. Session operations are answered at
+/// makeEditorPeer() (EditorLink.hpp): the protocol's side of a connection. Session operations are answered at
 /// once; every other request joins the connection's queue and runs in order, one at a time. A request that needs the
 /// app waits, with every request after it, until the person paired the connection (Pairing.hpp); the clients' own
 /// text that needs no app (ClientForms.hpp) is answered without it.
@@ -25,33 +25,33 @@ namespace {
 using bencode::Value;
 using nrepl::textOf;
 
-/// @brief What the person sees for a request that only reads the app's names.
+/// What the person sees for a request that only reads the app's names.
 constexpr std::string_view readingQuestion = "(nothing to run yet: it asked what this app defines)";
-/// @brief What a waiting request is told when the person refuses the connection.
+/// What a waiting request is told when the person refuses the connection.
 constexpr std::string_view refusedText = "the person refused this connection";
-/// @brief The most requests one connection may have waiting.
+/// The most requests one connection may have waiting.
 constexpr std::size_t maxWaiting = 64;
 
-/// @brief A request in the queue, and the session it named ("" for the connection's nameless one).
+/// A request in the queue, and the session it named ("" for the connection's nameless one).
 struct Waiting {
 	Value request;         ///< The request.
 	std::string session;   ///< Its session's id, or "".
 	std::size_t bytes = 0; ///< Its size, encoded, for the queue's limit.
 };
 
-/// @brief One connection's protocol: its sessions, its queue and its pairing.
+/// One connection's protocol: its sessions, its queue and its pairing.
 class ProtocolPeer final : public EditorPeer {
 public:
-	/// @brief An unpaired connection.
+	/// An unpaired connection.
 	/// @param link Where answers go. @param host The program and the question. @param options The limits.
 	/// @param shared What the server's connections share. All four outlive the peer.
 	ProtocolPeer(EditorLink& link, EditorHost& host, const EditorServerOptions& options, EditorShared& shared)
 	    : link_(link), host_(host), options_(options), sessions_(options.maxSessions),
 	      pairing_(host, options, shared, [this](const nrepl::PairingOutcome& outcome) { decided(outcome); }) {}
 
-	/// @brief Takes one message. @param message It.
+	/// Takes one message. @param message It.
 	void receive(const Value& message) override;
-	/// @brief The connection went: nothing waiting runs, and its question is taken away.
+	/// The connection went: nothing waiting runs, and its question is taken away.
 	void closed() override {
 		closed_ = true;
 		queue_.clear();
@@ -59,35 +59,35 @@ public:
 	}
 
 private:
-	/// @brief Answers clone, close, describe, ls-sessions and interrupt, which never wait.
+	/// Answers clone, close, describe, ls-sessions and interrupt, which never wait.
 	/// @param op The operation. @param request The request. @param session Its session's id, or "".
 	/// @return true if it was one of them.
 	bool answerAtOnce(std::string_view op, const Value& request, const std::string& session);
-	/// @brief Answers `clone`. @param request It. @param session The session it names, or "".
+	/// Answers `clone`. @param request It. @param session The session it names, or "".
 	void clone(const Value& request, const std::string& session);
-	/// @brief Answers `interrupt`. @param request It. @param session The session it names, or "".
+	/// Answers `interrupt`. @param request It. @param session The session it names, or "".
 	void interrupt(const Value& request, const std::string& session);
-	/// @brief Queues a request, within the queue's limits. @param request It. @param session Its session, or "".
+	/// Queues a request, within the queue's limits. @param request It. @param session Its session, or "".
 	void enqueue(const Value& request, std::string session);
-	/// @brief Runs the queue in order, until it is empty or a request waits for the person.
+	/// Runs the queue in order, until it is empty or a request waits for the person.
 	void drain();
-	/// @brief Runs one request from the queue. @param waiting It.
+	/// Runs one request from the queue. @param waiting It.
 	void run(const Waiting& waiting);
-	/// @brief Answers `eval` or `load-file`. @param request It. @param session Its session.
+	/// Answers `eval` or `load-file`. @param request It. @param session Its session.
 	void evaluate(const Value& request, nrepl::EditorSession& session);
-	/// @brief Answers a client's own text. @param request It. @param form What it asks. @param session Its session.
+	/// Answers a client's own text. @param request It. @param form What it asks. @param session Its session.
 	void answerClientForm(const Value& request, const nrepl::ClientForm& form, nrepl::EditorSession& session);
-	/// @brief Sends a name's documentation as output, if the program defines it. @param request It.
+	/// Sends a name's documentation as output, if the program defines it. @param request It.
 	/// @param name The name.
 	void sendDocumentation(const Value& request, const std::string& name);
-	/// @brief Sends one value and `done`. @param request It. @param value The value, printed as Lisp.
+	/// Sends one value and `done`. @param request It. @param value The value, printed as Lisp.
 	/// @param session Its session.
 	void sendValue(const Value& request, std::string_view value, const nrepl::EditorSession& session);
-	/// @brief Takes the end of the pairing question. @param outcome How it ended.
+	/// Takes the end of the pairing question. @param outcome How it ended.
 	void decided(const nrepl::PairingOutcome& outcome);
-	/// @brief Ends every waiting request in error. @param why Its `err`. @param more A status word, or "".
+	/// Ends every waiting request in error. @param why Its `err`. @param more A status word, or "".
 	void failWaiting(std::string_view why, std::string_view more);
-	/// @brief Tells whether the program has something to evaluate into. @return true if it has.
+	/// Tells whether the program has something to evaluate into. @return true if it has.
 	[[nodiscard]] bool hasProgram() const { return host_.console != nullptr && host_.console->hasProgram(); }
 
 	EditorLink& link_;                   ///< Where answers go.
@@ -100,12 +100,12 @@ private:
 	std::string asked_;                  ///< The text it shows, or last showed.
 	bool closed_ = false;                ///< The connection went, or is closing.
 	bool running_ = false;               ///< drain() is running: a nested call leaves the work to it.
-	/// Alive while the peer is: an outcome may close the connection, and the wire may destroy the peer inside that
-	/// call (shared, so a weak pointer can see it go).
+	/// Alive while the peer is: an outcome may close the connection, and the wire may destroy the peer inside
+	/// that call (shared, so a weak pointer can see it go).
 	std::shared_ptr<char> alive_ = std::make_shared<char>();
 };
 
-/// @brief Tells whether a request needs the app, and so a paired connection. @param request It. @return true if so.
+/// Tells whether a request needs the app, and so a paired connection. @param request It. @return true if so.
 bool needsApp(const Value& request) {
 	const std::string_view op = textOf(request, "op");
 	if(op == "eval") {
@@ -117,7 +117,7 @@ bool needsApp(const Value& request) {
 	return !textOf(request, "sym", "symbol").empty(); // lookup, info, eldoc
 }
 
-/// @brief What the person is shown for a request: its text, or a sentence for a request that only reads names.
+/// What the person is shown for a request: its text, or a sentence for a request that only reads names.
 /// @param request It. @return The text.
 std::string questionFor(const Value& request) {
 	const std::string_view op = textOf(request, "op");
@@ -126,14 +126,14 @@ std::string questionFor(const Value& request) {
 	return std::string(readingQuestion);
 }
 
-/// @brief A request's line or column. @param request It. @param key `line` or `column`. @return It, 1 when absent.
+/// A request's line or column. @param request It. @param key `line` or `column`. @return It, 1 when absent.
 std::size_t positionOf(const Value& request, std::string_view key) {
 	const Value* found = request.find(key);
 	if(found == nullptr || !found->isInteger() || found->integer() < 1) return 1;
 	return static_cast<std::size_t>(found->integer());
 }
 
-/// @brief The value a client's own text is answered with: what it asks for, or `nil` for a form that only does
+/// The value a client's own text is answered with: what it asks for, or `nil` for a form that only does
 /// something (switching the namespace, requiring, setting up, asking for documentation).
 /// @param form What it asks. @param session Its session. @return The value, printed as Lisp.
 std::string clientFormValue(const nrepl::ClientForm& form, const nrepl::EditorSession& session) {

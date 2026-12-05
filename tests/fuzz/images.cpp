@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the images a screen edits: the "images" section's entries and the "image" step's operations with
+/// Fuzzes the images a screen edits: the "images" section's entries and the "image" step's operations with
 /// any "with", as a document or a revision may write them (format/src/imaging). A malformed entry or a step that
 /// can't be done must be refused with a reason, never crash, hang or leave an image outside its limits.
 ///
@@ -31,7 +31,7 @@ namespace {
 constexpr std::size_t maxImages = 4; ///< The entries a run makes, at most.
 constexpr std::size_t maxSteps = 48; ///< The steps a run plays, at most.
 
-/// @brief The limits each entry gets at most, by their keys in an entry's "limits".
+/// The limits each entry gets at most, by their keys in an entry's "limits".
 constexpr std::array<std::pair<std::string_view, std::int64_t>, 9> fuzzLimits{{{"side", 256},
                                                                                {"pixels", 65536},
                                                                                {"layers", 12},
@@ -42,7 +42,7 @@ constexpr std::array<std::pair<std::string_view, std::int64_t>, 9> fuzzLimits{{{
                                                                                {"brushSize", 64},
                                                                                {"cacheBytes", 8 << 20}}};
 
-/// @brief An entry with its limits lowered to the fuzzer's; one that isn't an object, or whose "limits" isn't one,
+/// An entry with its limits lowered to the fuzzer's; one that isn't an object, or whose "limits" isn't one,
 /// stays as it is, for the reader to refuse.
 /// @param entry The entry.
 /// @return It, lowered.
@@ -60,7 +60,7 @@ json lowered(json entry) {
 	return entry;
 }
 
-/// @brief Checks what the screen would receive of an image: its snapshot written out, its size within its limits.
+/// Checks what the screen would receive of an image: its snapshot written out, its size within its limits.
 /// @param image The image.
 void checkSnapshot(const affresco::format::editing::ImageDocument& image) {
 	const json shown = affresco::format::editing::snapshot(image);
@@ -74,7 +74,7 @@ void checkSnapshot(const affresco::format::editing::ImageDocument& image) {
 		affresco::fuzz::broken("an image stays within its side limit");
 }
 
-/// @brief Plays one step as the "image" step does: a refused one leaves its reason in the image's message.
+/// Plays one step as the "image" step does: a refused one leaves its reason in the image's message.
 /// @param images The images made.
 /// @param step The step.
 /// @param only The image a step without "of" edits (the step's rule with a single image).
@@ -97,14 +97,14 @@ void play(affresco::format::editing::ImageDocuments& images, const json& step, c
 
 } // namespace
 
-/// @brief Quiets the log, which a refused entry or step writes to.
+/// Quiets the log, which a refused entry or step writes to.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::PlaceIndex: the readers of the state by the place they read.
+/// format::PlaceIndex: the readers of the state by the place they read.
 
 #include "PlaceIndex.hpp"
 #include "Expression.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Takes the next key off a JSON Pointer.
+/// Takes the next key off a JSON Pointer.
 /// @param pointer The pointer, "/key..."; loses its first key.
 /// @return The key, escaped as in the pointer.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr starts at 0, so it doesn't throw
@@ -25,7 +25,7 @@ std::string_view takeKey(std::string_view& pointer) noexcept {
 	return key;
 }
 
-/// @brief A place without its last key when that key is shapeKey: the list whose shape it reads.
+/// A place without its last key when that key is shapeKey: the list whose shape it reads.
 /// @param place The place.
 /// @param shape Gets whether it reads a shape.
 /// @return The place to keep in the trie.
@@ -36,7 +36,7 @@ std::string_view shapeless(std::string_view place, bool& shape) noexcept {
 	return place;
 }
 
-/// @brief The number a key is, if it is one as a list's index is written.
+/// The number a key is, if it is one as a list's index is written.
 /// @param key The key.
 /// @return 1 + the number, or 0 if it isn't one.
 std::size_t numberOf(std::string_view key) noexcept {
@@ -49,7 +49,7 @@ std::size_t numberOf(std::string_view key) noexcept {
 	return number + 1U;
 }
 
-/// @brief The key of the map of children: a parent and a key's number.
+/// The key of the map of children: a parent and a key's number.
 /// @param parent The node above.
 /// @param key The key's number.
 /// @return Both in one number.
@@ -57,7 +57,7 @@ constexpr std::uint64_t childKey(std::uint32_t parent, std::uint32_t key) noexce
 	return (static_cast<std::uint64_t>(parent) << 32u) | key;
 }
 
-/// @brief Keeps a free number for reuse, if there is memory for it (else it is never used again).
+/// Keeps a free number for reuse, if there is memory for it (else it is never used again).
 /// @param free The free numbers.
 /// @param number The number.
 void keepFree(std::vector<std::uint32_t>& free, std::uint32_t number) noexcept {

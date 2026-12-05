@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "canvas" node type: a CanvasView, its items (a list the document gives, or a host's model), its levels
+/// The "canvas" node type: a CanvasView, its items (a list the document gives, or a host's model), its levels
 /// of detail, grid, snapping, rulers and colours, its view (camera, selection, guides) as its value, and onTransform.
 
 #include "NodeKeys.hpp"
@@ -27,22 +27,22 @@ constexpr std::size_t maxTextBytes = 4096; ///< An item's text, in bytes, at mos
 constexpr float maxCoordinate = 1e9f;      ///< World coordinates and sizes stay within this.
 constexpr std::array<float, 6> textSizes{8.0f, 12.0f, 16.0f, 24.0f, 36.0f, 48.0f}; ///< The text's font sizes.
 
-/// @brief The items a document gives: a model of its own, so that a host's model is told apart and left alone.
+/// The items a document gives: a model of its own, so that a host's model is told apart and left alone.
 class DocumentItems final : public CanvasItemModel {
 public:
-	/// @brief Takes the items.
+	/// Takes the items.
 	/// @param items The items, in drawing order.
 	explicit DocumentItems(std::vector<CanvasItem> items) noexcept : items_(std::move(items)) {}
-	/// @copydoc CanvasItemModel::size
+	/// @copydoc affresco::CanvasItemModel::size
 	[[nodiscard]] std::size_t size() const noexcept override { return items_.size(); }
-	/// @copydoc CanvasItemModel::item
+	/// @copydoc affresco::CanvasItemModel::item
 	[[nodiscard]] const CanvasItem& item(std::size_t index) const noexcept override { return items_[index]; }
 
 private:
 	std::vector<CanvasItem> items_; ///< The items.
 };
 
-/// @brief Reads a number within limits.
+/// Reads a number within limits.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @param low The least it may be.
@@ -56,7 +56,7 @@ float within(const json& value, const std::string& at, float low, float high) {
 	return read;
 }
 
-/// @brief Reads one item: {id, x, y, width, height, rotate, color, borderColor, borderWidth, radius, text, textSize,
+/// Reads one item: {id, x, y, width, height, rotate, color, borderColor, borderWidth, radius, text, textSize,
 /// textColor}.
 /// @param value The item.
 /// @param reader Reads colours.
@@ -87,7 +87,7 @@ CanvasItem readItem(const json& value, const PropertyReader& reader, const std::
 	return item;
 }
 
-/// @brief Sets the items the document gives, and the fonts their text needs; without "items", takes away only
+/// Sets the items the document gives, and the fonts their text needs; without "items", takes away only
 /// items the document gave (a host's model stays).
 /// @param canvas The canvas.
 /// @param values The node's values.
@@ -120,7 +120,7 @@ void applyItems(CanvasView& canvas, const json& values, const PropertyReader& re
 	canvas.setModel(std::make_shared<DocumentItems>(std::move(items)));
 }
 
-/// @brief Sets the levels of detail: "lod", a list of {for, below, use}: below the zoom "below", the child "use"
+/// Sets the levels of detail: "lod", a list of {for, below, use}: below the zoom "below", the child "use"
 /// stands in for the child "for". Levels no longer listed are taken away.
 /// @param canvas The canvas.
 /// @param values The node's values.
@@ -151,7 +151,7 @@ void applyLevels(CanvasView& canvas, const json& values, const std::string& path
 	for(auto& [child, levels] : wanted) canvas.setLevels(child, std::move(levels));
 }
 
-/// @brief Sets a canvas from its node: items, levels of detail, grid, snapping, rulers, scaled children and accent
+/// Sets a canvas from its node: items, levels of detail, grid, snapping, rulers, scaled children and accent
 /// colour.
 /// @param panel The panel, a CanvasView.
 /// @param values Its values, if given.
@@ -171,7 +171,7 @@ void applyCanvas(Panel& panel, const json& values, const PropertyReader& reader,
 	                                                      : colors::accent);
 }
 
-/// @brief Reads up to a limit of finite numbers from a list; anything else is skipped (the state is untrusted).
+/// Reads up to a limit of finite numbers from a list; anything else is skipped (the state is untrusted).
 /// @param value The list.
 /// @param limit The most to read.
 /// @return The numbers.
@@ -183,7 +183,7 @@ std::vector<float> numbersOf(const json& value, std::size_t limit) {
 	return numbers;
 }
 
-/// @brief Reads a view's camera over the current one: each of "x", "y" and "zoom" only if it is a number.
+/// Reads a view's camera over the current one: each of "x", "y" and "zoom" only if it is a number.
 /// @param camera The view's "camera".
 /// @param next The current camera.
 /// @return The camera.
@@ -197,7 +197,7 @@ Camera2D cameraOf(const json& camera, Camera2D next) {
 	return next;
 }
 
-/// @brief Reads a view's selection: its string and number ids, up to the most a canvas selects.
+/// Reads a view's selection: its string and number ids, up to the most a canvas selects.
 /// @param selection The view's "selection", a list.
 /// @return The ids.
 std::vector<std::string> selectionOf(const json& selection) {
@@ -207,7 +207,7 @@ std::vector<std::string> selectionOf(const json& selection) {
 	return ids;
 }
 
-/// @brief Shows the view: the bound value, else "view"; {camera: {x, y, zoom}, selection: [ids], guides: {vertical,
+/// Shows the view: the bound value, else "view"; {camera: {x, y, zoom}, selection: [ids], guides: {vertical,
 /// horizontal}}, each part only if given.
 /// Its last text is not used.
 /// @param panel The panel, a CanvasView.
@@ -226,7 +226,7 @@ void showView(Panel& panel, const json* bound, const json& properties, std::opti
 		                   numbersOf(guides->value("horizontal", json()), CanvasView::maximumGuides)});
 }
 
-/// @brief The view of a canvas, as showView() reads it.
+/// The view of a canvas, as showView() reads it.
 /// @param canvas The canvas.
 /// @return {camera, selection, guides}.
 json viewOf(const CanvasView& canvas) {
@@ -236,7 +236,7 @@ json viewOf(const CanvasView& canvas) {
 	        {"guides", {{"vertical", canvas.guides().vertical}, {"horizontal", canvas.guides().horizontal}}}};
 }
 
-/// @brief Reports the view when a person changes it.
+/// Reports the view when a person changes it.
 /// @param panel The panel, a CanvasView.
 /// @param changed Gets the view.
 /// @return The connection.
@@ -246,14 +246,14 @@ Connection listenToView(Panel& panel, std::function<void(const json&)> changed) 
 	return canvas->onViewChanged.connect([canvas, changed = std::move(changed)] { changed(viewOf(*canvas)); });
 }
 
-/// @brief Disconnects listenToView().
+/// Disconnects listenToView().
 /// @param panel The panel.
 /// @param connection The connection.
 void stopListeningToView(Panel& panel, Connection connection) {
 	if(auto* canvas = dynamic_cast<CanvasView*>(&panel)) canvas->onViewChanged.disconnect(connection);
 }
 
-/// @brief Runs "onTransform" when a person moves, resizes, rotates or nudges items.
+/// Runs "onTransform" when a person moves, resizes, rotates or nudges items.
 /// @param panel The panel, a CanvasView.
 /// @param sink Runs a handler.
 /// @return The connections.
@@ -275,7 +275,7 @@ EventConnections listenToCanvasEvents(Panel& panel, EventSink sink) {
 	return {transform, 0, 0, 0};
 }
 
-/// @brief Disconnects listenToCanvasEvents().
+/// Disconnects listenToCanvasEvents().
 /// @param panel The panel.
 /// @param connections The connections.
 void stopListeningToCanvasEvents(Panel& panel, const EventConnections& connections) {

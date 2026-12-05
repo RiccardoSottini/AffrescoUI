@@ -1,5 +1,5 @@
 /// @file
-/// @brief The filters keep their exact pixels: each kind on a seeded image (blocks of colour, some translucent, some
+/// The filters keep their exact pixels: each kind on a seeded image (blocks of colour, some translucent, some
 /// absent), in 8 bits and in 16-bit floats, with and without a soft selection, each pinned by a hash of every
 /// resulting tile's bytes. The hashes were recorded on the code before a filter's tile was split into its kinds, so
 /// any change in a single byte shows here. They hold where they were recorded (clang on 64-bit Arm Apple systems):
@@ -22,14 +22,14 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A small deterministic generator (a linear congruential one), so the image is the same on every platform.
+/// A small deterministic generator (a linear congruential one), so the image is the same on every platform.
 class Seeded {
 public:
-	/// @brief A generator from a seed.
+	/// A generator from a seed.
 	/// @param seed The seed.
 	explicit Seeded(std::uint32_t seed) : state_(seed) {}
 
-	/// @brief A whole number from 0 to below a bound.
+	/// A whole number from 0 to below a bound.
 	/// @param bound The bound, above 0.
 	/// @return It.
 	[[nodiscard]] int below(int bound) {
@@ -41,7 +41,7 @@ private:
 	std::uint32_t state_; ///< The state.
 };
 
-/// @brief A seeded image of 600 × 520 (three by three tiles, the last ones partial, the corner one left absent):
+/// A seeded image of 600 × 520 (three by three tiles, the last ones partial, the corner one left absent):
 /// blocks of colour, some translucent, on the active layer.
 /// @param document The document, 600 × 520.
 void paint(Document& document) {
@@ -64,14 +64,14 @@ void paint(Document& document) {
 	document.commit();
 }
 
-/// @brief Adds bytes to an FNV-1a hash.
+/// Adds bytes to an FNV-1a hash.
 /// @param hash The hash, changed.
 /// @param bytes The bytes.
 void mix(std::uint64_t& hash, std::span<const std::uint8_t> bytes) {
 	for(const std::uint8_t byte : bytes) hash = (hash ^ byte) * 1099511628211u;
 }
 
-/// @brief An FNV-1a hash of an image: each tile's bytes in order, an absent tile as a marker.
+/// An FNV-1a hash of an image: each tile's bytes in order, an absent tile as a marker.
 /// @param image The image.
 /// @return The hash.
 std::uint64_t hashOf(const Image& image) {
@@ -86,7 +86,7 @@ std::uint64_t hashOf(const Image& image) {
 	return hash;
 }
 
-/// @brief The hash of the active layer after a filter on a freshly painted image.
+/// The hash of the active layer after a filter on a freshly painted image.
 /// @param format The image's format.
 /// @param filter The filter.
 /// @param selected Whether a soft selection is made first.
@@ -104,7 +104,7 @@ std::uint64_t hashAfter(PixelFormat format, const Filter& filter, bool selected)
 	return hashOf(*document.image(pixels));
 }
 
-/// @brief A filter of a kind with some settings.
+/// A filter of a kind with some settings.
 /// @param kind The kind.
 /// @param radius The blur's radius.
 /// @param amount The amount.
@@ -121,7 +121,7 @@ Filter filterOf(FilterKind kind, float radius, float amount) {
 	return filter;
 }
 
-/// @brief One filter and the hashes it must give.
+/// One filter and the hashes it must give.
 struct Expected {
 	std::string name;          ///< What it is.
 	Filter filter;             ///< The filter.
@@ -130,7 +130,7 @@ struct Expected {
 	std::uint64_t sixteen = 0; ///< The hash in 16-bit floats.
 };
 
-/// @brief Whether this build is where the hashes were recorded.
+/// Whether this build is where the hashes were recorded.
 constexpr bool recordedHere =
 #if defined(__APPLE__) && defined(__aarch64__) && defined(__clang__)
     true;

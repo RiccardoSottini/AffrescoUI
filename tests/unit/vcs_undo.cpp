@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for undoing an earlier commit that keeps the later changes (VERSION_CONTROL.md, "Undo that keeps
+/// Unit tests for undoing an earlier commit that keeps the later changes (VERSION_CONTROL.md, "Undo that keeps
 /// what came later"): the options and the plan as they cross the protocol, the calls on the repository and the screen,
 /// what is undone and what is a conflict, the choices, the undo mark, and an undo that only a reviewer applies.
 
@@ -31,7 +31,7 @@ using affresco::vcs::Repository;
 
 namespace {
 
-/// @brief A screen whose root has three children with ids, that "studio" may change and review.
+/// A screen whose root has three children with ids, that "studio" may change and review.
 /// @return The document.
 json threeChildren() {
 	return json::parse(R"json({
@@ -46,7 +46,7 @@ json threeChildren() {
 	})json");
 }
 
-/// @brief Applies a revision that must land on main.
+/// Applies a revision that must land on main.
 /// @param repository The repository.
 /// @param revision The revision.
 void land(Repository& repository, const json& revision) {
@@ -55,7 +55,7 @@ void land(Repository& repository, const json& revision) {
 	REQUIRE(result.status == RevisionStatus::Applied);
 }
 
-/// @brief Revision 1 appends a fourth child to the root; revision 2 changes the text of the first child.
+/// Revision 1 appends a fourth child to the root; revision 2 changes the text of the first child.
 /// @param repository The repository, at revision 0.
 void appendThenChangeSibling(Repository& repository) {
 	land(repository, {{"author", "studio"},
@@ -66,7 +66,7 @@ void appendThenChangeSibling(Repository& repository) {
 	land(repository, {{"author", "studio"}, {"message", "Rename the first"}, {"set", {{"#first/text", "Uno"}}}});
 }
 
-/// @brief The error undoOptionsFrom() gives for a message.
+/// The error undoOptionsFrom() gives for a message.
 /// @param message The message.
 /// @return Its text, or "" if it reads.
 std::string optionsError(const json& message) {
@@ -249,7 +249,7 @@ TEST_CASE("vcs undo: a peer asks for the plan at the changes' rate, and one whos
 
 namespace {
 
-/// @brief A revision of "studio" that sets paths.
+/// A revision of "studio" that sets paths.
 /// @param edits Paths and values.
 /// @param message Its message.
 /// @return The revision.
@@ -257,7 +257,7 @@ json setting(const json& edits, const std::string& message = "Change") {
 	return {{"author", "studio"}, {"message", message}, {"set", edits}};
 }
 
-/// @brief A revision of "studio" that appends a label to the root.
+/// A revision of "studio" that appends a label to the root.
 /// @param id The label's id.
 /// @param text Its text.
 /// @return The revision.
@@ -269,7 +269,7 @@ json appending(const std::string& id, const std::string& text) {
 	                                {"value", {{"type", "label"}, {"id", id}, {"text", text}}}}})}};
 }
 
-/// @brief The error an undo gives.
+/// The error an undo gives.
 /// @param repository The repository.
 /// @param revision The commit to undo.
 /// @param options The choices.
@@ -285,7 +285,7 @@ std::string undoError(const Repository& repository, const json& revision, const 
 	return {};
 }
 
-/// @brief Choices that drop or keep every conflict.
+/// Choices that drop or keep every conflict.
 /// @param drop true to drop them, false to keep them.
 /// @return The choices.
 UndoOptions every(bool drop) {
@@ -294,7 +294,7 @@ UndoOptions every(bool drop) {
 	return options;
 }
 
-/// @brief The text of a child of the root of threeChildren().
+/// The text of a child of the root of threeChildren().
 /// @param repository The repository.
 /// @param id The child's id.
 /// @return Its text, or null if there is no such child.
@@ -304,7 +304,7 @@ json textOf(const Repository& repository, const std::string& id) {
 	return nullptr;
 }
 
-/// @brief A repository on threeChildren(), and rules to judge it.
+/// A repository on threeChildren(), and rules to judge it.
 struct Children {
 	affresco::format::Rules rules;                 ///< The format's rules.
 	Repository repository{rules, threeChildren()}; ///< At revision 0.
@@ -599,7 +599,7 @@ TEST_CASE("vcs undo: the mark is in the log, read back from the history folder, 
 
 namespace {
 
-/// @brief A screen where "agent" may change anything and "studio" reviews.
+/// A screen where "agent" may change anything and "studio" reviews.
 /// @return The document.
 json agentScreen() {
 	json screen = threeChildren();
@@ -676,10 +676,10 @@ TEST_CASE("vcs undo: the plan judges the undo as a change: the rules, the warnin
 
 namespace {
 
-/// @brief What the library logs while it lives, and verify mode for the repositories made meanwhile.
+/// What the library logs while it lives, and verify mode for the repositories made meanwhile.
 class VerifiedLog {
 public:
-	/// @brief Collects the log, and turns verify mode on or off for the repositories made next.
+	/// Collects the log, and turns verify mode on or off for the repositories made next.
 	/// @param verify Whether it is on.
 	explicit VerifiedLog(bool verify) {
 		affresco::test::verifyNextRuntimes(verify);
@@ -687,13 +687,13 @@ public:
 	}
 	VerifiedLog(const VerifiedLog&) = delete;
 	VerifiedLog& operator=(const VerifiedLog&) = delete;
-	/// @brief Puts the log, verify mode and the test hook back.
+	/// Puts the log, verify mode and the test hook back.
 	~VerifiedLog() {
 		affresco::setLogSink(nullptr);
 		affresco::test::verifyNextRuntimes(false);
 		affresco::vcs::testing::acceptAnyRememberedPatch(false);
 	}
-	/// @brief What was logged.
+	/// What was logged.
 	/// @return The messages, one after another.
 	[[nodiscard]] const std::string& logged() const { return logged_; }
 

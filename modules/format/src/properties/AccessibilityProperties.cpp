@@ -1,5 +1,5 @@
 /// @file
-/// @brief The states every node may give assistive technologies besides its role and name: "isOpen" (expanded),
+/// The states every node may give assistive technologies besides its role and name: "isOpen" (expanded),
 /// "selected" and "live" (Panel::setAccessibleState()). "disabled" is applied with the node's behaviour
 /// (Properties.cpp).
 
@@ -10,7 +10,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Reads a live region's politeness.
+/// Reads a live region's politeness.
 /// @param value "off", "polite" or "assertive".
 /// @param path Its place, for errors.
 /// @return It.

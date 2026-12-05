@@ -1,5 +1,5 @@
 /// @file
-/// @brief Picking on the CPU (Picking.hpp).
+/// Picking on the CPU (Picking.hpp).
 
 #include "affresco/scene3d/Picking.hpp"
 
@@ -14,7 +14,7 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief Where a ray first meets a placed mesh, unless its bounds are already farther than a bound.
+/// Where a ray first meets a placed mesh, unless its bounds are already farther than a bound.
 /// @param mesh The mesh. @param world Where it is placed. @param ray The ray, in the world.
 /// @param bound The nearest hit so far. @return The distance along the ray, or nothing.
 [[nodiscard]] std::optional<float> meshHit(const MeshData& mesh, const Mat4& world, const Ray& ray, float bound) {

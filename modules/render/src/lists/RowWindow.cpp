@@ -1,5 +1,5 @@
 /// @file
-/// @brief RowWindow: row offsets with a fixed height, or a Fenwick tree once a row is measured.
+/// RowWindow: row offsets with a fixed height, or a Fenwick tree once a row is measured.
 
 #include "affresco/render/RowWindow.hpp"
 

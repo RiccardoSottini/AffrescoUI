@@ -1,5 +1,5 @@
 /// @file
-/// @brief The threats installing a package meets (SECURITY.md, "Packages"), one test each: a package's code never
+/// The threats installing a package meets (SECURITY.md, "Packages"), one test each: a package's code never
 /// gets more authority than a revision, nothing it holds runs before the person accepts it, and nothing of the
 /// person's is replaced without the person choosing it.
 
@@ -38,7 +38,7 @@ constexpr const char* personsApp = R"lisp(
 (defscreen main :state {:title "Notes" :seen nil} (panel#root))
 )lisp";
 
-/// @brief The app the packages are for.
+/// The app the packages are for.
 /// @return Its manifest.
 std::optional<format::AppManifest> notesApp() {
 	format::AppManifest app;
@@ -51,7 +51,7 @@ std::optional<format::AppManifest> notesApp() {
 /// The author of the packages below.
 constexpr const char* plugin = "plugin:helper-pack";
 
-/// @brief A package of kind "changes" from a base to a version of it: generated test data only.
+/// A package of kind "changes" from a base to a version of it: generated test data only.
 /// @param base The base's document.
 /// @param document The version's document.
 /// @param state The state keys it brings, or null.
@@ -75,7 +75,7 @@ std::string packageOf(const json& base, const json& document, const json& state 
 	return value.dump();
 }
 
-/// @brief The person's app's document with definitions added or replaced.
+/// The person's app's document with definitions added or replaced.
 /// @param app The app.
 /// @param definitions The definitions, by address in app.lisp.
 /// @return The document.
@@ -85,7 +85,7 @@ json withDefinitions(const App& app, const json& definitions) {
 	return document;
 }
 
-/// @brief Installs a package and accepts it as the person.
+/// Installs a package and accepts it as the person.
 /// @param app The app.
 /// @param text The package's file.
 void installAndAccept(App& app, const std::string& text) {
@@ -98,7 +98,7 @@ void installAndAccept(App& app, const std::string& text) {
 	app.settle();
 }
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -106,7 +106,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
-/// @brief A fresh folder for a test, in a folder of this run's own (removed when the tests end).
+/// A fresh folder for a test, in a folder of this run's own (removed when the tests end).
 /// @param name Its name.
 /// @return It, empty.
 std::filesystem::path freshFolder(const std::string& name) {

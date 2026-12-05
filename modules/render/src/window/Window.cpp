@@ -1,5 +1,5 @@
 /// @file
-/// @brief Window: focus, timers, deferred tasks, layout, overlays and drawing; its input, hover and tooltips are in
+/// Window: focus, timers, deferred tasks, layout, overlays and drawing; its input, hover and tooltips are in
 /// WindowInput.cpp, and where an overlay goes in WindowOverlay.cpp. Nothing here calls the windowing system or OpenGL: the OS window is a platform::NativeWindow and
 /// drawing a detail::Renderer, and a headless window has neither.
 
@@ -36,7 +36,7 @@ namespace {
 constexpr std::size_t maxClipboard = std::size_t{64} << 20U; ///< The most bytes a paste reads from the clipboard.
 constexpr double fullscreenHintMs = 4000.0;                  ///< How long the hint that Esc leaves full screen stays.
 
-/// @brief Cuts clipboard text to maxClipboard bytes, at the start of a character so none is split.
+/// Cuts clipboard text to maxClipboard bytes, at the start of a character so none is split.
 /// @param text The clipboard's text.
 /// @return The text, or its first part.
 std::string capped(std::string text) {
@@ -438,12 +438,10 @@ void Window::runTimers() {
 	// Points at this call's list while it runs, even if a task throws (a task may also render() again)
 	class Running {
 	public:
-		/// @brief Points @p current at @p list.
-		/// @param current dueTimers_.
-		/// @param list This call's due timers.
+		// Points current (dueTimers_) at list (this call's due timers)
 		Running(std::vector<Timer>*& current, std::vector<Timer>* list)
 		    : current_(current), outer_(std::exchange(current, list)) {}
-		/// @brief Restores dueTimers_.
+		// Restores dueTimers_
 		~Running() { current_ = outer_; }
 		Running(const Running&) = delete;
 		Running& operator=(const Running&) = delete;
@@ -451,8 +449,8 @@ void Window::runTimers() {
 		Running& operator=(Running&&) = delete;
 
 	private:
-		std::vector<Timer>*& current_; ///< dueTimers_.
-		std::vector<Timer>* outer_;    ///< What it was before.
+		std::vector<Timer>*& current_; // dueTimers_
+		std::vector<Timer>* outer_;    // what it was before
 	};
 	const Running running(dueTimers_, &due);
 	for(Timer& timer : due)

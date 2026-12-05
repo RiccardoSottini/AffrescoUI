@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Builder: components, styles, repeats, scoped variables and "when", on nodes compiled once per
+/// format::Builder: components, styles, repeats, scoped variables and "when", on nodes compiled once per
 /// version of the document.
 
 #include "Builder.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Tells whether a character can be in a name of a path: a letter or '_', or a digit after the first.
+/// Tells whether a character can be in a name of a path: a letter or '_', or a digit after the first.
 /// @param c The character.
 /// @param first Whether it is the name's first.
 /// @return true if it can.
@@ -24,7 +24,7 @@ bool isNameChar(char c, bool first) {
 	return c == '_' || letter || (!first && c >= '0' && c <= '9');
 }
 
-/// @brief Reads a name in a path, moving past it.
+/// Reads a name in a path, moving past it.
 /// @param path The path.
 /// @param i Where the name starts; then where it ends.
 /// @return The name, or "" if none starts there.
@@ -34,7 +34,7 @@ std::string_view nameAt(std::string_view path, std::size_t& i) {
 	return path.substr(start, i - start);
 }
 
-/// @brief Reads an index in a path, "[2]" after its '[', moving past its ']'.
+/// Reads an index in a path, "[2]" after its '[', moving past its ']'.
 /// @param path The path.
 /// @param i Where the digits start; then after the ']'.
 /// @return The digits, or "" if there are none or no ']' follows.
@@ -47,7 +47,7 @@ std::string_view indexAt(std::string_view path, std::size_t& i) {
 	return digits;
 }
 
-/// @brief Where a repeat's list lies in the state, when its "in" is a plain path there: "state.columns[2].cards", or
+/// Where a repeat's list lies in the state, when its "in" is a plain path there: "state.columns[2].cards", or
 /// a path from an item that lies in the state ("column.cards"), which moves with that item.
 /// @param path "in" as a path, "{{...}}".
 /// @param locals The variables in scope.
@@ -73,7 +73,7 @@ std::optional<ItemPlace> placeOf(std::string_view path, const Scope& locals) {
 	return place;
 }
 
-/// @brief The variables of a repeat's row: its item and its number, and where the item lies, if it is known.
+/// The variables of a repeat's row: its item and its number, and where the item lies, if it is known.
 /// @param repeat The repeat.
 /// @param locals The parent's variables.
 /// @param place Where the list lies, or nullptr.
@@ -88,7 +88,7 @@ SharedScope rowScope(const CompiledRepeat& repeat, const SharedScope& locals, co
 	return extend(locals, std::move(vars), repeat.item, std::move(at));
 }
 
-/// @brief Sorts what a row's own reads reach: its item only, other rows of its list (or its number), or more.
+/// Sorts what a row's own reads reach: its item only, other rows of its list (or its number), or more.
 /// @param entry The row's entry; gets ListEntry::otherRows (what lies outside the list stays in ListEntry::reads).
 /// @param row The row.
 void classify(ListEntry& entry, const ListRow& row) {
@@ -103,7 +103,7 @@ void classify(ListEntry& entry, const ListRow& row) {
 		if(!contains(origin, read) && overlaps(list, read)) entry.otherRows = true;
 }
 
-/// @brief Starts a repeat's element: where its list lies.
+/// Starts a repeat's element: where its list lies.
 /// @param entry The element.
 /// @param place Where the list lies, or nullptr if it doesn't lie anywhere (a computed list).
 /// @param count Its number of items.
@@ -117,7 +117,7 @@ void describe(ListEntry& entry, const ItemPlace* place, std::size_t count) {
 	entry.rows.reserve(count);
 }
 
-/// @brief Reports what is wrong with a "repeat" that didn't compile, as building it reads it.
+/// Reports what is wrong with a "repeat" that didn't compile, as building it reads it.
 /// @param repeat The "repeat" value.
 /// @param at The node's place.
 /// @throws DocumentError Always.

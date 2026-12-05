@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for Window::pick(): the person points at a panel in a mode the window owns, the screen hearing no
+/// Unit tests for Window::pick(): the person points at a panel in a mode the window owns, the screen hearing no
 /// input meanwhile; the mouse, the keys of ACCESSIBILITY.md ("Pointing with the keyboard"), what ends it, and what
 /// it draws.
 
@@ -39,7 +39,7 @@ namespace {
 
 constexpr int shiftKey = 0x0001; ///< Mods::shift()'s bit.
 
-/// @brief A 400 by 300 headless window holding two columns, a (left) and b (right), each with cards:
+/// A 400 by 300 headless window holding two columns, a (left) and b (right), each with cards:
 /// a1 and a2 in a, b1 in b. Every panel counts the clicks, keys and moves it hears.
 struct Fixture {
 	ManualClock clock;                                                      ///< The window's clock.
@@ -55,7 +55,7 @@ struct Fixture {
 	int windowSignals = 0;       ///< The window's onKey, onChar, onMouseMove, onMouseButton, onScroll and onDrop.
 	std::vector<Panel*> results; ///< What each pick's callback got.
 
-	/// @brief Builds the tree and lays it out.
+	/// Builds the tree and lays it out.
 	Fixture() {
 		window->root().setId("root");
 		a = &add(window->root(), "a", 0.0f, 0.0f, 200.0f, 300.0f);
@@ -72,7 +72,7 @@ struct Fixture {
 		window->render();
 	}
 
-	/// @brief Adds a counting panel.
+	/// Adds a counting panel.
 	/// @param parent Its parent.
 	/// @param id Its id.
 	/// @param x Its left, in its parent.
@@ -91,14 +91,14 @@ struct Fixture {
 		return panel;
 	}
 
-	/// @brief Starts a pick whose callback records what it got.
+	/// Starts a pick whose callback records what it got.
 	/// @param options Its options.
 	/// @return Its id.
 	std::uint64_t start(PickOptions options = {}) {
 		return window->pick(std::move(options), [this](Panel* picked) { results.push_back(picked); });
 	}
 
-	/// @brief Presses and lets go of a button at a point.
+	/// Presses and lets go of a button at a point.
 	/// @param at The point.
 	/// @param button The button.
 	void click(Vec2 at, MouseButton button = MouseButton::Left) const {
@@ -106,7 +106,7 @@ struct Fixture {
 		window->routeMouseButton({button, Action::Release, Mods{}, at});
 	}
 
-	/// @brief Presses and lets go of a key.
+	/// Presses and lets go of a key.
 	/// @param key The key.
 	/// @param mods The modifiers.
 	void type(Key key, int mods = 0) const {
@@ -114,7 +114,7 @@ struct Fixture {
 		window->routeKey({key, 0, Action::Release, Mods{mods}});
 	}
 
-	/// @brief The pick's layer, if it is in what is drawn.
+	/// The pick's layer, if it is in what is drawn.
 	[[nodiscard]] const PickLayer* layer() const {
 		const affresco::detail::Frame frame = affresco::detail::takeFrame(*window);
 		for(Panel* drawn : frame.overlays)
@@ -122,7 +122,7 @@ struct Fixture {
 		return nullptr;
 	}
 
-	/// @brief The panel offered, as the caption names it (each test's caption gives the id).
+	/// The panel offered, as the caption names it (each test's caption gives the id).
 	/// @return It, or nullptr.
 	[[nodiscard]] Panel* offeredById() const {
 		const PickLayer* found = layer();
@@ -131,7 +131,7 @@ struct Fixture {
 	}
 };
 
-/// @brief Options whose caption is the panel's id, so a test reads what is offered (Fixture::offeredById()).
+/// Options whose caption is the panel's id, so a test reads what is offered (Fixture::offeredById()).
 /// @return The options.
 PickOptions captioned() {
 	PickOptions options;

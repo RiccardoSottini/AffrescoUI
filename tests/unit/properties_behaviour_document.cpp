@@ -1,5 +1,5 @@
 /// @file
-/// @brief The behaviour keys a node reads after its look: those that hold a state path ("bind", "caret",
+/// The behaviour keys a node reads after its look: those that hold a state path ("bind", "caret",
 /// "viewport") are refused, with the same words, on a node that hasn't them, and so is a locked node without an id.
 
 #include "Headless.hpp"
@@ -16,7 +16,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief The error building a screen of one node gives.
+/// The error building a screen of one node gives.
 /// @param node The node, as JSON.
 /// @return The error, or empty if it builds.
 std::string buildError(const std::string& node) {

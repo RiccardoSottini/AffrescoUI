@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::sceneKeys(): the reference of the keys the scene node adds, its models, look, controls and events.
+/// format::sceneKeys(): the reference of the keys the scene node adds, its models, look, controls and events.
 ///
 /// Part of nodeKeys() (ReferenceNodes.cpp), which puts it after nodeTypeKeys(); the keys it shares with other types
 /// (bind, view, time, grid) take their schema from there.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::readTokens(): the "tokens" section, with the kit's defaults under it, resolved once per document
+/// format::readTokens(): the "tokens" section, with the kit's defaults under it, resolved once per document
 /// change for every theme.
 
 #include "DesignTokens.hpp"
@@ -19,18 +19,18 @@ constexpr int aliasDepthLimit = 16;         ///< "@a" -> "@b" -> ...: deeper (or
 constexpr std::size_t tokenLimit = 4096;    ///< Tokens of one document.
 constexpr std::size_t themeLimit = 32;      ///< Themes the tokens and colours name, together.
 
-/// @brief A token's value in one theme.
+/// A token's value in one theme.
 using TokenValue = std::variant<float, Color>;
 
-/// @brief Resolves tokens, following aliases, in one theme at a time.
+/// Resolves tokens, following aliases, in one theme at a time.
 class TokenResolver {
 public:
-	/// @brief Prepares to resolve.
+	/// Prepares to resolve.
 	/// @param tokens The "tokens" section.
 	/// @param colors The colours of "colors" (aliases may name them).
 	TokenResolver(const json& tokens, const ColorTable& colors) : tokens_(tokens), colors_(colors) {}
 
-	/// @brief A token's value in a theme.
+	/// A token's value in a theme.
 	/// @param name The token.
 	/// @param theme The theme; empty for the base value.
 	/// @param path Where it is used, for errors.
@@ -59,7 +59,7 @@ public:
 		return *parsed;
 	}
 
-	/// @brief Every theme the tokens and the colours name.
+	/// Every theme the tokens and the colours name.
 	/// @return The theme names.
 	[[nodiscard]] std::set<std::string, std::less<>> themes() const {
 		std::set<std::string, std::less<>> names;
@@ -72,7 +72,7 @@ public:
 	}
 
 private:
-	/// @brief Resolves "@name": a colour of "colors", or another token.
+	/// Resolves "@name": a colour of "colors", or another token.
 	/// @param name The name.
 	/// @param theme The theme.
 	/// @param path Where it is used, for errors.
@@ -88,7 +88,7 @@ private:
 	const ColorTable& colors_; ///< From "colors".
 };
 
-/// @brief Collects one token's value per theme into a table.
+/// Collects one token's value per theme into a table.
 /// @tparam Value float or Color.
 /// @param resolver The resolver.
 /// @param name The token.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for format::Rules on the sections that grant capabilities (permissions, channels, persist, and
+/// Unit tests for format::Rules on the sections that grant capabilities (permissions, channels, persist, and
 /// include, which exists only while a file loads): what validate accepts and refuses in each, and that checkChange
 /// refuses every revision that changes one, as tables.
 
@@ -14,7 +14,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief A valid screen that uses every capability section.
+/// A valid screen that uses every capability section.
 /// @return The document.
 json screenWithCapabilities() {
 	return json::parse(R"json({
@@ -33,7 +33,7 @@ json screenWithCapabilities() {
 	})json");
 }
 
-/// @brief A change to a screen, and what validate or checkChange says about it.
+/// A change to a screen, and what validate or checkChange says about it.
 struct Case {
 	const char* what;       ///< What the change does.
 	const char* pointer;    ///< Where it sets a value ("" for the whole document).
@@ -41,7 +41,7 @@ struct Case {
 	std::string error;      ///< Text the error holds; "" if it is accepted.
 };
 
-/// @brief The screen with one value set or removed.
+/// The screen with one value set or removed.
 /// @param change The change.
 /// @return The document after it.
 json changed(const Case& change) {
@@ -52,7 +52,7 @@ json changed(const Case& change) {
 	return document;
 }
 
-/// @brief What a call says: "" if it returns, else its DocumentError's text.
+/// What a call says: "" if it returns, else its DocumentError's text.
 /// @param call The call.
 /// @return The error text.
 template <typename Call> std::string errorOf(Call call) {

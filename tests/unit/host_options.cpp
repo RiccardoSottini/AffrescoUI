@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Launcher's command line (apps/host/HostOptions.cpp): every option it takes, read into its place, and
+/// The Launcher's command line (apps/host/HostOptions.cpp): every option it takes, read into its place, and
 /// every argument it doesn't know refused with the usage.
 
 #include "../../apps/host/HostOptions.hpp"
@@ -21,13 +21,13 @@ constexpr const char* usage =
     "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]]\n"
     "       affrescoui_launcher --permissions APP\n";
 
-/// @brief A command line read, and what it printed.
+/// A command line read, and what it printed.
 struct Read {
 	std::optional<host::Options> options = std::nullopt; ///< The options, or std::nullopt if it was refused.
 	std::string printed = {};                            ///< What it printed.
 };
 
-/// @brief Reads a command line, the program's name put first.
+/// Reads a command line, the program's name put first.
 /// @param arguments The arguments after it.
 /// @return What it read.
 Read readLine(const std::vector<const char*>& arguments) {
@@ -40,7 +40,7 @@ Read readLine(const std::vector<const char*>& arguments) {
 	return read;
 }
 
-/// @brief The options of a command line that must be accepted.
+/// The options of a command line that must be accepted.
 /// @param read The command line read.
 /// @return Its options, or the defaults when it was refused (a failed REQUIRE has ended the case then).
 host::Options acceptedOptions(const Read& read) {
@@ -48,14 +48,14 @@ host::Options acceptedOptions(const Read& read) {
 	return read.options.has_value() ? *read.options : host::Options{};
 }
 
-/// @brief Reads a command line that must be accepted.
+/// Reads a command line that must be accepted.
 /// @param arguments The arguments after the program's name.
 /// @return Its options.
 host::Options accepted(const std::vector<const char*>& arguments) {
 	return acceptedOptions(readLine(arguments));
 }
 
-/// @brief Checks that a command line is refused with the usage.
+/// Checks that a command line is refused with the usage.
 /// @param arguments The arguments.
 void checkRefused(const std::vector<const char*>& arguments) {
 	const Read read = readLine(arguments);

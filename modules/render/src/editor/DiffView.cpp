@@ -1,5 +1,5 @@
 /// @file
-/// @brief DiffView: the script turned into each editor's rows (fillers keep both sides aligned), line numbers and
+/// DiffView: the script turned into each editor's rows (fillers keep both sides aligned), line numbers and
 /// decorations, the editors laid out side by side and scrolled together.
 
 #include "affresco/render/DiffView.hpp"
@@ -20,7 +20,7 @@ constexpr float dividerWidth = 1.0f;          ///< The line between both sides.
 constexpr std::size_t characterCost = 50'000; ///< Steps one line pair's character diff may spend.
 constexpr std::size_t characterGap = 2;       ///< Kept characters between two changes that are marked with them.
 
-/// @brief A line's code points, as numbers for diffSequences().
+/// A line's code points, as numbers for diffSequences().
 /// @param line The line, UTF-8.
 /// @return Its code points.
 std::vector<std::uint32_t> codePoints(std::string_view line) {
@@ -28,7 +28,7 @@ std::vector<std::uint32_t> codePoints(std::string_view line) {
 	return {decoded.begin(), decoded.end()};
 }
 
-/// @brief Adds a background over some rows, or lengthens the last one when it ends just before them in that colour.
+/// Adds a background over some rows, or lengthens the last one when it ends just before them in that colour.
 /// @param decorations Where.
 /// @param row The first row.
 /// @param count How many (none: nothing is added).
@@ -49,7 +49,7 @@ void background(std::vector<EditorDecoration>& decorations, std::size_t row, std
 	                       .text = {}});
 }
 
-/// @brief A change in the line script: the lines deleted, facing the lines inserted.
+/// A change in the line script: the lines deleted, facing the lines inserted.
 struct Change {
 	std::size_t original = 0; ///< The first deleted line, in the original.
 	std::size_t deleted = 0;  ///< How many lines are deleted.
@@ -57,7 +57,7 @@ struct Change {
 	std::size_t inserted = 0; ///< How many lines are inserted.
 };
 
-/// @brief Reads the change at an edit that isn't Equal: a deletion followed by an insertion replaces those lines.
+/// Reads the change at an edit that isn't Equal: a deletion followed by an insertion replaces those lines.
 /// @param edits The script.
 /// @param e The edit's index; moved on to the insertion when it is read with the deletion.
 /// @return The change.
@@ -73,7 +73,7 @@ Change changeAt(const std::vector<DiffEdit>& edits, std::size_t& e) noexcept {
 	return change;
 }
 
-/// @brief Whether a changed run is marked with the last one: on the same row, a few kept characters after it.
+/// Whether a changed run is marked with the last one: on the same row, a few kept characters after it.
 /// @param decorations The side's decorations.
 /// @param first The first of them this line pair added.
 /// @param row The run's row.

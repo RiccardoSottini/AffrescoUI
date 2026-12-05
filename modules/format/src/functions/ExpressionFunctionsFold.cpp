@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions that fold a list into a value carried from item to item, which the expression sees as
+/// Expression functions that fold a list into a value carried from item to item, which the expression sees as
 /// `acc` beside `it` and `index`: reduce, scan. A running total, a streak or a smoothed score is one expression.
 
 #include "ExpressionFunctions.hpp"
@@ -11,7 +11,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief Folds the list, the first argument, calling a step with every value so far.
+/// Folds the list, the first argument, calling a step with every value so far.
 /// @param call [list, expression, initial?].
 /// @param step Called with each new value so far.
 /// @return The last value so far: the initial value (null without one) for an empty or null list.
@@ -29,14 +29,14 @@ template <typename Step> Value fold(const Call& call, Step&& step) {
 	return accumulator;
 }
 
-/// @brief `reduce(list, expression, initial?)`.
+/// `reduce(list, expression, initial?)`.
 /// @param call [list, expression, initial?].
 /// @return The last value of the expression, which sees the value before it as `acc`.
 Value reduce(const Call& call) {
 	return fold(call, [](const Value&) {});
 }
 
-/// @brief `scan(list, expression, initial?)`.
+/// `scan(list, expression, initial?)`.
 /// @param call [list, expression, initial?].
 /// @return Every value of the expression, one per item: [] for a null list.
 Value scan(const Call& call) {

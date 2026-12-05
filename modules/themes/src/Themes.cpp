@@ -1,5 +1,5 @@
 /// @file
-/// @brief The shipped kits and themes (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
+/// The shipped kits and themes (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
 
 #include "affresco/themes/Themes.hpp"
 
@@ -12,7 +12,7 @@ namespace affresco::themes {
 
 namespace {
 
-/// @brief Adds a file's section to the library's, refusing a name another file already defines.
+/// Adds a file's section to the library's, refusing a name another file already defines.
 /// @param into The library's section.
 /// @param file The file's contents.
 /// @param section "components" or "tokens".
@@ -26,10 +26,10 @@ void merge(json& into, const json& file, const char* section, std::string_view p
 	}
 }
 
-/// @brief The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens.
+/// The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens.
 class EmbeddedLibrary final : public ComponentLibrary {
 public:
-	/// @brief Reads every embedded file.
+	/// Reads every embedded file.
 	/// @throws DocumentError If one is malformed or two define one name.
 	EmbeddedLibrary() {
 		for(const EmbeddedFile& file : embeddedFiles()) {
@@ -48,17 +48,17 @@ public:
 		}
 	}
 
-	/// @copydoc ComponentLibrary::component
+	/// @copydoc affresco::ComponentLibrary::component
 	[[nodiscard]] const json* component(std::string_view name) const override {
 		const auto found = byName_.find(name);
 		return found == byName_.end() ? nullptr : found->second;
 	}
 
-	/// @copydoc ComponentLibrary::components
+	/// @copydoc affresco::ComponentLibrary::components
 	[[nodiscard]] const json& components() const override { return components_; }
-	/// @copydoc ComponentLibrary::tokens
+	/// @copydoc affresco::ComponentLibrary::tokens
 	[[nodiscard]] const json& tokens() const override { return tokens_; }
-	/// @copydoc ComponentLibrary::tokenDefaults
+	/// @copydoc affresco::ComponentLibrary::tokenDefaults
 	[[nodiscard]] const json& tokenDefaults(bool themed) const override { return themed ? themed_ : plain_; }
 
 private:

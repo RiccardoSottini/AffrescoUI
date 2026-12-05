@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Models: the application's data models, their places and what agents see of them.
+/// format::Models: the application's data models, their places and what agents see of them.
 
 #include "Models.hpp"
 
@@ -14,10 +14,11 @@ namespace affresco::format {
 
 namespace {
 
-/// Rows changed at once that are marked one by one; more mark the whole model, which is cheaper than many places.
+/// Rows changed at once that are marked one by one; more mark the whole model, which is cheaper than many
+/// places.
 constexpr std::size_t rowsMarkedOneByOne = 16;
 
-/// @brief Whether a name can be a model's: letters, digits and "_", not starting with a digit.
+/// Whether a name can be a model's: letters, digits and "_", not starting with a digit.
 /// @param name The name.
 /// @return true if it can.
 bool isModelName(std::string_view name) noexcept {
@@ -27,7 +28,7 @@ bool isModelName(std::string_view name) noexcept {
 	});
 }
 
-/// @brief The type of each key of a row, for agents.
+/// The type of each key of a row, for agents.
 /// @param row A row.
 /// @return `{"name": "string", "size": "number"}`, or the row's own type if it isn't an object.
 json shapeOf(const json& row) {

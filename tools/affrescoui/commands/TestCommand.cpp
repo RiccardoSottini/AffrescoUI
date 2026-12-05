@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui test`: plays a screen's scenarios (modules/automation) and reports pass and fail compactly.
+/// `affrescoui test`: plays a screen's scenarios (modules/automation) and reports pass and fail compactly.
 
 #include "Cli.hpp"
 
@@ -15,7 +15,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief Reads the options of a run from the command line.
+/// Reads the options of a run from the command line.
 /// @param arguments The command line.
 /// @return The options.
 /// @throws UsageError If --document is given with more than one file.
@@ -43,7 +43,7 @@ automation::Options optionsOf(const Arguments& arguments) {
 	return options;
 }
 
-/// @brief Plays a scenarios file. A run with no OpenGL leaves out the scenarios that draw (as affrescoui_launcher's
+/// Plays a scenarios file. A run with no OpenGL leaves out the scenarios that draw (as affrescoui_launcher's
 /// scenario check does), names how many in a line, and plays the rest, rather than failing those for want of it.
 /// @param file The scenarios file.
 /// @param options The run's options.
@@ -77,15 +77,15 @@ Exit testScreen(std::span<const std::string_view> args) {
 	if(arguments.positional().empty()) throw UsageError("expected one scenarios file or more");
 	const automation::Options options = optionsOf(arguments);
 
-	/// @brief Silences the library's log for the command's time (a channel that finds no host, the checker's
-	/// warnings: noise next to the report), unless --verbose.
+	// Silences the library's log for the command's time (a channel that finds no host, the checker's warnings: noise
+	// next to the report), unless --verbose. Plain comments: Doxygen would add documentation inside a function's body
+	// to the function's own.
 	struct QuietLog {
-		/// @brief Silences the log.
-		/// @param quiet false to leave it as it is.
+		// Silences the log; false leaves it as it is
 		explicit QuietLog(bool quiet) {
 			if(quiet) setLogSink([](LogLevel, std::string_view) {});
 		}
-		/// @brief Puts the default log back.
+		// Puts the default log back
 		~QuietLog() { setLogSink({}); }
 		QuietLog(const QuietLog&) = delete;
 		QuietLog& operator=(const QuietLog&) = delete;

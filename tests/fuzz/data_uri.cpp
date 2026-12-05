@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes inline images (render's Bitmap::fromDataUri): an image node's "source" can be any `data:` URI a
+/// Fuzzes inline images (render's Bitmap::fromDataUri): an image node's "source" can be any `data:` URI a
 /// document, a channel's message or a peer's evidence sends.
 ///
 /// The input is the URI's text, decoded within small limits so that inputs reach them: 64 KiB of data, 256 on a side,
@@ -17,7 +17,7 @@
 
 namespace {
 
-/// @brief Decodes one URI, and checks that what decodes is within the limits.
+/// Decodes one URI, and checks that what decodes is within the limits.
 /// @param uri The URI.
 void decode(std::string_view uri) {
 	constexpr affresco::Bitmap::Limits limits{.fileBytes = std::size_t{64} << 10, .side = 256, .pixels = 16'384};
@@ -35,11 +35,17 @@ void decode(std::string_view uri) {
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: decodes the input as a `data:` URI, as given and behind both image prefixes.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const std::string text(reinterpret_cast<const char*>(data), size);
 	decode(text);

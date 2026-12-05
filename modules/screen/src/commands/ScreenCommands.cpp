@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::ScreenCommands, and affresco::Screen's commands as tools.
+/// detail::ScreenCommands, and affresco::Screen's commands as tools.
 
 #include "commands/ScreenCommands.hpp"
 #include "Png.hpp"
@@ -31,7 +31,7 @@ constexpr int maxPersonNos = 3;
 /// The most bytes of a runner's name the window's question shows.
 constexpr std::size_t maxShownAuthorBytes = 64;
 
-/// @brief A "rejected" answer.
+/// A "rejected" answer.
 /// @param error Why.
 /// @param run The run it is about, or 0.
 /// @return `{"type": "rejected", "error", "run"?}`.
@@ -41,12 +41,12 @@ json rejected(const std::string& error, int run = 0) {
 	return answer;
 }
 
-/// @brief The channel of an author: what comes before its '/'.
+/// The channel of an author: what comes before its '/'.
 /// @param author E.g. "agent/claude-code".
 /// @return E.g. "agent".
 std::string_view channelOf(std::string_view author) { return author.substr(0, author.find('/')); }
 
-/// @brief A runner's name as the window's question shows it: at most maxShownAuthorBytes, whole characters.
+/// A runner's name as the window's question shows it: at most maxShownAuthorBytes, whole characters.
 /// @param author The runner.
 /// @return It, cut with "…" if longer.
 std::string shownAuthor(std::string_view author) {
@@ -56,14 +56,14 @@ std::string shownAuthor(std::string_view author) {
 	return std::string(author.substr(0, end)) + "…";
 }
 
-/// @brief Milliseconds since 1970 (UTC), as the run control counts them.
+/// Milliseconds since 1970 (UTC), as the run control counts them.
 /// @return Now.
 std::int64_t systemNow() {
 	using namespace std::chrono;
 	return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
 }
 
-/// @brief Tells whether a text holds another, in any case (ASCII).
+/// Tells whether a text holds another, in any case (ASCII).
 /// @param text The text.
 /// @param part What to find, in lower case.
 /// @return Whether it is there.
@@ -74,7 +74,7 @@ bool holds(const json& text, std::string_view part) {
 	return lower.contains(part);
 }
 
-/// @brief Tells whether a command matches a getCommands filter.
+/// Tells whether a command matches a getCommands filter.
 /// @param entry The command.
 /// @param filter The filter, in lower case.
 /// @return Whether its name, title, category or description holds it.
@@ -83,7 +83,7 @@ bool matches(const json& entry, std::string_view filter) {
 	                           [&](const char* key) { return holds(entry.value(key, json()), filter); });
 }
 
-/// @brief Tells whether a command declares typed arguments: a map of names to types.
+/// Tells whether a command declares typed arguments: a map of names to types.
 /// @param entry The command.
 /// @return Whether it does.
 bool typed(const json& entry) {
@@ -91,7 +91,7 @@ bool typed(const json& entry) {
 	return arguments != entry.end() && arguments->is_object() && !arguments->empty();
 }
 
-/// @brief Joins what a command reaches for the person: "a", "a and b", "a, b and c".
+/// Joins what a command reaches for the person: "a", "a and b", "a, b and c".
 /// @param uses The lines.
 /// @return The text.
 std::string joined(const std::vector<std::string>& uses) {
@@ -103,7 +103,7 @@ std::string joined(const std::vector<std::string>& uses) {
 	return text;
 }
 
-/// @brief The title a command shows the person.
+/// The title a command shows the person.
 /// @param entry The command.
 /// @param name Its name.
 /// @return Its title, or its name without one.
@@ -112,7 +112,7 @@ std::string titleOf(const json& entry, const std::string& name) {
 	return title.is_string() && !title.get_ref<const std::string&>().empty() ? title.get<std::string>() : name;
 }
 
-/// @brief Adds a picture after a run to its answer: what changed on screen and how it looks now.
+/// Adds a picture after a run to its answer: what changed on screen and how it looks now.
 /// @param images The pictures.
 /// @param before The screen before the run.
 /// @param scale Its scale.

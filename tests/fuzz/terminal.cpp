@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the terminal node's model (format's TerminalModel, on libvterm): a terminal shows whatever its program
+/// Fuzzes the terminal node's model (format's TerminalModel, on libvterm): a terminal shows whatever its program
 /// writes, escape sequences and invalid UTF-8 included, and must keep its screen, scrollback, title and replies
 /// within their bounds.
 ///
@@ -22,7 +22,7 @@ namespace {
 using affresco::format::TerminalModel;
 using affresco::fuzz::broken;
 
-/// @brief Checks what the model promises, whatever was written.
+/// Checks what the model promises, whatever was written.
 /// @param model The model.
 void checkModel(TerminalModel& model) {
 	const affresco::format::TerminalCursor cursor = model.cursor();
@@ -44,6 +44,10 @@ void checkModel(TerminalModel& model) {
 
 } // namespace
 
+/// libFuzzer's entry point: writes the input to a terminal that its first three bytes shape.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::string_view input = affresco::fuzz::text(data, size);
 	if(input.size() < 3) return 0;

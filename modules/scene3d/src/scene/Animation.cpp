@@ -1,5 +1,5 @@
 /// @file
-/// @brief Keyframe tracks and clips (Animation.hpp).
+/// Keyframe tracks and clips (Animation.hpp).
 
 #include "affresco/scene3d/Animation.hpp"
 
@@ -14,7 +14,7 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief The floats of one key's value. @param track The track. @param key Which key. @param part For cubic keys:
+/// The floats of one key's value. @param track The track. @param key Which key. @param part For cubic keys:
 /// 0 in-tangent, 1 value, 2 out-tangent. @return The floats, padded with 0.
 std::array<float, 4> keyValue(const Track& track, std::size_t key, std::size_t part) {
 	const std::size_t width = track.width();
@@ -25,7 +25,7 @@ std::array<float, 4> keyValue(const Track& track, std::size_t key, std::size_t p
 	return value;
 }
 
-/// @brief The two keys a cubic segment runs between, each with the tangent on the segment's side.
+/// The two keys a cubic segment runs between, each with the tangent on the segment's side.
 struct Segment {
 	std::array<float, 4> a;    ///< The first key's value.
 	std::array<float, 4> outA; ///< Its out-tangent.
@@ -33,7 +33,7 @@ struct Segment {
 	std::array<float, 4> inB;  ///< Its in-tangent.
 };
 
-/// @brief Cubic Hermite interpolation, as glTF's CUBICSPLINE. @param segment The keys. @param span The time between
+/// Cubic Hermite interpolation, as glTF's CUBICSPLINE. @param segment The keys. @param span The time between
 /// the keys. @param t From 0 to 1. @return The value.
 std::array<float, 4> hermite(const Segment& segment, float span, float t) {
 	const auto& [a, outA, b, inB] = segment;
@@ -45,7 +45,7 @@ std::array<float, 4> hermite(const Segment& segment, float span, float t) {
 	return value;
 }
 
-/// @brief A 4-float value as a quaternion. @param value It. @return The quaternion.
+/// A 4-float value as a quaternion. @param value It. @return The quaternion.
 Quat asQuat(const std::array<float, 4>& value) noexcept { return {value[0], value[1], value[2], value[3]}; }
 
 } // namespace
@@ -132,10 +132,11 @@ float AnimationClip::duration() const noexcept {
 
 namespace {
 
-/// Past this many tracks, a clip finds its nodes in an index (sorting it costs more than a few searches along them).
+/// Past this many tracks, a clip finds its nodes in an index (sorting it costs more than a few searches along
+/// them).
 constexpr std::size_t indexedTracks = 8;
 
-/// @brief A node of a scene, as the scene's own (changeable) node.
+/// A node of a scene, as the scene's own (changeable) node.
 /// @param scene The scene. @param found One of its nodes, or null. @return It, or null.
 Node* ownNode(Scene& scene, const Node* found) noexcept {
 	return found ? &scene.nodes[static_cast<std::size_t>(found - scene.nodes.data())] : nullptr;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a gradient, a label's runs and an editor's view refuse, each with its place and the same words: the
+/// What a gradient, a label's runs and an editor's view refuse, each with its place and the same words: the
 /// messages of the functions split to read more simply, kept as they were.
 
 #include "Headless.hpp"

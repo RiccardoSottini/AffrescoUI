@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the OpenGL backends' shader prelude (gl/Shader.hpp): every shader body is written once, in
+/// Unit tests for the OpenGL backends' shader prelude (gl/Shader.hpp): every shader body is written once, in
 /// the common subset of GLSL 4.10 core and GLSL ES 3.00, and the prelude of this build's backend
 /// (AFFRESCOUI_GL_BACKEND) adds what differs. No context is needed.
 
@@ -16,7 +16,7 @@ using affresco::gl::shaderPrelude;
 
 namespace {
 
-/// @brief Whether a prelude is OpenGL ES's.
+/// Whether a prelude is OpenGL ES's.
 /// @param prelude A shader prelude.
 /// @return True for `#version 300 es`.
 bool isEs(std::string_view prelude) { return prelude.starts_with("#version 300 es\n"); }

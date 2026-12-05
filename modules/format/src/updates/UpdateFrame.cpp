@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::UpdateFrame: the window-wide work before and after the walk over the panels.
+/// format::UpdateFrame: the window-wide work before and after the walk over the panels.
 
 #include "UpdateFrame.hpp"
 #include "Engine.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The ring a "window.focusRing" value gives: a colour, { "color", "width", "offset" }, true (the default
+/// The ring a "window.focusRing" value gives: a colour, { "color", "width", "offset" }, true (the default
 /// ring) or false (none).
 /// @param engine The runtime, for the colours.
 /// @param value The value.
@@ -35,7 +35,7 @@ std::optional<FocusRing> focusRingOf(const Engine& engine, const json& value) {
 	return ring;
 }
 
-/// @brief Gives the window the ring of "window.focusRing" (a colour, { "color", "width", "offset" }, or false; the
+/// Gives the window the ring of "window.focusRing" (a colour, { "color", "width", "offset" }, or false; the
 /// default ring when it is left out), if it changed. Errors are reported, and leave the ring as it was.
 /// @param engine The runtime, with a window.
 void showFocusRing(Engine& engine) {
@@ -52,7 +52,7 @@ void showFocusRing(Engine& engine) {
 	if(ring != engine.window->focusRing()) engine.window->setFocusRing(ring);
 }
 
-/// @brief Gives the window the icon of "window.icon" (none when it is left out), if it changed: a file under the rules
+/// Gives the window the icon of "window.icon" (none when it is left out), if it changed: a file under the rules
 /// of an image node's (decoded on the worker thread; one that can't be read shows none), or an asset.
 /// @param engine The runtime, with a window.
 /// @throws DocumentError If it isn't text, or names a file outside the allowed folders or an asset that isn't a

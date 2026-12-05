@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "editor" type with a declared language (src/languages/LanguageEditor.cpp): auto-closing pairs, the
+/// The "editor" type with a declared language (src/languages/LanguageEditor.cpp): auto-closing pairs, the
 /// indentation rules, code commands bound to keys, a popup's keys, one-off requests and the events it reports.
 
 #include "Headless.hpp"
@@ -20,7 +20,7 @@ namespace {
 
 constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
 
-/// @brief A language with line comments, brackets, pairs and indentation rules.
+/// A language with line comments, brackets, pairs and indentation rules.
 constexpr const char* languages = R"json({ "x": {
 	"comments": { "line": "//" },
 	"brackets": [["{", "}"], ["(", ")"]],
@@ -28,13 +28,13 @@ constexpr const char* languages = R"json({ "x": {
 	"indent": { "increase": "\\{\\s*$", "decrease": "^\\s*\\}" }
 } })json";
 
-/// @brief A screen with a focused editor in language "x" on a headless window, its first frame drawn.
+/// A screen with a focused editor in language "x" on a headless window, its first frame drawn.
 struct Built {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds the screen.
+	/// Builds the screen.
 	/// @param text The editor's text.
 	/// @param extra More of the editor's keys, each followed by a comma.
 	explicit Built(const std::string& text, const std::string& extra = "")
@@ -55,7 +55,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Presses a key and types its character, as the platform delivers them.
+	/// Presses a key and types its character, as the platform delivers them.
 	/// @param key The key.
 	/// @param codepoint The character it types, or 0 for none.
 	/// @param mods The modifier keys held (GLFW_MOD_* bits).
@@ -66,7 +66,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Types characters that have no key of their own here.
+	/// Types characters that have no key of their own here.
 	/// @param text The characters (ASCII).
 	void type(std::string_view text) {
 		for(const char c : text) {
@@ -75,7 +75,7 @@ struct Built {
 		}
 	}
 
-	/// @brief Sets a state key (go, put or popup) and draws a frame; "open" sets the text and go together.
+	/// Sets a state key (go, put or popup) and draws a frame; "open" sets the text and go together.
 	/// @param key Its name, which is also its action's.
 	/// @param value Its value.
 	void set(const std::string& key, const json& value) {
@@ -83,7 +83,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }

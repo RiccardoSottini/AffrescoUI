@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions of fuzzy matching, as a quick pick or a command palette filters: fuzzy, fuzzySort.
+/// Expression functions of fuzzy matching, as a quick pick or a command palette filters: fuzzy, fuzzySort.
 ///
 /// A query matches a text when its characters appear in the text in order, in any case ("fb" matches "FooBar"). The
 /// score rewards matches at the start of a word or a camelCase hump, matches next to each other and a match at the
@@ -34,14 +34,14 @@ constexpr int gapStart = 3;
 /// Taken for each further character of a gap.
 constexpr int gapExtension = 1;
 
-/// @brief A character in lower case, for ASCII letters (other characters are compared as they are).
+/// A character in lower case, for ASCII letters (other characters are compared as they are).
 /// @param c A character or a codepoint.
 /// @return It in lower case.
 template <typename Char> constexpr Char lowered(Char c) noexcept {
 	return c >= Char('A') && c <= Char('Z') ? static_cast<Char>(c - Char('A') + Char('a')) : c;
 }
 
-/// @brief Whether a character separates words.
+/// Whether a character separates words.
 /// @param c A character or a codepoint.
 /// @return true for a space and the usual separators of names and paths.
 template <typename Char> constexpr bool separates(Char c) noexcept {
@@ -49,7 +49,7 @@ template <typename Char> constexpr bool separates(Char c) noexcept {
 	return static_cast<std::make_unsigned_t<Char>>(c) < 0x80u && separators.contains(static_cast<char>(c));
 }
 
-/// @brief The bonus for a match at a position: the start of a word or a camelCase hump.
+/// The bonus for a match at a position: the start of a word or a camelCase hump.
 /// @param text The text.
 /// @param index The position.
 /// @return The bonus.
@@ -61,7 +61,7 @@ template <typename Char> int boundary(std::basic_string_view<Char> text, std::si
 	return 0;
 }
 
-/// @brief Matches a query in a text.
+/// Matches a query in a text.
 /// @param query The query, in lower case.
 /// @param text The text.
 /// @param positions Set to the matched positions (in elements of the text), one per character of the query.
@@ -102,13 +102,13 @@ std::optional<int> match(std::basic_string_view<Char> query, std::basic_string_v
 	return score;
 }
 
-/// @brief A text decoded to codepoints, and where each one starts in the UTF-8.
+/// A text decoded to codepoints, and where each one starts in the UTF-8.
 struct Decoded {
 	std::u32string characters;      ///< The codepoints, ASCII letters in lower case if it is a query.
 	std::vector<std::size_t> bytes; ///< Where each starts, and the text's size at the end.
 };
 
-/// @brief Decodes UTF-8 (an invalid byte stands for itself).
+/// Decodes UTF-8 (an invalid byte stands for itself).
 /// @param text The text.
 /// @param lower Whether to put ASCII letters in lower case.
 /// @return The codepoints.
@@ -127,10 +127,10 @@ Decoded decode(std::string_view text, bool lower) {
 	return decoded;
 }
 
-/// @brief A query, ready to match many texts.
+/// A query, ready to match many texts.
 class Query {
 public:
-	/// @brief Prepares a query.
+	/// Prepares a query.
 	/// @param text The query as written.
 	explicit Query(std::string_view text)
 	    : ascii_(std::ranges::all_of(text, [](char c) { return static_cast<unsigned char>(c) < 0x80; })) {
@@ -138,11 +138,11 @@ public:
 		else characters_ = decode(text, true).characters;
 	}
 
-	/// @brief Whether the query is empty.
+	/// Whether the query is empty.
 	/// @return true if it matches every text with no positions.
 	[[nodiscard]] bool empty() const noexcept { return ascii_ ? bytes_.empty() : characters_.empty(); }
 
-	/// @brief Matches a text.
+	/// Matches a text.
 	/// @param text The text.
 	/// @param positions Set to the matched positions, as byte offsets in the text.
 	/// @return The score, or std::nullopt.
@@ -161,7 +161,7 @@ private:
 	std::u32string characters_; ///< Another query's codepoints, ASCII letters in lower case.
 };
 
-/// @brief The matched ranges in characters, and the text cut into matched and unmatched parts.
+/// The matched ranges in characters, and the text cut into matched and unmatched parts.
 /// @param text The text.
 /// @param positions The matched byte offsets, in order.
 /// @return [ranges, parts].
@@ -196,7 +196,7 @@ std::pair<Value, Value> describe(std::string_view text, const std::vector<std::s
 	return {Value::fromList(std::move(ranges)), Value::fromList(std::move(parts))};
 }
 
-/// @brief `fuzzy(query, text)`.
+/// `fuzzy(query, text)`.
 /// @param call [query, text].
 /// @return { score, ranges, parts }, or null if the query doesn't match.
 Value fuzzy(const Call& call) {
@@ -209,7 +209,7 @@ Value fuzzy(const Call& call) {
 	    {{"score", Value::fromInteger(*score)}, {"ranges", std::move(ranges)}, {"parts", std::move(parts)}});
 }
 
-/// @brief The text an item is matched by.
+/// The text an item is matched by.
 /// @param item The item.
 /// @param key The field to match, or "" for the item itself.
 /// @return The text (a Value, since a short text lives inside its Value), or std::nullopt if it has none: the item
@@ -221,14 +221,15 @@ std::optional<Value> textOf(const Value& item, std::string_view key) {
 	return field && field->isText() ? std::move(field) : std::nullopt;
 }
 
-/// @brief One matching item, before its result is made.
+/// One matching item, before its result is made.
 struct Candidate {
 	int score = 0;          ///< Its score.
 	std::size_t length = 0; ///< Its text's length: the shorter one wins a tie.
 	std::size_t index = 0;  ///< Its position: the earlier one wins a tie.
 };
 
-/// @brief `fuzzySort(list, query, key?, limit?)`.
+/// `fuzzySort`: the items of a list that match a query, best first. It is called as
+/// `fuzzySort(list, query, key?, limit?)`.
 /// @param call [list, query, key?, limit?].
 /// @return The matching items, best first, each as { item, score, ranges, parts, index }.
 Value fuzzySort(const Call& call) {

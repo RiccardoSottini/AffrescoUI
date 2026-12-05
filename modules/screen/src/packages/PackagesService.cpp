@@ -1,5 +1,5 @@
 /// @file
-/// @brief The `packages` service (PackagesService.hpp): `export`, `inspect`, `install`, `catalogue` and `setAside`,
+/// The `packages` service (PackagesService.hpp): `export`, `inspect`, `install`, `catalogue` and `setAside`,
 /// each on a thread of its own (or at once, for scripted runs), every message naming the roots a screen knows instead
 /// of the folders they are. The methods' work is in PackagesVersions.cpp and PackagesCatalogue.cpp.
 
@@ -70,14 +70,14 @@ constexpr std::size_t maxCalls = 4;
 /// The longest author's name.
 constexpr std::size_t maxAuthorLength = 200;
 
-/// @brief The `packages` service.
+/// The `packages` service.
 class PackagesService final : public services::Service {
 public:
-	/// @brief Serves a grant.
+	/// Serves a grant.
 	/// @param grant What it may touch.
 	/// @param now Whether each call's work runs before invoke() returns (ServiceContext::now).
 	PackagesService(PackagesGrant grant, bool now) : grant_(std::move(grant)), now_(now) {}
-	/// @brief Asks each call's work to stop, and waits for it.
+	/// Asks each call's work to stop, and waits for it.
 	~PackagesService() override {
 		for(Task& task : tasks_) task.thread.request_stop();
 		tasks_.clear(); // joins
@@ -87,7 +87,7 @@ public:
 	PackagesService(PackagesService&&) = delete;
 	PackagesService& operator=(PackagesService&&) = delete;
 
-	/// @brief Starts a call to one of its methods. Main thread; returns at once (or once done, for scripted runs).
+	/// Starts a call to one of its methods. Main thread; returns at once (or once done, for scripted runs).
 	/// @param method The method (its arguments already checked).
 	/// @param call Where the result goes.
 	/// @return An error if the call can't start, else std::nullopt.
@@ -109,13 +109,13 @@ public:
 	}
 
 private:
-	/// @brief One call's work, on its thread.
+	/// One call's work, on its thread.
 	struct Task {
 		std::shared_ptr<std::atomic<bool>> done = {}; ///< Set when its work returns.
 		std::jthread thread = {};                     ///< Its thread.
 	};
 
-	/// @brief Does a call's work and ends it.
+	/// Does a call's work and ends it.
 	/// @param method The method's name.
 	/// @param call The call.
 	/// @param stop The service's stop token.
@@ -142,16 +142,16 @@ private:
 	std::vector<Task> tasks_; ///< The calls started, finished ones pruned at each invoke().
 };
 
-/// @brief The schema of a text of at most some bytes.
+/// The schema of a text of at most some bytes.
 /// @param most The most.
 /// @return It.
 json textOf(std::size_t most) { return {{"type", "string"}, {"maxLength", most}}; }
 
-/// @brief The schema of a root's, an app folder's or a catalogue's name.
+/// The schema of a root's, an app folder's or a catalogue's name.
 /// @return It.
 json nameText() { return {{"type", "string"}, {"minLength", 1}, {"maxLength", maxShortText}}; }
 
-/// @brief The schema of a call's arguments: an object of exactly these properties.
+/// The schema of a call's arguments: an object of exactly these properties.
 /// @param properties Each property's schema.
 /// @param required The ones a call must give.
 /// @return It: type, required (if any), properties and additionalProperties, in that order.
@@ -163,7 +163,7 @@ json argumentsOf(json properties, json required = json::array()) {
 	return schema;
 }
 
-/// @brief `export`: a package of an app in a root.
+/// `export`: a package of an app in a root.
 /// @return Its method.
 MethodSpec exportMethod() {
 	return {"export",
@@ -182,7 +182,7 @@ MethodSpec exportMethod() {
 	        "commits}}"};
 }
 
-/// @brief `inspect`: what installing a package would do.
+/// `inspect`: what installing a package would do.
 /// @return Its method.
 MethodSpec inspectMethod() {
 	return {"inspect",
@@ -194,7 +194,7 @@ MethodSpec inspectMethod() {
 	        "its app a root holds: {summary, listed?}, with its problems"};
 }
 
-/// @brief `install`: a package installed as a new app.
+/// `install`: a package installed as a new app.
 /// @return Its method.
 MethodSpec installMethod() {
 	return {"install",
@@ -211,7 +211,7 @@ MethodSpec installMethod() {
 	        "changes a proposal only the person accepts: {id, sub, proposal}"};
 }
 
-/// @brief `catalogue`: the entries of the granted catalogue.
+/// `catalogue`: the entries of the granted catalogue.
 /// @return Its method.
 MethodSpec catalogueMethod() {
 	return {"catalogue",
@@ -223,7 +223,7 @@ MethodSpec catalogueMethod() {
 	        "description, release, base, installed}]}"};
 }
 
-/// @brief `setAside`: the data kept for a folder set aside.
+/// `setAside`: the data kept for a folder set aside.
 /// @return Its method.
 MethodSpec setAsideMethod() {
 	return {"setAside",
@@ -235,34 +235,34 @@ MethodSpec setAsideMethod() {
 	        "about to open there, so that it starts empty: {moved}"};
 }
 
-/// @brief The `packages` provider.
+/// The `packages` provider.
 class PackagesProvider final : public services::Provider {
 public:
-	/// @brief Serves a grant.
+	/// Serves a grant.
 	/// @param grant What it may touch.
 	explicit PackagesProvider(PackagesGrant grant) : grant_(std::move(grant)) {}
 
-	/// @brief The name declarations use.
+	/// The name declarations use.
 	/// @return "packages".
 	std::string_view name() const override { return "packages"; }
-	/// @brief One sentence for the catalog.
+	/// One sentence for the catalog.
 	/// @return It.
 	std::string_view about() const override {
 		return "the host's apps exported as one shared file, and shared files or a catalogue's entries reviewed and "
 		       "installed as new apps, and the data of an app deleted set aside";
 	}
-	/// @brief The JSON Schema of its configuration.
+	/// The JSON Schema of its configuration.
 	/// @return An empty object: it takes none.
 	json configurationSchema() const override {
 		return {{"type", "object"}, {"additionalProperties", false}, {"properties", json::object()}};
 	}
-	/// @brief Its methods.
+	/// Its methods.
 	/// @return export, inspect, install, catalogue and setAside.
 	std::vector<MethodSpec> methods(const json& /*configuration*/) const override {
 		// None may be added by a revision: what it reads and writes is the person's apps, not the screen's
 		return {exportMethod(), inspectMethod(), installMethod(), catalogueMethod(), setAsideMethod()};
 	}
-	/// @brief Creates the service. Main thread.
+	/// Creates the service. Main thread.
 	/// @param context What it works with: whether calls run at once.
 	/// @return The service.
 	std::unique_ptr<services::Service> create(const json& /*configuration*/,

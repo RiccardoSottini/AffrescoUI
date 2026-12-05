@@ -1,5 +1,5 @@
 /// @file
-/// @brief The machine that evaluates typed expressions: nodes, function calls, paths, variables and templates.
+/// The machine that evaluates typed expressions: nodes, function calls, paths, variables and templates.
 
 #include "ExpressionMachine.hpp"
 
@@ -20,9 +20,9 @@
 
 namespace affresco::format::detail {
 
-/// @brief A key of a path, ready to follow: a name, a position, or neither (which gives null).
+/// A key of a path, ready to follow: a name, a position, or neither (which gives null).
 struct PathKey {
-	/// @brief What a key is.
+	/// What a key is.
 	enum class Kind : std::uint8_t { Name, Index, Missing };
 	Kind kind = Kind::Missing; ///< What it is.
 	std::string_view name;     ///< Kind::Name; a view into the node or an evaluated Value.
@@ -31,7 +31,7 @@ struct PathKey {
 
 namespace {
 
-/// @brief An evaluated key: a text is a name, an integer a position, anything else leads nowhere.
+/// An evaluated key: a text is a name, an integer a position, anything else leads nowhere.
 /// @param value The key's value; must outlive the PathKey.
 /// @return The key.
 PathKey keyOf(const Value& value) noexcept {
@@ -40,7 +40,7 @@ PathKey keyOf(const Value& value) noexcept {
 	return {};
 }
 
-/// @brief The value at a place of the state.
+/// The value at a place of the state.
 /// @param state The state.
 /// @param pointer The place, as a JSON Pointer.
 /// @return The value, or nullptr if there is none.
@@ -67,7 +67,7 @@ const json* lying(const json& state, std::string_view pointer) {
 	return current;
 }
 
-/// @brief Follows keys from a value.
+/// Follows keys from a value.
 /// @param current The value.
 /// @param keys The keys.
 /// @return The value they lead to, or null if it doesn't exist. `length` gives a list's or a text's size.
@@ -95,16 +95,16 @@ Value follow(Value current, std::span<const PathKey> keys) {
 	return current;
 }
 
-/// @brief A few values on the stack, more on the heap: a call's arguments or a path's keys.
+/// A few values on the stack, more on the heap: a call's arguments or a path's keys.
 /// @tparam T The element.
 template <typename T> class SmallList {
 public:
-	/// @brief Makes room.
+	/// Makes room.
 	/// @param size How many there will be.
 	explicit SmallList(std::size_t size) : size_(size) {
 		if(size > inline_.size()) heap_.resize(size);
 	}
-	/// @brief The elements.
+	/// The elements.
 	[[nodiscard]] std::span<T> items() noexcept {
 		return size_ > inline_.size() ? std::span<T>(heap_) : std::span<T>(inline_.data(), size_);
 	}
@@ -115,7 +115,7 @@ private:
 	std::size_t size_;          ///< How many.
 };
 
-/// @brief Tells whether a function takes a number of arguments.
+/// Tells whether a function takes a number of arguments.
 /// @param function The function.
 /// @param count The number.
 /// @return Whether it is within the function's fewest and most.
@@ -123,7 +123,7 @@ bool takesCount(const Function& function, std::size_t count) noexcept {
 	return count >= function.fewest && count <= function.most;
 }
 
-/// @brief What a call with the wrong number of arguments says.
+/// What a call with the wrong number of arguments says.
 /// @param function The function.
 /// @return "expected 2 arguments", "expected at least one argument", "expected 2 to 3 arguments".
 std::string arityProblem(const Function& function) {
@@ -390,7 +390,7 @@ void Machine::noteRead(Root root, std::string_view name, std::span<const PathKey
 
 namespace {
 
-/// @brief Whether the read memo is on (setReadMemo); only tests turn it off.
+/// Whether the read memo is on (setReadMemo); only tests turn it off.
 /// @return The switch.
 bool& readMemoOn() noexcept {
 	static bool on = true;

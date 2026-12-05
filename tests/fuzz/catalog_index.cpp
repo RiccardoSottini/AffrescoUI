@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes readCatalog (format/src/features/FeatureCatalog.hpp): a catalogue's index, of features and packages,
+/// Fuzzes readCatalog (format/src/features/FeatureCatalog.hpp): a catalogue's index, of features and packages,
 /// is untrusted input (RFC 0004).
 ///
 /// The input is signed with a key made at start-up and trusted, so it reaches the index's checks past the signature.
@@ -19,7 +19,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Checks a feature's or a package's releases: at least one, newest first, each with a URL that stays in the
+/// Checks a feature's or a package's releases: at least one, newest first, each with a URL that stays in the
 /// folder and a key that is a key, or none (a release may be unsigned: the index's signature covers its digest).
 /// @param releases The releases.
 template <typename Release> void checkReleases(const std::vector<Release>& releases) {
@@ -37,7 +37,7 @@ template <typename Release> void checkReleases(const std::vector<Release>& relea
 
 } // namespace
 
-/// @brief libFuzzer's entry point: signs the input if it is an object, and reads it as an index.
+/// libFuzzer's entry point: signs the input if it is an object, and reads it as an index.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

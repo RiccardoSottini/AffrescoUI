@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::ComputedValues: the "computed" values, each kept until a place it read changes (ComputedValues.hpp).
+/// format::ComputedValues: the "computed" values, each kept until a place it read changes (ComputedValues.hpp).
 
 #include "ComputedValues.hpp"
 #include "Engine.hpp"
@@ -11,7 +11,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether a value's reads meet one of some places.
+/// Whether a value's reads meet one of some places.
 /// @param reads The value's reads.
 /// @param paths The places.
 /// @return true if one of them overlaps one it read.

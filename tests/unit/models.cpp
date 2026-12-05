@@ -1,5 +1,5 @@
 /// @file
-/// @brief Data models: a repeat over rows the application owns, updated row by row, gives the panels a full build
+/// Data models: a repeat over rows the application owns, updated row by row, gives the panels a full build
 /// gives; agents see a model's count, shape and a sample, never every row.
 
 #include "Headless.hpp"
@@ -23,7 +23,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A list of files from a model, with a count that reads the state and a row that reads both.
+/// A list of files from a model, with a count that reads the state and a row that reads both.
 constexpr const char* files = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -38,7 +38,7 @@ constexpr const char* files = R"json({
 	] }
 })json";
 
-/// @brief Writes a panel tree down: each panel's frame, visibility and label text, depth first.
+/// Writes a panel tree down: each panel's frame, visibility and label text, depth first.
 /// @param panel The subtree's root.
 /// @param out Gets the text.
 void describe(const affresco::Panel& panel, std::string& out) {
@@ -51,13 +51,13 @@ void describe(const affresco::Panel& panel, std::string& out) {
 	out += "]";
 }
 
-/// @brief A file row.
+/// A file row.
 /// @param name Its name.
 /// @param size Its size.
 /// @return The row.
 json file(const std::string& name, int size) { return {{"name", name}, {"size", size}}; }
 
-/// @brief The tree a full build of the same document, state and model gives.
+/// The tree a full build of the same document, state and model gives.
 /// @param screen The screen updated incrementally.
 /// @param model Its model.
 /// @param clock The clock.
@@ -76,7 +76,7 @@ std::string builtAgain(const affresco::Screen& screen, const std::shared_ptr<Lis
 	return out;
 }
 
-/// @brief Runs one random change: of a row, of the rows, or of the state.
+/// Runs one random change: of a row, of the rows, or of the state.
 /// @param screen The screen.
 /// @param model Its model.
 /// @param sender A panel to send the state's change from.

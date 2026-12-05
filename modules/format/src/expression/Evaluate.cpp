@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::evaluateExpression (Evaluate.hpp).
+/// format::evaluateExpression (Evaluate.hpp).
 
 #include "affresco/format/Evaluate.hpp"
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The sections that grant capabilities, which revisions can never change: "channels", "services", "persist"
+/// The sections that grant capabilities, which revisions can never change: "channels", "services", "persist"
 /// and "permissions".
 
 #include "SectionRegistry.hpp"
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief "channels": each a socket, and whether to reconnect.
+/// "channels": each a socket, and whether to reconnect.
 /// @param value The value.
 /// @param name "channels".
 void checkChannels(const json& value, const std::string& name) {
@@ -30,7 +30,7 @@ void checkChannels(const json& value, const std::string& name) {
 	}
 }
 
-/// @brief Fails if a value holds an expression anywhere: a capability's configuration is literal.
+/// Fails if a value holds an expression anywhere: a capability's configuration is literal.
 /// @param value The value.
 /// @param at Its place.
 void checkLiteral(const json& value, const std::string& at) {
@@ -42,7 +42,7 @@ void checkLiteral(const json& value, const std::string& at) {
 		for(std::size_t i = 0; i < value.size(); ++i) checkLiteral(value[i], at + "[" + std::to_string(i) + "]");
 }
 
-/// @brief "services": each a provider's name and its configuration, literal. The host's services check the rest
+/// "services": each a provider's name and its configuration, literal. The host's services check the rest
 /// when the screen loads (Services::load), within what it grants.
 /// @param value The value.
 /// @param name "services".
@@ -58,7 +58,7 @@ void checkServices(const json& value, const std::string& name) {
 	}
 }
 
-/// @brief "persist": a list of paths under state.
+/// "persist": a list of paths under state.
 /// @param value The value.
 /// @param name "persist".
 void checkPersist(const json& value, const std::string& name) {
@@ -70,7 +70,7 @@ void checkPersist(const json& value, const std::string& name) {
 	}
 }
 
-/// @brief Tells whether a text is a duration: a whole number of minutes, hours or days ("30m", "8h", "7d").
+/// Tells whether a text is a duration: a whole number of minutes, hours or days ("30m", "8h", "7d").
 /// @param text The text.
 /// @return true if it is one.
 bool isDuration(const std::string& text) {
@@ -79,7 +79,7 @@ bool isDuration(const std::string& text) {
 	       std::ranges::all_of(text.substr(0, text.size() - 1), [](char c) { return c >= '0' && c <= '9'; });
 }
 
-/// @brief "permissions.review.owners": the authors who must approve a change under each path.
+/// "permissions.review.owners": the authors who must approve a change under each path.
 /// @param value The value.
 /// @param at "permissions.review.owners".
 void checkOwners(const json& value, const std::string& at) {
@@ -93,7 +93,7 @@ void checkOwners(const json& value, const std::string& at) {
 	}
 }
 
-/// @brief "permissions.review": the review policy (VERSION_CONTROL.md, "Review policies").
+/// "permissions.review": the review policy (VERSION_CONTROL.md, "Review policies").
 /// @param value The value.
 /// @param name "permissions.review".
 void checkReview(const json& value, const std::string& name) {
@@ -110,7 +110,7 @@ void checkReview(const json& value, const std::string& name) {
 	}
 }
 
-/// @brief Checks the author of a budget or a data rule: "*", a channel, an author or "role:<name>".
+/// Checks the author of a budget or a data rule: "*", a channel, an author or "role:<name>".
 /// @param item The budget or rule.
 /// @param at Where it is.
 void checkPolicyAuthor(const json& item, const std::string& at) {
@@ -119,7 +119,7 @@ void checkPolicyAuthor(const json& item, const std::string& at) {
 		expect::fail(at + ".author", R"(expected an author, a channel, "*" or "role:<name>", e.g. "agent")");
 }
 
-/// @brief One budget of "permissions.budgets".
+/// One budget of "permissions.budgets".
 /// @param budget The budget.
 /// @param at Its place.
 void checkBudget(const json& budget, const std::string& at) {
@@ -139,7 +139,7 @@ void checkBudget(const json& budget, const std::string& at) {
 	if(!limited) expect::fail(at, "expected at least one of added, removed or changed");
 }
 
-/// @brief "permissions.budgets": the most nodes an author adds, removes and changes in one revision
+/// "permissions.budgets": the most nodes an author adds, removes and changes in one revision
 /// (VERSION_CONTROL.md, "Budgets").
 /// @param value The value.
 /// @param name "permissions.budgets".
@@ -148,7 +148,7 @@ void checkBudgets(const json& value, const std::string& name) {
 	for(std::size_t i = 0; i < value.size(); ++i) checkBudget(value[i], name + "[" + std::to_string(i) + "]");
 }
 
-/// @brief The paths of a data rule's "read", "write" or "never".
+/// The paths of a data rule's "read", "write" or "never".
 /// @param paths The value.
 /// @param where Its place.
 void checkDataPaths(const json& paths, const std::string& where) {
@@ -160,7 +160,7 @@ void checkDataPaths(const json& paths, const std::string& where) {
 	}
 }
 
-/// @brief "permissions.data": the paths an author may read, write or never touch (VERSION_CONTROL.md, "Data rules").
+/// "permissions.data": the paths an author may read, write or never touch (VERSION_CONTROL.md, "Data rules").
 /// @param value The value.
 /// @param name "permissions.data".
 void checkDataRules(const json& value, const std::string& name) {
@@ -178,7 +178,7 @@ void checkDataRules(const json& value, const std::string& name) {
 	}
 }
 
-/// @brief "permissions.allow", "ask", "deny" or "reviewers": a list of rules, or of author names.
+/// "permissions.allow", "ask", "deny" or "reviewers": a list of rules, or of author names.
 /// @param key Which.
 /// @param list The value.
 /// @param at Its place.
@@ -194,7 +194,7 @@ void checkRuleList(const std::string& key, const json& list, const std::string& 
 	}
 }
 
-/// @brief "permissions": allow, ask and deny rules, the reviewers, the review policy and the run rules.
+/// "permissions": allow, ask and deny rules, the reviewers, the review policy and the run rules.
 /// @param value The value.
 /// @param name "permissions".
 void checkPermissions(const json& value, const std::string& name) {

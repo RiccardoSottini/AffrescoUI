@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::editing: the pen and path-select gestures on the active path: anchors added, converted, closed,
+/// format::editing: the pen and path-select gestures on the active path: anchors added, converted, closed,
 /// deleted and split, their handles pulled, and anchors or the whole path moved.
 
 #include "ImageOperations.hpp"
@@ -15,12 +15,12 @@ namespace {
 namespace im = affresco::imaging;
 using imaging::Point;
 
-/// @brief How near an anchor a press grabs it, in screen pixels.
+/// How near an anchor a press grabs it, in screen pixels.
 constexpr double grabDistance = 8.0;
 
 } // namespace
 
-/// @brief The anchor of the active path near a point (within grabDistance on screen).
+/// The anchor of the active path near a point (within grabDistance on screen).
 /// @param image The image.
 /// @param at The point.
 /// @return Its index, or -1.
@@ -37,7 +37,7 @@ int anchorNear(const ImageDocument& image, Point at) {
 
 namespace {
 
-/// @brief A point along a cubic segment of a path.
+/// A point along a cubic segment of a path.
 /// @param from The segment's first anchor (its out handle starts the curve).
 /// @param to Its last anchor (its in handle ends the curve).
 /// @param t Where along it, 0 to 1.
@@ -48,7 +48,7 @@ namespace {
 	        a * from.anchor.y + b * from.out.y + c * to.in.y + d * to.anchor.y};
 }
 
-/// @brief The segment of the active path near a point, and where along it (within grabDistance on screen).
+/// The segment of the active path near a point, and where along it (within grabDistance on screen).
 /// @param image The image.
 /// @param at The point.
 /// @return The index of the segment's first anchor and the place along it, or -1 for none.
@@ -75,7 +75,7 @@ namespace {
 	return best;
 }
 
-/// @brief Splits a path's segment at a place along it with a new anchor, keeping the curve's shape (de Casteljau).
+/// Splits a path's segment at a place along it with a new anchor, keeping the curve's shape (de Casteljau).
 /// @param path The path.
 /// @param index The segment's first anchor.
 /// @param t Where along it, 0 to 1.
@@ -94,7 +94,7 @@ void splitSegment(im::VectorPath& path, std::size_t index, float t) {
 	path.points.insert(path.points.begin() + static_cast<std::ptrdiff_t>(index) + 1, im::PathPoint{middle, abc, bcd});
 }
 
-/// @brief Whether an anchor is smooth: a handle pulled away from it.
+/// Whether an anchor is smooth: a handle pulled away from it.
 /// @param point The anchor.
 [[nodiscard]] bool smooth(const im::PathPoint& point) noexcept {
 	const auto apart = [&](im::VectorPoint handle) {
@@ -103,10 +103,11 @@ void splitSegment(im::VectorPath& path, std::size_t index, float t) {
 	return apart(point.in) || apart(point.out);
 }
 
-/// @brief pen's press with Alt on an anchor: makes a smooth anchor a corner one; a corner one becomes smooth as the
+/// pen's press with Alt on an anchor: makes a smooth anchor a corner one; a corner one becomes smooth as the
 /// drag pulls its handles out.
 /// @param image The image.
 /// @param anchor The anchor's index.
+/// @return true: the press edited the path.
 bool convertAnchor(ImageDocument& image, int anchor) {
 	const auto index = static_cast<std::size_t>(anchor);
 	if(!smooth(activePath(image.canvas->document()).points[index])) {
@@ -123,7 +124,7 @@ bool convertAnchor(ImageDocument& image, int anchor) {
 	return true;
 }
 
-/// @brief Whether pen's press on an anchor closes a path: on the first anchor of an open path of more than two.
+/// Whether pen's press on an anchor closes a path: on the first anchor of an open path of more than two.
 /// @param path The path.
 /// @param near The anchor pressed, or -1.
 /// @return Whether it does.
@@ -131,7 +132,7 @@ bool convertAnchor(ImageDocument& image, int anchor) {
 	return !path.closed && near == 0 && path.points.size() > 2;
 }
 
-/// @brief Whether pen's press on an anchor deletes it: any anchor but an open path's last.
+/// Whether pen's press on an anchor deletes it: any anchor but an open path's last.
 /// @param path The path.
 /// @param near The anchor pressed, or -1.
 /// @return Whether it does.
@@ -139,7 +140,7 @@ bool convertAnchor(ImageDocument& image, int anchor) {
 	return near >= 0 && (path.closed || static_cast<std::size_t>(near) + 1 != path.points.size());
 }
 
-/// @brief pen's press on the active path: Alt on an anchor converts it, a press on the first anchor of an open path
+/// pen's press on the active path: Alt on an anchor converts it, a press on the first anchor of an open path
 /// closes it, on another anchor deletes it, and on a segment adds an anchor there.
 /// @param image The image.
 /// @param at Where.
@@ -182,10 +183,11 @@ bool editPath(ImageDocument& image, Point at) {
 
 } // namespace
 
-/// @brief pen's press: edits the active path where pressed on it (editPath), else adds an anchor at its end (a new
+/// pen's press: edits the active path where pressed on it (editPath), else adds an anchor at its end (a new
 /// path if none is active or the active one is closed).
 /// @param image The image.
 /// @param at Where.
+/// @return Whether it changed anything.
 bool pressPen(ImageDocument& image, Point at) {
 	if(editPath(image, at)) return true;
 	const im::Structure& structure = image.canvas->document().structure();
@@ -204,9 +206,10 @@ bool pressPen(ImageDocument& image, Point at) {
 	return true;
 }
 
-/// @brief pen's drag: pulls the new (or converted) anchor's handles, symmetric about it (a smooth point).
+/// pen's drag: pulls the new (or converted) anchor's handles, symmetric about it (a smooth point).
 /// @param image The image.
 /// @param at Where.
+/// @return Whether it changed anything.
 bool dragPen(const ImageDocument& image, Point at) {
 	if(image.pathAnchor < 0) return false;
 	const auto index = static_cast<std::size_t>(image.pathAnchor);
@@ -223,9 +226,10 @@ bool dragPen(const ImageDocument& image, Point at) {
 	return true;
 }
 
-/// @brief path-select's drag: moves the anchor pressed on (with its handles), or the whole active path.
+/// path-select's drag: moves the anchor pressed on (with its handles), or the whole active path.
 /// @param image The image.
 /// @param at Where.
+/// @return Whether it changed anything.
 bool dragPathSelect(ImageDocument& image, Point at) {
 	const Point last = image.pathLast; // where the previous move left the pointer
 	const float dx = at.x - last.x, dy = at.y - last.y;

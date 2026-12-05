@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "editor" workloads: a key typed then the frame drawn in files of 1,000 and 100,000 lines, and a frame
+/// The "editor" workloads: a key typed then the frame drawn in files of 1,000 and 100,000 lines, and a frame
 /// scrolled then drawn in files of 10,000 and 1,000,000 lines, each frame drawn without being presented (hidden
 /// windows: a display is needed, as for the "frame" workloads).
 ///
@@ -29,12 +29,12 @@ constexpr int samplesPerStep = 200;            ///< Operations one step times.
 constexpr double typingBudget = 8.0;           ///< Key to frame, 99th percentile, in milliseconds.
 constexpr double frameBudget = 1000.0 / 120.0; ///< A scrolled frame, 99th percentile, in milliseconds.
 
-/// @brief A hidden window holding one focused editor.
+/// A hidden window holding one focused editor.
 struct EditorView {
 	Window* window = nullptr;     ///< 1200 by 900, the Application's.
 	TextEditor* editor = nullptr; ///< The editor, filling the window.
 
-	/// @brief Opens the window and gives the editor a file of code-like lines.
+	/// Opens the window and gives the editor a file of code-like lines.
 	/// @param context Where the fonts are, and the windowing system.
 	/// @param lines How many lines.
 	EditorView(Context& context, std::size_t lines)
@@ -54,7 +54,7 @@ struct EditorView {
 	}
 };
 
-/// @brief The 99th percentile of some durations, in milliseconds.
+/// The 99th percentile of some durations, in milliseconds.
 /// @param samples The durations; reordered.
 double percentile99(std::vector<double>& samples) {
 	const auto at = samples.begin() + static_cast<std::ptrdiff_t>(samples.size() * 99 / 100);
@@ -62,7 +62,7 @@ double percentile99(std::vector<double>& samples) {
 	return *at;
 }
 
-/// @brief Times operations one by one and checks their 99th percentile against a budget when budgets are on.
+/// Times operations one by one and checks their 99th percentile against a budget when budgets are on.
 /// @param name The workload, for the error.
 /// @param budget The budget in milliseconds.
 /// @param operation One operation.
@@ -81,7 +81,7 @@ void timed(const std::string& name, double budget, const std::function<void()>& 
 		                         std::to_string(budget) + " ms");
 }
 
-/// @brief Adds "p99", the 99th percentile of every measured operation in the workload's unit, to its result.
+/// Adds "p99", the 99th percentile of every measured operation in the workload's unit, to its result.
 /// @param workload The workload; its steps keep their durations in samples.
 /// @param samples Where they are kept; the warm-up's first samplesPerStep are left out.
 void reportPercentile(Workload& workload, const std::shared_ptr<std::vector<double>>& samples) {
@@ -92,7 +92,7 @@ void reportPercentile(Workload& workload, const std::shared_ptr<std::vector<doub
 	};
 }
 
-/// @brief A key typed then drawn, in the middle of a file, a word at a time so the text keeps its shape.
+/// A key typed then drawn, in the middle of a file, a word at a time so the text keeps its shape.
 /// @param context Where the fonts are.
 /// @param lines The file's lines.
 /// @param name The workload's name.
@@ -122,7 +122,7 @@ Workload typing(Context& context, std::size_t lines, std::string name) {
 	return workload;
 }
 
-/// @brief A frame scrolled by a prime number of pixels (a new place every time) then drawn.
+/// A frame scrolled by a prime number of pixels (a new place every time) then drawn.
 /// @param context Where the fonts are.
 /// @param lines The file's lines.
 /// @param name The workload's name.

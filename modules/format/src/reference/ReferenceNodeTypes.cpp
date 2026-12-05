@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::nodeTypeKeys(): the reference of the keys the node types add, from the editor's to the timeline's.
+/// format::nodeTypeKeys(): the reference of the keys the node types add, from the editor's to the timeline's.
 ///
 /// Part of nodeKeys() (ReferenceNodes.cpp), which puts it after the keys every node has.
 

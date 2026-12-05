@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the name a peer gives itself (a message's "author"): at most 64 bytes, without control
+/// Unit tests for the name a peer gives itself (a message's "author"): at most 64 bytes, without control
 /// characters, so that what history, the run log and every other peer show stays bounded and one line.
 
 #include "Helpers.hpp"
@@ -20,14 +20,14 @@ namespace {
 /// The refusal of a name over the bounds.
 constexpr const char* refusal = "author: at most 64 bytes, no control characters";
 
-/// @brief A screen under version control, and a channel for a peer.
+/// A screen under version control, and a channel for a peer.
 struct Peer {
 	const affresco::format::Rules rules;                                    ///< The screen format.
 	affresco::vcs::Repository versions{rules, affresco::test::permissionsScreen()}; ///< The screen.
 	MemoryChannel channel;                                                  ///< What the peer is sent.
 };
 
-/// @brief A revision the studio may make at once, named by the peer.
+/// A revision the studio may make at once, named by the peer.
 /// @param author The name it gives itself.
 /// @return The message.
 std::string revisionBy(const std::string& author) {

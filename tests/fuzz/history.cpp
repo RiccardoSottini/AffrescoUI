@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes a history read back from disk (Repository::openHistory, VERSION_CONTROL.md "History on disk"): the
+/// Fuzzes a history read back from disk (Repository::openHistory, VERSION_CONTROL.md "History on disk"): the
 /// folder may have been damaged by a crash, a full disk or anyone who can write to it.
 ///
 /// A JSON template's history is written once to a template folder. Each input is copied over one of its files:
@@ -22,21 +22,21 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief The rules every repository here uses.
+/// The rules every repository here uses.
 /// @return The default rules.
 const affresco::format::Rules& rules() {
 	static const affresco::format::Rules defaults;
 	return defaults;
 }
 
-/// @brief The folder this process fuzzes in.
+/// The folder this process fuzzes in.
 /// @param name What it holds.
 /// @return The folder under the system's temporary folder, named after the process.
 fs::path folder(const std::string& name) {
 	return fs::temp_directory_path() / ("affrescoui-fuzz-" + name + "-" + std::to_string(getpid()));
 }
 
-/// @brief The document every history here holds: the JSON template without its include, which a screen's loader
+/// The document every history here holds: the JSON template without its include, which a screen's loader
 /// resolves before a history ever sees the document.
 /// @return The document.
 const affresco::json& document() {
@@ -48,7 +48,7 @@ const affresco::json& document() {
 	return held;
 }
 
-/// @brief Writes the template's history to the template folder, once.
+/// Writes the template's history to the template folder, once.
 /// @return The template folder.
 const fs::path& templateHistory() {
 	static const fs::path directory = [] {
@@ -61,7 +61,7 @@ const fs::path& templateHistory() {
 	return directory;
 }
 
-/// @brief The first object file of a history.
+/// The first object file of a history.
 /// @param directory The history's folder.
 /// @return The file, or an empty path if there is none.
 fs::path firstObject(const fs::path& directory) {
@@ -72,7 +72,7 @@ fs::path firstObject(const fs::path& directory) {
 
 } // namespace
 
-/// @brief Silences the log and writes the template history before the first input.
+/// Silences the log and writes the template history before the first input.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int*, char***) {
 	affresco::fuzz::silenceLog();
@@ -80,7 +80,7 @@ extern "C" int LLVMFuzzerInitialize(int*, char***) {
 	return 0;
 }
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

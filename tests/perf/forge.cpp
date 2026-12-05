@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "forge" group: Forge (examples/forge), the demo IDE, loaded as the host loads it, with the folder it
+/// The "forge" group: Forge (examples/forge), the demo IDE, loaded as the host loads it, with the folder it
 /// writes granted and tests/render/forge/folder open. It measures opening the project, typing, switching tabs,
 /// searching for a file, the command palette, the find bar, the secondary side bar and the minimap, each with its
 /// update and layout.
@@ -18,19 +18,19 @@ namespace affresco::bench {
 
 namespace {
 
-/// @brief Forge's folder, beside the templates' folders.
+/// Forge's folder, beside the templates' folders.
 /// @param context The context.
 /// @return examples/forge.
 std::filesystem::path forgeDirectory(const Context& context) { return context.examples() / "forge" / "json"; }
 
-/// @brief Where Forge's services post their results: the workloads pump it until a file they open is read.
+/// Where Forge's services post their results: the workloads pump it until a file they open is read.
 /// @return The executor, which outlives every screen (the Context goes first).
 PumpedExecutor& forgeExecutor() {
 	static PumpedExecutor executor;
 	return executor;
 }
 
-/// @brief Forge's screen document, with four bench actions merged in for what a person does through a binding (typing
+/// Forge's screen document, with four bench actions merged in for what a person does through a binding (typing
 /// into the editor, typing into the quick pick or the find bar) and that no action of Forge's takes from an event.
 /// @param context The context.
 /// @return The document, as text.
@@ -45,7 +45,7 @@ std::string forgeDocument(const Context& context) {
 	return document.dump();
 }
 
-/// @brief Builds Forge into a window, with the fixed folder as its workspace and no program granted (no server, shell
+/// Builds Forge into a window, with the fixed folder as its workspace and no program granted (no server, shell
 /// or adapter starts), and lays it out.
 /// @param context The context.
 /// @param text The document (forgeDocument()).
@@ -61,7 +61,7 @@ LoadedScreen buildForge(Context& context, const std::string& text, Window& windo
 	return {screen, window};
 }
 
-/// @brief Runs one of Forge's actions with an event, then its updates and layout, as a routed event ends.
+/// Runs one of Forge's actions with an event, then its updates and layout, as a routed event ends.
 /// @param loaded Forge.
 /// @param action The action.
 /// @param event The event.
@@ -71,7 +71,7 @@ void runAndLayOut(const LoadedScreen& loaded, const char* action, const json& ev
 	static_cast<void>(loaded.window.panelAt({}));                   // the layout
 }
 
-/// @brief Opens a file of the folder in a tab, and waits until Forge has read it.
+/// Opens a file of the folder in a tab, and waits until Forge has read it.
 /// @param loaded Forge.
 /// @param path The file, relative to the folder.
 /// @throws std::runtime_error If it isn't read within a minute.
@@ -87,7 +87,7 @@ void openFile(const LoadedScreen& loaded, const std::string& path) {
 	static_cast<void>(loaded.window.panelAt({})); // the layout, with the text
 }
 
-/// @brief "forge/open": parsing Forge with its includes, building it, indexing the folder and the first layout.
+/// "forge/open": parsing Forge with its includes, building it, indexing the folder and the first layout.
 /// @param context The context.
 /// @param text The document.
 /// @return The workload.
@@ -100,7 +100,7 @@ Workload openWorkload(Context& context, const std::shared_ptr<const std::string>
 	return workload;
 }
 
-/// @brief "forge/find", "forge/secondary-side-bar" and "forge/minimap", on a Forge with a file open.
+/// "forge/find", "forge/secondary-side-bar" and "forge/minimap", on a Forge with a file open.
 /// @param loaded Forge.
 /// @param run The runs so far, shared by the workloads.
 /// @return The workloads.
@@ -122,7 +122,7 @@ std::vector<Workload> workbenchWorkloads(const LoadedScreen& loaded, const std::
 	return workloads;
 }
 
-/// @brief "forge/type", "forge/switch-tab", "forge/search", "forge/palette" and workbenchWorkloads(), on one Forge with both of the folder's
+/// "forge/type", "forge/switch-tab", "forge/search", "forge/palette" and workbenchWorkloads(), on one Forge with both of the folder's
 /// files open.
 /// @param context The context.
 /// @param text The document.

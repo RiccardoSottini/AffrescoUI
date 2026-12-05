@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading queries (Query.hpp).
+/// Reading queries (Query.hpp).
 
 #include "affresco/data/Query.hpp"
 #include "Places.hpp"
@@ -11,14 +11,14 @@ namespace affresco::data {
 
 namespace {
 
-/// @brief Fails with an invalid query.
+/// Fails with an invalid query.
 /// @param where The place.
 /// @param message What is wrong.
 [[noreturn]] void invalid(const std::string& where, const std::string& message) {
 	throw DataError("invalid", where + ": " + message);
 }
 
-/// @brief Checks that a field can be compared or sorted by.
+/// Checks that a field can be compared or sorted by.
 /// @param model The collection's model.
 /// @param field The field.
 /// @param where Its place.
@@ -30,7 +30,7 @@ void expectField(const Model& model, const std::string& field, const std::string
 	if(type == FieldType::Object || type == FieldType::Map) invalid(where, "an object or map field can't be compared");
 }
 
-/// @brief Reads one comparison of a field.
+/// Reads one comparison of a field.
 /// @param model The collection's model.
 /// @param field The field.
 /// @param op The operator.
@@ -52,7 +52,7 @@ Condition conditionOf(const Model& model, const std::string& field, std::string 
 
 Filter parseFilter(const json& where, const Model& model, const std::string& place, std::size_t& count, int depth);
 
-/// @brief Reads a filter's "any": groups of filters, one of which must hold.
+/// Reads a filter's "any": groups of filters, one of which must hold.
 /// @param value The list.
 /// @param model The collection's model.
 /// @param place Its place.
@@ -69,7 +69,7 @@ std::vector<Filter> parseAny(const json& value, const Model& model, const std::s
 	return group;
 }
 
-/// @brief Reads a filter.
+/// Reads a filter.
 /// @param where The filter: field -> value or {op: value}, and "any": [filters].
 /// @param model The collection's model.
 /// @param place Its place.
@@ -95,14 +95,14 @@ Filter parseFilter(const json& where, const Model& model, const std::string& pla
 	return filter;
 }
 
-/// @brief Reads a query's "sort": one key or a list of them.
+/// Reads a query's "sort": one key or a list of them.
 /// @param sort The value.
 /// @param model The collection's model.
 /// @param where Its place.
 /// @return The keys.
 std::vector<SortKey> parseSort(const json& sort, const Model& model, const std::string& where);
 
-/// @brief Reads a sort key.
+/// Reads a sort key.
 /// @param key "title", or {"field": "title", "descending": true}.
 /// @param model The collection's model.
 /// @param where Its place.
@@ -132,7 +132,7 @@ std::vector<SortKey> parseSort(const json& sort, const Model& model, const std::
 	return read;
 }
 
-/// @brief Reads a count that may be null (the default).
+/// Reads a count that may be null (the default).
 /// @param value The value.
 /// @param fallback The default.
 /// @param where Its place.

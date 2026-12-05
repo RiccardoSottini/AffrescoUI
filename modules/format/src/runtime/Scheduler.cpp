@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Scheduler: timers, animations, debounces, transitions and deferred tasks.
+/// format::Scheduler: timers, animations, debounces, transitions and deferred tasks.
 
 #include "Scheduler.hpp"
 #include "Engine.hpp"
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets one of the colours a transition can animate.
+/// Sets one of the colours a transition can animate.
 /// @param panel The panel; a label for "textColor".
 /// @param property "color", "textColor" or "borderColor".
 /// @param color The colour.
@@ -25,7 +25,7 @@ void setColorOf(Panel& panel, std::string_view property, Color color) {
 	else panel.setColor(color);
 }
 
-/// @brief The transition of one of a node's colours.
+/// The transition of one of a node's colours.
 /// @param record The node's record.
 /// @param property "color", "textColor" or "borderColor".
 /// @return Its tween.

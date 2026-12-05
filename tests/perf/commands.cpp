@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "command" group: what a peer's command run costs beyond the same steps run by the app. A board of cards
+/// The "command" group: what a peer's command run costs beyond the same steps run by the app. A board of cards
 /// in its state, shown as a keyed list, has one card moved by an agent's runCommand (parsed, its arguments checked,
 /// judged by the run rules, run under the agent's name, logged, answered with what changed) and by the same steps as
 /// an action, each with its update and layout. On 400 cards, the run is also measured without its update (the
@@ -27,18 +27,18 @@ namespace {
 /// The cards on the board, in its three sizes.
 constexpr std::array<int, 3> boardSizes = {100, 400, 1600};
 
-/// @brief A peer's end of a channel: keeps the last message the screen sent, and counts what it was sent.
+/// A peer's end of a channel: keeps the last message the screen sent, and counts what it was sent.
 class Peer final : public Channel {
 public:
-	/// @brief Keeps a message, and counts it. @param message It.
+	/// Keeps a message, and counts it. @param message It.
 	void send(std::string_view message) override {
 		last.assign(message);
 		++messages;
 		bytes += message.size();
 	}
-	/// @brief Delivers a message as the peer would. @param line It.
+	/// Delivers a message as the peer would. @param line It.
 	void receive(const std::string& line) { onMessage(line); }
-	/// @brief Starts counting again: at a step's start.
+	/// Starts counting again: at a step's start.
 	void restart() noexcept {
 		messages = 0;
 		bytes = 0;
@@ -49,14 +49,14 @@ public:
 	std::size_t bytes{};    ///< Their bytes.
 };
 
-/// @brief What a board workload changes in the document: who else is connected, and what the agent may read.
+/// What a board workload changes in the document: who else is connected, and what the agent may read.
 enum class Variant : std::uint8_t {
 	Plain,    ///< The agent alone, reading everything.
 	TwoPeers, ///< A reviewer, "studio", connected too, as in the host.
 	Limited,  ///< The agent's data rules hide a state key from it.
 };
 
-/// @brief A board of cards in its state, with "moveCard" as a command and "moveCardHere" as the app's own action.
+/// A board of cards in its state, with "moveCard" as a command and "moveCardHere" as the app's own action.
 /// @param cards How many.
 /// @return The document.
 json boardDocument(int cards) {
@@ -82,7 +82,7 @@ json boardDocument(int cards) {
 	return document;
 }
 
-/// @brief A board loaded, with the agent's peer connected and the next card to move.
+/// A board loaded, with the agent's peer connected and the next card to move.
 struct Board {
 	LoadedScreen loaded;            ///< The screen.
 	std::shared_ptr<Peer> agent;    ///< The agent's peer.
@@ -90,7 +90,7 @@ struct Board {
 	std::function<json()> target{}; ///< The next run's arguments: another card each time.
 };
 
-/// @brief Loads a board of its own: each peer may run 30 commands at once (PeerLimits::runBurst), a workload's runs
+/// Loads a board of its own: each peer may run 30 commands at once (PeerLimits::runBurst), a workload's runs
 /// and its warm-up among them.
 /// @param context The context.
 /// @param cards How many cards.
@@ -115,7 +115,7 @@ Board loadBoard(Context& context, int cards, Variant variant) {
 	return board;
 }
 
-/// @brief Sends the agent's run of moveCard, the counts restarted first.
+/// Sends the agent's run of moveCard, the counts restarted first.
 /// @param board The board.
 void sendRun(const Board& board) {
 	board.agent->restart();
@@ -124,14 +124,14 @@ void sendRun(const Board& board) {
 	    json{{"type", "runCommand"}, {"id", 1}, {"command", "moveCard"}, {"arguments", board.target()}}.dump());
 }
 
-/// @brief Checks that the agent's last run ran.
+/// Checks that the agent's last run ran.
 /// @param board The board.
 /// @throws std::runtime_error If it didn't.
 void checkRan(const Board& board) {
 	if(!board.agent->last.contains("\"ran\"")) throw std::runtime_error("moveCard: " + board.agent->last);
 }
 
-/// @brief Adds what the peers were sent in the last step to a result: `messages` and `bytes`, and the reviewer's.
+/// Adds what the peers were sent in the last step to a result: `messages` and `bytes`, and the reviewer's.
 /// @param board The board.
 /// @param result The result.
 void reportSent(const Board& board, json& result) {
@@ -142,7 +142,7 @@ void reportSent(const Board& board, json& result) {
 	result["reviewerBytes"] = board.studio->bytes;
 }
 
-/// @brief Adds what the last update did to a result: whether it was full and why, the rows and the panels.
+/// Adds what the last update did to a result: whether it was full and why, the rows and the panels.
 /// @param screen The screen.
 /// @param result The result.
 void reportUpdate(const Screen& screen, json& result) {
@@ -153,14 +153,14 @@ void reportUpdate(const Screen& screen, json& result) {
 	result["panelsApplied"] = update.panelsApplied;
 }
 
-/// @brief Runs the updates the state changes queued, and lays the window out, without drawing.
+/// Runs the updates the state changes queued, and lays the window out, without drawing.
 /// @param window The window.
 void settle(Window& window) {
 	window.routeKey({Key::Unknown, 0, Action::Release, {}});
 	static_cast<void>(window.panelAt({}));
 }
 
-/// @brief "command/<cards>": an agent's run of moveCard, and "command/<cards>/action": the same steps as an action.
+/// "command/<cards>": an agent's run of moveCard, and "command/<cards>/action": the same steps as an action.
 /// One peer runs them all: its 25 runs and the warm-up fit in its 30 at once (PeerLimits::runBurst).
 /// @param context The context.
 /// @param cards How many cards.
@@ -185,7 +185,7 @@ std::vector<Workload> boardWorkloads(Context& context, int cards) {
 	return {std::move(command), std::move(action)};
 }
 
-/// @brief The variants on 400 cards, each on a board of its own: "command/400/message" (the run without its update:
+/// The variants on 400 cards, each on a board of its own: "command/400/message" (the run without its update:
 /// the message's path alone; the update runs once at the end, untimed), "command/400/two-peers" (a reviewer
 /// connected too, which hears every run's review) and "command/400/limited" (the agent's data rules hide a key).
 /// @param context The context.

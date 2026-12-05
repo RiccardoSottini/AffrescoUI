@@ -1,5 +1,5 @@
 /// @file
-/// @brief The maths of 3D scenes: vectors, quaternions, matrices and transforms (Math.hpp).
+/// The maths of 3D scenes: vectors, quaternions, matrices and transforms (Math.hpp).
 
 #include "affresco/scene3d/Math.hpp"
 

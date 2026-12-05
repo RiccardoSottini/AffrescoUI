@@ -1,5 +1,5 @@
 /// @file
-/// @brief Features from catalogues: trusted publishers, catalogues, and the install and upgrade revisions.
+/// Features from catalogues: trusted publishers, catalogues, and the install and upgrade revisions.
 
 #include "affresco/format/Features.hpp"
 
@@ -19,7 +19,7 @@ namespace {
 
 using expect::fail;
 
-/// @brief A release found in a catalogue.
+/// A release found in a catalogue.
 struct Found {
 	const CatalogIndex* index = nullptr;     ///< Its catalogue.
 	const CatalogRelease* release = nullptr; ///< The release.
@@ -27,12 +27,12 @@ struct Found {
 
 } // namespace
 
-/// @brief The catalogues, by name, and the trusted keys.
+/// The catalogues, by name, and the trusted keys.
 struct Features::Impl {
 	std::vector<PublicKey> trusted;                           ///< The publishers whose signatures are accepted.
 	std::map<std::string, CatalogIndex, std::less<>> indexes; ///< The catalogues, by name.
 
-	/// @brief Finds a release of a feature: the one asked for, or the newest any catalogue lists.
+	/// Finds a release of a feature: the one asked for, or the newest any catalogue lists.
 	/// @param name The feature.
 	/// @param release The release, or "" for the newest.
 	/// @return It.

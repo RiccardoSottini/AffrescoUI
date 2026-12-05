@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for a proposal's evidence (VERSION_CONTROL.md, "Evidence"): the region where two pictures differ,
+/// Unit tests for a proposal's evidence (VERSION_CONTROL.md, "Evidence"): the region where two pictures differ,
 /// the "getEvidence" answer and its contract, and an author never supplying any of it.
 
 #include "Helpers.hpp"
@@ -25,7 +25,7 @@ using affresco::test::permissionsScreen;
 
 namespace {
 
-/// @brief A picture of one colour.
+/// A picture of one colour.
 /// @param width In pixels.
 /// @param height In pixels.
 /// @return It, all black.
@@ -33,7 +33,7 @@ RgbImage blank(int width, int height) {
 	return {width, height, std::vector<std::uint8_t>(static_cast<std::size_t>(width * height * 3), 0)};
 }
 
-/// @brief Paints one pixel.
+/// Paints one pixel.
 /// @param image The picture.
 /// @param x Its column.
 /// @param y Its row.
@@ -43,19 +43,24 @@ void paint(RgbImage& image, int x, int y) {
 	image.rgb[pixel * 3 + 1] = 255;
 }
 
-/// @brief Evidence without a window: the repository's own behaviour lines, a fixed picture and one scenario, as a
+/// Evidence without a window: the repository's own behaviour lines, a fixed picture and one scenario, as a
 /// host would gather them.
 class FakeEvidence final : public affresco::ScreenImages {
 public:
-	/// @brief Gathers evidence on a document.
+	/// Gathers evidence on a document.
 	/// @param versions The document; must outlive this object.
 	explicit FakeEvidence(affresco::VersionControl& versions) : versions_(versions) {}
 
+	/// Draws no picture. @return Always an error.
 	[[nodiscard]] std::optional<std::string> render(const affresco::ImageRequest& /*request*/,
 	                                                affresco::Image& /*image*/) override {
 		return "no pictures here";
 	}
+	/// Whether it is drawing: never.
 	[[nodiscard]] bool rendering() const noexcept override { return false; }
+	/// Fills fixed evidence for a proposal: two small pictures, a region, its behaviour, a scenario and a text.
+	/// @param proposal The proposal's id. @param scale Pixels per window unit. @param evidence Receives it.
+	/// @return An error if there is no such proposal, else std::nullopt.
 	[[nodiscard]] std::optional<std::string> evidence(int proposal, int scale, affresco::Evidence& evidence) override {
 		for(const affresco::ProposalInfo& info : versions_.proposals())
 			if(info.id == proposal) {

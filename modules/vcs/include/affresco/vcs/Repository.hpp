@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief vcs::Repository: Git-like version control for any JSON document and its live state.
+/// vcs::Repository: Git-like version control for any JSON document and its live state.
 
 #include "affresco/core/DocumentRules.hpp"
 #include "affresco/core/Portable.hpp"
@@ -27,7 +27,7 @@ class HistoryStore;
 class RevisionBudget;
 } // namespace detail
 
-/// @brief Keeps a JSON document and its live state under version control (see VERSION_CONTROL.md).
+/// Keeps a JSON document and its live state under version control (see VERSION_CONTROL.md).
 ///
 /// Commits are stored by their SHA-256, which covers the document, the parents, the author and committer, the time
 /// and the patch, so a commit id stands for exactly one history. "main" only grows. Proposals are branches on top of
@@ -44,28 +44,28 @@ class Repository final : public VersionControl {
 public:
 	/// Most proposals one channel may have open at once, so a peer can't flood the reviewer.
 	static constexpr std::size_t maxOpenProposals = 16;
-	/// How many commits apart, along first parents, commits keep their whole document: a commit is rebuilt from at
-	/// most this many deltas. Chosen by measurement (VERSION_CONTROL.md, "History in proportion to the changes").
+	/// How many commits apart, along first parents, commits keep their whole document: a commit is rebuilt from
+	/// at most this many deltas. Chosen by measurement (VERSION_CONTROL.md, "History in proportion to the changes").
 	static constexpr int snapshotInterval = 64;
 
-	/// @brief Puts a document under version control as revision 0.
+	/// Puts a document under version control as revision 0.
 	/// @param rules The document's rules; must outlive the repository.
 	/// @param document The document; its "state" becomes the live state.
 	/// @throws DocumentError If the document is not valid.
 	Repository(const DocumentRules& rules, json document);
-	/// @brief Closes the history folder, if one is open, and releases its lock.
+	/// Closes the history folder, if one is open, and releases its lock.
 	~Repository() override;
 
-	/// @brief What openHistory() found.
+	/// What openHistory() found.
 	struct OpenedHistory {
 		bool loaded = false;            ///< The history was read from the folder; otherwise a new one started there.
-		std::string memoryOnly;         ///< Why changes aren't written, e.g. another program holds the lock; empty if
-		                                ///< they are.
+		std::string memoryOnly;         ///< Why changes aren't written, for example another program holds the lock;
+		                                ///< empty if they are.
 		std::filesystem::path setAside; ///< Where the old history went, if it began with another version of the
 		                                ///< document (the screen file changed): a new one starts.
 	};
 
-	/// @brief Keeps the history in a folder from now on: loads the history written there, or starts one. Call it
+	/// Keeps the history in a folder from now on: loads the history written there, or starts one. Call it
 	/// before the first change.
 	///
 	/// A history that began with another version of the document is moved aside and a new one starts. If another
@@ -76,37 +76,38 @@ public:
 	/// revision can't be shown, or if this repository already changed or already has a folder.
 	OpenedHistory openHistory(const std::filesystem::path& directory);
 
+	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
 
 	/* Working copy */
 	[[nodiscard]] const json& document() const override { return built_.is_null() ? document_ : built_; }
 	[[nodiscard]] const json& sourceDocument() const override { return document_; }
 	[[nodiscard]] json programAuthors() const override;
-	/// @copydoc VersionControl::commitOwnInput
+	/// @copydoc affresco::VersionControl::commitOwnInput
 	std::optional<std::string> commitOwnInput(const json& revision) override;
 	[[nodiscard]] json& state() override { return state_; }
 	[[nodiscard]] const json& state() const override { return state_; }
 	[[nodiscard]] CommitInfo head() const override { return info(mainHead()); }
-	/// @brief main's head as a document with its live state in it, what a patch from diff() applies to, previewed or
+	/// main's head as a document with its live state in it, what a patch from diff() applies to, previewed or
 	/// not.
 	/// @return The document.
 	[[nodiscard]] json committedView() const;
 
 	/* Assets (VERSION_CONTROL.md, "Assets"; RepositoryAssets.cpp) */
 
-	/// The channel of the person: the only reviewer who may accept a change that brings assets or runs steps (the
-	/// screen's own review steps and Screen::acceptProposal accept as "user").
+	/// The channel of the person: the only reviewer who may accept a change that brings assets or runs steps
+	/// (the screen's own review steps and Screen::acceptProposal accept as "user").
 	static constexpr std::string_view personChannel = "user";
 
-	/// @brief The working copy's assets: its "assets" section (the proposal's while one is previewed).
+	/// The working copy's assets: its "assets" section (the proposal's while one is previewed).
 	/// @return Them, sorted by name.
 	[[nodiscard]] std::vector<AssetInfo> assets() const override;
-	/// @brief An asset's bytes, as the working copy names it: from memory, or read from the history folder and checked
+	/// An asset's bytes, as the working copy names it: from memory, or read from the history folder and checked
 	/// against its SHA-256.
 	/// @param name The asset's name.
 	/// @return Its bytes, or nullptr if there is no such asset or its bytes can't be read (logged).
 	[[nodiscard]] std::shared_ptr<const std::string> assetBytes(std::string_view name) const override;
-	/// @brief Keeps a file the person gave the app, for this run, until a revision's asset names it. Checked as an
+	/// Keeps a file the person gave the app, for this run, until a revision's asset names it. Checked as an
 	/// asset is (type, first bytes, DocumentRules::checkAsset); beyond maxAttachments or maxAttachmentBytes the oldest
 	/// go first.
 	/// @param name The file's own name, made a valid asset name.
@@ -115,38 +116,39 @@ public:
 	/// @param details What the host measured, merged with what checkAsset() says.
 	/// @return The attachment, or why it was refused.
 	Attached attach(std::string_view name, std::string_view type, std::string bytes, json details) override;
-	/// @brief An attachment still waiting.
+	/// An attachment still waiting.
 	/// @param id Its id.
 	/// @return It, or std::nullopt.
 	[[nodiscard]] std::optional<AttachmentInfo> attachment(std::string_view id) const override;
 
 	/* Changes */
 	RevisionResult submit(const json& revision) override;
-	/// @brief Submits a revision that only a reviewer may land: it opens a proposal even where the rules would apply it
+	/// Submits a revision that only a reviewer may land: it opens a proposal even where the rules would apply it
 	/// (deny rules still refuse it). A change set's repair goes this way (VERSION_CONTROL.md, "Self-repairing change
 	/// sets").
 	/// @param revision The revision, as for submit(); it can't push to a proposal.
 	/// @return Proposed or rejected, never applied.
 	RevisionResult propose(const json& revision) override;
-	/// @brief A merge of another version of the document into main (proposeMerge()).
+	/// A merge of another version of the document into main (proposeMerge()).
 	struct MergeRequest {
 		json base;               ///< The common ancestor: the version both main and @ref theirs came from.
 		json theirs;             ///< The other version, whose changes since @ref base are merged.
 		std::string author;      ///< Who proposes it ("agent/claude-code"), judged as any author is.
 		std::string message;     ///< The proposal's title.
 		bool personOnly = false; ///< Only a reviewer of personChannel may accept it.
-		/// The assets that come with it, as a revision's "assets" (`[{"name", "type", "text" | "data"}]`), or null.
+		/// The assets that come with it, as a revision's "assets" (`[{"name", "type", "text" | "data"}]`), or
+		/// null.
 		json assets = json();
 		/// Operations appended after the merge's own (a package's new state keys), or null.
 		json extra = json();
 	};
-	/// @brief What proposeMerge() did: a RevisionResult, and the merge's conflicts.
+	/// What proposeMerge() did: a RevisionResult, and the merge's conflicts.
 	struct MergeProposed : RevisionResult {
-		/// `[{"path", "reason", "base", "main", "proposal"}]`, "main" being main's value and "proposal" theirs: what a
-		/// proposal leaves out, or, when nothing merged cleanly, why none was opened.
+		/// The conflicts, as `[{"path", "reason", "base", "main", "proposal"}]`, "main" being main's value and
+		/// "proposal" theirs: what a proposal leaves out, or, when nothing merged cleanly, why none was opened.
 		json conflicts = json::array();
 	};
-	/// @brief Merges another version of the document into main's source, as a proposal (VERSION_CONTROL.md,
+	/// Merges another version of the document into main's source, as a proposal (VERSION_CONTROL.md,
 	/// "Rebasing"): what merged cleanly is its patch, and each conflict is kept in ProposalInfo::leftOut, where main's
 	/// value stays. A proposal with parts left out can still be accepted; it goes through propose(), so the document
 	/// rules, the deny rules and the limits apply whoever the author is. The live state is never merged.
@@ -154,7 +156,7 @@ public:
 	/// @return Proposed; or Rejected, with why: "nothing to merge: main already has it", "nothing merges cleanly"
 	/// (with the conflicts' paths), or what propose() refused.
 	[[nodiscard]] MergeProposed proposeMerge(const MergeRequest& request);
-	/// @brief propose(), opened for only the person to accept (ProposalInfo::personOnly): for a change that drops
+	/// propose(), opened for only the person to accept (ProposalInfo::personOnly): for a change that drops
 	/// the person's own edits, which no other reviewer may decide for them.
 	/// @param revision The revision, as for propose().
 	/// @return Proposed or rejected, never applied.
@@ -163,13 +165,13 @@ public:
 	[[nodiscard]] CommitInfo resolve(const json& revision) const override { return info(find(revision)); }
 	[[nodiscard]] json restoreRevision(const json& revision, std::string_view author) const override;
 	[[nodiscard]] json revertRevision(const json& revision, std::string_view author) const override;
-	/// @copydoc VersionControl::undoPlan
+	/// @copydoc affresco::VersionControl::undoPlan
 	/// A three-way merge by node id (detail::merge()) of the commit's document, main's head and the commit's first
 	/// parent's: what no later commit changed is undone, the rest is a conflict to choose for (VERSION_CONTROL.md,
 	/// "Undo that keeps what came later"). Only a change to a model is never undone this way.
 	[[nodiscard]] UndoPlan undoPlan(const json& revision, std::string_view author,
 	                                const UndoOptions& options = {}) const override;
-	/// @copydoc VersionControl::undoRevision
+	/// @copydoc affresco::VersionControl::undoRevision
 	/// The revision has a "parent" (main's head) and an "undo" mark, `{"of", "drop", "then"}`, which commit() and
 	/// submit() check against the undo worked out again (checkUndo()). It isn't judged by the rules here: the call
 	/// that lands it is. Errors start with "revert:": the plan's blocked text, the conflicts left to choose, or "main
@@ -191,14 +193,14 @@ public:
 	void endPreview() override;
 	[[nodiscard]] std::optional<int> previewing() const override { return previewing_; }
 	[[nodiscard]] bool mayReview(std::string_view author) const override;
-	/// @brief Tells whether an author's undo that takes out or rebuilds later changes lands without a proposal: a
+	/// Tells whether an author's undo that takes out or rebuilds later changes lands without a proposal: a
 	/// declared reviewer's, or the person's where the screen declares no permissions (there everyone may review,
 	/// but an agent's such undo is still the person's choice).
 	/// @param author The undo's author.
 	/// @return true if it lands as its rules allow.
 	[[nodiscard]] bool mayTakeOut(std::string_view author) const;
 	void setMode(Mode mode) override;
-	/// @brief Sets the mode until the program quits, without keeping it in the history: what a host's command line
+	/// Sets the mode until the program quits, without keeping it in the history: what a host's command line
 	/// asks for. The history keeps the mode a reviewer last chose (setMode()), which the next start uses.
 	/// @param mode The mode.
 	void setModeForThisRun(Mode mode);
@@ -209,7 +211,7 @@ public:
 	/* History */
 	[[nodiscard]] std::vector<CommitInfo> log() const override;
 	[[nodiscard]] json exportChanges(const json& from, std::string_view name) const override;
-	/// @brief What a version of the app is made of, to be shared as one package (VERSION_CONTROL.md, "Sharing a
+	/// What a version of the app is made of, to be shared as one package (VERSION_CONTROL.md, "Sharing a
 	/// version: packages"): main's document now and the one its first commit holds, and nothing about who made it or
 	/// what they keep (no commit id, author, time or message; never the live state).
 	/// @return `{"base", "document", "delta", "state", "assets"}`: the first commit's document and main's now, the
@@ -218,42 +220,42 @@ public:
 	/// then removed isn't there), and the names of the assets the document lists and the base doesn't.
 	[[nodiscard]] json versionParts() const;
 	std::optional<std::string> importChanges(const json& changes) override;
-	/// @brief Tells whether a change set was already applied to this history: importChanges() keeps the id of each
+	/// Tells whether a change set was already applied to this history: importChanges() keeps the id of each
 	/// one it applies (the SHA-256 of its JSON), on disk too, so a host can apply a plugin once.
 	/// @param changes The change set.
 	/// @return true if it was.
 	[[nodiscard]] bool hasImported(const json& changes) const;
-	/// @brief What the screen would be after importChanges(), without committing or changing anything: how a change
+	/// What the screen would be after importChanges(), without committing or changing anything: how a change
 	/// set's proof is checked before it is applied.
 	/// @param changes The change set.
 	/// @return The document with the live state in "state", as the permission rules see it.
 	/// @throws DocumentError If the change set is malformed, or a revision doesn't apply or is refused (named).
 	[[nodiscard]] json tryChanges(const json& changes) const;
-	/// @brief Records a change set as applied without applying it (see hasImported()): a repaired change set, whose
+	/// Records a change set as applied without applying it (see hasImported()): a repaired change set, whose
 	/// revision is already on main as the merged repair.
 	/// @param changes The change set.
 	void recordImported(const json& changes);
 
 	/* Policy (VERSION_CONTROL.md, "Budgets" and "Data rules") */
-	/// @brief What the rules say about a revision, without applying it.
+	/// What the rules say about a revision, without applying it.
 	struct Judgement {
 		std::string decision; ///< "allow", "ask" or "deny" (also for a revision that can't apply).
 		std::string reason;   ///< Why it asks or is denied: the rule, budget or data rule that matched.
 	};
-	/// @brief Judges a revision as submit() would, on main's head, and changes nothing: what policy tests run.
+	/// Judges a revision as submit() would, on main's head, and changes nothing: what policy tests run.
 	/// @param revision The revision, with its "author".
 	/// @return The judgement.
 	[[nodiscard]] Judgement judge(const json& revision) const;
 	[[nodiscard]] std::optional<json> readable(std::string_view author) const override;
-	/// @brief Who plays which role ("role:<name>" in rules), for this run.
+	/// Who plays which role ("role:<name>" in rules), for this run.
 	/// @return The roles.
 	[[nodiscard]] Roles& roles() noexcept { return roles_; }
-	/// @brief Who plays which role, for this run.
+	/// Who plays which role, for this run.
 	/// @return The roles.
 	[[nodiscard]] const Roles& roles() const noexcept { return roles_; }
 
 	/* Several agents at once (VERSION_CONTROL.md, "Roles" and "Leases"; LeasesRepository.cpp) */
-	/// @brief The most peers kept at once; more join, but can't lease.
+	/// The most peers kept at once; more join, but can't lease.
 	static constexpr std::size_t maxPeers = 256;
 	void join(const void* connection, std::string_view author) override;
 	void leave(const void* connection) override;
@@ -266,25 +268,31 @@ public:
 	[[nodiscard]] json coordination() const override;
 
 private:
-	/// @brief What a proposal opened by proposeMerge() carries beyond its revision.
+	/// What a proposal opened by proposeMerge() carries beyond its revision.
 	struct Opening {
 		json leftOut = json::array(); ///< The merge's conflicts (Proposal::leftOut).
 		bool personOnly = false;      ///< Proposal::personOnly.
 	};
-	/// @brief submit() and propose().
+	/// submit() and propose().
 	/// @param revision The revision.
 	/// @param alwaysReview true for propose(): open a proposal even where the rules allow the change.
 	/// @param opening What a proposal it opens carries beyond the revision (proposeMerge()).
 	/// @return What happened.
 	RevisionResult submitRevision(const json& revision, bool alwaysReview, const Opening& opening);
-	/// @brief Checks a change set's envelope: its format, version and list of revisions.
+	/// Checks a change set's envelope: its format, version and list of revisions.
 	/// @param changes The change set.
 	/// @throws DocumentError If it isn't one this version reads.
 	static void checkChanges(const json& changes);
-	/// @brief A commit object. It keeps how its document differs from its first parent's, not the document: every
+	/// A commit object. It keeps how its document differs from its first parent's, not the document: every
 	/// snapshotInterval-th commit along first parents (and revision 0) also keeps the whole document, and any other is
 	/// rebuilt from the nearest one (documentOf()), so the history grows with the changes, not with the document.
 	struct Commit {
+		/// @var author
+		/// Who wrote it.
+		/// @var committer
+		/// Who applied it.
+		/// @var message
+		/// Why.
 		std::string id;                               ///< SHA-256 of what it is (idOf()); not of the delta.
 		std::vector<std::string> parents;             ///< main's commit first.
 		std::string author, committer, message, time; ///< Who wrote it, who applied it, why, when.
@@ -296,24 +304,32 @@ private:
 		                            ///< or when loaded from a history written before deltas (then it has a snapshot).
 		std::shared_ptr<const json> snapshot; ///< Its whole document, if it keeps one (shared by equal documents).
 		int sinceSnapshot = 0;                ///< Commits back to the nearest snapshot along first parents.
-		/// What undoes its change to the live state: JSON Patch on "/state". Null if it changed none, or if it was
-		/// read from disk (the live state starts again with every run, so only the document is reverted then).
+		/// What undoes its change to the live state: JSON Patch on "/state". Null if it changed none, or if it
+		/// was read from disk (the live state starts again with every run, so only the document is reverted then).
 		json stateUndo;
-		/// The parts of the live state it changed, as it left them: `[{"path", "value"?}]`, no value for a part it
-		/// removed. A revert needs them as they are, as it needs the parts of the document.
+		/// The parts of the live state it changed, as it left them, with no value for a part it removed. They are
+		/// `[{"path", "value"?}]`. A revert needs them as they are, as it needs the parts of the document.
 		json stateAfter;
 		json run; ///< The steps it runs once when it lands on main (the revision's "run"), or null; the id covers it.
 		bool ownInput = false; ///< The person's own input made it (commitOwnInput()); the id covers it.
-		/// What it undid, when it is an undo (undoRevision()): `{"of", "drop", "then"}`, or null. The id covers it
-		/// when present. It describes, it never authorises: no rule reads it.
+		/// What it undid, when it is an undo (undoRevision()): `{"of", "drop", "then"}`, or null. The id covers
+		/// it when present. It describes, it never authorises: no rule reads it.
 		json undo;
-		/// Its deltas rebuilt the document its tree names once (rebuild()): the deltas and the snapshot they start
-		/// from never change, so they give that document again.
+		/// Its deltas rebuilt the document its tree names once (rebuild()): the deltas and the snapshot they
+		/// start from never change, so they give that document again.
 		mutable bool rebuiltOnce = false;
 	};
 
-	/// @brief An open proposal: a branch from `base` to `head`.
+	/// An open proposal: a branch from `base` to `head`.
 	struct Proposal {
+		/// @var author
+		/// Who opened it.
+		/// @var message
+		/// Its title.
+		/// @var base
+		/// main's commit it is built on.
+		/// @var touches
+		/// What it changes (ProposalInfo::touches).
 		int id = 0;                                 ///< Unique for the repository's lifetime.
 		std::string author, message, time;          ///< Who opened it, its title, when.
 		std::string base, head;                     ///< main's commit it is built on, and its newest commit.
@@ -323,7 +339,8 @@ private:
 		std::string reason;                         ///< Why it waits.
 		json conflicts = json::array();     ///< Where it conflicts with main (detail::merge()); see ProposalInfo.
 		std::vector<std::string> approvals; ///< The reviewers who approved it so far, each once.
-		/// Heads it had before rebases that replayed its commits unchanged: an approval of one of them still holds.
+		/// Heads it had before rebases that replayed its commits unchanged: an approval of one of them still
+		/// holds.
 		std::vector<std::string> reviewedHeads;
 		std::vector<std::string> behaviour; ///< What it changes in behaviour (DocumentRules::behaviourLines()).
 		json impact;                        ///< The layers it touches (DocumentRules::impact()).
@@ -331,34 +348,34 @@ private:
 		json run = json::array();           ///< Its commits' "run" steps, in order: what the merge commit runs.
 		json assets = json::array();        ///< The assets it brings, changes or removes (ProposalInfo::assets).
 		std::vector<std::string> person;    ///< Why only the person may accept it (personNeeds()); empty if not.
-		/// The parts of a merge that conflicted and were left out (proposeMerge()), in the conflicts' shape. Kept as
-		/// recorded when the proposal rebases: unlike conflicts, they never block it.
+		/// The parts of a merge that conflicted and were left out (proposeMerge()), in the conflicts' shape.
+		/// Kept as recorded when the proposal rebases: unlike conflicts, they never block it.
 		json leftOut = json::array();
 		bool personOnly = false; ///< Opened for only the person to accept (MergeRequest::personOnly).
 		json undo; ///< Its commit's undo mark (Commit::undo), when it is an undo waiting for review; else null.
 	};
 
-	/// @brief Asset bytes a revision brings, kept in blobs_ only while it is checked: unless keep() is called, they
+	/// Asset bytes a revision brings, kept in blobs_ only while it is checked: unless keep() is called, they
 	/// go again when this goes (a refused revision leaves nothing behind).
 	class StagedBlobs {
 	public:
-		/// @brief Stages into a repository's blobs.
+		/// Stages into a repository's blobs.
 		/// @param blobs The repository's blobs.
 		explicit StagedBlobs(std::unordered_map<std::string, std::shared_ptr<const std::string>>& blobs)
 		    : blobs_(blobs) {}
 		StagedBlobs(const StagedBlobs&) = delete;
 		StagedBlobs& operator=(const StagedBlobs&) = delete;
-		/// @brief Takes back what wasn't kept.
+		/// Takes back what wasn't kept.
 		~StagedBlobs() {
 			for(const std::string& id : added_) blobs_.erase(id);
 		}
-		/// @brief Adds bytes, unless the repository has them already.
+		/// Adds bytes, unless the repository has them already.
 		/// @param id Their SHA-256.
 		/// @param bytes The bytes.
 		void add(const std::string& id, std::shared_ptr<const std::string> bytes) {
 			if(blobs_.emplace(id, std::move(bytes)).second) added_.push_back(id);
 		}
-		/// @brief Keeps them: the revision landed or became a proposal.
+		/// Keeps them: the revision landed or became a proposal.
 		void keep() noexcept { added_.clear(); }
 
 	private:
@@ -366,15 +383,21 @@ private:
 		std::vector<std::string> added_;                                             ///< What this added, by SHA-256.
 	};
 
-	/// @brief An attachment waiting for a revision to name it.
+	/// An attachment waiting for a revision to name it.
 	struct PendingAttachment {
 		AttachmentInfo info;                      ///< What agents see.
 		std::string sha256;                       ///< Its bytes' SHA-256.
 		std::shared_ptr<const std::string> bytes; ///< Its bytes.
 	};
 
-	/// @brief A revision applied to a copy, not yet committed.
+	/// A revision applied to a copy, not yet committed.
 	struct Prepared {
+		/// @var before
+		/// What rules see before it (detail::view): the document, with the live state at "/state".
+		/// @var document
+		/// The new document.
+		/// @var sourceBefore
+		/// For a program: its source as versioned, before; else null.
 		json before, after;                    ///< As rules see them (detail::view): the live state at "/state".
 		json document, state;                  ///< The new document and live state.
 		json sourceBefore, sourceAfter;        ///< For a program: as versioned, before and after; else null.
@@ -382,63 +405,64 @@ private:
 		std::vector<std::string> touches;      ///< What its operations touch (detail::area), each once.
 		json built;                            ///< For a program: what the new document builds; else null.
 		std::vector<std::string> programState; ///< Places of the live state the program's change set or took out.
-		/// The document's top-level sections its operations changed, each once, in the order first changed; never
-		/// "state" (the live state is apart from the document). std::nullopt if one changed the whole document, or
-		/// when prepare() didn't make it.
+		/// The document's top-level sections its operations changed, each once, in the order first changed;
+		/// never "state" (the live state is apart from the document). std::nullopt if one changed the whole document,
+		/// or when prepare() didn't make it.
 		std::optional<std::vector<std::string>> sections;
-		/// The document is the one prepare() started from, unchanged, so `document` was left null and `built` too
-		/// (PrepareOptions::keepUnchanged).
+		/// The document is the one prepare() started from, unchanged, so `document` was left null and `built`
+		/// too (PrepareOptions::keepUnchanged).
 		bool documentKept = false;
 	};
 
-	/// @brief What prepare() fills in beyond what every caller reads.
+	/// What prepare() fills in beyond what every caller reads.
 	struct PrepareOptions {
 		bool sources = false; ///< Fill in Prepared::sourceBefore and sourceAfter (for a program).
-		/// Leave Prepared::document (and built) null when the operations changed only the live state, instead of a
-		/// copy of the document prepare() started from (Prepared::documentKept): for callers that land it on main.
+		/// Leave Prepared::document (and built) null when the operations changed only the live state, instead of
+		/// a copy of the document prepare() started from (Prepared::documentKept): for callers that land it on main.
 		bool keepUnchanged = false;
 	};
 
-	/// @brief What the permission rules say about a change.
+	/// What the permission rules say about a change.
 	struct Verdict {
+		/// What to do with a change.
 		enum class Kind { Allow, Ask, Deny } kind; ///< Apply it, propose it or refuse it.
 		std::string reason;                        ///< For Ask and Deny.
 		bool askedByRule = false;                  ///< An "ask" rule matched: "don't ask again" can't cover it.
 	};
 
-	/// @brief main's newest commit.
+	/// main's newest commit.
 	[[nodiscard]] const Commit& mainHead() const { return objects_.at(main_.back()); }
-	/// @brief main's head's document (the preview has its own).
+	/// main's head's document (the preview has its own).
 	[[nodiscard]] const json& mainDocument() const { return previewing_ ? committedDocument_ : document_; }
-	/// @brief The live state as committed (the preview has its own).
+	/// The live state as committed (the preview has its own).
 	[[nodiscard]] const json& committedState() const { return previewing_ ? committedState_ : state_; }
-	/// @brief main's head's document as rules read it: what a program builds in it (the preview has its own).
+	/// main's head's document as rules read it: what a program builds in it (the preview has its own).
 	/// @return The document.
 	[[nodiscard]] const json& rulesDocument() const {
 		if(previewing_) return committedBuilt_.is_null() ? committedDocument_ : committedBuilt_;
 		return document();
 	}
-	/// @brief A document as rules read it: what its program builds.
+	/// A document as rules read it: what its program builds.
 	/// @param source The document as versioned.
 	/// @param storage Holds the tree when there is one.
 	/// @return The tree, or @p source if it builds nothing.
 	/// @throws DocumentError If it can't be built, naming the definition.
 	const json& judged(const json& source, json& storage) const;
-	/// @brief An operation as history keeps it: a keyword edit inside a definition becomes a replace of its text.
+	/// An operation as history keeps it: a keyword edit inside a definition becomes a replace of its text.
 	/// @param operation The operation, as written.
 	/// @param view The document as it is before the operation, with the live state as its "state".
 	/// @param storage Holds the new operation when there is one.
 	/// @return The new operation, or @p operation if it is as it should be.
 	/// @throws DocumentError If it can't be done.
 	const json& rewriteProgramEdit(const json& operation, const json& view, json& storage) const;
-	/// @brief What a document builds, as judged() gives it, taking main's head's from what is kept (built_, or
+	/// What a document builds, as judged() gives it, taking main's head's from what is kept (built_, or
 	/// committedBuilt_ during a preview) instead of building it again.
 	/// @param document The document as versioned.
 	/// @param storage Holds the tree when one is built.
 	/// @return The tree, or @p document if it builds nothing.
 	/// @throws DocumentError If it can't be built, naming the definition.
 	const json& treeOf(const json& document, json& storage) const;
-	/// @brief Makes a revision on a program be judged by what it builds, before and after, and carries a change of a
+	/// Makes a revision on a program be judged by what it builds, before and after, and carries a change of a
 	/// definition's initial state over to the live state. Nothing happens for a document that holds no program.
 	/// @param result The revision so far: `before` (the source as rules see it), `state` after its operations,
 	/// `sections`, `documentKept`; gets `before` as built, `built`, `programState` and, if asked, the sources.
@@ -450,7 +474,7 @@ private:
 	/// @throws DocumentError If the source doesn't build, or the state wouldn't stay an object.
 	const json* judgeProgram(Prepared& result, const json& document, const json& newDocument, json& after,
 	                         bool sources) const;
-	/// @brief Applies a patch's operations one at a time (prepare()'s first part).
+	/// Applies a patch's operations one at a time (prepare()'s first part).
 	/// @param patch The JSON Patch.
 	/// @param result Gets the normalised patch and what it touches.
 	/// @param after The view, changed in place.
@@ -459,7 +483,7 @@ private:
 	/// @throws DocumentError If an operation can't apply.
 	void applyPatch(const json& patch, Prepared& result, json& after, detail::RevisionBudget& budget,
 	                json& places) const;
-	/// @brief Checks the document after a patch and fills in the rest of the result (prepare()'s second part).
+	/// Checks the document after a patch and fills in the rest of the result (prepare()'s second part).
 	/// @param result The revision so far.
 	/// @param document The document prepare() started from.
 	/// @param after The view after the operations; moved into result.after.
@@ -468,43 +492,43 @@ private:
 	/// @throws DocumentError If the result isn't valid.
 	void finishPrepared(Prepared& result, const json& document, json& after, const json& places,
 	                    const PrepareOptions& options) const;
-	/// @brief The document rules on a change: checkOwnChange() for the person's own, checkChangeWith() for any other.
+	/// The document rules on a change: checkOwnChange() for the person's own, checkChangeWith() for any other.
 	/// @param before The view before it.
 	/// @param after The view after it.
 	/// @param change What the applied patch touched.
 	void judgeChange(const json& before, const json& after, const DocumentChange& change) const;
-	/// @brief Works out built_ again, from document_.
+	/// Works out built_ again, from document_.
 	/// @throws DocumentError If it can't be built.
 	void refreshBuilt();
-	/// @brief A commit's document: main's head's as it is, any other rebuilt from the nearest snapshot.
+	/// A commit's document: main's head's as it is, any other rebuilt from the nearest snapshot.
 	/// @param commit The commit.
 	/// @return The document.
 	/// @throws HistoryError If a delta read from disk doesn't rebuild the document its id names.
 	[[nodiscard]] json documentOf(const Commit& commit) const;
-	/// @brief A commit's document, as documentOf() gives it, without a copy where the repository keeps it whole.
+	/// A commit's document, as documentOf() gives it, without a copy where the repository keeps it whole.
 	/// @param commit The commit.
 	/// @param storage Holds the document when it has to be rebuilt.
 	/// @return main's head's document, the commit's snapshot, or storage.
 	/// @throws HistoryError If a delta read from disk doesn't rebuild the document its id names.
 	[[nodiscard]] const json& documentAt(const Commit& commit, json& storage) const;
-	/// @brief Rebuilds a commit's document from the nearest snapshot along first parents, and checks it against the
+	/// Rebuilds a commit's document from the nearest snapshot along first parents, and checks it against the
 	/// commit's tree.
 	/// @param objects The commits, by id.
 	/// @param commit The commit.
 	/// @return The document.
 	/// @throws HistoryError If the deltas don't rebuild the document the commit names (a damaged history).
 	[[nodiscard]] static json rebuild(const std::unordered_map<std::string, Commit>& objects, const Commit& commit);
-	/// @brief How a commit's document differs from its first parent's.
+	/// How a commit's document differs from its first parent's.
 	/// @param commit A commit with a parent.
 	/// @return Its delta (worked out from the documents for a commit loaded from a history without deltas).
 	[[nodiscard]] json deltaOf(const Commit& commit) const;
-	/// @brief How a commit's document differs from its first parent's, as deltaOf() gives it, without a copy of the
+	/// How a commit's document differs from its first parent's, as deltaOf() gives it, without a copy of the
 	/// delta the commit keeps.
 	/// @param commit A commit with a parent.
 	/// @param storage Holds the delta when it has to be worked out (a history without deltas).
 	/// @return The commit's delta, or storage.
 	[[nodiscard]] const json& deltaAt(const Commit& commit, json& storage) const;
-	/// @brief Records how a commit changed the live state, so that a revert can undo it (Commit::stateUndo), when its
+	/// Records how a commit changed the live state, so that a revert can undo it (Commit::stateUndo), when its
 	/// patch reaches the live state.
 	/// @param commit The commit, about to be stored.
 	/// @param before The live state before it.
@@ -512,9 +536,9 @@ private:
 	static void recordStateChange(Commit& commit, const json& before, const json& after);
 	/* Undo that keeps what came later (RepositoryUndo.cpp) */
 
-	/// @brief What working out an undo gives: the plan, and what the revision needs.
+	/// What working out an undo gives: the plan, and what the revision needs.
 	struct UndoWork;
-	/// @brief The undo undoRevision() last worked out, and what it was worked out from, so that checkUndo() needn't
+	/// The undo undoRevision() last worked out, and what it was worked out from, so that checkUndo() needn't
 	/// work the same one out again when the revision lands (sameUndo()).
 	struct WorkedUndo {
 		std::string head;     ///< main's head it was worked out on.
@@ -524,7 +548,7 @@ private:
 		json patch;           ///< The patch.
 		json state;           ///< The live state it read, when the commit changed the live state; else null.
 	};
-	/// @brief Works out an undo: the plan, and the patch when it can be done (VERSION_CONTROL.md, "Undo that keeps
+	/// Works out an undo: the plan, and the patch when it can be done (VERSION_CONTROL.md, "Undo that keeps
 	/// what came later"). Changes nothing.
 	/// @param revision The commit to undo.
 	/// @param author Who would undo it.
@@ -535,58 +559,58 @@ private:
 	/// @throws DocumentError If there is no such commit.
 	[[nodiscard]] UndoWork workOutUndo(const json& revision, std::string_view author, const UndoOptions& options,
 	                                   bool judged) const;
-	/// @brief The newest commit after one on main that changed a path, or what holds it, or something inside it.
+	/// The newest commit after one on main that changed a path, or what holds it, or something inside it.
 	/// @param pointer The path (a JSON Pointer).
 	/// @param target The commit on main to stop at.
 	/// @return Its number, or 0 if none did.
 	[[nodiscard]] int newestChange(const std::string& pointer, const Commit& target) const;
-	/// @brief Sorts the merge's conflicts into the plan's: gone, or one to choose for.
+	/// Sorts the merge's conflicts into the plan's: gone, or one to choose for.
 	/// @param work The work so far.
 	/// @param conflicts The merge's conflicts.
 	static void sortConflicts(UndoWork& work, const json& conflicts);
-	/// @brief Finds the later commits that changed each conflict, walking main back from its head to the commit
+	/// Finds the later commits that changed each conflict, walking main back from its head to the commit
 	/// undone once (at most maxUndoWalk commits, at most maxUndoListed conflicts), and fills the plan's "later",
 	/// "untouched" and each conflict's "commits".
 	/// @param work The work so far.
 	void traceLater(UndoWork& work) const;
-	/// @brief Fills the plan's "later" from the later commits traceLater() found (at most maxUndoListed).
+	/// Fills the plan's "later" from the later commits traceLater() found (at most maxUndoListed).
 	/// @param work The work so far.
 	void listLater(UndoWork& work) const;
-	/// @brief Sets each conflict's choice from the options, and the plan's outcome.
+	/// Sets each conflict's choice from the options, and the plan's outcome.
 	/// @param work The work so far.
 	/// @param options The choices.
 	static void chooseConflicts(UndoWork& work, const UndoOptions& options);
-	/// @brief Adds the undo of the commit's change to the live state, when every part it changed is as it left them
+	/// Adds the undo of the commit's change to the live state, when every part it changed is as it left them
 	/// (else they are all kept), to the patch, and lists them in the plan.
 	/// @param work The work so far.
 	void undoState(UndoWork& work) const;
-	/// @brief Judges the undo as undoPlan() does: the format's rules and the deny rules for the author; fills the
+	/// Judges the undo as undoPlan() does: the format's rules and the deny rules for the author; fills the
 	/// plan's changes, impact, warnings and open proposals it would make conflict.
 	/// @param work The work, its outcome "clean" or "ready".
 	/// @param author Who would undo it.
 	void judgeUndo(UndoWork& work, std::string_view author) const;
-	/// @brief The commit numbers later commits changed a conflict in, for messages.
+	/// The commit numbers later commits changed a conflict in, for messages.
 	/// @param work The work.
 	/// @param path The conflict's path.
 	/// @return Its numbers, oldest first (empty if it wasn't traced).
 	[[nodiscard]] static std::vector<int> laterNumbers(const UndoWork& work, const std::string& path);
-	/// @brief The error of an undo with conflicts nobody chose for: up to 4 of them, with the later revisions.
+	/// The error of an undo with conflicts nobody chose for: up to 4 of them, with the later revisions.
 	/// @param work The work, its outcome "choose".
 	/// @param undone The commit undone, described.
 	/// @return The error's text.
 	[[nodiscard]] static std::string openConflicts(const UndoWork& work, const std::string& undone);
-	/// @brief The undo's message: the person's, or `Revert "<message>"` and the later revisions it drops.
+	/// The undo's message: the person's, or `Revert "<message>"` and the later revisions it drops.
 	/// @param work The work.
 	/// @param options The choices.
 	/// @return The message.
 	[[nodiscard]] static std::string undoMessage(const UndoWork& work, const UndoOptions& options);
-	/// @brief Checks a revision that carries an undo mark: only the keys undoRevision() writes, and a patch that is the
+	/// Checks a revision that carries an undo mark: only the keys undoRevision() writes, and a patch that is the
 	/// undo of the commit it names as main is now, with the dropped paths it names, then its "then" operations.
 	/// @param revision The revision, an object with "undo".
 	/// @param author Its author.
 	/// @throws DocumentError `revision.undo: ...` if not.
 	void checkUndo(const json& revision, const std::string& author) const;
-	/// @brief Tells whether checkUndo() may take the undo undoRevision() last worked out for the one it checks: the
+	/// Tells whether checkUndo() may take the undo undoRevision() last worked out for the one it checks: the
 	/// same main head, commit undone, dropped paths, "then" count and patch, and the same live state where the commit
 	/// changed it. The full work would then give that patch again, from the same inputs.
 	/// @param remembered The undo last worked out.
@@ -594,21 +618,21 @@ private:
 	/// @param patch The revision's patch.
 	/// @return true if it may.
 	[[nodiscard]] bool sameUndo(const WorkedUndo& remembered, const json& mark, const json& patch) const;
-	/// @brief Checks the shape of an undo mark: `{"of": <64 hex digits>, "drop": [paths], "then": <whole number>}`.
+	/// Checks the shape of an undo mark: `{"of": <64 hex digits>, "drop": [paths], "then": <whole number>}`.
 	/// @param mark The mark.
 	/// @param where Where it is, for the error.
 	/// @throws DocumentError If it isn't one.
 	static void checkUndoMark(const json& mark, const std::string& where);
-	/// @brief Tells whether an undo mark takes out what later changes built, or rebuilds one: then an author who may
+	/// Tells whether an undo mark takes out what later changes built, or rebuilds one: then an author who may
 	/// not take it out (mayTakeOut()) only proposes it, and it is never remembered.
 	/// @param mark The mark, or null.
 	/// @return true if so.
 	[[nodiscard]] static bool undoNeedsReview(const json& mark);
-	/// @brief Describes an undo waiting for review: never remembered, and its reason says what it takes out
+	/// Describes an undo waiting for review: never remembered, and its reason says what it takes out
 	/// (undoNeedsReview()). Changes nothing for any other proposal.
 	/// @param proposal The proposal, its undo mark set.
 	static void describeUndoProposal(Proposal& proposal);
-	/// @brief Operations as lines for a reviewer, as proposals show them.
+	/// Operations as lines for a reviewer, as proposals show them.
 	/// @param patch The operations.
 	/// @return One line each.
 	[[nodiscard]] static std::vector<std::string> changeLines(const json& patch);
@@ -616,65 +640,65 @@ private:
 	static constexpr std::size_t maxUndoListed = 64;
 	/// Most commits an undo's plan walks back through to find who built on what it undoes.
 	static constexpr std::size_t maxUndoWalk = 65536;
-	/// @brief Describes a commit.
+	/// Describes a commit.
 	/// @param commit The commit.
 	/// @return Its public description.
 	[[nodiscard]] static CommitInfo info(const Commit& commit);
-	/// @brief Names a commit for messages.
+	/// Names a commit for messages.
 	/// @param commit The commit.
 	/// @return e.g. "revision 3 (a3f9c21)".
 	[[nodiscard]] static std::string describe(const Commit& commit);
 
-	/// @brief Finds a commit by revision number, id prefix, "main", "HEAD", "proposal/<id>", with "~n".
+	/// Finds a commit by revision number, id prefix, "main", "HEAD", "proposal/<id>", with "~n".
 	/// @param revision The name.
 	/// @return The commit.
 	/// @throws DocumentError If there is none or the prefix is ambiguous.
 	[[nodiscard]] const Commit& find(const json& revision) const;
-	/// @brief Finds a commit by name, without "~n" (see find()).
+	/// Finds a commit by name, without "~n" (see find()).
 	/// @param name "HEAD", "main", "proposal/<id>", or a commit's id or the start of one.
 	/// @return The commit.
 	/// @throws DocumentError If there is none or the start of an id is ambiguous.
 	[[nodiscard]] const Commit& named(const std::string& name) const;
-	/// @brief blame() for a path of the live state: the last commit on main whose patch reached it.
+	/// blame() for a path of the live state: the last commit on main whose patch reached it.
 	/// @param pointer "/state" or a path inside it.
 	/// @return The commit, or revision 0 if none did.
 	[[nodiscard]] CommitInfo blameState(const std::string& pointer) const;
-	/// @brief Finds an open proposal.
+	/// Finds an open proposal.
 	/// @param id Its id.
 	/// @return It, or nullptr.
 	[[nodiscard]] Proposal* findProposal(int id);
-	/// @brief Finds an open proposal.
+	/// Finds an open proposal.
 	/// @param id Its id.
 	/// @return It, or nullptr.
 	[[nodiscard]] const Proposal* findProposal(int id) const;
-	/// @brief Gives the first writer of a definition's text back the entries the person is credited with: a restore or
+	/// Gives the first writer of a definition's text back the entries the person is credited with: a restore or
 	/// a revert by the person brings back what someone else wrote, which doesn't become theirs.
 	/// @param program The program main's head runs (lisp::effectiveProgram()).
 	/// @param credited The authors: `{file: {name: author}}`.
 	void keepFirstWriters(const json& program, json& credited) const;
-	/// @brief Credits the author of the proposal shown with every definition it changes.
+	/// Credits the author of the proposal shown with every definition it changes.
 	/// @param credited The authors: `{file: {name: author}}`.
 	void creditPreviewed(json& credited) const;
-	/// @brief Credits a feature's entries that the app's file or the person is credited with to the feature
+	/// Credits a feature's entries that the app's file or the person is credited with to the feature
 	/// (`feature:<name>`), except what the app's own file shipped of a feature that was never installed
 	/// (installedFeatures()), which stays the file's.
 	/// @param credited The authors: `{file: {name: author}}`.
 	void creditFeatures(json& credited) const;
-	/// @brief The features installed at any time on main: a record that held an origin key (holdsFeatureOrigin()) in
+	/// The features installed at any time on main: a record that held an origin key (holdsFeatureOrigin()) in
 	/// the screen file, on main's head or in the proposal shown, or a commit that wrote or removed one.
 	/// @return Their names.
 	[[nodiscard]] std::set<std::string> installedFeatures() const;
-	/// @brief What programAuthors() reads, named: main's head's id, and the proposal shown.
+	/// What programAuthors() reads, named: main's head's id, and the proposal shown.
 	/// @return The key its answer is kept under.
 	[[nodiscard]] std::string historyKey() const;
-	/// @brief Hashes a commit and stores it with its delta, and a snapshot if one is due (storing the same content
+	/// Hashes a commit and stores it with its delta, and a snapshot if one is due (storing the same content
 	/// twice gives the same commit).
 	/// @param commit The commit, without its id, tree, delta or snapshot.
 	/// @param document Its document.
 	/// @param parentDocument Its first parent's document, or nullptr for revision 0.
 	/// @return The stored commit.
 	const Commit& store(Commit commit, const json& document, const json* parentDocument);
-	/// @brief store(), for a commit that lands on main from its head (document_): when it says which sections changed,
+	/// store(), for a commit that lands on main from its head (document_): when it says which sections changed,
 	/// only those are written out, hashed and diffed (detail::TreeHash), and none for a change of the live state only.
 	/// The tree, id, delta and snapshot are store()'s, byte for byte (verify mode works them out in full too).
 	/// @param commit The commit, its first parent main's head.
@@ -682,7 +706,7 @@ private:
 	/// @param sections Its top-level sections that may differ from main's head's, or nullptr if any may.
 	/// @return The stored commit.
 	const Commit& storeOnMain(Commit commit, const json& document, const std::vector<std::string>* sections);
-	/// @brief store()'s second part: the id, then the delta and snapshot of a commit not stored before.
+	/// store()'s second part: the id, then the delta and snapshot of a commit not stored before.
 	/// @param commit The commit, with its tree.
 	/// @param document Its document.
 	/// @param parentDocument Its first parent's document, or nullptr for revision 0.
@@ -690,14 +714,14 @@ private:
 	/// @return The stored commit.
 	const Commit& keep(Commit commit, const json& document, const json* parentDocument,
 	                   const std::vector<std::string>* sections);
-	/// @brief Puts a commit on main and makes it the working copy. Ends any preview.
+	/// Puts a commit on main and makes it the working copy. Ends any preview.
 	/// @param commit The commit; main's head becomes its first parent.
 	/// @param document The document after it.
 	/// @param state The live state after it.
 	/// @return The stored commit.
 	/// @throws DocumentError If the observer refuses it; then nothing changed.
 	const Commit& land(Commit commit, json document, json state);
-	/// @brief Puts a revision's commit on main, as land() does, and tells the observer what it changed: the places
+	/// Puts a revision's commit on main, as land() does, and tells the observer what it changed: the places
 	/// its checked patch names (for a program, those of what it builds), or only the state's when the document is
 	/// the same. The document and the tree of before live until the observer returns.
 	/// @param commit The commit; main's head becomes its first parent.
@@ -707,7 +731,7 @@ private:
 	/// @return The stored commit.
 	/// @throws DocumentError If the observer refuses it; then nothing changed, and the observer heard everything.
 	const Commit& landRevision(Commit commit, Prepared& next, bool described = true);
-	/// @brief Tells the observer of a revision landRevision() made live: what it changed, and the document or tree of
+	/// Tells the observer of a revision landRevision() made live: what it changed, and the document or tree of
 	/// before, which live until it returns.
 	/// @param change What changed; a program's places of the document are filled in from what it builds.
 	/// @param next The revision (its tree is moved from).
@@ -717,60 +741,60 @@ private:
 	/// @throws DocumentError If the observer refuses it.
 	void announceLanded(DocumentChange& change, Prepared& next, bool described, const json* oldDocument,
 	                    const json& oldBuilt);
-	/// @brief What a revision changes, from its patch: the places of the live state it names, and the places of the
+	/// What a revision changes, from its patch: the places of the live state it names, and the places of the
 	/// document (for a program, filled in by landRevision()). An undo (revertRevision()) and a restore
 	/// (restoreRevision(), by the message it writes) change everything: they may take back the live state too.
 	/// @param commit The commit, its patch as history keeps it (paths resolved).
 	/// @param next The revision.
 	/// @return The change.
 	[[nodiscard]] static DocumentChange changeOf(const Commit& commit, const Prepared& next);
-	/// @brief What a patch changes: the places of the live state and of the document its operations name (a move's
+	/// What a patch changes: the places of the live state and of the document its operations name (a move's
 	/// source too; a copy's stays), and the sections; plus the places of the live state a program's change set.
 	/// @param patch The operations.
 	/// @param programState Places of the live state the program's change set or took out.
 	/// @return The change; everything if an operation names the whole document.
 	[[nodiscard]] static DocumentChange changeFrom(const json& patch, const std::vector<std::string>& programState);
-	/// @brief Tells the observer about a new version, its tree already in built_.
+	/// Tells the observer about a new version, its tree already in built_.
 	/// @param change What changed.
 	/// @throws DocumentError If the observer refuses it.
 	void documentChangedWith(const DocumentChange& change);
 
-	/// @brief Resolves a "#id/rest" path to the node's JSON Pointer followed by "/rest".
+	/// Resolves a "#id/rest" path to the node's JSON Pointer followed by "/rest".
 	/// @param view The document as it is when the operation runs.
 	/// @param path A JSON Pointer or an "#id" path.
 	/// @param where Its place in the revision, for errors.
 	/// @return A JSON Pointer.
 	/// @throws DocumentError If no node has that id.
 	[[nodiscard]] std::string resolvePath(const json& view, const std::string& path, const std::string& where) const;
-	/// @brief The format's hint for a path that finds nothing, for an error.
+	/// The format's hint for a path that finds nothing, for an error.
 	/// @param view The document the path was read in.
 	/// @param path The path as written.
 	/// @return " (<hint>)", or "" if there is none.
 	[[nodiscard]] std::string hintFor(const json& view, const std::string& path) const;
-	/// @brief Makes an operation, its paths resolved, ready to apply and to store: "set" becomes "replace" or "add",
+	/// Makes an operation, its paths resolved, ready to apply and to store: "set" becomes "replace" or "add",
 	/// and the nodes it adds get ids (DocumentRules::nameNodes).
 	/// @param op The operation, changed in place.
 	/// @param written The operation as the revision wrote it.
 	/// @param view The document as it is when the operation runs.
 	/// @return The operation to store in the commit: as written, with its kind and its value as applied.
 	[[nodiscard]] json normalise(json& op, const json& written, const json& view) const;
-	/// @brief Applies one operation to a view.
+	/// Applies one operation to a view.
 	/// @param view The document, changed in place.
 	/// @param op The operation, its paths resolved.
 	/// @param written The operation as the revision wrote it, for the error.
 	/// @param where Its place in the revision.
 	/// @throws DocumentError If it doesn't apply: names the operation, the path and a hint.
 	void apply(json& view, json op, const json& written, const std::string& where) const;
-	/// @brief Names the first of an operation's paths that finds nothing, with the format's hint, for an error.
+	/// Names the first of an operation's paths that finds nothing, with the format's hint, for an error.
 	/// @param view The document the operation failed on.
 	/// @param paths The operation's "from" and "path", each as [written, resolved] (nulls where it has none).
 	/// @return " at <path> (<hint>)", or "" if each path finds something.
 	[[nodiscard]] std::string pathsHint(const json& view, const json& paths) const;
-	/// @brief Checks a revision's "parent" against main's head.
+	/// Checks a revision's "parent" against main's head.
 	/// @param revision The revision.
 	/// @throws DocumentError If the screen has moved on (a conflict).
 	void checkParent(const json& revision) const;
-	/// @brief Resolves the "#id" paths of one operation to JSON Pointers, and notes the areas it touches.
+	/// Resolves the "#id" paths of one operation to JSON Pointers, and notes the areas it touches.
 	/// @param op The operation; its "path" and "from" are replaced.
 	/// @param kind Its "op".
 	/// @param view The document as rules see it, before the operation.
@@ -779,7 +803,7 @@ private:
 	/// @throws DocumentError If a path isn't text, or names no node.
 	void resolvePaths(json& op, const std::string& kind, const json& view, const std::string& where,
 	                  std::vector<std::string>& touches) const;
-	/// @brief Applies a patch to a copy, one operation at a time, and checks the format's rules. Changes nothing.
+	/// Applies a patch to a copy, one operation at a time, and checks the format's rules. Changes nothing.
 	/// @param patch The JSON Patch.
 	/// @param document The document to start from.
 	/// @param state The live state to start from.
@@ -788,11 +812,11 @@ private:
 	/// @throws DocumentError If it can't apply or the result isn't valid.
 	[[nodiscard]] Prepared prepare(const json& patch, const json& document, const json& state,
 	                               const PrepareOptions& options) const;
-	/// @brief prepare() with the default PrepareOptions. @param patch The JSON Patch. @param document The document to
+	/// prepare() with the default PrepareOptions. @param patch The JSON Patch. @param document The document to
 	/// start from. @param state The live state to start from. @return The views and the new document and state.
 	/// @throws DocumentError If it can't apply or the result isn't valid.
 	[[nodiscard]] Prepared prepare(const json& patch, const json& document, const json& state) const;
-	/// @brief Judges a change by the permission rules: deny, then ask, then allow and grants, then the mode.
+	/// Judges a change by the permission rules: deny, then ask, then allow and grants, then the mode.
 	/// @param before The view before.
 	/// @param after The view after.
 	/// @param author Who makes it.
@@ -801,22 +825,22 @@ private:
 	/// @return The verdict.
 	[[nodiscard]] Verdict evaluate(const json& before, const json& after, const std::string& author, bool reviewed,
 	                               const json& run = json()) const;
-	/// @brief Refuses a patch that names a path its author may not read (a "test" or "copy" would tell its value).
+	/// Refuses a patch that names a path its author may not read (a "test" or "copy" would tell its value).
 	/// @param patch The operations, as submitted.
 	/// @param author Who sends it.
 	/// @throws DocumentError If it names one.
 	void checkReadable(const json& patch, const std::string& author) const;
-	/// @brief A connected peer (join()).
+	/// A connected peer (join()).
 	struct Peer {
 		const void* connection = nullptr; ///< Its connection.
 		int id = 0;                       ///< Its number, which its leases name.
 		std::string author;               ///< The author it last wrote as.
 	};
-	/// @brief The peer on a connection.
+	/// The peer on a connection.
 	/// @param connection The connection.
 	/// @return It, or nullptr.
 	[[nodiscard]] const Peer* peerOn(const void* connection) const;
-	/// @brief Whether a change touches a lease someone else holds: by another connection than the one submitting, or
+	/// Whether a change touches a lease someone else holds: by another connection than the one submitting, or
 	/// with none submitting (a merge, a policy test), by another holder than the author.
 	/// @param before The view before.
 	/// @param after The view after.
@@ -824,29 +848,29 @@ private:
 	/// @return Why it is refused, naming the holder, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> leaseDenial(const json& before, const json& after,
 	                                                     const std::string& author) const;
-	/// @brief Whether an author's rules let it change a part at all, so it may lease it.
+	/// Whether an author's rules let it change a part at all, so it may lease it.
 	/// @param target "#id" or a JSON Pointer.
 	/// @param author The author.
 	/// @return Why not, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> leaseBeyondRules(std::string_view target, const std::string& author);
-	/// @brief A proposal's commits, oldest first, copied.
+	/// A proposal's commits, oldest first, copied.
 	/// @param proposal The proposal.
 	/// @return Its branch's commits.
 	[[nodiscard]] std::vector<Commit> branchOf(const Proposal& proposal) const;
-	/// @brief Builds a proposal's branch on main's head from commits, and describes it again: its patch, what it
+	/// Builds a proposal's branch on main's head from commits, and describes it again: its patch, what it
 	/// touches, why it waits and what its review needs. Keeps its approvals; clears its conflicts.
 	/// @param proposal The proposal.
 	/// @param commits The commits, oldest first; their parents and numbers are set here.
 	/// @return The document its new head has.
 	/// @throws DocumentError If the commits don't apply, or a deny rule refuses them.
 	json replay(Proposal& proposal, std::vector<Commit> commits);
-	/// @brief Builds a proposal's branch again on main's head, with one more commit, and describes it.
+	/// Builds a proposal's branch again on main's head, with one more commit, and describes it.
 	/// @param proposal The proposal.
 	/// @param revision The new commit's revision (its message and "run").
 	/// @param changes Its operations, as changesOf() gave them.
 	/// @throws DocumentError If its commits no longer apply, or a deny rule refuses them.
 	void extend(Proposal& proposal, const json& revision, json changes);
-	/// @brief The "don't ask again" rules a proposal offers: one per part it touches, for its author's channel, unless
+	/// The "don't ask again" rules a proposal offers: one per part it touches, for its author's channel, unless
 	/// an "ask" rule matched or a part is broader than one node or area.
 	/// @param author The proposal's author.
 	/// @param touches What it touches (detail::area).
@@ -854,7 +878,7 @@ private:
 	/// @return The rules, e.g. "agent(#board)"; empty if it can't be remembered.
 	[[nodiscard]] static std::vector<std::string>
 	rememberedRules(const std::string& author, const std::vector<std::string>& touches, bool askedByRule);
-	/// @brief Pushes a revision onto its author's open proposal ("proposal" in the revision).
+	/// Pushes a revision onto its author's open proposal ("proposal" in the revision).
 	/// @param revision The revision.
 	/// @param author Its author.
 	/// @param changes Its operations, as changesOf() gave them.
@@ -863,76 +887,76 @@ private:
 	RevisionResult push(const json& revision, const std::string& author, const json& changes);
 	/* Review at scale (RepositoryReview.cpp) */
 
-	/// @brief Rebases the open proposals that main left behind (VERSION_CONTROL.md, "Rebasing"); one that conflicts
+	/// Rebases the open proposals that main left behind (VERSION_CONTROL.md, "Rebasing"); one that conflicts
 	/// keeps its branch and gets its conflicts.
 	/// @return true if any proposal changed.
 	bool rebaseProposals();
-	/// @brief Rebases one proposal onto main's head through a three-way merge (detail::merge()).
+	/// Rebases one proposal onto main's head through a three-way merge (detail::merge()).
 	/// @param proposal The proposal.
 	/// @return true if it changed.
 	bool rebase(Proposal& proposal);
-	/// @brief Replaces a proposal's branch with one commit that turns main's head into a merged document, plus its
+	/// Replaces a proposal's branch with one commit that turns main's head into a merged document, plus its
 	/// operations on the live state. Its approvals are dismissed: what it does is no longer what was reviewed.
 	/// @param proposal The proposal.
 	/// @param merged The merged document.
 	/// @throws DocumentError If the commit doesn't apply, or a rule refuses it.
 	void squash(Proposal& proposal, const json& merged);
-	/// @brief The operations that turn main's head into a merged document: keys in the merged order (detail::delta()),
+	/// The operations that turn main's head into a merged document: keys in the merged order (detail::delta()),
 	/// and none in the live state, which a merge never changes.
 	/// @param merged The merged document.
 	/// @return The operations.
 	/// @throws DocumentError If there are more than a proposal may hold.
 	[[nodiscard]] json patchToward(const json& merged) const;
-	/// @brief Checks an approval before it counts: never the author's own, pinned to the head reviewed (or one the
+	/// Checks an approval before it counts: never the author's own, pinned to the head reviewed (or one the
 	/// proposal rebased from unchanged), and a "don't ask again" that can be granted for as long as it asks.
 	/// @param proposal The proposal.
 	/// @param approval The approval.
 	/// @return Why it is refused, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> checkApproval(const Proposal& proposal, const Approval& approval) const;
-	/// @brief Records an approval and tells what the review policy still needs before the proposal merges.
+	/// Records an approval and tells what the review policy still needs before the proposal merges.
 	/// @param proposal The proposal.
 	/// @param reviewer Who approves.
 	/// @return What is missing ("1 more approval"), or "" if it may merge (also when it no longer applies: accept()
 	/// then closes it with the reason).
 	[[nodiscard]] std::string approve(Proposal& proposal, const std::string& reviewer);
-	/// @brief What the review policy asks of a change, and what is still missing.
+	/// What the review policy asks of a change, and what is still missing.
 	/// @param before The view before.
 	/// @param after The view after.
 	/// @param approvals The reviewers who approved it.
 	/// @return {what it asks, what is missing ("" if nothing)}.
 	[[nodiscard]] std::pair<std::string, std::string> reviewNeeds(const json& before, const json& after,
 	                                                              const std::vector<std::string>& approvals) const;
-	/// @brief When the grants of an approval expire: after its duration or the policy's "grantsLast", the shorter.
+	/// When the grants of an approval expire: after its duration or the policy's "grantsLast", the shorter.
 	/// @param approval The approval.
 	/// @return UTC, ISO 8601; empty if they don't.
 	[[nodiscard]] std::string grantsExpire(const Approval& approval) const;
-	/// @brief Tells whether a grant has expired.
+	/// Tells whether a grant has expired.
 	/// @param grant The grant.
 	/// @return true if it has.
 	[[nodiscard]] static bool expired(const Grant& grant);
 
-	/// @brief Tells the observer that the working copy changed.
+	/// Tells the observer that the working copy changed.
 	/// @throws DocumentError If the observer refuses it.
 	void documentChanged();
-	/// @brief Tells the observer and onReviewChanged that the proposals changed.
+	/// Tells the observer and onReviewChanged that the proposals changed.
 	void proposalsChanged();
 
 	/* History on disk (RepositoryHistory.cpp) */
 
-	/// @brief What the refs file holds: main's head, the open proposals, the grants, the mode and the change sets
+	/// What the refs file holds: main's head, the open proposals, the grants, the mode and the change sets
 	/// applied.
 	struct Refs;
-	/// @brief A commit's id: the SHA-256 of what it is (store() and the history on disk use it): its tree, parents,
+	/// A commit's id: the SHA-256 of what it is (store() and the history on disk use it): its tree, parents,
 	/// author, committer, time, patch, proposal and message. Not its delta or snapshot, which say how it is kept.
 	/// @param commit The commit; its id is ignored.
 	/// @return 64 hex digits.
 	[[nodiscard]] static std::string idOf(const Commit& commit);
-	/// @brief A commit as it is written to disk.
+	/// A commit as it is written to disk.
 	/// @param commit The commit.
 	/// @return Everything its id covers, with the document named by its id (its tree), then its delta, and whether
 	/// its document is written as an object of its own (a snapshot).
 	[[nodiscard]] static json objectOf(const Commit& commit);
-	/// @brief Reads a document object and checks it against its id.
+	/// Reads a document object and checks it against its id.
 	/// @param store The history.
 	/// @param id The document's id: the SHA-256 of its JSON.
 	/// @param namedIn The file that names it, for errors.
@@ -942,12 +966,12 @@ private:
 	[[nodiscard]] static std::shared_ptr<const json>
 	readDocument(detail::HistoryStore& store, const std::string& id, const std::filesystem::path& namedIn,
 	             std::unordered_map<std::string, std::shared_ptr<const json>>& documents);
-	/// @brief Refuses a commit of a history that says it is the person's own input and can't be: by another channel, or
+	/// Refuses a commit of a history that says it is the person's own input and can't be: by another channel, or
 	/// beyond the program (commitOwnInput()).
 	/// @param commit The commit.
 	/// @throws DocumentError If it can't be.
 	static void checkOwnCommit(const Commit& commit);
-	/// @brief Reads a commit object, and its document if it is a snapshot, and checks them against their ids. A
+	/// Reads a commit object, and its document if it is a snapshot, and checks them against their ids. A
 	/// commit's delta isn't covered by its id: rebuild() checks the documents deltas give against their trees.
 	/// @param store The history.
 	/// @param id The commit's id.
@@ -958,34 +982,34 @@ private:
 	[[nodiscard]] static Commit readObject(detail::HistoryStore& store, const std::string& id,
 	                                       const std::filesystem::path& namedIn,
 	                                       std::unordered_map<std::string, std::shared_ptr<const json>>& documents);
-	/// @brief Reads every commit the heads lead to, numbers them, and counts each one's distance to a snapshot.
+	/// Reads every commit the heads lead to, numbers them, and counts each one's distance to a snapshot.
 	/// @param store The history.
 	/// @param heads main's head, then the proposals' heads.
 	/// @return The commits, by id.
 	/// @throws DocumentError If one is missing or damaged.
 	[[nodiscard]] static std::unordered_map<std::string, Commit> readCommits(detail::HistoryStore& store,
 	                                                                         std::vector<std::string> heads);
-	/// @brief Counts each commit's distance to the nearest snapshot along first parents (Commit::sinceSnapshot).
+	/// Counts each commit's distance to the nearest snapshot along first parents (Commit::sinceSnapshot).
 	/// @param objects The commits read, by id; sinceSnapshot is -1 for those not counted yet.
 	static void countFromSnapshots(std::unordered_map<std::string, Commit>& objects);
-	/// @brief Reads the refs file and checks its checksum.
+	/// Reads the refs file and checks its checksum.
 	/// @param store The history.
 	/// @return What it holds; the proposals have no commits or patch yet (completeProposal()).
 	/// @throws DocumentError If it is damaged.
 	[[nodiscard]] static Refs readRefs(detail::HistoryStore& store);
-	/// @brief Reads the open proposals from the refs file.
+	/// Reads the open proposals from the refs file.
 	/// @param proposals Their list.
 	/// @param nextProposal The next proposal's id: each one's is below it, and used once.
 	/// @return The proposals, without their commits and patch.
 	/// @throws DocumentError If one is malformed.
 	[[nodiscard]] static std::vector<Proposal> readProposals(const json& proposals, int nextProposal);
-	/// @brief Reads one proposal from the refs file.
+	/// Reads one proposal from the refs file.
 	/// @param entry Its entry.
 	/// @param where Its place in the file, for errors.
 	/// @return The proposal, without its commits and patch.
 	/// @throws DocumentError If it is malformed.
 	[[nodiscard]] static Proposal readProposal(const json& entry, const std::string& where);
-	/// @brief Finds a proposal's commits on its branch, and replays their patches into it.
+	/// Finds a proposal's commits on its branch, and replays their patches into it.
 	/// @param proposal The proposal.
 	/// @param objects The commits.
 	/// @param main main's commits, oldest first.
@@ -993,64 +1017,64 @@ private:
 	/// @throws DocumentError If its branch doesn't lead from its head to its base on main.
 	static void completeProposal(Proposal& proposal, const std::unordered_map<std::string, Commit>& objects,
 	                             const std::vector<std::string>& main, const std::filesystem::path& file);
-	/// @brief Works out again what a proposal read from the refs file touches, and what "don't ask again" would grant
+	/// Works out again what a proposal read from the refs file touches, and what "don't ask again" would grant
 	/// for it, from the patch its branch replays: accept() grants what it remembers, and the refs file may have been
 	/// written by hand. The live state it was made on isn't kept, so the base's "state" stands in for it; if the patch
 	/// doesn't apply on that, nothing is remembered (it can still be accepted).
 	/// @param proposal The proposal, completed (completeProposal()).
 	/// @param base Its base commit's document.
 	void recheckProposal(Proposal& proposal, const json& base) const;
-	/// @brief Replaces the history with the one in a folder, if it began with the same document.
+	/// Replaces the history with the one in a folder, if it began with the same document.
 	/// @param store The folder.
 	/// @return false, changing nothing, if it began with another document.
 	/// @throws DocumentError If it is damaged, or its head can't be shown; then nothing changed.
 	bool loadHistory(detail::HistoryStore& store);
-	/// @brief Lands a loaded head upgraded to the current format version (DocumentRules::upgrade()) as one commit
+	/// Lands a loaded head upgraded to the current format version (DocumentRules::upgrade()) as one commit
 	/// by "format" on top of it, so the history on disk is never rewritten. The observer hasn't heard of it yet.
 	/// @param upgraded The head's document, upgraded.
 	void upgradeHead(json upgraded);
-	/// @brief The refs file's content: main's head, the open proposals, the grants, the mode and the change sets
+	/// The refs file's content: main's head, the open proposals, the grants, the mode and the change sets
 	/// applied.
 	/// @return It, without its checksum.
 	[[nodiscard]] json refsJson() const;
-	/// @brief Writes a commit, and its document if it is a snapshot the folder doesn't have yet.
+	/// Writes a commit, and its document if it is a snapshot the folder doesn't have yet.
 	/// @param commit The commit; its parents are on disk already.
 	/// @throws DocumentError If either can't be written, or is more than a history reads back.
 	void writeCommit(const Commit& commit);
-	/// @brief Writes the commits of main and of the open proposals that the folder doesn't have yet, parents first.
+	/// Writes the commits of main and of the open proposals that the folder doesn't have yet, parents first.
 	/// @throws DocumentError If one can't be written.
 	void writeCommits();
-	/// @brief Writes the commits the folder doesn't have yet, then the refs. A failure is logged, and the next change
+	/// Writes the commits the folder doesn't have yet, then the refs. A failure is logged, and the next change
 	/// tries again: the change itself stays.
 	void saveHistory() noexcept;
 
 	/* Assets (RepositoryAssets.cpp) */
-	/// @brief A revision's changes as it is stored: an "add /assets/<name>" for each of its assets, then its patch and
+	/// A revision's changes as it is stored: an "add /assets/<name>" for each of its assets, then its patch and
 	/// compact edits. The assets' bytes are checked (type, first bytes, DocumentRules::checkAsset) and staged.
 	/// @param revision The revision.
 	/// @param staged Gets the bytes it brings.
 	/// @return The operations.
 	/// @throws DocumentError If an asset is malformed, too large or not what its type says, or there are no changes.
 	[[nodiscard]] json changesOf(const json& revision, StagedBlobs& staged) const;
-	/// @brief A revision's "run" steps.
+	/// A revision's "run" steps.
 	/// @param revision The revision.
 	/// @return The steps (a list of at most 1,000 objects), or null without them.
 	/// @throws DocumentError If it isn't such a list.
 	[[nodiscard]] static json runOf(const json& revision);
-	/// @brief Checks the assets a change leaves: each entry that changed names bytes the history has, of its size, of
+	/// Checks the assets a change leaves: each entry that changed names bytes the history has, of its size, of
 	/// a type its bytes are; at most maxAssets.
 	/// @param before The view before.
 	/// @param after The view after.
 	/// @throws DocumentError If one doesn't.
 	void checkManifest(const json& before, const json& after) const;
-	/// @brief Why only the person may accept a change: the assets it brings, changes or removes, its "run" steps,
+	/// Why only the person may accept a change: the assets it brings, changes or removes, its "run" steps,
 	/// and the format's DocumentRules::personLines().
 	/// @param before The view before.
 	/// @param after The view after.
 	/// @param run Its steps, or null.
 	/// @return The lines; empty if any reviewer may.
 	[[nodiscard]] std::vector<std::string> personNeeds(const json& before, const json& after, const json& run) const;
-	/// @brief Why only the person may accept a proposal: personNeeds() for its steps, and that it was opened for the
+	/// Why only the person may accept a proposal: personNeeds() for its steps, and that it was opened for the
 	/// person (Proposal::personOnly).
 	/// @param proposal The proposal.
 	/// @param before The view before.
@@ -1058,16 +1082,16 @@ private:
 	/// @return The lines; empty if any reviewer may.
 	[[nodiscard]] std::vector<std::string> personNeeds(const Proposal& proposal, const json& before,
 	                                                   const json& after) const;
-	/// @brief The assets a change brings, changes or removes, for review.
+	/// The assets a change brings, changes or removes, for review.
 	/// @param before The view before.
 	/// @param after The view after.
 	/// @return `[{"name", "type", "size"}]`, with `"removed": true` for those it removes.
 	[[nodiscard]] static json assetChanges(const json& before, const json& after);
-	/// @brief Bytes by their SHA-256: in memory, else read from the history folder and checked.
+	/// Bytes by their SHA-256: in memory, else read from the history folder and checked.
 	/// @param id The SHA-256.
 	/// @return The bytes, or nullptr if there are none.
 	[[nodiscard]] std::shared_ptr<const std::string> blob(const std::string& id) const;
-	/// @brief Checks bytes are of a type (first bytes, then DocumentRules::checkAsset), once per bytes and type.
+	/// Checks bytes are of a type (first bytes, then DocumentRules::checkAsset), once per bytes and type.
 	/// @param name The asset's name, for errors.
 	/// @param type The type.
 	/// @param id The bytes' SHA-256.
@@ -1076,10 +1100,10 @@ private:
 	/// @throws DocumentError If they aren't.
 	json checkBytes(const std::string& name, const std::string& type, const std::string& id,
 	                const std::string& bytes) const;
-	/// @brief Writes the bytes in memory the history folder doesn't have yet.
+	/// Writes the bytes in memory the history folder doesn't have yet.
 	/// @throws DocumentError If they can't be written.
 	void writeBlobs();
-	/// @brief Checks that the history folder has the bytes a document's assets name, of their size.
+	/// Checks that the history folder has the bytes a document's assets name, of their size.
 	/// @param store The folder.
 	/// @param document The document.
 	/// @param where Its commit's file, for errors.
@@ -1102,15 +1126,16 @@ private:
 	json state_ = json::object(); ///< The live state.
 	json built_;                  ///< What document_'s program builds; null if it has none.
 	struct TreeCache;             ///< main's head as section texts (detail::TreeHash), defined where it is used.
-	/// @brief Deletes a TreeCache where its type is complete, so this header needn't know it.
+	/// Deletes a TreeCache where its type is complete, so this header needn't know it.
 	struct TreeCacheDeleter {
-		/// @brief Deletes it. @param cache The cache.
+		/// Deletes it. @param cache The cache.
 		void operator()(TreeCache* cache) const noexcept;
 	};
-	/// main's head's text by sections, for storeOnMain(); made at the first commit stored on main, never on load.
+	/// main's head's text by sections, for storeOnMain(); made at the first commit stored on main, never on
+	/// load.
 	std::unique_ptr<TreeCache, TreeCacheDeleter> treeCache_;
-	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): storeOnMain() and judgeProgram() work out
-	/// in full what they took a shorter way to, and log any difference ("store check:", "build check:").
+	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): storeOnMain() and judgeProgram()
+	/// work out in full what they took a shorter way to, and log any difference ("store check:", "build check:").
 	bool verifyShortcuts_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 
 	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
@@ -1131,18 +1156,18 @@ private:
 	std::vector<Peer> peers_;                       ///< Who is connected, oldest first, at most maxPeers.
 	int nextPeer_ = 1;                              ///< The next peer's number.
 	const void* submitting_ = nullptr;              ///< The connection whose revision is judged now (submitFrom()).
-	/// @brief An answer of programAuthors(), and what it was worked out for.
+	/// An answer of programAuthors(), and what it was worked out for.
 	struct KnownAuthors {
 		std::string key; ///< historyKey() then.
 		json authors;    ///< The answer; null: none kept.
 	};
-	/// programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the program.
-	/// Forgotten when a preview begins and when a history is loaded (historyKey()).
+	/// programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the
+	/// program. Forgotten when a preview begins and when a history is loaded (historyKey()).
 	mutable KnownAuthors knownAuthors_;
 	/// The undo undoRevision() last worked out; checkUndo() takes it.
 	mutable std::optional<WorkedUndo> workedUndo_;
-	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in full
-	/// even when it may take the remembered one, and logs any difference.
+	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in
+	/// full even when it may take the remembered one, and logs any difference.
 	bool verifyUndo_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 };
 

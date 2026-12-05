@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::ShelfPacker: boxes packed into a square page in shelves, shared by the glyph atlas and the image
+/// detail::ShelfPacker: boxes packed into a square page in shelves, shared by the glyph atlas and the image
 /// atlas.
 
 #include <algorithm>
@@ -11,16 +11,16 @@
 
 namespace affresco::detail {
 
-/// @brief Packs boxes into a square page in shelves: rows of boxes, each as tall as its tallest. Boxes are only ever
+/// Packs boxes into a square page in shelves: rows of boxes, each as tall as its tallest. Boxes are only ever
 /// added, so a box keeps its place. Not thread-safe.
 class ShelfPacker {
 public:
-	/// @brief An empty page.
+	/// An empty page.
 	/// @param size Its width and height.
 	/// @param top The first row boxes may use (rows above it are reserved).
 	explicit ShelfPacker(int size, int top = 0) noexcept : size_(size), freeTop_(top) {}
 
-	/// @brief Finds room for a box, on a shelf or on a new one.
+	/// Finds room for a box, on a shelf or on a new one.
 	/// @param width Its width.
 	/// @param height Its height.
 	/// @param shelfHeight The height a new shelf gets, if the box is not taller.
@@ -46,11 +46,11 @@ public:
 		return at;
 	}
 
-	/// @brief The page's width and height.
+	/// The page's width and height.
 	[[nodiscard]] int size() const noexcept { return size_; }
 
 private:
-	/// @brief A row of boxes.
+	/// A row of boxes.
 	struct Shelf {
 		int top;    ///< Its first row.
 		int height; ///< Its rows.

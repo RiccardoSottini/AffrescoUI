@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextModel: positions and offsets over the piece tree, UTF-8 checked as it comes in, and undo as operations.
+/// TextModel: positions and offsets over the piece tree, UTF-8 checked as it comes in, and undo as operations.
 
 #include "affresco/render/TextModel.hpp"
 
@@ -15,11 +15,11 @@ namespace affresco {
 
 namespace {
 
-/// @brief Whether a byte continues a UTF-8 sequence (10xxxxxx).
+/// Whether a byte continues a UTF-8 sequence (10xxxxxx).
 /// @param byte The byte.
 constexpr bool continues(char byte) noexcept { return (static_cast<unsigned char>(byte) & 0xC0u) == 0x80u; }
 
-/// @brief Where UTF-8 text first goes wrong.
+/// Where UTF-8 text first goes wrong.
 /// @param text The text.
 /// @return The offset of the first invalid sequence, or npos if it is all valid.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr() is called only at offsets inside the text
@@ -46,7 +46,7 @@ std::size_t firstInvalid(std::string_view text) noexcept {
 	return std::string_view::npos;
 }
 
-/// @brief A copy of UTF-8 text with each invalid sequence replaced by U+FFFD.
+/// A copy of UTF-8 text with each invalid sequence replaced by U+FFFD.
 /// @param text The text.
 /// @param at Its first invalid sequence (firstInvalid()).
 std::string repairedUtf8(std::string_view text, std::size_t at) {
@@ -59,7 +59,7 @@ std::string repairedUtf8(std::string_view text, std::size_t at) {
 	return repaired;
 }
 
-/// @brief UTF-8 text with each invalid sequence replaced by U+FFFD; the text itself when it is valid, as most is.
+/// UTF-8 text with each invalid sequence replaced by U+FFFD; the text itself when it is valid, as most is.
 /// @param text The text.
 /// @param scratch Holds the repaired copy, if one is needed.
 std::string_view validUtf8(std::string_view text, std::string& scratch) {
@@ -69,13 +69,13 @@ std::string_view validUtf8(std::string_view text, std::string& scratch) {
 	return scratch;
 }
 
-/// @brief Code points in valid UTF-8.
+/// Code points in valid UTF-8.
 /// @param text The text.
 std::size_t codepoints(std::string_view text) noexcept {
 	return static_cast<std::size_t>(std::ranges::count_if(text, [](char byte) { return !continues(byte); }));
 }
 
-/// @brief Where text inserted at a position ends.
+/// Where text inserted at a position ends.
 /// @param at Where it starts.
 /// @param utf8 The text, valid UTF-8.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr() is called only at offsets inside the text
@@ -86,13 +86,13 @@ TextPosition advance(TextPosition at, std::string_view utf8) noexcept {
 	return {at.line + feeds, codepoints(utf8.substr(lastFeed + 1))};
 }
 
-/// @brief Decodes valid UTF-8 that comes in parts, which may cut a code point.
+/// Decodes valid UTF-8 that comes in parts, which may cut a code point.
 struct Decoder {
 	std::u32string& out;       ///< Gets the code points.
 	char32_t pending = 0;      ///< The code point being read.
 	std::size_t remaining = 0; ///< Its bytes still to come.
 
-	/// @brief Decodes a part.
+	/// Decodes a part.
 	/// @param part The bytes.
 	void operator()(std::string_view part) {
 		for(const char c : part) {

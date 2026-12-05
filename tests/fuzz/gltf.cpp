@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the glTF loader (modules/scene3d/src/gltf/): Modello imports `.gltf` and `.glb` files a user
+/// Fuzzes the glTF loader (modules/scene3d/src/gltf/): Modello imports `.gltf` and `.glb` files a user
 /// drops in its imports folder, so a damaged or hostile one must be refused with an error, never crash, read past its
 /// bytes or go over its limits.
 ///
@@ -18,7 +18,7 @@
 
 namespace {
 
-/// @brief Limits small enough that every input loads quickly.
+/// Limits small enough that every input loads quickly.
 /// @return Them.
 affresco::scene3d::GltfLimits fuzzLimits() {
 	affresco::scene3d::GltfLimits limits;
@@ -40,7 +40,7 @@ affresco::scene3d::GltfLimits fuzzLimits() {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui schema`: the format's JSON Schema and SCREEN_FORMAT.md's tables, generated from the registries.
+/// `affrescoui schema`: the format's JSON Schema and SCREEN_FORMAT.md's tables, generated from the registries.
 
 #include "Cli.hpp"
 
@@ -21,7 +21,7 @@ constexpr std::array<std::string_view, 1> schemaFlags = {"--check"};
 /// The smallest document there is: the registries are the screen's, whatever it shows.
 constexpr std::string_view emptyScreen = R"({"format": "affrescoui-screen", "version": 2, "root": {}})";
 
-/// @brief Writes a generated file, or with --check says whether it is out of date.
+/// Writes a generated file, or with --check says whether it is out of date.
 /// @param file The file.
 /// @param text What it should hold.
 /// @param check Only say whether it would change.
@@ -36,7 +36,7 @@ Exit update(const std::filesystem::path& file, const std::string& text, bool che
 	return Exit::Success;
 }
 
-/// @brief A screen with the types asked for.
+/// A screen with the types asked for.
 /// @param types "builtin" (the default), or "examples" for the example apps' types too.
 /// @return The screen.
 /// @throws UsageError If the types are unknown, or the tool was built without the examples.
@@ -53,7 +53,7 @@ Screen screenWith(std::string_view types) {
 	return screen;
 }
 
-/// @brief Generates SCREEN_FORMAT.md's tables into it, or with --check says whether they are out of date.
+/// Generates SCREEN_FORMAT.md's tables into it, or with --check says whether they are out of date.
 /// @param screen The screen whose registries say what the tables hold.
 /// @param doc The document.
 /// @param check Only say whether it would change.

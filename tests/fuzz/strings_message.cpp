@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes translations and the locale's formats (format's Strings.hpp and Locale.hpp): a revision can give a
+/// Fuzzes translations and the locale's formats (format's Strings.hpp and Locale.hpp): a revision can give a
 /// document any "strings" section and `t()` any parameters, and an expression can give the locale's formats any text
 /// and number of the document's.
 ///
@@ -33,13 +33,13 @@ namespace locale = affresco::format::detail;
 constexpr std::size_t messagesFormatted = 16; ///< Messages formatted per input, so one input stays quick.
 constexpr std::size_t valuesUsed = 8;         ///< Texts, and numbers, of the parameters used per input.
 
-/// @brief The texts and the numbers among the parameters' values, a few of each.
+/// The texts and the numbers among the parameters' values, a few of each.
 struct Arguments {
 	std::vector<std::string> texts; ///< Texts, as patterns, styles, codes and units.
 	std::vector<double> numbers;    ///< Numbers, as values, times and amounts.
 };
 
-/// @brief Takes the texts and numbers of the parameters' values (an object's, or a list's).
+/// Takes the texts and numbers of the parameters' values (an object's, or a list's).
 /// @param parameters The parameters.
 /// @return A few of each.
 Arguments argumentsOf(const json& parameters) {
@@ -53,7 +53,7 @@ Arguments argumentsOf(const json& parameters) {
 	return arguments;
 }
 
-/// @brief Checks the section as a document's is, and formats and translates its messages in every locale.
+/// Checks the section as a document's is, and formats and translates its messages in every locale.
 /// @param section The "strings" section.
 /// @param parameters The parameters of every message.
 void formatStrings(const json& section, const json& parameters) {
@@ -87,7 +87,7 @@ void formatStrings(const json& section, const json& parameters) {
 	}
 }
 
-/// @brief Runs the parameters' texts and numbers through one locale's formats.
+/// Runs the parameters' texts and numbers through one locale's formats.
 /// @param data The locale.
 /// @param arguments The texts and numbers.
 void formatValues(const locale::LocaleData& data, const Arguments& arguments) {
@@ -111,12 +111,12 @@ void formatValues(const locale::LocaleData& data, const Arguments& arguments) {
 	(void)locale::formatList(data, arguments.texts, true);
 }
 
-/// @brief The sign of a comparison.
+/// The sign of a comparison.
 /// @param order Negative, zero or positive.
 /// @return -1, 0 or 1.
 int signOf(int order) noexcept { return (order > 0) - (order < 0); }
 
-/// @brief Runs the parameters' texts through what doesn't depend on the locale.
+/// Runs the parameters' texts through what doesn't depend on the locale.
 /// @param arguments The texts.
 void compareTexts(const Arguments& arguments) {
 	for(const std::string& text : arguments.texts) {
@@ -132,11 +132,17 @@ void compareTexts(const Arguments& arguments) {
 
 } // namespace
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: checks the input's "strings" section and formats each message with its parameters.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const std::string_view input = affresco::fuzz::text(data, size);
 	const std::size_t split = std::min(input.find('\0'), input.size());

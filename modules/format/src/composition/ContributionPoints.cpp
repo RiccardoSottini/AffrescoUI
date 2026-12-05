@@ -1,5 +1,5 @@
 /// @file
-/// @brief Contribution points across apps: the "points" section, typed exports, a feature's needs and an app's
+/// Contribution points across apps: the "points" section, typed exports, a feature's needs and an app's
 /// contributions as tools print them.
 
 #include "ContributionPoints.hpp"
@@ -32,7 +32,7 @@ constexpr std::size_t maxName = 64;
 /// Most fields an item, or arguments an action, may have.
 constexpr std::size_t maxFields = 32;
 
-/// @brief Tells whether a list of names holds one.
+/// Tells whether a list of names holds one.
 /// @param names The names.
 /// @param name The name.
 /// @return true if it does.
@@ -40,7 +40,7 @@ template <std::size_t N> bool among(const std::array<std::string_view, N>& names
 	return std::ranges::find(names, name) != names.end();
 }
 
-/// @brief Tells whether a text is one identifier.
+/// Tells whether a text is one identifier.
 /// @param text The text.
 /// @return true for a letter or '_', then letters, digits or '_', at most maxName long.
 bool identifier(std::string_view text) {
@@ -49,7 +49,7 @@ bool identifier(std::string_view text) {
 	       std::ranges::all_of(text.substr(1), [&](char c) { return start(c) || (c >= '0' && c <= '9'); });
 }
 
-/// @brief Tells whether a text is identifiers joined by dots ("panels.dock").
+/// Tells whether a text is identifiers joined by dots ("panels.dock").
 /// @param text The text.
 /// @return true if it is.
 bool dottedName(std::string_view text) {
@@ -62,7 +62,7 @@ bool dottedName(std::string_view text) {
 	}
 }
 
-/// @brief Refuses a key an object doesn't know.
+/// Refuses a key an object doesn't know.
 /// @param value The object.
 /// @param keys The keys it may have.
 /// @param place Its place.
@@ -73,16 +73,16 @@ void knownKeys(const json& value, const std::array<std::string_view, N>& keys, c
 		if(!among(keys, key)) fail(concatenate(place, ".", key), "unknown key");
 }
 
-/// @brief Whether a value is the name of a field's type.
+/// Whether a value is the name of a field's type.
 /// @param type The value.
 /// @return Whether it is "string", "number", "integer", "boolean", "array", "object", "null" or "image".
 bool fieldType(const json& type) { return type.is_string() && among(fieldTypes, type.get_ref<const std::string&>()); }
 
-/// @brief The error for a value that isn't the name of a field's type.
+/// The error for a value that isn't the name of a field's type.
 constexpr const char* expectedFieldType =
     "expected a type: string, number, integer, boolean, array, object, null or image";
 
-/// @brief Checks `{ "<name>": <type> }`: an item's fields or an action's arguments.
+/// Checks `{ "<name>": <type> }`: an item's fields or an action's arguments.
 /// @param fields The object.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
@@ -95,7 +95,7 @@ void checkFields(const json& fields, const std::string& place) {
 	}
 }
 
-/// @brief Reads a text key if it is there.
+/// Reads a text key if it is there.
 /// @param object The object.
 /// @param key The key.
 /// @param place The object's place.
@@ -104,7 +104,7 @@ void optionalText(const json& object, const char* key, const std::string& place)
 	if(const auto value = object.find(key); value != object.end()) expect::string(*value, place + "." + key);
 }
 
-/// @brief Checks what a slot need or a capability need points at: its "slot" or its "capability".
+/// Checks what a slot need or a capability need points at: its "slot" or its "capability".
 /// @param need The need.
 /// @param kind Its kind.
 /// @param place Its place.
@@ -121,7 +121,7 @@ void checkNeedTarget(const json& need, const std::string& kind, const std::strin
 	} else if(need.contains("capability")) fail(place + ".capability", "only a capability need has one");
 }
 
-/// @brief Checks the parts of a need its kind gives meaning to.
+/// Checks the parts of a need its kind gives meaning to.
 /// @param need The need.
 /// @param kind Its kind.
 /// @param place Its place.
@@ -137,7 +137,7 @@ void checkNeedParts(const json& need, const std::string& kind, const std::string
 		fail(place + ".type", expectedFieldType);
 }
 
-/// @brief An export's contract, compactly: kind, type, item and arguments.
+/// An export's contract, compactly: kind, type, item and arguments.
 /// @param entry The export.
 /// @return `{ "kind", "type", ... }`.
 json contractOf(const json& entry) {
@@ -147,7 +147,7 @@ json contractOf(const json& entry) {
 	return contract;
 }
 
-/// @brief Prints a contract's item or arguments: "{id: string, image: image}".
+/// Prints a contract's item or arguments: "{id: string, image: image}".
 /// @param fields The fields.
 /// @return The text.
 std::string fieldsText(const json& fields) {
@@ -158,7 +158,7 @@ std::string fieldsText(const json& fields) {
 	return "{" + text + "}";
 }
 
-/// @brief Prints a contract or a need on one line: "list of {id: string}", "action (id: string)", "slot dock".
+/// Prints a contract or a need on one line: "list of {id: string}", "action (id: string)", "slot dock".
 /// @param contract The contract or the need.
 /// @return The text.
 std::string contractText(const json& contract) {
@@ -173,7 +173,7 @@ std::string contractText(const json& contract) {
 	return text;
 }
 
-/// @brief Tells whether a text can name a hook point: letters, digits, '_', '-' and '.', at most maxName long.
+/// Tells whether a text can name a hook point: letters, digits, '_', '-' and dots, at most maxName long.
 /// @param name The text.
 /// @return true if it can.
 bool hookName(std::string_view name) {
@@ -183,7 +183,7 @@ bool hookName(std::string_view name) {
 	});
 }
 
-/// @brief Checks a point's list of names: an array of at most maxFields names of a kind.
+/// Checks a point's list of names: an array of at most maxFields names of a kind.
 /// @param list The list.
 /// @param valid Tells whether a name is one.
 /// @param place Its place.
@@ -268,7 +268,7 @@ std::string actionTarget(const json& entry) {
 
 namespace {
 
-/// @brief Adds the actions one contribution point is granted: the target of each action export it receives.
+/// Adds the actions one contribution point is granted: the target of each action export it receives.
 /// @param entry The point's entry in "points".
 /// @param exports The document's "exports", an object.
 /// @param granted Receives each.

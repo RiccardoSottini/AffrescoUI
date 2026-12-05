@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The language's core written as plain words (Words.hpp): its special forms, its definitions and the
+/// The language's core written as plain words (Words.hpp): its special forms, its definitions and the
 /// functions it has had from the start.
 
 #include <array>

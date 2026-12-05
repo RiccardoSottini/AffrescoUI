@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "diff" node type: a DiffView comparing two texts, side by side or inline, in a language's colours (an
+/// The "diff" node type: a DiffView comparing two texts, side by side or inline, in a language's colours (an
 /// application's editor factory gives them), with its font and its change colours.
 
 #include "NodeKeys.hpp"
@@ -15,7 +15,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Sets a diff view from its node: texts, mode, language, font and colours.
+/// Sets a diff view from its node: texts, mode, language, font and colours.
 /// @param panel The panel, a DiffView.
 /// @param values Its keys.
 /// @param reader Reads colours and fonts.

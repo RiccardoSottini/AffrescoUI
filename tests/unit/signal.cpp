@@ -1,5 +1,5 @@
 /// @file
-/// @brief core's Signal: slots run in order, and may connect or disconnect slots, themselves too, while it emits.
+/// core's Signal: slots run in order, and may connect or disconnect slots, themselves too, while it emits.
 
 #include <affresco/core/Signal.hpp>
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Camera2D (render's public Camera2D.hpp): mapping between world and screen, zooming at a point, panning,
+/// Camera2D (render's public Camera2D.hpp): mapping between world and screen, zooming at a point, panning,
 /// fitting a rectangle, and the zoom's range.
 
 #include <affresco/render/Camera2D.hpp>

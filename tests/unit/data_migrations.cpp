@@ -1,5 +1,5 @@
 /// @file
-/// @brief Migrations, property style: random records of a model, a migration and its inverse round-trip; a record
+/// Migrations, property style: random records of a model, a migration and its inverse round-trip; a record
 /// that fails leaves the store untouched; a destructive change archives what it drops and a revert brings it back;
 /// a field the models stop declaring keeps its values; compareModels classifies changes like a schema registry.
 
@@ -18,7 +18,7 @@ using affresco::data::Store;
 
 namespace {
 
-/// @brief The expressions these tests' migrations use, evaluated without the screen format.
+/// The expressions these tests' migrations use, evaluated without the screen format.
 /// @param expression The expression.
 /// @param variables `value` and `record`.
 /// @return Its value.
@@ -32,7 +32,7 @@ json evaluate(const std::string& expression, const json& variables) {
 	return nullptr;
 }
 
-/// @brief Version 1 of a generated songs model: seconds and an artist.
+/// Version 1 of a generated songs model: seconds and an artist.
 const json& version1() {
 	static const json value = json::parse(R"json({ "songs": { "version": 1, "fields": {
 	"title": { "type": "string", "required": true },
@@ -43,7 +43,7 @@ const json& version1() {
 	return value;
 }
 
-/// @brief Version 2: "artist" renamed "by", "duration" in milliseconds, with its inverse.
+/// Version 2: "artist" renamed "by", "duration" in milliseconds, with its inverse.
 const json& version2() {
 	static const json value = json::parse(R"json({ "songs": { "version": 2, "fields": {
 	"title": { "type": "string", "required": true },
@@ -57,7 +57,7 @@ const json& version2() {
 	return value;
 }
 
-/// @brief A store at version 1 with random records.
+/// A store at version 1 with random records.
 /// @param store The store.
 /// @param seed The random seed.
 /// @return The records as stored.
@@ -76,7 +76,7 @@ json randomSongs(Store& store, unsigned seed) {
 	return store.run({{"from", "songs"}}, "q");
 }
 
-/// @brief The records without their times, which a migration changes.
+/// The records without their times, which a migration changes.
 /// @param records The records.
 /// @return They.
 json withoutTimes(json records) {

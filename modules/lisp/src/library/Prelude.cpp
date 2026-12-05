@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's functions written in itself. Those that call a function back live here, so that they run on
+/// The language's functions written in itself. Those that call a function back live here, so that they run on
 /// the machine's stack: a recursion through `map` ends at the call-depth limit like any other, never in a native
 /// overflow. They are entries of the library (Library.hpp), compiled on first use, and see the language's own
 /// functions, so a program redefining `count` doesn't change `reduce`.

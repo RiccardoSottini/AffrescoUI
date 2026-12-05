@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes parseApp (format/App.hpp): an app's manifest is untrusted input (SCREEN_FORMAT.md, "Apps: app.json").
+/// Fuzzes parseApp (format/App.hpp): an app's manifest is untrusted input (SCREEN_FORMAT.md, "Apps: app.json").
 ///
 /// Any text is refused with json::parse_error or DocumentError, or is a manifest whose id is its own appId(), whose
 /// every path is inside the app's folder, and whose capabilities each have a key and a reason. The same JSON read as a
@@ -16,7 +16,7 @@
 
 using affresco::json;
 
-/// @brief Reads a value as a manifest; a refused one is replaced by the manifest the host makes for a lone screen.
+/// Reads a value as a manifest; a refused one is replaced by the manifest the host makes for a lone screen.
 /// @param value The value.
 /// @return The manifest.
 affresco::format::AppManifest readManifest(const json& value) {
@@ -27,7 +27,7 @@ affresco::format::AppManifest readManifest(const json& value) {
 	}
 }
 
-/// @brief Stops if a manifest breaks a promise: an id that is its own appId(), every path inside the app's folder,
+/// Stops if a manifest breaks a promise: an id that is its own appId(), every path inside the app's folder,
 /// every capability with a key and a name.
 /// @param app The manifest.
 void checkManifest(const affresco::format::AppManifest& app) {
@@ -40,7 +40,7 @@ void checkManifest(const affresco::format::AppManifest& app) {
 		if(capability.key().empty() || capability.name.empty()) std::abort();
 }
 
-/// @brief Stops if a capability the manifest doesn't declare isn't among those the screen uses.
+/// Stops if a capability the manifest doesn't declare isn't among those the screen uses.
 /// @param app The manifest.
 /// @param screen The same JSON, read as a screen.
 void checkUndeclared(const affresco::format::AppManifest& app, const json& screen) {
@@ -51,7 +51,7 @@ void checkUndeclared(const affresco::format::AppManifest& app, const json& scree
 		if(std::ranges::find(used, missing) == used.end()) std::abort();
 }
 
-/// @brief libFuzzer's entry point: reads the input as a manifest, and as a screen against it.
+/// libFuzzer's entry point: reads the input as a manifest, and as a screen against it.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Usage: counting, the bounds, the retention window and the file beside the "persist" state.
+/// format::Usage: counting, the bounds, the retention window and the file beside the "persist" state.
 
 #include "affresco/format/Usage.hpp"
 
@@ -25,7 +25,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Whether a name may be counted: 1 to Usage::maxNameBytes printable ASCII bytes.
+/// Whether a name may be counted: 1 to Usage::maxNameBytes printable ASCII bytes.
 /// @param name The name.
 /// @return true if so.
 bool countable(std::string_view name) {
@@ -33,11 +33,11 @@ bool countable(std::string_view name) {
 	       std::ranges::all_of(name, [](char c) { return c >= ' ' && c < 127; });
 }
 
-/// @brief Adds one to a count, up to Usage::maxCount.
+/// Adds one to a count, up to Usage::maxCount.
 /// @param count The count.
 void addOne(std::uint64_t& count) noexcept { count = std::min(count + 1, Usage::maxCount); }
 
-/// @brief Collects the controls of a document: nodes with an "id" and a handler ("on…") or a "bind".
+/// Collects the controls of a document: nodes with an "id" and a handler ("on…") or a "bind".
 /// @param value A part of the document.
 /// @param depth How deep it is.
 /// @param into The ids, at most Usage::maxControls.
@@ -58,7 +58,7 @@ void collectControls(const json& value, int depth, std::set<std::string>& into) 
 		if(item.value().is_structured()) collectControls(item.value(), depth + 1, into);
 }
 
-/// @brief A count as saved and summarised.
+/// A count as saved and summarised.
 /// @param runs Times.
 /// @param errors Of which failed.
 /// @param first When first.
@@ -68,7 +68,7 @@ json countJson(std::uint64_t runs, std::uint64_t errors, std::int64_t first, std
 	return {{"runs", runs}, {"errors", errors}, {"first", first}, {"last", last}};
 }
 
-/// @brief A saved whole number.
+/// A saved whole number.
 /// @param saved The saved object.
 /// @param key Its key.
 /// @return It, or 0 if it is missing or not a whole number.
@@ -77,7 +77,7 @@ std::int64_t integerOf(const json& saved, const char* key) {
 	return found != saved.end() && found->is_number_integer() ? found->get<std::int64_t>() : 0;
 }
 
-/// @brief A saved text.
+/// A saved text.
 /// @param saved The saved object.
 /// @param key Its key.
 /// @return It, or "" if it is missing or not a text.
@@ -86,7 +86,7 @@ std::string textOf(const json& saved, const char* key) {
 	return found != saved.end() && found->is_string() ? found->get<std::string>() : std::string();
 }
 
-/// @brief A saved list.
+/// A saved list.
 /// @param saved The saved object.
 /// @param key Its key.
 /// @return It, or an empty list if it is missing or not a list.
@@ -96,7 +96,7 @@ const json& listOf(const json& saved, const char* key) {
 	return found != saved.end() && found->is_array() ? *found : none;
 }
 
-/// @brief Reads a saved count, bounded.
+/// Reads a saved count, bounded.
 /// @param saved The saved entry.
 /// @return Its runs, errors, first and last, clamped.
 std::tuple<std::uint64_t, std::uint64_t, std::int64_t, std::int64_t> readCount(const json& saved) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests of the commands as tools: a command's typed arguments, as declared and as a peer sends them.
+/// Tests of the commands as tools: a command's typed arguments, as declared and as a peer sends them.
 
 #include "CommandArguments.hpp"
 #include "LispApp.hpp"
@@ -18,7 +18,7 @@ using affresco::json;
 using affresco::format::checkArgumentDeclarations;
 using affresco::format::checkCommandArguments;
 
-/// @brief The error a declaration of arguments gives.
+/// The error a declaration of arguments gives.
 /// @param arguments The declaration.
 /// @return Its message, or "" if it is fine.
 std::string declarationError(const json& arguments) {
@@ -30,7 +30,7 @@ std::string declarationError(const json& arguments) {
 	return "";
 }
 
-/// @brief What a run's arguments give, against a command's declaration.
+/// What a run's arguments give, against a command's declaration.
 /// @param declared The command's arguments.
 /// @param arguments What a peer sends; defaults are filled in.
 /// @return The refusal, or "".
@@ -39,20 +39,20 @@ std::string sent(const json& declared, json& arguments) {
 	return checkCommandArguments(command, arguments).value_or("");
 }
 
-/// @brief The same, for arguments not needed afterwards.
+/// The same, for arguments not needed afterwards.
 /// @param declared The command's arguments.
 /// @param arguments What a peer sends.
 /// @return The refusal, or "".
 std::string sentCopy(const json& declared, json arguments) { return sent(declared, arguments); }
 
-/// @brief The board's command's arguments.
+/// The board's command's arguments.
 /// @return Them.
 json board() {
 	return {{"card", {{"type", "string"}, {"description", "The card's id"}}},
 	        {"to", {{"enum", {"todo", "doing", "done"}}}}};
 }
 
-/// @brief A screen with one command.
+/// A screen with one command.
 /// @param command The command.
 /// @return The document.
 json screenWith(const json& command) {
@@ -62,7 +62,7 @@ json screenWith(const json& command) {
 	        {"root", {{"type", "column"}, {"id", "root"}}}};
 }
 
-/// @brief The error a document gives when it is read.
+/// The error a document gives when it is read.
 /// @param document The document.
 /// @return The message, or "".
 std::string readError(const json& document) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Lists and trees on a headless window: the row window, fixed and measured; a list's clicks, selection
+/// Lists and trees on a headless window: the row window, fixed and measured; a list's clicks, selection
 /// models, keyboard, type-to-find and drop targets; a tree's expanding by keyboard and chevron; reading items within
 /// limits; and both as screen nodes, their selection and expanded items bound to state.
 ///
@@ -48,12 +48,12 @@ namespace {
 
 constexpr float rowHeight = 24.0f; ///< A row's default height.
 
-/// @brief The middle of a row, away from a tree's chevron.
+/// The middle of a row, away from a tree's chevron.
 /// @param row The row.
 /// @return The point.
 [[nodiscard]] Vec2 rowPoint(std::size_t row) { return {100.0f, static_cast<float>(row) * rowHeight + 12.0f}; }
 
-/// @brief A model of plain items, each its own id and label.
+/// A model of plain items, each its own id and label.
 /// @param ids The ids.
 /// @return The model.
 [[nodiscard]] std::shared_ptr<const ItemList> plainItems(const std::vector<std::string>& ids) {
@@ -62,17 +62,17 @@ constexpr float rowHeight = 24.0f; ///< A row's default height.
 	return std::make_shared<const ItemList>(std::move(items));
 }
 
-/// @brief What a list or a tree fixture shares: the window, its clock, and the signals caught.
+/// What a list or a tree fixture shares: the window, its clock, and the signals caught.
 struct ViewFixture {
 	ManualClock clock;                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window;         ///< 200 by 120: five rows.
 	std::vector<std::vector<std::string>> selections; ///< Every onSelectionChanged, oldest first.
 	std::vector<std::string> opened;                  ///< Every onOpened.
 
-	/// @brief Opens the window.
+	/// Opens the window.
 	ViewFixture() : window(createHeadlessWindow(200, 120, clock)) {}
 
-	/// @brief Catches a view's signals.
+	/// Catches a view's signals.
 	/// @param view The view.
 	void listen(ListView& view) {
 		view.setSize(px(200), px(120));
@@ -81,7 +81,7 @@ struct ViewFixture {
 		window->render();
 	}
 
-	/// @brief Presses and releases the left button.
+	/// Presses and releases the left button.
 	/// @param position Where.
 	/// @param mods The modifier keys held.
 	void click(Vec2 position, Mods mods = {}) const {
@@ -90,7 +90,7 @@ struct ViewFixture {
 		window->render();
 	}
 
-	/// @brief Presses a key on the focused panel.
+	/// Presses a key on the focused panel.
 	/// @param key The key.
 	/// @param mods The modifier keys held.
 	void press(Key key, Mods mods = {}) const {
@@ -98,7 +98,7 @@ struct ViewFixture {
 		window->render();
 	}
 
-	/// @brief Types a character on the focused panel.
+	/// Types a character on the focused panel.
 	/// @param codepoint The character.
 	void type(char32_t codepoint) const {
 		window->routeChar({codepoint});
@@ -106,11 +106,11 @@ struct ViewFixture {
 	}
 };
 
-/// @brief A list of ten fruits filling the window.
+/// A list of ten fruits filling the window.
 struct ListFixture : ViewFixture {
 	ListView* list = nullptr; ///< The list.
 
-	/// @brief Builds it.
+	/// Builds it.
 	ListFixture() {
 		list = &window->root().add<ListView>();
 		list->setModel(plainItems(
@@ -119,12 +119,12 @@ struct ListFixture : ViewFixture {
 	}
 };
 
-/// @brief A tree: src (main, lib (a, b)), README; all closed.
+/// A tree: src (main, lib (a, b)), README; all closed.
 struct TreeFixture : ViewFixture {
 	TreeView* tree = nullptr;          ///< The tree.
 	std::vector<ExpandChange> changes; ///< Every onExpandedChanged.
 
-	/// @brief Builds it.
+	/// Builds it.
 	TreeFixture() {
 		tree = &window->root().add<TreeView>();
 		const json items = json::parse(R"([{ "id": "src", "children": ["main", { "id": "lib", "children": ["a", "b"] }] },
@@ -134,7 +134,7 @@ struct TreeFixture : ViewFixture {
 		listen(*tree);
 	}
 
-	/// @brief The id of the item under the cursor.
+	/// The id of the item under the cursor.
 	[[nodiscard]] std::string cursorId() const { return tree->model()->item(tree->cursor()).id; }
 };
 

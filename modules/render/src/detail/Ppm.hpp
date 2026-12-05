@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief PPM image writing, for screenshots.
+/// PPM image writing, for screenshots.
 
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 
 namespace affresco::detail {
 
-/// @brief Writes a binary PPM (P6) image.
+/// Writes a binary PPM (P6) image.
 /// @param path The file.
 /// @param width In pixels.
 /// @param height In pixels.

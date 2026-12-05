@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui repl`, and what `affrescoui run` does for a Lisp file it is asked to print or that is a program
+/// `affrescoui repl`, and what `affrescoui run` does for a Lisp file it is asked to print or that is a program
 /// (modules/lisp, RFC 0005): nothing here opens a window or reaches outside the program.
 
 #include "Cli.hpp"
@@ -19,7 +19,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief A program file's program, with the files it includes or requires (reference/namespaces.md) loaded as the
+/// A program file's program, with the files it includes or requires (reference/namespaces.md) loaded as the
 /// library loads them: from its folder, two that require each other each read once.
 /// @param text The file's text.
 /// @param file The file.

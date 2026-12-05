@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what preparing one revision may cost (vcs/src/Budget.hpp): its operations, the members it
+/// Unit tests for what preparing one revision may cost (vcs/src/Budget.hpp): its operations, the members it
 /// gives an object, and what its copies copy. Found in the security review of wave 2: a peer could make the host run
 /// out of memory, or freeze it for minutes, with one small revision.
 
@@ -23,7 +23,7 @@ using affresco::vcs::detail::maxOperations;
 
 namespace {
 
-/// @brief Compact edits that set this many keys of the live state, read as a peer's message is.
+/// Compact edits that set this many keys of the live state, read as a peer's message is.
 /// @param count How many.
 /// @return {"/state/k0": 0, ...}.
 json stateEdits(std::size_t count) {
@@ -32,7 +32,7 @@ json stateEdits(std::size_t count) {
 	return affresco::parseUntrusted(text + "}");
 }
 
-/// @brief An object of this many members, read as a peer's message is.
+/// An object of this many members, read as a peer's message is.
 /// @param count How many.
 /// @return {"k0": 0, "k1": 0, ...}.
 json members(std::size_t count) {

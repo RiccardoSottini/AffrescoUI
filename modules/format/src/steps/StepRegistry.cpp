@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::StepRegistry: groups of steps, and the order the built-in ones are tried in.
+/// format::StepRegistry: groups of steps, and the order the built-in ones are tried in.
 
 #include "StepRegistry.hpp"
 

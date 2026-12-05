@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Builder: what a node's children are once "use", "repeat", "with", "let", "check", styles and "when"
+/// format::Builder: what a node's children are once "use", "repeat", "with", "let", "check", styles and "when"
 /// are applied, from nodes compiled once per version of the document.
 
 #include "CompiledCache.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief Turns the nodes of the document into the nodes to build: components instantiated, styles merged, repeats
+/// Turns the nodes of the document into the nodes to build: components instantiated, styles merged, repeats
 /// expanded, variables scoped and "when" decided. It creates no panels.
 ///
 /// Each node comes compiled from its CompiledCache (compiler()), once per version of the document. Invariants: it
@@ -26,15 +26,15 @@ struct Engine;
 /// compiler()) and the properties subsystem (compiler().withStyles() for state blocks). Main thread only.
 class Builder {
 public:
-	/// @brief A builder for an engine's document.
+	/// A builder for an engine's document.
 	/// @param engine The runtime; outlives this object.
 	explicit Builder(Engine& engine) : engine_(engine), compiler_(engine), layers_(engine) {}
 
-	/// @brief The nodes of the document compiled for its current version.
+	/// The nodes of the document compiled for its current version.
 	/// @return The cache, owned by the builder.
 	[[nodiscard]] const CompiledCache& compiler() const noexcept { return compiler_; }
 
-	/// @brief The values of a node an update evaluates, placed as CompiledProperty::evaluated says.
+	/// The values of a node an update evaluates, placed as CompiledProperty::evaluated says.
 	/// @param node The compiled node.
 	/// @param locals Its variables.
 	/// @param path Its place, for errors.
@@ -42,7 +42,7 @@ public:
 	/// @throws DocumentError If one is invalid.
 	[[nodiscard]] std::vector<json> values(const CompiledNode& node, const Scope& locals,
 	                                       const std::string& path) const;
-	/// @brief Expands "use", "repeat", "with", "let", "check", dynamic styles and "when" into the children to build.
+	/// Expands "use", "repeat", "with", "let", "check", dynamic styles and "when" into the children to build.
 	/// @param children The "children" array.
 	/// @param locals The parent's variables.
 	/// @param path Its place, for errors.
@@ -51,7 +51,7 @@ public:
 	[[nodiscard]] std::vector<Item> expand(const json& children, const SharedScope& locals, const std::string& path,
 	                                       ListState* state = nullptr) const;
 
-	/// @brief Builds one row of a repeat again, or a new one: its key, variables, node and "when", recording what they
+	/// Builds one row of a repeat again, or a new one: its key, variables, node and "when", recording what they
 	/// read into the row and the running read set.
 	/// @param entry The repeat's child (ListEntry::placed).
 	/// @param number The row's number.
@@ -61,7 +61,7 @@ public:
 	/// @throws DocumentError If it can't be built.
 	[[nodiscard]] std::optional<Item> row(const ListEntry& entry, std::size_t number, const json& item,
 	                                      ListRow& row) const;
-	/// @brief The variables and the final node of one built instance: "with", "let", "check", dynamic style; not
+	/// The variables and the final node of one built instance: "with", "let", "check", dynamic style; not
 	/// tracked (what they read goes to the reads being recorded).
 	/// @param node The compiled node.
 	/// @param scope Its variables so far; gets the new ones.
@@ -70,14 +70,14 @@ public:
 	[[nodiscard]] CompiledRef scoped(const CompiledRef& node, SharedScope& scope, const std::string& at) const;
 
 private:
-	/// @brief The list a "repeat" goes over.
+	/// The list a "repeat" goes over.
 	/// @param repeat The node's "repeat", compiled.
 	/// @param locals The variables.
 	/// @param at The node's place, for errors.
 	/// @return The list, or null to build nothing.
 	/// @throws DocumentError If it isn't a list.
 	[[nodiscard]] json repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at) const;
-	/// @brief The list a "repeat" goes over, a data model's rows or repeated(), and records what it read.
+	/// The list a "repeat" goes over, a data model's rows or repeated(), and records what it read.
 	/// @param repeat The node's "repeat", compiled.
 	/// @param locals The variables.
 	/// @param at The node's place, for errors.
@@ -86,14 +86,14 @@ private:
 	/// @throws DocumentError If it isn't a list, or names no registered model.
 	[[nodiscard]] json listOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
 	                          std::optional<ItemPlace>& place) const;
-	/// @brief A data model's rows, for a "repeat" over "models.<name>" (listOf()), read for their shape only.
+	/// A data model's rows, for a "repeat" over "models.<name>" (listOf()), read for their shape only.
 	/// @param name The model.
 	/// @param at The node's place, for errors.
 	/// @param place Gets where the rows lie.
 	/// @return The rows.
 	/// @throws DocumentError If no model of that name is registered.
 	[[nodiscard]] json modelRows(std::string_view name, const std::string& at, std::optional<ItemPlace>& place) const;
-	/// @brief Adds the instances of one child: one, or one per item of its "repeat".
+	/// Adds the instances of one child: one, or one per item of its "repeat".
 	/// @param node The child, compiled.
 	/// @param locals The parent's variables.
 	/// @param at The child's place, for errors.
@@ -101,7 +101,7 @@ private:
 	/// @param entry Gets the instances and where the list lies (nullptr: none).
 	void instances(const CompiledRef& node, const SharedScope& locals, const std::string& at, std::vector<Item>& items,
 	               ListEntry* entry) const;
-	/// @brief Adds the instances of a child with a "repeat": one per item of its list (instances()).
+	/// Adds the instances of a child with a "repeat": one per item of its list (instances()).
 	/// @param node The child, compiled.
 	/// @param locals The parent's variables.
 	/// @param at The child's place, for errors.
@@ -109,7 +109,7 @@ private:
 	/// @param entry Gets the instances and where the list lies (nullptr: none).
 	void repeated(const CompiledRef& node, const SharedScope& locals, const std::string& at, std::vector<Item>& items,
 	              ListEntry* entry) const;
-	/// @brief Adds one instance if its "when" holds: its key, then its variables and node (scoped()).
+	/// Adds one instance if its "when" holds: its key, then its variables and node (scoped()).
 	/// @param node The child, compiled.
 	/// @param scope Its variables so far.
 	/// @param where Its place.
@@ -118,12 +118,12 @@ private:
 	/// @param row Gets it as a row, and what it read (nullptr: none).
 	void instance(const CompiledRef& node, SharedScope scope, std::string where, const Binding* key,
 	              std::vector<Item>& items, ListRow* row) const;
-	/// @brief The "check" variables of an instance: value, valid and error.
+	/// The "check" variables of an instance: value, valid and error.
 	/// @param node The node.
 	/// @param layer The instance's variables so far; gets the new ones.
 	/// @param at Its place, for errors.
 	void check(const json& node, Scope& layer, const std::string& at) const;
-	/// @brief scoped(), its variables tracked as a layer when the node's are (ScopeLayers::tracked()): what they read
+	/// scoped(), its variables tracked as a layer when the node's are (ScopeLayers::tracked()): what they read
 	/// goes to the layer, not to the reads being recorded.
 	/// @param node The compiled node.
 	/// @param scope Its variables so far; gets the new ones.

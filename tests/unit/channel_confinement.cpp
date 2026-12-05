@@ -1,5 +1,5 @@
 /// @file
-/// @brief A screen's channels as the stock host gives them (SECURITY.md, "Channels"): only with the app's "channels"
+/// A screen's channels as the stock host gives them (SECURITY.md, "Channels"): only with the app's "channels"
 /// capability (Screen::allowChannels()), and only to sockets inside the host's own socket folder
 /// (Screen::confineChannels()), so that an app reaches its own host, never the Launcher's or another app's.
 
@@ -22,7 +22,7 @@ using affresco::test::ThreadExecutor;
 
 namespace {
 
-/// @brief A screen with one channel "host" at an address, whose "closed" message keeps why in its state.
+/// A screen with one channel "host" at an address, whose "closed" message keeps why in its state.
 /// @param address The channel's "socket".
 /// @return The screen.
 std::unique_ptr<affresco::Screen> channelScreen(const std::string& address) {
@@ -36,7 +36,7 @@ std::unique_ptr<affresco::Screen> channelScreen(const std::string& address) {
 	return std::make_unique<affresco::Screen>(affresco::Screen::fromString(document.dump()));
 }
 
-/// @brief Why a screen's channel closed, once it has, after starting it confined to a folder.
+/// Why a screen's channel closed, once it has, after starting it confined to a folder.
 /// @param address The channel's "socket".
 /// @param folder The socket folder.
 /// @param allowed Whether its channels are allowed.

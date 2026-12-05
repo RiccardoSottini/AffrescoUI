@@ -1,5 +1,5 @@
 /// @file
-/// @brief Locales: finding one by its tag, and CLDR's plural rules ("i = 1 and v = 0") evaluated for a number.
+/// Locales: finding one by its tag, and CLDR's plural rules ("i = 1 and v = 0") evaluated for a number.
 
 #include "Locale.hpp"
 
@@ -11,7 +11,7 @@
 namespace affresco::format::detail {
 namespace {
 
-/// @brief The operands CLDR's plural rules read of a number.
+/// The operands CLDR's plural rules read of a number.
 struct Operands {
 	double n = 0;        ///< The absolute value.
 	std::uint64_t i = 0; ///< Its integer digits.
@@ -22,7 +22,7 @@ struct Operands {
 	std::uint64_t e = 0; ///< The compact exponent (always 0 here).
 };
 
-/// @brief Reads the operands of a number shown with some decimals.
+/// Reads the operands of a number shown with some decimals.
 /// @param number The number.
 /// @param decimals Its visible decimals (0 to 9).
 /// @return Them.
@@ -46,14 +46,14 @@ Operands operandsOf(double number, int decimals) noexcept {
 	return operands;
 }
 
-/// @brief Reads a rule's tokens one by one.
+/// Reads a rule's tokens one by one.
 class RuleReader {
 public:
-	/// @brief Reads a condition.
+	/// Reads a condition.
 	/// @param text "i = 1 and v = 0 or ...".
 	explicit RuleReader(std::string_view text) noexcept : text_(text) {}
 
-	/// @brief Skips spaces, then tells whether the next text is a word or symbol, and consumes it if so.
+	/// Skips spaces, then tells whether the next text is a word or symbol, and consumes it if so.
 	/// @param word "and", "=", "..".
 	/// @return Whether it was.
 	// NOLINTNEXTLINE(bugprone-exception-escape): at_ stays inside the text, so substr doesn't throw
@@ -64,7 +64,7 @@ public:
 		return true;
 	}
 
-	/// @brief Reads a whole number.
+	/// Reads a whole number.
 	/// @return It (0 if none).
 	[[nodiscard]] std::uint64_t number() noexcept {
 		skipSpaces();
@@ -74,21 +74,21 @@ public:
 		return value;
 	}
 
-	/// @brief Reads an operand's letter.
+	/// Reads an operand's letter.
 	/// @return It, or 0 at the end.
 	[[nodiscard]] char letter() noexcept {
 		skipSpaces();
 		return at_ < text_.size() ? text_[at_++] : '\0';
 	}
 
-	/// @brief Tells whether the whole rule was read.
+	/// Tells whether the whole rule was read.
 	[[nodiscard]] bool done() noexcept {
 		skipSpaces();
 		return at_ >= text_.size();
 	}
 
 private:
-	/// @brief Skips spaces.
+	/// Skips spaces.
 	void skipSpaces() noexcept {
 		while(at_ < text_.size() && text_[at_] == ' ') ++at_;
 	}
@@ -97,7 +97,7 @@ private:
 	std::size_t at_ = 0;    ///< Where reading is.
 };
 
-/// @brief The value of an operand.
+/// The value of an operand.
 /// @param operands The number's.
 /// @param letter n, i, v, w, f, t, e or c.
 /// @return It; n as a double, the others whole.
@@ -120,7 +120,7 @@ double operandValue(const Operands& operands, char letter) noexcept {
 	}
 }
 
-/// @brief Evaluates one relation: "n % 100 = 3..10,12" or "v != 0".
+/// Evaluates one relation: "n % 100 = 3..10,12" or "v != 0".
 /// @param reader The rule, at the relation.
 /// @param operands The number's.
 /// @return Whether it holds.
@@ -142,7 +142,7 @@ bool relation(RuleReader& reader, const Operands& operands) noexcept {
 	return matched != negated;
 }
 
-/// @brief Evaluates a condition: relations joined by "and", those joined by "or".
+/// Evaluates a condition: relations joined by "and", those joined by "or".
 /// @param condition The condition.
 /// @param operands The number's.
 /// @return Whether it holds ("" never does).

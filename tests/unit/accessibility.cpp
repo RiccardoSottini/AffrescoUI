@@ -1,5 +1,5 @@
 /// @file
-/// @brief Accessibility (render's Accessibility, src/Properties.cpp, src/Reconciler.cpp): roles, names and
+/// Accessibility (render's Accessibility, src/Properties.cpp, src/Reconciler.cpp): roles, names and
 /// descriptions, the tree and finding by role, the focus ring shown only after the keyboard moved the focus, and
 /// reduced motion making transitions and animations instant.
 
@@ -20,7 +20,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen with a button, a toggle, a field, a hidden button and a panel with no role.
+/// A screen with a button, a toggle, a field, a hidden button and a panel with no role.
 constexpr const char* formScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"window": { "focusRing": "#ff0000" },
@@ -39,13 +39,13 @@ constexpr const char* formScreen = R"json({
 	] }
 })json";
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const char* text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -54,7 +54,7 @@ struct Built {
 	}
 };
 
-/// @brief Presses and releases a key without modifiers.
+/// Presses and releases a key without modifiers.
 /// @param window The window.
 /// @param key The key.
 void press(affresco::Window& window, affresco::Key key) {

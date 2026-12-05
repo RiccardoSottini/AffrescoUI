@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes encodeQr and qrPathData (format/src/functions/QrCode.hpp): the text of a qrCode is untrusted input.
+/// Fuzzes encodeQr and qrPathData (format/src/functions/QrCode.hpp): the text of a qrCode is untrusted input.
 ///
 /// The first byte picks the level and the mask, the rest is the text. A code is refused only past version 40's
 /// capacity; otherwise it has the right size, its finders, format bits that name its level and mask, and path data
@@ -24,13 +24,13 @@ using affresco::format::detail::QrLevel;
 
 namespace {
 
-/// @brief Stops the run when an invariant doesn't hold.
+/// Stops the run when an invariant doesn't hold.
 /// @param condition The invariant.
 void require(bool condition) {
 	if(!condition) std::abort();
 }
 
-/// @brief Reads an integer of the path data and the text after it.
+/// Reads an integer of the path data and the text after it.
 /// @param data The data, advanced past the integer.
 /// @return The integer.
 int readNumber(std::string_view& data) {
@@ -41,7 +41,7 @@ int readNumber(std::string_view& data) {
 	return value;
 }
 
-/// @brief Reads one expected character of the path data.
+/// Reads one expected character of the path data.
 /// @param data The data, advanced past it.
 /// @param expected The character.
 void readCharacter(std::string_view& data, char expected) {
@@ -49,7 +49,7 @@ void readCharacter(std::string_view& data, char expected) {
 	data.remove_prefix(1);
 }
 
-/// @brief Tells whether the format bits around the top-left finder name a level and a mask.
+/// Tells whether the format bits around the top-left finder name a level and a mask.
 /// @param code The code.
 /// @param level The level.
 /// @param mask The mask.
@@ -67,7 +67,7 @@ bool formatMatches(const QrCode& code, QrLevel level, int mask) {
 	return bits == expected;
 }
 
-/// @brief Tells whether a finder sits with its top-left corner at a place.
+/// Tells whether a finder sits with its top-left corner at a place.
 /// @param code The code.
 /// @param left Its first column.
 /// @param top Its first row.
@@ -81,7 +81,7 @@ bool hasFinder(const QrCode& code, int left, int top) {
 	return true;
 }
 
-/// @brief Checks a code's path data: rectangles, each "Mx yhWvHh-Wz", that cover every dark module once and nothing
+/// Checks a code's path data: rectangles, each "Mx yhWvHh-Wz", that cover every dark module once and nothing
 /// else, and as many commands as it says.
 /// @param code The code.
 void checkPath(const QrCode& code) {
@@ -117,7 +117,7 @@ void checkPath(const QrCode& code) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point: encodes the input and checks the code and its path data.
+/// libFuzzer's entry point: encodes the input and checks the code and its path data.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

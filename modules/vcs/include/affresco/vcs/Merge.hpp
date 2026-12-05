@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief vcs::mergeDocuments: the three-way merge of JSON documents that rebases a proposal onto a newer main, for any
+/// vcs::mergeDocuments: the three-way merge of JSON documents that rebases a proposal onto a newer main, for any
 /// caller that holds two versions of a document and the one both came from (VERSION_CONTROL.md, "Rebasing").
 
 #include "affresco/core/Json.hpp"
@@ -11,26 +11,26 @@
 
 namespace affresco::vcs {
 
-/// @brief What a three-way merge gives.
+/// What a three-way merge gives.
 struct MergeResult {
 	json merged; ///< The merged document: the changes of both sides, and main's value where they conflict.
-	/// `[{"path", "reason", "base", "main", "proposal"}]`; empty if everything merged. The live protocol and the
-	/// changes window read these names, so they stay.
+	/// The conflicts, as `[{"path", "reason", "base", "main", "proposal"}]`; empty if everything merged. The
+	/// live protocol and the changes window read these names, so they stay.
 	json conflicts = json::array();
 
-	/// @brief Tells whether nothing conflicted.
+	/// Tells whether nothing conflicted.
 	/// @return true if so.
 	[[nodiscard]] bool clean() const { return conflicts.empty(); }
 };
 
-/// @brief How a three-way merge settles its conflicts.
+/// How a three-way merge settles its conflicts.
 struct MergeOptions {
-	/// Asked at each conflict, with its path: true takes the proposal's value there (its order, for a reorder) in
-	/// place of main's. The conflict is listed all the same. Empty: main's value stays everywhere, as for a rebase.
+	/// Asked at each conflict, with its path: true takes the proposal's value there (its order, for a reorder)
+	/// in place of main's. The conflict is listed all the same. Empty: main's value stays everywhere, as for a rebase.
 	std::function<bool(const std::string& path)> takeProposal = {};
 };
 
-/// @brief Merges the changes two sides made to a common base, like `git merge-file` for JSON.
+/// Merges the changes two sides made to a common base, like `git merge-file` for JSON.
 ///
 /// A value only one side changed takes that side's value. Objects merge key by key, in main's order of keys; a key
 /// only the proposal added lands after the key it followed in the proposal, or at the start if it followed none the

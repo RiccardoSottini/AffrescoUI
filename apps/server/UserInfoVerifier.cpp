@@ -1,5 +1,5 @@
 /// @file
-/// @brief UserInfoVerifier and ChainVerifier.
+/// UserInfoVerifier and ChainVerifier.
 
 #include "UserInfoVerifier.hpp"
 
@@ -17,16 +17,17 @@
 
 namespace affresco::server {
 
+/// Runs the client's handlers on its own threads, as verify() waits for them.
 class UserInfoVerifier::Inline final : public Executor {
 public:
-	/// @brief Runs a task at once, on the calling thread (the client's worker).
+	/// Runs a task at once, on the calling thread (the client's worker).
 	/// @param task The task.
 	void post(std::function<void()> task) override { task(); }
 };
 
 namespace {
 
-/// @brief Tells whether a subject may be in the people file: printable ASCII without spaces, at most 255 bytes.
+/// Tells whether a subject may be in the people file: printable ASCII without spaces, at most 255 bytes.
 /// @param subject The subject.
 /// @return true if it may.
 bool validSubject(std::string_view subject) noexcept {
@@ -34,7 +35,7 @@ bool validSubject(std::string_view subject) noexcept {
 	       std::ranges::all_of(subject, [](char c) { return c > ' ' && c < 127; });
 }
 
-/// @brief Allows the client to reach the userinfo endpoint, if it is one it may reach.
+/// Allows the client to reach the userinfo endpoint, if it is one it may reach.
 /// @param client The client.
 /// @param userinfo The endpoint's URL.
 /// @throws std::runtime_error If it isn't an http(s) URL, or the client refuses it.
@@ -47,7 +48,7 @@ void allowEndpoint(net::Client& client, std::string_view userinfo) {
 	if(const auto refused = client.check(userinfo)) throw std::runtime_error("--userinfo: " + *refused);
 }
 
-/// @brief The subject of an introspection answer (RFC 7662), if the token is active and was issued to the client.
+/// The subject of an introspection answer (RFC 7662), if the token is active and was issued to the client.
 /// @param answer The answer.
 /// @param client The server's client id.
 /// @return The subject ("sub"), or std::nullopt.

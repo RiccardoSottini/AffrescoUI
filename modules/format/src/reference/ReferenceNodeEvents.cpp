@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::nodeEventKeys(): the reference of the events, the form's and the carousel's keys, and the keys no
+/// format::nodeEventKeys(): the reference of the events, the form's and the carousel's keys, and the keys no
 /// table lists.
 ///
 /// Part of nodeKeys() (ReferenceNodes.cpp), which puts it last.

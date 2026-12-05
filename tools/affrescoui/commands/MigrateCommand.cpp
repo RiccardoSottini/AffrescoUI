@@ -1,5 +1,5 @@
 /// @file
-/// @brief `affrescoui migrate`: rewrites version 1 files as version 2 (SCREEN_FORMAT.md, "Migrating from version 1"),
+/// `affrescoui migrate`: rewrites version 1 files as version 2 (SCREEN_FORMAT.md, "Migrating from version 1"),
 /// changing only the keys and values the migration changes, so that ids, key order and the layout stay as written.
 
 #include "Cli.hpp"
@@ -22,7 +22,7 @@ namespace {
 /// The flags migrate takes.
 constexpr std::array<std::string_view, 2> migrateFlags = {"--check", "--write"};
 
-/// @brief Where a value is in the text, and, for an object member, its key and the member before it.
+/// Where a value is in the text, and, for an object member, its key and the member before it.
 struct Span {
 	std::size_t keyStart = std::string::npos; ///< A member's '"' that opens its key; npos for the root or an item.
 	std::size_t keyEnd = 0;                   ///< Just after its key's closing '"'.
@@ -31,41 +31,41 @@ struct Span {
 	std::size_t previousEnd = std::string::npos; ///< Just after the value of the member before it; npos if it's first.
 };
 
-/// @brief Finds where every value of a JSON text is, by its JSON Pointer.
+/// Finds where every value of a JSON text is, by its JSON Pointer.
 class SpanReader {
 public:
-	/// @brief Reads a text the library has already parsed, so it is JSON.
+	/// Reads a text the library has already parsed, so it is JSON.
 	/// @param text The text.
 	explicit SpanReader(std::string_view text) : text_(text) {
 		skip();
 		value("", Span{});
 	}
 
-	/// @brief The spans found.
+	/// The spans found.
 	/// @return Them, by pointer.
 	[[nodiscard]] const std::unordered_map<std::string, Span>& spans() const noexcept { return spans_; }
 
 private:
-	/// @brief Moves past spaces and line breaks.
+	/// Moves past spaces and line breaks.
 	void skip() {
 		while(at_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[at_]))) ++at_;
 	}
 
-	/// @brief Moves past a string, its '"' first.
+	/// Moves past a string, its '"' first.
 	void string() {
 		for(++at_; at_ < text_.size() && text_[at_] != '"'; ++at_)
 			if(text_[at_] == '\\') ++at_;
 		++at_;
 	}
 
-	/// @brief Moves past a value that is neither a string, an object nor an array: a number, true, false or null.
+	/// Moves past a value that is neither a string, an object nor an array: a number, true, false or null.
 	void scalar() {
 		while(at_ < text_.size() && !std::isspace(static_cast<unsigned char>(text_[at_])) && text_[at_] != ',' &&
 		      text_[at_] != '}' && text_[at_] != ']')
 			++at_;
 	}
 
-	/// @brief Reads an object member's key and the ':' after it.
+	/// Reads an object member's key and the ':' after it.
 	/// @param pointer The object's pointer.
 	/// @param member Where the key's span goes.
 	/// @return The member's pointer: the key escaped as JSON Pointer asks ('~' as "~0", '/' as "~1").
@@ -83,7 +83,7 @@ private:
 		return at;
 	}
 
-	/// @brief Reads an object's members or an array's items, its '{' or '[' first, recording each one's span.
+	/// Reads an object's members or an array's items, its '{' or '[' first, recording each one's span.
 	/// @param pointer Its pointer.
 	/// @param object Whether it is an object.
 	void members(const std::string& pointer, bool object) {
@@ -103,7 +103,7 @@ private:
 		++at_;
 	}
 
-	/// @brief Reads a value and records its span.
+	/// Reads a value and records its span.
 	/// @param pointer Its pointer.
 	/// @param span Its key, if it is a member.
 	void value(const std::string& pointer, Span span) {
@@ -124,14 +124,14 @@ private:
 	std::unordered_map<std::string, Span> spans_; ///< What was found.
 };
 
-/// @brief One change to the text: the characters from `start` to `end` become `text`.
+/// One change to the text: the characters from `start` to `end` become `text`.
 struct Edit {
 	std::size_t start; ///< The first character replaced.
 	std::size_t end;   ///< Just after the last.
 	std::string text;  ///< What takes their place.
 };
 
-/// @brief The edit that removes a member: with the comma after it and the space up to the next member, or else with
+/// The edit that removes a member: with the comma after it and the space up to the next member, or else with
 /// the comma before it.
 /// @param text The text.
 /// @param span The member's span.
@@ -146,7 +146,7 @@ Edit removal(const std::string& text, const Span& span) {
 	return {span.previousEnd == std::string::npos ? span.keyStart : span.previousEnd, span.end, ""};
 }
 
-/// @brief Writes a migration's rewrites into the text it was read from.
+/// Writes a migration's rewrites into the text it was read from.
 /// @param text The text.
 /// @param rewrites What the migration changed, with pointers into the document as the text has it.
 /// @return The new text.
@@ -175,14 +175,14 @@ std::string spliced(const std::string& text, const std::vector<format::Rewrite>&
 	return result;
 }
 
-/// @brief What migrating one file came to.
+/// What migrating one file came to.
 enum class Outcome {
 	Current,  ///< Nothing to change: version 2, or not an AffrescoUI document.
 	Migrated, ///< Changed (or, without --write, would be).
 	Left      ///< Version 1 but left as it is: signed, or not JSON.
 };
 
-/// @brief Migrates one file.
+/// Migrates one file.
 /// @param file The file.
 /// @param check Only say whether it would change.
 /// @param write Write the new text.

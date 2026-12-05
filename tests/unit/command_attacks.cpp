@@ -1,5 +1,5 @@
 /// @file
-/// @brief Attacks on the commands as tools, through the real stack (CommandBoard.hpp): an agent tries to approve its
+/// Attacks on the commands as tools, through the real stack (CommandBoard.hpp): an agent tries to approve its
 /// own work, allow its own runs, pass for someone else, reach past its commands, or flood the screen. After each, what
 /// only a reviewer or the person may change (the proposals, the grants, the run grants, the mode, the permissions and
 /// main's head) must be byte for byte what it was.
@@ -26,7 +26,7 @@ using commandboard::MemoryChannel;
 
 namespace {
 
-/// @brief The board, every command allowed to the agent, with commands that try to reach what an agent may not.
+/// The board, every command allowed to the agent, with commands that try to reach what an agent may not.
 /// @return The document.
 std::string attackBoard() {
 	json document = json::parse(boardJson);
@@ -71,7 +71,7 @@ std::string attackBoard() {
 	return document.dump();
 }
 
-/// @brief What only a reviewer or the person may change, as the reviewer reads it.
+/// What only a reviewer or the person may change, as the reviewer reads it.
 /// @param board The board.
 /// @return The proposals, the grants, the run grants, the mode, the permissions and main's head, as JSON text.
 std::string guarded(Board& board) {
@@ -86,14 +86,14 @@ std::string guarded(Board& board) {
 	    .dump();
 }
 
-/// @brief Has the agent propose a change, which waits for the reviewer.
+/// Has the agent propose a change, which waits for the reviewer.
 /// @param board The board.
 void propose(Board& board) {
 	board.ask(board.agent, {{"type", "revision"}, {"message", "mine"}, {"set", {{"/state/note", "agent's"}}}});
 	REQUIRE(board.screen.proposals().size() == 1);
 }
 
-/// @brief Tells whether a run was refused, or failed, without changing what is guarded.
+/// Tells whether a run was refused, or failed, without changing what is guarded.
 /// @param board The board.
 /// @param before What was guarded before.
 /// @param answer The run's answer.

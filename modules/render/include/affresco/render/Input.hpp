@@ -1,13 +1,13 @@
 #pragma once
 
 /// @file
-/// @brief Keyboard and mouse identifiers. Values match GLFW, so they convert with a static_cast.
+/// Keyboard and mouse identifiers. Values match GLFW, so they convert with a static_cast.
 
 #include <cstdint>
 
 namespace affresco {
 
-/// @brief A key, named after its position on a US layout.
+/// A key, named after its position on a US layout.
 enum class Key : int {
 	Unknown = -1,
 	Space = 32,
@@ -132,7 +132,7 @@ enum class Key : int {
 	Menu = 348,
 };
 
-/// @brief A mouse button.
+/// A mouse button.
 enum class MouseButton : int {
 	Button1 = 0,
 	Button2 = 1,
@@ -147,14 +147,14 @@ enum class MouseButton : int {
 	Middle = Button3, ///< Wheel.
 };
 
-/// @brief What happened to a key or button.
+/// What happened to a key or button.
 enum class Action : int {
 	Release = 0, ///< Released.
 	Press = 1,   ///< Pressed.
 	Repeat = 2,  ///< Held down (keys only).
 };
 
-/// @brief Mouse cursor shapes a panel can ask for while the pointer is over it.
+/// Mouse cursor shapes a panel can ask for while the pointer is over it.
 enum class Cursor {
 	Arrow,            ///< System default.
 	IBeam,            ///< Text input.
@@ -164,24 +164,24 @@ enum class Cursor {
 	Crosshair,        ///< Pointing at something (Window::pick()).
 };
 
-/// @brief Modifier keys held during a key or mouse button event.
+/// Modifier keys held during a key or mouse button event.
 struct Mods {
 	int bits = 0; ///< GLFW_MOD_* bits.
 
-	/// @brief Whether Shift was held.
+	/// Whether Shift was held.
 	[[nodiscard]] constexpr bool shift() const noexcept { return bits & 0x0001; }
-	/// @brief Whether Control was held.
+	/// Whether Control was held.
 	[[nodiscard]] constexpr bool control() const noexcept { return bits & 0x0002; }
-	/// @brief Whether Alt (Option) was held.
+	/// Whether Alt (Option) was held.
 	[[nodiscard]] constexpr bool alt() const noexcept { return bits & 0x0004; }
-	/// @brief Whether Super (Cmd on macOS) was held.
+	/// Whether Super (Cmd on macOS) was held.
 	[[nodiscard]] constexpr bool super() const noexcept { return bits & 0x0008; }
-	/// @brief Whether Caps Lock was on.
+	/// Whether Caps Lock was on.
 	[[nodiscard]] constexpr bool capsLock() const noexcept { return bits & 0x0010; }
-	/// @brief Whether Num Lock was on.
+	/// Whether Num Lock was on.
 	[[nodiscard]] constexpr bool numLock() const noexcept { return bits & 0x0020; }
 
-	/// @brief Equal when every member is equal.
+	/// Equal when every member is equal.
 	constexpr bool operator==(const Mods&) const noexcept = default;
 };
 

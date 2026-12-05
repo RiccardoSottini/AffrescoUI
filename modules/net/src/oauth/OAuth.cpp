@@ -1,5 +1,5 @@
 /// @file
-/// @brief The protocol of OAuth 2 and OpenID Connect (OAuth.hpp).
+/// The protocol of OAuth 2 and OpenID Connect (OAuth.hpp).
 
 #include "oauth/OAuth.hpp"
 
@@ -18,12 +18,13 @@ namespace affresco::net::oauth {
 
 namespace {
 
+/// The JSON type the answers are parsed into.
 using Json = nlohmann::json;
 
 /// The base64url alphabet.
 constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-/// @brief The value of a hex digit.
+/// The value of a hex digit.
 /// @param c The digit.
 /// @return 0 to 15, or -1.
 int hexValue(char c) noexcept {
@@ -33,7 +34,7 @@ int hexValue(char c) noexcept {
 	return -1;
 }
 
-/// @brief Decodes a form value: "+" is a space, "%XX" a byte.
+/// Decodes a form value: "+" is a space, "%XX" a byte.
 /// @param text The value.
 /// @return It, or nullopt if an escape is wrong.
 std::optional<std::string> decodeFormValue(std::string_view text) {
@@ -53,7 +54,7 @@ std::optional<std::string> decodeFormValue(std::string_view text) {
 	return out;
 }
 
-/// @brief Parses a provider's JSON answer, bounded.
+/// Parses a provider's JSON answer, bounded.
 /// @param body The body.
 /// @return The object, or nullopt if it isn't one.
 std::optional<Json> parseObject(std::string_view body) {
@@ -63,7 +64,7 @@ std::optional<Json> parseObject(std::string_view body) {
 	return value;
 }
 
-/// @brief A string field of an answer, bounded.
+/// A string field of an answer, bounded.
 /// @param object The answer.
 /// @param name The field.
 /// @param limit The most bytes.
@@ -75,7 +76,7 @@ std::string field(const Json& object, const char* name, std::size_t limit) {
 	return text.size() <= limit ? text : std::string();
 }
 
-/// @brief A number of seconds an answer gives, within bounds.
+/// A number of seconds an answer gives, within bounds.
 /// @param value The number.
 /// @param least The fewest seconds.
 /// @param most The most seconds.
@@ -86,7 +87,7 @@ long long secondsIn(const Json& value, long long least, long long most) {
 	    std::clamp(value.get<double>(), static_cast<double>(least), static_cast<double>(most)));
 }
 
-/// @brief The claims of an id token, a JWT (its signature isn't checked: the token came straight from the provider,
+/// The claims of an id token, a JWT (its signature isn't checked: the token came straight from the provider,
 /// over TLS).
 /// @param idToken The id token.
 /// @return Them, or nullopt if it isn't a JWT or they aren't a JSON object.
@@ -98,7 +99,7 @@ std::optional<Json> readClaims(std::string_view idToken) {
 	return payload ? parseObject(*payload) : std::nullopt;
 }
 
-/// @brief Whether claims name a client among their audience.
+/// Whether claims name a client among their audience.
 /// @param claims The claims.
 /// @param clientId The client.
 bool isForClient(const Json& claims, const std::string& clientId) {
@@ -108,7 +109,7 @@ bool isForClient(const Json& claims, const std::string& clientId) {
 	return aud->is_array() && std::ranges::find(*aud, Json(clientId)) != aud->end();
 }
 
-/// @brief Whether claims have expired, allowing a minute for clocks that differ.
+/// Whether claims have expired, allowing a minute for clocks that differ.
 /// @param claims The claims.
 /// @param now The time now.
 bool hasExpired(const Json& claims, std::chrono::system_clock::time_point now) {
@@ -117,7 +118,7 @@ bool hasExpired(const Json& claims, std::chrono::system_clock::time_point now) {
 	return exp == claims.end() || !exp->is_number() || exp->get<double>() < static_cast<double>(seconds) - 60;
 }
 
-/// @brief The account claims name: a user name, an email or the subject, whichever comes first.
+/// The account claims name: a user name, an email or the subject, whichever comes first.
 /// @param claims The claims.
 /// @return It, or empty.
 std::string accountOf(const Json& claims) {
@@ -126,7 +127,7 @@ std::string accountOf(const Json& claims) {
 	return {};
 }
 
-/// @brief Reads and checks an id token's claims (OpenID Connect Core 3.1.3.7, steps 2, 3, 9 and 11).
+/// Reads and checks an id token's claims (OpenID Connect Core 3.1.3.7, steps 2, 3, 9 and 11).
 /// @param idToken The id token.
 /// @param provider The provider.
 /// @param nonce The nonce sent, or empty when none was (refresh, device).

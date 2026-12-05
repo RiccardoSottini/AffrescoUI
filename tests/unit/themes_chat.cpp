@@ -1,5 +1,5 @@
 /// @file
-/// @brief The built-in chat components (modules/themes/components/chat.json): the composer's keys, the launcher's name
+/// The built-in chat components (modules/themes/components/chat.json): the composer's keys, the launcher's name
 /// and badge, the proposal card's buttons, and the bubble's and the typing indicator's names.
 
 #include "Headless.hpp"
@@ -18,13 +18,13 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen built in a headless window.
+/// A screen built in a headless window.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The screen.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param text The screen.
 	explicit Built(const std::string& text)
 	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(text)) {
@@ -32,14 +32,14 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Types characters into the focused panel.
+	/// Types characters into the focused panel.
 	/// @param text The characters (ASCII).
 	void type(const std::string& text) {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});
 		window->render();
 	}
 
-	/// @brief Presses and releases a key, as a keyboard does before the next character.
+	/// Presses and releases a key, as a keyboard does before the next character.
 	/// @param key The key.
 	/// @param mods The modifier bits held.
 	void press(affresco::Key key, int mods = 0) {
@@ -48,7 +48,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Clicks a point.
+	/// Clicks a point.
 	/// @param x Its x, in pixels.
 	/// @param y Its y, in pixels.
 	void click(float x, float y) {
@@ -57,13 +57,13 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
 };
 
-/// @brief A screen with a composer that sends into state.sent and closes into state.closed.
+/// A screen with a composer that sends into state.sent and closes into state.closed.
 constexpr const char* composerScreen = R"json({ "format": "affrescoui-screen", "version": 2,
 	"state": { "draft": "", "sent": [], "closed": false },
 	"actions": { "send": [{ "push": "state.sent", "value": "{{state.draft}}" }, { "set": "state.draft", "to": "" }],
@@ -72,7 +72,7 @@ constexpr const char* composerScreen = R"json({ "format": "affrescoui-screen", "
 		"bind": "state.draft", "value": "{{state.draft}}", "send": "send", "close": "close", "autofocus": true,
 		"placeholder": "Ask anything" }, "width": 300 }] } })json";
 
-/// @brief The texts of a panel's shown labels, depth first.
+/// The texts of a panel's shown labels, depth first.
 /// @param panel The panel.
 /// @return Them.
 std::vector<std::string> shownTexts(const affresco::Panel& panel) {

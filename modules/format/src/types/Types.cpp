@@ -1,5 +1,5 @@
 /// @file
-/// @brief The core node types (panel, label, textarea, stack, row, column, grid, outlet): their factories, and their
+/// The core node types (panel, label, textarea, stack, row, column, grid, outlet): their factories, and their
 /// properties for the catalog. The runtime applies these properties itself (Properties.cpp); the widgets (editor,
 /// toggle, checkbox, slider, image) and the labels' "icon" register from their own files, with their apply functions.
 /// The catalog lists the types in the order they are registered here.
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief A property set that only describes its properties.
+/// A property set that only describes its properties.
 /// @param properties The properties, in catalog order.
 /// @return The set.
 std::shared_ptr<const PropertySet> described(std::initializer_list<PropertySpec> properties) {
@@ -27,7 +27,7 @@ std::shared_ptr<const PropertySet> described(std::initializer_list<PropertySpec>
 	return set;
 }
 
-/// @brief The properties of every panel, which "panel" lists. Structural keys ("children", "repeat", handlers, ...)
+/// The properties of every panel, which "panel" lists. Structural keys ("children", "repeat", handlers, ...)
 /// are listed too, as the catalog always has.
 /// @return The set.
 std::shared_ptr<const PropertySet> commonProperties() {
@@ -87,7 +87,7 @@ std::shared_ptr<const PropertySet> commonProperties() {
 	                  {"note", ValueKind::Text}});
 }
 
-/// @brief The properties of labels and text areas.
+/// The properties of labels and text areas.
 /// @return The specs, in catalog order.
 std::vector<PropertySpec> textProperties() {
 	return {{"text", ValueKind::Text},
@@ -99,7 +99,7 @@ std::vector<PropertySpec> textProperties() {
 	        {"fitText"}};
 }
 
-/// @brief A set with the layout keys every node has added at its end (LayoutProperties.cpp).
+/// A set with the layout keys every node has added at its end (LayoutProperties.cpp).
 /// @param set The set.
 /// @return A copy of it, with them.
 std::shared_ptr<const PropertySet> withLayoutItems(const std::shared_ptr<const PropertySet>& set) {
@@ -108,7 +108,7 @@ std::shared_ptr<const PropertySet> withLayoutItems(const std::shared_ptr<const P
 	return extended;
 }
 
-/// @brief Adds a core type.
+/// Adds a core type.
 /// @param registry The registry.
 /// @param name Its name.
 /// @param about One line for the catalog.
@@ -119,7 +119,7 @@ void addCore(TypeRegistry& registry, std::string name, std::string about, NodeTy
 	registry.add({std::move(name), std::move(about), std::move(create), std::move(own), false});
 }
 
-/// @brief Adds the text types: label and textarea.
+/// Adds the text types: label and textarea.
 /// @param registry The registry.
 void registerTextTypes(TypeRegistry& registry) {
 	const auto label = std::make_shared<PropertySet>();
@@ -145,7 +145,7 @@ void registerTextTypes(TypeRegistry& registry) {
 	addCore(registry, "textarea", "A single-line text input", [] { return std::make_unique<TextArea>(); }, textarea);
 }
 
-/// @brief Adds the layout types: stack, row, column and grid.
+/// Adds the layout types: stack, row, column and grid.
 /// @param registry The registry.
 void registerStackTypes(TypeRegistry& registry) {
 	const auto column = [] { return std::make_unique<Stack>(); };

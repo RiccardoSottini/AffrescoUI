@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief DataModel: rows the application owns and a document shows (`"repeat": {"in": "models.files"}`), read one
+/// DataModel: rows the application owns and a document shows (`"repeat": {"in": "models.files"}`), read one
 /// at a time instead of copied into the state.
 
 #include "affresco/core/Json.hpp"
@@ -15,9 +15,9 @@
 
 namespace affresco {
 
-/// @brief What changed in a data model: a range of rows.
+/// What changed in a data model: a range of rows.
 struct ModelChange {
-	/// @brief How the rows changed.
+	/// How the rows changed.
 	enum class Kind {
 		Changed,  ///< Rows [first, first + count) have new values.
 		Inserted, ///< Rows were inserted at first: the later ones moved down.
@@ -29,8 +29,9 @@ struct ModelChange {
 	std::size_t count = 0;   ///< How many rows.
 };
 
-/// @brief Rows the application owns, e.g. the files of a folder or a million log lines, that documents show with
-/// `"repeat": {"in": "models.<name>"}` (format::Runtime::setModel()).
+/// Rows the application owns, for example the files of a folder or a million log lines, that documents show by
+/// repeating over the model's name (format::Runtime::setModel()). A document writes
+/// `"repeat": {"in": "models.<name>"}`.
 ///
 /// The document reads only the rows it shows, by index; agents see the count, the shape and a sample row, never
 /// every row. Tell what changed with onChange, so an update evaluates again only the values that read those rows.
@@ -44,11 +45,11 @@ public:
 	DataModel& operator=(DataModel&&) = delete;
 	virtual ~DataModel() = default;
 
-	/// @brief The number of rows.
+	/// The number of rows.
 	/// @return It.
 	[[nodiscard]] virtual std::size_t size() const = 0;
 
-	/// @brief One row.
+	/// One row.
 	/// @param index Its index, below size().
 	/// @return Its value: usually an object, as the document reads `row.name`.
 	[[nodiscard]] virtual json row(std::size_t index) const = 0;
@@ -56,23 +57,23 @@ public:
 	Signal<const ModelChange&> onChange; ///< Emitted after rows changed.
 };
 
-/// @brief A data model kept in memory: a list of rows that tells what changed when it is edited.
+/// A data model kept in memory: a list of rows that tells what changed when it is edited.
 class ListModel final : public DataModel {
 public:
-	/// @brief A model with some rows.
+	/// A model with some rows.
 	/// @param rows The rows.
 	explicit ListModel(std::vector<json> rows = {}) : rows_(std::move(rows)) {}
 
-	/// @brief The number of rows.
+	/// The number of rows.
 	/// @return It.
 	[[nodiscard]] std::size_t size() const override { return rows_.size(); }
 
-	/// @brief One row.
+	/// One row.
 	/// @param index Its index; past the end gives null.
 	/// @return A copy of its value.
 	[[nodiscard]] json row(std::size_t index) const override { return index < rows_.size() ? rows_[index] : json(); }
 
-	/// @brief Replaces one row.
+	/// Replaces one row.
 	/// @param index Its index; past the end does nothing.
 	/// @param value Its new value.
 	void set(std::size_t index, json value) {
@@ -81,7 +82,7 @@ public:
 		onChange.emit({ModelChange::Kind::Changed, index, 1});
 	}
 
-	/// @brief Inserts rows.
+	/// Inserts rows.
 	/// @param index Where; past the end appends.
 	/// @param values The rows.
 	void insert(std::size_t index, std::vector<json> values) {
@@ -92,7 +93,7 @@ public:
 		onChange.emit({ModelChange::Kind::Inserted, index, count});
 	}
 
-	/// @brief Removes rows.
+	/// Removes rows.
 	/// @param index The first one; past the end does nothing.
 	/// @param count How many, at most up to the end.
 	void remove(std::size_t index, std::size_t count) {
@@ -103,7 +104,7 @@ public:
 		onChange.emit({ModelChange::Kind::Removed, index, count});
 	}
 
-	/// @brief Replaces every row.
+	/// Replaces every row.
 	/// @param rows The rows.
 	void reset(std::vector<json> rows) {
 		rows_ = std::move(rows);

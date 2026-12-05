@@ -1,5 +1,5 @@
 /// @file
-/// @brief A binding's form written as the expression machine's text (Compiler.hpp): operators, the language's own
+/// A binding's form written as the expression machine's text (Compiler.hpp): operators, the language's own
 /// functions the expressions have under another name (`count` is `length`, `(:title card)` is `card.title`), and the
 /// functions on each item (`(filter (fn [x] ...) list)` is `filter(list, ...)`, the item named `it`), so that a binding
 /// runs at an expression's speed. What it can't write is a call of the program's function, `lisp('name', ...)`.
@@ -22,7 +22,7 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief An operator of the language that an expression writes the same way.
+/// An operator of the language that an expression writes the same way.
 struct InfixOperator {
 	std::string_view word;       ///< The language's word.
 	std::string_view expression; ///< What an expression writes.
@@ -46,12 +46,12 @@ constexpr std::array<InfixOperator, 14> infixOperators{{{"=", "==", 2, 2},
                                                         {"or", "||", 1, 16},
                                                         {"or-else", "??", 2, 16}}};
 
-/// Those operators.
+/// The language's operators of one operand an expression has, written around it: `(not x)` is `!(x)`.
 constexpr std::array<AroundOperator, 3> aroundOperators{{{"not", "!(", ")"},
                                                          {"truthy?", "!(!(", "))"}, // an expression's own truth
                                                          {"-", "-(", ")"}}};
 
-/// @brief Tells whether a call is `(sort-by f > list)`, which sorts from the greatest.
+/// Tells whether a call is `(sort-by f > list)`, which sorts from the greatest.
 /// @param form The call.
 /// @return true if it is.
 bool isDescendingSort(const Value& form) {
@@ -59,11 +59,11 @@ bool isDescendingSort(const Value& form) {
 	       form.at(2).text() == ">";
 }
 
-/// The functions of `clojure.string` the language also has bare, lowered as those. Not `join`: on nil the function
-/// gives "", the expression an error (reference/bindings.md).
+/// The functions of `clojure.string` the language also has bare, lowered as those. Not `join`: on nil the
+/// function gives "", the expression an error (reference/bindings.md).
 constexpr std::array<std::string_view, 2> sameAsBare = {"lower-case", "upper-case"};
 
-/// @brief A function on each item, and what its function is given, in order: `(reduce (fn [acc x] ...) init list)`.
+/// A function on each item, and what its function is given, in order: `(reduce (fn [acc x] ...) init list)`.
 struct ItemFunction {
 	std::string_view word;                 ///< The language's word.
 	std::string_view expression;           ///< The expression's function.
@@ -71,7 +71,7 @@ struct ItemFunction {
 	std::size_t parameters = 1;            ///< How many the function takes.
 };
 
-/// Those functions.
+/// The functions on each item an expression has, and what it calls their function's parameters.
 constexpr std::array<ItemFunction, 8> itemFunctions{{{"filter", "filter", {"it", "index"}, 2},
                                                      {"remove", "filter", {"it", "index"}, 2},
                                                      {"map", "map", {"it", "index"}, 2},
@@ -81,7 +81,7 @@ constexpr std::array<ItemFunction, 8> itemFunctions{{{"filter", "filter", {"it",
                                                      {"every?", "every", {"it", "index"}, 2},
                                                      {"sort-by", "sort", {"it", "index"}, 2}}};
 
-/// @brief Writes the members of a path after its first word: `.name`, `[0]`, `['my-key']`.
+/// Writes the members of a path after its first word: `.name`, `[0]`, `['my-key']`.
 /// @param members The dotted members, without the first word.
 /// @return The text.
 std::string membersText(std::string_view members) {
@@ -102,12 +102,12 @@ std::string membersText(std::string_view members) {
 /// What a value the build works out counts for in that text: its own text is known only at the build.
 constexpr std::size_t workedPartSize = 16;
 
-/// @brief Tells whether a character may stand outside brackets and quotes in one term.
+/// Tells whether a character may stand outside brackets and quotes in one term.
 /// @param c The character.
 /// @return true for a letter, a digit, `_` or `.`.
 bool isTermCharacter(char c) { return isPlainName(std::string_view(&c, 1)) || (c >= '0' && c <= '9') || c == '.'; }
 
-/// @brief How a character changes the depth of brackets.
+/// How a character changes the depth of brackets.
 /// @param c The character.
 /// @return 1 for an opening bracket, -1 for a closing one, else 0.
 constexpr int bracketStep(char c) noexcept {
@@ -115,7 +115,7 @@ constexpr int bracketStep(char c) noexcept {
 	return c == ')' || c == ']' || c == '}' ? -1 : 0;
 }
 
-/// @brief Tells whether an expression's text is one term, which nothing around it can split: a path
+/// Tells whether an expression's text is one term, which nothing around it can split: a path
 /// (`state.user.name`, `it.cards[0]`), a call (`length(xs)`), a group (`(a + b)`), a text, a list or an object.
 /// @param text The text.
 /// @return true if it is: nothing outside brackets and quotes but letters, digits, `_` and `.`.
@@ -138,7 +138,7 @@ bool isOneTerm(std::string_view text) {
 	return !text.empty() && depth == 0 && quote == 0;
 }
 
-/// @brief The bit of what an expression calls a function's parameter (Compiler::Rename::uses).
+/// The bit of what an expression calls a function's parameter (Compiler::Rename::uses).
 /// @param name `it`, `index` or `acc`.
 /// @return Its bit, or 0.
 constexpr unsigned itemBit(std::string_view name) noexcept {
@@ -147,10 +147,10 @@ constexpr unsigned itemBit(std::string_view name) noexcept {
 	return name == "acc" ? 4U : 0U;
 }
 
-/// @brief Sets the flag of a test for the form being written, and puts it back once that form is written or fails.
+/// Sets the flag of a test for the form being written, and puts it back once that form is written or fails.
 class TestScope {
 public:
-	/// @brief Sets it.
+	/// Sets it.
 	/// @param flag The compiler's flag, which outlives this.
 	/// @param test Its value for the form.
 	TestScope(bool& flag, bool test) noexcept : flag_(flag), outer_(std::exchange(flag, test)) {}
@@ -158,7 +158,7 @@ public:
 	TestScope& operator=(const TestScope&) = delete;
 	TestScope(TestScope&&) = delete;
 	TestScope& operator=(TestScope&&) = delete;
-	/// @brief Puts it back.
+	/// Puts it back.
 	~TestScope() { flag_ = outer_; }
 
 private:
@@ -445,7 +445,7 @@ bool Compiler::lowerReduce(const Value& form, int depth, std::vector<BindingPart
 
 namespace {
 
-/// @brief Tells whether a call of a function on each item has the shape a binding writes: a list after the function,
+/// Tells whether a call of a function on each item has the shape a binding writes: a list after the function,
 /// or `(sort-by f > list)`, and the function a keyword or `(fn [params] ...)`.
 /// @param form The call.
 /// @param keyword Whether its function is a keyword that looks the item's member up.
@@ -455,7 +455,7 @@ bool hasItemFunctionShape(const Value& form, bool keyword, bool descending) {
 	return (form.count() == 3 || descending) && (keyword || isItemFunction(form.at(1)));
 }
 
-/// @brief The text that closes a call of a function on each item.
+/// The text that closes a call of a function on each item.
 /// @param head The function's word.
 /// @param descending Whether it is `(sort-by f > list)`, which sorts from the greatest.
 /// @return The text.

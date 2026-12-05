@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tests that need a window: how text reaches the GPU (render's gl::QuadRenderer). Colour emoji share the text's
+/// Tests that need a window: how text reaches the GPU (render's gl::QuadRenderer). Colour emoji share the text's
 /// batch, the atlas textures of a font that is gone are freed, a picture at a scale of 2 draws glyphs rasterised at 2,
 /// glyphs fitted to pixels at 1 make no draw call more than at 2, and a turned text at 1 draws the same pixels whatever
 /// its font drew before.
@@ -28,14 +28,14 @@
 
 namespace {
 
-/// @brief Roboto at 16 px with the Twemoji subset as its fallback.
+/// Roboto at 16 px with the Twemoji subset as its fallback.
 /// @return The font.
 std::shared_ptr<const affresco::Font> robotoWithEmoji() {
 	const std::array fallback{std::filesystem::path(AFFRESCOUI_TEST_FONTS_DIR) / "TwemojiMozilla-Subset.ttf"};
 	return affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 16.0f, fallback);
 }
 
-/// @brief Lays a window's tree out (rendering a frame), then draws it again with a renderer.
+/// Lays a window's tree out (rendering a frame), then draws it again with a renderer.
 /// @param window The window, its context current.
 /// @param renderer The renderer.
 void draw(affresco::Window& window, affresco::gl::QuadRenderer& renderer) {
@@ -88,7 +88,7 @@ TEST_CASE("render: the atlas textures of a font that is gone are freed by the ne
 
 namespace {
 
-/// @brief The box of an image's ink: the pixels darker than mid grey.
+/// The box of an image's ink: the pixels darker than mid grey.
 /// @param image Opaque RGBA, top row first.
 /// @return Its left, top, right and bottom edges, in pixels (right and bottom exclusive).
 affresco::Rect inkOf(const affresco::Bitmap& image) {
@@ -173,7 +173,7 @@ TEST_CASE("render: glyphs fitted to quarters of a pixel at 1 make no draw call m
 
 namespace {
 
-/// @brief Draws a turned, scaled label in a fresh font into an image, after the font has drawn another text first.
+/// Draws a turned, scaled label in a fresh font into an image, after the font has drawn another text first.
 /// @param window The window, its context current.
 /// @param before What the font draws first, in another label (empty: nothing).
 /// @param scale Pixels per window unit.

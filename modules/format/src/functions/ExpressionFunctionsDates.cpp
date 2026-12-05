@@ -1,5 +1,5 @@
 /// @file
-/// @brief Expression functions: calendar dates as ISO 8601 texts, "YYYY-MM-DD" (today, addDays, addMonths,
+/// Expression functions: calendar dates as ISO 8601 texts, "YYYY-MM-DD" (today, addDays, addMonths,
 /// daysBetween, weekday, daysInMonth, dateOf, dateMs, isDate). A text that isn't a date gives null.
 
 #include "ExpressionFunctions.hpp"
@@ -17,7 +17,7 @@ namespace {
 
 constexpr double millisecondsPerDay = 86400000.0; ///< The milliseconds in a day.
 
-/// @brief Reads an argument as a date.
+/// Reads an argument as a date.
 /// @param call The call.
 /// @param index The argument's position.
 /// @return The date, or std::nullopt if it isn't a text holding one.
@@ -26,7 +26,7 @@ std::optional<CivilDate> dateArgument(const Call& call, std::size_t index) {
 	return parseIsoDate(call[index].toText());
 }
 
-/// @brief Reads an argument as a whole count, rounded toward zero and kept within a few million years.
+/// Reads an argument as a whole count, rounded toward zero and kept within a few million years.
 /// @param call The call.
 /// @param index The argument's position.
 /// @return The count.
@@ -36,7 +36,7 @@ std::int64_t countArgument(const Call& call, std::size_t index) {
 	return static_cast<std::int64_t>(std::clamp(std::trunc(value), -4.0e9, 4.0e9));
 }
 
-/// @brief `today()`.
+/// `today()`.
 /// @return The local date.
 Value today(const Call& /*call*/) {
 	const std::time_t seconds = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
@@ -44,7 +44,7 @@ Value today(const Call& /*call*/) {
 	return Value::fromText(isoDate({local.tm_year + 1900, local.tm_mon + 1, local.tm_mday}));
 }
 
-/// @brief `addDays(date, days)`.
+/// `addDays(date, days)`.
 /// @param call [date, days].
 /// @return The date, or null.
 Value addDaysValue(const Call& call) {
@@ -52,7 +52,7 @@ Value addDaysValue(const Call& call) {
 	return date ? Value::fromText(isoDate(addDays(*date, countArgument(call, 1)))) : Value();
 }
 
-/// @brief `addMonths(date, months)`.
+/// `addMonths(date, months)`.
 /// @param call [date, months].
 /// @return The date, its day clamped to the month's last, or null.
 Value addMonthsValue(const Call& call) {
@@ -60,7 +60,7 @@ Value addMonthsValue(const Call& call) {
 	return date ? Value::fromText(isoDate(addMonths(*date, countArgument(call, 1)))) : Value();
 }
 
-/// @brief `daysBetween(from, to)`.
+/// `daysBetween(from, to)`.
 /// @param call [from, to].
 /// @return The days from the first to the second, negative if it is earlier; or null.
 Value daysBetween(const Call& call) {
@@ -68,7 +68,7 @@ Value daysBetween(const Call& call) {
 	return from && to ? Value::fromInteger(daysSinceEpoch(*to) - daysSinceEpoch(*from)) : Value();
 }
 
-/// @brief `weekday(date)`.
+/// `weekday(date)`.
 /// @param call [date].
 /// @return 0 for Sunday to 6 for Saturday, or null.
 Value weekdayValue(const Call& call) {
@@ -76,7 +76,7 @@ Value weekdayValue(const Call& call) {
 	return date ? Value::fromInteger(weekday(*date)) : Value();
 }
 
-/// @brief `daysInMonth(date)`.
+/// `daysInMonth(date)`.
 /// @param call [date].
 /// @return 28 to 31, or null.
 Value daysInMonthValue(const Call& call) {
@@ -84,7 +84,7 @@ Value daysInMonthValue(const Call& call) {
 	return date ? Value::fromInteger(daysInMonth(date->year, date->month)) : Value();
 }
 
-/// @brief `dateOf(ms)`.
+/// `dateOf(ms)`.
 /// @param call [milliseconds since 1970, UTC].
 /// @return The UTC date it falls on.
 Value dateOf(const Call& call) {
@@ -94,7 +94,7 @@ Value dateOf(const Call& call) {
 	return Value::fromText(isoDate(dateFromDays(static_cast<std::int64_t>(days))));
 }
 
-/// @brief `dateMs(date)`.
+/// `dateMs(date)`.
 /// @param call [date].
 /// @return Milliseconds since 1970 at its midnight, UTC (for formatDate with 'utc'), or null.
 Value dateMs(const Call& call) {
@@ -102,7 +102,7 @@ Value dateMs(const Call& call) {
 	return date ? Value::fromInteger(daysSinceEpoch(*date) * 86400000) : Value();
 }
 
-/// @brief `isDate(text)`.
+/// `isDate(text)`.
 /// @param call [text].
 /// @return Whether it is an ISO 8601 date, "YYYY-MM-DD".
 Value isDate(const Call& call) {

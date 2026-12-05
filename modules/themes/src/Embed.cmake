@@ -15,7 +15,7 @@ foreach(path IN LISTS FILES)
 	math(EXPR index "${index} + 1")
 endforeach()
 file(CONFIGURE OUTPUT "${OUTPUT}.new" @ONLY CONTENT "/// @file
-/// @brief The themes' JSON files, as bytes (made by Embed.cmake at build time: edit the JSON files, not this).
+/// The themes' JSON files, as bytes (made by Embed.cmake at build time: edit the JSON files, not this).
 
 #include \"Embedded.hpp\"
 
@@ -26,7 +26,7 @@ namespace affresco::themes {
 namespace {
 
 @sources@
-/// @brief Every file, in the order CMakeLists.txt lists them.
+/// Every file, in the order CMakeLists.txt lists them.
 constexpr std::array files{
 @entries@};
 

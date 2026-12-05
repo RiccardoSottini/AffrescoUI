@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Delivering what the transfer threads find to the main thread, safely: each request or connection has one
+/// Delivering what the transfer threads find to the main thread, safely: each request or connection has one
 /// Delivery, which the posted tasks hold (never the transfer itself). Its handlers are only touched, called and
 /// destroyed on the main thread; once it is cancelled, nothing more is called.
 
@@ -15,9 +15,9 @@
 
 namespace affresco::net {
 
-/// @brief The handlers of one transfer, and whether they may still be called.
+/// The handlers of one transfer, and whether they may still be called.
 template<typename Handlers> struct Delivery {
-	/// @brief Holds the handlers.
+	/// Holds the handlers.
 	/// @param handlersToCall The handlers.
 	explicit Delivery(Handlers handlersToCall) : handlers(std::move(handlersToCall)) {}
 
@@ -25,7 +25,7 @@ template<typename Handlers> struct Delivery {
 	std::atomic<std::size_t> undelivered{0}; ///< Events or messages posted and not yet handled.
 	Handlers handlers;                       ///< Main thread only.
 
-	/// @brief Ends the delivery on the main thread: nothing more is called, and the handlers are released here rather
+	/// Ends the delivery on the main thread: nothing more is called, and the handlers are released here rather
 	/// than on a transfer thread.
 	void cancel() {
 		cancelled = true;
@@ -33,12 +33,12 @@ template<typename Handlers> struct Delivery {
 	}
 };
 
-/// @brief The delivery of an HTTP request.
+/// The delivery of an HTTP request.
 using RequestDelivery = Delivery<network::Handlers>;
-/// @brief The delivery of a WebSocket connection.
+/// The delivery of a WebSocket connection.
 using SocketDelivery = Delivery<network::SocketHandlers>;
 
-/// @brief Posts a request's failure (from any thread).
+/// Posts a request's failure (from any thread).
 /// @param executor The main thread.
 /// @param delivery The delivery.
 /// @param failure The failure.
@@ -52,7 +52,7 @@ inline void postFailure(Executor& executor, const std::shared_ptr<RequestDeliver
 	});
 }
 
-/// @brief Posts a request's response (from any thread).
+/// Posts a request's response (from any thread).
 /// @param executor The main thread.
 /// @param delivery The delivery.
 /// @param response The response.
@@ -66,7 +66,7 @@ inline void postResponse(Executor& executor, const std::shared_ptr<RequestDelive
 	});
 }
 
-/// @brief Posts one event of a stream (from any thread), counted until it is handled.
+/// Posts one event of a stream (from any thread), counted until it is handled.
 /// @param executor The main thread.
 /// @param delivery The delivery.
 /// @param event The event.

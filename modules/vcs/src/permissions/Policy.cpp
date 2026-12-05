@@ -1,5 +1,5 @@
 /// @file
-/// @brief Budgets and data rules, judged by a change's effect.
+/// Budgets and data rules, judged by a change's effect.
 
 #include "permissions/Policy.hpp"
 
@@ -17,7 +17,7 @@ namespace {
 
 using Segments = std::vector<std::string>; ///< A JSON Pointer's segments, still escaped.
 
-/// @brief Splits a JSON Pointer into its segments.
+/// Splits a JSON Pointer into its segments.
 /// @param pointer e.g. "/state/cards/0".
 /// @return e.g. {"state", "cards", "0"}; nothing for "" or "/".
 Segments segmentsOf(std::string_view pointer) {
@@ -33,14 +33,14 @@ Segments segmentsOf(std::string_view pointer) {
 	return segments;
 }
 
-/// @brief Where a path is against a pattern.
+/// Where a path is against a pattern.
 enum class Fit {
 	None,     ///< Apart.
 	Ancestor, ///< The path holds what the pattern names.
 	Inside,   ///< The path is what the pattern names, or inside it.
 };
 
-/// @brief Compares a path with a pattern, "*" matching any one segment.
+/// Compares a path with a pattern, "*" matching any one segment.
 /// @param pattern The pattern's segments.
 /// @param path The path's segments.
 /// @return Where the path is.
@@ -51,7 +51,7 @@ Fit fit(const Segments& pattern, const Segments& path) noexcept {
 	return pattern.size() <= path.size() ? Fit::Inside : Fit::Ancestor;
 }
 
-/// @brief The data rules covering one author, merged.
+/// The data rules covering one author, merged.
 struct Applied {
 	std::vector<std::string> read;  ///< As written, with the write paths.
 	std::vector<std::string> write; ///< As written.
@@ -61,7 +61,7 @@ struct Applied {
 	bool hasWrite = false;          ///< Some rule lists "write" paths.
 };
 
-/// @brief Merges the data rules covering an author.
+/// Merges the data rules covering an author.
 /// @param policy The policy.
 /// @param author The author.
 /// @param roles Who plays which role.
@@ -86,7 +86,7 @@ Applied appliedTo(const Policy& policy, std::string_view author, const Roles& ro
 	return applied;
 }
 
-/// @brief Splits each pattern.
+/// Splits each pattern.
 /// @param patterns The patterns.
 /// @return Their segments.
 std::vector<Segments> segmentsOf(const std::vector<std::string>& patterns) {
@@ -96,7 +96,7 @@ std::vector<Segments> segmentsOf(const std::vector<std::string>& patterns) {
 	return all;
 }
 
-/// @brief The sections of a view a scope names, the rest left out.
+/// The sections of a view a scope names, the rest left out.
 /// @param view The view.
 /// @param scope Top-level keys, escaped.
 /// @return The sections.
@@ -107,20 +107,20 @@ json scoped(const json& view, const std::vector<std::string>& scope) {
 	return result;
 }
 
-/// @brief What patterns leave readable of a value.
+/// What patterns leave readable of a value.
 struct Filter {
 	const std::vector<Segments>* keep; ///< Only these (and what they hold); nullptr: everything.
 	const std::vector<Segments>& drop; ///< Never these.
 };
 
-/// @brief How a filter covers a path.
+/// How a filter covers a path.
 struct Cover {
 	bool whole = false;     ///< Kept whole: a kept path holds it, or nothing limits what is kept.
 	bool partial = false;   ///< Kept in part: it holds a kept path.
 	bool dropBelow = false; ///< It holds a dropped path.
 };
 
-/// @brief How a filter covers a path.
+/// How a filter covers a path.
 /// @param path The path.
 /// @param filter What to keep and drop.
 /// @return How, or std::nullopt if a dropped path holds it.
@@ -142,7 +142,7 @@ std::optional<Cover> coverOf(const Segments& path, const Filter& filter) {
 
 std::optional<json> filtered(const json& value, Segments& path, const Filter& filter);
 
-/// @brief Filters what an array or an object holds.
+/// Filters what an array or an object holds.
 /// @param value The array or the object.
 /// @param path Its path, extended while descending.
 /// @param filter What to keep and drop.
@@ -165,7 +165,7 @@ json filteredItems(const json& value, Segments& path, const Filter& filter) {
 	return result;
 }
 
-/// @brief Filters a value at a path.
+/// Filters a value at a path.
 /// @param value The value.
 /// @param path Its path, extended while descending.
 /// @param filter What to keep and drop.
@@ -178,7 +178,7 @@ std::optional<json> filtered(const json& value, Segments& path, const Filter& fi
 	return filteredItems(value, path, filter);
 }
 
-/// @brief Tells whether an author's "read" paths limit a top-level section.
+/// Tells whether an author's "read" paths limit a top-level section.
 /// @param applied The author's data rules.
 /// @param section The section, escaped.
 /// @return true if only its "read" paths of it are readable.
@@ -188,14 +188,14 @@ bool readLimitedIn(const Applied& applied, const std::string& section) {
 	return applied.hasRead && std::ranges::find(applied.scope, section) != applied.scope.end();
 }
 
-/// @brief What an author may read, ready to check paths against.
+/// What an author may read, ready to check paths against.
 struct ReadLimits {
 	const Applied& applied;     ///< The author's data rules.
 	std::vector<Segments> keep; ///< Its "read" paths, split.
 	std::vector<Segments> drop; ///< Its "never" paths, split, in the order of applied.never.
 };
 
-/// @brief The path an operation names, as it is in a view: a node's ("#id/rest") is where the node is now.
+/// The path an operation names, as it is in a view: a node's ("#id/rest") is where the node is now.
 /// @param rules Finds "#id" nodes.
 /// @param view The view.
 /// @param operation The operation.
@@ -213,7 +213,7 @@ std::optional<std::string> namedPath(const DocumentRules& rules, const json& vie
 	return *node + (slash == std::string::npos ? "" : path.substr(slash));
 }
 
-/// @brief What of a path an author may not read.
+/// What of a path an author may not read.
 /// @param limits What it may read.
 /// @param path The path.
 /// @return The path itself, the "never" pattern that covers it, or "the whole screen"; std::nullopt if it may.
@@ -228,7 +228,7 @@ std::optional<std::string> unreadable(const ReadLimits& limits, const std::strin
 	return std::nullopt;
 }
 
-/// @brief Collects the nodes under one: by id, or by place for a node with no id (or the id of one seen before), so
+/// Collects the nodes under one: by id, or by place for a node with no id (or the id of one seen before), so
 /// that nodes without ids count against a budget too.
 /// @param node The node.
 /// @param at Its JSON Pointer.
@@ -243,7 +243,7 @@ void collectNodes(const json& node, const std::string& at, std::map<std::string,
 			collectNodes((*children)[i], at + "/children/" + std::to_string(i), into);
 }
 
-/// @brief The nodes of a view, by id (or place).
+/// The nodes of a view, by id (or place).
 /// @param view The view.
 /// @return "#id" or JSON Pointer -> node.
 std::map<std::string, const json*> nodesOf(const json& view) {
@@ -256,7 +256,7 @@ std::map<std::string, const json*> nodesOf(const json& view) {
 	return nodes;
 }
 
-/// @brief Tells whether two nodes have the same own keys (all but "children").
+/// Tells whether two nodes have the same own keys (all but "children").
 /// @param a One node.
 /// @param b The other.
 /// @return true if they do.
@@ -271,7 +271,7 @@ bool sameOwnKeys(const json& a, const json& b) {
 	return count == b.size() - (b.contains("children") ? 1 : 0);
 }
 
-/// @brief A budget as a reviewer reads it.
+/// A budget as a reviewer reads it.
 /// @param budget The budget.
 /// @return e.g. "agent: 20 added, 5 removed, 50 changed".
 std::string describe(const ChangeBudget& budget) {
@@ -286,7 +286,7 @@ std::string describe(const ChangeBudget& budget) {
 	return text;
 }
 
-/// @brief Reads a list of strings from a JSON value.
+/// Reads a list of strings from a JSON value.
 /// @param value The value (may be null).
 /// @return The strings in it.
 std::vector<std::string> stringsOf(const json& value) {
@@ -297,7 +297,7 @@ std::vector<std::string> stringsOf(const json& value) {
 	return strings;
 }
 
-/// @brief A budget's limit.
+/// A budget's limit.
 /// @param item The budget, an object.
 /// @param key "added", "removed" or "changed".
 /// @return The limit, or -1 for none.
@@ -305,7 +305,7 @@ long long limitOf(const json& item, const char* key) {
 	return item.contains(key) && item[key].is_number_integer() ? item[key].get<long long>() : -1;
 }
 
-/// @brief Tells whether a budget or a data rule names its author, so it can apply to someone.
+/// Tells whether a budget or a data rule names its author, so it can apply to someone.
 /// @param item The budget or the rule.
 /// @return true if it is an object with an "author" string.
 bool namesAuthor(const json& item) { return item.is_object() && item.contains("author") && item["author"].is_string(); }
@@ -398,7 +398,7 @@ json readableView(const Policy& policy, const json& view, std::string_view autho
 
 namespace {
 
-/// @brief Tells whether a path may change a program: the app's own, `/program...`, or a feature's,
+/// Tells whether a path may change a program. Such paths are the app's own, `/program...`, or a feature's,
 /// `/features/<name>/provides/program...` or anything above it, which takes or gives the record its program.
 /// @param path The path.
 /// @return true if it may.

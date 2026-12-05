@@ -1,5 +1,5 @@
 /// @file
-/// @brief Migrating version 1 documents to version 2 (Migrate.hpp): one walk over the document that renames the older
+/// Migrating version 1 documents to version 2 (Migrate.hpp): one walk over the document that renames the older
 /// keys of rows, columns and stacks, rewrites `len(` in expressions, and follows the patches inside it.
 
 #include "affresco/format/Migrate.hpp"
@@ -37,14 +37,14 @@ constexpr std::array<std::string_view, 7> screenSections = {"root",       "scree
 /// The members of a screen whose values are data, not content: nothing in them is rewritten.
 constexpr std::array<std::string_view, 2> dataSections = {"state", "strings"};
 
-/// @brief Tells whether a character can be part of a name in an expression, or end the path before one.
+/// Tells whether a character can be part of a name in an expression, or end the path before one.
 /// @param c The character.
 /// @return true for a letter, a digit, '_', '$' or '.'.
 bool namePart(char c) noexcept {
 	return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '$' || c == '.';
 }
 
-/// @brief Tells whether a call of `len` starts at a position of an expression: the name, not the end of a longer one,
+/// Tells whether a call of `len` starts at a position of an expression: the name, not the end of a longer one,
 /// then '(' after any spaces.
 /// @param expression The expression.
 /// @param i The position.
@@ -56,7 +56,7 @@ bool callsLen(std::string_view expression, std::size_t i) {
 	return next < expression.size() && expression[next] == '(';
 }
 
-/// @brief Rewrites the calls of `len` in one expression to `length`, outside quoted text.
+/// Rewrites the calls of `len` in one expression to `length`, outside quoted text.
 /// @param expression The expression, between `{{` and `}}`.
 /// @return It rewritten, or nothing if it has no call of `len`.
 std::optional<std::string> renameLen(std::string_view expression) {
@@ -84,7 +84,7 @@ std::optional<std::string> renameLen(std::string_view expression) {
 	return result;
 }
 
-/// @brief Rewrites the calls of `len` in the placeholders of a string.
+/// Rewrites the calls of `len` in the placeholders of a string.
 /// @param text The string.
 /// @return It rewritten, or nothing if none of its placeholders calls `len`.
 std::optional<std::string> renameLenIn(std::string_view text) {
@@ -107,7 +107,7 @@ std::optional<std::string> renameLenIn(std::string_view text) {
 	return result;
 }
 
-/// @brief Tells whether a patch's path names a key of a node or a style, whose "from" is a row's, a column's or a
+/// Tells whether a patch's path names a key of a node or a style, whose "from" is a row's, a column's or a
 /// stack's: a node place (isNodePlace()), "#id" or a style ("/styles/<name>").
 /// @param holder The path without its last segment.
 /// @return true if it does.
@@ -117,7 +117,7 @@ bool holdsLayoutKeys(std::string_view holder) {
 	return isNodePlace(holder);
 }
 
-/// @brief Tells whether a path of a patch is inside a screen's data sections.
+/// Tells whether a path of a patch is inside a screen's data sections.
 /// @param path The path.
 /// @return true if it is "/state", "/strings" or inside one.
 bool inData(std::string_view path) {
@@ -127,14 +127,14 @@ bool inData(std::string_view path) {
 	});
 }
 
-/// @brief One migration: the walk and what it found.
+/// One migration: the walk and what it found.
 class Migration {
 public:
-	/// @brief Starts one.
+	/// Starts one.
 	/// @param styles The document's styles, to find a node's type through its style (null if it has none).
 	explicit Migration(const json& styles) : styles_(styles) {}
 
-	/// @brief Migrates a value and everything in it.
+	/// Migrates a value and everything in it.
 	/// @param value The value.
 	/// @param pointer Its JSON Pointer in the document as it was.
 	/// @param document Whether it is a whole screen (or include part): its data sections are left.
@@ -149,7 +149,7 @@ public:
 		}
 	}
 
-	/// @brief Migrates a patch: its paths, then its values.
+	/// Migrates a patch: its paths, then its values.
 	/// @param patch The operations.
 	/// @param pointer Its JSON Pointer.
 	void patch(json& patch, const std::string& pointer) {
@@ -158,11 +158,11 @@ public:
 			if(patch[i].is_object()) operation(patch[i], pointer + "/" + std::to_string(i));
 	}
 
-	/// @return What changed.
+	/// What changed, each rewrite in the order it was made.
 	std::vector<Rewrite>& rewrites() noexcept { return rewrites_; }
 
 private:
-	/// @brief Records that a value is replaced, and replaces it.
+	/// Records that a value is replaced, and replaces it.
 	/// @param value The value.
 	/// @param pointer Its JSON Pointer.
 	/// @param replacement The new value.
@@ -173,7 +173,7 @@ private:
 		value = std::move(replacement);
 	}
 
-	/// @brief The type of a node, as it gives it or through its style.
+	/// The type of a node, as it gives it or through its style.
 	/// @param node The node.
 	/// @return Its type, or "" if neither gives one.
 	std::string typeOf(const json& node) const {
@@ -190,7 +190,7 @@ private:
 		return "";
 	}
 
-	/// @brief Gives a member its version 2 key, or removes it if the node already has that key.
+	/// Gives a member its version 2 key, or removes it if the node already has that key.
 	/// @param object The node or the style.
 	/// @param pointer Its JSON Pointer.
 	/// @param from The version 1 key.
@@ -213,7 +213,7 @@ private:
 		object = std::move(renamed);
 	}
 
-	/// @brief Migrates an object: a node's or a style's older keys, a feature's "requires", a patch operation, then its
+	/// Migrates an object: a node's or a style's older keys, a feature's "requires", a patch operation, then its
 	/// members.
 	/// @param object The object.
 	/// @param pointer Its JSON Pointer.
@@ -235,7 +235,7 @@ private:
 		}
 	}
 
-	/// @brief Migrates a member of an object: a screen's styles, a revision's compact edits, any other value.
+	/// Migrates a member of an object: a screen's styles, a revision's compact edits, any other value.
 	/// @param key Its key.
 	/// @param member Its value.
 	/// @param pointer Its JSON Pointer.
@@ -246,7 +246,7 @@ private:
 		value(member, pointer, key == "screen" && member.is_object());
 	}
 
-	/// @brief Renames a row's, a column's or a stack's version 1 keys ("from", and a stack's "align").
+	/// Renames a row's, a column's or a stack's version 1 keys ("from", and a stack's "align").
 	/// @param object The node or the style.
 	/// @param pointer Its JSON Pointer.
 	void layoutKeys(json& object, const std::string& pointer) {
@@ -255,7 +255,7 @@ private:
 		if(type == "stack") rename(object, pointer, "align", "justify");
 	}
 
-	/// @brief Migrates a feature's "requires": its format 1 is 2.
+	/// Migrates a feature's "requires": its format 1 is 2.
 	/// @param object The object.
 	/// @param pointer Its JSON Pointer.
 	void requiredFormat(json& object, const std::string& pointer) {
@@ -265,7 +265,7 @@ private:
 			replace(*format, pointer + "/requires/format", json(formatVersion), "requires format 2");
 	}
 
-	/// @brief Migrates a screen's styles: a style without a "type" may be any layout's, so its "from" is renamed.
+	/// Migrates a screen's styles: a style without a "type" may be any layout's, so its "from" is renamed.
 	/// @param styles The "styles" section.
 	/// @param pointer Its JSON Pointer.
 	void styles(json& styles, const std::string& pointer) {
@@ -278,7 +278,7 @@ private:
 		}
 	}
 
-	/// @brief The version 2 path of a version 1 path that ends in a node's or a style's "from".
+	/// The version 2 path of a version 1 path that ends in a node's or a style's "from".
 	/// @param path The path.
 	/// @return It, ending in "justify", or nothing if it doesn't end in such a "from".
 	static std::optional<std::string> renamedPath(const std::string& path) {
@@ -288,7 +288,7 @@ private:
 		return path.substr(0, last) + "/justify";
 	}
 
-	/// @brief Migrates a revision's compact edits' paths: the keys of "set", "add" and "move", the items of "remove"
+	/// Migrates a revision's compact edits' paths: the keys of "set", "add" and "move", the items of "remove"
 	/// and the values of "move", and the values of all three.
 	/// @param revision The revision.
 	/// @param pointer Its JSON Pointer.
@@ -304,7 +304,7 @@ private:
 			pathValue((*remove)[i], pointer + "/remove/" + std::to_string(i));
 	}
 
-	/// @brief Migrates one kind of compact edits: its keys are paths, and a move's values are too.
+	/// Migrates one kind of compact edits: its keys are paths, and a move's values are too.
 	/// @param edits The edits ("set", "add" or "move").
 	/// @param pointer Their JSON Pointer.
 	/// @param kind Which kind they are.
@@ -331,7 +331,7 @@ private:
 		members = std::move(renamed);
 	}
 
-	/// @brief Migrates a value that is a path: one that ends in a node's or a style's "from" ends in "justify".
+	/// Migrates a value that is a path: one that ends in a node's or a style's "from" ends in "justify".
 	/// @param path The value (anything but a string is left).
 	/// @param pointer Its JSON Pointer.
 	void pathValue(json& path, const std::string& pointer) {
@@ -340,7 +340,7 @@ private:
 			replace(path, pointer, json(*to), R"("from" is "justify" in version 2)");
 	}
 
-	/// @brief Migrates one patch operation: a path (and a move's "from") that ends in a node's "from", and its value.
+	/// Migrates one patch operation: a path (and a move's "from") that ends in a node's "from", and its value.
 	/// @param op The operation.
 	/// @param pointer Its JSON Pointer.
 	void operation(json& op, const std::string& pointer) {

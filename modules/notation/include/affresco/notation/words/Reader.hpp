@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The plain words the language's reader forms stand for (Words.hpp): what a function literal or a reader
+/// The plain words the language's reader forms stand for (Words.hpp): what a function literal or a reader
 /// conditional is read as.
 
 #include <array>

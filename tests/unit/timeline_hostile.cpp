@@ -1,5 +1,5 @@
 /// @file
-/// @brief Hostile-input tests for the timeline: keyframe and clip times, markers and play ranges that are NaN,
+/// Hostile-input tests for the timeline: keyframe and clip times, markers and play ranges that are NaN,
 /// infinite, negative or past the longest duration, through TimelineView::setModel(), painting, the keys, a drag with
 /// snapping, and keyframeValueAt().
 
@@ -35,18 +35,18 @@ namespace {
 constexpr double notANumber = std::numeric_limits<double>::quiet_NaN(); ///< A NaN.
 constexpr double infinity = std::numeric_limits<double>::infinity();    ///< Positive infinity.
 
-/// @brief A keyframe at a time, linear.
+/// A keyframe at a time, linear.
 /// @param time When.
 /// @param value Its value.
 /// @return It.
 TimelineKeyframe keyframe(double time, double value) { return {time, value, Easing::Linear, {0.42, 0.0, 0.58, 1.0}}; }
 
-/// @brief Whether a time is one a valid document could give: finite, not negative, not past the longest duration.
+/// Whether a time is one a valid document could give: finite, not negative, not past the longest duration.
 /// @param time The time.
 /// @return true if it is.
 bool tame(double time) { return std::isfinite(time) && time >= 0.0 && time <= TimelineView::maximumDuration; }
 
-/// @brief A timeline whose every time is hostile: NaN, both infinities, negative and past the longest duration, on
+/// A timeline whose every time is hostile: NaN, both infinities, negative and past the longest duration, on
 /// keyframes, clip starts and durations, markers and the play range.
 /// @return The model.
 TimelineModel hostileModel() {
@@ -68,7 +68,7 @@ TimelineModel hostileModel() {
 	return model;
 }
 
-/// @brief Presses a key on a window, then draws it.
+/// Presses a key on a window, then draws it.
 /// @param window The window.
 /// @param key The key.
 /// @param mods The modifier keys held.
@@ -77,7 +77,7 @@ void press(affresco::Window& window, Key key, Mods mods = {}) {
 	window.render();
 }
 
-/// @brief Drags with the left button, through a middle point, then draws.
+/// Drags with the left button, through a middle point, then draws.
 /// @param window The window.
 /// @param from Where it is pressed.
 /// @param to Where it is released.

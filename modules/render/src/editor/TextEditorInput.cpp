@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor: the keys, the characters typed and the pointer (the cursors' keys are in TextEditorCursors.cpp,
+/// TextEditor: the keys, the characters typed and the pointer (the cursors' keys are in TextEditorCursors.cpp,
 /// the view's in TextEditorView.cpp).
 
 #include "affresco/render/TextEditor.hpp"
@@ -21,7 +21,7 @@ namespace {
 constexpr float scrollSpeed = 24.0f;       ///< Pixels per wheel step.
 constexpr double doubleClickSeconds = 0.4; ///< Longest pause between the presses of a double click.
 
-/// @brief Where Home takes the caret on its line: the first non-blank character, or the line's start if it is there.
+/// Where Home takes the caret on its line: the first non-blank character, or the line's start if it is there.
 /// @param column The caret's column.
 /// @param indent The line's indent.
 /// @return The column.
@@ -29,7 +29,7 @@ constexpr double doubleClickSeconds = 0.4; ///< Longest pause between the presse
 	return column == indent ? 0 : indent;
 }
 
-/// @brief Counts a click: a quick one on the same line makes a double, then a triple click, then a single again.
+/// Counts a click: a quick one on the same line makes a double, then a triple click, then a single again.
 /// @param clicks The clicks counted so far.
 /// @param since The seconds since the last one.
 /// @param sameLine Whether it is on the last one's line.
@@ -38,7 +38,7 @@ constexpr double doubleClickSeconds = 0.4; ///< Longest pause between the presse
 	return since < doubleClickSeconds && sameLine ? clicks % 3 + 1 : 1;
 }
 
-/// @brief Where a whole line ends when it is selected: the next line's start, or the last line's end.
+/// Where a whole line ends when it is selected: the next line's start, or the last line's end.
 /// @param lines The lines.
 /// @param line The line.
 /// @return The position.

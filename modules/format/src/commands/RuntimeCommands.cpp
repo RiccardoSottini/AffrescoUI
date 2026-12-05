@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Runtime's commands as tools: the run control, main's commands, and running them as a peer.
+/// format::Runtime's commands as tools: the run control, main's commands, and running them as a peer.
 
 #include "Engine.hpp"
 

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The canvas: the view's mapping, the model, and the GPU compositor of a document's layers through passes.
+/// The canvas: the view's mapping, the model, and the GPU compositor of a document's layers through passes.
 
 #include "affresco/imaging/Canvas.hpp"
 
@@ -14,16 +14,16 @@ namespace affresco::imaging {
 
 namespace {
 
-/// @brief Group depths the canvas has passes for: the top level and Limits::groupDepth below it.
+/// Group depths the canvas has passes for: the top level and Limits::groupDepth below it.
 constexpr std::size_t depths = 3;
-/// @brief The passes' names, by depth.
+/// The passes' names, by depth.
 constexpr std::array<const char*, depths> accumulationNames{"accumulation0", "accumulation1", "accumulation2"};
-/// @brief The clipping bases' names, by depth.
+/// The clipping bases' names, by depth.
 constexpr std::array<const char*, depths> baseNames{"base0", "base1", "base2"};
-/// @brief Textures kept for reuse per format, beyond which evicted ones are freed.
+/// Textures kept for reuse per format, beyond which evicted ones are freed.
 constexpr std::size_t pooled = 32;
 
-/// @brief A number parameter, finite, or a default.
+/// A number parameter, finite, or a default.
 /// @param params The parameters.
 /// @param key Its name.
 /// @param otherwise The default.
@@ -33,7 +33,7 @@ constexpr std::size_t pooled = 32;
 	                                                                                          : otherwise;
 }
 
-/// @brief A boolean parameter, or a default.
+/// A boolean parameter, or a default.
 /// @param params The parameters.
 /// @param key Its name.
 /// @param otherwise The default.
@@ -42,7 +42,7 @@ constexpr std::size_t pooled = 32;
 	return found != params.end() && found->is_boolean() ? found->get<bool>() : otherwise;
 }
 
-/// @brief The GL formats of a pixel format: internal, format and type.
+/// The GL formats of a pixel format: internal, format and type.
 /// @param format The pixel format.
 [[nodiscard]] std::array<GLenum, 3> glFormatOf(PixelFormat format) noexcept {
 	switch(format) {
@@ -55,7 +55,7 @@ constexpr std::size_t pooled = 32;
 	}
 }
 
-/// @brief Clears a pass to transparent.
+/// Clears a pass to transparent.
 /// @param pass The pass.
 void clearPass(const SurfacePass& pass) {
 	glBindFramebuffer(GL_FRAMEBUFFER, pass.framebuffer);
@@ -63,12 +63,12 @@ void clearPass(const SurfacePass& pass) {
 	glClear(GL_COLOR_BUFFER_BIT);
 }
 
-/// @brief A uniform's location in the program in use.
+/// A uniform's location in the program in use.
 /// @param program The program.
 /// @param name Its name.
 [[nodiscard]] GLint at(unsigned program, const char* name) { return glGetUniformLocation(program, name); }
 
-/// @brief Binds a texture to a unit.
+/// Binds a texture to a unit.
 /// @param unit The unit.
 /// @param texture The texture.
 /// @param target Its target.
@@ -77,7 +77,7 @@ void bindTexture(int unit, unsigned texture, GLenum target = GL_TEXTURE_2D) {
 	glBindTexture(target, texture);
 }
 
-/// @brief The view a frame's parameters ask for: the zoom clamped, the centre the document's by default. A zoom set
+/// The view a frame's parameters ask for: the zoom clamped, the centre the document's by default. A zoom set
 /// for another scale (the "scale" parameter: pixels per window unit) is drawn at the frame's, so a capture drawn at
 /// another scale shows the same picture.
 /// @param params The frame's parameters.
@@ -91,18 +91,18 @@ void bindTexture(int unit, unsigned texture, GLenum target = GL_TEXTURE_2D) {
 	        frame.height};
 }
 
-/// @brief Puts a model's view back when it goes, for a frame drawn at another scale than its zoom was set for (a
+/// Puts a model's view back when it goes, for a frame drawn at another scale than its zoom was set for (a
 /// capture): such a frame doesn't change where the canvas looks, which fitting an image reads.
 class ViewKeeper {
 public:
-	/// @brief Keeps the model's view if the frame is drawn at another scale than the parameters' zoom was set for.
+	/// Keeps the model's view if the frame is drawn at another scale than the parameters' zoom was set for.
 	/// @param model The model.
 	/// @param params The frame's parameters.
 	/// @param frame The frame.
 	ViewKeeper(CanvasModel& model, const json& params, const SurfaceFrame& frame)
 	    : model_(model), kept_(model.view),
 	      keep_(params.contains("scale") && numberOf(params, "scale", frame.scale) != frame.scale) {}
-	/// @brief Puts the view back, if it kept it.
+	/// Puts the view back, if it kept it.
 	~ViewKeeper() {
 		if(keep_) model_.view = kept_;
 	}
@@ -117,7 +117,7 @@ private:
 	bool keep_;          ///< Whether to put it back.
 };
 
-/// @brief Hands a frame's pointer events to the model's tools, in document coordinates.
+/// Hands a frame's pointer events to the model's tools, in document coordinates.
 /// @param model The model.
 /// @param view The frame's view (the tools may change the model's).
 /// @param input The events.
@@ -129,7 +129,7 @@ void forwardPointers(const CanvasModel& model, const CanvasView& view, std::span
 		}
 }
 
-/// @brief An edge of the region in a level's pixels, from a coordinate of the view, within [0, size].
+/// An edge of the region in a level's pixels, from a coordinate of the view, within [0, size].
 /// @param value The coordinate, already rounded outwards. It is clamped as a double, because a view far off the
 /// document (or not a number) must not overflow an int.
 /// @param size The level's width or height.
@@ -139,7 +139,7 @@ void forwardPointers(const CanvasModel& model, const CanvasView& view, std::span
 	return value >= static_cast<double>(size) ? size : static_cast<int>(value);
 }
 
-/// @brief Whether a list has a visible clipped layer, so its depth needs a clipping base.
+/// Whether a list has a visible clipped layer, so its depth needs a clipping base.
 /// @param document The document.
 /// @param list The layers.
 /// @return true if one is clipped and visible.
@@ -150,13 +150,13 @@ void forwardPointers(const CanvasModel& model, const CanvasView& view, std::span
 	});
 }
 
-/// @brief Whether a layer is the base the clipped layers above it clip to.
+/// Whether a layer is the base the clipped layers above it clip to.
 /// @param layer The layer.
 /// @param clipping Whether its list clips.
 /// @return true if the list clips and the layer isn't clipped itself.
 [[nodiscard]] bool isBase(const Layer& layer, bool clipping) noexcept { return clipping && !layer.clipped; }
 
-/// @brief Binds an adjustment layer's table and sets its uniforms.
+/// Binds an adjustment layer's table and sets its uniforms.
 /// @param program The layer program, in use.
 /// @param tableTexture The adjustment table's texture.
 /// @param adjustment The adjustment.
@@ -172,7 +172,7 @@ void bindAdjustment(unsigned program, unsigned tableTexture, const Adjustment& a
 	glUniform3f(at(program, "hsl"), adjustment.hue, adjustment.saturation, adjustment.lightness);
 }
 
-/// @brief Sets the layer program's per-layer uniforms: the stage, clipping, blend mode and opacity.
+/// Sets the layer program's per-layer uniforms: the stage, clipping, blend mode and opacity.
 /// @param program The layer program, in use.
 /// @param layer The layer.
 /// @param stage canvas::baseStage or blendStage.
@@ -184,7 +184,7 @@ void setLayerUniforms(unsigned program, const Layer& layer, int stage, bool clip
 	glUniform1f(at(program, "opacity"), layer.opacity);
 }
 
-/// @brief A layer's mask, when it has one and it is enabled.
+/// A layer's mask, when it has one and it is enabled.
 /// @param document The document.
 /// @param layer The layer.
 /// @return The mask, or nullptr.
@@ -192,7 +192,7 @@ void setLayerUniforms(unsigned program, const Layer& layer, int stage, bool clip
 	return layer.mask != 0 && layer.maskEnabled ? document.image(layer.mask) : nullptr;
 }
 
-/// @brief Binds a tile of a layer's pixels and of its mask, either of which may be missing.
+/// Binds a tile of a layer's pixels and of its mask, either of which may be missing.
 /// @param layer The layer.
 /// @param pixels Its pixels, or nullptr.
 /// @param mask Its mask, or nullptr.
@@ -206,7 +206,7 @@ template <typename Bind>
 	return mask == nullptr || bind(*mask, layer.mask, key, canvas::maskUnit);
 }
 
-/// @brief Binds what a layer draws from, other than its tiles, and says which source it is.
+/// Binds what a layer draws from, other than its tiles, and says which source it is.
 /// @param program The layer program, in use.
 /// @param tableTexture The adjustment table's texture.
 /// @param layer The layer.
@@ -225,7 +225,7 @@ template <typename Bind>
 	}
 }
 
-/// @brief A texture for a tile, from the pool or new, bound to a unit, with the tile's pixels.
+/// A texture for a tile, from the pool or new, bound to a unit, with the tile's pixels.
 /// @param free The pool of the tile's format.
 /// @param tile The tile.
 /// @param unit The texture unit.
@@ -248,7 +248,7 @@ template <typename Bind>
 	return texture;
 }
 
-/// @brief Takes the residency's evictions: their textures go back to the pool, a few of each format, or are freed.
+/// Takes the residency's evictions: their textures go back to the pool, a few of each format, or are freed.
 /// @param pool The pools, by PixelFormat.
 /// @param evicted The evictions, emptied.
 void recycle(std::array<std::vector<unsigned>, 3>& pool, std::vector<Resident>& evicted) {
@@ -292,7 +292,7 @@ void CanvasModel::setDisplay(const ColorTransform* transform) {
 	++displayVersion_;
 }
 
-/// @brief One frame's region (in its mip level's pixels) and the passes it draws through.
+/// One frame's region (in its mip level's pixels) and the passes it draws through.
 struct CanvasSurface::Region {
 	SurfaceFrame& frame; ///< The frame, which owns the passes.
 	int level = 0;       ///< The mip level.
@@ -303,24 +303,24 @@ struct CanvasSurface::Region {
 	int passWidth = 0;   ///< Its passes' width (rounded up, so panning seldom remakes them).
 	int passHeight = 0;  ///< Its passes' height.
 
-	/// @brief A pass of the region's size.
+	/// A pass of the region's size.
 	/// @param name Its name.
 	/// @param format Its format.
 	[[nodiscard]] SurfacePass pass(const char* name, PassFormat format) const {
 		return frame.pass(name, {passWidth, passHeight, format});
 	}
-	/// @brief A depth's accumulation pass.
+	/// A depth's accumulation pass.
 	/// @param depth The depth.
 	[[nodiscard]] SurfacePass accumulation(std::size_t depth) const {
 		return pass(accumulationNames.at(depth), PassFormat::rgba16f);
 	}
-	/// @brief A depth's clipping base.
+	/// A depth's clipping base.
 	/// @param depth The depth.
 	[[nodiscard]] SurfacePass base(std::size_t depth) const { return pass(baseNames.at(depth), PassFormat::rgba8); }
-	/// @brief The scratch pass: the backdrop's copy, then the selection.
+	/// The scratch pass: the backdrop's copy, then the selection.
 	[[nodiscard]] SurfacePass scratch() const { return pass("scratch", PassFormat::rgba16f); }
 
-	/// @brief Fits the region to what the view shows of the level, a pixel more each side for the filtering, within
+	/// Fits the region to what the view shows of the level, a pixel more each side for the filtering, within
 	/// the level and the largest pass.
 	/// @param view The view.
 	/// @param documentWidth The document's width.
@@ -339,7 +339,7 @@ struct CanvasSurface::Region {
 		passHeight = std::min((height + 255) / 256 * 256, SurfaceFrame::maxPassSide);
 	}
 
-	/// @brief Readies a layer's target: to blend, copies it to the scratch pass the program reads the backdrop from;
+	/// Readies a layer's target: to blend, copies it to the scratch pass the program reads the backdrop from;
 	/// for a clipping base, clears it (where the layer has no tile, its coverage is 0). The whole pass is copied, not
 	/// only the region: a tile at the region's right or bottom edge draws past it, and there a backdrop never written
 	/// (a new texture's memory: on some drivers not a number) made the composite, which the display filters, wrong
@@ -358,7 +358,7 @@ struct CanvasSurface::Region {
 		bindTexture(canvas::backdropUnit, copy.texture);
 	}
 
-	/// @brief Draws one triangle over the whole region, into the framebuffer bound.
+	/// Draws one triangle over the whole region, into the framebuffer bound.
 	/// @param program The layer program, in use.
 	void drawWhole(unsigned program) const {
 		glUniform2i(at(program, "origin"), 0, 0);
@@ -366,7 +366,7 @@ struct CanvasSurface::Region {
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 	}
 
-	/// @brief Draws an image's tiles in the region, the ones bind() could bind, into the framebuffer bound.
+	/// Draws an image's tiles in the region, the ones bind() could bind, into the framebuffer bound.
 	/// @param cells The image whose tiles are drawn.
 	/// @param program The layer program, in use.
 	/// @param bind Binds a tile's textures, and says whether to draw it.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The parts of a program's tree (TreeParts.hpp): what each definition gives it, and the tree they make.
+/// The parts of a program's tree (TreeParts.hpp): what each definition gives it, and the tree they make.
 
 #include "program/TreeParts.hpp"
 
@@ -38,7 +38,7 @@ bool Section::giveDefault(const std::string& name, json value) {
 
 namespace {
 
-/// @brief Adds a section to the tree, if it has anything; `defscreen main` may have given some of it.
+/// Adds a section to the tree, if it has anything; `defscreen main` may have given some of it.
 /// @param tree The tree.
 /// @param key The section's key.
 /// @param section The section.
@@ -67,7 +67,7 @@ void addSection(json& tree, const std::string& key, Section& section,
 	tree[key] = std::move(object);
 }
 
-/// @brief A command's action: its options, its docstring as the description, and the step that runs its function.
+/// A command's action: its options, its docstring as the description, and the step that runs its function.
 /// @param options What it was given.
 /// @param name Its name, its function's too.
 /// @param doc Its docstring.
@@ -81,7 +81,7 @@ json commandAction(json options, const std::string& name, const std::string& doc
 	return options;
 }
 
-/// @brief A setting: its `type`, its `default`, then its other options, and its docstring as the description.
+/// A setting: its `type`, its `default`, then its other options, and its docstring as the description.
 /// @param options What it was given.
 /// @param value Its value.
 /// @param doc Its docstring.
@@ -95,7 +95,7 @@ json customSetting(const json& options, json value, const std::string& doc) {
 	return setting;
 }
 
-/// @brief Adds what `defpart` gives that isn't a map to the tree: a list joins the one there, a value must be the same.
+/// Adds what `defpart` gives that isn't a map to the tree: a list joins the one there, a value must be the same.
 /// @param tree The tree.
 /// @param values The values.
 void addValues(json& tree, std::map<std::string, json>& values) {
@@ -108,7 +108,7 @@ void addValues(json& tree, std::map<std::string, json>& values) {
 	}
 }
 
-/// @brief Builds what `defpart` gives: each section's members, as a definition of each would.
+/// Builds what `defpart` gives: each section's members, as a definition of each would.
 /// @param machine The machine.
 /// @param definition The definition.
 /// @param data Its options.
@@ -130,7 +130,7 @@ void buildPart(Machine& machine, const Definition& definition, const Value& data
 	}
 }
 
-/// @brief Builds the part of a form that defines a member of a section (sectionOfForm()).
+/// Builds the part of a form that defines a member of a section (sectionOfForm()).
 /// @param machine The machine.
 /// @param definition The definition.
 /// @param data What it built.
@@ -260,7 +260,7 @@ void checkExtensionFunction(const Machine& machine, const Definition& definition
 
 namespace {
 
-/// @brief Adds what a piece of code uses by name, and what the functions inside it use.
+/// Adds what a piece of code uses by name, and what the functions inside it use.
 /// @param code The code, or nullptr.
 /// @param uses Gets them.
 void addNamesUsed(const Code* code, Uses& uses) {

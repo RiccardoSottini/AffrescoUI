@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes what a language server sends (modules/services/src/lsp/LspProtocol.hpp): a result or a notification's
+/// Fuzzes what a language server sends (modules/services/src/lsp/LspProtocol.hpp): a result or a notification's
 /// params, normalised as the `lsp` service gives it to a screen, the first byte picking what it answers and whether
 /// its columns are UTF-16 units; and the same bytes as a line whose columns are mapped both ways.
 ///
@@ -19,7 +19,7 @@
 
 namespace {
 
-/// @brief Small limits, so that an input of a few bytes can reach them.
+/// Small limits, so that an input of a few bytes can reach them.
 /// @return The limits.
 affresco::services::lsp::Limits smallLimits() {
 	affresco::services::lsp::Limits limits;
@@ -30,7 +30,7 @@ affresco::services::lsp::Limits smallLimits() {
 	return limits;
 }
 
-/// @brief Checks what a screen gets, at any depth: lists within the limit, texts within theirs, paths relative and
+/// Checks what a screen gets, at any depth: lists within the limit, texts within theirs, paths relative and
 /// inside the folder.
 /// @param value The value.
 /// @param depth How deep it is.
@@ -57,7 +57,7 @@ void checkBounded(const affresco::json& value, int depth) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Long chains in a document are read one link after the other, never one inside the other: what a command
+/// Long chains in a document are read one link after the other, never one inside the other: what a command
 /// reaches through 100,000 actions that each run the next, and a function's parameters after 100,000 quotes.
 
 #include "CommandArguments.hpp"

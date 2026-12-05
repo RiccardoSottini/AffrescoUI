@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what a panel asks its Painter to draw: rounded corners, gradients, borders and shadows, and
+/// Unit tests for what a panel asks its Painter to draw: rounded corners, gradients, borders and shadows, and
 /// the fallbacks of a Painter that only fills rectangles.
 
 #include <affresco/render/Painter.hpp>
@@ -17,10 +17,10 @@ using affresco::Rect;
 
 namespace {
 
-/// @brief A Painter that only fills rectangles, and records them: the shape functions use their fallbacks.
+/// A Painter that only fills rectangles, and records them: the shape functions use their fallbacks.
 class RectanglePainter : public affresco::Painter {
 public:
-	/// @brief Records a rectangle.
+	/// Records a rectangle.
 	/// @param rect The rectangle.
 	/// @param color Ignored.
 	void fillRect(const Rect& rect, Color color) override {
@@ -29,7 +29,7 @@ public:
 		rects.push_back(rect);
 	}
 
-	/// @brief Records that text was drawn.
+	/// Records that text was drawn.
 	/// @param font Ignored.
 	/// @param text Ignored.
 	/// @param origin Ignored.
@@ -47,10 +47,10 @@ public:
 	std::vector<Color> colors;      ///< The colours of the rounded rectangles filled, in order.
 };
 
-/// @brief A Painter that draws shapes too, and records which function each one used.
+/// A Painter that draws shapes too, and records which function each one used.
 class ShapePainter final : public RectanglePainter {
 public:
-	/// @brief Records a rounded rectangle.
+	/// Records a rounded rectangle.
 	/// @param rect Ignored.
 	/// @param radii Ignored.
 	/// @param color Ignored.
@@ -61,7 +61,7 @@ public:
 		calls.emplace_back("fillRoundedRect");
 	}
 
-	/// @brief Records a gradient.
+	/// Records a gradient.
 	/// @param rect Ignored.
 	/// @param radii Ignored.
 	/// @param gradient Ignored.
@@ -72,7 +72,7 @@ public:
 		calls.emplace_back("fillGradient");
 	}
 
-	/// @brief Records an outline.
+	/// Records an outline.
 	/// @param rect Ignored.
 	/// @param radii Ignored.
 	/// @param width Ignored.
@@ -85,7 +85,7 @@ public:
 		calls.emplace_back("strokeRoundedRect");
 	}
 
-	/// @brief Records a shadow.
+	/// Records a shadow.
 	/// @param rect Ignored.
 	/// @param radii Ignored.
 	/// @param shadow Ignored.
@@ -97,10 +97,10 @@ public:
 	}
 };
 
-/// @brief A panel whose paint() a test can call.
+/// A panel whose paint() a test can call.
 class PaintablePanel final : public affresco::Panel {
 public:
-	/// @brief Paints the panel, as the renderer would.
+	/// Paints the panel, as the renderer would.
 	/// @param painter The painter.
 	void paintWith(affresco::Painter& painter) const { paint(painter); }
 };
@@ -159,7 +159,7 @@ TEST_CASE("render: square corners keep the plain fill, and a transparent shadow 
 TEST_CASE("render: a Painter without gradients fills the shape with the gradient's middle colour") {
 	class MiddlePainter final : public RectanglePainter {
 	public:
-		/// @brief Records the rectangle and its colour.
+		/// Records the rectangle and its colour.
 		/// @param rect The rectangle.
 		/// @param radii Ignored.
 		/// @param color The colour.

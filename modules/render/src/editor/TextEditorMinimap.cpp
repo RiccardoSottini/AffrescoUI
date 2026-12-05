@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's minimap: a narrow overview of the rows at the right, with the visible ones marked, that scrolls
+/// TextEditor's minimap: a narrow overview of the rows at the right, with the visible ones marked, that scrolls
 /// the editor when pressed or dragged.
 
 #include "affresco/render/TextEditor.hpp"
@@ -18,7 +18,7 @@ namespace {
 constexpr float minimapRowHeight = 2.0f;   ///< Height of one row in the minimap, in pixels.
 constexpr float minimapColumnWidth = 1.0f; ///< Width of one column in the minimap, in pixels.
 
-/// @brief A row's text drawn as one bar: from its first non-blank column to its last.
+/// A row's text drawn as one bar: from its first non-blank column to its last.
 /// @param text The row's line.
 /// @param start The row's first column.
 /// @param end One past its last.
@@ -32,7 +32,7 @@ std::pair<std::size_t, std::size_t> inkOf(const std::u32string& text, std::size_
 	return {first - start, last - start};
 }
 
-/// @brief Where a run of one colour in a row ends: at a blank, another colour, or the row's ink's end.
+/// Where a run of one colour in a row ends: at a blank, another colour, or the row's ink's end.
 /// @param text The row's line.
 /// @param colors The line's colours.
 /// @param start The row's first column.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Starting libcurl and the options every connection shares.
+/// Starting libcurl and the options every connection shares.
 
 #include "http/Curl.hpp"
 

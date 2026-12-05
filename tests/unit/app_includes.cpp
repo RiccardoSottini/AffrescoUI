@@ -1,5 +1,5 @@
 /// @file
-/// @brief What a screen may include (Screen.cpp, resolveIncludes()): a plain file of at most 16 MiB, and for an app a
+/// What a screen may include (Screen.cpp, resolveIncludes()): a plain file of at most 16 MiB, and for an app a
 /// file in its own folder or the "shared" folder beside it, never another file of the person's.
 
 #include "HistoryFiles.hpp"
@@ -14,7 +14,7 @@
 
 namespace {
 
-/// @brief Writes a file, making its folder.
+/// Writes a file, making its folder.
 /// @param path The file.
 /// @param text What it holds.
 void write(const std::filesystem::path& path, const std::string& text) {
@@ -22,7 +22,7 @@ void write(const std::filesystem::path& path, const std::string& text) {
 	std::ofstream(path) << text;
 }
 
-/// @brief Writes an app whose entry screen includes a file.
+/// Writes an app whose entry screen includes a file.
 /// @param folder The app's folder.
 /// @param include The include, as the screen names it.
 void writeApp(const std::filesystem::path& folder, const std::string& include) {
@@ -31,7 +31,7 @@ void writeApp(const std::filesystem::path& folder, const std::string& include) {
 	                                        R"("], "root": { "type": "label", "id": "hello", "text": "hello" } })");
 }
 
-/// @brief Why an app doesn't open.
+/// Why an app doesn't open.
 /// @param folder The app's folder.
 /// @return The error, or "" if it opens.
 std::string refusal(const std::filesystem::path& folder) {

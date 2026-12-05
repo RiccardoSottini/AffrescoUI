@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the audio tests share: 16-bit PCM WAV files made in the test (tones, ramps), so that no recorded audio
+/// What the audio tests share: 16-bit PCM WAV files made in the test (tones, ramps), so that no recorded audio
 /// is needed.
 
 #include <cmath>
@@ -13,7 +13,7 @@
 
 namespace affresco::test {
 
-/// @brief Writes a little-endian number into bytes.
+/// Writes a little-endian number into bytes.
 /// @param out The bytes.
 /// @param value The number.
 /// @param size Its bytes.
@@ -21,7 +21,7 @@ inline void appendLittleEndian(std::vector<std::uint8_t>& out, std::uint32_t val
 	for(int i = 0; i < size; ++i) out.push_back(static_cast<std::uint8_t>((value >> (8 * i)) & 0xffU));
 }
 
-/// @brief A 16-bit PCM WAV file of samples.
+/// A 16-bit PCM WAV file of samples.
 /// @param samples Interleaved samples.
 /// @param sampleRate Frames per second.
 /// @param channels Samples per frame.
@@ -48,7 +48,7 @@ inline std::vector<std::uint8_t> wavFile(const std::vector<std::int16_t>& sample
 	return out;
 }
 
-/// @brief Mono samples that rise by one step each frame (frame i is i * step), so a test can tell frames apart.
+/// Mono samples that rise by one step each frame (frame i is i * step), so a test can tell frames apart.
 /// @param frames How many.
 /// @param step The rise per frame.
 /// @return The samples.
@@ -58,7 +58,7 @@ inline std::vector<std::int16_t> rampSamples(std::size_t frames, int step = 8) {
 	return samples;
 }
 
-/// @brief Mono samples of a sine tone.
+/// Mono samples of a sine tone.
 /// @param frames How many.
 /// @param sampleRate Frames per second.
 /// @param frequency Hertz.

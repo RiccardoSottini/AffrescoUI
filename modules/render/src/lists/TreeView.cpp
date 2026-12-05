@@ -1,5 +1,5 @@
 /// @file
-/// @brief TreeView: rows from the open part of a pre-order list, chevrons, guides, and Left and Right.
+/// TreeView: rows from the open part of a pre-order list, chevrons, guides, and Left and Right.
 
 #include "affresco/render/TreeView.hpp"
 #include "affresco/render/Font.hpp"

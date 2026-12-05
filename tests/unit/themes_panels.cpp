@@ -1,5 +1,5 @@
 /// @file
-/// @brief The desktop kit's panels (modules/themes/components/panels.json): an inspector's rows editing an object in
+/// The desktop kit's panels (modules/themes/components/panels.json): an inspector's rows editing an object in
 /// the state, numbers scrubbed by dragging their name, typed and stepped within their range, choices picked from a
 /// list, vectors edited one axis at a time, collapsible groups and disabled rows, each change running its action.
 
@@ -19,7 +19,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief Presses and releases a key.
+/// Presses and releases a key.
 /// @param window The window.
 /// @param key The key.
 void press(affresco::Window& window, affresco::Key key) {
@@ -27,7 +27,7 @@ void press(affresco::Window& window, affresco::Key key) {
 	window.routeKey({key, 0, affresco::Action::Release, {}});
 }
 
-/// @brief Clicks the middle of a panel, as the user would.
+/// Clicks the middle of a panel, as the user would.
 /// @param window The window.
 /// @param panel The panel.
 void clickOn(affresco::Window& window, const affresco::Panel& panel) {
@@ -37,7 +37,7 @@ void clickOn(affresco::Window& window, const affresco::Panel& panel) {
 		window.routeMouseButton({affresco::MouseButton::Left, action, {}, middle});
 }
 
-/// @brief Drags the pointer sideways from the middle of a panel with the left button, in a few moves.
+/// Drags the pointer sideways from the middle of a panel with the left button, in a few moves.
 /// @param window The window.
 /// @param panel Where the button goes down.
 /// @param dx How far it goes.
@@ -49,7 +49,7 @@ void dragFrom(affresco::Window& window, const affresco::Panel& panel, float dx) 
 	window.routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, {from.x + dx, from.y}});
 }
 
-/// @brief The first shown panel under another, depth first, with a role and an accessible name.
+/// The first shown panel under another, depth first, with a role and an accessible name.
 /// @param panel Where to look.
 /// @param role The role.
 /// @param label The name.
@@ -62,7 +62,7 @@ const affresco::Panel* findAccessible(const affresco::Panel& panel, std::string_
 	return nullptr;
 }
 
-/// @brief The first shown label under a panel showing a text.
+/// The first shown label under a panel showing a text.
 /// @param panel Where to look.
 /// @param text The text.
 /// @return It, or nullptr.
@@ -74,12 +74,12 @@ const affresco::Panel* findText(const affresco::Panel& panel, std::string_view t
 	return nullptr;
 }
 
-/// @brief The screen's state.
+/// The screen's state.
 /// @param screen The screen.
 /// @return It.
 json state(const affresco::Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief Lays a built screen out twice, running what waits for the next turn.
+/// Lays a built screen out twice, running what waits for the next turn.
 /// @param window The window.
 /// @param clock Its clock.
 void settle(affresco::Window& window, ManualClock& clock) {
@@ -88,7 +88,7 @@ void settle(affresco::Window& window, ManualClock& clock) {
 	window.render();
 }
 
-/// @brief An inspector of state.shape in a 400 by 600 window, its changes counted in state.changes and the last one
+/// An inspector of state.shape in a 400 by 600 window, its changes counted in state.changes and the last one
 /// kept in state.last: a size in a group, a vector, a choice and a switch in another, and a disabled number.
 /// @return The document.
 std::string inspectorScreen() {
@@ -116,19 +116,19 @@ std::string inspectorScreen() {
 	})json";
 }
 
-/// @brief An inspector built in a headless 400 by 600 window and laid out.
+/// An inspector built in a headless 400 by 600 window and laid out.
 struct Inspected {
 	ManualClock clock;                                                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 600, clock); ///< The window.
 	affresco::Screen screen{affresco::Screen::fromString(inspectorScreen())};         ///< The screen.
 
-	/// @brief Builds it.
+	/// Builds it.
 	Inspected() {
 		screen.build(*window);
 		settle(*window, clock);
 	}
 
-	/// @brief A shown node by role and name, required.
+	/// A shown node by role and name, required.
 	/// @param role The role; empty for a text field, whose role is implied.
 	/// @param label The name.
 	/// @return It.
@@ -138,7 +138,7 @@ struct Inspected {
 		return *found;
 	}
 
-	/// @brief Focuses a text field by clicking it, takes its text away and types another, then Enter.
+	/// Focuses a text field by clicking it, takes its text away and types another, then Enter.
 	/// @param label The field's name.
 	/// @param typed The text.
 	void type(std::string_view label, std::string_view typed) {
@@ -149,7 +149,7 @@ struct Inspected {
 		settle(*window, clock);
 	}
 
-	/// @brief A value of the inspected object.
+	/// A value of the inspected object.
 	/// @param key Its key.
 	/// @return It.
 	json value(std::string_view key) const { return state(screen)["shape"][std::string(key)]; }
@@ -260,7 +260,7 @@ TEST_CASE("format: an inspector's choice opens a list of its options, and its gr
 
 namespace {
 
-/// @brief A ribbon of a given width in a 720 by 300 window, its commands kept in state.last: a tab with a large
+/// A ribbon of a given width in a 720 by 300 window, its commands kept in state.last: a tab with a large
 /// button and small ones in a group, a group of switches and two large ones, and another tab.
 /// @param width The ribbon's width.
 /// @return The document.
@@ -293,20 +293,20 @@ std::string ribbonScreen(int width) {
 	})json";
 }
 
-/// @brief A ribbon built in a headless 720 by 300 window and laid out.
+/// A ribbon built in a headless 720 by 300 window and laid out.
 struct Ribboned {
 	ManualClock clock;                                                                ///< The window's clock.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(720, 300, clock); ///< The window.
 	affresco::Screen screen;                                                          ///< The screen.
 
-	/// @brief Builds it.
+	/// Builds it.
 	/// @param width The ribbon's width.
 	explicit Ribboned(int width = 720) : screen(affresco::Screen::fromString(ribbonScreen(width))) {
 		screen.build(*window);
 		settle(*window, clock);
 	}
 
-	/// @brief Whether a shown node has a role and a name.
+	/// Whether a shown node has a role and a name.
 	/// @param role The role.
 	/// @param label The name.
 	/// @return true if one does.
@@ -314,7 +314,7 @@ struct Ribboned {
 		return findAccessible(window->root(), role, label) != nullptr;
 	}
 
-	/// @brief Clicks a shown node by role and name, required.
+	/// Clicks a shown node by role and name, required.
 	/// @param role The role.
 	/// @param label The name.
 	void click(std::string_view role, std::string_view label) {

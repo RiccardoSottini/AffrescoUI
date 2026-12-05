@@ -1,5 +1,5 @@
 /// @file
-/// @brief Shapes rasterised into selection coverage: an even-odd scanline fill with four rows per pixel and exact
+/// Shapes rasterised into selection coverage: an even-odd scanline fill with four rows per pixel and exact
 /// horizontal coverage, kept sparse (no tile outside the shape, one shared white tile inside it).
 
 #include "affresco/core/Json.hpp"
@@ -17,7 +17,7 @@ namespace {
 
 constexpr int subrows = 4; ///< Scanlines per pixel row.
 
-/// @brief An edge of the polygon, top to bottom.
+/// An edge of the polygon, top to bottom.
 struct Edge {
 	float top = 0.0f;    ///< Its top.
 	float bottom = 0.0f; ///< Its bottom.
@@ -25,13 +25,13 @@ struct Edge {
 	float slope = 0.0f;  ///< x per y.
 };
 
-/// @brief One band of tile rows being filled.
+/// One band of tile rows being filled.
 struct Band {
 	std::vector<std::shared_ptr<Tile>> tiles; ///< The band's tiles, made at their first covered row.
 	std::vector<int> fullRows;                ///< Rows of each tile entirely covered.
 };
 
-/// @brief The polygon's edges, its horizontal ones left out, sorted by their top.
+/// The polygon's edges, its horizontal ones left out, sorted by their top.
 /// @param points The corners.
 [[nodiscard]] std::vector<Edge> edgesOf(std::span<const Point> points) {
 	std::vector<Edge> edges;
@@ -47,7 +47,7 @@ struct Band {
 	return edges;
 }
 
-/// @brief Adds a span's coverage to a row: fractions at its ends, whole pixels through the running sum.
+/// Adds a span's coverage to a row: fractions at its ends, whole pixels through the running sum.
 /// @param left The span's left.
 /// @param right The span's right.
 /// @param partial Fractions, per pixel.
@@ -67,14 +67,14 @@ void addSpan(float left, float right, std::vector<float>& partial, std::vector<f
 	if(last < partial.size()) partial[last] += (right - static_cast<float>(last)) * share;
 }
 
-/// @brief The edges as the scan goes down: those it has reached, and those still ahead.
+/// The edges as the scan goes down: those it has reached, and those still ahead.
 struct Scanner {
 	std::span<const Edge> edges;     ///< The edges, sorted by their top.
 	std::size_t next = 0;            ///< The first edge not yet active.
 	std::vector<const Edge*> active; ///< The edges the scan is between the top and bottom of.
 	std::vector<float> crossings;    ///< Scratch: where the active edges cross a scanline.
 
-	/// @brief Fills one pixel row's coverage from the edges crossing its scanlines.
+	/// Fills one pixel row's coverage from the edges crossing its scanlines.
 	/// @param y The row, below the last one scanned.
 	/// @param partial The row's fractions, added to.
 	/// @param whole The row's running-sum steps, added to.
@@ -93,7 +93,7 @@ struct Scanner {
 	}
 };
 
-/// @brief Writes a row's coverage into its band's tiles, then clears the row.
+/// Writes a row's coverage into its band's tiles, then clears the row.
 /// @param y The row.
 /// @param partial The row's fractions.
 /// @param whole The row's running-sum steps.
@@ -123,7 +123,7 @@ void storeRow(int y, std::vector<float>& partial, std::vector<float>& whole, Ban
 	whole[partial.size()] = 0.0f;
 }
 
-/// @brief Moves a finished band's tiles into the coverage, sharing one white tile for those entirely covered.
+/// Moves a finished band's tiles into the coverage, sharing one white tile for those entirely covered.
 /// @param row The band's tile row.
 /// @param rows The image's rows in the band.
 /// @param band The band, emptied.

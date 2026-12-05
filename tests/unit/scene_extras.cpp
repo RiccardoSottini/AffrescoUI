@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scene node's `extras`: whether lights and cameras are drawn at all (a rendered image leaves them out),
+/// The scene node's `extras`: whether lights and cameras are drawn at all (a rendered image leaves them out),
 /// read into the viewport's settings and refused when malformed, naming the key.
 
 #include "Headless.hpp"

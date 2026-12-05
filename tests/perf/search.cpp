@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "search" workloads: the services' search engine (affresco/services/Search.hpp) over a generated folder
+/// The "search" workloads: the services' search engine (affresco/services/Search.hpp) over a generated folder
 /// of 2,000 code-like files of 200 lines (about 10 MB): a word found in every file with one thread and with eight, an
 /// expression, and a search capped at 100 results, which must stop early; the 100,000 files of a large folder listed;
 /// an 8 MiB file read through an `fs` service; and a workspace of 10 `fs` and `search` services loaded and each called
@@ -28,12 +28,13 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief A folder of its own under the system's temporary folder holding the files, removed with the object.
+/// A folder of its own under the system's temporary folder holding the files, removed with the object.
 struct TempFolder {
+	/// Where it is: a random name, so that runs don't meet.
 	std::filesystem::path folder =
 	    std::filesystem::temp_directory_path() / ("aui-bench-search-" + std::to_string(std::random_device{}()));
 
-	/// @brief Writes the files, some per subfolder: lines of a few words, the same on every machine.
+	/// Writes the files, some per subfolder: lines of a few words, the same on every machine.
 	/// @param files How many files.
 	/// @param lines The lines of each.
 	/// @param perFolder The files of each subfolder.
@@ -54,7 +55,7 @@ struct TempFolder {
 			std::ofstream(sub / ("file" + std::to_string(file) + ".cpp"), std::ios::binary) << text;
 		}
 	}
-	/// @brief Removes the folder.
+	/// Removes the folder.
 	~TempFolder() {
 		std::error_code error;
 		std::filesystem::remove_all(folder, error);
@@ -63,7 +64,7 @@ struct TempFolder {
 	TempFolder& operator=(const TempFolder&) = delete;
 };
 
-/// @brief A workload searching the folder.
+/// A workload searching the folder.
 /// @param name Its name.
 /// @param folder The folder.
 /// @param query The query.
@@ -82,7 +83,7 @@ Workload searching(std::string name, std::shared_ptr<const TempFolder> folder, s
 	return workload;
 }
 
-/// @brief "search/files-100000": the files of a folder of 100,000, a hundred per subfolder, listed as a search would
+/// "search/files-100000": the files of a folder of 100,000, a hundred per subfolder, listed as a search would
 /// search them. The folder is written at the first run, the warm-up, so only this workload pays for it.
 /// @return The workload.
 Workload listingLarge() {
@@ -103,11 +104,12 @@ Workload listingLarge() {
 	return workload;
 }
 
-/// @brief The main thread of a registry: what services post, run when the bench drains it.
+/// The main thread of a registry: what services post, run when the bench drains it.
 class QueuedExecutor final : public Executor {
 public:
+	/// Queues a task until drain(). @param task The task.
 	void post(std::function<void()> task) override { tasks_.push_back(std::move(task)); }
-	/// @brief Runs what was posted, and what that posts.
+	/// Runs what was posted, and what that posts.
 	void drain() {
 		while(!tasks_.empty()) {
 			const std::function<void()> task = std::move(tasks_.front());
@@ -120,21 +122,28 @@ private:
 	std::deque<std::function<void()>> tasks_; ///< Posted, not yet run.
 };
 
-/// @brief A call whose result the bench checks: finished, with a result.
+/// A call whose result the bench checks: finished, with a result.
 class CheckedCall final : public services::Call {
 public:
-	/// @brief A call with arguments.
+	/// A call with arguments.
 	/// @param arguments Its `with`.
 	explicit CheckedCall(json arguments) : arguments_(std::move(arguments)) {}
+	/// The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// A token that never asks to stop.
 	std::stop_token stopToken() const noexcept override { return {}; }
+	/// Ignores progress.
 	void progress(json /*progress*/) override {}
+	/// Ignores a stream's events.
 	void event(json /*event*/) override {}
+	/// Keeps the result. @param result The result.
 	void finish(json result) override { result_ = std::move(result); }
+	/// Throws the error, which fails the workload. @param code A short code. @param message For people.
+	/// @throws std::runtime_error Always.
 	void fail(std::string code, std::string message, json /*data*/) override {
 		throw std::runtime_error(code + ": " + message);
 	}
-	/// @brief The result.
+	/// The result.
 	/// @return It; null until finished.
 	[[nodiscard]] const json& result() const noexcept { return result_; }
 
@@ -143,12 +152,12 @@ private:
 	json result_;    ///< Once finished.
 };
 
-/// @brief A registry whose services do each call's work before invoke() returns, on a root.
+/// A registry whose services do each call's work before invoke() returns, on a root.
 struct Workspace {
 	QueuedExecutor executor;            ///< Its main thread.
 	services::ServiceRegistry registry; ///< The registry.
 
-	/// @brief Grants the folder as the root "workspace" and loads the services.
+	/// Grants the folder as the root "workspace" and loads the services.
 	/// @param folder The folder.
 	/// @param section The services' declarations.
 	Workspace(const std::filesystem::path& folder, const json& section) {
@@ -157,7 +166,7 @@ struct Workspace {
 		registry.setInline(true);
 		if(!registry.load(section).empty()) throw std::runtime_error("workspace: a service was refused");
 	}
-	/// @brief Calls a method and checks it finished.
+	/// Calls a method and checks it finished.
 	/// @param service The service.
 	/// @param method The method.
 	/// @param with Its arguments.
@@ -172,7 +181,7 @@ struct Workspace {
 	}
 };
 
-/// @brief "search/read-8mb": an 8 MiB text file read through an `fs` service.
+/// "search/read-8mb": an 8 MiB text file read through an `fs` service.
 /// @param folder A folder of the bench's own.
 /// @return The workload.
 Workload readLargest(std::shared_ptr<const TempFolder> folder) {
@@ -188,7 +197,7 @@ Workload readLargest(std::shared_ptr<const TempFolder> folder) {
 	return workload;
 }
 
-/// @brief "search/workspace-10": a workspace of 5 `fs` and 5 `search` services loaded and each called once; its
+/// "search/workspace-10": a workspace of 5 `fs` and 5 `search` services loaded and each called once; its
 /// retainedBytes is what the loaded workspace keeps.
 /// @param folder A folder of the bench's own.
 /// @return The workload.

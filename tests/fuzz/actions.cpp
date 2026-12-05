@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the steps an action runs, as a document or a revision may write them, on the JSON template's
+/// Fuzzes the steps an action runs, as a document or a revision may write them, on the JSON template's
 /// state and actions: loops, nested actions, expressions, state writes.
 ///
 /// Besides not crashing, every event must stop within its work budget (SECURITY.md, "Limits"): the run's -timeout
@@ -19,11 +19,17 @@
 
 using affresco::json;
 
+/// Silences the log before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }
 
+/// libFuzzer's entry point: runs the input's JSON as the steps of an action on the template.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	const json steps = affresco::fuzz::untrusted(affresco::fuzz::text(data, size));
 	if(steps.is_discarded()) return 0;

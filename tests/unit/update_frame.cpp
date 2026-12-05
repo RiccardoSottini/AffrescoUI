@@ -1,5 +1,5 @@
 /// @file
-/// @brief An update does nothing that nothing asked for: the globals, the host's variables, the window-wide values and
+/// An update does nothing that nothing asked for: the globals, the host's variables, the window-wide values and
 /// the "persist" state are built only when read, and again only when a place they read changed.
 
 #include "Headless.hpp"
@@ -30,123 +30,123 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A VersionControl that is a repository, counting the calls to log() (what the `history` global is built
+/// A VersionControl that is a repository, counting the calls to log() (what the `history` global is built
 /// from).
 class CountingLog final : public affresco::VersionControl {
 public:
-	/// @brief A repository of a document.
+	/// A repository of a document.
 	/// @param document The document.
 	explicit CountingLog(json document) : repository_(rules_, std::move(document)) {}
 
 	mutable int logs = 0; ///< Calls to log().
 
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param observer The observer.
 	void setObserver(affresco::VersionObserver* observer) override { repository_.setObserver(observer); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The document.
 	[[nodiscard]] const json& document() const override { return repository_.document(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The state.
 	[[nodiscard]] json& state() override { return repository_.state(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The state.
 	[[nodiscard]] const json& state() const override { return repository_.state(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The head.
 	[[nodiscard]] affresco::CommitInfo head() const override { return repository_.head(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param revision The revision.
 	/// @return The result.
 	affresco::RevisionResult submit(const json& revision) override { return repository_.submit(revision); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param revision The revision.
 	/// @return The error.
 	std::optional<std::string> commit(const json& revision) override { return repository_.commit(revision); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param revision The revision.
 	/// @return The commit.
 	[[nodiscard]] affresco::CommitInfo resolve(const json& revision) const override {
 		return repository_.resolve(revision);
 	}
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param revision The revision.
 	/// @param author The author.
 	/// @return The revision.
 	[[nodiscard]] json restoreRevision(const json& revision, std::string_view author) const override {
 		return repository_.restoreRevision(revision, author);
 	}
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param revision The revision.
 	/// @param author The author.
 	/// @return The revision.
 	[[nodiscard]] json revertRevision(const json& revision, std::string_view author) const override {
 		return repository_.revertRevision(revision, author);
 	}
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param from A revision.
 	/// @param to Another.
 	/// @return The diff.
 	[[nodiscard]] json diff(const json& from, const json& to) const override { return repository_.diff(from, to); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The proposals.
 	[[nodiscard]] std::vector<affresco::ProposalInfo> proposals() const override { return repository_.proposals(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param proposal The proposal.
 	/// @return Its diff.
 	[[nodiscard]] json proposalDiff(int proposal) const override { return repository_.proposalDiff(proposal); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param proposal The proposal.
 	/// @param approval The approval.
 	/// @return The error.
 	std::optional<std::string> accept(int proposal, const affresco::Approval& approval) override {
 		return repository_.accept(proposal, approval);
 	}
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param proposal The proposal.
 	/// @param reason Why.
 	/// @return Whether there was one.
 	bool reject(int proposal, std::string_view reason) override { return repository_.reject(proposal, reason); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param proposal The proposal.
 	/// @return The error.
 	std::optional<std::string> preview(int proposal) override { return repository_.preview(proposal); }
-	/// @brief Forwards.
+	/// Forwards.
 	void endPreview() override { repository_.endPreview(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The proposal previewed.
 	[[nodiscard]] std::optional<int> previewing() const override { return repository_.previewing(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param author The author.
 	/// @return Whether they review.
 	[[nodiscard]] bool mayReview(std::string_view author) const override { return repository_.mayReview(author); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param mode The mode.
 	void setMode(affresco::Mode mode) override { repository_.setMode(mode); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The mode.
 	[[nodiscard]] affresco::Mode mode() const override { return repository_.mode(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @return The grants.
 	[[nodiscard]] std::vector<affresco::Grant> grants() const override { return repository_.grants(); }
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param rule The rule.
 	/// @return Whether there was one.
 	bool revokeGrant(std::string_view rule) override { return repository_.revokeGrant(rule); }
-	/// @brief Forwards, and counts.
+	/// Forwards, and counts.
 	/// @return The log.
 	[[nodiscard]] std::vector<affresco::CommitInfo> log() const override {
 		++logs;
 		return repository_.log();
 	}
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param from A revision.
 	/// @param name A name.
 	/// @return The changes.
 	[[nodiscard]] json exportChanges(const json& from, std::string_view name) const override {
 		return repository_.exportChanges(from, name);
 	}
-	/// @brief Forwards.
+	/// Forwards.
 	/// @param changes The changes.
 	/// @return The error.
 	std::optional<std::string> importChanges(const json& changes) override {
@@ -158,14 +158,14 @@ private:
 	affresco::vcs::Repository repository_; ///< The repository.
 };
 
-/// @brief A document built into a runtime, on a headless window.
+/// A document built into a runtime, on a headless window.
 struct Built {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the runtime.
 	CountingLog versions;                                                             ///< The document.
 	affresco::format::Runtime runtime;                                                ///< The panels.
 
-	/// @brief Builds a document.
+	/// Builds a document.
 	/// @param document The document.
 	/// @param base Where its files are.
 	explicit Built(json document, const std::filesystem::path& base = ".")
@@ -174,7 +174,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Runs an action and the update it asks for.
+	/// Runs an action and the update it asks for.
 	/// @param name The action.
 	/// @return What the update cost.
 	const affresco::format::UpdateStatistics& run(std::string_view name) {
@@ -183,7 +183,7 @@ struct Built {
 		return runtime.lastUpdate();
 	}
 
-	/// @brief A label's text.
+	/// A label's text.
 	/// @param id The label's id.
 	/// @return Its text.
 	[[nodiscard]] std::string text(const std::string& id) {
@@ -193,7 +193,7 @@ struct Built {
 	}
 };
 
-/// @brief A file's text.
+/// A file's text.
 /// @param path The file.
 /// @return Its text.
 std::string readFile(const std::filesystem::path& path) {
@@ -203,7 +203,7 @@ std::string readFile(const std::filesystem::path& path) {
 	return text.str();
 }
 
-/// @brief A template's document as the host opens it, with its state.
+/// A template's document as the host opens it, with its state.
 /// @param name The template.
 /// @return The document.
 json templateDocument(const std::string& name) {
@@ -216,7 +216,7 @@ json templateDocument(const std::string& name) {
 	return document;
 }
 
-/// @brief A screen whose labels read one value each.
+/// A screen whose labels read one value each.
 constexpr const char* readers = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "unread": 0, "dirty": false, "same": "a", "list": [1, 2] },

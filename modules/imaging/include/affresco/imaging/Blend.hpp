@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Blend modes: how a layer combines with what is below it, on the CPU (the reference) and in GLSL (the same
+/// Blend modes: how a layer combines with what is below it, on the CPU (the reference) and in GLSL (the same
 /// formulas, for the GPU compositor). The formulas are those of the W3C Compositing and Blending Level 1.
 
 #include "affresco/imaging/Pixels.hpp"
@@ -13,7 +13,7 @@
 
 namespace affresco::imaging {
 
-/// @brief A blend mode: the twelve the editor offers.
+/// A blend mode: the twelve the editor offers.
 enum class BlendMode : std::uint8_t {
 	normal,     ///< The layer over what is below.
 	multiply,   ///< Darkens: the product.
@@ -29,28 +29,28 @@ enum class BlendMode : std::uint8_t {
 	luminosity, ///< The layer's luminosity, with the hue and saturation below.
 };
 
-/// @brief How many blend modes there are.
+/// How many blend modes there are.
 inline constexpr std::size_t blendModeCount = 12;
 
-/// @brief The modes' names, in order: "normal", "multiply", "screen", "overlay", "soft-light", ... (the file format's
+/// The modes' names, in order: "normal", "multiply", "screen", "overlay", "soft-light", ... (the file format's
 /// and the menus' names).
 [[nodiscard]] const std::array<std::string_view, blendModeCount>& blendModeNames() noexcept;
-/// @brief A mode's name.
+/// A mode's name.
 /// @param mode The mode.
 [[nodiscard]] std::string_view blendModeName(BlendMode mode) noexcept;
-/// @brief The mode of a name.
+/// The mode of a name.
 /// @param name The name.
 /// @return The mode, or nothing for an unknown name.
 [[nodiscard]] std::optional<BlendMode> blendModeOf(std::string_view name) noexcept;
 
-/// @brief The blend function B(backdrop, source) of a mode, per colour (straight, 0 to 1, opaque).
+/// The blend function B(backdrop, source) of a mode, per colour (straight, 0 to 1, opaque).
 /// @param mode The mode.
 /// @param backdrop The colour below.
 /// @param source The layer's colour.
 /// @return The blended colour.
 [[nodiscard]] Pixel blendColors(BlendMode mode, const Pixel& backdrop, const Pixel& source) noexcept;
 
-/// @brief Composites a pixel over another: source-over with the mode's colour, straight alpha in and out.
+/// Composites a pixel over another: source-over with the mode's colour, straight alpha in and out.
 /// @param backdrop What is below.
 /// @param source The layer's pixel.
 /// @param mode The mode.
@@ -58,7 +58,7 @@ inline constexpr std::size_t blendModeCount = 12;
 /// @return The result.
 [[nodiscard]] Pixel blendPixels(const Pixel& backdrop, const Pixel& source, BlendMode mode, float opacity) noexcept;
 
-/// @brief The GLSL of the same: `vec4 blendPixels(vec4 backdrop, vec4 source, int mode, float opacity)`, straight
+/// The GLSL of the same: `vec4 blendPixels(vec4 backdrop, vec4 source, int mode, float opacity)`, straight
 /// alpha in and out, mode the enum's value. Placed after surfaceShaderPrelude() and before the shader that calls it.
 [[nodiscard]] std::string_view blendShaderSource() noexcept;
 

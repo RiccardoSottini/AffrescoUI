@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::AudioPlayers in a build without the audio module (AFFRESCOUI_AUDIO=OFF, or the browser): the
+/// format::AudioPlayers in a build without the audio module (AFFRESCOUI_AUDIO=OFF, or the browser): the
 /// section is still checked, and every "audio" step says that the build has no audio, in the sound's state too.
 
 #include "AudioPlayers.hpp"
@@ -9,7 +9,7 @@
 
 namespace affresco::format {
 
-/// @brief What stands in for the players: the runtime, to write the sounds' state.
+/// What stands in for the players: the runtime, to write the sounds' state.
 struct AudioPlayers::Impl {
 	Engine& runtime; ///< The runtime.
 };

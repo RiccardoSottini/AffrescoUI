@@ -1,5 +1,5 @@
 /// @file
-/// @brief audio::spectrum: a Hann window, a radix-2 Fourier transform and bands spaced evenly in pitch.
+/// audio::spectrum: a Hann window, a radix-2 Fourier transform and bands spaced evenly in pitch.
 
 #include "affresco/audio/Spectrum.hpp"
 
@@ -19,7 +19,7 @@ constexpr double highestHz = 16000;
 /// How quiet a band is at 0, in dB.
 constexpr double floorDecibels = -60;
 
-/// @brief Transforms values in place, from samples to frequencies (radix 2, iterative).
+/// Transforms values in place, from samples to frequencies (radix 2, iterative).
 /// @param values A power of two of them.
 void transform(std::vector<std::complex<double>>& values) {
 	const std::size_t count = values.size();
@@ -45,7 +45,7 @@ void transform(std::vector<std::complex<double>>& values) {
 	}
 }
 
-/// @brief The magnitude of each frequency bin of the last samples, through a Hann window.
+/// The magnitude of each frequency bin of the last samples, through a Hann window.
 /// @param samples The samples, oldest first.
 /// @return spectrumSamples / 2 + 1 magnitudes, from 0 Hz to half the sample rate.
 std::vector<double> magnitudes(std::span<const float> samples) {
@@ -64,7 +64,7 @@ std::vector<double> magnitudes(std::span<const float> samples) {
 	return result;
 }
 
-/// @brief A bin's magnitude as a band's loudness.
+/// A bin's magnitude as a band's loudness.
 /// @param magnitude The magnitude.
 /// @return 0 at floorDecibels or quieter, 1 at a full-scale sine, linear in dB between.
 float loudness(double magnitude) {

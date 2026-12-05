@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::Inspector: the overlay, its trace and the statistics it shows.
+/// detail::Inspector: the overlay, its trace and the statistics it shows.
 
 #include "pictures/Inspector.hpp"
 
@@ -23,7 +23,7 @@ constexpr float margin = 8.0f;         ///< Between the information and the wind
 constexpr double refreshEvery = 500.0; ///< Milliseconds between two readings of the statistics.
 constexpr std::size_t shownTrace = 6;  ///< The trace lines the overlay shows.
 
-/// @brief A number with a fixed number of decimals.
+/// A number with a fixed number of decimals.
 /// @param value The number.
 /// @return It, with two decimals.
 std::string decimals(double value) {
@@ -32,7 +32,7 @@ std::string decimals(double value) {
 	return text.data();
 }
 
-/// @brief A rectangle as the overlay shows it.
+/// A rectangle as the overlay shows it.
 /// @param rect In window units.
 /// @return "x, y, width × height".
 std::string bounds(const Rect& rect) {
@@ -41,7 +41,7 @@ std::string bounds(const Rect& rect) {
 	       whole(rect.bottom - rect.top);
 }
 
-/// @brief The name of a key the trace may show: keys that type nothing. A typed character is never named, so a
+/// The name of a key the trace may show: keys that type nothing. A typed character is never named, so a
 /// password typed while inspecting stays out of the trace.
 /// @param key The key.
 /// @return Its name, or "a key".
@@ -64,7 +64,7 @@ std::string keyName(Key key) {
 	return std::string(found == names.end() ? "a key" : found->second);
 }
 
-/// @brief Joins lines.
+/// Joins lines.
 /// @param lines The lines.
 /// @return Them, one per line.
 std::string joined(const std::vector<std::string>& lines) {

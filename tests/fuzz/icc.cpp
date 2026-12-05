@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the ICC profiles the image editor reads (affresco/imaging/Color.hpp): embedded in any PNG, JPEG or
+/// Fuzzes the ICC profiles the image editor reads (affresco/imaging/Color.hpp): embedded in any PNG, JPEG or
 /// project opened, so a damaged or hostile one must be refused, never crash, hang or read past its bytes.
 ///
 /// The input is a profile's bytes. Parsing gives a usable profile, which then converts a few pixels and a small table
@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <span>
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

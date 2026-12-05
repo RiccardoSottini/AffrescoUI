@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading a viewport's parameters, the scene at a time, and the gizmo over a selection (Viewport.hpp).
+/// Reading a viewport's parameters, the scene at a time, and the gizmo over a selection (Viewport.hpp).
 
 #include "affresco/scene3d/Viewport.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::scene3d {
 
 namespace {
 
-/// @brief A finite number member, or a fallback. @param params The object. @param key The member.
+/// A finite number member, or a fallback. @param params The object. @param key The member.
 /// @param fallback If it is missing or not a finite number. @return The value.
 // NOLINTNEXTLINE(bugprone-exception-escape): json throws only on a wrong type, which is checked first
 [[nodiscard]] float numberOr(const json& params, const char* key, float fallback) noexcept {
@@ -23,7 +23,7 @@ namespace {
 	return std::isfinite(value) ? static_cast<float>(value) : fallback;
 }
 
-/// @brief A boolean member, or a fallback. @param params The object. @param key The member.
+/// A boolean member, or a fallback. @param params The object. @param key The member.
 /// @param fallback If it is missing or not a boolean. @return The value.
 // NOLINTNEXTLINE(bugprone-exception-escape): json throws only on a wrong type, which is checked first
 [[nodiscard]] bool flagOr(const json& params, const char* key, bool fallback) noexcept {
@@ -31,13 +31,13 @@ namespace {
 	return found != params.end() && found->is_boolean() ? found->get<bool>() : fallback;
 }
 
-/// @brief A string member, or empty. @param params The object. @param key The member. @return The value.
+/// A string member, or empty. @param params The object. @param key The member. @return The value.
 [[nodiscard]] std::string textOf(const json& params, const char* key) {
 	const auto found = params.find(key);
 	return found != params.end() && found->is_string() ? found->get<std::string>() : std::string();
 }
 
-/// @brief The value of one hexadecimal digit. @param digit It. @return 0..15, or -1.
+/// The value of one hexadecimal digit. @param digit It. @return 0..15, or -1.
 [[nodiscard]] int hexValue(char digit) noexcept {
 	if(digit >= '0' && digit <= '9') return digit - '0';
 	if(digit >= 'a' && digit <= 'f') return digit - 'a' + 10;
@@ -45,7 +45,7 @@ namespace {
 	return -1;
 }
 
-/// @brief Three finite numbers. @param value The JSON. @return The vector, or nothing.
+/// Three finite numbers. @param value The JSON. @return The vector, or nothing.
 // NOLINTNEXTLINE(bugprone-exception-escape): json throws only on a wrong type, which is checked first
 [[nodiscard]] std::optional<Vec3> pointFromJson(const json& value) noexcept {
 	if(!value.is_array() || value.size() != 3) return std::nullopt;
@@ -55,7 +55,7 @@ namespace {
 	return isFinite(point) ? std::optional<Vec3>(point) : std::nullopt;
 }
 
-/// @brief Reads the gizmo's settings. @param value The `gizmo` member. @return The settings.
+/// Reads the gizmo's settings. @param value The `gizmo` member. @return The settings.
 [[nodiscard]] GizmoSettings gizmoFromJson(const json& value) {
 	GizmoSettings gizmo;
 	if(!value.is_object()) return gizmo;
@@ -71,7 +71,7 @@ namespace {
 	return gizmo;
 }
 
-/// @brief Reads a box being dragged. @param value The `box` member. @return Its corners, or nothing.
+/// Reads a box being dragged. @param value The `box` member. @return Its corners, or nothing.
 // NOLINTNEXTLINE(bugprone-exception-escape): json throws only on a wrong type, which is checked first
 [[nodiscard]] std::optional<std::array<float, 4>> boxFromJson(const json& value) noexcept {
 	if(!value.is_array() || value.size() != 4) return std::nullopt;
@@ -84,7 +84,7 @@ namespace {
 	return box;
 }
 
-/// @brief The selected ids, at most a limit. @param value The `selection` member. @return Them.
+/// The selected ids, at most a limit. @param value The `selection` member. @return Them.
 [[nodiscard]] std::vector<std::string> selectionFromJson(const json& value) {
 	constexpr std::size_t maxSelected = 100000;
 	std::vector<std::string> ids;
@@ -94,7 +94,7 @@ namespace {
 	return ids;
 }
 
-/// @brief A colour from three finite numbers, clamped to 0 to 1.
+/// A colour from three finite numbers, clamped to 0 to 1.
 /// @param value The array of three numbers. @param fallback When one isn't finite. @return The colour.
 // NOLINTNEXTLINE(bugprone-exception-escape): json throws only on a wrong type, which is checked first
 [[nodiscard]] Vec3 arrayColor(const json& value, Vec3 fallback) noexcept {
@@ -103,7 +103,7 @@ namespace {
 	return {std::clamp(color.x, 0.0f, 1.0f), std::clamp(color.y, 0.0f, 1.0f), std::clamp(color.z, 0.0f, 1.0f)};
 }
 
-/// @brief A colour from `#rrggbb` (anything after it ignored).
+/// A colour from `#rrggbb` (anything after it ignored).
 /// @param text The text. @param fallback When it isn't one. @return The colour.
 [[nodiscard]] Vec3 hexColor(const std::string& text, Vec3 fallback) noexcept {
 	if(text.size() < 7 || text[0] != '#') return fallback;

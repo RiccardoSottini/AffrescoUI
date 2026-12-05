@@ -1,5 +1,5 @@
 /// @file
-/// @brief The workloads that need a window: load, update, revision, layout and frame. They load the templates the way
+/// The workloads that need a window: load, update, revision, layout and frame. They load the templates the way
 /// affrescoui_launcher does, into hidden windows that only get the events a workload sends.
 
 #include "Bench.hpp"
@@ -162,11 +162,11 @@ std::size_t panelCount(const Panel& panel) {
 
 namespace {
 
-/// @brief The card counts the Kanban workloads fill the template to, the roadmap item's: the template has 12 cards, so
+/// The card counts the Kanban workloads fill the template to, the roadmap item's: the template has 12 cards, so
 /// even the smallest board has two copies.
 constexpr std::array<int, 3> cardCounts = {14, 100, 400};
 
-/// @brief "load/<template>": parsing, validating and building each template into a window opened beforehand.
+/// "load/<template>": parsing, validating and building each template into a window opened beforehand.
 /// @param context The context.
 /// @return One workload per template.
 std::vector<Workload> loadWorkloads(Context& context) {
@@ -184,7 +184,7 @@ std::vector<Workload> loadWorkloads(Context& context) {
 	return workloads;
 }
 
-/// @brief "build/<template>": building each template into a window, its document read and its fonts loaded
+/// "build/<template>": building each template into a window, its document read and its fonts loaded
 /// beforehand. Each run keeps its screen, so `retainedBytes` is the memory of the panels built and what they keep;
 /// "panels" is how many there are, so the two give the bytes per panel.
 /// @param context The context.
@@ -209,7 +209,7 @@ std::vector<Workload> buildWorkloads(Context& context) {
 	return workloads;
 }
 
-/// @brief Renames the board with a state change, then runs the update and lays out, as a click on a button would.
+/// Renames the board with a state change, then runs the update and lays out, as a click on a button would.
 /// @param loaded The Kanban template, with its "renameBoard" action.
 /// @param renamed Which name it has; flipped, so the state really changes on every run.
 void renameBoard(const LoadedScreen& loaded, bool& renamed) {
@@ -220,7 +220,7 @@ void renameBoard(const LoadedScreen& loaded, bool& renamed) {
 	layOut(loaded.window);
 }
 
-/// @brief "update/panels-50000": one changed value on a screen of 50,000 panels (fiftyThousandPanels()), its update
+/// "update/panels-50000": one changed value on a screen of 50,000 panels (fiftyThousandPanels()), its update
 /// and layout; "update/panels-50000-without-layout": the update alone. The update visits only what reads the changed
 /// value.
 /// @param context The context.
@@ -240,7 +240,7 @@ Workload fiftyThousandPanelsWorkload(Context& context, bool layout) {
 	return workload;
 }
 
-/// @brief "update/<cards>": one state change on the Kanban template (renaming the board), its reconciliation and
+/// "update/<cards>": one state change on the Kanban template (renaming the board), its reconciliation and
 /// layout; and the two "update/panels-50000" workloads.
 /// @param context The context.
 /// @return One workload per card count.
@@ -260,12 +260,12 @@ std::vector<Workload> updateWorkloads(Context& context) {
 	return workloads;
 }
 
-/// @brief Whether a path is outside the live state ("/state" and below).
+/// Whether a path is outside the live state ("/state" and below).
 /// @param path The path.
 /// @return true if it is.
 bool outsideState(const std::string& path) { return path != "/state" && !path.starts_with("/state/"); }
 
-/// @brief Whether an edit's "set", "add" or "move" changes the document: one of their paths (or a move's target) is
+/// Whether an edit's "set", "add" or "move" changes the document: one of their paths (or a move's target) is
 /// outside "/state".
 /// @param edit Compact edits.
 /// @return true if one is.
@@ -279,7 +279,7 @@ bool keyedChangeDocument(const json& edit) {
 	return false;
 }
 
-/// @brief Whether an edit changes the document, not only the live state: then undo() can take it back.
+/// Whether an edit changes the document, not only the live state: then undo() can take it back.
 /// @param edit Compact edits or a JSON Patch.
 /// @return true if one of its paths is outside "/state".
 bool changesDocument(const json& edit) {
@@ -291,7 +291,7 @@ bool changesDocument(const json& edit) {
 	return false;
 }
 
-/// @brief One edit on its own screen (so no other edit's history weighs on it), and how to take it back between runs.
+/// One edit on its own screen (so no other edit's history weighs on it), and how to take it back between runs.
 struct EditedScreen {
 	LoadedScreen loaded;          ///< The screen.
 	std::string revision;         ///< The edit, as a revision.
@@ -300,7 +300,7 @@ struct EditedScreen {
 	bool applied = false;         ///< The edit is applied and not taken back yet.
 };
 
-/// @brief Takes the edit back, if it is applied: undo() for the document, a revision for the live state.
+/// Takes the edit back, if it is applied: undo() for the document, a revision for the live state.
 /// @param screen The screen.
 /// @throws std::runtime_error If that fails.
 void takeBack(EditedScreen& screen) {
@@ -312,7 +312,7 @@ void takeBack(EditedScreen& screen) {
 	screen.applied = false;
 }
 
-/// @brief Applies the edit, then lays the window out.
+/// Applies the edit, then lays the window out.
 /// @param screen The screen.
 /// @throws std::runtime_error If the revision is refused.
 void applyEdit(EditedScreen& screen) {
@@ -322,7 +322,7 @@ void applyEdit(EditedScreen& screen) {
 	layOut(screen.loaded.window);
 }
 
-/// @brief A key of a JSON Pointer, escaped.
+/// A key of a JSON Pointer, escaped.
 /// @param key The key.
 /// @return It, with "~" and "/" escaped.
 std::string pointerKey(const std::string& key) {
@@ -331,7 +331,7 @@ std::string pointerKey(const std::string& key) {
 	return escaped;
 }
 
-/// @brief A definition's text with one change of an edit of tests/perf/edits/program applied: a text found exactly
+/// A definition's text with one change of an edit of tests/perf/edits/program applied: a text found exactly
 /// once replaced ("from", "to"), a child added at the end of the node the definition builds ("append"), or the whole
 /// text ("text", for a new definition).
 /// @param text The definition's text, "" for a new one.
@@ -353,7 +353,7 @@ std::string changedDefinition(const std::string& text, const json& change) {
 	return text.substr(0, found) + change.at("to").get<std::string>() + text.substr(found + from.size());
 }
 
-/// @brief An edit of a template written as a program, as the revision an agent sends: the new text of each
+/// An edit of a template written as a program, as the revision an agent sends: the new text of each
 /// definition it changes, from the template's own texts, so it follows them as they change.
 /// @param document The template's document, with its "program".
 /// @param edit `{"message", "change": [{"definition": "<file>/<name>", ...}]}` (changedDefinition()).
@@ -378,7 +378,7 @@ json programRevision(const json& document, const json& edit) {
 	return revision;
 }
 
-/// @brief "revision/<template>/<edit>": each canonical agent edit of tests/perf/edits applied as a revision (a commit,
+/// "revision/<template>/<edit>": each canonical agent edit of tests/perf/edits applied as a revision (a commit,
 /// then reconciliation and layout). A template written as a program can't have the tree its program builds written:
 /// an edit tests/perf/edits/program has for it changes the definition that builds the node instead. Between runs it is
 /// taken back, unmeasured. Taking it back commits too, so the history, and with it the cost, grows from run to run
@@ -417,7 +417,7 @@ std::vector<Workload> revisionWorkloads(Context& context) {
 	return workloads;
 }
 
-/// @brief Resizes the window, then lays it out.
+/// Resizes the window, then lays it out.
 /// @param window The window.
 /// @param smaller Which size it has; flipped, so the size really changes on every run.
 void resize(Window& window, bool& smaller) {
@@ -426,10 +426,10 @@ void resize(Window& window, bool& smaller) {
 	layOut(window);
 }
 
-/// @brief The cards that fill the Kanban template to at least 5,000 panels (checked when the workload is set up).
+/// The cards that fill the Kanban template to at least 5,000 panels (checked when the workload is set up).
 constexpr int cardsForFiveThousandPanels = 770;
 
-/// @brief "layout/400": laying out the largest template screen, the Kanban template with 400 cards, after a resize;
+/// "layout/400": laying out the largest template screen, the Kanban template with 400 cards, after a resize;
 /// "layout/5000": the same with enough cards for 5,000 panels.
 /// @param context The context.
 /// @return The workloads.
@@ -464,7 +464,7 @@ std::vector<Workload> layoutWorkloads(Context& context) {
 	return workloads;
 }
 
-/// @brief The first text field of a tree, depth first.
+/// The first text field of a tree, depth first.
 /// @param panel The tree.
 /// @return The field, or nullptr.
 TextArea* firstTextArea(Panel& panel) {
@@ -474,21 +474,21 @@ TextArea* firstTextArea(Panel& panel) {
 	return nullptr;
 }
 
-/// @brief Adds the draw calls of a window's last frame to a workload's result ("drawCalls"), after its runs.
+/// Adds the draw calls of a window's last frame to a workload's result ("drawCalls"), after its runs.
 /// @param workload The workload.
 /// @param window The window it draws.
 void reportDrawCalls(Workload& workload, const Window& window) {
 	workload.report = [&window](json& result) { result["drawCalls"] = detail::lastDrawCalls(window); };
 }
 
-/// @brief The list screen of "frame/list-append-25000", loaded on its first run, and whether a row appended by the
+/// The list screen of "frame/list-append-25000", loaded on its first run, and whether a row appended by the
 /// last run is still to be taken back.
 struct AppendedList {
 	std::optional<LoadedScreen> loaded{}; ///< fiftyThousandPanels(), with its "append" and "takeBack" actions.
 	bool pending = false;                 ///< Whether the last run's row is still in the list.
 };
 
-/// @brief Runs one of the list's actions, then the updates it queued, and draws the frame.
+/// Runs one of the list's actions, then the updates it queued, and draws the frame.
 /// @param loaded The list screen.
 /// @param action "append" or "takeBack".
 void runAndDraw(const LoadedScreen& loaded, const char* action) {
@@ -497,7 +497,7 @@ void runAndDraw(const LoadedScreen& loaded, const char* action) {
 	loaded.window.render();
 }
 
-/// @brief "frame/list-append-25000": a row appended to fiftyThousandPanels()'s 25,000, as "update/list-append-25000"
+/// "frame/list-append-25000": a row appended to fiftyThousandPanels()'s 25,000, as "update/list-append-25000"
 /// appends it, then the frame laid out and drawn, in the main thread's CPU time. Each run's prepare takes the last
 /// run's row back and draws, unmeasured. Measured only: it has no budget.
 /// @param context The context.
@@ -536,7 +536,7 @@ Workload listAppendFrameWorkload(Context& context) {
 	return workload;
 }
 
-/// @brief "frame/<cards>": laying out and drawing a full frame of the Kanban template, in the main thread's CPU time
+/// "frame/<cards>": laying out and drawing a full frame of the Kanban template, in the main thread's CPU time
 /// (the GPU's work isn't counted); "frame/blink/400" and "frame/blink/400/drawn": a caret's blink, presented and not;
 /// and "frame/list-append-25000". Each result tells the draw calls of its last frame ("drawCalls").
 /// @param context The context.

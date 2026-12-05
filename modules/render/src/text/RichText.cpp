@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextLayout: runs or plain text broken into lines of pieces, hit testing and caret positions.
+/// TextLayout: runs or plain text broken into lines of pieces, hit testing and caret positions.
 
 #include "affresco/render/RichText.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Places content in a space, along one axis.
+/// Places content in a space, along one axis.
 /// @param align The placement.
 /// @param available The space's size.
 /// @param used The content's size.
@@ -31,7 +31,7 @@ float alignedOffset(Align align, float available, float used) noexcept {
 	return 0.0f;
 }
 
-/// @brief Where a segment of a run ends: after the spaces that follow a word, or at a '\n'.
+/// Where a segment of a run ends: after the spaces that follow a word, or at a '\n'.
 /// @param text The text.
 /// @param begin Where the segment starts.
 /// @param end Where the run ends.
@@ -43,7 +43,7 @@ std::size_t segmentEnd(std::u32string_view text, std::size_t begin, std::size_t 
 	return at;
 }
 
-/// @brief A text without the spaces it ends with.
+/// A text without the spaces it ends with.
 /// @param text The text.
 /// @return The rest.
 std::u32string_view trimmed(std::u32string_view text) noexcept {
@@ -53,7 +53,7 @@ std::u32string_view trimmed(std::u32string_view text) noexcept {
 	return text;
 }
 
-/// @brief How much each space of a line widens when it is justified: none on a paragraph's last line, and none
+/// How much each space of a line widens when it is justified: none on a paragraph's last line, and none
 /// for the spaces the line ends with.
 /// @param text The whole text.
 /// @param line The line.
@@ -70,7 +70,7 @@ float justifiedShare(std::u32string_view text, const TextLayout::Line& line, flo
 	return last || gaps == 0 ? 0.0f : std::max(0.0f, boxWidth - line.width) / static_cast<float>(gaps);
 }
 
-/// @brief Adds a piece to a justified line: cut at its spaces, each part moved right by the shares of the spaces
+/// Adds a piece to a justified line: cut at its spaces, each part moved right by the shares of the spaces
 /// before it, or whole and moved when it has nothing to widen.
 /// @param piece The piece.
 /// @param whole The whole text.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The search engine and provider (affresco/services/Search.hpp, modules/services/src/search/): globs and
+/// The search engine and provider (affresco/services/Search.hpp, modules/services/src/search/): globs and
 /// .gitignore rules, a folder searched on several threads within its caps, cancelled, matches replaced, and a screen
 /// that finds through the `search` service then writes a replaced file through `fs`.
 
@@ -37,7 +37,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -51,14 +51,15 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief A folder of its own under the system's temporary folder, removed with the object.
+/// A folder of its own under the system's temporary folder, removed with the object.
 struct TempFolder {
+	/// Where it is: a random name, so that runs don't meet.
 	std::filesystem::path path =
 	    std::filesystem::temp_directory_path() / ("aui-search-" + std::to_string(std::random_device{}()));
 
-	/// @brief Creates the folder.
+	/// Creates the folder.
 	TempFolder() { std::filesystem::create_directories(path); }
-	/// @brief Removes it and everything in it.
+	/// Removes it and everything in it.
 	~TempFolder() {
 		std::error_code error;
 		std::filesystem::remove_all(path, error);
@@ -66,7 +67,7 @@ struct TempFolder {
 	TempFolder(const TempFolder&) = delete;
 	TempFolder& operator=(const TempFolder&) = delete;
 
-	/// @brief Writes a file, creating its folders.
+	/// Writes a file, creating its folders.
 	/// @param relative Its path, relative to the folder.
 	/// @param text Its bytes.
 	void write(const std::string& relative, const std::string& text) const {
@@ -75,7 +76,7 @@ struct TempFolder {
 		std::ofstream(file, std::ios::binary) << text;
 	}
 
-	/// @brief Reads a file back.
+	/// Reads a file back.
 	/// @param relative Its path, relative to the folder.
 	/// @return Its bytes.
 	[[nodiscard]] std::string read(const std::string& relative) const {
@@ -84,7 +85,7 @@ struct TempFolder {
 	}
 };
 
-/// @brief Whether a glob matches a path.
+/// Whether a glob matches a path.
 /// @param glob The glob.
 /// @param path The path.
 /// @param folder Whether the path is a folder.
@@ -95,14 +96,14 @@ bool globMatches(const char* glob, const char* path, bool folder = false) {
 	return compiled->matchesOrParent(services::splitPath(path), folder);
 }
 
-/// @brief A search's results, gathered.
+/// A search's results, gathered.
 struct Found {
 	std::vector<services::SearchFile> files; ///< Sorted by path.
 	services::SearchSummary summary;         ///< What it did.
 	std::optional<std::string> error;        ///< What it returned.
 };
 
-/// @brief Searches a folder.
+/// Searches a folder.
 /// @param root The folder.
 /// @param query The query.
 /// @param stop Its stop token.
@@ -116,7 +117,7 @@ Found search(const std::filesystem::path& root, const services::SearchQuery& que
 	return found;
 }
 
-/// @brief The paths of some results.
+/// The paths of some results.
 /// @param found The results.
 /// @return Their paths, sorted.
 std::vector<std::string> paths(const Found& found) {
@@ -125,7 +126,7 @@ std::vector<std::string> paths(const Found& found) {
 	return list;
 }
 
-/// @brief A compiled pattern.
+/// A compiled pattern.
 /// @param text The pattern.
 /// @param options How it reads.
 /// @return It.
@@ -135,15 +136,16 @@ affresco::TextPattern compiled(const char* text, affresco::PatternOptions option
 	return pattern;
 }
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread (as services.cpp's).
+/// An executor whose posted tasks the test runs by hand, on the main thread (as services.cpp's).
 class PumpedExecutor final : public affresco::Executor {
 public:
+	/// Queues a task for the test to run. @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 		posted_.notify_all();
 	}
-	/// @brief Runs posted tasks until a condition holds.
+	/// Runs posted tasks until a condition holds.
 	/// @param done The condition, checked after each batch.
 	/// @return Whether it held within ten seconds.
 	bool pumpUntil(const std::function<bool()>& done) {
@@ -166,7 +168,7 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Posted, not run yet.
 };
 
-/// @brief A screen that finds "needle" through the `search` service, then replaces it in a.txt and writes that
+/// A screen that finds "needle" through the `search` service, then replaces it in a.txt and writes that
 /// through `fs`.
 constexpr const char* searchScreen = R"json({
 	"format": "affrescoui-screen",
@@ -190,7 +192,7 @@ constexpr const char* searchScreen = R"json({
 	"root": { "type": "label", "text": "search" }
 })json";
 
-/// @brief The value at a path of a screen's state.
+/// The value at a path of a screen's state.
 /// @param screen The screen.
 /// @param pointer The path.
 /// @return The value.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief automation::run: loads each scenario's screen fresh, picks a headless or a hidden OpenGL window, plays the
+/// automation::run: loads each scenario's screen fresh, picks a headless or a hidden OpenGL window, plays the
 /// steps, and reports.
 
 #include "affresco/automation/Scenarios.hpp"
@@ -24,7 +24,7 @@ namespace affresco::automation {
 
 namespace {
 
-/// @brief Reads a whole file.
+/// Reads a whole file.
 /// @param path The file.
 /// @return Its text.
 /// @throws std::runtime_error If it can't be read.
@@ -34,7 +34,7 @@ std::string readText(const std::filesystem::path& path) {
 	return detail::readRest(file, path);
 }
 
-/// @brief A whole number of a screen's "window" section, or its default (Screen::createWindow's defaults: 800 x 600,
+/// A whole number of a screen's "window" section, or its default (Screen::createWindow's defaults: 800 x 600,
 /// no minimum). `affrescoui check` reports a malformed section; a scenario only needs the numbers.
 /// @param window The section.
 /// @param key "width", "height", "minWidth" or "minHeight".
@@ -45,16 +45,16 @@ int sizeIn(const json& window, const char* key, int fallback) {
 	                                                                                     : fallback;
 }
 
-/// @brief Where what a screen's channels post goes while a scenario plays: nowhere. Their sockets are looked for in a
+/// Where what a screen's channels post goes while a scenario plays: nowhere. Their sockets are looked for in a
 /// folder with no host, so nothing connects, and an Application's posted tasks only run inside Application::run,
 /// which a scenario never calls. Safe from any thread.
 class NoPeers final : public Executor {
 public:
-	/// @brief Drops the task.
+	/// Drops the task.
 	void post(std::function<void()> /*task*/) override {}
 };
 
-/// @brief Plays one scenario on a screen loaded from the text of its document.
+/// Plays one scenario on a screen loaded from the text of its document.
 ///
 /// The screen plays alone: its channels look for their hosts in a folder where there are none (unconnectedScreen()),
 /// so they show their "disconnected" state every time; a step sends what a channel would with an action named
@@ -100,7 +100,7 @@ void play(const Scenario& scenario, const std::string& document, const Options& 
 	detail::Player({screen, *window, clock, scenario, options, scratch, peers}, result).play();
 }
 
-/// @brief Plays one scenario, catching what keeps it from starting.
+/// Plays one scenario, catching what keeps it from starting.
 /// @param scenario The scenario.
 /// @param options How to play it.
 /// @param scratch A folder of the run's own.
@@ -158,7 +158,7 @@ json Report::toJson() const {
 
 namespace {
 
-/// @brief A loaded screen's document, as a scenario plays it: a program as its source, since what it builds isn't its
+/// A loaded screen's document, as a scenario plays it: a program as its source, since what it builds isn't its
 /// own to edit.
 /// @param screen The screen.
 /// @return The JSON text.
@@ -176,14 +176,8 @@ std::string screenDocument(const std::filesystem::path& screen) {
 	return sourceJson(app);
 }
 
-/// @brief Loads a screen connected to nobody: its channels, its includes' too, are pointed at one socket in a folder
-/// that is never created. A channel's own path can be absolute, and would then reach a running host's socket (its
-/// studio.sock, a reviewer's) and send it whatever the screen's `open` handler says: a scenario can play on an
-/// agent's proposal (`run_scenarios`), which must not get a reviewer's socket that way.
-/// @param document The screen's document, as JSON text.
-/// @param directory Where its relative paths ("include", fonts) are found.
-/// @param nowhere The folder that is never created.
-/// @return The screen.
+// A scenario can play on an agent's proposal (`run_scenarios`), which must not reach a reviewer's socket through a
+// channel's absolute path.
 Screen unconnectedScreen(const std::string& document, const std::filesystem::path& directory,
                          const std::filesystem::path& nowhere) {
 	Screen screen = Screen::fromString(document, directory);

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for right-to-left layout and text: rows, anchors and positions mirrored under a right-to-left
+/// Unit tests for right-to-left layout and text: rows, anchors and positions mirrored under a right-to-left
 /// panel or the window's locale, an icon marked mirror swapping left and right, and shaping's bidirectional order
 /// (runs of Arabic and Latin text, and numbers, each in their own direction).
 
@@ -35,7 +35,7 @@ struct ShownLabel : Label {
 	using Label::shown;
 };
 
-/// @brief Roboto with the check's Arabic subset and Lucide's icons as fallbacks.
+/// Roboto with the check's Arabic subset and Lucide's icons as fallbacks.
 /// @return The font.
 std::shared_ptr<const Font> mixedFont() {
 	const std::filesystem::path fonts = AFFRESCOUI_FONTS_DIR;
@@ -44,7 +44,7 @@ std::shared_ptr<const Font> mixedFont() {
 	return Font::load(fonts / "Roboto-Regular.ttf", 16.0f, fallbacks);
 }
 
-/// @brief Adds a child of a given size.
+/// Adds a child of a given size.
 /// @param parent The container.
 /// @param width Its width.
 /// @param height Its height.

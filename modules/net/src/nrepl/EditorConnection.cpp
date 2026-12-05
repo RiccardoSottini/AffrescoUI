@@ -1,5 +1,5 @@
 /// @file
-/// @brief The editor server's wire (EditorConnection.hpp): a connection's reader and writer threads, and the listener
+/// The editor server's wire (EditorConnection.hpp): a connection's reader and writer threads, and the listener
 /// that accepts connections and owns them.
 
 #include "nrepl/EditorConnection.hpp"
@@ -18,14 +18,14 @@ namespace {
 constexpr std::chrono::milliseconds writeTimeout{10000}; ///< The longest one message may take to send.
 constexpr std::chrono::milliseconds idleSlice{60000};    ///< How long one receive() waits (close() ends it sooner).
 
-/// @brief The limits a connection decodes its messages within.
+/// The limits a connection decodes its messages within.
 /// @param options The server's options.
 /// @return Them.
 bencode::Limits limitsOf(const EditorServerOptions& options) {
 	return {.maxBytes = options.maxMessageBytes, .maxDepth = options.maxDepth, .maxKeys = options.maxKeys};
 }
 
-/// @brief The most messages a connection may send at once, before the rate holds: one second's worth.
+/// The most messages a connection may send at once, before the rate holds: one second's worth.
 /// @param options The server's options.
 /// @return It, at least 1.
 double burstOf(const EditorServerOptions& options) { return std::max(options.messagesPerSecond, 1.0); }

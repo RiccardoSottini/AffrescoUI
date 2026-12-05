@@ -1,5 +1,5 @@
 /// @file
-/// @brief The package commands (VERSION_CONTROL.md, "Sharing a version: packages"): `affrescoui pack` writes a version
+/// The package commands (VERSION_CONTROL.md, "Sharing a version: packages"): `affrescoui pack` writes a version
 /// of an app as one package, `affrescoui inspect` checks one and says what it holds, `affrescoui install` proposes one
 /// to the person, and `affrescoui trust` keeps the publishers they trust.
 
@@ -21,6 +21,7 @@
 #include <optional>
 
 #ifndef AFFRESCOUI_VERSION
+/// The engine's version, as the build sets it; "0.0.0" when it doesn't.
 #define AFFRESCOUI_VERSION "0.0.0"
 #endif
 
@@ -28,7 +29,7 @@ namespace affresco::cli {
 
 namespace {
 
-/// @brief Opens an app with its history, keeping what the library logs meanwhile at Info and below out of the output.
+/// Opens an app with its history, keeping what the library logs meanwhile at Info and below out of the output.
 /// @param app The app's folder or manifest.
 /// @param data The data folder.
 /// @param history Whether its history is read from the data folder.
@@ -52,7 +53,7 @@ Screen quietlyOpened(const std::filesystem::path& app, const std::filesystem::pa
 	}
 }
 
-/// @brief A list of names, or "none".
+/// A list of names, or "none".
 /// @param names The names.
 /// @return "a, b" or "none".
 std::string listed(const std::vector<std::string>& names) {
@@ -62,7 +63,7 @@ std::string listed(const std::vector<std::string>& names) {
 	return text;
 }
 
-/// @brief A text with the characters that steer a terminal written out: the controls (C0, DEL and C1) as "\x1b" or
+/// A text with the characters that steer a terminal written out: the controls (C0, DEL and C1) as "\x1b" or
 /// "\u009b", so that a package's text can't rewrite the lines that say what it does.
 /// @param text The text, UTF-8.
 /// @return It.
@@ -80,7 +81,7 @@ std::string printable(std::string_view text) {
 	return shown;
 }
 
-/// @brief A summary with every text and key of it printable().
+/// A summary with every text and key of it printable().
 /// @param value The summary, or a part of it.
 /// @return It.
 json printableParts(const json& value) {
@@ -96,7 +97,7 @@ json printableParts(const json& value) {
 	return shown;
 }
 
-/// @brief Prints a package's summary, one line per row, its texts printableParts().
+/// Prints a package's summary, one line per row, its texts printableParts().
 /// @param given packageSummary().
 void printSummary(const json& given) {
 	const json summary = printableParts(given);
@@ -129,7 +130,7 @@ void printSummary(const json& given) {
 	std::cout << "signature: " << summary["signature"].get<std::string>() << '\n';
 }
 
-/// @brief A summary entry's field as text: a string as it is, a missing or null one as "?", anything else as JSON.
+/// A summary entry's field as text: a string as it is, a missing or null one as "?", anything else as JSON.
 /// @param entry The entry.
 /// @param name The field.
 /// @return It.
@@ -139,7 +140,7 @@ std::string field(const json& entry, const char* name) {
 	return found->is_string() ? found->get<std::string>() : found->dump();
 }
 
-/// @brief Prints a list of a summary's entries, one line each, or "none".
+/// Prints a list of a summary's entries, one line each, or "none".
 /// @param title What they are.
 /// @param entries The entries.
 /// @param line One entry's line.
@@ -148,7 +149,7 @@ void printList(std::string_view title, const json& entries, const std::function<
 	for(const json& entry : entries) std::cout << "  " << line(entry) << '\n';
 }
 
-/// @brief Prints what installing a package would do: the parts of its summary packageSummary() works out for it.
+/// Prints what installing a package would do: the parts of its summary packageSummary() works out for it.
 /// @param given packageSummary(), with a person's copy; its texts are printed printableParts().
 void printInstallParts(const json& given) {
 	const json summary = printableParts(given);
@@ -189,7 +190,7 @@ void printInstallParts(const json& given) {
 		          [](const json& entry) { return field(entry, "path") + ": " + entry.value("reason", ""); });
 }
 
-/// @brief The trusted publishers' file of a data folder.
+/// The trusted publishers' file of a data folder.
 /// @param arguments The command line (`--data`).
 /// @return `<data folder>/publishers.json`.
 std::filesystem::path publishersFile(const Arguments& arguments) {
@@ -197,7 +198,7 @@ std::filesystem::path publishersFile(const Arguments& arguments) {
 	       "publishers.json";
 }
 
-/// @brief Reads a package's file, saying why it is refused.
+/// Reads a package's file, saying why it is refused.
 /// @param file The file.
 /// @param text Receives its text.
 /// @return The package, or std::nullopt if it is refused (said on the output).
@@ -213,7 +214,7 @@ std::optional<format::Package> readPackageFile(const std::filesystem::path& file
 	return std::nullopt;
 }
 
-/// @brief The texts a package must never hold: the person's home folder, the data folder and the app's folder.
+/// The texts a package must never hold: the person's home folder, the data folder and the app's folder.
 /// @param data The data folder.
 /// @param app The app's folder or manifest.
 /// @return Them, absolute.
@@ -309,7 +310,7 @@ Exit inspectPackage(std::span<const std::string_view> args) {
 
 namespace {
 
-/// @brief `install`'s app: the one named, or a new folder the package's files are written into (`--new`).
+/// `install`'s app: the one named, or a new folder the package's files are written into (`--new`).
 /// @param arguments The command line.
 /// @param package The package.
 /// @param text Its file.

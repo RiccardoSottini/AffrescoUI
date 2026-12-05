@@ -1,5 +1,5 @@
 /// @file
-/// @brief RasterView: the image it shows, kept in step with the store, and the pointer played through the current
+/// RasterView: the image it shows, kept in step with the store, and the pointer played through the current
 /// tool (its overlays are in RasterOverlays.cpp).
 
 #include "RasterView.hpp"
@@ -135,7 +135,7 @@ void RasterView::scrollEvent(const ScrollEvent& event) {
 
 namespace {
 
-/// @brief Whether a key goes to the type being typed into an image: a press or repeat, without Command or Control,
+/// Whether a key goes to the type being typed into an image: a press or repeat, without Command or Control,
 /// while typing.
 /// @param shown The image shown, if any.
 /// @param event The key.
@@ -170,7 +170,7 @@ void RasterView::keyEvent(const KeyEvent& event) {
 
 namespace {
 
-/// @brief A character as UTF-8.
+/// A character as UTF-8.
 /// @param codepoint The character (a surrogate or one past U+10FFFF becomes U+FFFD).
 [[nodiscard]] std::string utf8Of(char32_t codepoint) {
 	if((codepoint >= 0xD800 && codepoint <= 0xDFFF) || codepoint > 0x10FFFF) codepoint = 0xFFFD;

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The scaling areas that need no window (tests/perf/README.md, "Scaling"): the checker, the history, list
+/// The scaling areas that need no window (tests/perf/README.md, "Scaling"): the checker, the history, list
 /// expressions, text, the editor (in a headless window) and a peer's messages, each at sizes that double.
 
 #include "Bench.hpp"
@@ -26,7 +26,7 @@
 namespace affresco::bench {
 namespace {
 
-/// @brief "scaling/checker/<cards>": the document checker's findings and validation of the Kanban template.
+/// "scaling/checker/<cards>": the document checker's findings and validation of the Kanban template.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -45,20 +45,20 @@ std::vector<Workload> checkerWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief A small commit: the logo's text, a different one each time (as history.cpp makes).
+/// A small commit: the logo's text, a different one each time (as history.cpp makes).
 /// @param number Which one.
 /// @return The revision.
 json rename(int number) {
 	return {{"author", "bench"}, {"message", "Rename the logo"}, {"set", {{"#logo/text", "Flow " + std::to_string(number)}}}};
 }
 
-/// @brief A Kanban history of n renames, and the next rename's number.
+/// A Kanban history of n renames, and the next rename's number.
 struct History {
 	format::Rules rules;                      ///< The format's rules.
 	std::unique_ptr<vcs::Repository> history; ///< The history.
 	int next = 0;                             ///< The next rename's number.
 
-	/// @brief Makes the history.
+	/// Makes the history.
 	/// @param document The Kanban template.
 	/// @param commits n.
 	/// @throws std::runtime_error If a commit is refused.
@@ -66,7 +66,7 @@ struct History {
 		commitRenames(commits);
 	}
 
-	/// @brief Commits more renames.
+	/// Commits more renames.
 	/// @param commits How many.
 	/// @throws std::runtime_error If one is refused.
 	void commitRenames(int commits) {
@@ -75,13 +75,13 @@ struct History {
 	}
 };
 
-/// @brief The Kanban template's JSON document as a history holds it, its includes merged in (the template the
+/// The Kanban template's JSON document as a history holds it, its includes merged in (the template the
 /// Launcher shows is its program, whose nodes the program builds, so a revision can't set them).
 /// @param context The context.
 /// @return The document.
 json kanban(const Context& context) { return screenDocument(context.examples() / "flow/json/index.screen.json"); }
 
-/// @brief "scaling/history/commit/<n>": 16 more commits on a history of n, per commit; retainedBytes is what one keeps.
+/// "scaling/history/commit/<n>": 16 more commits on a history of n, per commit; retainedBytes is what one keeps.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -95,10 +95,10 @@ std::vector<Workload> commitWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief What one read of a history does: given the history and n.
+/// What one read of a history does: given the history and n.
 using HistoryRead = void (*)(const vcs::Repository& history, int commits);
 
-/// @brief One area of reads on a history of n commits, at each size.
+/// One area of reads on a history of n commits, at each size.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @param area E.g. "history/restore".
@@ -118,14 +118,14 @@ std::vector<Workload> historyReads(const Context& context, bool large, const cha
 	});
 }
 
-/// @brief Throws if a computed revision is empty.
+/// Throws if a computed revision is empty.
 /// @param revision What restore or revert made.
 /// @param what The area.
 void expectChange(const json& revision, const char* what) {
 	if(!revision.is_object() || revision.empty()) throw std::logic_error(std::string(what) + ": no revision");
 }
 
-/// @brief "scaling/history/restore/<n>": the revision that restores the first commit.
+/// "scaling/history/restore/<n>": the revision that restores the first commit.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -135,7 +135,7 @@ std::vector<Workload> restoreWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/history/revert/<n>": the revision that reverts the commit in the middle (a state change).
+/// "scaling/history/revert/<n>": the revision that reverts the commit in the middle (a state change).
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -145,7 +145,7 @@ std::vector<Workload> revertWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/history/undoPlan/<n>": the plan of an undo of the commit in the middle (a state change no later
+/// "scaling/history/undoPlan/<n>": the plan of an undo of the commit in the middle (a state change no later
 /// commit touched), judged as a peer's: clean, so it walks no later commit.
 /// @param context The context.
 /// @param large Nightly sizes.
@@ -157,7 +157,7 @@ std::vector<Workload> undoPlanWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/history/diff/<n>": the diff from the first commit to the last.
+/// "scaling/history/diff/<n>": the diff from the first commit to the last.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -167,7 +167,7 @@ std::vector<Workload> diffWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/history/blame/<n>": blame of a node no commit changed, so the whole history is searched.
+/// "scaling/history/blame/<n>": blame of a node no commit changed, so the whole history is searched.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -177,10 +177,10 @@ std::vector<Workload> blameWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief A folder in the system's temporary folder, removed with what it holds when the last workload goes.
+/// A folder in the system's temporary folder, removed with what it holds when the last workload goes.
 class TemporaryFolder {
 public:
-	/// @brief Makes the folder.
+	/// Makes the folder.
 	/// @param name What it holds, in its name.
 	explicit TemporaryFolder(const std::string& name)
 	    : path_(std::filesystem::temp_directory_path() /
@@ -190,7 +190,7 @@ public:
 	}
 	TemporaryFolder(const TemporaryFolder&) = delete;
 	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~TemporaryFolder() {
 		try {
 			std::filesystem::remove_all(path_);
@@ -198,14 +198,14 @@ public:
 			std::fputs("affrescoui_bench: a history folder in the temporary folder couldn't be removed\n", stderr);
 		}
 	}
-	/// @brief The folder.
+	/// The folder.
 	[[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
 private:
 	std::filesystem::path path_; ///< The folder.
 };
 
-/// @brief Writes a history of n renames to a new folder, as one change set.
+/// Writes a history of n renames to a new folder, as one change set.
 /// @param document The Kanban template.
 /// @param commits n.
 /// @return The folder.
@@ -222,7 +222,7 @@ std::shared_ptr<const TemporaryFolder> writeHistory(const json& document, int co
 	return folder; // the writer goes first, releasing the folder's lock
 }
 
-/// @brief "scaling/history/load/<n>": opening a folder that holds a history of n commits.
+/// "scaling/history/load/<n>": opening a folder that holds a history of n commits.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -241,7 +241,7 @@ std::vector<Workload> loadWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief What a list expression sees: a state of n numbers.
+/// What a list expression sees: a state of n numbers.
 struct ListInputs {
 	json state;                           ///< {"items": [0 .. n-1]}
 	json window = json::object();         ///< window
@@ -251,7 +251,7 @@ struct ListInputs {
 	format::Scope locals;                 ///< No local variables.
 };
 
-/// @brief "scaling/expressions/{list,sort}/<n>": a filter, map and sum, and a sort, over a list of n numbers.
+/// "scaling/expressions/{list,sort}/<n>": a filter, map and sum, and a sort, over a list of n numbers.
 /// @param large Nightly sizes.
 /// @return Two workloads per size.
 std::vector<Workload> expressionWorkloads(Context& /*context*/, bool large) {
@@ -277,7 +277,7 @@ std::vector<Workload> expressionWorkloads(Context& /*context*/, bool large) {
 	return workloads;
 }
 
-/// @brief The template font with the icon font as its fallback, as the templates load it.
+/// The template font with the icon font as its fallback, as the templates load it.
 /// @param context The context.
 /// @return The font.
 std::shared_ptr<const Font> textFont(const Context& context) {
@@ -286,7 +286,7 @@ std::shared_ptr<const Font> textFont(const Context& context) {
 	return Font::load(fonts / "Roboto-Regular.ttf", 15.0f, fallbacks);
 }
 
-/// @brief An icon of the fallback font.
+/// An icon of the fallback font.
 /// @param font The font.
 /// @return Its character.
 /// @throws std::logic_error If the icon font has no "star".
@@ -296,7 +296,7 @@ char32_t starIcon(const Font& font) {
 	return star;
 }
 
-/// @brief n characters of words in three scripts, with an icon in every word.
+/// n characters of words in three scripts, with an icon in every word.
 /// @param font The font.
 /// @param count n.
 /// @return The text.
@@ -313,10 +313,10 @@ std::u32string mixedText(const Font& font, int count) {
 	return text;
 }
 
-/// @brief What a text workload does with its text.
+/// What a text workload does with its text.
 using TextUse = void (*)(const Font& font, std::u32string_view text);
 
-/// @brief A workload that measures, wraps or shapes a text whose first characters change every step, so neither the
+/// A workload that measures, wraps or shapes a text whose first characters change every step, so neither the
 /// line cache nor the word cache answers it.
 /// @param name The workload's name.
 /// @param font The font.
@@ -336,14 +336,14 @@ Workload textWorkload(std::string name, std::shared_ptr<const Font> font, std::u
 	return workload;
 }
 
-/// @brief Measures a text. @param font The font. @param text The text.
+/// Measures a text. @param font The font. @param text The text.
 void measureText(const Font& font, std::u32string_view text) { static_cast<void>(font.measure(text)); }
-/// @brief Wraps a text at 240 pixels. @param font The font. @param text The text.
+/// Wraps a text at 240 pixels. @param font The font. @param text The text.
 void wrapText(const Font& font, std::u32string_view text) { static_cast<void>(font.wrap(text, 240.0f)); }
-/// @brief Shapes a text. @param font The font. @param text The text.
+/// Shapes a text. @param font The font. @param text The text.
 void shapeText(const Font& font, std::u32string_view text) { static_cast<void>(font.shape(text)); }
 
-/// @brief "scaling/text/{measure,wrap,shape}/<n>": n characters of Latin, Greek and Cyrillic words with icons.
+/// "scaling/text/{measure,wrap,shape}/<n>": n characters of Latin, Greek and Cyrillic words with icons.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return Three workloads per size.
@@ -359,7 +359,7 @@ std::vector<Workload> textWorkloads(Context& context, bool large) {
 	return workloads;
 }
 
-/// @brief "scaling/adversarial/line/<n>": wrapping one word of n characters, with no space to break at.
+/// "scaling/adversarial/line/<n>": wrapping one word of n characters, with no space to break at.
 /// @param context The context.
 /// @param large Nightly sizes.
 /// @return One workload per size.
@@ -371,7 +371,7 @@ std::vector<Workload> lineWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief "scaling/adversarial/fonts/<n>": shaping n characters that alternate between the font and its fallback,
+/// "scaling/adversarial/fonts/<n>": shaping n characters that alternate between the font and its fallback,
 /// one run of one font per character.
 /// @param context The context.
 /// @param large Nightly sizes.
@@ -386,13 +386,13 @@ std::vector<Workload> fontWorkloads(Context& context, bool large) {
 	});
 }
 
-/// @brief An editor of n lines in a headless window, focused, its caret on the middle line.
+/// An editor of n lines in a headless window, focused, its caret on the middle line.
 struct EditorWindow {
 	detail::ManualClock clock;      ///< The window's clock.
 	std::unique_ptr<Window> window; ///< The window.
 	TextEditor* editor = nullptr;   ///< The editor.
 
-	/// @brief Opens it.
+	/// Opens it.
 	/// @param font The font.
 	/// @param lines n.
 	EditorWindow(std::shared_ptr<const Font> font, int lines) : window(detail::createHeadlessWindow(800, 600, clock)) {
@@ -408,7 +408,7 @@ struct EditorWindow {
 		for(int i = 0; i < lines / 2; ++i) press(Key::Down);
 	}
 
-	/// @brief Presses and releases a key.
+	/// Presses and releases a key.
 	/// @param key The key.
 	void press(Key key) const {
 		window->routeKey({key, 0, Action::Press, Mods{}});
@@ -416,7 +416,7 @@ struct EditorWindow {
 	}
 };
 
-/// @brief "scaling/editor/{insert,delete,caret}/<n>": typing a character, deleting one, and moving the caret down and
+/// "scaling/editor/{insert,delete,caret}/<n>": typing a character, deleting one, and moving the caret down and
 /// up, in the middle of n lines; each followed by a frame laid out.
 /// @param context The context.
 /// @param large Nightly sizes.
@@ -450,23 +450,23 @@ std::vector<Workload> editorWorkloads(Context& context, bool large) {
 	return workloads;
 }
 
-/// @brief A channel that keeps nothing: it counts what the session sends.
+/// A channel that keeps nothing: it counts what the session sends.
 class CountingChannel final : public Channel {
 public:
-	/// @brief Counts a message.
+	/// Counts a message.
 	void send(std::string_view /*message*/) override { ++sent; }
 
 	int sent = 0; ///< Messages sent so far.
 };
 
-/// @brief A peer's session on a small screen, with limits that never stop the bench.
+/// A peer's session on a small screen, with limits that never stop the bench.
 struct Peer {
 	format::Rules rules;      ///< The screen format.
 	vcs::Repository history;  ///< The screen.
 	CountingChannel channel;  ///< The peer's end.
 	channel::Session session; ///< Its session.
 
-	/// @brief Connects the peer as "studio", who may change anything.
+	/// Connects the peer as "studio", who may change anything.
 	Peer()
 	    : history(rules, json::parse(R"({"format": "affrescoui-screen", "version": 2, "state": {"items": []},
 	          "permissions": {"allow": ["studio"]}, "root": {"type": "panel", "id": "main"}})")),
@@ -475,7 +475,7 @@ struct Peer {
 	                                  .revisionBurst = 1e9}) {}
 };
 
-/// @brief "scaling/peer/<n>": a peer's revision that sets a list of n strings: parsed, checked and committed.
+/// "scaling/peer/<n>": a peer's revision that sets a list of n strings: parsed, checked and committed.
 /// @param large Nightly sizes.
 /// @return One workload per size.
 std::vector<Workload> peerWorkloads(Context& /*context*/, bool large) {

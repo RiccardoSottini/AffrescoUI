@@ -1,5 +1,5 @@
 /// @file
-/// @brief The file watcher: ignore globs, a DirectoryModel's listing and its change ranges as files come and go, and
+/// The file watcher: ignore globs, a DirectoryModel's listing and its change ranges as files come and go, and
 /// the `watch` provider's stream, confined to its root.
 
 #include "Helpers.hpp"
@@ -30,7 +30,7 @@ using affresco::services::globMatches;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -44,21 +44,21 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief How long a test waits for the system at most: ten seconds, scaled as timeLimit() scales a build's times, so a
+/// How long a test waits for the system at most: ten seconds, scaled as timeLimit() scales a build's times, so a
 /// loaded or instrumented machine waits longer (only a failing wait waits that long).
 constexpr std::chrono::milliseconds longestWait{static_cast<long long>(affresco::test::timeLimit(10.0) * 1000)};
 
-/// @brief An executor whose posted tasks the test runs by hand, on the main thread.
+/// An executor whose posted tasks the test runs by hand, on the main thread.
 class PumpedExecutor final : public affresco::Executor {
 public:
-	/// @brief Queues a task.
+	/// Queues a task.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		tasks_.push_back(std::move(task));
 		posted_.notify_all();
 	}
-	/// @brief Runs posted tasks until a condition holds.
+	/// Runs posted tasks until a condition holds.
 	/// @param done The condition, checked after each batch.
 	/// @param most How long at most.
 	/// @return Whether it held in time.
@@ -82,19 +82,19 @@ private:
 	std::vector<std::function<void()>> tasks_; ///< Waiting to run.
 };
 
-/// @brief A new, empty folder of its own under the system's temporary folder (a unique name, so two runs at once
+/// A new, empty folder of its own under the system's temporary folder (a unique name, so two runs at once
 /// never share it), by its canonical path, as roots are; removed with everything in it at the end.
 struct WatchedFolder {
 	affresco::test::TemporaryFolder made;                                 ///< The folder, removed at the end.
 	std::filesystem::path path = std::filesystem::canonical(made.path()); ///< Its canonical path.
 };
 
-/// @brief Writes a text file.
+/// Writes a text file.
 /// @param path Where.
 /// @param text What.
 void writeText(const std::filesystem::path& path, const std::string& text) { std::ofstream(path) << text; }
 
-/// @brief The paths of a model's rows, in order.
+/// The paths of a model's rows, in order.
 /// @param model The model.
 /// @return The paths.
 std::vector<std::string> paths(const DirectoryModel& model) {
@@ -103,19 +103,25 @@ std::vector<std::string> paths(const DirectoryModel& model) {
 	return all;
 }
 
-/// @brief A subscription the test reads: its events, collected under a lock.
+/// A subscription the test reads: its events, collected under a lock.
 class StreamCall final : public affresco::services::Call {
 public:
+	/// The arguments it was made with.
 	const json& arguments() const noexcept override { return arguments_; }
+	/// The token of its stop source, which is never asked to stop.
 	std::stop_token stopToken() const noexcept override { return stop_.get_token(); }
+	/// Ignores progress.
 	void progress(json) override {}
+	/// Collects an event, under the lock. @param event The event.
 	void event(json event) override {
 		const std::scoped_lock lock(mutex_);
 		events_.push_back(std::move(event));
 	}
+	/// Ignores the end of the subscription.
 	void finish(json) override {}
+	/// Ignores a failure.
 	void fail(std::string, std::string, json) override {}
-	/// @brief The paths the events named so far.
+	/// The paths the events named so far.
 	/// @return The paths.
 	std::vector<std::string> paths() {
 		const std::scoped_lock lock(mutex_);
@@ -132,7 +138,7 @@ private:
 	std::vector<json> events_;        ///< Those heard.
 };
 
-/// @brief Waits for a condition, polling.
+/// Waits for a condition, polling.
 /// @param done The condition.
 /// @return Whether it held within longestWait.
 bool waitFor(const std::function<bool()>& done) {
@@ -235,7 +241,7 @@ TEST_CASE("fs watch: a directory model lists folders first, by name, and leaves 
 
 namespace {
 
-/// @brief Makes small changes in a watched folder of its own, checking after each that the rows its changes report,
+/// Makes small changes in a watched folder of its own, checking after each that the rows its changes report,
 /// applied to the rows before, are the rows after.
 /// @return How many resets it reported.
 std::size_t resetsWhileChanging() {

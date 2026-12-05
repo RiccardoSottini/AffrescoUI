@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The words of the language's namespaces written as plain words (Words.hpp): `ns` and what goes with it.
+/// The words of the language's namespaces written as plain words (Words.hpp): `ns` and what goes with it.
 
 #include <array>
 #include <string_view>

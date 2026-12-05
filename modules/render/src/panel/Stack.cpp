@@ -1,5 +1,5 @@
 /// @file
-/// @brief Stack and Grid: they measure their children, hand the sizes to the pure layout functions (layout/Flex,
+/// Stack and Grid: they measure their children, hand the sizes to the pure layout functions (layout/Flex,
 /// layout/Grid), and turn the placements into anchors and arranged sizes.
 
 #include "affresco/render/Stack.hpp"
@@ -20,7 +20,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief The children a container places: visible, and not overlays.
+/// The children a container places: visible, and not overlays.
 /// @param panel The container.
 /// @param result Set to the children, in order.
 void placed(const Panel& panel, std::vector<Panel*>& result) {
@@ -29,7 +29,7 @@ void placed(const Panel& panel, std::vector<Panel*>& result) {
 		if(child->isVisible() && !child->isOverlay()) result.push_back(child.get());
 }
 
-/// @brief The children a container places: visible, and not overlays.
+/// The children a container places: visible, and not overlays.
 /// @param panel The container.
 /// @return The children, in order.
 std::vector<Panel*> placed(const Panel& panel) {
@@ -39,7 +39,7 @@ std::vector<Panel*> placed(const Panel& panel) {
 	return result;
 }
 
-/// @brief The lists a stack fills as it lays its children out, kept from one layout to the next so a layout allocates
+/// The lists a stack fills as it lays its children out, kept from one layout to the next so a layout allocates
 /// nothing once they have grown.
 struct Scratch {
 	std::vector<Panel*> children;                  ///< The children placed.
@@ -47,31 +47,31 @@ struct Scratch {
 	std::vector<detail::FlexPlacement> placements; ///< Their placements.
 };
 
-/// @brief Lends a stack's layout the lists of its depth on this thread, for as long as it lasts: layouts nest, as a
+/// Lends a stack's layout the lists of its depth on this thread, for as long as it lasts: layouts nest, as a
 /// child's size may lay out a stack inside it.
 class ScratchLease {
 public:
-	/// @brief Takes the lists of the next depth.
+	/// Takes the lists of the next depth.
 	ScratchLease() {
 		if(depth() == pool().size()) pool().push_back(std::make_unique<Scratch>()); // its address stays as it grows
 		scratch_ = pool()[depth()++].get();
 	}
-	/// @brief Gives them back.
+	/// Gives them back.
 	~ScratchLease() { --depth(); }
 	ScratchLease(const ScratchLease&) = delete;
 	ScratchLease& operator=(const ScratchLease&) = delete;
 	ScratchLease(ScratchLease&&) = delete;
 	ScratchLease& operator=(ScratchLease&&) = delete;
-	/// @brief The lists.
+	/// The lists.
 	[[nodiscard]] Scratch& operator*() const noexcept { return *scratch_; }
 
 private:
-	/// @brief This thread's lists, one set per depth.
+	/// This thread's lists, one set per depth.
 	static std::vector<std::unique_ptr<Scratch>>& pool() {
 		thread_local std::vector<std::unique_ptr<Scratch>> lists;
 		return lists;
 	}
-	/// @brief How many are lent on this thread.
+	/// How many are lent on this thread.
 	static std::size_t& depth() {
 		thread_local std::size_t lent = 0;
 		return lent;
@@ -79,7 +79,7 @@ private:
 	Scratch* scratch_; ///< The lists lent.
 };
 
-/// @brief A maximum, resolved.
+/// A maximum, resolved.
 /// @param maximum The maximum, if any.
 /// @param reference What percentages refer to.
 /// @return In pixels; infinity for none.
@@ -87,19 +87,19 @@ float maximumOf(const std::optional<Length>& maximum, float reference) noexcept 
 	return maximum ? maximum->resolve(reference) : std::numeric_limits<float>::infinity();
 }
 
-/// @brief A pair's value along a direction.
+/// A pair's value along a direction.
 /// @param pair Width and height, or x and y.
 /// @param row Whether the direction is a row.
 /// @return Its x in a row, its y in a column.
 float along(Vec2 pair, bool row) noexcept { return row ? pair.x : pair.y; }
 
-/// @brief A pair's value across a direction.
+/// A pair's value across a direction.
 /// @param pair Width and height, or x and y.
 /// @param row Whether the direction is a row.
 /// @return Its y in a row, its x in a column.
 float across(Vec2 pair, bool row) noexcept { return row ? pair.y : pair.x; }
 
-/// @brief Gives a child stretched across, with a ratio and no length of its own along the direction, the size along
+/// Gives a child stretched across, with a ratio and no length of its own along the direction, the size along
 /// it that the stretched size and the ratio make.
 /// @param child The child.
 /// @param row Whether the container is a row.
@@ -114,7 +114,7 @@ void followStretchedRatio(const Panel& child, bool row, float crossRoom, detail:
 	item.sized = true;
 }
 
-/// @brief What the flexible layout needs to know about a child.
+/// What the flexible layout needs to know about a child.
 /// @param child The child, measured with no arranged size.
 /// @param row Whether the container is a row.
 /// @param size The container's size.
@@ -140,7 +140,7 @@ detail::FlexItem flexItem(Panel& child, bool row, Vec2 size, std::optional<Cross
 	return item;
 }
 
-/// @brief The edges a direction places children from: along it, and across it.
+/// The edges a direction places children from: along it, and across it.
 struct FlowEdges {
 	Edge start;      ///< Where it starts along.
 	Edge end;        ///< Where it ends along.
@@ -148,7 +148,7 @@ struct FlowEdges {
 	Edge crossEnd;   ///< Where it ends across.
 };
 
-/// @brief The edges of a row or a column.
+/// The edges of a row or a column.
 /// @param row Whether it is a row.
 /// @return Left to right and top to bottom for a row; top to bottom and left to right for a column.
 constexpr FlowEdges flowEdges(bool row) noexcept {
@@ -156,7 +156,7 @@ constexpr FlowEdges flowEdges(bool row) noexcept {
 	return {Edge::Top, Edge::Bottom, Edge::Left, Edge::Right};
 }
 
-/// @brief The flexible layout's view of a stack.
+/// The flexible layout's view of a stack.
 /// @param row Whether it is a row.
 /// @param size Its content size.
 /// @param gaps Its row gap and column gap.
@@ -344,7 +344,7 @@ void Grid::setAlignItems(CrossAlign align) { setProperty(alignItems_, align); }
 
 namespace {
 
-/// @brief Where a child sits in its cell along one axis.
+/// Where a child sits in its cell along one axis.
 /// @param align Its alignment.
 /// @param start The cell's start.
 /// @param cell The cell's size.
@@ -363,7 +363,7 @@ float placedIn(CrossAlign align, float start, float cell, float own) noexcept {
 	return start;
 }
 
-/// @brief Whether any of a grid's tracks takes its size from its content.
+/// Whether any of a grid's tracks takes its size from its content.
 /// @param tracks The declared tracks.
 /// @param count How many tracks there are (the implicit ones are content tracks).
 /// @return true if so.
@@ -373,7 +373,7 @@ bool hasContentTracks(const std::vector<Track>& tracks, std::size_t count) {
 	       });
 }
 
-/// @brief The size of the tracks from one to another, with the gaps between them.
+/// The size of the tracks from one to another, with the gaps between them.
 /// @param starts Where each track starts.
 /// @param sizes Each track's size.
 /// @param first The first track.
@@ -384,7 +384,7 @@ float spanned(const std::vector<float>& starts, const std::vector<float>& sizes,
 	return starts[last] + sizes[last] - starts[first];
 }
 
-/// @brief The cells the children ask for, and how many columns the grid has: children that ask for a column past the
+/// The cells the children ask for, and how many columns the grid has: children that ask for a column past the
 /// declared ones add columns, up to maxGridTracks.
 /// @param children The grid's placed children.
 /// @param declared How many columns the grid declares.

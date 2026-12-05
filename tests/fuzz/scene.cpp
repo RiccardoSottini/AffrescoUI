@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes what a `scene` node reads from a document (modules/scene3d, SceneType.cpp): its scene, its animations
+/// Fuzzes what a `scene` node reads from a document (modules/scene3d, SceneType.cpp): its scene, its animations
 /// and a glTF model placed by name. A scene comes from state an agent or a peer may set, and a model from a file the
 /// document names, so a damaged or hostile one must be refused with an error, never crash or go over its limits.
 ///
@@ -26,7 +26,7 @@ namespace {
 
 namespace scene3d = affresco::scene3d;
 
-/// @brief Limits small enough that every input loads quickly.
+/// Limits small enough that every input loads quickly.
 /// @return Them.
 scene3d::GltfLimits modelLimits() {
 	scene3d::GltfLimits limits;
@@ -46,7 +46,7 @@ scene3d::GltfLimits modelLimits() {
 	return limits;
 }
 
-/// @brief Loads the input's model as the asset "m", if it has one that loads.
+/// Loads the input's model as the asset "m", if it has one that loads.
 /// @param input The input. @param files Where it goes.
 void loadModel(const affresco::json& input, scene3d::AssetFiles& files) {
 	const auto gltf = input.find("gltf");
@@ -59,7 +59,7 @@ void loadModel(const affresco::json& input, scene3d::AssetFiles& files) {
 	}
 }
 
-/// @brief A member of the input, or null. @param input It. @param key The member. @return Its value.
+/// A member of the input, or null. @param input It. @param key The member. @return Its value.
 affresco::json member(const affresco::json& input, const char* key) {
 	const auto found = input.find(key);
 	return found == input.end() ? affresco::json() : *found;
@@ -67,7 +67,7 @@ affresco::json member(const affresco::json& input, const char* key) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

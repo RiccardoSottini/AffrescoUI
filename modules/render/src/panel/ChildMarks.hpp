@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief detail::ChildMarks: what a container of many children keeps so that a layout pass visits only the children
+/// detail::ChildMarks: what a container of many children keeps so that a layout pass visits only the children
 /// that changed, instead of reading every one (see Panel::layoutChildren()).
 
 #include "affresco/render/Geometry.hpp"
@@ -21,14 +21,14 @@ class Panel;
 
 namespace detail {
 
-/// @brief A container gets its marks once it has this many children; smaller ones read every child, which costs
+/// A container gets its marks once it has this many children; smaller ones read every child, which costs
 /// little.
 inline constexpr std::size_t markedChildren = 16;
 
-/// @brief No child index: no child-list edit since the last arrange.
+/// No child index: no child-list edit since the last arrange.
 inline constexpr std::size_t noEdit = std::numeric_limits<std::size_t>::max();
 
-/// @brief What a stack arranged its children with: a line placed with the same can be continued.
+/// What a stack arranged its children with: a line placed with the same can be continued.
 struct LineInputs {
 	FlexOptions options;             ///< The container it was placed in.
 	bool row = false;                ///< Whether it was a row.
@@ -36,20 +36,20 @@ struct LineInputs {
 	Vec2 size;                       ///< The stack's content size the children were measured against.
 	std::uint64_t generation = 0;    ///< The window's measure generation.
 
-	/// @brief Whether two are the same.
+	/// Whether two are the same.
 	/// @param other The other.
 	/// @return Whether they are.
 	[[nodiscard]] bool operator==(const LineInputs& other) const = default;
 };
 
-/// @brief What a stack's last arrange placed, kept so that an edit at the end continues it (see Stack::arrange()).
+/// What a stack's last arrange placed, kept so that an edit at the end continues it (see Stack::arrange()).
 struct ArrangedLine {
 	bool alone = false;        ///< Every child was placed, each alone (detail::placesEachAlone()): it can be continued.
 	LineInputs inputs;         ///< What it was placed with.
 	std::vector<float> starts; ///< Where each child starts along, then where the next would: one per child, +1.
 };
 
-/// @brief The marks of a container of many children, allocated on demand (a leaf pays only its pointer).
+/// The marks of a container of many children, allocated on demand (a leaf pays only its pointer).
 ///
 /// The invariant: a child whose layoutDirty_ or layoutBelow_ is set is in @ref listed (its listed_ flag says so, and
 /// it is there once). A listed child may be clean: visiting it costs a comparison. Every pointer in @ref listed and

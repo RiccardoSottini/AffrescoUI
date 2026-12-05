@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::CommandCatalog: main's commands as tools.
+/// format::CommandCatalog: main's commands as tools.
 
 #include "CommandCatalog.hpp"
 #include "CommandArguments.hpp"
@@ -13,7 +13,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief One entry of the catalog, from one of the `commands` variable.
+/// One entry of the catalog, from one of the `commands` variable.
 /// @param command The variable's entry.
 /// @param action The command's value in "actions", or nullptr.
 /// @return `{name, title, category, description, arguments, enabled, key?}`.
@@ -33,7 +33,7 @@ json entryOf(const json& command, const json* action) {
 	return entry;
 }
 
-/// @brief The document's "actions" section.
+/// The document's "actions" section.
 /// @param document The document.
 /// @return It, or nullptr if there is none.
 const json* actionsOf(const json& document) {
@@ -41,7 +41,7 @@ const json* actionsOf(const json& document) {
 	return actions != document.end() ? &*actions : nullptr;
 }
 
-/// @brief A command's value in "actions".
+/// A command's value in "actions".
 /// @param actions The "actions" section, or nullptr.
 /// @param name The command.
 /// @return It, or nullptr if there is none.

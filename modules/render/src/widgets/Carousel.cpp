@@ -1,5 +1,5 @@
 /// @file
-/// @brief Carousel: placing the pages, the arrows and dots, and turning pages by mouse, keyboard and trackpad.
+/// Carousel: placing the pages, the arrows and dots, and turning pages by mouse, keyboard and trackpad.
 
 #include "affresco/render/Carousel.hpp"
 #include "affresco/render/Painter.hpp"
@@ -19,7 +19,7 @@ constexpr float arrowSize = 7.0f;    ///< Half the height of an arrow's chevron.
 constexpr float swipeTurn = 60.0f;   ///< Horizontal scrolling that turns a page.
 constexpr std::size_t mostDots = 40; ///< Beyond this many pages, no dots are drawn (they wouldn't fit).
 
-/// @brief Where a dot sits, from the carousel's left edge.
+/// Where a dot sits, from the carousel's left edge.
 /// @param index The dot.
 /// @param count The number of dots.
 /// @param width The carousel's width.
@@ -29,7 +29,7 @@ float dotCentre(std::size_t index, std::size_t count, float width) noexcept {
 	return (width - row) / 2.0f + static_cast<float>(index) * (dotSize + dotGap) + dotSize / 2.0f;
 }
 
-/// @brief The dot under a point of the dots' strip.
+/// The dot under a point of the dots' strip.
 /// @param x The point's x, from the carousel's left edge.
 /// @param count The number of dots.
 /// @param width The carousel's width.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The library table (Library.hpp): entries registered at the start, read and compiled on first use, against
+/// The library table (Library.hpp): entries registered at the start, read and compiled on first use, against
 /// the language's own cells, which no program writes.
 
 #include "library/Library.hpp"
@@ -18,11 +18,11 @@ namespace affresco::lisp {
 
 namespace {
 
-/// @brief Puts the budget aside while the language compiles its own code, and the depth of the compile around it:
+/// Puts the budget aside while the language compiles its own code, and the depth of the compile around it:
 /// what the language costs to load isn't a program's, wherever its first use falls.
 class LanguageWork {
 public:
-	/// @brief Starts. @param machine The machine.
+	/// Starts. @param machine The machine.
 	explicit LanguageWork(Machine& machine) noexcept
 	    : machine_(machine), budget_(machine.budget()), depth_(std::exchange(machine.compileDepth(), 0)),
 	      gensym_(std::exchange(machine.gensymCounter(), 0)) {
@@ -43,7 +43,7 @@ private:
 	std::uint64_t gensym_; ///< What it was: a macro's gensyms are numbered per definition.
 };
 
-/// @brief Reads and compiles an entry into the language's own cell.
+/// Reads and compiles an entry into the language's own cell.
 /// @param machine The machine.
 /// @param own The cell.
 /// @param entry The entry.
@@ -66,7 +66,7 @@ void compileEntry(Machine& machine, Global& own, const LibraryEntry& entry) {
 	own.state = Global::State::Ready;
 }
 
-/// @brief Marks a cell as an entry's, waiting to be compiled.
+/// Marks a cell as an entry's, waiting to be compiled.
 /// @param cell The cell.
 /// @param entry The entry.
 void markEntry(Global& cell, const LibraryEntry& entry) {

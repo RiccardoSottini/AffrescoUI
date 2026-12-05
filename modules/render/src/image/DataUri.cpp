@@ -1,5 +1,5 @@
 /// @file
-/// @brief Bitmap::fromDataUri: a PNG or JPEG image given inline, as a base64 `data:` URI.
+/// Bitmap::fromDataUri: a PNG or JPEG image given inline, as a base64 `data:` URI.
 
 #include "affresco/render/Bitmap.hpp"
 
@@ -11,7 +11,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Decodes base64 (RFC 4648): padding only at the end, nothing but the alphabet before it.
+/// Decodes base64 (RFC 4648): padding only at the end, nothing but the alphabet before it.
 /// @param text The text.
 /// @return The bytes.
 /// @throws std::runtime_error If it isn't base64.
@@ -36,7 +36,7 @@ std::vector<std::uint8_t> fromBase64(std::string_view text) {
 	return bytes;
 }
 
-/// @brief Whether decoded data starts with the signature of the type its URI declares.
+/// Whether decoded data starts with the signature of the type its URI declares.
 /// @param bytes The data.
 /// @param png Whether the URI declares a PNG (else a JPEG).
 /// @return It.

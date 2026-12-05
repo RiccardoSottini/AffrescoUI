@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's scroll bar marks: where the decorations, find's matches and the caret are in the whole text,
+/// TextEditor's scroll bar marks: where the decorations, find's matches and the caret are in the whole text,
 /// drawn over the scroll bar so they can be found again.
 
 #include "affresco/render/Painter.hpp"

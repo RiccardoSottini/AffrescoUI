@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "audio" step: one operation on a sound the "audio" section declares (AudioPlayers.hpp). What can't play
+/// The "audio" step: one operation on a sound the "audio" section declares (AudioPlayers.hpp). What can't play
 /// (no engine, a file that doesn't open) shows in the sound's state, runs "onError" with `error` if the step has it,
 /// and is logged otherwise: the action goes on, as a channel's does without its host.
 
@@ -18,7 +18,7 @@ namespace {
 /// The keys an operation's values come from.
 constexpr std::array<const char*, 3> valueKeys = {"to", "from", "ms"};
 
-/// @brief The name of the sound a step names: its "of", or the only one the screen declares.
+/// The name of the sound a step names: its "of", or the only one the screen declares.
 /// @param s The step.
 /// @param sounds The "audio" section.
 /// @return The name.
@@ -33,7 +33,7 @@ constexpr std::array<const char*, 3> valueKeys = {"to", "from", "ms"};
 	return name;
 }
 
-/// @brief Runs an "audio" step.
+/// Runs an "audio" step.
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.
 std::optional<bool> runAudioStep(const Running& s) {

@@ -3,7 +3,7 @@
 #include "ScreenSources.hpp"
 
 /// @file
-/// @brief affresco::Screen::Impl, the screen's modules and peers, shared by the files that make up affresco::Screen.
+/// affresco::Screen::Impl, the screen's modules and peers, shared by the files that make up affresco::Screen.
 
 #include "affresco/Screen.hpp"
 #include "commands/ScreenCommands.hpp"
@@ -32,17 +32,17 @@ namespace affresco {
 
 namespace detail {
 
-/// @brief The executor of the Screen's network: it forwards to the Screen's current executor, which the host may set
+/// The executor of the Screen's network: it forwards to the Screen's current executor, which the host may set
 /// after the network is made. Threads: post() from any, set() from the main thread.
 class RelayExecutor final : public Executor {
 public:
-	/// @brief Forwards a task to the current executor, or drops it if there is none.
+	/// Forwards a task to the current executor, or drops it if there is none.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		if(target_) target_->post(std::move(task));
 	}
-	/// @brief Sets the executor tasks go to.
+	/// Sets the executor tasks go to.
 	/// @param target The executor, or nullptr.
 	void set(Executor* target) noexcept {
 		const std::scoped_lock lock(mutex_);
@@ -56,20 +56,20 @@ private:
 
 } // namespace detail
 
-/// @brief The modules and the peers.
+/// The modules and the peers.
 ///
 /// Declaration order is construction order: the services, the rules, then the repository that uses them, then the
 /// runtime and the peers that use the repository (destroyed the other way round; servers stop before their peers go,
 /// and the runtime lets go of the services before they end).
 struct Screen::Impl {
-	/// @brief A program connected to the screen.
+	/// A program connected to the screen.
 	struct Peer {
 		std::unique_ptr<Channel> owned;            ///< Its channel, if it came through a socket.
 		Channel* channel = nullptr;                ///< Its channel.
 		std::unique_ptr<channel::Session> session; ///< Its protocol session.
 	};
 
-	/// @brief A channel the file declares: a program the screen talks to over a local socket, or a remote peer.
+	/// A channel the file declares: a program the screen talks to over a local socket, or a remote peer.
 	struct DeclaredChannel {
 		std::string name;                               ///< Its name in the file: actions "<name>:<type>".
 		std::filesystem::path path;                     ///< The socket.
@@ -118,7 +118,7 @@ struct Screen::Impl {
 	json saved;                                      ///< What was last loaded or written there.
 	bool saveDue = false; ///< A change wasn't saved yet (a write failed, or came while a picture was drawn).
 
-	/// @brief The document's "persist" list read once: kept until the document's list differs, so save(), which runs
+	/// The document's "persist" list read once: kept until the document's list differs, so save(), which runs
 	/// after every update, doesn't parse it each time.
 	struct PersistedPaths {
 		json list;                                ///< The "persist" list they were built from (null before the first).
@@ -127,13 +127,13 @@ struct Screen::Impl {
 	};
 	mutable PersistedPaths persistedPaths; ///< Filled by currentPersistedPaths(); mutable as a cache of the document.
 
-	/// @brief Builds the modules and forwards runtime events and errors to every peer.
+	/// Builds the modules and forwards runtime events and errors to every peer.
 	/// @param document The screen.
 	/// @param baseDirectory Where relative paths are resolved from.
 	/// @throws DocumentError If the screen is invalid.
 	Impl(json document, std::filesystem::path baseDirectory);
 
-	/// @brief A change as a reviewer reads it (Screen::fileChanges()).
+	/// A change as a reviewer reads it (Screen::fileChanges()).
 	/// @param request What to show.
 	/// @return The change, file by file.
 	/// @throws DocumentError If there is no such proposal or commit.
@@ -144,120 +144,120 @@ struct Screen::Impl {
 	Impl(Impl&&) = delete;                 ///< Callbacks hold `this`: it never moves (the Screen moves its pointer).
 	Impl& operator=(Impl&&) = delete;      ///< Callbacks hold `this`: it never moves.
 
-	/// @brief Stops the servers and the reconnect timers before the peers and modules go.
+	/// Stops the servers and the reconnect timers before the peers and modules go.
 	~Impl();
 
-	/// @brief Logs what the screen refers to but doesn't define, as warnings: the screen still opens. Called when it
+	/// Logs what the screen refers to but doesn't define, as warnings: the screen still opens. Called when it
 	/// is first built, once the application has registered its actions.
 	void warnOfFindings() const;
 
 	/* Channels (ScreenChannels.cpp) */
 
-	/// @brief Runs a channel's action if the file has it ("host:committed" for a "committed" message on "host").
+	/// Runs a channel's action if the file has it ("host:committed" for a "committed" message on "host").
 	/// @param action The action.
 	/// @param event Its event.
 	void run(const std::string& action, const json& event);
 
-	/// @brief Runs a declared channel's "<name>:closed", once per closing: when it was open, or on the first try, and
+	/// Runs a declared channel's "<name>:closed", once per closing: when it was open, or on the first try, and
 	/// not on every failed retry after (an app with no host would run it every few seconds for nothing).
 	/// @param channel The channel.
 	/// @param message Why, for the event.
 	void closed(DeclaredChannel& channel, const std::string& message);
 
-	/// @brief Connects a declared channel; on failure runs "<name>:closed" (closed()) and tries again later if it
+	/// Connects a declared channel; on failure runs "<name>:closed" (closed()) and tries again later if it
 	/// should (never when it is refused).
 	/// @param channel The channel.
 	void open(DeclaredChannel& channel);
 
-	/// @brief Sets where a channel the file declares connects: its peer address, or its socket in the socket directory,
+	/// Sets where a channel the file declares connects: its peer address, or its socket in the socket directory,
 	/// or why it is refused (Screen::allowChannels(), Screen::confineChannels()).
 	/// @param channel The channel.
 	/// @param address Its "socket".
 	void place(DeclaredChannel& channel, const std::string& address) const;
 
-	/// @brief Connects a declared channel to its socket or remote peer; on failure runs "<name>:closed".
+	/// Connects a declared channel to its socket or remote peer; on failure runs "<name>:closed".
 	/// @param channel The channel, with no connection.
 	/// @return Whether it connected.
 	bool tryConnect(DeclaredChannel& channel);
 
-	/// @brief Runs a newly connected channel's actions: "<name>:open" now, "<name>:<type>" for each message, and
+	/// Runs a newly connected channel's actions: "<name>:open" now, "<name>:<type>" for each message, and
 	/// "<name>:closed" (then a reconnect, if it should) when it closes.
 	/// @param channel The channel, connected.
 	void watch(DeclaredChannel& channel);
 
-	/// @brief Schedules a reconnect, if the channel has "reconnect".
+	/// Schedules a reconnect, if the channel has "reconnect".
 	/// @param channel The channel.
 	void retry(DeclaredChannel& channel);
 
-	/// @brief Sends a message on a declared channel ("send" steps); if it isn't connected, runs "<name>:error".
+	/// Sends a message on a declared channel ("send" steps); if it isn't connected, runs "<name>:error".
 	/// @param name The channel.
 	/// @param message The message.
 	void send(const std::string& name, const json& message);
 
 	/* Persistence */
 
-	/// @brief The "persist" paths as JSON Pointers into the state: "state.habits" is "/habits".
+	/// The "persist" paths as JSON Pointers into the state: "state.habits" is "/habits".
 	/// @return The pointers, valid until the document's "persist" list changes.
 	[[nodiscard]] const std::vector<json::json_pointer>& persisted() const;
 
-	/// @brief The "persist" paths, rebuilt only when the document's list differs from the one they were built from.
+	/// The "persist" paths, rebuilt only when the document's list differs from the one they were built from.
 	/// @return The paths, valid until the document's "persist" list changes.
 	[[nodiscard]] const PersistedPaths& currentPersistedPaths() const;
 
-	/// @brief The persisted part of the live state.
+	/// The persisted part of the live state.
 	/// @return {pointer: value}.
 	json persistedState();
 
-	/// @brief Reads the state file into the live state (the paths it has).
+	/// Reads the state file into the live state (the paths it has).
 	void load();
 
-	/// @brief Writes the persisted part of the state if it changed since it was loaded or last written.
+	/// Writes the persisted part of the state if it changed since it was loaded or last written.
 	void save();
 
-	/// @brief Why a value kept on disk no longer fits the document's "stateTypes" (ScreenData.cpp).
+	/// Why a value kept on disk no longer fits the document's "stateTypes" (ScreenData.cpp).
 	/// @param pointer Its place in the state.
 	/// @param value The value.
 	/// @return The problem, or std::nullopt if it fits (or has no declared type).
 	[[nodiscard]] std::optional<std::string> persistedMismatch(const json::json_pointer& pointer,
 	                                                           const json& value) const;
 
-	/// @brief Keeps the values kept on disk that no longer fit in `<name>.state.rejected.json`, beside the state
+	/// Keeps the values kept on disk that no longer fit in `<name>.state.rejected.json`, beside the state
 	/// file, so none is lost: the screen opens with its defaults for them (ScreenData.cpp).
 	/// @param rejected `{pointer: {"value", "problem"}}`.
 	void keepRejected(const json& rejected) const;
 
 	/* Peers */
 
-	/// @brief Sends a message to every peer.
+	/// Sends a message to every peer.
 	/// @param message The message.
 	/// @param except A peer to skip (may be nullptr).
 	void broadcast(const json& message, const Peer* except = nullptr);
 
-	/// @brief Passes on what the person asks the agents from inside the app ("ask" steps): one agent answers, the last
+	/// Passes on what the person asks the agents from inside the app ("ask" steps): one agent answers, the last
 	/// connected; a cancel goes to everyone.
 	/// @param request The request or the cancel.
 	void askAgents(const json& request);
 
-	/// @brief Sends a peer a message about change set repairs. One whose data rules let it read only some paths gets it
+	/// Sends a peer a message about change set repairs. One whose data rules let it read only some paths gets it
 	/// without the revisions, proof and failures, which can show the values hidden from it.
 	/// @param peer The peer.
 	/// @param message A repair request, or the repairs' status.
 	void sendRepairs(const Peer& peer, json message) const;
 
-	/// @brief Adds a peer and relays its "request"/"reply" messages to the others.
+	/// Adds a peer and relays its "request"/"reply" messages to the others.
 	/// @param channel Its channel.
 	/// @param owned Its channel, if the screen owns it (may be null).
 	/// @param author The name it is authored as.
 	/// @return The peer.
 	Peer& add(Channel& channel, std::unique_ptr<Channel> owned, std::string author);
 
-	/// @brief Adds a peer whose channel the screen owns, and removes it once its channel closes.
+	/// Adds a peer whose channel the screen owns, and removes it once its channel closes.
 	/// @param mainThread Runs the removal after the signal that says so has finished.
 	/// @param connection The channel.
 	/// @param name The name it is authored as.
 	void adopt(Executor& mainThread, std::unique_ptr<Channel> connection, std::string name);
 
-	/// @brief Removes a peer that went away.
+	/// Removes a peer that went away.
 	/// @param peer The peer.
 	void remove(const Peer* peer);
 };

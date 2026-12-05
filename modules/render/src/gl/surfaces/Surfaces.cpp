@@ -1,5 +1,5 @@
 /// @file
-/// @brief gl::Surfaces: making, drawing and releasing GPU surfaces, each in its own framebuffer, behind a guard that
+/// gl::Surfaces: making, drawing and releasing GPU surfaces, each in its own framebuffer, behind a guard that
 /// gives the window its state back.
 
 #include "gl/surfaces/Surfaces.hpp"
@@ -22,7 +22,7 @@ namespace {
 
 constexpr int errorDrain = 32; ///< At most this many earlier errors are cleared before a surface draws.
 
-/// @brief A size in window units as whole pixels, at least one when not empty, at most SurfaceFrame::maxPassSide.
+/// A size in window units as whole pixels, at least one when not empty, at most SurfaceFrame::maxPassSide.
 /// @param units The size.
 /// @param scale Pixels per unit.
 /// @return The pixels; 0 when empty.
@@ -32,13 +32,13 @@ int pixels(float units, float scale) noexcept {
 	return static_cast<int>(std::min(std::ceil(value), static_cast<float>(SurfaceFrame::maxPassSide)));
 }
 
-/// @brief Clears the errors left by earlier drawing, so that the surface is judged by its own.
+/// Clears the errors left by earlier drawing, so that the surface is judged by its own.
 void drainErrors() noexcept {
 	for(int index = 0; index < errorDrain && glGetError() != GL_NO_ERROR; ++index) {
 	}
 }
 
-/// @brief The documented start state: the framebuffer bound and cleared, the tests off, nothing bound.
+/// The documented start state: the framebuffer bound and cleared, the tests off, nothing bound.
 /// @param framebuffer The surface's framebuffer.
 /// @param width Its width.
 /// @param height Its height.
@@ -63,15 +63,15 @@ void startState(GLuint framebuffer, int width, int height) {
 
 } // namespace
 
-/// @brief A render()'s frame: its passes are the entry's.
+/// A render()'s frame: its passes are the entry's.
 class Surfaces::Frame : public SurfaceFrame {
 public:
-	/// @brief A frame for an entry.
+	/// A frame for an entry.
 	/// @param entry The entry.
 	/// @param params Its parameters.
 	Frame(Entry& entry, const json& params) noexcept : SurfaceFrame(params), entry_(entry) {}
 
-	/// @brief See SurfaceFrame::pass().
+	/// @copydoc affresco::SurfaceFrame::pass
 	SurfacePass pass(std::string_view name, const PassSpec& spec) override {
 		if(spec.width <= 0 || spec.height <= 0) throw std::invalid_argument("a surface pass needs a size");
 		if(spec.width > maxPassSide || spec.height > maxPassSide)
@@ -84,7 +84,7 @@ public:
 	}
 
 private:
-	/// @brief Makes a pass, or remakes one with another size or format, within the limits.
+	/// Makes a pass, or remakes one with another size or format, within the limits.
 	/// @param found The pass, or the end.
 	/// @param name Its name.
 	/// @param spec Its size and format.

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief format::Verify: the check that a partial update gives what a full one gives (verify mode).
+/// format::Verify: the check that a partial update gives what a full one gives (verify mode).
 
 #include <functional>
 #include <string>
@@ -14,7 +14,7 @@ namespace affresco::format {
 
 struct Engine;
 
-/// @brief Verify mode: after every partial update, the panels are written down, a full pass runs over the same panels
+/// Verify mode: after every partial update, the panels are written down, a full pass runs over the same panels
 /// with handlers suspended, they are written down again and compared. A difference is reported once per update, for
 /// the first one: "update check: <place>.<property>: a partial update and a full update differ", with the two values
 /// only in the log.
@@ -25,22 +25,22 @@ struct Engine;
 /// Callers: the reconciler (Reconciler::update()). Main thread only.
 class Verify {
 public:
-	/// @brief The check of an engine's updates, on if AFFRESCOUI_VERIFY_UPDATES is "1".
+	/// The check of an engine's updates, on if AFFRESCOUI_VERIFY_UPDATES is "1".
 	/// @param engine The runtime; outlives this object.
 	explicit Verify(Engine& engine);
 
-	/// @brief Turns verify mode on or off.
+	/// Turns verify mode on or off.
 	/// @param on true to check every partial update.
 	void setOn(bool on) noexcept { on_ = on; }
-	/// @brief Whether verify mode is on.
+	/// Whether verify mode is on.
 	/// @return true if it is.
 	[[nodiscard]] bool on() const noexcept { return on_; }
-	/// @brief Checks the partial update that just ran: writes the panels down, runs a full pass, writes them down
+	/// Checks the partial update that just ran: writes the panels down, runs a full pass, writes them down
 	/// again and reports the first difference.
 	/// @param root The window's root.
 	/// @param fullPass Brings every panel in line with the document and the state, whatever changed.
 	void check(Panel& root, const std::function<void()>& fullPass);
-	/// @brief Notes a panel the reconciler creates: during the check's full pass, a difference.
+	/// Notes a panel the reconciler creates: during the check's full pass, a difference.
 	/// @param place The panel's place.
 	void created(const std::string& place) {
 		if(checking_ && firstCreated_.empty()) firstCreated_ = place;
@@ -55,11 +55,11 @@ private:
 
 /// Test-only hooks: nothing in a document, a revision, a channel or MCP reaches them.
 namespace testing {
-/// @brief Makes the panel with an id read nothing when its values are applied, so a partial update misses it (a read
+/// Makes the panel with an id read nothing when its values are applied, so a partial update misses it (a read
 /// dropped, as a bug would): verify mode then reports it.
 /// @param id The panel's id; empty to drop nothing.
 void dropReadsOf(std::string id);
-/// @brief The id dropReadsOf() set.
+/// The id dropReadsOf() set.
 /// @return It; empty if none.
 [[nodiscard]] const std::string& droppedReads() noexcept;
 } // namespace testing

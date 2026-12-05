@@ -1,5 +1,5 @@
 /// @file
-/// @brief What both builds do with a response's body as it arrives (http/Worker.hpp): the curl worker's callbacks and
+/// What both builds do with a response's body as it arrives (http/Worker.hpp): the curl worker's callbacks and
 /// the browser's fetch hand their bytes to the same acceptor, so the two can't drift apart.
 
 #include "http/Worker.hpp"
@@ -11,7 +11,7 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief Posts a chunk of a byte stream's body, in parts of at most its maxBodyBytes.
+/// Posts a chunk of a byte stream's body, in parts of at most its maxBodyBytes.
 /// @param job The job.
 /// @param chunk The bytes.
 /// @return false if too many events wait for the main thread.
@@ -24,7 +24,7 @@ bool postBytes(const Job& job, std::string_view chunk) {
 	return true;
 }
 
-/// @brief Feeds a stream's parser.
+/// Feeds a stream's parser.
 /// @param job The job, whose parser exists.
 /// @param chunk The bytes.
 /// @return false if the parser went over its limit, or too many events wait for the main thread.
@@ -33,7 +33,7 @@ bool feedStream(Job& job, std::string_view chunk) {
 	return fed && job.delivery->undelivered <= job.maxUndelivered;
 }
 
-/// @brief Keeps bytes of a body that isn't a stream, within its maxBodyBytes.
+/// Keeps bytes of a body that isn't a stream, within its maxBodyBytes.
 /// @param job The job.
 /// @param bytes The bytes.
 /// @return false if the body would go over its limit (nothing is kept then).

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The "watch" workloads: a folder of 100,000 files listed and watched as a DirectoryModel, and one change
+/// The "watch" workloads: a folder of 100,000 files listed and watched as a DirectoryModel, and one change
 /// in it seen by the model.
 
 #include "Bench.hpp"
@@ -16,12 +16,12 @@ namespace {
 constexpr int folderCount = 100;     ///< Folders in the tree.
 constexpr int filesPerFolder = 1000; ///< Files in each, so 100,000 in all.
 
-/// @brief The tree of 100,000 files, under the system's temporary folder, removed at the end.
+/// The tree of 100,000 files, under the system's temporary folder, removed at the end.
 struct ManyFiles {
 	std::filesystem::path root; ///< The tree's folder (canonical).
 	PumpedExecutor executor;    ///< The models' main thread.
 
-	/// @brief Writes the tree.
+	/// Writes the tree.
 	ManyFiles() {
 		const std::filesystem::path made = std::filesystem::temp_directory_path() / "affrescoui-bench-watch";
 		std::filesystem::remove_all(made);

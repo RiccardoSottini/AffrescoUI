@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the format module's checker (src/Checker.hpp): what it finds and where, what it lets
+/// Unit tests for the format module's checker (src/Checker.hpp): what it finds and where, what it lets
 /// through, the revision policy in format::Rules, and the shipped templates, which must have no findings.
 
 #include "Checker.hpp"
@@ -34,7 +34,7 @@ using affresco::format::Finding;
 
 namespace {
 
-/// @brief How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
+/// How long one run of some work takes, measured over about as long a time at every size: at a quarter of the
 /// largest size it runs four times, and the mean is given. A busy machine then interrupts every size alike, where the
 /// fastest of a few short runs escapes what one long run can't. (A shared costOf() in Helpers.hpp could replace it.)
 /// @param largest The largest size measured.
@@ -48,19 +48,19 @@ double perRun(std::size_t largest, std::size_t size, const std::function<double(
 	return total / static_cast<double>(times);
 }
 
-/// @brief One row of a table: a screen, and what the checker finds in it.
+/// One row of a table: a screen, and what the checker finds in it.
 struct Case {
 	const char* what;               ///< What the row shows.
 	const char* sections;           ///< The screen's sections, without "version" (added).
 	std::vector<std::string> found; ///< The findings, one line each: "<place>: <problem> (<hint>)", sorted by place.
 };
 
-/// @brief Makes a screen from its sections.
+/// Makes a screen from its sections.
 /// @param sections JSON text of an object, e.g. `"state": {...}, "root": {...}`.
 /// @return The document.
 json screen(const std::string& sections) { return json::parse("{\"version\": 2, " + sections + "}"); }
 
-/// @brief Checks a document against its own state.
+/// Checks a document against its own state.
 /// @param document The document.
 /// @param nativeActions Actions the application registered.
 /// @return Each finding as one line.
@@ -73,7 +73,7 @@ std::vector<std::string> lines(const json& document, const std::set<std::string,
 	return result;
 }
 
-/// @brief Checks each row of a table.
+/// Checks each row of a table.
 /// @param cases The rows.
 void checkAll(const std::vector<Case>& cases) {
 	for(const Case& row : cases) {
@@ -86,7 +86,7 @@ void checkAll(const std::vector<Case>& cases) {
 	}
 }
 
-/// @brief Merges one entry of an included file's section into the screen's, as a screen is loaded: the screen's own
+/// Merges one entry of an included file's section into the screen's, as a screen is loaded: the screen's own
 /// entry wins, and "menus" and "strings" merge one level deeper, menu by menu and locale by locale.
 /// @param entry The screen's entry (null if it has none), which receives the merge.
 /// @param section The section's name.
@@ -100,7 +100,7 @@ void mergeEntry(json& entry, const std::string& section, const json& part) {
 	}
 }
 
-/// @brief Reads a template from its folder in examples.
+/// Reads a template from its folder in examples.
 /// @param name E.g. "kanban".
 /// @return The document.
 json screenTemplate(const std::string& name) {
@@ -493,7 +493,7 @@ namespace {
 /// before each one costs seconds.
 constexpr int wideCount = 100000;
 
-/// @brief Writes an item many times, each with its number in place of every `$`.
+/// Writes an item many times, each with its number in place of every `$`.
 /// @param item JSON text with `$` in it.
 /// @param count How many.
 /// @param open Written before the first: "{" or "[".
@@ -510,21 +510,21 @@ std::string repeated(const std::string& item, int count, char open, char close) 
 	return text + close;
 }
 
-/// @brief One object of wideCount keys, or one list of wideCount items, at its place in a document.
+/// One object of wideCount keys, or one list of wideCount items, at its place in a document.
 struct Wide {
 	const char* pointer; ///< Its place, as a JSON pointer.
 	const char* entry;   ///< Each key and its value, `"<key>", <value>`, or each item; `$` its number.
 	bool list = false;   ///< Whether it is a list of items.
 };
 
-/// @brief A row of a table: a wide document.
+/// A row of a table: a wide document.
 struct WideCase {
 	const char* what;          ///< What the row shows.
 	std::string sections;      ///< The screen's sections, without "version", with null where an object goes.
 	std::vector<Wide> objects; ///< The objects.
 };
 
-/// @brief A row's document, its objects of a number of keys.
+/// A row's document, its objects of a number of keys.
 /// @param row The row.
 /// @param count The number.
 /// @return It.
@@ -543,7 +543,7 @@ json wideDocument(const WideCase& row, int count) {
 	return document;
 }
 
-/// @brief Checks wide documents, which must be checked (not too large) and have no findings, at a cost that follows
+/// Checks wide documents, which must be checked (not too large) and have no findings, at a cost that follows
 /// their size: four times the keys take less than ten times as long (a search among those before each takes
 /// sixteen). A ratio, not a time, so a loaded or instrumented machine passes as an idle one does. The cost is about
 /// four on a desktop; a shared macOS runner measures about eight at these sizes, every time, hence ten. The smaller
@@ -616,7 +616,7 @@ TEST_CASE("checker: the shapes of wide values are built at the cost of their siz
 
 namespace {
 
-/// @brief How long the checker takes on a document, against its own state.
+/// How long the checker takes on a document, against its own state.
 /// @param document The document.
 /// @return The seconds.
 double secondsToCheck(const json& document) {

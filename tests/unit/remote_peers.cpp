@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests of remote peers (modules/net, RFC 0003): the token on the upgrade or in a first message, the
+/// Unit tests of remote peers (modules/net, RFC 0003): the token on the upgrade or in a first message, the
 /// Origin allowlist, the caps, the loopback default, and connectPeer() against a PeerServer.
 
 #include "Helpers.hpp"
@@ -26,10 +26,10 @@ using namespace std::chrono_literals;
 
 namespace {
 
-/// @brief Accepts the token "good" as the author "agent/test" (an obviously fake token).
+/// Accepts the token "good" as the author "agent/test" (an obviously fake token).
 class FakeVerifier final : public TokenVerifier {
 public:
-	/// @brief Checks a token.
+	/// Checks a token.
 	/// @param token The token.
 	/// @return "agent/test" for "good", else nullopt.
 	std::optional<std::string> verify(std::string_view token) override {
@@ -38,19 +38,19 @@ public:
 	}
 };
 
-/// @brief A raw client's upgrade: the connection and what the server answered so far.
+/// A raw client's upgrade: the connection and what the server answered so far.
 struct RawPeer {
 	std::unique_ptr<tcp::Connection> connection; ///< The socket.
 	std::string answer;                          ///< The response head, and any bytes after it.
 };
 
-/// @brief Opens a connection to the server and sends an upgrade request, then reads the response head.
+/// Opens a connection to the server and sends an upgrade request, then reads the response head.
 /// @param port The server's port.
 /// @param headers Extra header lines, each ending in "\r\n".
 /// @return The connection and the answer.
 RawPeer upgrade(std::uint16_t port, const std::string& headers = {});
 
-/// @brief Sends an upgrade request on a connection already open, then reads the response head.
+/// Sends an upgrade request on a connection already open, then reads the response head.
 /// @param connection The connection.
 /// @param headers Extra header lines, each ending in "\r\n".
 /// @return The connection and the answer.
@@ -70,7 +70,7 @@ RawPeer upgrade(std::uint16_t port, const std::string& headers) {
 	return upgradeOn(tcp::Connection::open("127.0.0.1", port), headers);
 }
 
-/// @brief Reads what the server sends on a connection until it closes it.
+/// Reads what the server sends on a connection until it closes it.
 /// @param connection The connection.
 /// @param bytes Receives the bytes.
 /// @return How it ended: Closed or Failed, or TimedOut when the server kept it open.
@@ -80,14 +80,14 @@ tcp::Received readToEnd(tcp::Connection& connection, std::string& bytes) {
 	return got;
 }
 
-/// @brief Sends a text message as a client does (masked).
+/// Sends a text message as a client does (masked).
 /// @param peer The peer.
 /// @param message The message.
 void sendText(RawPeer& peer, std::string_view message) {
 	CHECK(peer.connection->send(encodeFrame(Opcode::Text, message, std::array<std::uint8_t, 4>{1, 2, 3, 4}), 1s));
 }
 
-/// @brief Reads the next frame the server sends.
+/// Reads the next frame the server sends.
 /// @param peer The peer (its answer's bytes after the head are read first).
 /// @return The frame, or nullopt if none came.
 std::optional<FrameEvent> nextFrame(RawPeer& peer) {
@@ -104,14 +104,14 @@ std::optional<FrameEvent> nextFrame(RawPeer& peer) {
 	}
 }
 
-/// @brief A server on a free loopback port that keeps the peers it accepts.
+/// A server on a free loopback port that keeps the peers it accepts.
 struct Fixture {
 	test::ThreadExecutor executor;               ///< The main thread (first: outlives the rest).
 	std::vector<std::unique_ptr<Channel>> peers; ///< Accepted peers.
 	std::vector<std::string> authors;            ///< Their authors.
 	std::unique_ptr<PeerServer> server;          ///< The server.
 
-	/// @brief Starts the server.
+	/// Starts the server.
 	/// @param options Its options.
 	explicit Fixture(PeerServerOptions options = {}) {
 		server = std::make_unique<PeerServer>(

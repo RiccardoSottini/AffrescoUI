@@ -1,5 +1,5 @@
 /// @file
-/// @brief checkSchema(): types, enums, objects, lists, lengths and ranges.
+/// checkSchema(): types, enums, objects, lists, lengths and ranges.
 
 #include "affresco/services/Schema.hpp"
 
@@ -10,17 +10,17 @@ namespace affresco::services {
 
 namespace {
 
-/// @brief 2^63: a double converts to a 64-bit integer only below it (and from its negative), else undefined.
+/// 2^63: a double converts to a 64-bit integer only below it (and from its negative), else undefined.
 constexpr double int64Limit = 9223372036854775808.0;
 
-/// @brief Whether a number is whole and fits a 64-bit integer, tested without converting it.
+/// Whether a number is whole and fits a 64-bit integer, tested without converting it.
 /// @param number The number.
 /// @return Whether it is.
 bool isWhole(double number) noexcept {
 	return number >= -int64Limit && number < int64Limit && std::trunc(number) == number;
 }
 
-/// @brief Whether a value has a type JSON Schema names.
+/// Whether a value has a type JSON Schema names.
 /// @param value The value.
 /// @param type The name.
 /// @return Whether it does ("integer" takes whole numbers that fit 64 bits only; "number" takes any number).
@@ -35,7 +35,7 @@ bool hasType(const json& value, const std::string& type) {
 	return true;
 }
 
-/// @brief Checks `type` and `enum`.
+/// Checks `type` and `enum`.
 /// @param schema The schema.
 /// @param value The value.
 /// @param path Its place.
@@ -53,7 +53,7 @@ std::optional<std::string> checkKind(const json& schema, const json& value, cons
 	return std::nullopt;
 }
 
-/// @brief A schema's numeric keyword.
+/// A schema's numeric keyword.
 /// @param schema The schema.
 /// @param key The keyword, e.g. "maxLength".
 /// @return Its number, or std::nullopt if it has none.
@@ -62,7 +62,7 @@ std::optional<double> bound(const json& schema, const char* key) {
 	return it != schema.end() && it->is_number() ? std::optional(it->get<double>()) : std::nullopt;
 }
 
-/// @brief A length bound for a message, cut to a whole number: "64".
+/// A length bound for a message, cut to a whole number: "64".
 /// @param bound The bound.
 /// @return Its text.
 std::string whole(double bound) {
@@ -70,7 +70,7 @@ std::string whole(double bound) {
 	                                                  : json(bound).dump();
 }
 
-/// @brief Checks a text's length against maxLength and minLength.
+/// Checks a text's length against maxLength and minLength.
 /// @param schema The schema.
 /// @param text The text.
 /// @param path Its place.
@@ -84,7 +84,7 @@ std::optional<std::string> checkLength(const json& schema, const std::string& te
 	return std::nullopt;
 }
 
-/// @brief Checks a number against maximum and minimum.
+/// Checks a number against maximum and minimum.
 /// @param schema The schema.
 /// @param number The number.
 /// @param path Its place.
@@ -97,7 +97,7 @@ std::optional<std::string> checkRange(const json& schema, double number, const s
 	return std::nullopt;
 }
 
-/// @brief Checks the bounds: lengths of text, ranges of numbers, sizes of lists.
+/// Checks the bounds: lengths of text, ranges of numbers, sizes of lists.
 /// @param schema The schema.
 /// @param value The value.
 /// @param path Its place.
@@ -111,7 +111,7 @@ std::optional<std::string> checkBounds(const json& schema, const json& value, co
 	return std::nullopt;
 }
 
-/// @brief Checks that an object has the members a schema's `required` lists.
+/// Checks that an object has the members a schema's `required` lists.
 /// @param schema The schema.
 /// @param value The object.
 /// @param path Its place.
@@ -125,7 +125,7 @@ std::optional<std::string> checkRequired(const json& schema, const json& value, 
 	return std::nullopt;
 }
 
-/// @brief Checks one member against its `properties` schema, else against `additionalProperties`.
+/// Checks one member against its `properties` schema, else against `additionalProperties`.
 /// @param schema The object's schema.
 /// @param key The member's key.
 /// @param member The member.
@@ -143,7 +143,7 @@ std::optional<std::string> checkMember(const json& schema, const std::string& ke
 	return std::nullopt;
 }
 
-/// @brief Checks an object's members: `required`, `properties`, `additionalProperties`.
+/// Checks an object's members: `required`, `properties`, `additionalProperties`.
 /// @param schema The schema.
 /// @param value The object.
 /// @param path Its place.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail::takePicture: golden images, pixel for pixel, with a picture of what differs.
+/// detail::takePicture: golden images, pixel for pixel, with a picture of what differs.
 
 #include "Pictures.hpp"
 
@@ -26,10 +26,10 @@ namespace affresco::automation::detail {
 
 namespace {
 
-/// @brief The largest golden image read: far over any picture's (16384 pixels a side, compressed).
+/// The largest golden image read: far over any picture's (16384 pixels a side, compressed).
 constexpr std::uintmax_t maxGoldenBytes = std::uintmax_t{256} << 20U;
 
-/// @brief Reads a whole file as bytes, its size known first.
+/// Reads a whole file as bytes, its size known first.
 /// @param path The file.
 /// @param error Receives why it can't be read.
 /// @return Its bytes, or std::nullopt if it can't be read or is over maxGoldenBytes.
@@ -46,7 +46,7 @@ std::optional<std::vector<std::uint8_t>> readBytes(const std::filesystem::path& 
 	return bytes;
 }
 
-/// @brief Writes a picture as a PNG file.
+/// Writes a picture as a PNG file.
 /// @param path The file.
 /// @param width In pixels.
 /// @param height In pixels.
@@ -76,7 +76,7 @@ bool writePng(const std::filesystem::path& path, int width, int height, std::spa
 #endif
 }
 
-/// @brief Compares a frame with its golden image, pixel by pixel, and draws what differs: the golden image faded to
+/// Compares a frame with its golden image, pixel by pixel, and draws what differs: the golden image faded to
 /// grey, the pixels that differ in red.
 /// @param frame What was drawn.
 /// @param golden The golden image, of the same size.
@@ -99,7 +99,7 @@ std::size_t comparePixels(std::span<const std::uint8_t> frame, std::span<const s
 	return changed;
 }
 
-/// @brief Compares a frame with its golden image, which exists.
+/// Compares a frame with its golden image, which exists.
 /// @param frame The frame.
 /// @param picture Filled in: the outcome, and the problem when it differs.
 /// @param golden The golden image's file.
@@ -134,7 +134,7 @@ void compareWithGolden(const affresco::detail::RgbImage& frame, Picture& picture
 		picture.problem += " (see " + base.string() + ".diff.png)";
 }
 
-/// @brief Checks that a frame, drawn from retained geometry where something changed, is the frame drawn from scratch:
+/// Checks that a frame, drawn from retained geometry where something changed, is the frame drawn from scratch:
 /// a pixel a partial frame failed to redraw shows here, whatever the golden image says.
 /// @param window The window that drew the frame.
 /// @param scale Pixels per window unit.
@@ -154,7 +154,7 @@ bool sameAsFromScratch(Window& window, float scale, const affresco::detail::RgbI
 	return false;
 }
 
-/// @brief Draws the window offscreen and reads the frame back.
+/// Draws the window offscreen and reads the frame back.
 /// @param camera The window, its scale, and the folder for the drawn frame.
 /// @return The frame, or std::nullopt if it couldn't be drawn or read.
 std::optional<affresco::detail::RgbImage> drawFrame(const Camera& camera) {
@@ -163,7 +163,7 @@ std::optional<affresco::detail::RgbImage> drawFrame(const Camera& camera) {
 	return affresco::detail::readPpm(drawn);
 }
 
-/// @brief Saves a capture in the output folder.
+/// Saves a capture in the output folder.
 /// @param frame What the window showed.
 /// @param picture The picture: Saved, or its problem.
 /// @param options Where pictures go.

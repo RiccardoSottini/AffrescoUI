@@ -1,5 +1,5 @@
 /// @file
-/// @brief channel::Session's reads: getDocument, getCatalog, getHistory, diff, exportChanges, render, getEvidence and
+/// channel::Session's reads: getDocument, getCatalog, getHistory, diff, exportChanges, render, getEvidence and
 /// blame, which change nothing, and the commit details and source a message that carries the document adds.
 
 #include "affresco/channel/Session.hpp"
@@ -14,7 +14,7 @@ namespace affresco::channel {
 
 namespace {
 
-/// @brief Encodes bytes in base64 (RFC 4648, with padding), so binary data fits in a JSON string.
+/// Encodes bytes in base64 (RFC 4648, with padding), so binary data fits in a JSON string.
 /// @param bytes The bytes.
 /// @return The text.
 std::string toBase64(std::string_view bytes) {
@@ -34,7 +34,7 @@ std::string toBase64(std::string_view bytes) {
 	return text;
 }
 
-/// @brief What a "diff" asks for: a proposal against main's head, or any two commits (default: the previous one
+/// What a "diff" asks for: a proposal against main's head, or any two commits (default: the previous one
 /// against HEAD).
 /// @param versions The document's version control.
 /// @param message The message.
@@ -46,7 +46,7 @@ json diffOf(const VersionControl& versions, const json& message) {
 			   : versions.diff(message.value("from", json("HEAD~1")), message.value("to", json("HEAD")));
 }
 
-/// @brief The impact of what a "diff" asks for (VersionControl::impact()): a proposal's, or between two commits.
+/// The impact of what a "diff" asks for (VersionControl::impact()): a proposal's, or between two commits.
 /// @param versions The document's version control.
 /// @param message The message.
 /// @return The impact, or null.

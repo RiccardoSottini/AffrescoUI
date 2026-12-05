@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::HostVariables: the globals of expressions and the host's variables, built when read.
+/// format::HostVariables: the globals of expressions and the host's variables, built when read.
 
 #include "HostVariables.hpp"
 #include "Engine.hpp"
@@ -10,7 +10,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief The document's "window.menuBar", for expressions ("window.menuBar"): the drawn menu bar's default.
+/// The document's "window.menuBar", for expressions ("window.menuBar"): the drawn menu bar's default.
 /// @param document The document.
 /// @return Its list of {menu, title}, or [] if it has none.
 json menuBarOf(const json& document) {
@@ -20,7 +20,7 @@ json menuBarOf(const json& document) {
 	return menuBar != window->end() && menuBar->is_array() ? *menuBar : json::array();
 }
 
-/// @brief The `window` global: the window's size, scale, colour scheme, ...
+/// The `window` global: the window's size, scale, colour scheme, ...
 /// @param window The window, if there is one.
 /// @param document The document.
 /// @return The object; empty without a window.
@@ -36,7 +36,7 @@ json windowOf(const Window* window, const json& document) {
 	        {"capsLock", window->capsLock()}};
 }
 
-/// @brief Where a global's name is in globalNames.
+/// Where a global's name is in globalNames.
 /// @param name The name.
 /// @return Its index; globalNames.size() if it isn't one.
 std::size_t globalIndex(std::string_view name) {
@@ -45,7 +45,7 @@ std::size_t globalIndex(std::string_view name) {
 	return index;
 }
 
-/// @brief Whether a set of reads reads a place, or a place inside or around it.
+/// Whether a set of reads reads a place, or a place inside or around it.
 /// @param reads The reads.
 /// @param place The place.
 /// @return true if one of its places overlaps it.

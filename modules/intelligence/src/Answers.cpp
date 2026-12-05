@@ -1,5 +1,5 @@
 /// @file
-/// @brief Reading a model's answer (Answers.hpp).
+/// Reading a model's answer (Answers.hpp).
 
 #include "Answers.hpp"
 

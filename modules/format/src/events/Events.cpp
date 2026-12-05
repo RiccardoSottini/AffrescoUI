@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Events: input on the panels and the window, turned into a document's handlers: the connections,
+/// format::Events: input on the panels and the window, turned into a document's handlers: the connections,
 /// the values widgets report, and the handlers and their bubbling.
 
 #include "Events.hpp"
@@ -18,7 +18,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief Runs a handler and counts it for the usage summaries (VERSION_CONTROL.md, "Usage"): the node's id as
+/// Runs a handler and counts it for the usage summaries (VERSION_CONTROL.md, "Usage"): the node's id as
 /// written, the handler and the action it names, whether it reported an error, and the screen it led to. Never what
 /// the event or the state hold.
 /// @param engine The runtime; its usage summaries are on.

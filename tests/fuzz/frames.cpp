@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the frame reader (modules/services/src/rpc/Framing.hpp): what a service process writes, framed LSP's
+/// Fuzzes the frame reader (modules/services/src/rpc/Framing.hpp): what a service process writes, framed LSP's
 /// way (Content-Length) or one message per line, cut into pieces at any place.
 ///
 /// The first byte picks the framing (its lowest bit) and where pieces are cut; the rest is the stream. Every body is
@@ -16,7 +16,7 @@
 #include <string_view>
 #include <vector>
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

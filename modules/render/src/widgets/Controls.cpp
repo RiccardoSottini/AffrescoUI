@@ -1,3 +1,6 @@
+/// @file
+/// Toggle and Slider (Controls.hpp): their input and drawing.
+
 #include "affresco/render/Controls.hpp"
 #include "affresco/render/Painter.hpp"
 
@@ -9,7 +12,7 @@ namespace affresco {
 
 namespace {
 
-/// @brief Where a key moves a slider's value: a step with the arrows, ten with the page keys, an end with Home and End.
+/// Where a key moves a slider's value: a step with the arrows, ten with the page keys, an end with Home and End.
 /// @param key The key.
 /// @param value The value.
 /// @param step The step.

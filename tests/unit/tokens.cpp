@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for design tokens ("tokens"): numbers and colours used as "@name", aliases, per-theme values, a
+/// Unit tests for design tokens ("tokens"): numbers and colours used as "@name", aliases, per-theme values, a
 /// font size from a token, one edit restyling every node that uses a token, and the errors (unknown, circular, mixed,
 /// a name in both "colors" and "tokens").
 
@@ -21,7 +21,7 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-/// @brief A screen whose spacing, colours and type size come from tokens, with a light and a dark theme.
+/// A screen whose spacing, colours and type size come from tokens, with a light and a dark theme.
 /// @return The document.
 json tokenScreen() {
 	const std::string roboto = (std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf").string();
@@ -48,7 +48,7 @@ json tokenScreen() {
 	               {{"type", "label"}, {"id", "b"}, {"text", "B"}, {"padding", "@space.s"}}}}}}}}}};
 }
 
-/// @brief A panel of the screen, as a type.
+/// A panel of the screen, as a type.
 /// @tparam T The panel's type.
 /// @param screen The screen.
 /// @param id Its id.
@@ -59,7 +59,7 @@ template <typename T> T& panel(affresco::Screen& screen, std::string_view id) {
 	return *found;
 }
 
-/// @brief Tells whether a document with these tokens is refused, with this text in the error.
+/// Tells whether a document with these tokens is refused, with this text in the error.
 /// @param tokens The "tokens" section.
 /// @param expected Part of the error.
 void checkRefused(const json& tokens, const std::string& expected) {

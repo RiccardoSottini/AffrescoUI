@@ -1,5 +1,5 @@
 /// @file
-/// @brief SyntaxDocument (affresco/services/Syntax.hpp): tree-sitter parses, re-reading only what an edit changed,
+/// SyntaxDocument (affresco/services/Syntax.hpp): tree-sitter parses, re-reading only what an edit changed,
 /// and the highlights, folds and brackets read from the tree, each bounded by SyntaxLimits.
 
 #include "affresco/services/Syntax.hpp"
@@ -16,29 +16,31 @@ namespace affresco::services {
 
 namespace {
 
+/// The clock of the parse deadline.
 using Clock = std::chrono::steady_clock;
 
-/// @brief The most edited ranges remembered between parses (more merge into one).
+/// The most edited ranges remembered between parses (more merge into one).
 constexpr std::size_t mostEditedRanges = 64;
 
-/// @brief A tree-sitter point as ours.
+/// A tree-sitter point as ours.
 /// @param point The point.
 SyntaxPoint pointOf(TSPoint point) noexcept { return {point.row, point.column}; }
-/// @brief Ours as a tree-sitter point.
+/// Ours as a tree-sitter point.
 /// @param point The point.
 TSPoint tsPoint(SyntaxPoint point) noexcept { return {point.row, point.column}; }
 
-/// @brief What the parser's read callback reaches: the reader.
+/// What the parser's read callback reaches: the reader.
 struct Input {
 	const SyntaxReader* read = nullptr; ///< The reader.
 	std::size_t size = 0;               ///< The text's size: nothing is read past it.
 };
 
-/// @brief tree-sitter's read callback.
+/// tree-sitter's read callback.
 /// @param payload The Input.
 /// @param byte Where to read.
 /// @param at The same place as a point.
 /// @param bytes Gets how many bytes the chunk has.
+/// @return The chunk at the byte, or "" past the text's end.
 // NOLINTNEXTLINE(readability-non-const-parameter, misc-const-correctness): tree-sitter's TSInput.read type
 const char* readInput(void* payload, std::uint32_t byte, TSPoint at, std::uint32_t* bytes) {
 	const auto& input = *static_cast<const Input*>(payload);
@@ -51,12 +53,12 @@ const char* readInput(void* payload, std::uint32_t byte, TSPoint at, std::uint32
 	return chunk.data();
 }
 
-/// @brief tree-sitter's progress callback: true (stop) past the deadline.
+/// tree-sitter's progress callback: true (stop) past the deadline.
 /// @param state Its payload is the deadline.
 // NOLINTNEXTLINE(readability-non-const-parameter, misc-const-correctness): tree-sitter's progress callback type
 bool pastDeadline(TSParseState* state) { return Clock::now() > *static_cast<const Clock::time_point*>(state->payload); }
 
-/// @brief A capture found by highlight(), before it is cut into lines.
+/// A capture found by highlight(), before it is cut into lines.
 struct Found {
 	TSPoint start;           ///< Where it starts.
 	TSPoint end;             ///< Where it ends.
@@ -64,17 +66,18 @@ struct Found {
 	std::uint16_t style = 0; ///< Its capture id.
 };
 
-/// @brief Orders points.
+/// Orders points.
 /// @param a One.
 /// @param b The other.
+/// @return true if @p a comes before @p b.
 bool before(TSPoint a, TSPoint b) noexcept { return a.row < b.row || (a.row == b.row && a.column < b.column); }
 
-/// @brief Whether two points are the same.
+/// Whether two points are the same.
 /// @param a One.
 /// @param b The other.
 bool same(TSPoint a, TSPoint b) noexcept { return a.row == b.row && a.column == b.column; }
 
-/// @brief Orders captures outer first and keeps one per range: on one range the first pattern wins (a plain variable
+/// Orders captures outer first and keeps one per range: on one range the first pattern wins (a plain variable
 /// loses to any other).
 /// @param found The captures, sorted and thinned in place.
 void keepOnePerRange(std::vector<Found>& found) {
@@ -88,7 +91,7 @@ void keepOnePerRange(std::vector<Found>& found) {
 	found.erase(repeat.begin(), repeat.end());
 }
 
-/// @brief Cuts captures into one span per row, within the rows asked for.
+/// Cuts captures into one span per row, within the rows asked for.
 /// @param found The captures.
 /// @param first The first row.
 /// @param last The last row.
@@ -108,7 +111,7 @@ void addSpans(const std::vector<Found>& found, std::uint32_t first, std::uint32_
 
 } // namespace
 
-/// @brief A document's parser, tree and cursor.
+/// A document's parser, tree and cursor.
 struct SyntaxDocument::State {
 	State() = default;
 	State(const State&) = delete; // it owns tree-sitter's objects
@@ -116,7 +119,7 @@ struct SyntaxDocument::State {
 	State(State&&) = delete;
 	State& operator=(State&&) = delete;
 
-	/// @brief Frees what tree-sitter allocated.
+	/// Frees what tree-sitter allocated.
 	~State() {
 		if(tree) ts_tree_delete(tree);
 		if(cursor) ts_query_cursor_delete(cursor);
@@ -131,7 +134,7 @@ struct SyntaxDocument::State {
 	bool stale = false;                       ///< Edits came since the last complete parse.
 	std::vector<SyntaxRows> edited;           ///< Rows edited since the last complete parse.
 
-	/// @brief Starts the cursor on a query over some rows.
+	/// Starts the cursor on a query over some rows.
 	/// @param query The query.
 	/// @param first The first row.
 	/// @param last The last row (included).
@@ -143,9 +146,10 @@ struct SyntaxDocument::State {
 		ts_query_cursor_exec(cursor, query, ts_tree_root_node(tree));
 	}
 
-	/// @brief Reads a node's text (at most limits.maxPredicateBytes).
+	/// Reads a node's text (at most limits.maxPredicateBytes).
 	/// @param read The reader.
 	/// @param node The node.
+	/// @return The text.
 	std::string text(const SyntaxReader& read, TSNode node) const {
 		std::uint32_t byte = ts_node_start_byte(node);
 		const std::uint32_t end = ts_node_end_byte(node);
@@ -163,7 +167,7 @@ struct SyntaxDocument::State {
 		return out;
 	}
 
-	/// @brief Whether a match satisfies its pattern's predicates.
+	/// Whether a match satisfies its pattern's predicates.
 	/// @param query The query.
 	/// @param match The match.
 	/// @param read Reads the text.
@@ -312,7 +316,7 @@ bool SyntaxDocument::highlight(const SyntaxReader& read, std::uint32_t first, st
 
 namespace {
 
-/// @brief The last line a fold node hides: its last unless that line closes it (a closing token, or ends at column 0).
+/// The last line a fold node hides: its last unless that line closes it (a closing token, or ends at column 0).
 /// @param node The node.
 std::uint32_t foldEnd(TSNode node) {
 	const TSPoint end = ts_node_end_point(node);

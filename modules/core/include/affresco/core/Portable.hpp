@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The C library calls whose portable spelling differs between MSVC and POSIX, in one place: the environment
+/// The C library calls whose portable spelling differs between MSVC and POSIX, in one place: the environment
 /// and broken-down time.
 ///
 /// MSVC deprecates `getenv`, `gmtime` and `localtime` (warning C4996, an error with warnings as errors) and has no
@@ -16,7 +16,7 @@
 
 namespace affresco {
 
-/// @brief Reads an environment variable.
+/// Reads an environment variable.
 /// @param name The variable's name (a C string: no null bytes).
 /// @return Its value, in the bytes the C library gives (the ANSI code page on Windows); nothing if it is not set.
 [[nodiscard]] inline std::optional<std::string> environmentVariable(const std::string& name) {
@@ -33,7 +33,7 @@ namespace affresco {
 #endif
 }
 
-/// @brief Breaks a time down in UTC.
+/// Breaks a time down in UTC.
 /// @param time Seconds since 1970.
 /// @return The fields; all zero if the time can't be represented.
 [[nodiscard]] inline std::tm utcTime(std::time_t time) noexcept {
@@ -46,7 +46,7 @@ namespace affresco {
 	return fields;
 }
 
-/// @brief Breaks a time down in the local time zone.
+/// Breaks a time down in the local time zone.
 /// @param time Seconds since 1970.
 /// @return The fields; all zero if the time can't be represented.
 [[nodiscard]] inline std::tm localTime(std::time_t time) noexcept {

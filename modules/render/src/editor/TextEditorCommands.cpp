@@ -1,5 +1,5 @@
 /// @file
-/// @brief TextEditor's named commands, for key bindings and screens: selections, line operations, case conversion,
+/// TextEditor's named commands, for key bindings and screens: selections, line operations, case conversion,
 /// transpose and comment toggling.
 
 #include "affresco/render/TextEditor.hpp"
@@ -22,7 +22,7 @@ using editor::wordAround;
 
 namespace {
 
-/// @brief A letter's capital, for ASCII and Latin-1 (others are kept).
+/// A letter's capital, for ASCII and Latin-1 (others are kept).
 /// @param c The code point.
 /// @return Its capital, or @p c.
 char32_t upper(char32_t c) noexcept {
@@ -30,7 +30,7 @@ char32_t upper(char32_t c) noexcept {
 	return c;
 }
 
-/// @brief A letter's small form, for ASCII and Latin-1 (others are kept).
+/// A letter's small form, for ASCII and Latin-1 (others are kept).
 /// @param c The code point.
 /// @return Its small form, or @p c.
 char32_t lower(char32_t c) noexcept {
@@ -38,7 +38,7 @@ char32_t lower(char32_t c) noexcept {
 	return c;
 }
 
-/// @brief Converts the case of a text.
+/// Converts the case of a text.
 /// @param text The text.
 /// @param how "upperCase", "lowerCase", "titleCase" (each word's first letter capital) or "swapCase".
 /// @return The text converted.
@@ -55,7 +55,7 @@ std::u32string convertCase(std::u32string text, std::string_view how) {
 	return text;
 }
 
-/// @brief Moves a position on a line by an insertion (or a removal) at a column.
+/// Moves a position on a line by an insertion (or a removal) at a column.
 /// @param at The position.
 /// @param line The line edited.
 /// @param column Where.
@@ -65,7 +65,7 @@ void shiftColumn(TextPosition& at, std::size_t line, std::size_t column, long ch
 	at.column = static_cast<std::size_t>(std::max(static_cast<long>(column), static_cast<long>(at.column) + change));
 }
 
-/// @brief A position moved by whole lines.
+/// A position moved by whole lines.
 /// @param at The position.
 /// @param by Lines down (negative: up).
 TextPosition movedBy(TextPosition at, long by) noexcept {
@@ -90,7 +90,7 @@ const std::vector<std::string_view>& TextEditor::commandNames() {
 }
 
 bool TextEditor::runCommand(std::string_view name) {
-	/// @brief One of the editor's own commands: its name and what it runs.
+	/// One of the editor's own commands: its name and what it runs.
 	struct Command {
 		std::string_view label{};           ///< Its name.
 		void (*run)(TextEditor&) = nullptr; ///< Runs it.
@@ -232,7 +232,7 @@ void TextEditor::replaceLines(std::size_t first, std::size_t last, const std::ve
 }
 
 bool TextEditor::lineCommand(std::string_view name) {
-	/// @brief A command on the selected lines: its name and what it runs, given the first and last of them.
+	/// A command on the selected lines: its name and what it runs, given the first and last of them.
 	struct Command {
 		std::string_view label{};                                     ///< Its name.
 		void (*run)(TextEditor&, std::size_t, std::size_t) = nullptr; ///< Runs it.

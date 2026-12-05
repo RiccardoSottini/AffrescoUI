@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the fast path of plain text (render's text/PlainText): a word that needs no shaping is laid
+/// Unit tests for the fast path of plain text (render's text/PlainText): a word that needs no shaping is laid
 /// out from advances and kerning pairs, and its glyphs, advances, carets and widths equal HarfBuzz's to the last bit.
 ///
 /// Each comparison loads a font twice: one with the fast path, one with it turned off, so everything goes through
@@ -31,17 +31,17 @@ using affresco::detail::FontInspector;
 
 namespace {
 
-/// @brief The examples' fonts.
+/// The examples' fonts.
 std::filesystem::path fonts() { return AFFRESCOUI_FONTS_DIR; }
-/// @brief The rendering check's font subsets.
+/// The rendering check's font subsets.
 std::filesystem::path testFonts() { return AFFRESCOUI_TEST_FONTS_DIR; }
 
-/// @brief A font loaded twice: with the fast path, and with every word shaped by HarfBuzz.
+/// A font loaded twice: with the fast path, and with every word shaped by HarfBuzz.
 struct FontPair {
 	std::shared_ptr<const Font> fast;   ///< With the fast path.
 	std::shared_ptr<const Font> shaped; ///< Without it.
 
-	/// @brief Loads both.
+	/// Loads both.
 	/// @param path The font file.
 	/// @param size Its pixel height.
 	FontPair(const std::filesystem::path& path, float size)
@@ -50,7 +50,7 @@ struct FontPair {
 	}
 };
 
-/// @brief Collects every string of a JSON value, split at line breaks.
+/// Collects every string of a JSON value, split at line breaks.
 /// @param value The value.
 /// @param lines Gets them.
 void collectStrings(const affresco::json& value, std::vector<std::u32string>& lines) {
@@ -62,7 +62,7 @@ void collectStrings(const affresco::json& value, std::vector<std::u32string>& li
 	}
 }
 
-/// @brief Every string of the templates, line by line.
+/// Every string of the templates, line by line.
 std::vector<std::u32string> templateText() {
 	std::vector<std::u32string> lines;
 	for(const std::string& name : templateNames(AFFRESCOUI_EXAMPLES_DIRECTORY))
@@ -75,8 +75,8 @@ std::vector<std::u32string> templateText() {
 	return lines;
 }
 
-/// @brief Words of Latin-1: every pair of characters from '!' to U+00FF, then random words of 1 to 12 of them, in
-/// lines of 1 to 6 words.
+/// Words of Latin-1: every pair of characters from the exclamation mark (U+0021) to U+00FF, then random words of 1 to
+/// 12 of them, in lines of 1 to 6 words.
 std::vector<std::u32string> generatedText() {
 	std::vector<std::u32string> lines;
 	std::u32string line;
@@ -103,7 +103,7 @@ std::vector<std::u32string> generatedText() {
 	return lines;
 }
 
-/// @brief Checks that a line comes out the same from both fonts: shaped, measured and wrapped.
+/// Checks that a line comes out the same from both fonts: shaped, measured and wrapped.
 /// @param pair The fonts.
 /// @param line The line.
 void checkSame(const FontPair& pair, std::u32string_view line) {
@@ -125,7 +125,7 @@ void checkSame(const FontPair& pair, std::u32string_view line) {
 	CHECK(pair.fast->wrap(line, 120.0f) == pair.shaped->wrap(line, 120.0f));
 }
 
-/// @brief Checks a font against itself without the fast path, over the templates' text and the generated words.
+/// Checks a font against itself without the fast path, over the templates' text and the generated words.
 /// @param path The font file.
 /// @param size Its pixel height.
 void checkFont(const std::filesystem::path& path, float size) {
@@ -134,7 +134,7 @@ void checkFont(const std::filesystem::path& path, float size) {
 	for(const std::u32string& line : generatedText()) checkSame(pair, line);
 }
 
-/// @brief A GSUB table of two lookups: a context substitution (format 1) whose rules all share one rule, which applies
+/// A GSUB table of two lookups: a context substitution (format 1) whose rules all share one rule, which applies
 /// the second lookup (a single substitution with no subtables) through many lookup records.
 /// @param sets How many rule sets there are, all the same set.
 /// @param rules How many rules each set has, all the same rule.

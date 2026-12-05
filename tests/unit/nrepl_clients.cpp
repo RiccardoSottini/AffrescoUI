@@ -1,5 +1,5 @@
 /// @file
-/// @brief Plays what CIDER, Calva and Conjure send (tests/nrepl/clients/*.json) to the nREPL protocol, and checks each
+/// Plays what CIDER, Calva and Conjure send (tests/nrepl/clients/*.json) to the nREPL protocol, and checks each
 /// reply's keys and statuses. Each file is a list of steps: `send` (the request; a text starting with `$` is a session
 /// id captured earlier), `expect` (the replies the step gives, in order: `keys` present, `absent` keys, `status`
 /// exactly, `value`, `ns`, `id`, and `capture` to keep its `new-session`), `hold` (leave the pairing question
@@ -21,13 +21,13 @@ using namespace nrepl_test;
 
 namespace {
 
-/// @brief The client files' folder, by an absolute path (the examples' folder is beside tests/).
+/// The client files' folder, by an absolute path (the examples' folder is beside tests/).
 /// @return It.
 std::filesystem::path clientsFolder() {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY).parent_path() / "tests" / "nrepl" / "clients";
 }
 
-/// @brief Converts a step's JSON to a message. @param json It. @param captured The session ids kept, by name.
+/// Converts a step's JSON to a message. @param json It. @param captured The session ids kept, by name.
 /// @return The message.
 Value toValue(const nlohmann::json& json, const std::map<std::string, std::string>& captured) {
 	if(json.is_number_integer()) return Value(json.get<std::int64_t>());
@@ -50,7 +50,7 @@ Value toValue(const nlohmann::json& json, const std::map<std::string, std::strin
 	return Value(std::move(entries));
 }
 
-/// @brief Checks one reply against its expectation. @param reply It. @param expect The expectation.
+/// Checks one reply against its expectation. @param reply It. @param expect The expectation.
 /// @param captured Where a `capture` keeps the new session.
 void checkReply(const Value& reply, const nlohmann::json& expect, std::map<std::string, std::string>& captured) {
 	for(const auto& key : expect.value("keys", nlohmann::json::array()))
@@ -68,7 +68,7 @@ void checkReply(const Value& reply, const nlohmann::json& expect, std::map<std::
 	if(expect.contains("capture")) captured[expect["capture"].get<std::string>()] = textOf(reply, "new-session");
 }
 
-/// @brief Plays one client's file. @param file Its name in tests/nrepl/clients.
+/// Plays one client's file. @param file Its name in tests/nrepl/clients.
 void play(const std::string& file) {
 	const std::filesystem::path path = clientsFolder() / file;
 	std::ifstream input(path);

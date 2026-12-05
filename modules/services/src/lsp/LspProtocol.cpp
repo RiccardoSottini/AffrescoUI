@@ -1,5 +1,5 @@
 /// @file
-/// @brief The Language Server Protocol as the `lsp` service reads it (LspProtocol.hpp): results normalised and bounded.
+/// The Language Server Protocol as the `lsp` service reads it (LspProtocol.hpp): results normalised and bounded.
 
 #include "lsp/LspProtocol.hpp"
 
@@ -18,7 +18,7 @@ namespace fs = std::filesystem;
 
 constexpr std::size_t largestPosition = std::size_t{1} << 30; ///< Lines and columns past this are taken as this.
 
-/// @brief A number of a JSON object, or 0.
+/// A number of a JSON object, or 0.
 /// @param object The object.
 /// @param key The key.
 /// @return Its value if it is a non-negative integer, at most largestPosition.
@@ -29,7 +29,7 @@ std::size_t number(const json& object, const char* key) {
 	return std::min(found->get<std::size_t>(), largestPosition);
 }
 
-/// @brief A text of a JSON object, cut.
+/// A text of a JSON object, cut.
 /// @param object The object.
 /// @param key The key.
 /// @param bytes At most this many bytes.
@@ -40,7 +40,7 @@ std::string text(const json& object, const char* key, std::size_t bytes) {
 	return found != object.end() && found->is_string() ? cut(found->get_ref<const std::string&>(), bytes) : std::string();
 }
 
-/// @brief A member of a JSON object, or null.
+/// A member of a JSON object, or null.
 /// @param object The object.
 /// @param key The key.
 /// @return It, or a null value.
@@ -51,7 +51,7 @@ const json& member(const json& object, const char* key) {
 	return found == object.end() ? none : *found;
 }
 
-/// @brief A range's ends, as a screen counts them (lines from 0, columns in code points).
+/// A range's ends, as a screen counts them (lines from 0, columns in code points).
 struct Span {
 	std::size_t line = 0;      ///< The first line.
 	std::size_t column = 0;    ///< Its column.
@@ -59,7 +59,7 @@ struct Span {
 	std::size_t endColumn = 0; ///< Its column.
 };
 
-/// @brief Reads an LSP range.
+/// Reads an LSP range.
 /// @param range `{ "start": { "line", "character" }, "end": ... }`.
 /// @param path The file, for the mapper.
 /// @param columns The mapper, or empty.
@@ -79,7 +79,7 @@ Span spanOf(const json& range, const std::string& path, const ColumnMapper& colu
 	return span;
 }
 
-/// @brief Adds a span to an object.
+/// Adds a span to an object.
 /// @param span The span.
 /// @param into The object to add `line`, `column`, `endLine`, `endColumn` to.
 void putSpan(const Span& span, json& into) {
@@ -89,19 +89,19 @@ void putSpan(const Span& span, json& into) {
 	into["endColumn"] = span.endColumn;
 }
 
-/// @brief The names of LSP's symbol kinds (SymbolKind, from 1).
+/// The names of LSP's symbol kinds (SymbolKind, from 1).
 constexpr std::array<std::string_view, 26> symbolKinds = {
     "file",     "module",   "namespace", "package",  "class",     "method",   "property",      "field",    "constructor",
     "enum",     "interface", "function", "variable", "constant",  "string",   "number",        "boolean",  "array",
     "object",   "key",      "null",      "enumMember", "struct",  "event",    "operator",      "typeParameter"};
 
-/// @brief The names of LSP's completion item kinds (CompletionItemKind, from 1).
+/// The names of LSP's completion item kinds (CompletionItemKind, from 1).
 constexpr std::array<std::string_view, 25> completionKinds = {
     "text",     "method",   "function",  "constructor", "field",      "variable", "class",  "interface", "module",
     "property", "unit",     "value",     "enum",        "keyword",    "snippet",  "color",  "file",      "reference",
     "folder",   "enumMember", "constant", "struct",     "event",      "operator", "typeParameter"};
 
-/// @brief A kind's name from its LSP number.
+/// A kind's name from its LSP number.
 /// @param names The names, from 1.
 /// @param kind The kind.
 /// @return Its name, or "" for an unknown one.
@@ -112,7 +112,7 @@ template <std::size_t N> std::string kindName(const std::array<std::string_view,
 	                                                   : std::string();
 }
 
-/// @brief Markdown or plain text from a hover's or an item's documentation.
+/// Markdown or plain text from a hover's or an item's documentation.
 /// @param value A string, `{ "kind", "value" }`, `{ "language", "value" }`, or a list of them.
 /// @param bytes At most this many bytes.
 /// @return The text.
@@ -140,7 +140,7 @@ std::string documentationOf(const json& value, std::size_t bytes) {
 }
 
 
-/// @brief Reads the edits of one file into the flat list.
+/// Reads the edits of one file into the flat list.
 /// @param path The file.
 /// @param edits Its TextEdits.
 /// @param limits The limits.
@@ -163,7 +163,7 @@ void addEdits(const std::string& path, const json& edits, const Limits& limits, 
 	}
 }
 
-/// @brief The edits of a list, and how many files they change.
+/// The edits of a list, and how many files they change.
 /// @param edits The flat list.
 /// @return `{ "edits", "files", "truncated" }`.
 json editList(json edits) {
@@ -175,7 +175,7 @@ json editList(json edits) {
 	return {{"edits", std::move(edits)}, {"files", files.size()}, {"truncated", false}};
 }
 
-/// @brief A WorkspaceEdit as one list of edits.
+/// A WorkspaceEdit as one list of edits.
 /// @param edit The WorkspaceEdit.
 /// @param root The folder.
 /// @param limits The limits.
@@ -205,7 +205,7 @@ json workspaceEdit(const json& edit, const fs::path& root, const Limits& limits,
 	return editList(std::move(edits));
 }
 
-/// @brief Locations, LocationLinks, or one Location, as a list.
+/// Locations, LocationLinks, or one Location, as a list.
 /// @param result The result.
 /// @param root The folder.
 /// @param limits The limits.
@@ -237,7 +237,7 @@ json locations(const json& result, const fs::path& root, const Limits& limits, c
 	return {{"locations", std::move(rows)}, {"truncated", truncated}};
 }
 
-/// @brief A symbol as a list's row.
+/// A symbol as a list's row.
 /// @param symbol The symbol.
 /// @param detail The key of its detail ("detail", or "containerName").
 /// @param path Its file.
@@ -256,7 +256,7 @@ json symbolRow(const json& symbol, const char* detail, const std::string& path, 
 	        {"depth", depth}};
 }
 
-/// @brief Adds DocumentSymbols, and their children, to the rows.
+/// Adds DocumentSymbols, and their children, to the rows.
 /// @param symbols The symbols.
 /// @param path The file.
 /// @param depth How deep these are.
@@ -276,7 +276,7 @@ bool documentSymbols(const json& symbols, const std::string& path, int depth, co
 	return true;
 }
 
-/// @brief Document or workspace symbols as a list.
+/// Document or workspace symbols as a list.
 /// @param result DocumentSymbol[], SymbolInformation[] or WorkspaceSymbol[].
 /// @param root The folder.
 /// @param path The file a document's symbols are of.
@@ -308,7 +308,7 @@ json symbols(const json& result, const fs::path& root, const std::string& path, 
 	return {{"symbols", std::move(rows)}, {"truncated", truncated}};
 }
 
-/// @brief Completion items as a list.
+/// Completion items as a list.
 /// @param result CompletionItem[] or a CompletionList.
 /// @param limits The limits.
 /// @return `{ "items", "incomplete", "truncated" }`.
@@ -339,7 +339,7 @@ json completion(const json& result, const Limits& limits) {
 	return {{"items", std::move(items)}, {"incomplete", member(result, "isIncomplete") == true}, {"truncated", truncated}};
 }
 
-/// @brief A signature's active parameter, as text.
+/// A signature's active parameter, as text.
 /// @param name The parameter's `label`: its text, or its first and last offsets in the signature's label.
 /// @param label The signature's label, cut.
 /// @param limit Bytes of text, at most.
@@ -361,7 +361,7 @@ std::string parameterOf(const json& name, const std::string& label, std::size_t 
 	return label.substr(from, to - from);
 }
 
-/// @brief The active signature.
+/// The active signature.
 /// @param result A SignatureHelp, or null.
 /// @param limits The limits.
 /// @return `{ "label", "documentation", "parameter", "active", "count" }`, or null.
@@ -384,7 +384,7 @@ json signature(const json& result, const Limits& limits) {
 	        {"count", signatures.size()}};
 }
 
-/// @brief One number of a semantic token.
+/// One number of a semantic token.
 /// @param value The number.
 /// @return It, at most largestPosition, or 0 if it isn't a whole number from 0.
 std::size_t tokenField(const json& value) {
@@ -393,7 +393,7 @@ std::size_t tokenField(const json& value) {
 	           : 0;
 }
 
-/// @brief Decodes semantic tokens with their legend.
+/// Decodes semantic tokens with their legend.
 /// @param result `{ "data": [5 numbers per token], "legend": { "tokenTypes" } }`.
 /// @param path The file.
 /// @param limits The limits.
@@ -425,7 +425,7 @@ json tokens(const json& result, const std::string& path, const Limits& limits, c
 	return {{"tokens", std::move(runs)}, {"truncated", i + 5 <= data.size()}};
 }
 
-/// @brief A diagnostic's severity.
+/// A diagnostic's severity.
 /// @param diagnostic The diagnostic: its severity is 1 for an error, 2 (or none) for a warning, 3 for information
 /// and 4 for a hint.
 /// @return Its name.
@@ -438,7 +438,7 @@ const char* severityOf(const json& diagnostic) {
 	}
 }
 
-/// @brief A file's diagnostics as a list.
+/// A file's diagnostics as a list.
 /// @param params publishDiagnostics' params.
 /// @param root The folder.
 /// @param limits The limits.
@@ -467,7 +467,7 @@ json diagnostics(const json& params, const fs::path& root, const Limits& limits,
 	return {{"path", *path}, {"diagnostics", std::move(items)}, {"truncated", truncated}};
 }
 
-/// @brief A formatting's edits, all of one file.
+/// A formatting's edits, all of one file.
 /// @param result textDocument/formatting's result: TextEdit[] or null.
 /// @param path The file.
 /// @param limits The limits.

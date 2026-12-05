@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository: commits and main, and checking, judging and landing a revision. Proposals are in
+/// vcs::Repository: commits and main, and checking, judging and landing a revision. Proposals are in
 /// RepositoryProposals.cpp, permission rules in PolicyRepository.cpp, change sets in RepositoryChanges.cpp, and
 /// keeping it all on disk in RepositoryHistory.cpp.
 
@@ -29,7 +29,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief Refuses a revision that would make the screen nest deeper than maxDocumentNesting. A screen file is trusted
+/// Refuses a revision that would make the screen nest deeper than maxDocumentNesting. A screen file is trusted
 /// and may nest deeper already: then only a revision that makes it deeper still is refused.
 /// @param before The document with the live state in "state", before the revision.
 /// @param after The same, after it.
@@ -41,7 +41,7 @@ void expectShallowEnough(const json& before, const json& after) {
 		                     "inside it), more than " + std::to_string(maxDocumentNesting));
 }
 
-/// @brief Reads a whole decimal number.
+/// Reads a whole decimal number.
 /// @param text The digits.
 /// @return The number, or std::nullopt.
 std::optional<std::size_t> digits(std::string_view text) {
@@ -51,7 +51,7 @@ std::optional<std::size_t> digits(std::string_view text) {
 	return value;
 }
 
-/// @brief Takes "~n" off the end of a commit's name: how many first parents to go back from it.
+/// Takes "~n" off the end of a commit's name: how many first parents to go back from it.
 /// @param name The name, e.g. "HEAD~2"; keeps what comes before the '~' ("HEAD").
 /// @return n: 1 for a '~' alone, 0 without one.
 /// @throws DocumentError If what follows the '~' isn't a number.
@@ -64,7 +64,7 @@ std::size_t stepsBack(std::string& name) {
 	return *n;
 }
 
-/// @brief Tells whether a name can be a commit's id or the start of one: 4 to 64 lowercase hex digits.
+/// Tells whether a name can be a commit's id or the start of one: 4 to 64 lowercase hex digits.
 /// @param name The name.
 /// @return true if it can.
 bool idPrefix(std::string_view name) {
@@ -72,7 +72,7 @@ bool idPrefix(std::string_view name) {
 	       std::ranges::all_of(name, [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
 
-/// @brief Fills in the sections a change's places of the document touch, each once, in the order first touched;
+/// Fills in the sections a change's places of the document touch, each once, in the order first touched;
 /// a place that is the whole document makes it everything.
 /// @param change The change.
 void describeSections(DocumentChange& change) {
@@ -88,7 +88,7 @@ void describeSections(DocumentChange& change) {
 	}
 }
 
-/// @brief A program's change, described by what it builds: the places where the tree of before and the tree after
+/// A program's change, described by what it builds: the places where the tree of before and the tree after
 /// differ (detail::delta()), and their sections.
 /// @param change The change; its places of the document are replaced.
 /// @param before The tree of before.
@@ -101,7 +101,7 @@ void describeDocument(DocumentChange& change, const json& before, const json& af
 	describeSections(change);
 }
 
-/// @brief Brings the live state in line with a program's change of its state. A definition's state is what a key
+/// Brings the live state in line with a program's change of its state. A definition's state is what a key
 /// starts from: it follows the definition only while the live value is still the old one, so what the person set is
 /// never lost to a change of the program.
 /// @param state The live state.
@@ -128,7 +128,7 @@ void followProgramState(json& state, const json& oldState, const json& newState,
 		}
 }
 
-/// @brief The top-level sections of the document that applied operations change: each operation's "path", and a move's
+/// The top-level sections of the document that applied operations change: each operation's "path", and a move's
 /// or a copy's "from"; never "state" (the view's live state); a "test" changes nothing.
 /// @param places The operations applied, their paths resolved.
 /// @return The sections, each once, in the order first changed; std::nullopt if one names the whole document.
@@ -149,21 +149,21 @@ std::optional<std::vector<std::string>> sectionsOf(const json& places) {
 	return sections;
 }
 
-/// @brief What the last commit stored on this thread wrote out and hashed of its document (testing::lastStore()).
+/// What the last commit stored on this thread wrote out and hashed of its document (testing::lastStore()).
 /// @return It, to set.
 testing::StoreCount& lastStoreCount() noexcept {
 	thread_local testing::StoreCount count;
 	return count;
 }
 
-/// @brief The sections a revision touched, as storeOnMain() takes them.
+/// The sections a revision touched, as storeOnMain() takes them.
 /// @param sections Prepared::sections.
 /// @return They, or nullptr for every section.
 const std::vector<std::string>* sectionsIn(const std::optional<std::vector<std::string>>& sections) {
 	return sections ? &*sections : nullptr;
 }
 
-/// @brief A document as its program's state section reads it.
+/// A document as its program's state section reads it.
 /// @param tree What the program builds.
 /// @return Its "state", or an empty object if it has none.
 /// @throws DocumentError If it isn't an object.
@@ -174,7 +174,7 @@ const json& programStateOf(const json& tree) {
 	return state == tree.end() ? none : *state;
 }
 
-/// @brief What a program builds of a revision's document before and after it, and the trees built for it, so that
+/// What a program builds of a revision's document before and after it, and the trees built for it, so that
 /// each is copied only where two places keep it.
 struct Builds {
 	json ownBefore;               ///< The tree before, when built here.
@@ -183,16 +183,16 @@ struct Builds {
 	const json* after = nullptr;  ///< The tree after: ownAfter, *before (a change of the live state only), or the
 	                              ///< document itself.
 
-	/// @brief The tree before, if it may be moved from: built here, and not the one after too.
+	/// The tree before, if it may be moved from: built here, and not the one after too.
 	[[nodiscard]] json* movableBefore() noexcept {
 		return before == &ownBefore && after != before ? &ownBefore : nullptr;
 	}
-	/// @brief The tree after, if it may be moved from: built here.
+	/// The tree after, if it may be moved from: built here.
 	[[nodiscard]] json* movableAfter() noexcept {
 		if(after == &ownAfter) return &ownAfter;
 		return after == &ownBefore ? &ownBefore : nullptr;
 	}
-	/// @brief Whether the tree after is one a program built, not one of the documents.
+	/// Whether the tree after is one a program built, not one of the documents.
 	/// @param document The document before.
 	/// @param newDocument The document after.
 	[[nodiscard]] bool built(const json& document, const json& newDocument) const noexcept {
@@ -200,7 +200,7 @@ struct Builds {
 	}
 };
 
-/// @brief A view of a tree, moved from when it may be.
+/// A view of a tree, moved from when it may be.
 /// @param movable The tree if it may be moved from, else nullptr.
 /// @param tree The tree.
 /// @param state The live state.
@@ -209,7 +209,7 @@ json viewOf(json* movable, const json& tree, const json& state) {
 	return movable ? detail::view(std::move(*movable), state) : detail::view(tree, state);
 }
 
-/// @brief Takes out the empty "assets" a revision's operations made on their way (an asset added to a document
+/// Takes out the empty "assets" a revision's operations made on their way (an asset added to a document
 /// without any), unless the document had it.
 /// @param after The view after the operations.
 /// @param before The view before them.
@@ -219,7 +219,7 @@ void dropMadeAssets(json& after, const json& before) {
 		after.erase("assets");
 }
 
-/// @brief The document a view gives: the view, with the "state" section the document had.
+/// The document a view gives: the view, with the "state" section the document had.
 /// @param view The view.
 /// @param document The document.
 /// @return The document.

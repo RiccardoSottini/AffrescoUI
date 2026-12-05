@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The image editor's canvas: a GpuSurface that composites a document's layers on the GPU, at the mip level
+/// The image editor's canvas: a GpuSurface that composites a document's layers on the GPU, at the mip level
 /// the zoom needs, from tiles kept resident within a budget, and shows them through the display profile with the
 /// selection's marching ants or the quick mask.
 ///
@@ -28,7 +28,7 @@
 
 namespace affresco::imaging {
 
-/// @brief Where a canvas looks: its zoom and the document point at its centre.
+/// Where a canvas looks: its zoom and the document point at its centre.
 struct CanvasView {
 	double zoom = 1.0; ///< Surface pixels per document pixel.
 	double x = 0.0;    ///< The document point at the centre, across.
@@ -36,25 +36,25 @@ struct CanvasView {
 	int width = 0;     ///< The surface's width, in pixels.
 	int height = 0;    ///< The surface's height, in pixels.
 
-	/// @brief The document point under a surface point.
+	/// The document point under a surface point.
 	/// @param surfaceX Pixels from the surface's left.
 	/// @param surfaceY Pixels from the surface's top.
 	/// @return The document point, x then y.
 	[[nodiscard]] std::array<double, 2> toDocument(double surfaceX, double surfaceY) const noexcept;
-	/// @brief The surface point over a document point.
+	/// The surface point over a document point.
 	/// @param documentX Across the document.
 	/// @param documentY Down the document.
 	/// @return The surface point, x then y.
 	[[nodiscard]] std::array<double, 2> toSurface(double documentX, double documentY) const noexcept;
 };
 
-/// @brief The mip level a zoom draws from: the coarsest whose pixels are still no larger than the surface's.
+/// The mip level a zoom draws from: the coarsest whose pixels are still no larger than the surface's.
 /// @param zoom The zoom.
 /// @param levels The image's levels.
 /// @return 0 at a zoom of 1 or more; ceil(log2(1 / zoom)) below, at most levels - 1.
 [[nodiscard]] int canvasLevel(double zoom, int levels) noexcept;
 
-/// @brief What a canvas did in its last frame, for the status bar, the Navigator and the budgets.
+/// What a canvas did in its last frame, for the status bar, the Navigator and the budgets.
 struct CanvasStatistics {
 	std::size_t residentBytes = 0; ///< GPU memory of resident tiles.
 	std::size_t residentTiles = 0; ///< Tiles resident (transparent ones included, at no memory).
@@ -66,41 +66,41 @@ struct CanvasStatistics {
 	int regionHeight = 0;          ///< The region composited, in that level's pixels.
 };
 
-/// @brief A pointer event over a canvas, with the document point under it.
+/// A pointer event over a canvas, with the document point under it.
 struct CanvasPointer {
 	SurfacePointer pointer; ///< The event, in surface pixels.
 	double x = 0.0;         ///< The document point, across.
 	double y = 0.0;         ///< The document point, down.
 };
 
-/// @brief A document shown on canvases: its pixels, its display conversion, and what the canvases report back.
+/// A document shown on canvases: its pixels, its display conversion, and what the canvases report back.
 class CanvasModel {
 public:
-	/// @brief A model of a document.
+	/// A model of a document.
 	/// @param document The document.
 	explicit CanvasModel(std::unique_ptr<Document> document) : document_(std::move(document)) {}
 
-	/// @brief The document.
+	/// The document.
 	[[nodiscard]] Document& document() noexcept { return *document_; }
-	/// @brief The document.
+	/// The document.
 	[[nodiscard]] const Document& document() const noexcept { return *document_; }
-	/// @brief Shows another document (canvases drop their resident tiles).
+	/// Shows another document (canvases drop their resident tiles).
 	/// @param document The document.
 	void setDocument(std::unique_ptr<Document> document);
-	/// @brief Counts the documents shown, so canvases know when to start again.
+	/// Counts the documents shown, so canvases know when to start again.
 	[[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
 
-	/// @brief Converts what is shown from the working space to the display's, or stops converting.
+	/// Converts what is shown from the working space to the display's, or stops converting.
 	/// @param transform The conversion (working to display, possibly proofing), or null to show the values as they are.
 	void setDisplay(const ColorTransform* transform);
-	/// @brief The display conversion sampled on a cube (ColorTransform::table), or empty for none.
+	/// The display conversion sampled on a cube (ColorTransform::table), or empty for none.
 	[[nodiscard]] const std::vector<float>& displayTable() const noexcept { return displayTable_; }
-	/// @brief Points per edge of the display table.
+	/// Points per edge of the display table.
 	[[nodiscard]] int displaySide() const noexcept { return displaySide_; }
-	/// @brief Counts the display table's changes.
+	/// Counts the display table's changes.
 	[[nodiscard]] std::uint64_t displayVersion() const noexcept { return displayVersion_; }
 
-	/// @brief Tools: each pointer event over a canvas, in order, before it draws. Owned here, so it goes with the
+	/// Tools: each pointer event over a canvas, in order, before it draws. Owned here, so it goes with the
 	/// model.
 	std::function<void(const CanvasPointer&)> onPointer;
 	CanvasStatistics statistics; ///< What the canvas drew last (one canvas per model reports here).
@@ -114,7 +114,7 @@ private:
 	std::uint64_t displayVersion_ = 0;   ///< See displayVersion().
 };
 
-/// @brief The canvas: composites the model's document on the GPU (CanvasModel describes the parameters).
+/// The canvas: composites the model's document on the GPU (CanvasModel describes the parameters).
 ///
 /// Each frame it picks the mip level and the region of it under the surface, then composites the layers bottom
 /// first into a half-float pass per group depth, a tile cell at a time: a tile's texture is uploaded when first
@@ -122,59 +122,59 @@ private:
 /// and adjustments match the CPU Compositor (the reference it is tested against).
 class CanvasSurface final : public GpuSurface {
 public:
-	/// @brief A canvas of a model.
+	/// A canvas of a model.
 	/// @param model The model, held weakly: when it is gone the canvas draws nothing.
 	explicit CanvasSurface(std::weak_ptr<CanvasModel> model) noexcept : model_(std::move(model)) {}
-	/// @brief Releases what is left (release() normally ran first).
+	/// Releases what is left (release() normally ran first).
 	~CanvasSurface() override = default;
 
-	/// @brief Makes the programs, the vertex array and the adjustment and display tables' textures.
+	/// Makes the programs, the vertex array and the adjustment and display tables' textures.
 	/// @param setup The shader prelude.
 	void prepare(const SurfaceSetup& setup) override;
-	/// @brief Hands the input to the model's tools, then composites and shows the document.
+	/// Hands the input to the model's tools, then composites and shows the document.
 	/// @param frame The frame.
 	void render(SurfaceFrame& frame) override;
-	/// @brief Frees the programs, the textures and every resident tile.
+	/// Frees the programs, the textures and every resident tile.
 	void release() override;
 
 private:
-	/// @brief The passes and the region of one frame.
+	/// The passes and the region of one frame.
 	struct Region;
 
-	/// @brief Composites a list of layers into a depth's pass.
+	/// Composites a list of layers into a depth's pass.
 	/// @param document The document.
 	/// @param list The layers, the bottom first.
 	/// @param region The frame's region.
 	/// @param depth The depth.
 	void compositeList(const Document& document, const std::vector<std::uint64_t>& list, Region& region,
 	                   std::size_t depth);
-	/// @brief Composites one layer into its depth's pass.
+	/// Composites one layer into its depth's pass.
 	/// @param document The document.
 	/// @param layer The layer.
 	/// @param region The frame's region.
 	/// @param depth The depth.
 	/// @param stage 0 to blend it, 1 to write its coverage (its clipping base).
 	void drawLayer(const Document& document, const Layer& layer, Region& region, std::size_t depth, int stage);
-	/// @brief Draws the selection's coverage into the scratch pass, for the ants and the quick mask.
+	/// Draws the selection's coverage into the scratch pass, for the ants and the quick mask.
 	/// @param document The document.
 	/// @param region The frame's region.
 	void drawSelection(const Document& document, Region& region);
-	/// @brief Binds a tile's texture to a unit, uploading it if needed.
+	/// Binds a tile's texture to a unit, uploading it if needed.
 	/// @param image The image.
 	/// @param id Its id.
 	/// @param key The tile.
 	/// @param unit The texture unit.
 	/// @return Whether there is a tile (false: it is transparent, nothing bound).
 	bool bindTile(const Image& image, std::uint64_t id, const TileKey& key, int unit);
-	/// @brief Shows the composite on the surface's framebuffer.
+	/// Shows the composite on the surface's framebuffer.
 	/// @param frame The frame.
 	/// @param region The frame's region.
 	/// @param model The model.
 	void present(const SurfaceFrame& frame, const Region& region, const CanvasModel& model);
-	/// @brief Uploads the display table if it changed.
+	/// Uploads the display table if it changed.
 	/// @param model The model.
 	void updateDisplay(const CanvasModel& model);
-	/// @brief Frees every resident tile's texture.
+	/// Frees every resident tile's texture.
 	void dropResident();
 
 	std::weak_ptr<CanvasModel> model_;          ///< The model.
@@ -191,8 +191,9 @@ private:
 	std::uint64_t uploads_ = 0;                 ///< Tiles uploaded.
 };
 
-/// @brief Makes canvases of a model, for Screen::registerSurface.
+/// Makes canvases of a model, for Screen::registerSurface.
 /// @param model The model, held weakly.
+/// @return The factory.
 [[nodiscard]] SurfaceFactory canvasSurfaceFactory(std::weak_ptr<CanvasModel> model);
 
 } // namespace affresco::imaging

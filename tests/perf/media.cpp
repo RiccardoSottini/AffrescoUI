@@ -1,5 +1,5 @@
 /// @file
-/// @brief The media groups' CPU workloads: a scene's world matrices ("scene3d"), and voices mixed and a sound
+/// The media groups' CPU workloads: a scene's world matrices ("scene3d"), and voices mixed and a sound
 /// description rendered on an engine the bench pulls ("audio", when the audio module is built). No window.
 
 #include "Bench.hpp"
@@ -26,7 +26,7 @@ namespace {
 /// The nodes of each chain in a scene: well within a scene's depth limit (64).
 constexpr std::size_t chainLength = 16;
 
-/// @brief A scene shaped like a large glTF import: half its nodes in chains (each under the one before), half side
+/// A scene shaped like a large glTF import: half its nodes in chains (each under the one before), half side
 /// by side under one root, with each chain's links listed child first, as a file need not list parents first.
 /// @param count Its nodes. @return It.
 scene3d::Scene importedScene(std::size_t count) {
@@ -48,7 +48,7 @@ scene3d::Scene importedScene(std::size_t count) {
 	return scene;
 }
 
-/// @brief The world matrices of a scene of some nodes, once per step.
+/// The world matrices of a scene of some nodes, once per step.
 /// @param count The nodes. @param runs The measured runs. @return The workload.
 Workload worldWorkload(std::size_t count, int runs) {
 	const auto scene = std::make_shared<const scene3d::Scene>(importedScene(count));
@@ -60,7 +60,7 @@ Workload worldWorkload(std::size_t count, int runs) {
 	return workload;
 }
 
-/// @brief The "scene3d" group: world matrices of 5,000 and 50,000 nodes. @return The workloads.
+/// The "scene3d" group: world matrices of 5,000 and 50,000 nodes. @return The workloads.
 std::vector<Workload> sceneWorkloads(Context& /*context*/) {
 	std::vector<Workload> workloads;
 	workloads.push_back(worldWorkload(5000u, 9));
@@ -79,19 +79,19 @@ constexpr std::size_t mixedSeconds = 10;
 /// Frames per second of the mix.
 constexpr std::uint32_t sampleRate = 48000;
 
-/// @brief Blocks of 512 frames in some seconds at 48 kHz. @param seconds Them. @return The blocks.
+/// Blocks of 512 frames in some seconds at 48 kHz. @param seconds Them. @return The blocks.
 constexpr int blocksIn(std::size_t seconds) {
 	return static_cast<int>((seconds * sampleRate + blockFrames - 1u) / blockFrames);
 }
 
-/// @brief What a mix run holds: the engine and its voices, made fresh for each run.
+/// What a mix run holds: the engine and its voices, made fresh for each run.
 struct Mix {
 	std::unique_ptr<audio::Engine> engine{};           ///< A stereo engine the step pulls.
 	std::vector<std::shared_ptr<audio::Voice>> voices{}; ///< Its voices, kept playing.
 	std::vector<float> block{};                        ///< One block, interleaved.
 };
 
-/// @brief 32 voices of 10-second mono WAV tones in memory, mixed 10 s in 512-frame blocks (a value per block).
+/// 32 voices of 10-second mono WAV tones in memory, mixed 10 s in 512-frame blocks (a value per block).
 /// @return The workload.
 Workload mixWorkload() {
 	const auto wav = std::make_shared<const std::vector<std::uint8_t>>(
@@ -117,7 +117,7 @@ Workload mixWorkload() {
 	return workload;
 }
 
-/// @brief A sound description of 32 sines held 60 s, rendered stereo at 48 kHz in 512-frame blocks (a value per
+/// A sound description of 32 sines held 60 s, rendered stereo at 48 kHz in 512-frame blocks (a value per
 /// second rendered). @return The workload.
 Workload chordWorkload() {
 	std::string text = R"({"tempo": 60, "tracks": [{"instrument": "sine", "notes": [)";
@@ -141,7 +141,7 @@ Workload chordWorkload() {
 	return workload;
 }
 
-/// @brief The "audio" group: voices mixed and a sound rendered. @return The workloads.
+/// The "audio" group: voices mixed and a sound rendered. @return The workloads.
 std::vector<Workload> audioWorkloads(Context& /*context*/) {
 	std::vector<Workload> workloads;
 	workloads.push_back(mixWorkload());

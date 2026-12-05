@@ -1,5 +1,5 @@
 /// @file
-/// @brief Font: loading, Latin-1 at load, glyphs on demand, measuring and wrapping, the atlas. Rasterising glyphs is
+/// Font: loading, Latin-1 at load, glyphs on demand, measuring and wrapping, the atlas. Rasterising glyphs is
 /// in FontGlyphs.cpp, shaping in text/Shaping.cpp.
 
 #include "affresco/render/Font.hpp"
@@ -27,27 +27,27 @@ namespace {
 constexpr int smallestPage = 256;          ///< The first page starts at this size and doubles until Latin-1 fits.
 constexpr float largestRasterScale = 4.0f; ///< Frames with more pixels per unit draw text from rasters at this scale.
 
-/// @brief A new font id, never given before.
+/// A new font id, never given before.
 /// @return The id.
 std::uint64_t nextFontId() noexcept {
 	static std::atomic<std::uint64_t> next = 1;
 	return next++;
 }
 
-/// @brief Where one line of a paragraph ends, and where the next one starts.
+/// Where one line of a paragraph ends, and where the next one starts.
 struct LineBreak {
 	std::size_t end;  ///< One past the line's last code point.
 	std::size_t next; ///< The next line's first code point: past a space or a '\n' that ends this one.
 };
 
-/// @brief A paragraph of a text being wrapped: up to a '\n', measured once.
+/// A paragraph of a text being wrapped: up to a '\n', measured once.
 struct Paragraph {
 	std::span<const float> advances; ///< One per code point.
 	std::size_t start;               ///< Where it starts in the text.
 	std::size_t end;                 ///< Where it ends: at a '\n', or at the end of the text.
 };
 
-/// @brief Breaks the line that starts at @p start: as many code points as fit @p maxWidth (at least one), cut back to
+/// Breaks the line that starts at @p start: as many code points as fit @p maxWidth (at least one), cut back to
 /// the last space when the paragraph goes on.
 /// @param text The whole text.
 /// @param paragraph The paragraph the line is in.

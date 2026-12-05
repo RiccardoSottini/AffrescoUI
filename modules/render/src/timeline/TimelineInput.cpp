@@ -1,5 +1,5 @@
 /// @file
-/// @brief TimelineView's editing and input: selecting, scrubbing, moving and trimming, the headers' buttons, the
+/// TimelineView's editing and input: selecting, scrubbing, moving and trimming, the headers' buttons, the
 /// pointer and the wheel (the keys are in TimelineKeys.cpp). Each event the owner hears is fired after the view's own
 /// state is whole, since the owner may hand it a new model from inside the handler.
 
@@ -25,26 +25,26 @@ using timeline::snapReach;
 
 namespace {
 
-/// @brief A clip changing track: where it is and where it goes.
+/// A clip changing track: where it is and where it goes.
 struct Hop {
 	std::size_t track; ///< Its track.
 	std::size_t index; ///< Its index there.
 	std::size_t to;    ///< The track it goes to.
 };
 
-/// @brief A move of the selection, gathered before any of it is told, since the owner may change the model in between.
+/// A move of the selection, gathered before any of it is told, since the owner may change the model in between.
 struct Moves {
 	std::vector<TimelineEvent> events; ///< What to tell the owner.
 	std::vector<Hop> hops;             ///< The clips changing track.
 };
 
-/// @brief The rows, as moving a clip up or down needs them.
+/// The rows, as moving a clip up or down needs them.
 struct RowMap {
 	std::span<const std::size_t> rows;  ///< The tracks in row order.
 	std::span<const std::size_t> rowOf; ///< Each track's row.
 };
 
-/// @brief Moves a keyframe in time, in the model too so the move shows at once; the owner's next model confirms or
+/// Moves a keyframe in time, in the model too so the move shows at once; the owner's next model confirms or
 /// undoes it.
 /// @param keyframe The keyframe.
 /// @param item Where it is.
@@ -62,7 +62,7 @@ std::optional<TimelineEvent> moveKeyframe(TimelineKeyframe& keyframe, const Time
 	return event;
 }
 
-/// @brief The track a clip goes to when the selection moves some rows: the one that many rows away, unless there is
+/// The track a clip goes to when the selection moves some rows: the one that many rows away, unless there is
 /// none or it is locked.
 /// @param model The timeline.
 /// @param map The rows.
@@ -77,7 +77,7 @@ std::size_t destinationTrack(const TimelineModel& model, RowMap map, std::size_t
 	return track;
 }
 
-/// @brief Moves a clip in time, in the model too, and finds the track it goes to.
+/// Moves a clip in time, in the model too, and finds the track it goes to.
 /// @param clip The clip.
 /// @param item Where it is.
 /// @param to The track it goes to.
@@ -99,7 +99,7 @@ std::optional<TimelineEvent> moveClip(TimelineClip& clip, const TimelineItem& it
 	return event;
 }
 
-/// @brief Moves the selected items in time and the clips by rows, in the model, and gathers what to tell.
+/// Moves the selected items in time and the clips by rows, in the model, and gathers what to tell.
 /// @param model The timeline.
 /// @param selected The selected items.
 /// @param map The rows.
@@ -126,7 +126,7 @@ Moves gatherMoves(TimelineModel& model, std::span<const TimelineItem> selected, 
 	return moves;
 }
 
-/// @brief Moves clips to their new tracks, the last of each track first so the indices stay right, while those
+/// Moves clips to their new tracks, the last of each track first so the indices stay right, while those
 /// tracks have room.
 /// @param model The timeline.
 /// @param hops The clips.
@@ -144,10 +144,10 @@ void hopClips(TimelineModel& model, std::vector<Hop> hops) {
 			model.tracks[to].clips.push_back(std::move(clip));
 }
 
-/// @brief What a press on a header hits.
+/// What a press on a header hits.
 enum class HeaderPart { None, Lock, Mute, Chevron };
 
-/// @brief What a press on a header hits: the lock and mute buttons at its right, or a group's chevron.
+/// What a press on a header hits: the lock and mute buttons at its right, or a group's chevron.
 /// @param x Where, relative to the view.
 /// @param lanes Where the lanes start.
 /// @param depth The track's depth.
@@ -162,7 +162,7 @@ HeaderPart headerPart(float x, float lanes, std::size_t depth, bool buttons) {
 	return HeaderPart::None;
 }
 
-/// @brief The selection after pressing an item: Shift adds or removes it, else it alone unless it is selected.
+/// The selection after pressing an item: Shift adds or removes it, else it alone unless it is selected.
 /// @param selected The selection, sorted.
 /// @param item The item.
 /// @param shift Whether Shift is down.
@@ -180,7 +180,7 @@ std::vector<TimelineItem> pressedSelection(std::span<const TimelineItem> selecte
 	return items;
 }
 
-/// @brief A time, snapped to the nearest target in reach or to a frame if this drag snaps.
+/// A time, snapped to the nearest target in reach or to a frame if this drag snaps.
 /// @param at The time.
 /// @param snapping Whether it snaps.
 /// @param fps Frames per second.
@@ -191,7 +191,7 @@ double snapAt(double at, bool snapping, double fps, std::span<const double> targ
 	return snapping ? snapTime(at, fps, targets, snapReach / scale) : at;
 }
 
-/// @brief The rows a marquee spans: from the one under its top to the one under its bottom, below the ruler.
+/// The rows a marquee spans: from the one under its top to the one under its bottom, below the ruler.
 /// @param from Where the drag started, relative to the view.
 /// @param to Where it ended.
 /// @param firstRow The first row in view.
@@ -204,7 +204,7 @@ std::pair<std::size_t, std::size_t> marqueeRows(Vec2 from, Vec2 to, std::size_t 
 	        firstRow + static_cast<std::size_t>(std::max(bottom - rulerHeight, 0.0f) / trackHeight)};
 }
 
-/// @brief Where a trimmed edge goes as the pointer moves: at least a frame of the clip stays.
+/// Where a trimmed edge goes as the pointer moves: at least a frame of the clip stays.
 /// @param clip The clip.
 /// @param at Where the pointer is, in seconds, snapped.
 /// @param start Whether the edge is the start.
@@ -215,13 +215,13 @@ double trimmedEdge(const TimelineClip& clip, double at, bool start, double frame
 	             : std::clamp(at, clip.start + frame, TimelineView::maximumDuration);
 }
 
-/// @brief Whether a press is on the ruler, over the lanes (where it scrubs).
+/// Whether a press is on the ruler, over the lanes (where it scrubs).
 /// @param point The press, relative to the view.
 /// @param lanes Where the lanes start.
 /// @return true if it is.
 bool onRuler(Vec2 point, float lanes) noexcept { return point.y < rulerHeight && point.x >= lanes; }
 
-/// @brief The time of the clip edge a press grabbed, to trim it.
+/// The time of the clip edge a press grabbed, to trim it.
 /// @param model The model.
 /// @param item The item pressed; on the model.
 /// @param edge The part of it pressed.

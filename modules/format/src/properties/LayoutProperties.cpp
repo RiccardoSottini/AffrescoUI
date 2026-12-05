@@ -1,5 +1,5 @@
 /// @file
-/// @brief The flexible and grid layout keys: readers for their values, the keys every node has, and the property sets
+/// The flexible and grid layout keys: readers for their values, the keys every node has, and the property sets
 /// of rows, columns and grids.
 
 #include "LayoutProperties.hpp"
@@ -26,7 +26,7 @@ using expect::string;
 
 namespace {
 
-/// @brief Reads "start", "center", "end" or "stretch".
+/// Reads "start", "center", "end" or "stretch".
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The alignment.
@@ -40,7 +40,7 @@ CrossAlign crossAlign(const json& value, const std::string& at) {
 	fail(at, R"(expected "start", "center", "end" or "stretch")");
 }
 
-/// @brief Reads a justification.
+/// Reads a justification.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The justification.
@@ -56,7 +56,7 @@ Justify justification(const json& value, const std::string& at) {
 	fail(at, R"(expected "start", "center", "end", "space-between", "space-around" or "space-evenly")");
 }
 
-/// @brief Reads a writing direction: "ltr", "rtl", "auto" (the locale's) or "inherit".
+/// Reads a writing direction: "ltr", "rtl", "auto" (the locale's) or "inherit".
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The direction.
@@ -70,7 +70,7 @@ WritingDirection writingDirection(const json& value, const std::string& at) {
 	fail(at, R"(expected "ltr", "rtl", "auto" (the locale's) or "inherit")");
 }
 
-/// @brief Reads a number that ends a text, after its unit was taken off.
+/// Reads a number that ends a text, after its unit was taken off.
 /// @param text The number.
 /// @return It, or std::nullopt if the text isn't exactly a finite number of 0 or more.
 std::optional<float> plainNumber(std::string_view text) {
@@ -86,7 +86,7 @@ std::optional<float> plainNumber(std::string_view text) {
 	return std::nullopt;
 }
 
-/// @brief Reads one bound of a track: 120 or "120px", "25%", "1fr" or "auto".
+/// Reads one bound of a track: 120 or "120px", "25%", "1fr" or "auto".
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The bound.
@@ -110,7 +110,7 @@ TrackSize trackSize(const json& value, const std::string& at) {
 	fail(at, R"(expected a track size: pixels (120), a percentage ("25%"), a fraction ("1fr") or "auto")");
 }
 
-/// @brief Reads one track: a size, or "minmax(minimum, maximum)".
+/// Reads one track: a size, or "minmax(minimum, maximum)".
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The track.
@@ -135,7 +135,7 @@ Track track(const json& value, const std::string& at) {
 	return {size, size};
 }
 
-/// @brief Reads a grid cell: { "column", "row", "columnSpan", "rowSpan" }, each a whole number from 1.
+/// Reads a grid cell: { "column", "row", "columnSpan", "rowSpan" }, each a whole number from 1.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The cell.
@@ -156,7 +156,7 @@ GridCell cell(const json& value, const std::string& at) {
 	return result;
 }
 
-/// @brief Reads an aspect ratio: a number, or "16/9".
+/// Reads an aspect ratio: a number, or "16/9".
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return Width divided by height, more than 0.
@@ -178,7 +178,7 @@ float aspectRatio(const json& value, const std::string& at) {
 	fail(at, R"(expected a ratio of width to height: a number more than 0, or "16/9")");
 }
 
-/// @brief Reads a number of 0 or more.
+/// Reads a number of 0 or more.
 /// @param value The value.
 /// @param at Its place, for errors.
 /// @return The number.
@@ -189,7 +189,7 @@ float nonNegative(const json& value, const std::string& at) {
 	return amount;
 }
 
-/// @brief Reads an optional length: a length, or the word that means none.
+/// Reads an optional length: a length, or the word that means none.
 /// @param value The value.
 /// @param none "none" or "auto".
 /// @param at Its place, for errors.
@@ -199,7 +199,7 @@ std::optional<Length> optionalLength(const json& value, std::string_view none, c
 	return length(value, at);
 }
 
-/// @brief Reads a container's padding: one number for every edge, `[vertical, horizontal]` or
+/// Reads a container's padding: one number for every edge, `[vertical, horizontal]` or
 /// `[top, right, bottom, left]`, as CSS's shorthand, each 0 or more.
 /// @param value The value.
 /// @param at Its place, for errors.
@@ -218,7 +218,7 @@ Rect padding(const json& value, const std::string& at) {
 	return {edges[3], edges[0], edges[1], edges[2]};
 }
 
-/// @brief Applies the keys of a row, a column or a stack that its set holds; justify only when given, since the
+/// Applies the keys of a row, a column or a stack that its set holds; justify only when given, since the
 /// runtime's reset (and "from") set it otherwise.
 /// @param panel The panel, a Stack.
 /// @param values The keys the node gives.
@@ -243,7 +243,7 @@ void applyStack(Panel& panel, const json& values, const PropertyReader& reader, 
 	else fail(at("fitContent"), R"(expected true, false, "width" or "height")");
 }
 
-/// @brief Applies the keys of a grid that its set holds, each to its default when the node doesn't give it.
+/// Applies the keys of a grid that its set holds, each to its default when the node doesn't give it.
 /// @param panel The panel, a Grid.
 /// @param values The keys the node gives.
 /// @param reader Not used: these keys have no colours or fonts.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Engine: the runtime's composition root.
+/// format::Engine: the runtime's composition root.
 
 #include "Engine.hpp"
 #include "Contributions.hpp"

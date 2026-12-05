@@ -1,5 +1,5 @@
 /// @file
-/// @brief The desktop helpers on Windows (Win32): the colour scheme from the user's personalisation settings, and a
+/// The desktop helpers on Windows (Win32): the colour scheme from the user's personalisation settings, and a
 /// menu bar at the top of the window. The window's procedure is subclassed to hear WM_COMMAND, as long as the bar
 /// lives. A shortcut is shown after a tab, and runs through the window's key handling, so it never runs twice.
 
@@ -29,7 +29,7 @@ namespace {
 
 constexpr const wchar_t* propertyName = L"AffrescoUI.menu"; ///< Where the window keeps its MenuBar.
 
-/// @brief UTF-16 from UTF-8.
+/// UTF-16 from UTF-8.
 /// @param text The text.
 /// @return It.
 std::wstring wide(const std::string& text) {
@@ -40,10 +40,10 @@ std::wstring wide(const std::string& text) {
 	return result;
 }
 
-/// @brief A menu bar on Windows.
+/// A menu bar on Windows.
 class Win32MenuBar final : public MenuBar {
 public:
-	/// @brief An empty bar; starts hearing the window's commands.
+	/// An empty bar; starts hearing the window's commands.
 	/// @param window The GLFW window.
 	/// @param chosen Runs chosen items.
 	Win32MenuBar(GLFWwindow* window, MenuChosen chosen)
@@ -53,7 +53,7 @@ public:
 		    SetWindowLongPtrW(hwnd_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&Win32MenuBar::procedure)));
 	}
 
-	/// @brief Removes the bar and gives the window its procedure back.
+	/// Removes the bar and gives the window its procedure back.
 	~Win32MenuBar() override {
 		SetWindowLongPtrW(hwnd_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(previous_));
 		RemovePropW(hwnd_, propertyName);
@@ -78,7 +78,7 @@ public:
 	void activate() override {} // the bar belongs to its window
 
 private:
-	/// @brief Shows a new bar, destroying the old one.
+	/// Shows a new bar, destroying the old one.
 	/// @param bar The new bar, or nullptr for none.
 	void replace(HMENU bar) {
 		HMENU old = GetMenu(hwnd_);
@@ -86,7 +86,7 @@ private:
 		if(old) DestroyMenu(old);
 	}
 
-	/// @brief Adds an item, and its submenu, to a menu.
+	/// Adds an item, and its submenu, to a menu.
 	/// @param menu The menu.
 	/// @param item The item.
 	void add(HMENU menu, const MenuItem& item) {
@@ -108,7 +108,7 @@ private:
 		AppendMenuW(menu, MF_STRING | state, actions_.size(), title.c_str()); // ids from 1: 0 is no command
 	}
 
-	/// @brief The window's procedure while the bar lives: runs chosen items, passes the rest on.
+	/// The window's procedure while the bar lives: runs chosen items, passes the rest on.
 	/// @param hwnd The window.
 	/// @param message The message.
 	/// @param wParam Its first parameter.

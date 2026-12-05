@@ -1,5 +1,5 @@
 /// @file
-/// @brief The other steps: copy, paste, copyImage, log, stop, note.
+/// The other steps: copy, paste, copyImage, log, stop, note.
 
 #include "Engine.hpp"
 
@@ -18,7 +18,7 @@ namespace {
 /// The most bytes of the clipboard's text "paste" reads.
 constexpr std::size_t maxPastedBytes = 1U << 20;
 
-/// @brief "paste": the clipboard's text, or with "image" its image under the name "as" gives, only from the person's
+/// "paste": the clipboard's text, or with "image" its image under the name "as" gives, only from the person's
 /// own input (a timer, a reply or a peer's message can't read what they copied), written "into" a state path, and given
 /// to "onDone" as `result`. Without a window (a check, a preview) nothing happens.
 /// @param s The step.
@@ -64,7 +64,7 @@ bool paste(const Running& s) {
 	return true;
 }
 
-/// @brief Runs copy (to the clipboard), paste (from it), log (a debug message), stop (ends the action) or note (a
+/// Runs copy (to the clipboard), paste (from it), log (a debug message), stop (ends the action) or note (a
 /// comment).
 /// @param s The step.
 /// @return std::nullopt if it isn't one, else whether to keep going.

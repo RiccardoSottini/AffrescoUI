@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for detail::ShrinkAfterPeak: the renderer's per-frame buffers give back what a peak left them
+/// Unit tests for detail::ShrinkAfterPeak: the renderer's per-frame buffers give back what a peak left them
 /// once frames stay under a quarter of the capacity for a while, and keep it otherwise.
 
 #include "detail/ShrinkAfterPeak.hpp"
@@ -16,7 +16,7 @@ namespace {
 
 constexpr std::size_t peak = 100000; ///< A capacity a peak left.
 
-/// @brief Notes the same use for a number of frames.
+/// Notes the same use for a number of frames.
 /// @param shrink The decider.
 /// @param used The use.
 /// @param frames How many frames.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief The copilot provider (modules/intelligence, Copilot.hpp): the person's GitHub Copilot command line runs
+/// The copilot provider (modules/intelligence, Copilot.hpp): the person's GitHub Copilot command line runs
 /// with no tools, only the environment it needs and its input on stdin with no "@" that names a file; its JSON lines
 /// are read whatever they hold; a stand-in `copilot` shows what a run is given; and the agent answers with it.
 
@@ -32,13 +32,13 @@ namespace intelligence = affresco::intelligence;
 
 namespace {
 
-/// @brief A folder of its own for one test, removed after it.
+/// A folder of its own for one test, removed after it.
 struct TestFolder {
-	/// @brief Creates it.
+	/// Creates it.
 	TestFolder() { std::filesystem::create_directories(path); }
 	TestFolder(const TestFolder&) = delete;
 	TestFolder& operator=(const TestFolder&) = delete;
-	/// @brief Removes it.
+	/// Removes it.
 	~TestFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path, ignored);
@@ -53,7 +53,7 @@ struct TestFolder {
 #endif
 };
 
-/// @brief A file's text.
+/// A file's text.
 /// @param file The file.
 /// @return Its text, or "".
 std::string textOf(const std::filesystem::path& file) {
@@ -63,7 +63,7 @@ std::string textOf(const std::filesystem::path& file) {
 	return text.str();
 }
 
-/// @brief The value after an option in a list of arguments.
+/// The value after an option in a list of arguments.
 /// @param arguments The arguments.
 /// @param option The option.
 /// @return It, or "(none)".
@@ -72,7 +72,7 @@ std::string after(const std::vector<std::string>& arguments, const std::string& 
 	return found == arguments.end() || found + 1 == arguments.end() ? std::string("(none)") : *(found + 1);
 }
 
-/// @brief Lines of JSON as the command line prints them, an assistant message among them.
+/// Lines of JSON as the command line prints them, an assistant message among them.
 /// @param content The message's content.
 /// @return The output.
 std::string outputWith(const std::string& content) {

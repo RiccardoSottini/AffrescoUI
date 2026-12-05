@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for what a revision costs: the version control says what it changed (DocumentChange), and the
+/// Unit tests for what a revision costs: the version control says what it changed (DocumentChange), and the
 /// runtime does each thing once, and only for what was touched (modules/format/src/runtime/EngineVersions.cpp,
 /// CompiledCache::carryOver()). Counted exactly, never timed.
 
@@ -32,7 +32,7 @@ using affresco::format::RevisionCounters;
 
 namespace {
 
-/// @brief A screen of three labels, a colour and a font.
+/// A screen of three labels, a colour and a font.
 constexpr const char* labelsScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"state": { "count": 0 },
@@ -44,7 +44,7 @@ constexpr const char* labelsScreen = R"json({
 	] }
 })json";
 
-/// @brief A screen on a program: two views, each building a label.
+/// A screen on a program: two views, each building a label.
 constexpr const char* programScreen = R"lisp(
 (defview logo "The logo." [] `(label#logo :text "Logo" :width 200 :height 30))
 (defview other "Another label." [] `(label#other :text "Other" :y 40 :width 200 :height 30))
@@ -52,15 +52,15 @@ constexpr const char* programScreen = R"lisp(
   (panel#root ~(logo) ~(other) (label#count :text ~state.count :y 80 :width 200 :height 30)))
 )lisp";
 
-/// @brief Keeps what the version control said, and refuses a version when asked to.
+/// Keeps what the version control said, and refuses a version when asked to.
 class Recorder final : public affresco::VersionObserver {
 public:
-	/// @brief A version landed, and may have changed anything.
+	/// A version landed, and may have changed anything.
 	void documentChanged() override {
 		changes.emplace_back();
 		befores.push_back(false);
 	}
-	/// @brief A version landed, and what it changed.
+	/// A version landed, and what it changed.
 	/// @param change It.
 	void documentChangedWith(const DocumentChange& change) override {
 		changes.push_back(change);
@@ -70,7 +70,7 @@ public:
 			throw DocumentError("refused");
 		}
 	}
-	/// @brief The proposals changed.
+	/// The proposals changed.
 	void proposalsChanged() override {}
 
 	std::vector<DocumentChange> changes; ///< What each version said, in order (everything for documentChanged()).
@@ -78,16 +78,16 @@ public:
 	bool refuse = false;                 ///< Whether the next version is refused.
 };
 
-/// @brief A document under version control with a recorder as its observer.
+/// A document under version control with a recorder as its observer.
 struct Recorded {
 	affresco::format::Rules rules;                                          ///< The format's rules.
 	affresco::vcs::Repository repository{rules, json::parse(labelsScreen)}; ///< The history.
 	Recorder recorder;                                                      ///< What it said.
 
-	/// @brief Observes the history.
+	/// Observes the history.
 	Recorded() { repository.setObserver(&recorder); }
 
-	/// @brief Commits a revision, which must apply.
+	/// Commits a revision, which must apply.
 	/// @param patch Its patch.
 	void commit(const json& patch) {
 		const std::optional<std::string> error =
@@ -96,12 +96,12 @@ struct Recorded {
 		REQUIRE_FALSE(error.has_value());
 	}
 
-	/// @brief What the last version said.
+	/// What the last version said.
 	/// @return It.
 	[[nodiscard]] const DocumentChange& last() const { return recorder.changes.back(); }
 };
 
-/// @brief A screen built in a headless window, with its own history.
+/// A screen built in a headless window, with its own history.
 struct Built {
 	ManualClock clock;                                                                ///< The window's time.
 	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the runtime.
@@ -109,7 +109,7 @@ struct Built {
 	affresco::vcs::Repository repository;                                             ///< The document.
 	affresco::format::Runtime runtime;                                                ///< The panels.
 
-	/// @brief Builds a screen.
+	/// Builds a screen.
 	/// @param document It.
 	explicit Built(const json& document = json::parse(labelsScreen))
 	    : repository(rules, document), runtime(repository, ".") {
@@ -117,7 +117,7 @@ struct Built {
 		window->render();
 	}
 
-	/// @brief Commits a revision.
+	/// Commits a revision.
 	/// @param patch Its patch.
 	/// @return The error, if it was refused.
 	std::optional<std::string> commit(const json& patch) {
@@ -127,7 +127,7 @@ struct Built {
 		return error;
 	}
 
-	/// @brief What a label shows.
+	/// What a label shows.
 	/// @param id Its id.
 	/// @return Its text, or "" if there is none.
 	[[nodiscard]] std::string text(const char* id) {
@@ -136,15 +136,15 @@ struct Built {
 	}
 };
 
-/// @brief What the counters moved by since a moment.
+/// What the counters moved by since a moment.
 struct Since {
 	RevisionCounters start = revisionCounters(); ///< Where they were.
 
-	/// @brief Nodes compiled since.
+	/// Nodes compiled since.
 	[[nodiscard]] std::size_t compiled() const { return revisionCounters().nodesCompiled - start.nodesCompiled; }
-	/// @brief Compiled nodes kept since.
+	/// Compiled nodes kept since.
 	[[nodiscard]] std::size_t carried() const { return revisionCounters().nodesCarried - start.nodesCarried; }
-	/// @brief Times colours and fonts were read since.
+	/// Times colours and fonts were read since.
 	[[nodiscard]] std::size_t derived() const { return revisionCounters().derivedReads - start.derivedReads; }
 };
 

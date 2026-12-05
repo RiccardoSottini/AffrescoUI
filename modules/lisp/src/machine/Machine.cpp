@@ -1,5 +1,5 @@
 /// @file
-/// @brief The machine (Machine.hpp): one function per instruction, and calls on its own stack.
+/// The machine (Machine.hpp): one function per instruction, and calls on its own stack.
 
 #include "machine/Machine.hpp"
 #include "natives/Sets.hpp"
@@ -24,10 +24,10 @@ constexpr std::size_t keptStack = std::size_t{1} << 14U;
 /// Most runs inside runs (a host's primitive calling back, macro expansion): each uses the native stack.
 constexpr std::size_t maxNestedRuns = 64;
 
-/// @brief Counts a nested run, for as long as it lasts.
+/// Counts a nested run, for as long as it lasts.
 class RunGuard {
 public:
-	/// @brief Enters a run.
+	/// Enters a run.
 	/// @param nesting The counter.
 	explicit RunGuard(std::size_t& nesting) noexcept : nesting_(nesting) { ++nesting_; }
 	~RunGuard() { --nesting_; }
@@ -38,11 +38,11 @@ private:
 	std::size_t& nesting_; ///< See the constructor.
 };
 
-/// @brief A copy of a call's arguments, which code that the call runs may not move by growing the stack: in the
+/// A copy of a call's arguments, which code that the call runs may not move by growing the stack: in the
 /// caller's frame when there are few of them, as most calls have, and on the heap otherwise.
 class CopiedArguments {
 public:
-	/// @brief Copies arguments. @param arguments They.
+	/// Copies arguments. @param arguments They.
 	explicit CopiedArguments(std::span<const Value> arguments) {
 		if(arguments.size() <= few) {
 			std::ranges::copy(arguments, few_.begin());
@@ -58,7 +58,7 @@ public:
 	CopiedArguments(CopiedArguments&&) = delete;
 	CopiedArguments& operator=(CopiedArguments&&) = delete;
 
-	/// @brief The copy. @return It, valid as long as this.
+	/// The copy. @return It, valid as long as this.
 	[[nodiscard]] std::span<const Value> values() const noexcept { return copied_; }
 
 private:
@@ -285,7 +285,7 @@ void Machine::unwind(std::size_t count) noexcept {
 
 namespace {
 
-/// @brief A set or a vector called as a function: `(#{1 2} 1)` is the member or nil, `([10 20] 1)` the item at an
+/// A set or a vector called as a function: `(#{1 2} 1)` is the member or nil, `([10 20] 1)` the item at an
 /// index, which must be inside it, as Clojure's.
 /// @param machine The machine.
 /// @param callee The set or the vector.

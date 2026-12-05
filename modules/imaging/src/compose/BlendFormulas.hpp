@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The blend modes' formulas, one function per mode, inline: the one place blendColors() and blendPixels()
+/// The blend modes' formulas, one function per mode, inline: the one place blendColors() and blendPixels()
 /// and the compositor's rows take them from, so a row blended in one mode and the per-pixel call can't drift apart.
 /// Private to the imaging module.
 
@@ -18,7 +18,7 @@
 
 namespace affresco::imaging::detail {
 
-/// @brief The separable blend function of a mode, for one channel.
+/// The separable blend function of a mode, for one channel.
 /// @tparam mode A separable mode (normal to difference).
 /// @param backdrop The channel below.
 /// @param source The layer's channel.
@@ -39,7 +39,7 @@ template <BlendMode mode> [[nodiscard]] inline float separable(float backdrop, f
 	else return source;
 }
 
-/// @brief Brings a colour into 0 to 1 keeping its luminosity.
+/// Brings a colour into 0 to 1 keeping its luminosity.
 /// @param color The colour.
 /// @return It, brought in.
 [[nodiscard]] inline Pixel clipColor(Pixel color) noexcept {
@@ -55,7 +55,7 @@ template <BlendMode mode> [[nodiscard]] inline float separable(float backdrop, f
 	return color;
 }
 
-/// @brief A colour with another luminosity.
+/// A colour with another luminosity.
 /// @param color The colour.
 /// @param lum The luminosity.
 /// @return It.
@@ -64,14 +64,14 @@ template <BlendMode mode> [[nodiscard]] inline float separable(float backdrop, f
 	return clipColor({color.red + shift, color.green + shift, color.blue + shift, color.alpha});
 }
 
-/// @brief The saturation of a colour: its highest channel less its lowest.
+/// The saturation of a colour: its highest channel less its lowest.
 /// @param color The colour.
 /// @return It.
 [[nodiscard]] inline float saturationOf(const Pixel& color) noexcept {
 	return std::max({color.red, color.green, color.blue}) - std::min({color.red, color.green, color.blue});
 }
 
-/// @brief A colour with another saturation, keeping the order of its channels.
+/// A colour with another saturation, keeping the order of its channels.
 /// @param color The colour.
 /// @param saturation The saturation.
 /// @return It.
@@ -89,7 +89,7 @@ template <BlendMode mode> [[nodiscard]] inline float separable(float backdrop, f
 	return color;
 }
 
-/// @brief blendColors() in one mode.
+/// blendColors() in one mode.
 /// @tparam mode The mode.
 /// @param backdrop The colour below.
 /// @param source The layer's colour.
@@ -107,7 +107,7 @@ template <BlendMode mode>
 		        separable<mode>(backdrop.blue, source.blue), 1.0f};
 }
 
-/// @brief blendPixels() in one mode.
+/// blendPixels() in one mode.
 /// @tparam mode The mode.
 /// @param backdrop The pixel below.
 /// @param source The layer's pixel.
@@ -131,7 +131,7 @@ template <BlendMode mode>
 	        channel(backdrop.blue, source.blue, mixed.blue), alpha};
 }
 
-/// @brief Calls a function with a blend mode as a compile-time constant, so a loop over pixels can leave the mode's
+/// Calls a function with a blend mode as a compile-time constant, so a loop over pixels can leave the mode's
 /// choice outside it. A value past the modes is taken as normal, as the formulas take it.
 /// @tparam from The first mode compared (the recursion's).
 /// @param mode The mode.

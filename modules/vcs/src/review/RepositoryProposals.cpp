@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Repository's proposals, a branch each: opening and extending them, listing them for review,
+/// vcs::Repository's proposals, a branch each: opening and extending them, listing them for review,
 /// previewing, accepting and rejecting them (VERSION_CONTROL.md, "Review: proposals are branches").
 
 #include "affresco/vcs/Repository.hpp"
@@ -17,7 +17,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief A short preview of a value for a reviewer: text as is, the rest as JSON, cut at 48 characters.
+/// A short preview of a value for a reviewer: text as is, the rest as JSON, cut at 48 characters.
 /// @param value The value.
 /// @return The preview.
 std::string preview(const json& value) {
@@ -26,7 +26,7 @@ std::string preview(const json& value) {
 	return text;
 }
 
-/// @brief One operation as a line for a reviewer: "set #statusBar/color to @topBar", "remove #badge".
+/// One operation as a line for a reviewer: "set #statusBar/color to @topBar", "remove #badge".
 /// @param op The operation.
 /// @return The line.
 std::string summary(const json& op) {

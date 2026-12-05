@@ -1,5 +1,5 @@
 /// @file
-/// @brief Tables, sticky folders and scroll anchoring on a headless window: a table's sorting by a header click and
+/// Tables, sticky folders and scroll anchoring on a headless window: a table's sorting by a header click and
 /// its resizable columns, the order and the widths given against the user's; a tree's folders pinned as it scrolls;
 /// a list keeping its top row when items are added above it; reading cells within limits; and the table node, its
 /// sort and resize events into state.
@@ -40,7 +40,7 @@ using affresco::format::readItems;
 
 namespace {
 
-/// @brief Presses the left button, moves to a point while holding it, and lets go there.
+/// Presses the left button, moves to a point while holding it, and lets go there.
 /// @param window The window.
 /// @param from Where the press is.
 /// @param to Where the release is.
@@ -51,12 +51,12 @@ void drag(affresco::Window& window, Vec2 from, Vec2 to) {
 	window.render();
 }
 
-/// @brief Presses and releases the left button at a point.
+/// Presses and releases the left button at a point.
 /// @param window The window.
 /// @param position Where.
 void click(affresco::Window& window, Vec2 position) { drag(window, position, position); }
 
-/// @brief The ids of the items a view shows, top to bottom.
+/// The ids of the items a view shows, top to bottom.
 /// @param view The view.
 /// @return The ids.
 [[nodiscard]] std::vector<std::string> shownIds(const ListView& view) {
@@ -65,7 +65,7 @@ void click(affresco::Window& window, Vec2 position) { drag(window, position, pos
 	return ids;
 }
 
-/// @brief A table of four items, name and size, on a 240 by 148 window: the header and five rows.
+/// A table of four items, name and size, on a 240 by 148 window: the header and five rows.
 struct TableFixture {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -73,7 +73,7 @@ struct TableFixture {
 	std::vector<TableSort> sorts;             ///< Every onSortChanged.
 	std::vector<ColumnResize> resizes;        ///< Every onColumnResized.
 
-	/// @brief Builds it.
+	/// Builds it.
 	TableFixture() : window(createHeadlessWindow(240, 148, clock)) {
 		table = &window->root().add<TableView>();
 		table->setSize(px(240), px(148));

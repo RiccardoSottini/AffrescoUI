@@ -1,5 +1,5 @@
 /// @file
-/// @brief The imaging module's PNG and JPEG files: round trips with embedded ICC profiles, 16 bits, and the broken
+/// The imaging module's PNG and JPEG files: round trips with embedded ICC profiles, 16 bits, and the broken
 /// or too big refused.
 
 #include "affresco/core/Json.hpp"
@@ -16,7 +16,7 @@ using namespace affresco::imaging;
 
 namespace {
 
-/// @brief A 300 by 300 image of four tiles: a red to blue ramp, half transparent on the right, the top left tile empty.
+/// A 300 by 300 image of four tiles: a red to blue ramp, half transparent on the right, the top left tile empty.
 [[nodiscard]] Image ramp() {
 	Image image(300, 300, PixelFormat::rgba8);
 	for(int y = 0; y < 300; ++y)
@@ -28,19 +28,19 @@ namespace {
 	return image;
 }
 
-/// @brief Reads a big-endian 32-bit number. @param bytes The bytes. @param at Where. @return It.
+/// Reads a big-endian 32-bit number. @param bytes The bytes. @param at Where. @return It.
 [[nodiscard]] std::uint32_t read32(const std::vector<std::uint8_t>& bytes, std::size_t at) {
 	return static_cast<std::uint32_t>(bytes[at]) << 24 | static_cast<std::uint32_t>(bytes[at + 1]) << 16 |
 	       static_cast<std::uint32_t>(bytes[at + 2]) << 8 | bytes[at + 3];
 }
 
-/// @brief Writes a big-endian 32-bit number. @param bytes The bytes. @param at Where. @param value It.
+/// Writes a big-endian 32-bit number. @param bytes The bytes. @param at Where. @param value It.
 void write32(std::vector<std::uint8_t>& bytes, std::size_t at, std::uint32_t value) {
 	for(int shift = 24, i = 0; shift >= 0; shift -= 8, ++i)
 		bytes[at + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(value >> shift);
 }
 
-/// @brief An ICC profile with one more tag, private and as big as asked, which lcms keeps when it saves it.
+/// An ICC profile with one more tag, private and as big as asked, which lcms keeps when it saves it.
 /// @param profile The profile. @param size The tag's bytes.
 /// @return The bigger profile.
 [[nodiscard]] std::vector<std::uint8_t> withPrivateTag(std::vector<std::uint8_t> profile, std::size_t size) {
@@ -59,7 +59,7 @@ void write32(std::vector<std::uint8_t>& bytes, std::size_t at, std::uint32_t val
 	return profile;
 }
 
-/// @brief A PNG's first bytes: a grey image of a size, its header, then the start of its pixels' stream.
+/// A PNG's first bytes: a grey image of a size, its header, then the start of its pixels' stream.
 /// @param width Its width. @param height Its height.
 /// @return The bytes.
 [[nodiscard]] std::vector<std::uint8_t> pngHeader(std::uint32_t width, std::uint32_t height) {

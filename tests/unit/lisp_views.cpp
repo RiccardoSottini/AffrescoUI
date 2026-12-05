@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for writing an app as a program (SCREEN_FORMAT.md, "Views" and "Writing an app as a program"):
+/// Unit tests for writing an app as a program (SCREEN_FORMAT.md, "Views" and "Writing an app as a program"):
 /// views and their bindings, repeats and names of the running app, components, handlers, the sections as definitions,
 /// the lowering of a binding's form to an expression, and `include`, with the attacks on it written as an attacker
 /// would.
@@ -27,7 +27,7 @@ namespace lisp = affresco::lisp;
 
 namespace {
 
-/// @brief What a program builds.
+/// What a program builds.
 /// @param text The program.
 /// @return The tree.
 json built(const std::string& text) {
@@ -36,7 +36,7 @@ json built(const std::string& text) {
 	return program.build();
 }
 
-/// @brief What a binding's form builds: `(defscreen main (node :x ~form))`'s `x`.
+/// What a binding's form builds: `(defscreen main (node :x ~form))`'s `x`.
 /// @param form The form.
 /// @param definitions Definitions it uses.
 /// @return The value.
@@ -44,7 +44,7 @@ json binding(const std::string& form, const std::string& definitions = "") {
 	return built(definitions + "\n(defscreen main (node :x ~" + form + "))")["root"]["x"];
 }
 
-/// @brief The message of the error a program's build gives.
+/// The message of the error a program's build gives.
 /// @param text The program.
 /// @return The message, or "" if it builds.
 std::string buildError(const std::string& text) {
@@ -56,7 +56,7 @@ std::string buildError(const std::string& text) {
 	return "";
 }
 
-/// @brief Writes a file.
+/// Writes a file.
 /// @param path Where.
 /// @param text What.
 void write(const std::filesystem::path& path, const std::string& text) {

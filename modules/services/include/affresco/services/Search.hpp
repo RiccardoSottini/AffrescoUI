@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief The search engine behind the `search` provider, for natives that search a folder themselves (an
+/// The search engine behind the `search` provider, for natives that search a folder themselves (an
 /// editor's Search view): a folder's text files matched against a TextPattern on several threads, filtered by globs and
 /// `.gitignore`, streamed one file at a time, cancellable and capped; and the replacement of every match in a text.
 
@@ -19,7 +19,7 @@
 
 namespace affresco::services {
 
-/// @brief What to look for, and where.
+/// What to look for, and where.
 struct SearchQuery {
 	static constexpr std::size_t mostResults = 20000; ///< The largest maxResults.
 	static constexpr unsigned mostThreads = 16;       ///< The most threads.
@@ -36,7 +36,7 @@ struct SearchQuery {
 	bool gitignore = true;                                 ///< Whether `.gitignore` files are followed.
 };
 
-/// @brief One match.
+/// One match.
 struct SearchMatch {
 	std::size_t line = 0;   ///< Its line, from 1.
 	std::size_t column = 0; ///< Its first byte in the line, from 0.
@@ -45,13 +45,13 @@ struct SearchMatch {
 	std::size_t at = 0;     ///< Where the match starts in text.
 };
 
-/// @brief The matches of one file.
+/// The matches of one file.
 struct SearchFile {
 	std::string path;                   ///< Relative to the root, with '/'.
 	std::vector<SearchMatch> matches{}; ///< In order.
 };
 
-/// @brief What a search did.
+/// What a search did.
 struct SearchSummary {
 	std::size_t searched = 0; ///< Files read and matched.
 	std::size_t files = 0;    ///< Files with matches.
@@ -61,7 +61,7 @@ struct SearchSummary {
 	bool cancelled = false;   ///< The stop token stopped it.
 };
 
-/// @brief Searches a folder. Symbolic links and `.git` aren't followed, nor folders over 64 deep, and a file with a
+/// Searches a folder. Symbolic links and `.git` aren't followed, nor folders over 64 deep, and a file with a
 /// NUL byte in its first 8 KiB is binary (skipped).
 /// @param root The root the folder is in; nothing outside it is read.
 /// @param query What to look for.
@@ -74,7 +74,7 @@ struct SearchSummary {
                                                      const std::function<void(SearchFile&&)>& onFile,
                                                      SearchSummary& summary);
 
-/// @brief Lists the files of a folder as searchFiles() would search them (the query's pattern is ignored): its globs,
+/// Lists the files of a folder as searchFiles() would search them (the query's pattern is ignored): its globs,
 /// `.gitignore`, folder and maxFiles apply, links and `.git` are left out.
 /// @param root The root the folder is in; nothing outside it is listed.
 /// @param query Where to look and what to leave out.
@@ -86,13 +86,13 @@ struct SearchSummary {
                                                    const std::stop_token& stop, std::vector<std::string>& paths,
                                                    bool& truncated);
 
-/// @brief A text with its matches replaced.
+/// A text with its matches replaced.
 struct Replaced {
 	std::string text;      ///< The new text.
 	std::size_t count = 0; ///< The replacements.
 };
 
-/// @brief Replaces every match of a pattern in a text (TextPattern::expand(): `$1` in an expression).
+/// Replaces every match of a pattern in a text (TextPattern::expand(): `$1` in an expression).
 /// @param text The text.
 /// @param pattern The compiled pattern.
 /// @param replacement What replaces each match.

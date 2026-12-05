@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the tokenizer (format/src/languages/LanguageTokenizer.hpp) with the languages shipped in
+/// Fuzzes the tokenizer (format/src/languages/LanguageTokenizer.hpp) with the languages shipped in
 /// examples/shared/languages: an editor's text comes from anywhere, so any text must tokenize within the limits, each
 /// token inside its line and in its language's scopes, and a line tokenized again from the same start the same way.
 ///
@@ -27,7 +27,7 @@ using affresco::format::LanguageState;
 using affresco::format::LanguageTokenizer;
 using affresco::format::TokenizedLine;
 
-/// @brief The shipped languages, read once.
+/// The shipped languages, read once.
 /// @return Them.
 const std::vector<std::shared_ptr<const Language>>& shipped() {
 	static const std::vector<std::shared_ptr<const Language>> languages = [] {
@@ -46,7 +46,7 @@ const std::vector<std::shared_ptr<const Language>>& shipped() {
 	return languages;
 }
 
-/// @brief Tells whether two tokenized lines are the same: their tokens, and the regions open at their ends (an end
+/// Tells whether two tokenized lines are the same: their tokens, and the regions open at their ends (an end
 /// that refers to its begin's groups is compiled again each time, so it is compared by its rule).
 /// @param a One.
 /// @param b The other.
@@ -61,12 +61,18 @@ bool same(const TokenizedLine& a, const TokenizedLine& b) {
 
 } // namespace
 
+/// Silences the log and loads the shipped languages before the first input.
+/// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::fuzz::silenceLog();
 	static_cast<void>(shipped());
 	return 0;
 }
 
+/// libFuzzer's entry point: tokenizes the input's text, line by line, in the language its first byte picks.
+/// @param data The input.
+/// @param size Its size.
+/// @return 0.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	if(size == 0) return 0;
 	const std::shared_ptr<const Language>& language = shipped()[data[0] % shipped().size()];

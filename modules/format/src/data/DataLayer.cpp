@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::DataLayer: the store a screen's records live in, the `data` variable and the data rules of writes
+/// format::DataLayer: the store a screen's records live in, the `data` variable and the data rules of writes
 /// (DataLayer.hpp).
 
 #include "DataLayer.hpp"
@@ -16,7 +16,7 @@ namespace affresco::format {
 
 namespace {
 
-/// @brief A section of the document, or null.
+/// A section of the document, or null.
 /// @param document The document.
 /// @param name The section.
 /// @return It.
@@ -26,7 +26,7 @@ const json& sectionOf(const json& document, const char* name) {
 	return it == document.end() ? none : *it;
 }
 
-/// @brief Whether a data rule's author covers an author: "*", the name, or its channel ("agent" covers
+/// Whether a data rule's author covers an author: "*", the name, or its channel ("agent" covers
 /// "agent/claude-code").
 /// @param rule The rule's author.
 /// @param author The author.
@@ -36,7 +36,7 @@ bool covers(const std::string& rule, const std::string& author) {
 	       (author.starts_with(rule) && author.size() > rule.size() && author[rule.size()] == '/');
 }
 
-/// @brief Whether a path pattern of a data rule covers a collection's records, `/data/<collection>`.
+/// Whether a path pattern of a data rule covers a collection's records, `/data/<collection>`.
 /// @param pattern The pattern: "/data", "/data/*", "/data/songs", "*".
 /// @param collection The collection.
 /// @return true if it does.
@@ -46,7 +46,7 @@ bool coversRecords(const std::string& pattern, const std::string& collection) {
 	return p == "*" || p == "/data" || p == "/data/*" || p == "/data/" + collection;
 }
 
-/// @brief Whether a list of patterns covers a collection's records.
+/// Whether a list of patterns covers a collection's records.
 /// @param patterns The patterns, or null.
 /// @param collection The collection.
 /// @return true if one does.
@@ -55,13 +55,13 @@ bool anyCovers(const json& patterns, const std::string& collection) {
 	return std::ranges::any_of(patterns, [&](const json& p) { return p.is_string() && coversRecords(p, collection); });
 }
 
-/// @brief Raises a flag while it lives (a variable being built).
+/// Raises a flag while it lives (a variable being built).
 class Raised {
 public:
-	/// @brief Raises it.
+	/// Raises it.
 	/// @param flag The flag; outlives this.
 	explicit Raised(bool& flag) noexcept : flag_(flag) { flag_ = true; }
-	/// @brief Lowers it.
+	/// Lowers it.
 	~Raised() { flag_ = false; }
 	Raised(const Raised&) = delete;
 	Raised& operator=(const Raised&) = delete;
@@ -72,7 +72,7 @@ private:
 	bool& flag_; ///< The flag.
 };
 
-/// @brief What the declared queries read: what their declarations read, and each collection's place. Not all of
+/// What the declared queries read: what their declarations read, and each collection's place. Not all of
 /// dataPlaces: that holds their own results, and marking one that differs would find them again.
 /// @param declared What their declarations read.
 /// @param store The records.

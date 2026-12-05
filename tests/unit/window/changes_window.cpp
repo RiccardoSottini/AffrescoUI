@@ -1,5 +1,5 @@
 /// @file
-/// @brief The host's window on a change (apps/host/ChangesWindow.cpp): opened on a live proposal, it tells the truth
+/// The host's window on a change (apps/host/ChangesWindow.cpp): opened on a live proposal, it tells the truth
 /// whatever that proposal does to the app, and a review it saw is the only one it can accept. Its Source page shows
 /// where an element is written, in either notation, with the line asked for marked and the commit that last changed it.
 /// Before it undoes an applied change, it shows what the undo would do (the host's plan), and undoes as the person.
@@ -32,7 +32,7 @@ constexpr const char* appScreen = R"json({
 	"window": { "title": "app", "width": 400, "height": 300 },
 	"root": { "id": "root", "children": [{ "id": "title", "type": "label", "text": "One" }] } })json";
 
-/// @brief A proposal changing the title.
+/// A proposal changing the title.
 /// @param screen The app.
 /// @param text The title.
 /// @return The proposal's id.
@@ -43,7 +43,7 @@ int proposeTitle(Screen& screen, const std::string& text) {
 	return result.proposal;
 }
 
-/// @brief Presses the shortcut that opens the window.
+/// Presses the shortcut that opens the window.
 /// @param window The app's window.
 void pressShortcut(affresco::Window& window) {
 	affresco::KeyEvent press;
@@ -57,22 +57,22 @@ void pressShortcut(affresco::Window& window) {
 	window.routeKey(press);
 }
 
-/// @brief The window's screen's state.
+/// The window's screen's state.
 /// @param screen The window's screen.
 /// @return It.
 json stateOf(const Screen& screen) { return json::parse(screen.stateJson()); }
 
-/// @brief The host's screen file.
+/// The host's screen file.
 /// @param notation "json" or "lisp".
 /// @return Its path.
 std::filesystem::path changesScreen(const std::string& notation) {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / ("changes.screen." + notation);
 }
 
-/// @brief A new folder for one test, removed with what it holds when the test ends.
+/// A new folder for one test, removed with what it holds when the test ends.
 class TemporaryFolder {
 public:
-	/// @brief Creates the folder.
+	/// Creates the folder.
 	TemporaryFolder() {
 		static std::atomic<int> count{0};
 		path_ =
@@ -81,14 +81,14 @@ public:
 			 "-" + std::to_string(count++));
 		std::filesystem::create_directories(path_);
 	}
-	/// @brief Removes the folder.
+	/// Removes the folder.
 	~TemporaryFolder() {
 		std::error_code ignored;
 		std::filesystem::remove_all(path_, ignored);
 	}
 	TemporaryFolder(const TemporaryFolder&) = delete;
 	TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-	/// @brief The folder.
+	/// The folder.
 	/// @return Its path.
 	[[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
@@ -96,7 +96,7 @@ private:
 	std::filesystem::path path_; ///< The folder.
 };
 
-/// @brief Writes a text file.
+/// Writes a text file.
 /// @param file The file.
 /// @param text What it holds.
 void writeText(const std::filesystem::path& file, const std::string& text) {
@@ -117,7 +117,7 @@ constexpr const char* lispApp = R"lisp((defview card "A card." []
   (panel#root ~(card)))
 )lisp";
 
-/// @brief A JSON app in two files: the entry, and a part whose component holds the node shown.
+/// A JSON app in two files: the entry, and a part whose component holds the node shown.
 /// @param folder The folder.
 /// @return The entry.
 std::filesystem::path writeJsonApp(const std::filesystem::path& folder) {
@@ -132,7 +132,7 @@ std::filesystem::path writeJsonApp(const std::filesystem::path& folder) {
 	return folder / "index.screen.json";
 }
 
-/// @brief Applies a revision as the person's studio.
+/// Applies a revision as the person's studio.
 /// @param screen The app.
 /// @param revision What it changes: `patch` or `set`.
 void applyAsStudio(Screen& screen, json revision) {
@@ -143,7 +143,7 @@ void applyAsStudio(Screen& screen, json revision) {
 	REQUIRE(result.status == affresco::RevisionStatus::Applied);
 }
 
-/// @brief The app asks for its Source page (`changes.open` with `source`), and the window follows its host.
+/// The app asks for its Source page (`changes.open` with `source`), and the window follows its host.
 /// @param screen The app.
 /// @param window The app's window.
 /// @param changes The host's window on it.
@@ -156,7 +156,8 @@ json askForSource(Screen& screen, affresco::Window& window, const host::ChangesW
 	return stateOf(*changes.opened());
 }
 
-/// A screen with a title and a subtitle, which the person's studio changes directly, and an agent only by proposal.
+/// A screen with a title and a subtitle, which the person's studio changes directly, and an agent only by
+/// proposal.
 constexpr const char* twoLabelsScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"permissions": { "allow": ["studio"], "ask": ["agent"] },
@@ -165,7 +166,8 @@ constexpr const char* twoLabelsScreen = R"json({
 		{ "id": "title", "type": "label", "text": "One" },
 		{ "id": "subtitle", "type": "label", "text": "Small" }] } })json";
 
-/// The same, with an assistant: the action an app's assistant starts a request with, which keeps what it was asked.
+/// The same, with an assistant: the action an app's assistant starts a request with, which keeps what it was
+/// asked.
 constexpr const char* assistantScreen = R"json({
 	"format": "affrescoui-screen", "version": 2,
 	"permissions": { "allow": ["studio"], "ask": ["agent"] },
@@ -174,7 +176,7 @@ constexpr const char* assistantScreen = R"json({
 	"actions": { "assistant.start": [{ "set": "state.asked", "to": "{{event.text}}" }] },
 	"root": { "id": "root", "children": [{ "id": "title", "type": "label", "text": "One" }] } })json";
 
-/// @brief Applies a change to one label's text as the person's studio.
+/// Applies a change to one label's text as the person's studio.
 /// @param screen The app.
 /// @param index The label: 0 the title, 1 the subtitle.
 /// @param text Its text.
@@ -190,7 +192,7 @@ std::string applyText(Screen& screen, int index, const std::string& text, const 
 	return screen.versions().head().id;
 }
 
-/// @brief A label's text in the app as it runs.
+/// A label's text in the app as it runs.
 /// @param screen The app.
 /// @param index The label.
 /// @return Its text.
@@ -198,7 +200,7 @@ std::string textOf(const Screen& screen, std::size_t index) {
 	return json::parse(screen.documentJson())["root"]["children"][index]["text"].get<std::string>();
 }
 
-/// @brief Opens the window on the newest applied change, as the shortcut does.
+/// Opens the window on the newest applied change, as the shortcut does.
 /// @param window The app's window.
 /// @param changes The host's window on it.
 /// @return The window's screen, which has asked for what undoing that change would do.
@@ -209,7 +211,7 @@ Screen& openOnNewest(affresco::Window& window, const host::ChangesWindow& change
 	return *changes.opened();
 }
 
-/// @brief Shows an applied change in the window, as a press on its row does: the change, then its undo's plan.
+/// Shows an applied change in the window, as a press on its row does: the change, then its undo's plan.
 /// @param own The window's screen.
 /// @param sender The panel the actions come from.
 /// @param commit The commit's id.
@@ -540,7 +542,7 @@ TEST_CASE("changes window: a program's assistant is found as a JSON document's i
 
 namespace {
 
-/// @brief Writes an app "notes" whose screen holds a program of one definition: generated test data only.
+/// Writes an app "notes" whose screen holds a program of one definition: generated test data only.
 /// @param folder Its folder, made.
 /// @return The folder.
 std::filesystem::path writeNotes(const std::filesystem::path& folder) {
@@ -554,7 +556,7 @@ std::filesystem::path writeNotes(const std::filesystem::path& folder) {
 	return folder;
 }
 
-/// @brief A package of "notes" whose count is 2, with a definition added, and a proposal of it on a copy whose count the person made 3.
+/// A package of "notes" whose count is 2, with a definition added, and a proposal of it on a copy whose count the person made 3.
 /// @param root Where both copies are made.
 /// @return The person's copy, with the proposal waiting.
 Screen leftOutProposal(const std::filesystem::path& root) {

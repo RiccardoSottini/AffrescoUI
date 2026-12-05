@@ -1,5 +1,5 @@
 /// @file
-/// @brief SecretStore: the in-memory store keeps, reads and forgets secrets by key, and the system's store names
+/// SecretStore: the in-memory store keeps, reads and forgets secrets by key, and the system's store names
 /// itself (without being written to: a test must not touch the person's Keychain).
 
 #include <affresco/core/SecretStore.hpp>

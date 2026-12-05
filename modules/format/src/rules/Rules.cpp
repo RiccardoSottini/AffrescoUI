@@ -1,3 +1,7 @@
+/// @file
+/// format::Rules (Rules.hpp): validating documents and revisions, judging changes before they land (the
+/// state-only shortcut, capabilities, controls, references), and their findings, review lines and impact.
+
 #include "affresco/format/Rules.hpp"
 
 #include "affresco/format/Migrate.hpp"
@@ -38,7 +42,7 @@ namespace {
 /// The most findings a rejected revision lists; it says how many more there are.
 constexpr std::size_t maxListed = 10;
 
-/// @brief The screen a document builds: itself, or composed with its features (Composition.hpp), its program then the
+/// The screen a document builds: itself, or composed with its features (Composition.hpp), its program then the
 /// one that runs: the app's own and the files of the features composition merged (lisp::effectiveProgram()).
 /// @param document The document.
 /// @param storage Holds the composed screen when there is one.
@@ -53,7 +57,7 @@ const json& screenOf(const json& document, json& storage) {
 	return storage;
 }
 
-/// @brief The state a document is checked against.
+/// The state a document is checked against.
 /// @param document The document, with the live state as its "state".
 /// @return Its state, or an empty object.
 const json& stateOf(const json& document) {
@@ -62,7 +66,7 @@ const json& stateOf(const json& document) {
 	return it != document.end() ? *it : none;
 }
 
-/// @brief Says which type a mismatch breaks, for its message.
+/// Says which type a mismatch breaks, for its message.
 /// @param mismatch The mismatch, at "state.<key>..." .
 /// @return " (stateTypes.<key>)".
 std::string typeNote(const Mismatch& mismatch) {
@@ -70,7 +74,7 @@ std::string typeNote(const Mismatch& mismatch) {
 	return " (stateTypes." + std::string(place.substr(0, place.find_first_of(".["))) + ")";
 }
 
-/// @brief Rejects a revision for the findings it brings, listing at most maxListed of them.
+/// Rejects a revision for the findings it brings, listing at most maxListed of them.
 /// @param added The findings the revision brings.
 /// @throws DocumentError If there are any.
 void failOnFindings(const std::vector<Finding>& added) {
@@ -81,7 +85,7 @@ void failOnFindings(const std::vector<Finding>& added) {
 	fail("revision", message);
 }
 
-/// @brief Refuses a document larger than maxDocumentBytes without its "state", or whose "state" is larger than
+/// Refuses a document larger than maxDocumentBytes without its "state", or whose "state" is larger than
 /// maxStateBytes.
 /// @param document The document.
 /// @throws DocumentError If it is.
@@ -95,7 +99,7 @@ void checkDocumentSize(const json& document) {
 		fail("state", "larger than " + std::to_string(maxStateBytes >> 20) + " MiB of JSON");
 }
 
-/// @brief Refuses a revision after which the live state is larger than maxStateBytes, and larger than before.
+/// Refuses a revision after which the live state is larger than maxStateBytes, and larger than before.
 /// @param before The document with the live state in "state", before the revision.
 /// @param after The same, after it.
 /// @throws DocumentError If it would be.
@@ -105,7 +109,7 @@ void checkStateSize(const json& before, const json& after) {
 		fail("revision", "the state would be larger than " + std::to_string(maxStateBytes >> 20) + " MiB of JSON");
 }
 
-/// @brief A state key's value and declared type before a revision.
+/// A state key's value and declared type before a revision.
 /// @param before The document with the live state in "state", before the revision.
 /// @param key The key.
 /// @return Its value and its type; nullptr for one it didn't have.
@@ -119,7 +123,7 @@ std::pair<const json*, const json*> typedBefore(const json& before, const std::s
 	return {value == state.end() ? nullptr : &*value, type};
 }
 
-/// @brief Refuses a revision after which the live state matches its types less than before: a value that no longer
+/// Refuses a revision after which the live state matches its types less than before: a value that no longer
 /// matches, or a type the state doesn't match. Mismatches that were there before don't block it.
 /// @param before The document with the live state in "state", before the revision.
 /// @param after The same, after it.
@@ -140,7 +144,7 @@ void checkTypedState(const json& before, const json& after) {
 	}
 }
 
-/// @brief Refuses a revision that changes what can control changes (controlsIn()).
+/// Refuses a revision that changes what can control changes (controlsIn()).
 /// @throws DocumentError Always.
 [[noreturn]] void failControlsChanged() {
 	fail("revision", "permission denied: revisions can't add, change or move accept, reject, preview, endPreview, "
@@ -148,7 +152,7 @@ void checkTypedState(const json& before, const json& after) {
 	                 "them, a native action or a computed one");
 }
 
-/// @brief What a judge did, to compare a shortcut with the full judge: "passes", or what it threw and its message.
+/// What a judge did, to compare a shortcut with the full judge: "passes", or what it threw and its message.
 /// @param error What it threw, or null.
 /// @return The text.
 std::string outcomeText(const std::exception_ptr& error) {
@@ -164,7 +168,7 @@ std::string outcomeText(const std::exception_ptr& error) {
 	}
 }
 
-/// @brief Runs a shortcut and the full judge it stands for, in verify mode: both must pass, or throw the same.
+/// Runs a shortcut and the full judge it stands for, in verify mode: both must pass, or throw the same.
 /// @param what Which shortcut, for the message.
 /// @param shortcut The shortcut.
 /// @param full The full judge.
@@ -193,7 +197,7 @@ Rules::Rules() : sections_(builtInSections()), verify_(environmentVariable("AFFR
 
 namespace {
 
-/// @brief The lines for people of a migration's rewrites.
+/// The lines for people of a migration's rewrites.
 /// @param rewrites The rewrites.
 /// @return Their messages.
 std::vector<std::string> linesOf(const std::vector<Rewrite>& rewrites) {
@@ -254,7 +258,7 @@ std::optional<std::string> Rules::findNode(const json& doc, std::string_view nod
 
 namespace {
 
-/// @brief Reads "permissions.review" (checked by the permissions section).
+/// Reads "permissions.review" (checked by the permissions section).
 /// @param review The value, or null.
 /// @return The policy; the defaults where a key is missing.
 ReviewPolicy reviewPolicyOf(const json& review) {
@@ -269,7 +273,7 @@ ReviewPolicy reviewPolicyOf(const json& review) {
 	return policy;
 }
 
-/// @brief Reads a list of permission rules, such as "permissions.allow" (checked by the permissions section).
+/// Reads a list of permission rules, such as "permissions.allow" (checked by the permissions section).
 /// @param section "permissions".
 /// @param key The list's key.
 /// @param into Gets the rules.
@@ -278,7 +282,7 @@ void readRules(const json& section, const char* key, std::vector<PermissionRule>
 		if(const auto rule = parsePermissionRule(text.get<std::string>())) into.push_back(*rule);
 }
 
-/// @brief Reads "permissions" (checked by the permissions section).
+/// Reads "permissions" (checked by the permissions section).
 /// @param section Its value, an object.
 /// @param result Gets its rules, reviewers and review policy.
 void readPermissions(const json& section, Permissions& result) {
@@ -292,7 +296,7 @@ void readPermissions(const json& section, Permissions& result) {
 	result.run = readRunRules(section.value("run", json()));
 }
 
-/// @brief Denies every node with "locked": true to everyone, in a node and its children.
+/// Denies every node with "locked": true to everyone, in a node and its children.
 /// @param node The node (its depth is bounded by the parser's).
 /// @param deny Gets a rule for each.
 void denyLocked(const json& node, std::vector<PermissionRule>& deny) {

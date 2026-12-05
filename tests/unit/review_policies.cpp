@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for review policies (the "review" key of a screen's permissions, VERSION_CONTROL.md): more
+/// Unit tests for review policies (the "review" key of a screen's permissions, VERSION_CONTROL.md): more
 /// approvals for behaviour changes, owners per part of the screen, and "don't ask again" grants that expire.
 
 #include "Helpers.hpp"
@@ -25,7 +25,7 @@ using affresco::vcs::detail::sha256;
 
 namespace {
 
-/// @brief The permissions screen with a review policy.
+/// The permissions screen with a review policy.
 /// @param review The policy.
 /// @return The screen, reviewed by "studio" and "human".
 json policyScreen(const json& review) {
@@ -35,7 +35,7 @@ json policyScreen(const json& review) {
 	return screen;
 }
 
-/// @brief A UTC time this many seconds from now.
+/// A UTC time this many seconds from now.
 /// @param seconds How far.
 /// @return ISO 8601.
 std::string utcIn(long long seconds) {

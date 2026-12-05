@@ -1,5 +1,5 @@
 /// @file
-/// @brief LanguageEditor's code commands (comment, move, delete, copy, indent and open lines), its one-off requests
+/// LanguageEditor's code commands (comment, move, delete, copy, indent and open lines), its one-off requests
 /// (go to, insert) and the word before the caret.
 
 #include "LanguageEditor.hpp"
@@ -15,7 +15,7 @@ namespace {
 
 constexpr std::size_t maxWordCharacters = 256; ///< The longest word before the caret reported.
 
-/// @brief Moves a selection end on a line by the columns the text after a change moved, never to before the change.
+/// Moves a selection end on a line by the columns the text after a change moved, never to before the change.
 /// @param position The selection end.
 /// @param line The line that changed.
 /// @param at Where the change happened.
@@ -26,7 +26,7 @@ void shiftColumn(TextPosition& position, std::size_t line, std::size_t at, long 
 	    static_cast<std::size_t>(std::max(static_cast<long>(at), static_cast<long>(position.column) + change));
 }
 
-/// @brief Tells whether a character is part of a word by default: a letter or digit of ASCII, '_', or any character
+/// Tells whether a character is part of a word by default: a letter or digit of ASCII, '_', or any character
 /// past ASCII.
 /// @param c The character.
 /// @return true if it is.
@@ -34,7 +34,7 @@ bool isWordCharacter(char32_t c) noexcept {
 	return c == U'_' || (c >= U'0' && c <= U'9') || (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || c > 0x7F;
 }
 
-/// @brief Where the word that ends at a column starts, by default: back over word characters, at most
+/// Where the word that ends at a column starts, by default: back over word characters, at most
 /// maxWordCharacters of them.
 /// @param text The line.
 /// @param column The column.

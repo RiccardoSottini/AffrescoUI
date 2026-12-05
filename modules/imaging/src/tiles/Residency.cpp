@@ -1,5 +1,5 @@
 /// @file
-/// @brief TileResidency: a least-recently-used list within a budget of bytes.
+/// TileResidency: a least-recently-used list within a budget of bytes.
 
 #include "affresco/imaging/Residency.hpp"
 

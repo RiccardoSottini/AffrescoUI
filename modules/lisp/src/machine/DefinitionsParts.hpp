@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the files of the definition forms share (Definitions.cpp and DefinitionsData.cpp): reading a form's
+/// What the files of the definition forms share (Definitions.cpp and DefinitionsData.cpp): reading a form's
 /// parts, and what compiles a definition once it is needed.
 
 #include "compiler/Compiler.hpp"
@@ -15,26 +15,26 @@
 
 namespace affresco::lisp {
 
-/// @brief Reports a problem with a definition form.
+/// Reports a problem with a definition form.
 /// @param form The form.
 /// @param definition The definition's name, if known.
 /// @param message What is wrong.
 /// @throws LispError Always.
 [[noreturn]] void failDefinition(const Value& form, const std::string& definition, const std::string& message);
 
-/// @brief Where a definition form's docstring would be: a string, not the last item, at an index.
+/// Where a definition form's docstring would be: a string, not the last item, at an index.
 /// @param form The form.
 /// @param at The index.
 /// @return Its text, or "" if there is none.
 std::string docAt(const Value& form, std::size_t at);
 
-/// @brief Where a definition form's items go on after its docstring, even an empty one.
+/// Where a definition form's items go on after its docstring, even an empty one.
 /// @param form The form.
 /// @param at Where the docstring would be.
 /// @return The index after it, or @p at if there is none.
 std::size_t pastDoc(const Value& form, std::size_t at);
 
-/// @brief Makes `(name items...)` with a form's place.
+/// Makes `(name items...)` with a form's place.
 /// @param machine The machine.
 /// @param name The head.
 /// @param items The rest.
@@ -42,7 +42,7 @@ std::size_t pastDoc(const Value& form, std::size_t at);
 /// @return The list.
 Value listOf(Machine& machine, std::string_view name, std::vector<Value> items, Place place);
 
-/// @brief The `:key value` options of a definition form, as a map.
+/// The `:key value` options of a definition form, as a map.
 /// @param machine The machine.
 /// @param form The form.
 /// @param at Where they start; set to past them.
@@ -50,7 +50,7 @@ Value listOf(Machine& machine, std::string_view name, std::vector<Value> items, 
 /// @return The map.
 Value optionsOf(Machine& machine, const Value& form, std::size_t& at, const std::string& definition);
 
-/// @brief Makes what compiles a closure of a function form into a global.
+/// Makes what compiles a closure of a function form into a global.
 /// @param machine The machine.
 /// @param global The global.
 /// @param form The function form: `(any name doc? [params] body...)`.
@@ -58,7 +58,7 @@ Value optionsOf(Machine& machine, const Value& form, std::size_t& at, const std:
 /// @return What compiles it.
 std::function<void()> compileFunctionInto(Machine& machine, Global& global, const Value& form, CompileContext context);
 
-/// @brief Makes what compiles a `def`'s value into a global: worked out when it is first read.
+/// Makes what compiles a `def`'s value into a global: worked out when it is first read.
 /// @param machine The machine.
 /// @param global The global.
 /// @param form The value's form.
@@ -66,7 +66,7 @@ std::function<void()> compileFunctionInto(Machine& machine, Global& global, cons
 /// @return What compiles it.
 std::function<void()> compileValueInto(Machine& machine, Global& global, const Value& form, CompileContext context);
 
-/// @brief Sets a global waiting to be compiled.
+/// Sets a global waiting to be compiled.
 /// @param global The global.
 /// @param pending What compiles it.
 /// @param macro Whether it is a macro.

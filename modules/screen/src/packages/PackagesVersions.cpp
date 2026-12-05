@@ -1,5 +1,5 @@
 /// @file
-/// @brief The work of the `packages` service's methods (PackagesService.hpp): an app's version exported as a package,
+/// The work of the `packages` service's methods (PackagesService.hpp): an app's version exported as a package,
 /// a package inspected or installed as a new app, an app's data set aside. Each runs on the service's worker thread.
 
 #include "ScratchFolder.hpp"
@@ -22,7 +22,8 @@
 #include <vector>
 
 #ifndef AFFRESCOUI_VERSION
-#define AFFRESCOUI_VERSION "" // set by the build (modules/screen/CMakeLists.txt)
+/// The library's version, empty unless the build sets it (modules/screen/CMakeLists.txt).
+#define AFFRESCOUI_VERSION ""
 #endif
 
 namespace affresco::detail {
@@ -31,7 +32,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-/// @brief Whether a text is an app's id, and so a folder name with no path in it: [a-z0-9-], 1 to 64, no '-' at
+/// Whether a text is an app's id, and so a folder name with no path in it: [a-z0-9-], 1 to 64, no '-' at
 /// either end.
 /// @param text The text.
 /// @return Whether it is.
@@ -41,7 +42,7 @@ bool isAppId(std::string_view text) {
 	                           [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; });
 }
 
-/// @brief Reads a whole file, at most some bytes.
+/// Reads a whole file, at most some bytes.
 /// @param file The file.
 /// @param most The most it may hold.
 /// @return Its bytes, or std::nullopt if it can't be read or is larger.
@@ -55,7 +56,7 @@ std::optional<std::string> readSmall(const fs::path& file, std::size_t most) {
 	return text;
 }
 
-/// @brief Writes a whole file.
+/// Writes a whole file.
 /// @param file The file.
 /// @param text What it holds.
 /// @throws PackagesFailure If it can't be written.
@@ -64,7 +65,7 @@ void writeWhole(const fs::path& file, const std::string& text) {
 	if(!(out << text) || !out.flush()) throw PackagesFailure("failed", "a file of the new app can't be written");
 }
 
-/// @brief An app in a root: the folder of its manifest.
+/// An app in a root: the folder of its manifest.
 struct FoundApp {
 	std::string root = {};  ///< The root's name.
 	fs::path top = {};      ///< `<root>/<folder>`.
@@ -73,7 +74,7 @@ struct FoundApp {
 	std::string id = {};    ///< The id its manifest gives.
 };
 
-/// @brief The app a folder of a root holds: its own app.json or app.lisp, else a json or a lisp folder's (an example
+/// The app a folder of a root holds: its own app.json or app.lisp, else a json or a lisp folder's (an example
 /// written in both notations, or a copy of one).
 /// @param root The root's name.
 /// @param top The folder.
@@ -97,7 +98,7 @@ std::optional<FoundApp> appIn(const std::string& root, const fs::path& top) {
 	return std::nullopt;
 }
 
-/// @brief The apps of every granted root whose manifest gives an id, in the roots' order.
+/// The apps of every granted root whose manifest gives an id, in the roots' order.
 /// @param grant The grant.
 /// @param id The id.
 /// @return Them.
@@ -115,7 +116,7 @@ std::vector<FoundApp> appsWithId(const PackagesGrant& grant, std::string_view id
 	return found;
 }
 
-/// @brief The tree of an app's document as it is now, as a package of its changes names its base: the app opened
+/// The tree of an app's document as it is now, as a package of its changes names its base: the app opened
 /// with nothing kept.
 /// @param app The app.
 /// @return Its tree, or "" if it doesn't open.
@@ -130,7 +131,7 @@ std::string treeOf(const FoundApp& app) {
 	}
 }
 
-/// @brief The copy of a package's base app the granted roots hold: the one whose document is exactly its base, else
+/// The copy of a package's base app the granted roots hold: the one whose document is exactly its base, else
 /// one in the package's notation, else the first.
 /// @param grant The grant.
 /// @param package The package.
@@ -146,7 +147,7 @@ std::optional<FoundApp> baseCopy(const PackagesGrant& grant, const format::Packa
 	return found.front();
 }
 
-/// @brief A granted root's folder.
+/// A granted root's folder.
 /// @param grant The grant.
 /// @param name The root's name.
 /// @return It.
@@ -157,7 +158,7 @@ const fs::path& rootNamed(const PackagesGrant& grant, const std::string& name) {
 	return found->second;
 }
 
-/// @brief The trusted publishers the person keeps in the data folder (none without one).
+/// The trusted publishers the person keeps in the data folder (none without one).
 /// @param grant The grant.
 /// @return readTrustedPublishers().
 json trustedPublishers(const PackagesGrant& grant) {
@@ -169,7 +170,7 @@ json trustedPublishers(const PackagesGrant& grant) {
 	}
 }
 
-/// @brief The text of the package a call names: the one it gives, or a catalogue's entry (PackagesCatalogue.cpp).
+/// The text of the package a call names: the one it gives, or a catalogue's entry (PackagesCatalogue.cpp).
 /// @param grant What the service may touch.
 /// @param with The arguments: `package`, or `catalogue` and `release`.
 /// @return Its text.
@@ -184,7 +185,7 @@ std::string packageText(const PackagesGrant& grant, const json& with) {
 	return std::move(entry.text);
 }
 
-/// @brief A package from a call's arguments, its own limits applied before it is read.
+/// A package from a call's arguments, its own limits applied before it is read.
 /// @param grant What the service may touch.
 /// @param with The arguments: `package`, or `catalogue` and `release`.
 /// @param text Receives its text.
@@ -202,7 +203,7 @@ format::Package packageOf(const PackagesGrant& grant, const json& with, std::str
 	}
 }
 
-/// @brief Gives a new app's manifest its name, and a JSON entry's window its title, as the Launcher's copies have:
+/// Gives a new app's manifest its name, and a JSON entry's window its title, as the Launcher's copies have:
 /// every other byte of a program's app.lisp as it was. Its id stays the package's app's, so the package applies.
 /// @param manifest Its app.json or app.lisp.
 /// @param name The name.
@@ -238,10 +239,10 @@ void giveName(const fs::path& manifest, const std::string& name) {
 	writeWhole(entry, document.dump(1, '\t') + "\n");
 }
 
-/// @brief Removes a folder it made when an install doesn't finish.
+/// Removes a folder it made when an install doesn't finish.
 class MadeFolder {
 public:
-	/// @brief Makes the folder.
+	/// Makes the folder.
 	/// @param folder It: it must not exist.
 	/// @param id Its name, for errors.
 	/// @param root Its root's name, for errors.
@@ -252,7 +253,7 @@ public:
 		if(fs::exists(status) || !fs::create_directory(folder_, error))
 			throw PackagesFailure("exists", root + ":" + id + " is there already: choose another name");
 	}
-	/// @brief Removes the folder, unless kept.
+	/// Removes the folder, unless kept.
 	~MadeFolder() {
 		std::error_code error;
 		if(!kept_) fs::remove_all(folder_, error);
@@ -261,7 +262,7 @@ public:
 	MadeFolder& operator=(const MadeFolder&) = delete;
 	MadeFolder(MadeFolder&&) = delete;
 	MadeFolder& operator=(MadeFolder&&) = delete;
-	/// @brief Keeps the folder: the install finished.
+	/// Keeps the folder: the install finished.
 	void keep() noexcept { kept_ = true; }
 
 private:
@@ -269,7 +270,7 @@ private:
 	bool kept_ = false; ///< See keep().
 };
 
-/// @brief The options of an `export` call.
+/// The options of an `export` call.
 /// @param with Its arguments.
 /// @return Them.
 format::PackageOptions exportOptions(const json& with) {
@@ -283,7 +284,7 @@ format::PackageOptions exportOptions(const json& with) {
 	return options;
 }
 
-/// @brief The package an `export` call makes: its changes where another root has the app they were made on, else
+/// The package an `export` call makes: its changes where another root has the app they were made on, else
 /// the whole app.
 /// @param grant What the service may touch.
 /// @param screen The app, opened with its history.
@@ -308,7 +309,7 @@ format::Package exportedPackage(const PackagesGrant& grant, const Screen& screen
 	}
 }
 
-/// @brief Refuses a package that holds one of the person's folders (format::scrubProblems()).
+/// Refuses a package that holds one of the person's folders (format::scrubProblems()).
 /// @param grant What the service may touch: its folders are private.
 /// @param package The package.
 /// @param app The app it was made from: its folder is private too.
@@ -326,7 +327,7 @@ void refuseUnscrubbed(const PackagesGrant& grant, const format::Package& package
 	throw PackagesFailure("refused", why);
 }
 
-/// @brief The app an `export` call names.
+/// The app an `export` call names.
 /// @param grant What the service may touch.
 /// @param with The call's arguments: `root` and `app`.
 /// @return It.
@@ -391,7 +392,7 @@ json inspectVersion(const PackagesGrant& grant, const json& with) {
 
 namespace {
 
-/// @brief Puts an app's files in a new folder: a copy of its base from the root that has it, or a package's own.
+/// Puts an app's files in a new folder: a copy of its base from the root that has it, or a package's own.
 /// @param package The package.
 /// @param base The copy of its base app, for a package of changes.
 /// @param target The new folder.
@@ -416,7 +417,7 @@ std::string placeFiles(const format::Package& package, const std::optional<Found
 	return base->sub;
 }
 
-/// @brief Whether a package is a whole app with nothing on top of its own files, so that it has nothing to propose.
+/// Whether a package is a whole app with nothing on top of its own files, so that it has nothing to propose.
 /// @param package The package.
 /// @return Whether it is.
 bool isPlainApp(const format::Package& package) {
@@ -425,7 +426,7 @@ bool isPlainApp(const format::Package& package) {
 	       none(package.state) && none(package.assets);
 }
 
-/// @brief Proposes a package on the app a manifest opens, its history closed once done.
+/// Proposes a package on the app a manifest opens, its history closed once done.
 /// @param grant What the service may touch: its data folder.
 /// @param manifest The new app's manifest.
 /// @param text The package's text.
@@ -444,7 +445,7 @@ bool proposeOn(const PackagesGrant& grant, const fs::path& manifest, const std::
 	return result.status == RevisionStatus::Proposed;
 }
 
-/// @brief Sets aside the data kept for a folder of the writable root (Screen::setDataAside()).
+/// Sets aside the data kept for a folder of the writable root (Screen::setDataAside()).
 /// @param grant What the service may touch: its data folder (none: nothing is kept, nothing to do).
 /// @param folder The folder's name (an app's id).
 /// @return How many were set aside.
@@ -460,7 +461,7 @@ std::size_t setAside(const PackagesGrant& grant, const std::string& folder) {
 	}
 }
 
-/// @brief Refuses an `install` call's id unless it is a new app's folder name.
+/// Refuses an `install` call's id unless it is a new app's folder name.
 /// @param id The id.
 /// @throws PackagesFailure If it is a path, or a name the root keeps for its own.
 void checkInstalledId(const std::string& id) {
@@ -470,7 +471,7 @@ void checkInstalledId(const std::string& id) {
 		throw PackagesFailure("invalid", "id: '" + id + "' is kept for the root's own");
 }
 
-/// @brief Refuses a call that writes into the writable root when the grant has none.
+/// Refuses a call that writes into the writable root when the grant has none.
 /// @param grant The grant.
 /// @throws PackagesFailure If it has none.
 void checkWritable(const PackagesGrant& grant) {
@@ -478,7 +479,7 @@ void checkWritable(const PackagesGrant& grant) {
 		throw PackagesFailure("refused", "no root is granted to install into");
 }
 
-/// @brief The copy of a package of changes' base app, which an install starts from.
+/// The copy of a package of changes' base app, which an install starts from.
 /// @param grant What the service may touch.
 /// @param package The package.
 /// @return It, or std::nullopt for a whole app, which brings its own files.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief detail functions that write numbers, strings and paths in PDF syntax.
+/// detail functions that write numbers, strings and paths in PDF syntax.
 
 #include "PdfShapes.hpp"
 
@@ -18,7 +18,7 @@ namespace {
 /// How far a cubic Bézier's control points are from a quarter circle's ends, per radius.
 constexpr float kappa = 0.5522847f;
 
-/// @brief Appends a point and an operator.
+/// Appends a point and an operator.
 /// @param out Where it goes.
 /// @param point The point.
 /// @param op The operator ("m", "l").
@@ -29,7 +29,7 @@ void appendPoint(std::string& out, Vec2 point, std::string_view op) {
 	out += '\n';
 }
 
-/// @brief Appends a quarter circle from the current point.
+/// Appends a quarter circle from the current point.
 /// @param out Where it goes.
 /// @param from Where it starts (the current point).
 /// @param to Where it ends.
@@ -42,7 +42,7 @@ void appendCorner(std::string& out, Vec2 from, Vec2 to, Vec2 corner) {
 	appendPoint(out, to, "c");
 }
 
-/// @brief A corner of a quad cut at coverage one half: the part where it is at least one half.
+/// A corner of a quad cut at coverage one half: the part where it is at least one half.
 /// @param quad The quad's 4 vertices.
 /// @param polygon Where its points go.
 /// @return How many points it has (0 if none is covered).
@@ -63,7 +63,7 @@ std::size_t clipToHalf(std::span<const MeshVertex> quad, std::array<Vec2, 8>& po
 	return count;
 }
 
-/// @brief Twice the signed area of a polygon.
+/// Twice the signed area of a polygon.
 /// @param points Its points.
 /// @return Positive when they go one way, negative the other.
 float signedArea(std::span<const Vec2> points) noexcept {
@@ -76,7 +76,7 @@ float signedArea(std::span<const Vec2> points) noexcept {
 	return area;
 }
 
-/// @brief Appends a code point as UTF-16BE hex.
+/// Appends a code point as UTF-16BE hex.
 /// @param out Where it goes.
 /// @param codepoint The code point.
 void appendUtf16(std::string& out, std::uint32_t codepoint) {
@@ -96,7 +96,7 @@ void appendUtf16(std::string& out, std::uint32_t codepoint) {
 	appendUnit(codepoint);
 }
 
-/// @brief How many continuation bytes follow a UTF-8 lead byte.
+/// How many continuation bytes follow a UTF-8 lead byte.
 /// @param lead The byte, 0x80 or more.
 /// @return 1 to 3, or 0 for a continuation byte or a byte past F4.
 std::size_t continuationBytes(unsigned char lead) noexcept {
@@ -104,7 +104,7 @@ std::size_t continuationBytes(unsigned char lead) noexcept {
 	return lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2 : lead >= 0xC0 ? 1 : 0;
 }
 
-/// @brief Decodes one UTF-8 code point.
+/// Decodes one UTF-8 code point.
 /// @param text The text.
 /// @param at Where it starts, before the end; moved past it.
 /// @return It, or U+FFFD if the bytes aren't valid UTF-8.

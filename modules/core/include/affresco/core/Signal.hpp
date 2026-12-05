@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief Signal/slot: any number of callables connected to one event source.
+/// Signal/slot: any number of callables connected to one event source.
 
 #include <algorithm>
 #include <cstdint>
@@ -14,7 +14,7 @@ namespace affresco {
 
 using Connection = std::uint64_t; ///< Identifies a connection to a Signal.
 
-/// @brief Any number of callables connected to one event source.
+/// Any number of callables connected to one event source.
 ///
 /// Emitting never allocates, and slots may connect or disconnect (even themselves) during an emission.
 /// @tparam Args The arguments passed to every slot.
@@ -22,7 +22,7 @@ template <typename... Args> class Signal {
 public:
 	using Slot = std::function<void(Args...)>; ///< A connected callable.
 
-	/// @brief Connects a slot. Slots connected during an emission run from the next one.
+	/// Connects a slot. Slots connected during an emission run from the next one.
 	/// @param slot The callable.
 	/// @return An id for disconnect().
 	Connection connect(Slot slot) {
@@ -31,7 +31,7 @@ public:
 		return nextId_++;
 	}
 
-	/// @brief Disconnects a slot.
+	/// Disconnects a slot.
 	/// @param id What connect() returned.
 	/// @return false if it was not connected.
 	bool disconnect(Connection id) {
@@ -51,7 +51,7 @@ public:
 		return true;
 	}
 
-	/// @brief Calls every slot, in connection order.
+	/// Calls every slot, in connection order.
 	/// @param args Passed to each slot.
 	void emit(Args... args) {
 		++emitting_;
@@ -70,15 +70,15 @@ public:
 		}
 	}
 
-	/// @brief Same as emit().
+	/// Same as emit().
 	/// @param args Passed to each slot.
 	void operator()(Args... args) { emit(args...); }
 
-	/// @brief Whether no slot is connected.
+	/// Whether no slot is connected.
 	[[nodiscard]] bool empty() const noexcept { return slots_.empty() && connected_.empty(); }
 
 private:
-	/// @brief A connected slot.
+	/// A connected slot.
 	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): connect() sets every field
 	struct Entry {
 		Connection id;    ///< Its id.
@@ -86,8 +86,9 @@ private:
 		bool live = true; ///< false once disconnected mid-emission, until the emission ends.
 	};
 
-	/// Connected slots, in order. Only changed outside emissions (a slot disconnected during one is marked), so a
-	/// running slot never moves; a vector, because most signals have one or two slots (a deque's first block is 4 KiB).
+	/// Connected slots, in order. Only changed outside emissions (a slot disconnected during one is marked), so
+	/// a running slot never moves; a vector, because most signals have one or two slots (a deque's first block is 4
+	/// KiB).
 	std::vector<Entry> slots_;
 	std::vector<Entry> connected_; ///< Connected during an emission: joins slots_ when the outermost one ends.
 	Connection nextId_ = 1;        ///< Next id to hand out.

@@ -1,5 +1,5 @@
 /// @file
-/// @brief vcs::Runs, the grants: what an "always allow" adds ("agent(run:move-card)"), how long it lasts, and
+/// vcs::Runs, the grants: what an "always allow" adds ("agent(run:move-card)"), how long it lasts, and
 /// withdrawing it. Grants live in memory and end when the host quits.
 
 #include "affresco/vcs/Runs.hpp"
@@ -21,7 +21,7 @@ namespace {
 /// The longest a grant may last: a year, as for an accept's "for".
 constexpr long long maxGrantSeconds = 366LL * 24 * 3600;
 
-/// @brief Reads a duration as an accept's "for" is read: a whole number and a unit, "30m", "8h" or "7d".
+/// Reads a duration as an accept's "for" is read: a whole number and a unit, "30m", "8h" or "7d".
 /// @param text The duration.
 /// @return Seconds, or std::nullopt if it isn't one or is longer than maxGrantSeconds.
 std::optional<long long> secondsOf(std::string_view text) {
@@ -36,7 +36,7 @@ std::optional<long long> secondsOf(std::string_view text) {
 	return count * scale;
 }
 
-/// @brief A time as grants show it.
+/// A time as grants show it.
 /// @param milliseconds Milliseconds since 1970 (UTC).
 /// @return UTC, ISO 8601, e.g. "2026-11-15T20:00:00Z".
 std::string isoTime(std::int64_t milliseconds) {
@@ -46,7 +46,7 @@ std::string isoTime(std::int64_t milliseconds) {
 	return buffer.data();
 }
 
-/// @brief The rule of the grant that lets a runner's channel run a command.
+/// The rule of the grant that lets a runner's channel run a command.
 /// @param author The runner.
 /// @param command The command's name.
 /// @return e.g. "agent(run:move-card)".

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Deltas between documents, exact for ordered JSON, and applying them safely.
+/// Deltas between documents, exact for ordered JSON, and applying them safely.
 
 #include "revisions/Deltas.hpp"
 
@@ -15,7 +15,7 @@ using expect::fail;
 
 namespace {
 
-/// @brief Appends an object's key to text, escaping '~' as "~0" and '/' as "~1".
+/// Appends an object's key to text, escaping '~' as "~0" and '/' as "~1".
 /// @param text The text.
 /// @param key The key.
 void appendEscaped(std::string& text, std::string_view key) {
@@ -26,7 +26,7 @@ void appendEscaped(std::string& text, std::string_view key) {
 	}
 }
 
-/// @brief Appends an object's key to a JSON Pointer.
+/// Appends an object's key to a JSON Pointer.
 /// @param path The pointer.
 /// @param key The key, escaped as it is appended.
 void appendKey(std::string& path, std::string_view key) {
@@ -34,7 +34,7 @@ void appendKey(std::string& path, std::string_view key) {
 	appendEscaped(path, key);
 }
 
-/// @brief Appends a list position to a JSON Pointer.
+/// Appends a list position to a JSON Pointer.
 /// @param path The pointer.
 /// @param position The position.
 void appendPosition(std::string& path, std::size_t position) {
@@ -42,7 +42,7 @@ void appendPosition(std::string& path, std::size_t position) {
 	path += std::to_string(position);
 }
 
-/// @brief Tells whether two objects have the same keys in the same order: the usual case, compared key by key
+/// Tells whether two objects have the same keys in the same order: the usual case, compared key by key
 /// without looking any key up.
 /// @param from The object before.
 /// @param to The object after.
@@ -54,7 +54,7 @@ bool sameKeys(const json& from, const json& to) {
 	return true;
 }
 
-/// @brief Tells whether patching an object key by key gives the target's order of keys: the keys both have, in the
+/// Tells whether patching an object key by key gives the target's order of keys: the keys both have, in the
 /// source's order, then the keys only the target has, appended in its order.
 /// @param from The object before.
 /// @param to The object after.
@@ -74,7 +74,7 @@ bool keepsOrder(const json& from, const json& to) {
 
 void collect(const json& from, const json& to, std::string& path, json& out);
 
-/// @brief The operations between two objects: key by key, or one replace if that would change the order of keys.
+/// The operations between two objects: key by key, or one replace if that would change the order of keys.
 /// @param from The object before.
 /// @param to The object after.
 /// @param path Its pointer: keys are appended while their values are compared, and taken off after.
@@ -107,7 +107,7 @@ void collectObject(const json& from, const json& to, std::string& path, json& ou
 	}
 }
 
-/// @brief The operations between two lists: their common start and end stay, the items between are compared in pairs,
+/// The operations between two lists: their common start and end stay, the items between are compared in pairs,
 /// and the rest are removed or added.
 /// @param from The list before.
 /// @param to The list after.
@@ -138,7 +138,7 @@ void collectList(const json& from, const json& to, std::string& path, json& out)
 	}
 }
 
-/// @brief The operations between two values.
+/// The operations between two values.
 /// @param from The value before.
 /// @param to The value after.
 /// @param path Its pointer.
@@ -149,12 +149,12 @@ void collect(const json& from, const json& to, std::string& path, json& out) {
 	if(!identical(from, to)) out.push_back({{"op", "replace"}, {"path", path}, {"value", to}});
 }
 
-/// @brief Whether a member of an operation is text.
+/// Whether a member of an operation is text.
 /// @param operation The operation.
 /// @param key The member.
 bool hasText(const json& operation, const char* key) { return operation.contains(key) && operation[key].is_string(); }
 
-/// @brief Refuses to add inside a value that can't hold anything, such as a number, with an error that names it.
+/// Refuses to add inside a value that can't hold anything, such as a number, with an error that names it.
 /// @param document The document.
 /// @param path Where the operation adds.
 /// @param where The operation's place, for the error.

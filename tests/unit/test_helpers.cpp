@@ -1,5 +1,5 @@
 /// @file
-/// @brief The shared test helpers themselves (Helpers.hpp, HistoryFiles.hpp): a cost that grows with the work, a wait
+/// The shared test helpers themselves (Helpers.hpp, HistoryFiles.hpp): a cost that grows with the work, a wait
 /// that ends when its condition holds or at its deadline, and temporary folders no other test or process shares.
 
 #include "Helpers.hpp"
@@ -17,7 +17,7 @@
 
 namespace {
 
-/// @brief Work whose cost follows its size: a sum the compiler can't fold away.
+/// Work whose cost follows its size: a sum the compiler can't fold away.
 /// @param size How many numbers to add.
 void addUp(std::size_t size) {
 	volatile std::uint64_t sum = 0; // volatile: every addition must run

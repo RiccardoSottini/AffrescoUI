@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief data::Store::Impl: the connection, the cached models and the pieces the store's files share: reading and
+/// data::Store::Impl: the connection, the cached models and the pieces the store's files share: reading and
 /// writing rows, the journal, checks of references and uniqueness.
 
 #include "Sqlite.hpp"
@@ -15,7 +15,7 @@
 
 namespace affresco::data {
 
-/// @brief A record as it lies in the database: its body holds every field it was given, declared or not.
+/// A record as it lies in the database: its body holds every field it was given, declared or not.
 struct Row {
 	std::int64_t sequence = 0; ///< Its place in the order records were stored in.
 	std::string id;            ///< Its id.
@@ -24,12 +24,13 @@ struct Row {
 	json body;                 ///< Its fields, the undeclared ones too.
 };
 
+/// What a Store holds: the connection, its prepared statements, the models it follows and the writes since.
 struct Store::Impl {
-	/// @brief Opens the database and makes its tables.
+	/// Opens the database and makes its tables.
 	/// @param path The file, or empty for memory.
 	explicit Impl(std::filesystem::path path);
 
-	/// @brief Statements prepared once, by their text (a constant of the module, or assembled from constants).
+	/// Statements prepared once, by their text (a constant of the module, or assembled from constants).
 	using Statements = std::map<std::string, std::unique_ptr<sql::Statement>, std::less<>>;
 	static constexpr std::size_t maxStatements = 64; ///< Statements kept: when full, they are all let go.
 
@@ -46,7 +47,7 @@ struct Store::Impl {
 	std::uint64_t changes = 0;           ///< See Store::changes().
 	bool verify = false;                 ///< Verify mode: see Store::refresh().
 
-	/// @brief A write to a record, as Store::refresh() follows it; with no id, the models followed (everything).
+	/// A write to a record, as Store::refresh() follows it; with no id, the models followed (everything).
 	struct Touch {
 		std::uint64_t change = 0;        ///< `changes` when it was made.
 		std::string collection;          ///< The record's collection.
@@ -54,7 +55,7 @@ struct Store::Impl {
 		bool moved = false;              ///< Inserted or deleted: its place in the stored order may differ.
 		std::vector<std::string> fields; ///< The fields it wrote (empty: any).
 	};
-	/// @brief What was written to one record since a change: Touches merged.
+	/// What was written to one record since a change: Touches merged.
 	struct Touched {
 		std::string id;                  ///< The record.
 		bool moved = false;              ///< Inserted or deleted.
@@ -66,14 +67,14 @@ struct Store::Impl {
 	std::deque<Touch> touches;                      ///< The newest writes, oldest first.
 	std::uint64_t touchesFrom = 0;                  ///< touches hold every write since this change.
 
-	/// @brief Notes a write for refresh().
+	/// Notes a write for refresh().
 	/// @param collection The collection ("" with an empty id).
 	/// @param id The record, or "" for everything (the models followed).
 	/// @param moved Whether the record was inserted or deleted.
 	/// @param fields The fields written (empty: any).
 	void touch(const std::string& collection, const std::string& id, bool moved, std::vector<std::string> fields = {});
 
-	/// @brief The records of a collection written since a change.
+	/// The records of a collection written since a change.
 	/// @param collection The collection.
 	/// @param since The change.
 	/// @return They, or std::nullopt if they can't be told one by one (older than touches, the models followed, more
@@ -81,72 +82,72 @@ struct Store::Impl {
 	[[nodiscard]] std::optional<std::vector<Touched>> touchedSince(const std::string& collection,
 	                                                               std::uint64_t since) const;
 
-	/// @brief Reads the models kept in the database (after opening, or after a copy).
+	/// Reads the models kept in the database (after opening, or after a copy).
 	void loadModels();
 
-	/// @brief The model of a collection the store holds.
+	/// The model of a collection the store holds.
 	/// @param collection The collection.
 	/// @param where Its place, for errors.
 	/// @return The model.
 	/// @throws DataError "model" if there is none.
 	[[nodiscard]] const Model& modelOf(const std::string& collection, const std::string& where) const;
 
-	/// @brief The version a collection is stored at.
+	/// The version a collection is stored at.
 	/// @param collection The collection.
 	/// @return It, or std::nullopt if the store has never held it.
 	[[nodiscard]] std::optional<int> storedVersion(const std::string& collection);
 
-	/// @brief Reads a row.
+	/// Reads a row.
 	/// @param collection The collection.
 	/// @param id The record.
 	/// @return It, or std::nullopt.
 	[[nodiscard]] std::optional<Row> row(const std::string& collection, const std::string& id);
 
-	/// @brief A batch of rows in the order they were stored, from a place on.
+	/// A batch of rows in the order they were stored, from a place on.
 	/// @param collection The collection.
 	/// @param after Rows after this sequence.
 	/// @param count At most this many.
 	/// @return They.
 	[[nodiscard]] std::vector<Row> rows(const std::string& collection, std::int64_t after, std::size_t count);
 
-	/// @brief Writes a row's body and time.
+	/// Writes a row's body and time.
 	/// @param collection The collection.
 	/// @param row The row.
 	/// @param fields The fields that changed, for refresh() (empty: any).
 	void writeBody(const std::string& collection, const Row& row, std::vector<std::string> fields = {});
 
-	/// @brief Adds a row (at its sequence, if it has one).
+	/// Adds a row (at its sequence, if it has one).
 	/// @param collection The collection.
 	/// @param row The row; its sequence is set.
 	void insertRow(const std::string& collection, Row& row);
 
-	/// @brief Deletes a row.
+	/// Deletes a row.
 	/// @param collection The collection.
 	/// @param id Its id.
 	void deleteRow(const std::string& collection, const std::string& id);
 
-	/// @brief The number of rows of a collection.
+	/// The number of rows of a collection.
 	/// @param collection The collection.
 	/// @return It.
 	[[nodiscard]] std::size_t rowCount(const std::string& collection);
 
-	/// @brief A record as screens read it: its declared fields only.
+	/// A record as screens read it: its declared fields only.
 	/// @param model Its model.
 	/// @param row The row (its fields are moved).
 	/// @return The record.
 	[[nodiscard]] static Record recordOf(const Model& model, Row row);
-	/// @brief A record as screens read it (Record::toJson()), built from its row once: the fields are moved.
+	/// A record as screens read it (Record::toJson()), built from its row once: the fields are moved.
 	/// @param model Its model.
 	/// @param row The row (its id and declared fields are moved out).
 	/// @return `{"id", "created", "updated", ...fields}`, the fields in the model's order.
 	[[nodiscard]] static json recordJson(const Model& model, Row row);
-	/// @brief The row a statement stepped to, its columns `seq, id, created, updated, body`.
+	/// The row a statement stepped to, its columns `seq, id, created, updated, body`.
 	/// @param read The statement.
 	/// @return The row.
 	/// @throws DataError "io" if its body is damaged.
 	[[nodiscard]] static Row rowAt(const sql::Statement& read);
 
-	/// @brief Checks the references and unique fields of a record about to be stored.
+	/// Checks the references and unique fields of a record about to be stored.
 	/// @param model The model.
 	/// @param fields Its declared fields.
 	/// @param id Its id (skipped by the unique check).
@@ -154,7 +155,7 @@ struct Store::Impl {
 	/// @throws DataError "reference" or "unique".
 	void checkLinks(const Model& model, const json& fields, const std::string& id, const std::string& where);
 
-	/// @brief Journals a write (in the open batch's group, or a group of its own), and drops what redo held.
+	/// Journals a write (in the open batch's group, or a group of its own), and drops what redo held.
 	/// @param author Who.
 	/// @param action "insert", "update" or "delete".
 	/// @param collection The collection.
@@ -165,12 +166,12 @@ struct Store::Impl {
 	void journal(const std::string& author, const char* action, const std::string& collection, const std::string& id,
 	             std::int64_t sequence, const json& before, const json& after);
 
-	/// @brief The next free generated id of a collection.
+	/// The next free generated id of a collection.
 	/// @param collection The collection.
 	/// @return It.
 	[[nodiscard]] std::string nextId(const std::string& collection);
 
-	/// @brief Applies every record of the models' changes: what follow() and plan() share.
+	/// Applies every record of the models' changes: what follow() and plan() share.
 	/// @param next The models.
 	/// @param author Who.
 	/// @param oldState For importFrom.
@@ -178,12 +179,12 @@ struct Store::Impl {
 	FollowReport apply(const json& next, const std::string& author, const json* oldState);
 };
 
-/// @brief A statement of a store, prepared once and kept for the next use of the same text: reset, its values let go,
+/// A statement of a store, prepared once and kept for the next use of the same text: reset, its values let go,
 /// when the handle goes. A text already in use (a nested use) gets a statement of its own, kept when it goes if the
 /// first one isn't back by then.
 class Prepared {
 public:
-	/// @brief Takes the kept statement of a text, or prepares one.
+	/// Takes the kept statement of a text, or prepares one.
 	/// @param impl The store.
 	/// @param text The statement: assembled only from the module's constants, values bound.
 	/// @throws DataError "io" if it doesn't prepare.
@@ -194,10 +195,10 @@ public:
 	Prepared(Prepared&&) = delete;
 	Prepared& operator=(Prepared&&) = delete;
 
-	/// @brief The statement.
+	/// The statement.
 	/// @return It.
 	[[nodiscard]] sql::Statement& operator*() const noexcept { return *statement_; }
-	/// @brief The statement.
+	/// The statement.
 	/// @return It.
 	[[nodiscard]] sql::Statement* operator->() const noexcept { return statement_; }
 
@@ -209,39 +210,39 @@ private:
 	sql::Statement* statement_ = nullptr;     ///< The one in use.
 };
 
-/// @brief A row's body and times as a record's JSON with its sequence, for the journal and the archive.
+/// A row's body and times as a record's JSON with its sequence, for the journal and the archive.
 /// @param row The row.
 /// @return `{"id", "created", "updated", ...body}`.
 [[nodiscard]] json rowJson(const Row& row);
 
-/// @brief A row from what rowJson() gave.
+/// A row from what rowJson() gave.
 /// @param value The JSON.
 /// @param sequence Its sequence.
 /// @return The row.
 [[nodiscard]] Row rowFrom(const json& value, std::int64_t sequence);
 
-/// @brief Reads JSON the store wrote (a record's body, a model, a journal entry): a file damaged since is refused
+/// Reads JSON the store wrote (a record's body, a model, a journal entry): a file damaged since is refused
 /// like any other failure of the store, never with an exception callers don't expect.
 /// @param text The text.
 /// @return Its value.
 /// @throws DataError "io" if it isn't JSON, or nests too deeply.
 [[nodiscard]] json stored(std::string_view text);
 
-/// @brief Reads a JSON object the store wrote (a record's body, an archived one, a journal entry's values, a model):
+/// Reads a JSON object the store wrote (a record's body, an archived one, a journal entry's values, a model):
 /// a file damaged since into any other value is refused, as stored() refuses text that isn't JSON.
 /// @param text The text.
 /// @return The object.
 /// @throws DataError "io" if it isn't a JSON object, or nests too deeply.
 [[nodiscard]] json storedObject(std::string_view text);
 
-/// @brief Whether two values of a field are the same to a query: of one type and equal, lists and objects as text
+/// Whether two values of a field are the same to a query: of one type and equal, lists and objects as text
 /// (as SQL compares and sorts them).
 /// @param a One.
 /// @param b The other.
 /// @return true if they are.
 [[nodiscard]] bool sameValue(const json& a, const json& b);
 
-/// @brief The time now, from the system clock.
+/// The time now, from the system clock.
 /// @return ms since 1970, UTC.
 [[nodiscard]] std::int64_t systemNow();
 

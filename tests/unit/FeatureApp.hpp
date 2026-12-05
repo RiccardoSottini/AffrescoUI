@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// @brief What the tests of features that hold programs share: an app written as a program, with a status bar point,
+/// What the tests of features that hold programs share: an app written as a program, with a status bar point,
 /// an action it hands features and a hook point, running on a headless window; and a feature's record.
 
 #include "LispApp.hpp"
@@ -21,7 +21,7 @@ using lispapp::Repository;
 using lispapp::Runtime;
 using lispapp::WithoutTheScan;
 
-/// @brief The word count's definitions: its state, a view placed in the status bar that runs its command, the command
+/// The word count's definitions: its state, a view placed in the status bar that runs its command, the command
 /// and the function it calls.
 /// @param flip The function's body.
 /// @return The definitions, by address.
@@ -36,7 +36,7 @@ inline json wordCount(const std::string& flip = R"((toggle "state.wordCount.char
 	         R"((defpart wordCount-views "Where its views go." :views {:statusBar.right {:wordCount-label ~(wordCount-label)}}))"}};
 }
 
-/// @brief A feature's record holding a program, placed in the status bar, handed the app's `editor.save` as `save`.
+/// A feature's record holding a program, placed in the status bar, handed the app's `editor.save` as `save`.
 /// @param definitions Its definitions, by address, in one file, `feature.lisp`.
 /// @return The record, enabled.
 inline json record(const json& definitions = wordCount()) {
@@ -50,7 +50,7 @@ inline json record(const json& definitions = wordCount()) {
 	        {"provides", {{"program", {{"feature.lisp", definitions}}}}}};
 }
 
-/// @brief The app: a program with a hook point and the person's own command `host.go`, a status bar point that lists
+/// The app: a program with a hook point and the person's own command `host.go`, a status bar point that lists
 /// the hook and receives the export `editor.save`, the action `save` and the state key `secret`.
 /// @param own More definitions of the app's own file, by address.
 /// @return The document, with no feature.
@@ -72,7 +72,7 @@ inline json app(const json& own = json::object()) {
 	return document;
 }
 
-/// @brief An app on a headless window; the document is the screen file, so what it holds is the app's own.
+/// An app on a headless window; the document is the screen file, so what it holds is the app's own.
 struct App {
 	ManualClock clock;                        ///< The window's clock.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -82,7 +82,7 @@ struct App {
 	int hits = 0;                             ///< How many times the application's function ran.
 	std::vector<std::string> errors;          ///< What was reported.
 
-	/// @brief Builds the app.
+	/// Builds the app.
 	/// @param document The document.
 	/// @param scan Whether revisions are scanned for new ways to reach control steps.
 	/// @param history A folder its history is kept in, and comes back from (Repository::openHistory()); empty: none.
@@ -99,7 +99,7 @@ struct App {
 		window->render();
 	}
 
-	/// @brief Clicks a panel, the person's own input.
+	/// Clicks a panel, the person's own input.
 	/// @param id Its id.
 	void click(const std::string& id) const {
 		const affresco::Panel* panel = runtime->find(id);
@@ -111,34 +111,34 @@ struct App {
 		settle();
 	}
 
-	/// @brief Runs an action as the screen's own (a key's, a menu's).
+	/// Runs an action as the screen's own (a key's, a menu's).
 	/// @param name The action.
 	void run(const std::string& name) const {
 		runtime->runAction(name, window->root(), json::object());
 		settle();
 	}
 
-	/// @brief Lets what was deferred from an event happen.
+	/// Lets what was deferred from an event happen.
 	void settle() const {
 		window->render();
 		window->render();
 	}
 
-	/// @brief Moves the clock on, with frames: timers fire by themselves.
+	/// Moves the clock on, with frames: timers fire by themselves.
 	/// @param ms How long.
 	void wait(double ms) {
 		clock.advance(ms);
 		settle();
 	}
 
-	/// @brief Reads a state key.
+	/// Reads a state key.
 	/// @param key Its name.
 	/// @return Its value.
 	[[nodiscard]] json state(const char* key) const {
 		return repository.state().contains(key) ? repository.state()[key] : json();
 	}
 
-	/// @brief Commits a revision, which must apply.
+	/// Commits a revision, which must apply.
 	/// @param revision The revision.
 	void commit(const json& revision) {
 		const std::optional<std::string> error = repository.commit(revision);
@@ -146,7 +146,7 @@ struct App {
 		REQUIRE_FALSE(error.has_value());
 	}
 
-	/// @brief Sets a value at a path, by an author, which must apply.
+	/// Sets a value at a path, by an author, which must apply.
 	/// @param path The path.
 	/// @param value The value.
 	/// @param author Who.
@@ -154,7 +154,7 @@ struct App {
 		commit({{"author", author}, {"message", "m"}, {"set", {{path, value}}}});
 	}
 
-	/// @brief Tells whether a reason was reported holding a text.
+	/// Tells whether a reason was reported holding a text.
 	/// @param text The text.
 	/// @return true if it was.
 	[[nodiscard]] bool reported(const std::string& text) const {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Unit tests for the forms of everyday Clojure in a binding (modules/lisp/reference/bindings.md): each is
+/// Unit tests for the forms of everyday Clojure in a binding (modules/lisp/reference/bindings.md): each is
 /// written as an expression, no call to the program in it, and gives what the program's function gives, over states of
 /// several shapes. A set's test of membership is here too, with its rows over values of every kind.
 
@@ -23,7 +23,8 @@ using lisprows::with;
 
 namespace {
 
-/// The states the rows run on, as the language writes them: `x` is the state's map, its paths `x.xs`, `x.filter`...
+/// The states the rows run on, as the language writes them: `x` is the state's map, its paths `x.xs`,
+/// `x.filter`...
 constexpr std::array<std::string_view, 4> states = {
     R"({:xs [{:tag "a" :ref "r1" :done true :order 2 :title "A"} {:tag "b" :ref "r2" :done false :order 1 :title "B"}]
         :filter "a" :selected {:title "S" :i 1} :query "q" :view "board" :kind "text" :count 0 :tags []})",
@@ -33,7 +34,7 @@ constexpr std::array<std::string_view, 4> states = {
     R"({:xs [{:tag "a" :done nil :order 1.5 :title ""}] :filter nil :selected {:i 9} :query "x" :view nil :kind "shape"
         :count 1.0 :tags [1]})"};
 
-/// @brief Tells whether a row's binding is written as an expression with no call to the program in it.
+/// Tells whether a row's binding is written as an expression with no call to the program in it.
 /// @param form The row's form, `x` the state.
 /// @return Whether it is.
 bool writtenAsExpression(const std::string& form) {
@@ -41,7 +42,7 @@ bool writtenAsExpression(const std::string& form) {
 	return text.is_string() && !text.get<std::string>().contains("lisp(");
 }
 
-/// @brief Checks rows: each is an expression, and gives what its function gives over every state.
+/// Checks rows: each is an expression, and gives what its function gives over every state.
 /// @param rows The rows.
 void checkRows(const std::vector<std::string>& rows) {
 	for(const std::string& row : rows) {
@@ -55,7 +56,7 @@ void checkRows(const std::vector<std::string>& rows) {
 	}
 }
 
-/// @brief The rows of a set's membership test, and the values each disagrees on by its function's truth.
+/// The rows of a set's membership test, and the values each disagrees on by its function's truth.
 /// @return The rows.
 std::vector<Row> setRows() {
 	return {{"(contains? #{:a :b} x)", ""},

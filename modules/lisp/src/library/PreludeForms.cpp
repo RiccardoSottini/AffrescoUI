@@ -1,5 +1,5 @@
 /// @file
-/// @brief The language's everyday forms (Machine.hpp, defineForms()): the threading forms, `if-let` and its kin,
+/// The language's everyday forms (Machine.hpp, defineForms()): the threading forms, `if-let` and its kin,
 /// `case`, `for`, `doseq`, `letfn` and the others (reference/forms.md), each a macro of the library (Library.hpp)
 /// that expands to the special forms and functions the language already has. The helpers whose names start with `%`
 /// do a macro's work at expansion, so each macro is a line or two.

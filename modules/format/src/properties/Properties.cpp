@@ -1,5 +1,5 @@
 /// @file
-/// @brief format::Properties: a node's evaluated values on its panel.
+/// format::Properties: a node's evaluated values on its panel.
 
 #include "Properties.hpp"
 #include "LayoutProperties.hpp"
@@ -21,7 +21,7 @@ namespace {
 /// The properties a widget's value hook reads (ValueHooks::show).
 constexpr std::array<std::string_view, 3> valueKeys = {"text", "checked", "value"};
 
-/// @brief Tells whether a slot is a behaviour key that readBehaviour() reads.
+/// Tells whether a slot is a behaviour key that readBehaviour() reads.
 /// @param slot The slot.
 /// @param key Its key ("autofocus" and "locked" share Slot::Value with keys it doesn't read).
 /// @return true if it reads it.
@@ -31,8 +31,8 @@ bool behaviourSlot(Slot slot, std::string_view key) noexcept {
 	       key == "autofocus" || key == "locked";
 }
 
-/// @brief Tells whether a panel's type takes a key as its own property, which then isn't an event even if it is
-/// named like one (e.g. the code editor's "onType").
+/// Tells whether a panel's type takes a key as its own property, which then isn't an event even if it is named like one
+/// (for example the code editor's "onType").
 /// @param sets The panel's property sets.
 /// @param key The key.
 /// @return true if a set with an apply function has it.
@@ -40,7 +40,7 @@ bool ownProperty(const PropertySets& sets, std::string_view key) noexcept {
 	return std::ranges::any_of(sets, [key](const auto& set) { return set && set->apply && set->find(key); });
 }
 
-/// @brief Tells whether a panel and all its ancestors are visible: a field in a closed overlay takes no focus.
+/// Tells whether a panel and all its ancestors are visible: a field in a closed overlay takes no focus.
 /// @param panel The panel.
 /// @return true if none of them is hidden.
 bool visibleUpwards(const Panel& panel) noexcept {
@@ -49,7 +49,7 @@ bool visibleUpwards(const Panel& panel) noexcept {
 	return true;
 }
 
-/// @brief A property's value with the number tokens it names resolved ("@space.m"): its own, or its members' for
+/// A property's value with the number tokens it names resolved ("@space.m"): its own, or its members' for
 /// the objects that hold numbers ("anchors", "radius", "shadow").
 /// @param document The document, which knows the tokens.
 /// @param slot The property's slot.
@@ -62,7 +62,7 @@ const json& withTokens(const DocumentContext& document, Slot slot, const json& v
 	return document.resolveToken(value, scratch);
 }
 
-/// @brief Tells whether a handler-like key ("onType") is an event of the record's type rather than of every node:
+/// Tells whether a handler-like key ("onType") is an event of the record's type rather than of every node:
 /// one the type lists as its own property, which its apply function reads like its other properties.
 /// @param record The record.
 /// @param key The key.

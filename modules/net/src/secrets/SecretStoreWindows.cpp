@@ -1,5 +1,5 @@
 /// @file
-/// @brief systemSecretStore on Windows: the Credential Manager's generic credentials, kept for the signed-in user.
+/// systemSecretStore on Windows: the Credential Manager's generic credentials, kept for the signed-in user.
 
 #include "affresco/net/SignIn.hpp"
 
@@ -13,7 +13,7 @@ namespace affresco::net {
 
 namespace {
 
-/// @brief UTF-8 text as UTF-16.
+/// UTF-8 text as UTF-16.
 /// @param text The text.
 /// @return It.
 std::wstring wide(const std::string& text) {
@@ -23,14 +23,15 @@ std::wstring wide(const std::string& text) {
 	return result;
 }
 
-/// @brief The Credential Manager, under one service.
+/// The Credential Manager, under one service.
 class CredentialSecretStore final : public SecretStore {
 public:
-	/// @brief Keeps the service.
+	/// Keeps the service.
 	/// @param service The service.
 	explicit CredentialSecretStore(std::string service) : service_(std::move(service)) {}
 
-	/// @brief Reads a secret (see SecretStore::read).
+	/// Reads a secret (see SecretStore::read). @param key Its key.
+	/// @return It, or nullopt if there is none (or the store can't be read).
 	[[nodiscard]] std::optional<std::string> read(const std::string& key) override {
 		PCREDENTIALW credential = nullptr;
 		if(!CredReadW(target(key).c_str(), CRED_TYPE_GENERIC, 0, &credential)) return std::nullopt;
@@ -39,7 +40,8 @@ public:
 		return secret;
 	}
 
-	/// @brief Keeps a secret, replacing the one under the same key (see SecretStore::write).
+	/// Keeps a secret, replacing the one under the same key (see SecretStore::write). @param key Its key.
+	/// @param secret The secret. @return Whether it was kept.
 	bool write(const std::string& key, const std::string& secret) override {
 		std::wstring name = target(key);
 		std::string blob = secret;
@@ -54,14 +56,14 @@ public:
 		return written;
 	}
 
-	/// @brief Forgets a secret (see SecretStore::erase).
+	/// Forgets a secret (see SecretStore::erase). @param key Its key.
 	void erase(const std::string& key) override { CredDeleteW(target(key).c_str(), CRED_TYPE_GENERIC, 0); }
 
-	/// @brief The store's name for people (see SecretStore::name).
+	/// The store's name for people (see SecretStore::name).
 	[[nodiscard]] std::string name() const override { return "Credential Manager"; }
 
 private:
-	/// @brief A credential's target name.
+	/// A credential's target name.
 	/// @param key The key.
 	/// @return "<service>/<key>".
 	[[nodiscard]] std::wstring target(const std::string& key) const { return wide(service_ + "/" + key); }

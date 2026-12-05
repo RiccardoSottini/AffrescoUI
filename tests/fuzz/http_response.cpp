@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the parsers of what an HTTP server answers (modules/net/src/http/Http.hpp): status lines, header
+/// Fuzzes the parsers of what an HTTP server answers (modules/net/src/http/Http.hpp): status lines, header
 /// lines, header blocks (the WebSocket handshake) and Retry-After values, all read from any server a screen may reach.
 ///
 /// The input is a response head. A parsed status is 100..999; parsed header names are lower-case tokens; a block
@@ -16,7 +16,7 @@
 
 namespace {
 
-/// @brief Checks a parsed header name against the rules.
+/// Checks a parsed header name against the rules.
 /// @param name The name.
 void checkName(std::string_view name) {
 	if(name.empty() || name.find_first_of(":\r\n \t") != std::string_view::npos)
@@ -27,7 +27,7 @@ void checkName(std::string_view name) {
 
 } // namespace
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

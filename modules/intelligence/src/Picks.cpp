@@ -1,5 +1,5 @@
 /// @file
-/// @brief Picks.hpp: a request's picks kept to the contract's keys and sizes, and the first message's block about them.
+/// Picks.hpp: a request's picks kept to the contract's keys and sizes, and the first message's block about them.
 /// The records come from the host but end in a model's prompt, so nothing in them is trusted: every key is checked for
 /// its type and cut to its size, and the definition or node shown is read from the document the agent read only.
 
@@ -45,7 +45,7 @@ constexpr std::size_t maxNode = 4000;
 // A pick's part is its line and its definition or node, each with a few words around it: within maxPickBlock
 static_assert(maxRecordLine + std::max(maxDefinition, maxNode) + 256 <= maxPickBlock);
 
-/// @brief A text cut to a size on a character boundary.
+/// A text cut to a size on a character boundary.
 /// @param text The text.
 /// @param size The most bytes.
 /// @return It.
@@ -55,7 +55,7 @@ std::string clipped(std::string_view text, std::size_t size) {
 	return std::string(text.substr(0, size));
 }
 
-/// @brief A text cut to a size on a character boundary, saying so when it is cut.
+/// A text cut to a size on a character boundary, saying so when it is cut.
 /// @param text The text.
 /// @param size The most bytes.
 /// @return It.
@@ -63,7 +63,7 @@ std::string shortened(std::string_view text, std::size_t size) {
 	return text.size() <= size ? std::string(text) : clipped(text, size) + "\n(cut short)";
 }
 
-/// @brief An object's text member, cut to a size.
+/// An object's text member, cut to a size.
 /// @param from The object.
 /// @param key The member.
 /// @param size The most bytes.
@@ -74,7 +74,7 @@ std::optional<std::string> textOf(const json& from, const char* key, std::size_t
 	return clipped(found->get_ref<const std::string&>(), size);
 }
 
-/// @brief Copies an object's members of one kind, each only if it is of that kind (texts are cut to a size).
+/// Copies an object's members of one kind, each only if it is of that kind (texts are cut to a size).
 /// @param from The object.
 /// @param to Where they go.
 /// @param keys The members.
@@ -91,7 +91,7 @@ void copyMembers(const json& from, json& to, std::initializer_list<const char*> 
 	}
 }
 
-/// @brief A record's bindings: at most maxEntries, each a property's text as written.
+/// A record's bindings: at most maxEntries, each a property's text as written.
 /// @param in Its "bindings".
 /// @return Them (an empty object if none is kept).
 json bindingsOf(const json& in) {
@@ -105,7 +105,7 @@ json bindingsOf(const json& in) {
 	return out;
 }
 
-/// @brief A record's handlers: at most maxEntries texts.
+/// A record's handlers: at most maxEntries texts.
 /// @param in Its "handlers".
 /// @return Them.
 json handlersOf(const json& in) {
@@ -118,7 +118,7 @@ json handlersOf(const json& in) {
 	return out;
 }
 
-/// @brief A record's repeats, outermost first: at most maxRepeats, each { for, in, index }.
+/// A record's repeats, outermost first: at most maxRepeats, each { for, in, index }.
 /// @param in Its "repeat".
 /// @return Them.
 json repeatsOf(const json& in) {
@@ -135,7 +135,7 @@ json repeatsOf(const json& in) {
 	return out;
 }
 
-/// @brief A record's bounds: four numbers, or nothing.
+/// A record's bounds: four numbers, or nothing.
 /// @param in Its "bounds".
 /// @return Them, or nullopt.
 std::optional<json> boundsOf(const json& in) {
@@ -145,7 +145,7 @@ std::optional<json> boundsOf(const json& in) {
 	return in;
 }
 
-/// @brief A record's object member, kept to its keys: the component it is written in, or its source.
+/// A record's object member, kept to its keys: the component it is written in, or its source.
 /// @param in The member.
 /// @param source Whether it is "source" (else "component").
 /// @return It, or nullopt if it isn't an object.
@@ -164,7 +164,7 @@ std::optional<json> partOf(const json& in, bool source) {
 	return kept;
 }
 
-/// @brief One record, kept to the contract.
+/// One record, kept to the contract.
 /// @param item The record as sent.
 /// @return It, or nullopt if it has no node text.
 std::optional<json> recordOf(const json& item) {
@@ -192,7 +192,7 @@ std::optional<json> recordOf(const json& item) {
 	return kept;
 }
 
-/// @brief The value at an address in the document, or nullopt if there is nothing there.
+/// The value at an address in the document, or nullopt if there is nothing there.
 /// @param document The document.
 /// @param address "#id" or a JSON Pointer.
 /// @param depth Levels of children to keep whole (-1: all).
@@ -205,7 +205,7 @@ std::optional<json> readAt(const json& document, const std::string& address, int
 	}
 }
 
-/// @brief What a pick is built by, in a program: the definition's text at its address.
+/// What a pick is built by, in a program: the definition's text at its address.
 /// @param address The definition's address (source.address).
 /// @param document The document the agent read.
 /// @param shown The addresses already shown, to which it is added.
@@ -219,7 +219,7 @@ std::string definitionPart(const std::string& address, const json& document, std
 	return "It is built by this definition:\n" + shortened(text->get_ref<const std::string&>(), maxDefinition);
 }
 
-/// @brief A pick's node, in a JSON document: the node at its address, to depth 2.
+/// A pick's node, in a JSON document: the node at its address, to depth 2.
 /// @param node The node's address ("#id").
 /// @param document The document the agent read.
 /// @param shown The addresses already shown, to which it is added.
@@ -234,7 +234,7 @@ std::string nodePart(const std::string& node, const json& document, std::vector<
 	return "The node:\n" + shortened(compact(*found), maxNode);
 }
 
-/// @brief A record on one line of at most maxRecordLine bytes. A record is written in its keys' order, so cutting it
+/// A record on one line of at most maxRecordLine bytes. A record is written in its keys' order, so cutting it
 /// would lose its node and source first: the members that matter least are left out, one at a time, until it fits,
 /// and only then is it cut.
 /// @param pick The record.
@@ -249,7 +249,7 @@ std::string recordLine(const json& pick) {
 	return shortened(line, maxRecordLine);
 }
 
-/// @brief One pick's part of the block: its record on one line, then its definition or node.
+/// One pick's part of the block: its record on one line, then its definition or node.
 /// @param pick The record.
 /// @param document The document the agent read.
 /// @param shown The addresses already shown.
@@ -264,7 +264,7 @@ std::string pickPart(const json& pick, const json& document, std::vector<std::st
 	return line + nodePart(node, document, shown);
 }
 
-/// @brief The trees of a document: root, screens, templates, overlays and components' nodes.
+/// The trees of a document: root, screens, templates, overlays and components' nodes.
 /// @param document The document.
 /// @return Their roots, perhaps not objects.
 std::vector<const json*> treesOf(const json& document) {
@@ -282,7 +282,7 @@ std::vector<const json*> treesOf(const json& document) {
 	return waiting;
 }
 
-/// @brief How many nodes a document's trees hold: root, screens, templates, overlays and components' nodes.
+/// How many nodes a document's trees hold: root, screens, templates, overlays and components' nodes.
 /// @param document The document.
 /// @return The count.
 std::size_t nodeCount(const json& document) {
@@ -299,7 +299,7 @@ std::size_t nodeCount(const json& document) {
 	return count;
 }
 
-/// @brief How many definitions a document's program holds.
+/// How many definitions a document's program holds.
 /// @param document The document.
 /// @return The count.
 std::size_t definitionCount(const json& document) {

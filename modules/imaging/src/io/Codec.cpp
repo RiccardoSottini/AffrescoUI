@@ -1,5 +1,5 @@
 /// @file
-/// @brief PNG and JPEG through the module's stb build, with ICC profiles found in and added to the files' own
+/// PNG and JPEG through the module's stb build, with ICC profiles found in and added to the files' own
 /// containers: PNG's iCCP chunk (zlib) and JPEG's APP2 "ICC_PROFILE" segments (a profile split in numbered parts).
 
 #include "affresco/imaging/Codec.hpp"
@@ -26,14 +26,14 @@ constexpr std::size_t jpegSegmentData = 65535 - 2 - iccMarker.size() - 2; ///< P
 constexpr std::size_t pngChunks = 10000;   ///< The most chunks read before the pixels, looking for iCCP.
 constexpr std::size_t jpegSegments = 1000; ///< The most segments read before the scan, looking for APP2.
 
-/// @brief A big-endian number of four bytes.
+/// A big-endian number of four bytes.
 /// @param at Its first byte.
 [[nodiscard]] std::uint32_t read32(const std::uint8_t* at) noexcept {
 	return static_cast<std::uint32_t>(at[0]) << 24 | static_cast<std::uint32_t>(at[1]) << 16 |
 	       static_cast<std::uint32_t>(at[2]) << 8 | at[3];
 }
 
-/// @brief Appends a big-endian number of four bytes.
+/// Appends a big-endian number of four bytes.
 /// @param out The bytes.
 /// @param value The number.
 void write32(std::vector<std::uint8_t>& out, std::uint32_t value) {
@@ -41,7 +41,7 @@ void write32(std::vector<std::uint8_t>& out, std::uint32_t value) {
 	                       static_cast<std::uint8_t>(value >> 8), static_cast<std::uint8_t>(value)});
 }
 
-/// @brief PNG's CRC-32 (ISO 3309) of bytes.
+/// PNG's CRC-32 (ISO 3309) of bytes.
 /// @param bytes The chunk's type and data.
 [[nodiscard]] std::uint32_t crc32(std::span<const std::uint8_t> bytes) noexcept {
 	std::uint32_t crc = 0xffffffffU;
@@ -52,7 +52,7 @@ void write32(std::vector<std::uint8_t>& out, std::uint32_t value) {
 	return crc ^ 0xffffffffU;
 }
 
-/// @brief The profile in a PNG's iCCP chunk.
+/// The profile in a PNG's iCCP chunk.
 /// @param file The PNG.
 /// @param limits profileBytes.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> pngProfile(std::span<const std::uint8_t> file,
@@ -78,7 +78,7 @@ void write32(std::vector<std::uint8_t>& out, std::uint32_t value) {
 	return std::nullopt;
 }
 
-/// @brief Whether a JPEG segment is a part of an ICC profile: an APP2 with the marker and the part's two numbers.
+/// Whether a JPEG segment is a part of an ICC profile: an APP2 with the marker and the part's two numbers.
 /// @param marker The segment's marker.
 /// @param data Its data.
 [[nodiscard]] bool iccSegment(std::uint8_t marker, std::span<const std::uint8_t> data) noexcept {
@@ -86,13 +86,13 @@ void write32(std::vector<std::uint8_t>& out, std::uint32_t value) {
 	       std::memcmp(data.data(), iccMarker.data(), iccMarker.size()) == 0;
 }
 
-/// @brief The parts of a JPEG's profile, gathered in any order and put back together in theirs.
+/// The parts of a JPEG's profile, gathered in any order and put back together in theirs.
 struct ProfileParts {
 	std::map<int, std::span<const std::uint8_t>> parts; ///< The parts' data, by sequence number.
 	int count = 0;                                      ///< The parts declared (0 before the first).
 	std::size_t total = 0;                              ///< Their bytes so far.
 
-	/// @brief Adds a part, checking it against the others and the limit.
+	/// Adds a part, checking it against the others and the limit.
 	/// @param data An ICC segment's data.
 	/// @param limits profileBytes.
 	void add(std::span<const std::uint8_t> data, const Limits& limits) {
@@ -105,7 +105,7 @@ struct ProfileParts {
 		if(total > limits.profileBytes) throw DocumentError("imaging: the embedded colour profile is too big");
 	}
 
-	/// @brief The profile, once every part is in.
+	/// The profile, once every part is in.
 	/// @return It, or nothing without parts.
 	[[nodiscard]] std::optional<std::vector<std::uint8_t>> joined() const {
 		if(parts.empty()) return std::nullopt;
@@ -118,7 +118,7 @@ struct ProfileParts {
 	}
 };
 
-/// @brief The profile in a JPEG's APP2 segments, put back together.
+/// The profile in a JPEG's APP2 segments, put back together.
 /// @param file The JPEG.
 /// @param limits profileBytes.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> jpegProfile(std::span<const std::uint8_t> file,
@@ -138,7 +138,7 @@ struct ProfileParts {
 	return parts.joined();
 }
 
-/// @brief Checks a header against the limits, before any pixel is decoded.
+/// Checks a header against the limits, before any pixel is decoded.
 /// @param header The header.
 /// @param limits The limits.
 /// @throws DocumentError If it is beyond them.
@@ -152,11 +152,12 @@ void checkSize(const stb::Header& header, const Limits& limits) {
 		throw DocumentError("imaging: the image has more pixels than the limit");
 }
 
-/// @brief Makes a tile of decoded pixels, or null if all transparent.
+/// Makes a tile of decoded pixels, or null if all transparent.
 /// @param decoded The pixels.
 /// @param format rgba8 or rgba16f.
 /// @param column Its column.
 /// @param row Its row.
+/// @return The tile, or null.
 [[nodiscard]] std::shared_ptr<const Tile> tileOf(const stb::Decoded& decoded, PixelFormat format, int column, int row) {
 	const auto tile = std::make_shared<Tile>(format);
 	const int left = column * tileSize, top = row * tileSize;
@@ -178,7 +179,7 @@ void checkSize(const stb::Header& header, const Limits& limits) {
 	return tile->empty() ? nullptr : tile;
 }
 
-/// @brief Whether every byte comes back the same from its unit value, so an rgba8 tile's bytes are already what
+/// Whether every byte comes back the same from its unit value, so an rgba8 tile's bytes are already what
 /// byteFromUnit() makes of its pixels.
 constexpr bool bytesRoundTrip = [] {
 	for(int value = 0; value < 256; ++value)
@@ -187,7 +188,7 @@ constexpr bool bytesRoundTrip = [] {
 }();
 static_assert(bytesRoundTrip);
 
-/// @brief Copies an rgba8 tile's rows into an image's RGBA bytes.
+/// Copies an rgba8 tile's rows into an image's RGBA bytes.
 /// @param tile The tile.
 /// @param left Its left edge in the image.
 /// @param top Its top.
@@ -204,7 +205,7 @@ void copyRows(const Tile& tile, int left, int top, int right, int bottom, std::s
 		            static_cast<std::size_t>(right - left) * 4);
 }
 
-/// @brief The image's pixels, 8 bits RGBA, rows top first.
+/// The image's pixels, 8 bits RGBA, rows top first.
 /// @param image The image.
 [[nodiscard]] std::vector<std::uint8_t> rgbaOf(const Image& image) {
 	const auto width = static_cast<std::size_t>(image.width());
@@ -232,7 +233,7 @@ void copyRows(const Tile& tile, int left, int top, int right, int bottom, std::s
 	return rgba;
 }
 
-/// @brief Adds an iCCP chunk after a PNG's IHDR.
+/// Adds an iCCP chunk after a PNG's IHDR.
 /// @param png The PNG stb wrote.
 /// @param profile The profile's bytes.
 void embedInPng(std::vector<std::uint8_t>& png, std::span<const std::uint8_t> profile) {
@@ -247,7 +248,7 @@ void embedInPng(std::vector<std::uint8_t>& png, std::span<const std::uint8_t> pr
 	png.insert(png.begin() + static_cast<std::ptrdiff_t>(afterHeader), framed.begin(), framed.end());
 }
 
-/// @brief Adds APP2 segments after a JPEG's SOI and JFIF APP0.
+/// Adds APP2 segments after a JPEG's SOI and JFIF APP0.
 /// @param jpeg The JPEG stb wrote.
 /// @param profile The profile's bytes.
 void embedInJpeg(std::vector<std::uint8_t>& jpeg, std::span<const std::uint8_t> profile) {

@@ -1,5 +1,5 @@
 /// @file
-/// @brief Values an expression builds nest no deeper than maxNesting (Value.hpp): a `reduce` that wraps its
+/// Values an expression builds nest no deeper than maxNesting (Value.hpp): a `reduce` that wraps its
 /// accumulator at every step is refused, not left to overflow the stack when it is converted or destroyed.
 
 #include "Expression.hpp"
@@ -14,7 +14,7 @@ using affresco::json;
 
 namespace {
 
-/// @brief Evaluates a template with no state.
+/// Evaluates a template with no state.
 /// @param text The template.
 /// @return The result.
 /// @throws DocumentError If it is invalid.

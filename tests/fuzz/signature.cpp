@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes the parsing behind signatures (format/src/features/FeatureSignatures.hpp): base64url, keys, digests, key
+/// Fuzzes the parsing behind signatures (format/src/features/FeatureSignatures.hpp): base64url, keys, digests, key
 /// files, canonical JSON and verifying a document.
 ///
 /// Fixed-length parsing gives the length asked for or nothing, and reads back as the text it came from; canonical JSON
@@ -14,7 +14,7 @@
 
 using affresco::json;
 
-/// @brief libFuzzer's entry point.
+/// libFuzzer's entry point.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.

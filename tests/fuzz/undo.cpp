@@ -1,5 +1,5 @@
 /// @file
-/// @brief Fuzzes an undo that keeps later changes (VERSION_CONTROL.md, "Undo that keeps what came later"): a few
+/// Fuzzes an undo that keeps later changes (VERSION_CONTROL.md, "Undo that keeps what came later"): a few
 /// revisions committed to a vcs::Repository loaded with the JSON template, or with a document that holds a program,
 /// then the plan and the undo of one of them with the input's choices.
 ///
@@ -39,14 +39,14 @@ namespace {
 /// Most revisions an input commits before the undo: enough for later changes on later changes, and quick.
 constexpr std::size_t maxRevisions = 8;
 
-/// @brief What an undo must not change unless it lands.
+/// What an undo must not change unless it lands.
 struct Snapshot {
 	std::string document;  ///< The document, as JSON text (so the order of keys counts).
 	std::string state;     ///< The live state, likewise.
 	std::string head;      ///< main's head commit.
 	std::string proposals; ///< The open proposals.
 
-	/// @brief Takes one.
+	/// Takes one.
 	/// @param repository The repository.
 	explicit Snapshot(const Repository& repository)
 	    : document(repository.document().dump()), state(repository.state().dump()), head(repository.head().id) {
@@ -55,13 +55,13 @@ struct Snapshot {
 		proposals = open.dump();
 	}
 
-	/// @brief Tells whether nothing changed.
+	/// Tells whether nothing changed.
 	/// @param other Another snapshot.
 	/// @return true if every part is the same text.
 	[[nodiscard]] bool operator==(const Snapshot& other) const = default;
 };
 
-/// @brief Commits a revision as the studio, as a Session would submit it: a malformed one is refused.
+/// Commits a revision as the studio, as a Session would submit it: a malformed one is refused.
 /// @param repository The repository.
 /// @param revision The revision.
 /// @return false if it was malformed (refused, as a malformed message is).
@@ -77,7 +77,7 @@ bool commit(Repository& repository, json revision) {
 	}
 }
 
-/// @brief Submits an undo's revision, as its author.
+/// Submits an undo's revision, as its author.
 /// @param repository The repository.
 /// @param revision The undo's revision.
 /// @return What happened.
@@ -89,13 +89,13 @@ affresco::RevisionResult submit(Repository& repository, const json& revision) {
 	}
 }
 
-/// @brief Who undoes: the studio, a reviewer where the screen declares permissions; else the person, whose undo that
+/// Who undoes: the studio, a reviewer where the screen declares permissions; else the person, whose undo that
 /// takes out later changes lands where the studio's would wait for review.
 /// @param repository The repository.
 /// @return The author.
 std::string_view undoerOf(const Repository& repository) { return repository.mayTakeOut("studio") ? "studio" : "user"; }
 
-/// @brief The plan of an undo, or nothing when the call itself refuses it (an unknown commit).
+/// The plan of an undo, or nothing when the call itself refuses it (an unknown commit).
 /// @param repository The repository.
 /// @param target The commit.
 /// @param options The choices.
@@ -110,7 +110,7 @@ json planOf(const Repository& repository, const json& target, const affresco::Un
 	}
 }
 
-/// @brief The undo's revision, or null when it is refused.
+/// The undo's revision, or null when it is refused.
 /// @param repository The repository.
 /// @param target The commit.
 /// @param options The choices, with the head they were made on.
@@ -125,7 +125,7 @@ json undoOf(const Repository& repository, const json& target, const affresco::Un
 	}
 }
 
-/// @brief A folder of this process's own in the system's temporary folder, emptied before each use.
+/// A folder of this process's own in the system's temporary folder, emptied before each use.
 /// @return It.
 const std::filesystem::path& folder() {
 	static const std::filesystem::path path =
@@ -133,7 +133,7 @@ const std::filesystem::path& folder() {
 	return path;
 }
 
-/// @brief Replays the revisions and the undo in a repository that writes its history to a folder, opens the folder
+/// Replays the revisions and the undo in a repository that writes its history to a folder, opens the folder
 /// again, and checks that the head and its undo mark came back.
 /// @param rules The rules.
 /// @param document The document.
@@ -166,7 +166,7 @@ void checkOnDisk(const affresco::format::Rules& rules, const json& document, con
 	std::filesystem::remove_all(folder(), ignored);
 }
 
-/// @brief The plan of the undo, checked: making it changes nothing, and it is the same twice.
+/// The plan of the undo, checked: making it changes nothing, and it is the same twice.
 /// @param repository The repository.
 /// @param target The commit.
 /// @param options The choices.
@@ -179,7 +179,7 @@ json checkedPlan(const Repository& repository, const json& target, const affresc
 	return plan;
 }
 
-/// @brief Checks an undo that landed on main: one commit, whose mark names the commit undone, and a valid document;
+/// Checks an undo that landed on main: one commit, whose mark names the commit undone, and a valid document;
 /// then undoes it again, as main is now, with no choice: refused, or nothing changes.
 /// @param rules The rules.
 /// @param repository The repository, the undo just applied.
@@ -205,7 +205,7 @@ void checkLanded(const affresco::format::Rules& rules, Repository& repository, i
 		affresco::fuzz::broken("a second undo lands nothing new on what the first took back");
 }
 
-/// @brief Commits the revisions, plans and undoes the target, and checks what VERSION_CONTROL.md promises of it.
+/// Commits the revisions, plans and undoes the target, and checks what VERSION_CONTROL.md promises of it.
 /// @param rules The rules.
 /// @param document The document the history starts from.
 /// @param input The input.
@@ -255,7 +255,7 @@ constexpr const char* kProgram = R"lisp(
 
 } // namespace
 
-/// @brief Silences the log before the first input, but for an "undo check" error, and turns verify mode on.
+/// Silences the log before the first input, but for an "undo check" error, and turns verify mode on.
 /// @return 0.
 extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	affresco::setLogSink([](affresco::LogLevel, std::string_view message) {
@@ -265,7 +265,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	return 0;
 }
 
-/// @brief libFuzzer's entry point: the input is the JSON text described above.
+/// libFuzzer's entry point: the input is the JSON text described above.
 /// @param data The input.
 /// @param size Its size.
 /// @return 0.
