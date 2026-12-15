@@ -1,5 +1,5 @@
-"""Conan 2 recipe for AffrescoUI, built from the release's source tarball (conandata.yml, which
-tools/release/packaging.py fills in). Try it on the filled copy, from its conan folder:
+"""Conan 2 recipe for AffrescoUI, built from GitHub's Source code archive of the release's tag (conandata.yml,
+which tools/release/packaging.py fills in). Try it on the filled copy, from its conan folder:
 
     conan create . --version <version> --build=missing
 
@@ -45,7 +45,7 @@ class AffrescoUIConan(ConanFile):
         check_min_cppstd(self, 23)
 
     def source(self):
-        """Downloads the release's source tarball and checks its SHA-256."""
+        """Downloads GitHub's Source code archive of the release's tag and checks its SHA-256."""
         get(self, **self.conan_data["sources"][self.version], strip_root=True)
 
     def generate(self):

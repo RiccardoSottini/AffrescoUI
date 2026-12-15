@@ -1,5 +1,5 @@
-# vcpkg overlay port for AffrescoUI, built from the release's source tarball. A template: tools/release/packaging.py
-# fills in the version and the SHA-512 (packaging/README.md). Try it with:
+# vcpkg overlay port for AffrescoUI, built from GitHub's Source code archive of the release's tag. A template:
+# tools/release/packaging.py fills in the version and the SHA-512 (packaging/README.md). Try it with:
 #   vcpkg install affrescoui --overlay-ports=<filled copy>/vcpkg
 #
 # The library installs the exact nlohmann/json, GLFW and FreeType it was built with, downloaded by its own CMake and
@@ -9,7 +9,7 @@ set(VCPKG_BUILD_TYPE release)
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
 vcpkg_download_distfile(ARCHIVE
-	URLS "https://github.com/RiccardoSottini/AffrescoUI/releases/download/v${VERSION}/affrescoui-${VERSION}-source.tar.gz"
+	URLS "https://github.com/RiccardoSottini/AffrescoUI/archive/refs/tags/v${VERSION}.tar.gz"
 	FILENAME "affrescoui-${VERSION}-source.tar.gz"
 	SHA512 @SOURCE_SHA512@)
 vcpkg_extract_source_archive(SOURCE_PATH ARCHIVE "${ARCHIVE}")

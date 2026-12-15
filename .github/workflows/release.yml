@@ -2,13 +2,15 @@
 # x86_64), Linux (x86_64) and Windows (x86_64), plus the MCP server's Python package; then checks each
 # archive on a clean machine of its system, with no source tree there.
 #
-# - A pushed tag v* (only the maintainer pushes tags) also makes a draft GitHub Release with the archives, SHA256SUMS,
-#   the SBOM and build-provenance attestations; the MCP package's wheel and sdist, the VS Code extension (.vsix), the
-#   web build and the docs site (zips), the AppImage and the package recipes (packages-<version>.zip) are release
-#   assets too. EVERYTHING lives only in that draft, which the maintainer reviews and publishes: no
+# - A pushed tag v* (only the maintainer pushes tags) also makes a draft GitHub Release with five files: the three
+#   archives, the MCP package's wheel and SHA256SUMS, with build-provenance attestations. The rest is built and
+#   checked on the tag too, and kept as that run's artifacts, not release files: the MCP sdist (python-sdist), the
+#   VS Code extension (vscode-extension), the web build (web-build), the docs site (docs-site), the AppImage and the
+#   filled package recipes (packages), and the SBOM (sbom). The draft is reviewed and published by the maintainer: no
 #   PyPI, marketplace, Pages, CDN, registry, tap or package index is ever touched.
 # - workflow_dispatch, and a pull request that changes the release files, are dry runs: everything is built, packed
-#   and checked, and the files are kept as this run's artifacts; nothing is released or published.
+#   and checked, and the files are kept as this run's artifacts (the release's five as release-files); nothing is
+#   released or published.
 name: Release
 
 on:
@@ -118,8 +120,13 @@ jobs:
             | /tmp/installed/bin/affrescoui-mcp | grep -q '"serverInfo"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: python-package
-          path: dist/*
+          name: python-wheel # a release file
+          path: dist/*.whl
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-sdist # this run's artifact only
+          path: dist/*.tar.gz
           if-no-files-found: error
 
   # Each archive on a machine of its system without the source tree, so the programs must find their assets next to
@@ -222,7 +229,7 @@ jobs:
           cp editors/vscode/affrescoui.vsix "dist/affrescoui-vscode-$VERSION.vsix"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: asset-vscode
+          name: vscode-extension
           path: dist/*
           if-no-files-found: error
 
@@ -262,7 +269,7 @@ jobs:
           (cd build-web/site && zip -qr "$GITHUB_WORKSPACE/dist/affrescoui-web-$VERSION.zip" .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: asset-web
+          name: web-build
           path: dist/*
           if-no-files-found: error
 
@@ -295,14 +302,60 @@ jobs:
           (cd website/build/site && zip -qr "$GITHUB_WORKSPACE/dist/affrescoui-site-$VERSION.zip" .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: asset-site
+          name: docs-site
+          path: dist/*
+          if-no-files-found: error
+
+  # The release's five files, gathered on every run with read-only permissions, so a dry run shows exactly what a tag
+  # would release (the artifact release-files). The SBOM is made here too, as this run's artifact (sbom).
+  files:
+    name: Release files
+    needs: [version, binaries, python]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: "{binaries-*,python-wheel}" # the release's files; the other artifacts stay with this run
+          merge-multiple: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source # the manifest the SBOM is made from; dist keeps only what the release carries
+          persist-credentials: false
+      - name: Software bill of materials # SPDX 2.3, from cmake/dependencies.json, checked first
+        run: |
+          python3 source/tools/release/sbom.py --check
+          mkdir -p sbom
+          SOURCE_DATE_EPOCH="$(git -C source log -1 --format=%ct)" \
+            python3 source/tools/release/sbom.py --sbom "sbom/affrescoui-$VERSION.spdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/*
+          if-no-files-found: error
+      - name: Checksums, and five files in all # the three archives, the wheel and SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum affrescoui* > SHA256SUMS && cat SHA256SUMS
+          for platform in macos-universal.tar.gz linux-x86_64.tar.gz windows-x86_64.zip; do
+            test -s "affrescoui-$VERSION-$platform"
+          done
+          test -s "affrescoui_mcp-$VERSION-py3-none-any.whl"
+          test "$(ls | wc -l)" -eq 5 || { ls -l; echo "::error::the release must hold five files"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
           path: dist/*
           if-no-files-found: error
 
   release:
     name: Draft release
     if: github.ref_type == 'tag'
-    needs: [version, binaries, python, verify, vscode, web, site, packages, winget]
+    needs: [version, files, verify, vscode, web, site, packages, winget]
     runs-on: ubuntu-24.04
     permissions:
       contents: write     # the draft release
@@ -311,27 +364,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: release-files
           path: dist
-          pattern: "{binaries-*,python-package,asset-*}" # the release's files, not the dry-run folders
-          merge-multiple: true
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: source # the manifest the SBOM is made from; dist keeps only what the release carries
-          persist-credentials: false
-      - name: Software bill of materials # SPDX 2.3, from cmake/dependencies.json, checked first; attached and attested with the rest
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          python3 source/tools/release/sbom.py --check
-          SOURCE_DATE_EPOCH="$(git -C source log -1 --format=%ct)" \
-            python3 source/tools/release/sbom.py --sbom "dist/affrescoui-$VERSION.spdx.json"
-      - name: Source tarball # what the recipes of packaging/ build from
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: git -C source archive --format=tar.gz --prefix="affrescoui-$VERSION/" -o "$PWD/dist/affrescoui-$VERSION-source.tar.gz" HEAD
-      - name: Checksums
-        working-directory: dist
-        run: sha256sum affrescoui* AffrescoUI-* packages-* > SHA256SUMS && cat SHA256SUMS
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist/SHA256SUMS
@@ -342,12 +376,12 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "AffrescoUI $VERSION" \
-            --notes "Downloads for macOS (universal), Linux (x86_64) and Windows (x86_64), the AppImage, the VS Code extension (.vsix), the web build and the docs site (zips), and the package recipes (packages-$VERSION.zip, for you to use yourself). Check them with \`sha256sum -c SHA256SUMS\` and \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`. The MCP server installs from the release's wheel (\`pipx install ./affrescoui_mcp-$VERSION-py3-none-any.whl\`) or from GitHub (\`pipx install \"git+https://github.com/$GITHUB_REPOSITORY#subdirectory=mcp\"\`)." \
+            --notes "Downloads for macOS (universal), Linux (x86_64) and Windows (x86_64), and the MCP server's wheel. Check them with \`sha256sum -c SHA256SUMS\` and \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`. The MCP server installs from the release's wheel (\`pipx install ./affrescoui_mcp-$VERSION-py3-none-any.whl\`) or from GitHub (\`pipx install \"git+https://github.com/$GITHUB_REPOSITORY#subdirectory=mcp\"\`)." \
             dist/*
 
   # The recipes of packaging/, filled in for this run's files and tried out: the AppImage is built and started, the
-  # winget manifests validated. The recipes (zipped) and the AppImage become release assets on a tag; nothing is
-  # submitted or published anywhere.
+  # winget manifests validated. The filled recipes and the AppImage are kept as this run's artifact (packages), on a
+  # tag too; nothing is submitted or published anywhere.
   packages:
     name: Packages
     needs: [version, binaries]
@@ -365,9 +399,19 @@ jobs:
           pattern: binaries-*
           path: dist
           merge-multiple: true
-      - name: Source tarball and checksums # as the release job makes them
+      # The library recipes build from GitHub's own Source code archive of the tag, which every release page has. On a
+      # tag it is downloaded, so the recipes carry its hash; on a dry run (no tag yet) git's archive of this commit
+      # stands in
+      - name: Source archive and checksums
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          git archive --format=tar.gz --prefix="affrescoui-$VERSION/" -o "dist/affrescoui-$VERSION-source.tar.gz" HEAD
+          if [ -n "$TAG" ]; then
+            curl -fsSL --retry 3 -o "dist/affrescoui-$VERSION-source.tar.gz" \
+              "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$TAG.tar.gz"
+          else
+            git archive --format=tar.gz --prefix="AffrescoUI-$VERSION/" -o "dist/affrescoui-$VERSION-source.tar.gz" HEAD
+          fi
           (cd dist && sha256sum affrescoui* > SHA256SUMS && cat SHA256SUMS)
       - name: Fill in the recipes
         run: |
@@ -398,18 +442,9 @@ jobs:
           diff appimage/archive-apps.txt appimage/appimage-apps.txt
           for file in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do test -s "appimage/squashfs-root/usr/share/doc/affrescoui/$file"; done
           ls appimage/squashfs-root/usr/bin/assets/shared/fonts/*.ttf > /dev/null
-      - name: Zip the recipes
-        run: (cd dist && zip -qr "packages-$VERSION.zip" packages)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: asset-packages
-          path: |
-            dist/packages-*.zip
-            dist/AffrescoUI-*.AppImage
-          if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: packages
+          name: packages # the filled recipes and the AppImage; the winget job reads it too
           path: |
             dist/packages
             dist/AffrescoUI-*.AppImage
