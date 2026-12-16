@@ -15,6 +15,7 @@
 #endif
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <memory>
 #include <optional>
@@ -47,6 +48,13 @@ bool renderOpenWindows(const Windows& windows) {
 		window->render(); // no-op unless something changed
 	}
 	return anyOpen;
+}
+
+/// Whether any window is open.
+/// @param windows The windows.
+/// @return Whether one is.
+bool anyWindowOpen(const Windows& windows) {
+	return std::ranges::any_of(windows, [](const auto& window) { return !window->shouldClose(); });
 }
 
 #ifndef __EMSCRIPTEN__ // the browser runs the loop, and takes no screenshots
@@ -110,7 +118,8 @@ Application::Application(ApplicationOptions options) {
 }
 
 Application::~Application() {
-	windows_.clear(); // windows (and their GL contexts) go before the windowing system
+	// Windows (and their GL contexts) go before the windowing system, those that share a context first
+	while(!windows_.empty()) windows_.pop_back();
 	platform_.reset();
 	instanceAlive = false;
 }
@@ -126,8 +135,47 @@ Window& Application::createWindow(std::string title, int width, int height, cons
 	                                                     ? platform_->createSharedWindow(title, width, height, handle)
 	                                                     : platform_->createWindow(title, width, height);
 	Window& window = adopt(std::move(native), std::move(title), width, height);
+	window.sharing_ = &sharing; // destroyed with it (destroyWindow())
 	if(const auto& font = sharing.defaultFont_) window.setDefaultFont(font);
 	return window;
+}
+
+void Application::destroyWindow(Window& window) {
+	if(doomed(&window) || std::ranges::none_of(windows_, [&](const auto& own) { return own.get() == &window; })) return;
+	window.setShouldClose(true);
+	window.setVisible(false);
+	doomed_.push_back(&window);
+	if(!running_) destroyDoomed();
+}
+
+bool Application::doomed(const Window* window) const noexcept { return std::ranges::contains(doomed_, window); }
+
+void Application::destroyDoomed() {
+	// The windows that share a doomed one's context go with it (they draw with its objects), so they are doomed too
+	for(std::size_t i = 0; i < doomed_.size(); ++i)
+		for(const auto& window : windows_)
+			if(window->sharing_ == doomed_[i] && !doomed(window.get())) doomed_.push_back(window.get());
+	// Newest first: a window shares the context of an older one, so it goes before it
+	for(std::size_t i = windows_.size(); i-- > 0;)
+		if(doomed(windows_[i].get())) windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(i));
+	doomed_.clear();
+}
+
+void Application::announceClosed() {
+	std::vector<Window*> closed;
+	for(const auto& window : windows_) {
+		const bool shut = window->shouldClose();
+		if(shut && !window->closeAnnounced_ && !doomed(window.get())) closed.push_back(window.get());
+		window->closeAnnounced_ = shut;
+	}
+	for(Window* window : closed) // a slot may destroy or open windows: each is looked for again
+		if(std::ranges::any_of(windows_, [&](const auto& own) { return own.get() == window; }) && !doomed(window))
+			onWindowClosed.emit(*window);
+	destroyDoomed();
+}
+
+void Application::setIconWindow(const Window& window) {
+	if(void* handle = window.nativeHandle()) platform_->setIconWindow(handle, window.icon().get());
 }
 
 Window& Application::adopt(std::unique_ptr<platform::NativeWindow> native, std::string title, int width, int height) {
@@ -150,13 +198,17 @@ int Application::run() {
 	emscripten_set_main_loop_arg(
 	    [](void* self) {
 		    auto& application = *static_cast<Application*>(self);
-		    if(!application.running_ || !renderOpenWindows(application.windows_)) {
+		    const bool open = application.running_ && renderOpenWindows(application.windows_);
+		    application.announceClosed();
+		    if(!open && !anyWindowOpen(application.windows_)) application.running_ = false;
+		    if(!application.running_) {
 			    application.running_ = false;
 			    emscripten_cancel_main_loop();
 			    return;
 		    }
 		    application.followSystem();
 		    application.runPostedTasks();
+		    application.destroyDoomed();
 	    },
 	    this, 0, true);
 	return EXIT_SUCCESS;
@@ -169,14 +221,19 @@ int Application::run() {
 
 	running_ = true;
 	while(running_ && (!screenshot || clock_->seconds() < deadline)) {
-		if(!renderOpenWindows(windows_) || !running_) break; // a timer may have quit
+		const bool open = renderOpenWindows(windows_);
+		announceClosed(); // its slots may open a window, or destroy those closed
+		if((!open && !anyWindowOpen(windows_)) || !running_) break; // a timer may have quit
 
 		// Sleeps until there is input or a timer is due: no CPU or GPU used while idle
 		wait(loopTimeout(windows_, screenshot.has_value(), deadline - clock_->seconds()));
 		followSystem();
+		followReopen();
 		runPostedTasks();
+		destroyDoomed();
 	}
 	running_ = false;
+	destroyDoomed();
 
 	if(!screenshot) return EXIT_SUCCESS;
 	return saveScreenshots(windows_, *screenshot) ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -211,8 +268,15 @@ void Application::followSystem() {
 	const ColorScheme scheme = platform_->colorScheme();
 	const bool reduced = platform_->reducedMotion();
 	for(const auto& window : windows_)
-		if(window->colorScheme() != scheme || window->reducedMotion() != reduced)
+		if(!doomed(window.get()) && (window->colorScheme() != scheme || window->reducedMotion() != reduced))
 			window->routeDisplay({window->contentScale(), scheme, reduced});
+}
+
+void Application::followReopen() {
+	const std::uint64_t reopenings = platform_->reopenings();
+	if(reopenings == reopeningsSeen_) return;
+	reopeningsSeen_ = reopenings;
+	onReopen.emit(); // several at once are one
 }
 
 void Application::post(std::function<void()> task) {

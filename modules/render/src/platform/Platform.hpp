@@ -78,6 +78,8 @@ public:
 	/// Asks the window to close, as its close button does, or takes that back (Window::setShouldClose()).
 	/// @param close true to close it.
 	virtual void setShouldClose(bool close) = 0;
+	/// Brings the window to the front and gives it the keyboard focus (Window::focus()); the default does nothing.
+	virtual void focus() {}
 	/// Whether the window fills a display.
 	[[nodiscard]] virtual bool isFullscreen() const = 0;
 	/// Makes the window fill the display it is mostly on, or puts it back where it was.
@@ -208,6 +210,16 @@ public:
 	/// Wakes waitEvents() up. Safe to call from any thread.
 	virtual void wake() = 0;
 
+	/// Lets only one window's icon be the application's where the system shows one per application
+	/// (Application::setIconWindow()): the other windows' (NativeWindow::setIcon()) no longer change it, even once that
+	/// window has gone. The default does nothing.
+	/// @param handle The window's handle() (a GLFWwindow*).
+	/// @param icon Its icon now, or nullptr for the application's own (its bundle's).
+	virtual void setIconWindow(void* handle, const Bitmap* icon) {
+		static_cast<void>(handle);
+		static_cast<void>(icon);
+	}
+
 	/// Whether the system shows light or dark windows now (Light where it can't be read).
 	[[nodiscard]] virtual ColorScheme colorScheme() const = 0;
 	/// Whether the system asks for less motion now (false where it can't be read).
@@ -222,6 +234,10 @@ public:
 	/// @return The count since the platform started, or std::nullopt where the system announces nothing: they must
 	/// then be read after every wake.
 	[[nodiscard]] virtual std::optional<std::uint64_t> appearanceChanges() const noexcept { return std::nullopt; }
+	/// How many times the person opened the application again while it ran (macOS: a click on its Dock icon), so
+	/// the event loop can announce it (Application::onReopen). The default counts none.
+	/// @return The count since the platform started.
+	[[nodiscard]] virtual std::uint64_t reopenings() const noexcept { return 0; }
 };
 
 /// Starts GLFW.

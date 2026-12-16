@@ -19,6 +19,9 @@ std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed)
 
 void keepOutOfSwitcher() {} // a hidden window has no taskbar entry
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): a sink every platform shares; macOS keeps it
+void watchReopen(std::function<void()> /*reopened*/) {} // no Dock to click
+
 void setApplicationIcon(const Bitmap* /*icon*/) {} // each window has its own (glfwSetWindowIcon), or none (Wayland)
 
 std::vector<std::uint8_t> clipboardImagePng(std::size_t /*most*/) { return {}; } // none here

@@ -139,6 +139,12 @@ void Window::setShouldClose(bool close) {
 	else closing_ = close;
 }
 
+void Window::focus() {
+	setShouldClose(false);
+	setVisible(true);
+	if(native_) native_->focus();
+}
+
 bool Window::isFullscreen() const { return native_ ? native_->isFullscreen() : fullscreen_; }
 
 void Window::setFullscreen(bool fullscreen) {

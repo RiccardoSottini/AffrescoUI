@@ -4,6 +4,7 @@
 /// Application: owns the windowing system and every window, and runs the event loop.
 
 #include "affresco/core/Executor.hpp"
+#include "affresco/core/Signal.hpp"
 #include "affresco/render/Clock.hpp"
 #include "affresco/render/Window.hpp"
 
@@ -81,6 +82,31 @@ public:
 	/// @throws std::runtime_error If the window or its context can't be created.
 	Window& createWindow(std::string title, int width, int height, const Window& sharing);
 
+	/// Destroys a window, with every window opened sharing its OpenGL context (createWindow() with `sharing`), and
+	/// all they hold: panels, timers, renderer and context. What still refers to them (a Screen built into one, a
+	/// connection to their signals) must be gone first. Inside run() they are closed and hidden at once, and destroyed
+	/// at the end of the loop's step (after onWindowClosed, or after the posted tasks), never under one of their own
+	/// callbacks; outside run(), at once.
+	/// @param window A window of this application; one it no longer has is ignored.
+	void destroyWindow(Window& window);
+
+	/// Lets only one window's icon (Window::setIcon(), now and later) be the application's where the system shows
+	/// one per application (the Dock on macOS): the other windows' no longer change it, even once that window has
+	/// gone, so a program whose windows each show an app of their own keeps one icon. Elsewhere each window keeps its
+	/// own icon, and this does nothing; so does a headless window.
+	/// @param window The window, of this application.
+	void setIconWindow(const Window& window);
+
+	/// Announces, inside run(), each window that closed (its close button, or Window::setShouldClose()) once the
+	/// Application has hid it: once per closing, again only after it was opened again. A slot may destroy it
+	/// (destroyWindow()), or any other window, or open another.
+	Signal<Window&> onWindowClosed;
+
+	/// Announces, inside run(), that the person opened the application again while it runs: on macOS a click on
+	/// its Dock icon, or opening it from the Finder, where a program shows its main window again if it was closed.
+	/// Never elsewhere.
+	Signal<> onReopen;
+
 	/// Runs the event loop until every window is closed or quit() is called.
 	///
 	/// Sleeps while idle and draws only what changed. `AFFRESCOUI_SCREENSHOT=<file.ppm>` saves the first frame of each
@@ -125,6 +151,17 @@ private:
 	/// @return The window, owned by the application.
 	Window& adopt(std::unique_ptr<platform::NativeWindow> native, std::string title, int width, int height);
 
+	/// Announces the windows that closed since the last time (onWindowClosed), then destroys those
+	/// destroyWindow() was asked for.
+	void announceClosed();
+	/// Destroys the windows destroyWindow() was asked for, those that share their context first.
+	void destroyDoomed();
+	/// Whether a window is one destroyWindow() was asked for, still waiting.
+	/// @param window The window.
+	[[nodiscard]] bool doomed(const Window* window) const noexcept;
+
+	/// Announces the times the person opened the application again since the last time (onReopen).
+	void followReopen();
 	/// Tells every window the system's colour scheme and motion setting, if they changed. Where the system
 	/// announces their changes (Platform::appearanceChanges()), they are read only after one.
 	void followSystem();
@@ -137,11 +174,13 @@ private:
 	SteadyClock steadyClock_;                      ///< The clock, unless the options gave another.
 	const Clock* clock_ = &steadyClock_;           ///< Every window's clock; never null.
 	std::vector<std::unique_ptr<Window>> windows_; ///< In creation order.
+	std::vector<Window*> doomed_;                  ///< Waiting to be destroyed (destroyWindow()), in run().
 	bool running_ = false;                         ///< Cleared by quit().
 	std::uint64_t turns_ = 0;                      ///< See turns().
 	Wake lastWake_ = Wake::Unknown;                ///< See lastWake().
 	std::array<std::uint64_t, 4> turnsBy_{};       ///< turns(Wake), by Wake.
 	std::optional<std::uint64_t> appearanceSeen_;  ///< The appearance changes followSystem() last read after.
+	std::uint64_t reopeningsSeen_ = 0;             ///< The reopenings followReopen() announced.
 	std::atomic<bool> posted_ = false;             ///< A task was posted since the last wait.
 
 	/// Runs the tasks posted so far.

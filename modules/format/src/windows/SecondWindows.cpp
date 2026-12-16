@@ -85,7 +85,7 @@ SecondWindows::~SecondWindows() {
 		shown.window->onKey.disconnect(shown.keyHook);
 		shown.window->onMouseButton.disconnect(shown.buttonHook);
 		stopWatchingScreen(shown);
-		shown.window->setShouldClose(true); // hidden until the Application goes: windows can't be destroyed
+		shown.window->setShouldClose(true); // hidden until the Application destroys it, with the screen's window
 	}
 }
 

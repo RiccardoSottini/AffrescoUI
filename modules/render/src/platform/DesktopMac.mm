@@ -12,6 +12,7 @@
 #include <GLFW/glfw3.h>
 
 #import <Cocoa/Cocoa.h>
+#import <objc/runtime.h>
 
 #include <cstddef>
 #include <cstring>
@@ -188,6 +189,32 @@ std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed)
 }
 
 void keepOutOfSwitcher() { [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; }
+
+namespace {
+
+/// What watchReopen() calls, or an empty function.
+/// @return It.
+std::function<void()>& reopenedCallback() {
+	static std::function<void()> callback;
+	return callback;
+}
+
+} // namespace
+
+void watchReopen(std::function<void()> reopened) {
+	reopenedCallback() = std::move(reopened);
+	static bool added = false; // GLFW's application delegate has no reopen of its own: it gets this one, once
+	if(added || NSApp.delegate == nil) return;
+	added = true;
+	const SEL selector = @selector(applicationShouldHandleReopen:hasVisibleWindows:);
+	const objc_method_description method =
+	    protocol_getMethodDescription(@protocol(NSApplicationDelegate), selector, NO, YES);
+	BOOL (^reopen)(id, NSApplication*, BOOL) = ^BOOL(id, NSApplication*, BOOL) {
+	  if(reopenedCallback()) reopenedCallback()();
+	  return YES; // and AppKit does what it does by default
+	};
+	class_addMethod([NSApp.delegate class], selector, imp_implementationWithBlock(reopen), method.types);
+}
 
 void setApplicationIcon(const Bitmap* icon) {
 	@autoreleasepool {

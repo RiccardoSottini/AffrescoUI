@@ -44,6 +44,8 @@ struct LoopState {
 	bool waiting = false;            ///< Inside waitEvents(): only then must a window's wake() post an event.
 	std::uint64_t events = 0;        ///< The events the windows were delivered (Platform::eventsDelivered()).
 	GLFWwindow* focused = nullptr;   ///< The window with the keyboard focus, where a gamepad's presses go, or nullptr.
+	bool iconPinned = false;         ///< Whether only one window sets the application's icon (setIconWindow()).
+	GLFWwindow* iconWindow = nullptr; ///< That window, while it is there.
 	std::array<double, 9> padHeld{}; ///< When each gamepad key (gamepadKeys) was pressed, by GLFW's clock; 0 if up.
 	std::array<double, 9> padRepeated{}; ///< When each held gamepad key last repeated.
 };
@@ -110,6 +112,7 @@ public:
 	/// Destroys the menu bar, the cursors and the window.
 	~GlfwWindow() override {
 		if(loop_.focused == handle_) loop_.focused = nullptr;
+		if(loop_.iconWindow == handle_) loop_.iconWindow = nullptr; // its icon stays the application's
 		menuBar_.reset();
 		for(GLFWcursor* cursor : cursors_)
 			if(cursor) glfwDestroyCursor(cursor);
@@ -139,6 +142,9 @@ public:
 	}
 	[[nodiscard]] bool shouldClose() const override { return glfwWindowShouldClose(handle_) == GLFW_TRUE; }
 	void setShouldClose(bool close) override { glfwSetWindowShouldClose(handle_, close ? GLFW_TRUE : GLFW_FALSE); }
+	void focus() override {
+		if(!hidden_) glfwFocusWindow(handle_); // hidden windows never come on screen, nor take the focus
+	}
 	[[nodiscard]] bool isFullscreen() const override { return glfwGetWindowMonitor(handle_) != nullptr; }
 	void setFullscreen(bool fullscreen) override;
 
@@ -352,7 +358,8 @@ bool GlfwWindow::setMenuBar(const std::vector<MenuItem>& menus) {
 }
 
 void GlfwWindow::setIcon(const Bitmap* icon) {
-	desktop::setApplicationIcon(icon); // macOS: the Dock's, as its windows have none
+	if(!loop_.iconPinned || loop_.iconWindow == handle_)
+		desktop::setApplicationIcon(icon); // macOS: the Dock's, as its windows have none
 #ifndef __EMSCRIPTEN__
 	// Only Win32 and X11 windows have icons: GLFW reports an error elsewhere (Cocoa, Wayland)
 	if(glfwGetPlatform() != GLFW_PLATFORM_WIN32 && glfwGetPlatform() != GLFW_PLATFORM_X11) return;
@@ -401,10 +408,15 @@ public:
 			++appearanceChanges_;
 			glfwPostEmptyEvent();
 		});
+		desktop::watchReopen([this] {
+			++reopenings_;
+			glfwPostEmptyEvent();
+		});
 	}
 	/// Stops GLFW; every window must be gone.
 	~GlfwPlatform() override {
 		appearance_.reset(); // nothing announced after GLFW stops
+		desktop::watchReopen({});
 		glfwTerminate();
 	}
 
@@ -441,12 +453,19 @@ public:
 
 	void wake() override { glfwPostEmptyEvent(); }
 
+	void setIconWindow(void* handle, const Bitmap* icon) override {
+		loop_.iconPinned = true;
+		loop_.iconWindow = static_cast<GLFWwindow*>(handle);
+		desktop::setApplicationIcon(icon);
+	}
+
 	[[nodiscard]] ColorScheme colorScheme() const override { return desktop::colorScheme(); }
 	[[nodiscard]] bool reducedMotion() const override { return desktop::reducedMotion(); }
 	[[nodiscard]] std::uint64_t eventsDelivered() const noexcept override { return loop_.events; }
 	[[nodiscard]] std::optional<std::uint64_t> appearanceChanges() const noexcept override {
 		return appearance_ ? std::optional(appearanceChanges_) : std::nullopt;
 	}
+	[[nodiscard]] std::uint64_t reopenings() const noexcept override { return reopenings_; }
 
 private:
 	/// Whether a gamepad is connected; then the loop wakes gamepadPollSeconds apart to look at it.
@@ -516,6 +535,7 @@ private:
 	bool hiddenWindows_; ///< Windows open hidden (ApplicationOptions::hiddenWindows or AFFRESCOUI_HIDDEN).
 	LoopState loop_;     ///< Shared with the windows, which it outlives.
 	std::uint64_t appearanceChanges_ = 0;                  ///< Announced by appearance_ (main thread).
+	std::uint64_t reopenings_ = 0;                         ///< See reopenings() (main thread).
 	std::unique_ptr<desktop::AppearanceWatch> appearance_; ///< The system's announcements, or nullptr if none.
 };
 
