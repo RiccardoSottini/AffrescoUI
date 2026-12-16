@@ -103,6 +103,9 @@ target_sources(affrescoui_format PRIVATE
 	src/nodes/CompiledNode.cpp
 	src/nodes/Binding.cpp)
 target_include_directories(affrescoui_format PRIVATE src/nodes)
+# src/morph/: the morph key of every panel built, the label Morph matches parts by across a change
+target_sources(affrescoui_format PRIVATE src/morph/MorphKeys.cpp)
+target_include_directories(affrescoui_format PRIVATE src/morph)
 # src/updates/: reads, models, list items, the reconciler and its children lists, the update's frame,
 # watches, the tracker of readers, the place index, scope layers and the check of partial updates (Verify)
 target_sources(affrescoui_format PRIVATE

@@ -270,10 +270,9 @@ TEST_CASE("morph triggers: a node's own colour transition runs alone, from the c
 	affresco::Panel* tap = built.runtime.find("tap");
 	REQUIRE(card);
 	REQUIRE(tap);
-	// The keys the builder gives (m1b), given here so the controller matches the two panels across the change
-	built.window->root().setMorphKey(1);
-	tap->setMorphKey(2);
-	card->setMorphKey(3);
+	// The builder's keys (MorphKeys.hpp) match the two panels across the change
+	REQUIRE(tap->morphKey() != 0U);
+	REQUIRE(card->morphKey() != 0U);
 	const affresco::MorphStatistics before = built.window->morph().statistics();
 	// The same change on a panel without a transition: Morph blends that one, and only that one
 	built.commit({{"set", {{"#card/color", "#000000"}, {"#tap/color", "#000000"}}}});
