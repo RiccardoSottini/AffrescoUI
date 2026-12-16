@@ -309,10 +309,12 @@ public:
 	[[nodiscard]] std::shared_ptr<const Font> fontVariant(const Font* base, float pixelHeight, FontStyle style,
 	                                                      const std::string& at);
 	/// Evaluates "theme" for this update.
-	void updateTheme();
+	/// @return Whether the theme changed: the panels then change their looks (a morph's cause).
+	bool updateTheme();
 	/// Chooses the locale for this update: the "strings" section's "locale", else the host's, else the section's
 	/// "default", else "en"; tells the window whether it writes right to left.
-	void updateLocale();
+	/// @return Whether the locale changed: the panels then change their words (a morph's cause).
+	bool updateLocale();
 	/// Sets the locale the host found on the computer (systemLocale()), used where "strings" names none.
 	/// @param tag "fr-CA"; "" for none.
 	void setHostLocale(std::string tag) { hostLocale_ = std::move(tag); }

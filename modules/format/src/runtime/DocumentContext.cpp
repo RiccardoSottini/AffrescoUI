@@ -386,28 +386,30 @@ std::shared_ptr<const Font> DocumentContext::fontVariant(const Font* base, float
 	}
 }
 
-void DocumentContext::updateTheme() {
+bool DocumentContext::updateTheme() {
 	const json& document = engine_.versions.document();
 	std::string theme =
 	    document.contains("theme") ? text(evaluate(document["theme"], *noVariables(), json::object(), "theme")) : "";
-	if(theme == theme_) return;
+	if(theme == theme_) return false;
 	theme_ = std::move(theme);
 	markGlobalChanged("theme");
 	changeAppearance();
 	++looks_;
+	return true;
 }
 
-void DocumentContext::updateLocale() {
+bool DocumentContext::updateLocale() {
 	const json& chosen = strings_.localeValue();
 	std::string tag = chosen.is_null() ? "" : text(evaluate(chosen, *noVariables(), json::object(), "strings.locale"));
 	if(tag.empty()) tag = hostLocale_;
 	const std::string before = strings_.locale();
 	strings_.select(tag);
 	if(engine_.window) engine_.window->setLocaleRightToLeft(strings_.rightToLeft());
-	if(strings_.locale() == before) return;
+	if(strings_.locale() == before) return false;
 	markGlobalChanged("locale");
 	markStateChanged(); // what t() and the format functions wrote is written again
 	changeAppearance();
+	return true;
 }
 
 /* Navigation */

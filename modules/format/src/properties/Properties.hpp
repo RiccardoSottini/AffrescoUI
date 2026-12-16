@@ -190,7 +190,8 @@ private:
 	/// @param block Where its value, styles merged, is kept.
 	/// @param result Gets its properties.
 	void addStateBlock(const Record& record, std::string_view name, json& block, Visual& result) const;
-	/// Sets a panel's look and layout from properties.
+	/// Sets a panel's look and layout from properties, and counts it among the panels that say `morph: "all"`
+	/// (UpdateFrame::countMorphAll()) if it does.
 	/// @param panel The panel.
 	/// @param record Its record.
 	/// @param properties From visual().

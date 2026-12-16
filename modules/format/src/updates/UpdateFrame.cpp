@@ -9,6 +9,7 @@
 #include "affresco/core/Assets.hpp"
 
 #include <format>
+#include <optional>
 #include <utility>
 
 namespace affresco::format {
@@ -79,6 +80,26 @@ void showIcon(Engine& engine) {
 	engine.icon = std::move(value);
 }
 
+/// How strongly a morph's cause wins over another asked for before the same update: a revision over everything, the
+/// appearance over the app's own changes, navigation over the state.
+/// @param cause The cause.
+/// @return Its strength: higher wins.
+int strength(MorphCause cause) noexcept {
+	switch(cause) {
+	case MorphCause::Revision:
+		return 4;
+	case MorphCause::Appearance:
+		return 3;
+	case MorphCause::Navigation:
+		return 2;
+	case MorphCause::State:
+		return 1;
+	case MorphCause::Scrub: // the history film asks for its own (Morph::hold())
+		break;
+	}
+	return 0;
+}
+
 } // namespace
 
 UpdateFrame::UpdateFrame(Engine& engine) : engine_(engine) {
@@ -111,10 +132,10 @@ void UpdateFrame::evaluate(Part part) {
 		const DocumentContext::ReadScope scope(engine_.document, &reads);
 		switch(part) {
 		case Part::Theme:
-			engine_.document.updateTheme();
+			if(engine_.document.updateTheme()) captureMorph(MorphCause::Appearance); // the panels follow in the walk
 			break;
 		case Part::Locale:
-			engine_.document.updateLocale();
+			if(engine_.document.updateLocale()) captureMorph(MorphCause::Appearance);
 			break;
 		case Part::Icon:
 			showIcon(engine_);
@@ -138,6 +159,7 @@ void UpdateFrame::evaluate(Part part) {
 }
 
 bool UpdateFrame::begin(StateChanges& changes) {
+	captureMorph(std::exchange(pendingMorph_, std::nullopt)); // first: the panels still show the last layout
 	Window& window = *engine_.window;
 	DocumentContext& context = engine_.document;
 	if(changes.all) context.globalsChanged(); // a revision, or what no place describes: everything is built again
@@ -192,9 +214,43 @@ void UpdateFrame::end(const StateChanges& changes, bool full) {
 		   reader && std::exchange(reader->due, false))
 			evaluate(part);
 	checkPanels();
+	followMorphTiming();
+	built_ = true;
 	lastAll_ = full || changes.all;
 	lastChanges_ = changes.paths;
 	engine_.owner.onUpdated();
+}
+
+void UpdateFrame::requestMorph(MorphCause cause) noexcept {
+	if(!engine_.window || engine_.handlersSuspended) return; // a picture's preview flips, verify mode's full pass
+	if(!pendingMorph_ || strength(cause) > strength(*pendingMorph_)) pendingMorph_ = cause;
+}
+
+void UpdateFrame::countMorphAll(bool before, bool after) noexcept {
+	if(before && morphAllPanels_ != 0U) --morphAllPanels_;
+	if(after) ++morphAllPanels_;
+}
+
+void UpdateFrame::captureMorph(std::optional<MorphCause> cause) {
+	Window* window = engine_.window;
+	if(!cause || !window || !built_ || morphCaptured_ || engine_.handlersSuspended || !window->morph().enabled())
+		return;
+	window->morph().capture(*cause);
+	// One capture until the change is laid out: a second notification in the same call (a proposal accepted while
+	// it is previewed) keeps what the person saw. The window runs its tasks before it lays out.
+	morphCaptured_ = true;
+	engine_.scheduler.defer([this] { morphCaptured_ = false; });
+	UpdateStatistics& counters = engine_.reconciler.counters();
+	++counters.morphCaptures;
+	counters.morphCause = cause;
+}
+
+void UpdateFrame::followMorphTiming() {
+	const std::uint64_t looks = engine_.document.looks(); // the theme or the tokens changed
+	// Off, it waits: the first update after Morph is turned on gives the timing, before the layout plans a morph
+	if(!engine_.window || !engine_.window->morph().enabled() || looks == morphLooks_) return;
+	morphLooks_ = looks;
+	engine_.window->morph().setTiming(engine_.document.morphTiming());
 }
 
 std::optional<std::span<const std::string>> UpdateFrame::lastChanges() const noexcept {

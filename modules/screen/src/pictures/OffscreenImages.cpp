@@ -109,10 +109,11 @@ std::optional<std::string> OffscreenImages::drawPixels(int scale, RgbImage& pixe
 	const ScratchFolder folder;
 	if(folder.path().empty()) return "AffrescoUI screen: render: could not create a temporary folder";
 	const std::filesystem::path file = folder.path() / "screen.ppm";
-	runtime_.waitForImages(); // a picture shows every image, not those decoded so far
-	inspector_.setVisible(false); // a picture shows the screen, not the overlay
+	runtime_.waitForImages();                      // a picture shows every image, not those decoded so far
+	inspector_.setVisible(false);                  // a picture shows the screen, not the overlay
 	runtime_.window()->setPickLayerVisible(false); // nor a pick in progress
-	const bool drawn = runtime_.window()->saveScreenshot(file, static_cast<float>(scale));
+	// The settled app, even while a morph runs: the person's screen keeps animating, the picture shows the result
+	const bool drawn = runtime_.window()->saveScreenshot(file, static_cast<float>(scale), false);
 	runtime_.window()->setPickLayerVisible(true);
 	inspector_.setVisible(true);
 	if(!drawn) return "AffrescoUI screen: render: could not draw the screen";

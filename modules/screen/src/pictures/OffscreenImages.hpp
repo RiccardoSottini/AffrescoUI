@@ -21,7 +21,9 @@ namespace affresco::detail {
 /// one call on the main thread: no frame is presented in between, so the window never shows it. The tasks main had
 /// deferred run first, on main; then, until the screen is put back, the runtime's handlers are suspended
 /// (Runtime::setHandlersSuspended), so the proposal's onShow, onHide and watch steps, and main's when it comes back,
-/// never run: a picture changes nothing the person sees or what runs next.
+/// never run: a picture changes nothing the person sees or what runs next. Suspended handlers also keep those flips
+/// from starting a morph (format::UpdateFrame), and every picture shows the settled app: a morph running on the
+/// person's screen is neither drawn nor ended.
 /// Main thread only.
 class OffscreenImages final : public ScreenImages {
 public:
@@ -69,7 +71,7 @@ private:
 	/// @param image Receives the picture.
 	/// @return An error, or std::nullopt.
 	std::optional<std::string> draw(int scale, Image& image) const;
-	/// Draws what the window shows now, as pixels.
+	/// Draws what the window shows now, as pixels: the settled app, without a morph that runs.
 	/// @param scale Pixels per window unit.
 	/// @param pixels Receives the picture.
 	/// @return An error, or std::nullopt.

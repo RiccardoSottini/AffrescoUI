@@ -50,7 +50,8 @@ public:
 	/// @param reason Why, for UpdateStatistics::fullReason: a string that lives as long as the program.
 	void requestReconcile(std::string_view reason = "requested");
 	/// Schedules one update after the current event for the state changes recorded with their places
-	/// (DocumentContext::markStateChanged()): only what reads them is evaluated again.
+	/// (DocumentContext::markStateChanged()): only what reads them is evaluated again. It asks for a morph of the
+	/// change (MorphCause::State) while a panel says `morph: "all"`.
 	void requestStateUpdate();
 	/// Brings the panels in line now with the state changes recorded, as the update requestStateUpdate()
 	/// schedules does (a full one if the changes call for it): a revision of the state only is shown before it returns.
@@ -90,7 +91,8 @@ public:
 	/// @param type Its "type".
 	/// @return Its record.
 	Record& adopt(Panel& panel, const std::string& type);
-	/// Drops the records of a subtree about to be destroyed, stopping its timers and running "onHide".
+	/// Drops the records of a subtree about to be destroyed, stopping its timers, running "onHide" and no longer
+	/// counting its panels that say `morph: "all"`.
 	/// @param panel The subtree's root.
 	void forgetSubtree(const Panel& panel);
 	/// Evaluates a node's values, recording what they read.

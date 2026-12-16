@@ -20,6 +20,7 @@
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Font.hpp"
 #include "affresco/render/GpuSurface.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Window.hpp"
 
@@ -70,6 +71,10 @@ struct UpdateStatistics {
 	/// Why it was full: "revision", "resize", "appearance", "screen", "too many changes", "requested" or
 	/// "first"; empty when it wasn't.
 	std::string_view fullReason{};
+	/// Times an update had the window's Morph capture what it showed, since the runtime started (Morph::capture()).
+	std::uint64_t morphCaptures = 0;
+	/// Why the last update had it capture; std::nullopt when it didn't.
+	std::optional<MorphCause> morphCause{};
 };
 
 /// Brings a screen document to life: builds it into panels, keeps them in line with it, and runs actions.

@@ -39,7 +39,8 @@ void focusOrScroll(const Running& s) {
 	engine.events.focusStep(std::move(path));
 }
 
-/// "navigate": shows a screen of "screens" in the outlets, or "back".
+/// "navigate": shows a screen of "screens" in the outlets, or "back"; the change morphs where a panel says
+/// `morph: "all"`.
 /// @param s The step.
 void navigate(const Running& s) {
 	Engine& engine = s.steps.engine();
@@ -52,7 +53,8 @@ void navigate(const Running& s) {
 			fail(s.where + ".navigate", "unknown screen '" + name + "'");
 		engine.document.navigate(name);
 	}
-	engine.document.markGlobalChanged("screen"); // a full update follows (Reconciler::fullReason())
+	engine.document.markGlobalChanged("screen");          // a full update follows (Reconciler::fullReason())
+	engine.frame.requestOwnMorph(MorphCause::Navigation); // only while a panel says `morph: "all"`
 }
 
 /// Runs a navigation step.

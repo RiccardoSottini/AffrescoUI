@@ -228,6 +228,7 @@ void Reconciler::forgetSubtree(const Panel& panel) {
 		if(!record->snapshotImage.empty()) engine_.document.images().setNamed(record->snapshotImage, nullptr);
 		for(const PanelReader* reader : {&record->itemsReader, &record->valuesReader, &record->listReader})
 			engine_.tracker.remove(reader->id);
+		engine_.frame.countMorphAll(panel.morphPolicy() == MorphPolicy::All, false);
 		records_.erase(&panel);
 	}
 	for(const auto& child : panel.children()) forgetSubtree(*child);
@@ -284,7 +285,9 @@ void Reconciler::update(bool full, std::string_view reason) {
 	if(!window) return;
 	reconcileQueued_ = false;
 	const auto start = std::chrono::steady_clock::now();
-	statistics_ = {.updates = statistics_.updates, .milliseconds = statistics_.milliseconds};
+	statistics_ = {.updates = statistics_.updates,
+	               .milliseconds = statistics_.milliseconds,
+	               .morphCaptures = statistics_.morphCaptures};
 	DocumentContext& context = engine_.document;
 	const DocumentContext::BudgetScope budget(context); // an update has its own, unless an event runs it
 	StateChanges changes = context.takeChanges();
@@ -329,7 +332,10 @@ void Reconciler::requestReconcile(std::string_view reason) {
 	queue();
 }
 
-void Reconciler::requestStateUpdate() { queue(); }
+void Reconciler::requestStateUpdate() {
+	engine_.frame.requestOwnMorph(MorphCause::State); // only while a panel says `morph: "all"`
+	queue();
+}
 
 // A template built outside reconciliation (Runtime::instantiate)
 Panel& Reconciler::buildDetached(const json& node, Panel& parent, const std::string& path) {

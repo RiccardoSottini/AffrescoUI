@@ -1,12 +1,14 @@
 #pragma once
 
 /// @file
-/// format::UpdateFrame: what an update does around the walk over the panels, before it (the screen, the window,
-/// the theme, the locale, the default font, the icon) and after it (watches, the title, the menu bar, the focus ring,
-/// onUpdated), each part only when what it read changed.
+/// format::UpdateFrame: what an update does around the walk over the panels, before it (the morph's capture, the
+/// screen, the window, the theme, the locale, the default font, the icon) and after it (watches, the title, the menu
+/// bar, the focus ring, the morph's timing, onUpdated), each part only when what it read changed.
 
 #include "Reads.hpp"
 #include "Tracker.hpp"
+
+#include "affresco/render/Morph.hpp"
 
 #include <array>
 #include <cstddef>
@@ -24,11 +26,18 @@ struct Engine;
 /// the icon, the title, the menu bar, the focus ring) are readers of the Tracker: each is evaluated again only when a
 /// place it read changed, or on a change of everything.
 ///
+/// It also decides when the window's Morph captures what it shows (Morph::capture()): once, before the panels
+/// change, for the strongest cause asked for since the update before (requestMorph()), or as the theme or the locale
+/// changes. Never on the first build, without a window, with Morph off, or while handlers are suspended (a picture's
+/// preview flips, verify mode's full pass), and at most once until the window has run its deferred tasks, which it
+/// does before it lays the change out.
+///
 /// Invariants: begin() and end() run once per update, around Reconciler::updateRoot(); the window it keeps is the one
 /// the last begin() saw; each part's reads are those of its last evaluation. The theme, the locale and the icon are
 /// evaluated as the tracker runs them, before the walk; the title, the menu bar and the focus ring after it, in end().
 /// Callers: the reconciler (begin(), end()), the `context` and `keybindings` variables (contextBuilt(), keysBuilt()),
-/// Runtime (lastChanges()). Main thread only.
+/// Runtime (lastChanges()), and what asks for a morph (requestMorph(), requestOwnMorph(), countMorphAll()). Main thread
+/// only.
 class UpdateFrame {
 public:
 	/// The frame of an engine's updates, its parts added to the engine's tracker.
@@ -57,6 +66,21 @@ public:
 	/// The places the last update changed.
 	/// @return They, or nullopt if it may have changed anything (a full update).
 	[[nodiscard]] std::optional<std::span<const std::string>> lastChanges() const noexcept;
+	/// Asks for a morph of the next update's change: the update captures what the window shows before it changes
+	/// anything. Requests before one update become one capture, for the strongest cause (a revision first).
+	/// @param cause Why the panels are about to change.
+	void requestMorph(MorphCause cause) noexcept;
+	/// As requestMorph(), for the app's own changes (its state, navigation): only while a panel says `morph: "all"`,
+	/// so that an app without one pays nothing.
+	/// @param cause MorphCause::State or MorphCause::Navigation.
+	void requestOwnMorph(MorphCause cause) noexcept {
+		if(morphAllPanels_ != 0U) requestMorph(cause);
+	}
+	/// Follows how many panels say `morph: "all"`, as a panel's policy changes or the panel goes away.
+	/// @param before Whether the panel said it.
+	/// @param after Whether it says it now.
+	void countMorphAll(bool before, bool after) noexcept;
+
 	/// The `keybindings` variable was built from the panels as they are now.
 	/// @param fingerprint keysFingerprint() of those panels.
 	void keysBuilt(std::size_t fingerprint) noexcept { keysBuiltFrom_ = fingerprint; }
@@ -102,15 +126,26 @@ private:
 	/// Marks `keybindings` and `context` changed if the panels they were built from changed since, and asks
 	/// for an update then.
 	void checkPanels();
+	/// Has the window's Morph capture what it shows, unless a capture can't be right now (see the class).
+	/// @param cause Why the panels are about to change; std::nullopt for no morph.
+	void captureMorph(std::optional<MorphCause> cause);
+	/// Gives the window's Morph the document's timing (the token `kit.morphMs`) when its looks changed since it last
+	/// did; nothing while Morph is off, so an app without it reads no token.
+	void followMorphTiming();
 
-	Engine& engine_;                                       ///< The runtime.
+	Engine& engine_;                                         ///< The runtime.
 	std::array<std::optional<PartReader>, partCount> parts_; ///< The parts, by Part.
-	std::string window_;                                   ///< The window's values last seen.
-	std::vector<std::string> lastChanges_;                 ///< See lastChanges().
-	bool lastAll_ = true;                                  ///< lastChanges() is everything.
-	std::size_t keysBuiltFrom_ = 0;                        ///< See keysBuilt().
-	bool overlayBuiltFrom_ = false;                        ///< See contextBuilt().
-	std::size_t records_ = 0;                              ///< The records there were at the last end().
+	std::string window_;                                     ///< The window's values last seen.
+	std::vector<std::string> lastChanges_;                   ///< See lastChanges().
+	bool lastAll_ = true;                                    ///< lastChanges() is everything.
+	std::size_t keysBuiltFrom_ = 0;                          ///< See keysBuilt().
+	bool overlayBuiltFrom_ = false;                          ///< See contextBuilt().
+	std::size_t records_ = 0;                                ///< The records there were at the last end().
+	std::optional<MorphCause> pendingMorph_;                 ///< See requestMorph(): taken by the next begin().
+	std::size_t morphAllPanels_ = 0;                         ///< See countMorphAll().
+	std::uint64_t morphLooks_ = 0;                           ///< DocumentContext::looks() its timing was read at.
+	bool morphCaptured_ = false;                             ///< Captured: the window hasn't run its tasks since.
+	bool built_ = false;                                     ///< An update ended: the first build is over.
 };
 
 } // namespace affresco::format

@@ -149,11 +149,12 @@ struct Engine : VersionObserver {
 	CommandRuns commandRuns{*this};       ///< Runs them as their runners, and undoes runs.
 
 	/* VersionObserver (EngineVersions.cpp) */
-	/// Re-reads colours and fonts, then reconciles.
+	/// Re-reads colours and fonts, then reconciles, asking for a morph of the change (MorphCause::Revision).
 	void documentChanged() override;
 	/// As documentChanged(), doing only what the change needs: a change of the state only is an update of what
 	/// reads it; otherwise each part that reads sections of the document reads them again only if the change touched
-	/// one, the compiled nodes of what didn't change are kept, and every panel is reconciled.
+	/// one, the compiled nodes of what didn't change are kept, and every panel is reconciled. Any change asks for a
+	/// morph (MorphCause::Revision).
 	/// @param change What changed.
 	void documentChangedWith(const DocumentChange& change) override;
 	/// Has each part that reads sections of the document read again those a revision changed, keeps the
