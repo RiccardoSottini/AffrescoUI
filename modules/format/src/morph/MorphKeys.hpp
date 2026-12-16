@@ -8,8 +8,8 @@
 /// The rules, the first that applies:
 /// 1. **An author's id:** a node with an id, outside any repeat's row or component's instance: "id:" and the id.
 /// 2. **A keyed row:** a repeat's row with "key": where the repeat is written, and the key as compact JSON.
-/// 3. **An item identity:** a row without "key" whose item is an object with a text or number "id": where the
-///    repeat is written, and that id.
+/// 3. **An item identity:** a row without "key" whose item is an object with a text or number "id", or without one,
+///    a text or number "ref": where the repeat is written, and that id or ref.
 /// 4. **Inside a row or an instance:** the parent's key, the node's place in its "children", its row number and its
 ///    type, so the key of a node inside a row or an instance follows from the row's key and the path inside it.
 /// 5. **Anything else:** the parent's key, the node's type, and its number among its siblings of that type that
@@ -69,10 +69,10 @@ inline constexpr std::uint64_t morphSeed = 0xcbf29ce484222325ULL;
 /// @return The key, never 0.
 [[nodiscard]] std::uint64_t morphRowKey(std::uint64_t address, const json& key);
 /// Rule 3: the item identity of a row without "key": its item's own "id", when the item is an object whose "id" is
-/// text or a number. Only "id" is identity: a field such as "ref" or "key" isn't.
+/// text or a number, else its "ref" when that is. Only those two name an item: a field such as "key" doesn't.
 /// @param address Where the repeat is written.
 /// @param item The row's item.
-/// @return The key, or 0 if the item has no such id.
+/// @return The key, or 0 if the item has no such id or ref.
 [[nodiscard]] std::uint64_t morphItemIdentity(std::uint64_t address, const json& item);
 
 /// What a node's morph key is made from, worked out by the builder for each instance (Item::morph), and kept with its

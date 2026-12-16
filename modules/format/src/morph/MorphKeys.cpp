@@ -91,9 +91,13 @@ std::uint64_t morphRowKey(std::uint64_t address, const json& key) {
 
 std::uint64_t morphItemIdentity(std::uint64_t address, const json& item) {
 	if(!item.is_object()) return 0;
-	const auto id = item.find("id");
-	if(id == item.end() || !(id->is_string() || id->is_number())) return 0;
-	return keyOf(hashJson(morphHash(address, "id:"), *id));
+	// The item's identity: its "id", else its "ref" ("key" is the repeat's); each hashed with its own name
+	for(const auto& [name, prefix] : {std::pair{"id", "id:"}, std::pair{"ref", "ref:"}}) {
+		const auto field = item.find(name);
+		if(field != item.end() && (field->is_string() || field->is_number()))
+			return keyOf(hashJson(morphHash(address, prefix), *field));
+	}
+	return 0;
 }
 
 std::uint64_t MorphSiblings::next(const MorphSource& source, std::string_view type, std::string_view id) {

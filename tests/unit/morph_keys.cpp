@@ -257,6 +257,35 @@ TEST_CASE("morph keys: a card moved to another column of one template keeps its 
 	CHECK(rowsByText(built.root()) == before);
 }
 
+TEST_CASE("morph keys: a card named by its ref, moved to another column, keeps its key") {
+	Built built(R"json({"format": "affrescoui-screen", "version": 2,
+		"state": { "columns": [
+			{ "name": "todo", "cards": [{ "ref": "c1" }, { "ref": "c2" }] },
+			{ "name": "done", "cards": [{ "ref": "c3" }] } ] },
+		"actions": { "move": [{ "set": "state.columns", "to": [
+			{ "name": "todo", "cards": [{ "ref": "c1" }] },
+			{ "name": "done", "cards": [{ "ref": "c2" }, { "ref": "c3" }] } ] }] },
+		"root": { "type": "row", "id": "board", "children": [{ "type": "column",
+			"repeat": { "for": "column", "in": "state.columns", "key": "{{column.name}}" },
+			"children": [{ "type": "panel", "repeat": { "for": "card", "in": "column.cards" },
+				"children": [{ "type": "label", "text": "{{card.ref}}" }] }] }] } })json");
+	const auto before = rowsByText(built.root());
+	REQUIRE(before.size() == 3U);
+	built.run("move");
+	CHECK(rowsByText(built.root()) == before);
+}
+
+TEST_CASE("morph keys: an item's identity is its id, else its ref, and never its key") {
+	using affresco::format::morphItemIdentity;
+	const std::uint64_t address = affresco::format::morphHash(affresco::format::morphSeed, "list");
+	CHECK(morphItemIdentity(address, json{{"ref", "a"}}) != 0U);
+	CHECK(morphItemIdentity(address, json{{"id", "a"}, {"ref", "b"}}) == morphItemIdentity(address, json{{"id", "a"}}));
+	CHECK(morphItemIdentity(address, json{{"id", true}, {"ref", 4}}) == morphItemIdentity(address, json{{"ref", 4}}));
+	CHECK(morphItemIdentity(address, json{{"ref", "a"}}) != morphItemIdentity(address, json{{"id", "a"}}));
+	CHECK(morphItemIdentity(address, json{{"ref", json::array({1})}}) == 0U);
+	CHECK(morphItemIdentity(address, json{{"key", "a"}}) == 0U);
+}
+
 TEST_CASE("morph keys: two instances of a component differ inside, and each keeps its keys when built again") {
 	Built built(R"json({"format": "affrescoui-screen", "version": 2,
 		"components": { "card": { "params": { "label": "" }, "node": { "type": "panel", "id": "inner",

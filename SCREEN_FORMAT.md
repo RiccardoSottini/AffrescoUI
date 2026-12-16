@@ -1501,9 +1501,9 @@ container:
   ~(repeat [card state.cards] (card-view card)))
 ```
 
-Here each card is found again by its item's `id`. Items named by something else (a `ref`, say) need the repeat's
-`key` (`"key": "{{card.ref}}"`, `:key card.ref`), or their rows are matched by place and fade where they stand instead
-of flying to their new column.
+Here each card is found again by its item's identity: its `id`, or without one its `ref`. Items named by something
+else need the repeat's `key` (`"key": "{{card.name}}"`, `:key card.name`), or their rows are matched by place and fade
+where they stand instead of flying to their new column.
 
 **Timing.** A change takes the token `kit.morphMs` (260 ms; a theme or a document can change it), or a part's own
 `morph.ms`. Parts that move use `settle`, an ease-out that overshoots by about 4% and settles; fades and colours use
@@ -1514,14 +1514,14 @@ the first that applies:
 
 1. the node's own id, written by the author, outside any repeat or component;
 2. in a repeat with a `key`, the template and the row's key;
-3. in a repeat without one, whose items are objects with an `id`, the template and the item's `id`;
+3. in a repeat without one, whose items are objects with an `id` (or without one, a `ref`), the template and that
+   identity;
 4. inside a row or a component, the row's or the component's key and the place inside it;
 5. else its parent's key, its type and its place among its siblings of that type that have no key of their own.
 
-So a repeat whose items carry an `id` needs nothing more: a card keeps its key when it moves to another column,
-because every column repeats the same template, and it flies there. A key found twice in one picture is not
-matched: those parts don't animate on their own (they still ride a parent that moves). Morph never guesses between
-two.
+So a repeat whose items carry an `id` or a `ref` needs nothing more: a card keeps its key when it moves to another
+column, because every column repeats the same template, and it flies there. A key found twice in one picture is not
+matched: those parts don't animate on their own (they still ride a parent that moves). Morph never guesses between two.
 
 **What turns it off:**
 - the system's reduced-motion setting (macOS, Windows and the web: [ACCESSIBILITY.md](ACCESSIBILITY.md));
