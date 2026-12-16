@@ -381,6 +381,9 @@
 					{
 						"set": "state.filmValue",
 						"to": "{{state.list.film.at + state.list.film.t}}"
+					},
+					{
+						"run": "changes.followFilm"
 					}
 				]
 			},
@@ -948,6 +951,33 @@
 					{
 						"set": "state.filmValue",
 						"to": "{{state.filmAnswer.at + state.filmAnswer.t}}"
+					},
+					{
+						"if": "{{state.filmAnswer.t == 0}}",
+						"then": [
+							{
+								"note": "On a commit, the list shows it at once; while the thumb is dragged between two, the half-second refresh follows",
+								"run": "changes.followFilm"
+							}
+						]
+					}
+				]
+			}
+		],
+		"changes.followFilm": [
+			{
+				"note": "Shows the commit the film shows (the nearest to the thumb), while it shows a past version and no proposal is open"
+			},
+			{
+				"if": "{{state.list.film.active == true && !computed.isProposal && state.list.film.commit.id != state.view.commit}}",
+				"then": [
+					{
+						"run": "changes.select",
+						"with": {
+							"what": {
+								"to": "{{state.list.film.commit.id}}"
+							}
+						}
 					}
 				]
 			}

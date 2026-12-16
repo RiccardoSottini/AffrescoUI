@@ -284,30 +284,48 @@ struct ChangesWindow::Impl {
 		film = {};
 	}
 
-	/// Shows the film at a place: a step from commit `at` to the next held at `t`, as a morph's progress
-	/// (VERSION_CONTROL.md, "The history film"). The last commit is shown settled; the same place twice changes
-	/// nothing.
+	/// Shows the film at a place: a commit, settled, where the thumb is on one (as the arrow keys, Pause and the
+	/// end leave it); between two, the step from commit `at` to the next held at `t`, as a morph's progress
+	/// (VERSION_CONTROL.md, "The history film"). The same place twice changes nothing.
 	/// @param at The commit's place on main, bounded to the log.
 	/// @param t How far toward the next commit, bounded to 0 to 1.
 	/// @return Why it can't be shown, or std::nullopt.
 	std::optional<std::string> showAt(int at, double t) {
-		const std::vector<affresco::CommitInfo> log = screen.versions().log();
-		const int last = static_cast<int>(log.size()) - 1;
+		const int last = static_cast<int>(screen.versions().log().size()) - 1;
 		if(last < 0) return "the history is empty";
 		at = std::clamp(at, 0, last);
 		t = std::isfinite(t) && at < last ? std::clamp(t, 0.0, 1.0) : 0.0;
+		return t > 0.0 ? holdStep(at, t) : showCommit(at);
+	}
+
+	/// Shows a commit of main settled: no step is held, and the next change's morph runs on the clock.
+	/// @param at Its place on main, within the log.
+	/// @return Why it can't be shown, or std::nullopt.
+	std::optional<std::string> showCommit(int at) {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
+		if(film.at == at && film.heldTo.empty() && screen.previewedCommit() == log[static_cast<std::size_t>(at)].id)
+			return std::nullopt;
+		affresco::Morph& morph = mainWindow.morph();
+		film.heldTo.clear();
+		if(!screen.previewCommit(log[static_cast<std::size_t>(at)].id)) return "this version can't be shown";
+		mainWindow.render(); // lays it out
+		morph.settle();
+		morph.release(); // so the next change's morph runs on the clock
+		film.at = at;
+		film.t = 0.0;
+		return std::nullopt;
+	}
+
+	/// Holds the step from a commit to the next at a progress: the commit is drawn settled, captured, and the next
+	/// one shown, its morph waiting at `t` (Morph::hold(), Morph::setProgress()). The same step again only moves
+	/// its progress.
+	/// @param at The commit's place on main, before the last.
+	/// @param t How far toward the next commit, 0 to 1.
+	/// @return Why it can't be shown, or std::nullopt.
+	std::optional<std::string> holdStep(int at, double t) {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
 		affresco::Morph& morph = mainWindow.morph();
 		const std::string& from = log[static_cast<std::size_t>(at)].id;
-		if(at == last) {
-			if(!screen.previewCommit(from)) return "this version can't be shown";
-			mainWindow.render(); // lays it out
-			morph.settle();
-			morph.release(); // so the next change's morph runs on the clock
-			film.at = last;
-			film.t = 0.0;
-			film.heldTo.clear();
-			return std::nullopt;
-		}
 		const std::string& to = log[static_cast<std::size_t>(at) + 1].id;
 		if(film.at != at || film.heldTo != to || screen.previewedCommit() != to) {
 			film.heldTo.clear();
@@ -372,7 +390,7 @@ struct ChangesWindow::Impl {
 		const int ms = std::clamp(filmMs / (last - film.at), shortestStepMs, longestStepMs);
 		affresco::Morph& morph = mainWindow.morph();
 		morph.setTiming({ms, film.timing ? film.timing->easing : affresco::MorphTiming{}.easing});
-		if(showAt(film.at, std::max(film.t, 0.0))) {
+		if(holdStep(film.at, std::max(film.t, 0.0))) {
 			stopPlaying();
 			return;
 		}

@@ -332,13 +332,25 @@
   (set "state.asked" (nil? (:error result))))
 
 (defn follow-film "Moves the strip's thumb where the host says the film is: it moves as the film plays." []
-  (when-some [film state.list.film] (set "state.filmValue" (+ film.at film.t))))
+  (when-some [film state.list.film] (set "state.filmValue" (+ film.at film.t)))
+  (show-film-commit))
 
-(defn filmed "Keeps where the host says the film is, and moves the thumb there; or says what went wrong." [result]
+(defn show-film-commit
+  "Shows the commit the film shows (the nearest to the thumb), while it shows a past version and no proposal is open."
+  []
+  (let [film state.list.film]
+    (when (and (true? film.active) (not computed.isProposal) (not= film.commit.id state.view.commit))
+      (select-commit film.commit.id))))
+
+(defn filmed
+  "Keeps where the host says the film is, and moves the thumb there; or says what went wrong. On a commit, the list
+  shows it at once; while the thumb is dragged between two, the half-second refresh follows (follow-film)."
+  [result]
   (if (some? (:error result))
     (failed (:error result))
     (do (set "state.list.film" result)
-        (set "state.filmValue" (+ result.at result.t)))))
+        (set "state.filmValue" (+ result.at result.t))
+        (when (zero? result.t) (show-film-commit)))))
 
 (defn scrub-film "Shows the app as it was where the strip's thumb is: a commit, and how far toward the next." [value]
   (call "changes.scrub"

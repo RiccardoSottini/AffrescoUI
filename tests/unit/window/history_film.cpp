@@ -2,10 +2,10 @@
 /// The history film in the host's Changes window (apps/host/ChangesWindow.cpp, VERSION_CONTROL.md, "The history
 /// film"): its strip lists where the film is and pages main's history, a scrub is bounded and the same scrub twice
 /// changes nothing, the arrow keys step one commit and Escape goes back to now, Play runs on the window's clock to now
-/// and stops, Pause stops where it is, and Restore brings a past version back as the person's change. A scrub shows the
-/// step's commit, settled, as the app that commit built; its morph waits at the thumb's progress, drawn at its start as
-/// the commit before and at its end as the commit after, pixel for pixel; and once the film ends the window's morphs
-/// run on the clock again.
+/// and stops, Pause stops where it is, and Restore brings a past version back as the person's change. The list shows
+/// the commit the film shows. A scrub shows the commit, settled, as the app that commit built, where the thumb is on
+/// one; between two, the step's morph waits at the thumb's progress, drawn at its start as the commit before and at its
+/// end as the commit after, pixel for pixel; and once the film ends the window's morphs run on the clock again.
 ///
 /// Built into affrescoui_window_tests: it draws in hidden windows.
 
@@ -208,10 +208,18 @@ TEST_CASE("history film: a scrub is bounded, the same scrub twice changes nothin
 		CHECK(answer["at"] == 5);
 		CHECK(answer["t"] == 0);
 		CHECK(screen.previewedCommit() == ids[5]);
-		answer = scrubTo(own, window, -3.0); // before the oldest: the oldest
+		answer = scrubTo(own, window, -3.0); // before the oldest: the oldest, shown settled
 		CHECK(answer["at"] == 0);
 		CHECK(answer["t"] == 0);
-		CHECK(screen.previewedCommit() == ids[1]);
+		CHECK(screen.previewedCommit() == ids[0]);
+
+		scrubTo(own, window, 2.0); // the list shows the commit the film shows
+		CHECK(stateOf(own)["view"]["commit"] == ids[2]);
+		scrubTo(own, window, 3.75); // dragged between two: the half-second refresh shows the nearest to the thumb
+		CHECK(stateOf(own)["view"]["commit"] == ids[2]);
+		filmOf(own, window);
+		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
+		answer = scrubTo(own, window, -3.0);
 
 		CHECK(screen.versions().log().size() == 6); // a film never commits
 		CHECK(screen.versions().head().id == ids[5]);
@@ -381,9 +389,12 @@ TEST_CASE("history film: a step is a morph held at its progress; once the film e
 		REQUIRE(bar != nullptr);
 		return bar->presentation().box ? bar->presentation().box->width() : bar->frame().width();
 	};
-	scrubTo(own, window, 1.0); // the step from the second commit (a bar 80 wide) to the third (120), at its start
-	REQUIRE(window.morph().running());
+	scrubTo(own, window, 1.0); // on the second commit (a bar 80 wide): shown settled, no step held
+	CHECK_FALSE(window.morph().running());
 	CHECK(barWidth() == doctest::Approx(80.0f));
+	scrubTo(own, window, 1.25); // the step from it to the third (120), a quarter of the way
+	REQUIRE(window.morph().running());
+	CHECK(barWidth() > 80.0f);
 	const std::uint64_t morphs = window.morph().statistics().morphs;
 	scrubTo(own, window, 1.5); // the same step, further: the same morph, not a new one
 	CHECK(window.morph().statistics().morphs == morphs);
@@ -427,11 +438,15 @@ TEST_CASE("history film: a held step drawn at its start is the commit before, an
 	for(int at = 0; at < 5; ++at) {
 		CAPTURE(at);
 		const std::size_t place = static_cast<std::size_t>(at);
-		scrubTo(own, window, at); // the step from this commit to the next, held at its start
-		REQUIRE(window.morph().running());
 		const std::vector<std::uint8_t> before = pictureOf(app, screen, ids[place]);
 		const std::vector<std::uint8_t> after = pictureOf(app, screen, ids[place + 1]);
 		REQUIRE(before != after);
+		scrubTo(own, window, at); // on the commit: shown settled, as that commit built it
+		CHECK_FALSE(window.morph().running());
+		CHECK(affresco::detail::drawFromScratch(window, 1.0f, true) == before);
+		scrubTo(own, window, at + 0.5); // the step from it to the next, held halfway
+		REQUIRE(window.morph().running());
+		window.morph().setProgress(0.0); // the step's own start
 		CHECK(affresco::detail::drawFromScratch(window, 1.0f, true) == before);
 		// The strip's thumb never sends 1 (the next commit's place is a step of its own): the morph's own end
 		window.morph().setProgress(1.0);
