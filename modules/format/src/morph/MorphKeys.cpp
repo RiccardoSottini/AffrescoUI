@@ -42,8 +42,8 @@ std::uint64_t hashJson(std::uint64_t hash, const json& value) {
 	if(value.is_number_integer()) {
 		std::array<char, 24> digits{};
 		const auto written = value.is_number_unsigned()
-		                         ? std::to_chars(digits.begin(), digits.end(), value.get<std::uint64_t>())
-		                         : std::to_chars(digits.begin(), digits.end(), value.get<std::int64_t>());
+		                         ? std::to_chars(digits.data(), digits.data() + digits.size(), value.get<std::uint64_t>())
+		                         : std::to_chars(digits.data(), digits.data() + digits.size(), value.get<std::int64_t>());
 		return morphHash(hash, std::string_view(digits.data(), written.ptr));
 	}
 	if(value.is_string()) {

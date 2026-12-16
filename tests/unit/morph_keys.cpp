@@ -184,18 +184,18 @@ constexpr std::string_view rowsScreen = R"json({"format": "affrescoui-screen", "
 } // namespace
 
 TEST_CASE("morph keys: a child keeps its key when a sibling of another type, or with an id, comes above it") {
-	Built json(plainList);
-	const Keys before = json.keys("list");
+	Built list(plainList);
+	const Keys before = list.keys("list");
 	REQUIRE(before.size() == 3U);
 	CHECK(std::ranges::find(before, 0U) == before.end());
 	CHECK(before[0] != before[1]);
-	json.revise(R"({"add": {"#list/children/0": {"type": "panel"}}})");
-	CHECK(last(json.keys("list"), 3U) == before);
-	json.undo(); // the whole tree built again
-	CHECK(json.keys("list") == before);
-	json.revise(R"({"add": {"#list/children/0": {"type": "label", "id": "top", "text": "t"}}})");
-	CHECK(last(json.keys("list"), 3U) == before);
-	CHECK(json.at("top").morphKey() == format::morphIdKey("top"));
+	list.revise(R"({"add": {"#list/children/0": {"type": "panel"}}})");
+	CHECK(last(list.keys("list"), 3U) == before);
+	list.undo(); // the whole tree built again
+	CHECK(list.keys("list") == before);
+	list.revise(R"({"add": {"#list/children/0": {"type": "label", "id": "top", "text": "t"}}})");
+	CHECK(last(list.keys("list"), 3U) == before);
+	CHECK(list.at("top").morphKey() == format::morphIdKey("top"));
 
 	Built lisp(program(plainProgram));
 	const Keys written = lisp.keys("list");
