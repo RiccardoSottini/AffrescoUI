@@ -69,6 +69,7 @@ std::shared_ptr<const PropertySet> commonProperties() {
 	                  {"selected", ValueKind::Boolean},
 	                  {"live", ValueKind::Text},
 	                  {"transition"},
+	                  {"morph"},
 	                  {"hover"},
 	                  {"pressed"},
 	                  {"focused"},

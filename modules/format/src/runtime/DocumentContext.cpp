@@ -8,6 +8,7 @@
 #include "affresco/format/App.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <stdexcept>
 #include <utility>
@@ -308,6 +309,13 @@ std::optional<float> DocumentContext::numberToken(std::string_view name) const {
 	const auto it = numberTokens_.find(name);
 	if(it == numberTokens_.end()) return std::nullopt;
 	return it->second.in(theme_);
+}
+
+MorphTiming DocumentContext::morphTiming() const {
+	MorphTiming timing;
+	if(const std::optional<float> ms = numberToken("kit.morphMs"); ms && std::isfinite(*ms))
+		timing.ms = static_cast<int>(std::lround(std::clamp(*ms, 0.0f, 2000.0f)));
+	return timing;
 }
 
 // NOLINTBEGIN(bugprone-return-const-ref-from-parameter): callers pass the document's values

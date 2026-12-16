@@ -286,6 +286,15 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "`{ \"color\": 150, \"textColor\": 150, \"borderColor\": 150 }`: changes of these colours animate over that many "
 	 "milliseconds.",
 	 "look"},
+    {"morph", R"json({"anyOf": [{"type": "boolean"}, {"const": "all"}, {"type": "object", "additionalProperties": false,
+		"properties": {"on": {"anyOf": [{"type": "boolean"}, {"const": "all"}]},
+		"ms": {"type": "number", "minimum": 0, "maximum": 2000},
+		"easing": {"enum": ["settle", "out", "inOut", "linear"]}}}]})json",
+	 "Whether changes to this part animate by themselves (Morph). `true` (the default): changes to the document and "
+	 "the theme. `\"all\"`: the app's own changes too. `false`: never; it moves with its parent. The object form sets "
+	 "`ms` (0 to 2000) and `easing` (`settle`, `out`, `inOut`, `linear`), and `on` one of the three (without it, as "
+	 "its parent).",
+	 "look"},
     {"repeat", R"json({"type": "object", "required": ["in"], "additionalProperties": false,
 		"description": "One node per list item", "properties": {"for": {"type": "string"},
 		"in": {"description": "A path like \"state.items\", a data model of the application like \"models.files\", or any value"},

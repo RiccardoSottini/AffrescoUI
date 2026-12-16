@@ -38,6 +38,7 @@ enum class Slot : std::uint8_t {
 	Arrows,     ///< "arrows".
 	Mnemonic,   ///< "mnemonic".
 	Snapshot,   ///< "snapshot".
+	Morph,      ///< "morph".
 	/* Every panel's accessibility */
 	Role,        ///< "role".
 	Label,       ///< "label".

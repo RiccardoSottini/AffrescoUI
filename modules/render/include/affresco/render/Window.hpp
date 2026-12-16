@@ -8,6 +8,7 @@
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Font.hpp"
 #include "affresco/render/FrameStatistics.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/core/Signal.hpp"
 
@@ -461,8 +462,10 @@ public:
 	/// @param path Binary PPM file to write.
 	/// @param scale Pixels per window unit: 2 looks like a Retina display, 1.25 like a display set to 125% (text is
 	/// rasterised at the scale rounded to a quarter, so quarters match it exactly).
+	/// @param presented true for the frame as shown now, a morph in flight included (the automation runner's
+	/// scenarios with `"morph": true`); false for the settled app, which pictures for agents and tools show.
 	/// @return false if it couldn't be written, the window is headless, or the scale isn't finite and above 0.
-	bool saveScreenshot(const std::filesystem::path& path, float scale);
+	bool saveScreenshot(const std::filesystem::path& path, float scale, bool presented = false);
 
 	/// Draws one panel and its subtree into an image of its own, as a frame from scratch would (nothing retained
 	/// is used or changed): for thumbnails, previews and exports. Laid out first, like a screenshot.
@@ -478,6 +481,13 @@ public:
 
 	/// The GLFW window, or nullptr for a headless window.
 	[[nodiscard]] GLFWwindow* nativeHandle() const noexcept;
+
+	/* Morph */
+
+	/// The window's Morph controller: changes to its tree animate by themselves while it is on.
+	[[nodiscard]] Morph& morph() noexcept { return morph_; }
+	/// The window's Morph controller, to read.
+	[[nodiscard]] const Morph& morph() const noexcept { return morph_; }
 
 	/* Inspection */
 
@@ -765,6 +775,7 @@ private:
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.
+	Morph morph_{*this}; ///< See morph(); last, so it goes first, while the tree and the timers are still there.
 };
 
 } // namespace affresco

@@ -29,6 +29,7 @@ struct Camera {
 	Window& window;                       ///< The window; it must be able to draw (not headless).
 	float scale;                          ///< Pixels per window unit (1 to 4, in quarters).
 	const std::filesystem::path& scratch; ///< A folder of this run's own, for the drawn frame.
+	bool presented = false; ///< The frame as shown, a morph in flight included (Scenario::morph); else the settled app.
 };
 
 /// Draws what a window shows offscreen, as the rendering check always has (Window::saveScreenshot at a fixed

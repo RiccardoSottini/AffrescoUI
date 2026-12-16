@@ -183,6 +183,7 @@ parent, later siblings on top of earlier ones.
 | `overlay` | `{ "anchor": "#id", "placement": "below", "open": "state.menuOpen", "dismiss": "outside" }`: drawn above everything, unclipped, next to its anchor (default: its parent). Placements: `below`, `below-end`, `above`, `above-end`, `right`, `left`, `center` (in the window), `window` (placed by its own x, y, anchors in the window). `open` is a state path (or a value); with `"dismiss": "outside"`, a click outside it or Escape sets it to false. `"modal": true` traps the focus inside while it is open (Tab cycles in it, the first focusable node inside gets the focus unless one inside already has it) and gives it back when it closes. `"flip": true` places it on the other side when only that side has room, its children mirrored on that axis. |
 | `hover`, `focused`, `dragging`, `dragOver`, `pressed` | Properties shown in that state (later ones win: pressed over drag over over dragging over focused over hover). Any visual property: `{ "color", "textColor", "borderColor", "shadow", "style", ... }`. A node counts as hovered and pressed while one of its children is. |
 | `transition` | `{ "color": 150, "textColor": 150, "borderColor": 150 }`: changes of these colours animate over that many milliseconds. |
+| `morph` | Whether changes to this part animate by themselves (Morph). `true` (the default): changes to the document and the theme. `"all"`: the app's own changes too. `false`: never; it moves with its parent. The object form sets `ms` (0 to 2000) and `easing` (`settle`, `out`, `inOut`, `linear`), and `on` one of the three (without it, as its parent). |
 <!-- end generated -->
 
 ### Every type: focus and accessibility
@@ -1015,6 +1016,7 @@ like the screen's own (`"theme": "{{window.colorScheme}}"` follows the system). 
 | `kit.fontTitle` | 24 | 24 | The type scale: a page's title. |
 | `kit.fontDisplay` | 32 | 32 | The type scale: large figures and hero text. |
 | `kit.iconSize` | 16 | 16 | Icons in bars, buttons, lists and menus: one size per row. |
+| `kit.morphMs` | 260 | 260 | How long a change takes to animate (Morph), in milliseconds. |
 <!-- end generated -->
 
 ## Values, expressions and state
@@ -2312,8 +2314,9 @@ own scenarios. Schema: [`schema/affrescoui-scenarios.schema.json`](schema/affres
 Each scenario starts from the screen as loaded (no saved history or state) and plays alone: its channels find no host,
 and the clock moves only when a step waits, so it plays the same way on any machine. It runs headless; only a picture
 needs OpenGL. A scenario may name its own `screen`, and `screens` gives the folder they are in (default: the file's).
-`scale` (1 to 4, in quarters: 1.25 is a display set to 125%) sets the pixels per window unit of its pictures. `note` is
-allowed on the file, a scenario and a step.
+`scale` (1 to 4, in quarters: 1.25 is a display set to 125%) sets the pixels per window unit of its pictures.
+`"morph": true` lets changes animate by themselves in its window (off by default, as in every hidden window), and its
+pictures then show the frame in flight. `note` is allowed on the file, a scenario and a step.
 
 | Step | Does |
 |---|---|

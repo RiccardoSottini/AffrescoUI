@@ -15,6 +15,7 @@
 #include "affresco/render/Font.hpp"
 #include "affresco/render/FontCache.hpp"
 #include "affresco/render/ImageCache.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
 
 #include <cstdint>
@@ -277,6 +278,10 @@ public:
 	/// @param scratch Holds the number when there is one.
 	/// @return The number in scratch, or value itself.
 	[[nodiscard]] const json& resolveToken(const json& value, json& scratch) const;
+	/// How long the document's morphs take: the number token `kit.morphMs` in the current theme (a document's
+	/// own token of that name wins over the kit's), bounded to 0 to 2,000 milliseconds.
+	/// @return The timing; MorphTiming's defaults when there is no such token or it isn't finite.
+	[[nodiscard]] MorphTiming morphTiming() const;
 	/// Replaces "@name" of number tokens by their numbers in an object's members ("anchors", "radius" and
 	/// "shadow"), in the current theme.
 	/// @param value The object.

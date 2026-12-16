@@ -8,6 +8,7 @@
 #include "affresco/render/Geometry.hpp"
 #include "affresco/render/Layout.hpp"
 #include "affresco/render/Length.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Transform.hpp"
 #include "affresco/core/Signal.hpp"
@@ -597,6 +598,38 @@ public:
 	/// Whether this is its window's focused panel.
 	[[nodiscard]] bool hasFocus() const noexcept;
 
+	/* Morph: how changes to it animate by themselves (affresco/render/Morph.hpp); none of it marks anything dirty */
+
+	/// Sets the key that identifies the part across changes, so that a morph matches it before and after.
+	/// @param key The key; 0 for none.
+	void setMorphKey(std::uint64_t key) noexcept { morphKey_ = key; }
+	/// The key setMorphKey() set; 0 for none.
+	[[nodiscard]] std::uint64_t morphKey() const noexcept { return morphKey_; }
+	/// Sets which changes animate it by themselves (the `morph` key of a node).
+	/// @param policy The policy; Inherit for its nearest ancestor's.
+	void setMorphPolicy(MorphPolicy policy) noexcept { morphPolicy_ = policy; }
+	/// The policy setMorphPolicy() set.
+	[[nodiscard]] MorphPolicy morphPolicy() const noexcept { return morphPolicy_; }
+	/// Sets its own duration and curve (the object form of the `morph` key of a node).
+	/// @param timing What it overrides of the window's timing; empty for nothing.
+	void setMorphTiming(MorphTimingOverride timing) noexcept { morphTiming_ = timing; }
+	/// The timing setMorphTiming() set.
+	[[nodiscard]] const MorphTimingOverride& morphTiming() const noexcept { return morphTiming_; }
+	/// How a morph draws it now: an idle presentation unless one was set.
+	[[nodiscard]] const Presentation& presentation() const noexcept {
+		static constexpr Presentation idle{};
+		return presentation_ ? *presentation_ : idle;
+	}
+	/// How a morph draws it, to change: created idle on first use, and kept until clearPresentation().
+	[[nodiscard]] Presentation& presentation() {
+		if(!presentation_) presentation_ = std::make_unique<Presentation>();
+		return *presentation_;
+	}
+	/// Whether a presentation was set and not cleared since.
+	[[nodiscard]] bool hasPresentation() const noexcept { return presentation_ != nullptr; }
+	/// Frees its presentation: it is drawn as laid out again.
+	void clearPresentation() noexcept { presentation_.reset(); }
+
 	/* Signals, fired by the default event hooks */
 
 	Signal<const KeyEvent&> onKey;                 ///< Key event while focused.
@@ -1012,7 +1045,12 @@ private:
 
 	bool paintStale_ = true;                          ///< Its drawing changed since the renderer last recorded it.
 	bool paintBelow_ = false;                         ///< A descendant's paintStale_ is set.
+	MorphPolicy morphPolicy_ = MorphPolicy::Inherit;  ///< See morphPolicy(); here, it takes no room of its own.
+	MorphTimingOverride morphTiming_{};               ///< See morphTiming().
 	std::unique_ptr<detail::PanelGeometry> geometry_; ///< What it drew last, kept by the renderer; null until drawn.
+
+	std::uint64_t morphKey_ = 0;                 ///< See morphKey().
+	std::unique_ptr<Presentation> presentation_; ///< See presentation(); null while it is drawn as laid out.
 };
 
 } // namespace affresco

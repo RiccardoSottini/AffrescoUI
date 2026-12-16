@@ -11,11 +11,74 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
+#include <cstdint>
 #include <format>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 namespace affresco::format {
+
+namespace {
+
+/// The longest a part's own morph may take, in milliseconds.
+constexpr float longestMorphMs = 2000.0f;
+
+/// Reads which changes animate a part: `true`, `false` or `"all"`.
+/// @param value The value.
+/// @param at Its place, for errors.
+/// @return The policy.
+/// @throws DocumentError If it is something else.
+MorphPolicy morphPolicy(const json& value, const std::string& at) {
+	if(value.is_boolean()) return value.get<bool>() ? MorphPolicy::Changes : MorphPolicy::Off;
+	if(value.is_string() && value.get_ref<const std::string&>() == "all") return MorphPolicy::All;
+	fail(at, R"(expected true, false, "all" or { "on", "ms", "easing" })");
+}
+
+/// Reads a morph's curve: "settle", "out", "inOut" or "linear".
+/// @param value The value.
+/// @param at Its place, for errors.
+/// @return The curve.
+/// @throws DocumentError If it is something else.
+MorphEasing morphEasing(const json& value, const std::string& at) {
+	static constexpr std::array<std::pair<std::string_view, MorphEasing>, 4> easings{{{"settle", MorphEasing::Settle},
+	                                                                                  {"out", MorphEasing::Out},
+	                                                                                  {"inOut", MorphEasing::InOut},
+	                                                                                  {"linear", MorphEasing::Linear}}};
+	const std::string name = string(value, at);
+	for(const auto& [easing, curve] : easings)
+		if(easing == name) return curve;
+	fail(at, R"(expected "settle", "out", "inOut" or "linear")");
+}
+
+/// Applies "morph": `true`, `false`, `"all"`, or `{ "on", "ms", "easing" }`, to a panel's policy and timing.
+/// @param panel The panel.
+/// @param value The value.
+/// @param at Its place, for errors.
+/// @throws DocumentError If it is malformed: another value, another key, `ms` outside 0 to 2,000, another curve.
+void applyMorph(Panel& panel, const json& value, const std::string& at) {
+	if(!value.is_object()) {
+		panel.setMorphPolicy(morphPolicy(value, at));
+		return;
+	}
+	for(const auto& item : value.items())
+		if(const std::string& key = item.key(); key != "on" && key != "ms" && key != "easing")
+			fail(std::format("{}.{}", at, key), R"(expected "on", "ms" or "easing")");
+	MorphTimingOverride timing;
+	if(const auto ms = value.find("ms"); ms != value.end()) {
+		const float milliseconds = number(*ms, at + ".ms");
+		if(milliseconds < 0.0f || milliseconds > longestMorphMs) fail(at + ".ms", "expected 0 to 2000 milliseconds");
+		timing.ms = static_cast<std::uint16_t>(std::lround(milliseconds));
+	}
+	if(const auto easing = value.find("easing"); easing != value.end())
+		timing.easing = morphEasing(*easing, at + ".easing");
+	const auto on = value.find("on");
+	panel.setMorphPolicy(on == value.end() ? MorphPolicy::Inherit : morphPolicy(*on, at + ".on")); // timing only
+	panel.setMorphTiming(timing);
+}
+
+} // namespace
 
 bool Properties::commonProperty(Panel& panel, Record& record, const KeyValue& property, Look& look) const {
 	return panelOnlyProperty(panel, property, look) || recordProperty(panel, record, property, look);
@@ -50,6 +113,9 @@ bool Properties::panelOnlyProperty(Panel& panel, const KeyValue& property, Look&
 		break;
 	case Slot::Scroll:
 		look.scroll = scroll(value, at);
+		break;
+	case Slot::Morph:
+		applyMorph(panel, value, at);
 		break;
 	default:
 		return false;

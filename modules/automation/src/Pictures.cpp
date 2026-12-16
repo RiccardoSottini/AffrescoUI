@@ -136,15 +136,15 @@ void compareWithGolden(const affresco::detail::RgbImage& frame, Picture& picture
 
 /// Checks that a frame, drawn from retained geometry where something changed, is the frame drawn from scratch:
 /// a pixel a partial frame failed to redraw shows here, whatever the golden image says.
-/// @param window The window that drew the frame.
-/// @param scale Pixels per window unit.
+/// @param camera The window that drew the frame, its scale, and whether the frame is the one presented.
 /// @param frame The frame.
 /// @param picture Filled in when they differ: the problem, with the frame drawn from scratch saved next to it.
 /// @param options Where that frame goes.
 /// @return Whether they are the same.
-bool sameAsFromScratch(Window& window, float scale, const affresco::detail::RgbImage& frame, Picture& picture,
+bool sameAsFromScratch(const Camera& camera, const affresco::detail::RgbImage& frame, Picture& picture,
                        const Options& options) {
-	const std::vector<std::uint8_t> scratch = affresco::detail::drawFromScratch(window, scale);
+	const std::vector<std::uint8_t> scratch =
+	    affresco::detail::drawFromScratch(camera.window, camera.scale, camera.presented);
 	if(std::ranges::equal(frame.rgb, scratch)) return true;
 	picture.problem = "stale pixels: it differs from the same frame drawn from scratch";
 	const std::filesystem::path reference = options.output / (picture.name + ".scratch.png");
@@ -159,7 +159,7 @@ bool sameAsFromScratch(Window& window, float scale, const affresco::detail::RgbI
 /// @return The frame, or std::nullopt if it couldn't be drawn or read.
 std::optional<affresco::detail::RgbImage> drawFrame(const Camera& camera) {
 	const std::filesystem::path drawn = camera.scratch / "frame.ppm";
-	if(!camera.window.saveScreenshot(drawn, camera.scale)) return std::nullopt;
+	if(!camera.window.saveScreenshot(drawn, camera.scale, camera.presented)) return std::nullopt;
 	return affresco::detail::readPpm(drawn);
 }
 
@@ -203,7 +203,7 @@ Picture takePicture(const Camera& camera, const std::string& name, PictureKind k
 		picture.problem = "could not draw the window";
 		return picture;
 	}
-	if(!sameAsFromScratch(camera.window, camera.scale, *frame, picture, options)) return picture;
+	if(!sameAsFromScratch(camera, *frame, picture, options)) return picture;
 	if(kind == PictureKind::Capture) saveCapture(*frame, picture, options);
 	else checkGolden(*frame, picture, options);
 	return picture;

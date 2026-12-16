@@ -44,6 +44,7 @@
 				"name": { "$ref": "#/$defs/name" },
 				"screen": { "type": "string" },
 				"scale": { "type": "number", "minimum": 1, "maximum": 4, "multipleOf": 0.25 },
+				"morph": { "type": "boolean", "description": "Whether changes animate by themselves (Morph) in its window, and its pictures show the frame in flight; false by default" },
 				"note": { "type": "string" },
 				"steps": { "type": "array", "maxItems": 10000, "items": { "$ref": "#/$defs/step" } }
 			}

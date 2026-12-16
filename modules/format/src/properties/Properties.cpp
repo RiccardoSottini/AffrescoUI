@@ -334,6 +334,8 @@ void Properties::reset(Panel& panel, Record& record) {
 	panel.setAccessibleLabel({});
 	panel.setAccessibleDescription({});
 	panel.clearOverlay();
+	panel.setMorphPolicy(MorphPolicy::Inherit);
+	panel.setMorphTiming({});
 	resetWidget(panel, record);
 	panel.setAccessibleState({});
 	resetRecord(record);

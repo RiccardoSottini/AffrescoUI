@@ -96,7 +96,7 @@ std::optional<platform::PixelSize> scaledSize(int width, int height, float scale
 	return platform::PixelSize{static_cast<int>(pixelsWide), static_cast<int>(pixelsHigh)};
 }
 
-std::vector<std::uint8_t> drawFromScratch(Window& window, float scale) {
+std::vector<std::uint8_t> drawFromScratch(Window& window, float scale, [[maybe_unused]] bool presented) {
 	return WindowFactory::fromScratch(window, scale);
 }
 

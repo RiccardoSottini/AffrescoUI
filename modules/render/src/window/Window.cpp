@@ -287,6 +287,7 @@ void Window::updateLayout() {
 		layoutOverlays(root_);
 	}
 	layoutAll_ = false;
+	morph_.afterLayout(); // plans a morph from a capture, once the change is laid out: before the window's own layers
 
 	if(tooltipShown_ && tooltip_) {
 		const Vec2 size{tooltip_->measuredWidth(width), tooltip_->measuredHeight(height)};
@@ -491,7 +492,7 @@ bool Window::saveScreenshot(const std::filesystem::path& path) {
 	return detail::writePpm(path, size.width, size.height, renderer_->readBack(size));
 }
 
-bool Window::saveScreenshot(const std::filesystem::path& path, float scale) {
+bool Window::saveScreenshot(const std::filesystem::path& path, float scale, [[maybe_unused]] bool presented) {
 	const std::optional<platform::PixelSize> size = detail::scaledSize(width_, height_, scale);
 	if(!renderer_ || !size) return false;
 	runDeferred();

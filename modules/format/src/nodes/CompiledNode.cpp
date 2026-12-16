@@ -38,6 +38,7 @@ constexpr auto namedSlots = std::to_array<NamedSlot>({
     {"arrows", Slot::Arrows},
     {"mnemonic", Slot::Mnemonic},
     {"snapshot", Slot::Snapshot},
+    {"morph", Slot::Morph},
     {"role", Slot::Role},
     {"label", Slot::Label},
     {"description", Slot::Description},
