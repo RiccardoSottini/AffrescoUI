@@ -50,9 +50,9 @@ Edit `requirements.in`, then regenerate the pins with hashes, for example with
 
 ## Getting the site
 
-Nothing deploys the site: not GitHub Pages, not a `gh-pages` branch, not a CDN. The output is plain static files,
-and [`.github/workflows/release.yml`](../.github/workflows/release.yml) attaches them to the maintainer's GitHub
-Release as `affrescoui-site-<version>.zip` (checksummed and attested). Download it from the release, unzip it and
-open `index.html`, or serve the folder with any static server you run yourself. A pull request or push to `master`
-only builds it ([`site.yml`](../.github/workflows/site.yml)) and keeps it as the run's artifact `site`, with read-only
-permissions.
+Nothing deploys the site: not GitHub Pages, not a `gh-pages` branch, not a CDN. The output is plain static files:
+build them with `website/build.sh`, or download them from a workflow run, then open `index.html` or serve the folder
+with any static server you run yourself. A pull request or push to `master` builds it
+([`site.yml`](../.github/workflows/site.yml)) and keeps it as the run's artifact `site`, with read-only permissions;
+[`release.yml`](../.github/workflows/release.yml) keeps it, zipped, as its run's artifact `docs-site` (it is not a
+file of the GitHub Release).

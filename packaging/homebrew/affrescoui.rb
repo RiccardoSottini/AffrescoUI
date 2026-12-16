@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
-# Homebrew formula for AffrescoUI, built from the release's source tarball. A template: tools/release/packaging.py
-# fills in the version and the hash (packaging/README.md). Try it from a local tap: brew install --build-from-source.
+# Homebrew formula for AffrescoUI, built from GitHub's Source code archive of the release's tag. A template:
+# tools/release/packaging.py fills in the version and the hash (packaging/README.md). Try it from a local tap:
+# brew install --build-from-source.
 class Affrescoui < Formula
   desc "GUI library whose UIs are JSON screen documents, with a host, a Launcher and a CLI"
   homepage "https://github.com/RiccardoSottini/AffrescoUI"
-  url "https://github.com/RiccardoSottini/AffrescoUI/releases/download/v@VERSION@/affrescoui-@VERSION@-source.tar.gz"
+  url "https://github.com/RiccardoSottini/AffrescoUI/archive/refs/tags/v@VERSION@.tar.gz"
   sha256 "@SOURCE_SHA256@"
   license "Apache-2.0"
 

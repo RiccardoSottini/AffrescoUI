@@ -39,10 +39,11 @@ Measured with emsdk 6.0.10 (Release, `gzip -9`):
 
 ## Getting the build
 
-Nothing here deploys. The site is plain files: the maintainer's GitHub Release carries them as
-`affrescoui-web-<version>.zip` (checksummed and attested). Unzip it and serve the folder with a static server you run
-yourself that serves `.wasm` as `application/wasm`. The read-only workflow `.github/workflows/web.yml` builds the same
-folder on pull requests and keeps it as the run's `web-site` artifact; nothing uploads it anywhere.
+Nothing here deploys. The site is plain files: build them with `tools/web/build.sh`, or download them from a workflow
+run, and serve the folder with a static server you run yourself that serves `.wasm` as `application/wasm`. The
+read-only workflow `.github/workflows/web.yml` builds the folder on pull requests and pushes to `master` and keeps it
+as the run's `web-site` artifact; the release workflow keeps it, zipped, as its run's `web-build` artifact (it is not a
+file of the GitHub Release). Nothing uploads it anywhere else.
 
 Each page carries its Content Security Policy in a `<meta>` tag: scripts from the site only (and
 `'wasm-unsafe-eval'`, which WebAssembly needs), styles from the site, no forms posted anywhere, no `<base>`, no

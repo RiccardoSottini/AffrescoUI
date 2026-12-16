@@ -6,8 +6,9 @@ filled copies go to --out. Nothing is published or submitted.
     python3 tools/release/packaging.py --version 0.2.0 --sums dist/SHA256SUMS [--out dist/packages]
     python3 tools/release/packaging.py --check
 
-The templates say @VERSION@, @RELEASE_DATE@ (SOURCE_DATE_EPOCH, or today), @SOURCE_SHA256@ and @SOURCE_SHA512@ (the
-source tarball, affrescoui-<version>-source.tar.gz) and @WINDOWS_SHA256@ (affrescoui-<version>-windows-x86_64.zip).
+The templates say @VERSION@, @RELEASE_DATE@ (SOURCE_DATE_EPOCH, or today), @SOURCE_SHA256@ and @SOURCE_SHA512@
+(GitHub's Source code archive of the tag, saved as affrescoui-<version>-source.tar.gz) and @WINDOWS_SHA256@
+(affrescoui-<version>-windows-x86_64.zip).
 The SHA-512, which vcpkg asks for, is computed from the file next to SHA256SUMS, after checking its SHA-256. A recipe
 folder whose files aren't all in SHA256SUMS is skipped, with a note.
 

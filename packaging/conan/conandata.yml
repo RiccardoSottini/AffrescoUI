@@ -1,5 +1,6 @@
-# The release's source tarball; tools/release/packaging.py fills in the version and the hash (packaging/README.md)
+# GitHub's Source code archive of the release's tag; tools/release/packaging.py fills in the version and the hash
+# (packaging/README.md)
 sources:
   "@VERSION@":
-    url: "https://github.com/RiccardoSottini/AffrescoUI/releases/download/v@VERSION@/affrescoui-@VERSION@-source.tar.gz"
+    url: "https://github.com/RiccardoSottini/AffrescoUI/archive/refs/tags/v@VERSION@.tar.gz"
     sha256: "@SOURCE_SHA256@"
