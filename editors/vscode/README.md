@@ -1,8 +1,8 @@
 # AffrescoUI for VS Code
 
 Editor support for AffrescoUI screen documents, JSON and Lisp: schemas, problems from the `affrescoui` tool, a live
-preview, navigation, hovers and snippets. The extension is not on any marketplace: download `affrescoui-vscode-<version>.vsix` from the
-GitHub Release (or build the `.vsix` below) and install it with **Extensions: Install from VSIX...**.
+preview, navigation, hovers and snippets. The extension is not on any marketplace: build the `.vsix` below (or
+download it from a workflow run's `vscode-extension` artifact) and install it with **Extensions: Install from VSIX...**.
 
 ## What it does
 
