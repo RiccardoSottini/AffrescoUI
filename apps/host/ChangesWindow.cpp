@@ -9,7 +9,9 @@
 #include <affresco/vcs/Repository.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -33,6 +35,16 @@ constexpr std::int64_t mostSourceLine = 1'000'000;
 /// The longest request the window may send an app's assistant: a plan names at most 64 later changes, each with
 /// its message, far below this.
 constexpr std::size_t mostAskBytes = 32 * 1024;
+
+/// The most commits the film strip asks for at once (changes.history).
+constexpr std::int64_t mostHistoryPage = 200;
+
+/// How long the film takes to play from the oldest commit to now, before each step's bounds.
+constexpr int filmMs = 10'000;
+
+/// The shortest and the longest step of the film as it plays, in milliseconds.
+constexpr int shortestStepMs = 120;
+constexpr int longestStepMs = 600; ///< See shortestStepMs.
 
 /// The action an app's assistant starts a request with (examples/shared/addons/assistant): what the host's
 /// `--ask` runs too.
@@ -114,7 +126,41 @@ constexpr std::string_view undoAuthor = affresco::vcs::Repository::personChannel
 	return value;
 }
 
+/// A whole number the window sent, bounded.
+/// @param arguments The call's arguments.
+/// @param key Its name.
+/// @param fallback What it is if it is missing or not a number.
+/// @param low The lowest it may be.
+/// @param high The highest it may be.
+/// @return It, rounded down and bounded.
+[[nodiscard]] int boundedOf(const json& arguments, const char* key, int fallback, int low, int high) {
+	const auto value = arguments.find(key);
+	if(value == arguments.end() || !value->is_number()) return std::clamp(fallback, low, high);
+	return static_cast<int>(std::clamp(std::floor(value->get<double>()), double(low), double(high)));
+}
+
+/// A commit as the film strip shows it.
+/// @param commit The commit.
+/// @return `{id, number, message, author, when}`.
+[[nodiscard]] json filmCommitOf(const affresco::CommitInfo& commit) {
+	return {{"id", commit.id},
+	        {"number", commit.number},
+	        {"message", commit.message},
+	        {"author", commit.author},
+	        {"when", commit.time}};
+}
+
 } // namespace
+
+/// Where the history film is (VERSION_CONTROL.md, "The history film"): the host keeps it, the strip only shows it.
+struct FilmPlace {
+	int at = 0;              ///< The commit shown, or the one a held step comes from: its place on main.
+	double t = 0.0;          ///< How far the held step is toward the next commit, 0 to 1.
+	std::string heldTo;      ///< The commit the held step goes to; empty while no step is held.
+	bool playing = false;    ///< Whether it plays.
+	std::uint64_t timer = 0; ///< The play timer on the app's window, or 0.
+	std::optional<affresco::MorphTiming> timing; ///< The window's own timing, put back when it stops playing.
+};
 
 /// What the window holds: the app's screen and window, its own once opened, and what was asked last.
 struct ChangesWindow::Impl {
@@ -129,6 +175,7 @@ struct ChangesWindow::Impl {
 	json source = nullptr;               ///< The source asked for last: `{"source": at, "line"?: n}`.
 	int sourceCount = 0;                 ///< How many times one was asked for: the window reads it to follow.
 	affresco::Connection keys = 0;       ///< The shortcut on the app's window.
+	FilmPlace film;                      ///< Where the history film is.
 
 	/// Opens the window, or brings it back, on a change or on the Source page.
 	/// @param arguments `source` (a text of at most mostSourceBytes) and `line`: the Source page for that place;
@@ -192,7 +239,211 @@ struct ChangesWindow::Impl {
 		        {"previewing", previewed ? json(*previewed) : json()},
 		        {"proposals", std::move(proposals)},
 		        {"history", std::move(history)},
-		        {"canAsk", canAsk()}};
+		        {"canAsk", canAsk()},
+		        {"film", filmState()}};
+	}
+
+	/// Where the film is, for the strip: the right end is now, while no past version is shown.
+	/// @return `{total, at, t, active, playing, commit}`, `commit` the one nearest the thumb (filmCommitOf()).
+	[[nodiscard]] json filmState() const {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
+		const int last = static_cast<int>(log.size()) - 1;
+		if(last < 0) return nullptr;
+		const bool active = screen.previewedCommit().has_value();
+		const int at = active ? std::clamp(film.at, 0, last) : last;
+		const double t = active && at < last ? film.t : 0.0;
+		const int nearest = std::min(last, at + (t >= 0.5 ? 1 : 0));
+		return {{"total", last + 1},
+		        {"at", at},
+		        {"t", t},
+		        {"active", active},
+		        {"playing", film.playing},
+		        {"commit", filmCommitOf(log[static_cast<std::size_t>(nearest)])}};
+	}
+
+	/// A page of main's commits for the film strip, oldest first.
+	/// @param arguments `from` (default 0) and `limit` (1 to mostHistoryPage, default mostHistoryPage).
+	/// @return `{total, from, commits: [{id, number, message, author, when}]}`.
+	[[nodiscard]] json history(const json& arguments) const {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
+		const int total = static_cast<int>(log.size());
+		const int from = boundedOf(arguments, "from", 0, 0, total);
+		const int limit = boundedOf(arguments, "limit", mostHistoryPage, 1, mostHistoryPage);
+		json commits = json::array();
+		for(int i = from; i < std::min(total, from + limit); ++i)
+			commits.push_back(filmCommitOf(log[static_cast<std::size_t>(i)]));
+		return {{"total", total}, {"from", from}, {"commits", std::move(commits)}};
+	}
+
+	/// Forgets a film that ended without the strip (a commit landed, a proposal is previewed): it stops playing and
+	/// its held step is let go.
+	void followFilm() {
+		if(screen.previewedCommit() || (!film.playing && film.heldTo.empty())) return;
+		stopPlaying();
+		mainWindow.morph().release();
+		film = {};
+	}
+
+	/// Shows the film at a place: a step from commit `at` to the next held at `t`, as a morph's progress
+	/// (VERSION_CONTROL.md, "The history film"). The last commit is shown settled; the same place twice changes
+	/// nothing.
+	/// @param at The commit's place on main, bounded to the log.
+	/// @param t How far toward the next commit, bounded to 0 to 1.
+	/// @return Why it can't be shown, or std::nullopt.
+	std::optional<std::string> showAt(int at, double t) {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
+		const int last = static_cast<int>(log.size()) - 1;
+		if(last < 0) return "the history is empty";
+		at = std::clamp(at, 0, last);
+		t = std::isfinite(t) && at < last ? std::clamp(t, 0.0, 1.0) : 0.0;
+		affresco::Morph& morph = mainWindow.morph();
+		const std::string& from = log[static_cast<std::size_t>(at)].id;
+		if(at == last) {
+			if(!screen.previewCommit(from)) return "this version can't be shown";
+			mainWindow.render(); // lays it out
+			morph.settle();
+			morph.release(); // so the next change's morph runs on the clock
+			film.at = last;
+			film.t = 0.0;
+			film.heldTo.clear();
+			return std::nullopt;
+		}
+		const std::string& to = log[static_cast<std::size_t>(at) + 1].id;
+		if(film.at != at || film.heldTo != to || screen.previewedCommit() != to) {
+			film.heldTo.clear();
+			if(!screen.previewCommit(from)) return "this version can't be shown";
+			mainWindow.render(); // lays it out
+			morph.settle();
+			mainWindow.render(); // draws it settled: the step's before picture is the frame drawn last
+			morph.hold();        // before the capture, so the step waits at 0 for its progress
+			morph.capture(affresco::MorphCause::Scrub);
+			if(!screen.previewCommit(to)) {
+				morph.settle();
+				morph.release();
+				return "this version can't be shown";
+			}
+			mainWindow.render();
+			film.at = at;
+			film.heldTo = to;
+			film.t = -1.0; // progress not set yet
+		}
+		if(film.t != t) morph.setProgress(t);
+		film.t = t;
+		return std::nullopt;
+	}
+
+	/// Moves the film where the person dragged it: playing stops.
+	/// @param arguments `at` (a commit's place on main) and `t` (0 to 1 toward the next).
+	/// @return filmState(), or `{"error"}`.
+	[[nodiscard]] std::string scrub(const json& arguments) {
+		const auto at = arguments.find("at");
+		if(at == arguments.end() || !at->is_number())
+			return errorAnswer("expected \"at\", a commit's place in the history");
+		stopPlaying();
+		const int place = boundedOf(arguments, "at", 0, 0, std::numeric_limits<int>::max());
+		const auto t = arguments.find("t");
+		const std::optional<std::string> refused =
+		    showAt(place, t != arguments.end() && t->is_number() ? t->get<double>() : 0.0);
+		return refused ? errorAnswer(*refused) : filmState().dump(-1, ' ', false, json::error_handler_t::replace);
+	}
+
+	/// Plays the film from where it is (from the oldest commit, from now), one commit at a time, until now.
+	/// @return filmState().
+	[[nodiscard]] std::string play() {
+		if(!film.playing) {
+			const int last = static_cast<int>(screen.versions().log().size()) - 1;
+			if(!screen.previewedCommit() || film.at >= last) film = {};
+			film.timing = mainWindow.morph().timing();
+			film.playing = true;
+			step();
+		}
+		return filmState().dump(-1, ' ', false, json::error_handler_t::replace);
+	}
+
+	/// Plays one step of the film: from the commit shown to the next, in a morph that runs on the clock, for
+	/// filmMs over the commits left (bounded to shortestStepMs and longestStepMs); then the next, and at now it ends.
+	void step() {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
+		const int last = static_cast<int>(log.size()) - 1;
+		if(film.at >= last) {
+			endScrub();
+			return;
+		}
+		const int ms = std::clamp(filmMs / (last - film.at), shortestStepMs, longestStepMs);
+		affresco::Morph& morph = mainWindow.morph();
+		morph.setTiming({ms, film.timing ? film.timing->easing : affresco::MorphTiming{}.easing});
+		if(showAt(film.at, std::max(film.t, 0.0))) {
+			stopPlaying();
+			return;
+		}
+		morph.release();
+		film.heldTo.clear(); // it runs on the clock now
+		const int next = film.at + 1;
+		film.timer = mainWindow.setTimer(ms, [this, next, to = log[static_cast<std::size_t>(next)].id] {
+			film.timer = 0;
+			if(screen.previewedCommit() != to) { // it ended meanwhile
+				followFilm();
+				return;
+			}
+			film.at = next;
+			film.t = 0.0;
+			step();
+		});
+	}
+
+	/// Stops playing, if it plays: its timer is cancelled and the window's timing put back.
+	void stopPlaying() {
+		if(film.timer != 0) mainWindow.cancelTimer(std::exchange(film.timer, 0));
+		if(!film.playing) return;
+		film.playing = false;
+		if(film.timing) mainWindow.morph().setTiming(*film.timing);
+		film.timing.reset();
+	}
+
+	/// Pauses the film: the step that runs ends where it goes, and the strip shows that commit.
+	/// @return filmState().
+	[[nodiscard]] std::string pause() {
+		if(film.playing) {
+			stopPlaying();
+			mainWindow.morph().settle();
+			const std::vector<affresco::CommitInfo> log = screen.versions().log();
+			const std::optional<std::string> shown = screen.previewedCommit();
+			const auto commit = std::ranges::find(log, shown.value_or(""), &affresco::CommitInfo::id);
+			if(commit != log.end()) film.at = static_cast<int>(commit - log.begin());
+			film.t = 0.0;
+			film.heldTo.clear();
+		}
+		return filmState().dump(-1, ' ', false, json::error_handler_t::replace);
+	}
+
+	/// Ends the film: the app shows now again, and a held step is let go.
+	/// @return filmState().
+	std::string endScrub() {
+		stopPlaying();
+		screen.endCommitPreview();
+		if(!film.heldTo.empty()) mainWindow.morph().settle(); // a held step doesn't run on toward now
+		mainWindow.morph().release();
+		film = {};
+		return filmState().dump(-1, ' ', false, json::error_handler_t::replace);
+	}
+
+	/// Restores the version the film shows (the commit nearest its thumb) as a new commit by the person, as an
+	/// undo is: the film ends first.
+	/// @return filmState(), or `{"error"}`: nothing shown, now shown, or what version control refused.
+	[[nodiscard]] std::string restoreShown() {
+		const json state = filmState();
+		if(!state.is_object() || !state.value("active", false)) return errorAnswer("no past version is shown");
+		if(state["commit"]["number"] == screen.versions().head().number)
+			return errorAnswer("this is the version shown now");
+		const std::string id = state["commit"]["id"];
+		endScrub();
+		try {
+			affresco::VersionControl& versions = screen.versions();
+			const std::optional<std::string> refused = versions.commit(versions.restoreRevision(id, undoAuthor));
+			return refused ? errorAnswer(*refused) : filmState().dump(-1, ' ', false, json::error_handler_t::replace);
+		} catch(const affresco::DocumentError& error) {
+			return errorAnswer(error.what());
+		}
 	}
 
 	/// What a merge left out of a proposal, as the window shows it: each part's path, and main's and the
@@ -289,7 +540,10 @@ struct ChangesWindow::Impl {
 	/// Gives the window's screen what it calls. Each runs on the main thread, so it may use the app's screen;
 	/// it reads and decides only through version control, which judges it as the person's own.
 	void registerCalls() {
-		own->onCall("changes.list", [this](const std::string&) { return list().dump(); });
+		own->onCall("changes.list", [this](const std::string&) {
+			followFilm();
+			return list().dump();
+		});
 		own->onCall("changes.load", [this](const std::string& text) {
 			return screen.fileChanges(argumentsOf(text)).dump(-1, ' ', false, json::error_handler_t::replace);
 		});
@@ -327,6 +581,20 @@ struct ChangesWindow::Impl {
 			return refused ? errorAnswer(*refused) : json::object().dump();
 		});
 		registerUndoCalls();
+		registerFilmCalls();
+	}
+
+	/// Gives the window's screen the film's calls: the history, a place dragged to, play, pause, the end, and a
+	/// restore of the version shown. Only the person's window has them: no peer shows a past version.
+	void registerFilmCalls() {
+		own->onCall("changes.history", [this](const std::string& text) {
+			return history(argumentsOf(text)).dump(-1, ' ', false, json::error_handler_t::replace);
+		});
+		own->onCall("changes.scrub", [this](const std::string& text) { return scrub(argumentsOf(text)); });
+		own->onCall("changes.play", [this](const std::string&) { return play(); });
+		own->onCall("changes.pause", [this](const std::string&) { return pause(); });
+		own->onCall("changes.endScrub", [this](const std::string&) { return endScrub(); });
+		own->onCall("changes.restore", [this](const std::string&) { return restoreShown(); });
 	}
 
 	/// Gives the window's screen its undo calls: the plan, the undo as the person chose it, and the request to
@@ -347,8 +615,8 @@ struct ChangesWindow::Impl {
 
 ChangesWindow::ChangesWindow(affresco::Application& app, affresco::Screen& screen, affresco::Window& window,
                              std::filesystem::path file)
-    : impl_(
-          std::make_unique<Impl>(Impl{app, screen, window, std::move(file), {}, nullptr, nullptr, 0, nullptr, 0, {}})) {
+    : impl_(std::make_unique<Impl>(
+          Impl{app, screen, window, std::move(file), {}, nullptr, nullptr, 0, nullptr, 0, {}, {}})) {
 	screen.onCall("changes.available", [](const std::string&) { return std::string("true"); });
 	Impl* impl = impl_.get();
 	screen.onCall("changes.open", [impl](const std::string& text) {
@@ -366,7 +634,11 @@ ChangesWindow::ChangesWindow(affresco::Application& app, affresco::Screen& scree
 	});
 }
 
-ChangesWindow::~ChangesWindow() { impl_->mainWindow.onKey.disconnect(impl_->keys); }
+ChangesWindow::~ChangesWindow() {
+	impl_->mainWindow.onKey.disconnect(impl_->keys);
+	if(impl_->screen.previewedCommit()) impl_->endScrub(); // the app goes back to now, its state saved again
+	else impl_->stopPlaying();
+}
 
 affresco::Screen* ChangesWindow::opened() const noexcept { return impl_->own ? &*impl_->own : nullptr; }
 

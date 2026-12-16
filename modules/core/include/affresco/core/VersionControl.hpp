@@ -441,6 +441,26 @@ public:
 	/// The proposal being previewed, if any.
 	[[nodiscard]] virtual std::optional<int> previewing() const = 0;
 
+	/// The document the screen renders at a commit of main: what its program builds, as document() gives it
+	/// while previewCommit() shows that commit. Read-only, and never sent to peers. The default keeps no history:
+	/// it returns std::nullopt.
+	/// @param revision A commit on main: an id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
+	/// @return The document, or std::nullopt if there is no such commit on main or it can't be built.
+	[[nodiscard]] virtual std::optional<json> documentAt([[maybe_unused]] std::string_view revision) const {
+		return std::nullopt;
+	}
+	/// Shows a commit of main live, with today's state, as a proposal's preview shows a proposal: the person's
+	/// view of the history (VERSION_CONTROL.md, "The history film"). It never commits, runs no step, tells no peer
+	/// and writes nothing; changes to the live state made while it is shown are dropped when it ends. endPreview(),
+	/// any commit landing and a proposal's preview end it. Showing the commit already shown does nothing. The
+	/// default keeps no history: it shows nothing and returns false.
+	/// @param revision A commit on main: an id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
+	/// @return false if there is no such commit on main or it can't be shown (nothing changed then).
+	virtual bool previewCommit([[maybe_unused]] std::string_view revision) { return false; }
+	/// The commit of main shown by previewCommit(), if any.
+	/// @return Its id.
+	[[nodiscard]] virtual std::optional<std::string> previewedCommit() const { return std::nullopt; }
+
 	/// Tells whether an author may review.
 	/// @param author The author's full name.
 	/// @return true for a reviewer.

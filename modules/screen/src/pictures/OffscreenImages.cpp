@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <utility>
 
 namespace affresco::detail {
@@ -22,7 +23,9 @@ public:
 	/// Remembers what the person sees.
 	/// @param owner Whose state to put back.
 	/// @param previewed The proposal previewed now, if any.
-	PutBack(OffscreenImages& owner, std::optional<int> previewed) : images(owner), shown(previewed) {}
+	/// @param past The past commit of main shown now (VersionControl::previewCommit()), if any.
+	PutBack(OffscreenImages& owner, std::optional<int> previewed, std::optional<std::string> past)
+	    : images(owner), shown(previewed), commit(std::move(past)) {}
 	PutBack(const PutBack&) = delete;
 	PutBack& operator=(const PutBack&) = delete;
 	PutBack(PutBack&&) = delete;
@@ -40,15 +43,19 @@ public:
 	}
 
 	OffscreenImages& images;  ///< Whose state to put back.
-	std::optional<int> shown; ///< The proposal previewed before, if any.
-	bool switched = false;    ///< Whether something else was shown.
+	std::optional<int> shown;          ///< The proposal previewed before, if any.
+	std::optional<std::string> commit; ///< The past commit shown before, if any: a picture shows main instead.
+	bool switched = false;             ///< Whether something else was shown.
 
 private:
-	/// Shows the proposal that was shown before, or main, and logs what fails.
+	/// Shows the proposal or the past commit that was shown before, or main, and logs what fails.
 	void showAgain() const {
 		if(!switched) return;
 		try {
-			if(const std::optional<std::string> error = images.show(shown))
+			if(commit) {
+				if(!images.versions_.previewCommit(*commit))
+					log(LogLevel::Warning, "AffrescoUI screen: render: could not show the past version again");
+			} else if(const std::optional<std::string> error = images.show(shown))
 				log(LogLevel::Warning, "AffrescoUI screen: render: could not show the preview again: " + *error);
 		} catch(const std::exception& failure) { // e.g. main's screen failing to rebuild
 			log(LogLevel::Error,
@@ -70,11 +77,11 @@ std::optional<std::string> OffscreenImages::render(const ImageRequest& request, 
 	runtime_.window()->runDeferredTasks();
 
 	// Show what was asked for, then put back what the person sees, whatever happens in between
-	PutBack putBack{*this, versions_.previewing()};
+	PutBack putBack{*this, versions_.previewing(), versions_.previewedCommit()};
 
 	rendering_ = true;
 	runtime_.setHandlersSuspended(true); // until PutBack has put the screen back
-	if(request.proposal != putBack.shown) {
+	if(request.proposal != putBack.shown || putBack.commit) { // a past version the person shows is theirs alone
 		putBack.switched = true;
 		if(const std::optional<std::string> error = show(request.proposal)) return error;
 	}
@@ -128,7 +135,7 @@ std::optional<std::string> OffscreenImages::drawBoth(int proposal, int scale, Co
 	if(!runtime_.window()) return "AffrescoUI screen: evidence: the screen has no window yet";
 	if(rendering_) return "AffrescoUI screen: evidence: already drawing a picture";
 	runtime_.window()->runDeferredTasks(); // as render(): main's tasks run on main
-	PutBack putBack{*this, versions_.previewing()};
+	PutBack putBack{*this, versions_.previewing(), versions_.previewedCommit()};
 	rendering_ = true;
 	runtime_.setHandlersSuspended(true);
 	putBack.switched = true;

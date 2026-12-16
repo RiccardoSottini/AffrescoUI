@@ -170,7 +170,7 @@ void DataLayer::follow() {
 		watch(*store_);
 		preview_.reset();
 	}
-	if(engine_.versions.previewing()) {
+	if(engine_.versions.previewing() || engine_.versions.previewedCommit()) { // a past commit's models too
 		if(!store_->differs(models)) return; // the proposal leaves the models alone: the store itself
 		std::unique_ptr<data::Store> copy = store_->copy();
 		copy->setEvaluator(evaluate);

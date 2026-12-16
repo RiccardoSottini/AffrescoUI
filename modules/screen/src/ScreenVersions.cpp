@@ -65,6 +65,14 @@ void Screen::endPreview() { impl_->repository.endPreview(); }
 
 std::optional<int> Screen::previewedProposal() const noexcept { return impl_->repository.previewing(); }
 
+bool Screen::previewCommit(std::string_view revision) { return impl_->repository.previewCommit(revision); }
+
+std::optional<std::string> Screen::previewedCommit() const { return impl_->repository.previewedCommit(); }
+
+void Screen::endCommitPreview() {
+	if(impl_->repository.previewedCommit()) impl_->repository.endPreview();
+}
+
 void Screen::setScenarioCheck(std::function<std::string(const std::string& documentJson)> check) {
 	if(!check) return impl_->images.setScenarioCheck({});
 	impl_->images.setScenarioCheck([check = std::move(check)](const std::string& document) {

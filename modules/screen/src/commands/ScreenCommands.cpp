@@ -182,6 +182,7 @@ std::optional<std::string> ScreenCommands::busy() const {
 	if(!runtime_.window()) return "the screen has no window yet";
 	if(images_.rendering()) return "a picture of the screen is being drawn: try again";
 	if(versions_.previewing()) return "a proposal is being previewed: commands run on main only";
+	if(versions_.previewedCommit()) return "a past version is shown: commands run on main only";
 	return std::nullopt;
 }
 

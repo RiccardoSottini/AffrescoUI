@@ -191,6 +191,7 @@ void Screen::Impl::save() {
 	}
 	saveDue = true;
 	if(images.rendering()) return; // a proposal's state, shown only for a picture
+	if(repository.previewedCommit()) return; // a past version's persist list and state, saved when it ends
 	json now = persistedState();
 	saveDue = false;
 	if(now == saved) return;

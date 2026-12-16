@@ -492,16 +492,7 @@ file's diff, and offers preview, accept and reject, or undo for an applied chang
 - **It adds no way to approve.** Its buttons are the person's, through the same `acceptProposal`, `rejectProposal` and
   revert the rest of the library uses, and the deny rules and review policies apply to them as ever.
 
-**The film.** A strip at the top of the window plays the app's history. A slider runs over every commit, oldest to
-newest, with the message and author of the commit above the thumb. Dragging it shows the app at that commit, and
-between two commits the app moves part of the way from one to the next, so it follows the thumb. **Play** runs
-through the versions from the chosen commit to now (**Pause** stops it), **Back to now** (or Escape) returns, the
-arrow keys step one commit, and **Restore this version** makes the app that version again with the usual restore.
-
-- **It only shows.** Each commit is shown with today's state, since the state isn't kept per commit. Nothing lands,
-  no commit's `run` steps run, nothing is sent to the peers, and state edits made while it shows are dropped.
-- **Any landing ends it,** a peer's included, and so does a proposal's preview.
-- **Only the person can use it.** It lives in the host's window: no protocol message or MCP tool moves it.
+**The film.** A strip at the bottom of the window plays the app's history: see [The history film](#the-history-film).
 
 **The Source page.** `{"call": "changes.open", "with": {"source": at, "line": n}}` opens the window on where an element is
 written instead of on a change. `at` is a pick record's `source.address` or a node (`"#id"`, at most 512 bytes), and the
@@ -752,6 +743,29 @@ it back finds them.
   preview shown or hidden animates in the window by itself: parts glide to their new place, new parts grow in, removed
   ones dissolve ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)). It is a picture only: the commit,
   its checks and what agents see are the settled result, at once.
+
+### The history film
+The person can play an app's past in the Changes window. A strip at its bottom, shown once `main` has more than one
+commit, has a slider over every commit, oldest to newest, with the message and author of the commit above the thumb
+and "now" at its right end. Dragging it shows the running app at that commit, with today's state. Between two commits
+the app moves part of the way from one to the next ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)),
+so it follows the thumb. **Play** runs through the versions from the chosen commit to now (**Pause** stops it),
+**Back to now** (or Escape) returns, the arrow keys step one commit, and **Restore this version** makes the app that
+version again with the usual `restore`, judged as the person's own.
+
+- **It only shows.** Each commit is shown with today's state, since the state isn't kept per commit. Nothing lands,
+  no `run` step runs, neither `onCommit` nor `onDecision` is called, and no state file is written. What the person
+  changes in the live state while it shows is dropped when it ends.
+- **The past app is sandboxed.** Records are a copy of today's, a service only reads, connections answer with their
+  mocks, and commands are refused until it ends.
+- **Only the person can use it.** It lives in the host's window: no protocol message or MCP tool shows a past commit
+  or moves the film, and peers aren't told of it. A reviewer's `endPreview` ends a proposal's preview only. Pictures
+  for agents show `main`.
+- **Any landing ends it,** a peer's included, and so do `endPreview()` and a proposal's preview.
+- **The API.** `documentAt(revision)` gives the document the screen renders at a commit on `main`, built by its
+  program where there is one. It is read-only: one rebuild from the nearest snapshot (at most 64 changes).
+  `previewCommit(revision)` shows that commit live, swapped in as a proposal's preview is, and `previewedCommit()`
+  names the commit shown. `Screen::endCommitPreview()` goes back to now. They are C++ only.
 
 ## Undo that keeps what came later
 Undoing an earlier commit is a three-way merge: the commit's own document is the base, main's head is one side and the
@@ -1073,7 +1087,7 @@ agent's, an in-screen `features.compose` is `features`'. A person can ask an age
 | Proposals | `proposals`, `previewProposal`, `acceptProposal`, `rejectProposal`; `proposalDiff`, `accept(id, Approval)` | `proposed`, `review`; reviewers: `preview`, `endPreview`, `accept` (`head`, `dontAskAgain`), `reject` | push with `proposal` (no accept tool) |
 | Modes and grants | `setMode`, `setModeForThisRun`; `grants`, `revokeGrant` | reviewers: `setMode`, `revoke` | (none) |
 | Runs | `vcs::Runs` (`RunControl`): `judge`, `begin`, `allow`, `deny`, `finish`, `runs`, `grants`, `revoke`, `expire`, `stateDenial` | `getCommands`, `runCommand`, `undoRun`; reviewers: `allowRun`, `denyRun`, `revokeRun`; `review` carries `runs` and `runGrants` | `list_commands`, `run_command`, `undo_run` |
-| History | `log`, `revert`, `undo`, `restore`, `submitRestore`; `resolve`, `diff`, `blame`; `vcs::Repository::undoPlan`, `undoRevision` | `getHistory` (`limit`), `diff`, `blame` (`target`), `revert`, `undo`, `undoPlan`, `restore`, `committed` | `get_history`, `get_diff`, `get_blame`, `revert_revision`, `restore_revision` |
+| History | `log`, `revert`, `undo`, `restore`, `submitRestore`; `resolve`, `diff`, `blame`; the film: `documentAt`, `previewCommit`, `previewedCommit` (the person's only); `vcs::Repository::undoPlan`, `undoRevision` | `getHistory` (`limit`), `diff`, `blame` (`target`), `revert`, `undo`, `undoPlan`, `restore`, `committed` | `get_history`, `get_diff`, `get_blame`, `revert_revision`, `restore_revision` |
 | Change sets | `exportChanges`, `importChanges`, `hasImported` | `exportChanges` | `export_changes` |
 | Packages | `exportPackage`, `inspectPackage`, `proposePackage`; `resolveLeftOut(proposal, path, theirs, reviewer)` | reviewers: `resolve` (`proposal`, `path`, `take`: `mine` or `theirs`) | (none) |
 | History on disk | `fromFile` does it; `setHistoryDirectory`; `vcs::Repository::openHistory` | (none) | (none) |

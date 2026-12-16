@@ -93,6 +93,7 @@ std::optional<std::string> CommandRuns::startRefusal(const CommandRun& run) cons
 	if(!engine_.window) return std::string("this screen has no window");
 	if(running_) return std::string("a command is running already: runs run one at a time");
 	if(engine_.versions.previewing()) return std::string("a proposal is previewed: commands run when it ends");
+	if(engine_.versions.previewedCommit()) return std::string("a past version is shown: commands run when it ends");
 	const json& document = engine_.versions.document();
 	const auto actions = document.find("actions");
 	if(actions == document.end() || !actions->is_object() || !actions->contains(run.command) ||
@@ -207,8 +208,9 @@ json CommandRuns::patchOf(const json& before, const json& state, std::uint64_t u
 CommandOutcome CommandRuns::undo(int run) {
 	CommandOutcome outcome;
 	// A previewed state is thrown away when the preview ends: an undo there would undo the records alone
-	if(engine_.versions.previewing()) {
-		outcome.refusal = "a proposal is previewed: runs are undone when it ends";
+	if(engine_.versions.previewing() || engine_.versions.previewedCommit()) {
+		outcome.refusal = engine_.versions.previewing() ? "a proposal is previewed: runs are undone when it ends"
+		                                                : "a past version is shown: runs are undone when it ends";
 		return outcome;
 	}
 	if(running_) {

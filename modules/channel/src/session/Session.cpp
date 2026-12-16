@@ -474,8 +474,8 @@ std::optional<std::string> Session::decide(const Incoming& in) {
 		return "AffrescoUI screen: no proposal " + std::to_string(proposal);
 	}
 	if(in.type == "preview") return versions_.preview(proposalOf(in));
-	if(in.type == "endPreview") {
-		versions_.endPreview();
+	if(in.type == "endPreview") { // a proposal's: a past version the person shows is theirs alone
+		if(versions_.previewing()) versions_.endPreview();
 		return std::nullopt;
 	}
 	if(in.type == "setMode") {

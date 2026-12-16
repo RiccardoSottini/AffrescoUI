@@ -3,9 +3,10 @@
 ;;; What a proposal or a commit changes, file by file (apps/host/ChangesWindow.cpp), and where an element of the app is
 ;;; written (its Source page). It is read from the host's assets and fed only by the host, from the version control,
 ;;; through its native calls changes.list, changes.load, changes.source, changes.preview, changes.accept,
-;;; changes.reject, changes.undoPlan, changes.undo and changes.askUndo: nothing in the change or the source it shows can
-;;; alter it. The host runs its actions by name (changes.refresh...), and scenarios play the host's part with
-;;; changes.show.
+;;; changes.reject, changes.undoPlan, changes.undo and changes.askUndo, and the history film's changes.history,
+;;; changes.scrub, changes.play, changes.pause, changes.endScrub and changes.restore: nothing in the change or the source
+;;; it shows can alter it. The film strip shows the app as each commit built it, with today's state, to the person only.
+;;; The host runs its actions by name (changes.refresh...), and scenarios play the host's part with changes.show.
 
 (ns shared.changes
   (:require "locales/changes.en.lisp"
@@ -55,6 +56,12 @@
   "The same plan if the later changes built on it stay as they are: whether \"leave these\" can be done.")
 
 (defstate asked false "Whether the app's assistant was asked to undo the change shown another way.")
+
+(defstate filmValue 0 "Where the film strip's thumb is: a commit's place on main, and how far toward the next.")
+
+(defstate filmAnswer nil "What the host answered the film strip last: where the film is, or {:error ...}.")
+
+(defstate historyPage nil "A page of main's history, oldest first, as changes.history answers it.")
 
 (defcomputed added "The lines the change adds." (sum (map #(or-else (:added %) 0) (or-else state.view.files []))))
 
@@ -109,6 +116,30 @@
         :later (join "; " (map #(t "changes.askLater" {:n (:number %) :message (:message %)}) state.plan.later))})
     (t "changes.askUndo" {:message state.plan.of.message :n state.plan.of.number})))
 
+(defcomputed filmShown
+  "Whether the history film's strip is shown: the host gives the film (a scenario's list doesn't), with a version before
+  now."
+  (and (some? state.list.film) (> (or-else state.list.film.total 0) 1)))
+
+(defcomputed filmLast "The film's last place: now." (dec (or-else state.list.film.total 1)))
+
+(defcomputed filmActive "Whether the app shows a past version." (true? state.list.film.active))
+
+(defcomputed filmCaption "The version nearest the thumb: its message and who made it; at the right end, now."
+  (if computed.filmActive
+    (t "changes.filmCommit" {:message state.list.film.commit.message :author state.list.film.commit.author})
+    (t "changes.now")))
+
+(defcomputed filmCaptionLeft "Where the caption starts, so that it stands above the thumb, inside the strip."
+  (let [width (or-else nodes.changesFilmSlider.width 0)
+        room (- width 280)
+        thumb (* width (/ state.filmValue (max 1 computed.filmLast)))
+        left (- thumb 140)]
+    (+ 88 (max 0 (min room left)))))
+
+(defcomputed canRestoreFilm "Whether the version shown can be restored: a past one, not the one now."
+  (and computed.filmActive (not= state.list.film.commit.number (-> state.list.history first :number))))
+
 (defcomputed extras "What the change adds beside its files: its assets, then its steps that run once."
   (concat (map #(if (true? (:removed %)) (t "changes.removed" {:name (:name %)}) (:name %)) (or-else state.view.assets []))
           (map #(json %) (or-else state.view.run []))))
@@ -123,6 +154,7 @@
   (call "changes.list" :into "state.list" :then listed :onError ignored))
 
 (defn listed "Shows what the host asks for; or notes that the proposal shown was decided or updated." []
+  (follow-film)
   (cond (not= (or-else state.list.sourceCount 0) state.sourceCount)
         (do (set "state.sourceCount" state.list.sourceCount)
             (showSource state.list.source))
@@ -299,6 +331,54 @@
   (set "state.message" (or (:error result) ""))
   (set "state.asked" (nil? (:error result))))
 
+(defn follow-film "Moves the strip's thumb where the host says the film is: it moves as the film plays." []
+  (when-some [film state.list.film] (set "state.filmValue" (+ film.at film.t))))
+
+(defn filmed "Keeps where the host says the film is, and moves the thumb there; or says what went wrong." [result]
+  (if (some? (:error result))
+    (failed (:error result))
+    (do (set "state.list.film" result)
+        (set "state.filmValue" (+ result.at result.t)))))
+
+(defn scrub-film "Shows the app as it was where the strip's thumb is: a commit, and how far toward the next." [value]
+  (call "changes.scrub"
+        :with {:at (int value) :t (- value (int value))}
+        :into "state.filmAnswer"
+        :then filmed
+        :onError ignored))
+
+(defn step-film
+  "Shows the commit before (by -1) or after (by 1) the thumb. The slider has moved by its step (0.001) already, so the
+  thumb is where it was give or take that; at now, a step forward does nothing."
+  [by]
+  (let [before (+ state.filmValue 0.000999)
+        whole (int before)
+        after (int (max 0 (- state.filmValue 0.000999)))
+        target (if (neg? by)
+                 (max 0 (if (= before whole) (dec whole) whole))
+                 (min computed.filmLast (inc after)))]
+    (when (or computed.filmActive (< target computed.filmLast)) (scrub-film target))))
+
+(defn toggle-play "Plays the film from where it is to now, or pauses it." []
+  (call (if (true? state.list.film.playing) "changes.pause" "changes.play")
+        :into "state.filmAnswer"
+        :then filmed
+        :onError ignored))
+
+(defn end-film "Shows the app as it is now again." []
+  (call "changes.endScrub" :into "state.filmAnswer" :then filmed :onError ignored))
+
+(defn restore-film "Brings the app back to the version shown, as a new change by the person; then shows now." []
+  (call "changes.restore" :into "state.filmAnswer" :then restored :onError ignored))
+
+(defn history-page "Asks the host for a page of main's history, oldest first: from a place, at most limit commits."
+  [from limit]
+  (call "changes.history" :with {:from from :limit limit} :into "state.historyPage" :onError ignored))
+
+(defn restored "Shows now, with the change that restored it; or says what went wrong." [result]
+  (filmed result)
+  (refresh-changes))
+
 (defpart host "The actions the host and scenarios run by name."
   :actions {:changes.refresh [{:lisp refresh-changes}]
             :changes.show [{:lisp show-for-scenario}]
@@ -313,7 +393,13 @@
             :changes.planUndo [{:lisp plan-undo}]
             :changes.undoDropping [{:lisp undoDropping}]
             :changes.undoLeaving [{:lisp undo-leaving}]
-            :changes.askUndo [{:lisp askAssistant}]})
+            :changes.askUndo [{:lisp askAssistant}]
+            :changes.scrubFilm [~(handler scrub-film event.value)]
+            :changes.stepFilm [{:lisp step-film}]
+            :changes.togglePlay [{:lisp toggle-play}]
+            :changes.backToNow [{:lisp end-film}]
+            :changes.restoreShown [{:lisp restore-film}]
+            :changes.historyPage [~(handler history-page event.from event.limit)]})
 
 ;;; The look
 
@@ -847,6 +933,59 @@
      ~(leave-button)
      ~(action-button "changesAskUndo" 260 'computed.canAsk false "changes.askAssistant" "askAssistant")))
 
+;;; The history film
+
+(defview film-strip
+  "The app's history as a film: Play or Pause, a slider from the oldest commit to now with the version at its thumb above
+  it, Back to now, and Restore this version. Arrow keys step one commit; Escape goes back to now."
+  []
+  `(column#changesFilm :when ~computed.filmShown :gap 4 :height 58 :alignItems stretch
+     (node#changesFilmCaptionRow :height 18 :color transparent
+       (label#changesFilmCaption :text ~computed.filmCaption
+         :font small
+         :textColor @c.muted
+         :width 280
+         :height 18
+         :align center
+         :anchors {:top 0 :left ~computed.filmCaptionLeft}))
+     (row#changesFilmControls :gap 8 :height 32 :alignItems center
+       (node#changesFilmPlay :role button
+         :focusable true
+         :cursor hand
+         :height 32
+         :radius 8
+         :color @c.raised
+         :borderWidth 1
+         :borderColor @c.border
+         :label ~(t (if (true? state.list.film.playing) "changes.pause" "changes.play"))
+         :focused {:borderColor @c.accent :borderWidth 1}
+         :onClick toggle-play
+         :width 80
+         (label :text ~(t (if (true? state.list.film.playing) "changes.pause" "changes.play"))
+           :textColor @c.text
+           :anchors {:left 10 :right 10 :top 7}
+           :height 18
+           :align center))
+       (slider#changesFilmSlider :grow 1
+         :height 24
+         :min 0
+         :max ~computed.filmLast
+         :step 0.001
+         :bind state.filmValue
+         :label ~(t "changes.film")
+         :trackColor @c.border
+         :activeColor @c.accent
+         :knobColor @c.surface
+         :onChange ~(handler scrub-film event.value)
+         :keys {:left ~(handler step-film -1)
+                :down ~(handler step-film -1)
+                :right ~(handler step-film 1)
+                :up ~(handler step-film 1)
+                :escape end-film})
+       (label#changesFilmNow :text ~(t "changes.now") :font small :textColor @c.muted :width 30 :height 18)
+       ~(action-button "changesFilmBack" 120 'computed.filmActive false "changes.backToNow" "end-film")
+       ~(action-button "changesFilmRestore" 180 'computed.canRestoreFilm false "changes.restoreVersion" "restore-film"))))
+
 ;;; The window
 
 (defscreen main
@@ -876,4 +1015,5 @@
           :text ~state.message
           :textColor @c.warning
           :height 36)
-        ~(actions)))))
+        ~(actions)
+        ~(film-strip)))))

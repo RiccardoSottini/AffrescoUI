@@ -2,7 +2,7 @@
 	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "The host's own view of a change, in a window of its own (apps/host/ChangesWindow.cpp): what a proposal or a commit changes, file by file, and where an element of the app is written (its Source page). It is read from the host's assets and fed only by the host from the version control, so nothing in the change or the source it shows can alter it. Before an applied change is undone, the host's plan (changes.undoPlan) says which later changes were built on it, and the person chooses: take them out too, leave them, or ask the app's assistant to keep them another way. The action changes.show stands in for the host in scenarios.",
+	"note": "The host's own view of a change, in a window of its own (apps/host/ChangesWindow.cpp): what a proposal or a commit changes, file by file, and where an element of the app is written (its Source page). It is read from the host's assets and fed only by the host from the version control, so nothing in the change or the source it shows can alter it. Before an applied change is undone, the host's plan (changes.undoPlan) says which later changes were built on it, and the person chooses: take them out too, leave them, or ask the app's assistant to keep them another way. The action changes.show stands in for the host in scenarios. The film strip (changes.scrub, changes.play, changes.pause, changes.endScrub, changes.restore, changes.history) shows the app as each commit built it, with today's state, to the person only.",
 	"include": [
 		"../languages/json.json",
 		"../languages/lisp.json"
@@ -176,7 +176,14 @@
 			"changes.asked": "The assistant was asked. What it proposes will wait for your review on the left.",
 			"changes.askLater": "revision {n}, \"{message}\"",
 			"changes.askKeep": "Undo \"{message}\" (revision {n}) and keep what later changes built on it: {later}. Look at the plan first, then propose one change.",
-			"changes.askUndo": "Undo \"{message}\" (revision {n}) and keep what later changes built on it. Look at the plan first, then propose one change."
+			"changes.askUndo": "Undo \"{message}\" (revision {n}) and keep what later changes built on it. Look at the plan first, then propose one change.",
+			"changes.film": "History",
+			"changes.filmCommit": "{message} by {author}",
+			"changes.now": "now",
+			"changes.play": "Play",
+			"changes.pause": "Pause",
+			"changes.backToNow": "Back to now",
+			"changes.restoreVersion": "Restore this version"
 		},
 		"es": {
 			"changes.title": "Cambios",
@@ -232,7 +239,14 @@
 			"changes.asked": "Se lo has pedido al asistente. Lo que proponga esperará tu revisión a la izquierda.",
 			"changes.askLater": "revisión {n}, «{message}»",
 			"changes.askKeep": "Deshaz «{message}» (revisión {n}) y conserva lo que los cambios posteriores hicieron a partir de él: {later}. Mira primero el plan y luego propón un solo cambio.",
-			"changes.askUndo": "Deshaz «{message}» (revisión {n}) y conserva lo que los cambios posteriores hicieron a partir de él. Mira primero el plan y luego propón un solo cambio."
+			"changes.askUndo": "Deshaz «{message}» (revisión {n}) y conserva lo que los cambios posteriores hicieron a partir de él. Mira primero el plan y luego propón un solo cambio.",
+			"changes.film": "Historial",
+			"changes.filmCommit": "{message}, de {author}",
+			"changes.now": "ahora",
+			"changes.play": "Reproducir",
+			"changes.pause": "Pausa",
+			"changes.backToNow": "Volver a ahora",
+			"changes.restoreVersion": "Restaurar esta versión"
 		},
 		"fr": {
 			"changes.title": "Modifications",
@@ -288,7 +302,14 @@
 			"changes.asked": "L''assistant a été sollicité. Ce qu''il propose attendra votre revue à gauche.",
 			"changes.askLater": "révision {n}, « {message} »",
 			"changes.askKeep": "Annulez « {message} » (révision {n}) et gardez ce que les modifications ultérieures ont fait à partir d''elle : {later}. Regardez d''abord le plan, puis proposez une seule modification.",
-			"changes.askUndo": "Annulez « {message} » (révision {n}) et gardez ce que les modifications ultérieures ont fait à partir d''elle. Regardez d''abord le plan, puis proposez une seule modification."
+			"changes.askUndo": "Annulez « {message} » (révision {n}) et gardez ce que les modifications ultérieures ont fait à partir d''elle. Regardez d''abord le plan, puis proposez une seule modification.",
+			"changes.film": "Historique",
+			"changes.filmCommit": "{message}, par {author}",
+			"changes.now": "maintenant",
+			"changes.play": "Lire",
+			"changes.pause": "Pause",
+			"changes.backToNow": "Revenir à maintenant",
+			"changes.restoreVersion": "Restaurer cette version"
 		}
 	},
 	"state": {
@@ -312,7 +333,10 @@
 		"sourceCount": 0,
 		"plan": null,
 		"keepPlan": null,
-		"asked": false
+		"asked": false,
+		"filmValue": 0,
+		"filmAnswer": null,
+		"historyPage": null
 	},
 	"computed": {
 		"added": "{{sum(map(state.view.files ?? [], it.added ?? 0))}}",
@@ -320,6 +344,12 @@
 		"isProposal": "{{state.view != null && state.view.kind == 'proposal'}}",
 		"previewing": "{{computed.isProposal && state.list.previewing == state.view.proposal}}",
 		"open": "{{computed.isProposal && !state.closed}}",
+		"filmShown": "{{state.list.film != null && (state.list.film.total ?? 0) > 1}}",
+		"filmLast": "{{(state.list.film.total ?? 1) - 1}}",
+		"filmActive": "{{state.list.film.active == true}}",
+		"filmCaption": "{{computed.filmActive ? t('changes.filmCommit', {'message': state.list.film.commit.message, 'author': state.list.film.commit.author}) : t('changes.now')}}",
+		"filmCaptionLeft": "{{88 + max(0, min((nodes.changesFilmSlider.width ?? 0) - 280, (nodes.changesFilmSlider.width ?? 0) * (state.filmValue / max(1, computed.filmLast)) - 140))}}",
+		"canRestoreFilm": "{{computed.filmActive && state.list.film.commit.number != state.list.history[0].number}}",
 		"extras": "{{concat(map(state.view.assets ?? [], it.removed == true ? t('changes.removed', {name: it.name}) : it.name), map(state.view.run ?? [], json(it)))}}",
 		"sourceShown": "{{state.source != null && state.source.text != null}}",
 		"sourceName": "{{join(filter([state.source.file, state.source.kind != null ? state.source.kind + ' ' + reverse(split(state.source.address, '/'))[0] : state.source.node, state.source.marked != null ? t('changes.line', {line: state.source.marked}) : null], it != null), ' · ')}}",
@@ -344,6 +374,15 @@
 				"call": "changes.list",
 				"into": "state.list",
 				"onError": []
+			},
+			{
+				"if": "{{state.list.film != null}}",
+				"then": [
+					{
+						"set": "state.filmValue",
+						"to": "{{state.list.film.at + state.list.film.t}}"
+					}
+				]
 			},
 			{
 				"if": "{{(state.list.sourceCount ?? 0) != state.sourceCount}}",
@@ -887,6 +926,156 @@
 			{
 				"set": "state.asked",
 				"to": "{{state.answer.error == null}}"
+			}
+		],
+		"changes.filmed": [
+			{
+				"note": "Keeps where the host says the film is, and moves the thumb there; or says what went wrong"
+			},
+			{
+				"if": "{{state.filmAnswer.error != null}}",
+				"then": [
+					{
+						"set": "state.message",
+						"to": "{{state.filmAnswer.error}}"
+					}
+				],
+				"else": [
+					{
+						"set": "state.list.film",
+						"to": "{{state.filmAnswer}}"
+					},
+					{
+						"set": "state.filmValue",
+						"to": "{{state.filmAnswer.at + state.filmAnswer.t}}"
+					}
+				]
+			}
+		],
+		"changes.scrubFilm": [
+			{
+				"note": "event.value: where the thumb is, a commit's place on main and how far toward the next (the slider's own event)"
+			},
+			{
+				"call": "changes.scrub",
+				"with": {
+					"at": "{{floor(event.value)}}",
+					"t": "{{event.value - floor(event.value)}}"
+				},
+				"into": "state.filmAnswer",
+				"onError": []
+			},
+			{
+				"run": "changes.filmed"
+			}
+		],
+		"changes.stepFilm": [
+			{
+				"note": "with: by, -1 or 1. The slider has moved by its step (0.001) already; at now, a step forward does nothing"
+			},
+			{
+				"if": "{{by < 0}}",
+				"then": [
+					{
+						"call": "changes.scrub",
+						"with": {
+							"at": "{{max(0, ceil(state.filmValue + 0.000999) - 1)}}",
+							"t": 0
+						},
+						"into": "state.filmAnswer",
+						"onError": []
+					},
+					{
+						"run": "changes.filmed"
+					}
+				],
+				"else": [
+					{
+						"if": "{{computed.filmActive || floor(max(0, state.filmValue - 0.000999)) + 1 < computed.filmLast}}",
+						"then": [
+							{
+								"call": "changes.scrub",
+								"with": {
+									"at": "{{min(computed.filmLast, floor(max(0, state.filmValue - 0.000999)) + 1)}}",
+									"t": 0
+								},
+								"into": "state.filmAnswer",
+								"onError": []
+							},
+							{
+								"run": "changes.filmed"
+							}
+						]
+					}
+				]
+			}
+		],
+		"changes.togglePlay": [
+			{
+				"note": "Plays the film from where it is to now, or pauses it"
+			},
+			{
+				"if": "{{state.list.film.playing == true}}",
+				"then": [
+					{
+						"call": "changes.pause",
+						"into": "state.filmAnswer",
+						"onError": []
+					}
+				],
+				"else": [
+					{
+						"call": "changes.play",
+						"into": "state.filmAnswer",
+						"onError": []
+					}
+				]
+			},
+			{
+				"run": "changes.filmed"
+			}
+		],
+		"changes.backToNow": [
+			{
+				"note": "Shows the app as it is now again"
+			},
+			{
+				"call": "changes.endScrub",
+				"into": "state.filmAnswer",
+				"onError": []
+			},
+			{
+				"run": "changes.filmed"
+			}
+		],
+		"changes.restoreShown": [
+			{
+				"note": "Brings the app back to the version shown, as a new change by the person; then shows now"
+			},
+			{
+				"call": "changes.restore",
+				"into": "state.filmAnswer",
+				"onError": []
+			},
+			{
+				"run": "changes.filmed"
+			},
+			{
+				"run": "changes.refresh"
+			}
+		],
+		"changes.historyPage": [
+			{
+				"note": "event: from, limit. A page of main's history, oldest first, as changes.history answers it"
+			},
+			{
+				"call": "changes.history",
+				"with": {
+					"from": "{{event.from}}",
+					"limit": "{{event.limit}}"
+				},
+				"into": "state.historyPage",
+				"onError": []
 			}
 		]
 	},
@@ -2264,6 +2453,223 @@
 											}
 										],
 										"width": 260
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "changesFilm",
+								"when": "{{computed.filmShown}}",
+								"gap": 4,
+								"height": 58,
+								"alignItems": "stretch",
+								"children": [
+									{
+										"id": "changesFilmCaptionRow",
+										"height": 18,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "changesFilmCaption",
+												"text": "{{computed.filmCaption}}",
+												"font": "small",
+												"textColor": "@c.muted",
+												"width": 280,
+												"height": 18,
+												"align": "center",
+												"anchors": {
+													"top": 0,
+													"left": "{{computed.filmCaptionLeft}}"
+												}
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "changesFilmControls",
+										"gap": 8,
+										"height": 32,
+										"alignItems": "center",
+										"children": [
+											{
+												"id": "changesFilmPlay",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"height": 32,
+												"radius": 8,
+												"color": "@c.raised",
+												"borderWidth": 1,
+												"borderColor": "@c.border",
+												"label": "{{t(state.list.film.playing == true ? 'changes.pause' : 'changes.play')}}",
+												"focused": {
+													"borderColor": "@c.accent",
+													"borderWidth": 1
+												},
+												"onClick": [
+													{
+														"run": "changes.togglePlay"
+													}
+												],
+												"width": 80,
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t(state.list.film.playing == true ? 'changes.pause' : 'changes.play')}}",
+														"textColor": "@c.text",
+														"anchors": {
+															"left": 10,
+															"right": 10,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											},
+											{
+												"type": "slider",
+												"id": "changesFilmSlider",
+												"grow": 1,
+												"height": 24,
+												"min": 0,
+												"max": "{{computed.filmLast}}",
+												"step": 0.001,
+												"bind": "state.filmValue",
+												"label": "{{t('changes.film')}}",
+												"trackColor": "@c.border",
+												"activeColor": "@c.accent",
+												"knobColor": "@c.surface",
+												"onChange": [
+													{
+														"run": "changes.scrubFilm"
+													}
+												],
+												"keys": {
+													"left": [
+														{
+															"run": "changes.stepFilm",
+															"with": {
+																"by": -1
+															}
+														}
+													],
+													"down": [
+														{
+															"run": "changes.stepFilm",
+															"with": {
+																"by": -1
+															}
+														}
+													],
+													"right": [
+														{
+															"run": "changes.stepFilm",
+															"with": {
+																"by": 1
+															}
+														}
+													],
+													"up": [
+														{
+															"run": "changes.stepFilm",
+															"with": {
+																"by": 1
+															}
+														}
+													],
+													"escape": [
+														{
+															"run": "changes.backToNow"
+														}
+													]
+												}
+											},
+											{
+												"type": "label",
+												"id": "changesFilmNow",
+												"text": "{{t('changes.now')}}",
+												"font": "small",
+												"textColor": "@c.muted",
+												"width": 30,
+												"height": 18
+											},
+											{
+												"id": "changesFilmBack",
+												"when": "{{computed.filmActive}}",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"height": 32,
+												"radius": 8,
+												"color": "@c.raised",
+												"borderWidth": 1,
+												"borderColor": "@c.border",
+												"label": "{{t('changes.backToNow')}}",
+												"focused": {
+													"borderColor": "@c.accent",
+													"borderWidth": 1
+												},
+												"onClick": [
+													{
+														"run": "changes.backToNow"
+													}
+												],
+												"width": 120,
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('changes.backToNow')}}",
+														"textColor": "@c.text",
+														"anchors": {
+															"left": 10,
+															"right": 10,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											},
+											{
+												"id": "changesFilmRestore",
+												"when": "{{computed.canRestoreFilm}}",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"height": 32,
+												"radius": 8,
+												"color": "@c.raised",
+												"borderWidth": 1,
+												"borderColor": "@c.border",
+												"label": "{{t('changes.restoreVersion')}}",
+												"focused": {
+													"borderColor": "@c.accent",
+													"borderWidth": 1
+												},
+												"onClick": [
+													{
+														"run": "changes.restoreShown"
+													}
+												],
+												"width": 180,
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('changes.restoreVersion')}}",
+														"textColor": "@c.text",
+														"anchors": {
+															"left": 10,
+															"right": 10,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											}
+										]
 									}
 								]
 							}

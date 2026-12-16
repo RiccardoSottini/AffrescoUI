@@ -1,0 +1,271 @@
+/// @file
+/// The history film's version control (VERSION_CONTROL.md, "The history film"): the document at each commit of main,
+/// and a past commit shown live with today's state, which commits nothing, runs nothing and tells no peer.
+///
+/// The Changes window's strip, which plays the film, is tested with a window (window/history_film.cpp).
+
+#include "Headless.hpp"
+#include "Helpers.hpp"
+#include "HistoryFiles.hpp"
+
+#include <affresco/affresco.hpp>
+#include <affresco/format/Rules.hpp>
+#include <affresco/lisp/Document.hpp>
+#include <affresco/vcs/Repository.hpp>
+
+#include <doctest/doctest.h>
+
+#include <string>
+#include <vector>
+
+using affresco::json;
+using affresco::RevisionStatus;
+using affresco::detail::createHeadlessWindow;
+using affresco::detail::ManualClock;
+using affresco::test::MemoryChannel;
+using affresco::test::permissionsScreen;
+using affresco::test::readText;
+using affresco::test::TemporaryFolder;
+using affresco::vcs::Repository;
+
+namespace {
+
+/// More commits than a snapshot holds (64): documentAt() rebuilds from a snapshot, then from the start.
+constexpr int commits = 70;
+
+/// Submits a revision that must apply.
+/// @param repository The history.
+/// @param revision The revision.
+void apply(Repository& repository, const json& revision) {
+	const affresco::RevisionResult result = repository.submit(revision);
+	INFO(result.error);
+	REQUIRE(result.status == RevisionStatus::Applied);
+}
+
+/// Checks documentAt() at every commit of main against the document main showed while that commit was its head.
+/// @param repository The history.
+/// @param shown The documents, by revision number.
+void checkEvery(const Repository& repository, const std::vector<json>& shown) {
+	const std::vector<affresco::CommitInfo> log = repository.log();
+	REQUIRE(log.size() == shown.size());
+	for(const affresco::CommitInfo& commit : log) {
+		CAPTURE(commit.number);
+		const std::optional<json> at = repository.documentAt(commit.id);
+		REQUIRE(at.has_value());
+		CHECK(at.value_or(json()) == shown.at(static_cast<std::size_t>(commit.number)));
+	}
+}
+
+/// A program whose title is a definition of its own, which each commit rewrites.
+constexpr const char* kProgram = R"lisp((def title "The title." "Hello")
+
+(defscreen main :state {:n 1}
+  (column#list (label#title :text ~title)))
+)lisp";
+
+/// A screen with a count kept on disk and an action that counts, where the studio commits and reviews and the agent
+/// may change `#board` only.
+/// @return The document.
+json countingScreen() {
+	json document = permissionsScreen();
+	document["persist"] = {"state.count"};
+	document["state"]["runs"] = 0;
+	document["actions"] = {{"count", json::array({{{"set", "state.count"}, {"to", "{{state.count + 1}}"}}})}};
+	return document;
+}
+
+/// A screen on a headless window, with three commits by the studio: "One", "Two" (whose run step counts its runs,
+/// accepted by the person) and "Three"; and a peer, the agent, connected.
+struct Film {
+	/// Builds it.
+	/// @param folder Where the state file is.
+	explicit Film(const TemporaryFolder& folder)
+	    : window(createHeadlessWindow(400, 300, clock)), screen(affresco::Screen::fromString(countingScreen().dump())),
+	      stateFile(folder.path() / "app.state.json") {
+		screen.setStateFile(stateFile);
+		screen.build(*window);
+		screen.connect(peer, "agent");
+		one = commit(R"({"author": "studio", "message": "One", "set": {"#title/text": "One"}})");
+		const affresco::RevisionResult proposed = screen.submitRevision(
+		    R"({"author": "studio", "message": "Two", "set": {"#title/text": "Two"},
+		        "run": [{"set": "state.runs", "to": "{{state.runs + 1}}"}]})");
+		REQUIRE(proposed.status == RevisionStatus::Proposed); // run steps: the person accepts
+		std::string error;
+		REQUIRE(screen.acceptProposal(proposed.proposal, proposed.commit, &error));
+		two = screen.versions().head().id;
+		three = commit(R"({"author": "studio", "message": "Three", "set": {"#title/text": "Three"}})");
+		window->render();
+	}
+
+	/// Submits a revision that must apply.
+	/// @param revision The revision.
+	/// @return Its commit.
+	std::string commit(const char* revision) {
+		const affresco::RevisionResult result = screen.submitRevision(revision);
+		INFO(result.error);
+		REQUIRE(result.status == RevisionStatus::Applied);
+		return result.commit;
+	}
+
+	/// The title the screen shows.
+	/// @return Its text.
+	[[nodiscard]] std::string title() {
+		return screen.versions().document().at(json::json_pointer("/root/children/1/text")).get<std::string>();
+	}
+
+	/// A key of the live state.
+	/// @param key Its name.
+	/// @return Its value.
+	[[nodiscard]] json state(const char* key) const { return json::parse(screen.stateJson())[key]; }
+
+	ManualClock clock;                        ///< The window's clock.
+	MemoryChannel peer;                       ///< The agent, connected (it outlives the screen's session).
+	std::unique_ptr<affresco::Window> window; ///< The window.
+	affresco::Screen screen;                  ///< The app.
+	std::filesystem::path stateFile;          ///< Where "persist" keeps the count.
+	std::string one;                          ///< The first commit.
+	std::string two;                          ///< The commit with a run step.
+	std::string three;                        ///< The head.
+};
+
+} // namespace
+
+TEST_CASE("history film: the document at every commit of a long history is the one main showed then") {
+	const affresco::format::Rules rules;
+	Repository repository(rules, permissionsScreen());
+	std::vector<json> shown{repository.document()};
+	for(int i = 1; i <= commits; ++i) {
+		json set = {{"#title/text", "Title " + std::to_string(i)}};
+		if(i % 3 == 0) set["#board/color"] = i % 2 == 0 ? "#00ff00" : "#0000ff";
+		apply(repository, {{"author", "studio"}, {"message", "Step " + std::to_string(i)}, {"set", set}});
+		shown.push_back(repository.document());
+	}
+	checkEvery(repository, shown);
+
+	// Every name of a commit on main: HEAD, HEAD~n, a prefix
+	CHECK(repository.documentAt("HEAD").value_or(json()) == shown.back());
+	CHECK(repository.documentAt("HEAD~5").value_or(json()) == shown[commits - 5]);
+	CHECK(repository.documentAt(repository.log()[7].id.substr(0, 12)).value_or(json()) == shown[7]);
+	CHECK_FALSE(repository.documentAt("0000000"));
+	CHECK_FALSE(repository.documentAt(""));
+	CHECK_FALSE(repository.documentAt(std::string(200, 'a')));
+
+	// A proposal's commits are not on main: the film shows main only
+	const affresco::RevisionResult proposed =
+	    repository.submit({{"author", "agent"}, {"message", "Theirs"}, {"set", {{"#title/text", "Theirs"}}}});
+	REQUIRE(proposed.status == RevisionStatus::Proposed);
+	CHECK_FALSE(repository.documentAt(proposed.commit));
+	CHECK_FALSE(repository.documentAt("proposal/" + std::to_string(proposed.proposal)));
+	CHECK_FALSE(repository.previewCommit(proposed.commit));
+
+	CHECK(repository.document() == shown.back()); // read-only
+	CHECK(repository.log().size() == shown.size());
+}
+
+TEST_CASE("history film: the document at every commit of a program is what the program built then") {
+	const affresco::format::Rules rules;
+	Repository repository(rules, affresco::lisp::sourceDocument(kProgram, "app.lisp"));
+	std::vector<json> shown{repository.document()};
+	for(int i = 1; i <= commits; ++i) {
+		const std::string title = "Title " + std::to_string(i);
+		apply(repository, {{"author", "studio"},
+		                   {"message", title},
+		                   {"set", {{"/program/app.lisp/title", R"((def title "The title." ")" + title + R"("))"}}}});
+		shown.push_back(repository.document());
+	}
+	REQUIRE(shown.back().dump().contains("Title 70")); // the program built it: its label shows the definition
+	checkEvery(repository, shown);
+
+	// Shown live, it is the program's document too, with today's state; ending it shows main again
+	REQUIRE(repository.previewCommit("HEAD~30"));
+	CHECK(repository.document() == shown[commits - 30]);
+	CHECK(repository.state()["n"] == 1);
+	repository.endPreview();
+	CHECK(repository.document() == shown.back());
+}
+
+TEST_CASE("history film: a past commit shown changes no commit, no file and no run, and no peer hears of it") {
+	const TemporaryFolder folder;
+	Film film(folder);
+	CHECK(film.state("runs") == 1); // the commit's run step ran once, when it landed
+	film.screen.runAction("count", film.window->root());
+	film.window->render();
+	REQUIRE(film.state("count") == 1);
+	const std::string saved = readText(film.stateFile);
+	REQUIRE(saved.contains("\"/count\""));
+	const std::string head = film.screen.versions().head().id;
+	const std::size_t length = film.screen.versions().log().size();
+	film.peer.sent.clear();
+
+	REQUIRE(film.screen.previewCommit(film.one));
+	CHECK(film.screen.previewedCommit() == film.one);
+	CHECK(film.screen.previewedProposal() == std::nullopt);
+	CHECK(film.title() == "One");
+	CHECK(film.state("count") == 1); // today's state
+	CHECK(film.screen.previewCommit(film.one)); // shown already: nothing changes
+
+	// The person may use the past app; what they change is gone when it ends, and never written to disk
+	film.screen.runAction("count", film.window->root());
+	film.window->render();
+	CHECK(film.state("count") == 2);
+	CHECK(readText(film.stateFile) == saved);
+
+	// Moving to the commit with a run step doesn't run it again
+	REQUIRE(film.screen.previewCommit(film.two));
+	film.window->render();
+	CHECK(film.title() == "Two");
+	CHECK(film.state("runs") == 1);
+	CHECK(film.state("count") == 2);
+
+	film.screen.endCommitPreview();
+	film.window->render();
+	CHECK(film.screen.previewedCommit() == std::nullopt);
+	CHECK(film.title() == "Three");
+	CHECK(film.state("count") == 1);
+	CHECK(film.state("runs") == 1);
+	CHECK(film.screen.versions().head().id == head);
+	CHECK(film.screen.versions().log().size() == length);
+	CHECK(readText(film.stateFile) == saved);
+	CHECK(film.peer.sent.empty());
+	film.screen.endCommitPreview(); // nothing shown: nothing happens
+	CHECK(film.title() == "Three");
+}
+
+TEST_CASE("history film: a peer's landing, endPreview() and a proposal's preview each end it; a peer's endPreview not") {
+	const TemporaryFolder folder;
+	Film film(folder);
+
+	SUBCASE("a peer's commit lands on main, and the app shows main with it") {
+		REQUIRE(film.screen.previewCommit(film.one));
+		film.peer.receive(R"({"type": "revision", "id": 1, "set": {"#board/color": "#123456"}})");
+		film.window->render();
+		CHECK(film.screen.previewedCommit() == std::nullopt);
+		CHECK(film.title() == "Three");
+		CHECK(film.screen.versions().document().at(json::json_pointer("/root/children/0/color")) == "#123456");
+	}
+	SUBCASE("endPreview(), the host's") {
+		REQUIRE(film.screen.previewCommit(film.two));
+		film.screen.endPreview();
+		CHECK(film.screen.previewedCommit() == std::nullopt);
+		CHECK(film.title() == "Three");
+	}
+	SUBCASE("a proposal's preview") {
+		const affresco::RevisionResult proposed =
+		    film.screen.submitRevision(R"({"author": "agent", "message": "Theirs", "set": {"#title/text": "Theirs"}})");
+		REQUIRE(proposed.status == RevisionStatus::Proposed);
+		REQUIRE(film.screen.previewCommit(film.one));
+		REQUIRE(film.screen.previewProposal(proposed.proposal));
+		CHECK(film.screen.previewedCommit() == std::nullopt);
+		CHECK(film.title() == "Theirs");
+		film.screen.endPreview();
+		CHECK(film.title() == "Three");
+	}
+	SUBCASE("a reviewer peer's endPreview ends a proposal's preview only: the film is the person's") {
+		MemoryChannel reviewer;
+		film.screen.connect(reviewer, "studio");
+		REQUIRE(film.screen.previewCommit(film.one));
+		reviewer.receive(R"({"type": "endPreview", "id": 1})");
+		CHECK(film.screen.previewedCommit() == film.one);
+		CHECK(film.title() == "One");
+	}
+}

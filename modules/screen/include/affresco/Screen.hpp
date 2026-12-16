@@ -528,6 +528,18 @@ public:
 	void endPreview();
 	/// The proposal being previewed, if any.
 	[[nodiscard]] std::optional<int> previewedProposal() const noexcept;
+	/// Shows a past commit of main live, with today's state (VersionControl::previewCommit()): the person's view
+	/// of the history. Nothing is committed, run, written or sent to peers, and changes to the live state made while
+	/// it is shown are dropped. endCommitPreview(), endPreview(), any landing and a proposal's preview end it.
+	/// @param revision A commit on main: an id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
+	/// @return false if there is no such commit on main or it can't be shown.
+	bool previewCommit(std::string_view revision);
+	/// The commit of main shown by previewCommit(), if any.
+	/// @return Its id.
+	[[nodiscard]] std::optional<std::string> previewedCommit() const;
+	/// Goes back to main's head after previewCommit(). Does nothing when no commit is shown, so a proposal's
+	/// preview stays.
+	void endCommitPreview();
 	/// Sets how a proposal's evidence ("getEvidence", VERSION_CONTROL.md) plays the screen's scenarios: given
 	/// the proposal's document as JSON text, returns `[{"name", "passed", "message"}]` as JSON text. Without one, the
 	/// evidence has no scenarios. affrescoui_launcher plays the screen's `.scenarios.json` (modules/automation).

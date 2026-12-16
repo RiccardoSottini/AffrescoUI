@@ -51,4 +51,11 @@
                 :changes.asked "L''assistant a été sollicité. Ce qu''il propose attendra votre revue à gauche."
                 :changes.askLater "révision {n}, « {message} »"
                 :changes.askKeep "Annulez « {message} » (révision {n}) et gardez ce que les modifications ultérieures ont fait à partir d''elle : {later}. Regardez d''abord le plan, puis proposez une seule modification."
-                :changes.askUndo "Annulez « {message} » (révision {n}) et gardez ce que les modifications ultérieures ont fait à partir d''elle. Regardez d''abord le plan, puis proposez une seule modification."}}}
+                :changes.askUndo "Annulez « {message} » (révision {n}) et gardez ce que les modifications ultérieures ont fait à partir d''elle. Regardez d''abord le plan, puis proposez une seule modification."
+                :changes.film "Historique"
+                :changes.filmCommit "{message}, par {author}"
+                :changes.now "maintenant"
+                :changes.play "Lire"
+                :changes.pause "Pause"
+                :changes.backToNow "Revenir à maintenant"
+                :changes.restoreVersion "Restaurer cette version"}}}

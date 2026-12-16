@@ -119,6 +119,14 @@ public:
 	void endPreview() override { inner_.endPreview(); }
 	/// @copydoc affresco::VersionControl::previewing
 	[[nodiscard]] std::optional<int> previewing() const override { return inner_.previewing(); }
+	/// The inner version control's document at a commit, with its features merged in as document() merges them.
+	/// @param revision A commit on main.
+	/// @return The document, or std::nullopt.
+	[[nodiscard]] std::optional<json> documentAt(std::string_view revision) const override;
+	/// @copydoc affresco::VersionControl::previewCommit
+	bool previewCommit(std::string_view revision) override { return inner_.previewCommit(revision); }
+	/// @copydoc affresco::VersionControl::previewedCommit
+	[[nodiscard]] std::optional<std::string> previewedCommit() const override { return inner_.previewedCommit(); }
 	/// @copydoc affresco::VersionControl::mayReview
 	[[nodiscard]] bool mayReview(std::string_view author) const override { return inner_.mayReview(author); }
 	/// @copydoc affresco::VersionControl::setMode

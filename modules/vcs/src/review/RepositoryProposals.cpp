@@ -1,8 +1,10 @@
 /// @file
 /// vcs::Repository's proposals, a branch each: opening and extending them, listing them for review,
-/// previewing, accepting and rejecting them (VERSION_CONTROL.md, "Review: proposals are branches").
+/// previewing, accepting and rejecting them (VERSION_CONTROL.md, "Review: proposals are branches"), and the
+/// preview of a past commit of main (VERSION_CONTROL.md, "The history film").
 
 #include "affresco/vcs/Repository.hpp"
+#include "affresco/core/Log.hpp"
 
 #include "revisions/Budget.hpp"
 #include "revisions/Revisions.hpp"
@@ -313,13 +315,78 @@ std::optional<std::string> Repository::preview(int proposal) {
 	return std::nullopt;
 }
 
+// A commit's preview is the person's alone: reviewers hear of a proposal's preview ending, never of a commit's
 void Repository::endPreview() {
-	if(!previewing_) return;
+	if(!showsPreview()) return;
+	const bool proposal = previewing_.has_value();
 	previewing_.reset();
+	previewedCommit_.reset();
 	document_ = std::move(committedDocument_);
 	state_ = std::move(committedState_);
 	documentChanged();
-	onReviewChanged();
+	if(proposal) onReviewChanged();
+}
+
+// Only main's commits: a proposal's are shown by preview(), which keeps what an unaccepted change runs from running
+const Repository::Commit* Repository::findOnMain(std::string_view revision) const {
+	if(revision.empty() || revision.size() > 128) return nullptr; // no name of a commit on main is longer
+	try {
+		const Commit& commit = find(json(std::string(revision)));
+		const auto place = static_cast<std::size_t>(commit.number);
+		const bool onMain = commit.number >= 0 && place < main_.size() && main_[place] == commit.id;
+		return onMain ? &commit : nullptr;
+	} catch(const DocumentError&) {
+		return nullptr;
+	}
+}
+
+// At most one rebuild of snapshotInterval deltas, and one build of the program
+std::optional<json> Repository::documentAt(std::string_view revision) const {
+	const Commit* commit = findOnMain(revision);
+	if(!commit) return std::nullopt;
+	try {
+		json storage, tree;
+		const json& shown = judged(documentAt(*commit, storage), tree);
+		if(&shown == &tree) return tree;
+		if(&shown == &storage) return storage;
+		return shown;
+	} catch(const DocumentError& error) {
+		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		return std::nullopt;
+	}
+}
+
+// The same swap as a proposal's preview, with today's state: a copy of it is kept aside, so that whatever changes it
+// while the past is shown is dropped at the end. Going from one commit to another swaps only the document
+bool Repository::previewCommit(std::string_view revision) {
+	const Commit* commit = findOnMain(revision);
+	if(!commit) return false;
+	if(previewedCommit_ == commit->id) return true;
+	json document;
+	try {
+		document = documentOf(*commit);
+	} catch(const DocumentError& error) {
+		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		return false;
+	}
+	if(previewing_) endPreview(); // a proposal's state is the proposal's: today's comes back first
+	if(previewedCommit_) {
+		document_ = std::move(document);
+		built_ = json();
+	} else {
+		committedState_ = state_;
+		committedDocument_ = std::exchange(document_, std::move(document));
+		committedBuilt_ = std::exchange(built_, json());
+	}
+	previewedCommit_ = commit->id;
+	try {
+		documentChanged();
+	} catch(const DocumentError& error) {
+		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		endPreview();
+		return false;
+	}
+	return true;
 }
 
 std::vector<std::string> Repository::changeLines(const json& patch) {

@@ -292,6 +292,8 @@ void ServiceCalls::launch(std::uint64_t number, const std::string& name, bool st
 		return job.fail("wrong", std::move(wrong), nullptr);
 	if(!connection && spec->effect != services::Effect::Read && engine_.versions.previewing()) // connections mock
 		return job.fail("preview", "while a proposal is previewed, a service only reads", nullptr);
+	if(!connection && spec->effect != services::Effect::Read && engine_.versions.previewedCommit())
+		return job.fail("preview", "while a past version is shown, a service only reads", nullptr);
 	const std::shared_ptr<Job> shared = pending_.at(number).job;
 	const std::optional<std::string> error =
 	    stream ? backend->subscribe(service, method, shared) : backend->invoke(service, method, shared);

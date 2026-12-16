@@ -16,7 +16,8 @@ namespace host {
 /// (Cmd+Shift+D on macOS), which works whatever a previewed proposal has done to the app's own buttons. With
 /// `{"source": at, "line": n}` the app asks for its Source page instead: where a node is written (Screen::source()),
 /// read from the versioned document, with the line marked and the commit that last changed it. The page reads; it
-/// never edits, runs or evaluates the text.
+/// never edits, runs or evaluates the text. Its strip plays the app's history, each commit's document with today's
+/// state, for the person only (VERSION_CONTROL.md, "The history film").
 class ChangesWindow {
 public:
 	/// Makes the calls and the shortcut available to an app.
@@ -26,6 +27,7 @@ public:
 	/// @param file The window's screen file (examples/shared/host/changes.screen.json, or .lisp: hostScreenFile()).
 	ChangesWindow(affresco::Application& app, affresco::Screen& screen, affresco::Window& window,
 	              std::filesystem::path file);
+	/// Shows the app as it is now again, if the film showed a past version.
 	~ChangesWindow();
 
 	ChangesWindow(const ChangesWindow&) = delete;            ///< It holds a connection to the window's keys.

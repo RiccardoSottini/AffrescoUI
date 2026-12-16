@@ -116,7 +116,8 @@ private:
 	/// @return Why it can't start, or nothing.
 	std::optional<std::string> start(std::string_view service, std::string_view name,
 	                                 const std::shared_ptr<services::Call>& call, bool stream);
-	/// Answers a call while a proposal is previewed, unless it may reach the server (a read without a mock).
+	/// Answers a call while a proposal is previewed or a past version shown, unless it may reach the server (a read
+	/// without a mock).
 	/// @param operation The operation.
 	/// @param call The call: finished with the mock's body, or failed ("status" from a mock, else "preview").
 	/// @param stream Whether it is a subscription.
