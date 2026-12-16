@@ -410,3 +410,23 @@ TEST_CASE("morph keys: a row's key and its item's id hash their compact JSON tex
 	CHECK(affresco::format::morphItemIdentity(address, json{{"id", true}}) == 0U);
 	CHECK(affresco::format::morphItemIdentity(address, json::array({1})) == 0U);
 }
+
+// Before, a row's key or its item's id that wasn't valid UTF-8 (a text cut by bytes) threw nlohmann's type_error out of
+// the build: a document's `slice` could make one, and a plain repeat over such items failed to build
+TEST_CASE("morph keys: a row's key or its item's id that isn't valid UTF-8 still keys it, and twice the same") {
+	using affresco::format::morphHash;
+	const std::uint64_t address = morphHash(affresco::format::morphSeed, "list");
+	const json cut = std::string("caf\xc3");
+	CHECK_NOTHROW(static_cast<void>(affresco::format::morphRowKey(address, cut)));
+	CHECK(affresco::format::morphRowKey(address, cut) == affresco::format::morphRowKey(address, cut));
+	CHECK_NOTHROW(static_cast<void>(affresco::format::morphItemIdentity(address, json{{"id", cut}})));
+	CHECK(affresco::format::morphItemIdentity(address, json{{"id", cut}}) != 0U);
+
+	Built built(R"json({"format": "affrescoui-screen", "version": 2,
+		"state": { "items": [{ "id": "a" }] },
+		"actions": { "cut": [{ "set": "state.items", "to": [{ "id": "{{slice('caf\u00e9', 0, 4)}}" }, { "id": "b" }] }] },
+		"root": { "type": "column", "id": "plain", "children": [{ "type": "label",
+			"repeat": { "for": "item", "in": "state.items" }, "text": "{{'P' + item.id}}" }] } })json");
+	built.run("cut");
+	CHECK(built.at("plain").children().size() == 2U);
+}

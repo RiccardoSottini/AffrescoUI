@@ -145,15 +145,15 @@ private:
 	/// A panel in flight, set aside to be replayed after its tree (replayFlights()).
 	struct Flight {
 		const Panel* panel = nullptr; ///< The panel.
-		float alpha = 1.0f;           ///< The opacity of its parent's subtree where it was met.
+		float alpha = 1.0f;           ///< The opacity its tree started at (treeAlpha_).
 	};
 	/// A panel in flight met while drawing from scratch (scratchFlights()).
 	struct ScratchFlight {
 		const Panel* panel = nullptr; ///< The panel.
-		Rect outerClip{};             ///< What clips its record: its parent's bounds.
+		Rect outerClip{};             ///< What clips its record (detail::outerClipOf()).
 		std::size_t depth = 0;        ///< Its depth, which picks its scratch record.
 		Affine2 parentWorld{};        ///< Where its parent's drawing goes on screen.
-		float alpha = 1.0f;           ///< The opacity of its parent's subtree where it was met.
+		float alpha = 1.0f;           ///< The opacity its tree started at (treeAlpha_).
 	};
 
 	/// Takes the frame's size and its framebuffer's, empties the quads and batches, and frees the textures of
@@ -381,10 +381,14 @@ private:
 	std::size_t clipDepth_ = 0;               ///< Stencil clips pushed while replaying.
 	StencilClips stencil_;                    ///< The stencil clips, as the batches are drawn.
 	float alpha_ = 1.0f;                      ///< The presentations' opacity of the subtree being replayed.
-	bool inFlight_ = false;                   ///< Replaying the panels in flight: nested ones are replayed in place.
-	bool drewGhosts_ = false;                 ///< This frame drew a ghost: it needs the colour glyph shader.
-	bool presented_ = true;                   ///< drawFromScratch() draws the presentations (detail::Frame).
-	std::vector<Flight> flights_;             ///< The panels in flight met in the tree being replayed.
+	/// The opacity the tree being drawn started at: a panel in flight takes it, and none of its parents' fades (one
+	/// that enters would hide at its first frame a part that flies into it, drawn elsewhere before).
+	float treeAlpha_ = 1.0f;
+	Rect window_{};                             ///< The window drawFromScratch() draws, on screen: clips the flights.
+	bool inFlight_ = false;                     ///< Replaying the panels in flight: nested ones are replayed in place.
+	bool drewGhosts_ = false;                   ///< This frame drew a ghost: it needs the colour glyph shader.
+	bool presented_ = true;                     ///< drawFromScratch() draws the presentations (detail::Frame).
+	std::vector<Flight> flights_;               ///< The panels in flight met in the tree being replayed.
 	std::vector<ScratchFlight> scratchFlights_; ///< Likewise, drawing from scratch.
 	GLuint before_ = 0;                         ///< See setBeforePicture(); not owned.
 	Vec2 beforeSize_{};                         ///< See setBeforePicture().

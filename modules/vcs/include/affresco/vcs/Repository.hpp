@@ -701,7 +701,7 @@ private:
 	/// the screen file, on main's head or in the proposal shown, or a commit that wrote or removed one.
 	/// @return Their names.
 	[[nodiscard]] std::set<std::string> installedFeatures() const;
-	/// What programAuthors() reads, named: main's head's id, and the proposal shown.
+	/// What programAuthors() reads, named: main's head's id, and the proposal or the past commit shown.
 	/// @return The key its answer is kept under.
 	[[nodiscard]] std::string historyKey() const;
 	/// Hashes a commit and stores it with its delta, and a snapshot if one is due (storing the same content

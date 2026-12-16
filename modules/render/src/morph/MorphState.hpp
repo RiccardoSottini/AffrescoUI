@@ -144,6 +144,9 @@ struct Morph::Impl {
 
 	/// See Morph::afterLayout().
 	void afterLayout();
+	/// Whether the window's size or content scale changed since the capture: its picture no longer fits.
+	/// @return true if so.
+	[[nodiscard]] bool resized() const noexcept;
 	/// Whether a part with a policy takes part in a change of the captured cause.
 	/// @param policy The part's policy, as captured.
 	/// @return true if it does.

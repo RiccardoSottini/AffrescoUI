@@ -297,6 +297,7 @@ void QuadRenderer::replayContent(const Panel& panel, const detail::PaintRecord& 
 void QuadRenderer::replayPresentedTree(const Panel& panel, std::span<const Ghost> ghosts) {
 	const detail::PanelGeometry* geometry = panel.geometry_.get();
 	alpha_ = (geometry && geometry->presented ? geometry->alpha : 1.0f) * aroundAlpha(panel);
+	treeAlpha_ = alpha_;
 	replayTree(panel);
 	alpha_ = 1.0f;
 	if(!ghosts.empty()) addGhosts(ghosts, false);
@@ -307,7 +308,7 @@ void QuadRenderer::replayPresented(const Panel& parent, const Panel& child, cons
 	const detail::PanelGeometry& geometry = *child.geometry_;
 	if(!child.isShown() || !geometry.recorded) return;
 	if(geometry.flight && !inFlight_) {
-		flights_.push_back({&child, alpha_});
+		flights_.push_back({&child, treeAlpha_});
 		return;
 	}
 	const Rect clip = detail::childrenClip(parent);
@@ -444,17 +445,21 @@ void QuadRenderer::scratchPresented(const Panel& parent, const Panel& child, std
 	if(!child.isShown()) return;
 	const Presentation& shown = *detail::presentationOf(child);
 	if(shown.flight && !inFlight_) {
-		scratchFlights_.push_back({&child, clipInChild(parent, child), depth, parentWorld, alpha_});
+		scratchFlights_.push_back(
+		    {&child, detail::outerClipOf(parent, child, window_, parentWorld), depth, parentWorld, treeAlpha_});
 		return;
 	}
 	const float alpha = std::exchange(alpha_, alpha_ * shown.alpha);
-	scratchTree(child, clipInChild(parent, child), depth, parentWorld, shown.flight ? nullptr : &parent);
+	scratchTree(child, detail::outerClipOf(parent, child, window_, parentWorld), depth, parentWorld,
+	            shown.flight ? nullptr : &parent);
 	alpha_ = alpha;
 }
 
 void QuadRenderer::scratchPresentedTree(const Panel& panel, const Rect& window, std::span<const Ghost> ghosts) {
 	const Presentation* shown = presented_ ? detail::presentationOf(panel) : nullptr;
 	alpha_ = (shown ? shown->alpha : 1.0f) * (presented_ ? aroundAlpha(panel) : 1.0f);
+	treeAlpha_ = alpha_;
+	window_ = window;
 	scratchTree(panel, window, 0, {});
 	alpha_ = 1.0f;
 	if(!ghosts.empty()) addGhosts(ghosts, false);

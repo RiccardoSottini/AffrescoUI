@@ -1,10 +1,11 @@
 /// @file
-/// Tests that need a window: the renderer draws a morph's presentations and ghosts (affresco/render/Morph.hpp)
-/// without touching the layout. An offset moves a subtree's drawing, never its frame, hits or focus, and never
-/// records it again; alpha fades a subtree, turned children included; a flight escapes its ancestors' clips; a
-/// ghost draws part of the picture shown before; pictures leave them out unless asked; and clearing them gives the
-/// frame back exactly. A panel drawn in a wider box shows its children there; the whole window's cross-fade covers
-/// the overlays; and an overlay fades with the panels around it.
+/// Tests that need a window: the renderer draws a morph's presentations and ghosts (affresco/render/Morph.hpp) without
+/// touching the layout. An offset moves a subtree's drawing, never its frame, hits or focus, and never records it
+/// again; alpha fades a subtree, turned children included; a flight escapes its ancestors' clips; a flight takes no
+/// fade of the parent it flies into; a box is clipped where its panel is drawn, a flight's by the window alone; a ghost
+/// draws part of the picture shown before; pictures leave them out unless asked; and clearing them gives the frame back
+/// exactly. A panel drawn in a wider box shows its children there; the whole window's cross-fade covers the overlays;
+/// and an overlay fades with the panels around it.
 ///
 /// Built into affrescoui_window_tests: it draws in a hidden window. The presentations are set by hand, and the
 /// ghosts given to a renderer of its own, so that no morph runs.
@@ -205,6 +206,38 @@ TEST_CASE("morph presentation: a flight escapes a scrolling parent's clip") {
 	const Pixel scroller = at(clipped, 25, 95); // where the square was laid out: the scroller's own background
 	CHECK(near(at(pixels, 25, 95), scroller));
 	CHECK_FALSE(near(scroller, {0, 255, 0}));
+}
+
+TEST_CASE("morph presentation: a flight takes no fade of the parent it flies into") {
+	Scene scene;
+	const OwnRenderer own(scene.window);
+	scene.scroller.presentation().alpha = 0.0f; // it enters: not seen yet
+	scene.square.presentation().dx = 120.0f;   // flies in from (130, 80), where it was
+	scene.square.presentation().flight = true;
+	const std::vector<std::uint8_t> pixels = own.picture(scene.window);
+	CHECK(near(at(pixels, 145, 95), {0, 255, 0}));
+	CHECK(near(at(pixels, 25, 95), white));
+	CHECK(pixels == affresco::detail::drawFromScratch(scene.window, 1.0f, true));
+}
+
+TEST_CASE("morph presentation: a box is clipped where its panel is drawn, a flight's by the window alone") {
+	Scene scene;
+	const OwnRenderer own(scene.window);
+	scene.box.setPosition(affresco::px(150.0f), affresco::px(20.0f)); // 150 to 190: drawn 100 to the left
+	scene.box.presentation().dx = -100.0f;
+	scene.box.presentation().box = affresco::Rect{150.0f, 20.0f, 230.0f, 60.0f}; // as wide as it was: past the window
+	const std::vector<std::uint8_t> moved = own.picture(scene.window);
+	CHECK(near(at(moved, 120, 40), red));
+	CHECK(moved == affresco::detail::drawFromScratch(scene.window, 1.0f, true));
+
+	scene.square.setPosition(affresco::px(60.0f), affresco::px(10.0f)); // 60 to 90 in the scroller, 100 wide
+	scene.square.presentation().dx = 50.0f;
+	scene.square.presentation().box = affresco::Rect{60.0f, 80.0f, 140.0f, 110.0f}; // 80 wide: past the scroller
+	scene.square.presentation().flight = true;
+	const std::vector<std::uint8_t> flown = own.picture(scene.window);
+	CHECK(near(at(flown, 120, 95), {0, 255, 0}));
+	CHECK(near(at(flown, 180, 95), {0, 255, 0}));
+	CHECK(flown == affresco::detail::drawFromScratch(scene.window, 1.0f, true));
 }
 
 TEST_CASE("morph presentation: a ghost draws a part of the before picture somewhere else") {

@@ -59,11 +59,15 @@ SharedScope counterpart(const SharedScope& old, const SharedScope& fresh) {
 	return nullptr;
 }
 
-/// A key as a list keeps it: after its panel's type, since a key matches only a panel of the same type.
+/// A key as a list keeps it: after its panel's type, since a key matches only a panel of the same type. A byte
+/// that isn't valid UTF-8 (a text cut by bytes) is written as U+FFFD, so the name never throws; two keys it makes
+/// equal go as any key found twice does.
 /// @param type The type.
 /// @param key The key.
 /// @return The name.
-std::string keyName(const std::string& type, const json& key) { return type + '\x1f' + key.dump(); }
+std::string keyName(const std::string& type, const json& key) {
+	return type + '\x1f' + key.dump(-1, ' ', false, json::error_handler_t::replace);
+}
 
 /// The number of the row a place inside a list lies in.
 /// @param list The list's place.

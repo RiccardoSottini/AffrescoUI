@@ -294,6 +294,33 @@ control steps run only from the user's own input (a click, a key), never from ti
 themselves (`onLoad`, `onShow`, `watch`). The screen's own timers that use control steps pause during the preview
 and run again after it.
 
+### The history film and Morph
+The history film (VERSION_CONTROL.md, "The history film") shows a past commit of `main` live, so its document runs.
+It is held as a preview is, and more:
+- **Only the person moves it.** No protocol message or MCP tool shows a past commit or moves the film, and peers
+  aren't told of it. A picture an agent asks for meanwhile (`render`, `render_screen`, evidence) shows `main`, and the
+  past commit is shown again after it.
+- **It only shows.** Nothing lands, no `run` step runs, no state file is written, records are a copy, a service only
+  reads, connections answer with their mocks and commands are refused. A control step runs only from the person's
+  own input, never from a timer or a handler that fires by itself, as in a preview.
+- **A past program runs as whoever wrote it then.** The rights of a definition (what a Lisp function may reach) are
+  those of the commit shown, not of `main`'s head: a definition an agent wrote back then doesn't run as the person's
+  because the person later edited the file.
+
+Morph, the animation of every change (SCREEN_FORMAT.md, "Morph"), is a picture only, so it can't hide a change:
+- Layout, clicks, focus, the scenarios and every check see the final tree at once; a part answers a click where it
+  is going. Pictures for agents and tools (`render_screen`, `get_evidence`, a command's pictures, the `affrescoui`
+  tool's frames) always show the settled app, and a settled morph is drawn pixel for pixel as with Morph off. A
+  node's own `transition` is not Morph: those pictures show it as far as it has gone.
+- Whether a part may animate, and its own timing, are read before a change: a revision can't turn off its own
+  animation. Any timing is bounded (below, "Limits"), and a change too large to follow part by part cross-fades the
+  window.
+- The keys that match parts are hashes the engine works out; an item's id or a row's key that isn't valid UTF-8 (a
+  text cut by bytes) still makes one, and two parts with the same key are never matched, so a document can't make
+  the matching throw or guess.
+- Nothing of it leaves the window: no peer and no history sees a morph, and the picture kept from before a change
+  is freed when it settles.
+
 ### What `onCall` and `onAction` expose
 A host can register native code that documents use:
 - `onCall(name, function)` makes `name` callable from `{"call": name, "with": ..., "into": "state.x"}` steps. The
@@ -1044,6 +1071,8 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Components using components | 32 levels |
 | Computed values reading computed values | 32 levels |
 | Panels built inside each other (components and outlets included; a component or a screen inside itself stops here) | 256 levels |
+| How long a change animates (Morph: `kit.morphMs`, a part's `morph.ms`) | 0 to 2,000 ms |
+| Parts that animate one by one in one change (Morph) | 1,500; past it, the whole window cross-fades |
 | A step writing to a list position past the list's end (the positions between become `null`) | 10,000 positions past it |
 | A package (`maxPackageBytes`, `format/Package.hpp`) | 16 MiB, refused before it is parsed |
 | A package's files (`maxPackageFiles`, `maxPackageFileBytes`) | 1,024, each at most 4 MiB |
@@ -1372,3 +1401,6 @@ removes the gap from this list.
   and a peer whose data rules leave that path readable reads it, though `getPicks` refuses that peer and its `request`
   comes without `picks`. Where the person points can tell what they look at: keep such a path out of what a limited
   peer may read. Tracking: G-28.
+- **`slice` cuts a text by bytes.** The text it gives can end inside a character, which isn't valid UTF-8. Lists
+  and Morph key their rows by such a text, but a document or a state that holds one can't be loaded again: a
+  repository built from it refuses it. Cut texts that may hold more than ASCII another way. Tracking: G-33.

@@ -64,6 +64,20 @@ Rect childrenClip(const Panel& panel) noexcept {
 	return shown && shown->box ? unite(panel.childClip(), *shown->box) : panel.childClip();
 }
 
+// A transformed child's shadow is clipped in its own space: the box of its parent's bounds seen from there. A box is
+// clipped where it is drawn, past the offset: a box changes every frame, so its panel is recorded again anyway
+Rect outerClipOf(const Panel& parent, const Panel& child, const Rect& window, const Affine2& parentWorld) noexcept {
+	const Presentation* shown = presentationOf(child);
+	const bool boxed = shown && shown->box;
+	const bool flight = boxed && shown->flight;
+	const Rect clip = flight ? window : childrenClip(parent);
+	const Affine2 own = boxed ? worldOf(child, flight ? parentWorld : Affine2{}, shown)
+	                          : (child.isTransformed() ? child.localTransform() : Affine2{});
+	if(own.isIdentity()) return clip;
+	const std::optional<Affine2> inverse = own.inverse();
+	return inverse ? inverse->boundingBox(clip) : clip;
+}
+
 Affine2 worldOf(const Panel& panel, const Affine2& parentWorld, const Presentation* shown) noexcept {
 	const Affine2 moved = shown && (shown->dx != 0.0f || shown->dy != 0.0f)
 	                          ? parentWorld * Affine2::translation({shown->dx, shown->dy})
@@ -85,6 +99,7 @@ Refreshed GeometryCache::refresh(const Frame& frame, float pixelScale) {
 	damage_.reset();
 
 	const Rect window{0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height)};
+	window_ = window;
 	refreshRoot(frame.root, window);
 	for(Panel* overlay : frame.overlays) refreshRoot(*overlay, window);
 	if(frame.tooltip) refreshRoot(*frame.tooltip, window);
@@ -140,11 +155,7 @@ void GeometryCache::refreshTree(Panel& panel, const Rect& outerClip, const Affin
 	const Presentation* shown = presentationOf(panel);
 	const Affine2 world = worldOf(panel, parentWorld, shown);
 	moved = moved || geometry.world != world;
-	const bool wasBoxed = boxed(geometry);
-	const bool restyled = present(panel, geometry, shown);
-	if(restyled || needsRecord(panel, geometry, moved)) refreshPanel(panel, outerClip, geometry, world);
-	// A box that changes changes what clips the children (childrenClip()): they are recorded again
-	const bool reclipped = restyled && (wasBoxed || boxed(geometry));
+	const bool reclipped = refreshOwn(panel, outerClip, geometry, shown, world, moved);
 
 	// A hidden panel draws no child: it was damage where it reached, which holds its children
 	geometry.subtreeShapes = geometry.subtreeColor = geometry.subtreeTransformed = geometry.subtreePresented = false;
@@ -153,6 +164,15 @@ void GeometryCache::refreshTree(Panel& panel, const Rect& outerClip, const Affin
 	if(panel.isComposited() && (all_ || marked || changes_ != changesBefore)) ++geometry.subtreeVersion;
 	geometry.cached = panel.shown_ && panel.isComposited();
 	panel.paintStale_ = panel.paintBelow_ = false;
+}
+
+bool GeometryCache::refreshOwn(Panel& panel, const Rect& outerClip, PanelGeometry& geometry, const Presentation* shown,
+                               const Affine2& world, bool moved) {
+	const bool wasBoxed = boxed(geometry);
+	const bool restyled = present(panel, geometry, shown);
+	if(restyled || needsRecord(panel, geometry, moved)) refreshPanel(panel, outerClip, geometry, world);
+	// A box that changes changes what clips the children (childrenClip()): they are recorded again
+	return restyled && (wasBoxed || boxed(geometry));
 }
 
 void GeometryCache::refreshChildren(Panel& panel, PanelGeometry& geometry, bool moved) {
@@ -168,11 +188,7 @@ void GeometryCache::refreshChildren(Panel& panel, PanelGeometry& geometry, bool 
 }
 
 void GeometryCache::refreshChild(const Panel& parent, Panel& child, const Affine2& parentWorld, bool moved) {
-	// A transformed child's shadow is clipped in its own space: the box of its parent's bounds seen from there
-	const std::optional<Affine2> inverse =
-	    child.isTransformed() ? child.localTransform().inverse() : std::nullopt;
-	const Rect clip = childrenClip(parent);
-	refreshTree(child, inverse ? inverse->boundingBox(clip) : clip, parentWorld, moved);
+	refreshTree(child, outerClipOf(parent, child, window_, parentWorld), parentWorld, moved);
 }
 
 bool GeometryCache::present(const Panel& panel, PanelGeometry& geometry, const Presentation* shown) {

@@ -32,6 +32,11 @@ missed is written as missed: the targets don't move, the code does.
   through an `fs` service, `net/frames-400k` reads a burst of 400,000 small masked WebSocket frames from one buffer, and
   `data/write/10000` writes one record's field to a store of 10,000 records and brings what a screen reads of it up to
   date (the whole collection and four queries). Their thresholds are `pending` until a Linux callgrind run sets them.
+- **Morph's budgets.** `morph/capture/400`, `morph/tick/400` and `morph/frame/400` run on the 400-card board with
+  Morph on (`tests/perf/README.md`). They were measured on the same machine on 2026-12-16, at a load average of 2, each
+  the median of 3 processes, and each target is 1.5 times its value, rounded down: the capture 16.3 µs, a frame not
+  drawn 1.75 µs (164 parts, 150 of them moving), a frame drawn 0.318 ms. Their thresholds are `pending` until a Linux
+  callgrind run sets them.
 - **Measuring and recording.**
 
   ```sh
@@ -81,6 +86,9 @@ missed is written as missed: the targets don't move, the code does.
 | An 8 MiB text file read through an fs service: 2.7 ms at most | 2.7 ms | 1.56 ms | met | search/read-8mb | pending |
 | A burst of 400,000 small WebSocket frames read: 6.3 ms at most | 6.3 ms | 4.03 ms | met | net/frames-400k | pending |
 | One record written to a store of 10,000, what a screen reads of it brought up to date: 0.14 ms at most | 0.14 ms | 0.085 ms | met | data/write/10000 | pending |
+| Morph's capture before a change: 0.024 ms at most on a board of 400 cards | 0.024 ms | 0.016 ms | met | morph/capture/400 | pending |
+| A frame of a morph, not drawn: 0.0026 ms at most on a board of 400 cards, every card in view moving | 0.0026 ms | 0.002 ms | met | morph/tick/400 | pending |
+| A frame of a morph, drawn: 0.47 ms at most on a board of 400 cards, every card in view moving | 0.47 ms | 0.318 ms | met | morph/frame/400 | pending |
 
 ### Tokens (o200k_base)
 

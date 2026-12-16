@@ -72,6 +72,16 @@ private:
 	/// @param parentWorld Where its parent's drawing goes on screen (the identity for roots and overlays).
 	/// @param moved An ancestor's place on screen changed: every panel below is visited.
 	void refreshTree(Panel& panel, const Rect& outerClip, const Affine2& parentWorld, bool moved);
+	/// Refreshes a panel's own record: takes its presentation, then records it again if that or anything else needs it.
+	/// @param panel The panel.
+	/// @param outerClip What clips it.
+	/// @param geometry Its geometry.
+	/// @param shown Its presentation, or null when it has none that isn't idle.
+	/// @param world Where its drawing goes on screen now.
+	/// @param moved Its place on screen changed.
+	/// @return Whether its children are clipped otherwise now (its box changed): they are to be recorded again.
+	bool refreshOwn(Panel& panel, const Rect& outerClip, PanelGeometry& geometry, const Presentation* shown,
+	                const Affine2& world, bool moved);
 	/// Refreshes a shown panel's children that need it, and gathers its subtree's shaders.
 	/// @param panel The panel.
 	/// @param geometry Its geometry, refreshed.
@@ -117,6 +127,7 @@ private:
 	/// @param frame The frame.
 	void compareOverlays(const Frame& frame);
 
+	Rect window_{};                     ///< The window, on screen, at this refresh.
 	std::uint64_t lastPass_ = 0;        ///< The layout pass at the last refresh: panels laid out after it are visited.
 	std::uint64_t generation_ = 0;      ///< The paint generation at the last refresh.
 	bool all_ = true;                   ///< This refresh visits and records everything (a new generation).
@@ -152,6 +163,16 @@ private:
 /// @param panel The panel.
 /// @return The clip, in its parent's space as Panel::childClip() is.
 [[nodiscard]] Rect childrenClip(const Panel& panel) noexcept;
+
+/// What clips a child, in its own space: its parent's childrenClip(). A child drawn in a box of its presentation's
+/// sees it past its offset, so it stays where the parent is drawn; one in flight sees the window, its only clip.
+/// @param parent The parent.
+/// @param child The child.
+/// @param window The window, on screen.
+/// @param parentWorld Where the parent's drawing goes on screen.
+/// @return The clip, bounding the transformed one when the child is transformed (or boxed, and moved).
+[[nodiscard]] Rect outerClipOf(const Panel& parent, const Panel& child, const Rect& window,
+                               const Affine2& parentWorld) noexcept;
 
 /// Where a panel's drawing goes on screen: its parent's, its presentation's offset (in its parent's space), then
 /// its own transform.

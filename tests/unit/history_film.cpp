@@ -7,6 +7,7 @@
 #include "Headless.hpp"
 #include "Helpers.hpp"
 #include "HistoryFiles.hpp"
+#include "LispApp.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Rules.hpp>
@@ -120,6 +121,7 @@ struct Film {
 
 	ManualClock clock;                        ///< The window's clock.
 	MemoryChannel peer;                       ///< The agent, connected (it outlives the screen's session).
+	MemoryChannel reviewer;                   ///< A reviewer, for a test that connects one (it outlives it too).
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	affresco::Screen screen;                  ///< The app.
 	std::filesystem::path stateFile;          ///< Where "persist" keeps the count.
@@ -261,11 +263,67 @@ TEST_CASE("history film: a peer's landing, endPreview() and a proposal's preview
 		CHECK(film.title() == "Three");
 	}
 	SUBCASE("a reviewer peer's endPreview ends a proposal's preview only: the film is the person's") {
-		MemoryChannel reviewer;
-		film.screen.connect(reviewer, "studio");
+		film.screen.connect(film.reviewer, "studio");
 		REQUIRE(film.screen.previewCommit(film.one));
-		reviewer.receive(R"({"type": "endPreview", "id": 1})");
+		film.reviewer.receive(R"({"type": "endPreview", "id": 1})");
 		CHECK(film.screen.previewedCommit() == film.one);
 		CHECK(film.title() == "One");
 	}
+}
+
+// Before, a past commit's program ran as whoever last wrote each definition on main's head: an agent's definition that
+// the person had since rewritten ran, shown again, with the person's authority
+TEST_CASE("history film: a past commit's definitions run as whoever wrote them then, not as today's authors") {
+	lispapp::App app(R"lisp(
+(defn save "" [] (call "hit"))
+(defcommand a "" :title "A" [] (save))
+(defkey "ctrl+a" a)
+(defscreen main :state {:n 0} (panel#root))
+)lisp");
+	app.write("save", R"lisp((defn save "The agent's." [] (call "hit")))lisp");
+	const std::string agents = app.repository.head().id;
+	app.write("save", R"lisp((defn save "The person's." [] (call "hit")))lisp", "user");
+	app.press(affresco::Key::A);
+	REQUIRE(app.hits == 1); // today's definition is the person's
+
+	REQUIRE(app.repository.previewCommit(agents));
+	app.settle();
+	CHECK(app.repository.programAuthors()["app.lisp"]["save"] == "agent/x");
+	app.press(affresco::Key::A);
+	CHECK(app.hits == 1); // the agent's definition, shown again, is still the agent's
+	CHECK(app.reported("agent/x"));
+
+	app.repository.endPreview();
+	app.settle();
+	CHECK(app.repository.programAuthors()["app.lisp"]["save"] == "user");
+	app.press(affresco::Key::A);
+	CHECK(app.hits == 2);
+}
+
+// Before, a past commit's control steps ran from timers and handlers that fire by themselves, as they do on main: the
+// past app wasn't sandboxed as a proposal's preview is
+TEST_CASE("history film: in a past commit, control steps run only from the person's input, as in a proposal's") {
+	lispapp::App app(R"lisp(
+(defn save "" [] (call "hit"))
+(defn start "" [] (after 10 save))
+(defcommand a "" :title "A" [] (save))
+(defcommand b "" :title "B" [] (start))
+(defkey "ctrl+a" a)
+(defkey "ctrl+b" b)
+(defscreen main :state {:n 0} (panel#root))
+)lisp");
+	app.write("main", R"lisp((defscreen main :state {:n 1} (panel#root)))lisp", "user");
+	app.press(affresco::Key::B);
+	REQUIRE(app.repository.previewCommit("HEAD~1"));
+	app.wait(50);
+	CHECK(app.hits == 0); // the timer the person started fires by itself in the past version
+	CHECK(app.reported("while a past version is shown"));
+
+	app.press(affresco::Key::A);
+	CHECK(app.hits == 1); // the person's own press still runs
+
+	app.repository.endPreview();
+	app.press(affresco::Key::B);
+	app.wait(50);
+	CHECK(app.hits == 2);
 }

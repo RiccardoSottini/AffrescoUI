@@ -111,10 +111,7 @@ public:
 	/// @param inherited What it takes from its ancestors.
 	void visit(Panel& panel, Inherited inherited) { // NOLINT(misc-no-recursion): the tree's depth, as layout
 		if(!panel.isShown() || &panel == skip_) return;
-		if(panel.morphPolicy() != MorphPolicy::Inherit) inherited.policy = panel.morphPolicy();
-		const MorphTimingOverride& own = panel.morphTiming();
-		if(own.ms) inherited.timing.ms = own.ms;
-		if(own.easing) inherited.timing.easing = own.easing;
+		takeOwn(panel, inherited);
 		const Presentation* shown = presented_ && panel.hasPresentation() ? &panel.presentation() : nullptr;
 		if(shown) {
 			inherited.offset.x += shown->dx;
@@ -131,6 +128,15 @@ public:
 	}
 
 private:
+	/// Takes a panel's own policy and timing, where it gives one, over its ancestors'.
+	/// @param panel The panel.
+	/// @param inherited What it takes from its ancestors, then what its children do.
+	static void takeOwn(const Panel& panel, Inherited& inherited) noexcept {
+		if(panel.morphPolicy() != MorphPolicy::Inherit) inherited.policy = panel.morphPolicy();
+		const MorphTimingOverride& own = panel.morphTiming();
+		if(own.ms) inherited.timing.ms = own.ms;
+		if(own.easing) inherited.timing.easing = own.easing;
+	}
 	/// One panel's record.
 	/// @param panel The panel.
 	/// @param inherited What it takes from its ancestors, its own policy, timing and offset included.

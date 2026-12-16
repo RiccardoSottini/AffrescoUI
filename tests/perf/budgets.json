@@ -690,45 +690,69 @@
     },
     {
       "id": "morph-capture",
-      "budget": "Morph's capture before a change: 0.5 ms at most on a board of 400 cards",
+      "budget": "Morph's capture before a change: 0.024 ms at most on a board of 400 cards",
       "source": "bench",
       "workloads": [
         "morph/capture/400"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 0.5,
+      "limit": 0.024,
       "unit": "ms",
       "ciThreshold": "pending",
-      "measured": null
+      "measured": {
+        "value": 0.016,
+        "from": "morph/capture/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "5807127ff",
+        "date": "2026-12-16",
+        "load": 2.0,
+        "runs": 3
+      }
     },
     {
       "id": "morph-tick",
-      "budget": "A frame of a morph, not drawn: 2 ms at most on a board of 400 cards, every card in view moving",
+      "budget": "A frame of a morph, not drawn: 0.0026 ms at most on a board of 400 cards, every card in view moving",
       "source": "bench",
       "workloads": [
         "morph/tick/400"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 2.0,
+      "limit": 0.0026,
       "unit": "ms",
       "ciThreshold": "pending",
-      "measured": null
+      "measured": {
+        "value": 0.002,
+        "from": "morph/tick/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "5807127ff",
+        "date": "2026-12-16",
+        "load": 2.0,
+        "runs": 3
+      }
     },
     {
       "id": "morph-frame",
-      "budget": "A frame of a morph, drawn: 4 ms at most on a board of 400 cards, every card in view moving",
+      "budget": "A frame of a morph, drawn: 0.47 ms at most on a board of 400 cards, every card in view moving",
       "source": "bench",
       "workloads": [
         "morph/frame/400"
       ],
       "field": "value",
       "aggregate": "max",
-      "limit": 4.0,
+      "limit": 0.47,
       "unit": "ms",
       "ciThreshold": "pending",
-      "measured": null
+      "measured": {
+        "value": 0.318,
+        "from": "morph/frame/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "5807127ff",
+        "date": "2026-12-16",
+        "load": 2.0,
+        "runs": 3
+      }
     }
   ]
 }

@@ -33,7 +33,8 @@ std::uint64_t mix(std::uint64_t hash, std::string_view text) noexcept {
 }
 
 /// Hashes a value's compact JSON text as morphHash() hashes a string, without writing the text where it can: an
-/// integer, a string that needs no escape, a boolean or null. Anything else is written first.
+/// integer, a string that needs no escape, a boolean or null. Anything else is written first, with any byte that isn't
+/// valid UTF-8 written as U+FFFD (a text cut by bytes), which keeps a key and never throws out of the build.
 /// @param hash The hash so far.
 /// @param value The value.
 /// @return The hash.
@@ -54,7 +55,7 @@ std::uint64_t hashJson(std::uint64_t hash, const json& value) {
 	}
 	if(value.is_boolean()) return morphHash(hash, value.get<bool>() ? "true" : "false");
 	if(value.is_null()) return morphHash(hash, "null");
-	return morphHash(hash, value.dump());
+	return morphHash(hash, value.dump(-1, ' ', false, json::error_handler_t::replace));
 }
 
 } // namespace

@@ -90,13 +90,16 @@ bool Morph::Impl::allows(MorphPolicy policy) const noexcept {
 	return false;
 }
 
+bool Morph::Impl::resized() const noexcept {
+	return window.contentScale() != capturedScale || window.width() != capturedWidth ||
+	       window.height() != capturedHeight;
+}
+
 void Morph::Impl::afterLayout() {
 	if(!pending) return;
 	pending = false;
 	finish(); // an interrupted morph gives way: the before picture shows it as it was drawn
-	const bool resized =
-	    window.contentScale() != capturedScale || window.width() != capturedWidth || window.height() != capturedHeight;
-	if(!enabled || resized || previous.records.empty()) return skip(); // the first build has nothing before
+	if(!enabled || resized() || previous.records.empty()) return skip(); // the first build has nothing before
 	recordSide(current, false, focusedInput());
 	match();
 	const bool rootReplaced = current.records.empty() || current.records.front().key != previous.records.front().key;

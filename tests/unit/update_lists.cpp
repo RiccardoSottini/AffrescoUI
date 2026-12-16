@@ -452,3 +452,18 @@ TEST_CASE("lists: a state step that fails after making the places on its way upd
 		CHECK(asBuiltAgain(built));
 	}
 }
+
+// Before, a row's key that wasn't valid UTF-8 (a text cut by bytes, as `slice` makes one) threw nlohmann's type_error
+// out of the step that set the list: a document could end the action, and any host that didn't catch it
+TEST_CASE("lists: a row's key that isn't valid UTF-8 keys its row and never throws, in verify mode") {
+	json document = listScreen(2);
+	document["actions"]["cut"] = json::parse(R"json([{ "set": "state.items", "to":
+		[{ "id": "{{slice('caf\u00e9', 0, 4)}}", "v": 0 }, { "id": "{{slice('caf\u00e8', 0, 4)}}", "v": 1 },
+		 { "id": 1, "v": 2 }] }])json");
+	Built built(document, true); // each partial update checked against a full build
+	CHECK_NOTHROW(built.run("cut"));
+	CHECK(texts(built) == std::vector<std::string>{"0", "1", "2"}); // two cut keys written alike: one goes by place
+	CHECK_NOTHROW(built.run("reverse"));
+	CHECK(texts(built) == std::vector<std::string>{"2", "1", "0"});
+	CHECK(built.errors.empty());
+}

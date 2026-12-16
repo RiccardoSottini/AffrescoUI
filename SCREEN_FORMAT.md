@@ -1476,7 +1476,8 @@ typing in a filter shouldn't make a list fly.
 Morph is a picture only. Layout, clicks, focus, the scenarios' expectations and every check see the final place at
 once: a part answers a click where it is going, not where it is drawn. When a morph settles, the window is drawn pixel
 for pixel as it would be without Morph. Pictures made for agents and tools (`render_screen`, `get_evidence`, a
-command's pictures, the `affrescoui` tool's frames) always show the settled app.
+command's pictures, the `affrescoui` tool's frames) always show the settled app, never a morph in flight; a node's
+own `transition` is drawn there as far as it has gone.
 
 **The `morph` key** (any node; its children inherit it, and the nearest one wins):
 
