@@ -107,7 +107,7 @@ struct Ghost {
 	Rect from{};        ///< Where it is in the before picture, in window units.
 	Rect at{};          ///< Where it is drawn now, in window units.
 	float alpha = 1.0f; ///< Its opacity now.
-	bool flight = true; ///< Drawn after the rest of the tree, clipped to the window only.
+	bool flight = true; ///< Drawn after the rest of the frame, overlays included, clipped to the window only.
 };
 
 /// A window's Morph controller (Window::morph()): it captures the tree before a change, plans the tweens after
@@ -142,8 +142,8 @@ public:
 
 	/// Records what the window shows, before its tree changes. Call it before the change; afterLayout() plans
 	/// the morph once the change is laid out. A second capture before that layout keeps the first record; only
-	/// an Appearance cause replaces a State or Navigation one, so a theme that the app's own change switched still
-	/// cross-fades the window.
+	/// an Appearance cause replaces a Revision, State or Navigation one, so a theme that a revision or the app's own
+	/// change switched still cross-fades the window.
 	/// @param cause Why the tree is about to change.
 	void capture(MorphCause cause);
 	/// Plans a morph from the last capture, once the window has laid the change out (Window calls it after

@@ -59,6 +59,10 @@ target_include_directories(affrescoui_fuzz_layout PRIVATE ${PROJECT_SOURCE_DIR}/
 # Partial updates in verify mode: any screen and steps give the panels a full pass gives (format::Verify)
 affrescoui_fuzzer(updates affrescoui)
 target_include_directories(affrescoui_fuzz_updates PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
+# Morph: scripts of changes, time and scrubbing on two windows, Morph on and off; settled, they show the same panels
+affrescoui_fuzzer(morph affrescoui)
+target_include_directories(affrescoui_fuzz_morph PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
+	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
 # What the affrescoui tool reads (tools/affrescoui): its own sources, linked only into the fuzzer (the tool's target
 # compiles them otherwise), and the schema it builds in
 affrescoui_fuzzer(cli affrescoui::format)

@@ -18,6 +18,8 @@
 - actions:    every action and handler of the templates, and steps that spend a whole work budget.
 - updates:    the screens and steps kept in seeds/updates/ (nested repeats, components, a program, a set past a
               list's end).
+- morph:      scripts over the target's own small screen: revisions that move, add, remove and change text and
+              colour, actions, "morph" keys, waits of 0 to 300 ms, captures mid-morph, holding and scrubbing.
 - lookups:    the GSUB and GPOS tables of the examples' fonts and the rendering check's (binary seeds);
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
@@ -397,6 +399,28 @@ def richtext_seeds():
                            ["one", "\n", "two three four five six", "", "\u0627\u0644 \U0001F600"])]
     seeds += ["\x00" + "\x1f" * 300, "\x10" + "\x01" + "word " * 200, "\xff" + "\x02\n\n\n"]
     return seeds
+
+
+def morph_seeds():
+    """Scripts for the morph target, over its built-in screen (tests/fuzz/morph.cpp): each kind of change, waited on
+    partly or fully, interrupted by another, captured mid-morph, held and scrubbed."""
+    move = {"revision": {"author": "user", "set": {"#left/width": 120}}}
+    tint = {"action": "tint", "event": {"v": "#ef4444"}}
+    scripts = [
+        [move, {"wait": 48}, {"wait": 300}],
+        [{"action": "move"}, {"wait": 48}, {"action": "move"}, {"wait": 16}, {"wait": 300}],
+        [{"action": "add", "event": {"v": "Four"}}, {"wait": 96}, {"action": "drop"}, {"wait": 0}],
+        [{"action": "rename", "event": {"v": "Renamed"}}, {"wait": 96}, tint, {"wait": 300}],
+        [{"morph": ["root", "all"]}, {"action": "move"}, {"wait": 32}, {"morph": ["left", "off"]}, {"wait": 300}],
+        [move, {"capture": 2}, {"wait": 16}, {"capture": 0}, tint, {"wait": 64}],
+        [move, {"hold": True}, {"progress": 0.5}, {"progress": 0.0}, {"wait": 300}, {"progress": 1.0},
+         {"release": True}],
+        [{"revision": {"author": "user", "patch": [{"op": "remove", "path": "/root/children/0"}]}}, {"wait": 48}],
+        [{"revision": {"author": "user", "set": {"/state/left": [{"id": 3, "title": "Three"},
+                                                                   {"id": 1, "title": "One"}]}}}, {"wait": 128}],
+        [{"revision": {"author": "user", "set": {"/theme": "dark"}}}, {"wait": 96}, {"hold": True}, move],
+    ]
+    return [compact({"steps": steps}).encode() for steps in scripts]
 
 
 def layout_seeds():
@@ -1363,6 +1387,9 @@ def screen_targets(words):
         ("cli", cli_seeds(), words["cli"]),
         ("actions", action_seeds(), words["actions"]),
         ("layout", layout_seeds(), words["layout"]),
+        ("morph", morph_seeds(), words["layout"] + ["steps", "revision", "action", "event", "morph", "wait",
+                                                    "capture", "hold", "progress", "release", "\"all\"",
+                                                    "\"changes\"", "\"off\"", "\"inherit\""]),
         ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
                                                                     "toggle", "increment", "repeat", "key", "when"]),
         *[(target, seeds, words[target]) for target, seeds in [

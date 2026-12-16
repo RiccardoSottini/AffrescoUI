@@ -687,6 +687,48 @@
         "load": 3.2,
         "runs": 1
       }
+    },
+    {
+      "id": "morph-capture",
+      "budget": "Morph's capture before a change: 0.5 ms at most on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "morph/capture/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 0.5,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "morph-tick",
+      "budget": "A frame of a morph, not drawn: 2 ms at most on a board of 400 cards, every card in view moving",
+      "source": "bench",
+      "workloads": [
+        "morph/tick/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 2.0,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "morph-frame",
+      "budget": "A frame of a morph, drawn: 4 ms at most on a board of 400 cards, every card in view moving",
+      "source": "bench",
+      "workloads": [
+        "morph/frame/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 4.0,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
     }
   ]
 }

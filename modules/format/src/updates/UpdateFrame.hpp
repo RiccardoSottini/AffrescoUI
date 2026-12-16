@@ -30,7 +30,8 @@ struct Engine;
 /// change, for the strongest cause asked for since the update before (requestMorph()), or as the theme or the locale
 /// changes. Never on the first build, without a window, with Morph off, or while handlers are suspended (a picture's
 /// preview flips, verify mode's full pass), and at most once until the window has run its deferred tasks, which it
-/// does before it lays the change out.
+/// does before it lays the change out: a theme or a locale that changes in the meantime only makes that morph the
+/// window's cross-fade.
 ///
 /// Invariants: begin() and end() run once per update, around Reconciler::updateRoot(); the window it keeps is the one
 /// the last begin() saw; each part's reads are those of its last evaluation. The theme, the locale and the icon are
@@ -127,8 +128,8 @@ private:
 	/// for an update then.
 	void checkPanels();
 	/// Has the window's Morph capture what it shows, unless a capture can't be right now (see the class). After a
-	/// capture, until the window runs its tasks, only a theme or a locale that a state step or a navigation switched
-	/// names the cause again (Morph::capture()).
+	/// capture, until the window runs its tasks, only a theme or a locale that the change switched (a revision, a state
+	/// step or a navigation) names the cause again (Morph::capture()).
 	/// @param cause Why the panels are about to change; std::nullopt for no morph.
 	void captureMorph(std::optional<MorphCause> cause);
 	/// Gives the window's Morph the document's timing (the token `kit.morphMs`) when its looks changed since it last

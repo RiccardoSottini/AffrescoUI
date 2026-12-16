@@ -203,6 +203,21 @@ TEST_CASE("morph triggers: a theme that changes captures its look once; one eval
 	CHECK(built.taken().empty());
 }
 
+TEST_CASE("morph triggers: a revision that switches the theme captures once, and the window cross-fades") {
+	Built built;
+	const affresco::MorphStatistics before = built.window->morph().statistics();
+	built.commit({{"set", {{"/state/dark", true}}}});
+	CHECK(built.taken() == Causes{MorphCause::Appearance});
+	const affresco::MorphStatistics after = built.window->morph().statistics();
+	CHECK(after.captures == before.captures + 1U);
+	CHECK(after.crossFades == before.crossFades + 1U);
+	CHECK(after.lookBlends == before.lookBlends);
+
+	built.commit({{"set", {{"#tap/height", 50}}}}); // a revision that leaves the theme: parts, as before
+	CHECK(built.taken() == Causes{MorphCause::Revision});
+	CHECK(built.window->morph().statistics().crossFades == after.crossFades);
+}
+
 TEST_CASE("morph triggers: a theme a state step switches cross-fades the window, while a panel says morph \"all\"") {
 	Built built(triggersScreen(R"("all")"));
 	built.window->morph().resetStatistics();

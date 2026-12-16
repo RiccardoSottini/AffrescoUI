@@ -156,6 +156,12 @@
 			"of": "data/write/400",
 			"atMost": 6,
 			"why": "a store write brings up to date only what reads the written field"
+		},
+		{
+			"name": "morph/revision/400",
+			"of": "morph/revision/400/off",
+			"atMost": 1.05,
+			"why": "Morph adds at most 5% to a revision: one capture before it, one plan after its layout"
 		}
 	]
 }

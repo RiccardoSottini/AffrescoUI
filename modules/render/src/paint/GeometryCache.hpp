@@ -108,7 +108,8 @@ private:
 	/// @param look The look its presentation gives, or none.
 	/// @return Whether it changed.
 	bool takeLook(PanelGeometry& geometry, const std::optional<PaintLook>& look);
-	/// Adds what a subtree reaches on screen to the damage: each shown panel's recorded reach (not the overlays').
+	/// Adds what a subtree reaches on screen to the damage: each shown panel's recorded reach, its overlays' included
+	/// (they take its opacity).
 	/// @param panel The subtree's top.
 	void addSubtreeReach(const Panel& panel);
 	/// Adds the old areas of the overlays and the tooltip when the set drawn above the tree changed (one closed,
@@ -145,6 +146,12 @@ private:
 /// @param panel The panel.
 /// @return Its presentation; null when it has none or it is idle.
 [[nodiscard]] const Presentation* presentationOf(const Panel& panel) noexcept;
+
+/// What clips a panel's children: its child clip, grown to the box it is drawn in while a morph resizes it, so its
+/// children, laid out at its new size, keep showing where it still is.
+/// @param panel The panel.
+/// @return The clip, in its parent's space as Panel::childClip() is.
+[[nodiscard]] Rect childrenClip(const Panel& panel) noexcept;
 
 /// Where a panel's drawing goes on screen: its parent's, its presentation's offset (in its parent's space), then
 /// its own transform.

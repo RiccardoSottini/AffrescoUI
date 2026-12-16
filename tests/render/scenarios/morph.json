@@ -1,0 +1,204 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Morph's frames in flight: every scenario plays with Morph on, the pictures taken after exact waits on the 16 ms grid, on Flow and the code editor in each notation.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "morph-card-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "A revision moves a card to the next column: before, in flight at 48 and 128 ms, settled",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "expect": { "image": "before" } },
+				{ "revision": { "message": "Show FLO-1 under In progress", "set": { "/computed/columns": "{{map(state.lanes[state.boardId], merge(it, { cards: [filter(data.lane0, it.ref != 'FLO-1'), concat(filter(data.lane0, it.ref == 'FLO-1'), data.lane1), data.lane2, data.lane3][index] }))}}" } } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "48ms" } },
+				{ "wait": 80 },
+				{ "expect": { "image": "128ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } }
+			]
+		},
+		{
+			"name": "morph-column-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "A proposal adds a column; accepted on its card, the column enters and the next ones move; taken back, it leaves",
+			"steps": [
+				{ "action": "assistant.open" },
+				{ "wait": 2000 },
+				{ "propose": { "author": "agent", "message": "Add a Blocked column after In progress", "set": { "/computed/columns": "{{concat(slice(map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] })), 0, 2), [{ name: 'Blocked', color: '#dc2626', cards: [] }], slice(map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] })), 2))}}" } } },
+				{ "wait": 2000 },
+				{ "click": [173, 510], "note": "Accept, on the proposal's card: accepting is the person's own input" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "expect": { "image": "accepted" } },
+				{ "wait": 48 },
+				{ "expect": { "image": "48ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } },
+				{ "revision": { "message": "Take the Blocked column back", "set": { "/computed/columns": "{{map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] }))}}" } }, "note": "the inverse revision: a scenario has no undo step" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "undo-48ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "undo-settled" } }
+			]
+		},
+		{
+			"name": "morph-remove-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "A revision removes the member badges: they leave as ghosts",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "revision": { "message": "Hide the member badges", "remove": ["#members"] } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "exit-48ms" } }
+			]
+		},
+		{
+			"name": "morph-text-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "A revision renames the app in the top bar: the old text fades into the new",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "revision": { "message": "Call the app Board", "set": { "#logo/runs/1": "  Board  " } } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "fade-96ms" } }
+			]
+		},
+		{
+			"name": "morph-theme-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "The theme switches to dark: one cross-fade of the whole window",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "key": "mod+j" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "fade-96ms" } }
+			]
+		},
+		{
+			"name": "morph-tabs-json",
+			"screen": "code-editor/json/index.screen.json",
+			"morph": true,
+			"note": "Under morph all, the open files reorder: the last one moves first",
+			"steps": [
+				{ "revision": { "message": "Let the open files morph, and a way to move the last one first", "set": { "#openFiles/morph": "all" }, "add": { "/actions/morphReorder": [{ "set": "state.tabs", "to": [3, 0, 1] }] } } },
+				{ "wait": 2000 },
+				{ "action": "morphReorder" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "48ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } }
+			]
+		},
+		{
+			"name": "morph-card-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "A revision moves a card to the next column: before, in flight at 48 and 128 ms, settled",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "expect": { "image": "before" } },
+				{ "revision": { "message": "Show FLO-1 under In progress", "set": { "/program/computed.lisp/computed.columns": "(defcomputed columns\n  (map-indexed (fn [index it] (merge it {:cards (get [(remove #(= (:ref %) \"FLO-1\") data.lane0) (concat (filter #(= (:ref %) \"FLO-1\") data.lane0) data.lane1) data.lane2 data.lane3] index)}))\n               (get state.lanes state.boardId)))" } } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "48ms" } },
+				{ "wait": 80 },
+				{ "expect": { "image": "128ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } }
+			]
+		},
+		{
+			"name": "morph-column-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "A proposal adds a column; accepted on its card, the column enters and the next ones move; taken back, it leaves",
+			"steps": [
+				{ "action": "assistant.open" },
+				{ "wait": 2000 },
+				{ "propose": { "author": "agent", "message": "Add a Blocked column after In progress", "set": { "/program/computed.lisp/computed.columns": "(defcomputed columns\n  (let [lanes (map-indexed (fn [index it] (merge it {:cards (get [data.lane0 data.lane1 data.lane2 data.lane3] index)}))\n                       (get state.lanes state.boardId))]\n    (concat (take 2 lanes) [{:name \"Blocked\" :color \"#dc2626\" :cards []}] (drop 2 lanes))))" } } },
+				{ "wait": 2000 },
+				{ "click": [173, 510], "note": "Accept, on the proposal's card: accepting is the person's own input" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "expect": { "image": "accepted" } },
+				{ "wait": 48 },
+				{ "expect": { "image": "48ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } },
+				{ "revision": { "message": "Take the Blocked column back", "set": { "/program/computed.lisp/computed.columns": "(defcomputed columns\n  (map-indexed (fn [index it] (merge it {:cards (get [data.lane0 data.lane1 data.lane2 data.lane3] index)}))\n               (get state.lanes state.boardId)))" } }, "note": "the inverse revision: a scenario has no undo step" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "undo-48ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "undo-settled" } }
+			]
+		},
+		{
+			"name": "morph-remove-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "A revision removes the member badges: they leave as ghosts",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "revision": { "message": "Hide the member badges", "set": { "/program/toolbar.lisp/top-bar": "(defview top-bar \"The top bar: the logo and the board's name, the scope tabs and who is on the board.\" []\n  `(node#topBar :dir auto :anchors {:left 220 :right 0 :top 0} :height 48 :color @color.topBar\n     (label#logo :runs [{:icon box}\n                        \"  Flow  \"\n                        {:text ~(str \"›  \" (:label (find #(= (:id %) state.boardId) state.boards)))\n                         :color @color.topMuted}]\n       :textColor @color.topText\n       :anchors {:left 16 :top 0 :bottom 0}\n       :width 196\n       :align {:horizontal start :vertical center})\n     (node#panel-top-bar :anchors {:left 216 :top 16 :bottom 16} :width 1 :color @color.topLine)\n     (row#scopeTabs :gap 2 :anchors {:left 228 :top 10} :width 360 :height 28 :role tablist :arrows horizontal\n       ~(repeat [scope state.scopes]\n         `(node#scopeTab :style ~(if (= state.scope scope) \"toolButtonOn\" \"toolButton\")\n            :borderWidth ~(if (= state.scope scope) 1 0)\n            :text ~(t (str \"scope.\" scope))\n            :role tab\n            :selected ~(= state.scope scope)\n            :onClick ~(handler chooseScope scope))))))" } } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "exit-48ms" } }
+			]
+		},
+		{
+			"name": "morph-text-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "A revision renames the app in the top bar: the old text fades into the new",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "revision": { "message": "Call the app Board", "set": { "/program/toolbar.lisp/top-bar": "(defview top-bar \"The top bar: the logo and the board's name, the scope tabs and who is on the board.\" []\n  `(node#topBar :dir auto :anchors {:left 220 :right 0 :top 0} :height 48 :color @color.topBar\n     (label#logo :runs [{:icon box}\n                        \"  Board  \"\n                        {:text ~(str \"›  \" (:label (find #(= (:id %) state.boardId) state.boards)))\n                         :color @color.topMuted}]\n       :textColor @color.topText\n       :anchors {:left 16 :top 0 :bottom 0}\n       :width 196\n       :align {:horizontal start :vertical center})\n     (node#panel-top-bar :anchors {:left 216 :top 16 :bottom 16} :width 1 :color @color.topLine)\n     (row#scopeTabs :gap 2 :anchors {:left 228 :top 10} :width 360 :height 28 :role tablist :arrows horizontal\n       ~(repeat [scope state.scopes]\n         `(node#scopeTab :style ~(if (= state.scope scope) \"toolButtonOn\" \"toolButton\")\n            :borderWidth ~(if (= state.scope scope) 1 0)\n            :text ~(t (str \"scope.\" scope))\n            :role tab\n            :selected ~(= state.scope scope)\n            :onClick ~(handler chooseScope scope))))\n     ~(members-menu)))" } } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "fade-96ms" } }
+			]
+		},
+		{
+			"name": "morph-theme-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "The theme switches to dark: one cross-fade of the whole window",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame: the ghosts of a morph are cut from the frame shown" },
+				{ "key": "mod+j" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "fade-96ms" } }
+			]
+		},
+		{
+			"name": "morph-tabs-lisp",
+			"screen": "code-editor/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "Under morph all, the open files reorder: the last one moves first",
+			"steps": [
+				{ "revision": { "message": "Let the open files morph, and a way to move the last one first", "set": { "/program/explorer.lisp/explorer": "(defview explorer \"The side bar: the open files, then the project's folders and files.\" []\n  `(node#explorer :when ~(and state.sidebarOpen (not state.zen)) :color @sidebar\n     (node#label-openFiles :style caption :text ~(t \"side.openFiles\") :anchors {:left 14 :top 10})\n     (column#openFiles :morph all :anchors {:left 0 :right 0 :top 30} :height ~(* 24 (count state.tabs))\n       ~(repeat [tab state.tabs :key tab]\n         `(label#openFile\n            :text ~(str (if (get-in state.files [tab :dirty]) \"●  \" \"\") (get-in state.files [tab :name]))\n            :font small\n            :height 24\n            :anchors {:left 8 :right 8}\n            :padding 14\n            :radius 5\n            :align {:horizontal start :vertical center}\n            :color ~(if (= tab state.active) \"@rowSelected\" \"transparent\")\n            :hover {:color @hover}\n            :textColor ~(if (= tab state.active) \"@text\" \"@muted\")\n            :cursor hand\n            :onClick ~(handler show-file tab))))\n     (node#label-folders :style caption :text ~(t \"bar.project\")\n       :anchors {:left 14 :top ~(+ 44 (* 24 (count state.tabs)))})\n     ~(file-tree)))" }, "add": { "/program/explorer.lisp/morphReorder": "(defn morphReorder \"Moves the last open file first.\" [] (set \"state.tabs\" [3 0 1]))" } } },
+				{ "wait": 2000 },
+				{ "action": "morphReorder" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 48 },
+				{ "expect": { "image": "48ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } }
+			]
+		}
+	]
+}

@@ -164,8 +164,8 @@ private:
 	/// record. Hidden subtrees, and subtrees wholly outside the region, are left out.
 	/// @param panel The subtree's root.
 	void replayTree(const Panel& panel);
-	/// Replays a tree with its presentations: the tree, the ghosts drawn under the flights, the panels in flight,
-	/// then the ghosts in flight.
+	/// Replays a tree with its presentations: the tree, the ghosts drawn under the flights, then the panels in
+	/// flight. The ghosts in flight come last of all, after the overlays and the tooltip (draw()).
 	/// @param panel The tree's root.
 	/// @param ghosts The frame's ghosts, drawn only after the root tree (not an overlay's).
 	void replayPresentedTree(const Panel& panel, std::span<const Ghost> ghosts);
@@ -177,7 +177,9 @@ private:
 	void replayPresented(const Panel& parent, const Panel& child, const Affine2& parentWorld);
 	/// Replays the panels in flight set aside since the last call, in tree order: after the rest, unclipped.
 	void replayFlights();
-	/// Adds the ghosts of one kind: quads of the before picture, at their opacity.
+	/// Adds the ghosts of one kind: quads of the before picture, at their opacity. The picture is the whole window
+	/// as it was, overlays included: the ghosts in flight go over everything, or an overlay's scrim would darken
+	/// them twice and the frame's overlays would show through the cross-fade.
 	/// @param ghosts The frame's ghosts.
 	/// @param flight Those in flight, or the others.
 	void addGhosts(std::span<const Ghost> ghosts, bool flight);
@@ -242,7 +244,8 @@ private:
 	/// @param depth Its depth.
 	/// @param parentWorld Where the parent's drawing goes on screen.
 	void scratchPresented(const Panel& parent, const Panel& child, std::size_t depth, const Affine2& parentWorld);
-	/// Draws a tree from scratch with its presentations, in replayPresentedTree()'s order.
+	/// Draws a tree from scratch with its presentations, in replayPresentedTree()'s order (drawFromScratch() adds the
+	/// ghosts in flight last).
 	/// @param panel The tree's root.
 	/// @param window What clips it: the window.
 	/// @param ghosts The frame's ghosts, drawn only after the root tree; empty when the frame is not presented.

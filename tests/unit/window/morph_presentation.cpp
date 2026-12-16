@@ -3,7 +3,8 @@
 /// without touching the layout. An offset moves a subtree's drawing, never its frame, hits or focus, and never
 /// records it again; alpha fades a subtree, turned children included; a flight escapes its ancestors' clips; a
 /// ghost draws part of the picture shown before; pictures leave them out unless asked; and clearing them gives the
-/// frame back exactly.
+/// frame back exactly. A panel drawn in a wider box shows its children there; the whole window's cross-fade covers
+/// the overlays; and an overlay fades with the panels around it.
 ///
 /// Built into affrescoui_window_tests: it draws in a hidden window. The presentations are set by hand, and the
 /// ghosts given to a renderer of its own, so that no morph runs.
@@ -334,4 +335,61 @@ TEST_CASE("morph presentation: a presentation damages where the subtree was and 
 	CHECK(cleared.damage.value_or(affresco::Rect{}).right >= 160.0f);
 	CHECK_FALSE(cleared.presented);
 	CHECK_FALSE(renderer.refresh(affresco::detail::takeFrame(scene.window)).damage);
+}
+
+TEST_CASE("morph presentation: a panel drawn in a wider box shows its children there, then clips them again") {
+	Scene scene;
+	const OwnRenderer own(scene.window);
+	scene.square.presentation().dx = 120.0f; // out of the scroller, to (130, 80)
+	CHECK(near(at(own.picture(scene.window), 145, 95), white));
+
+	scene.scroller.presentation().box = affresco::Rect{0.0f, 70.0f, 200.0f, 120.0f}; // as wide as it was before
+	const std::vector<std::uint8_t> boxed = own.picture(scene.window);
+	CHECK(near(at(boxed, 145, 95), {0, 255, 0}));
+	CHECK(boxed == affresco::detail::drawFromScratch(scene.window, 1.0f, true));
+
+	scene.scroller.clearPresentation();
+	CHECK(near(at(own.picture(scene.window), 145, 95), white));
+}
+
+namespace {
+
+/// Adds a blue overlay of 40 by 20 under the scene's box, held by a panel.
+/// @param scene The scene.
+/// @param holder The panel that holds it: the root, or the box.
+/// @return The overlay.
+affresco::Panel& addOverlay(Scene& scene, affresco::Panel& holder) {
+	scene.box.setId("anchor");
+	affresco::Panel& overlay = holder.add<affresco::Panel>();
+	overlay.setOverlay("anchor", affresco::Placement::Below);
+	overlay.setSize(affresco::px(40.0f), affresco::px(20.0f));
+	overlay.setColor(affresco::Color::hex(0x0000ff));
+	return overlay;
+}
+
+} // namespace
+
+TEST_CASE("morph presentation: the whole window's cross-fade covers the overlays") {
+	Scene scene;
+	affresco::Panel& overlay = addOverlay(scene, scene.window.root());
+	const OwnRenderer own(scene.window);
+	own.keepShown(scene.window);
+	REQUIRE(near(at(own.picture(scene.window), 40, 65), blue));
+	overlay.setColor(affresco::Color::hex(0x00ff00));
+
+	const affresco::Rect window{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)};
+	const std::array<affresco::Ghost, 1> ghosts{affresco::Ghost{window, window, 1.0f, true}};
+	CHECK(near(at(own.picture(scene.window, ghosts), 40, 65), blue)); // all the old frame, the overlay's included
+}
+
+TEST_CASE("morph presentation: an overlay fades with the panels around it") {
+	Scene scene;
+	static_cast<void>(addOverlay(scene, scene.box));
+	const OwnRenderer own(scene.window);
+	REQUIRE(near(at(own.picture(scene.window), 40, 65), blue));
+
+	scene.box.presentation().alpha = 0.5f;
+	const std::vector<std::uint8_t> faded = own.picture(scene.window);
+	CHECK(near(at(faded, 40, 65), {128, 128, 255}));
+	CHECK(faded == affresco::detail::drawFromScratch(scene.window, 1.0f, true));
 }

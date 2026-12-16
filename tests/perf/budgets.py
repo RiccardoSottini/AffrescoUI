@@ -406,7 +406,9 @@ def threshold_problems(name, target):
 
 def measured_problems(name, target):
     """A budget's recorded value, checked: it has its machine, commit and date (other keys, such as the load and the
-    runs, are allowed)."""
+    runs, are allowed); null when it was never recorded."""
+    if target["measured"] is None:
+        return []
     return [f"{name}: measured has no \"{key}\"" for key in MEASURED_REQUIRED if key not in (target["measured"] or {})]
 
 

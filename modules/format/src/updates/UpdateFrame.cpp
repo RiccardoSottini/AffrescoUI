@@ -237,9 +237,10 @@ void UpdateFrame::captureMorph(std::optional<MorphCause> cause) {
 	UpdateStatistics& counters = engine_.reconciler.counters();
 	if(morphCaptured_) {
 		// One capture until the change is laid out: a second notification in the same call (a proposal accepted
-		// while it is previewed) keeps what the person saw. A theme that a state step switched is found in the walk,
-		// after the step's capture, and still cross-fades the window: the controller takes the cause, not a picture.
-		if(*cause != MorphCause::Appearance || strength(*morphCaptured_) >= strength(*cause)) return;
+		// while it is previewed) keeps what the person saw. A theme that the change switched (a revision's, a state
+		// step's) is found after its capture, and still cross-fades the window: the controller takes the cause, not a
+		// picture.
+		if(*cause != MorphCause::Appearance || *morphCaptured_ == MorphCause::Appearance) return;
 		window->morph().capture(*cause);
 		morphCaptured_ = cause;
 		counters.morphCause = cause;

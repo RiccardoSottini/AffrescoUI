@@ -1,8 +1,8 @@
 /// @file
 /// An idle second is idle: each template, shown in a hidden window with nothing happening, runs no update,
 /// draws nothing, and turns its event loop only for the timers its document set and for the quit (a template whose
-/// own timer changes its state, as a song that plays does, updates and draws once for each). Counts, not a stopwatch,
-/// so the machine's load doesn't change the verdict.
+/// own timer changes its state, as a song that plays does, updates and draws once for each). The same once a morph
+/// has run and settled: its timer is gone. Counts, not a stopwatch, so the machine's load doesn't change the verdict.
 
 #include "Headless.hpp"
 #include "Helpers.hpp"
@@ -16,9 +16,9 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <random>
-#include <fstream>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -139,6 +139,42 @@ TEST_CASE("idle: an idle second of every template runs no update, draws nothing 
 		if(!timerPending) CHECK(after.turns - before.turns == 1);
 		CHECK(app.lastWake() == affresco::Application::Wake::Posted);
 	}
+}
+
+// A morph runs on a window timer of its own and draws a frame per tick: once it settles, the timer is gone and the
+// window is as idle as before it
+TEST_CASE("idle: once a morph settles, an idle second has no morph timer, draws nothing and wakes only to quit") {
+	affresco::Application app({nullptr, true}); // hidden windows
+	affresco::Screen screen = affresco::Screen::fromString(R"json({
+		"format": "affrescoui-screen",
+		"version": 2,
+		"window": { "width": 320, "height": 200 },
+		"root": { "id": "root", "color": "#f8fafc", "children": [
+			{ "id": "card", "x": 20, "y": 20, "width": 80, "height": 40, "color": "#6366f1" }
+		] }
+	})json");
+	affresco::Window& window = screen.createWindow(app);
+	window.morph().setEnabled(true);
+	settle(app, screen, window);
+	const affresco::MorphStatistics was = window.morph().statistics();
+	std::string error;
+	REQUIRE(screen.applyRevision(R"({"author": "user", "message": "Move the card", "set": { "#card/x": 200 }})", &error));
+	REQUIRE(window.morph().running() == (window.morph().statistics().morphs > was.morphs));
+	runFor(app, std::chrono::milliseconds(window.morph().timing().ms + 400)); // the morph, and room for a slow turn
+	CHECK(window.morph().statistics().morphs == was.morphs + 1u);
+	CHECK(window.morph().statistics().frames > was.frames);
+	REQUIRE_FALSE(window.morph().running());
+
+	const std::uint64_t morphFrames = window.morph().statistics().frames;
+	const Counts before = countsOf(app, screen, window);
+	runFor(app, std::chrono::seconds(1));
+	const Counts after = countsOf(app, screen, window);
+	CHECK_FALSE(window.secondsToNextTimer().has_value()); // no morph timer left, and the document sets none
+	CHECK(window.morph().statistics().frames == morphFrames);
+	CHECK(after.frames == before.frames);
+	CHECK(after.updates == before.updates);
+	CHECK(after.turns - before.turns == 1u); // the quit's turn only: the wake limit for a window without timers
+	CHECK(after.timers == before.timers);
 }
 
 // A timer set while the loop works (a repeating timer that re-arms as it runs) is seen before the loop sleeps: it
