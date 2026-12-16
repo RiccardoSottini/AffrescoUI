@@ -126,7 +126,9 @@ private:
 	/// Marks `keybindings` and `context` changed if the panels they were built from changed since, and asks
 	/// for an update then.
 	void checkPanels();
-	/// Has the window's Morph capture what it shows, unless a capture can't be right now (see the class).
+	/// Has the window's Morph capture what it shows, unless a capture can't be right now (see the class). After a
+	/// capture, until the window runs its tasks, only a theme or a locale that a state step or a navigation switched
+	/// names the cause again (Morph::capture()).
 	/// @param cause Why the panels are about to change; std::nullopt for no morph.
 	void captureMorph(std::optional<MorphCause> cause);
 	/// Gives the window's Morph the document's timing (the token `kit.morphMs`) when its looks changed since it last
@@ -144,7 +146,7 @@ private:
 	std::optional<MorphCause> pendingMorph_;                 ///< See requestMorph(): taken by the next begin().
 	std::size_t morphAllPanels_ = 0;                         ///< See countMorphAll().
 	std::uint64_t morphLooks_ = 0;                           ///< DocumentContext::looks() its timing was read at.
-	bool morphCaptured_ = false;                             ///< Captured: the window hasn't run its tasks since.
+	std::optional<MorphCause> morphCaptured_{};              ///< Captured, why: the window hasn't run its tasks since.
 	bool built_ = false;                                     ///< An update ended: the first build is over.
 };
 

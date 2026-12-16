@@ -119,6 +119,20 @@ form reads the running app, becomes a **binding** that the engine keeps up to da
 | `(-> x f)` `(->> x f)` | the steps nested | `(if-not c a b)` `(when-not c a)` | `!c ? a : b` |
 | `(case x 1 a 2 b c)` `(condp = x ...)` | `x == 1 ? a : ...` | `(for [x xs :when p] body)` | `filter`, then `map`, with `it` |
 
+**Changes that move.** Every change to the program or the document animates by itself
+([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), and parts are matched across it the same way in
+both notations: by `#id`, by a repeat's `:key`, by the `id` of the item a row shows, else by place. The key `:morph`
+says what else may move: `:morph "all"` lets the app's own changes animate too, `:morph false` stops a part, and
+`:morph {:on "all" :ms 300 :easing "out"}` gives it its own timing. A board whose cards fly when one is dragged to
+another column says it once, on the cards' stack, and keys its rows by what names a card (here its `ref`), since
+every column repeats the same template:
+
+```clojure
+(stack#cards :anchors {:left 6 :right 6 :top 40 :bottom 6} :gap 6 :scroll vertical :morph "all"
+  ~(repeat [row (cards-in-order c) :index k :key row.ref]
+     (card-view column c row)))
+```
+
 ## Running
 
 | Topic | The rule |

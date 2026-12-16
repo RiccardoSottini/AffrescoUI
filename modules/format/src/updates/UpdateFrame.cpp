@@ -233,14 +233,21 @@ void UpdateFrame::countMorphAll(bool before, bool after) noexcept {
 
 void UpdateFrame::captureMorph(std::optional<MorphCause> cause) {
 	Window* window = engine_.window;
-	if(!cause || !window || !built_ || morphCaptured_ || engine_.handlersSuspended || !window->morph().enabled())
-		return;
-	window->morph().capture(*cause);
-	// One capture until the change is laid out: a second notification in the same call (a proposal accepted while
-	// it is previewed) keeps what the person saw. The window runs its tasks before it lays out.
-	morphCaptured_ = true;
-	engine_.scheduler.defer([this] { morphCaptured_ = false; });
+	if(!cause || !window || !built_ || engine_.handlersSuspended || !window->morph().enabled()) return;
 	UpdateStatistics& counters = engine_.reconciler.counters();
+	if(morphCaptured_) {
+		// One capture until the change is laid out: a second notification in the same call (a proposal accepted
+		// while it is previewed) keeps what the person saw. A theme that a state step switched is found in the walk,
+		// after the step's capture, and still cross-fades the window: the controller takes the cause, not a picture.
+		if(*cause != MorphCause::Appearance || strength(*morphCaptured_) >= strength(*cause)) return;
+		window->morph().capture(*cause);
+		morphCaptured_ = cause;
+		counters.morphCause = cause;
+		return;
+	}
+	window->morph().capture(*cause);
+	morphCaptured_ = cause;
+	engine_.scheduler.defer([this] { morphCaptured_.reset(); }); // the window runs its tasks before it lays out
 	++counters.morphCaptures;
 	counters.morphCause = cause;
 }

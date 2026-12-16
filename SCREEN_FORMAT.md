@@ -1459,6 +1459,79 @@ finish, the UI is updated once. Panels are reused where
 the structure didn't change, so focus, typing, scrolling and drags in progress are kept. Errors in actions are
 reported (on stderr and to the peers) and never crash the app.
 
+## Morph: changes that move by themselves
+
+Every change to a running app animates by itself, with nothing written for it. When a revision lands (an agent's, a
+peer's, a proposal accepted, the person's own edit, an undo, a restore, a preview shown or hidden):
+
+- a part that moved glides to its new place, and resizes there; one that changed container flies above the rest;
+- a new part grows in, and a removed part dissolves;
+- a changed text cross-fades, and changed colours, radii and border widths blend.
+
+A theme or a language switch cross-fades the whole window, and so does a change that replaces the root or that more
+than 1,500 parts take part in.
+The app's own changes (its state steps, `navigate`) don't animate unless a part asks for them with `"morph": "all"`:
+typing in a filter shouldn't make a list fly.
+
+Morph is a picture only. Layout, clicks, focus, the scenarios' expectations and every check see the final place at
+once: a part answers a click where it is going, not where it is drawn. When a morph settles, the window is drawn pixel
+for pixel as it would be without Morph. Pictures made for agents and tools (`render_screen`, `get_evidence`, a
+command's pictures, the `affrescoui` tool's frames) always show the settled app.
+
+**The `morph` key** (any node; its children inherit it, and the nearest one wins):
+
+| Value | Means |
+|---|---|
+| `true` | The default: changes to the document and to the appearance animate |
+| `"all"` | The app's own changes (state, navigation) animate too |
+| `false` | The part never animates by itself: it moves with its parent |
+| `{ "on": "all", "ms": 300, "easing": "out" }` | The same, with its own timing: `on` is one of the three above, `ms` is 0 to 2,000, `easing` is `settle`, `out`, `inOut` or `linear` |
+
+A board whose cards should also settle when the person drags one to another column says so once, on the cards'
+container:
+
+```json
+{ "type": "stack", "id": "cards", "scroll": "vertical", "morph": "all", "children": [
+	{ "id": "card", "repeat": { "for": "card", "in": "state.cards" }, "height": 82 }
+] }
+```
+
+```clojure
+(stack#cards :scroll vertical :morph "all"
+  ~(repeat [card state.cards] (card-view card)))
+```
+
+Here each card is found again by its item's `id`. Items named by something else (a `ref`, say) need the repeat's
+`key` (`"key": "{{card.ref}}"`, `:key card.ref`), or their rows are matched by place and fade where they stand instead
+of flying to their new column.
+
+**Timing.** A change takes the token `kit.morphMs` (260 ms; a theme or a document can change it), or a part's own
+`morph.ms`. Parts that move use `settle`, an ease-out that overshoots by about 4% and settles; fades and colours use
+`out`. A node's explicit `transition` keeps its own timing: Morph leaves those colours to it.
+
+**How parts are matched.** Morph follows each part from before a change to after it by a key the engine works out,
+the first that applies:
+
+1. the node's own id, written by the author, outside any repeat or component;
+2. in a repeat with a `key`, the template and the row's key;
+3. in a repeat without one, whose items are objects with an `id`, the template and the item's `id`;
+4. inside a row or a component, the row's or the component's key and the place inside it;
+5. else its parent's key, its type and its place among its siblings of that type that have no key of their own.
+
+So a repeat whose items carry an `id` needs nothing more: a card keeps its key when it moves to another column,
+because every column repeats the same template, and it flies there. A key found twice in one picture is not
+matched: those parts don't animate on their own (they still ride a parent that moves). Morph never guesses between
+two.
+
+**What turns it off:**
+- the system's reduced-motion setting (macOS, Windows and the web: [ACCESSIBILITY.md](ACCESSIBILITY.md));
+- `"morph": false` on a part;
+- `AFFRESCOUI_MORPH=0` for a whole process (`1` turns it on even where it would be off);
+- hidden and headless windows, and scenarios, unless a scenario says `"morph": true` ([Scenarios](#scenarios)).
+
+The text field or editor that has the focus never morphs: its text is what the person is typing. A revision can't
+turn off its own animation: whether a part may animate is read before the change.
+
 ## Images
 
 A screen can edit raster images: paint and erase, select, crop, work in layers, apply filters, undo and redo. The
@@ -2315,8 +2388,10 @@ Each scenario starts from the screen as loaded (no saved history or state) and p
 and the clock moves only when a step waits, so it plays the same way on any machine. It runs headless; only a picture
 needs OpenGL. A scenario may name its own `screen`, and `screens` gives the folder they are in (default: the file's).
 `scale` (1 to 4, in quarters: 1.25 is a display set to 125%) sets the pixels per window unit of its pictures.
-`"morph": true` lets changes animate by themselves in its window (off by default, as in every hidden window), and its
-pictures then show the frame in flight. `note` is allowed on the file, a scenario and a step.
+`"morph": true` lets changes animate by themselves in its window ([Morph](#morph-changes-that-move-by-themselves); off
+by default, as in every hidden window, whatever `AFFRESCOUI_MORPH` says), and its pictures then show the frame in
+flight: the clock moves on a 16 ms grid, so `{ "wait": 48 }` then a `capture` draws the third frame of a change.
+`tools/media/film.py` turns such a scenario into a film. `note` is allowed on the file, a scenario and a step.
 
 | Step | Does |
 |---|---|

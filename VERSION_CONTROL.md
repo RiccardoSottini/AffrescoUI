@@ -492,6 +492,17 @@ file's diff, and offers preview, accept and reject, or undo for an applied chang
 - **It adds no way to approve.** Its buttons are the person's, through the same `acceptProposal`, `rejectProposal` and
   revert the rest of the library uses, and the deny rules and review policies apply to them as ever.
 
+**The film.** A strip at the top of the window plays the app's history. A slider runs over every commit, oldest to
+newest, with the message and author of the commit above the thumb. Dragging it shows the app at that commit, and
+between two commits the app moves part of the way from one to the next, so it follows the thumb. **Play** runs
+through the versions from the chosen commit to now (**Pause** stops it), **Back to now** (or Escape) returns, the
+arrow keys step one commit, and **Restore this version** makes the app that version again with the usual restore.
+
+- **It only shows.** Each commit is shown with today's state, since the state isn't kept per commit. Nothing lands,
+  no commit's `run` steps run, nothing is sent to the peers, and state edits made while it shows are dropped.
+- **Any landing ends it,** a peer's included, and so does a proposal's preview.
+- **Only the person can use it.** It lives in the host's window: no protocol message or MCP tool moves it.
+
 **The Source page.** `{"call": "changes.open", "with": {"source": at, "line": n}}` opens the window on where an element is
 written instead of on a change. `at` is a pick record's `source.address` or a node (`"#id"`, at most 512 bytes), and the
 optional `line` (from 1, within that text) is the line to mark. For a program, the page shows the definition that built
@@ -737,6 +748,10 @@ it back finds them.
   or replaced along with what holds it); an item added or removed before it in a list only moves it. A path under
   `/state` gives the last commit whose patch reached that part of the live state (actions that change the state
   aren't commits). What no commit changed gives revision 0.
+- **Changes move.** Whatever lands (an accepted proposal, an undo, a revert, a restore, a peer's revision) and a
+  preview shown or hidden animates in the window by itself: parts glide to their new place, new parts grow in, removed
+  ones dissolve ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)). It is a picture only: the commit,
+  its checks and what agents see are the settled result, at once.
 
 ## Undo that keeps what came later
 Undoing an earlier commit is a three-way merge: the commit's own document is the base, main's head is one side and the

@@ -130,6 +130,11 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 
 Prompt: `serve_studio` (work through the people's requests one after another; the name is kept for existing clients).
 
+**Pictures show the settled app.** In the person's window a change animates for a moment
+([Morph](../SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), but every picture an agent gets
+(`render_screen`, `get_evidence`, a command's pictures) is drawn after it, as the app is once it has settled: never a
+frame in flight. Reading and checking a change never wait for its animation.
+
 **Undoing an earlier change** without losing what was built on it: look first, then undo with the choices.
 
 ```text

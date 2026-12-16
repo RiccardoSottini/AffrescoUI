@@ -42,6 +42,24 @@ It starts on the focused panel (else the first one offered), outlined with its n
 The caption is a polite live region, read as it changes; for now only the window's own layer carries it, so a screen
 reader doesn't read it yet, as for a `confirm` question.
 
+## Reduced motion
+
+Changes to a running app animate by themselves ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)).
+When the system asks for less motion, nothing moves: every change shows at once, as its final frame. A screen reads
+the same setting as `window.reducedMotion`, for its own `animate` steps. The window follows the setting while it
+runs.
+
+| Where | The setting read |
+|---|---|
+| macOS | System Settings, Accessibility, Display, "Reduce motion" |
+| Windows | Settings, Accessibility, Visual effects, "Animation effects" off |
+| The web | the browser's `prefers-reduced-motion: reduce` (which follows the system's own setting) |
+| Linux, BSDs | none: reading it needs the desktop's settings portal over D-Bus, so motion stays full |
+
+`AFFRESCOUI_MORPH=0` turns Morph off for a whole process on every system, Linux included, and `"morph": false` turns
+it off for one part of a screen. Morph never changes what assistive technology reads: the accessibility tree, the
+bounds and the focus are those of the final layout from the first frame of a change.
+
 ## The backend (decision D8)
 
 | OS | API | How | Why |

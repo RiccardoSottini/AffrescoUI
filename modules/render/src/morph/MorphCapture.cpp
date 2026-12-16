@@ -189,8 +189,14 @@ const Panel* Morph::Impl::focusedInput() const noexcept {
 }
 
 void Morph::Impl::capture(MorphCause why) {
-	if(!enabled || pending) return; // a second capture before the layout: the first, what the person saw, wins
-	if(active && held) finish();    // the scrub's held morph ends before the next change
+	if(!enabled) return;
+	if(pending) { // a second capture before the layout: the first picture, what the person saw, wins
+		// but a theme or a locale the app's own change switched cross-fades the window, as any switch does
+		if(why == MorphCause::Appearance && (cause == MorphCause::State || cause == MorphCause::Navigation))
+			cause = why;
+		return;
+	}
+	if(active && held) finish(); // the scrub's held morph ends before the next change
 	if(window.layoutPass_ == 0 || window.reducedMotion()) {
 		++statistics.skipped;
 		return;

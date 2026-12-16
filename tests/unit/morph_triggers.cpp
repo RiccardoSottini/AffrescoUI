@@ -203,6 +203,15 @@ TEST_CASE("morph triggers: a theme that changes captures its look once; one eval
 	CHECK(built.taken().empty());
 }
 
+TEST_CASE("morph triggers: a theme a state step switches cross-fades the window, while a panel says morph \"all\"") {
+	Built built(triggersScreen(R"("all")"));
+	built.window->morph().resetStatistics();
+	built.click("dark"); // the step captures State first; the theme it switches, found later in the walk, wins
+	CHECK(built.taken() == Causes{MorphCause::Appearance});
+	CHECK(built.window->morph().statistics().captures == 1U);
+	CHECK(built.window->morph().statistics().crossFades == 1U);
+}
+
 TEST_CASE("morph triggers: a state step or a navigation captures only while a panel says morph \"all\"") {
 	SUBCASE("without") {
 		Built built;

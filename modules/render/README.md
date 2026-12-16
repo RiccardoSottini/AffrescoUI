@@ -15,6 +15,7 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
 |---|---|
 | `Application.hpp` | `Application`: the windowing system, every `Window`, the event loop (`run`, `quit`; `turns()` and `lastWake()` count its wakes and say why: `Wake::Input`, `Timer`, `Posted`, `Unknown`), second windows sharing a window's context and font (`createWindow(..., sharing)`), their clock (a `SteadyClock`); the `Executor` (`post`); `ApplicationOptions` (another clock, hidden windows: for automation) |
 | `Window.hpp` | `Window`: the root panel, focus, hover, mouse capture, clipboard, tooltips; the desktop: files dropped from the OS (`onDrop`), the display's scale, the system's colour scheme and its reduced-motion setting (`contentScale`, `colorScheme`, `reducedMotion`, `onDisplay`), a native menu bar (`setMenuBar`, `MenuItem`); a focus ring drawn around the focused panel only after the keyboard moved the focus (`setFocusRing`, `FocusRing`, `focusVisible`; on by default in screens); the OS's file dialogs (`chooseFiles`, `FileDialog`, `FileFilter`; `setFileDialogHandler` answers them instead, for tests and automation); the `route...` input methods; `clock`, `defer`, `runDeferredTasks`, `setTimer`, `cancelTimer`; `render`, `saveScreenshot`, `renderToImage` (a panel's subtree as a bitmap: thumbnails, mirrors); for the inspector, `frameStatistics` (`FrameStatistics.hpp`: frames drawn, the last one's time and draw calls) and `setInspection`, a layer drawn above everything and never hit; `confirm` (`Confirmation`), a question the window draws itself above everything a screen draws, which only the person's own press answers (`dismissConfirmation`, `confirmation`); `pick` (`PickOptions`), a mode in which the person points at a panel with the mouse or the keyboard while the screen hears none of that input (`cancelPick`, `picking`, `setPickLayerVisible`) |
+| `Morph.hpp` | `Morph`, a window's controller (`Window::morph()`): `capture(cause)` before a change, `afterLayout()` plans the tweens, a 16 ms window timer runs them, and they settle; `hold`, `setProgress` and `release` drive progress from outside (the history film). `MorphMode` (the switch: `ApplicationOptions::morph`, `AFFRESCOUI_MORPH`), `MorphPolicy` (a part's `morph` key), `MorphCause`, `MorphEasing`, `MorphTiming`, `MorphStatistics` (exact counters for tests), `Presentation` (how a panel is drawn while a morph runs) and `Ghost` (a piece of the picture shown before the change) |
 | `Accessibility.hpp` | What a panel is to a person or a screen reader: `accessibleRole` (the panel's own, or one from its kind: a button, a checkbox, a textbox, text), `accessibleName` (its label, else its text or the text inside it, else its tooltip), `accessibilityTree` (`AccessibleNode`: shown panels with a role, in tree order), `findByRole`; each element's value (text, a slider's `AccessibleRange`, a checkbox's state, a field's selection), states (`AccessibleState`: expanded, selected, disabled, a live region), the actions it allows, bounds and an id that lasts (`accessibleId`, `findByAccessibleId`), and `performAccessibleAction`. The roles and names are set on a `Panel` (`setAccessibleRole`, `setAccessibleLabel`, `setAccessibleDescription`, `setAccessibleState`); each window hands the tree to the platform after the frames that change it (`ACCESSIBILITY.md`) |
 | `Clock.hpp` | `Clock`, what a window's timers, tooltip delay and double clicks read, and the animations of what is built into it; `SteadyClock` |
 | `Panel.hpp` | `Panel`: the owned tree (`addChild`, `insertChild`, `takeChild`, `replaceChild`, `reorderChildren`, `removeChildren`), `Length` positions and sizes, anchors (also to another panel's edge), minimum sizes, `grow`, scrolling, overlays, shapes, cursors, tooltips, event signals and hooks; `setCached` (the subtree drawn from a texture); `setGradient` (a background over its colour) |
@@ -117,10 +118,19 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   minimum wins), then the aspect ratio; percentages refer to the
   parent; a panel is clipped to its parent, and a panel clipped to nothing is not shown. Overlays are laid out, drawn
   and hit-tested after the whole tree, unclipped.
+- **Morph is a picture only.** A panel's `Presentation` (an offset, a box, an alpha, blended colours, a flight above the
+  rest) and the window's ghosts change what is drawn, never what is laid out: layout, hit-testing, focus and the
+  accessibility tree read the final frames from the first frame of a change, so a part answers a click where it is
+  going. A morph that settles clears every presentation and frees the picture taken before the change, and the next
+  frame equals the frame drawn with Morph off, pixel for pixel. Pictures for agents and tools (`saveScreenshot(path,
+  scale)`, `detail::drawFromScratch`) draw the settled app unless they ask for the presented frame. Morph is off in
+  hidden and headless windows unless asked for (`MorphMode::On`, a scenario's `"morph": true`), and a window with no
+  morph running does no work for it: no timer, no capture kept.
 - **Every OpenGL call is in `src/gl/`, and every GLFW call in `src/platform/GlfwPlatform.cpp`** (and what GLFW
   doesn't do, the colour scheme, reduced motion and native menu bars, in `src/platform/Desktop*`: Cocoa on macOS,
-  Win32 on Windows; elsewhere the scheme is light, motion is full and there is no native bar, so `setMenuBar` returns
-  false). `Window.cpp` and
+  Win32 on Windows; the web reads `prefers-reduced-motion` and watches it change; elsewhere the scheme is light,
+  motion is full (Linux, which would need the desktop's settings portal) and there is no native bar, so `setMenuBar`
+  returns false). `Window.cpp` and
   `Application.cpp` call neither: the OS window is a `platform::NativeWindow` (`src/platform/Platform.hpp`), and
   drawing a `detail::Renderer` (`src/paint/Renderer.hpp`), whose OpenGL implementation (`gl/OpenGlRenderer.cpp`) uses
   `gl::QuadRenderer`: batched quads replayed from the panels' records, one draw call per texture switch, clipping on
@@ -322,7 +332,8 @@ src/
   window/Accessibility.cpp roles, accessible names, the tree, values, states, actions, finding by role or id
   Headless.hpp / .cpp      a headless window and a manual clock, for tests (internal)
   platform/                Platform.hpp (the internal interface), GlfwPlatform.cpp (every GLFW call), Desktop.hpp
-                           and DesktopMac.mm, DesktopWin32.cpp, DesktopOther.cpp (colour scheme, menu bar per OS),
+                           and DesktopMac.mm, DesktopWin32.cpp, DesktopOther.cpp (colour scheme, reduced motion,
+                           menu bar per OS; DesktopOther.cpp serves Linux and the web),
                            FileDialogs.cpp (the OS's file dialogs, through nativefiledialog-extended),
                            Accessibility.hpp (the adapter a window owns) with AccessKitTree (the tree as AccessKit
                            updates, only the changed elements) and AccessibilityMac.mm, AccessibilityWindows.cpp,
