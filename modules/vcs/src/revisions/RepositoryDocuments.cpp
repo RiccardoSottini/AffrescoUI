@@ -527,9 +527,17 @@ CommitInfo Repository::blame(std::string_view target) const {
 	return info(objects_.at(main_.front())); // unchanged since the screen file
 }
 
+// The live state as well, where this run changed it since the commit (stateAt()): a restore brings back what the
+// person saw then, as a revert undoes what a commit did to the state
 json Repository::restoreRevision(const json& revision, std::string_view author) const {
 	const Commit& target = find(revision);
 	json patch = json::diff(mainDocument(), documentOf(target));
+	if(findOnMain(target.id) == &target)
+		for(json op : detail::delta(committedState(), stateAt(target, committedState()))) {
+			for(const char* key : {"path", "from"})
+				if(op.contains(key)) op[key] = "/state" + op[key].get<std::string>();
+			patch.push_back(std::move(op));
+		}
 	if(patch.empty()) fail("restore", "nothing to restore: the screen already looks like " + describe(target));
 	return {{"author", std::string(author)}, {"message", "Restore " + describe(target)}, {"patch", std::move(patch)}};
 }

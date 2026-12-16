@@ -731,7 +731,8 @@ it back finds them.
   commit changed in the document and, in the run that made it, in the live state (the live state starts again with
   every run, so after a restart only the document is reverted). Where a later commit changed the same parts, the
   person chooses (below). **Undo** reverts the latest revision.
-- **Restore** a revision: a new commit that makes the whole screen equal to it again (`git restore --source`).
+- **Restore** a revision: a new commit that makes the whole screen equal to it again (`git restore --source`), and the
+  live state as it was then, where commits of this run changed it since (as a revert undoes them).
 - Reverts and restores made by agents follow the same permissions as any other change.
 - **Blame** a node or a value (`git blame`): the commit on `main` that last changed it, with its author, committer
   (who applied or approved it), message and time. The target is a node (`#board`, or `#board/text` inside it) or a
@@ -747,15 +748,20 @@ it back finds them.
 ### The history film
 The person can play an app's past in the Changes window. A strip at its bottom, shown once `main` has more than one
 commit, has a slider over every commit, oldest to newest, with the message and author of the commit above the thumb
-and "now" at its right end. Dragging it shows the running app at that commit, with today's state. Between two commits
-the app moves part of the way from one to the next ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)),
-so it follows the thumb. **Play** runs through the versions from the chosen commit to now (**Pause** stops it),
-**Back to now** (or Escape) returns, the arrow keys step one commit, and **Restore this version** makes the app that
-version again with the usual `restore`, judged as the person's own.
+and "now" at its right end. Dragging it shows the running app at that commit, settled, and the list beside selects it.
+Between two commits the app moves part of the way from one to the next
+([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), so it follows the thumb. **Play** runs through the
+versions from the chosen commit to now (**Pause** stops it), **Back to now** (or Escape) returns, the arrow keys step
+one commit, and **Restore this version** makes the app that version again with the usual `restore`, judged as the
+person's own.
 
-- **It only shows.** Each commit is shown with today's state, since the state isn't kept per commit. Nothing lands,
-  no `run` step runs, neither `onCommit` nor `onDecision` is called, and no state file is written. What the person
-  changes in the live state while it shows is dropped when it ends.
+- **The live state as it was.** Each commit is shown with today's state, with what the later commits of this run did
+  to it undone, newest first, as a revert undoes it: a column an agent added to the state comes and goes with its
+  commit. The state isn't kept per commit, so a change from before the run (it starts again with every run), or a
+  part the person changed since, stays as it is today. `restore` brings back that state too.
+- **It only shows.** Nothing lands, no `run` step runs, neither `onCommit` nor `onDecision` is called, and no state
+  file is written. What the person changes in the live state while it shows stays from commit to commit, and is
+  dropped when it ends.
 - **The past app is sandboxed.** Records are a copy of today's, a service only reads, connections answer with their
   mocks, and commands are refused until it ends.
 - **Only the person can use it.** It lives in the host's window: no protocol message or MCP tool shows a past commit

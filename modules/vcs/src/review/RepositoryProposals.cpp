@@ -7,17 +7,37 @@
 #include "affresco/core/Log.hpp"
 
 #include "revisions/Budget.hpp"
+#include "revisions/Deltas.hpp"
 #include "revisions/Revisions.hpp"
 #include "permissions/Permissions.hpp"
 #include "Reasons.hpp"
 
 #include <algorithm>
+#include <string_view>
+#include <utility>
 
 namespace affresco::vcs {
 
 using expect::fail;
 
 namespace {
+
+/// Applies a JSON Patch operation to the live state the history film shows, if it applies there.
+/// @param state The state, changed in place if it applies.
+/// @param operation The operation, its paths in the state.
+/// @return Whether it applied: one that doesn't (the state moved on since) changes nothing.
+bool applied(json& state, json operation) {
+	try {
+		json changed = state;
+		detail::applyOperation(changed, std::move(operation), "the history film's state");
+		state = std::move(changed);
+		return true;
+	} catch(const json::exception&) {
+		return false;
+	} catch(const DocumentError&) {
+		return false;
+	}
+}
 
 /// A short preview of a value for a reviewer: text as is, the rest as JSON, cut at 48 characters.
 /// @param value The value.
@@ -356,8 +376,27 @@ std::optional<json> Repository::documentAt(std::string_view revision) const {
 	}
 }
 
-// The same swap as a proposal's preview, with today's state: a copy of it is kept aside, so that whatever changes it
-// while the past is shown is dropped at the end. Going from one commit to another swaps only the document
+// Newest first, each later commit's undo on a copy: one that no longer applies leaves the state as the commits after
+// it left it, rather than half undone
+json Repository::stateAt(const Commit& commit, const json& today) const {
+	json state = today;
+	for(std::size_t n = main_.size() - 1U; std::cmp_greater(n, commit.number); --n) {
+		const json& undo = objects_.at(main_[n]).stateUndo;
+		if(!undo.is_array() || undo.empty()) continue;
+		json undone = state;
+		const bool applies = std::ranges::all_of(undo, [&undone](json op) {
+			for(const char* key : {"path", "from"})
+				if(op.contains(key)) op[key] = op[key].get<std::string>().substr(std::string_view("/state").size());
+			return applied(undone, std::move(op));
+		});
+		if(applies) state = std::move(undone);
+	}
+	return state;
+}
+
+// The same swap as a proposal's preview, with the state as it was then (stateAt()): today's is kept aside, so that
+// whatever changes the state while the past is shown is dropped at the end. From one commit to another, only what
+// the commits between did to the state changes, so what the person changed meanwhile stays until the end
 bool Repository::previewCommit(std::string_view revision) {
 	const Commit* commit = findOnMain(revision);
 	if(!commit) return false;
@@ -373,10 +412,15 @@ bool Repository::previewCommit(std::string_view revision) {
 	if(previewedCommit_) {
 		document_ = std::move(document);
 		built_ = json();
+		// What the commits between did to the state, on what the person changed while the past was shown
+		for(json op : detail::delta(stateAt(objects_.at(*previewedCommit_), committedState_),
+		                            stateAt(*commit, committedState_)))
+			(void)applied(state_, std::move(op)); // a part the person removed meanwhile stays removed
 	} else {
 		committedState_ = state_;
 		committedDocument_ = std::exchange(document_, std::move(document));
 		committedBuilt_ = std::exchange(built_, json());
+		state_ = stateAt(*commit, committedState_);
 	}
 	previewedCommit_ = commit->id;
 	try {

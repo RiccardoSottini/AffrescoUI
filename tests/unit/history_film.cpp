@@ -1,6 +1,6 @@
 /// @file
 /// The history film's version control (VERSION_CONTROL.md, "The history film"): the document at each commit of main,
-/// and a past commit shown live with today's state, which commits nothing, runs nothing and tells no peer.
+/// and a past commit shown live with the state as it was then, which commits nothing, runs nothing and tells no peer.
 ///
 /// The Changes window's strip, which plays the film, is tested with a window (window/history_film.cpp).
 
@@ -326,4 +326,47 @@ TEST_CASE("history film: in a past commit, control steps run only from the perso
 	app.press(affresco::Key::B);
 	app.wait(50);
 	CHECK(app.hits == 2);
+}
+
+TEST_CASE("history film: a past commit shows the live state as it was then, and a restore brings it back") {
+	affresco::Screen screen = affresco::Screen::fromString(R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"state": { "lanes": ["Backlog", "Done"], "color": "grey", "mine": 0 },
+		"root": { "id": "root" } })json");
+	const auto submit = [&](const json& patch) {
+		const affresco::RevisionResult result =
+		    screen.versions().submit({{"author", "studio"}, {"message", "A change"}, {"patch", patch}});
+		INFO(result.error);
+		REQUIRE(result.status == RevisionStatus::Applied);
+	};
+	const auto state = [&] { return json::parse(screen.stateJson()); };
+	submit(json::array({{{"op", "add"}, {"path", "/state/lanes/-"}, {"value", "Archived"}}}));
+	submit(json::array({{{"op", "replace"}, {"path", "/state/color"}, {"value", "blue"}}}));
+	std::vector<std::string> ids;
+	for(const affresco::CommitInfo& commit : screen.versions().log()) ids.push_back(commit.id);
+	REQUIRE(ids.size() == 3);
+	screen.versions().state()["mine"] = 5; // the person's own change since, not a commit's
+
+	REQUIRE(screen.previewCommit(ids[0])); // before both: the lane and the colour undone
+	CHECK(state()["lanes"] == json::array({"Backlog", "Done"}));
+	CHECK(state()["color"] == "grey");
+	CHECK(state()["mine"] == 5);
+	REQUIRE(screen.previewCommit(ids[1]));
+	CHECK(state()["lanes"] == json::array({"Backlog", "Done", "Archived"}));
+	CHECK(state()["color"] == "grey");
+	screen.versions().state()["mine"] = 6; // changed while the past is shown: it stays from commit to commit
+	REQUIRE(screen.previewCommit(ids[2]));
+	CHECK(state()["color"] == "blue");
+	CHECK(state()["mine"] == 6);
+	screen.endCommitPreview(); // today's again, the change made meanwhile dropped
+	CHECK(state()["lanes"] == json::array({"Backlog", "Done", "Archived"}));
+	CHECK(state()["color"] == "blue");
+	CHECK(state()["mine"] == 5);
+
+	// Restoring the first commit brings its state back too; the person's own part stays as it is
+	submit(screen.versions().restoreRevision(json(ids[0]), "studio")["patch"]);
+	CHECK(state()["lanes"] == json::array({"Backlog", "Done"}));
+	CHECK(state()["color"] == "grey");
+	CHECK(state()["mine"] == 5);
+	CHECK_THROWS_AS((void)screen.versions().restoreRevision(json(ids[0]), "studio"), affresco::DocumentError);
 }

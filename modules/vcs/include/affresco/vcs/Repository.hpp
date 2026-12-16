@@ -663,6 +663,13 @@ private:
 	/// @return The commit.
 	/// @throws DocumentError If there is none or the prefix is ambiguous.
 	[[nodiscard]] const Commit& find(const json& revision) const;
+	/// The live state as it was when a commit of main landed, as far as this run knows: the state given, with what
+	/// each later commit did to it undone, newest first (Commit::stateUndo). A later commit read from disk changed
+	/// none in this run; a later commit whose undo no longer applies (the state moved on since) is left as it is.
+	/// @param commit A commit on main.
+	/// @param today The live state now (committedState()).
+	/// @return The state.
+	[[nodiscard]] json stateAt(const Commit& commit, const json& today) const;
 	/// Finds a commit on main by name, for the history film (previewCommit(), documentAt()).
 	/// @param revision An id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
 	/// @return The commit, or nullptr if there is none on main by that name.
