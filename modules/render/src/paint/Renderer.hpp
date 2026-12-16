@@ -7,6 +7,7 @@
 #include "platform/Platform.hpp"
 
 #include "affresco/render/Geometry.hpp"
+#include "affresco/render/Morph.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -20,8 +21,8 @@ class Panel;
 
 namespace detail {
 
-/// What one frame shows: a laid-out tree, then its overlays, then the tooltip; and what the window knows changed
-/// since the last frame it drew, besides what the panels say themselves.
+/// What one frame shows: a laid-out tree, then its overlays, then the tooltip; what the window knows changed
+/// since the last frame it drew, besides what the panels say themselves; and what a morph draws over it.
 struct Frame {
 	Panel& root;                       ///< The tree, laid out; the renderer keeps its geometry up to date.
 	std::span<Panel* const> overlays;  ///< Overlay panels, in drawing order (they are skipped inside the tree).
@@ -32,6 +33,10 @@ struct Frame {
 	std::uint64_t paintGeneration = 0; ///< A new generation records every panel again (Window::invalidate()).
 	std::optional<Rect> damage;        ///< Where panels were that are gone, in window units.
 	bool damageAll = false;            ///< Everything is damage: the window was resized, or invalidated.
+	/// A picture shows the presentations (Panel::presentation()) and the ghosts. Only pictures read it: draw()
+	/// always shows them, as the live frame does.
+	bool presented = false;
+	std::span<const Ghost> ghosts{}; ///< Pieces of the before picture a morph draws (Morph::ghosts()).
 };
 
 /// Draws a window's frames. Deciding whether a frame is needed, and laying it out, is the Window's job; the
@@ -72,6 +77,13 @@ public:
 	/// @param size The image's size, in pixels.
 	/// @return Tightly packed 8-bit RGB, top row first.
 	[[nodiscard]] virtual std::vector<std::uint8_t> drawFromScratch(const Frame& frame, platform::PixelSize size) = 0;
+
+	/// Keeps a copy of what the window shows now (the frame drawn last), for the ghosts of the frames to come to
+	/// draw from (Frame::ghosts); replaces the one kept before. Nothing to copy (no frame yet): no ghost is drawn.
+	virtual void keepBeforePicture() {}
+
+	/// Frees the copy keepBeforePicture() kept, if any.
+	virtual void dropBeforePicture() noexcept {}
 
 	/// How many draw calls the last frame made, for Window::frameStatistics().
 	/// @return The count, or 0 if this renderer doesn't count them.

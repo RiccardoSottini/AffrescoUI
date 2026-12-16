@@ -73,6 +73,10 @@ public:
 	/// @param largestSide The largest renderbuffer side the driver allows (detail::TextureLimits).
 	/// @return true if the image was created or freed: what was drawn is gone.
 	bool resize(int width, int height, int largestSide = std::numeric_limits<int>::max());
+	/// Its width, in pixels (0 before the first resize()).
+	[[nodiscard]] int width() const noexcept { return width_; }
+	/// Its height, in pixels (0 before the first resize()).
+	[[nodiscard]] int height() const noexcept { return height_; }
 	/// Whether it has an image: the last resize() had a size the driver allows.
 	[[nodiscard]] bool holds() const noexcept { return framebuffer_ != 0; }
 	/// Gives it a depth and stencil buffer (the clips of turned and skewed panels, gl::StencilClips), once.

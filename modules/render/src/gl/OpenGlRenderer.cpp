@@ -10,9 +10,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace affresco::gl {
 
@@ -56,6 +59,39 @@ class OpenGlRenderer final : public detail::Renderer {
 public:
 	void draw(const detail::Frame& frame, platform::PixelSize size) override {
 		if(render(screen_, frame, size)) screen_.canvas.copyToWindow(output_);
+		drawnSize_ = {static_cast<float>(frame.width), static_cast<float>(frame.height)};
+	}
+
+	// A blit, which OpenGL ES 3 has too. The canvas's alpha is what blending left there, not the picture's: the
+	// copy's is made opaque, so the ghosts' texels are the colours the window showed
+	void keepBeforePicture() override {
+		const int width = screen_.canvas.width(), height = screen_.canvas.height();
+		if(!screen_.canvas.holds() || width < 1 || height < 1) {
+			dropBeforePicture();
+			return;
+		}
+		if(!before_.framebuffer.id() || before_.width != width || before_.height != height)
+			allocateBefore(width, height);
+		GLint framebuffer = 0;
+		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+		const bool scissor = glIsEnabled(GL_SCISSOR_TEST) == GL_TRUE;
+		glDisable(GL_SCISSOR_TEST);
+		screen_.canvas.copyToWindow(before_.framebuffer.id());
+		glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		if(scissor) glEnable(GL_SCISSOR_TEST);
+		glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(framebuffer));
+		++beforeVersion_;
+		quads_.setBeforePicture(before_.texture.id(), drawnSize_);
+	}
+
+	void dropBeforePicture() noexcept override {
+		if(!before_.texture.id()) return;
+		quads_.setBeforePicture(0, {});
+		before_ = {};
+		++beforeVersion_;
 	}
 
 	[[nodiscard]] std::vector<std::uint8_t> readBack(platform::PixelSize size) override {
@@ -66,9 +102,12 @@ public:
 
 	void setOutputFramebuffer(unsigned framebuffer) noexcept override { output_ = framebuffer; }
 
+	// A picture without the presentations has no ghosts either
 	[[nodiscard]] std::vector<std::uint8_t> drawOffscreen(const detail::Frame& frame,
 	                                                      platform::PixelSize size) override {
-		render(offscreen_, frame, size);
+		detail::Frame picture = frame;
+		if(!frame.presented) picture.ghosts = {};
+		render(offscreen_, picture, size);
 		return offscreen_.canvas.pixels();
 	}
 
@@ -91,7 +130,68 @@ private:
 		std::optional<Rect> damage; ///< What changed since, in window units.
 		bool full = true;           ///< Everything changed (or the canvas is new).
 		int shaders = -1;           ///< The shaders its pixels were drawn with: shapes (1), colour glyphs (2).
+		std::vector<Ghost> ghosts;  ///< The ghosts its pixels show.
+		std::uint64_t before = 0;   ///< The before picture they were drawn from (beforeVersion_).
 	};
+
+	/// The copy of the window's frame the ghosts draw from (keepBeforePicture()).
+	struct BeforePicture {
+		Texture texture{};         ///< The copy: opaque, bottom row first.
+		Framebuffer framebuffer{}; ///< Draws into it.
+		int width = 0;             ///< In pixels.
+		int height = 0;            ///< In pixels.
+	};
+
+	/// Makes the before picture's texture, of a canvas's size.
+	/// @param width Its width, in pixels.
+	/// @param height Its height, in pixels.
+	void allocateBefore(int width, int height) {
+		before_.texture = Texture::create();
+		glBindTexture(GL_TEXTURE_2D, before_.texture.id());
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		// Texel for pixel: a ghost at the size it was taken at shows exactly the pixels it was
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		if(!before_.framebuffer.id()) before_.framebuffer = Framebuffer::create();
+		glBindFramebuffer(GL_FRAMEBUFFER, before_.framebuffer.id());
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, before_.texture.id(), 0);
+		before_.width = width;
+		before_.height = height;
+	}
+
+	/// Adds to a target where the ghosts it shows change: where those it drew were and where the frame's are,
+	/// when they differ or the before picture changed.
+	/// @param target The target.
+	/// @param ghosts The frame's ghosts.
+	void addGhostDamage(Target& target, std::span<const Ghost> ghosts) const {
+		const auto same = [](const Ghost& a, const Ghost& b) {
+			return a.from == b.from && a.at == b.at && a.alpha == b.alpha && a.flight == b.flight;
+		};
+		if(std::ranges::equal(target.ghosts, ghosts, same) && (ghosts.empty() || target.before == beforeVersion_))
+			return;
+		for(const Ghost& ghost : target.ghosts) detail::addTo(target.damage, ghost.at);
+		for(const Ghost& ghost : ghosts) detail::addTo(target.damage, ghost.at);
+		target.ghosts.assign(ghosts.begin(), ghosts.end());
+		target.before = beforeVersion_;
+	}
+
+	/// Draws a picture without the presentations, while the geometry holds them: from scratch, so the geometry
+	/// stays as it is for the next frame. The canvas is drawn whole the next time.
+	/// @param target The target (the screenshots').
+	/// @param frame The frame (not presented).
+	/// @param size The target's size, in pixels.
+	void drawUnpresented(Target& target, const detail::Frame& frame, platform::PixelSize size) {
+		target.canvas.addStencil();
+		target.canvas.bind();
+		beginFrame(size.width, size.height);
+		quads_.drawFromScratch(frame);
+		target.full = true;
+		target.damage.reset();
+		target.shaders = -1;
+		target.ghosts.clear();
+	}
 
 	/// Adds what changed to a target.
 	/// @param target The target.
@@ -122,6 +222,11 @@ private:
 			drawWithoutCanvas(target, frame, refreshed, size);
 			return false;
 		}
+		if(&target == &offscreen_ && !frame.presented && refreshed.presented) {
+			drawUnpresented(target, frame, size);
+			return true;
+		}
+		addGhostDamage(target, frame.ghosts);
 		// The screenshots' canvas always has one, as the frame drawn from scratch it is compared with does: a driver
 		// may round the same quads otherwise (Mesa's llvmpipe on x86 takes its linear path only without one)
 		if(refreshed.transformed || &target == &offscreen_) target.canvas.addStencil();
@@ -183,6 +288,9 @@ private:
 	QuadRenderer quads_;  ///< Draws the panels.
 	Target screen_;       ///< The window's frames, copied to the window.
 	Target offscreen_;    ///< Screenshots at a fixed scale.
+	BeforePicture before_;            ///< See keepBeforePicture().
+	std::uint64_t beforeVersion_ = 0; ///< Counts the before pictures kept and dropped.
+	Vec2 drawnSize_{};                ///< The size of the window's last frame, in window units.
 	unsigned output_ = 0; ///< Where the window's frames are copied: see setOutputFramebuffer().
 	bool warned_ = false; ///< A frame past the driver's largest renderbuffer was logged.
 };

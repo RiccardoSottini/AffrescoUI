@@ -54,15 +54,18 @@ struct WindowFactory {
 	/// Draws a window's frame from nothing.
 	/// @param window The window.
 	/// @param scale Pixels per window unit.
+	/// @param presented Whether it shows the presentations and the ghosts (detail::Frame::presented).
 	/// @return The pixels; empty for a headless window.
-	static std::vector<std::uint8_t> fromScratch(Window& window, float scale) {
+	static std::vector<std::uint8_t> fromScratch(Window& window, float scale, bool presented) {
 		const std::optional<platform::PixelSize> size = scaledSize(window.width_, window.height_, scale);
 		if(!window.renderer_ || !size) return {};
 		window.runDeferred();
 		window.native_->makeCurrent();
 		window.updateLayout();
 		window.refreshSnapshots();
-		return window.renderer_->drawFromScratch(window.frame(), *size);
+		Frame frame = window.frame();
+		frame.presented = presented;
+		return window.renderer_->drawFromScratch(frame, *size);
 	}
 
 	/// Draws a window's frame offscreen, as Window::saveScreenshot(path, scale) does before writing it.
@@ -96,8 +99,8 @@ std::optional<platform::PixelSize> scaledSize(int width, int height, float scale
 	return platform::PixelSize{static_cast<int>(pixelsWide), static_cast<int>(pixelsHigh)};
 }
 
-std::vector<std::uint8_t> drawFromScratch(Window& window, float scale, [[maybe_unused]] bool presented) {
-	return WindowFactory::fromScratch(window, scale);
+std::vector<std::uint8_t> drawFromScratch(Window& window, float scale, bool presented) {
+	return WindowFactory::fromScratch(window, scale, presented);
 }
 
 std::vector<std::uint8_t> drawOffscreen(Window& window, float scale) { return WindowFactory::offscreen(window, scale); }

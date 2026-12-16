@@ -16,6 +16,7 @@
 #include "detail/TextureLimits.hpp"
 
 #include "affresco/render/Font.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Transform.hpp"
 
 #include <array>
@@ -58,6 +59,11 @@ namespace affresco::gl {
 ///
 /// The textures of a font's atlas pages are kept while the font lives, and freed by the first frame after it is gone;
 /// so are an image's (ImageTextures).
+///
+/// A morph's presentations (Panel::presentation()) are drawn from the geometry: an offset is in each record's
+/// transform, so it moves a drawing without recording it again; an opacity is multiplied into each quad's alpha as it
+/// is replayed; a panel in flight is replayed after its tree, clipped to the window only; and the ghosts (pieces of
+/// the before picture, detail::Frame::ghosts) are quads of that picture.
 class QuadRenderer final {
 public:
 	/// Compiles the shaders and sets up the vertex layout, in the current context.
@@ -83,6 +89,14 @@ public:
 	/// What a frame drawn from the retained geometry must look like.
 	/// @param frame The frame, laid out.
 	void drawFromScratch(const detail::Frame& frame);
+
+	/// Sets the before picture the ghosts of the frames to come draw from (detail::Frame::ghosts).
+	/// @param texture Its texture, a copy of the framebuffer, opaque, bottom row first; 0: none, so no ghost is drawn.
+	/// @param size The size of the frame it was taken from, in window units.
+	void setBeforePicture(GLuint texture, Vec2 size) noexcept {
+		before_ = texture;
+		beforeSize_ = size;
+	}
 
 	/// Refreshes and draws a whole frame: a tree, its overlays and the tooltip.
 	/// @param root The tree, laid out.
@@ -128,6 +142,20 @@ private:
 		std::array<std::vector<PageTexture>, 2> pages; ///< By AtlasKind, then page.
 	};
 
+	/// A panel in flight, set aside to be replayed after its tree (replayFlights()).
+	struct Flight {
+		const Panel* panel = nullptr; ///< The panel.
+		float alpha = 1.0f;           ///< The opacity of its parent's subtree where it was met.
+	};
+	/// A panel in flight met while drawing from scratch (scratchFlights()).
+	struct ScratchFlight {
+		const Panel* panel = nullptr; ///< The panel.
+		Rect outerClip{};             ///< What clips its record: its parent's bounds.
+		std::size_t depth = 0;        ///< Its depth, which picks its scratch record.
+		Affine2 parentWorld{};        ///< Where its parent's drawing goes on screen.
+		float alpha = 1.0f;           ///< The opacity of its parent's subtree where it was met.
+	};
+
 	/// Takes the frame's size and its framebuffer's, empties the quads and batches, and frees the textures of
 	/// fonts that are gone.
 	/// @param frame The frame about to be drawn.
@@ -136,6 +164,33 @@ private:
 	/// record. Hidden subtrees, and subtrees wholly outside the region, are left out.
 	/// @param panel The subtree's root.
 	void replayTree(const Panel& panel);
+	/// Replays a tree with its presentations: the tree, the ghosts drawn under the flights, the panels in flight,
+	/// then the ghosts in flight.
+	/// @param panel The tree's root.
+	/// @param ghosts The frame's ghosts, drawn only after the root tree (not an overlay's).
+	void replayPresentedTree(const Panel& panel, std::span<const Ghost> ghosts);
+	/// Replays a child whose presentation is not idle: sets it aside if it is in flight, else replays its subtree
+	/// at its opacity, clipped to its parent's bounds on screen when it moves out of them.
+	/// @param parent Its parent.
+	/// @param child The child.
+	/// @param parentWorld Where the parent's drawing goes on screen.
+	void replayPresented(const Panel& parent, const Panel& child, const Affine2& parentWorld);
+	/// Replays the panels in flight set aside since the last call, in tree order: after the rest, unclipped.
+	void replayFlights();
+	/// Adds the ghosts of one kind: quads of the before picture, at their opacity.
+	/// @param ghosts The frame's ghosts.
+	/// @param flight Those in flight, or the others.
+	void addGhosts(std::span<const Ghost> ghosts, bool flight);
+	/// Whether a child must be clipped to its parent's bounds on screen with the stencil: it is turned or skewed by
+	/// its own transform, or its own offset moves it, or what overflows it, out of them.
+	/// @param parent Its parent.
+	/// @param child The child.
+	/// @param offset Its presentation's offset.
+	/// @param reach What it reaches on screen, moved.
+	/// @param parentWorld Where the parent's drawing goes on screen.
+	/// @return true if so.
+	[[nodiscard]] static bool needsClip(const Panel& parent, const Panel& child, Vec2 offset, const Rect& reach,
+	                                    const Affine2& parentWorld) noexcept;
 	/// Replays a shown panel's record and its children's, as replayTree() does once it has checked them.
 	/// @param panel The subtree's root.
 	/// @param record Its record.
@@ -163,7 +218,37 @@ private:
 	/// @param outerClip What clips it: its parent's bounds, or the window.
 	/// @param depth Its depth, which picks its scratch record.
 	/// @param parentWorld Where its parent's drawing goes on screen (the identity for roots and overlays).
-	void scratchTree(const Panel& panel, const Rect& outerClip, std::size_t depth, const Affine2& parentWorld);
+	/// @param parent Its parent, when its presentation may move it out of its parent's clip (scratchPresented());
+	/// else null.
+	void scratchTree(const Panel& panel, const Rect& outerClip, std::size_t depth, const Affine2& parentWorld,
+	                 const Panel* parent = nullptr);
+	/// Records a panel afresh into its scratch record (drawFromScratch()), with its look when the frame is presented.
+	/// @param panel The panel, shown.
+	/// @param outerClip What clips it.
+	/// @param depth Its depth, which picks its scratch record.
+	/// @param world Where its drawing goes on screen.
+	/// @return The record.
+	detail::PaintRecord& scratchRecord(const Panel& panel, const Rect& outerClip, std::size_t depth,
+	                                   const Affine2& world);
+	/// Replays a panel's scratch record, its children drawn from scratch in between.
+	/// @param panel The panel.
+	/// @param record Its record.
+	/// @param depth Its depth.
+	/// @param world Where its drawing goes on screen.
+	void scratchReplay(const Panel& panel, const detail::PaintRecord& record, std::size_t depth, const Affine2& world);
+	/// Draws a child whose presentation is not idle from scratch, as replayPresented() replays it.
+	/// @param parent Its parent.
+	/// @param child The child.
+	/// @param depth Its depth.
+	/// @param parentWorld Where the parent's drawing goes on screen.
+	void scratchPresented(const Panel& parent, const Panel& child, std::size_t depth, const Affine2& parentWorld);
+	/// Draws a tree from scratch with its presentations, in replayPresentedTree()'s order.
+	/// @param panel The tree's root.
+	/// @param window What clips it: the window.
+	/// @param ghosts The frame's ghosts, drawn only after the root tree; empty when the frame is not presented.
+	void scratchPresentedTree(const Panel& panel, const Rect& window, std::span<const Ghost> ghosts);
+	/// Draws the panels in flight met since the last call from scratch, after the rest, unclipped.
+	void scratchFlights();
 	/// Pushes or pops the stencil clip around a child turned or skewed by its own transform: its parent's
 	/// bounds, as they are on screen. Past maxClipDepth, nothing is pushed: the child's record is clipped to the
 	/// bounding box of its parent's bounds.
@@ -173,6 +258,12 @@ private:
 	/// @param step push before the child's subtree, pop after it (only if the push returned true).
 	/// @return Whether a clip was added.
 	bool clipChild(const Panel& parent, const Panel& child, const Affine2& parentWorld, ClipStep step);
+	/// Pushes or pops a stencil clip: one white quad in a batch of its own. Past maxClipDepth, nothing is pushed.
+	/// @param clip The clip, in the space of @p world.
+	/// @param world Where that space goes on screen.
+	/// @param step push or pop (only after a push that returned true).
+	/// @return Whether a clip was added.
+	bool stencilClip(const Rect& clip, const Affine2& world, ClipStep step);
 	/// Replays steps of a record into the frame's batches.
 	/// @param record The record.
 	/// @param first Its first step to replay.
@@ -286,6 +377,14 @@ private:
 	Affine2 world_;                           ///< Where the record being replayed goes on screen.
 	std::size_t clipDepth_ = 0;               ///< Stencil clips pushed while replaying.
 	StencilClips stencil_;                    ///< The stencil clips, as the batches are drawn.
+	float alpha_ = 1.0f;                      ///< The presentations' opacity of the subtree being replayed.
+	bool inFlight_ = false;                   ///< Replaying the panels in flight: nested ones are replayed in place.
+	bool drewGhosts_ = false;                 ///< This frame drew a ghost: it needs the colour glyph shader.
+	bool presented_ = true;                   ///< drawFromScratch() draws the presentations (detail::Frame).
+	std::vector<Flight> flights_;             ///< The panels in flight met in the tree being replayed.
+	std::vector<ScratchFlight> scratchFlights_; ///< Likewise, drawing from scratch.
+	GLuint before_ = 0;                         ///< See setBeforePicture(); not owned.
+	Vec2 beforeSize_{};                         ///< See setBeforePicture().
 	/// The quads and batches of a frame set aside while a cached subtree is drawn into its texture.
 	struct Pass {
 		std::vector<detail::Vertex> vertices; ///< Its quads.

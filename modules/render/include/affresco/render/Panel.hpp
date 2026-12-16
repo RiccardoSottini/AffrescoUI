@@ -598,7 +598,8 @@ public:
 	/// Whether this is its window's focused panel.
 	[[nodiscard]] bool hasFocus() const noexcept;
 
-	/* Morph: how changes to it animate by themselves (affresco/render/Morph.hpp); none of it marks anything dirty */
+	/* Morph: how changes to it animate by themselves (affresco/render/Morph.hpp); only its presentation marks it, for
+	   the renderer to draw again (no layout) */
 
 	/// Sets the key that identifies the part across changes, so that a morph matches it before and after.
 	/// @param key The key; 0 for none.
@@ -620,15 +621,20 @@ public:
 		static constexpr Presentation idle{};
 		return presentation_ ? *presentation_ : idle;
 	}
-	/// How a morph draws it, to change: created idle on first use, and kept until clearPresentation().
+	/// How a morph draws it, to change: created idle on first use, and kept until clearPresentation(). Marks it
+	/// for the renderer to draw it again (the caller requests the frame).
 	[[nodiscard]] Presentation& presentation() {
 		if(!presentation_) presentation_ = std::make_unique<Presentation>();
+		markPresentation();
 		return *presentation_;
 	}
 	/// Whether a presentation was set and not cleared since.
 	[[nodiscard]] bool hasPresentation() const noexcept { return presentation_ != nullptr; }
-	/// Frees its presentation: it is drawn as laid out again.
-	void clearPresentation() noexcept { presentation_.reset(); }
+	/// Frees its presentation: it is drawn as laid out again (marked for the renderer, as presentation()).
+	void clearPresentation() noexcept {
+		if(presentation_) markPresentation();
+		presentation_.reset();
+	}
 
 	/* Signals, fired by the default event hooks */
 
@@ -803,6 +809,9 @@ private:
 	void markLayoutDirty() noexcept;
 	/// Marks this panel's drawing as out of date, and its ancestors as having a descendant whose is.
 	void markPaintDirty() noexcept;
+	/// Marks this panel's presentation as changed: the renderer visits it (and draws it again where that changes
+	/// its drawing) without recording what did not change.
+	void markPresentation() noexcept;
 	/// Applies the aspect ratio to a size: the axis that is set leads, within the other's bounds.
 	/// @param size The size, within its bounds.
 	/// @param widthSet Whether the width is set (non-zero, stretched or given by a container).
