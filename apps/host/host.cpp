@@ -234,7 +234,8 @@ std::filesystem::path placeOf(const Opened& opened) {
 /// The apps this process has open, each a host::Session in a window of the one Application: the one named on the
 /// command line, or the Launcher and the apps it opens. An app's window closing closes the app (the Launcher's
 /// only hides, so its session stays). Before an app opens, it asks the person in a window of its own for what the
-/// app's manifest declares and they haven't decided yet (PermissionPrompt), unless in a screenshot. Main thread only.
+/// app's manifest declares and the person has not decided yet (PermissionPrompt), unless in a screenshot. Main
+/// thread only.
 class Host {
 public:
 	/// Watches the application's windows close, and the person open it again (the Dock).
@@ -256,7 +257,7 @@ public:
 	Host(Host&&) = delete;                 ///< Its windows' callbacks hold it.
 	Host& operator=(Host&&) = delete;      ///< Its windows' callbacks hold it.
 
-	/// Opens an app, or the Launcher, after asking the person for what it uses if they haven't decided: an app
+	/// Opens an app, or the Launcher, after asking the person for what it uses if they have not decided: an app
 	/// open already, or waiting for the person's answer, comes to the front instead (with --ask, the request goes to
 	/// its assistant).
 	/// @param opened The app (locate()).
