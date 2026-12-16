@@ -23,6 +23,7 @@
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -404,6 +405,117 @@ TEST_CASE("launcher: a detached run is started, gives its pid, and takes no inpu
 	while(!fs::exists(touched) && std::chrono::steady_clock::now() < deadline)
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	CHECK(fs::exists(touched)); // it ran, though nothing waited for it
+}
+#endif
+
+TEST_CASE("launcher: a detached run the host carries out itself starts nothing, and its result says so") {
+	const TemporaryFolder folder;
+	const fs::path programs = folder.path() / "bin", examples = folder.path() / "examples";
+#ifdef _WIN32
+	const std::string exe = ".exe"; // a program's file there
+#else
+	const std::string exe;
+#endif
+	writeFile(programs / ("affrescoui_launcher" + exe), "");
+	writeFile(examples / "flow" / "index.screen.json", "{}");
+	constexpr const char* screen = R"json({
+		"format": "affrescoui-screen",
+		"version": 2,
+		"services": { "launch": { "provider": "process", "process": "affresco" } },
+		"state": { "handled": false, "pid": null, "error": "", "message": "" },
+		"actions": {
+			"open": [{ "invoke": "launch.run", "with": { "arguments": ["affrescoui_launcher", "examples:flow/index.screen.json", "--ask", "Hi"] },
+			           "onDone": [{ "set": "state.handled", "to": "{{result.handled}}" }, { "set": "state.pid", "to": "{{result.pid ?? null}}" }],
+			           "onError": [{ "set": "state.error", "to": "{{error.code}}" }] }],
+			"outside": [{ "invoke": "launch.run", "with": { "arguments": ["affrescoui_launcher", "examples:../x.screen.json"] },
+			              "onError": [{ "set": "state.error", "to": "{{error.code}}" }] }],
+			"broken": [{ "invoke": "launch.run", "with": { "arguments": ["affrescoui_launcher", "examples:flow/index.screen.json"] },
+			             "onError": [{ "set": "state.error", "to": "{{error.code}}" }, { "set": "state.message", "to": "{{error.message}}" }] }]
+		},
+		"root": { "type": "label", "text": "" }
+	})json";
+	std::vector<services::ProcessRun> seen;
+	bool fail = false;
+	const auto grant = [&](affresco::Screen& played) {
+		services::AppPrograms granted;
+		granted.folder = programs;
+		granted.programs = {{"affrescoui_launcher", true, true}};
+		granted.roots = {{"examples", examples}};
+		granted.dataDirectory = folder.path() / "data";
+		granted.socketDirectory = folder.path() / "sockets";
+		granted.handle = [&](const services::ProcessRun& run) {
+			if(fail) throw std::runtime_error("the app can't be read");
+			seen.push_back(run);
+			return true;
+		};
+		REQUIRE_FALSE(services::grantAppPrograms(played.services(), "affresco", std::move(granted)));
+	};
+	const json opened = json::array({{{"name", "handled"},
+	                                  {"steps",
+	                                   {{{"action", "open"}},
+	                                    {{"expect", {{"state", "handled"}, {"is", true}}}},
+	                                    {{"expect", {{"state", "pid"}, {"is", nullptr}}}},
+	                                    {{"expect", {{"state", "error"}, {"is", ""}}}}}}}});
+	automation::Report report = play(opened, folder.path() / "test.screen.json", screen, grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	REQUIRE(seen.size() == 1); // the rule shaped it first: the program, the app, and its own folders
+	CHECK(seen[0].program == programs / ("affrescoui_launcher" + exe));
+	CHECK(seen[0].arguments ==
+	      std::vector<std::string>{(fs::canonical(examples) / "flow" / "index.screen.json").string(), "--ask", "Hi",
+	                               "--data", (folder.path() / "data").string(), "--socket",
+	                               (folder.path() / "sockets" / "examples-flow").string()});
+
+	// A run the rule refuses never reaches the host; one the host can't carry out fails with its reason
+	seen.clear();
+	fail = true;
+	const json refused = json::array({{{"name", "refused"},
+	                                   {"steps",
+	                                    {{{"action", "outside"}},
+	                                     {{"expect", {{"state", "error"}, {"is", "refused"}}}},
+	                                     {{"action", "broken"}},
+	                                     {{"expect", {{"state", "error"}, {"is", "failed"}}}},
+	                                     {{"expect", {{"state", "message"}, {"is", "the app can't be read"}}}}}}}});
+	report = play(refused, folder.path() / "test.screen.json", screen, grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	CHECK(seen.empty());
+}
+
+#ifndef _WIN32
+TEST_CASE("launcher: a detached run the host leaves to its program, as a folder shown, starts it") {
+	const TemporaryFolder folder;
+	constexpr const char* screen = R"json({
+		"format": "affrescoui-screen",
+		"version": 2,
+		"services": { "start": { "provider": "process", "process": "touch" } },
+		"state": { "pid": 0 },
+		"actions": { "start": [{ "invoke": "start.run", "onDone": [{ "set": "state.pid", "to": "{{result.pid}}" }] }] },
+		"root": { "type": "label", "text": "" }
+	})json";
+	const fs::path touched = folder.path() / "touched";
+	int asked = 0;
+	const json scenarios = json::array({{{"name", "left"}, {"steps", {{{"action", "start"}}}}}});
+	const automation::Report report =
+	    play(scenarios, folder.path() / "test.screen.json", screen, [&](affresco::Screen& played) {
+		    services::ProcessGrant grant{"/usr/bin/touch", {touched.string()}, std::nullopt, {}, true};
+		    grant.handle = [&](const services::ProcessRun& run) {
+			    ++asked;
+			    CHECK(run.program == "/usr/bin/touch");
+			    CHECK(run.arguments == std::vector<std::string>{touched.string()});
+			    return false; // not one the host opens itself
+		    };
+		    played.services().allowProcess("touch", std::move(grant));
+	    });
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	CHECK(asked == 1);
+	const auto deadline =
+	    std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+	                                           std::chrono::duration<double>(affresco::test::timeLimit(10.0)));
+	while(!fs::exists(touched) && std::chrono::steady_clock::now() < deadline)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	CHECK(fs::exists(touched)); // started, as without a handler
 }
 #endif
 

@@ -149,13 +149,19 @@ void runOnce(const Launch& launch, const std::stop_token& stop, Call& call) {
 	return launch;
 }
 
-/// Starts a detached run (ProcessGrant::detach): no input, no output, nothing waited for.
+/// Carries out a detached run (ProcessGrant::detach): the host's handler first, if it has one and takes the
+/// run; otherwise the program is started, with no input, no output and nothing waited for.
+/// @param grant The grant: its handler.
 /// @param launch What to run.
-/// @param call The call: its result {pid}.
-void runDetached(const Launch& launch, Call& call) {
+/// @param call The call: its result {handled: true} if the host carried it out, else {pid}.
+void runDetached(const ProcessGrant& grant, const Launch& launch, Call& call) {
 	try {
+		if(grant.handle && grant.handle(ProcessRun{launch.arguments, launch.directory, launch.program})) {
+			call.finish({{"handled", true}});
+			return;
+		}
 		call.finish({{"pid", startDetached(launch)}});
-	} catch(const std::runtime_error& error) {
+	} catch(const std::exception& error) {
 		call.fail("failed", error.what());
 	}
 }
@@ -175,7 +181,7 @@ public:
 			const json& with = call->arguments();
 			if(with.is_object() && (!with.value("input", std::string()).empty() || with.value("collect", false)))
 				return "a detached program takes no input and its output isn't collected";
-			runDetached(std::get<Launch>(shaped), *call); // starting takes no time: on the main thread
+			runDetached(grant_, std::get<Launch>(shaped), *call); // starting takes no time: on the main thread
 			return std::nullopt;
 		}
 		const bool started = tasks_.run([launch = std::get<Launch>(std::move(shaped)),
@@ -217,7 +223,8 @@ public:
 			  {"additionalProperties", false}},
 			 "runs the program (in the root, if one is named) with an input, and the arguments the host's rule allows: "
 			 "each output line is an event {line}; {code}, or {code, output} with collect (8 MiB of UTF-8 at most); a "
-			 "program the host grants detached is only started: {pid}"}};
+			 "program the host grants detached is only started: {pid}, or {handled: true} when the host carries the "
+			 "run out itself (a launcher opening an app in its own process)"}};
 	}
 	std::unique_ptr<Service> create(const json& /*configuration*/, ServiceContext context) override {
 		// NOLINTNEXTLINE(bugprone-unchecked-optional-access): its configuration schema requires a process
