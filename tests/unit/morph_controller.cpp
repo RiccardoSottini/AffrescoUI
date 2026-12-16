@@ -81,7 +81,7 @@ struct Rig {
 /// @param part The part.
 /// @return Its left as drawn.
 float drawnLeft(const Panel& part) {
-	float left = part.presentation().box ? part.presentation().box->left : part.frame().left;
+	float left = part.presentation().box.value_or(part.frame()).left;
 	for(const Panel* at = &part; at; at = at->parent()) left += at->presentation().dx;
 	return left;
 }
@@ -118,7 +118,7 @@ TEST_CASE("Morph: a mover starts at its old frame and ends with no offset") {
 TEST_CASE("Morph: a child of a mover that keeps its place rides with it") {
 	Rig rig;
 	Panel& parent = rig.add(10, 10.0f, 10.0f);
-	Panel& child = Rig::add(parent, 11, 5.0f, 5.0f, 10.0f);
+	const Panel& child = Rig::add(parent, 11, 5.0f, 5.0f, 10.0f);
 	rig.frame();
 	rig.morph().capture(MorphCause::Revision);
 	parent.setPosition(200_px, 10_px);
