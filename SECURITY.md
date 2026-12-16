@@ -416,8 +416,8 @@ through a descriptor that follows no link. A folder already there keeps its perm
 store's files (with its `-wal` and `-shm`) are made readable and writable by their owner only (`0600`).
 
 ### Apps the Launcher opens share its process
-The Launcher (`affrescoui_launcher` with no app) opens each app in its own process, as a window beside its own, so
-that the apps are windows of one program with one icon in the Dock. Until version 2.1 each app was a process of its
+The Launcher (`affrescoui_launcher` with no app) opens each app in the Launcher's own process, as a window beside its
+own, so that the apps are windows of one program with one icon in the Dock. Until version 2.1 each app was a process of its
 own. The boundaries that matter are kept per app, inside the process: each app is a `host::Session` (apps/host) with
 its own screen and version control, the capabilities the person allowed that app and none another app was given, its
 own data folder (`<data folder>/apps/<id>/`), its own socket folder for its peers and its confined channels (below),

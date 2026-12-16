@@ -57,9 +57,9 @@ app the person changed as one `.affresco.json` file, and installs one someone ga
 reviewed it; its changes then wait in the new app as a proposal only the person accepts. No other screen gets the
 service, and a screenshot of the Launcher gets none of these.
 
-The Launcher opens every app in its own process, as a window beside its own, the way an editor's windows share one
-program and one icon in the Dock (the Launcher's: an app's own `window.icon` no longer changes it on macOS, and stays
-its window's own on Windows and Linux). The Launcher's `launch` service is checked by the same rule as before, and the
+The Launcher opens every app in the Launcher's own process, as a window beside its own, the way an editor's windows
+share one program and one icon in the Dock (the Launcher's: an app's own `window.icon` no longer changes it on macOS,
+and stays its window's own on Windows and Linux). The Launcher's `launch` service is checked by the same rule as before, and the
 host then opens the app itself instead of starting the program (`ProcessGrant::handle`, the call's result
 `{handled: true}`); showing a folder still starts the file manager. Each app is a `Session`
 ([`Session.cpp`](Session.cpp)) with its own screen, grants, data folder, socket folder, changes window and assistant,

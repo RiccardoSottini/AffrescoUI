@@ -57,9 +57,10 @@ opens it when it is started without a file.
 
 - **What the host grants** (`grantLauncher` in [`host.cpp`](../../apps/host/host.cpp)), and only when it opens the Launcher:
   the examples folder, read-only (the service `examples`); the apps folder (`apps`, which may copy from `examples`);
-  and the app-programs grant `affresco` (the service `launch`), which starts `affrescoui_launcher` on a `.screen.json`
-  inside one of those two folders (with `--ask TEXT`), found next to the host, each detached,
-  with the host's `--data` and a socket folder of its own (`<socket folder>/<root>-<app>`), so several apps run at once. The screen names roots and programs, never a path.
+  and the app-programs grant `affresco` (the service `launch`), which opens an app (a `.screen.json` or an app's folder)
+  inside one of those two folders (with `--ask TEXT`) as a window of the Launcher's own process (the call's result
+  `{handled: true}`), with the host's `--data` and a socket folder of its own (`<socket folder>/<root>-<app>`), so
+  several apps run at once, each with its own grants, data and sockets; an app open already comes to the front. The screen names roots and programs, never a path.
   It also grants the `packages` service (`export`, `inspect`, `install`, `catalogue`, `setAside`; SECURITY.md, "The `packages` service") on
   those two roots, `apps` the only writable one, with the data folder, and the file dialogs (the capability `files`).
 - **A name used again starts empty.** Once an app's folder is deleted, and once a new app's folder is made (by Create,

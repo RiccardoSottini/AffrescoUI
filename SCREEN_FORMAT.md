@@ -1799,7 +1799,7 @@ writes, lists and copies under the folder `apps`, and copies from the folder `ex
 `merge` to bring a folder up to date); a folder the host grants read-only takes only `"readOnly": true`. A `process`
 service runs the program its grant names, with the arguments the host's rule allows; one the host grants detached is
 started and left running, its result `{pid}`, unless the host carries the run out itself, its result then
-`{handled: true}` (the Launcher opens each app so, as a window of its own process).
+`{handled: true}` (the Launcher opens each app so, as a window of the Launcher's own process).
 
 ## Data: models and records
 

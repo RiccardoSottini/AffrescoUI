@@ -57,7 +57,7 @@ struct ProcessRun {
 using ProcessShaper = std::function<std::optional<std::string>(ProcessRun& run)>;
 
 /// The host's own way to carry out a detached run (ProcessGrant::handle) instead of starting its program: a
-/// launcher that opens an app as a window of its own process. It gets the run as it would start (the grant's arguments
+/// launcher that opens an app as a window of the launcher's own process. It gets the run as it would start (the grant's arguments
 /// then the call's, as the shaper left them), on the main thread, and returns whether it carried it out; false starts
 /// the program as usual. A std::exception it throws fails the call ("failed", its message).
 using ProcessHandler = std::function<bool(const ProcessRun& run)>;

@@ -224,7 +224,7 @@ public:
 			 "runs the program (in the root, if one is named) with an input, and the arguments the host's rule allows: "
 			 "each output line is an event {line}; {code}, or {code, output} with collect (8 MiB of UTF-8 at most); a "
 			 "program the host grants detached is only started: {pid}, or {handled: true} when the host carries the "
-			 "run out itself (a launcher opening an app in its own process)"}};
+			 "run out itself (a launcher opening an app as a window of the launcher's process)"}};
 	}
 	std::unique_ptr<Service> create(const json& /*configuration*/, ServiceContext context) override {
 		// NOLINTNEXTLINE(bugprone-unchecked-optional-access): its configuration schema requires a process
