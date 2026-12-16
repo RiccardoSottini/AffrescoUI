@@ -1,30 +1,18 @@
 /// @file
-/// Morph: the controller's state and its calls. Until the controller is written, every call records its
-/// settings and does nothing else, so nothing drawn changes.
+/// Morph: its calls, which hand the work to the controller (MorphState.hpp), and the scrub.
 
-#include "affresco/render/Morph.hpp"
+#include "morph/MorphState.hpp"
+
+#include "affresco/render/Window.hpp"
 
 #include <algorithm>
 
 namespace affresco {
 
-/// The controller's state.
-struct Morph::Impl {
-	/// Starts off, for a window.
-	/// @param owner The window.
-	explicit Impl(Window& owner) noexcept : window(owner) {}
-
-	Window& window;               ///< The window that owns the controller.
-	bool enabled = false;         ///< See Morph::enabled().
-	MorphTiming timing{};         ///< See Morph::timing().
-	MorphStatistics statistics{}; ///< See Morph::statistics().
-	std::vector<Ghost> ghosts{};  ///< See Morph::ghosts().
-};
-
 namespace {
 
 /// The longest morph, in milliseconds.
-constexpr int longestMs = 2000;
+constexpr int longestMorphMs = 2000;
 
 } // namespace
 
@@ -32,31 +20,56 @@ Morph::Morph(Window& window) : impl_(std::make_unique<Impl>(window)) {}
 
 Morph::~Morph() = default;
 
-void Morph::setEnabled(bool enabled) { impl_->enabled = enabled; }
+void Morph::setEnabled(bool enabled) {
+	impl_->enabled = enabled;
+	if(enabled) return;
+	impl_->pending = false;
+	impl_->wantsPicture = false;
+	impl_->previous.clear();
+	impl_->finish();
+}
 
 bool Morph::enabled() const noexcept { return impl_->enabled; }
 
 void Morph::setTiming(MorphTiming timing) {
-	timing.ms = std::clamp(timing.ms, 0, longestMs);
+	timing.ms = std::clamp(timing.ms, 0, longestMorphMs);
 	impl_->timing = timing;
 }
 
 MorphTiming Morph::timing() const noexcept { return impl_->timing; }
 
-void Morph::capture(MorphCause /*cause*/) {}
+void Morph::capture(MorphCause cause) { impl_->capture(cause); }
 
-void Morph::afterLayout() {}
+void Morph::afterLayout() { impl_->afterLayout(); }
 
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): it reads the controller once Morph is written
-bool Morph::running() const noexcept { return false; }
+bool Morph::running() const noexcept { return impl_->active; }
 
-void Morph::settle() {}
+void Morph::settle() { impl_->finish(); }
 
-void Morph::hold() {}
+void Morph::hold() {
+	Impl& impl = *impl_;
+	if(impl.held) return;
+	if(impl.active && impl.longestMs > 0.0) impl.heldProgress = std::clamp(impl.elapsed() / impl.longestMs, 0.0, 1.0);
+	impl.held = true;
+	impl.disarm();
+}
 
-void Morph::setProgress(double /*progress*/) {}
+void Morph::setProgress(double progress) {
+	Impl& impl = *impl_;
+	if(!impl.held) return;
+	impl.heldProgress = std::clamp(progress, 0.0, 1.0);
+	if(impl.active) impl.apply(impl.heldProgress * impl.longestMs);
+}
 
-void Morph::release() {}
+void Morph::release() {
+	Impl& impl = *impl_;
+	if(!impl.held) return;
+	impl.held = false;
+	if(!impl.active) return;
+	impl.startSeconds = impl.window.clock().seconds() - impl.heldProgress * impl.longestMs / 1000.0;
+	if(impl.heldProgress >= 1.0) return impl.finish();
+	impl.arm();
+}
 
 const MorphStatistics& Morph::statistics() const noexcept { return impl_->statistics; }
 
@@ -64,9 +77,8 @@ void Morph::resetStatistics() noexcept { impl_->statistics = {}; }
 
 const std::vector<Ghost>& Morph::ghosts() const noexcept { return impl_->ghosts; }
 
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): it reads the controller once Morph is written
-bool Morph::wantsBeforePicture() const noexcept { return false; }
+bool Morph::wantsBeforePicture() const noexcept { return impl_->wantsPicture; }
 
-void Morph::beforePictureTaken() {}
+void Morph::beforePictureTaken() { impl_->wantsPicture = false; }
 
 } // namespace affresco

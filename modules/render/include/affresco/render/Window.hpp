@@ -503,6 +503,7 @@ public:
 
 private:
 	friend class Application;
+	friend class Morph; // schedules layout and frames, and reads the tree generation to find its panels again
 	friend class Panel;
 	friend class platform::NativeWindow;
 	friend struct detail::WindowFactory;
