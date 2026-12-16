@@ -415,14 +415,32 @@ file the host sets) are their owner's only (`0700`) when they are new: made so a
 through a descriptor that follows no link. A folder already there keeps its permissions, as a state file does. A data
 store's files (with its `-wal` and `-shm`) are made readable and writable by their owner only (`0600`).
 
+### Apps the Launcher opens share its process
+The Launcher (`affrescoui_launcher` with no app) opens each app in its own process, as a window beside its own, so
+that the apps are windows of one program with one icon in the Dock. Until version 2.1 each app was a process of its
+own. The boundaries that matter are kept per app, inside the process: each app is a `host::Session` (apps/host) with
+its own screen and version control, the capabilities the person allowed that app and none another app was given, its
+own data folder (`<data folder>/apps/<id>/`), its own socket folder for its peers and its confined channels (below),
+and its own assistant. The Launcher alone holds the grants to the person's folders, the programs that open apps, the
+packages service and the AI provider's settings; an app's screen is never given them. A run of the Launcher's
+`launch` service is checked by the same rule as before (`appProgramsShaper()`: an app inside a granted folder, its own
+`--data` and `--socket`), and the host then opens the app itself (`ProcessGrant::handle`, the call's result
+`{handled: true}`) instead of starting the program; showing a folder (`reveal`) still starts the file manager. An app
+that is open already comes to the front instead of opening twice.
+
+What one process no longer gives: memory isolation. The apps' documents and Lisp programs can't reach one another
+(the language has no host primitive, "The Lisp language" below), but a memory-safety bug that one app's document or a
+peer of it can trigger now runs in the process that holds every open app and the Launcher's grants, where before it
+held one app's. A crash or a long freeze in one app stops every window. See "Known gaps" (G-33).
+
 ### Channels a screen declares
 A screen's `channels` section names local sockets the screen connects to. Relative paths are resolved in
 `AFFRESCOUI_SOCKET_DIR`, or `/tmp/affrescoui-<uid>`, or the directory the host sets; for a screen the library
 embeds, an absolute path is used as it is. The stock host (the Launcher and every app it opens) and `affrescoui run`
 confine them (`Screen::confineChannels()`): a socket is a relative path with no `..`, inside the host's own socket
 folder (`--socket`) once links are followed, or it is refused and the screen's `<name>:closed` runs with why. Each app
-the Launcher opens has a folder of its own, so a screen reaches its own host's `studio.sock` and `agent.sock` only,
-never the Launcher's nor another app's; and an app's channels connect only if its `app.json` declares the `channels`
+the Launcher opens has a folder of its own, so a screen reaches its own `studio.sock` and `agent.sock` only, never
+the Launcher's nor another app's, though they all run in the Launcher's process; and an app's channels connect only if its `app.json` declares the `channels`
 capability and the person allowed it (`Screen::allowChannels()`). A screen on its own host's `studio.sock` is a
 reviewer of its own screen, as a channel there always is: it can't accept what only the person accepts (above), and
 "Known gaps" says what a per-run secret would add (G-27). Every message that arrives
@@ -1225,6 +1243,12 @@ removes the gap from this list.
   memory, and anything the person runs can ask their secret store for the refresh token (the system may ask them
   first). The browser flow's listener accepts the first answer that carries the right `state`: another program of the
   same user that learns the authorization URL could race it, though PKCE keeps the code useless without the verifier. Tracking: G-01.
+
+- **Apps the Launcher opens share one process.** Every app opened from the Launcher runs in the Launcher's process
+  ("Apps the Launcher opens share its process"): their grants, data, sockets and assistants are kept apart, but not
+  their memory, so a memory-safety bug one app can trigger reaches the others and the Launcher's grants, and a crash
+  or a freeze in one closes or stops every window. Open an app on its own (`affrescoui_launcher <app>`) to keep it in a
+  process of its own. Tracking: G-33.
 
 - **Services aren't sandboxed.** A program the host allows (`allowProcess`) runs with the user's rights, and a
   JSON-RPC service may do whatever its program does once started; `fs` keeps paths inside its folder, but a program
