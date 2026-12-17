@@ -2,9 +2,11 @@
 
 A chat with the agents connected to an app, as one JSON file to `include`. A round launcher at the bottom right opens
 a panel where the person asks for a change in plain words; the agents answer, and the proposals they open come back as
-cards to preview, accept or reject. It holds no code: it is built from the built-in chat components (`chatBubble`,
-`typingIndicator`, `proposalCard`, `chatComposer`, `chatLauncher`), the `ask` step and the `ask:reply` event
-([`SCREEN_FORMAT.md`](../../../../SCREEN_FORMAT.md)).
+cards to preview, accept or reject. The JSON version (`assistant.json`) holds no code: it is built from the built-in
+chat components (`chatBubble`, `typingIndicator`, `proposalCard`, `chatComposer`, `chatLauncher`), the `ask` step and
+the `ask:reply` event ([`SCREEN_FORMAT.md`](../../../../SCREEN_FORMAT.md)). The Lisp version (`assistant.lisp`) is a
+program: it draws its own cards, typing indicator and review history in Lisp, and keeps only the bubble, the composer
+and the launcher from the built-in ones.
 
 ```json
 "include": ["../shared/addons/assistant/assistant.json"]
@@ -38,7 +40,23 @@ screen without meeting the app's own names.
   conversation, so the app's assistant is where the person reviews every change. A card's buttons show while the
   proposal waits for review; after, it says *Accepted*, *Rejected*, or *Closed* (the proposal went another way, e.g.
   reviewed by another client). On a host that has it, *Review changes* opens the host's own window on the change, file by
-  file ([VERSION_CONTROL.md](../../../../VERSION_CONTROL.md), "The changes, file by file").
+  file ([VERSION_CONTROL.md](../../../../VERSION_CONTROL.md), "The changes, file by file"); once a proposal is accepted,
+  on the commit that merged it.
+- **The cards, in the Lisp version**, flow as a column, so a long title or change never runs over the next part: an
+  icon, the title (wrapped), who it is from and how much it changes, the status as a pill (*Waiting*, *Previewing*,
+  *Accepted*, *Rejected*, *Closed*), then each change on its own lines, its operation as a coloured tag (`add`, `set`,
+  `remove`, `move`), what it changes and the value it gives, each cut to one line. Three show, and *Show all N changes*
+  unfolds up to 20 (*Show fewer* folds them). While a proposal shows in the app, its card is outlined and says so,
+  and *Preview* becomes *Stop preview*. The buttons have icons and darken under the pointer and while pressed; the
+  conversation's own changes (a card unfolding, a message arriving) move by themselves (`"morph": "all"`).
+- **The review history, in the Lisp version**: the header's button with two branches (a badge counts the proposals
+  waiting) shows, in place of the conversation, every change proposed to the app. First the proposals waiting, as
+  compact cards to decide on there, then every change decided, newest first, on a timeline: *Accepted* (a proposal
+  merged), *Applied* (a change that needed no review), *Undone*, and *Rejected* (one the person rejected on a card
+  here, kept with its title and first 20 changes, the 50 latest). Chips filter them (*All*, *Waiting*, *Accepted*,
+  *Rejected*). A commit opens in the host's window on its files (`changes.open` with `commit`); a rejected proposal
+  unfolds its changes in place. The history is main's own (`history`), so it holds the changes made from anywhere, not
+  only from this chat.
 - **Runs**, as cards: every run of one of the app's commands an agent asked for (the `runs` variable), after the
   conversation, the last 20. A card says what ran (the command's title), for which agent, its first three arguments
   as the agent wrote them (on one line, cut at 60 characters, never evaluated) and how it ended: *Ran* (with *Undo*
@@ -130,10 +148,15 @@ All in `state.assistant`:
 | `conversation` | The id of the conversation shown once it was kept with the past ones, or `""` for a new one (persisted) |
 | `conversations` | The past conversations, newest first, 50 at most: `{ id, title, time, count, messages }`, `time` being its last message's and `count` its messages with words (persisted) |
 | `history` | Whether the past conversations show in place of the conversation |
+| `reviews` | In the Lisp version: whether the review history shows in place of the conversation |
+| `reviewFilter` | In the Lisp version: the review history's filter, `"all"`, `"waiting"`, `"accepted"` or `"rejected"` |
+| `expanded` | In the Lisp version: the cards unfolded, `key → true` (`p<id>` a proposal's, `r<id>` a run's, `x<id>` a rejected proposal's in the review history) |
+| `rejected` | In the Lisp version: the proposals rejected here, newest first, 50 at most: `{ id, title, author, time, lines }` (persisted) |
 | `simulate` | For tests only: see below |
 
-`messages`, `decided`, `model`, `conversation` and `conversations` are persisted (`persist`); whether the panel is
-open, or the list shows, is not.
+`messages`, `decided`, `model`, `conversation`, `conversations` and `rejected` are persisted (`persist`); whether the
+panel is open, or a list shows, is not. In the Lisp version a card message keeps the proposal's `author` and its first 20
+`changes` as `lines`.
 
 | Action | What it does |
 |---|---|
@@ -155,6 +178,9 @@ open, or the list shows, is not.
 | `assistant.clear` | Forgets the conversation, without keeping it with the past ones |
 | `assistant.new` | Keeps the conversation with the past ones (`assistant.keep`) and starts a new one |
 | `assistant.history` | Shows the past conversations, or the conversation again |
+| `assistant.reviews` | In the Lisp version: shows the review history, or the conversation again |
+| `assistant.filter` | In the Lisp version: filters the review history by `kind` |
+| `assistant.expand` | In the Lisp version: unfolds the card `key`, or folds it again |
 | `assistant.resume` | Goes on with the past conversation `id`, keeping the one shown in its place |
 | `assistant.forget`, `assistant.forgetAll` | Delete the past conversation `id`, or all of them |
 | `assistant.allowRun`, `assistant.alwaysAllowRun`, `assistant.denyRun` | Run the waiting run `run`, run it and grant its agent that command, or refuse it, from its card |
@@ -166,7 +192,9 @@ An app can run them from its own menus or buttons, e.g. `{ "run": "assistant.ope
 ## Restyling and strings
 
 The colours are the `assistant.*` tokens, each with a light and a dark value: `accent`, `accentHover`, `onAccent`,
-`surface`, `raised`, `border`, `text`, `dim`, `dot`, `success`, `danger`, `warningBackground`. `warningBackground` is
+`surface`, `raised`, `border`, `text`, `dim`, `dot`, `success`, `danger`, `warningBackground`, and in the Lisp version
+`accentSoft`, `successHover`, `successSoft` and `dangerSoft`, the pale tints behind the status pills, the operation tags
+and the review history's dots. `warningBackground` is
 the pale tint behind the note shown when no agent is online, under `text`: map it to a background colour, not
 to a bright warning colour. A screen's own `tokens` win over an included file's, so an app restyles the add-on by
 redefining them, e.g. `"assistant.accent": "@accent"`.
@@ -196,6 +224,10 @@ back, *Always allow* adds a grant, *Don't run* refuses it, the arguments show as
 may allow has no buttons.
 
 The Lisp input is drawn through `tests/render/screens/assistant-lisp.screen.lisp` (the preview over a typed
-definition, and the conversation after an evaluation), and `tests/unit/assistant_lisp_input.cpp` drives it with real
+definition, and the conversation after an evaluation), its cards (`assistant-lisp-card`, a proposal whose changes
+include one with line breaks, folded and unfolded) and its review history (`assistant-lisp-reviews`, with `test.cards`
+standing in for a proposal waiting, main's history and a rejected proposal). `tests/unit/assistant_reviews.cpp` drives
+them with real proposals: a card's changes each on one line and unfolded, then the review history, where the person
+accepts one proposal and rejects another and both stay, filtered and unfolded. `tests/unit/assistant_lisp_input.cpp` drives it with real
 keys: a typed definition (one revision by `user`), an expression (no revision), words that stay requests, a pasted
 and a step-set form (the window's question, *no* then *yes*), Cmd+Enter and *Ask instead*, an error, an empty draft.

@@ -479,7 +479,8 @@ to give the text of. An author whose reads are limited is refused, so a list is 
 
 **The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.json`, or its Lisp program
 `changes.screen.lisp` for an app opened from its Lisp version, both read from the host's assets; `apps/host/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
-cards do, or by Ctrl+Shift+D (Cmd+Shift+D on macOS). It lists the proposals waiting and the changes applied, shows each
+cards do, or `{"commit": id}` (a commit on main, by its full id, as the assistant's review history does), or by
+Ctrl+Shift+D (Cmd+Shift+D on macOS). It lists the proposals waiting and the changes applied, shows each
 file's diff, and offers preview, accept and reject, or undo for an applied change.
 
 - **Nothing in the change can alter it.** While a proposal is previewed, the running document is that proposal, so a

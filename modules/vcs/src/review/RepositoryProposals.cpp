@@ -39,12 +39,30 @@ bool applied(json& state, json operation) {
 	}
 }
 
-/// A short preview of a value for a reviewer: text as is, the rest as JSON, cut at 48 characters.
+/// A short preview of a value for a reviewer, on one line: text as is, the rest as JSON, each run of white space
+/// (line breaks too: a definition's text has them) as one space, cut at 48 bytes without splitting a character.
 /// @param value The value.
 /// @return The preview.
 std::string preview(const json& value) {
-	std::string text = value.is_string() ? value.get<std::string>() : value.dump();
-	if(text.size() > 48) text = text.substr(0, 45) + "...";
+	constexpr std::size_t most = 48, kept = 45;
+	const std::string raw = value.is_string() ? value.get<std::string>() : value.dump();
+	std::string text;
+	bool space = false;
+	for(const char c : raw) {
+		if(c == ' ' || c == '\n' || c == '\r' || c == '\t' || c == '\f' || c == '\v') {
+			space = !text.empty();
+			continue;
+		}
+		if(space) text += ' ';
+		space = false;
+		text += c;
+		if(text.size() > most) break; // long enough to be cut
+	}
+	if(text.size() > most) {
+		std::size_t cut = kept;
+		while(cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0U) == 0x80U) --cut; // not inside a character
+		text = text.substr(0, cut) + "...";
+	}
 	return text;
 }
 

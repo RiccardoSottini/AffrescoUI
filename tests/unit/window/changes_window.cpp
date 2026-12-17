@@ -407,6 +407,29 @@ TEST_CASE("changes window: a source too long, or not a text, is ignored: the win
 	}
 }
 
+TEST_CASE("changes window: it opens on a commit the app names, as the assistant's review history does") {
+	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
+		CAPTURE(notation);
+		affresco::Application app({nullptr, true});
+		json document = json::parse(twoLabelsScreen);
+		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
+		Screen screen = Screen::fromString(document.dump(), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const std::string first = applyText(screen, 0, "Two", "Rename the title");
+		const std::string second = applyText(screen, 1, "Smaller", "Rename the subtitle");
+
+		screen.runAction("review", window.root(), json{{"commit", first}}.dump());
+		REQUIRE(changes.opened() != nullptr);
+		changes.opened()->runAction("changes.refresh", window.root());
+		CHECK(stateOf(*changes.opened())["view"]["commit"] == first); // the one named, not the newest
+
+		screen.runAction("review", window.root(), json{{"commit", first.substr(0, 7)}}.dump()); // not a full id
+		changes.opened()->runAction("changes.refresh", window.root());
+		CHECK(stateOf(*changes.opened())["view"]["commit"] == second); // ignored: the newest change, as before
+	}
+}
+
 TEST_CASE("changes window: undoing an earlier change keeps a later change made on another node") {
 	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
 		CAPTURE(notation);

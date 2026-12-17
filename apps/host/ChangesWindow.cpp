@@ -179,7 +179,8 @@ struct ChangesWindow::Impl {
 
 	/// Opens the window, or brings it back, on a change or on the Source page.
 	/// @param arguments `source` (a text of at most mostSourceBytes) and `line`: the Source page for that place;
-	/// otherwise `proposal`, if the proposal is open, or else the newest applied change.
+	/// otherwise `proposal`, if the proposal is open, or `commit`, the id of a commit on main, or else the newest
+	/// change.
 	void open(const json& arguments) {
 		if(const std::optional<std::string> place = placeOf(arguments, "source")) {
 			source = {{"source", *place}};
@@ -200,13 +201,19 @@ struct ChangesWindow::Impl {
 	}
 
 	/// Asks the window for a change.
-	/// @param arguments `proposal`, if the proposal is open; otherwise the newest applied change.
+	/// @param arguments `proposal`, if the proposal is open; or `commit`, the full id of a commit on main (one that
+	/// isn't is ignored); otherwise the newest proposal waiting, or else the newest applied change.
 	void select(const json& arguments) {
 		const std::vector<affresco::ProposalInfo> proposals = screen.proposals();
 		const auto isOpen = [&](const affresco::ProposalInfo& p) {
 			return json(p.id) == arguments.value("proposal", json());
 		};
+		const json commit = arguments.value("commit", json());
+		const auto isAsked = [&](const affresco::CommitInfo& c) {
+			return commit.is_string() && c.id == commit.get_ref<const std::string&>();
+		};
 		if(std::ranges::any_of(proposals, isOpen)) selection = {{"proposal", arguments["proposal"]}};
+		else if(std::ranges::any_of(screen.versions().log(), isAsked)) selection = {{"to", commit}};
 		else if(!proposals.empty()) selection = {{"proposal", proposals.back().id}};
 		else selection = {{"to", "HEAD"}};
 		++selectionCount;
