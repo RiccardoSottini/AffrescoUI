@@ -170,7 +170,8 @@ public:
 	/// Whether the user asked to close the window, or setShouldClose() did.
 	[[nodiscard]] bool shouldClose() const;
 	/// Closes the window as its close button does (Application then hides it, and announces it with
-	/// Application::onWindowClosed), or takes that back so that setVisible() can show it again. A closed window stays
+	/// Application::onWindowClosed), or takes that back so that setVisible() can show it again (and its next closing is
+	/// announced again). A closed window stays
 	/// until its Application goes, unless its owner destroys it (Application::destroyWindow()).
 	/// @param close true to close it.
 	void setShouldClose(bool close);

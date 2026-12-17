@@ -135,6 +135,7 @@ bool Window::shouldClose() const { return native_ ? native_->shouldClose() : clo
 
 void Window::setShouldClose(bool close) {
 	if(close) endPick();
+	else closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open
 	if(native_) native_->setShouldClose(close);
 	else closing_ = close;
 }
