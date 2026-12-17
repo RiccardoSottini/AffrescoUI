@@ -103,6 +103,25 @@ part of `appearance()`, a theme switch or an edit to `tokens` applies every pane
 themes, aliases 16 deep (deeper, or circular, is an error). A token is a number in every theme or a colour in every
 theme, and a name can't be both a colour and a token.
 
+## Morph keys and causes
+
+The format tells the window's `Morph` (`modules/render`, `Morph.hpp`) two things; the animation itself is the
+renderer's.
+
+- **A morph key on every panel built** (`Panel::setMorphKey`), apart from the reconciler's matching, which it never
+  changes. The first rule that applies: the author's id outside any repeat or component; a repeat row's `key`, with the
+  template's source address; a row whose item is an object with a scalar `id` (else a scalar `ref`: the item's
+  identity), with the same address; a node inside a row or a component, from the row's or component's key and its path
+  inside it; else the parent's key, the type and the place among same-type siblings without a key of their own. The
+  address is where the template is in the document (for a program, in the tree it builds), so every column that repeats
+  one card template gives a card the same key. The hash is stable (FNV-1a) and `modules/format/src/morph/MorphKeys.hpp`
+  holds the rules. Keys may repeat: the controller never matches a key found twice.
+- **When to capture** (`Morph::capture(cause)`), before the tree changes: `Revision` when the document changes,
+  `Appearance` when the theme or the locale does, `State` for the app's own state steps and `Navigation` for
+  `navigate`. A panel's `morph` key (`MorphPolicy`, read by `CommonProperties`, inherited) says which causes move
+  it. No capture is taken while handlers are suspended, while pictures are drawn for a tool, or in verify mode's full
+  pass. `DocumentContext::morphTiming()` reads `kit.morphMs`, bounded to 0 to 2,000 ms.
+
 ## Invariants
 
 - **A revision can't widen a capability.** `checkChange` refuses a revision that changes `permissions`, `channels` or

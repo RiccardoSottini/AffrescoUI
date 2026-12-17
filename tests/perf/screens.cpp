@@ -4,6 +4,7 @@
 
 #include "Bench.hpp"
 #include "Headless.hpp"
+#include "ProgramEdits.hpp"
 #include "Templates.hpp"
 
 #define GLFW_INCLUDE_NONE // only the window hint: no OpenGL header (Linux may have none installed)
@@ -322,62 +323,6 @@ void applyEdit(EditedScreen& screen) {
 	layOut(screen.loaded.window);
 }
 
-/// A key of a JSON Pointer, escaped.
-/// @param key The key.
-/// @return It, with "~" and "/" escaped.
-std::string pointerKey(const std::string& key) {
-	std::string escaped;
-	for(const char c : key) escaped += c == '~' ? "~0" : c == '/' ? "~1" : std::string(1, c);
-	return escaped;
-}
-
-/// A definition's text with one change of an edit of tests/perf/edits/program applied: a text found exactly
-/// once replaced ("from", "to"), a child added at the end of the node the definition builds ("append"), or the whole
-/// text ("text", for a new definition).
-/// @param text The definition's text, "" for a new one.
-/// @param change The change.
-/// @return The new text.
-/// @throws std::logic_error If the text to replace isn't there exactly once, or the definition doesn't end its node.
-std::string changedDefinition(const std::string& text, const json& change) {
-	if(change.contains("text")) return change["text"].get<std::string>();
-	if(change.contains("append")) {
-		const std::size_t end = text.find_last_not_of(" \n");
-		if(end == std::string::npos || end < 1U || text.compare(end - 1U, 2U, "))") != 0)
-			throw std::logic_error("the definition doesn't end with its node: " + change.dump());
-		return text.substr(0, end - 1U) + "\n     " + change["append"].get<std::string>() + text.substr(end - 1U);
-	}
-	const std::string from = change.at("from").get<std::string>();
-	const std::size_t found = text.find(from);
-	if(found == std::string::npos || text.find(from, found + 1U) != std::string::npos)
-		throw std::logic_error("the text to change isn't in its definition exactly once: " + change.dump());
-	return text.substr(0, found) + change.at("to").get<std::string>() + text.substr(found + from.size());
-}
-
-/// An edit of a template written as a program, as the revision an agent sends: the new text of each
-/// definition it changes, from the template's own texts, so it follows them as they change.
-/// @param document The template's document, with its "program".
-/// @param edit `{"message", "change": [{"definition": "<file>/<name>", ...}]}` (changedDefinition()).
-/// @return The revision: its message and a "set" of the definitions' texts.
-json programRevision(const json& document, const json& edit) {
-	json revision = {{"message", edit.at("message")}, {"set", json::object()}};
-	for(const json& change : edit.at("change")) {
-		const std::string definition = change.at("definition").get<std::string>();
-		const std::size_t slash = definition.rfind('/');
-		const std::string file = definition.substr(0, slash), name = definition.substr(slash + 1U);
-		const std::string path = "/program/" + pointerKey(file) + "/" + pointerKey(name);
-		json& set = revision["set"];
-		const json& program = document.at("program");
-		const bool written = program.contains(file) && program[file].contains(name);
-		if(!written && !change.contains("text"))
-			throw std::logic_error("no definition " + definition + " in the template's program");
-		const std::string text = set.contains(path) ? set[path].get<std::string>()
-		                         : written          ? program[file][name].get<std::string>()
-		                                            : std::string();
-		set[path] = changedDefinition(text, change);
-	}
-	return revision;
-}
-
 /// "revision/<template>/<edit>": each canonical agent edit of tests/perf/edits applied as a revision (a commit,
 /// then reconciliation and layout). A template written as a program can't have the tree its program builds written:
 /// an edit tests/perf/edits/program has for it changes the definition that builds the node instead. Between runs it is
@@ -588,7 +533,7 @@ std::vector<Group> screenGroups() {
 	        {"revision", revisionWorkloads}, {"layout", layoutWorkloads}, {"frame", frameWorkloads},
 	        {"editor", editorWorkloads},     {"forge", forgeWorkloads},   {"lisp", lispWorkloads},
 	        {"budgets", budgetWorkloads},   {"command", commandWorkloads},
-	        {"update", trackingUpdateWorkloads}, {"revision", trackingRevisionWorkloads}};
+	        {"update", trackingUpdateWorkloads}, {"revision", trackingRevisionWorkloads}, {"morph", morphWorkloads}};
 }
 
 } // namespace affresco::bench

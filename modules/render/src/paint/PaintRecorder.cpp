@@ -32,15 +32,6 @@ std::uint16_t toSixteenths(float value) noexcept {
 	return static_cast<std::uint16_t>(std::lround(std::clamp(value, 0.0f, longestShapeLength) * 16.0f));
 }
 
-/// The part of a rectangle inside another one.
-/// @param rect The rectangle.
-/// @param clip The other one.
-/// @return The intersection; empty (right <= left or bottom <= top) if they don't overlap.
-Rect intersect(const Rect& rect, const Rect& clip) noexcept {
-	return {std::max(rect.left, clip.left), std::max(rect.top, clip.top), std::min(rect.right, clip.right),
-	        std::min(rect.bottom, clip.bottom)};
-}
-
 /// A mesh's quad clipped to a rectangle: a convex polygon (4 corners cut by 4 edges is at most 8; the room
 /// past that keeps a quad that isn't convex in bounds).
 struct MeshPolygon {
@@ -239,6 +230,18 @@ void PaintRecorder::addQuad(const std::array<Vertex, 4>& corners) {
 	addTo(record_.extent, boundsOf(corners));
 }
 
+const PaintLook& PaintRecorder::lookOf(const Painter& painter) noexcept {
+	static const PaintLook unchanged{};
+	const auto* recorder = dynamic_cast<const PaintRecorder*>(&painter);
+	return recorder && recorder->look_ ? *recorder->look_ : unchanged;
+}
+
+Rect PaintRecorder::clipOf(const Rect& clip, const Rect& outerClip, const PaintLook* look) noexcept {
+	if(!look || !look->box) return clip;
+	const Rect boxed = intersect(*look->box, outerClip);
+	return boxed.right > boxed.left && boxed.bottom > boxed.top ? unite(clip, boxed) : clip;
+}
+
 void PaintRecorder::smoothEdges(const Rect& frame) noexcept {
 	smooth_ = true;
 	if(clip_.left == frame.left) shapeClip_.left -= 1.0f;
@@ -260,6 +263,7 @@ void PaintRecorder::fillRect(const Rect& rect, Color color) {
 // not resampled between columns, and still evenly spaced (widths and carets don't move). From 2x, unhinted, each
 // glyph's pen is on the nearest column: never resampled between two either
 void PaintRecorder::drawText(const Font& font, std::u32string_view text, Vec2 origin, Color color) {
+	if(look_ && look_->foreground) color = *look_->foreground;
 	const Font& raster = font.rasterAt(scale_);
 	const float scale = raster.rasterScale();
 	const bool rowsSnap = Font::fitsPixels(scale) || &raster != &font;

@@ -170,28 +170,32 @@ TEST_CASE("vcs properties: applying a random revision, then reverting it, restor
 	}
 }
 
-TEST_CASE("vcs properties: restoring revision n gives the document of revision n") {
+TEST_CASE("vcs properties: restoring revision n gives the document and the live state of revision n") {
 	const affresco::format::Rules rules;
 	for(std::uint32_t seed = 1; seed <= seeds; ++seed) {
 		CAPTURE(seed);
 		RevisionGenerator generate(seed);
 		affresco::vcs::Repository repository(rules, permissionsScreen());
 		std::vector<std::string> documents = {repository.document().dump()};
+		std::vector<std::string> states = {repository.state().dump()};
 		for(int step = 0; step < revisionsPerSeed; ++step) {
 			applyRevision(repository, generate.next());
 			documents.push_back(repository.document().dump());
+			states.push_back(repository.state().dump());
 		}
 		for(int restore = 0; restore < 4; ++restore) {
 			const auto n = static_cast<int>(generate.below(static_cast<std::uint32_t>(documents.size())));
 			CAPTURE(n);
 			const std::string& wanted = documents[static_cast<std::size_t>(n)];
-			if(repository.document().dump() == wanted) {
+			const std::string& wantedState = states[static_cast<std::size_t>(n)];
+			if(repository.document().dump() == wanted && repository.state().dump() == wantedState) {
 				CHECK_THROWS_WITH_AS((void)repository.restoreRevision(n, "studio"),
 				                     doctest::Contains("nothing to restore"), affresco::DocumentError);
 				continue;
 			}
 			applyRevision(repository, repository.restoreRevision(n, "studio"));
 			CHECK(repository.document().dump() == wanted);
+			CHECK(repository.state().dump() == wantedState); // every revision of this run: its state is known
 		}
 	}
 }

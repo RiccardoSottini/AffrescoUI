@@ -527,9 +527,17 @@ CommitInfo Repository::blame(std::string_view target) const {
 	return info(objects_.at(main_.front())); // unchanged since the screen file
 }
 
+// The live state as well, where this run changed it since the commit (stateAt()): a restore brings back what the
+// person saw then, as a revert undoes what a commit did to the state
 json Repository::restoreRevision(const json& revision, std::string_view author) const {
 	const Commit& target = find(revision);
 	json patch = json::diff(mainDocument(), documentOf(target));
+	if(findOnMain(target.id) == &target)
+		for(json op : detail::delta(committedState(), stateAt(target, committedState()))) {
+			for(const char* key : {"path", "from"})
+				if(op.contains(key)) op[key] = "/state" + op[key].get<std::string>();
+			patch.push_back(std::move(op));
+		}
 	if(patch.empty()) fail("restore", "nothing to restore: the screen already looks like " + describe(target));
 	return {{"author", std::string(author)}, {"message", "Restore " + describe(target)}, {"patch", std::move(patch)}};
 }
@@ -545,15 +553,19 @@ json Repository::impact(const json& from, const json& to) const {
 }
 
 // Newest first: the first commit met that changed an entry, or held it whole, is who last wrote it. What the walks
-// read is all named by historyKey(): kept, the answer is the one they would give again
+// read is all named by historyKey(): kept, the answer is the one they would give again. A past commit shown
+// (previewCommit()) runs its own text, which is credited as it was then: the walk starts at that commit, so text
+// someone rewrote since never runs as the one who rewrote it
 json Repository::programAuthors() const {
 	std::string key = historyKey();
 	if(knownAuthors_.key == key && !knownAuthors_.authors.is_null()) return knownAuthors_.authors;
+	const Commit* past = previewedCommit_ ? &objects_.at(*previewedCommit_) : nullptr;
 	json storage;
-	const json& program = runningProgram(mainDocument(), storage);
+	const json& program = runningProgram(past ? document_ : mainDocument(), storage);
 	EntryAuthors authors(program);
 	json worked;
-	for(std::size_t n = main_.size() - 1; n > 0 && authors.missing(); --n) {
+	const std::size_t newest = past ? static_cast<std::size_t>(past->number) : main_.size() - 1U;
+	for(std::size_t n = newest; n > 0 && authors.missing(); --n) {
 		const Commit& commit = objects_.at(main_[n]);
 		for(const json& op : deltaAt(commit, worked))
 			authors.creditPath(detail::segmentsOf(op.value("path", "")), commit.author);
@@ -608,10 +620,11 @@ void Repository::creditPreviewed(json& credited) const {
 
 // main's head's id stands for its whole history, the documents and deltas and authors of every commit on main. In a
 // preview, what is shown was worked out when the preview began, which forgets the answers (preview()): the proposal
-// shown is named so that an answer for main isn't taken for it
+// shown, or the past commit shown, is named so that an answer for main isn't taken for it
 std::string Repository::historyKey() const {
 	std::string key = main_.back();
 	if(previewing_) key += " preview " + std::to_string(*previewing_);
+	if(previewedCommit_) key += " past " + *previewedCommit_;
 	return key;
 }
 

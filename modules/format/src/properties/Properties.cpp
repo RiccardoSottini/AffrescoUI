@@ -72,6 +72,26 @@ bool typeEvent(const Record& record, std::string_view key) {
 	return std::ranges::any_of(record.sets, [key](const auto& set) { return set && set->apply && set->find(key); });
 }
 
+/// Counts a panel among those that say `morph: "all"` (UpdateFrame::countMorphAll()) as its values end up, when its
+/// values are applied, even if one of them is wrong.
+class CountMorphAll {
+public:
+	/// Counts the panel when the scope ends.
+	/// @param frame Where the panels are counted; outlives the scope.
+	/// @param panel The panel; outlives the scope.
+	CountMorphAll(UpdateFrame& frame, const Panel& panel) noexcept : frame_(frame), panel_(panel) {}
+	/// Counts the panel if it says `morph: "all"` now.
+	~CountMorphAll() { frame_.countMorphAll(false, panel_.morphPolicy() == MorphPolicy::All); }
+	CountMorphAll(const CountMorphAll&) = delete;
+	CountMorphAll& operator=(const CountMorphAll&) = delete;
+	CountMorphAll(CountMorphAll&&) = delete;
+	CountMorphAll& operator=(CountMorphAll&&) = delete;
+
+private:
+	UpdateFrame& frame_; ///< Where the panels are counted.
+	const Panel& panel_; ///< The panel.
+};
+
 } // namespace
 
 /* PropertyReader */
@@ -334,6 +354,8 @@ void Properties::reset(Panel& panel, Record& record) {
 	panel.setAccessibleLabel({});
 	panel.setAccessibleDescription({});
 	panel.clearOverlay();
+	panel.setMorphPolicy(MorphPolicy::Inherit);
+	panel.setMorphTiming({});
 	resetWidget(panel, record);
 	panel.setAccessibleState({});
 	resetRecord(record);
@@ -386,6 +408,8 @@ void Properties::applyVisual(Panel& panel, Record& record, const Visual& propert
 	          .grid = dynamic_cast<Grid*>(&panel)};
 	const std::array<Color, 3> shown = {panel.color(), look.label ? look.label->textColor() : Color{},
 	                                    panel.borderColor()};
+	engine_.frame.countMorphAll(panel.morphPolicy() == MorphPolicy::All, false); // reset() forgets it
+	const CountMorphAll counted{engine_.frame, panel}; // counted again as it ends up, even if a value is wrong
 	reset(panel, record);
 
 	std::string at; // reused: one allocation for the node's places
@@ -459,6 +483,8 @@ void Properties::applySets(Panel& panel, Record& record, const Look& look) const
 	}
 }
 
+// A morph never blends these colours too: each starts at what was shown (the panel's colour as a morph's capture
+// read it), so after the layout the morph sees no change of colour to blend, and the node's own transition runs alone
 void Properties::transitionLook(Panel& panel, Record& record, const Look& look, const std::array<Color, 3>& shown) {
 	Scheduler& scheduler = engine_.scheduler;
 	// Without a colour of its own, a running transition still ends where it is (the colour it has now): a panel that

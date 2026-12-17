@@ -433,7 +433,7 @@ const json& Repository::rewriteProgramEdit(const json& operation, const json& vi
 // Main's head's tree is kept (built_, committedBuilt_), so it isn't built again for each revision on it
 const json& Repository::treeOf(const json& document, json& storage) const {
 	const json* kept = &document == &document_                           ? &built_
-	                   : previewing_ && &document == &committedDocument_ ? &committedBuilt_
+	                   : showsPreview() && &document == &committedDocument_ ? &committedBuilt_
 	                                                                     : nullptr;
 	if(!kept) return judged(document, storage);
 	const json& tree = kept->is_null() ? document : *kept;

@@ -51,4 +51,11 @@
                 :changes.asked "Se lo has pedido al asistente. Lo que proponga esperará tu revisión a la izquierda."
                 :changes.askLater "revisión {n}, «{message}»"
                 :changes.askKeep "Deshaz «{message}» (revisión {n}) y conserva lo que los cambios posteriores hicieron a partir de él: {later}. Mira primero el plan y luego propón un solo cambio."
-                :changes.askUndo "Deshaz «{message}» (revisión {n}) y conserva lo que los cambios posteriores hicieron a partir de él. Mira primero el plan y luego propón un solo cambio."}}}
+                :changes.askUndo "Deshaz «{message}» (revisión {n}) y conserva lo que los cambios posteriores hicieron a partir de él. Mira primero el plan y luego propón un solo cambio."
+                :changes.film "Historial"
+                :changes.filmCommit "{message}, de {author}"
+                :changes.now "ahora"
+                :changes.play "Reproducir"
+                :changes.pause "Pausa"
+                :changes.backToNow "Volver a ahora"
+                :changes.restoreVersion "Restaurar esta versión"}}}

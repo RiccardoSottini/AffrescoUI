@@ -94,7 +94,7 @@
        ~(column-title column c)
        ~(column-more column c)
        ~(column-add column c)
-       (stack#cards :anchors {:left 6 :right 6 :top 40 :bottom 6} :gap 6 :scroll vertical
+       (stack#cards :anchors {:left 6 :right 6 :top 40 :bottom 6} :gap 6 :scroll vertical :morph "all"
          ~(repeat [row (cards-in-order c) :index k]
            (card-view column c row))))))
 

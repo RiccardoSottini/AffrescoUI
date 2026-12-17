@@ -32,6 +32,7 @@
 		"kit.fontHeading": {"value": 18, "about": "The type scale: a panel's or a dialog's heading."},
 		"kit.fontTitle": {"value": 24, "about": "The type scale: a page's title."},
 		"kit.fontDisplay": {"value": 32, "about": "The type scale: large figures and hero text."},
-		"kit.iconSize": {"value": 16, "about": "Icons in bars, buttons, lists and menus: one size per row."}
+		"kit.iconSize": {"value": 16, "about": "Icons in bars, buttons, lists and menus: one size per row."},
+		"kit.morphMs": {"value": 260, "about": "How long a change takes to animate (Morph), in milliseconds."}
 	}
 }

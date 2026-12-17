@@ -1977,6 +1977,45 @@
 							}
 						}
 					},
+					"morph": {
+						"anyOf": [
+							{
+								"type": "boolean"
+							},
+							{
+								"const": "all"
+							},
+							{
+								"type": "object",
+								"additionalProperties": false,
+								"properties": {
+									"on": {
+										"anyOf": [
+											{
+												"type": "boolean"
+											},
+											{
+												"const": "all"
+											}
+										]
+									},
+									"ms": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 2000
+									},
+									"easing": {
+										"enum": [
+											"settle",
+											"out",
+											"inOut",
+											"linear"
+										]
+									}
+								}
+							}
+						]
+					},
 					"repeat": {
 						"type": "object",
 						"required": [

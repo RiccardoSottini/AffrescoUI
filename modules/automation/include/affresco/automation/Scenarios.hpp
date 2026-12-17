@@ -29,6 +29,8 @@ struct Scenario {
 	std::vector<json> steps;       ///< The steps, each checked when the file was read (SCREEN_FORMAT.md, "Scenarios").
 	bool needsPictures = false;    ///< Whether a step draws (capture, expect image): it then plays on a hidden
 	                               ///< window with OpenGL, else headless.
+	bool morph = false;            ///< Whether its window morphs (`"morph": true`), and its pictures show the frame
+	                               ///< in flight; otherwise Morph is off, as in every hidden window.
 };
 
 /// A scenarios file (`*.scenarios.json`), read and checked: every step known, every key in its place.

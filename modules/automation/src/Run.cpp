@@ -90,6 +90,7 @@ void play(const Scenario& scenario, const std::string& document, const Options& 
 		window = headless.get();
 	}
 	window->setMinSize(sizeIn(settings, "minWidth", 0), sizeIn(settings, "minHeight", 0));
+	window->morph().setEnabled(scenario.morph); // whatever the environment says: every run draws the same
 
 	Screen screen = unconnectedScreen(document, scenario.screen.parent_path(), scratch / "no-host");
 	screen.setPlaceholderTypes(true);  // as affrescoui_launcher does

@@ -24,8 +24,17 @@ public:
 	/// @param clip The panel's bounds: what clips its drawing.
 	/// @param outerClip What clips the panel: where its shadow may fall.
 	/// @param scale The framebuffer pixels per window unit of the frames it is for: what its text is rasterised at.
-	PaintRecorder(PaintRecord& record, const Rect& clip, const Rect& outerClip, float scale = 1.0f) noexcept
-	    : record_(record), clip_(clip), outerClip_(outerClip), shapeClip_(clip), scale_(scale) {}
+	/// @param look What a morph changes in the panel's drawing (Panel::paint() reads it through lookOf()), or null:
+	/// its text is drawn in its foreground, and it may draw in its box as far as what clips the panel.
+	PaintRecorder(PaintRecord& record, const Rect& clip, const Rect& outerClip, float scale = 1.0f,
+	              const PaintLook* look = nullptr) noexcept
+	    : record_(record), clip_(clipOf(clip, outerClip, look)), outerClip_(outerClip), shapeClip_(clip_),
+	      scale_(scale), look_(look) {}
+
+	/// What a morph changes in the drawing of the panel a painter draws now.
+	/// @param painter The painter, a PaintRecorder or another.
+	/// @return The recorder's look; an empty one (nothing changed) for any other painter or a recorder without one.
+	[[nodiscard]] static const PaintLook& lookOf(const Painter& painter) noexcept;
 
 	/// Keeps edges smooth for a panel drawn turned or skewed: rectangles become shapes (anti-aliased by
 	/// distance, which a transform keeps), and shapes may reach a unit past the panel's own edges for their outer ramp
@@ -59,6 +68,12 @@ private:
 		bool left = false, top = false; ///< Which edges are nearest: left or right, top or bottom.
 	};
 
+	/// What clips a panel's drawing.
+	/// @param clip Its bounds.
+	/// @param outerClip What clips the panel.
+	/// @param look Its look, or null.
+	/// @return Its bounds, joined by the part of its look's box inside what clips the panel.
+	[[nodiscard]] static Rect clipOf(const Rect& clip, const Rect& outerClip, const PaintLook* look) noexcept;
 	/// Cuts a shape into its quarters (see pushShape()).
 	/// @param rect The shape.
 	/// @param radii Its corners; each is clamped to half the shorter side.
@@ -110,6 +125,7 @@ private:
 	Rect shapeClip_;      ///< What clips its shapes: its bounds, or a unit more where smoothEdges() allows.
 	float scale_ = 1.0f;  ///< Framebuffer pixels per window unit: see the constructor.
 	bool smooth_ = false; ///< smoothEdges() was called: rectangles are drawn as shapes.
+	const PaintLook* look_ = nullptr; ///< What a morph changes in the drawing; null for nothing. Not owning.
 };
 
 } // namespace affresco::detail

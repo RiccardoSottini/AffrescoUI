@@ -287,6 +287,7 @@ void Window::updateLayout() {
 		layoutOverlays(root_);
 	}
 	layoutAll_ = false;
+	morph_.afterLayout(); // plans a morph from a capture, once the change is laid out: before the window's own layers
 
 	if(tooltipShown_ && tooltip_) {
 		const Vec2 size{tooltip_->measuredWidth(width), tooltip_->measuredHeight(height)};
@@ -374,9 +375,17 @@ void Window::layoutOverlays(Panel& panel) {
 }
 
 detail::Frame Window::frame() noexcept {
-	return {
-	    root_,   drawn_,    tooltipShown_ ? tooltip_.get() : nullptr, width_, height_, layoutPass_, paintGeneration_,
-	    damage_, damageAll_};
+	return {root_,
+	        drawn_,
+	        tooltipShown_ ? tooltip_.get() : nullptr,
+	        width_,
+	        height_,
+	        layoutPass_,
+	        paintGeneration_,
+	        damage_,
+	        damageAll_,
+	        false,
+	        morph_.ghosts()};
 }
 
 void Window::draw() {
@@ -470,12 +479,19 @@ void Window::render() {
 
 void Window::drawAndPresent() {
 	const auto start = std::chrono::steady_clock::now(); // real time, whatever clock() says
+	// The before picture is what the window shows now: the frame drawn last, copied before this one draws over it.
+	// Headless, there is none to take, and the controller is told so all the same: it never waits for one
+	const bool before = morph_.wantsBeforePicture();
 	if(renderer_) {
+		native_->makeCurrent();
+		if(before) renderer_->keepBeforePicture();
+		else if(!morph_.running() && morph_.ghosts().empty()) renderer_->dropBeforePicture();
 		draw();
 		native_->present();
 	} else {
 		updateLayout(); // headless: the frame is laid out, never drawn
 	}
+	if(before) morph_.beforePictureTaken();
 	++statistics_.frames;
 	statistics_.frameMilliseconds =
 	    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -491,7 +507,7 @@ bool Window::saveScreenshot(const std::filesystem::path& path) {
 	return detail::writePpm(path, size.width, size.height, renderer_->readBack(size));
 }
 
-bool Window::saveScreenshot(const std::filesystem::path& path, float scale) {
+bool Window::saveScreenshot(const std::filesystem::path& path, float scale, bool presented) {
 	const std::optional<platform::PixelSize> size = detail::scaledSize(width_, height_, scale);
 	if(!renderer_ || !size) return false;
 	runDeferred();
@@ -499,7 +515,9 @@ bool Window::saveScreenshot(const std::filesystem::path& path, float scale) {
 	updateLayout();
 	refreshSnapshots();
 
-	const std::vector<std::uint8_t> pixels = renderer_->drawOffscreen(frame(), *size);
+	detail::Frame picture = frame();
+	picture.presented = presented; // else as the app settles: without the presentations and the ghosts
+	const std::vector<std::uint8_t> pixels = renderer_->drawOffscreen(picture, *size);
 	clearDamage();
 	return detail::writePpm(path, size->width, size->height, pixels);
 }

@@ -146,6 +146,7 @@ void markStatePlaces(DocumentContext& document, const DocumentChange& change) {
 } // namespace
 
 void Engine::documentChanged() {
+	frame.requestMorph(MorphCause::Revision); // the update captures what the window shows before it changes it
 	data.documentChanged(); // the records follow its models first: records that don't fit refuse the version
 	programs.load();        // and its program: one that can't be loaded refuses it too
 	builder.compiler().forgetVersion(); // what was compiled belongs to the version before
@@ -175,6 +176,7 @@ void Engine::readChangedSections(const DocumentChange& change) {
 }
 
 void Engine::documentChangedWith(const DocumentChange& change) {
+	frame.requestMorph(MorphCause::Revision); // whatever the change, from whoever: a peer, an undo, a preview
 	if(change.everything || !change.before) {
 		documentChanged();
 		return;

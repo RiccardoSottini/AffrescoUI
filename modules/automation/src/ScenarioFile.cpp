@@ -470,7 +470,7 @@ void readSteps(const json& item, const std::string& place, Scenario& scenario) {
 Scenario readScenario(const json& item, const std::string& place, const std::filesystem::path& screens,
                       const std::optional<std::string>& defaultScreen) {
 	if(!item.is_object()) fail(place, R"(expected a scenario: {"name": ..., "steps": [...]})");
-	onlyKeys(item, {"name", "screen", "scale", "note", "steps"}, place);
+	onlyKeys(item, {"name", "screen", "scale", "morph", "note", "steps"}, place);
 	Scenario scenario;
 	scenario.name = item.contains("name") ? expect::string(item["name"], place + ".name") : "";
 	if(!detail::isSafeFileName(scenario.name))
@@ -480,6 +480,7 @@ Scenario readScenario(const json& item, const std::string& place, const std::fil
 	if(!screen) fail(place, R"(no "screen": give one here or for the whole file)");
 	scenario.screen = screens / *screen;
 	if(item.contains("scale")) scenario.scale = readScale(item["scale"], place + ".scale");
+	if(item.contains("morph")) scenario.morph = expect::boolean(item["morph"], place + ".morph");
 	readSteps(item, place, scenario);
 	return scenario;
 }

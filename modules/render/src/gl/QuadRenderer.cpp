@@ -19,6 +19,7 @@
 #include <initializer_list>
 #include <limits>
 #include <string>
+#include <utility>
 
 namespace affresco::gl {
 
@@ -61,13 +62,42 @@ bool translucentCached(float opacity, const detail::PanelGeometry* geometry) noe
 	       !geometry->subtreeTransformed;
 }
 
+/// Whether a subtree is drawn as laid out, as a texture holds it: not moved or turned, and with no transform or
+/// presentation inside.
+/// @param geometry The geometry of the subtree's top.
+/// @return Whether it is.
+bool asLaidOut(const detail::PanelGeometry& geometry) noexcept {
+	return geometry.world.isIdentity() && !geometry.subtreeTransformed && !geometry.subtreePresented;
+}
+
+/// Whether a cached group's texture fits a picture drawn from scratch: the texture holds the presentations of the
+/// frame before, so it fits a picture that draws them, or a group that has none.
+/// @param geometry The group's geometry.
+/// @param presented Whether the picture draws the presentations.
+/// @return Whether it fits.
+bool textureFits(const detail::PanelGeometry& geometry, bool presented) noexcept {
+	return !geometry.subtreePresented && (presented || !geometry.presented);
+}
+
 /// A parent's clip for its children, in a child's own space.
 /// @param parent The parent.
 /// @param child The child.
 /// @return The clip, bounding the transformed one when the child is transformed.
 Rect clipInChild(const Panel& parent, const Panel& child) {
 	const std::optional<Affine2> inverse = child.isTransformed() ? child.localTransform().inverse() : std::nullopt;
-	return inverse ? inverse->boundingBox(parent.childClip()) : parent.childClip();
+	const Rect clip = detail::childrenClip(parent);
+	return inverse ? inverse->boundingBox(clip) : clip;
+}
+
+/// The opacity a tree drawn on its own takes from the panels around it while a morph runs: an overlay is drawn
+/// after the tree that holds it, so its ancestors' presentations don't reach it as they reach their other children.
+/// @param panel The overlay or the tooltip; the window's root, which has none around it.
+/// @return The product of their presentations' opacities; 1 when none is presented.
+[[nodiscard]] float aroundAlpha(const Panel& panel) noexcept {
+	float alpha = 1.0f;
+	for(const Panel* around = panel.parent(); around; around = around->parent())
+		if(const Presentation* shown = detail::presentationOf(*around)) alpha *= shown->alpha;
+	return alpha;
 }
 
 } // namespace
@@ -134,30 +164,37 @@ void QuadRenderer::startFrame(const detail::Frame& frame) {
 	batches_.clear();
 	drawCalls_ = 0;
 	clipDepth_ = 0;
+	alpha_ = 1.0f;
+	drewGhosts_ = false;
 	std::erase_if(fontTextures_, [](const auto& entry) { return entry.second.font.expired(); });
 	images_.collect();
 	surfaces_.collect();
 }
 
+// The geometry holds the presentations (the live frame): this draws them, and the frame's ghosts
 void QuadRenderer::draw(const detail::Frame& frame, const std::optional<Rect>& region, bool shapes, bool color) {
 	startFrame(frame);
 	region_ = region;
-	replayTree(frame.root);
-	for(const Panel* overlay : frame.overlays) replayTree(*overlay);
-	if(frame.tooltip) replayTree(*frame.tooltip);
+	replayPresentedTree(frame.root, frame.ghosts);
+	for(const Panel* overlay : frame.overlays) replayPresentedTree(*overlay, {});
+	if(frame.tooltip) replayPresentedTree(*frame.tooltip, {});
+	if(!frame.ghosts.empty()) addGhosts(frame.ghosts, true); // the before picture is the whole window as it was
 	if(!region_) subtrees_.collect(); // a region's frame may have skipped cached subtrees that are still there
 	region_.reset();
-	submit(frame.width, frame.height, shapes, color);
+	submit(frame.width, frame.height, shapes, color || drewGhosts_);
 }
 
 void QuadRenderer::drawFromScratch(const detail::Frame& frame) {
 	startFrame(frame);
 	scratchShapes_ = scratchColor_ = false;
+	presented_ = frame.presented;
 	const Rect window{0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height)};
-	scratchTree(frame.root, window, 0, {});
-	for(const Panel* overlay : frame.overlays) scratchTree(*overlay, window, 0, {});
-	if(frame.tooltip) scratchTree(*frame.tooltip, window, 0, {});
-	submit(frame.width, frame.height, scratchShapes_, scratchColor_);
+	scratchPresentedTree(frame.root, window, frame.presented ? frame.ghosts : std::span<const Ghost>{});
+	for(const Panel* overlay : frame.overlays) scratchPresentedTree(*overlay, window, {});
+	if(frame.tooltip) scratchPresentedTree(*frame.tooltip, window, {});
+	if(frame.presented && !frame.ghosts.empty()) addGhosts(frame.ghosts, true);
+	presented_ = true;
+	submit(frame.width, frame.height, scratchShapes_, scratchColor_ || drewGhosts_);
 }
 
 void QuadRenderer::draw(Panel& root, std::span<Panel* const> overlays, Panel* tooltip, int width, int height) {
@@ -228,10 +265,12 @@ void QuadRenderer::replayTree(const Panel& panel) {
 	if(!panel.isShown()) return; // hidden panels hide their whole subtree
 	const detail::PanelGeometry* geometry = panel.geometry_.get();
 	if(!geometry || !geometry->recorded) return;
-	if(region_ && !panel.overflows() && !detail::overlaps(*region_, detail::screenReachOf(*geometry))) return;
-	// A texture holds a subtree as laid out: one drawn transformed, or holding transforms, is drawn directly
-	const bool plain = geometry->world.isIdentity() && !geometry->subtreeTransformed;
-	if(geometry->cached && plain && replayCached(panel, *geometry)) return;
+	// A subtree with presentations may draw outside its reach (its panels in flight)
+	if(region_ && !panel.overflows() && !geometry->subtreePresented &&
+	   !detail::overlaps(*region_, detail::screenReachOf(*geometry)))
+		return;
+	// A texture holds a subtree as laid out: any other is drawn directly
+	if(geometry->cached && asLaidOut(*geometry) && replayCached(panel, *geometry)) return;
 	replayContent(panel, geometry->record);
 }
 
@@ -241,6 +280,10 @@ void QuadRenderer::replayContent(const Panel& panel, const detail::PaintRecord& 
 	replay(record, 0, record.overStart);
 	for(const auto& child : panel.children()) {
 		if(child->isOverlay()) continue; // overlays are drawn after the whole tree
+		if(const detail::PanelGeometry* below = child->geometry_.get(); below && below->presented) {
+			replayPresented(panel, *child, world);
+			continue;
+		}
 		const bool clipped = clipChild(panel, *child, world, ClipStep::push);
 		replayTree(*child);
 		if(clipped) clipChild(panel, *child, world, ClipStep::pop);
@@ -249,32 +292,146 @@ void QuadRenderer::replayContent(const Panel& panel, const detail::PaintRecord& 
 	replay(record, record.overStart, record.ops.size());
 }
 
-void QuadRenderer::scratchTree(const Panel& panel, const Rect& outerClip, std::size_t depth,
-                               const Affine2& parentWorld) {
+// A tree's top has no parent to clip it or to set it aside: only its opacity applies (an overlay's, times its
+// ancestors': see aroundAlpha())
+void QuadRenderer::replayPresentedTree(const Panel& panel, std::span<const Ghost> ghosts) {
+	const detail::PanelGeometry* geometry = panel.geometry_.get();
+	alpha_ = (geometry && geometry->presented ? geometry->alpha : 1.0f) * aroundAlpha(panel);
+	treeAlpha_ = alpha_;
+	replayTree(panel);
+	alpha_ = 1.0f;
+	if(!ghosts.empty()) addGhosts(ghosts, false);
+	if(!flights_.empty()) replayFlights();
+}
+
+void QuadRenderer::replayPresented(const Panel& parent, const Panel& child, const Affine2& parentWorld) {
+	const detail::PanelGeometry& geometry = *child.geometry_;
+	if(!child.isShown() || !geometry.recorded) return;
+	if(geometry.flight && !inFlight_) {
+		flights_.push_back({&child, treeAlpha_});
+		return;
+	}
+	const Rect clip = detail::childrenClip(parent);
+	const bool clipped = !geometry.flight &&
+	                     needsClip(parent, child, geometry.offset, detail::screenReachOf(geometry), parentWorld) &&
+	                     stencilClip(clip, parentWorld, ClipStep::push);
+	const float alpha = std::exchange(alpha_, alpha_ * geometry.alpha);
+	replayTree(child);
+	alpha_ = alpha;
+	if(clipped) stencilClip(clip, parentWorld, ClipStep::pop);
+}
+
+// A panel in flight inside another is replayed in place, so none is added while this runs
+void QuadRenderer::replayFlights() {
+	inFlight_ = true;
+	for(const Flight& flight : flights_) {
+		alpha_ = flight.alpha * flight.panel->geometry_->alpha;
+		replayTree(*flight.panel);
+	}
+	flights_.clear();
+	alpha_ = 1.0f;
+	inFlight_ = false;
+}
+
+// One quad each, of the before picture (opaque, so the colour glyph shader takes its texels as they are); its
+// bottom row is v = 0
+void QuadRenderer::addGhosts(std::span<const Ghost> ghosts, bool flight) {
+	if(before_ == 0 || beforeSize_.x <= 0.0f || beforeSize_.y <= 0.0f) return;
+	for(const Ghost& ghost : ghosts) {
+		if(ghost.flight != flight || (region_ && !detail::overlaps(*region_, ghost.at))) continue;
+		startBatch();
+		useColorTexture(before_, nullptr, 0);
+		const auto alpha = static_cast<std::uint8_t>(std::lround(std::clamp(ghost.alpha, 0.0f, 1.0f) * 255.0f));
+		const auto corner = [this, alpha](float x, float y, float fromX, float fromY) {
+			return detail::Vertex{x,
+			                      y,
+			                      toUnorm16(fromX / beforeSize_.x),
+			                      toUnorm16(1.0f - fromY / beforeSize_.y),
+			                      255,
+			                      255,
+			                      255,
+			                      alpha,
+			                      0.0f,
+			                      0.0f,
+			                      0,
+			                      0,
+			                      0,
+			                      static_cast<std::uint16_t>(detail::QuadKind::colorGlyph)};
+		};
+		const Rect& at = ghost.at;
+		const Rect& from = ghost.from;
+		vertices_.push_back(corner(at.left, at.top, from.left, from.top));
+		vertices_.push_back(corner(at.right, at.top, from.right, from.top));
+		vertices_.push_back(corner(at.right, at.bottom, from.right, from.bottom));
+		vertices_.push_back(corner(at.left, at.bottom, from.left, from.bottom));
+		++batches_.back().quadCount;
+		drewGhosts_ = true;
+	}
+}
+
+// The child's record was clipped as laid out: moved, only its parent's clip on screen still holds it
+bool QuadRenderer::needsClip(const Panel& parent, const Panel& child, Vec2 offset, const Rect& reach,
+                             const Affine2& parentWorld) noexcept {
+	if(!child.localTransform().isAxisAligned()) return true;
+	if(offset.x == 0.0f && offset.y == 0.0f) return false;
+	if(child.overflows() || !parentWorld.isAxisAligned()) return true;
+	return !detail::inside(reach, parentWorld.boundingBox(detail::childrenClip(parent)));
+}
+
+void QuadRenderer::scratchTree(const Panel& panel, const Rect& outerClip, std::size_t depth, const Affine2& parentWorld,
+                               const Panel* parent) {
 	if(!panel.isShown()) return;
 	// A translucent group (Panel::drawnOpacity()) is drawn as a full frame draws it, through its texture: drawn
-	// directly its parts would blend one by one. Its texture is made from the records of the frame drawn before
+	// directly its parts would blend one by one. Its texture is made from the records of the frame drawn before,
+	// which hold the presentations: a group whose presentations the frame leaves out is drawn directly
 	const detail::PanelGeometry* geometry = panel.geometry_.get();
-	if(translucentCached(panel.drawnOpacity(), geometry) && replayCached(panel, *geometry)) {
+	if(translucentCached(panel.drawnOpacity(), geometry) && textureFits(*geometry, presented_) &&
+	   replayCached(panel, *geometry)) {
 		scratchColor_ = true;
 		return;
 	}
+	const Presentation* shown = presented_ ? detail::presentationOf(panel) : nullptr;
+	const Affine2 world = detail::worldOf(panel, parentWorld, shown);
+	const detail::PaintRecord& record = scratchRecord(panel, outerClip, depth, world);
+	// Clipped as replayPresented() clips it, on what it reaches
+	const Vec2 offset = shown ? Vec2{shown->dx, shown->dy} : Vec2{};
+	const Rect reach = detail::reachOf(panel.bounds(), record);
+	const bool clipped =
+	    parent &&
+	    needsClip(*parent, panel, offset, world.isIdentity() ? reach : world.boundingBox(reach), parentWorld) &&
+	    stencilClip(detail::childrenClip(*parent), parentWorld, ClipStep::push);
+	scratchReplay(panel, record, depth, world);
+	if(clipped) stencilClip(detail::childrenClip(*parent), parentWorld, ClipStep::pop);
+}
+
+detail::PaintRecord& QuadRenderer::scratchRecord(const Panel& panel, const Rect& outerClip, std::size_t depth,
+                                                 const Affine2& world) {
 	if(scratch_.size() <= depth) scratch_.emplace_back();
 	detail::PaintRecord& record = scratch_[depth];
 	record.clear();
-	const Affine2 world = panel.isTransformed() ? parentWorld * panel.localTransform() : parentWorld;
-	detail::PaintRecorder recorder(record, panel.bounds(), outerClip, Font::rasterScaleFor(pixelScale_));
+	const Presentation* shown = presented_ ? detail::presentationOf(panel) : nullptr;
+	const std::optional<detail::PaintLook> look = shown ? detail::lookOf(*shown) : std::nullopt;
+	detail::PaintRecorder recorder(record, panel.bounds(), outerClip, Font::rasterScaleFor(pixelScale_),
+	                               look ? &*look : nullptr);
 	if(!world.isAxisAligned()) recorder.smoothEdges(panel.frame());
 	panel.paint(recorder);
 	record.overStart = record.ops.size();
 	panel.paintOver(recorder);
 	scratchShapes_ = scratchShapes_ || record.shapes;
 	scratchColor_ = scratchColor_ || record.color;
+	return record;
+}
 
+void QuadRenderer::scratchReplay(const Panel& panel, const detail::PaintRecord& record, std::size_t depth,
+                                 const Affine2& world) {
 	world_ = world;
 	replay(record, 0, record.overStart);
 	for(const auto& child : panel.children()) {
 		if(child->isOverlay()) continue;
+		if(presented_ && detail::presentationOf(*child)) {
+			scratchPresented(panel, *child, depth + 1, world);
+			continue;
+		}
 		const bool clipped = clipChild(panel, *child, world, ClipStep::push);
 		scratchTree(*child, clipInChild(panel, *child), depth + 1, world);
 		if(clipped) clipChild(panel, *child, world, ClipStep::pop);
@@ -283,20 +440,60 @@ void QuadRenderer::scratchTree(const Panel& panel, const Rect& outerClip, std::s
 	replay(record, record.overStart, record.ops.size());
 }
 
-// The clip is one white quad in a batch of its own, then the batch in use carries on in a new one
+void QuadRenderer::scratchPresented(const Panel& parent, const Panel& child, std::size_t depth,
+                                    const Affine2& parentWorld) {
+	if(!child.isShown()) return;
+	const Presentation& shown = *detail::presentationOf(child);
+	if(shown.flight && !inFlight_) {
+		scratchFlights_.push_back(
+		    {&child, detail::outerClipOf(parent, child, window_, parentWorld), depth, parentWorld, treeAlpha_});
+		return;
+	}
+	const float alpha = std::exchange(alpha_, alpha_ * shown.alpha);
+	scratchTree(child, detail::outerClipOf(parent, child, window_, parentWorld), depth, parentWorld,
+	            shown.flight ? nullptr : &parent);
+	alpha_ = alpha;
+}
+
+void QuadRenderer::scratchPresentedTree(const Panel& panel, const Rect& window, std::span<const Ghost> ghosts) {
+	const Presentation* shown = presented_ ? detail::presentationOf(panel) : nullptr;
+	alpha_ = (shown ? shown->alpha : 1.0f) * (presented_ ? aroundAlpha(panel) : 1.0f);
+	treeAlpha_ = alpha_;
+	window_ = window;
+	scratchTree(panel, window, 0, {});
+	alpha_ = 1.0f;
+	if(!ghosts.empty()) addGhosts(ghosts, false);
+	if(!scratchFlights_.empty()) scratchFlights();
+}
+
+void QuadRenderer::scratchFlights() {
+	inFlight_ = true;
+	for(const ScratchFlight& flight : scratchFlights_) { // none is added while this runs, as replayFlights()
+		alpha_ = flight.alpha * detail::presentationOf(*flight.panel)->alpha;
+		scratchTree(*flight.panel, flight.outerClip, flight.depth, flight.parentWorld);
+	}
+	scratchFlights_.clear();
+	alpha_ = 1.0f;
+	inFlight_ = false;
+}
+
 bool QuadRenderer::clipChild(const Panel& parent, const Panel& child, const Affine2& parentWorld, ClipStep step) {
 	if(!child.isShown() || child.localTransform().isAxisAligned()) return false;
+	return stencilClip(parent.childClip(), parentWorld, step);
+}
+
+// The clip is one white quad in a batch of its own, then the batch in use carries on in a new one
+bool QuadRenderer::stencilClip(const Rect& clip, const Affine2& world, ClipStep step) {
 	if(step == ClipStep::push && clipDepth_ >= maxClipDepth) return false;
 	if(batches_.empty()) useTexture(whiteTexture_.id(), {0.5f, 0.5f});
 	Batch resume = batches_.back();
 	const std::size_t first = vertices_.size() / detail::verticesPerQuad;
 	batches_.push_back({whiteTexture_.id(), {0.5f, 0.5f}, first, 1});
 	batches_.back().clip = step;
-	const Rect& bounds = parent.childClip();
 	const std::uint16_t half = toUnorm16(0.5f);
-	for(const Vec2 corner : {Vec2{bounds.left, bounds.top}, Vec2{bounds.right, bounds.top},
-	                         Vec2{bounds.right, bounds.bottom}, Vec2{bounds.left, bounds.bottom}}) {
-		const Vec2 at = parentWorld.apply(corner);
+	for(const Vec2 corner : {Vec2{clip.left, clip.top}, Vec2{clip.right, clip.top}, Vec2{clip.right, clip.bottom},
+	                         Vec2{clip.left, clip.bottom}}) {
+		const Vec2 at = world.apply(corner);
 		vertices_.push_back({at.x, at.y, half, half, 255, 255, 255, 255, 0.0f, 0.0f, 0, 0, 0, 0});
 	}
 	resume.firstQuad = first + 1;
@@ -369,6 +566,7 @@ void QuadRenderer::addQuads(const detail::PaintRecord& record, const detail::Pai
 	const Vec2 texel = batches_.back().white;
 	const std::uint16_t u = toUnorm16(texel.x), v = toUnorm16(texel.y);
 	const bool transformed = !world_.isIdentity();
+	const bool faded = alpha_ < 1.0f; // a presentation's opacity
 	std::array<detail::Vertex, detail::verticesPerQuad> placed{};
 	for(std::uint32_t quad = op.firstQuad; quad < op.firstQuad + op.quads; ++quad) {
 		auto corners = std::span(record.vertices).subspan(quad * detail::verticesPerQuad, detail::verticesPerQuad);
@@ -390,6 +588,7 @@ void QuadRenderer::addQuads(const detail::PaintRecord& record, const detail::Pai
 				vertex.u = toUnorm16(within->left + within->width() * static_cast<float>(vertex.u) / 65535.0f);
 				vertex.v = toUnorm16(within->top + within->height() * static_cast<float>(vertex.v) / 65535.0f);
 			}
+			if(faded) vertex.a = static_cast<std::uint8_t>(std::lround(static_cast<float>(vertex.a) * alpha_));
 			vertices_.push_back(vertex);
 		}
 		++batches_.back().quadCount;

@@ -492,6 +492,8 @@ file's diff, and offers preview, accept and reject, or undo for an applied chang
 - **It adds no way to approve.** Its buttons are the person's, through the same `acceptProposal`, `rejectProposal` and
   revert the rest of the library uses, and the deny rules and review policies apply to them as ever.
 
+**The film.** A strip at the bottom of the window plays the app's history: see [The history film](#the-history-film).
+
 **The Source page.** `{"call": "changes.open", "with": {"source": at, "line": n}}` opens the window on where an element is
 written instead of on a change. `at` is a pick record's `source.address` or a node (`"#id"`, at most 512 bytes), and the
 optional `line` (from 1, within that text) is the line to mark. For a program, the page shows the definition that built
@@ -729,7 +731,8 @@ it back finds them.
   commit changed in the document and, in the run that made it, in the live state (the live state starts again with
   every run, so after a restart only the document is reverted). Where a later commit changed the same parts, the
   person chooses (below). **Undo** reverts the latest revision.
-- **Restore** a revision: a new commit that makes the whole screen equal to it again (`git restore --source`).
+- **Restore** a revision: a new commit that makes the whole screen equal to it again (`git restore --source`), and the
+  live state as it was then, where commits of this run changed it since (as a revert undoes them).
 - Reverts and restores made by agents follow the same permissions as any other change.
 - **Blame** a node or a value (`git blame`): the commit on `main` that last changed it, with its author, committer
   (who applied or approved it), message and time. The target is a node (`#board`, or `#board/text` inside it) or a
@@ -737,6 +740,38 @@ it back finds them.
   or replaced along with what holds it); an item added or removed before it in a list only moves it. A path under
   `/state` gives the last commit whose patch reached that part of the live state (actions that change the state
   aren't commits). What no commit changed gives revision 0.
+- **Changes move.** Whatever lands (an accepted proposal, an undo, a revert, a restore, a peer's revision) and a
+  preview shown or hidden animates in the window by itself: parts glide to their new place, new parts grow in, removed
+  ones dissolve ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)). It is a picture only: the commit,
+  its checks and what agents see are the settled result, at once.
+
+### The history film
+The person can play an app's past in the Changes window. A strip at its bottom, shown once `main` has more than one
+commit, has a slider over every commit, oldest to newest, with the message and author of the commit above the thumb
+and "now" at its right end. Dragging it shows the running app at that commit, settled, and the list beside selects it.
+Between two commits the app moves part of the way from one to the next
+([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), so it follows the thumb. **Play** runs through the
+versions from the chosen commit to now (**Pause** stops it), **Back to now** (or Escape) returns, the arrow keys step
+one commit, and **Restore this version** makes the app that version again with the usual `restore`, judged as the
+person's own.
+
+- **The live state as it was.** Each commit is shown with today's state, with what the later commits of this run did
+  to it undone, newest first, as a revert undoes it: a column an agent added to the state comes and goes with its
+  commit. The state isn't kept per commit, so a change from before the run (it starts again with every run), or a
+  part the person changed since, stays as it is today. `restore` brings back that state too.
+- **It only shows.** Nothing lands, no `run` step runs, neither `onCommit` nor `onDecision` is called, and no state
+  file is written. What the person changes in the live state while it shows stays from commit to commit, and is
+  dropped when it ends.
+- **The past app is sandboxed.** Records are a copy of today's, a service only reads, connections answer with their
+  mocks, and commands are refused until it ends.
+- **Only the person can use it.** It lives in the host's window: no protocol message or MCP tool shows a past commit
+  or moves the film, and peers aren't told of it. A reviewer's `endPreview` ends a proposal's preview only. Pictures
+  for agents show `main`.
+- **Any landing ends it,** a peer's included, and so do `endPreview()` and a proposal's preview.
+- **The API.** `documentAt(revision)` gives the document the screen renders at a commit on `main`, built by its
+  program where there is one. It is read-only: one rebuild from the nearest snapshot (at most 64 changes).
+  `previewCommit(revision)` shows that commit live, swapped in as a proposal's preview is, and `previewedCommit()`
+  names the commit shown. `Screen::endCommitPreview()` goes back to now. They are C++ only.
 
 ## Undo that keeps what came later
 Undoing an earlier commit is a three-way merge: the commit's own document is the base, main's head is one side and the
@@ -1058,7 +1093,7 @@ agent's, an in-screen `features.compose` is `features`'. A person can ask an age
 | Proposals | `proposals`, `previewProposal`, `acceptProposal`, `rejectProposal`; `proposalDiff`, `accept(id, Approval)` | `proposed`, `review`; reviewers: `preview`, `endPreview`, `accept` (`head`, `dontAskAgain`), `reject` | push with `proposal` (no accept tool) |
 | Modes and grants | `setMode`, `setModeForThisRun`; `grants`, `revokeGrant` | reviewers: `setMode`, `revoke` | (none) |
 | Runs | `vcs::Runs` (`RunControl`): `judge`, `begin`, `allow`, `deny`, `finish`, `runs`, `grants`, `revoke`, `expire`, `stateDenial` | `getCommands`, `runCommand`, `undoRun`; reviewers: `allowRun`, `denyRun`, `revokeRun`; `review` carries `runs` and `runGrants` | `list_commands`, `run_command`, `undo_run` |
-| History | `log`, `revert`, `undo`, `restore`, `submitRestore`; `resolve`, `diff`, `blame`; `vcs::Repository::undoPlan`, `undoRevision` | `getHistory` (`limit`), `diff`, `blame` (`target`), `revert`, `undo`, `undoPlan`, `restore`, `committed` | `get_history`, `get_diff`, `get_blame`, `revert_revision`, `restore_revision` |
+| History | `log`, `revert`, `undo`, `restore`, `submitRestore`; `resolve`, `diff`, `blame`; the film: `documentAt`, `previewCommit`, `previewedCommit` (the person's only); `vcs::Repository::undoPlan`, `undoRevision` | `getHistory` (`limit`), `diff`, `blame` (`target`), `revert`, `undo`, `undoPlan`, `restore`, `committed` | `get_history`, `get_diff`, `get_blame`, `revert_revision`, `restore_revision` |
 | Change sets | `exportChanges`, `importChanges`, `hasImported` | `exportChanges` | `export_changes` |
 | Packages | `exportPackage`, `inspectPackage`, `proposePackage`; `resolveLeftOut(proposal, path, theirs, reviewer)` | reviewers: `resolve` (`proposal`, `path`, `take`: `mine` or `theirs`) | (none) |
 | History on disk | `fromFile` does it; `setHistoryDirectory`; `vcs::Repository::openHistory` | (none) | (none) |

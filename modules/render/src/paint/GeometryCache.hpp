@@ -15,6 +15,7 @@
 namespace affresco {
 
 class Panel;
+struct Presentation;
 
 namespace detail {
 
@@ -24,6 +25,7 @@ struct Refreshed {
 	bool shapes = false;        ///< A shown panel draws shapes: the frame needs the shader with shapes.
 	bool color = false;         ///< A shown panel uses colour pages: the frame needs the shader with colour glyphs.
 	bool transformed = false;   ///< A shown panel has a transform: the frame may clip with the stencil.
+	bool presented = false;     ///< A shown panel has a presentation that is not idle (Panel::presentation()).
 };
 
 /// Keeps each panel's recorded drawing up to date, frame after frame.
@@ -70,6 +72,16 @@ private:
 	/// @param parentWorld Where its parent's drawing goes on screen (the identity for roots and overlays).
 	/// @param moved An ancestor's place on screen changed: every panel below is visited.
 	void refreshTree(Panel& panel, const Rect& outerClip, const Affine2& parentWorld, bool moved);
+	/// Refreshes a panel's own record: takes its presentation, then records it again if that or anything else needs it.
+	/// @param panel The panel.
+	/// @param outerClip What clips it.
+	/// @param geometry Its geometry.
+	/// @param shown Its presentation, or null when it has none that isn't idle.
+	/// @param world Where its drawing goes on screen now.
+	/// @param moved Its place on screen changed.
+	/// @return Whether its children are clipped otherwise now (its box changed): they are to be recorded again.
+	bool refreshOwn(Panel& panel, const Rect& outerClip, PanelGeometry& geometry, const Presentation* shown,
+	                const Affine2& world, bool moved);
 	/// Refreshes a shown panel's children that need it, and gathers its subtree's shaders.
 	/// @param panel The panel.
 	/// @param geometry Its geometry, refreshed.
@@ -93,11 +105,29 @@ private:
 	/// @param panel The panel.
 	/// @return true if so.
 	[[nodiscard]] bool needsVisit(const Panel& panel) const noexcept;
+	/// Takes a panel's presentation into its geometry: an opacity or flight that changed is damage over its
+	/// subtree's reach, and a look that changed gets a new version, so the panel is recorded again. A panel with no
+	/// presentation, now or before, is left as it is.
+	/// @param panel The panel.
+	/// @param geometry Its geometry.
+	/// @param shown Its presentation, or null when it has none that isn't idle.
+	/// @return Whether its look changed: it is to be recorded again.
+	bool present(const Panel& panel, PanelGeometry& geometry, const Presentation* shown);
+	/// Takes a panel's look into its geometry, with a new version when it changed.
+	/// @param geometry The panel's geometry.
+	/// @param look The look its presentation gives, or none.
+	/// @return Whether it changed.
+	bool takeLook(PanelGeometry& geometry, const std::optional<PaintLook>& look);
+	/// Adds what a subtree reaches on screen to the damage: each shown panel's recorded reach, its overlays' included
+	/// (they take its opacity).
+	/// @param panel The subtree's top.
+	void addSubtreeReach(const Panel& panel);
 	/// Adds the old areas of the overlays and the tooltip when the set drawn above the tree changed (one closed,
 	/// another opened, their order).
 	/// @param frame The frame.
 	void compareOverlays(const Frame& frame);
 
+	Rect window_{};                     ///< The window, on screen, at this refresh.
 	std::uint64_t lastPass_ = 0;        ///< The layout pass at the last refresh: panels laid out after it are visited.
 	std::uint64_t generation_ = 0;      ///< The paint generation at the last refresh.
 	bool all_ = true;                   ///< This refresh visits and records everything (a new generation).
@@ -105,6 +135,7 @@ private:
 	std::uint64_t frameGeneration_ = 0; ///< This refresh's generation, for the panels' keys.
 	float scale_ = 1.0f;                ///< The raster scale of the last refresh (Font::rasterScaleFor()).
 	std::uint64_t changes_ = 0; ///< Panels recorded again or hidden, counted: tells cached subtrees they changed.
+	std::uint64_t lookVersion_ = 0; ///< The last PanelGeometry::lookVersion given.
 	/// The overlays and tooltip drawn last time, in order, with the area they took (never dereferenced).
 	std::vector<std::pair<const Panel*, Rect>> above_;
 };
@@ -121,6 +152,40 @@ private:
 /// @param geometry Its geometry, recorded.
 /// @return The area, in window units.
 [[nodiscard]] Rect screenReachOf(const PanelGeometry& geometry) noexcept;
+
+/// A panel's presentation, if it has one that changes how it is drawn.
+/// @param panel The panel.
+/// @return Its presentation; null when it has none or it is idle.
+[[nodiscard]] const Presentation* presentationOf(const Panel& panel) noexcept;
+
+/// What clips a panel's children: its child clip, grown to the box it is drawn in while a morph resizes it, so its
+/// children, laid out at its new size, keep showing where it still is.
+/// @param panel The panel.
+/// @return The clip, in its parent's space as Panel::childClip() is.
+[[nodiscard]] Rect childrenClip(const Panel& panel) noexcept;
+
+/// What clips a child, in its own space: its parent's childrenClip(). A child drawn in a box of its presentation's
+/// sees it past its offset, so it stays where the parent is drawn; one in flight sees the window, its only clip.
+/// @param parent The parent.
+/// @param child The child.
+/// @param window The window, on screen.
+/// @param parentWorld Where the parent's drawing goes on screen.
+/// @return The clip, bounding the transformed one when the child is transformed (or boxed, and moved).
+[[nodiscard]] Rect outerClipOf(const Panel& parent, const Panel& child, const Rect& window,
+                               const Affine2& parentWorld) noexcept;
+
+/// Where a panel's drawing goes on screen: its parent's, its presentation's offset (in its parent's space), then
+/// its own transform.
+/// @param panel The panel.
+/// @param parentWorld Its parent's (the identity for a tree's top).
+/// @param shown Its presentation, or null.
+/// @return The transform.
+[[nodiscard]] Affine2 worldOf(const Panel& panel, const Affine2& parentWorld, const Presentation* shown) noexcept;
+
+/// What a presentation changes in a panel's own drawing.
+/// @param shown The presentation.
+/// @return Its look; std::nullopt when it changes none of it.
+[[nodiscard]] std::optional<PaintLook> lookOf(const Presentation& shown);
 
 } // namespace detail
 } // namespace affresco

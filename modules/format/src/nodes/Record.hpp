@@ -98,6 +98,7 @@ struct Record {
 	json drag;                        ///< "drag", unevaluated (data is read when a drag starts).
 	json context;                     ///< "context", unevaluated (read with the `context` variable).
 	json key;                         ///< A keyed repeat's key for this item (null: none).
+	MorphSource morph;                ///< What its morph key is made from (MorphKeys.hpp).
 	std::optional<std::string> bind;  ///< State path the value mirrors.
 	std::optional<std::string> caret; ///< State path a text editor writes its caret to.
 	std::optional<std::string> view;  ///< State path a text editor writes what it shows to.
@@ -153,10 +154,11 @@ struct Record {
 
 /// A child to build.
 struct Item {
-	CompiledRef node;   ///< Compiled once per version of the document, shared by a repeat's items.
-	SharedScope locals; ///< Its variables.
-	std::string path;   ///< Its place in the document.
-	json key;           ///< A keyed repeat's key (null: none).
+	CompiledRef node;    ///< Compiled once per version of the document, shared by a repeat's items.
+	SharedScope locals;  ///< Its variables.
+	std::string path;    ///< Its place in the document.
+	json key;            ///< A keyed repeat's key (null: none).
+	MorphSource morph{}; ///< What its panel's morph key is made from (MorphKeys.hpp).
 };
 
 inline constexpr int maxActionDepth = 48;               ///< Nested action calls before giving up (recursion guard).

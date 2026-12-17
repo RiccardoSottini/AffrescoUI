@@ -59,11 +59,15 @@ SharedScope counterpart(const SharedScope& old, const SharedScope& fresh) {
 	return nullptr;
 }
 
-/// A key as a list keeps it: after its panel's type, since a key matches only a panel of the same type.
+/// A key as a list keeps it: after its panel's type, since a key matches only a panel of the same type. A byte
+/// that isn't valid UTF-8 (a text cut by bytes) is written as U+FFFD, so the name never throws; two keys it makes
+/// equal go as any key found twice does.
 /// @param type The type.
 /// @param key The key.
 /// @return The name.
-std::string keyName(const std::string& type, const json& key) { return type + '\x1f' + key.dump(); }
+std::string keyName(const std::string& type, const json& key) {
+	return type + '\x1f' + key.dump(-1, ' ', false, json::error_handler_t::replace);
+}
 
 /// The number of the row a place inside a list lies in.
 /// @param list The list's place.
@@ -185,6 +189,15 @@ bool repeatsOver(const ListState& state, const std::string& place) {
 	                           [&](const ListEntry& entry) { return entry.placed && entry.place() == place; });
 }
 
+/// What the morph key of a screen in an outlet, or an overlay, is made from: its place, its own key unless it has
+/// an id, and the start of its nodes' addresses. So one screen never takes another's key.
+/// @param at Its place ("screens.<name>", "overlays.<name>").
+/// @return The source.
+MorphSource placeSource(std::string_view at) {
+	const std::uint64_t key = morphPlaceKey(at);
+	return {.address = key, .inner = key, .own = key, .written = true};
+}
+
 } // namespace
 
 const std::string& ChildList::typeOf(const CompiledNode& node, const std::string& path) {
@@ -204,13 +217,14 @@ std::optional<std::vector<Item>> ChildList::childrenOf(const CompiledNode& node,
 			SharedScope scope = record.locals;
 			CompiledRef scopedNode = engine_.builder.scoped(
 			    engine_.builder.compiler().compiled(document["screens"][screen], at, true), scope, at);
-			items.push_back({std::move(scopedNode), std::move(scope), std::move(at), nullptr});
+			const MorphSource source = placeSource(at);
+			items.push_back({std::move(scopedNode), std::move(scope), std::move(at), nullptr, source});
 		}
 		return items;
 	}
 	std::optional<std::vector<Item>> items;
 	if(node.children) {
-		items = engine_.builder.expand(*node.children, record.locals, path, &state);
+		items = engine_.builder.expand(*node.children, record.locals, path, &state, record.morph.inner);
 		state.tracked = true;
 		state.node = &node;
 	} else if(record.managed > 0)
@@ -232,12 +246,12 @@ bool ChildList::addOverlays(const Record& record, std::optional<std::vector<Item
 		if(scoped->when && // as a child's: not built while it doesn't hold
 		   !format::truthy(scoped->when->evaluate(engine_.document.context(*scope, emptyObject()), at, "when")))
 			continue;
-		items->push_back({std::move(scoped), std::move(scope), at, json(at)});
+		items->push_back({std::move(scoped), std::move(scope), at, json(at), placeSource(at)});
 	}
 	return true; // what their "when"s read isn't any list's: the root's children are built again when it changes
 }
 
-Panel& ChildList::build(Panel& panel, std::size_t index, Item& item, int depth) {
+Panel& ChildList::build(Panel& panel, std::size_t index, Item& item, int depth, MorphSiblings& siblings) {
 	++reconciler_.counters().panelsVisited;
 	const std::string& type = typeOf(*item.node, item.path);
 	// Its values before a panel is made: an error leaves none half built
@@ -251,7 +265,9 @@ Panel& ChildList::build(Panel& panel, std::size_t index, Item& item, int depth) 
 	Record& record = reconciler_.adopt(child, type);
 	record.locals = item.locals;
 	record.key = item.key;
+	record.morph = item.morph;
 	reconciler_.applyValues(child, record, item, std::move(values), std::move(reads), true);
+	static_cast<void>(keyPanel(child, record, siblings));           // after its values: its id as evaluated
 	reconcileChildren(*item.node, child, record, item.path, depth); // everything below
 	if(!engine_.handlersSuspended && record.handlers.contains("onShow"))
 		engine_.scheduler.defer(engine_.runner.later(record.handlers["onShow"], child, {{"type", "show"}},
@@ -259,30 +275,61 @@ Panel& ChildList::build(Panel& panel, std::size_t index, Item& item, int depth) 
 	return child;
 }
 
-void ChildList::rebuild(Panel& child, Item& item, int depth) {
+void ChildList::rebuild(Panel& child, Item& item, int depth, MorphSiblings& siblings) {
 	++reconciler_.counters().panelsVisited;
 	Record& record = *reconciler_.recordOf(&child);
 	ReadSet reads;
 	std::vector<json> values = reconciler_.valuesOf(item, reads);
 	record.locals = item.locals;
 	record.key = item.key;
+	record.morph = item.morph; // it may show another node now: that node's key
 	reconciler_.applyValues(child, record, item, std::move(values), std::move(reads), false);
+	static_cast<void>(keyPanel(child, record, siblings));
 	reconcileChildren(*item.node, child, record, item.path, depth); // other variables: everything below
 }
 
+bool ChildList::keyPanel(Panel& child, Record& record, MorphSiblings& siblings) {
+	record.morph.inside = siblings.framed();
+	const std::uint64_t key = siblings.next(record.morph, record.type, child.id());
+	if(key == child.morphKey()) return false;
+	child.setMorphKey(key);
+	return true;
+}
+
+MorphSiblings ChildList::siblingsBefore(const Panel& panel, const Record& record, std::size_t end, bool counts) const {
+	MorphSiblings siblings(panel.morphKey(), record.morph.framed());
+	if(!counts || siblings.framed()) return siblings; // numbers by type count only outside rows and instances
+	const auto& children = panel.children();
+	for(std::size_t i = std::min(record.firstManaged, children.size()); i < std::min(end, children.size()); ++i)
+		if(const Record* before = reconciler_.recordOf(children[i].get()))
+			static_cast<void>(siblings.next(before->morph, before->type, children[i]->id()));
+	return siblings;
+}
+
+void ChildList::rekey(const Panel& panel, const Record& record, std::size_t from) {
+	MorphSiblings siblings = siblingsBefore(panel, record, from, true);
+	const auto& children = panel.children();
+	for(std::size_t i = std::max(from, record.firstManaged); i < children.size(); ++i) {
+		Record* child = reconciler_.recordOf(children[i].get());
+		if(child && keyPanel(*children[i], *child, siblings)) rekey(*children[i], *child, child->firstManaged);
+	}
+}
+
 Panel& ChildList::place(Panel& panel, Panel* kept, Item& item, int depth, const StateChanges* changes,
-                        SharedScope& reused) {
-	if(!kept) return build(panel, panel.children().size(), item, depth);
+                        SharedScope& reused, MorphSiblings& siblings) {
+	if(!kept) return build(panel, panel.children().size(), item, depth, siblings);
 	Record& record = *reconciler_.recordOf(kept);
 	if(changes && record.node == item.node && record.path == item.path &&
 	   sameScope(record.locals.get(), item.locals.get())) {
 		// The same node, place and variables: only what reads the changes; the row keeps its old variables
 		++reconciler_.counters().panelsVisited;
 		reused = counterpart(record.locals, item.locals);
+		record.morph = item.morph;
+		if(keyPanel(*kept, record, siblings)) rekey(*kept, record, record.firstManaged); // a sibling came or went
 		reconciler_.updatePanel(*kept, record, *changes, depth);
 		return *kept;
 	}
-	rebuild(*kept, item, depth);
+	rebuild(*kept, item, depth, siblings);
 	return *kept;
 }
 
@@ -351,6 +398,7 @@ void ChildList::arrange(Panel& panel, Record& record, std::vector<Item>& items, 
 	std::vector<bool> used(old);
 	std::vector<Panel*> panels(items.size());
 	std::vector<SharedScope> reused(items.size());
+	MorphSiblings siblings(panel.morphKey(), record.morph.framed());
 	for(std::size_t j = 0; j < items.size(); ++j) {
 		const std::optional<std::size_t> at = matched[j];
 		Panel* kept = nullptr;
@@ -360,7 +408,7 @@ void ChildList::arrange(Panel& panel, Record& record, std::vector<Item>& items, 
 			order.back() = first + *at;
 			used[*at] = true;
 		}
-		panels[j] = &place(panel, kept, items[j], depth, changes, reused[j]);
+		panels[j] = &place(panel, kept, items[j], depth, changes, reused[j], siblings);
 	}
 	for(std::size_t i = 0; i < old; ++i)
 		if(!used[i]) order.push_back(first + i);
@@ -541,69 +589,128 @@ bool ChildList::canFlip(const ListState& state, std::size_t position, const List
 	return movable(state, row.key, type, !row.panel, last && alone) && (!last || alone);
 }
 
-void ChildList::replaceRow(Panel& panel, ListState& state, std::size_t index, std::size_t number, ListRow row,
-                           std::optional<Item>& item, int depth, const StateChanges& changes) {
+std::optional<std::size_t> ChildList::replaceRow(Panel& panel, ListState& state, std::size_t index, std::size_t number,
+                                                 ListRow row, std::optional<Item>& item, int depth,
+                                                 const StateChanges& changes) {
 	ListRow& old = state.entries[index].rows[number];
-	const std::size_t position = positionOf(state, reconciler_.recordOf(&panel)->firstManaged, index, number);
+	const Record& list = *reconciler_.recordOf(&panel);
+	const std::size_t position = positionOf(state, list.firstManaged, index, number);
+	const bool counted = !list.morph.framed(); // a key numbered by type moves those after it (MorphSiblings)
+	std::optional<std::size_t> from;
 	if(old.panel && !item) { // its "when" no longer holds
-		countKey(state, reconciler_.recordOf(old.panel)->type, old.key, false);
+		const Record& gone = *reconciler_.recordOf(old.panel);
+		if(counted && gone.morph.own == 0U) from = position;
+		countKey(state, gone.type, old.key, false);
 		reconciler_.forgetSubtree(*old.panel);
 		static_cast<void>(panel.takeChild(position));
 	} else if(!old.panel && item) { // it holds now
-		row.panel = &build(panel, position, *item, depth);
+		MorphSiblings siblings = siblingsBefore(panel, list, position, item->morph.own == 0U);
+		row.panel = &build(panel, position, *item, depth, siblings);
+		if(counted && item->morph.own == 0U) from = position + 1U;
 		countKey(state, typeOf(*item->node, item->path), row.key, true);
 	} else if(item) {
 		row.panel = old.panel;
-		Record& record = *reconciler_.recordOf(old.panel);
-		if(record.node == item->node && record.path == item->path &&
-		   sameScope(record.locals.get(), item->locals.get())) {
-			row.scope = old.scope; // the same variables: the panel's are kept
-			reconciler_.updatePanel(*old.panel, record, changes, depth);
-		} else rebuild(*old.panel, *item, depth);
+		const bool wasCounted = reconciler_.recordOf(old.panel)->morph.own == 0U; // its item's id may have changed
+		refreshRow(panel, list, position, old, row, *item, depth, changes);
+		if(counted && wasCounted != (item->morph.own == 0U)) from = position + 1U;
 	}
 	old = std::move(row);
+	return from;
+}
+
+void ChildList::refreshRow(Panel& panel, const Record& list, std::size_t position, const ListRow& old, ListRow& row,
+                           Item& item, int depth, const StateChanges& changes) {
+	Record& record = *reconciler_.recordOf(old.panel);
+	const auto siblings = [&] { return siblingsBefore(panel, list, position, item.morph.own == 0U); };
+	if(record.node != item.node || record.path != item.path || !sameScope(record.locals.get(), item.locals.get())) {
+		MorphSiblings before = siblings();
+		rebuild(*old.panel, item, depth, before);
+		return;
+	}
+	row.scope = old.scope; // the same variables: the panel's are kept
+
+	if(record.morph.own != item.morph.own) { // its item's id changed (rule 3)
+		record.morph.own = item.morph.own;
+		MorphSiblings before = siblings();
+		if(keyPanel(*old.panel, record, before)) rekey(*old.panel, record, record.firstManaged);
+	}
+	reconciler_.updatePanel(*old.panel, record, changes, depth);
+}
+
+bool ChildList::dropRows(Panel& panel, ListState& state, const ListEntry& entry, std::size_t position,
+                         const EntryPlan& part) {
+	bool unowned = false;
+	for(std::size_t k = part.at; k < part.at + part.removed; ++k) {
+		const ListRow& row = entry.rows[k];
+		if(!row.panel) continue;
+		const Record& gone = *reconciler_.recordOf(row.panel);
+		unowned = unowned || gone.morph.own == 0U;
+		countKey(state, gone.type, row.key, false);
+		reconciler_.forgetSubtree(*row.panel);
+		static_cast<void>(panel.takeChild(position));
+	}
+	return unowned;
+}
+
+bool ChildList::renumberRows(ListEntry& entry, std::size_t first, bool framed) {
+	bool moved = false;
+	for(std::size_t k = first; k < entry.rows.size(); ++k) {
+		entry.rows[k].scope->renumber(k);
+		entry.rows[k].recorded = k; // their reads moved with them (Tracker::shift())
+		// A row's number makes a key only inside rows and instances (MorphSiblings)
+		if(!framed || !entry.rows[k].panel) continue;
+		Record& record = *reconciler_.recordOf(entry.rows[k].panel);
+		moved = moved || (record.morph.row != k && record.morph.own == 0U);
+		record.morph.row = k;
+	}
+	return moved;
+}
+
+std::optional<std::size_t> ChildList::shiftRows(Panel& panel, Record& record, std::size_t index, EntryPlan& part,
+                                                int depth) {
+	ListState& state = record.list;
+	ListEntry& entry = state.entries[index];
+	const std::size_t position = positionOf(state, record.firstManaged, index, part.at);
+	const bool framed = record.morph.framed();
+	const bool unownedGone = dropRows(panel, state, entry, position, part);
+	const auto from = entry.rows.begin() + static_cast<std::ptrdiff_t>(part.at);
+	entry.rows.erase(from, from + static_cast<std::ptrdiff_t>(part.removed));
+	entry.rows.insert(entry.rows.begin() + static_cast<std::ptrdiff_t>(part.at),
+	                  std::make_move_iterator(part.rows.begin()), std::make_move_iterator(part.rows.end()));
+	if(entry.placed) // what the kept rows read of their items moves with them: they don't run
+		engine_.tracker.shift(entry.place(), part.at + part.removed,
+		                      static_cast<std::ptrdiff_t>(part.inserted) - static_cast<std::ptrdiff_t>(part.removed));
+	const bool unowned =
+	    std::ranges::any_of(part.items, [](const std::optional<Item>& item) { return item && item->morph.own == 0U; });
+	MorphSiblings siblings = siblingsBefore(panel, record, position, unowned);
+	for(std::size_t j = 0, at = position; j < part.items.size(); ++j) {
+		std::optional<Item>& item = part.items[j];
+		if(!item) continue;
+		ListRow& row = entry.rows[part.at + j];
+		row.panel = &build(panel, at++, *item, depth, siblings);
+		countKey(state, typeOf(*item->node, item->path), row.key, true);
+	}
+	// Outside rows and instances, keys are numbered by type; inside, by row number
+	const bool renumbered = renumberRows(entry, part.at + part.inserted, framed);
+	return (!framed && (unownedGone || unowned)) || renumbered ? std::optional<std::size_t>(position) : std::nullopt;
 }
 
 void ChildList::apply(Panel& panel, Record& record, int depth, Plan& plan, const StateChanges& changes) {
+	std::optional<std::size_t> from; // the first child whose morph key may have moved
+	const auto earliest = [&from](std::optional<std::size_t> at) {
+		if(at && (!from || *at < *from)) from = at;
+	};
 	for(std::size_t i = 0; i < plan.entries.size(); ++i) {
 		EntryPlan& part = plan.entries[i];
-		ListState& state = record.list;
-		ListEntry& entry = state.entries[i];
-		entry.reads.add(part.reads);
-		if(!part.shape) {
+		record.list.entries[i].reads.add(part.reads);
+		if(part.shape) earliest(shiftRows(panel, record, i, part, depth));
+		else
 			for(std::size_t j = 0; j < part.rows.size(); ++j)
-				replaceRow(panel, state, i, part.numbers[j], std::move(part.rows[j]), part.items[j], depth, changes);
-			continue;
-		}
-		const std::size_t position = positionOf(state, record.firstManaged, i, part.at);
-		for(std::size_t k = part.at; k < part.at + part.removed; ++k) {
-			const ListRow& row = entry.rows[k];
-			if(!row.panel) continue;
-			countKey(state, reconciler_.recordOf(row.panel)->type, row.key, false);
-			reconciler_.forgetSubtree(*row.panel);
-			static_cast<void>(panel.takeChild(position));
-		}
-		const auto from = entry.rows.begin() + static_cast<std::ptrdiff_t>(part.at);
-		entry.rows.erase(from, from + static_cast<std::ptrdiff_t>(part.removed));
-		entry.rows.insert(entry.rows.begin() + static_cast<std::ptrdiff_t>(part.at),
-		                  std::make_move_iterator(part.rows.begin()), std::make_move_iterator(part.rows.end()));
-		if(entry.placed) // what the kept rows read of their items moves with them: they don't run
-			engine_.tracker.shift(entry.place(), part.at + part.removed,
-			                      static_cast<std::ptrdiff_t>(part.inserted) -
-			                          static_cast<std::ptrdiff_t>(part.removed));
-		for(std::size_t j = 0, at = position; j < part.items.size(); ++j) {
-			std::optional<Item>& item = part.items[j];
-			if(!item) continue;
-			ListRow& row = entry.rows[part.at + j];
-			row.panel = &build(panel, at++, *item, depth);
-			countKey(state, typeOf(*item->node, item->path), row.key, true);
-		}
-		for(std::size_t k = part.at + part.inserted; k < entry.rows.size(); ++k) {
-			entry.rows[k].scope->renumber(k);
-			entry.rows[k].recorded = k; // their reads moved with them (Tracker::shift())
-		}
+				earliest(replaceRow(panel, record.list, i, part.numbers[j], std::move(part.rows[j]), part.items[j],
+				                    depth, changes));
 	}
 	record.managed = panel.children().size() - record.firstManaged;
+	if(from) rekey(panel, record, *from);
 }
 
 // What changed is sorted by list first, and the new rows built, so that anything this can't follow builds every child

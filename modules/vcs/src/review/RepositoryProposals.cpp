@@ -1,21 +1,43 @@
 /// @file
 /// vcs::Repository's proposals, a branch each: opening and extending them, listing them for review,
-/// previewing, accepting and rejecting them (VERSION_CONTROL.md, "Review: proposals are branches").
+/// previewing, accepting and rejecting them (VERSION_CONTROL.md, "Review: proposals are branches"), and the
+/// preview of a past commit of main (VERSION_CONTROL.md, "The history film").
 
 #include "affresco/vcs/Repository.hpp"
+#include "affresco/core/Log.hpp"
 
 #include "revisions/Budget.hpp"
+#include "revisions/Deltas.hpp"
 #include "revisions/Revisions.hpp"
 #include "permissions/Permissions.hpp"
 #include "Reasons.hpp"
 
 #include <algorithm>
+#include <string_view>
+#include <utility>
 
 namespace affresco::vcs {
 
 using expect::fail;
 
 namespace {
+
+/// Applies a JSON Patch operation to the live state the history film shows, if it applies there.
+/// @param state The state, changed in place if it applies.
+/// @param operation The operation, its paths in the state.
+/// @return Whether it applied: one that doesn't (the state moved on since) changes nothing.
+bool applied(json& state, json operation) {
+	try {
+		json changed = state;
+		detail::applyOperation(changed, std::move(operation), "the history film's state");
+		state = std::move(changed);
+		return true;
+	} catch(const json::exception&) {
+		return false;
+	} catch(const DocumentError&) {
+		return false;
+	}
+}
 
 /// A short preview of a value for a reviewer: text as is, the rest as JSON, cut at 48 characters.
 /// @param value The value.
@@ -313,13 +335,102 @@ std::optional<std::string> Repository::preview(int proposal) {
 	return std::nullopt;
 }
 
+// A commit's preview is the person's alone: reviewers hear of a proposal's preview ending, never of a commit's
 void Repository::endPreview() {
-	if(!previewing_) return;
+	if(!showsPreview()) return;
+	const bool proposal = previewing_.has_value();
 	previewing_.reset();
+	previewedCommit_.reset();
 	document_ = std::move(committedDocument_);
 	state_ = std::move(committedState_);
 	documentChanged();
-	onReviewChanged();
+	if(proposal) onReviewChanged();
+}
+
+// Only main's commits: a proposal's are shown by preview(), which keeps what an unaccepted change runs from running
+const Repository::Commit* Repository::findOnMain(std::string_view revision) const {
+	if(revision.empty() || revision.size() > 128) return nullptr; // no name of a commit on main is longer
+	try {
+		const Commit& commit = find(json(std::string(revision)));
+		const auto place = static_cast<std::size_t>(commit.number);
+		const bool onMain = commit.number >= 0 && place < main_.size() && main_[place] == commit.id;
+		return onMain ? &commit : nullptr;
+	} catch(const DocumentError&) {
+		return nullptr;
+	}
+}
+
+// At most one rebuild of snapshotInterval deltas, and one build of the program
+std::optional<json> Repository::documentAt(std::string_view revision) const {
+	const Commit* commit = findOnMain(revision);
+	if(!commit) return std::nullopt;
+	try {
+		json storage, tree;
+		const json& shown = judged(documentAt(*commit, storage), tree);
+		if(&shown == &tree) return tree;
+		if(&shown == &storage) return storage;
+		return shown;
+	} catch(const DocumentError& error) {
+		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		return std::nullopt;
+	}
+}
+
+// Newest first, each later commit's undo on a copy: one that no longer applies leaves the state as the commits after
+// it left it, rather than half undone
+json Repository::stateAt(const Commit& commit, const json& today) const {
+	json state = today;
+	for(std::size_t n = main_.size() - 1U; std::cmp_greater(n, commit.number); --n) {
+		const json& undo = objects_.at(main_[n]).stateUndo;
+		if(!undo.is_array() || undo.empty()) continue;
+		json undone = state;
+		const bool applies = std::ranges::all_of(undo, [&undone](json op) {
+			for(const char* key : {"path", "from"})
+				if(op.contains(key)) op[key] = op[key].get<std::string>().substr(std::string_view("/state").size());
+			return applied(undone, std::move(op));
+		});
+		if(applies) state = std::move(undone);
+	}
+	return state;
+}
+
+// The same swap as a proposal's preview, with the state as it was then (stateAt()): today's is kept aside, so that
+// whatever changes the state while the past is shown is dropped at the end. From one commit to another, only what
+// the commits between did to the state changes, so what the person changed meanwhile stays until the end
+bool Repository::previewCommit(std::string_view revision) {
+	const Commit* commit = findOnMain(revision);
+	if(!commit) return false;
+	if(previewedCommit_ == commit->id) return true;
+	json document;
+	try {
+		document = documentOf(*commit);
+	} catch(const DocumentError& error) {
+		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		return false;
+	}
+	if(previewing_) endPreview(); // a proposal's state is the proposal's: today's comes back first
+	if(previewedCommit_) {
+		document_ = std::move(document);
+		built_ = json();
+		// What the commits between did to the state, on what the person changed while the past was shown
+		for(json op : detail::delta(stateAt(objects_.at(*previewedCommit_), committedState_),
+		                            stateAt(*commit, committedState_)))
+			(void)applied(state_, std::move(op)); // a part the person removed meanwhile stays removed
+	} else {
+		committedState_ = state_;
+		committedDocument_ = std::exchange(document_, std::move(document));
+		committedBuilt_ = std::exchange(built_, json());
+		state_ = stateAt(*commit, committedState_);
+	}
+	previewedCommit_ = commit->id;
+	try {
+		documentChanged();
+	} catch(const DocumentError& error) {
+		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		endPreview();
+		return false;
+	}
+	return true;
 }
 
 std::vector<std::string> Repository::changeLines(const json& patch) {

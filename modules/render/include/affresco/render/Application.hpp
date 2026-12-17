@@ -33,6 +33,10 @@ struct ApplicationOptions {
 	/// Opens windows hidden: never on screen, drawn offscreen only (Window::saveScreenshot). The environment
 	/// variable AFFRESCOUI_HIDDEN=1 turns it on for every Application of a process (hiddenWindowsRequested()).
 	bool hiddenWindows = false;
+	/// Whether its windows morph: Auto turns Morph on for windows shown on screen only, never for hidden ones.
+	/// The environment variable AFFRESCOUI_MORPH, set to 0 or 1, overrides it for every Application of a process
+	/// (morphRequested()).
+	MorphMode morph = MorphMode::Auto;
 };
 
 /// Whether a value of the environment variable AFFRESCOUI_HIDDEN asks for hidden windows, so that tests and
@@ -40,6 +44,12 @@ struct ApplicationOptions {
 /// @param value Its value, or nullptr when it is unset.
 /// @return true unless it is unset, empty or "0".
 [[nodiscard]] bool hiddenWindowsRequested(const char* value) noexcept;
+
+/// What a value of the environment variable AFFRESCOUI_MORPH asks of Morph, so that a person or a harness turns
+/// it off (or on) for every AffrescoUI program.
+/// @param value Its value, or nullptr when it is unset.
+/// @return Off for "0", On for "1", and Auto (as ApplicationOptions::morph says) for anything else or unset.
+[[nodiscard]] MorphMode morphRequested(const char* value) noexcept;
 
 /// Owns the windowing system (GLFW) and every Window, and runs the event loop.
 ///
@@ -136,6 +146,8 @@ private:
 	std::unique_ptr<platform::Platform> platform_; ///< The windowing system.
 	SteadyClock steadyClock_;                      ///< The clock, unless the options gave another.
 	const Clock* clock_ = &steadyClock_;           ///< Every window's clock; never null.
+	bool hidden_ = false;                          ///< Its windows are hidden (ApplicationOptions::hiddenWindows).
+	MorphMode morph_ = MorphMode::Auto;            ///< Whether its windows morph: the options' or the environment's.
 	std::vector<std::unique_ptr<Window>> windows_; ///< In creation order.
 	bool running_ = false;                         ///< Cleared by quit().
 	std::uint64_t turns_ = 0;                      ///< See turns().

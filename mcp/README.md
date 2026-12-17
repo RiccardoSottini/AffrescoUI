@@ -120,7 +120,7 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 | `get_pick` | What the person pointed at and has not sent yet: each element's node, type, and the definition or file that builds it (the host's `getPicks`). Refused to a connection whose reads are limited. Read-only |
 | `get_source` | Where a node is written (`at`: `"#id"`, a JSON Pointer or a definition's address): one line of JSON (address, file, line, notation, ...), then the definition's text in a program, or the node as JSON in a JSON document (the host's `getSource`). Refused to a connection whose reads are limited. Read-only |
 | `revert_revision` | Undo one earlier revision and keep the later ones that don't depend on it, in one new revision, like `git revert` (follows the permissions). `dry_run` returns the plan (the host's `undoPlan`) and changes nothing: its `outcome` (`clean`, `choose`, `ready`, `blocked`), `head`, the `conflicts` (later changes built on it), the `later` commits they come from, the live `state` it undoes and keeps, and its `warnings`. Each conflict's `path` goes in `drop` (the later change is lost there) or `keep` (it stays, and that part is not undone), or `"all"`, with `head` from the plan; `then` is a JSON Patch applied after the undo, to keep what a later change built in another place. With `drop` or `then`, the undo is always a proposal the person reviews. A refusal on a conflict says to dry-run first |
-| `restore_revision` | Bring the whole screen back to an earlier revision, like `git restore` (follows the permissions) |
+| `restore_revision` | Bring the whole screen back to an earlier revision, like `git restore`, and the live state the commits of this run changed since (follows the permissions) |
 | `get_events` | What happened since the last call: decisions on proposals, commits by anyone, mode and grant changes, emitted events, the outcome of runs that waited (`{"run", "command", "outcome", "detail"}`), `{"commands": "may have changed"}` once after commits, errors |
 | `export_changes` | The revisions after a point as a change set ("plugin") |
 | `lease_part` | Claims a part of the screen (`"#id"` or a JSON Pointer) for `seconds`: other authors' revisions that touch it are refused until it ends |
@@ -129,6 +129,12 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 | `get_usage` | The screen's usage summaries (counts per node and action, screens visited, controls never used), when the host switched them on with the person's consent and the connection may review. Read-only |
 
 Prompt: `serve_studio` (work through the people's requests one after another; the name is kept for existing clients).
+
+**Pictures show the settled app.** In the person's window a change animates for a moment
+([Morph](../SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), but every picture an agent gets
+(`render_screen`, `get_evidence`, a command's pictures) is drawn after it, as the app is once it has settled: never a
+frame in flight. A node's own `transition` (a colour that fades, say) is not Morph: a picture shows it as far as it
+has gone. Reading and checking a change never wait for its animation.
 
 **Undoing an earlier change** without losing what was built on it: look first, then undo with the choices.
 

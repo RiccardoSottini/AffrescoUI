@@ -59,7 +59,8 @@ bool QuadRenderer::replayCached(const Panel& panel, const detail::PanelGeometry&
 	const float bottom = static_cast<float>(area.top + area.height) / scale.y;
 	constexpr std::uint16_t low = 0, high = 65535;
 	// The panel's opacity (Panel::drawnOpacity()) is the quad's: the colour glyph shader multiplies the texels' by it
-	const auto alpha = static_cast<std::uint8_t>(std::lround(panel.drawnOpacity() * 255.0f));
+	// and so is the presentations' opacity of the subtree it is in
+	const auto alpha = static_cast<std::uint8_t>(std::lround(panel.drawnOpacity() * alpha_ * 255.0f));
 	const auto corner = [alpha](float x, float y, std::uint16_t u, std::uint16_t v) {
 		return detail::Vertex{x,     y,    u,    v, 255, 255, 255,
 		                      alpha, 0.0f, 0.0f, 0, 0,   0,   static_cast<std::uint16_t>(detail::QuadKind::colorGlyph)};
@@ -83,6 +84,7 @@ void QuadRenderer::renderCached(const Panel& panel, const detail::PanelGeometry&
 	batches_.clear();
 	const std::optional<Rect> region = std::exchange(region_, std::nullopt); // the texture holds the whole subtree
 	const std::uint32_t textPage = textPage_;
+	const float alpha = std::exchange(alpha_, 1.0f); // the texture holds the subtree opaque as it is: the quad fades
 
 	replayContent(panel, geometry.record);
 	submitInto(geometry, entry, area);
@@ -91,6 +93,7 @@ void QuadRenderer::renderCached(const Panel& panel, const detail::PanelGeometry&
 	std::swap(outer.batches, batches_);
 	region_ = region;
 	textPage_ = textPage;
+	alpha_ = alpha;
 	--passDepth_;
 	entry.version = geometry.subtreeVersion;
 	entry.area = area;

@@ -15,6 +15,7 @@
 #include "affresco/render/Font.hpp"
 #include "affresco/render/FontCache.hpp"
 #include "affresco/render/ImageCache.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
 
 #include <cstdint>
@@ -277,6 +278,10 @@ public:
 	/// @param scratch Holds the number when there is one.
 	/// @return The number in scratch, or value itself.
 	[[nodiscard]] const json& resolveToken(const json& value, json& scratch) const;
+	/// How long the document's morphs take: the number token `kit.morphMs` in the current theme (a document's
+	/// own token of that name wins over the kit's), bounded to 0 to 2,000 milliseconds.
+	/// @return The timing; MorphTiming's defaults when there is no such token or it isn't finite.
+	[[nodiscard]] MorphTiming morphTiming() const;
 	/// Replaces "@name" of number tokens by their numbers in an object's members ("anchors", "radius" and
 	/// "shadow"), in the current theme.
 	/// @param value The object.
@@ -304,10 +309,12 @@ public:
 	[[nodiscard]] std::shared_ptr<const Font> fontVariant(const Font* base, float pixelHeight, FontStyle style,
 	                                                      const std::string& at);
 	/// Evaluates "theme" for this update.
-	void updateTheme();
+	/// @return Whether the theme changed: the panels then change their looks (a morph's cause).
+	bool updateTheme();
 	/// Chooses the locale for this update: the "strings" section's "locale", else the host's, else the section's
 	/// "default", else "en"; tells the window whether it writes right to left.
-	void updateLocale();
+	/// @return Whether the locale changed: the panels then change their words (a morph's cause).
+	bool updateLocale();
 	/// Sets the locale the host found on the computer (systemLocale()), used where "strings" names none.
 	/// @param tag "fr-CA"; "" for none.
 	void setHostLocale(std::string tag) { hostLocale_ = std::move(tag); }

@@ -61,9 +61,11 @@ private:
 /// check compares the two, so a pixel a frame failed to redraw shows.
 /// @param window A window with a renderer; its deferred tasks run and it is laid out first.
 /// @param scale Pixels per window unit (1 to 4 in quarters for the rendering check; see scaledSize for the size).
+/// @param presented true for the frame as shown now, a morph in flight included; false for the settled app (as
+/// Window::saveScreenshot's own @p presented, so that the two compare like with like).
 /// @return Tightly packed 8-bit RGB, top row first; empty for a headless window or a scale that isn't finite and
 /// above 0.
-[[nodiscard]] std::vector<std::uint8_t> drawFromScratch(Window& window, float scale);
+[[nodiscard]] std::vector<std::uint8_t> drawFromScratch(Window& window, float scale, bool presented = false);
 
 /// Draws a window's frame offscreen at a scale: the pixels Window::saveScreenshot(path, scale) writes, with its
 /// deferred tasks run, laid out, and its damage cleared, as that does; nothing is written.

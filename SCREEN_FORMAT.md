@@ -183,6 +183,7 @@ parent, later siblings on top of earlier ones.
 | `overlay` | `{ "anchor": "#id", "placement": "below", "open": "state.menuOpen", "dismiss": "outside" }`: drawn above everything, unclipped, next to its anchor (default: its parent). Placements: `below`, `below-end`, `above`, `above-end`, `right`, `left`, `center` (in the window), `window` (placed by its own x, y, anchors in the window). `open` is a state path (or a value); with `"dismiss": "outside"`, a click outside it or Escape sets it to false. `"modal": true` traps the focus inside while it is open (Tab cycles in it, the first focusable node inside gets the focus unless one inside already has it) and gives it back when it closes. `"flip": true` places it on the other side when only that side has room, its children mirrored on that axis. |
 | `hover`, `focused`, `dragging`, `dragOver`, `pressed` | Properties shown in that state (later ones win: pressed over drag over over dragging over focused over hover). Any visual property: `{ "color", "textColor", "borderColor", "shadow", "style", ... }`. A node counts as hovered and pressed while one of its children is. |
 | `transition` | `{ "color": 150, "textColor": 150, "borderColor": 150 }`: changes of these colours animate over that many milliseconds. |
+| `morph` | Whether changes to this part animate by themselves (Morph). `true` (the default): changes to the document and the theme. `"all"`: the app's own changes too. `false`: never; it moves with its parent. The object form sets `ms` (0 to 2000) and `easing` (`settle`, `out`, `inOut`, `linear`), and `on` one of the three (without it, as its parent). |
 <!-- end generated -->
 
 ### Every type: focus and accessibility
@@ -1015,6 +1016,7 @@ like the screen's own (`"theme": "{{window.colorScheme}}"` follows the system). 
 | `kit.fontTitle` | 24 | 24 | The type scale: a page's title. |
 | `kit.fontDisplay` | 32 | 32 | The type scale: large figures and hero text. |
 | `kit.iconSize` | 16 | 16 | Icons in bars, buttons, lists and menus: one size per row. |
+| `kit.morphMs` | 260 | 260 | How long a change takes to animate (Morph), in milliseconds. |
 <!-- end generated -->
 
 ## Values, expressions and state
@@ -1456,6 +1458,80 @@ more than 10,000 positions past a list's end (the positions between are filled w
 finish, the UI is updated once. Panels are reused where
 the structure didn't change, so focus, typing, scrolling and drags in progress are kept. Errors in actions are
 reported (on stderr and to the peers) and never crash the app.
+
+## Morph: changes that move by themselves
+
+Every change to a running app animates by itself, with nothing written for it. When a revision lands (an agent's, a
+peer's, a proposal accepted, the person's own edit, an undo, a restore, a preview shown or hidden):
+
+- a part that moved glides to its new place, and resizes there; one that changed container flies above the rest;
+- a new part grows in, and a removed part dissolves;
+- a changed text cross-fades, and changed colours, radii and border widths blend.
+
+A theme or a language switch cross-fades the whole window, and so does a change that replaces the root or that more
+than 1,500 parts take part in.
+The app's own changes (its state steps, `navigate`) don't animate unless a part asks for them with `"morph": "all"`:
+typing in a filter shouldn't make a list fly.
+
+Morph is a picture only. Layout, clicks, focus, the scenarios' expectations and every check see the final place at
+once: a part answers a click where it is going, not where it is drawn. When a morph settles, the window is drawn pixel
+for pixel as it would be without Morph. Pictures made for agents and tools (`render_screen`, `get_evidence`, a
+command's pictures, the `affrescoui` tool's frames) always show the settled app, never a morph in flight; a node's
+own `transition` is drawn there as far as it has gone.
+
+**The `morph` key** (any node; its children inherit it, and the nearest one wins):
+
+| Value | Means |
+|---|---|
+| `true` | The default: changes to the document and to the appearance animate |
+| `"all"` | The app's own changes (state, navigation) animate too |
+| `false` | The part never animates by itself: it moves with its parent |
+| `{ "on": "all", "ms": 300, "easing": "out" }` | The same, with its own timing: `on` is one of the three above, `ms` is 0 to 2,000, `easing` is `settle`, `out`, `inOut` or `linear` |
+
+A board whose cards should also settle when the person drags one to another column says so once, on the cards'
+container:
+
+```json
+{ "type": "stack", "id": "cards", "scroll": "vertical", "morph": "all", "children": [
+	{ "id": "card", "repeat": { "for": "card", "in": "state.cards" }, "height": 82 }
+] }
+```
+
+```clojure
+(stack#cards :scroll vertical :morph "all"
+  ~(repeat [card state.cards] (card-view card)))
+```
+
+Here each card is found again by its item's identity: its `id`, or without one its `ref`. Items named by something
+else need the repeat's `key` (`"key": "{{card.name}}"`, `:key card.name`), or their rows are matched by place and fade
+where they stand instead of flying to their new column.
+
+**Timing.** A change takes the token `kit.morphMs` (260 ms; a theme or a document can change it), or a part's own
+`morph.ms`. Parts that move use `settle`, an ease-out that overshoots by about 4% and settles; fades and colours use
+`out`. A node's explicit `transition` keeps its own timing: Morph leaves those colours to it.
+
+**How parts are matched.** Morph follows each part from before a change to after it by a key the engine works out,
+the first that applies:
+
+1. the node's own id, written by the author, outside any repeat or component;
+2. in a repeat with a `key`, the template and the row's key;
+3. in a repeat without one, whose items are objects with an `id` (or without one, a `ref`), the template and that
+   identity;
+4. inside a row or a component, the row's or the component's key and the place inside it;
+5. else its parent's key, its type and its place among its siblings of that type that have no key of their own.
+
+So a repeat whose items carry an `id` or a `ref` needs nothing more: a card keeps its key when it moves to another
+column, because every column repeats the same template, and it flies there. A key found twice in one picture is not
+matched: those parts don't animate on their own (they still ride a parent that moves). Morph never guesses between two.
+
+**What turns it off:**
+- the system's reduced-motion setting (macOS, Windows and the web: [ACCESSIBILITY.md](ACCESSIBILITY.md));
+- `"morph": false` on a part;
+- `AFFRESCOUI_MORPH=0` for a whole process (`1` turns it on even where it would be off);
+- hidden and headless windows, and scenarios, unless a scenario says `"morph": true` ([Scenarios](#scenarios)).
+
+The text field or editor that has the focus never morphs: its text is what the person is typing. A revision can't
+turn off its own animation: whether a part may animate is read before the change.
 
 ## Images
 
@@ -2312,8 +2388,11 @@ own scenarios. Schema: [`schema/affrescoui-scenarios.schema.json`](schema/affres
 Each scenario starts from the screen as loaded (no saved history or state) and plays alone: its channels find no host,
 and the clock moves only when a step waits, so it plays the same way on any machine. It runs headless; only a picture
 needs OpenGL. A scenario may name its own `screen`, and `screens` gives the folder they are in (default: the file's).
-`scale` (1 to 4, in quarters: 1.25 is a display set to 125%) sets the pixels per window unit of its pictures. `note` is
-allowed on the file, a scenario and a step.
+`scale` (1 to 4, in quarters: 1.25 is a display set to 125%) sets the pixels per window unit of its pictures.
+`"morph": true` lets changes animate by themselves in its window ([Morph](#morph-changes-that-move-by-themselves); off
+by default, as in every hidden window, whatever `AFFRESCOUI_MORPH` says), and its pictures then show the frame in
+flight: the clock moves on a 16 ms grid, so `{ "wait": 48 }` then a `capture` draws the third frame of a change.
+`tools/media/film.py` turns such a scenario into a film. `note` is allowed on the file, a scenario and a step.
 
 | Step | Does |
 |---|---|

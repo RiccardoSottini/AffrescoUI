@@ -95,8 +95,8 @@ public:
 	/// @return The task.
 	[[nodiscard]] std::function<void()> later(json steps, Panel& sender, json event, SharedScope locals,
 	                                          std::string where);
-	/// Refuses a control step (call, send, connect, patch, review and history) while a proposal is previewed,
-	/// unless the user's input runs it.
+	/// Refuses a control step (call, send, connect, patch, review and history) while a proposal is previewed or a
+	/// past commit is shown (VersionControl::previewCommit()), unless the user's input runs it.
 	/// @param where The step's place, for the error.
 	/// @throws DocumentError If it may not run now.
 	void checkControl(const std::string& where) const;

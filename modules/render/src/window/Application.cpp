@@ -98,13 +98,24 @@ bool hiddenWindowsRequested(const char* value) noexcept {
 	return value != nullptr && *value != '\0' && std::string_view(value) != "0";
 }
 
+MorphMode morphRequested(const char* value) noexcept {
+	if(value == nullptr) return MorphMode::Auto;
+	const std::string_view text(value);
+	if(text == "0") return MorphMode::Off;
+	if(text == "1") return MorphMode::On;
+	return MorphMode::Auto;
+}
+
 Application::Application() : Application(ApplicationOptions{}) {}
 
 Application::Application(ApplicationOptions options) {
 	if(instanceAlive) throw std::logic_error("AffrescoUI: only one affresco::Application can exist at a time");
 	// The one place the environment reaches: every program (launcher, tool, runners, server, C API) honours it
-	const bool hidden = options.hiddenWindows || hiddenWindowsRequested(environmentVariable("AFFRESCOUI_HIDDEN").value_or("").c_str());
-	platform_ = platform::createGlfwPlatform(hidden);
+	hidden_ =
+	    options.hiddenWindows || hiddenWindowsRequested(environmentVariable("AFFRESCOUI_HIDDEN").value_or("").c_str());
+	const MorphMode environment = morphRequested(environmentVariable("AFFRESCOUI_MORPH").value_or("").c_str());
+	morph_ = environment == MorphMode::Auto ? options.morph : environment;
+	platform_ = platform::createGlfwPlatform(hidden_);
 	if(options.clock) clock_ = options.clock;
 	instanceAlive = true;
 }
@@ -139,6 +150,8 @@ Window& Application::adopt(std::unique_ptr<platform::NativeWindow> native, std::
 	    new Window(std::move(native), std::move(renderer), *clock_, std::move(title), width, height)));
 	Window& window = *windows_.back();
 	window.routeDisplay({window.contentScale(), platform_->colorScheme(), platform_->reducedMotion()});
+	// Auto: only a window a person sees animates; pictures of hidden windows stay those of the settled app
+	window.morph().setEnabled(morph_ == MorphMode::On || (morph_ == MorphMode::Auto && !hidden_));
 	return window;
 }
 

@@ -192,6 +192,12 @@ public:
 	std::optional<std::string> preview(int proposal) override;
 	void endPreview() override;
 	[[nodiscard]] std::optional<int> previewing() const override { return previewing_; }
+	/// @copydoc affresco::VersionControl::documentAt(std::string_view) const
+	[[nodiscard]] std::optional<json> documentAt(std::string_view revision) const override;
+	/// @copydoc affresco::VersionControl::previewCommit
+	bool previewCommit(std::string_view revision) override;
+	/// @copydoc affresco::VersionControl::previewedCommit
+	[[nodiscard]] std::optional<std::string> previewedCommit() const override { return previewedCommit_; }
 	[[nodiscard]] bool mayReview(std::string_view author) const override;
 	/// Tells whether an author's undo that takes out or rebuilds later changes lands without a proposal: a
 	/// declared reviewer's, or the person's where the screen declares no permissions (there everyone may review,
@@ -432,14 +438,17 @@ private:
 
 	/// main's newest commit.
 	[[nodiscard]] const Commit& mainHead() const { return objects_.at(main_.back()); }
+	/// Whether something else than main's head is shown: a proposal's preview or a commit's (main's head's
+	/// document, state and tree are then kept aside).
+	[[nodiscard]] bool showsPreview() const noexcept { return previewing_ || previewedCommit_; }
 	/// main's head's document (the preview has its own).
-	[[nodiscard]] const json& mainDocument() const { return previewing_ ? committedDocument_ : document_; }
+	[[nodiscard]] const json& mainDocument() const { return showsPreview() ? committedDocument_ : document_; }
 	/// The live state as committed (the preview has its own).
-	[[nodiscard]] const json& committedState() const { return previewing_ ? committedState_ : state_; }
+	[[nodiscard]] const json& committedState() const { return showsPreview() ? committedState_ : state_; }
 	/// main's head's document as rules read it: what a program builds in it (the preview has its own).
 	/// @return The document.
 	[[nodiscard]] const json& rulesDocument() const {
-		if(previewing_) return committedBuilt_.is_null() ? committedDocument_ : committedBuilt_;
+		if(showsPreview()) return committedBuilt_.is_null() ? committedDocument_ : committedBuilt_;
 		return document();
 	}
 	/// A document as rules read it: what its program builds.
@@ -654,6 +663,17 @@ private:
 	/// @return The commit.
 	/// @throws DocumentError If there is none or the prefix is ambiguous.
 	[[nodiscard]] const Commit& find(const json& revision) const;
+	/// The live state as it was when a commit of main landed, as far as this run knows: the state given, with what
+	/// each later commit did to it undone, newest first (Commit::stateUndo). A later commit read from disk changed
+	/// none in this run; a later commit whose undo no longer applies (the state moved on since) is left as it is.
+	/// @param commit A commit on main.
+	/// @param today The live state now (committedState()).
+	/// @return The state.
+	[[nodiscard]] json stateAt(const Commit& commit, const json& today) const;
+	/// Finds a commit on main by name, for the history film (previewCommit(), documentAt()).
+	/// @param revision An id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
+	/// @return The commit, or nullptr if there is none on main by that name.
+	[[nodiscard]] const Commit* findOnMain(std::string_view revision) const;
 	/// Finds a commit by name, without "~n" (see find()).
 	/// @param name "HEAD", "main", "proposal/<id>", or a commit's id or the start of one.
 	/// @return The commit.
@@ -688,7 +708,7 @@ private:
 	/// the screen file, on main's head or in the proposal shown, or a commit that wrote or removed one.
 	/// @return Their names.
 	[[nodiscard]] std::set<std::string> installedFeatures() const;
-	/// What programAuthors() reads, named: main's head's id, and the proposal shown.
+	/// What programAuthors() reads, named: main's head's id, and the proposal or the past commit shown.
 	/// @return The key its answer is kept under.
 	[[nodiscard]] std::string historyKey() const;
 	/// Hashes a commit and stores it with its delta, and a snapshot if one is due (storing the same content
@@ -1141,6 +1161,7 @@ private:
 	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
 	int nextProposal_ = 1;              ///< Next proposal id.
 	std::optional<int> previewing_;     ///< Proposal shown in place of main's head.
+	std::optional<std::string> previewedCommit_; ///< Commit of main shown in place of its head (previewCommit()).
 	json committedState_;               ///< The live state, kept aside during a preview.
 	json committedDocument_;            ///< main's head's document, kept aside during a preview.
 	json committedBuilt_;               ///< What that builds, kept aside during a preview.

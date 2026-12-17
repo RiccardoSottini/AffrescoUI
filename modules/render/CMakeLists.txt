@@ -105,6 +105,9 @@ affrescoui_file_dialogs(affrescoui_render)
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp)
 target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
+# Morph: changes to the tree animate by themselves, as a picture only
+target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp
+	src/morph/MorphTick.cpp)
 # The panel tree: layout, hit tests, transforms; and the stack
 target_sources(affrescoui_render PRIVATE src/panel/LayoutVerify.cpp src/panel/Panel.cpp src/panel/PanelLayout.cpp
 	src/panel/Stack.cpp)

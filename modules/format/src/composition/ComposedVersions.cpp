@@ -24,6 +24,12 @@ ComposedVersions::~ComposedVersions() {
 
 const json& ComposedVersions::document() const { return composing_ ? composed_ : inner_.document(); }
 
+std::optional<json> ComposedVersions::documentAt(std::string_view revision) const {
+	std::optional<json> document = inner_.documentAt(revision);
+	if(!document || !needsComposition(*document)) return document;
+	return compose(*document).screen; // a feature that doesn't fit is left out, as recompose() leaves it
+}
+
 void ComposedVersions::documentChanged() {
 	recompose();
 	static_cast<void>(syncState());

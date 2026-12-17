@@ -51,4 +51,11 @@
                 :changes.asked "The assistant was asked. What it proposes will wait for your review on the left."
                 :changes.askLater "revision {n}, \"{message}\""
                 :changes.askKeep "Undo \"{message}\" (revision {n}) and keep what later changes built on it: {later}. Look at the plan first, then propose one change."
-                :changes.askUndo "Undo \"{message}\" (revision {n}) and keep what later changes built on it. Look at the plan first, then propose one change."}}}
+                :changes.askUndo "Undo \"{message}\" (revision {n}) and keep what later changes built on it. Look at the plan first, then propose one change."
+                :changes.film "History"
+                :changes.filmCommit "{message} by {author}"
+                :changes.now "now"
+                :changes.play "Play"
+                :changes.pause "Pause"
+                :changes.backToNow "Back to now"
+                :changes.restoreVersion "Restore this version"}}}

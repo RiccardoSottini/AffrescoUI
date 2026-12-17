@@ -112,7 +112,8 @@ std::string titleOf(const json& entry, const std::string& name) {
 	return title.is_string() && !title.get_ref<const std::string&>().empty() ? title.get<std::string>() : name;
 }
 
-/// Adds a picture after a run to its answer: what changed on screen and how it looks now.
+/// Adds a picture after a run to its answer: what changed on screen and how it looks now, settled (a morph the
+/// run started is drawn as it ends: OffscreenImages::drawPixels()).
 /// @param images The pictures.
 /// @param before The screen before the run.
 /// @param scale Its scale.
@@ -181,6 +182,7 @@ std::optional<std::string> ScreenCommands::busy() const {
 	if(!runtime_.window()) return "the screen has no window yet";
 	if(images_.rendering()) return "a picture of the screen is being drawn: try again";
 	if(versions_.previewing()) return "a proposal is being previewed: commands run on main only";
+	if(versions_.previewedCommit()) return "a past version is shown: commands run on main only";
 	return std::nullopt;
 }
 
@@ -425,7 +427,8 @@ json ScreenCommands::pending(std::string_view reader) const {
 		json runs = json::array();
 		for(const RunRecord& run : control_.runs()) {
 			json entry = toJson(run);
-			if(limited) { // what a run was asked with, and what its steps said, can quote values the reader may not read
+			if(limited) { // what a run was asked with, and what its steps said, can quote values the reader may not
+			              // read
 				entry.erase("arguments");
 				entry.erase("errors");
 				if(run.state == RunState::Failed && std::ranges::contains(run.errors, run.reason))

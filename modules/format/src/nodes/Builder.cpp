@@ -128,6 +128,56 @@ void describe(ListEntry& entry, const ItemPlace* place, std::size_t count) {
 	fail(at + ".repeat", "needs \"in\": the list to repeat over");
 }
 
+/// What the morph keys of one element of "children" are made from, before its rows' (MorphKeys.hpp).
+/// @param child The element, as written.
+/// @param address What the parent's children's addresses are made from (MorphSource::inner).
+/// @param element Its place in "children".
+/// @return The source.
+MorphSource elementSource(const json& child, std::uint64_t address, std::size_t element) {
+	MorphSource source{.address = morphChildAddress(address, element), .element = element};
+	const auto use = child.find("use");
+	source.instance = use != child.end() && use->is_string();
+	// Inside a component's instance, addresses are where its node writes them, the same for every use
+	source.inner = source.instance ? morphComponentAddress(use->get_ref<const std::string&>()) : source.address;
+	source.written = !source.instance || child.contains("id"); // a component's own ids repeat in every instance
+	return source;
+}
+
+/// What the morph key of one row of a repeat is made from: its element's, with its number and its item identity
+/// (rule 3; a keyed row's key replaces it in Builder::instance()). A row's id is never the author's alone.
+/// @param element The repeat's element (elementSource()).
+/// @param number The row's number.
+/// @param item Its item.
+/// @param keyed Whether the repeat has a key: then its item identity isn't needed.
+/// @return The source.
+MorphSource rowSource(const MorphSource& element, std::size_t number, const json& item, bool keyed) {
+	MorphSource source = element;
+	source.repeated = true;
+	source.written = false;
+	source.row = number;
+	source.own = keyed ? 0U : morphItemIdentity(element.address, item);
+	return source;
+}
+
+/// What a row's morph key is made from once its key is known: a keyed row's key replaces its item identity (rule 2).
+/// @param source The row's source (rowSource()), or a node's that isn't a row.
+/// @param key The row's key; null if none.
+/// @return The source.
+MorphSource keyed(MorphSource source, const json& key) {
+	if(!key.is_null()) source.own = morphRowKey(source.address, key);
+	return source;
+}
+
+/// Reads what an unkeyed row's morph key is made from, its item's id, so that a change of it builds the row again.
+/// @param source The row's source (rowSource()), or a node's that isn't a row.
+/// @param key The row's key; null if none.
+/// @param scope The row's variables.
+/// @param reads Gets the read.
+void keyReads(const MorphSource& source, const json& key, const Scope& scope, ReadSet& reads) {
+	if(!source.repeated || !key.is_null()) return;
+	if(const std::string& origin = scope.origin(); !origin.empty()) reads.addPath(origin + "/id");
+}
+
 } // namespace
 
 std::vector<json> Builder::values(const CompiledNode& node, const Scope& locals, const std::string& path) const {
@@ -240,7 +290,7 @@ json Builder::listOf(const CompiledRepeat& repeat, const Scope& locals, const st
 // that row alone again; what tracked variables read goes to their layer instead, but for what a repeat's row numbers
 // (LayerReads::rows), and what "when" or a style reads of them, the reads of those variables
 void Builder::instance(const CompiledRef& node, SharedScope scope, std::string where, const Binding* key,
-                       std::vector<Item>& items, ListRow* row) const {
+                       std::vector<Item>& items, ListRow* row, MorphSource source) const {
 	ReadSet* const outer = engine_.document.reads();
 	ReadSet own;
 	LayerReads layer;
@@ -255,6 +305,7 @@ void Builder::instance(const CompiledRef& node, SharedScope scope, std::string w
 		shown = !chosen->when ||
 		        format::truthy(chosen->when->evaluate(engine_.document.context(*scope, emptyObject()), where, "when"));
 	}
+	if(outer) keyReads(source, itemKey, *scope, own);
 	layer.expand(own);
 	own.add(layer.rows);
 	if(outer) outer->add(own);
@@ -263,20 +314,22 @@ void Builder::instance(const CompiledRef& node, SharedScope scope, std::string w
 		row->key = itemKey;
 		row->shown = shown;
 	}
-	if(shown) items.push_back({std::move(chosen), std::move(scope), std::move(where), std::move(itemKey)});
+	if(!shown) return;
+	const MorphSource made = keyed(source, itemKey);
+	items.push_back({std::move(chosen), std::move(scope), std::move(where), std::move(itemKey), made});
 }
 
 void Builder::instances(const CompiledRef& node, const SharedScope& locals, const std::string& at,
-                        std::vector<Item>& items, ListEntry* entry) const {
+                        std::vector<Item>& items, ListEntry* entry, const MorphSource& source) const {
 	ReadSet* const outer = engine_.document.reads();
 	const DocumentContext::ReadScope reading(engine_.document, entry && outer ? &entry->reads : outer);
-	if(node->own.contains("repeat")) repeated(node, locals, at, items, entry);
-	else instance(node, locals, at, nullptr, items, entry ? &entry->rows.emplace_back() : nullptr);
+	if(node->own.contains("repeat")) repeated(node, locals, at, items, entry, source);
+	else instance(node, locals, at, nullptr, items, entry ? &entry->rows.emplace_back() : nullptr, source);
 	if(entry && outer) outer->add(entry->reads);
 }
 
 void Builder::repeated(const CompiledRef& node, const SharedScope& locals, const std::string& at,
-                       std::vector<Item>& items, ListEntry* entry) const {
+                       std::vector<Item>& items, ListEntry* entry, const MorphSource& source) const {
 	const std::optional<CompiledRepeat>& compiled = node->repeat;
 	if(!compiled) reportRepeat(node->own["repeat"], at);
 	const CompiledRepeat& repeat = *compiled;
@@ -288,8 +341,8 @@ void Builder::repeated(const CompiledRef& node, const SharedScope& locals, const
 	const Binding* key = repeat.key ? &*repeat.key : nullptr;
 	for(std::size_t k = 0; k < list.size(); ++k) { // a null list has none
 		ListRow* row = entry ? &entry->rows.emplace_back() : nullptr;
-		instance(node, rowScope(repeat, locals, place, list[k], k), at + "[" + std::to_string(k) + "]", key, items,
-		         row);
+		instance(node, rowScope(repeat, locals, place, list[k], k), at + "[" + std::to_string(k) + "]", key, items, row,
+		         rowSource(source, k, list[k], key != nullptr));
 		if(row) {
 			row->recorded = k;
 			classify(*entry, *row);
@@ -303,7 +356,8 @@ std::optional<Item> Builder::row(const ListEntry& entry, std::size_t number, con
 	std::vector<Item> items;
 	++engine_.reconciler.counters().rowsExpanded;
 	instance(entry.node, rowScope(repeat, entry.locals, &place, item, number),
-	         entry.at + "[" + std::to_string(number) + "]", repeat.key ? &*repeat.key : nullptr, items, &row);
+	         entry.at + "[" + std::to_string(number) + "]", repeat.key ? &*repeat.key : nullptr, items, &row,
+	         rowSource(entry.morph, number, item, repeat.key.has_value()));
 	row.recorded = number;
 	if(items.empty()) return std::nullopt;
 	return std::move(items.front());
@@ -311,7 +365,7 @@ std::optional<Item> Builder::row(const ListEntry& entry, std::size_t number, con
 
 // The children to build, after "use", "repeat", "with", "let", "check" and "when"
 std::vector<Item> Builder::expand(const json& children, const SharedScope& locals, const std::string& path,
-                                  ListState* state) const {
+                                  ListState* state, std::uint64_t address) const {
 	std::vector<Item> items;
 	if(!children.is_array()) fail(path + ".children", "expected an array");
 	++engine_.reconciler.counters().listsExpanded;
@@ -319,14 +373,16 @@ std::vector<Item> Builder::expand(const json& children, const SharedScope& local
 	for(std::size_t i = 0; i < children.size(); ++i) {
 		const std::string at = path + ".children[" + std::to_string(i) + "]";
 		const CompiledRef node = compiler_.resolve(object(children[i], at), at);
+		const MorphSource source = elementSource(children[i], address, i);
 		ListEntry* entry = nullptr;
 		if(state) {
 			entry = &state->entries.emplace_back();
 			entry->node = node;
 			entry->at = at;
 			entry->locals = locals;
+			entry->morph = source;
 		}
-		instances(node, locals, at, items, entry);
+		instances(node, locals, at, items, entry, source);
 	}
 	return items;
 }

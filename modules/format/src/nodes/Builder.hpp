@@ -9,6 +9,7 @@
 #include "ScopeLayers.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
@@ -46,14 +47,15 @@ public:
 	/// @param children The "children" array.
 	/// @param locals The parent's variables.
 	/// @param path Its place, for errors.
-	/// @return The children.
 	/// @param state Gets each child's instances and where its list lies, for the children lists (nullptr: none).
+	/// @param address What the children's morph addresses are made from: the parent's MorphSource::inner.
+	/// @return The children, each with what its morph key is made from (Item::morph).
 	[[nodiscard]] std::vector<Item> expand(const json& children, const SharedScope& locals, const std::string& path,
-	                                       ListState* state = nullptr) const;
+	                                       ListState* state = nullptr, std::uint64_t address = 0) const;
 
 	/// Builds one row of a repeat again, or a new one: its key, variables, node and "when", recording what they
 	/// read into the row and the running read set.
-	/// @param entry The repeat's child (ListEntry::placed).
+	/// @param entry The repeat's child (ListEntry::placed); its morph source gives the row's (ListEntry::morph).
 	/// @param number The row's number.
 	/// @param item The row's item.
 	/// @param row Gets the row: its scope, key, reads and whether its "when" holds.
@@ -99,16 +101,18 @@ private:
 	/// @param at The child's place, for errors.
 	/// @param items Gets the instances whose "when" holds.
 	/// @param entry Gets the instances and where the list lies (nullptr: none).
+	/// @param source What the child's morph keys are made from, before its rows'.
 	void instances(const CompiledRef& node, const SharedScope& locals, const std::string& at, std::vector<Item>& items,
-	               ListEntry* entry) const;
+	               ListEntry* entry, const MorphSource& source) const;
 	/// Adds the instances of a child with a "repeat": one per item of its list (instances()).
 	/// @param node The child, compiled.
 	/// @param locals The parent's variables.
 	/// @param at The child's place, for errors.
 	/// @param items Gets the instances whose "when" holds.
 	/// @param entry Gets the instances and where the list lies (nullptr: none).
+	/// @param source What the child's morph keys are made from, before its rows'.
 	void repeated(const CompiledRef& node, const SharedScope& locals, const std::string& at, std::vector<Item>& items,
-	              ListEntry* entry) const;
+	              ListEntry* entry, const MorphSource& source) const;
 	/// Adds one instance if its "when" holds: its key, then its variables and node (scoped()).
 	/// @param node The child, compiled.
 	/// @param scope Its variables so far.
@@ -116,8 +120,9 @@ private:
 	/// @param key The repeat's key, or nullptr.
 	/// @param items Gets it.
 	/// @param row Gets it as a row, and what it read (nullptr: none).
+	/// @param source What its morph key is made from; a keyed row's own key (rule 2) is added here.
 	void instance(const CompiledRef& node, SharedScope scope, std::string where, const Binding* key,
-	              std::vector<Item>& items, ListRow* row) const;
+	              std::vector<Item>& items, ListRow* row, MorphSource source) const;
 	/// The "check" variables of an instance: value, valid and error.
 	/// @param node The node.
 	/// @param layer The instance's variables so far; gets the new ones.

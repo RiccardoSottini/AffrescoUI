@@ -3,9 +3,11 @@
 /// PanelLayout.cpp.
 
 #include "affresco/render/Panel.hpp"
+#include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"
 
+#include "paint/PaintRecorder.hpp"
 #include "paint/RetainedGeometry.hpp"
 #include "panel/ChildMarks.hpp"
 #include "panel/PanelEdges.hpp"
@@ -181,6 +183,11 @@ void Panel::markPaintDirty() noexcept {
 	paintStale_ = true;
 	for(Panel* ancestor = parent_; ancestor && !ancestor->paintBelow_; ancestor = ancestor->parent_)
 		ancestor->paintBelow_ = true;
+}
+
+// As a descendant's change: the renderer visits it, and records it again only if its record depends on what changed
+void Panel::markPresentation() noexcept {
+	for(Panel* panel = this; panel && !panel->paintBelow_; panel = panel->parent_) panel->paintBelow_ = true;
 }
 
 // Ancestors already marked have theirs marked too, and are listed in their parents: the walk stops at the first one,
@@ -528,13 +535,22 @@ Rect Panel::screenBounds() const noexcept {
 	return world.isIdentity() ? bounds_ : world.boundingBox(bounds_);
 }
 
-// Square corners keep the plain fill, so panels without the new properties look exactly as they always have
+// Square corners keep the plain fill, so panels without the new properties look exactly as they always have. A
+// morph's look reaches only the renderer's recorder (lookOf() is empty for any other painter, and for pictures), and
+// only for a panel presented: the others pay no cast
 void Panel::paint(Painter& painter) const {
-	if(shadow_.isVisible()) painter.drawShadow(frame_, radii_, shadow_);
-	if(radii_.isSquare()) painter.fillRect(bounds_, color_);
-	else painter.fillRoundedRect(frame_, radii_, color_);
-	if(gradient_) painter.fillGradient(frame_, radii_, *gradient_);
-	if(borderWidth_ > 0.0f) painter.strokeRoundedRect(frame_, radii_, borderWidth_, borderColor_);
+	static const detail::PaintLook unchanged{};
+	const detail::PaintLook& look =
+	    presentation_ && !presentation_->idle() ? detail::PaintRecorder::lookOf(painter) : unchanged;
+	const Rect frame = look.box.value_or(frame_);
+	const CornerRadii radii = look.radius ? CornerRadii::all(*look.radius) : radii_;
+	const Color color = look.background.value_or(color_);
+	const float borderWidth = look.borderWidth.value_or(borderWidth_);
+	if(shadow_.isVisible()) painter.drawShadow(frame, radii, shadow_);
+	if(radii.isSquare()) painter.fillRect(look.box ? frame : bounds_, color);
+	else painter.fillRoundedRect(frame, radii, color);
+	if(gradient_) painter.fillGradient(frame, radii, *gradient_);
+	if(borderWidth > 0.0f) painter.strokeRoundedRect(frame, radii, borderWidth, look.border.value_or(borderColor_));
 }
 
 void Panel::paintOver(Painter& painter) const {

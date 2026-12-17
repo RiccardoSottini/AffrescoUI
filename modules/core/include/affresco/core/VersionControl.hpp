@@ -325,11 +325,12 @@ public:
 	/// @throws DocumentError If there is no such commit, or the prefix is ambiguous.
 	[[nodiscard]] virtual CommitInfo resolve(const json& revision) const = 0;
 
-	/// Builds a revision that brings the whole document back to a commit, like `git restore --source`.
+	/// Builds a revision that brings the whole document back to a commit, like `git restore --source`, and the live
+	/// state too, as far as this run changed it since (what the later commits did to it, undone).
 	/// @param revision The commit to go back to.
 	/// @param author The new revision's author.
 	/// @return The revision, for submit() or commit().
-	/// @throws DocumentError If there is no such commit or the document already matches it.
+	/// @throws DocumentError If there is no such commit or the document and the live state already match it.
 	[[nodiscard]] virtual json restoreRevision(const json& revision, std::string_view author) const = 0;
 
 	/// Builds a revision that undoes one commit on main and keeps everything after it, like `git revert`.
@@ -440,6 +441,27 @@ public:
 	virtual void endPreview() = 0;
 	/// The proposal being previewed, if any.
 	[[nodiscard]] virtual std::optional<int> previewing() const = 0;
+
+	/// The document the screen renders at a commit of main: what its program builds, as document() gives it
+	/// while previewCommit() shows that commit. Read-only, and never sent to peers. The default keeps no history:
+	/// it returns std::nullopt.
+	/// @param revision A commit on main: an id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
+	/// @return The document, or std::nullopt if there is no such commit on main or it can't be built.
+	[[nodiscard]] virtual std::optional<json> documentAt([[maybe_unused]] std::string_view revision) const {
+		return std::nullopt;
+	}
+	/// Shows a commit of main live, as a proposal's preview shows a proposal: the person's view of the history
+	/// (VERSION_CONTROL.md, "The history film"). The live state is today's, with what the later commits of this run
+	/// did to it undone, newest first: a state change from before the run, or one the person made since, stays. It never commits, runs no step, tells no peer
+	/// and writes nothing; changes to the live state made while it is shown are dropped when it ends. endPreview(),
+	/// any commit landing and a proposal's preview end it. Showing the commit already shown does nothing. The
+	/// default keeps no history: it shows nothing and returns false.
+	/// @param revision A commit on main: an id or a unique prefix of one, "HEAD", "main" or "HEAD~n".
+	/// @return false if there is no such commit on main or it can't be shown (nothing changed then).
+	virtual bool previewCommit([[maybe_unused]] std::string_view revision) { return false; }
+	/// The commit of main shown by previewCommit(), if any.
+	/// @return Its id.
+	[[nodiscard]] virtual std::optional<std::string> previewedCommit() const { return std::nullopt; }
 
 	/// Tells whether an author may review.
 	/// @param author The author's full name.

@@ -1,0 +1,77 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Films for Morph, made with tools/media/film.py: python3 tools/media/film.py tools/media/films/morph-demo.scenarios.json morph-demo",
+	"screens": "../../../examples/flow/json",
+	"screen": "index.screen.json",
+	"scenarios": [
+		{
+			"name": "morph-demo",
+			"note": "Flow's board, under 20 s: an agent's new column is accepted and grows in, an agent's revision moves a card across the board, an undo brings it back, and the theme changes",
+			"steps": [
+				{ "wait": 0 },
+				{ "wait": 1000 },
+				{
+					"note": "The agent proposes a column for ideas; the board waits for the person's review",
+					"propose": {
+						"author": "agent",
+						"message": "Add an Ideas column beside the board's lanes",
+						"add": {
+							"#board/children/1": {
+								"id": "ideasColumn",
+								"anchors": { "top": 0, "bottom": 0 },
+								"grow": 1,
+								"color": "transparent",
+								"children": [
+									{
+										"id": "ideasBody",
+										"fill": 4,
+										"radius": "@radius.card",
+										"color": "@color.column",
+										"children": [
+											{
+												"type": "label",
+												"id": "ideasTitle",
+												"text": "Ideas",
+												"textColor": "@color.text",
+												"anchors": { "left": 12, "right": 12, "top": 10 },
+												"height": 22
+											},
+											{
+												"type": "label",
+												"id": "ideasHint",
+												"text": "Drop a card here to keep it for later",
+												"textColor": "@color.muted",
+												"wrap": true,
+												"anchors": { "left": 12, "right": 12, "top": 40 },
+												"height": 40
+											}
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				{ "key": "mod+shift+a" },
+				{ "wait": 900 },
+				{ "note": "The person accepts it from the assistant's card", "click": { "role": "button", "name": "Accept" } },
+				{ "wait": 300 },
+				{ "note": "The same keys close the assistant", "key": "mod+shift+a" },
+				{ "wait": 1600 },
+				{
+					"note": "The agent moves a card to review: it flies there",
+					"command": "cardMove",
+					"with": { "card": "flo-1", "status": "in review" },
+					"as": "agent"
+				},
+				{ "wait": 1600 },
+				{ "note": "Undo: the card folds back to where it was", "key": "mod+z" },
+				{ "wait": 1600 },
+				{ "note": "The theme changes as one cross-fade", "key": "mod+j" },
+				{ "wait": 1600 }
+			]
+		}
+	]
+}

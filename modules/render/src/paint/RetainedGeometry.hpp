@@ -2,13 +2,17 @@
 
 /// @file
 /// What a panel drew last, kept until it changes: its quads, and the steps that put them in batches
-/// (detail::PaintRecord), and what that drawing depended on (detail::PaintKey). Plain data: no OpenGL here.
+/// (detail::PaintRecord), what that drawing depended on (detail::PaintKey), and how a morph presents it now.
+/// Plain data: no OpenGL here.
 
+#include "affresco/render/Color.hpp"
 #include "affresco/render/Geometry.hpp"
 #include "affresco/render/Transform.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -97,9 +101,24 @@ struct PaintKey {
 	std::uint64_t generation = 0; ///< The window's paint generation (Window::invalidate() starts a new one).
 	bool smooth = false;          ///< Drawn turned or skewed: its rectangles are shapes, so their edges stay smooth.
 	float scale = 1.0f;           ///< The raster scale its text was drawn from (Font::rasterAt()).
+	std::uint64_t look = 0;       ///< The version of the look it was drawn with (PanelGeometry::lookVersion); 0: none.
 
 	/// Equal when every member is equal.
 	bool operator==(const PaintKey&) const = default;
+};
+
+/// What a morph changes in a panel's own drawing (the look of its Presentation): recorded into its record, so a
+/// change records that panel again, and only it.
+struct PaintLook {
+	std::optional<Rect> box{};          ///< Where its own paint goes instead of its frame (its children stay).
+	std::optional<Color> background{};  ///< Its background instead of its own.
+	std::optional<Color> foreground{};  ///< Its text's colour instead of the colours it draws text in.
+	std::optional<Color> border{};      ///< Its border's colour instead of its own.
+	std::optional<float> radius{};      ///< Its corners' radius instead of its own.
+	std::optional<float> borderWidth{}; ///< Its border's width instead of its own.
+
+	/// Equal when every member is equal.
+	bool operator==(const PaintLook&) const = default;
 };
 
 /// What a panel keeps of its drawing, owned by the panel; the renderer fills it.
@@ -114,6 +133,15 @@ struct PanelGeometry {
 	std::uint64_t subtreeVersion = 0; ///< For a cached panel: changes when its subtree's drawing may have.
 	Affine2 world;                    ///< Where its drawing goes on screen (Panel::worldTransform()) when refreshed.
 	bool subtreeTransformed = false;  ///< A descendant (not an overlay) has a transform of its own.
+
+	// How a morph presents it (Panel::presentation()), as last refreshed: the replay reads these, not the panel
+	std::unique_ptr<PaintLook> look{}; ///< The look its record was drawn with; null when it has none.
+	std::uint64_t lookVersion = 0;     ///< Changes with look; 0 when it has none (PaintKey::look).
+	Vec2 offset{};                     ///< Its own offset, in its parent's space (already in world).
+	float alpha = 1.0f;                ///< Its opacity, multiplied into its subtree's when replayed.
+	bool flight = false;               ///< Drawn after the whole tree, clipped to the window only.
+	bool presented = false;            ///< Its presentation was not idle: the replay reads the members above.
+	bool subtreePresented = false;     ///< A descendant's (not an overlay's) was not idle.
 };
 
 /// Whether two rectangles overlap (touching edges don't).
@@ -131,6 +159,24 @@ constexpr bool overlaps(const Rect& a, const Rect& b) noexcept {
 constexpr Rect unite(const Rect& a, const Rect& b) noexcept {
 	return {a.left < b.left ? a.left : b.left, a.top < b.top ? a.top : b.top, a.right > b.right ? a.right : b.right,
 	        a.bottom > b.bottom ? a.bottom : b.bottom};
+}
+
+/// Whether a rectangle lies inside another (edges included).
+/// @param inner The one inside.
+/// @param outer The other.
+/// @return true if every point of inner is in outer.
+constexpr bool inside(const Rect& inner, const Rect& outer) noexcept {
+	return inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right &&
+	       inner.bottom <= outer.bottom;
+}
+
+/// The part of a rectangle inside another one.
+/// @param rect The rectangle.
+/// @param clip The other one.
+/// @return The intersection; empty (right <= left or bottom <= top) if they don't overlap.
+constexpr Rect intersect(const Rect& rect, const Rect& clip) noexcept {
+	return {std::max(rect.left, clip.left), std::max(rect.top, clip.top), std::min(rect.right, clip.right),
+	        std::min(rect.bottom, clip.bottom)};
 }
 
 /// The smallest rectangle holding a quad's vertices (a mesh's quads are any convex shape, not rectangles).

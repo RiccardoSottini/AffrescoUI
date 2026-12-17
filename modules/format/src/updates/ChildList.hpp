@@ -6,9 +6,11 @@
 
 #include "CompiledNode.hpp"
 #include "Expression.hpp"
+#include "MorphKeys.hpp"
 #include "Reads.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -49,6 +51,7 @@ struct ListEntry {
 	bool otherRows = false;      ///< A row's own reads reach the list, another row or its number (indexKey).
 	ReadSet reads{};             ///< What building it read: its list (or its shape) and every row's own reads.
 	std::vector<ListRow> rows{}; ///< Its instances, in order.
+	MorphSource morph{};         ///< What its instances' morph keys are made from, before their rows'.
 
 	/// Where its list lies now.
 	/// @return The place, as a JSON Pointer (only when placed).
@@ -176,8 +179,10 @@ private:
 	/// @param depth Its depth.
 	/// @param changes What changed (nullptr: everything).
 	/// @param reused Gets the row's old variables, when the panel is kept as it was.
+	/// @param siblings The morph keys of the list so far; gets the child's.
 	/// @return Its panel.
-	Panel& place(Panel& panel, Panel* kept, Item& item, int depth, const StateChanges* changes, SharedScope& reused);
+	Panel& place(Panel& panel, Panel* kept, Item& item, int depth, const StateChanges* changes, SharedScope& reused,
+	             MorphSiblings& siblings);
 	/// Updates only the rows a change touches, when the list's shape changed as one insert or one removal, or
 	/// only inside its items.
 	/// @param panel The panel.
@@ -241,13 +246,36 @@ private:
 	/// @return Whether it can.
 	bool canFlip(const ListState& state, std::size_t position, const ListRow& row, const std::optional<Item>& item,
 	             const Panel& panel, std::size_t& flips) const;
-	/// Inserts, removes and builds again the rows of the plan, numbering the rows after them again.
+	/// Inserts, removes and builds again the rows of the plan, numbering the rows after them again, and works out
+	/// again the morph keys that moved with them (rekey()).
 	/// @param panel The panel.
 	/// @param record Its record.
 	/// @param depth Its depth.
 	/// @param plan The plan.
 	/// @param changes What changed.
 	void apply(Panel& panel, Record& record, int depth, Plan& plan, const StateChanges& changes);
+	/// Removes and inserts the rows of one repeat whose list changed shape, and numbers the rows after them again.
+	/// @param panel The panel.
+	/// @param record Its record.
+	/// @param index The repeat's element.
+	/// @param part What the update does to it.
+	/// @param depth The rows' depth.
+	/// @return The first of the panel's children whose morph key may have moved, or std::nullopt if none may.
+	std::optional<std::size_t> shiftRows(Panel& panel, Record& record, std::size_t index, EntryPlan& part, int depth);
+	/// Destroys the panels of the rows one repeat's update removes, before they leave its rows.
+	/// @param panel The panel.
+	/// @param state Its rows.
+	/// @param entry The repeat's element.
+	/// @param position The first removed row's place among the panel's children.
+	/// @param part What the update does to the repeat.
+	/// @return Whether one of them had a morph key numbered by type or by place (no key of its own).
+	bool dropRows(Panel& panel, ListState& state, const ListEntry& entry, std::size_t position, const EntryPlan& part);
+	/// Numbers one repeat's rows again from a row on, and their morph sources where a row's number makes a key.
+	/// @param entry The repeat's element.
+	/// @param first The first row numbered again.
+	/// @param framed Whether the panel is inside a row or an instance, where a row's number makes its key.
+	/// @return Whether a row whose key its number makes got another number.
+	bool renumberRows(ListEntry& entry, std::size_t first, bool framed);
 	/// Builds or destroys a row's panel, or builds it again, after its "when", key or variables changed.
 	/// @param panel The panel.
 	/// @param state The rows.
@@ -257,21 +285,59 @@ private:
 	/// @param item Its instance.
 	/// @param depth Its depth.
 	/// @param changes What changed.
-	void replaceRow(Panel& panel, ListState& state, std::size_t index, std::size_t number, ListRow row,
-	                std::optional<Item>& item, int depth, const StateChanges& changes);
+	/// @return Its place among the panel's children when the morph keys of the children after it may have moved (it
+	/// got or lost its panel, or its key changed), else std::nullopt.
+	std::optional<std::size_t> replaceRow(Panel& panel, ListState& state, std::size_t index, std::size_t number,
+	                                      ListRow row, std::optional<Item>& item, int depth,
+	                                      const StateChanges& changes);
+	/// Updates a row that keeps its panel, or builds the panel again for another node or other variables, with its
+	/// morph key.
+	/// @param panel The panel.
+	/// @param list Its record.
+	/// @param position The row's place among the panel's children.
+	/// @param old The row as it was.
+	/// @param row The row built again: gets the old variables when they are the same.
+	/// @param item Its instance.
+	/// @param depth Its depth.
+	/// @param changes What changed.
+	void refreshRow(Panel& panel, const Record& list, std::size_t position, const ListRow& old, ListRow& row,
+	                Item& item, int depth, const StateChanges& changes);
 	/// Builds a new child's panel in its place, and what is below it.
 	/// @param panel The parent.
 	/// @param index Its place among the children.
 	/// @param item The child.
 	/// @param depth Its depth.
+	/// @param siblings The morph keys of the list up to its place; gets its own.
 	/// @return The panel.
 	/// @throws DocumentError If the screen already has maxPanels panels, or it can't be built.
-	Panel& build(Panel& panel, std::size_t index, Item& item, int depth);
-	/// Builds a kept panel again: its values, and everything below it.
+	Panel& build(Panel& panel, std::size_t index, Item& item, int depth, MorphSiblings& siblings);
+	/// Builds a kept panel again: its values, its morph key, and everything below it.
 	/// @param child The panel.
 	/// @param item The child it is built from now.
 	/// @param depth Its depth.
-	void rebuild(Panel& child, Item& item, int depth);
+	/// @param siblings The morph keys of the list up to its place; gets its own.
+	void rebuild(Panel& child, Item& item, int depth, MorphSiblings& siblings);
+	/// Gives a child its morph key, from what its record says it is made from (Record::morph) and its id.
+	/// @param child The child.
+	/// @param record Its record: its morph source is filled in, and it is marked inside a row when the list is.
+	/// @param siblings The morph keys of the list up to its place; gets its own.
+	/// @return Whether the key changed.
+	static bool keyPanel(Panel& child, Record& record, MorphSiblings& siblings);
+	/// The morph keys of a panel's list of children up to a place, ready for the next child's (MorphSiblings::next()).
+	/// @param panel The panel.
+	/// @param record Its record.
+	/// @param end The place, among all its children.
+	/// @param counts Whether a child that follows may be numbered by its type (rule 5); when not, nothing is counted.
+	/// @return The keys.
+	[[nodiscard]] MorphSiblings siblingsBefore(const Panel& panel, const Record& record, std::size_t end,
+	                                           bool counts) const;
+	/// Works out again the morph keys of a panel's children from a place on, after a partial update moved rows among
+	/// them, and those below each child whose key changed. Cost: the children from the place on, and what lies below
+	/// those whose key changed.
+	/// @param panel The panel.
+	/// @param record Its record.
+	/// @param from The first child whose key may have changed, among all its children.
+	void rekey(const Panel& panel, const Record& record, std::size_t from);
 	/// The index among the panel's children of a row's panel, or of the place one would take.
 	/// @param state The rows.
 	/// @param first The panel's first managed child.
