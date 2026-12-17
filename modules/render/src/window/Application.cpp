@@ -34,20 +34,20 @@ bool instanceAlive = false; ///< Only one Application may exist.
 /// The windows an Application owns.
 using Windows = std::vector<std::unique_ptr<Window>>;
 
-/// Renders every window that is still open (if something changed in it), and hides those asked to close.
+/// Hides the windows asked to close.
 /// @param windows The windows.
-/// @return Whether any is still open.
-bool renderOpenWindows(const Windows& windows) {
-	bool anyOpen = false;
-	for(const auto& window : windows) {
-		if(window->shouldClose()) {
-			window->setVisible(false);
-			continue;
-		}
-		anyOpen = true;
-		window->render(); // no-op unless something changed
-	}
-	return anyOpen;
+void hideClosed(const Windows& windows) {
+	for(const auto& window : windows)
+		if(window->shouldClose()) window->setVisible(false);
+}
+
+/// Hides the windows asked to close, and renders every other (if something changed in it). A window's timers run as
+/// it renders, so one may close itself or another here: the loop asks anyWindowOpen() afterwards.
+/// @param windows The windows.
+void renderOpenWindows(const Windows& windows) {
+	hideClosed(windows);
+	for(const auto& window : windows)
+		if(!window->shouldClose()) window->render(); // no-op unless something changed
 }
 
 /// Whether any window is open.
@@ -198,11 +198,13 @@ int Application::run() {
 	emscripten_set_main_loop_arg(
 	    [](void* self) {
 		    auto& application = *static_cast<Application*>(self);
-		    const bool open = application.running_ && renderOpenWindows(application.windows_);
-		    application.announceClosed();
-		    if(!open && !anyWindowOpen(application.windows_)) application.running_ = false;
-		    if(!application.running_) {
+		    if(application.running_) renderOpenWindows(application.windows_);
+		    application.announceClosed(); // its slots may open a window, or destroy those closed
+		    if(!anyWindowOpen(application.windows_)) {
+			    hideClosed(application.windows_); // one its own timer closed as it rendered
 			    application.running_ = false;
+		    }
+		    if(!application.running_) {
 			    emscripten_cancel_main_loop();
 			    return;
 		    }
@@ -221,9 +223,15 @@ int Application::run() {
 
 	running_ = true;
 	while(running_ && (!screenshot || clock_->seconds() < deadline)) {
-		const bool open = renderOpenWindows(windows_);
+		renderOpenWindows(windows_);
 		announceClosed(); // its slots may open a window, or destroy those closed
-		if((!open && !anyWindowOpen(windows_)) || !running_) break; // a timer may have quit
+		// Asked after both: a timer may have closed the last open window as it rendered (with nothing open, the wait
+		// below would have no timer and no event to end it), and a slot may have opened one again
+		if(!anyWindowOpen(windows_)) {
+			hideClosed(windows_);
+			break;
+		}
+		if(!running_) break; // a timer may have quit
 
 		// Sleeps until there is input or a timer is due: no CPU or GPU used while idle
 		wait(loopTimeout(windows_, screenshot.has_value(), deadline - clock_->seconds()));
