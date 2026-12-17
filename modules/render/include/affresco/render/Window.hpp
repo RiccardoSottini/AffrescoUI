@@ -136,7 +136,8 @@ public:
 	/// The icon, or nullptr (the system's default).
 	[[nodiscard]] const std::shared_ptr<const Bitmap>& icon() const noexcept { return icon_; }
 	/// Sets the icon: the window's on Windows and X11, the app's Dock icon on macOS (shared by its windows, and
-	/// kept after the window closes); nothing on Wayland, the web or an embedded window.
+	/// kept after the window closes) unless Application::setIconWindow() named another window; nothing on Wayland, the
+	/// web or an embedded window.
 	/// @param icon The image, or nullptr for the system's default.
 	void setIcon(std::shared_ptr<const Bitmap> icon);
 
@@ -169,10 +170,16 @@ public:
 
 	/// Whether the user asked to close the window, or setShouldClose() did.
 	[[nodiscard]] bool shouldClose() const;
-	/// Closes the window as its close button does (Application then hides it), or takes that back so that
-	/// setVisible() can show it again: a window is never destroyed before its Application.
+	/// Closes the window as its close button does (Application then hides it, and announces it with
+	/// Application::onWindowClosed), or takes that back so that setVisible() can show it again (and its next closing is
+	/// announced again). A closed window stays
+	/// until its Application goes, unless its owner destroys it (Application::destroyWindow()).
 	/// @param close true to close it.
 	void setShouldClose(bool close);
+	/// Shows the window, brings it to the front and gives it the keyboard focus, as clicking it does; a closed
+	/// one is opened again. A hidden-windows Application (ApplicationOptions::hiddenWindows) never brings one on
+	/// screen; headless, the window only counts as shown.
+	void focus();
 
 	/// Whether the window fills a display.
 	[[nodiscard]] bool isFullscreen() const;
@@ -687,6 +694,8 @@ private:
 	std::unique_ptr<platform::NativeWindow> native_; ///< OS window and OpenGL context; nullptr when headless.
 	std::unique_ptr<detail::Renderer> renderer_;     ///< Draws the tree; nullptr when headless.
 	std::unique_ptr<platform::AccessibilityAdapter> accessibility_; ///< Shows the tree to screen readers, or nullptr.
+	const Window* sharing_ = nullptr; ///< The window whose OpenGL context it shares (Application), or nullptr.
+	bool closeAnnounced_ = false;     ///< Whether its Application announced its closing (Application::onWindowClosed).
 	const Clock* clock_;                                            ///< See clock(); never null.
 	std::string clipboard_;                                         ///< A headless window's clipboard.
 	std::shared_ptr<const Bitmap> clipboardImage_;                  ///< A headless window's clipboard image.

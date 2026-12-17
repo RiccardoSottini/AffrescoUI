@@ -50,12 +50,26 @@ question ([LISP.md](../../LISP.md), "Connecting an editor"; [SECURITY.md](../../
 Launcher takes no editor: `--nrepl` without an app exits with 2.
 
 The Launcher is granted the examples to read (`examples`), the person's apps folder to read and write (`apps`, `--apps
-DIR`), the host's program to open each app, the open and save dialogs, and the `packages` service
+DIR`), the host's program to open each app (which the host opens itself, below), the open and save dialogs, and the `packages` service
 ([`PackagesProvider.hpp`](../../modules/screen/include/affresco/PackagesProvider.hpp)) on both folders, installing into
 `apps` and reading the apps' histories and the trusted publishers in the data folder. With it the Launcher exports an
 app the person changed as one `.affresco.json` file, and installs one someone gave them as a new app, once they have
 reviewed it; its changes then wait in the new app as a proposal only the person accepts. No other screen gets the
 service, and a screenshot of the Launcher gets none of these.
 
-`host.cpp` is the program, and `Permissions.cpp` what the person allows. The helpers it shares with the other
+The Launcher opens every app in the Launcher's own process, as a window beside its own, the way an editor's windows
+share one program and one icon in the Dock (the Launcher's: an app's own `window.icon` no longer changes it on macOS,
+and stays its window's own on Windows and Linux). The Launcher's `launch` service is checked by the same rule as before, and the
+host then opens the app itself instead of starting the program (`ProcessGrant::handle`, the call's result
+`{handled: true}`); showing a folder still starts the file manager. Each app is a `Session`
+([`Session.cpp`](Session.cpp)) with its own screen, grants, data folder, socket folder, changes window and assistant,
+exactly as when it ran on its own; the person is asked for its capabilities in a window beside the others, and the app
+opens once they answer. An app open already comes to the front instead of opening twice (with `--ask`, its assistant
+gets the request). Closing an app's window closes the app and frees all of it; closing the Launcher's only hides it,
+and a click on the Dock icon shows it again. The process ends with its last window. Apps share the process's memory:
+a crash or a long freeze in one affects every window ([SECURITY.md](../../SECURITY.md), "Apps the Launcher opens share
+its process"). `affrescoui_launcher <app>` still runs one app in a process of its own.
+
+`host.cpp` is the program and the apps it has open, `Session.cpp` one app, `Opened.cpp` what it opens, and
+`Permissions.cpp` what the person allows. The helpers it shares with the other
 programs are in [`../shared`](../shared/README.md).

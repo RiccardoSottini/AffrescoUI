@@ -282,6 +282,7 @@ std::optional<std::string> grantAppPrograms(ServiceRegistry& services, std::stri
 	// Every run's program is the one the rule picks; the grant names the first, or else the folder
 	grant.program = programs.programs.empty() ? programs.folder : programs.folder / programs.programs.front().name;
 	grant.detach = true;
+	grant.handle = std::move(programs.handle);
 	grant.shape = appProgramsShaper(std::move(programs));
 	services.allowProcess(std::move(name), std::move(grant));
 	return std::nullopt;

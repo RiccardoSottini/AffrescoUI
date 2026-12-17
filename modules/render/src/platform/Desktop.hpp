@@ -57,6 +57,12 @@ public:
 /// Called once, after GLFW started.
 void keepOutOfSwitcher();
 
+/// Calls a function on the main thread, inside the event loop's wait, whenever the person opens the app again
+/// while it runs (macOS: a click on its Dock icon, or opening it from the Finder); nothing elsewhere. Called once
+/// after GLFW started, and again with an empty function before GLFW stops.
+/// @param reopened What to call, or an empty function for nothing; it must wake the event loop (glfwPostEmptyEvent()).
+void watchReopen(std::function<void()> reopened);
+
 /// Sets the app's icon where the system shows one icon per app (the Dock on macOS); nothing elsewhere, where
 /// GLFW sets each window's.
 /// @param icon The image, or nullptr for the app's own (its bundle's).

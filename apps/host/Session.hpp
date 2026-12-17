@@ -1,0 +1,84 @@
+#pragma once
+
+/// @file
+/// host::Session: one app that affrescoui_launcher has open, or the Launcher itself, in a window of the process's
+/// one Application, with everything that is the app's own: its screen and grants, its assistant, its changes window,
+/// and the peers on its own socket folder.
+
+#include "ChangesWindow.hpp"
+#include "HostOptions.hpp"
+#include "Opened.hpp"
+#include "Permissions.hpp"
+#ifndef __EMSCRIPTEN__
+#include "EditorPort.hpp"
+#endif
+
+#include <affresco/affresco.hpp>
+#include <affresco/intelligence/Intelligence.hpp>
+
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+
+namespace host {
+
+/// Whether this is a plain screenshot run (AFFRESCOUI_SCREENSHOT without AFFRESCOUI_SCREENSHOT_AFTER), which
+/// draws one frame and exits.
+[[nodiscard]] bool firstFrameOnly();
+
+/// One app the host has open, or the Launcher: its screen in a window of the application, with what this run grants
+/// it and nothing another app was granted. Its channels reach only its own socket folder, its peers connect there,
+/// its history and data are its own in the data folder, and its assistant is its own. Destroying it destroys its
+/// window, and the windows that share its context (its changes window, its "windows" section's). Main thread only.
+class Session {
+public:
+	/// Grants the Launcher's own (the screen opened without a file): its folders, programs and packages.
+	using GrantOwn = std::function<void(affresco::Screen& screen)>;
+
+	/// Opens the app in a window, and lets peers change it.
+	/// @param application The application; outlives this.
+	/// @param opened The app.
+	/// @param options Its command line: its data and socket folders, its mode, its first request.
+	/// @param allowed What the person allowed the app.
+	/// @param grantOwn The Launcher's own grants, for the screen opened without a file; empty for none.
+	/// @throws std::exception If the screen, a plugin or a socket can't be opened, or a grant is refused: then
+	/// nothing of it is left open.
+	Session(affresco::Application& application, const Opened& opened, const Options& options, const Allowed& allowed,
+	        const GrantOwn& grantOwn);
+	/// Closes the app: its peers, assistant and screen, then destroys its window.
+	~Session();
+
+	Session(const Session&) = delete;            ///< It owns a window.
+	Session& operator=(const Session&) = delete; ///< It owns a window.
+	Session(Session&&) = delete;                 ///< Its screen's calls hold it.
+	Session& operator=(Session&&) = delete;      ///< Its screen's calls hold it.
+
+	/// The app's window.
+	[[nodiscard]] affresco::Window& window() const noexcept { return *window_; }
+	/// The app's screen.
+	[[nodiscard]] affresco::Screen& screen() noexcept { return *screen_; }
+
+	/// Sends a request to the app's assistant as the person's, once the loop runs (the host's --ask): runs the
+	/// assistant add-on's `assistant.start` with `{ "text": … }`. Nothing if the session has gone by then.
+	/// @param text The request.
+	void ask(std::string text);
+
+private:
+	/// Closes what it opened, newest first, and destroys its window.
+	void close() noexcept;
+
+	affresco::Application& application_; ///< The application.
+	/// Its agent, a peer of the screen: declared before it, as it must outlive it.
+	std::unique_ptr<affresco::intelligence::HostAssistant> assistant_;
+	std::optional<affresco::Screen> screen_; ///< The app's screen.
+	affresco::Window* window_ = nullptr;     ///< Its window, once made.
+	std::unique_ptr<ChangesWindow> changes_; ///< Its changes window's calls and shortcut, or nullptr.
+#ifndef __EMSCRIPTEN__
+	std::unique_ptr<EditorPort> editorPort_; ///< Its nREPL port file, with --nrepl; goes before the screen.
+#endif
+	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< Lets a posted request know it is still there.
+};
+
+} // namespace host

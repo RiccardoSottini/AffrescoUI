@@ -33,7 +33,8 @@ inline constexpr std::size_t maxSecondWindows = 4;
 void checkWindowsSection(const json& section, const std::string& at);
 
 /// The screen's other windows: each declared in the "windows" section, made when first opened (sharing the
-/// screen's OpenGL context) and kept until the screen goes, hidden while closed, as windows can't be destroyed.
+/// screen's OpenGL context) and kept until the screen goes, hidden while closed; the Application destroys them with
+/// the screen's window (Application::destroyWindow()), or when it goes.
 ///
 /// A window shows one named image, fitted and centred on its background: a node draws it with `snapshot`, so a slide
 /// show, an audience view or a mirror is a part of the screen drawn a second time. Its key presses run the screen's
@@ -46,7 +47,7 @@ public:
 	/// The windows of an engine.
 	/// @param engine The runtime; outlives this object.
 	explicit SecondWindows(Engine& engine) noexcept : engine_(engine) {}
-	/// Closes the windows, which stay hidden until the Application goes, and lets go of them.
+	/// Closes the windows, which stay hidden until the Application destroys them, and lets go of them.
 	~SecondWindows();
 
 	SecondWindows(const SecondWindows&) = delete;

@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -137,26 +138,50 @@ void saveDecisions(const std::filesystem::path& file, const Decisions& decisions
 	if(!out) throw std::runtime_error("could not write " + file.string());
 }
 
-Decisions askPerson(const affresco::format::AppManifest& app, const std::vector<AppCapability>& asked,
-                    const std::filesystem::path& prompt) {
-	affresco::Application application;
-	affresco::Screen screen = readHostScreen(prompt);
-	screen.setLocale(affresco::format::systemLocale());
-	Decisions decided;
-	screen.onCall("permissions.app",
-	              [described = describe(app, asked)](const std::string&) { return described.dump(); });
-	screen.onCall("permissions.decide", [&](const std::string& argumentsJson) {
+PermissionPrompt::PermissionPrompt(affresco::Application& application, const affresco::format::AppManifest& app,
+                                   const std::vector<AppCapability>& asked, const std::filesystem::path& prompt,
+                                   Answered answered)
+    : application_(application), answered_(std::move(answered)) {
+	screen_.emplace(readHostScreen(prompt));
+	screen_->setLocale(affresco::format::systemLocale());
+	screen_->onCall("permissions.app",
+	                [described = describe(app, asked)](const std::string&) { return described.dump(); });
+	screen_->onCall("permissions.decide", [this, asked](const std::string& argumentsJson) {
 		const json arguments = json::parse(argumentsJson, nullptr, false);
 		const json allowed = arguments.is_object() ? arguments.value("allowed", json::array()) : json::array();
 		for(const AppCapability& capability : asked)
-			decided[capability.key()] =
+			decided_[capability.key()] =
 			    allowed.is_array() && std::ranges::find(allowed, json(capability.key())) != allowed.end();
-		application.quit();
+		answer();
 		return std::string("null");
 	});
-	static_cast<void>(screen.createWindow(application));
-	application.run();
-	return decided;
+	window_ = &screen_->createWindow(application_);
+	closedHook_ = application_.onWindowClosed.connect([this](affresco::Window& closed) {
+		// Closed without answering (decided_ is empty): said now, outside the window's callbacks, before the event loop
+		// ends for want of an open window
+		if(&closed != window_ || answering_) return;
+		answering_ = true;
+		say();
+	});
+}
+
+PermissionPrompt::~PermissionPrompt() {
+	application_.onWindowClosed.disconnect(closedHook_);
+	screen_.reset(); // before its window
+	application_.destroyWindow(*window_);
+}
+
+void PermissionPrompt::answer() {
+	if(answering_) return;
+	answering_ = true;
+	application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
+		if(!alive.expired()) say();
+	});
+}
+
+void PermissionPrompt::say() {
+	const Answered answered = std::move(answered_); // it may destroy this: nothing of it is used after
+	answered(std::move(decided_));
 }
 
 void applyGrants(affresco::Screen& screen, const affresco::format::AppManifest& app, const Allowed& allowed,

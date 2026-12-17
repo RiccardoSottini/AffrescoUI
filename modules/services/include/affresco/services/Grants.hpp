@@ -89,6 +89,9 @@ struct AppPrograms {
 	std::filesystem::path dataDirectory;   ///< Each program gets `--data` this.
 	std::filesystem::path socketDirectory; ///< Each app gets `--socket` a folder in this one, of its own.
 	bool reveal = false;                   ///< Also `reveal ROOT:FOLDER`: shows a folder in the desktop's file manager.
+	/// The host's own way to carry out a run, once shaped (ProcessGrant::handle): a launcher opens the app in its
+	/// own process, and returns false for a run it leaves to its program (`reveal`). Empty: every run starts.
+	ProcessHandler handle{};
 };
 
 /// Finds one of the host's sibling programs: next to the host, in a build tree's folder for its example
@@ -116,7 +119,8 @@ struct AppPrograms {
 [[nodiscard]] bool rootsOverlap(const std::filesystem::path& first, const std::filesystem::path& second);
 
 /// Grants the host's sibling programs under a name, detached (ProcessGrant::detach: each run is started and
-/// outlives the host, its result `{pid}`), under appProgramsShaper().
+/// outlives the host, its result `{pid}`), under appProgramsShaper(). With AppPrograms::handle, the host may carry a
+/// run out itself instead, its result then `{handled: true}`.
 /// @param services The registry.
 /// @param name The grant's name, e.g. "affresco".
 /// @param programs What it may start; its roots must be folders, none inside another. A started program inherits the
