@@ -4,6 +4,8 @@
 
 # AffrescoUI
 
+[![Spark](https://spark.entire.vc/badges/riccardosottini-affrescoui/spark.svg?style=flat&theme=orange&metric=none)](https://spark.entire.vc/mcps/riccardosottini-affrescoui?utm_source=github&utm_medium=readme&utm_campaign=badge&utm_content=flat-orange-none)
+
 ### Any application, defined in one format and rendered natively.<br/>Its users reshape it live, just by asking an AI.
 
 [![Defined in Lisp, a Clojure dialect · JSON](https://img.shields.io/badge/defined%20in-Lisp%20%28a%20Clojure%20dialect%29%20%C2%B7%20JSON-D97706)](LISP.md)
