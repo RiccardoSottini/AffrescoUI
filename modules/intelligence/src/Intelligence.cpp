@@ -490,10 +490,4 @@ bool HostAssistant::attach(affresco::Screen& screen) {
 
 void HostAssistant::enableSettings(affresco::Screen& screen) { registerCalls(screen, dataDir_); }
 
-void askOnStart(affresco::Executor& executor, affresco::Screen& screen, affresco::Window& window, std::string text) {
-	executor.post([&screen, &window, text = std::move(text)] {
-		screen.runAction("assistant.start", window.root(), json{{"text", text}}.dump());
-	});
-}
-
 } // namespace affresco::intelligence

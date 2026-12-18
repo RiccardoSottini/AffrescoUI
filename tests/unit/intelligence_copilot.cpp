@@ -180,6 +180,13 @@ TEST_CASE("copilot: its JSON lines give the last message, the JSON in its fence,
 	CHECK_FALSE(error.ok);
 	CHECK(error.text.starts_with("GitHub Copilot failed: eee"));
 	CHECK(error.text.size() < 400);
+	std::string accented = "e"; // a two-byte character across the cut: cut before it, never through it
+	for(int i = 0; i < 1000; ++i) accented += "é";
+	const intelligence::CommandLineAnswer cutShort =
+	    intelligence::parseCopilotOutput(json{{"type", "session.error"}, {"data", {{"message", accented}}}}.dump() +
+		                                 "\n" + json{{"type", "result"}, {"exitCode", 1}}.dump());
+	CHECK(cutShort.text.starts_with("GitHub Copilot failed: eé"));
+	CHECK_NOTHROW((void)json(cutShort.text).dump()); // valid UTF-8
 	const intelligence::CommandLineAnswer login = intelligence::parseCopilotOutput(
 	    json{{"type", "session.error"}, {"data", {{"message", "Not authenticated."}}}}.dump());
 	CHECK(login.text.find("copilot login") != std::string::npos);

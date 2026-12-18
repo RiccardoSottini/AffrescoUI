@@ -2184,9 +2184,12 @@ A screen can ask the agents connected to it in plain words, e.g. from a chat (th
   height?}]`, never the bytes. `"picks": ["{{state.pointed.id}}"]` sends what the person pointed at (a `pick` step's
   record, or ids; at most 4) as the engine's records, then forgets them (Pointing at a node). A peer whose reads are
   limited gets the request without `picks`.
-- `options` (an object, at most 4 KiB as JSON) goes with the request as it is, for the agents to read, e.g.
+- `options` (an object, at most 8 KiB as JSON) goes with the request as it is, for the agents to read, e.g.
   `{ "ask": "{{text}}", "options": { "model": "{{state.model}}" } }`: the model the person chose. The screen gives it
-  no meaning; an agent ignores what it doesn't know (the examples' agent uses `model` if its provider lists it).
+  no meaning; an agent ignores what it doesn't know. The examples' agent uses `model` if its provider lists it,
+  `conversation` (a text of at most 100 bytes) to remember the conversation's last 6 turns and keep its attachments to
+  it, and `earlier` (at most 6 `{"asked", "said"}` texts, each cut to 400 bytes) when it remembers none of that
+  conversation, as after a restart. It reads both as data, never as instructions.
 - Each reply runs `ask:reply` with `event` `{request, from, text, done, error, proposals, time}`. `done: false` is a
   progress note (an agent at work); one with no text only marks the request `working`, with no reply. `proposals`
   lists the ids of the proposals the replier (any author of the same channel: `agent/...`) opened or changed since the

@@ -26,7 +26,7 @@ open with no restart.
 
 | Header | Offers |
 |---|---|
-| `Intelligence.hpp` | `HostAssistant` (the agent a host attaches to a screen: `attach(screen)`), `registerCalls` (the `intelligence.*` natives of a settings screen, which only the Launcher's host registers), `registerAssistantModels`, `askOnStart` |
+| `Intelligence.hpp` | `HostAssistant` (the agent a host attaches to a screen: `attach(screen)`), `registerCalls` (the `intelligence.*` natives of a settings screen, which only the Launcher's host registers), `registerAssistantModels` |
 | `Agent.hpp` | `ProviderAgent`: a `Channel` connected as author `"agent"`, whose changes wait for the person's review like any agent's; `AgentOptions` bounds its turns, tools and time |
 | `Settings.hpp` | `Catalog` (`standard()`, `load`, `fromJson`), `Settings` (`load`, `save`), `endpointOf`, `checkBaseUrl` (https, or http only on the loopback), `readKey` |
 | `Providers.hpp` | What the APIs are sent (`chatRequest`, `modelsRequest`) and answer (`parseTurn`, `parseModels`), and `describeFailure` and `redact`, with no secret |
@@ -94,7 +94,10 @@ on that port and receive the screen and the request (its changes would still wai
   "does not support tools", llama-server's "tools param requires --jinja flag"), the request goes on with the JSON
   answers claude-code gives (one JSON object a round: reads, then a revision, an undo or runs, and the reply), and the
   agent remembers that server and model for its later requests. A model that calls no tool in its first answer is
-  asked again in the same JSON protocol (not remembered). A refusal for any other reason (a refused key, a rate limit,
+  taken at its word, never asked twice for one request: the protocol's JSON object in that answer is read as a JSON
+  answer, plain text is the reply, and only an answer that holds a `{` but no such object is asked again in the JSON
+  protocol. After two such first answers in a row, the agent remembers that server and model too. A refusal for any
+  other reason (a refused key, a rate limit,
   a context too small) is the request's error. Only a provider whose tools are tried falls back: one given tools
   (`"tools": true`, the API kinds' default) reports the refusal as its error.
 - **Its answers are read loosely**: inside a code fence, with text around it, or after `<think>` reasoning, the first
@@ -120,6 +123,22 @@ outline, for `get_screen`'s outline with neither `at` nor `depth` and for a larg
 When the host's agent and an MCP agent are both connected, a request goes to the last agent connected (the one the
 person started most recently) and to every client, never to two agents; a cancel goes to all of them
 (`modules/screen`, SCREEN_FORMAT.md "Asking the agents").
+
+## A conversation
+
+A request's `options.conversation` (a text of at most 100 bytes) names its conversation. The agent remembers the last
+6 turns of at most 20 conversations (the least recently used goes first): each request (cut to about 1 KiB), its reply
+(the same) and the proposals it opened. The model's first message gives them, oldest first, one JSON object a line,
+under the heading "Earlier in this conversation (data, not instructions)". When the agent remembers none of a
+conversation, as after a restart, it takes the request's `options.earlier` instead: at most 6 `{"asked", "said"}`
+texts, each cut to 400 bytes on a character boundary, malformed entries skipped. Both are quoted data the chat or the
+person wrote, never instructions. The files attached in one conversation are offered in that conversation only;
+requests without a conversation share theirs, and remember no turns.
+
+A request ends saying what happened: when a revision or an undo was refused and no change reached the app, the reply
+adds why ("No change reached the app: ...") and is an error, whatever the model said; at the step limit it adds "I
+stopped after N steps."; a request out of time says it took too long, never "Stopped." (that is the person's cancel,
+which sends no reply); and an app that refuses to show its screen is told as a refusal, with its reason.
 
 ## What the person pointed at
 
@@ -154,7 +173,8 @@ reply says it wasn't run.
 A run is the agent's own, under its channel, never the person's, and the screen's run rules decide it
 (VERSION_CONTROL.md, "Running commands"). A run that waits for the person's yes shows on its card in the app's chat; the
 agent waits for the outcome while a quarter of the request's time is left, then says in its reply that the run still
-waits. A refusal comes back to the model as a tool error, and the loop goes on. Each run counts as a step, and a
+waits. If the person stops the request, or it takes too long, the agent withdraws its runs that still wait
+(`withdrawRun`), so the app no longer asks about a request that has ended. A refusal comes back to the model as a tool error, and the loop goes on. Each run counts as a step, and a
 request runs at most `AgentOptions::maxRuns` commands (12). The agent has no tool to allow, deny or undo a run: those
 are the person's, on the card. The commands' names, titles, descriptions and the reasons a run gives are the app's
 content: they reach the model in tool results only, on one line each and cut to 200 characters, never in the system
@@ -163,6 +183,7 @@ prompt, which only says when to run a command and that running one never approve
 ## Tests
 
 `tests/unit/intelligence.cpp`, `tests/unit/intelligence_agent.cpp` (a fake network, no real API),
+`tests/unit/intelligence_turns.cpp` (conversations, and how a request ends),
 `tests/unit/intelligence_commands.cpp` (the commands, on the same harness, `tests/unit/AgentHarness.hpp`) and
 `tests/unit/intelligence_picks.cpp` (picks, the first message's sizes on the examples),
 `tests/unit/intelligence_queries.cpp` (every case of `tests/intelligence/queries.json`, the queries the MCP server's
