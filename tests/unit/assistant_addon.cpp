@@ -11,9 +11,11 @@
 #include "Helpers.hpp"
 
 #include <affresco/affresco.hpp>
+#include <affresco/render/Label.hpp>
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -364,6 +366,22 @@ struct Conversation {
 	}
 };
 
+namespace {
+
+/// Whether a label in a panel or its descendants shows a text.
+/// @param in The panel, or nullptr.
+/// @param text The text.
+/// @return Whether one does.
+bool says(const affresco::Panel* in, const std::string& text) {
+	if(in == nullptr) return false;
+	if(const auto* label = dynamic_cast<const affresco::Label*>(in); label != nullptr && label->text() == text)
+		return true;
+	return std::ranges::any_of(in->children(),
+	                           [&](const std::unique_ptr<affresco::Panel>& child) { return says(child.get(), text); });
+}
+
+} // namespace
+
 TEST_CASE("assistant add-on: a request to a connected agent comes back as a proposal the person accepts") {
 	Conversation chat;
 	const std::vector<json> asked = chat.requests();
@@ -469,6 +487,18 @@ TEST_CASE("assistant add-on: the person rejects a proposal, and main stays as it
 	CHECK(chat.built.screen.proposals().empty());
 	CHECK(chat.built.screen.revision() == 0);
 	CHECK(chat.built.assistant()["decided"][id] == "rejected");
+	CHECK(says(chat.built.screen.find("assistantCard" + id), "Rejected")); // its card says so, not Closed
+}
+
+TEST_CASE("assistant add-on: a proposal accepted outside its card says Accepted there, not Closed") {
+	Conversation chat;
+	const int id = chat.propose();
+	const std::vector<affresco::ProposalInfo> waiting = chat.built.screen.proposals();
+	REQUIRE(waiting.size() == 1);
+	REQUIRE(chat.built.screen.acceptProposal(id, waiting[0].head)); // another reviewing client, say
+	chat.built.settle();
+	CHECK(says(chat.built.screen.find("assistantCard" + std::to_string(id)), "Accepted"));
+	CHECK_FALSE(says(chat.built.screen.find("assistantCard" + std::to_string(id)), "Closed"));
 }
 
 TEST_CASE("assistant add-on: Point steps the panel aside, a click picks without running the app, and the chip waits") {
@@ -610,8 +640,8 @@ TEST_CASE("assistant add-on: a commit since an element was pointed at drops it q
 	REQUIRE(built.assistant()["pointed"].size() == 1);
 	built.press(affresco::Key::Escape);
 
-	const affresco::RevisionResult committed =
-	    built.screen.submitRevision(R"({"author": "studio", "message": "Rename", "set": {"#pageTitle/text": "Tasks"}})");
+	const affresco::RevisionResult committed = built.screen.submitRevision(
+	    R"({"author": "studio", "message": "Rename", "set": {"#pageTitle/text": "Tasks"}})");
 	REQUIRE_MESSAGE(committed.status == affresco::RevisionStatus::Applied, committed.error);
 	built.settle();
 	built.run("assistant.open");
