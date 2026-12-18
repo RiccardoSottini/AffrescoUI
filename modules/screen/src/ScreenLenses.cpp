@@ -16,4 +16,8 @@ Connection Screen::onLensesChanged(std::function<void()> listener) {
 	return impl_->lensesChanged.connect(std::move(listener));
 }
 
+std::optional<format::Collection> Screen::collectionAt(const Panel& panel) const {
+	return impl_->runtime.collectionAt(panel);
+}
+
 } // namespace affresco

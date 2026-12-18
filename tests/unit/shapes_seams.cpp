@@ -184,17 +184,24 @@ TEST_CASE("shapes: a program's :shape lowers to the key, a form to an expression
 	CHECK(findings(document).empty());
 }
 
-TEST_CASE("shapes: a window's choice closes at once, a screen takes no lens, and a lens always animates") {
+TEST_CASE("shapes: a window's choice stays until it ends, a screen takes no lens, and a lens always animates") {
 	ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	std::vector<affresco::ChooseResult> results;
 	affresco::ChooseOptions options;
 	options.options.push_back({.id = "board", .label = "Board"});
 	options.chips.push_back({.role = "status", .label = "Columns", .choices = {"status"}});
-	CHECK(window->choose(options, [&](affresco::ChooseResult result) { results.push_back(std::move(result)); }) == 0u);
-	REQUIRE(results.size() == 1u);
-	CHECK(results.front().closed);
-	window->cancelChoose(1); // unknown: ignored
+	const std::uint64_t choice =
+	    window->choose(options, [&](affresco::ChooseResult result) { results.push_back(std::move(result)); });
+	CHECK(choice != 0u);
+	CHECK(results.empty()); // open until the person answers or it is cancelled
+	window->cancelChoose(choice + 1); // unknown: ignored
+	CHECK(results.empty());
+	CHECK(window->choosing());
+	window->cancelChoose(choice); // ended by its caller: no callback
+	CHECK_FALSE(window->choosing());
+	window->render();
+	CHECK(results.empty());
 
 	affresco::Screen screen = affresco::Screen::fromString(cardsScreen(R"({"title": "name"})").dump());
 	int changes = 0;

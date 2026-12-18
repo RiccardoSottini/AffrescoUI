@@ -140,6 +140,21 @@ affresco::Screen openScreen(const Opened& opened, const Options& options, affres
 	return screen;
 }
 
+/// The app's lens chooser, its choices kept in the data folder (lensesFile()).
+/// The mark that leads to it stays off in hidden runs (AFFRESCOUI_HIDDEN: scenarios and checks).
+/// @param screen The app's screen, with its window.
+/// @param window Its window.
+/// @param opened The app.
+/// @param options The command line.
+/// @return The chooser.
+std::unique_ptr<Lenses> openLenses(affresco::Screen& screen, affresco::Window& window, const Opened& opened,
+                                   const Options& options) {
+	return std::make_unique<Lenses>(
+	    screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },
+	    lensesFile(options.dataDir, opened.app ? opened.manifest.id : std::string(), opened.entry),
+	    !environmentHas("AFFRESCOUI_HIDDEN"));
+}
+
 #ifndef __EMSCRIPTEN__
 /// With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
 /// in .nrepl-port in the app's folder while it runs.
@@ -227,6 +242,7 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 			    application, *screen_, *window_,
 			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry));
 #endif
+		if(!screenshotOnly) lenses_ = openLenses(*screen_, *window_, opened, options);
 		applyPlugins(*screen_, options.plugins);
 		checkScenariosForEvidence(*screen_, opened.entry);
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
@@ -247,6 +263,7 @@ void Session::close() noexcept {
 #ifndef __EMSCRIPTEN__
 	editorPort_.reset(); // the port file first, then the server with the screen
 #endif
+	lenses_.reset();
 	changes_.reset();
 	screen_.reset();
 	assistant_.reset();

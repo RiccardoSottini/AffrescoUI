@@ -1,8 +1,9 @@
 /// @file
 /// Window: focus, timers, deferred tasks, layout, overlays and drawing; its input, hover and tooltips are in
-/// WindowInput.cpp, and where an overlay goes in WindowOverlay.cpp. Nothing here calls the windowing system or OpenGL: the OS window is a platform::NativeWindow and
-/// drawing a detail::Renderer, and a headless window has neither.
+/// WindowInput.cpp, and where an overlay goes in WindowOverlay.cpp. Nothing here calls the windowing system or OpenGL:
+/// the OS window is a platform::NativeWindow and drawing a detail::Renderer, and a headless window has neither.
 
+#include "Choosing.hpp"
 #include "Confirmation.hpp"
 #include "Headless.hpp"
 #include "Picking.hpp"
@@ -79,7 +80,9 @@ Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<d
 }
 
 Window::~Window() {
-	picking_.reset();       // ends without its callback; its layer forgets itself while the window is whole
+	picking_.reset();  // ends without its callback; its layer forgets itself while the window is whole
+	choosing_.reset(); // and so does a choice, and the mark
+	marking_.reset();
 	accessibility_.reset(); // before the panels it reads go
 	// GL objects owned by the renderer are deleted in this window's context
 	if(native_) native_->makeCurrent();
@@ -126,7 +129,10 @@ void Window::setMinSize(int minWidth, int minHeight) {
 bool Window::isVisible() const { return native_ ? native_->isVisible() : visible_; }
 
 void Window::setVisible(bool visible) {
-	if(!visible) endPick(); // a pick ends with its window, without its callback
+	if(!visible) { // a pick or a choice ends with its window, without its callback
+		endPick();
+		endChoose();
+	}
 	if(native_) native_->setVisible(visible);
 	else visible_ = visible;
 }
@@ -134,8 +140,12 @@ void Window::setVisible(bool visible) {
 bool Window::shouldClose() const { return native_ ? native_->shouldClose() : closing_; }
 
 void Window::setShouldClose(bool close) {
-	if(close) endPick();
-	else closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open
+	if(close) {
+		endPick();
+		endChoose();
+	} else {
+		closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open
+	}
 	if(native_) native_->setShouldClose(close);
 	else closing_ = close;
 }
@@ -311,7 +321,8 @@ void Window::updateLayout() {
 		drawn_.push_back(fullscreenHint_.get());
 	}
 	layoutInspection();
-	layoutPick(); // above every overlay and the inspection layer, below the question
+	layoutPick();   // above every overlay and the inspection layer, below the question
+	layoutChoice(); // so is a choice, and the mark
 	layoutConfirmation();
 	layingOut_ = false;
 

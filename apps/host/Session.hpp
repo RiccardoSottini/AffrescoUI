@@ -3,10 +3,11 @@
 /// @file
 /// host::Session: one app that affrescoui_launcher has open, or the Launcher itself, in a window of the process's
 /// one Application, with everything that is the app's own: its screen and grants, its assistant, its changes window,
-/// and the peers on its own socket folder.
+/// its lens chooser, and the peers on its own socket folder.
 
 #include "ChangesWindow.hpp"
 #include "HostOptions.hpp"
+#include "Lenses.hpp"
 #include "Opened.hpp"
 #include "Permissions.hpp"
 #ifndef __EMSCRIPTEN__
@@ -75,6 +76,7 @@ private:
 	std::optional<affresco::Screen> screen_; ///< The app's screen.
 	affresco::Window* window_ = nullptr;     ///< Its window, once made.
 	std::unique_ptr<ChangesWindow> changes_; ///< Its changes window's calls and shortcut, or nullptr.
+	std::unique_ptr<Lenses> lenses_;         ///< Its lens chooser, or nullptr on a screenshot run.
 #ifndef __EMSCRIPTEN__
 	std::unique_ptr<EditorPort> editorPort_; ///< Its nREPL port file, with --nrepl; goes before the screen.
 #endif

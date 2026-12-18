@@ -114,7 +114,7 @@ struct PickOptions {
 struct ChooseOption {
 	std::string id{};    ///< What the caller knows it by; never shown.
 	std::string label{}; ///< Its name, shown.
-	std::string icon{};  ///< Its icon's name (an image's name, for the caller to resolve); empty for none.
+	std::string icon{};  ///< Its icon: a glyph's name in the window's fonts (Label::setIcon()); empty for none.
 };
 
 /// A choice Window::choose() asks under its options: which field plays a role, say.
@@ -139,6 +139,13 @@ struct ChooseResult {
 	bool closed = false;              ///< Closed without choosing: option and chips say nothing.
 	std::size_t option = 0;           ///< The option chosen (an index of ChooseOptions::options).
 	std::vector<std::size_t> chips{}; ///< Each chip's choice, in the order of ChooseOptions::chips.
+};
+
+/// A small mark Window::showMark() draws at the top-right corner of a part of the window: a way into a choice.
+struct AreaMark {
+	Rect area{};         ///< The part of the window, in window coordinates.
+	std::string icon{};  ///< Its icon: a glyph's name in the window's fonts (Label::setIcon()); empty for none.
+	std::string label{}; ///< What it is called: its accessible name, and its text when it has no icon.
 };
 
 /// A root Panel filling a window: routes input to its panels, keeps the focus, hover and mouse capture, runs
@@ -300,21 +307,51 @@ public:
 	void cancelPick(std::uint64_t id);
 	/// Whether a pick is running (pick()).
 	[[nodiscard]] bool picking() const noexcept { return picking_ != nullptr; }
-	/// Shows or hides what a pick draws (the outline, the caption and the hint), for every pick from now on;
-	/// it is hidden while a picture of the window is drawn for someone else, say. The pick goes on either way.
-	/// @param visible true (the default) to draw it.
+	/// Shows or hides what a pick draws (the outline, the caption and the hint), what a choice draws (choose())
+	/// and the mark (showMark()), from now on; they are hidden while a picture of the window is drawn for someone else,
+	/// say. The pick or the choice goes on either way; a hidden mark can't be clicked.
+	/// @param visible true (the default) to draw them.
 	void setPickLayerVisible(bool visible);
 
 	/// Offers the person options by a part of the window, with choices under them, in a mode the window owns, as
 	/// pick() does: the person chooses or closes it.
-	/// @param options What it offers, and where.
-	/// @param done Gets what was chosen, or closed; once, never after cancelChoose(). If it can't open, it gets
-	/// closed at once.
-	/// @return An id for cancelChoose(), or 0 if it didn't open.
+	///
+	/// The part is highlighted, and a strip under it (above it where there is no room) shows the options, the one
+	/// chosen marked, the chips ("label: choice ▾") and the caption, above everything a screen draws but the question
+	/// confirm() asks. Meanwhile the screen hears no input, as while picking, and the hover stays as it was. Left and
+	/// Right move between the options (on a chip, they cycle its choices), Tab and Shift+Tab move between the options
+	/// and the chips, Space or Enter on a chip cycles its choices, Enter on the options chooses and Escape closes:
+	/// those two act when let go, if pressed while the strip is open. A click on an option chooses it, a click on a
+	/// chip cycles it, and a click outside the strip closes it, each when the click ends where it began. Only the
+	/// person's own press chooses or closes it (routingOwnPress()). The options and chips are in the strip's
+	/// accessibility tree (chooser()): a "listbox" of "option"s, the chosen one selected, and a "combobox" per chip. A
+	/// question confirm() asks closes it; closing, hiding or destroying the window ends it without calling @p done.
+	/// @param options What it offers, and where; there must be an option.
+	/// @param done Gets what was chosen, or closed; once, after the event that ended it is delivered (defer()), never
+	/// after cancelChoose(). If it can't open, it gets closed at once.
+	/// @return An id for cancelChoose(), or 0 if it didn't open: no option, or a choice, a pick or a question is on.
 	std::uint64_t choose(ChooseOptions options, std::function<void(ChooseResult result)> done);
 	/// Ends a choice without calling its callback: its caller cancelled it.
 	/// @param id From choose(); an unknown or ended one is ignored.
 	void cancelChoose(std::uint64_t id);
+	/// Whether a choice is open (choose()).
+	[[nodiscard]] bool choosing() const noexcept { return choosing_ != nullptr; }
+	/// The choice open, as the panel that holds what it draws (its strip has the role "toolbar"), or nullptr: what
+	/// automation and tests find and click, as a person does.
+	[[nodiscard]] Panel* chooser() const noexcept;
+	/// Shows a small mark at the top-right corner of a part of the window, above everything a screen draws, in
+	/// place of the one shown. It is never hit: the pointer still hovers what is under it. The person's own click on
+	/// it (routingOwnPress()), begun and ended on it, reaches no panel and calls @p clicked. It is not drawn while a
+	/// choice is open.
+	/// @param mark Where it goes, and what it shows.
+	/// @param clicked Called on each click, after the event is delivered (defer()).
+	/// @return An id for hideMark().
+	std::uint64_t showMark(AreaMark mark, std::function<void()> clicked);
+	/// Takes the mark away.
+	/// @param id From showMark(); an unknown one, or one another mark replaced, is ignored.
+	void hideMark(std::uint64_t id);
+	/// The mark shown (showMark()), or nullptr.
+	[[nodiscard]] Panel* areaMark() const noexcept;
 
 	/* Content */
 
@@ -611,6 +648,30 @@ private:
 	void layoutInspection();
 	/// Lays out what a pick draws, if one is running and its layer is visible, and adds it to what is drawn.
 	void layoutPick();
+	/// Lays out the mark (showMark()) and what a choice draws, if they are shown and the pick layer is visible, and
+	/// adds them to what is drawn.
+	void layoutChoice();
+	/// Takes a key while a choice is open: it moves between the options and the chips, cycles a chip, chooses or
+	/// closes; nothing else hears it.
+	/// @param event The key.
+	void chooseKey(const KeyEvent& event);
+	/// Takes a key that moves or cycles while a choice is open (the arrows, Tab, and Space or Enter on a chip).
+	/// @param event The key, pressed or repeated.
+	/// @return Whether it was one.
+	bool chooseMoveKey(const KeyEvent& event);
+	/// Takes a mouse button while a choice is open: a click on an option chooses it, on a chip cycles it, outside
+	/// the strip closes it; nothing else hears it.
+	/// @param event The button.
+	void chooseButton(const MouseButtonEvent& event);
+	/// Ends the choice open, and gives its callback what was chosen once the event is delivered.
+	/// @param chosen Whether an option was chosen; false closes it.
+	void finishChoose(bool chosen);
+	/// Ends the choice open without calling its callback (cancelChoose(), the window closing).
+	void endChoose();
+	/// Takes a mouse button on the mark: a click begun and ended on it calls its callback.
+	/// @param event The button.
+	/// @return Whether the mark took it: nothing else hears it.
+	bool markButton(const MouseButtonEvent& event);
 	/// Lays out the question confirm() asks over the window, if one is shown, and adds it last to what is drawn.
 	void layoutConfirmation();
 	/// Takes a key while a question is shown: Enter and Escape answer it, other keys reach its text.
@@ -738,11 +799,11 @@ private:
 	std::unique_ptr<platform::AccessibilityAdapter> accessibility_; ///< Shows the tree to screen readers, or nullptr.
 	const Window* sharing_ = nullptr; ///< The window whose OpenGL context it shares (Application), or nullptr.
 	bool closeAnnounced_ = false;     ///< Whether its Application announced its closing (Application::onWindowClosed).
-	const Clock* clock_;                                            ///< See clock(); never null.
-	std::string clipboard_;                                         ///< A headless window's clipboard.
-	std::shared_ptr<const Bitmap> clipboardImage_;                  ///< A headless window's clipboard image.
-	bool visible_ = true;                                           ///< Whether a headless window counts as shown.
-	bool closing_ = false;                                          ///< Whether a headless window was asked to close.
+	const Clock* clock_;              ///< See clock(); never null.
+	std::string clipboard_;           ///< A headless window's clipboard.
+	std::shared_ptr<const Bitmap> clipboardImage_; ///< A headless window's clipboard image.
+	bool visible_ = true;                          ///< Whether a headless window counts as shown.
+	bool closing_ = false;                         ///< Whether a headless window was asked to close.
 	bool fullscreen_ = false;                      ///< Whether a headless window counts as filling a display.
 	float scale_ = 1.0f;                           ///< See contentScale().
 	ColorScheme colorScheme_ = ColorScheme::Light; ///< See colorScheme().
@@ -823,7 +884,13 @@ private:
 		std::uint64_t id = 0;   ///< The pick's id.
 		Panel* panel = nullptr; ///< What was picked; nullptr once destroyed (forget()), or for a cancel.
 	};
-	std::vector<PickResult> pickResults_; ///< Picks that ended, whose callbacks are still to run.
+	std::vector<PickResult> pickResults_;    ///< Picks that ended, whose callbacks are still to run.
+	struct Choosing;                         ///< The choice open (Choosing.hpp).
+	std::unique_ptr<Choosing> choosing_;     ///< It, while it is open.
+	struct Marking;                          ///< The mark shown (Choosing.hpp).
+	std::unique_ptr<Marking> marking_;       ///< It, while it is shown.
+	std::uint64_t nextChoice_ = 1;           ///< The next id choose() or showMark() gives.
+	std::vector<std::uint64_t> choicesTold_; ///< Choices that ended, whose callbacks are still to run.
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.

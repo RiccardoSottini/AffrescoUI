@@ -707,6 +707,10 @@ public:
 	/// @param listener Called after each change.
 	/// @return The connection.
 	Connection onLensesChanged(std::function<void()> listener);
+	/// The collection a panel shows or is inside (format::Runtime::collectionAt()): where a host offers lenses.
+	/// @param panel A panel of the screen's window.
+	/// @return It, or std::nullopt if the panel is in none.
+	[[nodiscard]] std::optional<format::Collection> collectionAt(const Panel& panel) const;
 
 	/* Peers: programs that read and change the screen over the live protocol (SCREEN_FORMAT.md, "Live screens").
 	   A peer's changes are authored by the name it was connected with, whatever name it gives itself. Every peer hears

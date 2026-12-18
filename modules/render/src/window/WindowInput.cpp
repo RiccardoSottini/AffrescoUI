@@ -2,6 +2,7 @@
 /// Window's input: routing the platform's typed events to the focused, hovered or grabbed panel, hover and
 /// its tooltip, and the cursor. Tests and automation call the same functions.
 
+#include "Choosing.hpp"
 #include "Confirmation.hpp"
 #include "Picking.hpp"
 
@@ -102,6 +103,8 @@ void Window::routeKey(const KeyEvent& event) {
 		confirmationKey(event);
 	} else if(picking_) { // and while picking, the pick
 		pickKey(event);
+	} else if(choosing_) { // and while choosing, the choice
+		chooseKey(event);
 	} else {
 		if(focused_ && focused_->isShown()) focused_->keyEvent(event);
 		onKey(event);
@@ -115,8 +118,8 @@ void Window::routeChar(const CharEvent& event) {
 	// A surrogate or a codepoint past U+10FFFF is no character: no keyboard types one, and UTF-8 can't hold it
 	const char32_t codepoint = event.codepoint;
 	if((codepoint >= 0xD800U && codepoint <= 0xDFFFU) || codepoint > 0x10FFFFU) return;
-	if(std::exchange(keyTaken_, false)) return; // the character of a key a binding took
-	if(asking_ || picking_) return;             // the question's text is read only, and the screen hears nothing
+	if(std::exchange(keyTaken_, false)) return;  // the character of a key a binding took
+	if(asking_ || picking_ || choosing_) return; // the question's text is read only, and the screen hears nothing
 	++routing_;
 	++pressing_;
 	if(focused_ && focused_->isShown()) focused_->charEvent(event);
@@ -129,7 +132,7 @@ void Window::routeChar(const CharEvent& event) {
 void Window::takeKey() noexcept { keyTaken_ = true; }
 
 void Window::pressKey(Panel& target, const KeyEvent& press, char32_t typed) {
-	if(picking_) return; // while the person points, no panel gets a key (pick())
+	if(picking_ || choosing_) return; // while the person points or chooses, no panel gets a key (pick(), choose())
 	if((typed >= 0xD800U && typed <= 0xDFFFU) || typed > 0x10FFFFU) typed = 0;
 	++routing_;
 	++pressedForScreen_;
@@ -152,7 +155,7 @@ void Window::routeMouseMove(Vec2 position) {
 	cursor_ = position;
 	if(picking_) { // the hover stays as it was, and no panel hears the move
 		pickAt(position);
-	} else {
+	} else if(!choosing_) { // while choosing, too, the hover stays and no panel hears the move
 		setHovered(panelAt(position));
 		const MouseMoveEvent event{position};
 		if(Panel* target = grabbed_ ? grabbed_ : hovered_) target->mouseMoveEvent(inSpaceOf(*target, event));
@@ -169,7 +172,9 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	Panel* hit = panelAt(event.position);
 	if(picking_) { // only the pick hears it: no focus, no capture, no hover
 		pickButton(event, hit);
-	} else {
+	} else if(choosing_) { // and while choosing, only the choice
+		chooseButton(event);
+	} else if(asking_ || !markButton(event)) { // the mark's own click reaches no panel
 		const ForgottenWatch watch(*this);
 		setHovered(hit);
 		if(watch.forgot(hit)) hit = nullptr;        // its hover handlers destroyed it: the button goes to no panel
@@ -210,6 +215,7 @@ void Window::routeScroll(const ScrollEvent& event) {
 	const Vec2 offset = event.offset, position = event.position;
 	if(!std::isfinite(offset.x) || !std::isfinite(offset.y) || !std::isfinite(position.x) || !std::isfinite(position.y))
 		return;
+	if(choosing_) return; // what the choice is about stays where it is
 	++routing_;
 	// The panel under the pointer hears it; the nearest scrollable one (it or an ancestor) scrolls
 	// While picking, it scrolls, so what is off screen can be reached, but no handler of the screen hears it
@@ -230,7 +236,8 @@ void Window::scrollFrom(Panel& target, const ScrollEvent& event) {
 }
 
 void Window::routeCursorEnter(bool entered) {
-	if(picking_) { // the hover stays; nothing is offered where the pointer isn't
+	if(choosing_) return; // the hover stays
+	if(picking_) {        // the hover stays; nothing is offered where the pointer isn't
 		if(!entered && picking_->offer(nullptr)) requestLayout();
 		return;
 	}
@@ -239,7 +246,7 @@ void Window::routeCursorEnter(bool entered) {
 }
 
 void Window::routeDrop(const DropEvent& event) {
-	if(picking_) return; // files dropped while picking go nowhere
+	if(picking_ || choosing_) return; // files dropped while picking or choosing go nowhere
 	if(event.paths.size() > maxDropPaths || !std::ranges::all_of(event.paths, deliverable)) {
 		DropEvent kept{{}, event.position};
 		for(const std::string& path : event.paths)
@@ -270,7 +277,7 @@ void Window::routeDisplay(const DisplayEvent& event) {
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param): the header's signature, kept as it is
 void Window::runChosen(std::function<void()> run) {
-	if(!run || asking_ || picking_) return; // the question is answered first, and the pick ended
+	if(!run || asking_ || picking_ || choosing_) return; // the question is answered first, the pick or choice ended
 	++routing_;
 	++pressing_;
 	run();
