@@ -31,6 +31,8 @@ namespace affresco::format::shapes {
 
 /// The most items the inference reads to type a collection's fields and to resolve its records.
 inline constexpr std::size_t sampleSize = 200;
+/// The most fields the inference types, the first seen: items with more are the app's own business, not a shape's.
+inline constexpr std::size_t mostFields = 256;
 
 /// What declares the types of a collection's fields, besides their values: the strongest evidence first.
 struct Evidence {
@@ -62,11 +64,19 @@ struct TypedField {
 /// @param items The items.
 /// @return Whether it holds at least one item and every one is an object, or every one a number.
 [[nodiscard]] bool isCollection(const json& items);
+/// Tells whether a list of items is the app's commands, not a collection: every item is a separator, an item of a
+/// menu or a bar (it runs an action, `run`, or opens a `submenu`), a command of the `commands` variable or a key of
+/// the `keybindings` variable, or holds them (a menu of a bar, whose `items` are such, or a match of a palette, whose
+/// `item` is one), or is an entry that does nothing of its own (a title and only an entry's fields, as a disabled
+/// entry or a dialog's button that closes it), and one of them acts. Reads the first sampleSize items.
+/// @param items The items.
+/// @return Whether they are.
+[[nodiscard]] bool isCommandList(const json& items);
 /// The fields of a collection's items and their types, from the evidence, then from the values of the first
-/// sampleSize items.
+/// sampleSize items. At most mostFields of them.
 /// @param items The items (objects; others are skipped).
 /// @param evidence What declares their types.
-/// @return The fields, in first-seen order, with no role yet.
+/// @return The fields, in first-seen order, with no role yet; at most mostFields.
 [[nodiscard]] std::vector<TypedField> fieldsOf(const json& items, const Evidence& evidence);
 /// What a collection holds, as a whole, from its items and its fields: numbers, or a number by an axis (besides the
 /// fields the data store writes, id, created and updated), are a series; items with children a tree; else records.

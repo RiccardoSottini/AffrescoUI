@@ -214,7 +214,7 @@ only for the elements that changed.
 | Key | Meaning |
 |---|---|
 | `repeat` | `{ "for": "card", "in": "state.cards", "index": "i", "key": "{{card.id}}" }`: one node per list item. With `key`, a node follows its item when the list is reordered (keeping focus and scroll). |
-| `shape` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): what the collection's items hold, where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, `priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item (`"due"`) or an expression over it (`"{{'covers/' + it.id + '.svg'}}"`). `false` keeps the collection out of lenses. A description only: it changes nothing drawn. |
+| `shape` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): what the collection's items hold, where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, `priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item (`"due"`) or an expression over it (`"{{'covers/' + it.id + '.svg'}}"`). `false` keeps the collection out of lenses; an object makes a list of the app's commands (a menu, a bar, a palette) a collection. A description only: it changes nothing drawn. |
 | `when` | Build the node only if the value is truthy. |
 | `let` | `{ "on": "{{tag == state.filter}}" }`: named values for the node and its children, evaluated in order. |
 | `use`, `with` | Build a component: `{ "use": "chip", "with": { "label": "{{tag}}" } }` (see Components). |
@@ -1582,6 +1582,13 @@ roles with `Shapes::registerRole` (`Runtime::shapes()`), each a test of a field'
 - **Records.** Items are identified by `id`, else `ref`, else the repeat's key. When every item sampled is a record of
   one data collection (one record holds its id, and every field they share is equal), the collection is *records of*
   it, and its items carry the record's other fields too. It is found by id, never by a search through the data.
+- **The app's commands.** A list whose every item is a separator (`"separator": true`), an item of a menu or a bar
+  (it runs an action, `run`, or opens a `submenu`), a command of the `commands` variable or a key of the
+  `keybindings` variable, or holds them (a menu of a bar, whose `items` are such; a match of a palette, whose `item`
+  is one), or an entry that does nothing of its own (a title and only an entry's fields: a disabled entry, a dialog's
+  button that only closes it), with one item that acts, is no collection, and neither are the lists built in its rows:
+  a menu, a toolbar, a dialog's buttons or a palette is the app's commands, not data to see as a table. A `shape`
+  object on it makes it one.
 
 A collection's address is the JSON pointer of its outermost node in the document as it renders; for a program, the
 built document, and `affrescoui shapes` also names the definition and line that write it. `affrescoui shapes <document
@@ -1618,8 +1625,8 @@ they are:
 
 It goes on a repeat's node, on the node a repeat fills, or on a `list`, `table` or `tree`; the checker reports it
 anywhere else, and an unknown role. It is a description only: nothing drawn changes, and a revision that adds it is
-an ordinary change. A lens draws a role from a field: one an expression works out describes the items to agents and
-`affrescoui shapes`, and the chooser shows it as "as the app says", but no lens draws from it yet.
+an ordinary change. A role an expression works out is worked out for each item a lens draws, within the screen's work
+budget, and the chooser shows it as "as the app says"; a lens writes only a role held in a field.
 
 ## Lenses: any list, seen another way
 
@@ -1640,7 +1647,7 @@ mark at its corner says a lens is there to choose.
 | Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values | none |
 | Board | a status, priority or tags role, or a group | a column per value, each card with its title, person and date | a card dragged to another column |
 | Calendar | a date or start role | a month from the locale's first day; each item on its day, three a day then "+N more"; Previous, Today, Next; the items with no date under the month | an item dragged to another day, keeping its time |
-| Gallery | an image role held in a field (found, or named by `shape`) | each item's picture with its title, or its title's first letter | none |
+| Gallery | an image role (found, or named by `shape`) | each item's picture with its title, or its title's first letter | none |
 
 *Original* takes the lens away. A board, a calendar or a gallery draws at most 2,000 items and says how many more there
 are; a table, 100,000 rows.
@@ -1661,7 +1668,8 @@ morphs as before. The pointer over a lensed list opens the chooser again, on the
 A card dragged to another column writes the group's field: the column's label, or its position, as that field holds
 it. An item dragged to another day keeps its time of day.
 
-**Kept for the person.** The choice is the person's, kept per app beside the app's data (`lenses.json`), never in the
+**Kept for the person.** The choice is the person's, kept per app beside the app's data (`lenses.json`, in the folder
+the app's data is bound to), never in the
 document or its history, and it comes back when the app opens. No protocol message, MCP tool or document step opens the
 chooser or chooses a lens: only the person's own keys and clicks do.
 

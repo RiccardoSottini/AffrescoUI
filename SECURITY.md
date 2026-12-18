@@ -702,6 +702,31 @@ the running interpreter instead of a new one. Neither is a way around a rule:
 - **What follows a panel follows its change.** The keybindings list is built again when any panel's keys change, even to
   as many keys, so a key a revision rebinds is never shown or run with its former action.
 
+### Shapes and lenses
+
+The runtime infers what each list of the screen holds (its shape: fields, types, roles) and the person can see a list
+through a lens of the kit (a table, a board, a calendar, a gallery). A lens is the person's view, never the document's:
+
+- **Only the person chooses a lens.** The host's chooser (press L over a list) sets it; no peer, agent, revision or
+  document step can. The choices are kept in the app's own data folder, bound to its place as its data is
+  (`Screen::appDataDirectory()`), so another app that names itself the same never reads or writes them, and a lenses
+  file larger than 64 KiB or with more than 64 choices is refused. A document can't define a component named as the
+  kit's lens (`lens.table`, ...): what the person chose is always the kit's.
+- **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
+  or `overlays`, never inside a component's definition, a quote or the state; a lens the screen can't build leaves
+  the list as the app shows it.
+- **Peers see the app as written.** What a peer reads (the document, its outline, diffs, the history) and the
+  pictures it is drawn (`render`, a proposal's evidence, a command's picture) leave the person's lenses out: a lens
+  only adds "seen as" to the list's line. A picture of a proposal that removes a lensed list drops no lens the person
+  chose: the lenses are left out while it is drawn, and drawn again after.
+- **A lens writes as the app does.** A lens's edit (`lensSet`) runs only for a press inside the lens the kit built,
+  and is an ordinary `update` or `set` of the record under the app's data rules; a record is written only in the one
+  list that holds it, never in another that holds a record with the same id.
+- **Inferring is bounded.** A list's shape expressions run within the screen's work budget, items are typed by their
+  first 256 fields, and what peers read of the lists (getDocument's `collections`) gives at most 64 lists, 32 fields,
+  16 roles and 32 group labels each, each name or label at most 256 bytes. Those labels are the outer rows' titles, so
+  they are the app's data, readable as the state is ("What every peer can read").
+
 ### Commands run by peers
 
 A peer may run one of the app's commands (`Runtime::runCommandAs()`, `format/src/commands/CommandRuns.*`;
@@ -1425,6 +1450,10 @@ removes the gap from this list.
   and a peer whose data rules leave that path readable reads it, though `getPicks` refuses that peer and its `request`
   comes without `picks`. Where the person points can tell what they look at: keep such a path out of what a limited
   peer may read. Tracking: G-28.
+- **A document opened alone keeps its lenses by its name.** A screen file opened outside an app keeps the person's
+  lens choices in `<data>/<name>.lenses.json`, not bound to its folder: two such files of the same name share them, so
+  one shows the lenses chosen for the other where their addresses meet. A lens choice is a view, never data or a
+  permission. Open the document as an app to keep its choices its own. Tracking: G-34.
 - **`slice` cuts a text by bytes.** The text it gives can end inside a character, which isn't valid UTF-8. Lists
   and Morph key their rows by such a text, but a document or a state that holds one can't be loaded again: a
   repository built from it refuses it. Cut texts that may hold more than ASCII another way. Tracking: G-33.

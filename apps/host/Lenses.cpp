@@ -208,7 +208,8 @@ bool wellFormed(const json& entry) {
 bool makePrivateFolder(const std::filesystem::path& folder) {
 	namespace fs = std::filesystem;
 	std::error_code error;
-	if(fs::is_directory(folder, error)) return true;
+	if(folder.empty() || fs::is_directory(folder, error)) return true; // empty: the working folder
+	if(folder == folder.parent_path()) return false;                   // a root that isn't there
 	if(!makePrivateFolder(folder.parent_path())) return false;
 	if(!fs::create_directory(folder, error) && !fs::is_directory(folder, error)) return false;
 	fs::permissions(folder, fs::perms::owner_all, fs::perm_options::replace, error);
@@ -265,8 +266,15 @@ LensChoice choiceOf(const LensOffer& offer, const affresco::ChooseResult& result
 }
 
 std::filesystem::path lensesFile(const std::filesystem::path& dataDirectory, const std::string& appId,
-                                 const std::filesystem::path& entry) {
-	if(!appId.empty()) return affresco::Screen::appDataDirectory(dataDirectory, appId) / "lenses.json";
+                                 const std::filesystem::path& location, const std::filesystem::path& entry) {
+	if(dataDirectory.empty()) return {};
+	if(!appId.empty()) {
+		try {
+			return affresco::Screen::appDataDirectory(dataDirectory, appId, location) / "lenses.json";
+		} catch(const affresco::ScreenError&) {
+			return {}; // the id is two other places' already: keep nothing rather than either's
+		}
+	}
 	std::string name = entry.filename().string();
 	for(const std::string_view extension : {".json", ".lisp", ".screen"}) // either notation: the same name
 		if(name.ends_with(extension)) name.resize(name.size() - extension.size());

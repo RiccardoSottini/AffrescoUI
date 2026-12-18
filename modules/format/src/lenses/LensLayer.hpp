@@ -17,7 +17,7 @@
 #include <set>
 #include <string>
 #include <string_view>
-#include <unordered_set>
+#include <unordered_map>
 #include <vector>
 
 namespace affresco {
@@ -74,11 +74,13 @@ public:
 	explicit LensLayer(Engine& engine) noexcept : engine_(engine) {}
 
 	/// Shows a collection through a lens, or as written again.
-	/// @param address The collection's address: a JSON Pointer to a node with a repeat, in the document as composed.
+	/// @param address The collection's address: a JSON Pointer to a node with a repeat of the root, a screen or an
+	/// overlay, in the document as composed (lensTarget()).
 	/// @param lens A component named `lens.*` that fits the collection; empty to show the collection as written.
 	/// @param mapping Role to field, on top of the roles its shape gives; each a field its items have.
 	/// @return Whether it was chosen: false for an address that isn't a collection's (or opts out with `"shape":
-	/// false`), a lens that isn't one or doesn't fit, a malformed mapping, and clearing a collection with no lens.
+	/// false`), a lens that isn't one or doesn't fit, a malformed mapping, a lens the screen can't build (the
+	/// collection is then shown as before), and clearing a collection with no lens.
 	bool set(std::string_view address, std::string_view lens, const json& mapping);
 	/// The lenses chosen, by address.
 	/// @return Them.
@@ -93,6 +95,10 @@ public:
 	std::size_t restore(std::string_view text);
 	/// Whether any lens is chosen: nothing else here runs while none is.
 	[[nodiscard]] bool active() const noexcept { return !choices_.empty(); }
+	/// Draws the lenses chosen, or the document as written while a picture for agents is drawn: no choice changes,
+	/// nothing is saved and onChanged() isn't told. The handlers are suspended meanwhile (Runtime::setLensesDrawn()).
+	/// @param drawn false to draw the document as written, true to draw the lenses again.
+	void setDrawn(bool drawn);
 
 	/// A lens's items, or their grouping (`lensItems(address, part)`): the collection's items evaluated in place,
 	/// without building them, reading what the app's lists read.
@@ -160,9 +166,12 @@ private:
 		std::optional<std::vector<std::string>> groups; ///< The outer rows' labels, when an outer repeat groups them.
 		Known known{};                                  ///< What they can change.
 		std::vector<std::string> fields{};              ///< Their fields, in first-seen order (of the first sampled).
+		json computed = json::object();                 ///< Role to the expression its `shape` computes it with.
 		std::optional<json> group;                      ///< Their group, as a walk of the sampled ones gives it.
-		/// Each collection's record ids as the data layer holds them, read once per walk; nullopt: ask the store.
-		std::map<std::string, std::optional<std::unordered_set<std::string>>, std::less<>> stored{};
+		/// Each collection's records by id as the data layer holds them, read once per walk; nullopt: ask the store.
+		std::map<std::string, std::optional<std::unordered_map<std::string, const json*>>, std::less<>> stored{};
+		/// The records the store gave (where stored is nullopt), by collection and id.
+		std::map<std::string, json, std::less<>> fetched{};
 	};
 	/// The group of the items a walk read last, for the group the same lens's node reads next (items()).
 	struct Grouped {
@@ -198,7 +207,9 @@ private:
 	/// The version control that shows the lenses.
 	/// @return It.
 	[[nodiscard]] ComposedVersions& composed() const;
-	/// Reads a collection's items: the outer repeat's list, then each inner one's with the outer item bound.
+	/// Reads a collection's items: the outer repeat's list, then each inner one's with the outer item bound. Each
+	/// item also holds the roles the node's `shape` computes, evaluated with `it` bound to it (computedField()). It
+	/// runs within a work budget: the update's when one reads the items.
 	/// @param address Its address.
 	/// @param locals The variables around it.
 	/// @param most The most items to read.
@@ -224,19 +235,20 @@ private:
 	/// @param group Its outer row's number, for grouped items.
 	void addItem(Walk& result, const json& item, const Scope& row, const Scope& scoped, const CompiledRepeat& repeat,
 	             const json& key, std::optional<std::size_t> group) const;
-	/// Where an item can be changed: in the state where it lies, else its record's collection, if one holds it.
-	/// @param read The walk that read it: keeps the record ids it looked up.
+	/// Where an item can be changed: in the state where it lies, else its record's collection, if exactly one holds a
+	/// record with its id and every field they share is equal.
+	/// @param read The walk that read it: keeps the records it looked up.
 	/// @param record Its record, or nullptr.
 	/// @param origin Where its row's item lies, a JSON Pointer; empty, or under "/~", for nowhere in the state.
 	/// @return The place; empty for none.
 	[[nodiscard]] Target placeOf(Walk& read, const json* record, const std::string& origin) const;
-	/// Whether a collection holds a record with an id: in the records the data layer holds, when it holds them all as
-	/// they are now, else in the store.
-	/// @param read The walk asking: keeps the ids it looked up.
+	/// The record a collection holds with an id: in the records the data layer holds, when it holds them all as they
+	/// are now, else in the store.
+	/// @param read The walk asking: keeps the records it looked up, and those the store gave.
 	/// @param collection The collection.
 	/// @param id The id.
-	/// @return Whether it does.
-	[[nodiscard]] bool holds(Walk& read, const std::string& collection, const std::string& id) const;
+	/// @return The record, valid while the walk is; nullptr for none.
+	[[nodiscard]] const json* heldRecord(Walk& read, const std::string& collection, const std::string& id) const;
 	/// Sets a walk's group (Walk::group) from the items it read so far: labels, the field that holds them, values.
 	/// @param read The walk; its known labels and group field are set too.
 	/// @param labels The outer rows' labels (Walk::groups).
@@ -280,15 +292,23 @@ private:
 	/// @param where Its place, for errors.
 	void runChange(Panel& sender, const Scope& locals, const json& step, json value, const std::string& where);
 	/// The roles a collection's fields play, for a lens: its shape's when it is known, else the node's `shape`
-	/// override and the fields named like a role, then the person's mapping on top.
+	/// override and the fields named like a role, then the person's mapping on top. A role the override computes
+	/// names the field each item holds its value in (walk() evaluates it per item).
 	/// @param address Its address.
 	/// @param fields Its fields.
 	/// @param mapping The person's.
-	/// @return Role to field.
+	/// @return Role to field, in the format's order of roles (the title first).
 	[[nodiscard]] json roles(std::string_view address, const std::vector<std::string>& fields,
 	                         const json& mapping) const;
 	/// Puts the chosen lenses on the document and builds what changed, as a lens's change.
 	void apply();
+	/// Makes a choice and applies it; if the screen can't build it, puts back the one before and applies again.
+	/// @param address The collection's address.
+	/// @param choice The choice.
+	/// @return Whether it was built.
+	bool choose(const std::string& address, Choice choice);
+	/// Builds the document with the lenses chosen, or with none while hidden (setDrawn()), and updates the panels.
+	void build();
 	/// Brings the panels in line with the document the lenses changed: only the lists of children they changed.
 	/// @param before The document before, its values where they were when its nodes were compiled.
 	void rebuild(const json& before);
@@ -329,6 +349,7 @@ private:
 	bool lost_ = false;                          ///< A lens was dropped: tell after the update.
 	bool stamping_ = false;                      ///< A lens changed: give items their keys after the update.
 	bool observing_ = false;                     ///< Listening to ComposedVersions' drops.
+	bool hidden_ = false;                        ///< The document is drawn as written (setDrawn()).
 	std::function<void()> changed_;              ///< See onChanged().
 };
 

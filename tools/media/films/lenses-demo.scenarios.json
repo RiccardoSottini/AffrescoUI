@@ -8,7 +8,7 @@
 	"scenarios": [
 		{
 			"name": "lenses-demo",
-			"note": "Flow's board, about 12 s: the person sees its cards as a calendar, gives an undated one a Friday, then sees them as a table and back as the board. No app was written for it. The calendar opens on the month of the day the film is made, so the drag takes a card from the undated row under the month, which is where it is in any month",
+			"note": "Flow's board, about 12 s: the person sees its cards as a calendar, gives an undated one a Friday, then sees them as a table and back as the board. No app was written for it. The calendar opens on the app's own day (Flow's state.today), so every take shows the same month",
 			"steps": [
 				{ "wait": 0 },
 				{ "wait": 800 },
@@ -32,7 +32,7 @@
 				{ "wait": 150 },
 				{ "key": "left" },
 				{ "wait": 300 },
-				{ "note": "Table: the cards fly into rows", "key": "enter" },
+				{ "note": "Table: the cards cross-fade into rows (a table draws no panel per row)", "key": "enter" },
 				{ "wait": 1600 },
 				{ "note": "The pointer moves over the rows, so the table is the list under it", "move": [640, 300] },
 				{ "wait": 200 },

@@ -50,12 +50,16 @@ struct LensOffer {
 /// field differs from the shape's.
 [[nodiscard]] affresco::format::LensChoice choiceOf(const LensOffer& offer, const affresco::ChooseResult& result);
 
-/// Where an app keeps the person's lenses.
-/// @param dataDirectory The data folder.
+/// Where an app keeps the person's lenses: in its own data folder, bound to its place as its data is
+/// (Screen::appDataDirectory()), so another app naming itself the same never reads or writes them.
+/// @param dataDirectory The data folder; empty to keep nothing.
 /// @param appId The app's id; empty for a document opened alone.
+/// @param location The app's folder, or its bare screen file.
 /// @param entry The app's screen file.
-/// @return `<data>/apps/<id>/lenses.json`, or `<data>/<screen>.lenses.json` for a document opened alone.
+/// @return `<data>/apps/<id>/lenses.json` (or the place's own folder), or `<data>/<screen>.lenses.json` for a
+/// document opened alone; empty to keep nothing, when there is no data folder or the id can't be this place's.
 [[nodiscard]] std::filesystem::path lensesFile(const std::filesystem::path& dataDirectory, const std::string& appId,
+                                               const std::filesystem::path& location,
                                                const std::filesystem::path& entry);
 
 /// Writes lens choices, atomically (a new file renamed over the old), readable by the person alone, in folders of

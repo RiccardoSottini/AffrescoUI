@@ -25,12 +25,12 @@ inline constexpr std::string_view lensItemKey = "lensItem";
 /// The node a lens may replace: the object written at an address, when it repeats.
 /// @param document The document.
 /// @param address A JSON Pointer.
-/// @return The node, or nullptr if the address is no such node.
+/// @return The node, or nullptr if the address is no such node of the root, a screen or an overlay.
 [[nodiscard]] json* lensTarget(json& document, std::string_view address);
 /// The node a lens may replace, read only: the object written at an address, when it repeats.
 /// @param document The document.
 /// @param address A JSON Pointer.
-/// @return The node, or nullptr if the address is no such node.
+/// @return The node, or nullptr if the address is no such node of the root, a screen or an overlay.
 [[nodiscard]] const json* lensTarget(const json& document, std::string_view address);
 
 /// The node a lens shows a collection with.
@@ -65,8 +65,9 @@ struct LensNameProblem {
 	std::string problem{}; ///< What.
 };
 
-/// Finds the first place a document writes a name only the lens layer may: `lensItems` or `lensSet` as a word in any
-/// text (an expression, a program, an action's name) or as a key.
+/// Finds the first place a document writes a name only the lens layer may: a component named like one of the kit's
+/// lenses (`lens.table`), or `lensItems` or `lensSet` as a word in any text (an expression, a program, an action's
+/// name) or as a key.
 /// @param document The document, a feature or a revision's.
 /// @return The problem, or std::nullopt if there is none.
 [[nodiscard]] std::optional<LensNameProblem> lensNameProblem(const json& document);

@@ -26,9 +26,12 @@ struct Found {
 };
 
 /// Finds the collections of the screen as it is now, in document order, with their shapes. Reads the records and
-/// evaluates, where a list isn't built, its `in`, without recording what it read; changes nothing.
+/// evaluates, where a list isn't built, its `in`, without recording what it read; changes nothing. It all spends
+/// one work budget, as an update does: what runs out of it reads as null.
 /// @param engine The runtime, built.
-/// @return Them, those whose node says `"shape": false` left out; empty before the screen is built.
+/// @return Them, those whose node says `"shape": false` left out, and so are the app's commands (menus, bars,
+/// palettes and keys: shapes::isCommandList()) and the lists in their rows, unless their node writes a shape; empty
+/// before the screen is built.
 [[nodiscard]] std::vector<Found> findCollections(Engine& engine);
 
 } // namespace shapes

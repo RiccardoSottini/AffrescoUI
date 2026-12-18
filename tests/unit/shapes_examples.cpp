@@ -2,7 +2,7 @@
 /// The shapes of the examples' collections (Runtime::collections()), in both notations of each app, against
 /// tests/unit/data/shapes-expected.json: each expected collection is the first of its kind whose fields have the types
 /// it lists, and its identity, data collection, roles, group and count are as written. A JSON app and its Lisp twin
-/// meet the same expectations. Every other collection has a well-formed shape.
+/// meet the same expectations, and an app that expects none has none. Every other collection has a well-formed shape.
 
 #include "Headless.hpp"
 
@@ -197,7 +197,7 @@ TEST_CASE("shapes examples: every app's collections, in both notations, as shape
 			if(!std::filesystem::exists(folder)) continue;
 			INFO(name, "/", notation);
 			const std::vector<Collection> collections = collectionsOf(folder, app.value("state", json::object()));
-			CHECK_FALSE(collections.empty());
+			CHECK(collections.empty() == app.at("collections").empty());
 			for(const Collection& collection : collections) checkWellFormed(collection);
 			for(const json& wanted : app.at("collections")) {
 				INFO(wanted.dump());

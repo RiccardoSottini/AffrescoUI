@@ -18,6 +18,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -408,6 +409,91 @@ TEST_CASE("lenses: what a lens is refused") {
 	CHECK(lensed.changes == 1);
 }
 
+TEST_CASE("lenses: only a node of the document's own trees, never the state, a component or a quote") {
+	json document = listsScreen();
+	document["state"]["box"] = {{"type", "column"}, {"children", {{{"repeat", {{"for", "x"}, {"in", "{{[1]}}"}}}}}}};
+	document["components"]["tasksList"] = {{"node", document["root"]["children"][0]["children"][0]}};
+	document["components"]["tasksList"]["node"]["id"] = "moreTasks";
+	document["root"]["children"][0]["children"][1] = {{"use", "tasksList"}}; // the tasks again, in an instance
+	document["overlays"]["o'x"] = {{"type", "column"}, {"children", {document["root"]["children"][0]["children"][2]}}};
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	CHECK_FALSE(lensed.screen.setLens("/state/box/children/0", "lens.list"));                  // the state
+	CHECK_FALSE(lensed.screen.setLens("/components/tasksList/node/children/0", "lens.list"));  // a component
+	CHECK_FALSE(lensed.screen.setLens("/overlays/o'x/children/0", "lens.list"));               // ends the lens's quote
+	CHECK_FALSE(lensed.screen.setLens("/root/children/0/children/1/children/0", "lens.list")); // in the instance
+	CHECK(lensed.screen.lenses().empty());
+	CHECK(lensed.errors.empty());
+
+	// The host offers lenses only where one can be chosen: never on a collection inside a component's instance
+	const std::vector<affresco::format::Collection> all = lensed.screen.collections();
+	CHECK(
+	    std::ranges::any_of(all, [](const auto& c) { return c.address == "/root/children/0/children/1/children/0"; }));
+	const std::vector<Panel*> inInstance = lensed.panels("task");
+	REQUIRE(inInstance.size() == 6u); // three in the screen's own list, three in the instance
+	const std::optional<affresco::format::Collection> own = lensed.screen.collectionAt(*inInstance.front());
+	REQUIRE(own);
+	CHECK(own->address == tasks);
+	CHECK_FALSE(lensed.screen.collectionAt(*inInstance.back()));
+}
+
+TEST_CASE("lenses: a lens the screen can't build leaves the collection as it was shown") {
+	json document = listsScreen();
+	document["components"]["lens.broken"] = {{"params", {{"items", json::array()}, {"map", json::object()}}},
+	                                         {"node", {{"type", "column"}, {"use", "nothing.here"}}}};
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	CHECK_FALSE(lensed.screen.setLens(tasks, "lens.broken"));
+	CHECK(lensed.screen.lenses().empty());
+	lensed.settle();
+	CHECK(lensed.panels("task").size() == 3u);
+	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
+	CHECK_FALSE(lensed.screen.setLens(tasks, "lens.broken"));
+	REQUIRE(lensed.screen.lenses().size() == 1u);
+	CHECK(lensed.screen.lenses().front().lens == "lens.list");
+}
+
+TEST_CASE("lenses: a role the shape computes is evaluated per item, shown and never written; roles come title first") {
+	json document = listsScreen();
+	document["root"]["children"][0]["children"][0]["children"][0]["shape"] = {
+	    {"image", "{{'covers/' + it.ref + '.svg'}}"}};
+	document["components"]["lens.cards"] = json::parse(R"json({
+		"params": { "items": [], "map": {}, "group": null, "onSet": "" },
+		"node": { "type": "column", "children": [
+			{ "type": "label", "id": "roleOrder", "text": "{{join(keys(map), ',')}}", "height": 20, "width": 400 },
+			{ "type": "label", "id": "cover", "repeat": { "for": "it", "in": "{{items}}" },
+			  "text": "{{it[map.image] ?? 'none'}}", "height": 20, "width": 200 }
+		] }
+	})json");
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	REQUIRE(lensed.screen.setLens(tasks, "lens.cards")); // the computed image is the cards'
+	lensed.settle();
+	CHECK(lensed.errors.empty());
+	std::vector<std::string> covers;
+	for(const Panel* cover : lensed.panels("cover"))
+		covers.push_back(dynamic_cast<const affresco::Label&>(*cover).text());
+	CHECK(covers == std::vector<std::string>{"covers/A.svg", "covers/B.svg", "covers/C.svg"});
+	const std::vector<Panel*> order = lensed.panels("roleOrder");
+	REQUIRE(order.size() == 1u);
+	CHECK(dynamic_cast<const affresco::Label&>(*order.front()).text().starts_with("title,"));
+
+	REQUIRE(lensed.screen.setLens(tasks, "lens.list")); // a computed role is the app's: the lens never writes it
+	lensed.settle();
+	lensed.change(0, "__image", "x");
+	CHECK(lensed.errors.size() == 1u);
+}
+
+TEST_CASE("lenses: what a collection's shape computes runs within a work budget, so a lens on it is refused") {
+	json document = listsScreen();
+	document["root"]["children"][0]["children"][0]["children"][0]["shape"] = {
+	    {"image", "{{count(map(range(10000), count(map(range(10000), it))))}}"}}; // 10^8 operations an item
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	const auto started = std::chrono::steady_clock::now();
+	CHECK_FALSE(lensed.screen.setLens(tasks, "lens.list"));
+	lensed.settle();
+	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
+	CHECK(lensed.screen.lenses().empty());
+	CHECK(lensed.panels("task").size() == 3u); // the collection as it was shown
+}
+
 TEST_CASE("lenses: the items follow the data, and a lens writes one field through the app's update") {
 	Lensed lensed(affresco::Screen::fromString(listsScreen().dump()));
 	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
@@ -439,6 +525,41 @@ TEST_CASE("lenses: the items follow the data, and a lens writes one field throug
 	REQUIRE(at.is_number_integer());
 	CHECK(at.get<std::int64_t>() % 86400000 == 1796126400000 % 86400000); // noon
 	CHECK(at.get<std::int64_t>() / 86400000 == (1796126400000 / 86400000) + 23);
+}
+
+TEST_CASE("lenses: a record is written in its own collection, never another that holds its id") {
+	json document = listsScreen(); // ids count from "1" in each collection: two can hold the same one
+	document["models"]["archive"] = {{"version", 1},
+	                                 {"fields", {{"title", {{"type", "string"}}}}},
+	                                 {"seed", json::array({{{"id", "t1"}, {"title", "Kept"}}})}};
+	document["models"]["zarchive"] = document["models"]["archive"]; // after "tasks" too, in either order
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
+	lensed.settle();
+	const affresco::data::Store& store = lensed.screen.data();
+	lensed.change(0, "title", "Changed");
+	for(const char* const other : {"archive", "zarchive"}) {
+		const std::optional<affresco::data::Record> kept = store.get(other, "t1");
+		REQUIRE(kept);
+		CHECK(kept->fields["title"] == "Kept");
+	}
+	CHECK(taskField(store, "t1", "title") == "One"); // which collection it is, nothing tells: refused
+	CHECK(lensed.errors.size() == 1u);
+
+	document["models"].erase("zarchive");
+	document["models"]["archive"]["seed"][0]["id"] = "t2"; // one other collection holds t2, a record of its own
+	document["models"]["tasks"]["seed"].erase(1);          // and the tasks don't
+	document["root"]["children"][0]["children"][0]["children"][0]["repeat"]["in"] =
+	    "{{concat(data.tasks, [{id: 't2', title: 'Two'}])}}"; // an item the app makes, with the other's id
+	Lensed made(affresco::Screen::fromString(document.dump()));
+	REQUIRE(made.screen.setLens(tasks, "lens.list"));
+	made.settle();
+	REQUIRE(made.panels("lensRow").size() == 3u);
+	made.change(2, "title", "Changed");
+	const std::optional<affresco::data::Record> kept = made.screen.data().get("archive", "t2");
+	REQUIRE(kept);
+	CHECK(kept->fields["title"] == "Kept"); // it isn't that record: its title differs
+	CHECK(made.errors.size() == 1u);
 }
 
 TEST_CASE("lenses: grouped records move between groups by the field that holds their group") {
@@ -538,6 +659,24 @@ TEST_CASE("lenses: a document, a program or a revision that names the layer's ow
 	                           &error)); // a word that only starts like one is not one
 }
 
+TEST_CASE("lenses: a document can't define the kit's own lens, shown as the one a person chose") {
+	affresco::Screen screen = affresco::Screen::fromString(listsScreen().dump()); // installs the kit
+	const affresco::format::Rules rules;
+	json table = listsScreen();
+	table["components"]["lens.table"] = table["components"]["lens.list"]; // its own, writing through lensSet
+	CHECK_THROWS_WITH_AS(rules.validate(table), doctest::Contains("components.lens.table"), affresco::DocumentError);
+	CHECK_NOTHROW(rules.validate(listsScreen())); // a lens of its own name, which the kit doesn't have
+	std::string error;
+	CHECK_FALSE(screen.applyRevision(
+	    json{{"author", "agent"},
+		     {"add", {{"/components/lens.board", {{"node", {{"type", "label"}, {"text", "Not the kit's"}}}}}}}}
+	        .dump(),
+	    &error));
+	CHECK(error.find("lens.board") != std::string::npos);
+	CHECK(screen.setLens(tasks, "lens.table"));
+	CHECK(screen.lenses().front().lens == "lens.table");
+}
+
 TEST_CASE("lenses: Morph flies the items that have an identity, and only those") {
 	Lensed lensed(affresco::Screen::fromString(listsScreen().dump()));
 	lensed.window->morph().setEnabled(true);
@@ -625,6 +764,32 @@ TEST_CASE("lenses: the kit's lenses show the collections the screen finds, and f
 		CHECK(lensed.screen.documentJson() == document);
 		CHECK(lensed.errors.empty());
 	}
+}
+
+TEST_CASE("lenses: what agents read of a collection gives each name at most 256 bytes, whole characters") {
+	std::string name = "a";
+	for(int i = 0; i < 300; ++i) name += "\u00e9"; // 'é', two bytes: the 256th byte is a character's first
+	json document = listsScreen();
+	document["state"]["wide"] = json::array({{{name, "x"}, {"title", "One"}}, {{name, "y"}, {"title", "Two"}}});
+	document["root"]["children"][0]["children"][0]["children"].push_back(
+	    {{"type", "label"},
+		 {"id", "wide"},
+		 {"repeat", {{"for", "w"}, {"in", "{{state.wide}}"}}},
+		 {"text", "{{w.title}}"}});
+	affresco::test::MemoryChannel agent; // outlives the screen
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	lensed.screen.connect(agent, "agent");
+	agent.receive(json{{"type", "getDocument"}, {"id", 1}}.dump());
+	lensed.window->runDeferredTasks();
+	REQUIRE_FALSE(agent.sent.empty());
+	bool found = false;
+	for(const json& collection : agent.sent.back().at("collections"))
+		for(const json& field : collection.at("fields"))
+			if(field.at("name").get<std::string>().starts_with("a\u00e9")) {
+				found = true;
+				CHECK(field.at("name") == name.substr(0, 255));
+			}
+	CHECK(found);
 }
 
 TEST_CASE("lenses: what agents read of a collection seen through a lens names the lens, and only that") {

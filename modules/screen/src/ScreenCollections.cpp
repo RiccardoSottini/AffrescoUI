@@ -17,6 +17,17 @@ constexpr std::size_t mostCollections = 64; ///< Collections a reply gives.
 constexpr std::size_t mostRoles = 16;       ///< Roles a collection gives.
 constexpr std::size_t mostFields = 32;      ///< Fields a collection gives (an outline line says at most 8).
 constexpr std::size_t mostLabels = 32;      ///< Labels a group gives (an outline line says at most 6).
+constexpr std::size_t mostBytes = 256;      ///< Bytes a name or a label gives.
+
+/// A name or a label as peers read it: its first mostBytes bytes, cut where a character starts.
+/// @param text The text, UTF-8.
+/// @return It, or its start.
+std::string capped(const std::string& text) {
+	if(text.size() <= mostBytes) return text;
+	std::size_t end = mostBytes;
+	while(end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) --end; // a continuation byte
+	return text.substr(0, end);
+}
 
 /// A shape's kind as peers read it.
 /// @param kind The kind.
@@ -65,7 +76,8 @@ const char* typeName(format::ShapeFieldType type) {
 	return "text";
 }
 
-/// A collection as peers read it: its shape's names, types, roles, count and group, and its lens; never its items.
+/// A collection as peers read it: its shape's names, types, roles, count and group (with the outer rows' labels),
+/// and its lens; never its items. Each name and label is capped().
 /// @param collection The collection.
 /// @param lenses The lenses chosen.
 /// @return It.
@@ -73,10 +85,10 @@ json collectionJson(const format::Collection& collection, const std::vector<form
 	const format::Shape& shape = collection.shape;
 	json fields = json::array();
 	for(std::size_t i = 0; i < shape.fields.size() && i < mostFields; ++i)
-		fields.push_back({{"name", shape.fields[i].name}, {"type", typeName(shape.fields[i].type)}});
+		fields.push_back({{"name", capped(shape.fields[i].name)}, {"type", typeName(shape.fields[i].type)}});
 	json roles = json::object();
 	for(const auto& [role, field] : shape.roles)
-		if(roles.size() < mostRoles) roles[role] = field;
+		if(roles.size() < mostRoles) roles[role] = capped(field);
 	json out = {{"address", collection.address},
 	            {"count", shape.count},
 	            {"kind", kindName(shape.kind)},
@@ -85,8 +97,8 @@ json collectionJson(const format::Collection& collection, const std::vector<form
 	if(shape.group) {
 		json labels = json::array();
 		for(std::size_t i = 0; i < shape.group->labels.size() && i < mostLabels; ++i)
-			labels.push_back(shape.group->labels[i]);
-		out["group"] = {{"field", shape.group->field}, {"labels", std::move(labels)}};
+			labels.push_back(capped(shape.group->labels[i]));
+		out["group"] = {{"field", capped(shape.group->field)}, {"labels", std::move(labels)}};
 	}
 	if(!shape.record.empty()) out["record"] = shape.record;
 	const auto lens = std::ranges::find(lenses, collection.address, &format::LensChoice::address);

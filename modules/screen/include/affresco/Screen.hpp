@@ -722,7 +722,8 @@ public:
 	/// @param listener Called after each change.
 	/// @return The connection.
 	Connection onLensesChanged(std::function<void()> listener);
-	/// The collection a panel shows or is inside (format::Runtime::collectionAt()): where a host offers lenses.
+	/// The collection a panel shows or is inside that a lens can show (format::Runtime::collectionAt()): where a host
+	/// offers lenses.
 	/// @param panel A panel of the screen's window.
 	/// @return It, or std::nullopt if the panel is in none.
 	[[nodiscard]] std::optional<format::Collection> collectionAt(const Panel& panel) const;

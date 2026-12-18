@@ -151,7 +151,7 @@ std::unique_ptr<Lenses> openLenses(affresco::Screen& screen, affresco::Window& w
                                    const Options& options) {
 	return std::make_unique<Lenses>(
 	    screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },
-	    lensesFile(options.dataDir, opened.app ? opened.manifest.id : std::string(), opened.entry),
+	    lensesFile(options.dataDir, opened.app ? opened.manifest.id : std::string(), opened.location, opened.entry),
 	    !environmentHas("AFFRESCOUI_HIDDEN"));
 }
 

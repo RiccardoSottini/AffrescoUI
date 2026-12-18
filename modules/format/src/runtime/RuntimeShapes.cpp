@@ -4,6 +4,7 @@
 
 #include "Collections.hpp"
 #include "Engine.hpp"
+#include "LensNodes.hpp"
 
 #include "affresco/render/Panel.hpp"
 
@@ -19,6 +20,8 @@ std::vector<Collection> Runtime::collections() const {
 
 std::optional<Collection> Runtime::collectionAt(const Panel& panel) const {
 	std::vector<shapes::Found> found = shapes::findCollections(engine());
+	const json& written = engine().lenses.written();
+	std::erase_if(found, [&](const shapes::Found& one) { return !lensTarget(written, one.collection.address); });
 	for(const Panel* at = &panel; at; at = at->parent()) {
 		const auto holding = std::ranges::find_if(
 		    found, [&](const shapes::Found& one) { return std::ranges::find(one.holders, at) != one.holders.end(); });

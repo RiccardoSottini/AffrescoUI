@@ -37,6 +37,12 @@ missed is written as missed: the targets don't move, the code does.
   the median of 3 processes, and each target is 1.5 times its value, rounded down: the capture 16.3 µs, a frame not
   drawn 1.75 µs (164 parts, 150 of them moving), a frame drawn 0.318 ms. Their thresholds are `pending` until a Linux
   callgrind run sets them.
+- **Shapes' and lenses' budgets.** `shapes/infer/400`, `lens/switch/400` and `lens/update/400` run on the 400-card
+  board (`tests/perf/README.md`); the update's value is how much longer it takes through the calendar lens than
+  `lens/update/400/off`, the same update with none. They were measured on the same machine on 2026-12-18, at a load
+  average of 3.6, each the median of 5 processes: inference 1.64 ms, a switch 12.99 ms, the update 16.9% shorter than
+  with no lens. Each target is the plan's aim, which is tighter than 1.5 times its value. Their thresholds are
+  `pending` until a Linux callgrind run sets them.
 - **Measuring and recording.**
 
   ```sh
@@ -89,6 +95,9 @@ missed is written as missed: the targets don't move, the code does.
 | Morph's capture before a change: 0.024 ms at most on a board of 400 cards | 0.024 ms | 0.016 ms | met | morph/capture/400 | pending |
 | A frame of a morph, not drawn: 0.0026 ms at most on a board of 400 cards, every card in view moving | 0.0026 ms | 0.002 ms | met | morph/tick/400 | pending |
 | A frame of a morph, drawn: 0.47 ms at most on a board of 400 cards, every card in view moving | 0.47 ms | 0.318 ms | met | morph/frame/400 | pending |
+| Every collection's shape inferred: 2 ms at most on a board of 400 cards | 2 ms | 1.64 ms | met | shapes/infer/400 | pending |
+| A collection switched to a lens, its morph's capture and plan included: 16 ms at most on a board of 400 cards | 16 ms | 13 ms | met | lens/switch/400 | pending |
+| An update seen through a lens: at most 20% longer than the same update with none, on a board of 400 cards | 20.0% | -16.9% | met | lens/update/400 | pending |
 
 ### Tokens (o200k_base)
 

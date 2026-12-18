@@ -275,10 +275,14 @@ TEST_CASE("lenses: the mark shows after the pointer rests over a list, goes when
 
 TEST_CASE("lenses: the file is written atomically for the person alone, and read back") {
 	const Folder folder("roundtrip");
-	const std::filesystem::path file = host::lensesFile(folder.path, "notes", "app/index.screen.json");
+	const std::filesystem::path file =
+	    host::lensesFile(folder.path, "notes", folder.path / "app", folder.path / "app/index.screen.json");
 	CHECK(file == Screen::appDataDirectory(folder.path, "notes") / "lenses.json");
-	CHECK(host::lensesFile(folder.path, "", "/x/board.screen.lisp") == folder.path / "board.lenses.json");
-	CHECK(host::lensesFile(folder.path, "", "/x/flow/index.screen.json") == folder.path / "flow.lenses.json");
+	CHECK(host::lensesFile(folder.path, "", "/x/board.screen.lisp", "/x/board.screen.lisp") ==
+	      folder.path / "board.lenses.json");
+	CHECK(host::lensesFile(folder.path, "", "/x/flow", "/x/flow/index.screen.json") ==
+	      folder.path / "flow.lenses.json");
+	CHECK(host::lensesFile("", "notes", "/x/flow", "/x/flow/index.screen.json").empty()); // no data folder
 
 	const std::vector<LensChoice> chosen{{"/root/children/0", "lens.board", {{"status", "state"}}},
 	                                     {"tasks:3", "lens.table", json::object()}};
@@ -295,6 +299,31 @@ TEST_CASE("lenses: the file is written atomically for the person alone, and read
 	CHECK(read[1].address == "tasks:3");
 	// No file: nothing chosen yet (not refused, which would give the one-entry fallback)
 	CHECK(host::loadLenses(folder.path / "none.json").value_or(std::vector<LensChoice>(1)).empty());
+}
+
+TEST_CASE("lenses: an app's file is its place's, never another app's of the same id") {
+	const Folder folder("bound");
+	const std::filesystem::path first =
+	    host::lensesFile(folder.path, "notes", folder.path / "one", folder.path / "one/index.screen.json");
+	const std::filesystem::path second =
+	    host::lensesFile(folder.path, "notes", folder.path / "two", folder.path / "two/index.screen.json");
+	REQUIRE_FALSE(first.empty());
+	REQUIRE_FALSE(second.empty());
+	CHECK(first != second);
+	CHECK(second == Screen::appDataDirectory(folder.path, "notes", folder.path / "two") / "lenses.json");
+	REQUIRE(host::saveLenses(first, {{"/root/children/0", "lens.board", json::object()}}));
+	CHECK(host::loadLenses(second).value_or(std::vector<LensChoice>(1)).empty());
+}
+
+TEST_CASE("lenses: a file in the working folder or under a missing root is written or refused, never recursed") {
+	const Folder folder("relative");
+	std::filesystem::create_directories(folder.path);
+	const std::filesystem::path before = std::filesystem::current_path();
+	std::filesystem::current_path(folder.path);
+	CHECK(host::saveLenses("plain.lenses.json", {})); // no folder: the working one
+	CHECK(host::saveLenses("made/here/plain.lenses.json", {}));
+	CHECK(std::filesystem::is_regular_file(folder.path / "made/here/plain.lenses.json"));
+	std::filesystem::current_path(before);
 }
 
 TEST_CASE("lenses: an oversized, malformed or overfull file is refused whole") {

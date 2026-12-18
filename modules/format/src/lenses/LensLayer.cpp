@@ -255,8 +255,21 @@ bool LensLayer::set(std::string_view address, std::string_view lens, const json&
 	if(const auto chosen = choices_.find(address); chosen == choices_.end()) stampWritten(key);
 	else if(Panel* root = lensRoot(address)) stampLens(*root, key);
 	cleared_.erase(key);
-	choices_.insert_or_assign(key, Choice{std::string(lens), mapping, lensUse(address, lens, roles, dated)});
-	apply();
+	return choose(key, Choice{std::string(lens), mapping, lensUse(address, lens, roles, dated)});
+}
+
+bool LensLayer::choose(const std::string& address, Choice choice) {
+	const auto chosen = choices_.find(address);
+	std::optional<Choice> before = chosen == choices_.end() ? std::nullopt : std::optional<Choice>(chosen->second);
+	choices_.insert_or_assign(address, std::move(choice));
+	try {
+		apply();
+	} catch(const DocumentError&) { // a lens the screen can't build: the collection stays as it was shown
+		if(before) choices_.insert_or_assign(address, std::move(*before));
+		else choices_.erase(address);
+		apply();
+		return false;
+	}
 	return true;
 }
 
@@ -313,12 +326,23 @@ void LensLayer::apply() {
 		observing_ = true;
 	}
 	engine_.frame.requestMorph(MorphCause::Lens);
-	std::map<std::string, json, std::less<>> uses;
-	for(const auto& [address, choice] : choices_) uses.emplace(address, choice.use);
-	const json lensed = composed().setLenses(std::move(uses));
-	stamping_ = true;
-	rebuild(lensed.is_null() ? composed().unlensed() : lensed);
+	build();
 	if(changed_) changed_();
+}
+
+void LensLayer::build() {
+	std::map<std::string, json, std::less<>> uses;
+	if(!hidden_)
+		for(const auto& [address, choice] : choices_) uses.emplace(address, choice.use);
+	const json lensed = composed().setLenses(std::move(uses));
+	stamping_ = !hidden_; // a lens's items, and those of a collection it left, get their keys after the update
+	rebuild(lensed.is_null() ? composed().unlensed() : lensed);
+}
+
+void LensLayer::setDrawn(bool drawn) {
+	if(hidden_ != drawn) return;
+	hidden_ = !drawn;
+	if(!choices_.empty()) build(); // with none, nothing to leave out or to draw again
 }
 
 void LensLayer::rebuild(const json& before) {

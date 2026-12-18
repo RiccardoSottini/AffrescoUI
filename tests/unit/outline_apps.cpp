@@ -86,11 +86,11 @@ TEST_CASE("outline apps: real apps' getDocument carries their collections, and t
 			INFO(app, "/", notation);
 			const ManualClock clock;
 			const std::unique_ptr<affresco::Window> window = createHeadlessWindow(1280, 800, clock);
+			affresco::test::MemoryChannel agent; // a channel outlives the screen it is connected to
 			affresco::Screen screen = loaded(examples / app / notation);
 			screen.setPlaceholderTypes(true);
 			screen.build(*window);
 			window->render();
-			affresco::test::MemoryChannel agent;
 			screen.connect(agent, "agent");
 			agent.receive(R"({"type": "getDocument", "id": 1})");
 			window->runDeferredTasks();

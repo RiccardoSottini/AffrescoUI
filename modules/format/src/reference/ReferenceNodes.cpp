@@ -312,7 +312,8 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, "
 	 "`priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item "
 	 "(`\"due\"`) or an expression over it (`\"{{'covers/' + it.id + '.svg'}}\"`). `false` keeps the collection out of "
-	 "lenses. A description only: it changes nothing drawn.",
+	 "lenses; an object makes a list of the app's commands (a menu, a bar, a palette) a collection. A description "
+	 "only: it changes nothing drawn.",
 	 "behaviour"},
     {"when", R"json({"description": "Build the node only if truthy"})json",
 	 "Build the node only if the value is truthy.", "behaviour"},

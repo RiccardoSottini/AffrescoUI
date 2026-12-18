@@ -411,10 +411,12 @@ public:
 	   document as it is built and the data it shows, never on an ordinary update */
 
 	/// The screen's collections, as they are now, in document order; one whose node says `"shape": false` isn't
-	/// among them.
+	/// among them, nor are the app's commands (menus, bars, palettes and keys) and the lists in their rows, unless
+	/// their node writes a `shape` object.
 	/// @return Them; empty before build() and for a screen with none.
 	[[nodiscard]] std::vector<Collection> collections() const;
-	/// The collection a panel shows or is inside: the innermost one whose panel is it or one of its ancestors.
+	/// The collection a panel shows or is inside that a lens can show (setLens()): the innermost one whose panel is it
+	/// or one of its ancestors and that is written in the document's own tree, not inside a component's instance.
 	/// @param panel A panel of this runtime's window.
 	/// @return It, or std::nullopt if the panel is in none.
 	[[nodiscard]] std::optional<Collection> collectionAt(const Panel& panel) const;
@@ -449,6 +451,11 @@ public:
 	/// @param text The JSON text.
 	/// @return How many were chosen.
 	std::size_t restoreLenses(std::string_view text);
+	/// Draws the lenses chosen, or the document as written while a picture for agents is drawn: no choice changes,
+	/// nothing is saved and onLensesChanged doesn't fire. Call it with the handlers suspended
+	/// (setHandlersSuspended()), so the panels it builds again run nothing and start no morph.
+	/// @param drawn false to draw the document as written, true to draw the lenses again.
+	void setLensesDrawn(bool drawn);
 
 	/* Images */
 
@@ -497,7 +504,7 @@ public:
 	/// "options"?}`. "cancelAsk" steps send `{"type": "cancel", "request", "from": "user", "source": "screen"}` the
 	/// same way.
 	Signal<const json&> onAsk;
-	Signal<> onUpdated; ///< The panels were brought in line with the document and state.
+	Signal<> onUpdated;       ///< The panels were brought in line with the document and state.
 	Signal<> onLensesChanged; ///< setLens() or restoreLenses() chose or cleared a lens, or a revision removed one.
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 

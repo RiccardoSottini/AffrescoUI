@@ -42,7 +42,9 @@ chips, Space or Enter cycles a chip, Enter chooses and Escape closes. L does not
 when the app binds L itself; Ctrl+Shift+L (Cmd+Shift+L on macOS) always opens it, over the list under the pointer or
 else the focused one. After the pointer rests on a list for 600 ms, a small mark at its top-right corner opens it too
 (not in hidden runs, `AFFRESCOUI_HIDDEN`). The choice is the person's alone: it is kept in
-`<data folder>/apps/<id>/lenses.json` (`<data folder>/<screen>.lenses.json` for a bare screen file), never in the
+`lenses.json` in the app's data folder, the one bound to its place (`<data folder>/apps/<id>/`, or
+`apps/<id>~<hash>/` for another app of the same id), or in `<data folder>/<screen>.lenses.json` for a bare screen file,
+never in the
 document, and nothing a peer, an agent or a document step sends can open the chooser or choose a lens. A damaged or
 oversized file (more than 64 entries or 64 KiB) is ignored.
 

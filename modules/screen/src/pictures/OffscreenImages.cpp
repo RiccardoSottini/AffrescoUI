@@ -10,14 +10,13 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <memory>
 #include <string>
 #include <utility>
 
 namespace affresco::detail {
 
-/// Shows what was shown before a picture, then lets the runtime run handlers again: when the picture is drawn,
-/// or when drawing it fails or throws.
+/// Shows what was shown before a picture, draws the person's lenses again, then lets the runtime run handlers again:
+/// when the picture is drawn, or when drawing it fails or throws.
 class OffscreenImages::PutBack {
 public:
 	/// Remembers what the person sees.
@@ -30,22 +29,37 @@ public:
 	PutBack& operator=(const PutBack&) = delete;
 	PutBack(PutBack&&) = delete;
 	PutBack& operator=(PutBack&&) = delete;
-	/// Shows what was shown before, then lets the runtime run handlers again. Never throws: an exception
-	/// leaving a destructor ends the program.
+	/// Shows what was shown before and the person's lenses, then lets the runtime run handlers again. Never throws:
+	/// an exception leaving a destructor ends the program.
 	~PutBack() {
 		try {
 			showAgain();
 		} catch(...) { // no memory even for the message
 			log(LogLevel::Error, "AffrescoUI screen: render: could not put the screen back");
 		}
+		try {
+			if(unlensed) images.runtime_.setLensesDrawn(true);
+		} catch(...) { // e.g. a lens failing to build again: the person's choices are kept all the same
+			log(LogLevel::Error, "AffrescoUI screen: render: could not draw the lenses again");
+		}
 		images.runtime_.setHandlersSuspended(false);
 		images.rendering_ = false;
 	}
 
-	OffscreenImages& images;  ///< Whose state to put back.
+	OffscreenImages& images;           ///< Whose state to put back.
 	std::optional<int> shown;          ///< The proposal previewed before, if any.
 	std::optional<std::string> commit; ///< The past commit shown before, if any: a picture shows main instead.
 	bool switched = false;             ///< Whether something else was shown.
+	bool unlensed = false;             ///< Whether the lenses were left out (unlens()).
+
+	/// Suspends the handlers and leaves the person's lenses out: agents see the app as written, never a person's own
+	/// view of it (SCREEN_FORMAT.md, "Lenses"). Before a proposal is shown, so it drops no lens the person chose.
+	void unlens() {
+		images.rendering_ = true;
+		images.runtime_.setHandlersSuspended(true); // until the screen is put back
+		unlensed = true;                            // before: put back even if leaving them out throws
+		images.runtime_.setLensesDrawn(false);
+	}
 
 private:
 	/// Shows the proposal or the past commit that was shown before, or main, and logs what fails.
@@ -79,8 +93,7 @@ std::optional<std::string> OffscreenImages::render(const ImageRequest& request, 
 	// Show what was asked for, then put back what the person sees, whatever happens in between
 	PutBack putBack{*this, versions_.previewing(), versions_.previewedCommit()};
 
-	rendering_ = true;
-	runtime_.setHandlersSuspended(true); // until PutBack has put the screen back
+	putBack.unlens();
 	if(request.proposal != putBack.shown || putBack.commit) { // a past version the person shows is theirs alone
 		putBack.switched = true;
 		if(const std::optional<std::string> error = show(request.proposal)) return error;
@@ -91,8 +104,8 @@ std::optional<std::string> OffscreenImages::render(const ImageRequest& request, 
 std::optional<std::string> OffscreenImages::drawShown(int scale, RgbImage& pixels) {
 	if(!runtime_.window()) return "AffrescoUI screen: render: the screen has no window yet";
 	if(rendering_) return "AffrescoUI screen: render: already drawing a picture";
-	rendering_ = true; // the picture changes nothing a peer hears of
-	const std::unique_ptr<bool, void (*)(bool*)> reset{&rendering_, [](bool* flag) { *flag = false; }}; // throws too
+	PutBack putBack{*this, std::nullopt, std::nullopt}; // nothing else is shown: the lenses are put back
+	putBack.unlens();                                   // the picture changes nothing a peer hears of
 	return drawPixels(scale, pixels);
 }
 
@@ -136,8 +149,7 @@ std::optional<std::string> OffscreenImages::drawBoth(int proposal, int scale, Co
 	if(rendering_) return "AffrescoUI screen: evidence: already drawing a picture";
 	runtime_.window()->runDeferredTasks(); // as render(): main's tasks run on main
 	PutBack putBack{*this, versions_.previewing(), versions_.previewedCommit()};
-	rendering_ = true;
-	runtime_.setHandlersSuspended(true);
+	putBack.unlens();
 	putBack.switched = true;
 	if(std::optional<std::string> error = show(std::nullopt)) return error;
 	if(std::optional<std::string> error = drawPixels(scale, drawn.before)) return error;

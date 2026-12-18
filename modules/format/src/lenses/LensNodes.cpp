@@ -3,8 +3,11 @@
 
 #include "LensNodes.hpp"
 
+#include "Library.hpp"
+
 #include <algorithm>
 #include <array>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -164,10 +167,46 @@ void takeRoom(json& replacement, std::string_view parentType) {
 	}
 }
 
+/// The tokens of a JSON Pointer: "/root/children/0" gives "root", "children" and "0".
+/// @param address The pointer, starting with '/'.
+/// @return Its tokens, as written (no "~" escapes undone).
+std::vector<std::string_view> tokensOf(std::string_view address) {
+	std::vector<std::string_view> tokens;
+	for(std::size_t at = 1; at <= address.size();) {
+		const std::size_t end = std::min(address.find('/', at), address.size());
+		tokens.push_back(address.substr(at, end - at));
+		at = end + 1;
+	}
+	return tokens;
+}
+
+/// Tells whether a token is an index: one or more digits.
+/// @param token The token.
+/// @return Whether it is.
+bool isIndex(std::string_view token) {
+	return !token.empty() && std::ranges::all_of(token, [](char c) { return c >= '0' && c <= '9'; });
+}
+
+/// Tells whether an address is a node of the document's own trees: the root, or a screen or an overlay, then its
+/// children ("/root/children/0/children/2"), never a place in the state, the data or the components. It holds
+/// nothing that would end the quoted text lensUse() writes it in.
+/// @param address A JSON Pointer.
+/// @return Whether it is.
+bool isNodeAddress(std::string_view address) {
+	if(address.empty() || address.front() != '/' || address.find_first_of("'\\{}") != std::string_view::npos)
+		return false;
+	const std::vector<std::string_view> tokens = tokensOf(address);
+	std::size_t at = tokens[0] == "root" ? 1 : (tokens[0] == "screens" || tokens[0] == "overlays") ? 2 : 0;
+	if(at == 0 || tokens.size() < at || (tokens.size() - at) % 2 != 0) return false;
+	for(; at < tokens.size(); at += 2)
+		if(tokens[at] != "children" || !isIndex(tokens[at + 1])) return false;
+	return true;
+}
+
 } // namespace
 
 json* lensTarget(json& document, std::string_view address) {
-	if(address.empty() || address.front() != '/') return nullptr;
+	if(!isNodeAddress(address)) return nullptr;
 	try {
 		const json::json_pointer pointer{std::string(address)};
 		if(!document.contains(pointer)) return nullptr;
@@ -218,8 +257,27 @@ std::string lensBuiltPath(std::string_view address) {
 	return path;
 }
 
+namespace {
+
+/// Finds a component of a document named like one of the kit's lenses. A document's own component wins over the
+/// library's, so it would be shown, and could write, as the lens a person chose.
+/// @param document The document.
+/// @return The problem, or nothing.
+std::optional<LensNameProblem> definesKitLens(const json& document) {
+	const auto components = document.is_object() ? document.find("components") : document.end();
+	if(components == document.end() || !components->is_object()) return std::nullopt;
+	for(const auto& [name, component] : components->items())
+		if(name.starts_with("lens.") && libraryComponent(name))
+			return LensNameProblem{"components." + name,
+			                       "'" + name + "' is the kit's lens, a person's own view: a document can't define it"};
+	return std::nullopt;
+}
+
+} // namespace
+
 // Every text and key is read once: a revision's validation pays one scan of its text, as its size check does
 std::optional<LensNameProblem> lensNameProblem(const json& document) {
+	if(std::optional<LensNameProblem> kit = definesKitLens(document)) return kit;
 	if(!namesReserved(document)) return std::nullopt; // the common case: one walk, no place built
 	std::vector<std::pair<const json*, std::string>> pending{{&document, std::string()}};
 	while(!pending.empty()) {

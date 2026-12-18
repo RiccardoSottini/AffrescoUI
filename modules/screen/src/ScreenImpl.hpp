@@ -101,12 +101,12 @@ struct Screen::Impl {
 	format::Runtime runtime;                             ///< Panels and actions.
 	detail::OffscreenImages images{repository, runtime}; ///< Pictures for peers ("render").
 	detail::ScreenCommands commands{runtime, runs, repository, images}; ///< The commands as tools for peers.
-	std::vector<std::unique_ptr<Peer>> peers;            ///< Connected programs.
-	std::vector<std::unique_ptr<channel::SocketServer>> servers; ///< From listen().
-	std::vector<std::unique_ptr<net::PeerServer>> peerServers;   ///< From listenWebSocket().
+	std::vector<std::unique_ptr<Peer>> peers;                           ///< Connected programs.
+	std::vector<std::unique_ptr<channel::SocketServer>> servers;        ///< From listen().
+	std::vector<std::unique_ptr<net::PeerServer>> peerServers;          ///< From listenWebSocket().
 	std::unique_ptr<net::EditorServer> editor; ///< From listenEditor(); after the runtime, so it stops first.
-	Signal<const std::string&> events;                           ///< "emit" events, as JSON text.
-	std::shared_ptr<bool> alive = std::make_shared<bool>(true);  ///< Guards removals still queued after destruction.
+	Signal<const std::string&> events;         ///< "emit" events, as JSON text.
+	std::shared_ptr<bool> alive = std::make_shared<bool>(true); ///< Guards removals still queued after destruction.
 
 	Executor* executor = nullptr;                    ///< For channels (set by startChannels()).
 	std::filesystem::path socketDirectory;           ///< Where relative channel sockets are.
@@ -140,7 +140,8 @@ struct Screen::Impl {
 	[[nodiscard]] json fileChanges(const json& request) const;
 	/// What each list of the screen holds, as getDocument's "collections" gives it to peers: at most 64 collections,
 	/// each `{address, count, kind, fields: [{name, type}], roles, group, record, lens}`, from the shapes the runtime
-	/// infers now and the lens the person sees it through. Names and labels, never the items' values.
+	/// infers now and the lens the person sees it through. Names, and the outer rows' titles as a group's labels, each
+	/// at most 256 bytes; never the items' values.
 	/// @return The list.
 	[[nodiscard]] json collectionsForPeers() const;
 

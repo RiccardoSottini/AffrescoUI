@@ -1,8 +1,8 @@
 /// @file
 /// What the runtime infers each collection holds (Runtime::collections()): where its items come from (repeats,
 /// `list`, `table` and `tree` nodes), the types of their fields from each source of evidence, the roles, the ties
-/// between fields, groups in a document and in a program, data records, the node's `shape` and the sample of 200
-/// items; and that none of it runs while the screen updates.
+/// between fields, groups in a document and in a program, data records, the node's `shape`, the app's commands
+/// left out, and the sample of 200 items; and that none of it runs while the screen updates.
 
 #include "Headless.hpp"
 
@@ -16,6 +16,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <string>
@@ -414,6 +415,92 @@ TEST_CASE("shapes: the node's shape wins role by role, an expression per item, a
 		CHECK(built.runtime.collections().empty());
 		CHECK_FALSE(built.runtime.shapeOf(listAddress));
 	}
+}
+
+TEST_CASE("shapes: the app's commands are no collection: menus, bars, palettes and keys") {
+	const json actions = json::parse(R"({ "add": [], "open": [],
+		"save": { "title": "Save", "category": "File", "do": "add" } })");
+	const auto none = [](const json& document) { return Built(document).runtime.collections().empty(); };
+	SUBCASE("a menu's or a bar's items, written") {
+		CHECK(none(listScreen(json::parse(R"([ { "title": "New", "run": "add", "key": "mod+n" }, { "separator": true },
+			{ "title": "Open", "run": "open", "with": { "recent": true }, "checked": false },
+			{ "title": "Scenes", "enabled": false, "keyLabel": "Not yet" } ])"))));
+		CHECK(none(listScreen(
+		    json::parse(R"([ { "title": "Recent", "submenu": [] }, { "title": "Quit", "run": "app.quit" } ])"))));
+	}
+	SUBCASE("a dialog's buttons") {
+		CHECK(none(listScreen(json::parse(
+		    R"([ { "title": "Close", "run": null }, { "title": "Save", "run": "save", "default": true } ])"))));
+	}
+	SUBCASE("the menus, commands and keybindings variables") {
+		const json menus = {
+		    {"actions", actions},
+		    {"menus", {{"file", {{"new", {{"run", "add"}}}, {"save", {{"run", "save"}, {"group", "2"}}}}}}},
+		    {"keys", {{"mod+s", "save"}, {"mod+o", "open"}}}};
+		CHECK(none(listScreen(json::array(), menus, json::object(), "menus.file")));
+		CHECK(none(listScreen(json::array(), menus, json::object(), "commands")));
+		CHECK(none(listScreen(json::array(), menus, json::object(), "keybindings")));
+	}
+	SUBCASE("a palette's matches") {
+		CHECK(none(listScreen(json::parse(R"([ { "item": { "title": "Save", "run": "save" }, "score": 3, "index": 0 },
+			{ "item": { "name": "save", "title": "Save", "category": "File", "enabled": true }, "score": 1, "index": 1 } ])"))));
+	}
+	SUBCASE("a menu bar's menus, and the lists in their rows") {
+		const Built built(json::parse(R"({
+			"format": "affrescoui-screen", "version": 2,
+			"state": { "bar": [ { "name": "file", "title": "File", "items": [ { "title": "New", "run": "add" } ] },
+			                    { "name": "edit", "title": "Edit", "items": [ { "title": "Undo", "run": "undo" } ] } ] },
+			"root": { "type": "row", "children": [
+				{ "repeat": { "for": "m", "in": "state.bar" }, "type": "column", "children": [
+					{ "repeat": { "for": "i", "in": "{{m.items}}" }, "type": "label", "text": "{{i.title}}" } ] } ] }
+		})"));
+		CHECK(built.runtime.collections().empty());
+	}
+	SUBCASE("data that looks like them is still data") {
+		CHECK(Built(listScreen(
+		                json::parse(R"([ { "title": "Build", "run": "#42" }, { "title": "Test", "run": "#43" } ])")))
+		          .only()
+		          .shape.count == 2u);
+		CHECK(Built(listScreen(json::parse(
+		                R"([ { "title": "New", "run": "add" }, { "title": "Note", "due": "2026-12-18" } ])")))
+		          .only()
+		          .shape.count == 2u);
+		CHECK(
+		    Built(listScreen(json::parse(R"([ { "separator": true }, { "separator": true } ])"))).only().shape.count ==
+		    2u);
+		CHECK(Built(listScreen(json::parse(R"([ { "title": "Draft", "enabled": false }, { "title": "Sent" } ])")))
+		          .only()
+		          .shape.count == 2u);
+	}
+	SUBCASE("a shape object makes them a collection") {
+		json document =
+		    listScreen(json::parse(R"([ { "title": "New", "run": "add" }, { "title": "Open", "run": "open" } ])"));
+		document["root"]["children"][0]["shape"] = {{"title", "title"}};
+		CHECK(role(Built(document).only().shape, "title") == "title");
+	}
+}
+
+TEST_CASE("shapes: the node's shape is evaluated within a work budget") {
+	json document = listScreen(everyRole());
+	document["root"]["children"][0]["shape"] = {
+	    {"image", "{{count(map(range(10000), count(map(range(10000), it))))}}"}}; // 10^8 operations an item
+	const Built built(document);
+	const auto started = std::chrono::steady_clock::now();
+	const Collection collection = built.only();
+	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
+	for(const json& item : collection.items) CHECK(item[role(collection.shape, "image")].is_null());
+	CHECK(role(collection.shape, "title") == "title"); // the rest as inferred
+}
+
+TEST_CASE("shapes: items with many fields are typed by their first ones") {
+	json wide = json::object();
+	for(int i = 0; i < 40000; ++i) wide["f" + std::to_string(i)] = i;
+	const json items = json::array({wide, wide});
+	const auto started = std::chrono::steady_clock::now();
+	const Collection collection = Built(listScreen(items)).only();
+	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(5));
+	CHECK(collection.shape.fields.size() == 256u); // mostFields
+	CHECK(collection.shape.fields.front().name == "f0");
 }
 
 TEST_CASE("shapes: series, trees, lists and tables") {

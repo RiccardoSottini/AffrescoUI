@@ -15,4 +15,6 @@ std::string Runtime::lensesJson() const { return engine().lenses.toJson(); }
 
 std::size_t Runtime::restoreLenses(std::string_view text) { return engine().lenses.restore(text); }
 
+void Runtime::setLensesDrawn(bool drawn) { engine().lenses.setDrawn(drawn); }
+
 } // namespace affresco::format

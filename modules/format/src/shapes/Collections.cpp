@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <exception>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace affresco::format::shapes {
 
@@ -353,7 +354,8 @@ std::vector<OuterRow> outerRows(const Engine& engine, const Instance& outer, std
 /// @param inner The inner repeat's instances.
 /// @param rows The outer rows (outerRows()).
 /// @param field The field that names them (groupField()).
-/// @return The collection, or std::nullopt if its node says `"shape": false`.
+/// @return The collection, or std::nullopt if its node says `"shape": false`, or if its items are the app's commands
+/// (isCommandList()) and its node writes no shape.
 std::optional<Found> grouped(const Engine& engine, Records& records, const Instance& outer,
                              std::span<const Instance* const> inner, std::span<const OuterRow> rows,
                              const std::string& field) {
@@ -364,6 +366,10 @@ std::optional<Found> grouped(const Engine& engine, Records& records, const Insta
 	for(const OuterRow& row : rows)
 		for(const json& item : row.inner) collection.items.push_back(item);
 	const ListEntry& entry = *inner.front()->entry;
+	const json* shape = shapeOverride(
+	    {outer.entry->node.get(), outer.holder->node.get(), entry.node.get(), inner.front()->holder->node.get()});
+	if(shape && shape->is_boolean()) return std::nullopt;
+	if(!shape && isCommandList(collection.items)) return std::nullopt;
 	collection.shape = shapeOf(engine, records, collection.items, keyOf(entry), stateItemType(engine, entry));
 	json outerItems = json::array();
 	for(const OuterRow& row : rows) outerItems.push_back(row.item);
@@ -374,9 +380,6 @@ std::optional<Found> grouped(const Engine& engine, Records& records, const Insta
 	collection.shape.address = collection.address;
 	found.holders.push_back(outer.panel);
 	for(const Instance* part : inner) found.holders.push_back(part->panel);
-	const json* shape = shapeOverride(
-	    {outer.entry->node.get(), outer.holder->node.get(), entry.node.get(), inner.front()->holder->node.get()});
-	if(shape && shape->is_boolean()) return std::nullopt;
 	if(shape && shape->is_object()) applyOverride(engine, *shape, entry.locals, collection);
 	return found;
 }
@@ -385,8 +388,11 @@ std::optional<Found> grouped(const Engine& engine, Records& records, const Insta
 /// @param engine The runtime.
 /// @param records The records the inference read.
 /// @param parts The instances.
-/// @return The collection, or std::nullopt if its items are no collection or its node says `"shape": false`.
-std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span<const Instance* const> parts) {
+/// @param commands The addresses of the app's commands found so far: gets this one's if its items are (no shape).
+/// @return The collection, or std::nullopt if its items are no collection, if its node says `"shape": false`, or if
+/// its items are the app's commands (isCommandList()) and its node writes no shape.
+std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span<const Instance* const> parts,
+                               std::unordered_set<std::string>& commands) {
 	Found found;
 	Collection& collection = found.collection;
 	collection.address = parts.front()->address;
@@ -399,6 +405,10 @@ std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span
 	const ListEntry& entry = *parts.front()->entry;
 	const json* shape = shapeOverride({entry.node.get(), parts.front()->holder->node.get()});
 	if(shape && shape->is_boolean()) return std::nullopt;
+	if(!shape && isCommandList(collection.items)) {
+		commands.insert(collection.address);
+		return std::nullopt;
+	}
 	collection.shape = shapeOf(engine, records, collection.items, keyOf(entry), stateItemType(engine, entry));
 	collection.shape.address = collection.address;
 	if(shape && shape->is_object()) applyOverride(engine, *shape, entry.locals, collection);
@@ -410,7 +420,8 @@ std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span
 /// @param records The records the inference read.
 /// @param record The node's record.
 /// @param panel Its panel.
-/// @return The collection, or std::nullopt if its items are no collection or it says `"shape": false`.
+/// @return The collection, or std::nullopt if its items are no collection, if it says `"shape": false`, or if its
+/// items are the app's commands (isCommandList()) and it writes no shape.
 std::optional<Found> ofNode(const Engine& engine, Records& records, const Record& record, const Panel& panel) {
 	if(!record.node) return std::nullopt;
 	const CompiledProperty* property = record.node->find("items");
@@ -421,6 +432,7 @@ std::optional<Found> ofNode(const Engine& engine, Records& records, const Record
 	if(!isCollection(collection.items)) return std::nullopt;
 	const json* shape = shapeOverride({record.node.get()});
 	if(shape && shape->is_boolean()) return std::nullopt;
+	if(!shape && isCommandList(collection.items)) return std::nullopt;
 	collection.address = writtenAt(record.path);
 	collection.panel = &panel;
 	collection.shape = shapeOf(engine, records, collection.items, {}, nullptr);
@@ -494,6 +506,8 @@ std::unordered_map<std::string, std::optional<Found>> groupingsOf(const Engine& 
 
 std::vector<Found> findCollections(Engine& engine) {
 	if(!engine.window) return {};
+	// The `shape` expressions and unbuilt lists are the document's own, run as any update's are: within a budget
+	const DocumentContext::BudgetScope budget(engine.document);
 	Walk walk;
 	walkPanel(engine, engine.window->root(), nullptr, walk);
 	std::vector<Group> groups = groupsOf(walk);
@@ -502,10 +516,16 @@ std::vector<Found> findCollections(Engine& engine) {
 
 	// In document order: each collection where its first instance (or node) was walked
 	std::vector<std::pair<std::size_t, Found>> ordered;
+	std::unordered_set<std::string> commands; // the app's commands, and the lists in their rows, are no collections
 	for(const Group& group : groups) {
 		if(group.inner) continue;
+		const Instance& first = *group.parts.front();
+		if(first.outer && commands.contains(first.outerAddress)) {
+			commands.insert(group.address);
+			continue;
+		}
 		std::optional<Found> one =
-		    group.outer ? std::move(groupings[group.address]) : ungrouped(engine, records, group.parts);
+		    group.outer ? std::move(groupings[group.address]) : ungrouped(engine, records, group.parts, commands);
 		if(one) ordered.emplace_back(group.parts.front()->order, std::move(*one));
 	}
 	for(const auto& [record, panel, order] : walk.nodes)

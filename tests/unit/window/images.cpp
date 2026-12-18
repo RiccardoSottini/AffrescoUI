@@ -32,6 +32,23 @@ constexpr const char* boardScreen = R"json({
 	] }
 })json";
 
+/// A list of tasks of the state, which the agent may only propose changes to. Generated test data only.
+constexpr const char* tasksScreen = R"json({
+	"format": "affrescoui-screen",
+	"version": 2,
+	"window": { "title": "pictures", "width": 240, "height": 120 },
+	"state": { "tasks": [{ "id": "t1", "title": "One", "done": false }, { "id": "t2", "title": "Two", "done": true }] },
+	"permissions": { "allow": ["studio"], "ask": ["agent"], "reviewers": ["studio"] },
+	"root": { "type": "panel", "id": "main", "color": "#202020", "children": [
+		{ "type": "column", "id": "tasks", "width": 200, "height": 100, "children": [
+			{ "type": "label", "id": "task", "repeat": { "for": "task", "in": "state.tasks", "key": "id" },
+			  "text": "{{task.title}}", "height": 20, "width": 200, "color": "#ffffff" }] }
+	] }
+})json";
+
+/// The tasks' collection in tasksScreen.
+constexpr const char* tasksAddress = "/root/children/0/children/0";
+
 /// Sends a message from a peer and returns the answer carrying its id.
 /// @param channel The peer's channel.
 /// @param message The message, with an "id".
@@ -193,4 +210,44 @@ TEST_CASE("screen: a picture of a proposal leaves the focus and the colours as t
 	CHECK(window.focusedPanel() == screen.find("main"));
 	CHECK_FALSE(window.secondsToNextTimer()); // no colour on its way back from red
 	CHECK(screen.find("board")->color() == affresco::Color::parseHex("#ffffff").value_or(affresco::Color{}));
+}
+
+TEST_CASE("screen: a peer's pictures show the app as written, and the person's lens stays chosen and drawn") {
+	affresco::Application app;
+	MemoryChannel agent, studio; // before the screen: a peer's channel outlives it
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	affresco::Screen screen = affresco::Screen::fromString(tasksScreen);
+	int changes = 0;
+	screen.onLensesChanged([&changes] { ++changes; });
+	affresco::Window& window = screen.createWindow(app);
+	window.morph().setEnabled(false);
+	window.render();
+	screen.connect(agent, "agent");
+	screen.connect(studio, "studio");
+	const json written = ask(agent, {{"type", "render"}, {"id", 1}});
+	REQUIRE(written["type"] == "image");
+	REQUIRE(screen.find("tasks")->children().size() == 2u);
+
+	REQUIRE(screen.setLens(tasksAddress, "lens.table"));
+	window.render();
+	REQUIRE(changes == 1);
+	const std::string lensesSaved = screen.lensesJson();
+	// The list holds a label per task as written, and the lens alone through a lens
+	const auto shown = [&screen] { return screen.find("tasks")->children().size(); };
+	REQUIRE(shown() == 1u);
+
+	CHECK(ask(agent, {{"type", "render"}, {"id", 2}})["data"] == written["data"]); // not the person's table
+	CHECK(screen.lensesJson() == lensesSaved);
+	CHECK(shown() == 1u); // the person's window still draws the table
+	CHECK(changes == 1);  // nothing chose or cleared a lens: the host saves nothing
+
+	// A proposal that removes the list is drawn without it, and the person's lens stays chosen
+	const json proposed = ask(agent, {{"type", "revision"}, {"id", 3}, {"remove", {"#tasks"}}});
+	REQUIRE(proposed["type"] == "proposed");
+	const json removed = ask(agent, {{"type", "render"}, {"id", 4}, {"proposal", proposed["proposal"]}});
+	REQUIRE(removed["type"] == "image");
+	CHECK(removed["data"] != written["data"]);
+	CHECK(screen.lensesJson() == lensesSaved);
+	CHECK(changes == 1);
+	CHECK(shown() == 1u);
 }

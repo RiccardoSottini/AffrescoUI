@@ -96,15 +96,53 @@ bool namesGroup(const json& value, std::size_t number, const std::vector<std::st
 	return value.is_string() && number < labels.size() && value.get_ref<const std::string&>() == labels[number];
 }
 
-/// Adds the roles a node's `shape` override names, leaving out the ones it computes.
+/// Tells whether a role's value in `shape` is computed: an expression, or a text with one inside ("a{{x}}b", as the
+/// Lisp notation's `(str ...)` writes).
+/// @param field The value.
+/// @return Whether it holds "{{".
+bool isComputed(std::string_view field) { return field.contains("{{"); }
+
+/// The field a lens's items hold a computed role's value in: the role after two underscores ("__image"). No data
+/// field can have that name (data::isName), so a lens never writes it.
+/// @param role The role.
+/// @return The field.
+std::string computedField(std::string_view role) { return "__" + std::string(role); }
+
+/// The roles a node's `shape` override computes, each with its expression.
+/// @param target The node.
+/// @return Role to expression.
+json computedRoles(const json& target) {
+	json computed = json::object();
+	const auto shape = target.find("shape");
+	if(shape == target.end() || !shape->is_object()) return computed;
+	for(const auto& [role, field] : shape->items())
+		if(isShapeRole(role) && field.is_string() && isComputed(field.get_ref<const std::string&>()))
+			computed[role] = field;
+	return computed;
+}
+
+/// Adds the roles a node's `shape` override names: a field, or the field that holds a computed one (computedField()).
 /// @param target The node.
 /// @param roles Role to field: gets them.
 void overriddenRoles(const json& target, json& roles) {
 	const auto shape = target.find("shape");
 	if(shape == target.end() || !shape->is_object()) return;
 	for(const auto& [role, field] : shape->items())
-		if(isShapeRole(role) && field.is_string() && !field.get_ref<const std::string&>().contains("{{"))
-			roles[role] = field;
+		if(isShapeRole(role) && field.is_string())
+			roles[role] = isComputed(field.get_ref<const std::string&>()) ? json(computedField(role)) : field;
+}
+
+/// Puts roles in the format's order (shapeRoles: the title first), then the ones an application registers, so a
+/// lens that lists them (a table's columns) begins with the title.
+/// @param roles Role to field.
+/// @return The same, in that order.
+json inRoleOrder(const json& roles) {
+	json ordered = json::object();
+	for(const std::string_view role : shapeRoles)
+		if(const auto field = roles.find(role); field != roles.end()) ordered[std::string(role)] = *field;
+	for(const auto& [role, field] : roles.items())
+		if(!ordered.contains(role)) ordered[role] = field;
+	return ordered;
 }
 
 /// Adds the roles the fields are named for (roleNames), for each role not given yet.
@@ -186,6 +224,7 @@ std::optional<InnerRepeat> innerRepeat(const CompiledCache& compiler, const Comp
 }
 
 LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& locals, std::size_t most) const {
+	const DocumentContext::BudgetScope budget(engine_.document); // the update's, when one reads the items
 	Walk result;
 	const json* written = lensTarget(composed().unlensed(), address);
 	const std::string at = lensBuiltPath(address);
@@ -193,6 +232,7 @@ LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& loc
 	const CompiledCache& compiler = engine_.builder.compiler();
 	const CompiledRef outer = compiler.resolve(*written, at);
 	if(!outer->repeat) fail(at, "no collection is written here now");
+	result.computed = computedRoles(*written);
 	const CompiledRepeat& repeat = *outer->repeat;
 	const std::optional<InnerRepeat> inner = innerRepeat(compiler, *outer);
 	std::optional<ItemPlace> place;
@@ -251,6 +291,14 @@ void LensLayer::addItem(Walk& result, const json& item, const Scope& row, const 
 	merged["__identity"] = identity;
 	merged["__writable"] = writable;
 	if(group) merged["__group"] = *group;
+	for(const auto& [role, expression] : result.computed.items()) {
+		const Scope over{&scoped, nullptr, json{{"it", merged}}, {}, {}}; // as the shape's inference binds it
+		try {
+			merged[computedField(role)] = engine_.document.evaluate(expression, over, emptyObject(), "shape." + role);
+		} catch(const std::exception&) {
+			merged[computedField(role)] = nullptr; // a role the item can't compute: the lens shows it without one
+		}
+	}
 	if(result.items.size() < sampled) addFields(result.fields, merged);
 	if(writable) result.known.targets.insert_or_assign(identity.dump(), std::move(target));
 	result.items.push_back(std::move(merged));
@@ -262,25 +310,44 @@ LensLayer::Target LensLayer::placeOf(Walk& read, const json* record, const std::
 	// An item that lies in the state is set there, even with an id a stored record also has
 	if(!origin.empty() && !origin.starts_with("/~")) return Target{{}, {}, origin};
 	if(!record) return {};
+	// A record's id is unique only in its collection (each counts from "1"): the item is the record of the one
+	// collection that holds its id, and only if every field they share is equal, as shapes resolve records
 	const std::string& id = (*record)["id"].get_ref<const std::string&>();
-	for(const auto& [name, model] : engine_.data.store().models())
-		if(holds(read, name, id)) return Target{name, id, {}};
-	return {};
+	Target found;
+	for(const auto& [name, model] : engine_.data.store().models()) {
+		const json* held = heldRecord(read, name, id);
+		if(!held) continue;
+		if(!found.collection.empty()) return {}; // two collections hold that id: it can't tell which
+		const bool agrees = std::ranges::all_of(record->items(), [&](const auto& field) {
+			const auto other = held->find(field.key());
+			return other == held->end() || *other == field.value();
+		});
+		if(!agrees) return {};
+		found = Target{name, id, {}};
+	}
+	return found;
 }
 
-bool LensLayer::holds(Walk& read, const std::string& collection, const std::string& id) const {
+const json* LensLayer::heldRecord(Walk& read, const std::string& collection, const std::string& id) const {
 	auto ids = read.stored.find(collection);
 	if(ids == read.stored.end()) {
-		std::optional<std::unordered_set<std::string>> held;
+		std::optional<std::unordered_map<std::string, const json*>> held;
 		const json* records = engine_.data.currentRecords(collection);
 		if(records && records->size() < data::Limits::queryResults) { // all of them
 			held.emplace();
 			for(const json& stored : *records)
-				if(const auto at = stored.find("id"); at != stored.end() && at->is_string()) held->insert(*at);
+				if(const auto at = stored.find("id"); at != stored.end() && at->is_string())
+					held->emplace(*at, &stored);
 		}
 		ids = read.stored.emplace(collection, std::move(held)).first;
 	}
-	return ids->second ? ids->second->contains(id) : engine_.data.store().get(collection, id).has_value();
+	if(ids->second) {
+		const auto at = ids->second->find(id);
+		return at == ids->second->end() ? nullptr : at->second;
+	}
+	const std::optional<data::Record> held = engine_.data.store().get(collection, id);
+	if(!held) return nullptr;
+	return &read.fetched.insert_or_assign(collection + '\n' + id, held->toJson()).first->second;
 }
 
 void LensLayer::sampleGroup(Walk& read, const std::vector<std::string>& labels) const {
@@ -386,14 +453,13 @@ std::optional<LensLayer::Shown> LensLayer::shown(const Panel& panel) const {
 json LensLayer::roles(std::string_view address, const std::vector<std::string>& fields, const json& mapping) const {
 	json roles = json::object();
 	if(const std::optional<Shape> shape = engine_.owner.shapeOf(address)) {
-		for(const auto& [role, field] : shape->roles)
-			if(!field.contains("{{")) roles[role] = field;
+		for(const auto& [role, field] : shape->roles) roles[role] = isComputed(field) ? computedField(role) : field;
 	} else {
 		if(const json* target = lensTarget(composed().unlensed(), address)) overriddenRoles(*target, roles);
 		guessedRoles(fields, roles);
 	}
 	for(const auto& [role, field] : mapping.items()) roles[role] = field;
-	return roles;
+	return inRoleOrder(roles);
 }
 
 } // namespace affresco::format

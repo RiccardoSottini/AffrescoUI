@@ -7,17 +7,10 @@
 			  "identity": "id", "record": "games",
 			  "roles": { "title": "title", "date": "lastPlayed", "status": "status", "amount": "hours", "tags": "tags" } }
 		] },
-		"calamaio": { "collections": [
-			{ "note": "The menu bar's menus.", "kind": "records", "count": 6,
-			  "fields": { "name": "text", "title": "text", "items": "list", "width": "integer" },
-			  "roles": { "title": "name" } }
-		] },
+		"calamaio": { "note": "Its menu bar is the app's commands.", "collections": [] },
 		"code-editor": { "collections": [
 			{ "note": "The files, a tree.", "kind": "tree", "fields": { "id": "text", "label": "text", "children": "list" },
-			  "identity": "id", "roles": { "title": "label" } },
-			{ "note": "A menu's entries.", "kind": "records",
-			  "fields": { "title": "text", "run": "text", "with": "object", "enabled": "boolean", "separator": "boolean" },
-			  "roles": { "title": "title" } }
+			  "identity": "id", "roles": { "title": "label" } }
 		] },
 		"flow": { "collections": [
 			{ "note": "The board's cards, grouped into its columns by c, records of issues by ref.", "kind": "records",
@@ -32,8 +25,8 @@
 			  "fields": { "who": "text", "name": "text", "color": "text" }, "roles": { "title": "name", "person": "who" } }
 		] },
 		"forge": { "collections": [
-			{ "note": "The menu bar's menus.", "kind": "records", "count": 5,
-			  "fields": { "name": "text", "title": "text", "items": "list" }, "roles": { "title": "name" } }
+			{ "note": "The feature catalogue's cards, by name.", "kind": "records", "count": 7,
+			  "fields": { "name": "text", "title": "text", "key": "text" }, "identity": "name", "roles": { "title": "name" } }
 		] },
 		"haven": { "state": { "page": "energy" }, "collections": [
 			{ "note": "The energy used each day: a series, records of the energy collection.", "kind": "series",
@@ -47,8 +40,9 @@
 			  "roles": { "title": "name", "image": "cover" } }
 		] },
 		"modello": { "collections": [
-			{ "note": "The menu bar's menus.", "kind": "records", "count": 5,
-			  "fields": { "name": "text", "title": "text", "items": "list" }, "roles": { "title": "name" } }
+			{ "note": "The navigation gizmo's axes, by name.", "kind": "records",
+			  "fields": { "name": "text", "label": "text", "x": "number", "y": "number", "color": "text" },
+			  "identity": "name", "roles": { "title": "name" } }
 		] },
 		"orrery": { "collections": [
 			{ "note": "The bodies.", "kind": "records", "count": 6,
@@ -59,9 +53,6 @@
 			  "roles": { "title": "label" } }
 		] },
 		"sign-in": { "collections": [
-			{ "note": "The command palette's commands.", "kind": "records", "count": 6,
-			  "fields": { "name": "text", "category": "enum", "description": "text", "keyText": "text" },
-			  "roles": { "title": "name", "description": "description" } },
 			{ "note": "The accounts, by email.", "kind": "records",
 			  "fields": { "email": "text", "name": "text", "password": "text", "twoStep": "boolean" }, "identity": "email",
 			  "roles": { "title": "name" } }

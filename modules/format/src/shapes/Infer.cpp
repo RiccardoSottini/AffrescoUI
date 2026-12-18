@@ -13,6 +13,8 @@
 #include <array>
 #include <cctype>
 #include <ranges>
+#include <string_view>
+#include <unordered_set>
 
 namespace affresco::format::shapes {
 
@@ -254,6 +256,90 @@ bool isSeriesRecord(std::span<const TypedField> fields) {
 	       (first.type == ShapeFieldType::Integer && second.type == ShapeFieldType::Number);
 }
 
+/// A field of an item.
+/// @param item The item (an object).
+/// @param name The field's name.
+/// @return Its value, or nullptr if the item has none.
+const json* fieldOf(const json& item, const char* name) {
+	const auto value = item.find(name);
+	return value == item.end() ? nullptr : &*value;
+}
+
+/// Tells whether a value is a text written as an action's name. It starts with a letter or an underscore, goes on with
+/// letters, digits, underscores, hyphens and full stops, and is at most 256 bytes.
+/// @param value The value.
+/// @return Whether it is.
+bool isActionName(const json* value) {
+	if(!value || !value->is_string()) return false;
+	const std::string& text = value->get_ref<const std::string&>();
+	const auto letter = [](char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; };
+	return !text.empty() && text.size() <= 256 && letter(text.front()) && std::ranges::all_of(text, [&](char c) {
+		return letter(c) || std::isdigit(static_cast<unsigned char>(c)) || c == '-' || c == '.';
+	});
+}
+
+/// Tells whether an item is a separator of a menu: `separator` is true.
+/// @param item The item.
+/// @return Whether it is.
+bool isSeparator(const json& item) {
+	const json* separator = item.is_object() ? fieldOf(item, "separator") : nullptr;
+	return separator && separator->is_boolean() && separator->get<bool>();
+}
+
+bool isActingEntry(const json& item, bool nested);
+
+/// Tells whether an item is an entry of a menu or a bar that does nothing of its own: a title and only the fields of
+/// an entry (`icon`, `enabled`, `checked`, `keyLabel`, `key`, `detail`, `group`, `keepOpen`, `default`, `with`, and a
+/// `run`, `submenu` or `separator` that doesn't act), as a disabled entry or a dialog's button that only closes it.
+/// @param item The item.
+/// @return Whether it is.
+bool isPlainEntry(const json& item) {
+	static constexpr std::array<std::string_view, 14> fields = {"title", "icon",   "enabled", "checked",  "keyLabel",
+	                                                            "key",   "detail", "group",   "keepOpen", "default",
+	                                                            "with",  "run",    "submenu", "separator"};
+	const json* title = item.is_object() ? fieldOf(item, "title") : nullptr;
+	return title && title->is_string() && std::ranges::all_of(item.items(), [](const auto& field) {
+		       return std::ranges::find(fields, field.key()) != fields.end();
+	       });
+}
+
+/// Tells whether every one of the first sampleSize items is an entry of the app's commands, and one of them acts.
+/// @param items The items.
+/// @param nested Whether they lie in an entry already: then a menu's `items` and a match's `item` are no entries.
+/// @return Whether they are.
+bool areCommandEntries(const json& items, bool nested) {
+	if(!items.is_array() || items.empty()) return false;
+	const auto sample = items | std::views::take(sampleSize);
+	const auto acts = [&](const json& item) { return isActingEntry(item, nested); };
+	return std::ranges::all_of(
+	           sample, [&](const json& item) { return isSeparator(item) || isPlainEntry(item) || acts(item); }) &&
+	       std::ranges::any_of(sample, acts);
+}
+
+/// Tells whether an item is an entry of the app's commands that acts: an item of a menu or a bar, which runs an action
+/// (`run`) or opens a submenu (`submenu`); a command of the `commands` variable (`name`, `category` and `enabled`); a
+/// key of the `keybindings` variable (`key`, `scope` and `command`); a menu of a bar, whose `items` are entries; or a
+/// match of a palette, whose `item` is one.
+/// @param item The item.
+/// @param nested Whether it lies in an entry already: then it is no menu of a bar or match of a palette.
+/// @return Whether it is.
+bool isActingEntry(const json& item, bool nested) {
+	if(!item.is_object()) return false;
+	if(isActionName(fieldOf(item, "run"))) return true;
+	if(const json* submenu = fieldOf(item, "submenu"); submenu && submenu->is_array()) return true;
+	const json* category = fieldOf(item, "category");
+	const json* enabled = fieldOf(item, "enabled");
+	if(isActionName(fieldOf(item, "name")) && category && category->is_string() && enabled && enabled->is_boolean())
+		return true;
+	const json* key = fieldOf(item, "key");
+	const json* scope = fieldOf(item, "scope");
+	if(key && key->is_string() && scope && scope->is_string() && item.contains("command")) return true;
+	if(nested) return false;
+	if(const json* items = fieldOf(item, "items"); items && areCommandEntries(*items, true)) return true;
+	const json* match = fieldOf(item, "item");
+	return match && isActingEntry(*match, true);
+}
+
 } // namespace
 
 bool isImageText(std::string_view text) {
@@ -280,13 +366,17 @@ bool isCollection(const json& items) {
 	       std::ranges::all_of(items, [](const json& item) { return item.is_number(); });
 }
 
+bool isCommandList(const json& items) { return areCommandEntries(items, false); }
+
 std::vector<TypedField> fieldsOf(const json& items, const Evidence& evidence) {
 	std::vector<TypedField> fields;
+	std::unordered_set<std::string_view> seen; // names held by the items, which outlive it
 	for(const json& item : items | std::views::take(sampleSize)) {
 		if(!item.is_object()) continue;
-		for(const auto& [name, value] : item.items())
-			if(std::ranges::none_of(fields, [&](const TypedField& field) { return field.field.name == name; }))
-				fields.push_back({.field = {.name = name}});
+		for(const auto& [name, value] : item.items()) {
+			if(fields.size() == mostFields) break;
+			if(seen.insert(name).second) fields.push_back({.field = {.name = name}});
+		}
 	}
 	for(TypedField& typed : fields) {
 		ShapeField& field = typed.field;
