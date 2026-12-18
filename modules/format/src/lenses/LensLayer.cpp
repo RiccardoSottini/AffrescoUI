@@ -236,8 +236,11 @@ bool LensLayer::set(std::string_view address, std::string_view lens, const json&
 	const json* target = lensTarget(composed().unlensed(), address);
 	if(!target || (target->contains("shape") && (*target)["shape"] == false)) return false;
 	Walk read;
+	bool dated = false;
 	try {
-		static_cast<void>(engine_.builder.compiler().componentNamed(std::string(lens), "lens"));
+		const json& component = engine_.builder.compiler().componentNamed(std::string(lens), "lens");
+		dated =
+		    component.contains("params") && component["params"].is_object() && component["params"].contains("today");
 		read = walk(address, scopeAround(address), sampled);
 	} catch(const DocumentError&) {
 		return false;
@@ -252,7 +255,7 @@ bool LensLayer::set(std::string_view address, std::string_view lens, const json&
 	if(const auto chosen = choices_.find(address); chosen == choices_.end()) stampWritten(key);
 	else if(Panel* root = lensRoot(address)) stampLens(*root, key);
 	cleared_.erase(key);
-	choices_.insert_or_assign(key, Choice{std::string(lens), mapping, lensUse(address, lens, roles)});
+	choices_.insert_or_assign(key, Choice{std::string(lens), mapping, lensUse(address, lens, roles, dated)});
 	apply();
 	return true;
 }

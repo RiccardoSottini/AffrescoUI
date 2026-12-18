@@ -158,7 +158,7 @@ struct Group {
 };
 
 /// The groups that need a window: load, update, revision, layout and frame (screens.cpp), editor (editor.cpp),
-/// forge (forge.cpp) and morph (morph.cpp).
+/// forge (forge.cpp), morph (morph.cpp), shapes and lens (lenses.cpp).
 /// @return The groups.
 [[nodiscard]] std::vector<Group> screenGroups();
 
@@ -369,6 +369,18 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @param context The context.
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> morphWorkloads(Context& context);
+
+/// The "shapes" workload (lenses.cpp), on the Kanban template filled to 400 cards: every collection's shape inferred.
+/// Registered in screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> shapesWorkloads(Context& context);
+
+/// The "lens" workloads (lenses.cpp), on the Kanban template filled to 400 cards: the board switched to the calendar
+/// lens, and one card's title changed with and without it. Registered in screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> lensWorkloads(Context& context);
 
 /* Allocation counting (allocations.cpp): every operator new in the process is counted */
 

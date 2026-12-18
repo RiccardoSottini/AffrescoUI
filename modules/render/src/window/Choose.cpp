@@ -168,7 +168,12 @@ void detail::ChooseStrip::mark(std::size_t option, const std::vector<std::size_t
 	for(std::size_t index = 0; index < chipItems_.size() && index < chips.size(); ++index) {
 		Label& label = *chipItems_[index];
 		const std::string text = chipText(options_.chips[index], chips[index]);
-		label.setText(text + " \u25BE");
+		// The arrow is an icon, as the options' are: a text glyph would need it in every app's font
+		TextRun words;
+		words.text = codepointsOf(text + " ");
+		TextRun arrow;
+		arrow.icon = "chevron-down";
+		label.setRuns({std::move(words), std::move(arrow)});
 		label.setAccessibleLabel(text);
 		label.setBorder(std::cmp_equal(focus, index) ? outlineWidth : 0.0f, ink);
 		AccessibleState state;

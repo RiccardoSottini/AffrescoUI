@@ -5,9 +5,11 @@
 # and trusts the example catalogue's publisher.
 cmake_language(DEFER CALL affrescoui_hide_test_windows) # AFFRESCOUI_HIDDEN=1 for its tests
 set(forge_dir ${PROJECT_SOURCE_DIR}/examples/forge/json)
-add_executable(affrescoui_render_runner runner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/surfaces/Surfaces.cpp)
-# surfaces/Surfaces.hpp here
-target_include_directories(affrescoui_render_runner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# The host's lens chooser (apps/host/Lenses.cpp) is attached to each window, as the host does
+add_executable(affrescoui_render_runner runner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/surfaces/Surfaces.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp)
+# surfaces/Surfaces.hpp here, Lenses.hpp in apps/host
+target_include_directories(affrescoui_render_runner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/apps/host)
 # The example surfaces, and a failing one, draw with OpenGL (surfaces.json)
 target_include_directories(affrescoui_render_runner SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/external/glad/include)
 target_compile_definitions(affrescoui_render_runner PRIVATE

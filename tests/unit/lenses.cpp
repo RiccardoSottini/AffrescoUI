@@ -316,6 +316,84 @@ TEST_CASE("lenses: set and cleared, the document, its history and what agents re
 	CHECK(lensed.screen.documentJson() == document);
 }
 
+TEST_CASE("lenses: a place each item computes from its repeat goes with the items, not to the lens") {
+	json document = listsScreen();
+	json& marks = document["root"]["children"][0]["children"][3];
+	marks["type"] = "stack"; // the items placed by anchors that read the repeat's item and index
+	marks["children"][0]["anchors"] = {{"left", 0}, {"top", "{{20 * i + (w == 'y!' ? 1 : 0)}}"}};
+	marks["children"][0]["repeat"]["index"] = "i";
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	REQUIRE(lensed.panels("word").size() == 3u);
+	REQUIRE(lensed.screen.setLens(words, "lens.list"));
+	lensed.settle();
+	CHECK(lensed.errors.empty());
+	CHECK(lensed.panels("lensRow").size() == 3u);
+	REQUIRE(lensed.screen.setLens(words, ""));
+	lensed.settle();
+	CHECK(lensed.panels("word").size() == 3u);
+}
+
+TEST_CASE("lenses: a lens over a grid's items takes the whole grid, not the first item's cell") {
+	json document = listsScreen();
+	json& notesGrid = document["root"]["children"][0]["children"][2];
+	notesGrid["type"] = "grid"; // two cells a row, each note in the next free one
+	notesGrid["columns"] = 2;
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	REQUIRE(lensed.panels("note").size() == 2u);
+	const affresco::Rect grid = lensed.panels("notes").front()->bounds();
+	CHECK(lensed.panels("note").front()->bounds().right < grid.right); // as written, a note takes one cell
+	REQUIRE(lensed.screen.setLens(notes, "lens.list"));
+	lensed.settle();
+	CHECK(lensed.errors.empty());
+	CHECK(lensed.panels("lensRow").size() == 2u);
+	const std::vector<Panel*> shown = lensed.panels("note"); // the lens keeps the id of the node it replaces
+	REQUIRE(shown.size() == 1u);
+	CHECK(shown.front()->bounds() == grid);
+	REQUIRE(lensed.screen.setLens(notes, ""));
+	lensed.settle();
+	CHECK(lensed.panels("note").size() == 2u);
+}
+
+TEST_CASE("lenses: a lens over a column's items stretched across by anchors takes the column's height too") {
+	json document = listsScreen();
+	document["root"]["children"][0]["children"][2]["children"][0]["anchors"] = {{"left", 0}, {"right", 0}};
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	const affresco::Rect column = lensed.panels("notes").front()->bounds();
+	CHECK(lensed.panels("note").front()->bounds().right == column.right); // as written, each note spans the column
+	REQUIRE(lensed.screen.setLens(notes, "lens.list"));
+	lensed.settle();
+	CHECK(lensed.errors.empty());
+	const std::vector<Panel*> shown = lensed.panels("note");
+	REQUIRE(shown.size() == 1u);
+	CHECK(shown.front()->bounds() == column); // across by its anchors, along by growing
+	REQUIRE(lensed.screen.setLens(notes, ""));
+	lensed.settle();
+	CHECK(lensed.panels("note").size() == 2u);
+}
+
+TEST_CASE("lenses: a lens that takes a today is given the screen's state.today, and none where it keeps none") {
+	const json datedLens = json::parse(R"json({
+		"params": { "items": [], "map": {}, "group": null, "onSet": "", "today": null },
+		"node": { "type": "label", "text": "{{today ?? 'none'}}", "height": 20, "width": 200 }
+	})json");
+	const auto dayShown = [&](const json& state) {
+		json document = listsScreen();
+		document["components"]["lens.dated"] = datedLens;
+		document["state"].update(state);
+		Lensed lensed(affresco::Screen::fromString(document.dump()));
+		REQUIRE(lensed.screen.setLens(tasks, "lens.dated"));
+		lensed.settle();
+		CHECK(lensed.errors.empty());
+		const std::vector<Panel*> shown = lensed.panels("task"); // the lens keeps the id of the node it replaces
+		REQUIRE(shown.size() == 1u);
+		const auto* label = dynamic_cast<affresco::Label*>(shown.front());
+		REQUIRE(label != nullptr);
+		return label->text();
+	};
+	CHECK(dayShown({{"today", "2026-03-16"}}) == "2026-03-16"); // a screen that renders the same every day
+	CHECK(dayShown(json::object()) == "none");                  // the lens falls back to the local date itself
+}
+
 TEST_CASE("lenses: what a lens is refused") {
 	Lensed lensed(affresco::Screen::fromString(listsScreen().dump()));
 	CHECK_FALSE(lensed.screen.setLens("/root/children/0/children/0", "lens.list")); // no repeat
@@ -558,7 +636,8 @@ TEST_CASE("lenses: what agents read of a collection seen through a lens names th
 	const auto collections = [&] {
 		agent.receive(json{{"type", "getDocument"}, {"id", ++asked}}.dump());
 		lensed.window->runDeferredTasks();
-		const auto reply = std::ranges::find_if(agent.sent, [&](const json& one) { return one.value("id", 0) == asked; });
+		const auto reply =
+		    std::ranges::find_if(agent.sent, [&](const json& one) { return one.value("id", 0) == asked; });
 		REQUIRE(reply != agent.sent.end());
 		return std::pair{reply->at("document"), reply->at("collections")};
 	};

@@ -138,6 +138,31 @@ TEST_CASE("lenses: the app as written first, then each lens the shape fits, with
 	CHECK(table.options.chips.empty());
 }
 
+TEST_CASE("lenses: with no status, priority, tags or group, a board fits an enum field of a few values") {
+	Collection apps;
+	apps.address = "/root/children/0";
+	apps.shape.fields = {
+	    {"name", ShapeFieldType::Text, {}, "title"},
+	    {"size", ShapeFieldType::Enum, {"S", "M", "L", "XL", "XXL", "3", "4", "5", "6", "7", "8", "9", "10"}, ""},
+	    {"category", ShapeFieldType::Enum, {"Games", "Tools", "Media"}, ""},
+	    {"kind", ShapeFieldType::Enum, {"Game", "Tool"}, ""}};
+	apps.shape.roles = {{"title", "name"}};
+	const host::LensOffer offer = host::offerFor(apps, {});
+	CHECK(offer.lenses == std::vector<std::string>{"", "lens.table", "lens.board"});
+	REQUIRE(offer.roles == std::vector<std::string>{"status", "title"});
+	CHECK(offer.options.chips[0].choices == std::vector<std::string>{"category", "kind"}); // not 13 values, not text
+	CHECK(offer.options.chips[0].selected == 0);
+	const LensChoice board = host::choiceOf(offer, ChooseResult{false, 2, {0, 0}});
+	CHECK(board.mapping == json{{"status", "category"}}); // the first, by default
+	CHECK(host::choiceOf(offer, ChooseResult{false, 2, {1, 0}}).mapping == json{{"status", "kind"}});
+
+	Collection notes = apps;
+	notes.shape.fields = {{"name", ShapeFieldType::Text, {}, "title"}, {"body", ShapeFieldType::Text, {}, ""}};
+	CHECK(host::offerFor(notes, {}).lenses == std::vector<std::string>{"", "lens.table"}); // free text only: no board
+	notes.shape.fields.push_back({"mood", ShapeFieldType::Enum, {"calm"}, ""});
+	CHECK(host::offerFor(notes, {}).lenses == std::vector<std::string>{"", "lens.table"}); // one value: one column
+}
+
 TEST_CASE("lenses: the current lens and its mapping are selected, and a choice maps only the roles changed") {
 	const std::vector<LensChoice> chosen{{"/root/children/0", "lens.calendar", {{"date", "created"}}}};
 	const host::LensOffer offer = host::offerFor(tasks(), chosen);

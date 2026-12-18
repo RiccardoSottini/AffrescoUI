@@ -2,6 +2,7 @@
 /// `affrescoui test`: plays a screen's scenarios (modules/automation) and reports pass and fail compactly.
 
 #include "Cli.hpp"
+#include "Lenses.hpp" // the host's lens chooser (apps/host)
 
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/core/Log.hpp>
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <iostream>
+#include <memory>
 
 namespace affresco::cli {
 
@@ -23,6 +25,12 @@ namespace {
 automation::Options optionsOf(const Arguments& arguments) {
 	automation::Options options;
 	options.prepare = registerApplicationTypes; // as affrescoui_launcher: the example apps' types, other types as panels
+	// As affrescoui_launcher, L over a collection opens the lens chooser (no hover mark, no lenses file)
+	options.attach = [](Screen& screen, Window& window) -> std::shared_ptr<void> {
+		return std::make_shared<host::Lenses>(
+		    screen, window, [&screen](const Panel& panel) { return screen.collectionAt(panel); },
+		    std::filesystem::path{}, false);
+	};
 	if(const std::optional<std::string> goldens = arguments.value("--goldens")) options.goldens = *goldens;
 	if(arguments.flag("--update")) options.policy = automation::Goldens::Update;
 	if(const std::optional<std::string> only = arguments.value("--only")) options.only.push_back(*only);

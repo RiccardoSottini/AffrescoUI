@@ -533,7 +533,8 @@ std::vector<Group> screenGroups() {
 	        {"revision", revisionWorkloads}, {"layout", layoutWorkloads}, {"frame", frameWorkloads},
 	        {"editor", editorWorkloads},     {"forge", forgeWorkloads},   {"lisp", lispWorkloads},
 	        {"budgets", budgetWorkloads},   {"command", commandWorkloads},
-	        {"update", trackingUpdateWorkloads}, {"revision", trackingRevisionWorkloads}, {"morph", morphWorkloads}};
+	        {"update", trackingUpdateWorkloads}, {"revision", trackingRevisionWorkloads}, {"morph", morphWorkloads},
+	        {"shapes", shapesWorkloads}, {"lens", lensWorkloads}};
 }
 
 } // namespace affresco::bench

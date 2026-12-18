@@ -63,6 +63,10 @@ target_include_directories(affrescoui_fuzz_updates PRIVATE ${PROJECT_SOURCE_DIR}
 affrescoui_fuzzer(morph affrescoui)
 target_include_directories(affrescoui_fuzz_morph PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
+# Lenses: scripts of changes, lens switches and edits through a lens, beside a twin never lensed; cleared, the same
+affrescoui_fuzzer(lenses affrescoui)
+target_include_directories(affrescoui_fuzz_lenses PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
+	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
 # What the affrescoui tool reads (tools/affrescoui): its own sources, linked only into the fuzzer (the tool's target
 # compiles them otherwise), and the schema it builds in
 affrescoui_fuzzer(cli affrescoui::format)

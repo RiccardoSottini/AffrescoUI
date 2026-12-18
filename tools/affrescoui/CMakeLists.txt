@@ -21,13 +21,15 @@ target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatC
 	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
 	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp)
 target_sources(affrescoui_cli PRIVATE commands/PackageCommands.cpp commands/CatalogueCommand.cpp) # packages, the catalogue
+# The host's lens chooser, attached to each window `test` plays on, as affrescoui_launcher attaches it
+target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp)
 target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) # for commands/: Cli.hpp
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::lisp) # and through it, the whole library
-# SocketDir.hpp (the socket folder's checks) is shared with affrescoui_launcher; Png.hpp and FeatureSignatures.hpp are the
-# library's
-target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/shared ${PROJECT_SOURCE_DIR}/modules/screen/src
+# SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
+# FeatureSignatures.hpp are the library's
+target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/shared ${PROJECT_SOURCE_DIR}/apps/host ${PROJECT_SOURCE_DIR}/modules/screen/src
 	$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> ${PROJECT_SOURCE_DIR}/modules/vcs/src)
 target_include_directories(affrescoui_cli SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_options(affrescoui_cli PRIVATE ${AFFRESCOUI_WARNINGS})

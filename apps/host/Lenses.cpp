@@ -43,6 +43,12 @@ constexpr std::array<LensKind, 4> lensKinds{{{"lens.table", "Table", "table"},
 /// The longest address, lens name, role or field a lenses file may hold, in bytes.
 constexpr std::size_t maxLensText = 1024;
 
+/// The fewest values of an enum field that makes a board's columns when no role or group says which.
+constexpr std::size_t fewestColumns = 2;
+
+/// The most values of an enum field that makes a board's columns when no role or group says which.
+constexpr std::size_t mostColumns = 12;
+
 /// Whether the shape gives a role a field or an expression.
 /// @param shape The shape.
 /// @param role The role.
@@ -59,7 +65,16 @@ std::string firstOf(const Shape& shape, std::initializer_list<std::string_view> 
 	return {};
 }
 
-/// The roles a lens uses on a shape, or nullopt if the lens doesn't fit it.
+/// Whether a field can make a board's columns when no role or group says which: an enum of a few values.
+/// @param field The field.
+/// @return true if it can.
+bool makesColumns(const ShapeField& field) {
+	return field.type == ShapeFieldType::Enum && field.values.size() >= fewestColumns &&
+	       field.values.size() <= mostColumns;
+}
+
+/// The roles a lens uses on a shape, or nullopt if the lens doesn't fit it. A board fits a group, a status, priority
+/// or tags role, or else an enum field that makes columns (its status chip then offers those fields).
 /// @param lens The lens's name.
 /// @param shape The shape.
 /// @return Its roles (its chips), in order.
@@ -72,7 +87,10 @@ std::optional<std::vector<std::string>> rolesOf(std::string_view lens, const Sha
 	std::string role;
 	if(lens == "lens.board") {
 		role = firstOf(shape, {"status", "priority", "tags"});
-		if(role.empty() && !shape.group) return std::nullopt;
+		if(role.empty() && !shape.group) {
+			if(std::ranges::none_of(shape.fields, makesColumns)) return std::nullopt;
+			role = "status"; // the enum fields that make columns, the first by default
+		}
 	} else {
 		role = lens == "lens.calendar" ? firstOf(shape, {"date", "start"}) : firstOf(shape, {"image"});
 		if(role.empty()) return std::nullopt;
@@ -118,7 +136,8 @@ std::string mappedTo(const LensChoice* current, const std::string& role) {
 	return field.is_string() ? field.get<std::string>() : std::string();
 }
 
-/// Adds the chip for a role to an offer, unless no field can play it.
+/// Adds the chip for a role to an offer, unless no field can play it. A status with no field of its own (a board's
+/// columns where the shape names none) offers only the enum fields that make columns.
 /// @param offer The offer.
 /// @param shape The shape.
 /// @param role The role.
@@ -127,6 +146,7 @@ void addChip(LensOffer& offer, const Shape& shape, const std::string& role, cons
 	const auto written = shape.roles.find(role);
 	std::string own = written == shape.roles.end() ? std::string() : written->second;
 	affresco::ChooseChip chip{role, roleLabel(role), {}, 0};
+	const bool columnsOnly = role == "status" && own.empty();
 	std::vector<std::string> fields;
 	if(!own.empty()) { // the shape's own first; an expression is the app's own way to fill it
 		const bool expression = own.contains("{{");
@@ -135,7 +155,7 @@ void addChip(LensOffer& offer, const Shape& shape, const std::string& role, cons
 		if(expression) own.clear();
 	}
 	for(const ShapeField& field : shape.fields)
-		if(field.name != own && canPlay(role, field.type)) {
+		if(field.name != own && canPlay(role, field.type) && (!columnsOnly || makesColumns(field))) {
 			chip.choices.push_back(field.name);
 			fields.push_back(field.name);
 		}

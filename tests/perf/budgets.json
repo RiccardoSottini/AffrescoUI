@@ -753,6 +753,48 @@
         "load": 2.0,
         "runs": 3
       }
+    },
+    {
+      "id": "shapes-infer",
+      "budget": "Every collection's shape inferred: 2 ms at most on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "shapes/infer/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 2,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "lens-switch",
+      "budget": "A collection switched to a lens, its morph's capture and plan included: 16 ms at most on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "lens/switch/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 16,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "lens-update",
+      "budget": "An update seen through a lens: at most 20% longer than the same update with none, on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "lens/update/400"
+      ],
+      "field": "overNoLens",
+      "aggregate": "max",
+      "limit": 20,
+      "unit": "percent",
+      "ciThreshold": "pending",
+      "measured": null
     }
   ]
 }

@@ -16,6 +16,7 @@
 /// starts again in the same process, with the same arguments and environment plus AFFRESCOUI_RUNNER_RESTARTED=1. A
 /// second hang, or a hang on Windows, ends it with exit status 75, which check.py answers by running it once more.
 
+#include "Lenses.hpp" // the host's lens chooser (apps/host)
 #include "surfaces/Surfaces.hpp"
 
 #include <glad/glad.h>
@@ -316,6 +317,12 @@ int main(int argc, char** argv) {
 			screen.registerSurface("broken", [] { return std::make_unique<BrokenSurface>(); });
 			// The inspector's overlay (inspector.json), without its times so that each picture is the same
 			screen.onAction("inspector:on", [&screen](affresco::Panel&) { screen.setInspector(true, false); });
+		};
+		// As the host does for an app's window: L over a collection opens the lens chooser (no hover mark, no file)
+		options.attach = [](affresco::Screen& screen, affresco::Window& window) -> std::shared_ptr<void> {
+			return std::make_shared<host::Lenses>(
+			    screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },
+			    std::filesystem::path{}, false);
 		};
 		std::vector<std::string> files;
 		if(!readArguments(std::vector<std::string_view>(argv + 1, argv + argc), options, files)) return 2;

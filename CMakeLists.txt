@@ -313,7 +313,8 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/commands.cpp
 		tests/perf/tracking.cpp
 		tests/perf/media.cpp
-		tests/perf/morph.cpp)
+		tests/perf/morph.cpp
+		tests/perf/lenses.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)

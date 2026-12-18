@@ -20,6 +20,9 @@
               list's end).
 - morph:      scripts over the target's own small screen: revisions that move, add, remove and change text and
               colour, actions, "morph" keys, waits of 0 to 300 ms, captures mid-morph, holding and scrubbing.
+- lenses:     scripts over the target's own small app (a data model, a grouped repeat, a placed state list, a
+              computed list): data changes, revisions, lens switches with mappings, edits through a lens by drag
+              and click, "shape" keys, revisions naming the lens layer, waits; then every lens cleared.
 - lookups:    the GSUB and GPOS tables of the examples' fonts and the rendering check's (binary seeds);
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
@@ -422,6 +425,38 @@ def morph_seeds():
     ]
     return [compact({"steps": steps}).encode() for steps in scripts]
 
+
+def lenses_seeds():
+    """Scripts for the lenses target, over its built-in app (tests/fuzz/lenses.cpp): each lens on each collection,
+    with and without a mapping, edits through it, changes under it, `shape` keys, and the lens layer named by a
+    revision."""
+    board = {"lens": ["/root/children/0/children/0/children/1", "lens.board"]}
+    calendar = {"lens": [0, "lens.calendar", {"date": "due"}]}
+    notes = {"lens": ["/root/children/1/children/0", "lens.calendar", {"date": "day", "title": "title"}]}
+    table = {"lens": [2, "lens.table"]}
+    drag = {"drag": [90, 60, 400, 120]}
+    scripts = [
+        [calendar, {"wait": 64}, drag, {"wait": 300}, {"lens": [0, ""]}, {"wait": 300}],
+        [board, {"wait": 16}, {"drag": [40, 40, 300, 40]}, {"action": "setStatus", "event": {"id": "t1", "v": "done"}},
+         {"wait": 160}],
+        [table, {"wait": 96}, {"action": "add", "event": {"v": "New"}}, {"click": [30, 300]}, {"clear": True}],
+        [notes, {"wait": 48}, {"drag": [20, 200, 300, 260]},
+         {"action": "note", "event": {"id": "n9", "v": "Late"}}, {"wait": 300}],
+        [{"lens": [1, "lens.gallery", {"title": "who"}]}, {"lens": [1, "lens.table"]}, {"wait": 8}, {"clear": 1}],
+        [calendar, {"action": "setDue", "event": {"id": "t2", "v": "not a date"}}, drag,
+         {"action": "drop", "event": {"id": "t3"}}, {"wait": 300}],
+        [{"shape": ["task", {"title": "title", "date": "due", "status": "status"}]}, calendar, {"wait": 64},
+         {"shape": ["task", False]}, {"wait": 300}],
+        [{"shape": ["noteLabel", {"date": "{{note.day}}"}]}, notes, {"shape": ["noteLabel", {"date": 7}]}],
+        [calendar, {"smuggle": 0}, {"smuggle": 1}, {"smuggle": 2}, {"wait": 16}],
+        [board, {"revision": {"author": "user", "set": {"/state/lanes": [{"key": "done", "name": "Done"}]}}},
+         {"wait": 96}, {"revision": {"author": "user", "patch": [{"op": "remove", "path": "/root/children/0"}]}},
+         {"wait": 300}],
+        [{"lens": [0, "lens.calendar", {"date": "title", "nonsense": "due"}]}, {"lens": [7, "lens.none"]},
+         {"lens": ["/nowhere", "lens.table"]}, drag],
+        [calendar, {"wait": 32}, table, {"wait": 32}, board, {"wait": 32}, {"lens": [0, ""]}, {"wait": 32}],
+    ]
+    return [compact({"steps": steps}).encode() for steps in scripts]
 
 def layout_seeds():
     """Every node of the layout and damage screens of the rendering check, with their flex and grid keys, and a few
@@ -1390,6 +1425,11 @@ def screen_targets(words):
         ("morph", morph_seeds(), words["layout"] + ["steps", "revision", "action", "event", "morph", "wait",
                                                     "capture", "hold", "progress", "release", "\"all\"",
                                                     "\"changes\"", "\"off\"", "\"inherit\""]),
+        ("lenses", lenses_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "shape",
+                                                      "smuggle", "lens", "clear", "drag", "click", "wait",
+                                                      "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
+                                                      "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
+                                                      "lensItems", "lensSet", "lensOf"]),
         ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
                                                                     "toggle", "increment", "repeat", "key", "when"]),
         *[(target, seeds, words[target]) for target, seeds in [

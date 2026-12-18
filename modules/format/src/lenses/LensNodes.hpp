@@ -37,12 +37,17 @@ inline constexpr std::string_view lensItemKey = "lensItem";
 /// @param address The collection's address.
 /// @param lens The lens component ("lens.board").
 /// @param mapping Role to field, as the lens is given it.
-/// @return `{use, with: {items, map, group, onSet}, lensOf}`, without the keys it takes from the node it replaces.
-[[nodiscard]] json lensUse(std::string_view address, std::string_view lens, const json& mapping);
+/// @param dated Whether the lens takes a `today` param: it is then given the screen's `state.today`, the day a screen
+/// that must render the same every day keeps there (a lens that has none falls back to the local date).
+/// @return `{use, with: {items, map, group, onSet, today?}, lensOf}`, without the keys it takes from the node it
+/// replaces.
+[[nodiscard]] json lensUse(std::string_view address, std::string_view lens, const json& mapping, bool dated);
 
 /// The node that takes a collection's place: the lens's use, with the node's id and where it is placed. What the node
 /// did for each item (its repeat, variables, condition, sizes, children) is the lens's to show. Unless the node said
-/// how much room it takes, the lens takes the room the items left: it grows in a row or a column, else it fills.
+/// how much room it takes, the lens takes the room the items left: it grows in a row or a column (unless the node
+/// grows: its anchors and fill only place it across there), takes every column and the whole height of a grid, else it
+/// fills.
 /// @param node The node written at the address.
 /// @param use lensUse().
 /// @param parentType The type of the node that holds it.

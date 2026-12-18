@@ -67,7 +67,8 @@ lenses/board.json     lens.board: a column per value of the group field (group.v
                       items have); dragging a card to a column runs onSet; at most `most` cards (2,000), shared by the columns, then
                       "+N more"
 lenses/calendar.json  lens.calendar: six weeks from the locale's first day; each item on its date (a range on its
-                      start); `most` a day (3), then "+N more"; Previous, Today, Next; dragging to a day runs onSet,
+                      start); `most` a day (3), then "+N more"; Previous, Today, Next, `today` marked (over an app, the
+                      screen's `state.today` where it keeps one, else the local date); dragging to a day runs onSet,
                       keeping a date and time's time; the items with no date under the month
 lenses/gallery.json   lens.gallery: the image role's covers, filling their tiles, with the title under each; no edits
 ```
