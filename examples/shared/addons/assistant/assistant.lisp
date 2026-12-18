@@ -1234,6 +1234,11 @@ nothing."
   [entry]
   (call "changes.open" :with (assistant-diff-target entry) :onError assistant-ignored))
 
+(defn assistant-changes-key
+  "The Changes window's shortcut in letters every font draws: Cmd+Shift+D on a Mac, Ctrl+Shift+D elsewhere."
+  []
+  (if (= context.platform :mac) "Cmd+Shift+D" "Ctrl+Shift+D"))
+
 (defn assistant-open-changes "Opens the host's Changes window on its own first page." []
   (call "changes.open" :with {} :onError assistant-ignored))
 
@@ -1676,7 +1681,7 @@ host has it."
      :focusable true
      :cursor hand
      :label ~(t "assistant.reviews.openChanges")
-     :tooltip ~(t "assistant.reviews.openChangesTip" {:key (keyLabel "mod+shift+d")})
+     :tooltip ~(t "assistant.reviews.openChangesTip" {:key (assistant-changes-key)})
      :hover {:color @assistant.raised}
      :pressed {:color @assistant.border}
      :focused {:borderWidth 1 :borderColor @assistant.accent}
@@ -1691,7 +1696,7 @@ host has it."
        :strokeCap round
        :strokeJoin round)
      (label :runs [{:text ~(t "assistant.reviews.openChanges") :size 12}] :textColor @assistant.accent :fitText true)
-     (label :runs [{:text ~(keyLabel "mod+shift+d") :size 11}]
+     (label :runs [{:text ~(assistant-changes-key) :size 11}]
        :textColor @assistant.dim
        :padding 3
        :radius 4
@@ -1819,7 +1824,7 @@ head, file by file; the tooltip names the window's shortcut."
      :focusable true
      :cursor hand
      :label ~(t "assistant.reviews.diff")
-     :tooltip ~(t "assistant.reviews.diffTip" {:key (keyLabel "mod+shift+d")})
+     :tooltip ~(t "assistant.reviews.diffTip" {:key (assistant-changes-key)})
      :hover {:color @assistant.accentSoft}
      :pressed {:color @assistant.border}
      :focused {:borderWidth 1 :borderColor @assistant.accent}
