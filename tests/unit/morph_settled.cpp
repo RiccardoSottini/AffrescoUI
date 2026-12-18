@@ -13,13 +13,11 @@
 
 #include <doctest/doctest.h>
 
-#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <random>
 #include <string>
-#include <thread>
 #include <vector>
 
 using affresco::test::Change;
@@ -64,15 +62,6 @@ bool runBothOut(Twin& on, Twin& off) {
 	return !on.window->morph().running();
 }
 
-/// Waits out the last seconds of a minute, so a change's commits on both twins carry the same minute. Commits are
-/// stamped by the wall clock, and a review history shows them to the minute, so twins a minute apart would differ.
-void awayFromMinuteTurn() {
-	using namespace std::chrono;
-	const auto now = system_clock::now();
-	const auto intoMinute = now.time_since_epoch() % minutes(1);
-	if(intoMinute >= seconds(55)) std::this_thread::sleep_for(minutes(1) - intoMinute + milliseconds(10));
-}
-
 /// What a template's run through its changes found.
 struct Tally {
 	std::size_t changed = 0; ///< Changes that changed what the window shows.
@@ -89,7 +78,7 @@ void runChange(const Change& change, Twin& on, Twin& off, Tally& tally) {
 	CAPTURE(change.name);
 	const std::string before = affresco::test::panelsOf(*off.window);
 	const affresco::MorphStatistics was = on.window->morph().statistics();
-	awayFromMinuteTurn();
+	affresco::test::awayFromMinuteTurn();
 	std::string whyOn;
 	std::string whyOff;
 	const bool appliedOn = change.run(on.screen, *on.window, whyOn);
