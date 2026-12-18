@@ -15,7 +15,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -459,18 +458,18 @@ TEST_CASE("sculpt: a move between parts written in two lists is refused, never g
 	window.render();
 	Panel& first = panelWithId(window, "g1a");
 	Panel& last = panelWithId(window, "g2b");
-	const std::expected<affresco::Gesture, std::string> across =
+	const host::MadeGesture across =
 	    host::gestureFor(screen, SculptGesture{SculptAction::Move, {&first}, nullptr, &last, 3});
-	REQUIRE_FALSE(across.has_value());
-	CHECK_FALSE(across.error_or(std::string{}).empty()); // a reason the person reads
+	REQUIRE_FALSE(across.gesture.has_value());
+	CHECK_FALSE(across.reason.empty()); // a reason the person reads
 	const affresco::Gesture within =
 	    host::gestureFor(screen, SculptGesture{SculptAction::Move, {&first}, nullptr, &panelWithId(window, "g1b"), 1})
-	        .value_or(affresco::Gesture{});
+	        .gesture.value_or(affresco::Gesture{});
 	CHECK(within.kind == affresco::GestureKind::Move);
 	CHECK(within.toIndex == 1);
 	const affresco::Gesture untuck =
 	    host::gestureFor(screen, SculptGesture{SculptAction::Untuck, {&last}, nullptr, nullptr, 0})
-	        .value_or(affresco::Gesture{});
+	        .gesture.value_or(affresco::Gesture{});
 	CHECK(untuck.kind == affresco::GestureKind::Untuck);
 	CHECK(untuck.addresses == std::vector<std::string>{"#g2b"});
 }
@@ -526,19 +525,19 @@ TEST_CASE("sculpt: the host follows the tool, names the parts by their nodes, an
 	CHECK(screen.partOf(&panelWithId(window, "bar")) == &panelWithId(window, "bar"));
 	CHECK(screen.partOf(nullptr) == nullptr);
 
-	const std::expected<affresco::Gesture, std::string> made =
+	const host::MadeGesture made =
 	    host::gestureFor(screen, SculptGesture{SculptAction::Move, {&one}, nullptr, &three, 2});
-	REQUIRE(made.has_value());
-	const affresco::Gesture move = made.value_or(affresco::Gesture{});
+	REQUIRE(made.gesture.has_value());
+	const affresco::Gesture move = made.gesture.value_or(affresco::Gesture{});
 	CHECK(move.kind == affresco::GestureKind::Move);
 	CHECK(move.addresses == std::vector<std::string>{"#one"});
 	CHECK(move.toIndex == 2);
 	const affresco::Gesture tuck =
 	    host::gestureFor(screen, SculptGesture{SculptAction::Tuck, {&one, &three}, nullptr, nullptr, 0})
-	        .value_or(affresco::Gesture{});
+	        .gesture.value_or(affresco::Gesture{});
 	CHECK(tuck.kind == affresco::GestureKind::Tuck);
 	CHECK(tuck.addresses == std::vector<std::string>{"#one", "#three"});
-	CHECK_FALSE(host::gestureFor(screen, SculptGesture{SculptAction::Tuck, {&inner}, nullptr, nullptr, 0}));
+	CHECK_FALSE(host::gestureFor(screen, SculptGesture{SculptAction::Tuck, {&inner}, nullptr, nullptr, 0}).gesture);
 
 	{
 		host::Sculpt sculpt(screen, window);

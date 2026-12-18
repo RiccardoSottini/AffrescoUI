@@ -74,8 +74,7 @@ std::optional<std::size_t> placeAmong(const std::string& moved, const std::strin
 	return to->index > from->index ? to->index : to->index + 1U; // right after it, counted without the part
 }
 
-std::expected<affresco::Gesture, std::string> gestureFor(const affresco::Screen& screen,
-                                                         const affresco::SculptGesture& gesture) {
+MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGesture& gesture) {
 	affresco::Gesture made;
 	switch(gesture.action) {
 	case affresco::SculptAction::Move:
@@ -91,25 +90,25 @@ std::expected<affresco::Gesture, std::string> gestureFor(const affresco::Screen&
 	std::vector<Written> parts;
 	for(const affresco::Panel* part : gesture.parts) {
 		std::optional<Written> written = part != nullptr ? writtenOf(screen, *part) : std::nullopt;
-		if(!written) return std::unexpected(std::string{});
+		if(!written) return {};
 		made.addresses.push_back(written->address);
 		parts.push_back(std::move(*written));
 	}
-	if(parts.empty()) return std::unexpected(std::string{});
+	if(parts.empty()) return {};
 	made.toIndex = gesture.toIndex; // alone in its list, it has no other place
-	if(made.kind != affresco::GestureKind::Move) return made;
+	if(made.kind != affresco::GestureKind::Move) return {.gesture = std::move(made)};
 	// Before the sibling it goes before, or else after the one it goes after, as the document holds them
 	const affresco::Panel* const neighbour = gesture.before != nullptr ? gesture.before : gesture.after;
-	if(neighbour == nullptr) return made;
+	if(neighbour == nullptr) return {.gesture = std::move(made)};
 	const std::optional<Written> written = writtenOf(screen, *neighbour);
 	const std::string& moved = parts.front().pointer;
 	std::optional<std::size_t> place;
 	if(written)
 		place = gesture.before != nullptr ? placeAmong(moved, written->pointer, {})
 		                                  : placeAmong(moved, {}, written->pointer);
-	if(!place) return std::unexpected(std::string(movedElsewhere));
+	if(!place) return {.reason = std::string(movedElsewhere)};
 	made.toIndex = *place;
-	return made;
+	return {.gesture = std::move(made)};
 }
 
 std::string spokenAbout(std::string text, std::vector<std::string> addresses) {
@@ -146,16 +145,16 @@ struct Sculpt::State {
 	/// Makes a gesture a revision, and tells the person what became of it.
 	/// @param gesture What the person did.
 	void gestured(const affresco::SculptGesture& gesture) {
-		const std::expected<affresco::Gesture, std::string> made = gestureFor(screen, gesture);
-		if(!made) { // refused here, or a part went since and there is nothing to do
-			if(!made.error().empty()) window.noteSculpt(made.error());
+		const MadeGesture made = gestureFor(screen, gesture);
+		if(!made.gesture) { // refused here, or a part went since and there is nothing to do
+			if(!made.reason.empty()) window.noteSculpt(made.reason);
 			return;
 		}
-		const affresco::SculptResult result = screen.sculpt(*made);
+		const affresco::SculptResult result = screen.sculpt(*made.gesture);
 		if(result.outcome == affresco::SculptOutcome::Refused) {
 			window.noteSculpt(result.reason);
 		} else if(result.outcome == affresco::SculptOutcome::Ask) {
-			ask(result, *made);
+			ask(result, *made.gesture);
 		}
 	}
 

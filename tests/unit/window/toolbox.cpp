@@ -154,7 +154,9 @@ TEST_CASE("toolbox: T opens and closes the strip, its key and character reaching
 
 TEST_CASE("toolbox: T is the app's when a binding takes it, or a text field has the keys") {
 	Fixture f;
+	bool bound = false; // a binding that takes every T, Mod+Shift+T's included
 	SUBCASE("a binding") {
+		bound = true;
 		f.window->onKey.connect([&f](const KeyEvent& event) {
 			if(event.key == Key::T) f.window->takeKey();
 		});
@@ -170,17 +172,26 @@ TEST_CASE("toolbox: T is the app's when a binding takes it, or a text field has 
 	}
 	f.type(Key::T);
 	CHECK_FALSE(f.window->toolboxOpen());
-	f.type(Key::T, commandShift); // always the Toolbox's
-	CHECK(f.window->toolboxOpen());
+	f.type(Key::T, commandShift); // the Toolbox's, unless the app's binding takes it (a code editor's "reopen")
+	CHECK(f.window->toolboxOpen() == !bound);
 }
 
-TEST_CASE("toolbox: Mod+Shift+T opens and closes it, and the app hears none of it") {
+TEST_CASE("toolbox: Mod+Shift+T opens and closes it when the app takes it not, and always with a tool on") {
 	Fixture f;
 	f.type(Key::T, commandShift);
 	CHECK(f.window->toolboxOpen());
 	f.type(Key::T, commandShift);
 	CHECK_FALSE(f.window->toolboxOpen());
-	CHECK(f.windowSignals == 0);
+	CHECK(f.windowSignals ==
+	      2); // the presses, which the app heard first and took not; their releases are the Toolbox's
+	f.window->onKey.connect([&f](const KeyEvent& event) {
+		if(event.key == Key::T) f.window->takeKey(); // the app binds it now
+	});
+	f.window->setTool(Tool::Sculpt);
+	const int heard = f.windowSignals;
+	f.type(Key::T, commandShift);
+	CHECK(f.window->toolboxOpen()); // with a tool on, the app is clay: the key is the Toolbox's first
+	CHECK(f.windowSignals == heard);
 }
 
 TEST_CASE("toolbox: while open, V, A, S, W and L choose a tool; Escape returns to Use, then closes it") {

@@ -145,7 +145,8 @@ int nameStrength(std::string_view name, std::span<const std::string_view> names)
 /// @param role The role.
 /// @return Its spec, or nullptr for an application's role.
 const RoleSpec* specOf(std::string_view role) {
-	const auto* const found = std::ranges::find(specs, role, &RoleSpec::role);
+	// NOLINTNEXTLINE(readability-qualified-auto): std::array's iterator is a pointer only in some standard libraries
+	const auto found = std::ranges::find(specs, role, &RoleSpec::role);
 	return found == specs.end() ? nullptr : &*found;
 }
 

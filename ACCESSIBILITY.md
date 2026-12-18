@@ -78,8 +78,8 @@ locale's first day. When the lens changes, the items fly to their new places wit
 The person can change any app while it runs: move a part, put parts away, make a field filter a list
 ([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)).
 
-T shows the Toolbox when the app takes no T itself and no text field or editor has the keys; Mod+Shift+T always shows
-or hides it. While it shows:
+T shows the Toolbox when the app takes no T itself and no text field or editor has the keys; Mod+Shift+T shows or
+hides it unless the app binds that key itself (with a tool on, always). While it shows:
 
 | Key | Does |
 |---|---|

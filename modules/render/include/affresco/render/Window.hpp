@@ -837,9 +837,11 @@ private:
 	/// Lays out the Toolbox's strip, its corner mark and the mark's hint, if they show and the pick layer is
 	/// visible, and adds them to what is drawn (Toolbox.cpp).
 	void layoutToolbox();
-	/// Takes a key the Toolbox acts on before anything else but a question: Ctrl+Shift+T (Cmd+Shift+T); and, unless
+	/// Takes a key the Toolbox acts on before anything else but a question: Ctrl+Shift+T (Cmd+Shift+T) with a tool on,
+	/// a pick or a choice open (with no tool on, the app hears it first: toolboxAfterApp()); and, unless
 	/// a pick or a choice is open, a tool's letter while the strip shows and no text field has the focus, Escape while
-	/// the strip shows, Escape with a tool on, and T with a tool on. A key taken is taken whole: its repeats and its release too, and its character.
+	/// the strip shows, Escape with a tool on, and T with a tool on. A key taken is taken whole: its repeats and its
+	/// release too, and its character.
 	/// @param event The key.
 	/// @return Whether it took it: nothing else hears it.
 	bool toolboxKey(const KeyEvent& event);
@@ -852,7 +854,8 @@ private:
 	/// @return Whether a tool has that key.
 	bool chooseToolByKey(Key key);
 	/// Takes T after the app heard it, with Tool::Use on: unless a binding took it or a text field has the keys, it
-	/// opens or closes the strip.
+	/// opens or closes the strip. Ctrl+Shift+T (Cmd+Shift+T) does the same unless a binding took it, so an app that
+	/// binds it keeps it.
 	/// @param event The key.
 	void toolboxAfterApp(const KeyEvent& event);
 	/// Takes a mouse button on the strip or the corner mark: a click begun and ended on a tool's button chooses it,

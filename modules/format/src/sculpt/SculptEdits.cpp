@@ -9,7 +9,6 @@
 #include "affresco/format/Wires.hpp"
 
 #include <algorithm>
-#include <expected>
 #include <optional>
 #include <string>
 #include <utility>
@@ -124,9 +123,51 @@ std::optional<std::string> repeatsParent(const SculptDocuments& documents, std::
 	return parent;
 }
 
+/// The plan that ends a gesture, returned where a part was looked for (Found).
+struct Ended {
+	SculptPlan plan; ///< The refusal or the request.
+};
+
+/// Ends a gesture with a plan, where a Found is returned.
+/// @param plan The refusal or the request.
+/// @return It, for a Found.
+Ended ended(SculptPlan plan) { return Ended{std::move(plan)}; }
+
+/// What was looked for, or the plan that ends the gesture instead. It does what std::expected would, which clang 18
+/// can't build with libstdc++.
+template <class T> class Found {
+public:
+	/// What was found.
+	/// @param value It.
+	Found(T value) : value_(std::move(value)) {} // NOLINT(google-explicit-constructor): returned as the value itself
+	/// The plan that ends the gesture.
+	/// @param ended It.
+	Found(Ended ended) : value_(std::move(ended.plan)) {} // NOLINT(google-explicit-constructor): as std::unexpected
+	/// Whether it was found.
+	explicit operator bool() const noexcept { return std::holds_alternative<T>(value_); }
+	/// What was found (only when it was).
+	/// @return It.
+	T& operator*() { return std::get<T>(value_); }
+	/// What was found (only when it was).
+	/// @return It.
+	const T& operator*() const { return std::get<T>(value_); }
+	/// What was found's members (only when it was).
+	/// @return It.
+	const T* operator->() const { return &std::get<T>(value_); }
+	/// The plan that ends the gesture (only when nothing was found).
+	/// @return It.
+	SculptPlan& error() { return std::get<SculptPlan>(value_); }
+	/// The plan that ends the gesture (only when nothing was found).
+	/// @return It.
+	const SculptPlan& error() const { return std::get<SculptPlan>(value_); }
+
+private:
+	std::variant<T, SculptPlan> value_; ///< What was found, or the plan.
+};
+
 /// A part's place in the built document, when it is written where an edit can reach it; else the refusal or the
 /// request that ends the gesture.
-using Located = std::expected<Part, SculptPlan>;
+using Located = Found<Part>;
 
 /// What a gesture does to the part it finds (locate()).
 enum class Reach : std::uint8_t {
@@ -143,19 +184,18 @@ enum class Reach : std::uint8_t {
 Located locate(const SculptDocuments& documents, std::string_view address, const std::string& gesture,
                Reach reach = Reach::Place) {
 	const std::string at(address);
-	if(at.empty() || at.size() > maxSculptAddress) return std::unexpected(refusal("The gesture names no part."));
+	if(at.empty() || at.size() > maxSculptAddress) return ended(refusal("The gesture names no part."));
 	if(at.starts_with(programPrefix))
-		return std::unexpected(refusal("The gesture names a definition, not a part: name the part by its id."));
+		return ended(refusal("The gesture names a definition, not a part: name the part by its id."));
 	std::string pointer = at;
 	if(at.starts_with('#')) {
 		std::optional<std::string> found = nodePointer(*documents.built, std::string_view(at).substr(1));
 		if(!found)
-			return std::unexpected(
-			    request(gesture + " (" + at + ", built by the app, not written in the document)", {at}));
+			return ended(request(gesture + " (" + at + ", built by the app, not written in the document)", {at}));
 		pointer = std::move(*found);
 	}
 	const json* node = objectAt(*documents.built, pointer);
-	if(!node) return std::unexpected(refusal("No part is written at " + at + "."));
+	if(!node) return ended(refusal("No part is written at " + at + "."));
 	Part part{.address = at, .pointer = pointer, .node = node};
 	const std::size_t slash = pointer.rfind('/');
 	const std::string parent = pointer.substr(0, slash);
@@ -163,14 +203,14 @@ Located locate(const SculptDocuments& documents, std::string_view address, const
 		part.siblings = &documents.built->at(json::json_pointer(parent));
 		part.index = std::stoull(pointer.substr(slash + 1));
 	} else if(reach == Reach::Place) {
-		return std::unexpected(
+		return ended(
 		    refusal("The part " + nameOf(*node) + " isn't among the children of a row, a column, a grid or a stack."));
 	}
 	if(reach == Reach::Place && node->contains("repeat"))
-		return std::unexpected(request(gesture + " (" + at + ", whose items a repeat makes from a list)", {at}));
+		return ended(request(gesture + " (" + at + ", whose items a repeat makes from a list)", {at}));
 	if(documents.source->contains("program")) {
 		if(const std::optional<std::string> notLiteral = findForm(*documents.source, part); notLiteral.has_value())
-			return std::unexpected(request(gesture + " (" + at + ", " + *notLiteral + ")", {at}));
+			return ended(request(gesture + " (" + at + ", " + *notLiteral + ")", {at}));
 	}
 	return part;
 }
@@ -201,12 +241,12 @@ json tuckOperation(const Part& part, bool tucked) {
 /// @param addresses The addresses.
 /// @param gesture The gesture's request, for a part that isn't literal.
 /// @return The parts, or the plan that ends the gesture.
-std::expected<std::vector<Part>, SculptPlan>
-tuckParts(const SculptDocuments& documents, std::span<const std::string> addresses, const std::string& gesture) {
+Found<std::vector<Part>> tuckParts(const SculptDocuments& documents, std::span<const std::string> addresses,
+                                   const std::string& gesture) {
 	std::vector<Part> parts;
 	for(const std::string& address : addresses) {
 		Located located = locate(documents, address, gesture);
-		if(!located) return std::unexpected(std::move(located.error()));
+		if(!located) return ended(std::move(located.error()));
 		if(std::ranges::none_of(parts, [&](const Part& seen) { return seen.pointer == located->pointer; }))
 			parts.push_back(std::move(*located));
 	}
@@ -250,7 +290,7 @@ SculptPlan planMove(const SculptDocuments& documents, std::string_view address, 
 SculptPlan planTuck(const SculptDocuments& documents, std::span<const std::string> addresses, bool tucked) {
 	if(addresses.empty() || addresses.size() > maxSculptParts)
 		return refusal("A gesture tucks from 1 to " + std::to_string(maxSculptParts) + " parts.");
-	const std::expected<std::vector<Part>, SculptPlan> parts =
+	const Found<std::vector<Part>> parts =
 	    tuckParts(documents, addresses, std::string(tuckRequest(addresses.size(), tucked)));
 	if(!parts) return parts.error();
 	std::vector<const Part*> changing;

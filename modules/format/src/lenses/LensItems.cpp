@@ -158,7 +158,8 @@ json inRoleOrder(const json& roles) {
 void guessedRoles(const std::vector<std::string>& fields, json& roles) {
 	for(const RoleNames& names : roleNames) {
 		if(roles.contains(names.role)) continue;
-		const auto* const named = std::ranges::find_if(names.names, [&](std::string_view name) {
+		// NOLINTNEXTLINE(readability-qualified-auto): std::array's iterator is a pointer only in some libraries
+		const auto named = std::ranges::find_if(names.names, [&](std::string_view name) {
 			return !name.empty() && std::ranges::find(fields, name) != fields.end();
 		});
 		if(named != names.names.end()) roles[std::string(names.role)] = *named;

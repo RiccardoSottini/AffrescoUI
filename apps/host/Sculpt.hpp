@@ -10,7 +10,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <expected>
 #include <memory>
 #include <optional>
 #include <string>
@@ -18,15 +17,20 @@
 
 namespace host {
 
+/// What gestureFor() makes of a window's gesture.
+struct MadeGesture {
+	std::optional<affresco::Gesture> gesture; ///< The gesture for Screen::sculpt(), when there is one.
+	std::string reason; ///< Otherwise why not, for the person to read; empty when there is nothing to say.
+};
+
 /// What a window's gesture becomes for the screen: the parts' addresses, and a move's place among the siblings as the
 /// document holds them. A move whose place the document can't tell (its neighbour has no record, or is written in
 /// another list, as when a container between them has no id) is refused, never guessed.
 /// @param screen The window's screen.
 /// @param gesture What the person did (Window::sculpt()).
-/// @return The gesture for Screen::sculpt(); or else why not, for the person to read, or empty if a part has no
-/// record (its node went) and there is nothing to say.
-[[nodiscard]] std::expected<affresco::Gesture, std::string> gestureFor(const affresco::Screen& screen,
-                                                                       const affresco::SculptGesture& gesture);
+/// @return The gesture for Screen::sculpt(); or else why not, for the person to read, or an empty reason if a part
+/// has no record (its node went) and there is nothing to say.
+[[nodiscard]] MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGesture& gesture);
 
 /// The place a move goes among the siblings as the document holds them, counted without the part: before one
 /// sibling, or else right after another.

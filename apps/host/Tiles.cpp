@@ -6,6 +6,7 @@
 #include <affresco/format/Runtime.hpp>
 #include <affresco/render/Embedding.hpp>
 
+#define GLFW_INCLUDE_NONE // GLFW only: no system OpenGL header (Linux may have none installed)
 #include <GLFW/glfw3.h>
 
 #include <algorithm>

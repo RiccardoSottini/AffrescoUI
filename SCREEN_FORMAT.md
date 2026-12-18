@@ -1788,8 +1788,9 @@ any other.
 
 **Opening it.** T shows the Toolbox, a strip of tools the window draws above everything the app draws, and T again
 hides it. T goes to the app first: it opens the strip only when the app takes no T itself and no text field or editor
-has the keys. Mod+Shift+T always opens or closes it. While the strip shows, a tool's key, or a click on it, chooses
-it. Escape goes back to Use, and from Use closes the strip. The keys are in
+has the keys. Mod+Shift+T opens or closes it too, unless the app binds that key itself (with a tool on, it always
+does). While the strip shows, a tool's key, or a click on it, chooses it. Escape goes back to Use, and from Use closes
+the strip. The keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#changing-an-app-by-hand).
 
 | Tool | Key | Does |

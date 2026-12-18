@@ -293,6 +293,8 @@ bool Window::toolboxKey(const KeyEvent& event) {
 
 bool Window::toolboxPress(const KeyEvent& event) {
 	if(event.key == Key::T && commandShift(event.mods)) {
+		// With no tool on, the app hears it first: an app that binds it keeps it (toolboxAfterApp())
+		if(tool_ == Tool::Use && !sculpting_ && !picking_ && !choosing_) return false;
 		setToolboxOpen(!toolboxOpen());
 		return true;
 	}
@@ -324,7 +326,16 @@ bool Window::chooseToolByKey(Key key) {
 }
 
 void Window::toolboxAfterApp(const KeyEvent& event) {
-	if(event.key != Key::T || event.action != Action::Press || (event.mods.bits & modifierBits) != 0) return;
+	if(event.key != Key::T || event.action != Action::Press) return;
+	if(commandShift(event.mods)) { // Ctrl+Shift+T (Cmd+Shift+T), unless the app's binding took it
+		if(keyTaken_) return;
+		if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
+		toolbox_->heldKey = event.key; // its repeats and its release are the Toolbox's too
+		takeKey();
+		setToolboxOpen(!toolboxOpen());
+		return;
+	}
+	if((event.mods.bits & modifierBits) != 0) return;
 	if(keyTaken_ || picking_ || choosing_ || asking_ || typing(focused_)) return; // the app's, or the text's
 	takeKey();                                                                    // its character types nothing
 	setToolboxOpen(!toolboxOpen());

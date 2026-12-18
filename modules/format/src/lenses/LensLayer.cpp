@@ -95,7 +95,8 @@ std::string_view modelProblem(const data::Field& field, json& value, const json&
 		               std::ranges::find(field.values, value.get_ref<const std::string&>()) != field.values.end()
 		           ? ""
 				   : "it takes one of its values";
-	const auto* const kind = std::ranges::find(takes, field.type, &Takes::type);
+	// NOLINTNEXTLINE(readability-qualified-auto): std::array's iterator is a pointer only in some standard libraries
+	const auto kind = std::ranges::find(takes, field.type, &Takes::type);
 	return kind == takes.end() || kind->holds(value) ? "" : kind->says;
 }
 
