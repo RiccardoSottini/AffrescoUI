@@ -18,11 +18,13 @@
 ;;; What it shows
 
 (defstate list {:proposals [] :history [] :selectionCount 0}
-  "What the host lists: the proposals waiting, the commits applied, and which it wants shown (selection).")
+  "What the host lists: the proposals waiting, those closed without being merged, the commits applied, and which it
+  wants shown (selection).")
 
 (defstate selectionCount 0 "How many times the host has asked for a change: a new count shows its selection.")
 
-(defstate selected nil "The change shown: {:proposal id} or {:to commit}.")
+(defstate selected nil
+  "The change shown: {:proposal id}, {:proposal id :head commit} for one closed without being merged, or {:to commit}.")
 
 (defstate view nil "The change shown, as the host gives it: its files, author, message, warnings and impact.")
 
@@ -41,6 +43,10 @@
 (defstate stale false "Whether the proposal shown was updated since it was loaded.")
 
 (defstate closed false "Whether the proposal shown has been decided.")
+
+(defstate filmFollowed nil
+  "The commit the film showed when the list last followed it: the list follows the film only when it moves, so a change
+  asked for meanwhile stays shown.")
 
 (defstate source nil
   "The Source page, shown in the place of the change while it is not nil: where an element is written, as the host
@@ -168,7 +174,7 @@
             (load-change))
           (set "state.closed" true))))
 
-(defn select-change "Shows a change: {:proposal id} or {:to commit}." [what]
+(defn select-change "Shows a change: {:proposal id}, {:proposal id :head commit} or {:to commit}." [what]
   (set "state.selected" what)
   (set "state.stale" false)
   (set "state.closed" false)
@@ -186,6 +192,9 @@
 
 (defn select-commit "Shows a commit." [id] (select-change {:to id}))
 
+(defn select-closed "Shows a proposal closed without being merged, read only." [id head]
+  (select-change {:proposal id :head head}))
+
 (defn load-change "Asks the host for the change shown, in the notation chosen; then shows a file of it." []
   (when-some [_ state.selected]
     (call "changes.load"
@@ -194,11 +203,18 @@
           :then loaded
           :onError failed)))
 
-(defn loaded "Shows the file shown before, if the change has it, or its first; for a commit, what undoing it takes." []
+(defn loaded
+  "Shows the file shown before, if the change has it, or its first; for a commit, what undoing it takes. A proposal closed
+  without being merged is decided before it is drawn, so it never offers a decision. Its row is scrolled into view."
+  []
+  (set "state.closed" (true? state.view.closed))
   (openFile (if (some #(= (:file %) state.file) state.view.files)
               state.file
               (or (:file (first state.view.files)) "")))
-  (plan-undo))
+  (plan-undo)
+  (scrollTo (cond (not computed.isProposal) (str "#changesCommit" state.view.revision)
+                  (true? state.view.closed) (str "#changesClosedProposal" state.view.proposal)
+                  :else (str "#changesProposal" state.view.proposal))))
 
 (defn plan-undo "Asks the host what undoing the commit shown would do: nothing changes until the person chooses." []
   (when (and (some? state.view) (= state.view.kind :commit) (> state.view.revision 0))
@@ -336,11 +352,15 @@
   (show-film-commit))
 
 (defn show-film-commit
-  "Shows the commit the film shows (the nearest to the thumb), while it shows a past version and no proposal is open."
+  "Shows the commit the film shows (the nearest to the thumb) when the film has moved to it, while it shows a past
+  version and no proposal is open: a change asked for while the film stands stays shown."
   []
-  (let [film state.list.film]
-    (when (and (true? film.active) (not computed.isProposal) (not= film.commit.id state.view.commit))
-      (select-commit film.commit.id))))
+  (let [film state.list.film
+        shown (when (true? film.active) film.commit.id)]
+    (when (not= shown state.filmFollowed)
+      (set "state.filmFollowed" shown)
+      (when (and (some? shown) (not computed.isProposal) (not= shown state.view.commit))
+        (select-commit shown)))))
 
 (defn filmed
   "Keeps where the host says the film is, and moves the thumb there; or says what went wrong. On a commit, the list
@@ -350,7 +370,9 @@
     (failed (:error result))
     (do (set "state.list.film" result)
         (set "state.filmValue" (+ result.at result.t))
-        (when (zero? result.t) (show-film-commit)))))
+        (when (zero? result.t)
+          (set "state.filmFollowed" nil) ; the person moved it: its commit is shown, even the one followed last
+          (show-film-commit)))))
 
 (defn scrub-film "Shows the app as it was where the strip's thumb is: a commit, and how far toward the next." [value]
   (call "changes.scrub"
@@ -445,8 +467,10 @@
      :height 52
      :radius 8
      :anchors {:left 0 :right 0}
-     :color ~(if (and computed.isProposal (= state.view.proposal p.id)) "@c.selected" "transparent")
-     :selected ~(and computed.isProposal (= state.view.proposal p.id))
+     :color ~(if (and computed.isProposal (not (true? state.view.closed)) (= state.view.proposal p.id))
+               "@c.selected"
+               "transparent")
+     :selected ~(and computed.isProposal (not (true? state.view.closed)) (= state.view.proposal p.id))
      :label ~p.message
      :onClick ~(handler select-proposal p.id)
      (label :text ~p.message :textColor @c.text :anchors {:left 10 :right 10 :top 8} :height 18)
@@ -478,7 +502,28 @@
        :anchors {:left 10 :right 10 :top 28}
        :height 16)))
 
-(defview side "The proposals waiting, then the commits applied." []
+(defview closed-row "A proposal closed without being merged: its message, who it is by, and how it ended." [p]
+  `(node :id ~(str "changesClosedProposal" p.id)
+     :role button
+     :focusable true
+     :cursor hand
+     :height 52
+     :radius 8
+     :anchors {:left 0 :right 0}
+     :color ~(if (and computed.isProposal (true? state.view.closed) (= state.view.head p.head)) "@c.selected" "transparent")
+     :selected ~(and computed.isProposal (true? state.view.closed) (= state.view.head p.head))
+     :label ~p.message
+     :onClick ~(handler select-closed p.id p.head)
+     (label :text ~p.message :textColor @c.text :anchors {:left 10 :right 10 :top 8} :height 18)
+     (label :text ~(str (t "changes.by" {:author p.author})
+                        " · "
+                        (t (if (= p.outcome :failed) "changes.failed" "changes.rejected")))
+       :textColor @c.muted
+       :font small
+       :anchors {:left 10 :right 10 :top 28}
+       :height 16)))
+
+(defview side "The proposals waiting, the commits applied, then the proposals closed without being merged." []
   `(column#changesSide :width 290 :gap 6 :alignItems stretch :anchors {:top 0 :bottom 0} :scroll vertical
      (label#changesProposalsTitle :when ~(pos? (count state.list.proposals))
        :text ~(t "changes.proposals")
@@ -487,7 +532,13 @@
        :height 20)
      ~(repeat [p state.list.proposals] (proposal-row p))
      (label#changesHistoryTitle :text ~(t "changes.history") :font small :textColor @c.muted :height 20)
-     ~(repeat [c state.list.history] (commit-row c))))
+     ~(repeat [c state.list.history] (commit-row c))
+     (label#changesClosedTitle :when ~(pos? (count (or-else state.list.closed [])))
+       :text ~(t "changes.declined")
+       :font small
+       :textColor @c.muted
+       :height 20)
+     ~(repeat [p (or-else state.list.closed [])] (closed-row p))))
 
 ;;; The change shown: its title, what it says, its files and a file's diff
 
@@ -604,8 +655,9 @@
     ~(change-summary)
     (label#changesStale :when ~(and state.stale (not state.closed))
       :wrap true :text ~(t "changes.stale") :textColor @c.warning :anchors {:left 0 :right 0} :height 36)
-    (label#changesClosed :when ~state.closed
+    (label#changesClosed :when ~(and state.closed (not (true? state.view.closed)))
       :wrap true :text ~(t "changes.closed") :textColor @c.muted :anchors {:left 0 :right 0} :height 36)
+    ~(outcome)
     (label#changesConflicts :when ~(pos? (count (or-else state.view.conflicts [])))
       :wrap true :text ~(t "changes.conflicts") :textColor @c.warning :anchors {:left 0 :right 0} :height 36)
     (label#changesPerson :when ~(pos? (count (or-else state.view.person [])))
@@ -622,6 +674,21 @@
       :textColor @c.warning
       :anchors {:left 0 :right 0}
       :height 36)))
+
+(defview outcome "How a proposal closed without being merged ended, as a pill, and why. Nothing for any other change." []
+  `(row#changesOutcome :when ~(true? state.view.closed) :gap 8 :height 24 :alignItems center
+     (node#changesOutcomePill :radius 12 :height 24 :width 110 :color @c.raised :borderWidth 1 :borderColor @c.border
+       (label :text ~(t (if (= state.view.outcome :failed) "changes.failed" "changes.rejected"))
+         :textColor @c.warning
+         :font small
+         :anchors {:left 8 :right 8 :top 4}
+         :height 16
+         :align center))
+     (label#changesOutcomeReason :text ~(or-else state.view.reason "")
+       :textColor @c.muted
+       :grow 1
+       :height 24
+       :align "start center")))
 
 (defview change-summary "Who the change is by, how many files and lines it changes, and in which layers." []
   `(label#changesSummary :when ~(some? state.view)

@@ -1079,7 +1079,7 @@ display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `m
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `capsLock`: whether caps lock was on at the
 latest key); `theme`; `screen` (the screen an outlet shows); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
-`message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `head`, `short`, `commits`, `operations`,
+`message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
 `touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
 later changes has `undo`: `{"of", "drop", "then"}`, what it undid and the later changes it took out or rebuilt);
 `preview`; `mode`; `peers` (`author`, `role`); `windows` (see Windows);

@@ -211,6 +211,15 @@ Screen& openOnNewest(affresco::Window& window, const host::ChangesWindow& change
 	return *changes.opened();
 }
 
+/// Lays the window out, so that what its state shows is built.
+/// @param own The window's screen.
+void layOut(Screen& own) {
+	affresco::Panel* root = own.find("changesRoot");
+	REQUIRE(root != nullptr);
+	REQUIRE(root->window() != nullptr);
+	root->window()->render();
+}
+
 /// Shows an applied change in the window, as a press on its row does: the change, then its undo's plan.
 /// @param own The window's screen.
 /// @param sender The panel the actions come from.
@@ -426,7 +435,138 @@ TEST_CASE("changes window: it opens on a commit the app names, as the assistant'
 
 		screen.runAction("review", window.root(), json{{"commit", first.substr(0, 7)}}.dump()); // not a full id
 		changes.opened()->runAction("changes.refresh", window.root());
-		CHECK(stateOf(*changes.opened())["view"]["commit"] == second); // ignored: the newest change, as before
+		CHECK(stateOf(*changes.opened())["view"]["commit"] == first); // ignored: the change shown stays
+		CHECK(second != first);
+	}
+}
+
+TEST_CASE("changes window: asked for a change it doesn't know, it comes to the front and keeps the change shown") {
+	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
+		CAPTURE(notation);
+		affresco::Application app({nullptr, true});
+		json document = json::parse(twoLabelsScreen);
+		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
+		Screen screen = Screen::fromString(document.dump(), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const std::string first = applyText(screen, 0, "Two", "Rename the title");
+		applyText(screen, 1, "Smaller", "Rename the subtitle");
+		screen.runAction("review", window.root(), json{{"commit", first}}.dump());
+		REQUIRE(changes.opened() != nullptr);
+		Screen& own = *changes.opened();
+		own.runAction("changes.refresh", window.root());
+		affresco::Panel* root = own.find("changesRoot");
+		REQUIRE(root != nullptr);
+		REQUIRE(root->window() != nullptr);
+		affresco::Window& changesWindow = *root->window();
+
+		for(const json& asked : {json{{"commit", std::string(64, 'a')}}, json{{"commit", 7}}, json{{"proposal", 99}},
+		                         json{{"proposal", "1"}}, json{{"proposal", 1}, {"head", first}}}) {
+			CAPTURE(asked.dump());
+			changesWindow.setShouldClose(true); // the person closed it
+			changesWindow.setVisible(false);
+			screen.runAction("review", window.root(), asked.dump());
+			CHECK_FALSE(changesWindow.shouldClose()); // shown again (and raised, which a headless window can't show)
+			CHECK(changesWindow.isVisible());
+			own.runAction("changes.refresh", window.root());
+			CHECK(stateOf(own)["view"]["commit"] == first);
+		}
+	}
+}
+
+TEST_CASE("changes window: a commit older than the newest 50 it lists gets a row of its own") {
+	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
+		CAPTURE(notation);
+		affresco::Application app({nullptr, true});
+		json document = json::parse(twoLabelsScreen);
+		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
+		Screen screen = Screen::fromString(document.dump(), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const std::string oldest = applyText(screen, 0, "Two", "The oldest change");
+		for(int i = 0; i < 55; ++i) applyText(screen, 1, "Sub " + std::to_string(i), "Change " + std::to_string(i));
+
+		screen.runAction("review", window.root(), json{{"commit", oldest}}.dump());
+		REQUIRE(changes.opened() != nullptr);
+		Screen& own = *changes.opened();
+		own.runAction("changes.refresh", window.root());
+		const json state = stateOf(own);
+		CHECK(state["view"]["commit"] == oldest);
+		const json& history = state["list"]["history"];
+		REQUIRE(history.size() == 51);
+		CHECK(history.back()["id"] == oldest);
+		CHECK(history.back()["number"] == 1);
+		layOut(own);
+		CHECK(own.find("changesCommit1") != nullptr); // its row, which the window scrolls to
+	}
+}
+
+TEST_CASE("changes window: a commit that changed only the live state shows what it did to it") {
+	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
+		CAPTURE(notation);
+		affresco::Application app({nullptr, true});
+		json document = json::parse(twoLabelsScreen);
+		document["state"] = {{"count", 1}};
+		Screen screen = Screen::fromString(document.dump(), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const affresco::RevisionResult counted =
+		    screen.versions().submit({{"author", "studio"}, {"message", "Count"}, {"set", {{"/state/count", 9}}}});
+		REQUIRE(counted.status == affresco::RevisionStatus::Applied);
+
+		const json state = stateOf(openOnNewest(window, changes));
+		REQUIRE(state["view"]["files"].size() == 1);
+		CHECK(state["view"]["files"][0]["file"] == "live state");
+		CHECK(state["view"]["files"][0]["added"] == 1);
+		REQUIRE(state["text"].is_object());
+		CHECK(state["text"]["after"].get<std::string>().contains("/state/count"));
+	}
+}
+
+TEST_CASE("changes window: a rejected proposal opens read-only, with how it ended and why") {
+	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
+		CAPTURE(notation);
+		affresco::Application app({nullptr, true});
+		json document = json::parse(appScreen);
+		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
+		Screen screen = Screen::fromString(document.dump(), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const int id = proposeTitle(screen, "Nope");
+		const std::string head = screen.proposals().front().head;
+		REQUIRE(screen.rejectProposal(id, "Keep the title"));
+
+		screen.runAction("review", window.root(), json{{"proposal", id}}.dump()); // a closed one needs its head
+		REQUIRE(changes.opened() != nullptr);
+		Screen& own = *changes.opened();
+		own.runAction("changes.refresh", window.root());
+		CHECK(stateOf(own)["view"].is_null());
+
+		screen.runAction("review", window.root(), json{{"proposal", id}, {"head", head}}.dump());
+		own.runAction("changes.refresh", window.root());
+		json state = stateOf(own);
+		REQUIRE(state["view"].is_object());
+		CHECK(state["view"]["proposal"] == id);
+		CHECK(state["view"]["closed"] == true);
+		CHECK(state["view"]["outcome"] == "rejected");
+		CHECK(state["view"]["reason"] == "Keep the title");
+		CHECK(state["closed"] == true);
+		REQUIRE(state["list"]["closed"].size() == 1);
+		CHECK(state["list"]["closed"][0]["head"] == head);
+		REQUIRE(state["text"].is_object());
+		CHECK(state["text"]["after"].get<std::string>().contains("Nope"));
+
+		layOut(own);
+		CHECK(own.find("changesOutcome") != nullptr);
+		CHECK(own.find("changesClosedProposal" + std::to_string(id)) != nullptr);
+		for(const char* decision :
+		    {"changesAccept", "changesReject", "changesPreview", "changesReason", "changesUndo"}) {
+			CAPTURE(decision);
+			CHECK(own.find(decision) == nullptr);
+		}
+		own.runAction("changes.accept", window.root()); // as a scenario could: the host refuses it
+		CHECK(screen.versions().head().number == 0);
+		CHECK(textOf(screen, 0U) == "One");
 	}
 }
 

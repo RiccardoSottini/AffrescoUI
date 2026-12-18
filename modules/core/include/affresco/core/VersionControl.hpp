@@ -94,6 +94,20 @@ struct ProposalInfo {
 	json undo = nullptr;
 };
 
+/// A proposal closed without being merged, as the history keeps it for a while (VersionControl::closedProposals()):
+/// its branch stays readable, never acceptable.
+struct ClosedProposalInfo {
+	int id = 0;           ///< Its id, as it was while it was open.
+	std::string author;   ///< Who proposed it.
+	std::string message;  ///< Its title.
+	std::string time;     ///< When it was opened (UTC, ISO 8601).
+	std::string base;     ///< The main commit it was last based on.
+	std::string head;     ///< Its newest commit: with the id, what names it, since ids restart with a new history.
+	std::string outcome;  ///< "rejected" by a reviewer, or "failed": accepted, but it no longer applied.
+	std::string reason;   ///< Why: what the reviewer said, or what failed; at most 1 KiB.
+	std::string closedAt; ///< When it was closed (UTC, ISO 8601).
+};
+
 /// How to undo a commit when later commits changed what it changed (VersionControl::undoRevision()): what
 /// to do with each later change that conflicts. Read from a message by undoOptionsFrom().
 struct UndoOptions {
@@ -374,6 +388,19 @@ public:
 	/// @return A JSON Patch from one to the other.
 	/// @throws DocumentError If either commit is unknown.
 	[[nodiscard]] virtual json diff(const json& from, const json& to) const = 0;
+	/// What the commits after one and up to another did to the live state, which the documents diff() compares
+	/// don't hold: their operations on "/state", as they were submitted, oldest first. The default keeps no history:
+	/// it has none.
+	/// @param from The older commit.
+	/// @param to The newer commit: one that descends from @p from along first parents (a commit on main, or a
+	/// proposal's head from its base).
+	/// @return The operations; empty if @p to doesn't descend from @p from.
+	/// @throws DocumentError If either commit is unknown.
+	// NOLINTNEXTLINE(readability-convert-member-functions-to-static): a default that implementations override
+	[[nodiscard]] virtual json stateOperations([[maybe_unused]] const json& from,
+	                                           [[maybe_unused]] const json& to) const {
+		return json::array();
+	}
 	/// The layers the change from one commit to another touches (DocumentRules::impact()): view, logic, model
 	/// and data. The default has none.
 	/// @param from The older commit.
@@ -399,6 +426,11 @@ public:
 
 	/// The open proposals, oldest first.
 	[[nodiscard]] virtual std::vector<ProposalInfo> proposals() const = 0;
+
+	/// The proposals closed without being merged that the history still keeps, oldest first: rejected, or accepted
+	/// when they no longer applied. Read-only: preview(), accept(), resolveLeftOut() and a branch's name
+	/// (`proposal/3`) name open proposals only. The default keeps none.
+	[[nodiscard]] virtual std::vector<ClosedProposalInfo> closedProposals() const { return {}; }
 
 	/// What accepting a proposal would change now ("/state/..." paths for the live state).
 	/// @param proposal The proposal's id.
@@ -638,6 +670,15 @@ inline json toJson(const ProposalInfo& p) {
 	        {"leftOut", p.leftOut}};
 	if(!p.undo.is_null()) proposal["undo"] = p.undo;
 	return proposal;
+}
+
+/// Converts a closed proposal to its live-protocol JSON.
+/// @param p The closed proposal.
+/// @return `{"id", "author", "message", "time", "base", "head", "short", "outcome", "reason", "closedAt"}`.
+inline json toJson(const ClosedProposalInfo& p) {
+	return {{"id", p.id},         {"author", p.author},    {"message", p.message},         {"time", p.time},
+	        {"base", p.base},     {"head", p.head},        {"short", p.head.substr(0, 7)}, {"outcome", p.outcome},
+	        {"reason", p.reason}, {"closedAt", p.closedAt}};
 }
 
 /// Converts a grant to its live-protocol JSON.

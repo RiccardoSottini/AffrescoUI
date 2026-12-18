@@ -23,12 +23,16 @@ namespace {
 /// counts.
 constexpr std::size_t mostFileText = 4U << 20;
 
+/// The name of the row that lists what a change did to the live state, which no file holds.
+constexpr const char* stateRow = "live state";
+
 /// What a request names: the two sides of a change.
 struct Sides {
-	json before;      ///< The document before it.
-	json after;       ///< The document after it.
-	json patch;       ///< From one to the other.
-	json description; ///< Who, what and how it stands.
+	json before;                ///< The document before it.
+	json after;                 ///< The document after it.
+	json patch;                 ///< From one to the other.
+	json description;           ///< Who, what and how it stands.
+	json state = json::array(); ///< What it did to the live state that the sides don't show (stateOperations()).
 };
 
 /// A path's first member.
@@ -133,19 +137,56 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return text;
 }
 
+/// A proposal closed without being merged, as its branch left it: read-only, from its base to its head.
+/// @param versions The version control.
+/// @param committed main's head as a document, its live state in it.
+/// @param id The proposal's id.
+/// @param head Its head, which must match if it isn't null: ids restart with a new history.
+/// @return The sides.
+/// @throws DocumentError If no closed proposal is kept with that id (and head).
+[[nodiscard]] Sides closedSides(const VersionControl& versions, const json& committed, int id, const json& head) {
+	const std::vector<ClosedProposalInfo> closed = versions.closedProposals();
+	const auto found = std::ranges::find_if(closed, [&](const ClosedProposalInfo& p) {
+		return p.id == id && (head.is_null() || (head.is_string() && head.get_ref<const std::string&>() == p.head));
+	});
+	if(found == closed.end())
+		expect::fail("proposal",
+		             "there is no proposal " + std::to_string(id) + (head.is_null() ? "" : " at that head"));
+	Sides sides;
+	sides.patch = versions.diff(found->base, found->head);
+	sides.before = committed.patch(versions.diff("HEAD", found->base));
+	sides.after = committed.patch(versions.diff("HEAD", found->head));
+	sides.state = versions.stateOperations(found->base, found->head);
+	sides.description = {{"kind", "proposal"},
+	                     {"proposal", id},
+	                     {"author", found->author},
+	                     {"message", found->message},
+	                     {"head", found->head},
+	                     {"base", found->base},
+	                     {"closed", true},
+	                     {"outcome", found->outcome},
+	                     {"reason", found->reason},
+	                     {"time", found->time},
+	                     {"closedAt", found->closedAt},
+	                     {"impact", versions.impact(found->base, found->head)}};
+	return sides;
+}
+
 /// What a request names, with the documents on both sides.
 /// @param versions The version control.
 /// @param committed main's head as a document, its live state in it.
-/// @param request `proposal`, or `from` and `to`.
+/// @param request `proposal` (with `head` for one closed without being merged: closedSides()), or `from` and `to`.
 /// @return The sides.
 /// @throws DocumentError If there is no such proposal or commit.
 [[nodiscard]] Sides sidesOf(const VersionControl& versions, const json& committed, const json& request) {
 	Sides sides;
 	if(request.contains("proposal")) {
 		const int id = expect::integer(request["proposal"], "proposal");
+		const json head = request.value("head", json());
 		const std::vector<ProposalInfo> open = versions.proposals();
 		const auto found = std::ranges::find(open, id, &ProposalInfo::id);
-		if(found == open.end()) expect::fail("proposal", "there is no open proposal " + std::to_string(id));
+		if(found == open.end() || (!head.is_null() && head != json(found->head)))
+			return closedSides(versions, committed, id, head);
 		sides.patch = versions.proposalDiff(id);
 		sides.before = committed;
 		sides.after = committed.patch(sides.patch);
@@ -165,6 +206,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	sides.patch = versions.diff(from, to);
 	sides.before = committed.patch(versions.diff("HEAD", from));
 	sides.after = committed.patch(versions.diff("HEAD", to));
+	sides.state = versions.stateOperations(from, to);
 	sides.description = {{"kind", "commit"},
 	                     {"commit", newer.id},
 	                     {"revision", newer.number},
@@ -219,6 +261,23 @@ void project(const json& value, const std::string& pointer, const std::string& f
 		row["before"] = original;
 		row["after"] = modified;
 	}
+	return row;
+}
+
+/// The row of what a change did to the live state that no file shows (Sides::state): its operations, one after
+/// another, as they were submitted. The live state before them isn't kept, so they are all added lines.
+/// @param operations The operations.
+/// @param lisp Whether in the Lisp notation.
+/// @param withText Whether to give the texts.
+/// @return The row, with `"state": true`.
+[[nodiscard]] json stateText(const json& operations, bool lisp, bool withText) {
+	std::string text;
+	for(const json& op : operations) {
+		if(!text.empty()) text += '\n';
+		text += lisp ? printed(op, true) : op.dump(-1, ' ', false, json::error_handler_t::replace);
+	}
+	json row = textRow(stateRow, "", text, withText);
+	row["state"] = true;
 	return row;
 }
 
@@ -303,6 +362,7 @@ json Screen::Impl::fileChanges(const json& request) const {
 		row["built"] = true;
 		files.push_back(std::move(row));
 	}
+	if(!sides.state.empty()) files.push_back(stateText(sides.state, lisp, wanted == stateRow));
 	json answer = sides.description;
 	answer["files"] = std::move(files);
 	answer["notation"] = lisp ? "lisp" : "json";
