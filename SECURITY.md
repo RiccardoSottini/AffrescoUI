@@ -710,8 +710,11 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
 - **Only the person chooses a lens.** The host's chooser (press L over a list) sets it; no peer, agent, revision or
   document step can. The choices are kept in the app's own data folder, bound to its place as its data is
   (`Screen::appDataDirectory()`), so another app that names itself the same never reads or writes them, and a lenses
-  file larger than 64 KiB or with more than 64 choices is refused. A document can't define a component named as the
-  kit's lens (`lens.table`, ...): what the person chose is always the kit's.
+  file larger than 64 KiB or with more than 64 choices is refused, as is one that is a link or not a regular file. It
+  is written owner-only, in an owner-only folder, under a temporary name of its own (random per process, counted per
+  write) renamed over the old file, and each write merges with the file as it is then, so two windows never undo each
+  other's choices. A document can't define a component named as the kit's lens (`lens.table`, ...): what the person
+  chose is always the kit's.
 - **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
   or `overlays`, never inside a component's definition, a quote, the state or another list's rows; a lens the screen
   can't build leaves the list as the app shows it. The address is written into the lens only as a node's pointer.

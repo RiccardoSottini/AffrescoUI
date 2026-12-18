@@ -286,6 +286,28 @@ bool isSeparator(const json& item) {
 	return separator && separator->is_boolean() && separator->get<bool>();
 }
 
+/// Tells whether an item has a field holding a value of a kind.
+/// @param item The item (an object).
+/// @param name The field's name.
+/// @param kind The kind of value.
+/// @return Whether it has.
+bool hasFieldOf(const json& item, const char* name, json::value_t kind) {
+	const json* value = fieldOf(item, name);
+	return value && value->type() == kind;
+}
+
+/// Tells whether an item is a command of the `commands` variable (an action's `name`, a `category` and `enabled`) or a
+/// key of the `keybindings` variable (`key`, `scope` and `command`).
+/// @param item The item (an object).
+/// @return Whether it is.
+bool isCommandOrKey(const json& item) {
+	if(isActionName(fieldOf(item, "name")) && hasFieldOf(item, "category", json::value_t::string) &&
+	   hasFieldOf(item, "enabled", json::value_t::boolean))
+		return true;
+	return hasFieldOf(item, "key", json::value_t::string) && hasFieldOf(item, "scope", json::value_t::string) &&
+	       item.contains("command");
+}
+
 bool isActingEntry(const json& item, bool nested);
 
 /// Tells whether an item is an entry of a menu or a bar that does nothing of its own: a title and only the fields of
@@ -325,15 +347,8 @@ bool areCommandEntries(const json& items, bool nested) {
 /// @return Whether it is.
 bool isActingEntry(const json& item, bool nested) {
 	if(!item.is_object()) return false;
-	if(isActionName(fieldOf(item, "run"))) return true;
-	if(const json* submenu = fieldOf(item, "submenu"); submenu && submenu->is_array()) return true;
-	const json* category = fieldOf(item, "category");
-	const json* enabled = fieldOf(item, "enabled");
-	if(isActionName(fieldOf(item, "name")) && category && category->is_string() && enabled && enabled->is_boolean())
+	if(isActionName(fieldOf(item, "run")) || hasFieldOf(item, "submenu", json::value_t::array) || isCommandOrKey(item))
 		return true;
-	const json* key = fieldOf(item, "key");
-	const json* scope = fieldOf(item, "scope");
-	if(key && key->is_string() && scope && scope->is_string() && item.contains("command")) return true;
 	if(nested) return false;
 	if(const json* items = fieldOf(item, "items"); items && areCommandEntries(*items, true)) return true;
 	const json* match = fieldOf(item, "item");
