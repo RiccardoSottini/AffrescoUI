@@ -467,6 +467,7 @@
 
 (defview all-games "Every owned game's cover, in rows that fill the home's width." []
   `(row#all-grid :wrap true :gap 14 :anchors {:left 0 :right 0} :height ~(* (grid-rows) 239)
+     :shape {:image ~(str "../assets/art/" (or-else it.art it.id) "/cover.svg")}
      ~(repeat [g computed.allGames :key g.id] `(node :id ~(str "all-" g.id) :use capsule :with {:game ~g}))))
 
 ;;; Covers

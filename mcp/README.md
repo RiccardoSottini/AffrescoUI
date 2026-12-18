@@ -108,7 +108,7 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 | `get_catalog` | What the screen's format offers: node types and properties, events, steps, functions, and the app's registered types |
 | `get_format_guide` | The screen format specification (`SCREEN_FORMAT.md`), a part at a time: its introduction and topics, or one `topic` (a heading or a word of one), or `"all"` |
 | `submit_revision` | A JSON Patch change: applied (a commit), proposed (a branch for review), or rejected with the reason. In a program it sets a definition's text (`/program/<file>/<name>`) or one keyword's value in it (`.../<name>/:title`), and rules judge what that builds. `proposal` pushes onto the agent's open proposal. With `notation: "lisp"`, `revision` holds the change as Lisp text (`{:set {:"#title/text" Hello}}`), which the host converts to the same JSON before it is submitted: the history stays JSON |
-| `render_screen` | A picture (PNG image block) of main, or of an open proposal applied (`proposal`), at `scale` 1 or 2: the agent checks its work before the reviewer does. Drawn offscreen, so the person's window doesn't change. Read-only |
+| `render_screen` | A picture (PNG image block) of main, or of an open proposal applied (`proposal`), at `scale` 1 or 2: the agent checks its work before the reviewer does. Drawn offscreen, so the person's window doesn't change, and from the document as written, so never through a lens the person chose. Read-only |
 | `get_evidence` | An open proposal's evidence, gathered by the host (VERSION_CONTROL.md, "Evidence"): the pictures before and after (PNG image blocks, at `scale` 1 or 2), then one line of JSON with the changed `region`, the `behaviour` lines, the `scenarios` results and the changed `texts`. Read-only |
 | `run_scenarios` | Plays the screen's own scenarios (`file`: a `*.scenarios.json` shipped next to the screen, and no other file; SCREEN_FORMAT.md, "Scenarios") on main as it runs now, or with an open proposal applied (`proposal`), or the agent's own `scenarios` on that screen; `only` picks one. Answers in a few lines: the totals, then `FAILED <scenario>, step <n>: <what>`. Runs the `affrescoui` tool (`$AFFRESCOUI_CLI`, the `PATH`, or `build/`) headless on a copy: nothing changes. Read-only |
 | `list_commands` | The app's commands, a line each: `name(arguments)  description  [badge]`, the badge `[ask]`, `[person]`, `[deny: why]` or `[disabled now]` (none when it runs at once); `<n> commands` first, at most 200 lines (`filter` narrows them; `all` adds the commands the agent may never run and each argument's description). Read-only |
@@ -172,7 +172,8 @@ follow each other), and one at a program's definition ends that definition's lin
 print (deeper than `depth`, or outside its trees) is said under `collections:` after the header, by the address
 `outline` takes (`at`); the outline map says only its count there (`#columns/children/1 · 20 records`), the whole line
 one `outline` at it away.
-"Seen as" only notes the lens: pictures for agents show the app as written, and no tool applies a lens. The built-in
+"Seen as" only notes the lens, so an agent knows why the person speaks of days or rows: pictures for agents show the
+app as written, edits go to the app as written, and no tool applies or clears a lens (SCREEN_FORMAT.md, "Lenses"). The built-in
 assistant writes the same text (`tests/intelligence/collections.json`, read by both tests).
 
 ## Using the app

@@ -129,7 +129,7 @@ void addChip(LensOffer& offer, const Shape& shape, const std::string& role, cons
 	affresco::ChooseChip chip{role, roleLabel(role), {}, 0};
 	std::vector<std::string> fields;
 	if(!own.empty()) { // the shape's own first; an expression is the app's own way to fill it
-		const bool expression = own.starts_with("{{");
+		const bool expression = own.contains("{{");
 		chip.choices.push_back(expression ? "as the app says" : own);
 		fields.push_back(expression ? std::string() : own);
 		if(expression) own.clear();

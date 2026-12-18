@@ -11,7 +11,7 @@ modules directly. `affresco/affresco.hpp` is the umbrella header. Target: `affre
 
 | Header | Offers |
 |---|---|
-| `Screen.hpp` | `Screen`: load (`fromFile`, `fromString`), build (`createWindow`, also as a second window sharing another's context, `build`, `instantiate`), extend (`registerType`, `onAction`, `onCall`, `setModel`, `services`, `network`, `setSignInOptions`), records (`setDataFile`, `data`, `dataJson`, `allowDataDirectory`), change (`submit`, `commit`, proposals, history, change sets, `installChanges` and `repairs` for self-repairing ones), peers (`connect`, `listen`, `listenWebSocket`, `startChannels`, `listenEditor`), lookup (`find`, `get<T>`, colours, fonts); images (`setImage`, `allowImageDirectory`, `waitForImages`); audio (`audio`, `setAudio`, `setAudioSource`, `allowAudioDirectory`); `defaultDataDirectory`, `defaultSocketDirectory` |
+| `Screen.hpp` | `Screen`: load (`fromFile`, `fromString`), build (`createWindow`, also as a second window sharing another's context, `build`, `instantiate`), extend (`registerType`, `onAction`, `onCall`, `setModel`, `services`, `network`, `setSignInOptions`), records (`setDataFile`, `data`, `dataJson`, `allowDataDirectory`), change (`submit`, `commit`, proposals, history, change sets, `installChanges` and `repairs` for self-repairing ones), peers (`connect`, `listen`, `listenWebSocket`, `startChannels`, `listenEditor`), lookup (`find`, `get<T>`, colours, fonts); images (`setImage`, `allowImageDirectory`, `waitForImages`); audio (`audio`, `setAudio`, `setAudioSource`, `allowAudioDirectory`); lenses (`collections`, `collectionAt`, `setLens`, `lenses`, `lensesJson`, `restoreLenses`, `onLensesChanged`); `defaultDataDirectory`, `defaultSocketDirectory` |
 | `affresco.hpp` | Every public header of every module |
 
 **Assets** (VERSION_CONTROL.md, "Assets"): `assets()` (the version shown, `{name, type, size, sha256}`),
@@ -67,6 +67,10 @@ without including nlohmann/json; `versions()` gives the `VersionControl` to code
   (`$AFFRESCOUI_DATA_DIR`, else `~/.affrescoui`), and sockets under `defaultSocketDirectory()`. Persisted values that
   no longer fit the `stateTypes` open as the document's own, kept in `<name>.state.rejected.json`; a model's
   `importFrom` brings an older version's records in from the state file once, after copying it.
+- **A lens is the person's view, never the document's** (SCREEN_FORMAT.md, "Lenses"): `setLens` swaps one
+  collection for a kit lens in what is drawn, while the repository, the history, diffs, `get_screen` and the pictures
+  for peers keep the document as written. The host chooses lenses for the person and keeps them (`lensesJson`);
+  nothing a peer sends can set one, and `restoreLenses` reads its text as untrusted (at most 64 entries, 64 KiB).
 - **The window must outlive the `Screen`.** A screen destroyed first takes back its timers, deferred tasks, native menu bar and
   signal connections, so the window can go on receiving input (its panels stay, inert).
 
@@ -117,6 +121,9 @@ src/
   ScreenChannels.cpp     the channels a file declares, and the peers the screen connects or listens for
   ScreenVersions.cpp     revisions, proposals, history, change sets and modes, forwarded to the repository
   ScreenData.cpp         the records' database file, importFrom, and persisted values that no longer fit
+  ScreenLenses.cpp       the collections, collectionAt and the lenses the person chose (setLens, lensesJson,
+                         restoreLenses), over the runtime's lens layer
+  ScreenCollections.cpp  the collections as peers read them (getDocument's "collections", with the lens seen)
   ScratchFolder.hpp      a new folder only this user can open, removed with what is in it
   Png.hpp / .cpp         a small PNG encoder and a PPM reader
   pictures/              what peers see of the screen

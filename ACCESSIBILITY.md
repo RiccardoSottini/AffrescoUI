@@ -42,6 +42,36 @@ It starts on the focused panel (else the first one offered), outlined with its n
 The caption is a polite live region, read as it changes; for now only the window's own layer carries it, so a screen
 reader doesn't read it yet, as for a `confirm` question.
 
+## Seeing a list another way
+
+People think of the same things in different layouts: one finds tasks by their day, another by their stage, another
+in a sorted table. A lens lets the person see any list of any app in the layout they think in, without the app being
+written for it and without changing it ([Lenses](SCREEN_FORMAT.md#lenses-any-list-seen-another-way)).
+
+The person rests the pointer on a list and presses L. L is left to the app when it binds the key itself and to the
+text field that has the focus; Mod+Shift+L always works, over the list under the pointer, else the one that holds the
+focus, so the keyboard alone reaches it. The list is outlined and a strip opens beside it:
+
+| Key | Does |
+|---|---|
+| Left, Right | the lens before or after (Original, then the ones the list fits), wrapping at either end |
+| Tab, Shift+Tab | the next or previous chip (which field plays a role: "Date: due") |
+| Space, Enter, Left, Right on a chip | the chip's next field |
+| Enter | shows the list through the selected lens |
+| Escape, a click outside | closes the strip, changing nothing |
+
+The strip opens on the lens the list shows now (Original when none), and each chip on the field that plays its role now.
+Keys act when they are let go, and only presses the person made while the strip was open count. While it is open, the
+app hears no key or pointer. The strip is a `toolbar`, its lenses a `listbox` of `option` elements (the current one
+`selected`), and each chip a `combobox`. As with a `confirm` question, they are in the window's own layer, which a
+screen reader doesn't read yet.
+
+When the pointer rests on a list for 600 ms, a small mark in its top-right corner says a lens can be chosen there; it
+goes when the pointer leaves. It never takes a click from the list. A lens's own drawing (its table, board, calendar
+or gallery) is made of ordinary nodes, with the roles and names of any screen; the calendar starts its weeks on the
+locale's first day. When the lens changes, the items fly to their new places with Morph; with reduced motion
+(below) the new layout shows at once.
+
 ## Reduced motion
 
 Changes to a running app animate by themselves ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)).

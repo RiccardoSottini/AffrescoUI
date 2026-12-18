@@ -862,6 +862,7 @@
 							{
 								"type": "row",
 								"id": "all-grid",
+								"shape": { "image": "{{'../assets/art/' + (it.art ?? it.id) + '/cover.svg'}}" },
 								"wrap": true,
 								"gap": 14,
 								"anchors": { "left": 0, "right": 0 },

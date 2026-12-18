@@ -220,10 +220,11 @@ const json* shapeOverride(std::initializer_list<const CompiledNode*> nodes) {
 	return nullptr;
 }
 
-/// Tells whether a role's value in `shape` is an expression.
+/// Tells whether a role's value in `shape` is computed: an expression, or a text with one inside ("a{{x}}b", as the
+/// Lisp notation's `(str ...)` writes).
 /// @param value The value.
-/// @return Whether it is written "{{...}}".
-bool isExpression(std::string_view value) { return value.starts_with("{{") && value.ends_with("}}"); }
+/// @return Whether it holds "{{".
+bool isExpression(std::string_view value) { return value.contains("{{"); }
 
 /// Corrects a shape with the node's `shape`, role by role. An expression role is evaluated per item with `it` bound,
 /// and its value kept in the item under the expression as written, which the role then names.

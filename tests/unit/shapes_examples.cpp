@@ -157,6 +157,11 @@ void checkWellFormed(const Collection& collection) {
 	CHECK(collection.shape.count == collection.items.size());
 	CHECK(collection.panel != nullptr);
 	for(const auto& [role, field] : collection.shape.roles) {
+		// A role the `shape` key gives as an expression isn't a field: each item holds its value under the expression
+		if(field.contains("{{")) {
+			for(const json& item : collection.items) CHECK(item.contains(field));
+			continue;
+		}
 		const auto played = std::ranges::find(collection.shape.fields, field, &affresco::format::ShapeField::name);
 		REQUIRE(played != collection.shape.fields.end());
 		CHECK(played->role == role);

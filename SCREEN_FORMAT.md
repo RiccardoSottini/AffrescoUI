@@ -1102,7 +1102,10 @@ cost one row; without a `key`, the rows after it are evaluated again with their 
 
 `reduce` and `scan` fold a list: the expression also sees the value so far as `acc` (first `initial`, else null),
 and its result is the next one; `reduce` gives the last, `scan` every one (`scan(days, it ? acc + 1 : 0, 0)` gives the
-running streak). Each function is also an operator: `length(x)` is `{"$length": x}`, `filter(l, c)` is `{"$filter": [l, c]}`. Texts
+running streak). `groupBy` gathers a list's items by a key into `[{ key, items }]`, and `distinct` keeps each value
+(or each item's key) once, both in the order the items first show it: `groupBy(cards, 'status')` gives a board's
+columns. The key is a field's name written as text, or an expression of `it` and `index`, and keys meet as `==` says
+(`2` meets `2.0`, `1` and `'1'` stay apart). Each function is also an operator: `length(x)` is `{"$length": x}`, `filter(l, c)` is `{"$filter": [l, c]}`. Texts
 are UTF-8: `length`, `indexOf` and `slice` count bytes, `split(text, '')` and `reverse` keep characters whole.
 `fuzzy` matches the query's characters in order, in any case, and gives null or `{ score, ranges, parts }`: `ranges`
 are the matched `[start, end]` character spans, `parts` the text cut into `{ text, match }` for highlighting.
@@ -1533,6 +1536,147 @@ matched: those parts don't animate on their own (they still ride a parent that m
 
 The text field or editor that has the focus never morphs: its text is what the person is typing. A revision can't
 turn off its own animation: whether a part may animate is read before the change.
+
+## Shapes: what a collection holds
+
+A **collection** is a list of items an app draws: the items of every repeat whose items are objects (or numbers), and
+the `items` of every `list`, `table` and `tree`. Its **shape** says what those items hold. Nobody writes it: the engine
+works it out from the app as it runs, the same way for a document and a program, and only when something asks
+(a lens, `affrescoui shapes`), never while the screen updates.
+
+- **Kind.** `records` for objects; `series` for numbers, or for objects that are one number by a date or an index
+  (`{day, kwh}`); `tree` for items with `children`, a `tree` node's items and `pathTree`'s.
+- **Types.** Each field's type comes from the strongest evidence there is: the data model's declared type, then the
+  state's `stateTypes`, then the values of up to 200 items. A text is narrowed to an image (an `asset:` name, a data
+  image or a path with an image's extension), a date, a date and time, or an enum: few values, repeated (at least 4
+  texts, each twice on average, at most 12 different).
+- **Roles.** What a field means: the title, the date, the status. A field plays a role when its type is one the role
+  takes and its name suggests it: the name is one of the role's words, whole or with a word that only says how it's
+  stored after it (`due`, `dueDate`, `coverUrl`), or ends with one (`lastPlayed`). The type comes first, so an integer
+  named `at` is no date and an `icon` that isn't a picture is no image. Each role goes to one field, and each field
+  plays one role: a declared type first, then the name that says it more plainly, then the earlier field.
+
+| Role | Its types | Its words |
+|---|---|---|
+| `title` | text | title, name, label, subject, summary |
+| `description` | text | description, body, notes, details |
+| `date` | date, date and time | due, date, when, day, deadline, at, played, release |
+| `start` | date, date and time | start, from, begin |
+| `end` | date, date and time | end, to, until, target |
+| `status` | enum | status, state, stage, column, lane, health, presence |
+| `priority` | enum, integer | priority, severity, urgency |
+| `person` | text, enum, reference | who, assignee, owner, author, lead, person, user, friend |
+| `place` | text, enum | place, location, city, country, room, address |
+| `image` | image | image, cover, art, avatar, thumbnail, picture, icon |
+| `amount` | number, integer | amount, price, total, points, cost, kwh, hours |
+| `progress` | number, integer | progress, completion |
+| `tags` | list | tags, labels, genres, categories |
+| `reference` | reference | any name |
+
+The words are few on purpose: a role left empty costs a lens less than a wrong one. An application adds its own
+roles with `Shapes::registerRole` (`Runtime::shapes()`), each a test of a field's name and type.
+
+- **Groups.** A repeat inside another repeat is one collection, grouped by the outer one, when a field of its items
+  names the outer row: equals it, or its `id`, `key`, `name` or `value`, or its index. A board's cards are grouped by
+  their column, and the group's labels are the columns' own, in their order. Groups go one level deep.
+- **Records.** Items are identified by `id`, else `ref`, else the repeat's key. When every item sampled is a record of
+  one data collection (one record holds its id, and every field they share is equal), the collection is *records of*
+  it, and its items carry the record's other fields too. It is found by id, never by a search through the data.
+
+A collection's address is the JSON pointer of its outermost node in the document as it renders; for a program, the
+built document, and `affrescoui shapes` also names the definition and line that write it. `affrescoui shapes <document
+| app>` prints every collection, `--json` the same as data for an agent:
+
+```
+$ affrescoui shapes examples/flow/json
+/root/children/2/children/0/children/3/children/0  12 records  records of issues  by ref
+  roles: amount=points date=due description=notes person=who priority=priority start=start tags=labels title=title
+  group: c (Backlog, In progress, In review, Done)
+  fields: c:integer at:integer ref:text priority:integer due:date points:number start:date tag:enum title:text ...
+```
+
+Shapes describe; they never decide. Nothing drawn depends on one, the checker reads none, and no rule, policy or
+merge is decided by what the engine guessed.
+
+**The `shape` key.** Where the engine's guess is wrong, or a role is built in the views instead of held by the items,
+one key on the collection corrects it. Each role names a field of the item, or an expression over it as `it`;
+`false` keeps the collection out of lenses. A game library whose covers are built from each game's id says where
+they are:
+
+```json
+{ "type": "row", "id": "all-grid", "wrap": true,
+  "shape": { "image": "{{'../assets/art/' + (it.art ?? it.id) + '/cover.svg'}}" },
+  "children": [ { "repeat": { "for": "g", "in": "{{computed.allGames}}", "key": "{{g.id}}" }, "use": "capsule",
+                   "with": { "game": "{{g}}" } } ] }
+```
+
+```clojure
+(row#all-grid :wrap true
+  :shape {:image ~(str "../assets/art/" (or-else it.art it.id) "/cover.svg")}
+  ~(repeat [g computed.allGames :key g.id] `(node :use capsule :with {:game ~g})))
+```
+
+It goes on a repeat's node, on the node a repeat fills, or on a `list`, `table` or `tree`; the checker reports it
+anywhere else, and an unknown role. It is a description only: nothing drawn changes, and a revision that adds it is
+an ordinary change. A lens draws a role from a field: one an expression works out describes the items to agents and
+`affrescoui shapes`, and the chooser shows it as "as the app says", but no lens draws from it yet.
+
+## Lenses: any list, seen another way
+
+A lens shows a collection of any app another way, for the person looking at it: as a table, a board, a calendar or a
+gallery. Nobody writes it into the app. The document, its history, its diff and what agents read stay as written; the
+lens is the person's own view of it.
+
+**Choosing one.** The person rests the pointer on a list and presses L, or Mod+Shift+L, which works always: over the
+list under the pointer, else the one holding the focus. L is left to the app when the document binds `l` itself, and
+to a text field that has the focus. The list is outlined, and a strip beside it offers *Original* and the lenses its
+shape fits. A second row holds a chip per role those lenses use, "Date: due", whose click (or Space) moves to the next
+field that can play it. Enter or a click chooses, Escape closes; the keys are in
+[ACCESSIBILITY.md](ACCESSIBILITY.md#seeing-a-list-another-way). After the pointer rests on a list for 600 ms, a small
+mark at its corner says a lens is there to choose.
+
+| Lens | Offered when the collection has | Shows | Edits |
+|---|---|---|---|
+| Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values | none |
+| Board | a status, priority or tags role, or a group | a column per value, each card with its title, person and date | a card dragged to another column |
+| Calendar | a date or start role | a month from the locale's first day; each item on its day, three a day then "+N more"; Previous, Today, Next; the items with no date under the month | an item dragged to another day, keeping its time |
+| Gallery | an image role held in a field (found, or named by `shape`) | each item's picture with its title, or its title's first letter | none |
+
+*Original* takes the lens away. A board, a calendar or a gallery draws at most 2,000 items and says how many more there
+are; a table, 100,000 rows.
+
+**In place.** The lens takes the collection's place: the same id, the same room in its parent, and nothing around it
+moves. With Morph on, each item with an identity flies from where the app drew it to where the lens draws it, and
+back on *Original*; an item with no identity cross-fades. Only a lens switch matches items this way: every other change
+morphs as before. The pointer over a lensed list opens the chooser again, on the collection as written.
+
+**Writing through a lens.** A lens changes one field of one item, through the app's own rules, and nothing else:
+
+- **A stored record** (the shape's *records of*): the ordinary `update` of that one field, by the person, under every
+  check and data rule of its model. What the app would refuse, the lens can't write.
+- **An item of a state list** that has an identity: a `set` of that field where the item lies.
+- **Anything else is read-only.** A value the app computes, an item with no identity, a system field or a value of the
+  wrong type is refused, and the reason goes where the screen's errors go.
+
+A card dragged to another column writes the group's field: the column's label, or its position, as that field holds
+it. An item dragged to another day keeps its time of day.
+
+**Kept for the person.** The choice is the person's, kept per app beside the app's data (`lenses.json`), never in the
+document or its history, and it comes back when the app opens. No protocol message, MCP tool or document step opens the
+chooser or chooses a lens: only the person's own keys and clicks do.
+
+**What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
+for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
+and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
+person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems` and `lensSet` belong to the lenses: the checker
+refuses them in a document, a feature or a revision, in either notation.
+
+**Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/themes/lenses/`, drawn with the ordinary
+node types and the kit's tokens, so it follows each app's theme. Every lens takes the same parameters: `items` (the
+records, each with its `__identity`), `map` (role to field), `group` (`{field, labels, values}` or null), `onSet` (the
+one action it may run, with `{item, field, value}`, declared in `runsActions`), `name` (where it keeps its own view
+state) and `labels` (its texts). It changes a record only through `onSet`, and repeats each record's node with
+`__identity` as its key, so a switch can follow it. The contract in full is in `modules/themes/README.md`, "Lenses".
 
 ## Images
 

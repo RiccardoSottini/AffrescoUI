@@ -102,7 +102,7 @@ void overriddenRoles(const json& target, json& roles) {
 	const auto shape = target.find("shape");
 	if(shape == target.end() || !shape->is_object()) return;
 	for(const auto& [role, field] : shape->items())
-		if(isShapeRole(role) && field.is_string() && !field.get_ref<const std::string&>().starts_with("{{"))
+		if(isShapeRole(role) && field.is_string() && !field.get_ref<const std::string&>().contains("{{"))
 			roles[role] = field;
 }
 
@@ -354,7 +354,7 @@ json LensLayer::roles(std::string_view address, const std::vector<std::string>& 
 	json roles = json::object();
 	if(const std::optional<Shape> shape = engine_.owner.shapeOf(address)) {
 		for(const auto& [role, field] : shape->roles)
-			if(!field.starts_with("{{")) roles[role] = field;
+			if(!field.contains("{{")) roles[role] = field;
 	} else {
 		if(const json* target = lensTarget(composed().unlensed(), address)) overriddenRoles(*target, roles);
 		guessedRoles(fields, roles);

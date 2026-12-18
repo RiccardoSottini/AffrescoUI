@@ -135,6 +135,9 @@ model of the processor, another scope): never compare the two.
 | `morph/capture/400` | On the 400-card board with Morph on, recording what the window shows before a change, as a revision does before it commits. Between runs the capture is laid out with nothing changed, unmeasured, which ends it |
 | `morph/tick/400`, `morph/frame/400` | On that board, a morph in which every card in view moves (a revision opens the side panel), held, a step on: its presentations computed and not drawn, or the frame drawn without presenting it |
 | `morph/revision/400`, `morph/revision/400/off` | The canonical edit that swaps the board's first two columns, applied and laid out with Morph on (its capture and plan included) and off. A lock in `locks.json` keeps the first within 1.05 times the second |
+| `shapes/infer/400` | On that board, every collection of the screen and its shape inferred, as the lens chooser asks when it opens (CPU time) |
+| `lens/switch/400` | On that board with Morph on, its cards switched to the calendar lens and laid out, the morph's capture and plan included. Between runs, unmeasured, the lens is cleared and the morph ended |
+| `lens/update/400`, `lens/update/400/off` | One card's title changed on that board (a record written, its update run and laid out), seen through the calendar lens and as written. The first reports `overNoLens`, how much longer it takes than the second, in percent |
 | `views/tree-expand-100k` | A folder of 100,000 items opened or closed in a tree (each run does both): its rows rebuilt, none drawn |
 | `views/list-scroll-100k` | A list of 100,000 rows scrolled to a new place, then a frame: only the rows in view are drawn |
 | `views/table-sort-100k` | A table of 100,000 rows sorted by a column of numbers, descending or ascending (each run does both) |

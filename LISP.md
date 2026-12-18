@@ -118,6 +118,7 @@ form reads the running app, becomes a **binding** that the engine keeps up to da
 | `(truthy? x)` | `!(!(x))` | `(join ...)` `(vals ...)` `(upper-case ...)` `(range ...)` `(sort ...)` | their expression forms |
 | `(-> x f)` `(->> x f)` | the steps nested | `(if-not c a b)` `(when-not c a)` | `!c ? a : b` |
 | `(case x 1 a 2 b c)` `(condp = x ...)` | `x == 1 ? a : ...` | `(for [x xs :when p] body)` | `filter`, then `map`, with `it` |
+| `(groupBy :status xs)` `(groupBy (fn [it] ...) xs)` | `groupBy(xs, it.status)`, `groupBy(xs, ...it...)` | `(distinct xs)` | `distinct(xs)` |
 
 **Changes that move.** Every change to the program or the document animates by itself
 ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), and parts are matched across it the same way in both
@@ -131,6 +132,20 @@ another column says it once, on the cards' stack; each card is found again by it
   ~(repeat [row (cards-in-order c) :index k]
      (card-view column c row)))
 ```
+
+**What a list holds.** The engine works out what each list's items hold (a title, a date, a status, a picture), so a
+person can see it through a lens ([Lenses](SCREEN_FORMAT.md#lenses-any-list-seen-another-way)). Where it can't, because
+a view builds the value rather than the items holding it, the key `:shape` says so on the list, each role a field or a
+form over the item `it`. A game library whose covers are built from each game's id:
+
+```clojure
+(row#all-grid :wrap true :gap 14
+  :shape {:image ~(str "../assets/art/" (or-else it.art it.id) "/cover.svg")}
+  ~(repeat [g computed.allGames :key g.id] `(node :use capsule :with {:game ~g})))
+```
+
+`:shape false` keeps a list out of lenses. The key goes on a repeat's node, on the node a repeat fills, or on a
+`list`, `table` or `tree`, and changes nothing drawn ([Shapes](SCREEN_FORMAT.md#shapes-what-a-collection-holds)).
 
 ## Running
 

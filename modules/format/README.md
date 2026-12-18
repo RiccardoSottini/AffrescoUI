@@ -18,7 +18,8 @@ Target: `affrescoui::format` (uses `core`, `render` and nlohmann/json).
 |---|---|
 | `Rules.hpp` | `Rules`, the format's `DocumentRules`: `validate`, `findNode` (`#id`), `permissions`, `checkChange`, `nameNodes` (ids for the nodes a revision adds), `pathHint` (hints for paths that find nothing), `reviewLines` (the service steps a change adds, which always need a reviewer) and `behaviourLines` (what a change does to behaviour, for review policies and evidence); `findings` (the checker's findings as text); `addNativeAction` |
 | `NodeIds.hpp` | Node ids (D15): `nodeTrees`, `forEachNode`, `findNodeWithId`, `nodeIds`, `duplicateIds`, `isNodePlace`, `placeOf`, and `NodeNamer`, which gives readable ids (`label-blocked`) to nodes that have none |
-| `Runtime.hpp` | `Runtime`: `registerType`, `createWindow` and `build`, `instantiate`, `onAction`, `onCall`, `onAsyncCall`, `setExecutor`, `setServices`, `setNetwork`, `setIdentity`, `setModel`, `runAction`, `setHandlersSuspended`, `catalog`, `find`, `color`, `resolveColor`, `font`; images: `setImage`, `allowImageDirectory`, `waitForImages`; audio: `setAudio`, `audio`, `setAudioSource`, `allowAudioDirectory`; the signals `onEvent`, `onError`, `onSend`, `onConnect`, `onUpdated`; for the inspector, `inspect` (a panel's node, bindings as written and handlers, never a value) and `lastUpdate` (`UpdateStatistics`); for pointing at a node, `picks` (the records the person made with `pick` and hasn't sent), `source` (where a node is written: a program's definition, or a JSON node) and `setFileOf` (the file holding a JSON entry, a `FileOf`); for an editor connected to the app, `console` (a `ProgramConsole`, below) |
+| `Runtime.hpp` | `Runtime`: `registerType`, `createWindow` and `build`, `instantiate`, `onAction`, `onCall`, `onAsyncCall`, `setExecutor`, `setServices`, `setNetwork`, `setIdentity`, `setModel`, `runAction`, `setHandlersSuspended`, `catalog`, `find`, `color`, `resolveColor`, `font`; images: `setImage`, `allowImageDirectory`, `waitForImages`; audio: `setAudio`, `audio`, `setAudioSource`, `allowAudioDirectory`; the signals `onEvent`, `onError`, `onSend`, `onConnect`, `onUpdated`; for the inspector, `inspect` (a panel's node, bindings as written and handlers, never a value) and `lastUpdate` (`UpdateStatistics`); for pointing at a node, `picks` (the records the person made with `pick` and hasn't sent), `source` (where a node is written: a program's definition, or a JSON node) and `setFileOf` (the file holding a JSON entry, a `FileOf`); for an editor connected to the app, `console` (a `ProgramConsole`, below); for lenses, `collections`, `collectionAt` (the collection a panel shows or holds) and `shapeOf` (by address), computed when asked, `shapes` (the roles, for an application's own), and the person's lenses: `setLens`, `lenses`, `lensesJson`, `restoreLenses`, the signal `onLensesChanged` |
+| `Shapes.hpp` | What a collection holds (SCREEN_FORMAT.md, "Shapes"): `Shape` (kind, fields, roles, group, identity, record, address), `ShapeField`, `ShapeGroup`, `Collection` (a shape, its items now, its panel), `LensChoice`; `shapeRoles`, `isShapeRole`, `shapeProblem` (the `shape` key's checks); `Shapes`, the role registry (`registerRole`, `roleNames`, `matcherOf`) |
 | `Usage.hpp` | `Usage` (`Runtime::usage`): usage summaries, off by default: `setEnabled` with the person's `giveConsent`, `ran`, `visited`, `summary`, `clear`; only ids, counts and times, bounded |
 | `Locale.hpp` | `systemLocale()`: the locale the computer's user chose, for `Runtime::setLocale` |
 | `Features.hpp` | `Features` (RFC 0004): the publishers the host trusts (`trustPublisher`), its signed catalogues (`addCatalog`), what they offer (`catalog`), and the revisions that install and upgrade a feature (`installRevision`, `upgradeRevision`) |
@@ -121,6 +122,33 @@ renderer's.
   `navigate`. A panel's `morph` key (`MorphPolicy`, read by `CommonProperties`, inherited) says which causes move
   it. No capture is taken while handlers are suspended, while pictures are drawn for a tool, or in verify mode's full
   pass. `DocumentContext::morphTiming()` reads `kit.morphMs`, bounded to 0 to 2,000 ms.
+
+## Shapes
+
+`src/shapes/` works out what each collection holds, for lenses and `affrescoui shapes`, only when asked: nothing runs
+while the screen updates, and nothing is cached, since the runtime counts no generations (callers that need a shape
+twice a frame keep it). `Collections.cpp` walks the built panels in document order and reads their records: each repeat
+whose items are objects or numbers, and the `items` of each `list`, `table` and `tree`, addressed by the JSON pointer of
+its outermost node in the rendered document. It groups the instances one template makes and applies the node's `shape`
+key last, role by role (an expression is evaluated per item with `it` bound, and its value kept in the item under the
+expression's text, so a role always names a key of the items). `Infer.cpp` gives the kind and each field's type: the
+data model's type, then `stateTypes`, then at most 200 items' values. `Roles.cpp` gives the roles: a matcher per role,
+by type and then by name, ties to a declared type, the plainer name, the earlier field. `Groups.cpp` groups an inner
+repeat by its outer one, one level deep. `Records.cpp` finds the identity (`id`, `ref`, the repeat's key) and the data
+collection the items are records of, by id (`data::Store::get`), never by a scan.
+
+## Lenses
+
+`src/lenses/` shows a collection through a kit lens for the person, never in the document (SCREEN_FORMAT.md,
+"Lenses"). `LensLayer` keeps `address → {lens, mapping}`; with none chosen it is inactive and nothing of it runs.
+`ComposedVersions::document()` gives the document with each lensed collection's node replaced by a `use` of its lens
+(`LensNodes.cpp`: the node's id and placement keys kept, a `lensOf` mark added), and `unlensed()` gives it as written:
+sources, picks, history, diffs and pictures for peers read only that one. `LensItems.cpp` gives `lensItems`, the
+collection's items evaluated in place without building them (each with `__identity` and `__group`), reading what the
+app's own lists read, so an update's dependencies are the same. `lensSet` writes one field: a stored record through the
+ordinary `update` step under every data rule, a state list's item by `set`, anything else refused with a reason. Every
+item root, as written and in the lens, gets a Morph item key from its address and identity, which `MorphPlan` matches
+for `MorphCause::Lens` only. The checker and the rules refuse both names outside the layer's own `use`.
 
 ## Invariants
 
@@ -323,6 +351,8 @@ which outlive it or are replaced first.
   `onShow`, `onHide` or `watch`, taking focus or animating colours (pictures of proposals use it).
 - **Item icons:** a list, tree or table item may carry `icon` (a glyph name) and `iconColor`; an application's
   model gives them through `ListItem`, so file icon themes stay in the application (`examples/forge`).
+- **Roles:** `Runtime::shapes().registerRole(name, matcher)` adds a role, or replaces a format role's matcher; the
+  matcher reads a field's name, type and values. The `shape` key takes only the format's roles (`shapeRoles`).
 - **Expression functions:** a new function is a new row of the table in its group's file
   (`src/functions/ExpressionFunctions<Group>.cpp`): its name, arguments, one line of documentation, arity and
   implementation.
@@ -380,6 +410,13 @@ src/
                            the panels and the document as written, never from a value
     NodeSource.cpp         where a node is written: sourceOf() (Runtime::source()), a record's `source`
     PickSteps.cpp          the pick and unpick steps
+  shapes/                  what a collection holds (Shapes.hpp; "Shapes" above)
+    Collections.*          the walk, the instances of one template, the `shape` key
+    Infer.cpp              the kind and the types; Roles.cpp the roles; Groups.cpp groups; Records.cpp identity and
+                           records; Shapes.cpp the registry; ShapeInference.hpp what they share
+  lenses/                  a person's own view of a collection ("Lenses" above)
+    LensLayer.*            the choices, the fit, lensSet; LensItems.cpp lensItems; LensNodes.* the node in place;
+                           LensWalk.hpp what reading and placing share; RuntimeLenses.cpp the Runtime API
   commands/                main's commands as tools for peers (core/Commands.hpp)
     CommandCatalog.*       the actions that describe themselves: list, find, reach, checkArguments
     CommandArguments.*     a run's typed arguments, checked, defaults filled in
