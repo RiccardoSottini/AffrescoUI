@@ -46,7 +46,9 @@ nlohmann/json; Winsock on Windows).
   rate of pictures too; and refuses `allowRun`, `denyRun` and `revokeRun` from a peer that may not review. A run that
   waits is answered again, with the `id` of the `runCommand` that asked, through a token the session drops when it
   leaves the service; leaving first denies its runs that wait ("the peer went away"), so a yes given later never runs
-  a command for a peer that can't hear it. There is no message that runs as the person.
+  a command for a peer that can't hear it. A peer withdraws a run of its own that still waits with `withdrawRun`
+  (`run`), denied in its own name, so the app no longer asks about it; another peer's run is refused. There is no
+  message that runs as the person.
 - **A peer whose reads are limited is told less of commands:** `getCommands` lists only those whose
   `/actions/<name>` it may read; a run's `evidence` is always `none` for it, and `ran` and `undone` carry the count of
   `changes`, never what changed or a picture.
@@ -119,7 +121,7 @@ src/
     Session.cpp             the live protocol: reading, answering, base64 pictures, relaying
     Convert.cpp             the convert message: text in a notation into its value, and back
     Picks.cpp               getPicks and getSource: what the person pointed at, and where a node is written
-    SessionCommands.cpp     the command messages (getCommands, runCommand, undoRun, allowRun, denyRun, revokeRun)
+    SessionCommands.cpp     the command messages (getCommands, runCommand, undoRun, withdrawRun, allowRun, denyRun, revokeRun)
 CMakeLists.txt              the affrescoui_channel target and its sources
 ```
 
