@@ -11,6 +11,8 @@ bool Runtime::setLens(std::string_view address, std::string_view lens, const jso
 
 std::vector<LensChoice> Runtime::lenses() const { return engine().lenses.choices(); }
 
+bool Runtime::keyUsed() const { return engine().events.keyUsed(); }
+
 std::string Runtime::lensesJson() const { return engine().lenses.toJson(); }
 
 std::size_t Runtime::restoreLenses(std::string_view text) { return engine().lenses.restore(text); }

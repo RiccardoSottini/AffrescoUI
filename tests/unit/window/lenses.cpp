@@ -238,6 +238,29 @@ TEST_CASE("lenses: a document's own L wins, and Mod+Shift+L opens over the focus
 	CHECK(window.choosing());
 }
 
+TEST_CASE("lenses: the app's own key handling wins: an onKey that hears L, a binding of Mod+Shift+L") {
+	affresco::Application app({nullptr, true});
+	std::string text = listScreen(R"({ "mod+shift+l": "add" })");
+	const std::string root = R"("root": { "id": "root",)";
+	text.replace(text.find(root), root.size(), root + R"( "onKey": "add",)");
+	Screen screen = Screen::fromString(text, {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::Lenses lenses(screen, window, finder(), {}, false);
+	window.render();
+	Panel* list = window.root().findById("list");
+	REQUIRE(list != nullptr);
+	window.routeMouseMove(centre(*list));
+
+	type(window, Key::L, commandShift); // the app binds the chord: it runs, alone
+	CHECK_FALSE(window.choosing());
+	CHECK(json::parse(screen.stateJson())["n"] == 1);
+
+	window.setFocus(list); // its onKey hears L: the app's, not the chooser's
+	type(window, Key::L);
+	CHECK_FALSE(window.choosing());
+	CHECK(json::parse(screen.stateJson())["n"] == 2);
+}
+
 TEST_CASE("lenses: the mark shows after the pointer rests over a list, goes when it leaves, and opens the chooser") {
 	affresco::detail::ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(400, 300, clock);
@@ -273,21 +296,58 @@ TEST_CASE("lenses: the mark shows after the pointer rests over a list, goes when
 	CHECK(window->areaMark() == nullptr);
 }
 
+TEST_CASE("lenses: the mark takes only a press on itself, and a scroll, a resize or a key hides it") {
+	affresco::detail::ManualClock clock;
+	const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(400, 300, clock);
+	Panel& list = window->root().add<Panel>();
+	list.setId("list");
+	list.setPosition(affresco::px(20.0f), affresco::px(20.0f));
+	list.setSize(affresco::px(200.0f), affresco::px(100.0f));
+	int presses = 0;
+	list.onMouseButton.connect(
+	    [&](const affresco::MouseButtonEvent& event) { presses += event.action == Action::Press; });
+	Screen screen = Screen::fromString(listScreen(R"({})"), {});
+	const host::Lenses lenses(screen, *window, finder(), {}, true);
+	window->render();
+	const auto rest = [&] {
+		window->routeMouseMove({100.0f, 60.0f});
+		window->routeMouseMove({101.0f, 61.0f});
+		clock.advance(host::Lenses::markDelayMs + 1.0);
+		window->render();
+	};
+
+	rest();
+	REQUIRE(window->areaMark() != nullptr);
+	const affresco::Rect mark = window->areaMark()->frame();
+	const affresco::Vec2 beside{mark.left - 4.0f, mark.top + 2.0f}; // in the list, next to the mark
+	window->routeMouseButton({affresco::MouseButton::Left, Action::Press, Mods{}, beside});
+	window->routeMouseButton({affresco::MouseButton::Left, Action::Release, Mods{}, beside});
+	CHECK(presses == 1); // the app's
+	CHECK_FALSE(window->choosing());
+
+	window->routeScroll({{0.0f, -1.0f}, {101.0f, 61.0f}});
+	CHECK(window->areaMark() == nullptr);
+	rest();
+	REQUIRE(window->areaMark() != nullptr);
+	window->onResize({500, 400});
+	CHECK(window->areaMark() == nullptr);
+	rest();
+	REQUIRE(window->areaMark() != nullptr);
+	type(*window, Key::Down);
+	CHECK(window->areaMark() == nullptr);
+}
+
 TEST_CASE("lenses: the file is written atomically for the person alone, and read back") {
 	const Folder folder("roundtrip");
-	const std::filesystem::path file =
-	    host::lensesFile(folder.path, "notes", folder.path / "app", folder.path / "app/index.screen.json");
+	const std::filesystem::path file = host::lensesFile(folder.path, "notes", folder.path / "app");
 	CHECK(file == Screen::appDataDirectory(folder.path, "notes") / "lenses.json");
-	CHECK(host::lensesFile(folder.path, "", "/x/board.screen.lisp", "/x/board.screen.lisp") ==
-	      folder.path / "board.lenses.json");
-	CHECK(host::lensesFile(folder.path, "", "/x/flow", "/x/flow/index.screen.json") ==
-	      folder.path / "flow.lenses.json");
-	CHECK(host::lensesFile("", "notes", "/x/flow", "/x/flow/index.screen.json").empty()); // no data folder
+	CHECK(host::lensesFile("", "notes", "/x/flow").empty()); // no data folder: nothing kept
 
 	const std::vector<LensChoice> chosen{{"/root/children/0", "lens.board", {{"status", "state"}}},
 	                                     {"tasks:3", "lens.table", json::object()}};
-	REQUIRE(host::saveLenses(file, chosen));
-	CHECK_FALSE(std::filesystem::exists(file.string() + ".new"));
+	REQUIRE(host::saveLenses(file, {}, chosen));
+	for(const auto& entry : std::filesystem::directory_iterator(file.parent_path())) // the file written was renamed
+		CHECK_FALSE(entry.path().filename().string().starts_with("lenses.json.new"));
 #ifndef _WIN32
 	using std::filesystem::perms;
 	CHECK((std::filesystem::status(file).permissions() & perms::all) == (perms::owner_read | perms::owner_write));
@@ -303,16 +363,45 @@ TEST_CASE("lenses: the file is written atomically for the person alone, and read
 
 TEST_CASE("lenses: an app's file is its place's, never another app's of the same id") {
 	const Folder folder("bound");
-	const std::filesystem::path first =
-	    host::lensesFile(folder.path, "notes", folder.path / "one", folder.path / "one/index.screen.json");
-	const std::filesystem::path second =
-	    host::lensesFile(folder.path, "notes", folder.path / "two", folder.path / "two/index.screen.json");
+	const std::filesystem::path first = host::lensesFile(folder.path, "notes", folder.path / "one");
+	const std::filesystem::path second = host::lensesFile(folder.path, "notes", folder.path / "two");
 	REQUIRE_FALSE(first.empty());
 	REQUIRE_FALSE(second.empty());
 	CHECK(first != second);
 	CHECK(second == Screen::appDataDirectory(folder.path, "notes", folder.path / "two") / "lenses.json");
-	REQUIRE(host::saveLenses(first, {{"/root/children/0", "lens.board", json::object()}}));
+	REQUIRE(host::saveLenses(first, {}, {{"/root/children/0", "lens.board", json::object()}}));
 	CHECK(host::loadLenses(second).value_or(std::vector<LensChoice>(1)).empty());
+}
+
+TEST_CASE("lenses: a document opened alone keeps its lenses where its grants are, bound to its place") {
+	const Folder folder("alone");
+	const std::filesystem::path board = folder.path / "x/board.screen.lisp";
+	const std::filesystem::path file = host::lensesFile(folder.path, "board", board);
+	CHECK(file == Screen::appDataDirectory(folder.path, "board", board) / "lenses.json"); // as host::grantsFile()
+	// Another document of the same name elsewhere gets a folder of its own
+	CHECK(host::lensesFile(folder.path, "board", folder.path / "y/board.screen.lisp") != file);
+}
+
+TEST_CASE("lenses: windows writing the same file each add their own change, never undo another's") {
+	const Folder folder("merged");
+	const std::filesystem::path file = folder.path / "lenses.json";
+	const LensChoice board{"/root/children/0", "lens.board", json::object()};
+	const LensChoice table{"/root/children/1", "lens.table", json::object()};
+	const LensChoice calendar{"/root/children/0", "lens.calendar", json::object()};
+	REQUIRE(host::saveLenses(file, {}, {board})); // one window chooses a board
+	REQUIRE(host::saveLenses(file, {}, {table})); // another, opened before, a table elsewhere
+	std::vector<LensChoice> read = host::loadLenses(file).value_or(std::vector<LensChoice>{});
+	REQUIRE(read.size() == 2);                    // both stay
+	REQUIRE(host::saveLenses(file, {table}, {})); // the second clears its table
+	read = host::loadLenses(file).value_or(std::vector<LensChoice>{});
+	REQUIRE(read.size() == 1);
+	CHECK(read[0].lens == "lens.board");                  // the first's board stays
+	REQUIRE(host::saveLenses(file, {board}, {calendar})); // the first changes its own
+	read = host::loadLenses(file).value_or(std::vector<LensChoice>{});
+	REQUIRE(read.size() == 1);
+	CHECK(read[0].lens == "lens.calendar");
+	REQUIRE(host::saveLenses(file, {}, {table, calendar})); // unchanged choices leave the file's as they are
+	CHECK(host::loadLenses(file).value_or(std::vector<LensChoice>{}).size() == 2);
 }
 
 TEST_CASE("lenses: a file in the working folder or under a missing root is written or refused, never recursed") {
@@ -320,8 +409,8 @@ TEST_CASE("lenses: a file in the working folder or under a missing root is writt
 	std::filesystem::create_directories(folder.path);
 	const std::filesystem::path before = std::filesystem::current_path();
 	std::filesystem::current_path(folder.path);
-	CHECK(host::saveLenses("plain.lenses.json", {})); // no folder: the working one
-	CHECK(host::saveLenses("made/here/plain.lenses.json", {}));
+	CHECK(host::saveLenses("plain.lenses.json", {}, {})); // no folder: the working one
+	CHECK(host::saveLenses("made/here/plain.lenses.json", {}, {}));
 	CHECK(std::filesystem::is_regular_file(folder.path / "made/here/plain.lenses.json"));
 	std::filesystem::current_path(before);
 }

@@ -50,24 +50,25 @@ struct LensOffer {
 /// field differs from the shape's.
 [[nodiscard]] affresco::format::LensChoice choiceOf(const LensOffer& offer, const affresco::ChooseResult& result);
 
-/// Where an app keeps the person's lenses: in its own data folder, bound to its place as its data is
-/// (Screen::appDataDirectory()), so another app naming itself the same never reads or writes them.
+/// Where an app keeps the person's lenses: beside its data and its grants, in the folder bound to its place
+/// (affresco::Screen::appDataDirectory()), for an app and for a document opened alone alike.
 /// @param dataDirectory The data folder; empty to keep nothing.
-/// @param appId The app's id; empty for a document opened alone.
-/// @param location The app's folder, or its bare screen file.
-/// @param entry The app's screen file.
-/// @return `<data>/apps/<id>/lenses.json` (or the place's own folder), or `<data>/<screen>.lenses.json` for a
-/// document opened alone; empty to keep nothing, when there is no data folder or the id can't be this place's.
-[[nodiscard]] std::filesystem::path lensesFile(const std::filesystem::path& dataDirectory, const std::string& appId,
-                                               const std::filesystem::path& location,
-                                               const std::filesystem::path& entry);
+/// @param id The app's id, or the one the host names a document opened alone by.
+/// @param location The app's folder, or the document opened alone.
+/// @return `<data folder of the place>/lenses.json`; empty to keep nothing (no data folder, or none can be the
+/// place's).
+[[nodiscard]] std::filesystem::path lensesFile(const std::filesystem::path& dataDirectory, std::string_view id,
+                                               const std::filesystem::path& location);
 
-/// Writes lens choices, atomically (a new file renamed over the old), readable by the person alone, in folders of
-/// their own.
-/// @param file The file.
-/// @param lenses The choices.
+/// Writes one window's change to the lens choices: what it chose since `was` goes over what the file holds now, per
+/// address, so a change another window or process wrote meanwhile stays. The file is replaced atomically (a file of
+/// this write's own, renamed over it), readable by the person alone, in folders of their own.
+/// @param file The file; empty writes nothing.
+/// @param was The choices the window held when it last read or wrote the file.
+/// @param lenses The choices it holds now.
 /// @return false if it couldn't be written; the old file is then left as it was.
-bool saveLenses(const std::filesystem::path& file, const std::vector<affresco::format::LensChoice>& lenses);
+bool saveLenses(const std::filesystem::path& file, const std::vector<affresco::format::LensChoice>& was,
+                const std::vector<affresco::format::LensChoice>& lenses);
 
 /// Reads lens choices back. The file is untrusted: one that isn't a plain file, is larger than maxLensFileBytes,
 /// isn't JSON, or holds more than maxLensEntries or a malformed entry is refused whole.
@@ -75,11 +76,14 @@ bool saveLenses(const std::filesystem::path& file, const std::vector<affresco::f
 /// @return The choices; nullopt if the file is refused, empty if there is none.
 [[nodiscard]] std::optional<std::vector<affresco::format::LensChoice>> loadLenses(const std::filesystem::path& file);
 
-/// The lens chooser of one app's window. L opens it over the collection under the pointer, unless a text field has
-/// the keys or the document binds L itself; Ctrl+Shift+L (Cmd+Shift+L on macOS) always does, over the collection
-/// under the pointer or else the focused one. With no collection there, nothing happens. After the pointer rests
-/// over a collection for markDelayMs, a small mark at its top-right corner opens it too. The choices are written to
-/// the lenses file as they change, and restored when it opens.
+/// The lens chooser of one app's window. L opens it over the collection under the pointer when the screen didn't use
+/// the key (affresco::Screen::keyUsed(): a binding, an "onKey" handler, moving the focus, or typing into a text field,
+/// an editor, an image or a terminal); Ctrl+Shift+L (Cmd+Shift+L on macOS) does when no binding of the app takes the
+/// chord (the app's binding wins), over the collection under the pointer or else the focused one. With no collection
+/// there, nothing happens. After the pointer rests over a collection for markDelayMs, a small mark at its top-right
+/// corner opens it too: only a press on the mark itself is the mark's, every other reaches the app, and a scroll, a
+/// resize or a key hides it until the pointer rests again. Each change of the choices is written to the lenses file
+/// (saveLenses()), and the file's are restored when it opens.
 class Lenses {
 public:
 	/// Finds the collection a panel shows (format::Runtime::collectionAt()).

@@ -58,7 +58,8 @@ void Events::connect(Window& window) {
 		keepModifiers(event);
 		if(!keyResolved_ && engine_.window) {
 			Panel* focused = engine_.window->focusedPanel();
-			if(!resolve(focused, event)) navigate(focused, event);
+			const bool used = resolve(focused, event) || navigate(focused, event);
+			keyUsed_ = used || typesCharacters(focused);
 		}
 		keyResolved_ = false;
 		// Bindings can use window.capsLock

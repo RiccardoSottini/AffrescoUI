@@ -5,6 +5,9 @@
 #include "Composition.hpp"
 #include "LensNodes.hpp"
 
+#include <cstddef>
+#include <utility>
+
 namespace affresco::format {
 
 ComposedVersions::ComposedVersions(VersionControl& inner) : inner_(inner) {
@@ -23,11 +26,17 @@ ComposedVersions::~ComposedVersions() {
 	inner_.onReviewChanged.disconnect(forwarded_[2]);
 }
 
-const json& ComposedVersions::document() const { return lenses_.empty() ? unlensed() : lensed_; }
+const json& ComposedVersions::document() const { return lensed_.is_null() ? unlensed() : lensed_; }
 
 json ComposedVersions::setLenses(std::map<std::string, json, std::less<>> lenses) {
 	json before = std::move(lensed_); // its values stay where they were: what was compiled for them still points there
 	lenses_ = std::move(lenses);
+	// A collection is known as it was first given: one a preview hides keeps the identity it had in the person's own
+	std::erase_if(identities_, [&](const auto& known) { return !lenses_.contains(known.first); });
+	for(const auto& [address, use] : lenses_)
+		if(!identities_.contains(address))
+			if(const json* node = lensTarget(unlensed(), address))
+				identities_.emplace(address, collectionIdentity(*node));
 	relens();
 	return before;
 }
@@ -54,7 +63,7 @@ void ComposedVersions::documentChangedWith(const DocumentChange& change) {
 		return;
 	}
 	DocumentChange passed = change;
-	json composedBefore; // what the observer saw, while it compares
+	json composedBefore;                                     // what the observer saw, while it compares
 	if(change.document.empty()) passed.before = &document(); // the same object: nothing to compose again
 	else {
 		const bool wasComposing = composing_;
@@ -87,27 +96,65 @@ void ComposedVersions::recompose() {
 	relens();
 }
 
-// A lens whose node went away goes too: the person sees the collection's new place as written, not a stale view
+// A lens follows its collection through the person's own changes, and a lens whose collection went away goes too:
+// the person sees the collection's new place as written, never another list through their lens. A preview is not the
+// person's document: it only hides a lens that doesn't fit, so ending it (or a scrub back) shows the lens again
 void ComposedVersions::relens() {
 	lensed_ = json();
 	if(lenses_.empty()) return;
-	lensed_ = unlensed();
-	std::vector<std::string> dropped;
-	for(auto it = lenses_.begin(); it != lenses_.end();) {
-		json* node = lensTarget(lensed_, it->first);
-		if(!node) {
-			dropped.push_back(it->first);
-			it = lenses_.erase(it);
+	const bool shown = inner_.previewing().has_value() || inner_.previewedCommit().has_value();
+	using Moves = std::vector<std::pair<std::string, std::string>>;
+	const Moves moved = shown ? Moves{} : refind();
+	lensed_ = withLenses();
+	if(lensMoved_)
+		for(const auto& [from, to] : moved) lensMoved_(from, to);
+}
+
+json ComposedVersions::withLenses() const {
+	json lensed = unlensed();
+	bool on = false;
+	for(const auto& [address, use] : lenses_) {
+		const auto known = identities_.find(address);
+		if(known == identities_.end() || !isCollection(lensTarget(unlensed(), address), known->second)) continue;
+		json* node = lensTarget(lensed, address);
+		if(!node) continue; // inside the place of a lens put on before it
+		const json::json_pointer holder = json::json_pointer(address).parent_pointer().parent_pointer();
+		const json& parent = lensed.at(holder);
+		*node = lensReplacement(*node, use, parent.is_object() ? parent.value("type", "") : "");
+		on = true;
+	}
+	if(!on) return json();
+	return lensed;
+}
+
+std::vector<std::pair<std::string, std::string>> ComposedVersions::refind() {
+	std::vector<std::pair<std::string, std::string>> moved;
+	for(const auto& lens : lenses_) {
+		const std::string& address = lens.first;
+		const auto known = identities_.find(address);
+		if(known == identities_.end()) moved.emplace_back(address, std::string()); // never was a collection
+		else if(!isCollection(lensTarget(unlensed(), address), known->second))
+			moved.emplace_back(address, findCollection(unlensed(), known->second));
+	}
+	using Lens = decltype(lenses_)::node_type;
+	using Identity = decltype(identities_)::node_type;
+	std::vector<std::pair<Lens, Identity>> taken; // all out first: two collections may swap places
+	taken.reserve(moved.size());
+	for(const auto& [from, to] : moved) taken.emplace_back(lenses_.extract(from), identities_.extract(from));
+	for(std::size_t i = 0; i < moved.size(); ++i) {
+		std::string& to = moved[i].second;
+		auto& [lens, identity] = taken[i];
+		if(to.empty() || lens.empty() || lenses_.contains(to)) {
+			to.clear();
 			continue;
 		}
-		const json::json_pointer holder = json::json_pointer(it->first).parent_pointer().parent_pointer();
-		const json& parent = lensed_.at(holder);
-		*node = lensReplacement(*node, it->second, parent.is_object() ? parent.value("type", "") : "");
-		++it;
+		lens.key() = to;
+		lens.mapped() = lensUseAt(lens.mapped(), to);
+		identity.key() = to;
+		lenses_.insert(std::move(lens));
+		identities_.insert(std::move(identity));
 	}
-	if(lenses_.empty()) lensed_ = json();
-	if(lensDropped_)
-		for(const std::string& address : dropped) lensDropped_(address);
+	return moved;
 }
 
 std::vector<std::string> ComposedVersions::syncState() {

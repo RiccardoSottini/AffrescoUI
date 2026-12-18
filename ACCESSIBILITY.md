@@ -48,9 +48,10 @@ People think of the same things in different layouts: one finds tasks by their d
 in a sorted table. A lens lets the person see any list of any app in the layout they think in, without the app being
 written for it and without changing it ([Lenses](SCREEN_FORMAT.md#lenses-any-list-seen-another-way)).
 
-The person rests the pointer on a list and presses L. L is left to the app when it binds the key itself and to the
-text field that has the focus; Mod+Shift+L always works, over the list under the pointer, else the one that holds the
-focus, so the keyboard alone reaches it. The list is outlined and a strip opens beside it:
+The person rests the pointer on a list and presses L. L is left to the app whenever the app uses the key: a binding,
+an `onKey` that hears it, or a text field or terminal that has the focus. Mod+Shift+L works everywhere the app doesn't
+bind that chord itself, over the list under the pointer, else the one that holds the focus, so the keyboard alone
+reaches it. The list is outlined and a strip opens beside it:
 
 | Key | Does |
 |---|---|

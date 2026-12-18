@@ -322,7 +322,7 @@ std::size_t LensLayer::restore(std::string_view text) {
 
 void LensLayer::apply() {
 	if(!observing_) {
-		composed().onLensDropped([this](const std::string& address) { dropped(address); });
+		composed().onLensMoved([this](const std::string& from, const std::string& to) { moved(from, to); });
 		observing_ = true;
 	}
 	engine_.frame.requestMorph(MorphCause::Lens);
@@ -361,10 +361,16 @@ void LensLayer::rebuild(const json& before) {
 	engine_.reconciler.updateNow();
 }
 
-void LensLayer::dropped(const std::string& address) {
-	choices_.erase(address);
-	known_.erase(address);
+void LensLayer::moved(const std::string& from, const std::string& to) {
+	auto choice = choices_.extract(from);
+	known_.erase(from);
 	lost_ = true;
+	if(choice.empty() || to.empty()) return;
+	const auto use = composed().lenses().find(to);
+	if(use == composed().lenses().end()) return;
+	choice.key() = to;
+	choice.mapped().use = use->second;
+	choices_.insert(std::move(choice));
 }
 
 void LensLayer::afterUpdate() {

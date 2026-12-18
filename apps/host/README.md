@@ -38,15 +38,17 @@ too* (`drop: "all"`), *Undo the rest, leave these* (`keep: "all"`, shown off whe
 L over a list opens the lens chooser ([`Lenses.cpp`](Lenses.cpp)): the list is highlighted, and a strip offers other
 ways to see it that its shape fits (a table, a board, a calendar, a gallery) next to *Original*, with a chip for each
 role a lens uses (*Date: due ▾*) to pick the field that plays it. Left and Right move between the lenses, Tab to the
-chips, Space or Enter cycles a chip, Enter chooses and Escape closes. L does nothing while a text field has the keys or
-when the app binds L itself; Ctrl+Shift+L (Cmd+Shift+L on macOS) always opens it, over the list under the pointer or
-else the focused one. After the pointer rests on a list for 600 ms, a small mark at its top-right corner opens it too
-(not in hidden runs, `AFFRESCOUI_HIDDEN`). The choice is the person's alone: it is kept in
-`lenses.json` in the app's data folder, the one bound to its place (`<data folder>/apps/<id>/`, or
-`apps/<id>~<hash>/` for another app of the same id), or in `<data folder>/<screen>.lenses.json` for a bare screen file,
-never in the
-document, and nothing a peer, an agent or a document step sends can open the chooser or choose a lens. A damaged or
-oversized file (more than 64 entries or 64 KiB) is ignored.
+chips, Space or Enter cycles a chip, Enter chooses and Escape closes. L does nothing when the app uses the key: a binding,
+an `onKey` that hears it, or a text field or terminal that has the focus (`Screen::keyUsed`); Ctrl+Shift+L (Cmd+Shift+L
+on macOS) opens it unless the app binds that chord itself, over the list under the pointer or else the focused one.
+After the pointer rests on a list for 600 ms, a small mark at its top-right corner opens it too (not in hidden runs,
+`AFFRESCOUI_HIDDEN`); it takes only a press on itself, and a scroll, a resize or a key hides it. The choice is the
+person's alone: it is kept in `lenses.json` in the app's data folder, the one bound to its place
+(`<data folder>/apps/<id>/`, or `apps/<id>~<hash>/` for another app of the same id; a bare screen file is an app of its file's
+name), beside its grants, never in the document, and nothing a peer, an agent or a document step sends can open the
+chooser or choose a lens. A damaged or oversized file (more than 64 entries or 64 KiB) is ignored. Each write merges
+with what the file holds then, address by address, so two windows of the same app each keep their own change, and goes
+through a temporary file of its own.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own

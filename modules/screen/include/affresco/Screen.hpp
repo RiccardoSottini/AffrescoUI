@@ -722,6 +722,10 @@ public:
 	/// @param listener Called after each change.
 	/// @return The connection.
 	Connection onLensesChanged(std::function<void()> listener);
+	/// Whether the screen used the key its window is delivering (format::Runtime::keyUsed()): a binding, an "onKey"
+	/// handler, moving the focus, or typing into the focused panel. A host's own key gives way to it.
+	/// @return true if it did.
+	[[nodiscard]] bool keyUsed() const;
 	/// The collection a panel shows or is inside that a lens can show (format::Runtime::collectionAt()): where a host
 	/// offers lenses.
 	/// @param panel A panel of the screen's window.

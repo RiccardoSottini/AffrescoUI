@@ -232,6 +232,40 @@ json lensUse(std::string_view address, std::string_view lens, const json& mappin
 	return {{"use", lens}, {"with", std::move(with)}, {lensOfKey, address}};
 }
 
+json lensUseAt(const json& use, std::string_view address) {
+	const json& with = use.at("with");
+	return lensUse(address, use.at("use").get_ref<const std::string&>(), with.value("map", json::object()),
+	               with.contains("today"));
+}
+
+json collectionIdentity(const json& node) {
+	if(const auto id = node.find("id"); id != node.end() && id->is_string()) return {{"id", *id}};
+	return {{"repeat", node.value("repeat", json())}};
+}
+
+bool isCollection(const json* node, const json& identity) {
+	return node != nullptr && collectionIdentity(*node) == identity;
+}
+
+std::string findCollection(const json& document, const json& identity) {
+	const auto id = identity.find("id");
+	if(id == identity.end()) return {};
+	// Depth first with a stack of its own: a document's depth is capped when it is read, never by this
+	std::vector<std::pair<const json*, json::json_pointer>> pending{{&document, json::json_pointer()}};
+	while(!pending.empty()) {
+		auto [node, at] = std::move(pending.back());
+		pending.pop_back();
+		if(node->is_object() && node->contains("repeat") && node->value("id", json()) == *id) return at.to_string();
+		if(node->is_object())
+			for(const auto& [key, value] : node->items())
+				if(value.is_structured()) pending.emplace_back(&value, at / key);
+		if(node->is_array())
+			for(std::size_t i = 0; i < node->size(); ++i)
+				if((*node)[i].is_structured()) pending.emplace_back(&(*node)[i], at / i);
+	}
+	return {};
+}
+
 json lensReplacement(const json& node, const json& use, std::string_view parentType) {
 	json replacement = use;
 	const json noRepeat = json::object();

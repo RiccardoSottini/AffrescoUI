@@ -443,6 +443,11 @@ public:
 	/// The lenses chosen.
 	/// @return Them, by address.
 	[[nodiscard]] std::vector<LensChoice> lenses() const;
+	/// Whether the screen used the key its window is delivering: a binding ran or began a chord with it, an "onKey"
+	/// handler heard it, it moved the focus, or the focused panel types it (a text field, an editor, an image being
+	/// typed into, a terminal). A host's own key, listening to the window after the screen, gives way to it.
+	/// @return true if it did.
+	[[nodiscard]] bool keyUsed() const;
 	/// The lenses chosen, to keep beside the document, for restoreLenses().
 	/// @return The JSON text.
 	[[nodiscard]] std::string lensesJson() const;

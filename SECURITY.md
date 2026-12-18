@@ -1450,10 +1450,6 @@ removes the gap from this list.
   and a peer whose data rules leave that path readable reads it, though `getPicks` refuses that peer and its `request`
   comes without `picks`. Where the person points can tell what they look at: keep such a path out of what a limited
   peer may read. Tracking: G-28.
-- **A document opened alone keeps its lenses by its name.** A screen file opened outside an app keeps the person's
-  lens choices in `<data>/<name>.lenses.json`, not bound to its folder: two such files of the same name share them, so
-  one shows the lenses chosen for the other where their addresses meet. A lens choice is a view, never data or a
-  permission. Open the document as an app to keep its choices its own. Tracking: G-34.
 - **`slice` cuts a text by bytes.** The text it gives can end inside a character, which isn't valid UTF-8. Lists
   and Morph key their rows by such a text, but a document or a state that holds one can't be loaded again: a
   repository built from it refuses it. Cut texts that may hold more than ASCII another way. Tracking: G-33.

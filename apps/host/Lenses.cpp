@@ -4,14 +4,15 @@
 
 #include "Lenses.hpp"
 
-#include <affresco/render/TextArea.hpp>
-#include <affresco/render/TextEditor.hpp>
-
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
+#include <cstdint>
+#include <format>
 #include <fstream>
 #include <iterator>
+#include <random>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -216,11 +217,55 @@ bool makePrivateFolder(const std::filesystem::path& folder) {
 	return true;
 }
 
-/// Whether the person is typing into a panel: a text field or an editor has the keys.
-/// @param focused The focused panel, or nullptr.
-/// @return true if so.
-bool typing(const affresco::Panel* focused) {
-	return dynamic_cast<const affresco::TextArea*>(focused) || dynamic_cast<const affresco::TextEditor*>(focused);
+/// A name no other write of the lenses file uses, this process's or another's, for the file written before it is
+/// renamed over the lenses.
+/// @param file The lenses file.
+/// @return `<file>.new-<random>-<count>`.
+std::filesystem::path writingName(const std::filesystem::path& file) {
+	static std::atomic<std::uint64_t> count{0};
+	static const std::uint64_t process = [] {
+		std::random_device device;
+		return (std::uint64_t{device()} << 32U) ^ device();
+	}();
+	std::filesystem::path name = file;
+	name += std::format(".new-{:016x}-{}", process, count.fetch_add(1));
+	return name;
+}
+
+/// Writes lens choices over a file, atomically, readable by the person alone.
+/// @param file The file.
+/// @param lenses The choices.
+/// @return false if it couldn't be written; the old file is then left as it was.
+bool writeLenses(const std::filesystem::path& file, const std::vector<LensChoice>& lenses) {
+	namespace fs = std::filesystem;
+	json entries = json::array();
+	for(const LensChoice& lens : lenses)
+		entries.push_back({{"address", lens.address}, {"lens", lens.lens}, {"mapping", lens.mapping}});
+	if(!makePrivateFolder(file.parent_path())) return false;
+	const fs::path written = writingName(file);
+	std::error_code error;
+	{
+		std::ofstream out(written, std::ios::binary | std::ios::trunc);
+		if(!out) return false;
+		fs::permissions(written, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
+		out << json{{"lenses", std::move(entries)}}.dump(1, '\t') << '\n';
+		if(!out.flush()) {
+			out.close();
+			fs::remove(written, error);
+			return false;
+		}
+	}
+	fs::rename(written, file, error);
+	if(error) fs::remove(written, error);
+	return !error;
+}
+
+/// Whether two choices are the same: lens and mapping (their address is compared by the caller).
+/// @param one A choice.
+/// @param other Another.
+/// @return true if they are.
+bool sameChoice(const LensChoice& one, const LensChoice& other) {
+	return one.lens == other.lens && one.mapping == other.mapping;
 }
 
 } // namespace
@@ -265,43 +310,34 @@ LensChoice choiceOf(const LensOffer& offer, const affresco::ChooseResult& result
 	return choice;
 }
 
-std::filesystem::path lensesFile(const std::filesystem::path& dataDirectory, const std::string& appId,
-                                 const std::filesystem::path& location, const std::filesystem::path& entry) {
+std::filesystem::path lensesFile(const std::filesystem::path& dataDirectory, std::string_view id,
+                                 const std::filesystem::path& location) {
 	if(dataDirectory.empty()) return {};
-	if(!appId.empty()) {
-		try {
-			return affresco::Screen::appDataDirectory(dataDirectory, appId, location) / "lenses.json";
-		} catch(const affresco::ScreenError&) {
-			return {}; // the id is two other places' already: keep nothing rather than either's
-		}
+	try {
+		return affresco::Screen::appDataDirectory(dataDirectory, id, location) / "lenses.json";
+	} catch(const affresco::ScreenError&) {
+		return {}; // no folder can be this place's: nothing is kept, rather than another place's file
 	}
-	std::string name = entry.filename().string();
-	for(const std::string_view extension : {".json", ".lisp", ".screen"}) // either notation: the same name
-		if(name.ends_with(extension)) name.resize(name.size() - extension.size());
-	if(name == "index" && entry.has_parent_path()) name = entry.parent_path().filename().string();
-	return dataDirectory / (name + ".lenses.json");
 }
 
-bool saveLenses(const std::filesystem::path& file, const std::vector<affresco::format::LensChoice>& lenses) {
-	namespace fs = std::filesystem;
-	json entries = json::array();
-	for(const LensChoice& lens : lenses)
-		entries.push_back({{"address", lens.address}, {"lens", lens.lens}, {"mapping", lens.mapping}});
-	if(!makePrivateFolder(file.parent_path())) return false;
-	fs::path written = file;
-	written += ".new";
-	std::error_code error;
-	fs::remove(written, error); // never write through what was left there
-	{
-		std::ofstream out(written, std::ios::binary | std::ios::trunc);
-		if(!out) return false;
-		fs::permissions(written, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-		out << json{{"lenses", std::move(entries)}}.dump(1, '\t') << '\n';
-		if(!out.flush()) return false;
+bool saveLenses(const std::filesystem::path& file, const std::vector<affresco::format::LensChoice>& was,
+                const std::vector<affresco::format::LensChoice>& lenses) {
+	if(file.empty()) return false;
+	std::vector<LensChoice> merged = loadLenses(file).value_or(std::vector<LensChoice>{});
+	const auto drop = [&](const std::string& address) {
+		std::erase_if(merged, [&](const LensChoice& kept) { return kept.address == address; });
+	};
+	for(const LensChoice& before : was) // cleared here
+		if(std::ranges::find(lenses, before.address, &LensChoice::address) == lenses.end()) drop(before.address);
+	for(const LensChoice& lens : lenses) { // chosen or changed here; the rest stays as the file has it
+		const auto before = std::ranges::find(was, lens.address, &LensChoice::address);
+		if(before != was.end() && sameChoice(*before, lens)) continue;
+		drop(lens.address);
+		merged.push_back(lens);
 	}
-	fs::rename(written, file, error);
-	if(error) fs::remove(written, error);
-	return !error;
+	if(merged.size() > maxLensEntries) // the oldest go: a longer file would be refused whole
+		merged.erase(merged.begin(), merged.begin() + static_cast<std::ptrdiff_t>(merged.size() - maxLensEntries));
+	return writeLenses(file, merged);
 }
 
 std::optional<std::vector<LensChoice>> loadLenses(const std::filesystem::path& file) {
@@ -330,10 +366,13 @@ struct Lenses::State {
 	bool hoverMark = false;                  ///< Whether the mark shows.
 	affresco::Connection keys = 0;           ///< The window's keys.
 	affresco::Connection moves = 0;          ///< The window's pointer moves.
+	affresco::Connection scrolls = 0;        ///< The window's scrolls, which move what the mark is over.
+	affresco::Connection resizes = 0;        ///< The window's sizes, which move it too.
 	std::uint64_t choice = 0;                ///< The chooser open, or 0.
 	std::uint64_t timer = 0;                 ///< The mark's wait, or 0.
 	std::uint64_t mark = 0;                  ///< The mark shown, or 0.
 	affresco::Rect markArea{};               ///< Where the mark's collection is, while it shows.
+	std::vector<LensChoice> saved{};         ///< The choices as this window last read or wrote them.
 	const affresco::Panel* rested = nullptr; ///< The panel the pointer rests over; compared, never followed.
 	std::weak_ptr<State> self{};             ///< Itself, for the callbacks it gives.
 
@@ -351,6 +390,9 @@ struct Lenses::State {
 	void showMark();
 	/// Hides the mark and stops waiting for it.
 	void hideMark();
+	/// Hides the mark when what it was over may have moved (a scroll, a resize, a key): it shows again, at the
+	/// collection's new place, once the pointer rests again.
+	void markMoved();
 };
 
 bool Lenses::State::open(const affresco::Panel* over) {
@@ -374,18 +416,20 @@ bool Lenses::State::open(const affresco::Panel* over) {
 }
 
 void Lenses::State::key(const affresco::KeyEvent& event) {
+	if(event.action == affresco::Action::Press) markMoved();
 	if(event.key != affresco::Key::L || event.action != affresco::Action::Press) return;
 #ifdef __APPLE__
 	const bool command = event.mods.super();
 #else
 	const bool command = event.mods.control();
 #endif
+	if(window.keyTaken()) return; // a binding of the app took it: the app's wins
 	if(command && event.mods.shift()) {
 		if(!open(window.hoveredPanel())) open(window.focusedPanel());
 		return;
 	}
-	constexpr int others = 0x000F; // Shift, Control, Alt, Super
-	if((event.mods.bits & others) != 0 || window.keyTaken() || typing(window.focusedPanel())) return;
+	constexpr int others = 0x000F;                                  // Shift, Control, Alt, Super
+	if((event.mods.bits & others) != 0 || screen.keyUsed()) return; // typed, heard by "onKey", or moved the focus
 	open(window.hoveredPanel());
 }
 
@@ -422,6 +466,12 @@ void Lenses::State::hideMark() {
 	mark = 0;
 }
 
+void Lenses::State::markMoved() {
+	if(mark == 0 && timer == 0) return;
+	hideMark();
+	rested = nullptr; // the next move waits again
+}
+
 Lenses::Lenses(affresco::Screen& screen, affresco::Window& window, CollectionAt collectionAt,
                std::filesystem::path file, bool hoverMark)
     : state_(std::make_shared<State>(screen, window, std::move(collectionAt), std::move(file), hoverMark)) {
@@ -429,20 +479,28 @@ Lenses::Lenses(affresco::Screen& screen, affresco::Window& window, CollectionAt 
 	if(!state_->file.empty())
 		if(const std::optional<std::vector<LensChoice>> saved = loadLenses(state_->file))
 			for(const LensChoice& lens : *saved) screen.setLens(lens.address, lens.lens, lens.mapping);
+	state_->saved = screen.lenses();
 	screen.onLensesChanged([weak = std::weak_ptr<State>(state_)] {
 		const std::shared_ptr<State> state = weak.lock();
-		if(state && !state->file.empty()) saveLenses(state->file, state->screen.lenses());
+		if(!state || state->file.empty()) return;
+		std::vector<LensChoice> now = state->screen.lenses();
+		if(saveLenses(state->file, state->saved, now)) state->saved = std::move(now);
 	});
 	state_->keys = window.onKey.connect([state = state_.get()](const affresco::KeyEvent& event) { state->key(event); });
-	if(hoverMark)
-		state_->moves = window.onMouseMove.connect(
-		    [state = state_.get()](const affresco::MouseMoveEvent& event) { state->moved(event.position); });
+	if(!hoverMark) return;
+	State* state = state_.get();
+	state->moves =
+	    window.onMouseMove.connect([state](const affresco::MouseMoveEvent& event) { state->moved(event.position); });
+	state->scrolls = window.onScroll.connect([state](const affresco::ScrollEvent&) { state->markMoved(); });
+	state->resizes = window.onResize.connect([state](const affresco::ResizeEvent&) { state->markMoved(); });
 }
 
 Lenses::~Lenses() {
 	State& state = *state_;
 	state.window.onKey.disconnect(state.keys);
 	if(state.moves != 0) state.window.onMouseMove.disconnect(state.moves);
+	if(state.scrolls != 0) state.window.onScroll.disconnect(state.scrolls);
+	if(state.resizes != 0) state.window.onResize.disconnect(state.resizes);
 	state.hideMark();
 	if(state.choice != 0) state.window.cancelChoose(state.choice);
 }

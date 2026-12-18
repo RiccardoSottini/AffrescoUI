@@ -337,18 +337,20 @@ private:
 	/// @param address The collection's address.
 	/// @return It, or nullptr if none is built.
 	[[nodiscard]] Panel* lensRoot(std::string_view address) const;
-	/// The lenses the document lost: dropped by ComposedVersions, and told after the update.
-	/// @param address The address that went away.
-	void dropped(const std::string& address);
+	/// A lens whose collection the person's document moved (it follows it) or lost (it goes): told by
+	/// ComposedVersions, and told on after the update.
+	/// @param from The address it had.
+	/// @param to The address its collection has now; empty if it went away.
+	void moved(const std::string& from, const std::string& to);
 
 	Engine& engine_;                                     ///< The runtime.
 	std::map<std::string, Choice, std::less<>> choices_; ///< By address.
 	std::map<std::string, Known, std::less<>> known_;    ///< By address: refreshed each time a lens's items are read.
 	std::optional<Grouped> grouped_; ///< The group the last items() read on its way, until the next items().
 	std::set<std::string, std::less<>> cleared_; ///< Collections a lens just left: their items get keys once built.
-	bool lost_ = false;                          ///< A lens was dropped: tell after the update.
+	bool lost_ = false;                          ///< A lens moved or was dropped: tell after the update.
 	bool stamping_ = false;                      ///< A lens changed: give items their keys after the update.
-	bool observing_ = false;                     ///< Listening to ComposedVersions' drops.
+	bool observing_ = false;                     ///< Listening to ComposedVersions' moves and drops.
 	bool hidden_ = false;                        ///< The document is drawn as written (setDrawn()).
 	std::function<void()> changed_;              ///< See onChanged().
 };

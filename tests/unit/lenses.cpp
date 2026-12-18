@@ -317,6 +317,62 @@ TEST_CASE("lenses: set and cleared, the document, its history and what agents re
 	CHECK(lensed.screen.documentJson() == document);
 }
 
+TEST_CASE("lenses: a preview hides a lens and keeps it; an accepted change follows its collection by id, or drops it") {
+	json document = listsScreen();
+	document["permissions"]["reviewers"] = {"studio"};
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
+	lensed.settle();
+	const int chosen = lensed.changes;
+	const auto propose = [&](const json& patch) {
+		const affresco::RevisionResult result =
+		    lensed.screen.submitRevision(json{{"author", "agent"}, {"message", "Change"}, {"patch", patch}}.dump());
+		REQUIRE(result.status == affresco::RevisionStatus::Proposed);
+		return result;
+	};
+
+	// Previewed, a proposal that removes the list (the board's lanes come to its address) hides the lens, and only that
+	const affresco::RevisionResult removing =
+	    propose(json::array({{{"op", "remove"}, {"path", "/root/children/0/children/0"}}}));
+	CHECK_FALSE(lensed.screen.versions().preview(removing.proposal).has_value());
+	lensed.settle();
+	CHECK(lensed.panels("lensRow").empty());
+	CHECK(lensed.panels("lane").size() == 2u); // as written, never through the list's lens
+	CHECK(lensed.screen.lenses().size() == 1u);
+	CHECK(lensed.changes == chosen); // nothing for the host to save
+	lensed.screen.versions().endPreview();
+	lensed.settle();
+	CHECK(lensed.panels("lensRow").size() == 3u); // shown again
+	CHECK(lensed.changes == chosen);
+
+	// Accepted, a node inserted above moves the list: the lens follows it by its id
+	std::string error;
+	REQUIRE(lensed.screen.applyRevision(
+	    json{
+	        {"author", "studio"},
+	        {"patch", json::array({{{"op", "add"},
+			                        {"path", "/root/children/0/children/0"},
+			                        {"value", {{"type", "label"}, {"id", "intro"}, {"text", "Hi"}, {"height", 20}}}}})}}
+	        .dump(),
+	    &error));
+	lensed.settle();
+	REQUIRE(lensed.screen.lenses().size() == 1u);
+	CHECK(lensed.screen.lenses().front().address == "/root/children/0/children/1/children/0");
+	CHECK(lensed.panels("lensRow").size() == 3u);
+	CHECK(lensed.changes == chosen + 1);
+
+	// Accepted, removing the list drops its lens: the lanes now at an address it had are never shown through it
+	const affresco::RevisionResult gone =
+	    propose(json::array({{{"op", "remove"}, {"path", "/root/children/0/children/1"}}}));
+	REQUIRE(lensed.screen.acceptProposal(gone.proposal, gone.commit, &error));
+	lensed.settle();
+	CHECK(lensed.screen.lenses().empty());
+	CHECK(lensed.panels("lensRow").empty());
+	CHECK(lensed.panels("lane").size() == 2u);
+	CHECK(lensed.changes == chosen + 2);
+	CHECK(lensed.errors.empty());
+}
+
 TEST_CASE("lenses: a place each item computes from its repeat goes with the items, not to the lens") {
 	json document = listsScreen();
 	json& marks = document["root"]["children"][0]["children"][3];

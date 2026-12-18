@@ -1635,12 +1635,14 @@ gallery. Nobody writes it into the app. The document, its history, its diff and 
 lens is the person's own view of it.
 
 **Choosing one.** The person rests the pointer on a list and presses L, or Mod+Shift+L, which works always: over the
-list under the pointer, else the one holding the focus. L is left to the app when the document binds `l` itself, and
-to a text field that has the focus. The list is outlined, and a strip beside it offers *Original* and the lenses its
+list under the pointer, else the one holding the focus. L is left to the app whenever the app uses the key: a binding
+of `l`, an `onKey` on the focused panel's path, or a panel that takes characters (a text field, a terminal) holding the
+focus. Mod+Shift+L is left to the app only when the document binds that chord itself. The list is outlined, and a strip beside it offers *Original* and the lenses its
 shape fits. A second row holds a chip per role those lenses use, "Date: due", whose click (or Space) moves to the next
 field that can play it. Enter or a click chooses, Escape closes; the keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#seeing-a-list-another-way). After the pointer rests on a list for 600 ms, a small
-mark at its corner says a lens is there to choose.
+mark at its corner says a lens is there to choose; it takes only a press on itself, and a scroll, a resize or a key
+hides it.
 
 | Lens | Offered when the collection has | Shows | Edits |
 |---|---|---|---|
@@ -1669,7 +1671,7 @@ A card dragged to another column writes the group's field: the column's label, o
 it. An item dragged to another day keeps its time of day.
 
 **Kept for the person.** The choice is the person's, kept per app beside the app's data (`lenses.json`, in the folder
-the app's data is bound to), never in the
+the app's data and its grants are bound to, for a screen file opened alone too), never in the
 document or its history, and it comes back when the app opens. No protocol message, MCP tool or document step opens the
 chooser or chooses a lens: only the person's own keys and clicks do.
 

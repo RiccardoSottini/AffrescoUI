@@ -42,6 +42,28 @@ inline constexpr std::string_view lensItemKey = "lensItem";
 /// @return `{use, with: {items, map, group, onSet, today?}, lensOf}`, without the keys it takes from the node it
 /// replaces.
 [[nodiscard]] json lensUse(std::string_view address, std::string_view lens, const json& mapping, bool dated);
+/// A lens's use (lensUse()) for its collection found at another address: the same lens, mapping and today.
+/// @param use The use.
+/// @param address The collection's new address.
+/// @return The use, reading the items there.
+[[nodiscard]] json lensUseAt(const json& use, std::string_view address);
+
+/// What tells a collection's node from another's when the document changes: its id (every node has one, D15), or
+/// else its repeat as written.
+/// @param node The node written at a lens's address (lensTarget()).
+/// @return `{"id": ...}` or `{"repeat": ...}`.
+[[nodiscard]] json collectionIdentity(const json& node);
+/// Whether a node is the collection an identity tells (collectionIdentity()).
+/// @param node The node at an address (lensTarget()), or nullptr for none.
+/// @param identity The identity.
+/// @return true if it is.
+[[nodiscard]] bool isCollection(const json* node, const json& identity);
+/// Where the collection with an id is now, after a revision moved it (a node inserted before it, a parent wrapped).
+/// Only a collection with an id is found: without one, another list in its old place can't be told from it.
+/// @param document The document.
+/// @param identity Its identity (collectionIdentity()).
+/// @return Its address, or empty if it has no id or no repeating node has it.
+[[nodiscard]] std::string findCollection(const json& document, const json& identity);
 
 /// The node that takes a collection's place: the lens's use, with the node's id and where it is placed. What the node
 /// did for each item (its repeat, variables, condition, sizes, children) is the lens's to show. Unless the node said

@@ -14,6 +14,8 @@ bool Screen::setLens(std::string_view address, std::string_view lens, const json
 
 std::vector<format::LensChoice> Screen::lenses() const { return impl_->runtime.lenses(); }
 
+bool Screen::keyUsed() const { return impl_->runtime.keyUsed(); }
+
 std::string Screen::lensesJson() const { return impl_->runtime.lensesJson(); }
 
 std::size_t Screen::restoreLenses(std::string_view text) { return impl_->runtime.restoreLenses(text); }

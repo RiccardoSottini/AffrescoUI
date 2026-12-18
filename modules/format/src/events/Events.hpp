@@ -19,6 +19,12 @@ namespace affresco::format {
 
 struct Engine;
 
+/// Whether a panel takes the characters typed while it has the focus: a text field, an editor, an image being typed
+/// into, a terminal.
+/// @param panel The panel, or nullptr.
+/// @return true if it does.
+[[nodiscard]] bool typesCharacters(const Panel* panel);
+
 /// Turns input into the document's handlers: pointer events with clicks, double clicks and drag and drop,
 /// keys and shortcuts, focus, hover and scroll, bubbling to the nearest ancestor with a handler, closing overlays on a
 /// click outside, and the values widgets report.
@@ -55,6 +61,11 @@ public:
 	/// The chord in progress: the presses so far of a key with several ("ctrl+k"), or empty.
 	/// @return It, normalised.
 	[[nodiscard]] const std::string& chord() const noexcept { return chord_; }
+	/// Whether the screen used the key the window is delivering: a binding ran or began a chord with it, an "onKey"
+	/// handler heard it, it moved the focus, or the focused panel types it (a text field, an editor, an image being
+	/// typed into, a terminal). Set before the window's other listeners hear the key.
+	/// @return true if it did.
+	[[nodiscard]] bool keyUsed() const noexcept { return keyUsed_; }
 	/// A modal overlay opened or closed: it takes the focus (its first focusable node written with "autofocus",
 	/// else its first focusable node, after the layout, unless the focus is or is to be inside it already) and keeps
 	/// Tab inside, then gives the focus back to the panel that had it.
@@ -407,6 +418,7 @@ private:
 	std::string chord_;        ///< The chord in progress (chord()).
 	ChordForms chordForms_;    ///< The document's chords, normalised (runDocumentKeys()).
 	bool keyResolved_ = false; ///< The focused panel resolved the press the window is about to get.
+	bool keyUsed_ = false;     ///< See keyUsed().
 	bool pressing_ = false;    ///< A key of press() is being delivered: no binding runs for it.
 	/// An open modal overlay, and who had the focus before it.
 	struct Modal {
