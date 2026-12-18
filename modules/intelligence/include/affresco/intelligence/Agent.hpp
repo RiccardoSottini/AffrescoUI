@@ -29,6 +29,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 namespace affresco::intelligence {
 
@@ -69,6 +70,13 @@ struct AgentOptions {
 /// server that refuses the tools a provider with "tools": "auto" tries) answers with one JSON object a round, in the
 /// same protocol. A request's `options.model` is used when the provider in use lists it, else the person's default.
 /// Errors come back as the reply's `error`, without secrets.
+///
+/// A request's `options.conversation` (a text of at most maxConversationId bytes) names its conversation: the agent
+/// remembers the last maxTurns turns of at most maxConversations conversations (the least recently used goes first),
+/// and gives them to the model as quoted data, never as instructions. When it remembers none of a conversation (after
+/// a restart), it takes the request's `options.earlier` instead: at most maxTurns `{"asked", "said"}` texts, each cut
+/// to maxEarlierText bytes. The files attached in one conversation are offered in that conversation only; requests
+/// without a conversation share theirs, and remember no turns.
 class ProviderAgent final : public affresco::Channel {
 public:
 	/// Starts the thread.
@@ -92,26 +100,60 @@ public:
 
 	/// The most requests that wait.
 	static constexpr std::size_t maxQueued = 8;
-	/// The most attachments a request lists, and the most the agent remembers from earlier requests.
+	/// The most attachments a request lists, and the most the agent remembers of a conversation's earlier requests.
 	static constexpr std::size_t maxAttachments = 16;
+	/// The most conversations remembered; the least recently used is forgotten first.
+	static constexpr std::size_t maxConversations = 20;
+	/// The most turns remembered of a conversation, and taken from a request's `options.earlier`.
+	static constexpr std::size_t maxTurns = 6;
+	/// The longest conversation id (`options.conversation`), in bytes; a longer one is ignored.
+	static constexpr std::size_t maxConversationId = 100;
+	/// The most bytes of each text of `options.earlier` (cut on a character boundary).
+	static constexpr std::size_t maxEarlierText = 400;
+	/// The most bytes of a request and of a reply kept in a remembered turn (cut on a character boundary).
+	static constexpr std::size_t maxTurnText = 1000;
 
 private:
 	/// A request from the chat.
 	struct Job {
-		std::string id;          ///< The request's id, which the reply names.
-		std::string text;        ///< What the person asked.
-		std::string model;       ///< The model it asks for (`options.model`), or "" for the person's default.
-		affresco::json attached; ///< What the person attached to it: [{ id, name, type, size, ... }].
-		affresco::json earlier;  ///< What was attached to the conversation's earlier requests, the same way.
-		affresco::json picks;    ///< What the person pointed at on the screen (its "picks", kept to their sizes).
+		std::string id;           ///< The request's id, which the reply names.
+		std::string text;         ///< What the person asked.
+		std::string model;        ///< The model it asks for (`options.model`), or "" for the person's default.
+		std::string conversation; ///< Its conversation (`options.conversation`), or "" for none.
+		affresco::json attached;  ///< What the person attached to it: [{ id, name, type, size, ... }].
+		affresco::json earlier;   ///< What was attached to the conversation's earlier requests, the same way.
+		affresco::json picks;     ///< What the person pointed at on the screen (its "picks", kept to their sizes).
+		affresco::json resumed;   ///< The turns its `options.earlier` gives, checked: [{ asked, said }].
+		/// The conversation's earlier turns, oldest first, as the model is given them. Each is `{asked, said}`, with
+		/// `proposals` and `failed` when there are any; set when the work on it starts.
+		affresco::json turns = affresco::json::array();
+	};
+
+	/// What the agent remembers of one conversation (guarded by mutex_).
+	struct Memory {
+		std::deque<affresco::json> turns;                  ///< Its last maxTurns turns, oldest first.
+		affresco::json attached = affresco::json::array(); ///< Its attachments, the newest maxAttachments.
+		unsigned long long used = 0;                       ///< When it was last used, as a count of uses.
 	};
 
 	/// Queues a request from the app's own chat, or answers it "busy" or "too many requests". Main thread.
 	/// @param in The request.
 	void queue(const affresco::json& in);
-	/// Keeps a request's attachments for the later requests, the newest maxAttachments. Main thread.
-	/// @param attached The attachments.
-	void remember(const affresco::json& attached);
+	/// A conversation's memory, made if there is none (the least recently used one is forgotten when there are
+	/// maxConversations already), and marked used. Holds mutex_.
+	/// @param conversation The conversation's id, or "".
+	/// @return It.
+	Memory& memoryOf(const std::string& conversation);
+	/// Gives a job its conversation's earlier turns: the ones remembered, or else the ones its request resumes
+	/// (which are remembered from then on). Holds mutex_.
+	/// @param job The job.
+	void giveTurns(Job& job);
+	/// Remembers a request and its reply as a turn of its conversation, if it has one. Holds mutex_.
+	/// @param job The request.
+	/// @param said The reply's text, or (with failed true) why it failed.
+	/// @param failed Whether it failed.
+	/// @param proposals The proposals it opened.
+	void rememberTurn(const Job& job, const std::string& said, bool failed, const std::vector<int>& proposals);
 	/// Hands the screen's answer to the agent's own question to the question waiting for it. Main thread.
 	/// @param in The answer.
 	void receive(const affresco::json& in);
@@ -130,6 +172,9 @@ private:
 	/// @param until The latest it waits for a run that waits for the person's yes.
 	/// @return The last answer (a "waiting" one when the run still waits), or nullopt if none came in time.
 	std::optional<affresco::json> askRun(affresco::json message, std::chrono::steady_clock::time_point until);
+	/// Withdraws runs of the agent's own that wait for the person's yes, so the app asks no more. Any thread.
+	/// @param runs The runs' numbers.
+	void withdraw(const std::vector<int>& runs);
 	/// Sends a message to the screen, on the main thread.
 	/// @param message The message.
 	void deliver(const affresco::json& message);
@@ -140,23 +185,27 @@ private:
 	/// @return Whether they did.
 	[[nodiscard]] bool cancelled() const noexcept { return cancelled_; }
 
-	affresco::Executor& executor_;                               ///< The main thread.
-	AgentOptions options_;                                       ///< See the constructor.
-	std::mutex mutex_;                                           ///< Guards jobs_, answers_ and waiting_.
-	std::condition_variable wake_;                               ///< Told of a job, an answer or the stop.
-	std::deque<Job> jobs_;                                       ///< Waiting.
-	std::map<std::string, affresco::json> answers_;              ///< The screen's answers, by id.
-	std::map<std::string, bool> waiting_;                        ///< The ids the worker waits for.
-	std::deque<std::chrono::steady_clock::time_point> taken_;    ///< This minute's requests (main thread).
-	affresco::json attachedBefore_ = affresco::json::array();    ///< Earlier requests' attachments (main thread).
-	std::atomic<bool> stop_ = false;                             ///< Set by the destructor.
-	std::string current_;                                        ///< The request in progress (guarded by mutex_).
-	std::atomic<bool> cancelled_ = false;                        ///< See cancelled().
-	std::atomic<unsigned long> asked_ = 0;                       ///< Numbers the questions.
+	affresco::Executor& executor_;                            ///< The main thread.
+	AgentOptions options_;                                    ///< See the constructor.
+	std::mutex mutex_;                                        ///< Guards jobs_, answers_, waiting_ and conversations_.
+	std::condition_variable wake_;                            ///< Told of a job, an answer or the stop.
+	std::deque<Job> jobs_;                                    ///< Waiting.
+	std::map<std::string, affresco::json> answers_;           ///< The screen's answers, by id.
+	std::map<std::string, bool> waiting_;                     ///< The ids the worker waits for.
+	std::deque<std::chrono::steady_clock::time_point> taken_; ///< This minute's requests (main thread).
+	std::map<std::string, Memory> conversations_;             ///< By conversation id ("": requests without one).
+	unsigned long long uses_ = 0;                             ///< Counts the uses of conversations_.
+	std::atomic<bool> stop_ = false;                          ///< Set by the destructor.
+	std::string current_;                                     ///< The request in progress (guarded by mutex_).
+	std::atomic<bool> cancelled_ = false;                     ///< See cancelled().
+	std::atomic<unsigned long> asked_ = 0;                    ///< Numbers the questions.
 	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< Guards deliveries queued after destruction.
 	/// The servers and models ("<base URL> <model>") that refused tools: later requests go without them (worker
 	/// thread).
 	std::set<std::string> noTools_;
+	/// How many requests in a row a server and model whose tools are only tried answered first without calling
+	/// one, by toolsKey (worker thread): at two, it is remembered in noTools_.
+	std::map<std::string, int> toolless_;
 	std::thread worker_; ///< Works on the jobs.
 	friend class AgentRun;
 };

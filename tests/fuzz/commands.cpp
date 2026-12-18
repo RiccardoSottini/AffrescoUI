@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes channel::Session's command messages (getCommands, runCommand, undoRun, allowRun, denyRun,
+/// Fuzzes channel::Session's command messages (getCommands, runCommand, undoRun, withdrawRun, allowRun, denyRun,
 /// revokeRun) with raw lines from three peers of the JSON template, over a command service that keeps every run
 /// waiting until the input says.
 ///
@@ -105,12 +105,12 @@ public:
 			affresco::fuzz::broken("the service hears only arguments within the limit");
 		const int run = static_cast<int>(waiting_.size()) + 1;
 		answer({{"type", "waiting"}, {"run", run}, {"reason", "fuzz"}, {"expires", 120}});
-		waiting_.emplace_back(run, std::move(answer));
+		waiting_.push_back({run, std::string(channelOf(author)), std::move(answer)});
 	}
 	/// Answers every run that waits: "ran", with what changed, a picture and what its steps said; every other
 	/// one fails while it runs, with a step's error.
 	void answer() {
-		for(auto& [run, give] : std::exchange(waiting_, {})) {
+		for(auto& [run, runner, give] : std::exchange(waiting_, {})) {
 			if(run % 2 == 0) {
 				give({{"type", "rejected"}, {"run", run}, {"failed", true}, {"error", std::string("read ") + secret}});
 				continue;
@@ -132,15 +132,21 @@ public:
 		checkAuthor(author);
 		return {{"type", "undone"}, {"run", message.value("run", 0)}, {"changed", json::array()}, {"changes", 0}};
 	}
-	/// Checks the decision comes from the reviewer, or from a session withdrawing its own runs.
+	/// Checks the decision comes from the reviewer, or from a session withdrawing its own runs: as it leaves, or
+	/// one run of its channel's that waits (withdrawRun).
 	/// @param reviewer Who decided.
 	/// @param message The decision.
 	/// @return "done".
 	json decide(std::string_view reviewer, const json& message) override {
+		const bool denied = message.value("type", "") == "denyRun";
+		const std::string reason = message.value("reason", "");
+		const bool left = denied && reason == "the peer went away";
 		const bool withdrawn =
-		    message.value("type", "") == "denyRun" && message.value("reason", "") == "the peer went away";
-		if(!reviewer.starts_with("studio") && !withdrawn)
-			affresco::fuzz::broken("only a peer that may review decides on runs");
+		    denied && reason == "withdrawn by its runner" && std::ranges::any_of(waiting_, [&](const Waiting& waiting) {
+			    return waiting.run == message.value("run", 0) && waiting.runner == channelOf(reviewer);
+		    });
+		if(!reviewer.starts_with("studio") && !left && !withdrawn)
+			affresco::fuzz::broken("only a peer that may review decides on runs, but a runner may withdraw its own");
 		return {{"type", "done"}};
 	}
 	/// No runs.
@@ -160,7 +166,19 @@ private:
 			affresco::fuzz::broken("a run's author is its channel and a bounded name");
 	}
 
-	std::vector<std::pair<int, Answer>> waiting_; ///< The runs that wait, and how to answer them.
+	/// A run that waits.
+	struct Waiting {
+		int run;            ///< Its number.
+		std::string runner; ///< Its runner's channel.
+		Answer give;        ///< How to answer it.
+	};
+
+	/// The channel of a runner: its author up to a '/'.
+	/// @param author The runner.
+	/// @return The channel.
+	static std::string_view channelOf(std::string_view author) { return author.substr(0, author.find('/')); }
+
+	std::vector<Waiting> waiting_; ///< The runs that wait, and how to answer them.
 };
 
 /// Limits small enough for an input to reach them, and that never refill while it runs.

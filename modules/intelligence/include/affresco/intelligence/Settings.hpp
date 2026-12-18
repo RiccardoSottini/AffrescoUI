@@ -31,8 +31,8 @@ enum class Kind {
 enum class Tools {
 	Given, ///< The API takes tools: the agent's bounded tool loop (true, the default of the API kinds).
 	None,  ///< None: the model answers with one JSON object a round (false, the default of a command line).
-	/// Tried ("auto"): given, and if the server refuses them or the model calls none in its first answer, the
-	/// request goes on with the JSON answers, as with None (a local model may lack tool calling).
+	/// Tried ("auto"): given, and if the server refuses them, the request goes on with the JSON answers, as with None
+	/// (a local model may lack tool calling). A first answer that calls none is read as a JSON answer or as the reply.
 	Tried,
 };
 

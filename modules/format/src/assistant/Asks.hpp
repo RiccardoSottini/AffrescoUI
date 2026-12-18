@@ -30,7 +30,7 @@ public:
 	static constexpr std::size_t maxRequests = 64;          ///< Requests kept; the oldest finished one goes first.
 	static constexpr std::size_t maxReplies = 256;          ///< Replies kept per request; the oldest goes first.
 	static constexpr std::size_t maxAsk = 16384;            ///< The longest request, in bytes.
-	static constexpr std::size_t maxOptions = 4096;         ///< The most bytes of a request's options, as JSON.
+	static constexpr std::size_t maxOptions = 8192;         ///< The most bytes of a request's options, as JSON.
 	static constexpr std::size_t maxText = 65536;           ///< A reply's text and error are cut to this many bytes.
 	static constexpr std::size_t maxFrom = 256;             ///< A replier's name is cut to this many bytes.
 	static constexpr std::string_view action = "ask:reply"; ///< The action a reply runs, if the screen has it.
