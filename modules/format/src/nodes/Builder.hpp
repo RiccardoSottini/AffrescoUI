@@ -70,6 +70,25 @@ public:
 	/// @param at Its place, for errors.
 	/// @return The node, with a dynamic style merged.
 	[[nodiscard]] CompiledRef scoped(const CompiledRef& node, SharedScope& scope, const std::string& at) const;
+	/// A repeat's items as the builder reads them, without building any, for a view that shows them another way (the
+	/// lens layer): what the list reads, its items' contents included, goes to the reads being collected.
+	/// @param repeat The repeat.
+	/// @param locals The variables in scope.
+	/// @param at Its place, for errors.
+	/// @param place Set to where the list lies in the state, or in a data model, when it lies there.
+	/// @return The items.
+	/// @throws DocumentError If the list can't be read.
+	[[nodiscard]] json itemsOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
+	                           std::optional<ItemPlace>& place) const;
+	/// The variables of a repeat's row, as the builder gives them: its item and its number, and where the item lies.
+	/// @param repeat The repeat.
+	/// @param locals The parent's variables.
+	/// @param place Where the list lies (listPlace()), or nullptr.
+	/// @param item The item.
+	/// @param number Its number.
+	/// @return The scope.
+	[[nodiscard]] static SharedScope rowVariables(const CompiledRepeat& repeat, const SharedScope& locals,
+	                                              const ItemPlace* place, const json& item, std::size_t number);
 
 private:
 	/// The list a "repeat" goes over.

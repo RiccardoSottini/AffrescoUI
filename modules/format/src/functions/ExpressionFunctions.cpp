@@ -7,6 +7,7 @@
 #include "Expression.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <vector>
 
@@ -28,18 +29,46 @@ std::span<const Function> functions() {
 	return all;
 }
 
-const Function* findFunction(std::string_view name) {
+namespace {
+
+/// `lensItems(address, part)`: a lens's items (Call::callLens()).
+/// @param call [address, part], part "" or left out for the items, "group" for their grouping.
+/// @return They.
+Value lensItems(const Call& call) {
+	if(!call[0].isText() || (call.size() > 1 && !call[1].isText())) call.fail("expected a collection's address");
+	return Value::ownJson(call.callLens(call[0].text(), call.size() > 1 ? call[1].text() : std::string_view()));
+}
+
+/// The functions only the runtime writes, in what it builds from a document, never in one: the rules refuse them
+/// there (LensNodes.hpp), and the guide, the catalog and the schema leave them out.
+constexpr auto hidden = std::to_array<Function>({
+    {.name = "lensItems",
+     .arguments = "address, part",
+     .about = "A lens's items, from the collection at an address",
+     .fewest = 1,
+     .most = 2,
+     .apply = lensItems},
+});
+
+/// Finds a function by name: the registry's, then the hidden ones.
+/// @param name "clamp".
+/// @return Its row, or nullptr.
+const Function* named(std::string_view name) {
 	for(const Function& function : functions())
+		if(function.name == name) return &function;
+	for(const Function& function : hidden)
 		if(function.name == name) return &function;
 	return nullptr;
 }
 
+} // namespace
+
+const Function* findFunction(std::string_view name) { return named(name); }
+
 const Function* findOperator(std::string_view name) {
 	if(!name.starts_with('$')) return nullptr;
 	name.remove_prefix(1);
-	for(const Function& function : functions())
-		if(function.name == name) return &function;
-	return nullptr;
+	return named(name);
 }
 
 std::string_view trim(std::string_view text) noexcept {

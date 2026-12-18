@@ -199,6 +199,12 @@ json Call::callProgram(const std::string& name, std::vector<json> arguments) con
 	return (*context.program)(name, std::move(arguments), context.locals, context.event, "lisp('" + name + "')");
 }
 
+json Call::callLens(std::string_view address, std::string_view part) const {
+	const Context& context = machine_.context();
+	if(!context.lenses || !*context.lenses) fail("lensItems() is the lens layer's own");
+	return (*context.lenses)(address, part, context.locals);
+}
+
 /* The machine */
 
 json Machine::evaluateDocument(const json& value, const Place& place) {

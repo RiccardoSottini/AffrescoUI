@@ -426,6 +426,30 @@ public:
 	/// @return Them, owned by the runtime.
 	[[nodiscard]] Shapes& shapes() noexcept;
 
+	/* Lenses: a person's own view of a collection (a board, a calendar), never a change of the document: its
+	   history, diffs and what agents read stay as written */
+
+	/// Shows a collection through a lens, or as written again. The items fly from where the app drew them to where
+	/// the lens does (MorphCause::Lens), and onLensesChanged fires.
+	/// @param address The collection's address (Collection::address).
+	/// @param lens A component named `lens.*` that fits the collection's shape ("lens.calendar"); empty to show the
+	/// collection as written.
+	/// @param mapping Role to field (`{"date": "due"}`), on top of the roles its shape gives.
+	/// @return Whether it was chosen: false for an address with no collection (or one that says `"shape": false`), a
+	/// lens that isn't one or doesn't fit, a malformed mapping, and clearing a collection with no lens.
+	bool setLens(std::string_view address, std::string_view lens, const json& mapping = json::object());
+	/// The lenses chosen.
+	/// @return Them, by address.
+	[[nodiscard]] std::vector<LensChoice> lenses() const;
+	/// The lenses chosen, to keep beside the document, for restoreLenses().
+	/// @return The JSON text.
+	[[nodiscard]] std::string lensesJson() const;
+	/// Chooses the lenses lensesJson() gave, each as setLens() does. The text is untrusted: at most 64 entries and
+	/// 64 KiB are read, and what setLens() refuses (an address or a lens that no longer is) is left out.
+	/// @param text The JSON text.
+	/// @return How many were chosen.
+	std::size_t restoreLenses(std::string_view text);
+
 	/* Images */
 
 	/// Sets, replaces or removes an image the document can show by name (`"source"` of an image node), for example a
@@ -474,6 +498,7 @@ public:
 	/// same way.
 	Signal<const json&> onAsk;
 	Signal<> onUpdated; ///< The panels were brought in line with the document and state.
+	Signal<> onLensesChanged; ///< setLens() or restoreLenses() chose or cleared a lens, or a revision removed one.
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 
 private:

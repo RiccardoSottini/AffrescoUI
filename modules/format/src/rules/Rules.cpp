@@ -11,6 +11,7 @@
 #include "Composition.hpp"
 #include "ContributionPoints.hpp"
 #include "DataRules.hpp"
+#include "LensNodes.hpp"
 #include "SectionRegistry.hpp"
 #include "ServiceRules.hpp"
 #include "Limits.hpp"
@@ -238,6 +239,9 @@ void Rules::validateInFull(const json& document) const {
 	const json& doc = built ? *built : document; // what a program builds is judged like any document
 	sections_->validate(doc);
 	checkDocumentSize(doc);
+	// As written: a program's text names what it builds, and is one string, not the many its tree has. The layer
+	// refuses both names outside a lens as it runs, too, whatever a program spells
+	if(const std::optional<LensNameProblem> lens = lensNameProblem(document)) fail(lens->place, lens->problem);
 	json composed;
 	if(needsComposition(doc)) { // its features must fit, and what they merge must be valid too
 		composed = composeOrFail(doc);

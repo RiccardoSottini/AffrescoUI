@@ -100,6 +100,8 @@ constexpr auto namedSlots = std::to_array<NamedSlot>({
     {"context", Slot::Context},
     {"every", Slot::Every},
     {"shape", Slot::Shape},
+    {"lensOf", Slot::Lens},
+    {"lensItem", Slot::Lens},
 });
 
 /// The structural keys the builder reads, never a property of the panel. "point" is composition's: a document
@@ -109,12 +111,12 @@ constexpr auto scopingKeys = std::to_array<std::string_view>(
 
 /// Tells whether a slot's value is read as written, never evaluated.
 /// @param slot The slot.
-/// @return true for the handlers and the other structural keys, and "shape", whose expressions see a collection's
-/// item (`it`), never the node's scope.
+/// @return true for the handlers and the other structural keys, "shape", whose expressions see a collection's
+/// item (`it`), never the node's scope, and the lens layer's marks, which it reads itself.
 bool structuralSlot(Slot slot) noexcept {
 	return slot == Slot::Handler || slot == Slot::Bind || slot == Slot::Caret || slot == Slot::View ||
 	       slot == Slot::Keys || slot == Slot::Drag || slot == Slot::Every || slot == Slot::Context ||
-	       slot == Slot::Shape;
+	       slot == Slot::Shape || slot == Slot::Lens;
 }
 
 /// Tells whether applying a property reads more than its value: the state, or the node's variables.

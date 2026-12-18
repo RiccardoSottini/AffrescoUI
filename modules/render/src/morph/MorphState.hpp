@@ -52,6 +52,7 @@ struct MorphRecord {
 	Panel* panel = nullptr;          ///< The panel; read only on the side after (the side before may be gone).
 	std::uint64_t key = 0;           ///< Panel::morphKey(), never 0.
 	std::uint64_t parentKey = 0;     ///< The key of the nearest recorded ancestor; 0 for none.
+	std::uint64_t itemKey = 0;       ///< Panel::itemKey(): what a lens's change matches it by, when its key isn't; 0.
 	std::uint32_t parent = noIndex;  ///< The nearest recorded ancestor's record.
 	std::uint32_t match = noIndex;   ///< The other side's record of the same key, when both sides have one.
 	std::uint32_t entry = noIndex;   ///< After: its entry in the plan.
@@ -151,7 +152,7 @@ struct Morph::Impl {
 	/// @param policy The part's policy, as captured.
 	/// @return true if it does.
 	[[nodiscard]] bool allows(MorphPolicy policy) const noexcept;
-	/// Matches the records of the two sides by key.
+	/// Matches the records of the two sides by key; for a lens's change, the parts left by their item key too.
 	void match();
 	/// Decides what each part does, and counts the parts that take part.
 	/// @return How many take part.

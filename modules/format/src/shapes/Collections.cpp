@@ -3,7 +3,8 @@
 /// reads their records: each repeated element of a children list is one instance of a collection, written once at its
 /// address and built once per row of the repeats around it. The instances of one address make one collection, or,
 /// when a field of their items names the row of the nearest repeat around them, one collection grouped by it and
-/// addressed where that outer repeat is written. Its items are typed, given roles and resolved to data records
+/// addressed where that outer repeat is written. A lens the person put in a collection's place is told as that
+/// collection, read as the lens reads it. Its items are typed, given roles and resolved to data records
 /// (ShapeInference.hpp); the node's `shape` then corrects the roles, role by role.
 
 #include "Collections.hpp"
@@ -11,6 +12,7 @@
 #include "ChildList.hpp"
 #include "CompiledNode.hpp"
 #include "Engine.hpp"
+#include "LensNodes.hpp"
 #include "NodeKeys.hpp"
 #include "Record.hpp"
 #include "StateTypes.hpp"
@@ -94,6 +96,7 @@ struct NodeFound {
 struct Walk {
 	std::vector<Instance> instances{};              ///< The repeats' instances.
 	std::vector<NodeFound> nodes{};                 ///< The list, table and tree nodes.
+	std::vector<NodeFound> lensed{};                ///< The roots of the lenses the person put in collections' place.
 	std::unordered_map<const Panel*, RowOf> rows{}; ///< The rows built, by panel.
 	std::size_t found = 0;                          ///< How many it has found so far.
 };
@@ -118,6 +121,14 @@ json shownItems(const Instance& instance) {
 	return items;
 }
 
+/// Tells whether a panel's record is a lens's root, which a walk tells as the collection written in its place.
+/// @param engine The runtime.
+/// @param record The record.
+/// @return true when a lens is chosen and the record's node is one's root.
+bool isLensRoot(const Engine& engine, const Record& record) {
+	return engine.lenses.active() && record.node && record.node->own.contains(lensOfKey);
+}
+
 /// Goes over a panel and what lies below it, in document order.
 /// @param engine The runtime.
 /// @param panel The panel.
@@ -125,6 +136,12 @@ json shownItems(const Instance& instance) {
 /// @param walk Gets what it finds.
 void walkPanel(Engine& engine, const Panel& panel, const RowOf* around, Walk& walk) {
 	if(const Record* record = engine.reconciler.recordOf(&panel)) {
+		// A lens is the person's view of the collection written here: told as that collection, and its own repeats
+		// are no collections of the app
+		if(isLensRoot(engine, *record)) {
+			walk.lensed.push_back({record, &panel, walk.found++});
+			return;
+		}
 		if(record->type == "list" || record->type == "table" || record->type == "tree")
 			walk.nodes.push_back({record, &panel, walk.found++});
 		for(const ListEntry& entry : record->list.entries) {
@@ -408,6 +425,26 @@ std::optional<Found> ofNode(Engine& engine, const Record& record, const Panel& p
 	return found;
 }
 
+/// Makes the collection a lens is put in place of: its items as the lens reads them, shaped as if built.
+/// @param engine The runtime.
+/// @param panel The lens's root.
+/// @return The collection, or std::nullopt if its items are no collection or it can't be read.
+std::optional<Found> ofLens(Engine& engine, const Panel& panel) {
+	std::optional<LensLayer::Shown> shown = engine.lenses.shown(panel);
+	if(!shown || !isCollection(shown->items)) return std::nullopt;
+	Found found;
+	Collection& collection = found.collection;
+	collection.address = std::move(shown->address);
+	collection.panel = &panel;
+	collection.items = std::move(shown->items);
+	collection.shape = shapeOf(engine, collection.items, {}, nullptr);
+	collection.shape.group = std::move(shown->group);
+	collection.shape.address = collection.address;
+	found.holders.push_back(&panel);
+	if(shown->shape && shown->shape->is_object()) applyOverride(engine, *shown->shape, shown->locals, collection);
+	return found;
+}
+
 /// The instances walked, by address, in document order.
 /// @param walk The walk.
 /// @return Each address's instances.
@@ -462,6 +499,8 @@ std::vector<Found> findCollections(Engine& engine) {
 	}
 	for(const auto& [record, panel, order] : walk.nodes)
 		if(std::optional<Found> one = ofNode(engine, *record, *panel)) ordered.emplace_back(order, std::move(*one));
+	for(const auto& [record, panel, order] : walk.lensed)
+		if(std::optional<Found> one = ofLens(engine, *panel)) ordered.emplace_back(order, std::move(*one));
 	std::ranges::stable_sort(ordered, {}, &std::pair<std::size_t, Found>::first);
 	std::vector<Found> found;
 	found.reserve(ordered.size());

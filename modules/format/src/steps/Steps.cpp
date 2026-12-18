@@ -33,6 +33,12 @@ bool reachesOutside(const json& step) {
 	});
 }
 
+/// Tells whether a named action is the lens layer's write, which runs only while a lens is chosen.
+/// @param engine The runtime.
+/// @param name The action's name.
+/// @return true for `lensSet` with a lens chosen.
+bool isLensWrite(const Engine& engine, std::string_view name) { return engine.lenses.active() && name == lensSetName; }
+
 } // namespace
 
 /* Running */
@@ -120,6 +126,7 @@ void Steps::runNamed(const std::string& name, Panel& sender, const json& event, 
 
 void Steps::runNamedAction(const std::string& name, Panel& sender, const json& event, const Scope& locals,
                            const std::string& where) {
+	if(isLensWrite(engine_, name)) return engine_.lenses.write(sender, locals, where);
 	if(runForFeature(name, sender, event, locals, where)) return;
 	const json& document = engine_.versions.document();
 	const bool declared = document.contains("actions") && document["actions"].contains(name);

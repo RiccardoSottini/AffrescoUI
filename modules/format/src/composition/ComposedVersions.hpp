@@ -2,10 +2,12 @@
 
 /// @file
 /// format::ComposedVersions: a document's version control as the runtime sees it, with the enabled features
-/// merged in (Composition.hpp).
+/// merged in (Composition.hpp), and the person's lenses on it (LensLayer.hpp).
 
 #include "affresco/core/VersionControl.hpp"
 
+#include <functional>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -17,6 +19,10 @@ namespace affresco::format {
 /// History, diffs and reviews stay on the document as written, each feature whole in its record; the runtime builds
 /// what document() returns. When the document changes, the live state gains the state of each feature just enabled
 /// and loses that of each one disabled or removed, then the observer is told.
+///
+/// A lens is the person's view of one collection, never the document's: the runtime's document has the node written
+/// at the collection's address replaced by a use of the lens, and nothing else sees that (the history, diffs, reviews,
+/// sourceDocument(), unlensed()).
 class ComposedVersions final : public VersionControl, private VersionObserver {
 public:
 	/// Wraps a version control.
@@ -31,8 +37,21 @@ public:
 
 	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
-	/// The composed screen, or the inner document when it has nothing to compose.
+	/// The composed screen, or the inner document when it has nothing to compose; with the lenses on it, if any.
 	[[nodiscard]] const json& document() const override;
+	/// The document the runtime builds, without the lenses: the composed screen, or the inner document.
+	/// @return It.
+	[[nodiscard]] const json& unlensed() const { return composing_ ? composed_ : inner_.document(); }
+	/// Shows collections through lenses: each address's node is replaced by its use (lensUse()), which keeps
+	/// the node's id and layout keys. An address the document doesn't have is left out, and told (onLensDropped()).
+	/// @param lenses Address (a JSON Pointer to a node with a repeat) to the node that replaces it; empty for none.
+	void setLenses(std::map<std::string, json, std::less<>> lenses);
+	/// The lenses on: address to the node that replaces the one written there.
+	/// @return They.
+	[[nodiscard]] const std::map<std::string, json, std::less<>>& lenses() const noexcept { return lenses_; }
+	/// Listens to a lens being left out because its address went away (a revision, an undo).
+	/// @param listener Given the address; empty for none.
+	void onLensDropped(std::function<void(const std::string&)> listener) { lensDropped_ = std::move(listener); }
 	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
@@ -158,8 +177,10 @@ private:
 	void documentChangedWith(const DocumentChange& change) override;
 	/// Tells the observer.
 	void proposalsChanged() override;
-	/// Recomposes the screen from the inner document.
+	/// Recomposes the screen from the inner document, then puts the lenses on it.
 	void recompose();
+	/// Puts the lenses on the document built (lensed_), leaving out those whose address it doesn't have.
+	void relens();
 	/// Gives the live state each enabled feature's state it lacks, and drops that of features gone.
 	/// @return The places of the state it changed.
 	std::vector<std::string> syncState();
@@ -171,6 +192,9 @@ private:
 	std::set<std::string> featureStates_; ///< The state keys features own now.
 	std::vector<std::string> merged_;     ///< See mergedFeatures().
 	std::vector<Connection> forwarded_;   ///< The inner signals forwarded to this one's.
+	std::map<std::string, json, std::less<>> lenses_;      ///< See lenses().
+	json lensed_;                                          ///< The document with the lenses on, when there are any.
+	std::function<void(const std::string&)> lensDropped_; ///< See onLensDropped().
 };
 
 } // namespace affresco::format

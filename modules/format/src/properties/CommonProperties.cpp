@@ -129,6 +129,8 @@ bool Properties::panelOnlyProperty(Panel& panel, const KeyValue& property, Look&
 	case Slot::Shape:
 		checkShape(value, at);
 		break;
+	case Slot::Lens: // the lens layer reads them (LensLayer.hpp)
+		break;
 	default:
 		return false;
 	}

@@ -16,6 +16,7 @@
 /// - Events: input on the panels and the window, as handlers;
 /// - Steps: actions and their steps;
 /// - Programs: a document's Lisp program, whose functions handlers and bindings call;
+/// - LensLayer: the collections the person shows through lenses, their own view, never the document's;
 /// - Scheduler: timers, animations, debounces, transitions and deferred tasks;
 /// - and the catalog (Catalog.hpp), built from the registries.
 /// Node types (TypeRegistry), steps (StepRegistry) and document sections (SectionRegistry) register from their own
@@ -36,6 +37,7 @@
 #include "DataLayer.hpp"
 #include "DocumentContext.hpp"
 #include "Events.hpp"
+#include "LensLayer.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
 #include "Programs.hpp"
@@ -109,6 +111,7 @@ struct Engine : VersionObserver {
 	/// The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
 	std::vector<std::string> droppedFiles;
 
+	LensLayer lenses{*this};        ///< The collections the person shows through lenses (before document: it asks).
 	DocumentContext document;       ///< Colours, fonts, theme, globals, the screen shown.
 	Builder builder;                ///< Expands children.
 	Scheduler scheduler;            ///< Timers and deferred tasks.

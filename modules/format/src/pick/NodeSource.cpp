@@ -247,7 +247,7 @@ json sourceOf(const Engine& engine, std::string_view at) {
 	if(at.size() > maxAt) fail(where, "is longer than " + std::to_string(maxAt) + " bytes");
 	if(at.starts_with(programPrefix)) return definitionSource(engine, at);
 
-	const Located located = locate(engine.versions.document(), where);
+	const Located located = locate(engine.lenses.written(), where); // as written: never a lens
 	const std::optional<lisp::NodeOrigin> origin = originOf(engine, located.id);
 	json source = origin ? sourceOfOrigin(*origin) : documentSource(engine, located.node, located.pointer);
 	const std::string* definition = origin ? definitionText(engine, origin->file, origin->definition) : nullptr;

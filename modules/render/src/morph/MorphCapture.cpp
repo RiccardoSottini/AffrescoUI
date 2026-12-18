@@ -147,6 +147,7 @@ private:
 		record.panel = &panel;
 		record.key = panel.morphKey();
 		record.parentKey = inherited.parentKey;
+		record.itemKey = panel.itemKey();
 		record.parent = inherited.parent;
 		record.drawn = moved(shown && shown->box ? *shown->box : panel.frame(), inherited.offset);
 		record.bounds = moved(panel.bounds(), inherited.offset);

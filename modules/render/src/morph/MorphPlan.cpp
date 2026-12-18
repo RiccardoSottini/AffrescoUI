@@ -96,6 +96,61 @@ bool Morph::Impl::resized() const noexcept {
 	       window.height() != capturedHeight;
 }
 
+namespace {
+
+/// The records of one side left unmatched with an item key, by that key: (item key, record), sorted. A record whose
+/// key is on two parts (MorphRecord::duplicate) is among them: the rows of a list often share one key.
+/// @param side The side.
+/// @return They.
+std::vector<std::pair<std::uint64_t, std::uint32_t>> unmatchedItems(const detail::MorphSide& side) {
+	std::vector<std::pair<std::uint64_t, std::uint32_t>> items;
+	for(std::uint32_t i = 0; i < side.records.size(); ++i) {
+		const MorphRecord& record = side.records[i];
+		if(record.itemKey != 0 && record.match == noIndex) items.emplace_back(record.itemKey, i);
+	}
+	std::ranges::sort(items);
+	return items;
+}
+
+/// Tells whether an item key is on one record only of a side's list (unmatchedItems()).
+/// @param items The list.
+/// @param at A position in it.
+/// @return true when its neighbours have other keys.
+bool single(const std::vector<std::pair<std::uint64_t, std::uint32_t>>& items, std::size_t at) noexcept {
+	const std::uint64_t key = items[at].first;
+	return (at == 0 || items[at - 1U].first != key) && (at + 1U == items.size() || items[at + 1U].first != key);
+}
+
+/// For a lens's change, matches the records the keys left unmatched by their item key. A lens draws the same items
+/// as other parts: an item as the app draws it and as the lens does share the item key the runtime gave both
+/// (Panel::setItemKey()), so each item flies to its new place. As with keys, an item key on two parts of either side
+/// is never matched; a pair it matches is one part, whatever its key.
+/// @param before The side before.
+/// @param after The side after.
+void matchItems(detail::MorphSide& before, detail::MorphSide& after) {
+	const auto old = unmatchedItems(before);
+	const auto now = unmatchedItems(after);
+	for(std::size_t i = 0, j = 0; i < old.size() && j < now.size();) {
+		if(old[i].first < now[j].first) ++i;
+		else if(now[j].first < old[i].first) ++j;
+		else {
+			if(single(old, i) && single(now, j)) {
+				MorphRecord& was = before.records[old[i].second];
+				MorphRecord& is = after.records[now[j].second];
+				was.match = now[j].second;
+				is.match = old[i].second;
+				was.absent = was.duplicate = false;
+				is.absent = is.duplicate = false;
+			}
+			const std::uint64_t key = old[i].first;
+			while(i < old.size() && old[i].first == key) ++i;
+			while(j < now.size() && now[j].first == key) ++j;
+		}
+	}
+}
+
+} // namespace
+
 void Morph::Impl::afterLayout() {
 	if(!pending) return;
 	pending = false;
@@ -130,6 +185,7 @@ void Morph::Impl::match() {
 		previous.records[record.match].match = i;
 	}
 	for(MorphRecord& old : previous.records) old.absent = current.find(old.key).empty();
+	if(cause == MorphCause::Lens) matchItems(previous, current);
 }
 
 std::uint64_t Morph::Impl::classify() {

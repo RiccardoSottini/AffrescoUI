@@ -106,8 +106,6 @@ struct Screen::Impl {
 	std::vector<std::unique_ptr<net::PeerServer>> peerServers;   ///< From listenWebSocket().
 	std::unique_ptr<net::EditorServer> editor; ///< From listenEditor(); after the runtime, so it stops first.
 	Signal<const std::string&> events;                           ///< "emit" events, as JSON text.
-	Signal<> lensesChanged;                                      ///< The lenses chosen changed (Screen::lenses()).
-	std::vector<format::LensChoice> lensesChosen; ///< One per collection the person sees through a lens (none yet).
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true);  ///< Guards removals still queued after destruction.
 
 	Executor* executor = nullptr;                    ///< For channels (set by startChannels()).

@@ -98,7 +98,7 @@ json collectionJson(const format::Collection& collection, const std::vector<form
 
 json Screen::Impl::collectionsForPeers() const {
 	const std::vector<format::Collection> found = runtime.collections();
-	const std::vector<format::LensChoice>& lenses = lensesChosen;
+	const std::vector<format::LensChoice> lenses = runtime.lenses();
 	json out = json::array();
 	for(std::size_t i = 0; i < found.size() && i < mostCollections; ++i)
 		out.push_back(collectionJson(found[i], lenses));

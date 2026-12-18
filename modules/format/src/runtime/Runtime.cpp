@@ -46,6 +46,7 @@ Runtime::Runtime(VersionControl& versions, std::filesystem::path baseDirectory)
 	impl_->programs.load();
 	impl_->document.readDerived();
 	impl_->composed.setObserver(impl_.get());
+	impl_->lenses.onChanged([this] { onLensesChanged(); });
 }
 
 Runtime::~Runtime() {

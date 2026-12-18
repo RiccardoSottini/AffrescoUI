@@ -6,6 +6,7 @@
 #include "Library.hpp"
 #include "CheckerImpl.hpp"
 #include "Contributions.hpp"
+#include "LensNodes.hpp"
 #include "RunRules.hpp"
 
 #include "affresco/format/NodeIds.hpp"
@@ -492,6 +493,8 @@ std::optional<std::vector<Finding>> check(const json& document, const json& stat
 	std::optional<std::vector<Finding>> found = checker.run();
 	if(!found) return found;
 	std::ranges::move(duplicateIdFindings(document), std::back_inserter(*found));
+	if(const std::optional<LensNameProblem> lens = lensNameProblem(document))
+		found->push_back({lens->place, lens->problem, "a lens is the person's own view: only it names these"});
 	std::ranges::sort(*found);
 	return found;
 }

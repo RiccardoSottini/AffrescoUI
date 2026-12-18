@@ -3,6 +3,7 @@
 
 #include "ComposedVersions.hpp"
 #include "Composition.hpp"
+#include "LensNodes.hpp"
 
 namespace affresco::format {
 
@@ -22,7 +23,12 @@ ComposedVersions::~ComposedVersions() {
 	inner_.onReviewChanged.disconnect(forwarded_[2]);
 }
 
-const json& ComposedVersions::document() const { return composing_ ? composed_ : inner_.document(); }
+const json& ComposedVersions::document() const { return lenses_.empty() ? unlensed() : lensed_; }
+
+void ComposedVersions::setLenses(std::map<std::string, json, std::less<>> lenses) {
+	lenses_ = std::move(lenses);
+	relens();
+}
 
 std::optional<json> ComposedVersions::documentAt(std::string_view revision) const {
 	std::optional<json> document = inner_.documentAt(revision);
@@ -38,6 +44,10 @@ void ComposedVersions::documentChanged() {
 
 void ComposedVersions::documentChangedWith(const DocumentChange& change) {
 	if(change.everything || !change.before) {
+		documentChanged();
+		return;
+	}
+	if(!lenses_.empty() && !change.document.empty()) { // the lenses replace nodes: the runtime builds it all again
 		documentChanged();
 		return;
 	}
@@ -67,11 +77,35 @@ void ComposedVersions::recompose() {
 	merged_.clear();
 	if(!composing_) {
 		composed_ = json();
-		return;
+	} else {
+		Composition composition = compose(inner_.document());
+		composed_ = std::move(composition.screen);
+		merged_ = std::move(composition.merged);
 	}
-	Composition composition = compose(inner_.document());
-	composed_ = std::move(composition.screen);
-	merged_ = std::move(composition.merged);
+	relens();
+}
+
+// A lens whose node went away goes too: the person sees the collection's new place as written, not a stale view
+void ComposedVersions::relens() {
+	lensed_ = json();
+	if(lenses_.empty()) return;
+	lensed_ = unlensed();
+	std::vector<std::string> dropped;
+	for(auto it = lenses_.begin(); it != lenses_.end();) {
+		json* node = lensTarget(lensed_, it->first);
+		if(!node) {
+			dropped.push_back(it->first);
+			it = lenses_.erase(it);
+			continue;
+		}
+		const json::json_pointer holder = json::json_pointer(it->first).parent_pointer().parent_pointer();
+		const json& parent = lensed_.at(holder);
+		*node = lensReplacement(*node, it->second, parent.is_object() ? parent.value("type", "") : "");
+		++it;
+	}
+	if(lenses_.empty()) lensed_ = json();
+	if(lensDropped_)
+		for(const std::string& address : dropped) lensDropped_(address);
 }
 
 std::vector<std::string> ComposedVersions::syncState() {

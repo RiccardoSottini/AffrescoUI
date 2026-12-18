@@ -105,6 +105,12 @@ public:
 	/// @return What it gives.
 	/// @throws DocumentError If there is no program, it fails, or it tries to do anything.
 	[[nodiscard]] json callProgram(const std::string& name, std::vector<json> arguments) const;
+	/// Gives a lens its items (LensLayer::items()).
+	/// @param address The collection's address.
+	/// @param part "" for the items, "group" for their grouping.
+	/// @return They.
+	/// @throws DocumentError If no lens is shown.
+	[[nodiscard]] json callLens(std::string_view address, std::string_view part) const;
 	/// The translations and locale of the document evaluated.
 	/// @return They, or nullptr (a tool's evaluation: English, no keys).
 	[[nodiscard]] const Strings* strings() const noexcept;

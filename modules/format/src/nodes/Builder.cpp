@@ -244,6 +244,24 @@ CompiledRef Builder::scoped(const CompiledRef& node, SharedScope& scope, const s
 	return result;
 }
 
+json Builder::itemsOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
+                      std::optional<ItemPlace>& place) const {
+	const std::string* path = repeat.path ? &repeat.path->get_ref<const std::string&>() : nullptr;
+	if(const std::optional<std::string_view> name = path ? modelName(*path) : std::nullopt) {
+		json rows = modelRows(*name, at, place);
+		if(ReadSet* const outer = engine_.document.reads(); outer && place) outer->addPath(place->list);
+		return rows;
+	}
+	json list = repeated(repeat, locals, at);
+	if(path && list.is_array() && repeat.item != repeat.index) place = placeOf(*path, locals);
+	return list;
+}
+
+SharedScope Builder::rowVariables(const CompiledRepeat& repeat, const SharedScope& locals, const ItemPlace* place,
+                                  const json& item, std::size_t number) {
+	return rowScope(repeat, locals, place, item, number);
+}
+
 json Builder::repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at) const {
 	const json list = repeat.list.evaluate(engine_.document.context(locals, emptyObject()), at, "repeat.in");
 	if(!list.is_null() && !list.is_array()) fail(at + ".repeat.in", "expected a list, got " + list.dump());

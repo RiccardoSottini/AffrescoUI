@@ -255,6 +255,36 @@ bool fit(json& record) {
 	return record.dump().size() <= maxRecord;
 }
 
+/// A record for a pick inside a lens: the collection as written, the item's identity and the lens, never the lens's
+/// own nodes (a lens is the person's view, not the app's).
+/// @param engine The runtime.
+/// @param hit Where the pick landed.
+/// @return The record, or nullptr when the collection can't be told.
+json describeLensPick(const Engine& engine, const LensLayer::Hit& hit) {
+	const json& document = engine.lenses.written();
+	const json* const target = lensTarget(document, hit.address);
+	if(!target || !target->is_object()) return nullptr;
+	const std::string id = target->value("id", std::string());
+	const Addressed addressed{{hit.root, nullptr}, id.empty() ? hit.address : "#" + id, hit.address};
+	json described = {{"revision", engine.versions.head().number}};
+	if(const std::optional<int> proposal = engine.versions.previewing()) described["proposal"] = *proposal;
+	described["node"] = addressed.node;
+	described["type"] = target->value("type", std::string());
+	described["pointer"] = hit.address;
+	const Rect& frame = hit.root->frame();
+	described["bounds"] = {std::lround(frame.left), std::lround(frame.top), std::lround(frame.right - frame.left),
+	                       std::lround(frame.bottom - frame.top)};
+	described["bindings"] = json::object();
+	described["handlers"] = json::array();
+	described["lens"] = cutToCharacter(hit.lens, maxWritten);
+	if(hit.identity.is_string()) described["item"] = cutToCharacter(hit.identity.get<std::string>(), maxWritten);
+	else if(hit.identity.is_number()) described["item"] = hit.identity; // an id, never what the item shows
+	described["exact"] = false;
+	addSource(engine, addressed, described);
+	if(!fit(described)) return nullptr;
+	return described;
+}
+
 } // namespace
 
 std::string cutToCharacter(std::string text, std::size_t most) {
@@ -266,6 +296,9 @@ std::string cutToCharacter(std::string text, std::size_t most) {
 }
 
 json describePick(Engine& engine, const Panel& panel) {
+	if(engine.lenses.active())
+		if(const std::optional<LensLayer::Hit> lensed = engine.lenses.hitAt(panel))
+			return describeLensPick(engine, *lensed);
 	const Built hit = builtAt(engine, &panel);
 	if(!hit.panel) return nullptr;
 	const json& document = engine.versions.document();

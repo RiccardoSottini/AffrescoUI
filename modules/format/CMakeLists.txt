@@ -109,6 +109,13 @@ target_include_directories(affrescoui_format PRIVATE src/nodes)
 target_sources(affrescoui_format PRIVATE src/shapes/Shapes.cpp src/shapes/Infer.cpp src/shapes/Roles.cpp
 	src/shapes/Groups.cpp src/shapes/Records.cpp src/shapes/Collections.cpp)
 target_include_directories(affrescoui_format PRIVATE src/shapes)
+# src/lenses/: the lens layer: collections shown through a lens, the person's own view (LensLayer.hpp)
+target_sources(affrescoui_format PRIVATE
+	src/lenses/LensLayer.cpp
+	src/lenses/LensItems.cpp
+	src/lenses/LensNodes.cpp
+	src/lenses/RuntimeLenses.cpp)
+target_include_directories(affrescoui_format PRIVATE src/lenses)
 # src/morph/: the morph key of every panel built, the label Morph matches parts by across a change
 target_sources(affrescoui_format PRIVATE src/morph/MorphKeys.cpp)
 target_include_directories(affrescoui_format PRIVATE src/morph)

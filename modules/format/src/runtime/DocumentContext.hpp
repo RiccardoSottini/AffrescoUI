@@ -430,6 +430,7 @@ private:
 	VariableLookup variableLookup_;          ///< variable(), for expressions.
 	VariableLookup computedValueLookup_;     ///< ComputedValues::value(), for expressions to read in place.
 	ProgramCall programCall_;                ///< The program's functions, for the function `lisp`.
+	LensCall lensCall_;                      ///< The lenses' items, for the function `lensItems`.
 	HostVariables values_{engine_};          ///< The globals and built variables.
 };
 

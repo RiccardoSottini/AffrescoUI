@@ -1,0 +1,366 @@
+/// @file
+/// format::LensLayer, its reading part: a collection's items evaluated in place, without building them, for a lens
+/// to show (`lensItems`), and the roles their fields play.
+
+#include "LensLayer.hpp"
+#include "LensWalk.hpp"
+
+#include "ComposedVersions.hpp"
+#include "Engine.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <set>
+#include <utility>
+
+namespace affresco::format {
+
+namespace {
+
+/// The most nodes between a collection's node and the repeat inside it that LensLayer reads the items of.
+constexpr int innerDepth = 8;
+/// The most items any lens but the table draws.
+constexpr std::size_t mostDrawn = 2000;
+
+/// The names a field is often given for a role, which the layer reads as that role when nothing says otherwise.
+struct RoleNames {
+	std::string_view role;                   ///< The role.
+	std::array<std::string_view, 4> names{}; ///< The fields' names, empty ones ignored.
+};
+/// The roles' usual names, each role once.
+constexpr std::array<RoleNames, 14> roleNames{{
+    {"title", {"title", "name", "label", ""}},
+    {"description", {"description", "notes", "summary", ""}},
+    {"date", {"date", "due", "day", ""}},
+    {"start", {"start", "from", "begins", ""}},
+    {"end", {"end", "until", "ends", ""}},
+    {"status", {"status", "state", "stage", ""}},
+    {"priority", {"priority", "", "", ""}},
+    {"person", {"person", "who", "owner", "assignee"}},
+    {"place", {"place", "location", "where", ""}},
+    {"image", {"image", "picture", "photo", "cover"}},
+    {"amount", {"amount", "price", "total", ""}},
+    {"progress", {"progress", "", "", ""}},
+    {"tags", {"tags", "labels", "", ""}},
+    {"reference", {"reference", "link", "url", ""}},
+}};
+
+/// Whether a node a repeat builds for a row is shown: its "when", if any, holds.
+/// @param engine The runtime.
+/// @param node The node, with the row's variables.
+/// @param scope The row's variables, with the node's "with" and "let".
+/// @param where Its built place, for errors.
+/// @return Whether it is.
+bool isShown(const Engine& engine, const CompiledNode& node, const Scope& scope, const std::string& where) {
+	if(!node.when) return true;
+	return truthy(node.when->evaluate(engine.document.context(scope, emptyObject()), where, "when"));
+}
+
+/// A row's key, as its repeat's "key" gives it.
+/// @param engine The runtime.
+/// @param repeat The repeat.
+/// @param scope The row's variables, with its node's "with" and "let".
+/// @param where Its built place, for errors.
+/// @return The key, or null for a repeat with none.
+json keyOf(const Engine& engine, const CompiledRepeat& repeat, const Scope& scope, const std::string& where) {
+	if(!repeat.key) return json();
+	return repeat.key->evaluate(engine.document.context(scope, emptyObject()), where, "repeat.key");
+}
+
+/// Adds the fields of an item a lens is given that aren't in a list yet, leaving out its marks ("__identity").
+/// @param fields The list, in first-seen order.
+/// @param item The item.
+void addFields(std::vector<std::string>& fields, const json& item) {
+	for(const auto& [name, value] : item.items())
+		if(!name.starts_with("__") && std::ranges::find(fields, name) == fields.end()) fields.push_back(name);
+}
+
+/// Whether a field of grouped items can hold their group: its own, not a mark or a system field, and a number or a
+/// text.
+/// @param field The field.
+/// @param value Its value in the first item.
+/// @return Whether it can.
+bool canHoldGroup(const std::string& field, const json& value) {
+	return !field.starts_with("__") && !data::isSystemField(field) && (value.is_number() || value.is_string());
+}
+
+/// Whether a field's value names a group: its number, or its label.
+/// @param value The value.
+/// @param number The group's number.
+/// @param labels The groups' labels.
+/// @return Whether it does.
+bool namesGroup(const json& value, std::size_t number, const std::vector<std::string>& labels) {
+	if(value.is_number_integer()) return value.get<std::int64_t>() == static_cast<std::int64_t>(number);
+	return value.is_string() && number < labels.size() && value.get_ref<const std::string&>() == labels[number];
+}
+
+/// Adds the roles a node's `shape` override names, leaving out the ones it computes.
+/// @param target The node.
+/// @param roles Role to field: gets them.
+void overriddenRoles(const json& target, json& roles) {
+	const auto shape = target.find("shape");
+	if(shape == target.end() || !shape->is_object()) return;
+	for(const auto& [role, field] : shape->items())
+		if(isShapeRole(role) && field.is_string() && !field.get_ref<const std::string&>().starts_with("{{"))
+			roles[role] = field;
+}
+
+/// Adds the roles the fields are named for (roleNames), for each role not given yet.
+/// @param fields The fields.
+/// @param roles Role to field: gets them.
+void guessedRoles(const std::vector<std::string>& fields, json& roles) {
+	for(const RoleNames& names : roleNames) {
+		if(roles.contains(names.role)) continue;
+		const auto* const named = std::ranges::find_if(names.names, [&](std::string_view name) {
+			return !name.empty() && std::ranges::find(fields, name) != fields.end();
+		});
+		if(named != names.names.end()) roles[std::string(names.role)] = *named;
+	}
+}
+
+/// An outer row's title, for a group's label: its name, title, label or id, or the row itself when it is a value.
+/// @param row The row.
+/// @return The label.
+std::string labelOf(const json& row) {
+	if(row.is_string()) return row.get<std::string>();
+	if(!row.is_object()) return row.dump();
+	for(const char* const key : {"name", "title", "label", "id"})
+		if(const auto it = row.find(key); it != row.end()) return it->is_string() ? it->get<std::string>() : it->dump();
+	return {};
+}
+
+} // namespace
+
+json identityIn(const Scope& row, const CompiledRepeat& repeat, const json& key) {
+	if(const json* record = recordIn(row, repeat)) return (*record)["id"];
+	if(const json* item = row.find(repeat.item); item && item->is_object())
+		for(const char* const name : {"id", "ref"})
+			if(const auto it = item->find(name); it != item->end() && (it->is_string() || it->is_number())) return *it;
+	return key;
+}
+
+const json* recordIn(const Scope& row, const CompiledRepeat& repeat) {
+	const auto isRecord = [](const json& value) {
+		const auto id = value.is_object() ? value.find("id") : value.end();
+		return value.is_object() && id != value.end() && id->is_string();
+	};
+	const Scope* own = &row; // the scope that holds the row's item: the ones inside it are its "with" and "let"
+	while(own && !own->vars.contains(repeat.item)) own = own->parent;
+	if(!own) return nullptr;
+	if(const json& item = own->vars[repeat.item]; isRecord(item)) return &item;
+	for(const Scope* scope = &row; scope != own; scope = scope->parent)
+		for(const auto& [name, value] : scope->vars.items())
+			if(isRecord(value)) return &value;
+	return nullptr;
+}
+
+std::optional<InnerRepeat> innerRepeat(const CompiledCache& compiler, const CompiledNode& node) {
+	struct Step {
+		const json* children = nullptr;            ///< The node's children.
+		std::vector<InnerRepeat::Between> chain{}; ///< The nodes from the collection's to it.
+		std::string relative{};                    ///< Its place, after the outer row's.
+	};
+	std::vector<Step> steps{{node.children, {}, {}}};
+	for(std::size_t next = 0; next < steps.size(); ++next) { // breadth first, in document order
+		const Step step = steps[next];
+		if(!step.children || !step.children->is_array() || std::cmp_greater(step.chain.size(), innerDepth)) continue;
+		for(std::size_t i = 0; i < step.children->size(); ++i) {
+			const json& child = (*step.children)[i];
+			if(!child.is_object()) continue;
+			const std::string relative = step.relative + ".children[" + std::to_string(i) + "]";
+			CompiledRef compiled;
+			try {
+				compiled = compiler.resolve(child, relative);
+			} catch(const DocumentError&) {
+				continue; // the builder reports it
+			}
+			if(compiled->repeat) return InnerRepeat{step.chain, compiled, relative};
+			Step deeper{compiled->children, step.chain, relative};
+			deeper.chain.push_back({compiled, relative});
+			steps.push_back(std::move(deeper));
+		}
+	}
+	return std::nullopt;
+}
+
+LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& locals, std::size_t most) const {
+	Walk result;
+	const json* written = lensTarget(composed().unlensed(), address);
+	const std::string at = lensBuiltPath(address);
+	if(!written) fail(at, "no collection is written here now");
+	const CompiledCache& compiler = engine_.builder.compiler();
+	const CompiledRef outer = compiler.resolve(*written, at);
+	if(!outer->repeat) fail(at, "no collection is written here now");
+	const CompiledRepeat& repeat = *outer->repeat;
+	const std::optional<InnerRepeat> inner = innerRepeat(compiler, *outer);
+	std::optional<ItemPlace> place;
+	const json rows = engine_.builder.itemsOf(repeat, *locals, at, place);
+	if(!rows.is_array()) return result;
+	if(inner) result.groups.emplace();
+	for(std::size_t k = 0; k < rows.size() && result.items.size() < most; ++k) {
+		const std::string rowAt = at + "[" + std::to_string(k) + "]";
+		if(result.groups) result.groups->push_back(labelOf(rows[k]));
+		const SharedScope row = Builder::rowVariables(repeat, locals, place ? &*place : nullptr, rows[k], k);
+		SharedScope scope = row;
+		const CompiledRef node = engine_.builder.scoped(outer, scope, rowAt);
+		if(!isShown(engine_, *node, *scope, rowAt)) continue;
+		if(inner) walkInner(result, *inner, scope, rowAt, k, most);
+		else addItem(result, rows[k], *row, *scope, repeat, keyOf(engine_, repeat, *scope, rowAt), std::nullopt);
+	}
+	if(result.groups) {
+		result.known.labels = *result.groups;
+		result.known.groupField = groupFieldOf(result);
+	}
+	return result;
+}
+
+void LensLayer::walkInner(Walk& result, const InnerRepeat& inner, SharedScope scope, const std::string& rowAt,
+                          std::size_t group, std::size_t most) const {
+	const std::optional<CompiledRepeat>& repeat = inner.node->repeat;
+	if(!repeat) return;                                    // innerRepeat() finds repeats only
+	for(const InnerRepeat::Between& between : inner.chain) // their "with" and "let", which the inner list may read
+		static_cast<void>(engine_.builder.scoped(between.node, scope, rowAt + between.relative));
+	const std::string innerAt = rowAt + inner.relative;
+	std::optional<ItemPlace> place;
+	const json items = engine_.builder.itemsOf(*repeat, *scope, innerAt, place);
+	if(!items.is_array()) return;
+	for(std::size_t j = 0; j < items.size() && result.items.size() < most; ++j) {
+		const std::string itemAt = innerAt + "[" + std::to_string(j) + "]";
+		const SharedScope row = Builder::rowVariables(*repeat, scope, place ? &*place : nullptr, items[j], j);
+		SharedScope itemScope = row;
+		const CompiledRef node = engine_.builder.scoped(inner.node, itemScope, itemAt);
+		if(!isShown(engine_, *node, *itemScope, itemAt)) continue;
+		addItem(result, items[j], *row, *itemScope, *repeat, keyOf(engine_, *repeat, *itemScope, itemAt), group);
+	}
+}
+
+void LensLayer::addItem(Walk& result, const json& item, const Scope& row, const Scope& scoped,
+                        const CompiledRepeat& repeat, const json& key, std::optional<std::size_t> group) const {
+	const json identity = identityIn(scoped, repeat, key);
+	const json* record = recordIn(scoped, repeat);
+	json merged = record ? *record : json::object();
+	if(item.is_object()) merged.update(item);
+	else if(!record) merged["value"] = item;
+	Target target = placeOf(record, row.origin());
+	const bool writable = !identity.is_null() && (!target.collection.empty() || !target.origin.empty());
+	merged["__identity"] = identity;
+	merged["__writable"] = writable;
+	if(group) merged["__group"] = *group;
+	if(result.items.size() < sampled) addFields(result.fields, merged);
+	if(writable) result.known.targets.insert_or_assign(identity.dump(), std::move(target));
+	result.items.push_back(std::move(merged));
+}
+
+LensLayer::Target LensLayer::placeOf(const json* record, const std::string& origin) const {
+	// An item that lies in the state is set there, even with an id a stored record also has
+	if(!origin.empty() && !origin.starts_with("/~")) return Target{{}, {}, origin};
+	if(!record) return {};
+	const data::Store& store = engine_.data.store();
+	const std::string& id = (*record)["id"].get_ref<const std::string&>();
+	for(const auto& [name, model] : store.models())
+		if(store.get(name, id)) return Target{name, id, {}};
+	return {};
+}
+
+std::string LensLayer::groupFieldOf(const Walk& read) const {
+	const json* first = nullptr;
+	std::set<std::size_t> groups;
+	for(std::size_t i = 0; i < read.items.size() && i < sampled; ++i)
+		if(const auto group = read.items[i].find("__group"); group != read.items[i].end()) {
+			if(!first) first = &read.items[i];
+			groups.insert(group->get<std::size_t>());
+		}
+	if(!first || groups.size() < 2) return {};
+	for(const auto& [field, value] : first->items())
+		if(canHoldGroup(field, value) && holdsGroups(read, field)) return field;
+	return {};
+}
+
+bool LensLayer::holdsGroups(const Walk& read, const std::string& field) const {
+	const data::Models& models = engine_.data.store().models();
+	for(std::size_t i = 0; i < read.items.size() && i < sampled; ++i) {
+		const json& item = read.items[i];
+		const auto group = item.find("__group");
+		if(group == item.end()) continue;
+		const auto at = item.find(field);
+		const auto target = read.known.targets.find(item["__identity"].dump());
+		if(at == item.end() || target == read.known.targets.end()) return false;
+		const std::string& collection = target->second.collection;
+		const auto model = models.find(collection);
+		const bool written = collection.empty() || (model != models.end() && model->second.fields.contains(field));
+		if(!written || !namesGroup(*at, group->get<std::size_t>(), read.known.labels)) return false;
+	}
+	return true;
+}
+
+json LensLayer::items(std::string_view address, std::string_view part, const Scope& locals) {
+	const auto choice = choices_.find(address);
+	if(choice == choices_.end()) fail(lensBuiltPath(address), "no lens shows this collection");
+	// The lens's own "with" is being evaluated: its parent is where the collection's node would be
+	const Scope& around = locals.parent ? *locals.parent : locals;
+	const SharedScope scope(SharedScope{}, &around); // borrowed for the walk, which keeps none of it
+	if(part == "group") {
+		const Walk read = walk(address, scope, sampled);
+		if(!read.groups) return nullptr;
+		const std::string& field = read.known.groupField;
+		json group{{"field", field.empty() ? std::string("__group") : field}, {"labels", *read.groups}};
+		// The field holds each outer row's number or its label (groupFieldOf()): the columns' values are those
+		const auto holder = std::ranges::find_if(read.items, [&](const json& item) {
+			return !field.empty() && item.contains(field) && item[field].is_number();
+		});
+		json values = json::array();
+		for(std::size_t k = 0; k < read.groups->size(); ++k)
+			values.push_back(field.empty() || holder != read.items.end() ? json(k) : json((*read.groups)[k]));
+		group["values"] = std::move(values);
+		return group;
+	}
+	if(!part.empty()) fail(lensBuiltPath(address), "lensItems() reads the items or their \"group\"");
+	Walk read = walk(address, scope, choice->second.lens == "lens.table" ? mostItems : mostDrawn);
+	known_.insert_or_assign(std::string(address), std::move(read.known));
+	return std::move(read.items);
+}
+
+std::optional<LensLayer::Shown> LensLayer::shown(const Panel& panel) const {
+	if(!active()) return std::nullopt;
+	const Record* record = engine_.reconciler.recordOf(&panel);
+	if(!record || !record->node) return std::nullopt;
+	const auto of = record->node->own.find(lensOfKey);
+	if(of == record->node->own.end() || !of->is_string() || !choices_.contains(of->get_ref<const std::string&>()))
+		return std::nullopt;
+	Shown shown{.address = of->get<std::string>(), .locals = scopeAround(of->get_ref<const std::string&>())};
+	Walk read;
+	try {
+		const DocumentContext::ReadScope quiet(engine_.document, nullptr);
+		read = walk(shown.address, shown.locals, mostDrawn);
+	} catch(const DocumentError&) {
+		return std::nullopt;
+	}
+	for(json& item : read.items) {
+		if(!item.is_object()) continue;
+		item.erase("__identity");
+		item.erase("__group");
+		shown.items.push_back(std::move(item));
+	}
+	if(read.groups && !read.known.groupField.empty()) shown.group = ShapeGroup{read.known.groupField, *read.groups};
+	if(const json* target = lensTarget(composed().unlensed(), shown.address)) {
+		const auto shape = target->find("shape");
+		if(shape != target->end()) shown.shape = &*shape;
+	}
+	return shown;
+}
+
+json LensLayer::roles(std::string_view address, const std::vector<std::string>& fields, const json& mapping) const {
+	json roles = json::object();
+	if(const std::optional<Shape> shape = engine_.owner.shapeOf(address)) {
+		for(const auto& [role, field] : shape->roles)
+			if(!field.starts_with("{{")) roles[role] = field;
+	} else {
+		if(const json* target = lensTarget(composed().unlensed(), address)) overriddenRoles(*target, roles);
+		guessedRoles(fields, roles);
+	}
+	for(const auto& [role, field] : mapping.items()) roles[role] = field;
+	return roles;
+}
+
+} // namespace affresco::format

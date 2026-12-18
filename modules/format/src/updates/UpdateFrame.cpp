@@ -216,6 +216,7 @@ void UpdateFrame::end(const StateChanges& changes, bool full) {
 		   reader && std::exchange(reader->due, false))
 			evaluate(part);
 	checkPanels();
+	engine_.lenses.afterUpdate(); // the items' keys, before the layout Morph compares
 	followMorphTiming();
 	built_ = true;
 	lastAll_ = full || changes.all;

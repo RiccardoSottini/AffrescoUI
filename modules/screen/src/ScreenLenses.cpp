@@ -1,6 +1,6 @@
 /// @file
 /// affresco::Screen's lenses (Screen.hpp, "Lenses"): the collections a lens can show, and which is shown through
-/// which lens. No lens is known yet: every choice is refused, and none is listed.
+/// which lens, kept by the runtime's lens layer, never in the document.
 
 #include "ScreenImpl.hpp"
 
@@ -8,14 +8,20 @@
 
 namespace affresco {
 
-bool Screen::setLens(std::string_view /*address*/, std::string_view /*lens*/, const json& /*mapping*/) { return false; }
+bool Screen::setLens(std::string_view address, std::string_view lens, const json& mapping) {
+	return impl_->runtime.setLens(address, lens, mapping);
+}
 
-std::vector<format::LensChoice> Screen::lenses() const { return impl_->lensesChosen; }
+std::vector<format::LensChoice> Screen::lenses() const { return impl_->runtime.lenses(); }
+
+std::string Screen::lensesJson() const { return impl_->runtime.lensesJson(); }
+
+std::size_t Screen::restoreLenses(std::string_view text) { return impl_->runtime.restoreLenses(text); }
 
 std::vector<format::Collection> Screen::collections() const { return impl_->runtime.collections(); }
 
 Connection Screen::onLensesChanged(std::function<void()> listener) {
-	return impl_->lensesChanged.connect(std::move(listener));
+	return impl_->runtime.onLensesChanged.connect(std::move(listener));
 }
 
 std::optional<format::Collection> Screen::collectionAt(const Panel& panel) const {

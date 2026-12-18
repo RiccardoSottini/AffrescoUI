@@ -698,16 +698,27 @@ public:
 	/// can show. Computed when asked, never by an update.
 	/// @return Them, in document order; empty before the screen is built.
 	[[nodiscard]] std::vector<format::Collection> collections() const;
-	/// Shows a collection through a lens, or as written again.
+	/// Shows a collection through a lens, or as written again: the document, its history and what peers read stay as
+	/// written, and the items fly from where the app drew them to where the lens does.
 	/// @param address The collection's address (format::Collection::address).
-	/// @param lens The lens's name; empty for the screen as written.
+	/// @param lens The lens: a component named `lens.*` that fits the collection's shape; empty for the screen as
+	/// written.
 	/// @param mapping Role to field, where the shape's own roles are wrong (format::Shape::roles); empty for none.
-	/// @return Whether it was chosen; false for an unknown collection or lens (none is known yet).
+	/// @return Whether it was chosen; false for an unknown collection, a lens that isn't one or doesn't fit, a
+	/// malformed mapping, and clearing a collection shown as written.
 	bool setLens(std::string_view address, std::string_view lens, const json& mapping = json::object());
 	/// The lenses chosen, one per collection shown through one.
 	/// @return Them; empty while every collection is shown as written.
 	[[nodiscard]] std::vector<format::LensChoice> lenses() const;
-	/// Listens to the lenses changing (setLens(), or the person choosing).
+	/// The lenses chosen, as JSON text the host keeps beside the document (its `lenses.json`), for restoreLenses().
+	/// @return The text.
+	[[nodiscard]] std::string lensesJson() const;
+	/// Chooses the lenses lensesJson() gave, each as setLens() does. The text is untrusted: at most 64 entries and
+	/// 64 KiB are read, and what setLens() refuses (a collection or a lens that no longer is) is left out.
+	/// @param text The JSON text.
+	/// @return How many were chosen.
+	std::size_t restoreLenses(std::string_view text);
+	/// Listens to the lenses changing (setLens(), restoreLenses(), or a revision that removes a lensed collection).
 	/// @param listener Called after each change.
 	/// @return The connection.
 	Connection onLensesChanged(std::function<void()> listener);
