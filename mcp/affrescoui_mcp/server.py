@@ -294,8 +294,9 @@ class Server:
         depth = depth_of(args)
         try:
             if args.get("outline"):
-                shown = outline(document, args.get("at"), depth) if args.get("at") or depth is not None \
-                    else first_outline(document)
+                collections = reply.get("collections")  # what each list holds, from the host's shapes
+                shown = outline(document, args.get("at"), depth, collections) if args.get("at") or depth is not None \
+                    else first_outline(document, collections)
                 return compact(info) + "\n" + shown, False
             if args.get("at"):
                 return self.read_node(info, document, args, depth)

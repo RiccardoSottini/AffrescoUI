@@ -10,7 +10,7 @@ namespace affresco {
 
 bool Screen::setLens(std::string_view /*address*/, std::string_view /*lens*/, const json& /*mapping*/) { return false; }
 
-std::vector<format::LensChoice> Screen::lenses() const { return {}; }
+std::vector<format::LensChoice> Screen::lenses() const { return impl_->lensesChosen; }
 
 std::vector<format::Collection> Screen::collections() const { return impl_->runtime.collections(); }
 

@@ -1,7 +1,8 @@
 /// @file
 /// The screen queries, one definition (modules/intelligence/src/ScreenQueries.cpp): every case of
 /// tests/intelligence/queries.json, which the MCP server's test runs too, gives the same text here; the outline map
-/// of a large screen; and the agent's outlineMap option, off (as before) and on, in its first message and get_screen.
+/// of a large screen; and the agent's outlineMap option, off (as before) and on, in its first message and get_screen,
+/// which say what the screen's collections hold.
 
 #include "AgentHarness.hpp"
 
@@ -90,6 +91,7 @@ struct MapBench {
 	ThreadExecutor executor;                                             ///< The "main thread".
 	std::shared_ptr<FakeServer> server = std::make_shared<FakeServer>(); ///< The provider.
 	json document;                                                       ///< The screen's document.
+	json collections;                                                    ///< What its lists hold, or null.
 	std::vector<json> sent;                                              ///< What the agent sent the screen.
 	std::unique_ptr<intelligence::ProviderAgent> agent;                  ///< The agent.
 
@@ -134,7 +136,9 @@ struct MapBench {
 	void answer(const json& message) {
 		sent.push_back(message);
 		if(message.value("type", "") != "getDocument") return;
-		agent->send(json{{"type", "document"}, {"id", message["id"]}, {"revision", 41}, {"document", document}}.dump());
+		json reply{{"type", "document"}, {"id", message["id"]}, {"revision", 41}, {"document", document}};
+		if(!collections.is_null()) reply["collections"] = collections;
+		agent->send(reply.dump());
 	}
 
 	/// The person asks; once the agent replied, gives its first message and get_screen's answer.
@@ -223,4 +227,23 @@ TEST_CASE("intelligence queries: outlineMap on, the agent's first message and ge
 	CHECK(first.contains(ended(intelligence::outlineMap(large, 2400))));
 	CHECK(tool == intelligence::outlineMap(large, 2400));
 	CHECK(tool.size() < intelligence::outline(large).size() / 4);
+}
+
+TEST_CASE("intelligence queries: the agent's first message and get_screen say what the collections hold") {
+	const json large = largeScreen(40);
+	const json collections = {
+	    {{"address", "/root/children/0/children/1"}, {"count", 3}, {"kind", "records"}},
+	    {{"address", "/root/children/9/children/2/children/0"}, {"count", 2}, {"kind", "series"}}};
+	for(const std::size_t map : {std::size_t{0}, std::size_t{2400}}) {
+		CAPTURE(map);
+		MapBench bench(large, map, 2400);
+		bench.collections = collections;
+		const auto [first, tool] = bench.ask();
+		const std::string expected =
+		    map ? intelligence::outlineMap(large, map, collections) : intelligence::outline(large, {}, -1, collections);
+		CHECK(tool == expected);
+		const std::string said = map ? "\n #card-0-1 · 3 records\n" : "\n  #card-0-1 panel · 3 records\n";
+		CHECK(tool.contains(said));
+		CHECK(first.contains(said));
+	}
 }

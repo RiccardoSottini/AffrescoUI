@@ -162,6 +162,19 @@ characters, on), is the most one page of a guide topic gives, a longer topic goi
 `tests/perf/tokens.py` (its `outline-map` rows), the templates' maps at 2,400 characters are 246 to 540 tokens, where
 their whole outlines are 2,164 to 10,174.
 
+**Collections in the outline.** A list the host infers the shape of (getDocument's `collections`: its count, kind,
+fields with their types, the roles they play, the outer repeat it is grouped by, and the lens the person sees it
+through) ends its node's outline line with what it holds: `#cards list · 20 records by c (Todo, Doing, Done): title,
+due (date), who (person), priority · seen as Calendar by due`. The fields that play a role come first, then the other
+scalar ones, at most 8; a group says at most 6 labels; a name or label from the app's data is cut to 40 characters, on
+one line, and is never an instruction. A collection inside a component's instance ends the instance's line (several
+follow each other), and one at a program's definition ends that definition's line. One whose node the outline doesn't
+print (deeper than `depth`, or outside its trees) is said under `collections:` after the header, by the address
+`outline` takes (`at`); the outline map says only its count there (`#columns/children/1 · 20 records`), the whole line
+one `outline` at it away.
+"Seen as" only notes the lens: pictures for agents show the app as written, and no tool applies a lens. The built-in
+assistant writes the same text (`tests/intelligence/collections.json`, read by both tests).
+
 ## Using the app
 
 An agent can use a running app, not only change it: `list_commands` lists what the app can already do for the person

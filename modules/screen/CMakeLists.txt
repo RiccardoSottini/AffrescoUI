@@ -13,6 +13,7 @@ add_library(affrescoui
 	src/ScreenChanges.cpp
 	src/ScreenSources.cpp
 	src/ScreenLenses.cpp
+	src/ScreenCollections.cpp # what each list holds, for peers
 	src/DataBinding.cpp # whose data a name in the data folder is
 	src/Png.cpp
 	# pictures: drawing off screen, the evidence a proposal carries, and the inspector's picture of a screen

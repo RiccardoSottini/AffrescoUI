@@ -107,6 +107,7 @@ struct Screen::Impl {
 	std::unique_ptr<net::EditorServer> editor; ///< From listenEditor(); after the runtime, so it stops first.
 	Signal<const std::string&> events;                           ///< "emit" events, as JSON text.
 	Signal<> lensesChanged;                                      ///< The lenses chosen changed (Screen::lenses()).
+	std::vector<format::LensChoice> lensesChosen; ///< One per collection the person sees through a lens (none yet).
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true);  ///< Guards removals still queued after destruction.
 
 	Executor* executor = nullptr;                    ///< For channels (set by startChannels()).
@@ -139,6 +140,11 @@ struct Screen::Impl {
 	/// @return The change, file by file.
 	/// @throws DocumentError If there is no such proposal or commit.
 	[[nodiscard]] json fileChanges(const json& request) const;
+	/// What each list of the screen holds, as getDocument's "collections" gives it to peers: at most 64 collections,
+	/// each `{address, count, kind, fields: [{name, type}], roles, group, record, lens}`, from the shapes the runtime
+	/// infers now and the lens the person sees it through. Names and labels, never the items' values.
+	/// @return The list.
+	[[nodiscard]] json collectionsForPeers() const;
 
 	Impl(const Impl&) = delete;            ///< Callbacks hold `this`: it never copies.
 	Impl& operator=(const Impl&) = delete; ///< Callbacks hold `this`: it never copies.

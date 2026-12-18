@@ -152,6 +152,8 @@ void Session::sendDocument(const Incoming& in) {
 	for(const char* key : {"runs", "runGrants"})
 		if(const auto found = state.find(key); found != state.end()) reply[key] = std::move(*found);
 	addSource(reply, readable.has_value());
+	if(json collections = collections_ && !readable ? collections_() : json(); !collections.empty())
+		reply["collections"] = std::move(collections); // names the data: not for limited reads; none, not said
 	send(reply);
 }
 

@@ -209,6 +209,7 @@ private:
 		document_ = answer->value("document", json::object());
 		if(!document_.is_object()) document_ = json::object();
 		document_["state"] = answer->value("state", json::object());
+		collections_ = answer->value("collections", json());
 		revision_ = answer->value("revision", 0);
 		return true;
 	}
@@ -255,7 +256,8 @@ private:
 		} else {
 			screen = "The screen (revision " + std::to_string(revision_) + ") is large: its outline, one line per " +
 			         "node (read the nodes you change by their address):\n" +
-			         cut(options_.outlineMap ? outlineMap(document_, options_.inlineDocument) : outline(document_),
+			         cut(options_.outlineMap ? outlineMap(document_, options_.inlineDocument, collections_)
+			                                 : outline(document_, {}, -1, collections_),
 			             options_.inlineDocument) +
 			         "\n\nIts live state (\"/state/...\" paths), minified:\n" +
 			         cut(compact(document_.value("state", json::object())), options_.inlineDocument / 2);
@@ -352,8 +354,9 @@ private:
 		const int depth =
 		    input.contains("depth") && input["depth"].is_number_integer() ? input["depth"].get<int>() : -1;
 		if(input.value("outline", false))
-			return options_.outlineMap && at.empty() && depth < 0 ? outlineMap(document_, options_.outlineMap)
-			                                                      : outline(document_, at, depth);
+			return options_.outlineMap && at.empty() && depth < 0
+			           ? outlineMap(document_, options_.outlineMap, collections_)
+			           : outline(document_, at, depth, collections_);
 		if(!at.empty()) return compact(nodeAt(document_, at, depth));
 		return compact(document_);
 	}
@@ -864,6 +867,7 @@ private:
 	bool tools_ = false;                             ///< Whether the model has tools (the first message says so).
 	long long written_ = 0;                          ///< The tokens the model wrote so far.
 	json document_;                                  ///< The screen, as last read.
+	json collections_;                               ///< What its lists hold (getDocument's `collections`).
 	int revision_ = 0;                               ///< Its revision.
 	std::optional<int> proposal_;                    ///< The proposal this request opened.
 	bool changed_ = false;                           ///< Whether a revision was proposed or applied.
