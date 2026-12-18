@@ -155,6 +155,10 @@ constexpr auto stepTable = std::to_array<KeyReference>({
     {"press", "", R"(`{ "press": "ctrl+x ctrl+s", "in": "#ed" }`: keys as typed, unheard by bindings)", "steps"},
     {"dismiss", R"json({"const": true})json",
 	 "`{ \"dismiss\": true }`: closes the open overlays, e.g. a menu once an item is chosen", "steps"},
+    {"form", R"json({"type": "string"})json",
+	 "`{ \"form\": \"mini\" }`: shows that form of `forms` (or `\"full\"`, the root) whatever its `when`, until "
+	 "`{ \"form\": \"auto\" }` lets the forms' `when` choose again; a view, never a change of the document",
+	 "steps"},
     {"after", "", R"(`{ "after": 2000, "do": [...] }`: later)", "steps"},
     {"debounce", "", R"(`{ "debounce": 300, "do": [...] }`: later, unless run again in the meantime (search boxes))",
 	 "steps"},

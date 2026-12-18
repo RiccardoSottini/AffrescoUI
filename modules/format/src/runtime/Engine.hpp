@@ -17,6 +17,7 @@
 /// - Steps: actions and their steps;
 /// - Programs: a document's Lisp program, whose functions handlers and bindings call;
 /// - LensLayer: the collections the person shows through lenses, their own view, never the document's;
+/// - FormLayer: the form of the app shown (the "forms" section), chosen in each update, and the switch;
 /// - Scheduler: timers, animations, debounces, transitions and deferred tasks;
 /// - and the catalog (Catalog.hpp), built from the registries.
 /// Node types (TypeRegistry), steps (StepRegistry) and document sections (SectionRegistry) register from their own
@@ -37,6 +38,7 @@
 #include "DataLayer.hpp"
 #include "DocumentContext.hpp"
 #include "Events.hpp"
+#include "FormLayer.hpp"
 #include "LensLayer.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
@@ -94,6 +96,7 @@ struct Engine : VersionObserver {
 	std::shared_ptr<const StepRegistry> steps = builtInSteps(); ///< Steps, by group (shared, read-only).
 	std::shared_ptr<const SectionRegistry> sections = builtInSections(); ///< Document sections, for the catalog.
 	Shapes shapes; ///< The roles collections' fields play: the format's, then the application's (Runtime::shapes()).
+	Wires wires;   ///< What a wire between two parts can do (Runtime::wires()).
 
 	std::map<std::string, Runtime::Action, std::less<>> nativeActions; ///< Native actions.
 	std::map<std::string, Runtime::Call, std::less<>> nativeCalls;     ///< Native functions for "call" with results.
@@ -112,6 +115,7 @@ struct Engine : VersionObserver {
 	std::vector<std::string> droppedFiles;
 
 	LensLayer lenses{*this};        ///< The collections the person shows through lenses (before document: it asks).
+	FormLayer forms{*this};         ///< The form shown in place of the root (before document, as lenses).
 	DocumentContext document;       ///< Colours, fonts, theme, globals, the screen shown.
 	Builder builder;                ///< Expands children.
 	Scheduler scheduler;            ///< Timers and deferred tasks.

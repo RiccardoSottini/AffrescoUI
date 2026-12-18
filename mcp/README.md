@@ -99,7 +99,8 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 | `wait_for_request` | The next request from inside the app or from a client on `studio.sock` (`request_id`, `from`, `text`, `origin`: `"app"` or `"studio"`), waiting for it if needed |
 | `reply` | Answer a request where it was asked; `done: false` sends a progress note and keeps it open |
 | `answer_repair` | Answer a repair request (a change set that no longer applies, or whose scenarios fail, on a new template) with the request redone as one JSON Patch: always a proposal, and the scenarios in `repair.proof` must pass on it |
-| `get_screen` | The document (with its permission rules), live state, revision and head commit, open proposals, mode, grants and the agent's author name. Later calls return only what changed (`full` for everything). `outline` gives the node tree, one line per node: its address, type, text, `bind`, `onClick`, `repeat` and `when`, without the styling. `at` gives one node (`"#id"` or a JSON Pointer). `depth` limits both: outline lines say `+12` for what is below, and a node's deeper children become their addresses. `notation: "lisp"` writes the document or the node in the Lisp notation (SCREEN_FORMAT.md, "The Lisp notation"), converted by the host; what changed since a read stays a JSON Patch. A program reads as its definitions, each at `/program/<file>/<name>` as exact text with its comments, and the outline lists them; `built` adds the tree they build, which `outline`, `at` and `find_nodes` read anyway |
+| `get_screen` | The document (with its permission rules), live state, revision and head commit, open proposals, mode, grants and the agent's author name. Later calls return only what changed (`full` for everything). `outline` gives the node tree, one line per node: its address, type, text, `bind`, `onClick`, `repeat` and `when`, without the styling. `at` gives one node (`"#id"` or a JSON Pointer). A screen's forms (its other shapes, such as a mini player) show on a `forms:` line, with the one the window's size shows; their trees follow the root's, a node inside one addressed by its JSON Pointer, `/forms/mini/node/children/0`, since ids repeat across forms
+(`#play` names the full form's), and `at="/forms/mini"` reads one. `depth` limits both: outline lines say `+12` for what is below, and a node's deeper children become their addresses. `notation: "lisp"` writes the document or the node in the Lisp notation (SCREEN_FORMAT.md, "The Lisp notation"), converted by the host; what changed since a read stays a JSON Patch. A program reads as its definitions, each at `/program/<file>/<name>` as exact text with its comments, and the outline lists them; `built` adds the tree they build, which `outline`, `at` and `find_nodes` read anyway |
 | `find_nodes` | Nodes by `type` (or component), `text` (in their text, placeholder or tooltip, any case) or `property` (with a `value`), one outline line each with its parent; a program's definitions by their form (`type: "defn"`) or their text |
 | `get_models` | The data layer: each collection's model (its version and typed fields), how many records it holds, and the declared queries; never a record |
 | `get_contributions` | What an app offers to features from other apps (its contribution points and typed exports) and the installable parts it ships, one line each |
@@ -108,7 +109,7 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 | `get_catalog` | What the screen's format offers: node types and properties, events, steps, functions, and the app's registered types |
 | `get_format_guide` | The screen format specification (`SCREEN_FORMAT.md`), a part at a time: its introduction and topics, or one `topic` (a heading or a word of one), or `"all"` |
 | `submit_revision` | A JSON Patch change: applied (a commit), proposed (a branch for review), or rejected with the reason. In a program it sets a definition's text (`/program/<file>/<name>`) or one keyword's value in it (`.../<name>/:title`), and rules judge what that builds. `proposal` pushes onto the agent's open proposal. With `notation: "lisp"`, `revision` holds the change as Lisp text (`{:set {:"#title/text" Hello}}`), which the host converts to the same JSON before it is submitted: the history stays JSON |
-| `render_screen` | A picture (PNG image block) of main, or of an open proposal applied (`proposal`), at `scale` 1 or 2: the agent checks its work before the reviewer does. Drawn offscreen, so the person's window doesn't change, and from the document as written, so never through a lens the person chose. Read-only |
+| `render_screen` | A picture (PNG image block) of main, or of an open proposal applied (`proposal`), at `scale` 1 or 2, laid out at `width` (160 to 2560, which picks the form a window that wide shows) or showing a `form`: the agent checks its work before the reviewer does. Drawn offscreen, so the person's window doesn't change, and from the document as written, so never through a lens the person chose. Read-only |
 | `get_evidence` | An open proposal's evidence, gathered by the host (VERSION_CONTROL.md, "Evidence"): the pictures before and after (PNG image blocks, at `scale` 1 or 2), then one line of JSON with the changed `region`, the `behaviour` lines, the `scenarios` results and the changed `texts`. Read-only |
 | `run_scenarios` | Plays the screen's own scenarios (`file`: a `*.scenarios.json` shipped next to the screen, and no other file; SCREEN_FORMAT.md, "Scenarios") on main as it runs now, or with an open proposal applied (`proposal`), or the agent's own `scenarios` on that screen; `only` picks one. Answers in a few lines: the totals, then `FAILED <scenario>, step <n>: <what>`. Runs the `affrescoui` tool (`$AFFRESCOUI_CLI`, the `PATH`, or `build/`) headless on a copy: nothing changes. Read-only |
 | `list_commands` | The app's commands, a line each: `name(arguments)  description  [badge]`, the badge `[ask]`, `[person]`, `[deny: why]` or `[disabled now]` (none when it runs at once); `<n> commands` first, at most 200 lines (`filter` narrows them; `all` adds the commands the agent may never run and each argument's description). Read-only |
@@ -175,6 +176,25 @@ one `outline` at it away.
 "Seen as" only notes the lens, so an agent knows why the person speaks of days or rows: pictures for agents show the
 app as written, edits go to the app as written, and no tool applies or clears a lens (SCREEN_FORMAT.md, "Lenses"). The built-in
 assistant writes the same text (`tests/intelligence/collections.json`, read by both tests).
+
+**Changes the person made by hand.** The person can change the app with the Toolbox while it runs: Sculpt moves a part
+or tucks parts away, Wire makes a text input filter a list (SCREEN_FORMAT.md, "The Toolbox"). Each gesture is an
+ordinary revision by the person (author `user`), with a message that says what it did ("Sculpt: moved save to place 1
+of its row", "Sculpt: tucked archive", "Sculpt: wired #search to #cards (filter)"), so an agent reads it the way it
+reads any other change: in `get_history`, a diff, blame, and the keys `tucked` and `filter` in the document
+`get_screen` returns. No tool makes a gesture or opens the Toolbox. A gesture the source can't take as a plain edit,
+on a part a `repeat`, a `map` or a view call builds, changes nothing: it goes to the app's built-in assistant as a
+request, a sentence with the parts' addresses ("Move this part to place 1 among its siblings (#delete, whose items a
+repeat makes from a list)"), and what the assistant writes is a proposal the person reviews.
+
+**Forms in the outline.** An app with `forms` (SCREEN_FORMAT.md, "Forms") starts its outline with one line that names
+them in the order written, each with its `when` (cut at 60 characters) or "when chosen", and the form the window shows
+now: `forms: mini when {{window.width <= 380}}, tile when chosen · shown: full`. Each form's tree follows the root's.
+Since a form repeats the full form's ids for the same parts (a plain `#play` names the full form's), a node inside one
+is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions and leases take as it is, and `at="/forms/mini"` outlines that form alone. To add a form, an agent proposes a
+`/forms/<name>` entry (or a `defform` in a Lisp app) that reuses those ids, and checks it with `render_screen` at a
+`width` that picks it. The built-in assistant writes the same outline
+(`tests/intelligence/queries.json`, read by both tests).
 
 ## Using the app
 

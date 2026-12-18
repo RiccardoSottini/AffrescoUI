@@ -262,6 +262,7 @@
 			}
 		},
 		"topBar": {
+			"params": { "compact": false },
 			"node": {
 				"type": "row", "id": "top-bar", "width": "100%", "height": 28, "color": "@bar", "alignItems": "center", "gap": 0,
 				"children": [
@@ -273,7 +274,7 @@
 					            "highlight": "@sel",
 					            "menus": "{{[{ name: 'file', title: 'File', items: menus.file }, { name: 'edit', title: 'Edit', items: menus.edit }, { name: 'render', title: 'Render', items: menus.render }, { name: 'window', title: 'Window', items: menus.window }, { name: 'help', title: 'Help', items: menus.help }]}}" } },
 					{ "grow": 1, "height": 1, "color": "transparent" },
-					{ "type": "row", "id": "workspaces", "height": 26, "alignItems": "center", "gap": 2, "color": "@header",
+					{ "type": "row", "id": "workspaces", "when": "{{!compact}}", "height": 26, "alignItems": "center", "gap": 2, "color": "@header",
 					  "radius": 13, "role": "tablist", "label": "Workspaces", "arrows": "horizontal",
 					  "fitContent": "width",
 					  "children": [{ "width": 1, "height": 1, "color": "transparent" }, {
@@ -289,24 +290,24 @@
 						             { "type": "label", "text": "{{w.title}}", "textColor": "{{state.workspace == w.title ? '#ffffff' : '@text'}}",
 						               "fitText": true, "height": 20 }]
 					  }, { "width": 1, "height": 1, "color": "transparent" }] },
-					{ "grow": 1, "height": 1, "color": "transparent" },
-					{ "id": "scene-picker", "use": "hButton", "with": { "icon": "shapes", "chevron": true, "width": 38,
+					{ "when": "{{!compact}}", "grow": 1, "height": 1, "color": "transparent" },
+					{ "id": "scene-picker", "when": "{{!compact}}", "use": "hButton", "with": { "icon": "shapes", "chevron": true, "width": 38,
 					  "tooltip": "Scenes: switch, add or delete one", "open": "state.open.scenePicker", "items": "{{computed.sceneItems}}" } },
-					{ "id": "scene-name", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
+					{ "id": "scene-name", "when": "{{!compact}}", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
 						{ "type": "textarea", "id": "scene-name-field", "anchors": { "left": 3, "top": 1, "bottom": 1, "right": 2 }, "color": "transparent",
 						  "text": "{{state.sceneName}}", "textColor": "@text", "label": "Scene name",
 						  "onSubmit": { "if": "{{trim(event.text) != ''}}", "then": [{ "set": "state.sceneName", "to": "{{slice(trim(event.text), 0, 63)}}" },
 						    { "set": "state.scenes", "to": "{{map(state.scenes, it.id == state.activeScene ? merge(it, { name: slice(trim(event.text), 0, 63) }) : it)}}" }] } }
 					] },
-					{ "use": "gap", "with": { "width": 8 } },
-					{ "id": "layer-picker", "use": "hButton", "with": { "icon": "images", "chevron": true, "width": 38, "disabled": true,
+					{ "when": "{{!compact}}", "use": "gap", "with": { "width": 8 } },
+					{ "id": "layer-picker", "when": "{{!compact}}", "use": "hButton", "with": { "icon": "images", "chevron": true, "width": 38, "disabled": true,
 					  "tooltip": "Modello has one view layer: more layers aren't available yet" } },
-					{ "id": "layer-name", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
+					{ "id": "layer-name", "when": "{{!compact}}", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
 						{ "type": "textarea", "id": "layer-name-field", "anchors": { "left": 3, "top": 1, "bottom": 1, "right": 2 }, "color": "transparent",
 						  "text": "{{state.layerName}}", "textColor": "@text", "label": "View layer name",
 						  "onSubmit": { "if": "{{trim(event.text) != ''}}", "then": [{ "set": "state.layerName", "to": "{{slice(trim(event.text), 0, 63)}}" }] } }
 					] },
-					{ "use": "gap", "with": { "width": 6 } }
+					{ "when": "{{!compact}}", "use": "gap", "with": { "width": 6 } }
 				]
 			}
 		},

@@ -182,7 +182,7 @@ struct Morph::Impl {
 	void count(std::uint8_t kinds) noexcept;
 	/// Plans one ghost of the whole window, instead of a tween per part.
 	void planCrossFade();
-	/// Counts the morph that starts, and runs it.
+	/// Counts the morph that starts, and runs it from its change: what time has passed since is already flown.
 	void start();
 	/// Gives up the capture: the change doesn't morph.
 	void skip();
@@ -228,6 +228,7 @@ struct Morph::Impl {
 	float capturedScale = 1.0f;              ///< The window's content scale at the capture.
 	int capturedWidth = 0;                   ///< The window's width at the capture.
 	int capturedHeight = 0;                  ///< The window's height at the capture.
+	double capturedSeconds = 0.0;            ///< The clock at the capture: when the change came, the flight's start.
 	std::uint64_t skippedKey = 0;            ///< The key of the focused text input at the capture; 0 for none.
 	detail::MorphSide previous{};            ///< The panels before the change.
 	detail::MorphSide current{};             ///< The panels after it.
@@ -236,7 +237,7 @@ struct Morph::Impl {
 	bool active = false;                              ///< A morph runs or is held (Morph::running()).
 	bool held = false;                                ///< Progress comes from setProgress() (Morph::hold()).
 	double heldProgress = 0.0;                        ///< setProgress()'s progress, 0 to 1.
-	double startSeconds = 0.0;                        ///< The clock at the start.
+	double startSeconds = 0.0;                        ///< The clock the flight runs from: its change's.
 	double longestMs = 0.0;                           ///< The longest tween: the morph ends then.
 	std::uint64_t timer = 0;                          ///< The tick's timer; 0 for none.
 	std::uint64_t generation = 0;                     ///< The window's tree generation the entries' panels are from.

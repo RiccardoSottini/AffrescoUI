@@ -479,7 +479,10 @@ public:
 	[[nodiscard]] float opacity() const noexcept { return opacity_; }
 	/// The opacity the subtree is drawn with: setOpacity() times the one its own drawing asked for
 	/// (setPaintOpacity()).
-	[[nodiscard]] float drawnOpacity() const noexcept { return opacity_ * paintOpacity_; }
+	/// A ghosted panel (isGhosted()) is drawn at a third.
+	[[nodiscard]] float drawnOpacity() const noexcept {
+		return opacity_ * paintOpacity_ * (stowage_ == Stowage::Ghosted ? ghostOpacity : 1.0f);
+	}
 	/// Whether the subtree is drawn through a texture of its own: setCached(), or a drawn opacity below 1.
 	[[nodiscard]] bool isComposited() const noexcept { return cached_ || drawnOpacity() < 1.0f; }
 	/// Lets the children draw and be hit outside the panel, as CSS `overflow: visible`: they are clipped to
@@ -544,6 +547,18 @@ public:
 	/// Shows or hides the panel and its subtree.
 	/// @param visible false to hide it from drawing, hit-testing and stacks.
 	void setVisible(bool visible);
+
+	/// Tucks the panel away, or brings it back: a tucked child isn't placed by its parent's layout (a row, a column,
+	/// a grid), drawn or hit, and the Drawer that ends its parent offers it instead; nothing is removed. In an open
+	/// drawer it is placed after the drawer's button, ghosted (isGhosted()). A row, a column or a grid with no Drawer
+	/// only leaves it out; any other parent keeps it where it is.
+	/// @param tucked true to tuck it away.
+	void setTucked(bool tucked);
+	/// The flag set by setTucked().
+	[[nodiscard]] bool isTucked() const noexcept { return tucked_; }
+	/// Whether it is drawn ghosted in its parent's open Drawer: tucked, and placed after the drawer's button by the
+	/// last layout.
+	[[nodiscard]] bool isGhosted() const noexcept { return stowage_ == Stowage::Ghosted; }
 
 	/// Sets the cursor shown over this panel, or while it holds the mouse during a drag.
 	/// @param cursor The shape.
@@ -776,7 +791,17 @@ private:
 	friend class Window;
 	friend class gl::QuadRenderer;
 	friend class detail::GeometryCache;
-	friend class Stack; // continues its last arrange from the child-list edits marks_ records
+	friend class Stack;  // continues its last arrange from the child-list edits marks_ records
+	friend class Drawer; // stows its parent's tucked children as it places them (Drawer::placeChildren())
+
+	/// Where its parent's last layout put a tucked panel, or a Drawer.
+	enum class Stowage : std::uint8_t {
+		InPlace, ///< Placed as usual: neither tucked nor a drawer, or one with something in it.
+		Stowed,  ///< Left out: not placed, drawn or hit (a tucked child, or a drawer with nothing in it).
+		Ghosted  ///< Tucked, and placed after the button of an open drawer, drawn faintly.
+	};
+	/// The opacity a ghosted panel is drawn with, over its own.
+	static constexpr float ghostOpacity = 0.35f;
 
 	/// Computes frame, bounds and visibility for this panel and its subtree.
 	/// @param origin The parent's frame, moved by its scroll offset: what positions and anchors are measured from.
@@ -1006,6 +1031,9 @@ private:
 	Shadow shadow_;                                       ///< See shadow().
 	std::shared_ptr<const Gradient> gradient_;            ///< See gradient().
 	bool visible_ = true;                                 ///< See setVisible().
+	bool tucked_ = false;                                 ///< See setTucked().
+	bool drawer_ = false;                                 ///< It is a Drawer (placed last by its parent).
+	Stowage stowage_ = Stowage::InPlace;                  ///< See Stowage.
 	bool cached_ = false;                                 ///< See setCached().
 	float opacity_ = 1.0f;                                ///< See setOpacity().
 	mutable float paintOpacity_ = 1.0f;                   ///< See setPaintOpacity().

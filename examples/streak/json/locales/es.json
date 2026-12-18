@@ -228,7 +228,10 @@
 			"action.signIn.category": "Sincronización",
 			"action.signOut.title": "Cerrar sesión",
 			"action.signOut.category": "Sincronización",
-			"action.commandPalette.title": "Paleta de comandos"
+			"action.commandPalette.title": "Paleta de comandos",
+			"mini.today": "Hoy",
+			"mini.done": "{done} de {total} hechos",
+			"mini.label": "{done} de {total} hábitos hechos hoy"
 		}
 	}
 }

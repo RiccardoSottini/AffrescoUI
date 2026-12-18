@@ -1,0 +1,27 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "A small app with no tile form, for tests/unit/forms_tile.cpp: its derived tile is the root of forms-tile.screen.json, which the rendering check draws.",
+
+	"fonts": { "default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14 } },
+
+	"window": { "title": "Night radio", "icon": "images/badge.png", "width": 400, "height": 300 },
+
+	"state": {
+		"stations": [
+			{ "id": "harbour", "name": "Harbour lights", "listened": 0.2 },
+			{ "id": "tide", "name": "Slow tide, live from the pier at dawn, with the fishing boats coming home", "listened": 0.65 }
+		],
+		"playing": "tide"
+	},
+
+	"root": {
+		"id": "root",
+		"children": [{
+			"id": "station", "type": "label",
+			"repeat": { "for": "station", "in": "state.stations", "key": "{{station.id}}" },
+			"shape": { "title": "name", "progress": "listened" },
+			"text": "{{station.name}}", "height": 24
+		}]
+	}
+}

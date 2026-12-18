@@ -1,0 +1,49 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Modello's compact form: narrowed to 900 pixels or less, it keeps the 3D viewport under the menus and lets the other areas go; widened, it has its four areas again.",
+	"screens": "../../../examples/modello",
+	"scenarios": [
+		{
+			"name": "forms-modello-lisp",
+			"screen": "lisp/index.screen.lisp",
+			"morph": true,
+			"note": "into the compact form and back, in flight and at rest; a typed move in the compact viewport",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, the four areas" },
+				{ "resize": [720, 800], "note": "the compact form's when holds: the viewport fills the window" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 64 },
+				{ "expect": { "image": "to-compact-64ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "compact" } },
+				{ "move": [360, 400] },
+				{ "key": "g" },
+				{ "key": "x" },
+				{ "key": "2" },
+				{ "wait": 50 },
+				{ "expect": { "image": "grab-x" } },
+				{ "key": "enter" },
+				{ "resize": [1440, 900], "note": "no form's when holds: the four areas again, the cube moved" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "full" } }
+			]
+		},
+		{
+			"name": "forms-modello-json",
+			"screen": "json/index.screen.json",
+			"note": "the JSON notation: the same compact form and its Add menu, then the four areas again",
+			"steps": [
+				{ "resize": [720, 800] },
+				{ "expect": { "image": "compact" } },
+				{ "move": [360, 400] },
+				{ "key": "shift+a" },
+				{ "wait": 50 },
+				{ "expect": { "image": "add-menu" } },
+				{ "key": "escape" },
+				{ "resize": [1440, 900] },
+				{ "expect": { "image": "full" } }
+			]
+		}
+	]
+}

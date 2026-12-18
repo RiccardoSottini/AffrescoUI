@@ -6,6 +6,8 @@
 #include <affresco/core/DocumentRules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
+#include "HistoryFiles.hpp"
+
 #include <doctest/doctest.h>
 
 #include <functional>
@@ -14,6 +16,7 @@
 
 using affresco::json;
 using affresco::RevisionStatus;
+using affresco::test::TemporaryFolder;
 using affresco::vcs::Repository;
 
 namespace {
@@ -178,4 +181,40 @@ TEST_CASE("vcs authors: what the series credits, step by step") {
 	CHECK(repository.programAuthors()["app.lisp"]["f1"] == "agent/d");
 	run(11, 12);
 	CHECK(repository.programAuthors()["app.lisp"]["f1"] == "file");
+}
+
+TEST_CASE("vcs authors: a person's gesture keeps the author of what it rewrites, and the mark is kept on disk") {
+	const AnythingGoes rules;
+	const TemporaryFolder folder;
+	{
+		Repository repository(rules, screenFile());
+		repository.openHistory(folder.path() / "app.history");
+		applied(repository, setting("agent/a", {{"/program/app.lisp/f1", "(defn f1 [] 10)"}}));
+		REQUIRE(repository.commitGesture(setting("user", {{"/program/app.lisp/f1", "(defn f1 [] 10 1)"},
+		                                                  {"/program/app.lisp/f4", "(defn f4 [] 4)"}})) ==
+		        std::nullopt);
+		CHECK(repository.head().author == "user"); // the history says who did it
+		const json authors = repository.programAuthors();
+		CHECK(authors["app.lisp"]["f1"] == "agent/a"); // the code runs as who wrote it
+		CHECK(authors["app.lisp"]["f4"] == "user");    // what the gesture adds is the person's
+		// The mark counts only on the person's commits: an agent's so marked is its own, as any of its commits
+		REQUIRE(repository.commitGesture(setting("agent/b", {{"/program/app.lisp/f2", "(defn f2 [] 22)"}})) ==
+		        std::nullopt);
+		CHECK(repository.programAuthors()["app.lisp"]["f2"] == "agent/b");
+		// The person's own edit, not a gesture, is theirs
+		applied(repository, setting("user", {{"/program/app.lisp/f3", "(defn f3 [] 33)"}}));
+		CHECK(repository.programAuthors()["app.lisp"]["f3"] == "user");
+	}
+	Repository reloaded(rules, screenFile());
+	REQUIRE(reloaded.openHistory(folder.path() / "app.history").loaded);
+	const json authors = reloaded.programAuthors();
+	CHECK(authors["app.lisp"]["f1"] == "agent/a");
+	CHECK(authors["app.lisp"]["f2"] == "agent/b");
+	CHECK(authors["app.lisp"]["f3"] == "user");
+	// The person rewrites it, then restores the gesture's revision: its text is the agent's again, as it was then
+	applied(reloaded, setting("user", {{"/program/app.lisp/f1", "(defn f1 [] 12)"}}));
+	CHECK(reloaded.programAuthors()["app.lisp"]["f1"] == "user");
+	applied(reloaded, reloaded.restoreRevision(json(2), "user"));
+	CHECK(reloaded.programAuthors()["app.lisp"]["f1"] == "agent/a");
+	CHECK(reloaded.programAuthors()["app.lisp"]["f4"] == "user");
 }

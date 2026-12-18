@@ -1,0 +1,21 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "sculpt-tuck",
+			"screen": "sculpt-tuck.screen.json",
+			"note": "Tucked parts: a toolbar, a list and a grid each end with More in place of what is tucked; the toolbar's menu offers Share and Print, choosing Print runs its click, and a revision brings both back (More goes)",
+			"steps": [
+				{ "expect": { "image": "first-frame" } },
+				{ "click": [140, 30] },
+				{ "expect": { "image": "menu" } },
+				{ "click": [205, 70] },
+				{ "expect": { "image": "chosen" } },
+				{ "revision": { "message": "Bring the tools back", "set": { "/state/hideTools": false } } },
+				{ "expect": { "image": "untucked" } }
+			]
+		}
+	]
+}

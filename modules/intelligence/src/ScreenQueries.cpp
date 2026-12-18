@@ -38,20 +38,26 @@ struct Visit {
 	std::string parent;  ///< The parent's address, or "".
 };
 
-/// The trees of a document: root, screens, templates, overlays, then components' nodes.
+/// The trees of a document: root, its forms' nodes (the other roots over the same state), screens, templates,
+/// overlays, then components' nodes.
 /// @param document The document.
 /// @return (JSON Pointer, node) pairs.
 std::vector<std::pair<std::string, const json*>> trees(const json& document) {
 	std::vector<std::pair<std::string, const json*>> found;
+	// The entries' nodes of a section whose entries hold one, as forms and components do
+	const auto nodesOf = [&](const char* section) {
+		if(!document.contains(section) || !document[section].is_object()) return;
+		for(const auto& [name, entry] : document[section].items())
+			if(entry.is_object() && entry.contains("node"))
+				found.emplace_back("/" + std::string(section) + "/" + name + "/node", &entry["node"]);
+	};
 	if(document.contains("root")) found.emplace_back("/root", &document["root"]);
+	nodesOf("forms");
 	for(const char* section : {"screens", "templates", "overlays"})
 		if(document.contains(section) && document[section].is_object())
 			for(const auto& [name, node] : document[section].items())
 				found.emplace_back("/" + std::string(section) + "/" + name, &node);
-	if(document.contains("components") && document["components"].is_object())
-		for(const auto& [name, component] : document["components"].items())
-			if(component.is_object() && component.contains("node"))
-				found.emplace_back("/components/" + name + "/node", &component["node"]);
+	nodesOf("components");
 	return found;
 }
 
@@ -103,6 +109,30 @@ std::vector<Definition> definitions(const json& document) {
 	return found;
 }
 
+/// Where the form's tree starts ("/forms/<name>/node") for an address inside one, a JSON Pointer or one written from
+/// a node with an id ("/forms/mini/node#cover/children/0"); "" for any other address. A form's parts repeat the full
+/// form's ids (they are the same parts, seen another way), so inside a form an id is said after its tree's pointer.
+/// @param address The address.
+/// @return It, or "".
+std::string formScope(std::string_view address) {
+	constexpr std::string_view forms = "/forms/", node = "/node";
+	if(!address.starts_with(forms)) return {};
+	const std::size_t name = address.find('/', forms.size());
+	if(name == std::string_view::npos || !address.substr(name).starts_with(node)) return {};
+	const std::size_t end = name + node.size();
+	if(end < address.size() && address[end] != '/' && address[end] != '#') return {};
+	return std::string(address.substr(0, end));
+}
+
+/// The address of a node with an id: "#cover"; inside a form (formScope()) its own address, a path a revision, a
+/// lease and the permissions take as they are (a plain "#cover" names the full form's copy).
+/// @param address The node's address without its id (a path from the nearest node with one, or a pointer).
+/// @param id The id.
+/// @return It.
+std::string idAddress(const std::string& address, const std::string& id) {
+	return formScope(address).empty() ? "#" + id : address;
+}
+
 /// Every node of a tree, parents first.
 /// @param node The tree.
 /// @param address Its address.
@@ -114,7 +144,7 @@ void walk(const json& node, std::string address, int depth, const std::string& p
 	if(!node.is_object()) return;
 	if(const auto slot = node.find("slot"); slot != node.end() && slot->is_boolean() && slot->get<bool>()) return;
 	if(node.contains("id") && node["id"].is_string() && !node["id"].get<std::string>().empty())
-		address = "#" + node["id"].get<std::string>();
+		address = idAddress(address, node["id"].get<std::string>());
 	visit({&node, address, depth, parent});
 	if(!node.contains("children") || !node["children"].is_array()) return;
 	for(std::size_t i = 0; i < node["children"].size(); ++i)
@@ -469,7 +499,7 @@ std::optional<std::string> outlineAddress(const std::string& startPointer, const
 	std::string address = startPointer;
 	for(;;) {
 		if(!node->is_object() || node->value("slot", json()) == json(true)) return std::nullopt;
-		if(const std::string* id = textAt(*node, "id"); id && !id->empty()) address = "#" + *id;
+		if(const std::string* id = textAt(*node, "id"); id && !id->empty()) address = idAddress(address, *id);
 		if(rest.empty() || textAt(*node, "use")) return address;
 		constexpr std::string_view children = "/children/";
 		if(!rest.starts_with(children)) return std::nullopt;
@@ -666,15 +696,41 @@ std::string assetsLine(const json& document) {
 	return "assets: " + text;
 }
 
-/// The lines the whole outline starts with: the state's types, the models and the assets, when the screen
-/// declares them, then a program's definitions, one line each, a definition that is a collection's address ending
-/// with what it holds.
+/// The most characters of a form's `when` the forms line says, then "…".
+constexpr std::size_t formWhen = 60;
+
+/// The screen's forms on one line, in the order written, each with the `when` that shows it by size, then the one
+/// the screen shows: "forms: mini when {{window.width <= 380}}, tile when chosen · shown: full".
+/// @param document The document.
+/// @param form The form shown ("full" for the root), or "" when it isn't known.
+/// @return It, or "" without forms.
+std::string formsLine(const json& document, const std::string& form) {
+	std::string text;
+	for(const auto& [name, entry] : objectAt(document, "forms").items()) {
+		if(!entry.is_object()) continue;
+		const auto when = entry.find("when");
+		std::string shows = "when chosen";
+		if(when != entry.end() && !when->is_null()) {
+			const std::string condition = oneLine(said(*when));
+			const std::size_t cut = afterCharacters(condition, formWhen);
+			shows = "when " + condition.substr(0, cut) + (cut < condition.size() ? std::string(ellipsis) : "");
+		}
+		text += (text.empty() ? "" : ", ") + oneLine(name) + " " + shows;
+	}
+	if(text.empty()) return {};
+	return "forms: " + text + (form.empty() ? "" : " \u00b7 shown: " + oneLine(form));
+}
+
+/// The lines the whole outline starts with: the state's types, the models, the assets and the forms, when the
+/// screen declares them, then a program's definitions, one line each, a definition that is a collection's address
+/// ending with what it holds.
 /// @param document The document.
 /// @param notes The collections' lines.
+/// @param form The form shown, or "" when it isn't known.
 /// @return The lines.
-std::vector<std::string> headerLines(const json& document, const CollectionNotes& notes) {
+std::vector<std::string> headerLines(const json& document, const CollectionNotes& notes, const std::string& form) {
 	std::vector<std::string> lines;
-	for(std::string line : {stateLine(document), modelsLine(document), assetsLine(document)})
+	for(std::string line : {stateLine(document), modelsLine(document), assetsLine(document), formsLine(document, form)})
 		if(!line.empty()) lines.push_back(std::move(line));
 	for(const Definition& definition : definitions(document))
 		lines.push_back(trimmedEnd(definition.address + " " + definition.form) + notes.after(definition.address));
@@ -747,9 +803,10 @@ std::string textOf(const std::vector<std::string>& lines) {
 /// headerLines() for the outline map: the state's types by their names only, each type one read away.
 /// @param document The document.
 /// @param notes The collections' lines.
+/// @param form The form shown, or "" when it isn't known.
 /// @return The lines.
-std::vector<std::string> mapHeaderLines(const json& document, const CollectionNotes& notes) {
-	std::vector<std::string> lines = headerLines(document, notes);
+std::vector<std::string> mapHeaderLines(const json& document, const CollectionNotes& notes, const std::string& form) {
+	std::vector<std::string> lines = headerLines(document, notes, form);
 	const auto types = document.find("stateTypes");
 	if(lines.empty() || types == document.end() || !types->is_object() || types->empty()) return lines;
 	std::string names;
@@ -792,40 +849,6 @@ std::string componentsLine(const Forest& forest) {
 	return text.empty() ? "" : "components: " + text;
 }
 
-/// The JSON Pointer of the node with an id, like the host's `#id` paths.
-/// @param document The document.
-/// @param id The id.
-/// @return It, or nullopt.
-std::optional<std::string> pointerOf(const json& document, const std::string& id) {
-	std::optional<std::string> found;
-	const std::function<void(const json&, const std::string&)> search = [&](const json& node, const std::string& at) {
-		if(found || !node.is_object()) return;
-		if(node.contains("id") && node["id"] == id) {
-			found = at;
-			return;
-		}
-		if(node.contains("children") && node["children"].is_array())
-			for(std::size_t i = 0; i < node["children"].size(); ++i)
-				search(node["children"][i], at + "/children/" + std::to_string(i));
-	};
-	for(const auto& [pointer, node] : trees(document)) search(*node, pointer);
-	return found;
-}
-
-/// The JSON Pointer an address names.
-/// @param document The document.
-/// @param at "#id", "#id/rest" or a JSON Pointer.
-/// @return The pointer.
-/// @throws std::runtime_error If no node has that id.
-std::string resolve(const json& document, const std::string& at) {
-	if(!at.starts_with("#")) return at;
-	const std::size_t slash = at.find('/');
-	const std::string id = at.substr(1, slash == std::string::npos ? std::string::npos : slash - 1);
-	const std::optional<std::string> pointer = pointerOf(document, id);
-	if(!pointer) throw std::runtime_error("no node with id '" + id + "'");
-	return *pointer + (slash == std::string::npos ? "" : at.substr(slash));
-}
-
 /// The value at a JSON Pointer.
 /// @param document The document.
 /// @param pointer The pointer.
@@ -838,6 +861,69 @@ const json& valueAt(const json& document, const std::string& pointer, const std:
 	} catch(const json::exception&) {
 		throw std::runtime_error("nothing at " + said);
 	}
+}
+
+/// Where an outline at a pointer starts: a form ("/forms/<name>") starts at its tree, its node; any other pointer
+/// is where it says.
+/// @param pointer The JSON Pointer.
+/// @return It.
+std::string formTree(std::string pointer) {
+	constexpr std::string_view forms = "/forms/";
+	if(pointer.size() > forms.size() && pointer.starts_with(forms) &&
+	   pointer.find('/', forms.size()) == std::string::npos)
+		pointer += "/node";
+	return pointer;
+}
+
+/// The JSON Pointer of the node with an id inside one tree.
+/// @param tree The tree.
+/// @param pointer Its JSON Pointer.
+/// @param id The id.
+/// @return It, or nullopt.
+std::optional<std::string> pointerIn(const json& tree, const std::string& pointer, const std::string& id) {
+	std::optional<std::string> found;
+	const std::function<void(const json&, const std::string&)> search = [&](const json& node, const std::string& at) {
+		if(found || !node.is_object()) return;
+		if(node.contains("id") && node["id"] == id) {
+			found = at;
+			return;
+		}
+		if(node.contains("children") && node["children"].is_array())
+			for(std::size_t i = 0; i < node["children"].size(); ++i)
+				search(node["children"][i], at + "/children/" + std::to_string(i));
+	};
+	search(tree, pointer);
+	return found;
+}
+
+/// The JSON Pointer of the node with an id, like the host's `#id` paths: in the first tree that has it, the forms'
+/// aside (inside a form an id is said after its tree's pointer, formScope()).
+/// @param document The document.
+/// @param id The id.
+/// @return It, or nullopt.
+std::optional<std::string> pointerOf(const json& document, const std::string& id) {
+	for(const auto& [pointer, node] : trees(document))
+		if(formScope(pointer).empty())
+			if(std::optional<std::string> found = pointerIn(*node, pointer, id)) return found;
+	return std::nullopt;
+}
+
+/// The JSON Pointer an address names.
+/// @param document The document.
+/// @param at "#id", "#id/rest", a JSON Pointer, or inside a form "/forms/<name>/node#id" and
+/// "/forms/<name>/node#id/rest".
+/// @return The pointer.
+/// @throws std::runtime_error If no node has that id.
+std::string resolve(const json& document, const std::string& at) {
+	const std::string scope = formScope(at);
+	if(!at.starts_with('#') && (scope.empty() || at.size() == scope.size() || at[scope.size()] != '#')) return at;
+	const std::size_t from = scope.size() + 1; // after the "#"
+	const std::size_t slash = at.find('/', from);
+	const std::string id = at.substr(from, slash == std::string::npos ? std::string::npos : slash - from);
+	const std::optional<std::string> pointer =
+	    scope.empty() ? pointerOf(document, id) : pointerIn(valueAt(document, scope, scope), scope, id);
+	if(!pointer) throw std::runtime_error("no node with id '" + id + "'" + (scope.empty() ? "" : " in " + scope));
+	return *pointer + (slash == std::string::npos ? "" : at.substr(slash));
 }
 
 /// A node with what is deeper than @p depth levels replaced by its children's addresses.
@@ -853,8 +939,8 @@ json pruned(const json& node, const std::string& address, int depth) {
 		const json& child = node["children"][i];
 		const bool named = child.is_object() && child.contains("id") && child["id"].is_string() &&
 		                   !child["id"].get_ref<const std::string&>().empty();
-		const std::string at =
-		    named ? "#" + child["id"].get<std::string>() : address + "/children/" + std::to_string(i);
+		const std::string pointer = address + "/children/" + std::to_string(i);
+		const std::string at = named ? idAddress(pointer, child["id"].get<std::string>()) : pointer;
 		children.push_back(depth <= 0 ? json(at) : pruned(child, at, depth - 1));
 	}
 	copy["children"] = children;
@@ -1156,11 +1242,12 @@ std::vector<const Page*> matchingPages(const std::vector<Page>& sections, const 
 
 std::string compact(const json& value) { return value.dump(-1, ' ', false, json::error_handler_t::replace); }
 
-std::string outline(const json& document, const std::string& at, int depth, const json& collections) {
+std::string outline(const json& document, const std::string& at, int depth, const json& collections,
+                    const std::string& form) {
 	const json& styles = stylesOf(document);
 	std::vector<std::pair<std::string, const json*>> starts;
 	if(!at.empty()) {
-		std::string pointer = resolve(document, at);
+		std::string pointer = formTree(resolve(document, at));
 		const json& start = valueAt(document, pointer, at);
 		starts.emplace_back(std::move(pointer), &start);
 	} else starts = trees(document);
@@ -1170,15 +1257,15 @@ std::string outline(const json& document, const std::string& at, int depth, cons
 		forest.emplace_back(pointer, treeEntries(*start, pointer, styles, notes));
 	std::vector<std::string> lines;
 	if(at.empty()) { // what a revision changes, then the collections no line carries, before what it builds
-		lines = headerLines(document, notes);
+		lines = headerLines(document, notes, form);
 		std::ranges::copy(notes.header(printedAddresses(document, forest, depth, true)), std::back_inserter(lines));
 	}
 	for(const auto& [pointer, entries] : forest) addTreeLines(entries, depth, lines);
 	return textOf(lines);
 }
 
-std::string outlineMap(const json& document, std::size_t most, const json& collections) {
-	std::string whole = outline(document, {}, -1, collections);
+std::string outlineMap(const json& document, std::size_t most, const json& collections, const std::string& form) {
+	std::string whole = outline(document, {}, -1, collections, form);
 	if(characters(whole) <= most + 1) return whole; // its last new line isn't counted
 	const json& styles = stylesOf(document);
 	const std::vector<std::pair<std::string, const json*>> starts = trees(document);
@@ -1191,7 +1278,7 @@ std::string outlineMap(const json& document, std::size_t most, const json& colle
 		nodes += forest.back().second.size();
 		for(const Entry& entry : forest.back().second) deepest = std::max(deepest, entry.level);
 	}
-	const std::vector<std::string> head = mapHeaderLines(document, notes);
+	const std::vector<std::string> head = mapHeaderLines(document, notes, form);
 	const auto mapped = [&](std::size_t depth, bool folded) {
 		std::vector<std::string> lines{mapFirstLine(depth, deepest, nodes, folded)};
 		lines.insert(lines.end(), head.begin(), head.end());

@@ -173,6 +173,7 @@
                 :view.lanes "Carriles por miembro"
                 :newCard.placeholder "Nueva incidencia para el Backlog, luego Intro"
                 :column.limit "máx. {limit}"
+                :compact.columns "Columnas"
                 :column.more "Acciones de la columna"
                 :column.over "{name} tiene {count} incidencias, por encima de su límite de {limit}"
                 :card.points "{n} pt"

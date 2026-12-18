@@ -7,7 +7,9 @@
 #include "revisions/Deltas.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -71,7 +73,44 @@ void expandSegment(const json& view, const Place& place, const std::string& segm
 	}
 }
 
-/// Lists the places a pattern covers in a view, expanding "*" (one segment) and "#id" (a node).
+/// Finds the node with an id in a tree, depth first.
+/// @param node The tree (its depth is bounded by the parser's).
+/// @param id The id.
+/// @param at The tree's JSON Pointer.
+/// @return The node's JSON Pointer, or std::nullopt if the tree has none with that id.
+std::optional<std::string> pathIn(const json& node, std::string_view id, const std::string& at) {
+	if(!node.is_object()) return std::nullopt;
+	if(const auto own = node.find("id");
+	   own != node.end() && own->is_string() && own->get_ref<const std::string&>() == id)
+		return at;
+	if(const auto children = node.find("children"); children != node.end() && children->is_array())
+		for(std::size_t i = 0; i < children->size(); ++i)
+			if(auto found = pathIn((*children)[i], id, at + "/children/" + std::to_string(i))) return found;
+	return std::nullopt;
+}
+
+/// The copies of a node in the view's forms: a form's tree reuses the ids of the root it replaces, and a rule on
+/// "#id" covers each copy, not only the one "#id" finds first.
+/// @param view The view.
+/// @param id The id.
+/// @param first Where "#id" leads, left out.
+/// @return One place per form that has the id, named "/forms/<name>/node#id" so each copy compares with itself.
+std::vector<Place> formCopies(const json& view, std::string_view id, const std::string& first) {
+	std::vector<Place> copies;
+	const auto forms = view.find("forms");
+	if(forms == view.end() || !forms->is_object()) return copies;
+	for(const auto& [name, form] : forms->items()) {
+		const auto node = form.is_object() ? form.find("node") : form.end();
+		if(node == form.end()) continue;
+		const std::string tree = "/forms/" + escapeKey(name) + "/node";
+		if(auto pointer = pathIn(*node, id, tree); pointer && *pointer != first)
+			copies.push_back({tree + "#" + std::string(id), std::move(*pointer)});
+	}
+	return copies;
+}
+
+/// Lists the places a pattern covers in a view, expanding "*" (one segment) and "#id" (every node with that id: the
+/// one "#id" finds, and its copies in the forms).
 /// @param rules Finds "#id" nodes.
 /// @param view The view.
 /// @param pattern The pattern (empty: the whole view).
@@ -85,6 +124,7 @@ std::vector<Place> expand(const DocumentRules& rules, const json& view, const st
 		const auto node = rules.findNode(view, id);
 		if(!node) return {};
 		places.push_back({"#" + id, *node});
+		std::ranges::move(formCopies(view, id, *node), std::back_inserter(places));
 		rest = slash == std::string::npos ? "" : pattern.substr(slash);
 	} else {
 		places.push_back({"", ""});

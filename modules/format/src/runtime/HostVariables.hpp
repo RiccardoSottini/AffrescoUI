@@ -21,8 +21,8 @@ namespace affresco::format {
 struct Engine;
 
 /// The globals of expressions, each built on its first read and kept until its place, "/~g/<name>", is marked.
-inline constexpr std::array<std::string_view, 9> globalNames = {"window", "revision", "proposals", "history", "preview",
-                                                                "mode",   "theme",    "locale",    "screen"};
+inline constexpr std::array<std::string_view, 10> globalNames = {
+    "window", "revision", "proposals", "history", "preview", "mode", "theme", "locale", "screen", "form"};
 
 /// The globals of expressions and the variables the host builds, as values built when read: each keeps what
 /// it read while it was built, and goes stale the moment one of those places is marked changed (placeMarked()),

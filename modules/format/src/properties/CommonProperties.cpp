@@ -131,6 +131,12 @@ bool Properties::panelOnlyProperty(Panel& panel, const KeyValue& property, Look&
 		break;
 	case Slot::Lens: // the lens layer reads them (LensLayer.hpp)
 		break;
+	case Slot::Tucked: // the parent's layout leaves it out, and its drawer offers it (giveDrawer())
+		panel.setTucked(boolean(value, at));
+		break;
+	case Slot::Filter: // checked as written: a text, or an expression giving one; the builder applies it
+		string(value, at);
+		break;
 	default:
 		return false;
 	}

@@ -34,6 +34,7 @@ and review cover the scene and the workspace alike.
 | `lisp/scenes.lisp` (`json/parts/scenes.json`) | Several scenes: the top bar's picker switches, adds and deletes them |
 | `lisp/editmode.lisp` (`json/parts/editmode.json`) | Edit Mode on editable meshes (vertices, edges, faces; extrude, inset, loop cut, delete, proportional editing) and the modifier stack (mirror, array, subdivision) |
 | `lisp/look.lisp` | The colours, dark and light |
+| `lisp/compact.lisp` (`json/parts/compact.json`) | The compact form: at 900 pixels wide or less, one area (the maximized one, else the viewport) under the menus, the same ids so the viewport glides between the forms; the window narrows to 560 pixels |
 | `lisp/index.scenarios.json` | The scenarios, run headless (they stay JSON) |
 
 ## Keys

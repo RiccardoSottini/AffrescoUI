@@ -77,6 +77,8 @@ std::shared_ptr<const PropertySet> commonProperties() {
 	                  {"dragOver"},
 	                  {"repeat"},
 	                  {"shape", ValueKind::Any, false},
+	                  {"tucked", ValueKind::Boolean, false},
+	                  {"filter", ValueKind::Text, false},
 	                  {"when"},
 	                  {"let"},
 	                  {"use"},

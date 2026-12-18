@@ -11,7 +11,7 @@ difference the note says. `missing`: not yet.
 | A sidebar of pages and playlists, the page beside it, the player bar below | done | |
 | Light and dark themes | done | Cmd+T |
 | Languages | done | English, Spanish and French (Cmd+Shift+L) |
-| Small windows and full screen | done | From 1040 × 640 |
+| Small windows and full screen | done | From 320 × 640: up to 700 pixels wide the sidebar folds into a rail of icons (the compact form), up to 380 the window is a mini player (the mini form) |
 | Back and forward through the pages | done | The arrows by the name, Cmd+[ and Cmd+]: pages, playlists, albums and artists |
 
 ## The library

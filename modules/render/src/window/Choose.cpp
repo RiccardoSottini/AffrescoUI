@@ -99,6 +99,7 @@ detail::ChooseStrip::ChooseStrip(ChooseOptions options)
 		made.setText(option.label);
 		made.setIcon(option.icon);
 		made.setAccessibleLabel(option.label);
+		made.setAccessibleDescription(option.note);
 		optionItems_.push_back(&made);
 	}
 	while(chipItems_.size() < options_.chips.size()) { // their text comes with mark()
@@ -107,13 +108,11 @@ detail::ChooseStrip::ChooseStrip(ChooseOptions options)
 		made.setTextColor(ink);
 		chipItems_.push_back(&made);
 	}
-	caption_ = &strip_->add<Label>();
-	caption_->setText(options_.caption);
+	caption_ = &strip_->add<Label>(); // its text comes with mark(): the caption, or the marked option's note
 	caption_->setColor(colors::transparent);
 	caption_->setTextColor(colors::muted);
 	caption_->setFitToText(true, captionWidth);
 	caption_->setWrap(true);
-	caption_->setVisible(!options_.caption.empty());
 }
 
 Vec2 detail::ChooseStrip::placeRow(const std::vector<Label*>& labels, float left, float top, Vec2 window) {
@@ -155,6 +154,10 @@ void detail::ChooseStrip::place(const Rect& area, Vec2 window) {
 }
 
 void detail::ChooseStrip::mark(std::size_t option, const std::vector<std::size_t>& chips, int focus) {
+	const std::string& note = option < options_.options.size() ? options_.options[option].note : options_.caption;
+	const std::string& line = note.empty() ? options_.caption : note;
+	if(caption_->text() != line) caption_->setText(line);
+	caption_->setVisible(!line.empty());
 	for(std::size_t index = 0; index < optionItems_.size(); ++index) {
 		Label& label = *optionItems_[index];
 		const bool chosen = index == option;

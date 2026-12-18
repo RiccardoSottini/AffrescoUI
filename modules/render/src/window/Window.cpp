@@ -7,6 +7,9 @@
 #include "Confirmation.hpp"
 #include "Headless.hpp"
 #include "Picking.hpp"
+#include "Sculpting.hpp"
+#include "Toolboxing.hpp"
+#include "WiresLayer.hpp"
 
 #include "paint/GeometryCache.hpp"
 #include "paint/Renderer.hpp"
@@ -80,9 +83,12 @@ Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<d
 }
 
 Window::~Window() {
-	picking_.reset();  // ends without its callback; its layer forgets itself while the window is whole
-	choosing_.reset(); // and so does a choice, and the mark
+	picking_.reset();   // ends without its callback; its layer forgets itself while the window is whole
+	choosing_.reset();  // and so does a choice, and the mark
+	sculpting_.reset(); // and sculpting
 	marking_.reset();
+	toolbox_.reset(); // and so does the Toolbox
+	wiring_.reset();
 	accessibility_.reset(); // before the panels it reads go
 	// GL objects owned by the renderer are deleted in this window's context
 	if(native_) native_->makeCurrent();
@@ -103,6 +109,10 @@ void Window::setTitle(std::string title) {
 void Window::setIcon(std::shared_ptr<const Bitmap> icon) {
 	icon_ = std::move(icon);
 	if(native_) native_->setIcon(icon_.get());
+}
+
+void Window::setLayoutSize(int width, int height) {
+	if(width != width_ || height != height_) resized(width, height);
 }
 
 void Window::setSize(int width, int height) {
@@ -321,8 +331,11 @@ void Window::updateLayout() {
 		drawn_.push_back(fullscreenHint_.get());
 	}
 	layoutInspection();
-	layoutPick();   // above every overlay and the inspection layer, below the question
-	layoutChoice(); // so is a choice, and the mark
+	layoutSculpt();  // above every overlay and the inspection layer, below a pick
+	layoutWires();   // above every overlay and the inspection layer, below the pick
+	layoutPick();    // above every overlay and the inspection layer, below the question
+	layoutChoice();  // so is a choice, and the mark
+	layoutToolbox(); // and above them, the Toolbox
 	layoutConfirmation();
 	layingOut_ = false;
 

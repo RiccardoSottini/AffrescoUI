@@ -312,7 +312,8 @@ void Panel::clipFrame(Rect rect, const Rect& clip, bool parentShown) {
 
 	bounds_ = rect;
 	childClip_ = within;
-	shown_ = parentShown && visible_ && rect.bottom >= rect.top && rect.right >= rect.left;
+	shown_ =
+	    parentShown && visible_ && stowage_ != Stowage::Stowed && rect.bottom >= rect.top && rect.right >= rect.left;
 }
 
 // What the subtree has is gathered from the children as they are laid out. A change made during the pass to a panel

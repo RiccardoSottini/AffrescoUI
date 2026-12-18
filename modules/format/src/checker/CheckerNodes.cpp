@@ -37,7 +37,7 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 	 "cancelAsk", "openWindow",    "closeWindow",   "fullscreen",    "saveFile",  "openFile",
 	 "export",    "runInTerminal", "clearTerminal", "closeTerminal", "lisp",      "pick",
 	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
-	 "copyImage"});
+	 "copyImage", "form"});
 
 /// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
 constexpr auto dataSteps =
@@ -183,18 +183,6 @@ std::optional<std::string_view> stepKind(const json& step) {
 	return std::nullopt;
 }
 
-/// Tells whether a node is a collection, the only place a `shape` describes something.
-/// @param node The node.
-/// @return true for a node with a repeat, a list, a table or a tree, and the node whose children a repeat fills.
-bool isCollection(const Prepared& node) {
-	const json* type = node.value("type");
-	if(node.value("repeat") != nullptr) return true;
-	if(type && type->is_string() && (*type == "list" || *type == "table" || *type == "tree")) return true;
-	return node.children && node.children->is_array() && std::ranges::any_of(*node.children, [](const json& child) {
-		       return child.is_object() && child.contains("repeat");
-	       });
-}
-
 } // namespace
 
 Prepared prepare(const json& node, const std::string& place) {
@@ -206,6 +194,15 @@ Prepared prepare(const json& node, const std::string& place) {
 		result.childrenPlace = place;
 	}
 	return result;
+}
+
+bool isCollection(const Prepared& node) {
+	const json* type = node.value("type");
+	if(node.value("repeat") != nullptr) return true;
+	if(type && type->is_string() && (*type == "list" || *type == "table" || *type == "tree")) return true;
+	return node.children && node.children->is_array() && std::ranges::any_of(*node.children, [](const json& child) {
+		       return child.is_object() && child.contains("repeat");
+	       });
 }
 
 /* Nodes */
@@ -227,6 +224,7 @@ void Checker::walkPrepared(Prepared& node, const Scope& scope, const Slot* slot,
 	Scope layer{&repeated, nullptr, json(), {}, {}};
 	walkLayer(node, layer);
 	walkProperties(node, layer);
+	walkPlacedKeys(node, child);
 
 	// A component's body is checked once for each set of variable names it is used with
 	if(node.component.empty() || walked_.insert("component " + node.component + "|" + variableNames(layer)).second)
@@ -549,7 +547,7 @@ void Checker::walkStep(const json& step, const Scope& scope, const std::string& 
 	if(!kind) {
 		report(place, "unknown step",
 		       "expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, "
-		       "patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, "
+		       "patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, "
 		       "stop, note, accept, "
 		       "reject, "
 		       "preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, "

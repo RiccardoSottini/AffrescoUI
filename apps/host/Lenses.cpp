@@ -3,16 +3,13 @@
 /// file, and the keys and the mark that open it.
 
 #include "Lenses.hpp"
+#include "PersonFiles.hpp"
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cctype>
 #include <cstdint>
-#include <format>
-#include <fstream>
 #include <iterator>
-#include <random>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -170,23 +167,6 @@ void addChip(LensOffer& offer, const Shape& shape, const std::string& role, cons
 	offer.own.push_back(own);
 }
 
-/// Reads a lenses file, if it is a regular file (not a link) of at most maxLensFileBytes.
-/// @param file The file.
-/// @return Its text, or std::nullopt if it is refused or can't be read.
-std::optional<std::string> readCapped(const std::filesystem::path& file) {
-	namespace fs = std::filesystem;
-	std::error_code error;
-	const fs::file_status status = fs::symlink_status(file, error);
-	if(error || status.type() != fs::file_type::regular || fs::file_size(file, error) > maxLensFileBytes || error)
-		return std::nullopt;
-	std::ifstream in(file, std::ios::binary);
-	std::string text(maxLensFileBytes + 1U, '\0');
-	in.read(text.data(), static_cast<std::streamsize>(text.size()));
-	text.resize(static_cast<std::size_t>(in.gcount()));
-	if(text.size() > maxLensFileBytes) return std::nullopt;
-	return text;
-}
-
 /// Whether a lenses file's entry is well formed: a short address, a lens's name and a mapping of roles to fields.
 /// @param entry The entry.
 /// @return true if it is.
@@ -203,61 +183,15 @@ bool wellFormed(const json& entry) {
 	    mapping.items(), [&](const auto& item) { return item.key().size() <= maxLensText && text(item.value()); });
 }
 
-/// Gives a folder made for the person's data their permissions alone.
-/// @param folder The folder, which may exist.
-/// @return false if it couldn't be made.
-bool makePrivateFolder(const std::filesystem::path& folder) {
-	namespace fs = std::filesystem;
-	std::error_code error;
-	if(folder.empty() || fs::is_directory(folder, error)) return true; // empty: the working folder
-	if(folder == folder.parent_path()) return false;                   // a root that isn't there
-	if(!makePrivateFolder(folder.parent_path())) return false;
-	if(!fs::create_directory(folder, error) && !fs::is_directory(folder, error)) return false;
-	fs::permissions(folder, fs::perms::owner_all, fs::perm_options::replace, error);
-	return true;
-}
-
-/// A name no other write of the lenses file uses, this process's or another's, for the file written before it is
-/// renamed over the lenses.
-/// @param file The lenses file.
-/// @return `<file>.new-<random>-<count>`.
-std::filesystem::path writingName(const std::filesystem::path& file) {
-	static std::atomic<std::uint64_t> count{0};
-	static const std::uint64_t process = [] {
-		std::random_device device;
-		return (std::uint64_t{device()} << 32U) ^ device();
-	}();
-	std::filesystem::path name = file;
-	name += std::format(".new-{:016x}-{}", process, count.fetch_add(1));
-	return name;
-}
-
-/// Writes lens choices over a file, atomically, readable by the person alone.
+/// Writes lens choices over a file (writePersonFile()).
 /// @param file The file.
 /// @param lenses The choices.
 /// @return false if it couldn't be written; the old file is then left as it was.
 bool writeLenses(const std::filesystem::path& file, const std::vector<LensChoice>& lenses) {
-	namespace fs = std::filesystem;
 	json entries = json::array();
 	for(const LensChoice& lens : lenses)
 		entries.push_back({{"address", lens.address}, {"lens", lens.lens}, {"mapping", lens.mapping}});
-	if(!makePrivateFolder(file.parent_path())) return false;
-	const fs::path written = writingName(file);
-	std::error_code error;
-	{
-		std::ofstream out(written, std::ios::binary | std::ios::trunc);
-		if(!out) return false;
-		fs::permissions(written, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-		out << json{{"lenses", std::move(entries)}}.dump(1, '\t') << '\n';
-		if(!out.flush()) {
-			out.close();
-			fs::remove(written, error);
-			return false;
-		}
-	}
-	fs::rename(written, file, error);
-	if(error) fs::remove(written, error);
-	return !error;
+	return writePersonFile(file, json{{"lenses", std::move(entries)}}.dump(1, '\t') + "\n");
 }
 
 /// Whether two choices are the same: lens and mapping (their address is compared by the caller).
@@ -344,7 +278,7 @@ std::optional<std::vector<LensChoice>> loadLenses(const std::filesystem::path& f
 	namespace fs = std::filesystem;
 	std::error_code error;
 	if(fs::symlink_status(file, error).type() == fs::file_type::not_found) return std::vector<LensChoice>{};
-	const std::optional<std::string> text = readCapped(file);
+	const std::optional<std::string> text = readPersonFile(file, maxLensFileBytes);
 	if(!text) return std::nullopt;
 	const json parsed = json::parse(*text, nullptr, false);
 	if(!parsed.is_object() || !parsed.contains("lenses") || !parsed["lenses"].is_array() ||

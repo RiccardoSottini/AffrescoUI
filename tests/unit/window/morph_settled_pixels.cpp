@@ -3,7 +3,9 @@
 /// on one manual clock, one with Morph on and one off, run through the same changes (MorphTwins.hpp). Once a morph
 /// settles, the two windows draw the same pixels: from scratch, presented, and as their pictures draw them (retained
 /// geometry and damage). And the measure of continuity: the first frame a morph draws, at the change, differs from
-/// the last frame before it in few pixels (reported; held under a loose bound, so the test isn't brittle).
+/// the last frame before it in few pixels (reported; held under a loose bound, so the test isn't brittle). And the
+/// interrupted flight: a change that comes while another's flight runs, its first frame drawn later than any flight
+/// lasts, draws the pixels Morph off draws at that frame, never the picture before either change.
 
 #include "Headless.hpp"
 #include "Helpers.hpp"
@@ -115,6 +117,46 @@ void runChange(const Change& change, Pair& pair, Continuity& continuity) {
 	CHECK(affresco::test::panelsOf(on) == affresco::test::panelsOf(off));
 }
 
+/// Runs two changes on both windows, the second while the first's flight runs, and draws the second's first frame
+/// later than any flight lasts: both windows draw the same pixels at that frame. A change that takes effect at the
+/// frame (an action, whose update the frame runs) starts its flight there, so it is compared once that settles.
+/// @param first The change whose flight runs.
+/// @param second The change that interrupts it.
+/// @param pair The windows.
+void runInterrupted(const Change& first, const Change& second, Pair& pair) {
+	CAPTURE(first.name);
+	CAPTURE(second.name);
+	affresco::Window& on = *pair.on.window;
+	affresco::Window& off = *pair.off.window;
+	std::string why;
+	const auto both = [&](const Change& change) {
+		const bool applied = change.run(pair.on.screen, on, why);
+		REQUIRE(applied == change.run(pair.off.screen, off, why));
+	};
+	both(first);
+	for(int run = 0; run < 6; ++run) { // the first frame, then 80 ms of the flight
+		if(run > 0) pair.clock.advance(affresco::test::frameMs);
+		on.render();
+		off.render();
+	}
+	const std::uint64_t captures = on.morph().statistics().captures;
+	both(second);
+	const bool capturedAtChange = on.morph().statistics().captures > captures;
+	pair.clock.advance(affresco::test::morphLimitMs); // no frame until every flight is over
+	on.render();
+	off.render();
+	for(int run = 0; !capturedAtChange && run < affresco::test::morphLimitFrames && on.morph().running(); ++run) {
+		pair.clock.advance(affresco::test::frameMs);
+		on.render();
+		off.render();
+	}
+	CHECK_FALSE(on.morph().running());
+	const std::vector<std::uint8_t> settled = affresco::detail::drawOffscreen(off, 1.0f);
+	CHECK(affresco::detail::drawOffscreen(on, 1.0f) == settled);
+	CHECK(affresco::detail::drawFromScratch(on, 1.0f, true) == settled);
+	CHECK(affresco::test::panelsOf(on) == affresco::test::panelsOf(off));
+}
+
 } // namespace
 
 TEST_CASE("morph settled: every template, in each notation, settles to the pixels it draws with Morph off") {
@@ -139,4 +181,20 @@ TEST_CASE("morph settled: every template, in each notation, settles to the pixel
 	MESSAGE("continuity over ", continuity.shares.size(), " morphs: median ",
 	        continuity.shares[continuity.shares.size() / 2u] * 100.0, "%, most ", continuity.shares.back() * 100.0,
 	        "%");
+}
+
+TEST_CASE("morph settled: a change in flight whose frame comes late draws the pixels of Morph off") {
+	const std::filesystem::path noHost =
+	    std::filesystem::temp_directory_path() / ("affrescoui-morph-late-" + std::to_string(std::random_device{}()));
+	affresco::detail::ManualClock clock;
+	for(const TemplateNotation& notation : affresco::test::templateNotations(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
+		CAPTURE(notation.name);
+		CAPTURE(notation.notation);
+		affresco::Application app({&clock, true});
+		Shown on(app, notation.folder, true, noHost);
+		Shown off(app, notation.folder, false, noHost);
+		Pair pair{clock, on, off};
+		const std::vector<Change> changes = affresco::test::templateChanges(notation, on.screen);
+		for(std::size_t i = 0; i + 1u < changes.size(); i += 2u) runInterrupted(changes[i], changes[i + 1u], pair);
+	}
 }

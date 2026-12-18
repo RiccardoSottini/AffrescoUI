@@ -81,6 +81,10 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   nothing changed; subtrees with an anchor to another panel are always laid out, as that panel may move. Measured
   sizes (`measuredSize`) are kept until the panel changes. `Window::invalidate()` lays out and measures everything
   again. **A widget whose size or arrangement depends on anything else must call `invalidate()` when it changes.**
+- **The Toolbox is the person's.** `Window::setTool()` and the strip answer only the person's own keys and pointer;
+  while the tool is Sculpt or Wire no panel and no binding of the screen hears any input, and with `Tool::Use` the
+  window routes and draws exactly as without a Toolbox. A tucked panel (`Panel::setTucked()`) isn't laid out, drawn
+  or hit; with its drawer open it is placed after the drawer, ghosted.
 - **Layout costs what moved.** A container of 16 or more children keeps marks (`panel/ChildMarks.hpp`): the children
   marked since its last pass (a change at or below them, a child-list edit, a new arranged size), and what it gave
   them. When it gives them the same and none of them anchors to another panel, a pass visits only the marked children.
@@ -137,6 +141,9 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   root, as written and in the lens, a key from the collection's address and the item's identity). `MorphPlan` matches
   the parts left unmatched by those keys only for `MorphCause::Lens`, so the same card flies from a board to a
   calendar; every other cause ignores them, and its frames stay as they were.
+- **A form switch always animates.** `MorphCause::Form` (another form of the app shown in place of the root) moves
+  whatever the parts' `morph` policies, as `MorphCause::Lens` does: parts with the same id in both forms are matched
+  by that key and fly into each other. Reduced motion and `AFFRESCOUI_MORPH=0` still turn it off.
 - **Every OpenGL call is in `src/gl/`, and every GLFW call in `src/platform/GlfwPlatform.cpp`** (and what GLFW
   doesn't do, the colour scheme, reduced motion and native menu bars, in `src/platform/Desktop*`: Cocoa on macOS,
   Win32 on Windows; the web reads `prefers-reduced-motion` and watches it change; elsewhere the scheme is light,
@@ -341,6 +348,8 @@ src/
   window/WindowConfirm.cpp a question the window asks the person itself (Confirmation.hpp: its panels)
   window/WindowPick.cpp    pointing at a panel (Picking.hpp: the pick and the layer it draws)
   window/Choose.cpp        a choice among options and chips, and the area mark (Choosing.hpp: the choice and its strip)
+  window/Toolbox.cpp       the Toolbox (Window::setTool()): its strip (Toolboxing.hpp), its keys, and the corner mark
+  window/Wires.cpp         the Wire tool's drag and its menu, and the wires drawn with Sculpt or Wire (WiresLayer.hpp)
   window/WindowInput.cpp   input routing (each event checked first), hover, capture, tooltips, the cursor
   window/Accessibility.cpp roles, accessible names, the tree, values, states, actions, finding by role or id
   Headless.hpp / .cpp      a headless window and a manual clock, for tests (internal)
@@ -392,6 +401,7 @@ src/
                            (the nearest edge or centre within a reach)
   detail/                  Utf8.hpp (UTF-8 decoding), Ppm.hpp (PPM screenshots), ShelfPacker.hpp (shelf packing,
                            shared by the glyph atlas and the image pages)
+  panel/Drawer.cpp         the More button that ends a container with tucked children, and its menu
   panel/Panel.cpp          the tree, scrolling, overlays, painting the panel's own shape
   panel/PanelLayout.cpp    measuring, anchors, a layout pass's frames and clips; PanelEdges.hpp the edge arithmetic
   panel/ChildMarks.hpp     the marks of a container of many children; LayoutVerify.* the verify mode,

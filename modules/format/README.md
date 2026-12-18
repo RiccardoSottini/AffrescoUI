@@ -153,6 +153,36 @@ document, a revision and what a program builds; at run time `lensItems` answers 
 `lensSet` only a press inside a root the layer built at that address (`isLensRootOf`). A collection inside another's
 rows is no lens target (`lensTarget`): a lens shows the outer one, grouped.
 
+## Forms
+
+`src/forms/` shows another form of the app in place of `root` (SCREEN_FORMAT.md, "Forms"). `FormSection.cpp` checks
+the section (identifiers of at most 64 bytes, at most 16, `full` and `auto` reserved, only `node`, `when` and
+`note`); the checker walks each form's node and reads its `when` like `root`'s, and `NodeIds` keeps ids unique per form
+only. `FormLayer` chooses in each update, after `UpdateFrame::begin()`: the pin, else the first form whose `when`
+holds, else `full`, evaluated again only when what the `when`s read last time changed, the document changed, or a pin
+asked for it. A switch keeps the focused node's id and the scroll positions of the form shown, captures the window
+for `MorphCause::Form`, and puts the form on the runtime's document through `ComposedVersions::setForm()`, so sources,
+history, diffs and pictures for peers keep `root` as written; the update then builds everything again, the state as it
+was. `FormSteps.cpp` registers the `form` step (group `view`), and `RuntimeForms.cpp` the Runtime API (`forms`,
+`form`, `pinnedForm`, `setForm`, `onFormChanged`). Without `forms` and without a pin, the layer reads one key of the
+document and returns.
+
+## Sculpt, wires, tucked and filter
+
+What the Toolbox's gestures write (SCREEN_FORMAT.md, "The Toolbox"), with nothing running until a person makes one.
+`src/sculpt/` plans a gesture as one revision: `SculptEdits.cpp` finds each part where it is written (an id, a JSON
+Pointer or a definition's address) and gives compact RFC 6902 operations on a JSON document, or a request for the
+app's assistant when a `repeat`, a `map` or a view call builds the part; `SculptProgram.cpp` gives a program's half,
+through the Lisp source edits, checked to read back to the same tree but for the change. A plan is an edit, a refusal
+with a sentence for the person, or a request with the parts as pick records. `src/wires/` is `format::Wires`, the
+catalogue of what a wire between two parts can do, by registration like roles (the format registers `filter`: a
+`textarea` to a collection whose records have a title, a description or tags); `WireRevision.cpp` says what a wire's
+revision writes in both notations, including a new state named from the input's id, and `WireLinks.cpp` lists the
+wires a screen has, for the window to draw. `src/updates/Drawers.cpp` gives each container with tucked children its
+render `Drawer` after the children reconcile; the runtime opens every drawer while the tool is Sculpt. `src/filter/ItemFilter.cpp`
+narrows a collection's items to those whose title, description or tags hold the `filter` text, ignoring case; with no
+`filter`, or an empty one, nothing of it runs.
+
 ## Invariants
 
 - **A revision can't widen a capability.** `checkChange` refuses a revision that changes `permissions`, `channels` or
@@ -420,6 +450,9 @@ src/
   lenses/                  a person's own view of a collection ("Lenses" above)
     LensLayer.*            the choices, the fit, lensSet; LensItems.cpp lensItems; LensNodes.* the node in place;
                            LensWalk.hpp what reading and placing share; RuntimeLenses.cpp the Runtime API
+  forms/                   other roots of the same screen ("Forms" above)
+    FormSection.*          the section's rules; FormLayer.* the choice, the pin and the switch; FormSteps.cpp the
+                           form step; RuntimeForms.cpp the Runtime API
   commands/                main's commands as tools for peers (core/Commands.hpp)
     CommandCatalog.*       the actions that describe themselves: list, find, reach, checkArguments
     CommandArguments.*     a run's typed arguments, checked, defaults filled in

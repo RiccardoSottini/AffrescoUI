@@ -173,6 +173,7 @@
                 :view.lanes "Couloirs par membre"
                 :newCard.placeholder "Nouveau ticket pour le Backlog, puis Entrée"
                 :column.limit "max. {limit}"
+                :compact.columns "Colonnes"
                 :column.more "Actions de la colonne"
                 :column.over "{name} compte {count} tickets, au-delà de sa limite de {limit}"
                 :card.points "{n} pt"

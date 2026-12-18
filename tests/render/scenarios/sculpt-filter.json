@@ -1,0 +1,49 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "The node key \"filter\": a search field (and a button that clears it) narrows a column of cards, a list and a tree as it is typed in; then Morph flies the cards back as it is cleared.",
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "sculpt-filter",
+			"screen": "sculpt-filter.screen.json",
+			"note": "Everything shown; \"review\" typed (titles, notes and a tree's folder kept with its files); an accented text in capitals matching a tag and a file name; cleared",
+			"steps": [
+				{ "wait": 16, "note": "the first frame" },
+				{ "expect": { "image": "first-frame" } },
+				{ "click": [320, 28] },
+				{ "type": "review" },
+				{ "expect": { "state": "search", "is": "review" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "review" } },
+				{ "key": "cmd+a" },
+				{ "type": "ÉT" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "accented" } },
+				{ "click": [592, 28], "note": "Clear" },
+				{ "expect": { "state": "search", "is": "" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "cleared" } }
+			]
+		},
+		{
+			"name": "sculpt-filter-morph",
+			"screen": "sculpt-filter.screen.json",
+			"morph": true,
+			"note": "\"review\" typed, then cleared by a step: the cards shown keep their morph keys, so Morph flies the survivor to its place while the others grow in",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame" },
+				{ "click": [320, 28] },
+				{ "type": "review" },
+				{ "wait": 2000 },
+				{ "click": [592, 28], "note": "Clear: a state step, not typing, so Morph flies the cards (a panel says morph \"all\")" },
+				{ "expect": { "state": "search", "is": "" } },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 64 },
+				{ "expect": { "image": "clearing-64ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } }
+			]
+		}
+	]
+}

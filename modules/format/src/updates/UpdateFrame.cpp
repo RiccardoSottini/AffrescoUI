@@ -91,6 +91,7 @@ int strength(MorphCause cause) noexcept {
 	case MorphCause::Appearance:
 		return 4;
 	case MorphCause::Lens:
+	case MorphCause::Form:
 		return 3;
 	case MorphCause::Navigation:
 		return 2;

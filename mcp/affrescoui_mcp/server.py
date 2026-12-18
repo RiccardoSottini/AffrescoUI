@@ -210,12 +210,14 @@ class Server:
 
     def render_screen(self, args):
         """A picture of main, or of an open proposal applied, as an MCP image block and a caption."""
-        reply = self.host.request({"type": "render", **{k: args[k] for k in ("proposal", "scale") if k in args}})
+        asked = {k: args[k] for k in ("proposal", "scale", "width", "form") if k in args}
+        reply = self.host.request({"type": "render", **asked})
         if reply.get("type") != "image":
             return host_failure(reply)
         shown = "main" if reply.get("proposal") is None else f"proposal {reply['proposal']} applied to main"
+        laid = "".join(f", {key} {asked[key]}" for key in ("form", "width") if asked.get(key) is not None)
         caption = (f"{shown} at revision {reply.get('revision')}: {reply.get('width')}x{reply.get('height')} pixels, "
-                   f"scale {reply.get('scale')}")
+                   f"scale {reply.get('scale')}{laid}")
         return [{"type": "image", "data": reply.get("data", ""), "mimeType": "image/png"},
                 {"type": "text", "text": caption}], False
 
@@ -295,8 +297,9 @@ class Server:
         try:
             if args.get("outline"):
                 collections = reply.get("collections")  # what each list holds, from the host's shapes
-                shown = outline(document, args.get("at"), depth, collections) if args.get("at") or depth is not None \
-                    else first_outline(document, collections)
+                form = reply.get("form") if isinstance(reply.get("form"), str) else None  # the form shown
+                shown = outline(document, args.get("at"), depth, collections, form) \
+                    if args.get("at") or depth is not None else first_outline(document, collections, form)
                 return compact(info) + "\n" + shown, False
             if args.get("at"):
                 return self.read_node(info, document, args, depth)

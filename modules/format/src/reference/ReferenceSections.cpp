@@ -23,6 +23,20 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "it is a `panel` whatever its type: a `row`, `column` or `grid` goes inside it, with `\"fill\": true` "
 	 "(`affrescoui check` reports a container root).",
 	 "sections"},
+    {"forms", R"json({"type": "object", "maxProperties": 16,
+		"description": "Other roots of the same screen: the first whose when holds is shown in place of root",
+		"propertyNames": {"pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$", "not": {"enum": ["full", "auto"]}},
+		"additionalProperties": {"type": "object", "required": ["node"], "additionalProperties": false,
+		"properties": {"node": {"$ref": "#/$defs/v2/node"}, "when": {"type": "string"},
+		"note": {"type": "string"}}}})json",
+	 "`name → {\"when\": \"{{window.width <= 380}}\", \"node\": {...}, \"note\": \"...\"}`: other forms of the app, "
+	 "views of the same state. After every update and resize, the first form (in the order written) whose `when` "
+	 "holds is shown in place of `root`, else `root` (the form `full`); a form without `when` is shown only when "
+	 "chosen (the `form` step, or the person's pin). Its `node` follows `root`'s rules. An id may come once in `root` "
+	 "and once in each form: parts with the same id fly into each other as the form changes. At most 16 forms, "
+	 "named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes; `full` and `auto` are reserved. The `form` variable names the form "
+	 "shown.",
+	 "sections"},
     {"format", R"json({"const": "affrescoui-screen"})json", "`\"affrescoui-screen\"`, for tools.", "sections"},
     {"note", R"json({"type": "string"})json", "A comment.", "sections"},
     {"window", R"json({"type": "object", "additionalProperties": false, "properties": {"title": {"type": "string"},

@@ -162,9 +162,8 @@ bool Steps::runForFeature(const std::string& name, Panel& sender, const json& ev
 	const auto actions = document.find("actions");
 	if(actions == document.end() || !actions->contains(feature + ".adapted." + need))
 		fail(where, "the app hands the feature \"" + feature + "\" no action \"" + need + "\"");
-	engine_.programs.runForFeature(feature, need, [&](const std::string& adapted) {
-		runNamedAction(adapted, sender, event, locals, where);
-	});
+	engine_.programs.runForFeature(
+	    feature, need, [&](const std::string& adapted) { runNamedAction(adapted, sender, event, locals, where); });
 	return true;
 }
 
@@ -204,7 +203,8 @@ bool Steps::runStep(const json& step, Panel& sender, const json& event, const Sc
 	fail(
 	    where,
 	    "unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, "
-	    "send, connect, patch, focus, scrollTo, navigate, press, after, debounce, animate, copy, log, stop, note, "
+	    "send, connect, patch, focus, scrollTo, navigate, press, form, after, debounce, animate, copy, log, stop, "
+	    "note, "
 	    "accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, "
 	    "chooseFolder or lisp)");
 }

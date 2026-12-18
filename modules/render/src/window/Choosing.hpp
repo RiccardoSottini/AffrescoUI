@@ -34,7 +34,7 @@ public:
 	/// @param area The part of the window the choice is about.
 	/// @param window The window's size.
 	void place(const Rect& area, Vec2 window);
-	/// Shows what is chosen, and where the keyboard is.
+	/// Shows what is chosen, and where the keyboard is; under it all, the chosen option's note, else the caption.
 	/// @param option The option chosen.
 	/// @param chips Each chip's choice.
 	/// @param focus onOptions, or the chip holding the keyboard.

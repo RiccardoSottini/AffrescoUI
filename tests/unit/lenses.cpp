@@ -127,6 +127,13 @@ struct Lensed {
 		settle();
 	}
 
+	/// Shows the screen's root whatever the window's size: Flow shows its compact form below 640 wide, and these
+	/// tests are about its board.
+	void showRoot() {
+		REQUIRE(screen.setForm("full"));
+		settle();
+	}
+
 	/// Lets a morph run to its end.
 	void finish() {
 		for(int i = 0; i < 10; ++i) {
@@ -776,6 +783,7 @@ TEST_CASE("lenses: Flow's cards, in JSON and in Lisp, seen through a lens the sa
 		CAPTURE(notation);
 		const Folder folder;
 		Lensed lensed(flow(notation, folder.path));
+		lensed.showRoot();
 		const LensLibrary library; // after the screen, which installs the stock one
 		const std::string document = lensed.screen.documentJson();
 		const std::size_t cards = lensed.panels("cardTitle").size();
@@ -804,6 +812,7 @@ TEST_CASE("lenses: the kit's lenses show the collections the screen finds, and f
 		CAPTURE(notation);
 		const Folder folder;
 		Lensed lensed(flow(notation, folder.path));
+		lensed.showRoot();
 		const std::string document = lensed.screen.documentJson();
 		const std::vector<affresco::format::Collection> found = lensed.screen.collections();
 		const auto columns = std::ranges::find(found, std::string(flowColumns), &affresco::format::Collection::address);
@@ -873,6 +882,7 @@ TEST_CASE("lenses: what agents read of a collection seen through a lens names th
 	const Folder folder;
 	affresco::test::MemoryChannel agent; // outlives the screen
 	Lensed lensed(flow("json", folder.path));
+	lensed.showRoot();
 	lensed.screen.connect(agent, "agent");
 	int asked = 0;
 	const auto collections = [&] {

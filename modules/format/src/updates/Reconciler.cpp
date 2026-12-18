@@ -2,6 +2,8 @@
 /// format::Reconciler: building panels and keeping them in line with the document.
 
 #include "Reconciler.hpp"
+
+#include "Drawers.hpp"
 #include "Engine.hpp"
 
 #include <algorithm>
@@ -89,11 +91,12 @@ void Reconciler::applyValues(Panel& panel, Record& record, const Item& item, std
 	engine_.tracker.setReads(record.valuesReader.id, std::move(reads));
 }
 
-void Reconciler::listReconciled(Panel& /*panel*/, Record& record, ReadSet reads) {
+void Reconciler::listReconciled(Panel& panel, Record& record, ReadSet reads) {
 	rowRelative(record.locals.get(), reads);
 	if(record.node) // its node's children in the document: a revision that changes them runs it again
 		if(const std::string place = childrenPlace(record.node->serial); !place.empty()) reads.addPath(place);
 	engine_.tracker.setReads(record.listReader.id, std::move(reads));
+	giveDrawer(engine_, panel, record);
 }
 
 const Scope* Reconciler::parentLocals(const Panel& panel) {
@@ -293,16 +296,18 @@ void Reconciler::update(bool full, std::string_view reason) {
 	StateChanges changes = context.takeChanges();
 	const std::string_view requested = context.takeFullReason();
 	const bool resized = engine_.frame.begin(changes);
+	const bool switched = engine_.forms.follow(changes, full || !requested.empty()); // the form it shows
 
 	Panel& root = window->root();
 	if(!records_.contains(&root)) adopt(root, "root");
 	Record& record = records_.at(&root);
 
-	statistics_.fullReason = full ? reason : fullReason(changes, resized, requested);
+	statistics_.fullReason = switched ? "form" : full ? reason : fullReason(changes, resized, requested);
 	statistics_.full = !statistics_.fullReason.empty();
 	synced_ = false; // until the update ends without an error
 	const bool part = runReaders(root, record, changes, !statistics_.full);
 	synced_ = true;
+	engine_.forms.afterSwitch();
 	syncedAppearance_ = context.appearance();
 	syncedScreen_ = context.screen();
 

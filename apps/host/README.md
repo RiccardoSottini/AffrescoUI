@@ -50,6 +50,19 @@ chooser or choose a lens. A damaged or oversized file (more than 64 entries or 6
 with what the file holds then, address by address, so two windows of the same app each keep their own change, and goes
 through a temporary file of its own.
 
+An app with `forms` changes form as its window is resized (SCREEN_FORMAT.md, "Forms"), and the Toolbox offers it the
+Forms tool (F), which opens the form chooser ([`Forms.cpp`](Forms.cpp)): *Auto*, each form with its note under its
+name (cut at 200 bytes), and *Full*. The choice is the person's pin, kept in `<data folder>/apps/<id>/forms.json`
+(`<data folder>/<screen>.forms.json` for a bare screen file) beside the lenses, never in the document, and *Auto*
+removes it. No peer, agent or document can read or make it, and the pictures drawn for them show the form the
+window's size picks. A damaged file, or one over 1 KiB, is ignored; a pin of a form the app no longer has waits in the
+file until the form comes back. Each app the Launcher opened is
+also drawn in its `tile` form, its own or one derived from its shapes ([`Tiles.cpp`](Tiles.cpp)): offscreen, at most
+twice a second and only after the app changed, into the named image `tile:<app id>`, which the Launcher's grid shows
+over the app's card while it is open. The tile is built from the app's look and its state as it is now, with nothing
+that runs: no `onLoad`, `watch`, keys, menus, channels or data, and no input. The Launcher receives the picture only,
+never the app's state or tree, and no tile is made of an app it didn't open.
+
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own
 ([`../../examples/shared/host`](../../examples/shared/host/permissions.screen.json), the `.screen.lisp` program for an app opened

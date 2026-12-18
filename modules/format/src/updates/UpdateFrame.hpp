@@ -71,6 +71,10 @@ public:
 	/// anything. Requests before one update become one capture, for the strongest cause (a revision first).
 	/// @param cause Why the panels are about to change.
 	void requestMorph(MorphCause cause) noexcept;
+	/// Has the window's Morph capture what it shows now, for a change decided inside an update after begin(), before
+	/// the panels change (a form switched by the window's size): as a request before the update would.
+	/// @param cause Why the panels are about to change.
+	void captureNow(MorphCause cause) { captureMorph(cause); }
 	/// As requestMorph(), for the app's own changes (its state, navigation): only while a panel says `morph: "all"`,
 	/// so that an app without one pays nothing.
 	/// @param cause MorphCause::State or MorphCause::Navigation.

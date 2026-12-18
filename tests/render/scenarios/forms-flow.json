@@ -1,0 +1,57 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Flow's compact form: narrowed to 640 pixels or less, the board shows one column at a time under a column picker; the cards' lenses still work there; widened, it is the board again.",
+	"screens": "../../../examples/flow",
+	"scenarios": [
+		{
+			"name": "forms-flow-lisp",
+			"screen": "lisp/index.screen.lisp",
+			"morph": true,
+			"note": "into the compact form, in flight and at rest",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, the board" },
+				{ "resize": [640, 800], "note": "the compact form's when holds: the board becomes one column" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 64 },
+				{ "expect": { "image": "to-compact-64ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "compact" } }
+			]
+		},
+		{
+			"name": "forms-flow-lisp-lens",
+			"screen": "lisp/index.screen.lisp",
+			"note": "in the compact form, another column picked and L over its cards; widened, the full board again",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, the board" },
+				{ "resize": [640, 800], "note": "the compact form" },
+				{ "wait": 100, "note": "the next frame chooses the form" },
+				{ "click": "#columnTab", "nth": 1, "note": "In progress (nth counts from 0)" },
+				{ "expect": { "image": "in-progress" } },
+				{ "move": "#card" },
+				{ "key": "l", "note": "the chooser opens over the shown column's cards" },
+				{ "key": "right", "note": "Table selected" },
+				{ "wait": 100 },
+				{ "expect": { "image": "chooser" } },
+				{ "key": "escape", "note": "the chooser closes, the cards as written" },
+				{ "resize": [1280, 800], "note": "no form's when holds: the full board again" },
+				{ "wait": 100 },
+				{ "expect": { "image": "full" } }
+			]
+		},
+		{
+			"name": "forms-flow-json",
+			"screen": "json/index.screen.json",
+			"note": "the JSON notation: the same compact form, then the full board again",
+			"steps": [
+				{ "resize": [640, 800] },
+				{ "expect": { "image": "compact" } },
+				{ "click": "#columnTab", "nth": 1, "note": "In progress (nth counts from 0)" },
+				{ "expect": { "image": "in-progress" } },
+				{ "resize": [1280, 800] },
+				{ "expect": { "image": "full" } }
+			]
+		}
+	]
+}

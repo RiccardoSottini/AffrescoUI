@@ -101,6 +101,11 @@ public:
 	/// nothing had the focus.
 	/// @param event The event.
 	void keyFromAnotherWindow(const KeyEvent& event) { static_cast<void>(resolve(nullptr, event)); }
+	/// Clicks a panel from the keyboard, or as a drawer's menu chooses it (giveDrawer()): its (or its nearest
+	/// ancestor's) "onClick".
+	/// @param panel The panel.
+	/// @return true if one ran.
+	bool keyClick(Panel& panel);
 
 private:
 	/// A press that may become a click, a double click or a drag.
@@ -349,10 +354,6 @@ private:
 	/// @param letter The letter.
 	/// @return true if an item's "onClick" ran.
 	bool clickMnemonic(Panel& list, char letter);
-	/// Clicks a panel from the keyboard: its (or its nearest ancestor's) "onClick".
-	/// @param panel The panel.
-	/// @return true if one ran.
-	bool keyClick(Panel& panel);
 	/// Focuses a panel after the update and its layout, if it still exists then.
 	/// @param panel The panel, or nullptr for the first focusable node inside `scope`.
 	/// @param scope The overlay to look in, when `panel` is nullptr.
@@ -454,6 +455,7 @@ private:
 		Connection button = 0;  ///< onMouseButton.
 		Connection display = 0; ///< onDisplay.
 		Connection drop = 0;    ///< onDrop.
+		Connection tool = 0;    ///< onToolChanged.
 	} windowHooks_;             ///< See WindowHooks.
 };
 

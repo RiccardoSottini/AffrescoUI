@@ -225,7 +225,7 @@ LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& loc
 	const DocumentContext::BudgetScope budget(engine_.document); // the update's, when one reads the items
 	Walk result;
 	const json* written = lensTarget(composed().unlensed(), address);
-	const std::string at = lensBuiltPath(address);
+	const std::string at = lensBuiltPath(engine_.forms.builtPointer(address)); // a form's node is built at /root
 	if(!written) fail(at, "no collection is written here now");
 	const CompiledCache& compiler = engine_.builder.compiler();
 	const CompiledRef outer = compiler.resolve(*written, at);

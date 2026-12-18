@@ -15,7 +15,7 @@ namespace affresco::notation {
 // clang-format off
 inline constexpr auto coreWords = std::to_array<std::string_view>({
     "abs", "add-hook", "advice", "and", "apply", "assoc", "assoc-in", "backquote", "catch", "concat", "cond", "conj",
-    "cons", "count", "dec", "def", "defcommand", "defcomponent", "defcomputed", "defcustom", "defdefaults",
+    "cons", "count", "dec", "def", "defcommand", "defcomponent", "defcomputed", "defcustom", "defdefaults", "defform",
     "defhook", "defkey", "defmacro", "defmenu", "defn", "defpart", "defscreen", "defstate", "defstyle", "deftokens",
     "defview", "dissoc", "do", "drop", "filter", "find", "first", "fn", "gensym", "get", "get-in", "handler",
     "identity", "if", "inc", "include", "join", "keys", "keyword", "last", "let", "loop", "lower-case", "map",

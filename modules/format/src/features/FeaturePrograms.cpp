@@ -40,6 +40,7 @@ constexpr auto refusedForms = std::to_array<std::pair<std::string_view, std::str
 	 {"defdefaults", "a feature's members are its own, never defaults for the app"},
 	 {"defmenu", "a feature adds menu items with a defpart's :menus, never a menu of its own"},
 	 {"deftokens", "a feature has no tokens of its own: it uses the app's"},
+	 {"defform", "a feature has no window: the app's forms are the app's"},
 	 {"include", "a feature's files are all in its record"},
 	 {"ns", "a feature's names are written in full, with its prefix"}});
 
@@ -268,7 +269,8 @@ void checkDataSteps(const std::string& feature, const json& value, const std::st
 				                               "own state and runs its own commands and what the app hands it",
 				                               place, key));
 		for(const auto& [key, item] : value.items())
-			if(item.is_structured()) checkDataSteps(feature, item, std::format("{}.{}", place, key), problems, depth + 1);
+			if(item.is_structured())
+				checkDataSteps(feature, item, std::format("{}.{}", place, key), problems, depth + 1);
 	} else if(value.is_array()) {
 		for(std::size_t index = 0; index < value.size(); ++index)
 			if(value[index].is_structured())

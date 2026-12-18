@@ -23,6 +23,10 @@
 - lenses:     scripts over the target's own small app (a data model, a grouped repeat, a placed state list, a
               computed list): data changes, revisions, lens switches with mappings, edits through a lens by drag
               and click, "shape" keys, revisions naming the lens layer, waits; then every lens cleared.
+- forms:      scripts over the target's own small app (three forms sharing their parts' ids): widths across each
+              form's bound, forms added, changed and removed by revisions (reserved, long and odd names, nodes that
+              aren't roots), pins of forms, of "auto" and of none, actions that pin, waits mid-morph; and a Tempo-like
+              screen with forms of its own.
 - lookups:    the GSUB and GPOS tables of the examples' fonts and the rendering check's (binary seeds);
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
@@ -458,6 +462,52 @@ def lenses_seeds():
         [calendar, {"wait": 32}, table, {"wait": 32}, board, {"wait": 32}, {"lens": [0, ""]}, {"wait": 32}],
     ]
     return [compact({"steps": steps}).encode() for steps in scripts]
+
+def forms_seeds():
+    """Scripts for the forms target, over its built-in app (tests/fuzz/forms.cpp): each width across each form's
+    bound, forms added, changed and removed, pins, actions that pin or move a bound, and a screen of the input's own
+    with forms on state and height."""
+    sweep = [{"width": w} for w in (900, 701, 700, 381, 380, 120, 40, 2400, 380, 900)]
+    scripts = [
+        sweep,
+        [{"width": 600}, {"wait": 48}, {"width": 300}, {"wait": 48}, {"width": 1000}, {"wait": 300}],
+        [{"pin": "focus"}, {"width": 300}, {"pin": "auto"}, {"width": 650}, {"pin": "full"}, {"pin": "nowhere"},
+         {"pin": "auto"}],
+        [{"action": "mini"}, {"width": 1200}, {"action": "auto"}, {"action": "nowhere"}, {"width": 360}],
+        [{"action": "narrower"}, {"width": 300}, {"action": "narrower"}, {"width": 250}, {"action": "more"},
+         {"wait": 64}],
+        [{"form": ["tiny", "{{window.width <= 200}}", 0]}, {"width": 150}, {"drop": "tiny"}, {"width": 151}],
+        [{"form": ["full", None, 0]}, {"form": ["auto", "{{true}}", 0]}, {"form": ["x" * 65, "{{true}}", 0]},
+         {"form": ["two words", "{{true}}", 0]}, {"form": ["a/b~c", "{{true}}", 1]}, {"width": 500}],
+        [{"form": ["odd", "{{true}}", 3]}, {"form": ["twice", "{{true}}", 4]}, {"form": ["lone", "{{true}}", 5]},
+         {"form": ["list", "{{true}}", 6]}, {"form": ["text", "{{true}}", 7]}, {"width": 800}],
+        [{"form": ["sized", "{{window.width > 1000 && window.height < 300}}", 2]}, {"width": 1100, "height": 200},
+         {"wait": 16}, {"width": 1100, "height": 600}, {"wait": 300}],
+        [{"form": ["first", "{{true}}", 1]}, {"width": 900}, {"drop": "first"}, {"drop": "mini"}, {"drop": "compact"},
+         {"width": 300}, {"drop": "nowhere"}],
+        [{"pin": "compact"}, {"drop": "compact"}, {"width": 1500}, {"pin": "auto"}, {"width": 650}],
+        [{"form": [f"f{i}", f"{{{{window.width <= {900 - 50 * i}}}}}", i % 3] } for i in range(18)]
+        + [{"width": w} for w in (880, 600, 300)],
+        [{"revision": {"author": "user", "set": {"/forms/mini/when": "{{window.width <= 800}}"}}}, {"width": 750},
+         {"revision": {"author": "user", "patch": [{"op": "remove", "path": "/forms"}]}}, {"width": 300}],
+        [{"revision": {"author": "user", "set": {"/forms/compact/node/children/0/text": "{{form}}!"}}},
+         {"width": 600}, {"action": "add", "event": {"id": "d", "v": "Four"}}, {"wait": 32}, {"width": 2000}],
+        [{"form": ["deep", "{{window.width < 700}}", {"id": "root", "type": "column", "children": [
+            {"type": "column", "children": [{"type": "column", "children": [{"type": "label", "text": "{{form}}"}]}]}]}]},
+         {"width": 690}, {"form": ["deep", "{{1/0}}", 0]}, {"width": 680}, {"form": ["deep", 7, 0]}],
+    ]
+    own = {"format": "affrescoui-screen", "version": 2, "window": {"width": 640, "height": 400},
+           "state": {"small": False},
+           "actions": {"toggle": [{"toggle": "state.small"}]},
+           "root": {"id": "root", "type": "column", "children": [
+               {"type": "label", "id": "name", "text": "{{form}}", "onClick": "toggle"}]},
+           "forms": {"small": {"when": "{{state.small || window.height < 200}}", "node": {
+               "id": "root", "type": "row", "children": [{"type": "label", "id": "name", "text": "{{form}}"}]}}}}
+    seeds = [compact({"steps": steps}).encode() for steps in scripts]
+    seeds.append(compact({"screen": own, "steps": [{"action": "toggle"}, {"width": 500}, {"action": "toggle"},
+                                                    {"width": 640, "height": 150}, {"pin": "small"}]}).encode())
+    return seeds
+
 
 def layout_seeds():
     """Every node of the layout and damage screens of the rendering check, with their flex and grid keys, and a few
@@ -1431,6 +1481,10 @@ def screen_targets(words):
                                                       "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
                                                       "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
                                                       "lensItems", "lensSet", "lensOf", "lensItem"]),
+        ("forms", forms_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "width",
+                                                    "height", "form", "drop", "pin", "wait", "when", "node",
+                                                    "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",
+                                                    "\"compact\"", "window.width", "window.height", "{{form}}"]),
         ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
                                                                     "toggle", "increment", "repeat", "key", "when"]),
         *[(target, seeds, words[target]) for target, seeds in [

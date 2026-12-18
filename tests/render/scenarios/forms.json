@@ -1,0 +1,66 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Forms: the forms-core screen across its forms and pins; and one screen shown in full and, narrowed, as its compact form, both ways; the state kept across the switch, and the switch in flight with Morph on.",
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "forms-core",
+			"screen": "forms-core.screen.json",
+			"note": "Forms: the root on a wide window; one more, then a narrow window shows the narrow form with the same count; the compact form pinned by the form step; auto unpins and the wide window shows the root again",
+			"steps": [
+				{ "expect": { "image": "full" } },
+				{ "action": "add" },
+				{ "resize": [380, 300] },
+				{ "wait": 2000 },
+				{ "expect": { "state": "count", "is": 4 } },
+				{ "expect": { "image": "narrow" } },
+				{ "action": "compact" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "compact" } },
+				{ "resize": [560, 300] },
+				{ "action": "automatic" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "full-again" } }
+			]
+		},
+		{
+			"name": "forms-shelf",
+			"screen": "forms-shelf.screen.json",
+			"note": "In full at 720 wide (shelves beside, books in a row); narrowed to 360, the compact form (one column of the same books); a book opened there; widened again, the full form, the book still open",
+			"steps": [
+				{ "expect": { "image": "full" } },
+				{ "resize": [360, 360] },
+				{ "expect": { "image": "compact" } },
+				{ "click": [100, 138], "note": "the second book, in the compact form" },
+				{ "expect": { "state": "opened", "is": "b2" } },
+				{ "resize": [720, 360] },
+				{ "expect": { "state": "opened", "is": "b2", "note": "a form is a view: the state is the same" } },
+				{ "expect": { "image": "full-again" } }
+			]
+		},
+		{
+			"name": "forms-shelf-morph",
+			"screen": "forms-shelf.screen.json",
+			"morph": true,
+			"note": "The switch to the compact form in flight: the full form fades out over the compact one, then the compact form alone",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "resize": [360, 360] },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "96ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "settled" } }
+			]
+		},
+		{
+			"name": "forms-tile",
+			"screen": "forms-tile.screen.json",
+			"note": "A derived tile, as the Launcher shows an open app: its icon, its name, the item its state names as current (two lines at most) and that item's progress",
+			"steps": [
+				{ "expect": { "image": "first-frame" } }
+			]
+		}
+	]
+}

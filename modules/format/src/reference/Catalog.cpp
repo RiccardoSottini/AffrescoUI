@@ -87,7 +87,7 @@ json catalog(const Engine& engine) {
 	        {"variables",
 	         {"state",    "event",       "window", "revision", "proposals", "history", "preview",  "mode",
 	          "computed", "theme",       "locale", "screen",   "nodes",     "context", "commands", "keybindings",
-	          "services", "connections", "auth",   "requests", "peers",     "data",    "windows"}},
+	          "services", "connections", "auth",   "requests", "peers",     "data",    "windows",  "form"}},
 	        {"sections", sections},
 	        {"customTypes", customTypes},
 	        {"nativeActions", names(engine.nativeActions)},

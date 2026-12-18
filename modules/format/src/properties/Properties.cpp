@@ -339,6 +339,7 @@ void Properties::reset(Panel& panel, Record& record) {
 	panel.setMinSize(px(0.0f), px(0.0f));
 	for(const Edge e : {Edge::Top, Edge::Bottom, Edge::Left, Edge::Right}) panel.clearAnchor(e);
 	panel.setVisible(true);
+	panel.setTucked(false);
 	panel.setColor(record.defaultColor);
 	panel.setCornerRadii({});
 	panel.setBorder(0.0f, colors::black);

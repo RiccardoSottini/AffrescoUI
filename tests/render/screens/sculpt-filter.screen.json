@@ -1,0 +1,71 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The node key \"filter\", for the rendering check: one search field narrows a column of cards (a repeat, its parent filtered), a list and a tree to the items whose title, description or tags hold its text, ignoring case. The scenario types a text and an accented one, then clears it with a button's step, which Morph animates.",
+
+	"window": { "title": "Filter", "width": 640, "height": 360 },
+
+	"fonts": { "default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14 },
+		"small": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 12 } },
+
+	"colors": { "background": "#f8fafc", "card": "#ffffff", "line": "#cbd5e1", "text": "#0f172a",
+		"muted": "#64748b", "sidebar": "#e2e8f0", "selected": "#ddd6fe", "accent": "#7c3aed" },
+
+	"state": {
+		"search": "",
+		"cards": [
+			{ "id": "c1", "title": "Buy milk", "notes": "at the corner shop", "tags": ["home"] },
+			{ "id": "c2", "title": "Write the report", "notes": "for Monday's review", "tags": ["work"] },
+			{ "id": "c3", "title": "Café with Mei", "notes": "talk about the trip", "tags": ["friends"] },
+			{ "id": "c4", "title": "Fix the bike", "notes": "rear brake", "tags": ["home", "été"] },
+			{ "id": "c5", "title": "Plan the review", "notes": "book a room", "tags": ["work"] }
+		],
+		"people": [
+			{ "id": "p1", "name": "Ada Lovelace", "city": "London" },
+			{ "id": "p2", "name": "Émilie du Châtelet", "city": "Paris" },
+			{ "id": "p3", "name": "Grace Hopper", "city": "New York" },
+			{ "id": "p4", "name": "Mei Ling", "city": "Taipei" }
+		],
+		"files": [
+			{ "id": "src", "children": [
+				{ "id": "review", "children": ["Report.cpp", "Notes.md"] },
+				"main.cpp"
+			] },
+			{ "id": "docs", "children": ["guide.md", "été.md"] },
+			"README.md"
+		],
+		"open": ["src", "review", "docs"]
+	},
+
+	"root": {
+		"id": "root",
+		"color": "@background",
+		"children": [
+			{ "type": "textarea", "id": "search", "x": 12, "y": 12, "width": 532, "height": 32, "padding": 8,
+				"color": "@card", "textColor": "@text", "borderWidth": 1, "borderColor": "@line", "radius": 6,
+				"bind": "state.search" },
+			{ "type": "label", "id": "clear", "x": 556, "y": 12, "width": 72, "height": 32, "text": "Clear", "align": "center",
+				"color": "@sidebar", "textColor": "@text", "radius": 6, "cursor": "hand",
+				"onClick": [{ "set": "state.search", "to": "" }] },
+			{ "type": "column", "id": "cards", "x": 12, "y": 56, "width": 200, "height": 292, "gap": 6,
+				"filter": "{{state.search}}", "morph": "all", "children": [
+				{ "id": "card", "repeat": { "for": "card", "in": "state.cards", "key": "{{card.id}}" },
+					"type": "column", "width": 200, "height": 48, "padding": 6, "color": "@card", "radius": 6, "borderWidth": 1,
+					"borderColor": "@line", "children": [
+					{ "type": "label", "text": "{{card.title}}", "width": 188, "height": 18, "textColor": "@text" },
+					{ "type": "label", "text": "{{card.notes + ' · ' + join(card.tags, ', ')}}", "width": 188, "height": 16,
+						"textColor": "@muted", "font": "small" }
+				] }
+			] },
+			{ "type": "list", "id": "people", "x": 224, "y": 56, "width": 196, "height": 292,
+				"items": "{{map(state.people, it.name)}}", "filter": "{{state.search}}", "rowHeight": 26,
+				"color": "@card", "textColor": "@text", "selectedTextColor": "@text", "selectedBackground": "@selected",
+				"accentColor": "@accent" },
+			{ "type": "tree", "id": "files", "x": 432, "y": 56, "width": 196, "height": 292, "color": "@sidebar",
+				"items": "{{state.files}}", "expanded": "{{state.open}}", "filter": "{{state.search}}",
+				"textColor": "@text", "selectedTextColor": "@text", "selectedBackground": "@selected",
+				"accentColor": "@accent" }
+		]
+	}
+}

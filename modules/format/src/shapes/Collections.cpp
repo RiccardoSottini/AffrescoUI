@@ -147,7 +147,7 @@ void walkPanel(Engine& engine, const Panel& panel, const RowOf* around, Walk& wa
 			walk.nodes.push_back({record, &panel, walk.found++});
 		for(const ListEntry& entry : record->list.entries) {
 			if(!entry.repeat || !entry.node || !entry.node->repeat) continue;
-			Instance instance{&entry, record, &panel, writtenAt(entry.at)};
+			Instance instance{&entry, record, &panel, engine.forms.writtenPointer(writtenAt(entry.at))};
 			instance.order = walk.found++;
 			if(around) {
 				instance.outer = around->entry;
@@ -457,7 +457,7 @@ std::optional<Found> ofNode(const Engine& engine, Records& records, const Record
 	const json* shape = shapeOverride({record.node.get()});
 	if(shape && shape->is_boolean()) return std::nullopt;
 	if(!shape && isCommandList(collection.items)) return std::nullopt;
-	collection.address = writtenAt(record.path);
+	collection.address = engine.forms.writtenPointer(writtenAt(record.path)); // a form shown: its node's place
 	collection.panel = &panel;
 	collection.shape = shapeOf(engine, records, collection.items, {}, nullptr);
 	if(record.type == "tree") collection.shape.kind = ShapeKind::Tree;

@@ -74,7 +74,9 @@ set_tests_properties(unit PROPERTIES COST 100000)
 file(GLOB affrescoui_window_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/window/*.cpp)
 add_executable(affrescoui_window_tests ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ${affrescoui_window_test_files}
 	${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp ${PROJECT_SOURCE_DIR}/apps/host/ChangesWindow.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp)
+	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp)
 # glyphs.cpp draws with render's private gl::QuadRenderer, so it sees render's src and glad
 target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared) # idle.cpp: Templates.hpp

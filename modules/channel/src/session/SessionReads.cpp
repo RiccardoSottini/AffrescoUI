@@ -4,6 +4,7 @@
 
 #include "affresco/channel/Session.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -13,6 +14,55 @@
 namespace affresco::channel {
 
 namespace {
+
+/// The longest form name (SCREEN_FORMAT.md, "Forms").
+constexpr std::size_t maxFormName = 64;
+
+/// Whether a picture may ask for this form: "auto", "full" or a name of at most 64 bytes (a letter or `_`, then
+/// letters, digits, `_` and `-`); whether the screen has it is the host's to say.
+/// @param name What the peer wrote.
+/// @return true if so.
+bool isFormName(std::string_view name) {
+	const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; };
+	const auto digit = [](char c) { return c >= '0' && c <= '9'; };
+	return !name.empty() && name.size() <= maxFormName && letter(name.front()) &&
+	       std::ranges::all_of(name, [&](char c) { return letter(c) || digit(c) || c == '-'; });
+}
+
+/// An optional integer of a "render" message, checked to be between bounds.
+/// @param message The message.
+/// @param key Its name.
+/// @param low The least it may be.
+/// @param high The most it may be.
+/// @param fallback Its value when left out or null.
+/// @return It.
+/// @throws DocumentError If it isn't an integer between them.
+int renderOption(const json& message, const char* key, int low, int high, int fallback) {
+	const auto found = message.find(key);
+	if(found == message.end() || found->is_null()) return fallback;
+	const std::string where = std::string("render.") + key;
+	const int value = expect::integer(*found, where);
+	if(value < low || value > high)
+		expect::fail(where, "expected " + std::to_string(low) + " to " + std::to_string(high));
+	return value;
+}
+
+/// What a "render" message asks for, checked.
+/// @param message The message.
+/// @return The request.
+/// @throws DocumentError If an option is of the wrong kind or out of bounds.
+ImageRequest imageRequest(const json& message) {
+	ImageRequest request;
+	if(message.contains("proposal") && !message["proposal"].is_null())
+		request.proposal = expect::integer(message["proposal"], "render.proposal");
+	request.scale = renderOption(message, "scale", 1, ScreenImages::maxScale, 1);
+	request.width = renderOption(message, "width", ScreenImages::minWidth, ScreenImages::maxWidth, 0);
+	if(message.contains("form") && !message["form"].is_null()) {
+		request.form = expect::string(message["form"], "render.form");
+		if(!isFormName(request.form)) expect::fail("render.form", R"(expected "auto", "full" or a form's name)");
+	}
+	return request;
+}
 
 /// Encodes bytes in base64 (RFC 4648, with padding), so binary data fits in a JSON string.
 /// @param bytes The bytes.
@@ -154,19 +204,13 @@ void Session::sendDocument(const Incoming& in) {
 	addSource(reply, readable.has_value());
 	if(json collections = collections_ && !readable ? collections_() : json(); !collections.empty())
 		reply["collections"] = std::move(collections); // names the data: not for limited reads; none, not said
+	if(std::string form = form_ ? form_() : std::string(); !form.empty()) reply["form"] = std::move(form);
 	send(reply);
 }
 
 void Session::sendImage(const Incoming& in) {
 	const json& m = in.message;
-	ImageRequest request;
-	if(m.contains("proposal") && !m["proposal"].is_null())
-		request.proposal = expect::integer(m["proposal"], "render.proposal");
-	if(m.contains("scale") && !m["scale"].is_null()) {
-		request.scale = expect::integer(m["scale"], "render.scale");
-		if(request.scale < 1 || request.scale > ScreenImages::maxScale)
-			expect::fail("render.scale", "expected 1 to " + std::to_string(ScreenImages::maxScale));
-	}
+	const ImageRequest request = imageRequest(m);
 	if(!images_) expect::fail("render", "this host draws no pictures");
 	// A picture takes the main thread for tens of milliseconds (a proposal's is built, then main's again): a read,
 	// but one that costs as much as a change, so it has the same rate

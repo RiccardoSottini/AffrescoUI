@@ -382,6 +382,18 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> lensWorkloads(Context& context);
 
+/// The "filter" workloads (filter.cpp), on the Kanban template filled to 400 cards: one card's title changed with
+/// the card lists filtered by a text every card holds, and with none. Registered in screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> filterWorkloads(Context& context);
+
+/// The "forms" workloads (forms.cpp), on the music player template: the form chosen again after a resize, the switch
+/// to the mini form before Morph, and an update with forms and with none. Registered in screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> formWorkloads(Context& context);
+
 /* Allocation counting (allocations.cpp): every operator new in the process is counted */
 
 /// How many times operator new has been called since the program started.

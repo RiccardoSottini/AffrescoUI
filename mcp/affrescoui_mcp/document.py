@@ -89,18 +89,50 @@ def by_id(document, pointer):
     return "#" + best[0] + ("/" + "/".join(best[1]) if best[1] else "")
 
 
-def find_node(document, node_id):
-    """The JSON Pointer and node with an id (in root, screens, templates, components), like the host's #id paths."""
-    def search(node, pointer):
-        if not isinstance(node, dict):
-            return None
-        if node.get("id") == node_id:
-            return pointer, node
-        for i, child in enumerate(node.get("children") or []):
-            found = search(child, f"{pointer}/children/{i}")
-            if found:
-                return found
+def search_tree(node, pointer, node_id):
+    """The JSON Pointer and node with an id inside one tree, or None."""
+    if not isinstance(node, dict):
         return None
+    if node.get("id") == node_id:
+        return pointer, node
+    for i, child in enumerate(node.get("children") or []):
+        found = search_tree(child, f"{pointer}/children/{i}", node_id)
+        if found:
+            return found
+    return None
+
+
+def form_scope(address):
+    """Where the form's tree starts ("/forms/<name>/node") for an address inside one, a JSON Pointer or one written
+    from a node with an id ("/forms/mini/node#cover/children/0"); "" for any other address. A form's parts repeat the
+    full form's ids (they are the same parts, seen another way), so inside a form an id is said after its tree's
+    pointer."""
+    if not address.startswith("/forms/"):
+        return ""
+    name = address.find("/", len("/forms/"))
+    end = name + len("/node")
+    if name < 0 or not address.startswith("/node", name) or (end < len(address) and address[end] not in "/#"):
+        return ""
+    return address[:end]
+
+
+def id_address(pointer, node_id):
+    """The address of a node with an id: "#cover"; inside a form (form_scope()) its own address, a path a revision,
+    a lease and the permissions take as they are (a plain "#cover" names the full form's copy)."""
+    return pointer if form_scope(pointer) else "#" + node_id
+
+
+def form_tree(pointer):
+    """Where an outline at a pointer starts: a form ("/forms/<name>") starts at its tree, its node."""
+    return pointer + "/node" if pointer.startswith("/forms/") and len(pointer) > len("/forms/") and \
+        "/" not in pointer[len("/forms/"):] else pointer
+
+
+def find_node(document, node_id):
+    """The JSON Pointer and node with an id (in root, screens, templates, components), like the host's #id paths;
+    inside a form an id is said after its tree's pointer (form_scope())."""
+    def search(node, pointer):
+        return search_tree(node, pointer, node_id)
     found = search(document.get("root"), "/root")
     for section in ("screens", "templates", "overlays"):
         for name, node in (document.get(section) or {}).items():
@@ -111,9 +143,13 @@ def find_node(document, node_id):
 
 
 def trees(document):
-    """Where a document's nodes start, as (JSON Pointer, node): root, screens, templates, overlays, then components'
-    nodes."""
+    """Where a document's nodes start, as (JSON Pointer, node): root, its forms' nodes (the other roots over the same
+    state), screens, templates, overlays, then components' nodes."""
     yield "/root", document.get("root")
+    forms = document.get("forms")
+    for name, form in (forms if isinstance(forms, dict) else {}).items():
+        if isinstance(form, dict) and "node" in form:
+            yield f"/forms/{name}/node", form["node"]
     for section in ("screens", "templates", "overlays"):
         for name, node in (document.get(section) or {}).items():
             yield f"/{section}/{name}", node
@@ -127,7 +163,7 @@ def walk_nodes(node, address, depth=0, parent=None):
     if not isinstance(node, dict) or node.get("slot") is True:
         return
     if isinstance(node.get("id"), str) and node["id"]:
-        address = "#" + node["id"]
+        address = id_address(address, node["id"])
     yield node, address, depth, parent
     for i, child in enumerate(node.get("children") or []):
         yield from walk_nodes(child, f"{address}/children/{i}", depth + 1, address)
@@ -226,6 +262,28 @@ def state_types(document):
     if not isinstance(types, dict) or not types:
         return ""
     return "state: " + "; ".join(f"{key}: {describe_type(kind)}" for key, kind in types.items())
+
+
+FORM_WHEN = 60  # characters of a form's `when` the forms line says, then "…"
+
+
+def forms_line(document, form=None):
+    """The screen's forms on one line, in the order written, each with the `when` that shows it by size, then the one
+    the screen shows (getDocument's `form`, when known): "forms: mini when {{window.width <= 380}}, tile when
+    chosen · shown: full"; "" without forms."""
+    forms = document.get("forms")
+    said_forms = []
+    for name, entry in (forms if isinstance(forms, dict) else {}).items():
+        if not isinstance(entry, dict):
+            continue
+        when = entry.get("when")
+        condition = one_line(said(when)) if when is not None else None
+        shows = "when chosen" if condition is None else \
+            "when " + condition[:FORM_WHEN] + ("\u2026" if len(condition) > FORM_WHEN else "")
+        said_forms.append(f"{one_line(name)} {shows}")
+    if not said_forms:
+        return ""
+    return "forms: " + ", ".join(said_forms) + (f" \u00b7 shown: {one_line(form)}" if form else "")
 
 
 def assets_line(document):
@@ -380,7 +438,7 @@ def outline_address(start_pointer, start, pointer):
         if not isinstance(node, dict) or node.get("slot") is True:
             return None
         if isinstance(node.get("id"), str) and node["id"]:
-            address = "#" + node["id"]
+            address = id_address(address, node["id"])
         if not parts or isinstance(node.get("use"), str):
             return address
         if len(parts) < 2 or parts[0] != "children" or not (parts[1].isascii() and parts[1].isdigit()) or \
@@ -419,11 +477,12 @@ def collection_header(notes, printed, counts=False):
     return [first] + left if left else []
 
 
-def header_lines(document, notes=None):
-    """The lines the whole outline starts with: the state's types, the models and the assets, when the screen declares
-    them, then a program's definitions, one line each, a definition that is a collection's address ending with what
-    it holds (`notes`, collection_notes())."""
-    lines = [line for line in (state_types(document), data_models(document), assets_line(document)) if line]
+def header_lines(document, notes=None, form=None):
+    """The lines the whole outline starts with: the state's types, the models, the assets and the forms (forms_line(),
+    `form` the one shown), when the screen declares them, then a program's definitions, one line each, a definition
+    that is a collection's address ending with what it holds (`notes`, collection_notes())."""
+    lines = [line for line in (state_types(document), data_models(document), assets_line(document),
+                               forms_line(document, form)) if line]
     return lines + [f"{address} {kind}".rstrip() + (" " + notes[address][0] if address in (notes or {}) else "")
                     for address, kind, _ in definitions(document)]
 
@@ -456,19 +515,21 @@ def printed_addresses(document, forest, depth=None, components=True):
         {address for address, _, _ in definitions(document)}
 
 
-def outline(document, at=None, depth=None, collections=None):
+def outline(document, at=None, depth=None, collections=None, form=None):
     """The node tree, one line per node: its address, then summary(). `at` (a node's address or pointer, found with
     locate) starts it there; `depth` stops it that many levels down, and a node with more inside says how many
     ("+12"). Enough to choose where to edit, without the styling. The whole outline starts with the state's types,
     when the screen declares them, its assets (the files revisions brought, read as "asset:<name>"), and a program's
     definitions, one line each: what a revision changes, since what they build isn't edited itself. A collection
     (getDocument's `collections`) adds what it holds to its node's line (collection_said()); the whole outline lists
-    those it doesn't print under "collections:" after its header."""
-    starts = [locate(document, at)] if at else list(trees(document))
+    those it doesn't print under "collections:" after its header. Forms (forms_line(), `form` the one shown) are trees
+    after root, their nodes addressed by JSON Pointer ("/forms/mini/node/children/0", id_address()); an outline at a form
+    ("/forms/mini") is its tree's."""
+    starts = [located_tree(document, at)] if at else list(trees(document))
     styles = document.get("styles")
     notes = collection_notes(starts, collections)
     forest = [(pointer, tree_entries(start, pointer, styles, notes)) for pointer, start in starts]
-    lines = [] if at else header_lines(document, notes) + \
+    lines = [] if at else header_lines(document, notes, form) + \
         collection_header(notes, printed_addresses(document, forest, depth))
     for _, entries in forest:
         lines.extend(tree_lines(entries, depth))
@@ -480,9 +541,9 @@ def one_line(text):
     return "".join(" " if unicodedata.category(c) in ("Cc", "Zl", "Zp") else c for c in str(text))
 
 
-def map_header_lines(document, notes=None):
+def map_header_lines(document, notes=None, form=None):
     """header_lines() for the outline map: the state's types as their names only, each type one read away."""
-    lines = header_lines(document, notes)
+    lines = header_lines(document, notes, form)
     types = document.get("stateTypes")
     if lines and isinstance(types, dict) and types:
         lines[0] = "state: " + ", ".join(one_line(key) for key in types) + ' (types: at="/stateTypes")'
@@ -510,13 +571,13 @@ def forest_lines(forest, depth, components=True):
             for line in tree_lines(entries, depth)]
 
 
-def outline_map(document, most=OUTLINE_MAP, collections=None):
+def outline_map(document, most=OUTLINE_MAP, collections=None, form=None):
     """The outline an agent reads first: the whole outline when it is at most `most` characters, else, after a line
     saying so and with the state's types by name only, the outline to the deepest depth from 1 that fits, or depth 0
     with the components' trees on one line ("components: card +12", when that is shorter than their lines). Nothing
     is lost: every node is inside a "+N", one outline(at=...) away, and every collection's line is either on a
     printed node or, by its count only, under "collections:" (its whole line one outline(at=...) away)."""
-    whole = outline(document, collections=collections)
+    whole = outline(document, collections=collections, form=form)
     if len(whole) <= most:
         return whole
     styles = document.get("styles")
@@ -525,7 +586,7 @@ def outline_map(document, most=OUTLINE_MAP, collections=None):
     forest = [(pointer, tree_entries(start, pointer, styles, notes)) for pointer, start in starts]
     nodes = sum(len(entries) for _, entries in forest)
     deepest = max((level for _, entries in forest for level, _, _, _ in entries), default=0)
-    head = map_header_lines(document, notes)
+    head = map_header_lines(document, notes, form)
 
     def mapped(depth, folded=False):
         lines = forest_lines(forest, depth, components=not folded) + (components_line(forest) if folded else [])
@@ -542,22 +603,36 @@ def outline_map(document, most=OUTLINE_MAP, collections=None):
     return folded if len(folded) <= len(unfolded) else unfolded
 
 
-def first_outline(document, collections=None):
+def first_outline(document, collections=None, form=None):
     """What get_screen outline=true gives with neither depth nor at: the map when OUTLINE_FIRST_MAP is on (read at
-    each call), else the whole outline; both with the collections' lines (getDocument's `collections`)."""
-    return outline_map(document, collections=collections) if OUTLINE_FIRST_MAP else outline(document,
-                                                                                             collections=collections)
+    each call), else the whole outline; both with the collections' lines (getDocument's `collections`) and the form
+    shown (getDocument's `form`)."""
+    if OUTLINE_FIRST_MAP:
+        return outline_map(document, collections=collections, form=form)
+    return outline(document, collections=collections, form=form)
+
+
+def located_tree(document, at):
+    """locate(), a form ("/forms/<name>") giving its tree (form_tree())."""
+    pointer, value = locate(document, at)
+    if form_tree(pointer) == pointer:
+        return pointer, value
+    try:
+        return locate(document, form_tree(pointer))
+    except ValueError:
+        raise ValueError(f"nothing at {at}")
 
 
 def locate(document, at):
-    """The JSON Pointer and value at "#id" (a node), "#id/rest", or a JSON Pointer; a ValueError says why there is
-    none."""
+    """The JSON Pointer and value at "#id" (a node), "#id/rest", a JSON Pointer, or inside a form
+    "/forms/<name>/node#id" (and "#id/rest"); a ValueError says why there is none."""
     pointer = str(at)
-    if pointer.startswith("#"):
-        node_id, _, rest = pointer[1:].partition("/")
-        found = find_node(document, node_id)
+    scope = form_scope(pointer)
+    if pointer.startswith("#") or (scope and pointer[len(scope):].startswith("#")):
+        node_id, _, rest = pointer[len(scope) + 1:].partition("/")
+        found = search_tree(locate(document, scope)[1], scope, node_id) if scope else find_node(document, node_id)
         if not found:
-            raise ValueError(f"no node with id '{node_id}'")
+            raise ValueError(f"no node with id '{node_id}'" + (f" in {scope}" if scope else ""))
         pointer = found[0] + ("/" + rest if rest else "")
     value = document
     try:
@@ -576,7 +651,8 @@ def pruned(node, address, depth):
     children = []
     for i, child in enumerate(node["children"]):
         named = isinstance(child, dict) and isinstance(child.get("id"), str) and child["id"]
-        child_address = "#" + child["id"] if named else f"{address}/children/{i}"
+        child_address = f"{address}/children/{i}"
+        child_address = id_address(child_address, child["id"]) if named else child_address
         children.append(child_address if depth <= 0 else pruned(child, child_address, depth - 1))
     return {**node, "children": children}
 

@@ -6,8 +6,12 @@
 /// its lens chooser, and the peers on its own socket folder.
 
 #include "ChangesWindow.hpp"
+#include "Forms.hpp"
 #include "HostOptions.hpp"
 #include "Lenses.hpp"
+#include "Sculpt.hpp"
+#include "Toolbox.hpp"
+#include "Wiring.hpp"
 #include "Opened.hpp"
 #include "Permissions.hpp"
 #ifndef __EMSCRIPTEN__
@@ -77,6 +81,10 @@ private:
 	affresco::Window* window_ = nullptr;     ///< Its window, once made.
 	std::unique_ptr<ChangesWindow> changes_; ///< Its changes window's calls and shortcut, or nullptr.
 	std::unique_ptr<Lenses> lenses_;         ///< Its lens chooser, or nullptr on a screenshot run.
+	std::unique_ptr<Forms> forms_;           ///< Its form chooser, or nullptr on a screenshot run.
+	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's Ask, Lens and Forms, or nullptr on a screenshot run.
+	std::unique_ptr<Wiring> wiring_;         ///< Its Wire tool's side, or nullptr on a screenshot run.
+	std::unique_ptr<Sculpt> sculpt_;         ///< Its sculpting, following the tool, or nullptr on a screenshot run.
 #ifndef __EMSCRIPTEN__
 	std::unique_ptr<EditorPort> editorPort_; ///< Its nREPL port file, with --nrepl; goes before the screen.
 #endif

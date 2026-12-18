@@ -316,7 +316,7 @@ void denyLocked(const json& node, std::vector<PermissionRule>& deny) {
 
 } // namespace
 
-// "permissions" as rules, plus every node with "locked": true denied to everyone
+// "permissions" as rules, plus every node with "locked": true denied to everyone, in root and in each form
 Permissions Rules::permissions(const json& doc) const {
 	Permissions result;
 	if(doc.contains("permissions") && doc["permissions"].is_object()) readPermissions(doc["permissions"], result);
@@ -324,6 +324,9 @@ Permissions Rules::permissions(const json& doc) const {
 	for(const char* section : {"screens", "templates", "overlays"})
 		if(doc.contains(section) && doc[section].is_object())
 			for(const auto& [name, node] : doc[section].items()) denyLocked(node, result.deny);
+	if(doc.contains("forms") && doc["forms"].is_object()) // a form's tree is checked like root
+		for(const auto& [name, form] : doc["forms"].items())
+			if(form.is_object() && form.contains("node")) denyLocked(form["node"], result.deny);
 	return result;
 }
 

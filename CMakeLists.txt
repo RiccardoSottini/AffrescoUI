@@ -186,11 +186,16 @@ endif()
 if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
-		apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/Session.cpp
+		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
+		apps/host/Session.cpp apps/host/Toolbox.cpp apps/host/Wiring.cpp
 		apps/host/HostOptions.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence) # the assistant's providers
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
+	if(NOT EMSCRIPTEN) # the open apps' live tiles, drawn offscreen in the Launcher's context (a browser tab opens no app)
+		target_sources(affrescoui_launcher PRIVATE apps/host/Tiles.cpp)
+		target_include_directories(affrescoui_launcher SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
+	endif()
 	# A proposal's evidence plays its scenarios; automation brings the library with it (linking both twice makes the
 	# linker warn about a duplicate library)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::automation)
@@ -314,7 +319,9 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/tracking.cpp
 		tests/perf/media.cpp
 		tests/perf/morph.cpp
-		tests/perf/lenses.cpp)
+		tests/perf/lenses.cpp
+		tests/perf/filter.cpp
+		tests/perf/forms.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)

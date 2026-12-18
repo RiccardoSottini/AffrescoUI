@@ -301,6 +301,7 @@ void Window::finishPick(Panel* picked) {
 	const std::unique_ptr<Picking> ended = std::move(picking_); // what it drew goes now: nothing ever hits it
 	requestLayout();
 	updateCursor();
+	toolPickEnded(ended->id); // a pointing tool ends with its pick
 	if(!ended->done) return;
 	// The callback runs once the event is delivered; what was picked may go before (forget())
 	pickResults_.push_back({ended->id, picked});
@@ -315,9 +316,11 @@ void Window::finishPick(Panel* picked) {
 
 void Window::endPick() {
 	if(!picking_) return;
+	const std::uint64_t ended = picking_->id;
 	picking_.reset();
 	requestLayout();
 	updateCursor();
+	toolPickEnded(ended); // a pointing tool ends with its pick
 }
 
 } // namespace affresco

@@ -982,6 +982,99 @@
      }
     ]
    }
+  },
+  "player": {
+   "state": {
+    "playing": false,
+    "track": 0
+   },
+   "root": {
+    "id": "player",
+    "children": [
+     {
+      "id": "cover",
+      "type": "image",
+      "src": "asset:cover.png"
+     },
+     {
+      "id": "title",
+      "type": "label",
+      "text": "{{state.title}}"
+     },
+     {
+      "id": "play",
+      "type": "button",
+      "text": "Play",
+      "onClick": "toggle"
+     },
+     {
+      "id": "queue",
+      "type": "list",
+      "children": [
+       {
+        "type": "label",
+        "text": "{{item.name}}"
+       }
+      ]
+     }
+    ]
+   },
+   "forms": {
+    "mini": {
+     "when": "{{window.width <= 380}}",
+     "note": "Cover, title and play.",
+     "node": {
+      "id": "player",
+      "children": [
+       {
+        "id": "cover",
+        "type": "image",
+        "src": "asset:cover.png"
+       },
+       {
+        "type": "row",
+        "children": [
+         {
+          "id": "title",
+          "type": "label",
+          "text": "{{state.title}}"
+         },
+         {
+          "id": "play",
+          "type": "button",
+          "text": "Play",
+          "onClick": "toggle"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "compact": {
+     "when": "{{window.width <= 700 && window.height <= 900 && state.playing && state.track >= 0}}",
+     "node": {
+      "id": "player",
+      "children": [
+       {
+        "id": "title",
+        "type": "label",
+        "text": "{{state.title}}"
+       }
+      ]
+     }
+    },
+    "tile": {
+     "node": {
+      "children": [
+       {
+        "id": "cover",
+        "type": "image"
+       }
+      ]
+     }
+    },
+    "broken": "not a form"
+   }
   }
  },
  "guide": "# Format\n\nIntro: a screen is a JSON document.\n\n## Nodes\n\nEvery node has an id.\n\n```\n## not a heading\n```\n\n### `label`\n\nShows text.\n\n### button\n\nRuns an action.\n\n## Long topic\n\n| Name | What |\n|---|---|\n| row0 | a row of the long table, number 0 |\n| row1 | a row of the long table, number 1 |\n| row2 | a row of the long table, number 2 |\n| row3 | a row of the long table, number 3 |\n| row4 | a row of the long table, number 4 |\n| row5 | a row of the long table, number 5 |\n| row6 | a row of the long table, number 6 |\n| row7 | a row of the long table, number 7 |\n| row8 | a row of the long table, number 8 |\n| row9 | a row of the long table, number 9 |\n| row10 | a row of the long table, number 10 |\n| row11 | a row of the long table, number 11 |\n| row12 | a row of the long table, number 12 |\n| row13 | a row of the long table, number 13 |\n| row14 | a row of the long table, number 14 |\n| row15 | a row of the long table, number 15 |\n| row16 | a row of the long table, number 16 |\n| row17 | a row of the long table, number 17 |\n| row18 | a row of the long table, number 18 |\n| row19 | a row of the long table, number 19 |\n| row20 | a row of the long table, number 20 |\n| row21 | a row of the long table, number 21 |\n| row22 | a row of the long table, number 22 |\n| row23 | a row of the long table, number 23 |\n| row24 | a row of the long table, number 24 |\n| row25 | a row of the long table, number 25 |\n| row26 | a row of the long table, number 26 |\n| row27 | a row of the long table, number 27 |\n| row28 | a row of the long table, number 28 |\n| row29 | a row of the long table, number 29 |\n| row30 | a row of the long table, number 30 |\n| row31 | a row of the long table, number 31 |\n| row32 | a row of the long table, number 32 |\n| row33 | a row of the long table, number 33 |\n| row34 | a row of the long table, number 34 |\n| row35 | a row of the long table, number 35 |\n| row36 | a row of the long table, number 36 |\n| row37 | a row of the long table, number 37 |\n| row38 | a row of the long table, number 38 |\n| row39 | a row of the long table, number 39 |\n| row40 | a row of the long table, number 40 |\n| row41 | a row of the long table, number 41 |\n| row42 | a row of the long table, number 42 |\n| row43 | a row of the long table, number 43 |\n| row44 | a row of the long table, number 44 |\n| row45 | a row of the long table, number 45 |\n| row46 | a row of the long table, number 46 |\n| row47 | a row of the long table, number 47 |\n| row48 | a row of the long table, number 48 |\n| row49 | a row of the long table, number 49 |\n| row50 | a row of the long table, number 50 |\n| row51 | a row of the long table, number 51 |\n| row52 | a row of the long table, number 52 |\n| row53 | a row of the long table, number 53 |\n| row54 | a row of the long table, number 54 |\n| row55 | a row of the long table, number 55 |\n| row56 | a row of the long table, number 56 |\n| row57 | a row of the long table, number 57 |\n| row58 | a row of the long table, number 58 |\n| row59 | a row of the long table, number 59 |\n| row60 | a row of the long table, number 60 |\n| row61 | a row of the long table, number 61 |\n| row62 | a row of the long table, number 62 |\n| row63 | a row of the long table, number 63 |\n| row64 | a row of the long table, number 64 |\n| row65 | a row of the long table, number 65 |\n| row66 | a row of the long table, number 66 |\n| row67 | a row of the long table, number 67 |\n| row68 | a row of the long table, number 68 |\n| row69 | a row of the long table, number 69 |\n| row70 | a row of the long table, number 70 |\n| row71 | a row of the long table, number 71 |\n| row72 | a row of the long table, number 72 |\n| row73 | a row of the long table, number 73 |\n| row74 | a row of the long table, number 74 |\n| row75 | a row of the long table, number 75 |\n| row76 | a row of the long table, number 76 |\n| row77 | a row of the long table, number 77 |\n| row78 | a row of the long table, number 78 |\n| row79 | a row of the long table, number 79 |\n| row80 | a row of the long table, number 80 |\n| row81 | a row of the long table, number 81 |\n| row82 | a row of the long table, number 82 |\n| row83 | a row of the long table, number 83 |\n| row84 | a row of the long table, number 84 |\n| row85 | a row of the long table, number 85 |\n| row86 | a row of the long table, number 86 |\n| row87 | a row of the long table, number 87 |\n| row88 | a row of the long table, number 88 |\n| row89 | a row of the long table, number 89 |\n| row90 | a row of the long table, number 90 |\n| row91 | a row of the long table, number 91 |\n| row92 | a row of the long table, number 92 |\n| row93 | a row of the long table, number 93 |\n| row94 | a row of the long table, number 94 |\n| row95 | a row of the long table, number 95 |\n| row96 | a row of the long table, number 96 |\n| row97 | a row of the long table, number 97 |\n| row98 | a row of the long table, number 98 |\n| row99 | a row of the long table, number 99 |\n| row100 | a row of the long table, number 100 |\n| row101 | a row of the long table, number 101 |\n| row102 | a row of the long table, number 102 |\n| row103 | a row of the long table, number 103 |\n| row104 | a row of the long table, number 104 |\n| row105 | a row of the long table, number 105 |\n| row106 | a row of the long table, number 106 |\n| row107 | a row of the long table, number 107 |\n| row108 | a row of the long table, number 108 |\n| row109 | a row of the long table, number 109 |\n| row110 | a row of the long table, number 110 |\n| row111 | a row of the long table, number 111 |\n| row112 | a row of the long table, number 112 |\n| row113 | a row of the long table, number 113 |\n| row114 | a row of the long table, number 114 |\n| row115 | a row of the long table, number 115 |\n| row116 | a row of the long table, number 116 |\n| row117 | a row of the long table, number 117 |\n| row118 | a row of the long table, number 118 |\n| row119 | a row of the long table, number 119 |\n| row120 | a row of the long table, number 120 |\n| row121 | a row of the long table, number 121 |\n| row122 | a row of the long table, number 122 |\n| row123 | a row of the long table, number 123 |\n| row124 | a row of the long table, number 124 |\n| row125 | a row of the long table, number 125 |\n| row126 | a row of the long table, number 126 |\n| row127 | a row of the long table, number 127 |\n| row128 | a row of the long table, number 128 |\n| row129 | a row of the long table, number 129 |\n| row130 | a row of the long table, number 130 |\n| row131 | a row of the long table, number 131 |\n| row132 | a row of the long table, number 132 |\n| row133 | a row of the long table, number 133 |\n| row134 | a row of the long table, number 134 |\n| row135 | a row of the long table, number 135 |\n| row136 | a row of the long table, number 136 |\n| row137 | a row of the long table, number 137 |\n| row138 | a row of the long table, number 138 |\n| row139 | a row of the long table, number 139 |\n| row140 | a row of the long table, number 140 |\n| row141 | a row of the long table, number 141 |\n| row142 | a row of the long table, number 142 |\n| row143 | a row of the long table, number 143 |\n| row144 | a row of the long table, number 144 |\n| row145 | a row of the long table, number 145 |\n| row146 | a row of the long table, number 146 |\n| row147 | a row of the long table, number 147 |\n| row148 | a row of the long table, number 148 |\n| row149 | a row of the long table, number 149 |\n\nAnd an example:\n\n```json\n{\"line\": 0, \"says\": \"a line of a long example\"}\n{\"line\": 1, \"says\": \"a line of a long example\"}\n{\"line\": 2, \"says\": \"a line of a long example\"}\n{\"line\": 3, \"says\": \"a line of a long example\"}\n{\"line\": 4, \"says\": \"a line of a long example\"}\n{\"line\": 5, \"says\": \"a line of a long example\"}\n{\"line\": 6, \"says\": \"a line of a long example\"}\n{\"line\": 7, \"says\": \"a line of a long example\"}\n{\"line\": 8, \"says\": \"a line of a long example\"}\n{\"line\": 9, \"says\": \"a line of a long example\"}\n{\"line\": 10, \"says\": \"a line of a long example\"}\n{\"line\": 11, \"says\": \"a line of a long example\"}\n{\"line\": 12, \"says\": \"a line of a long example\"}\n{\"line\": 13, \"says\": \"a line of a long example\"}\n{\"line\": 14, \"says\": \"a line of a long example\"}\n{\"line\": 15, \"says\": \"a line of a long example\"}\n{\"line\": 16, \"says\": \"a line of a long example\"}\n{\"line\": 17, \"says\": \"a line of a long example\"}\n{\"line\": 18, \"says\": \"a line of a long example\"}\n{\"line\": 19, \"says\": \"a line of a long example\"}\n{\"line\": 20, \"says\": \"a line of a long example\"}\n{\"line\": 21, \"says\": \"a line of a long example\"}\n{\"line\": 22, \"says\": \"a line of a long example\"}\n{\"line\": 23, \"says\": \"a line of a long example\"}\n{\"line\": 24, \"says\": \"a line of a long example\"}\n{\"line\": 25, \"says\": \"a line of a long example\"}\n{\"line\": 26, \"says\": \"a line of a long example\"}\n{\"line\": 27, \"says\": \"a line of a long example\"}\n{\"line\": 28, \"says\": \"a line of a long example\"}\n{\"line\": 29, \"says\": \"a line of a long example\"}\n{\"line\": 30, \"says\": \"a line of a long example\"}\n{\"line\": 31, \"says\": \"a line of a long example\"}\n{\"line\": 32, \"says\": \"a line of a long example\"}\n{\"line\": 33, \"says\": \"a line of a long example\"}\n{\"line\": 34, \"says\": \"a line of a long example\"}\n{\"line\": 35, \"says\": \"a line of a long example\"}\n{\"line\": 36, \"says\": \"a line of a long example\"}\n{\"line\": 37, \"says\": \"a line of a long example\"}\n{\"line\": 38, \"says\": \"a line of a long example\"}\n{\"line\": 39, \"says\": \"a line of a long example\"}\n{\"line\": 40, \"says\": \"a line of a long example\"}\n{\"line\": 41, \"says\": \"a line of a long example\"}\n{\"line\": 42, \"says\": \"a line of a long example\"}\n{\"line\": 43, \"says\": \"a line of a long example\"}\n{\"line\": 44, \"says\": \"a line of a long example\"}\n{\"line\": 45, \"says\": \"a line of a long example\"}\n{\"line\": 46, \"says\": \"a line of a long example\"}\n{\"line\": 47, \"says\": \"a line of a long example\"}\n{\"line\": 48, \"says\": \"a line of a long example\"}\n{\"line\": 49, \"says\": \"a line of a long example\"}\n{\"line\": 50, \"says\": \"a line of a long example\"}\n{\"line\": 51, \"says\": \"a line of a long example\"}\n{\"line\": 52, \"says\": \"a line of a long example\"}\n{\"line\": 53, \"says\": \"a line of a long example\"}\n{\"line\": 54, \"says\": \"a line of a long example\"}\n{\"line\": 55, \"says\": \"a line of a long example\"}\n{\"line\": 56, \"says\": \"a line of a long example\"}\n{\"line\": 57, \"says\": \"a line of a long example\"}\n{\"line\": 58, \"says\": \"a line of a long example\"}\n{\"line\": 59, \"says\": \"a line of a long example\"}\n{\"line\": 60, \"says\": \"a line of a long example\"}\n{\"line\": 61, \"says\": \"a line of a long example\"}\n{\"line\": 62, \"says\": \"a line of a long example\"}\n{\"line\": 63, \"says\": \"a line of a long example\"}\n{\"line\": 64, \"says\": \"a line of a long example\"}\n{\"line\": 65, \"says\": \"a line of a long example\"}\n{\"line\": 66, \"says\": \"a line of a long example\"}\n{\"line\": 67, \"says\": \"a line of a long example\"}\n{\"line\": 68, \"says\": \"a line of a long example\"}\n{\"line\": 69, \"says\": \"a line of a long example\"}\n{\"line\": 70, \"says\": \"a line of a long example\"}\n{\"line\": 71, \"says\": \"a line of a long example\"}\n{\"line\": 72, \"says\": \"a line of a long example\"}\n{\"line\": 73, \"says\": \"a line of a long example\"}\n{\"line\": 74, \"says\": \"a line of a long example\"}\n{\"line\": 75, \"says\": \"a line of a long example\"}\n{\"line\": 76, \"says\": \"a line of a long example\"}\n{\"line\": 77, \"says\": \"a line of a long example\"}\n{\"line\": 78, \"says\": \"a line of a long example\"}\n{\"line\": 79, \"says\": \"a line of a long example\"}\n{\"line\": 80, \"says\": \"a line of a long example\"}\n{\"line\": 81, \"says\": \"a line of a long example\"}\n{\"line\": 82, \"says\": \"a line of a long example\"}\n{\"line\": 83, \"says\": \"a line of a long example\"}\n{\"line\": 84, \"says\": \"a line of a long example\"}\n{\"line\": 85, \"says\": \"a line of a long example\"}\n{\"line\": 86, \"says\": \"a line of a long example\"}\n{\"line\": 87, \"says\": \"a line of a long example\"}\n{\"line\": 88, \"says\": \"a line of a long example\"}\n{\"line\": 89, \"says\": \"a line of a long example\"}\n{\"line\": 90, \"says\": \"a line of a long example\"}\n{\"line\": 91, \"says\": \"a line of a long example\"}\n{\"line\": 92, \"says\": \"a line of a long example\"}\n{\"line\": 93, \"says\": \"a line of a long example\"}\n{\"line\": 94, \"says\": \"a line of a long example\"}\n{\"line\": 95, \"says\": \"a line of a long example\"}\n{\"line\": 96, \"says\": \"a line of a long example\"}\n{\"line\": 97, \"says\": \"a line of a long example\"}\n{\"line\": 98, \"says\": \"a line of a long example\"}\n{\"line\": 99, \"says\": \"a line of a long example\"}\n{\"line\": 100, \"says\": \"a line of a long example\"}\n{\"line\": 101, \"says\": \"a line of a long example\"}\n{\"line\": 102, \"says\": \"a line of a long example\"}\n{\"line\": 103, \"says\": \"a line of a long example\"}\n{\"line\": 104, \"says\": \"a line of a long example\"}\n{\"line\": 105, \"says\": \"a line of a long example\"}\n{\"line\": 106, \"says\": \"a line of a long example\"}\n{\"line\": 107, \"says\": \"a line of a long example\"}\n{\"line\": 108, \"says\": \"a line of a long example\"}\n{\"line\": 109, \"says\": \"a line of a long example\"}\n{\"line\": 110, \"says\": \"a line of a long example\"}\n{\"line\": 111, \"says\": \"a line of a long example\"}\n{\"line\": 112, \"says\": \"a line of a long example\"}\n{\"line\": 113, \"says\": \"a line of a long example\"}\n{\"line\": 114, \"says\": \"a line of a long example\"}\n{\"line\": 115, \"says\": \"a line of a long example\"}\n{\"line\": 116, \"says\": \"a line of a long example\"}\n{\"line\": 117, \"says\": \"a line of a long example\"}\n{\"line\": 118, \"says\": \"a line of a long example\"}\n{\"line\": 119, \"says\": \"a line of a long example\"}\n{\"line\": 120, \"says\": \"a line of a long example\"}\n{\"line\": 121, \"says\": \"a line of a long example\"}\n{\"line\": 122, \"says\": \"a line of a long example\"}\n{\"line\": 123, \"says\": \"a line of a long example\"}\n{\"line\": 124, \"says\": \"a line of a long example\"}\n{\"line\": 125, \"says\": \"a line of a long example\"}\n{\"line\": 126, \"says\": \"a line of a long example\"}\n{\"line\": 127, \"says\": \"a line of a long example\"}\n{\"line\": 128, \"says\": \"a line of a long example\"}\n{\"line\": 129, \"says\": \"a line of a long example\"}\n{\"line\": 130, \"says\": \"a line of a long example\"}\n{\"line\": 131, \"says\": \"a line of a long example\"}\n{\"line\": 132, \"says\": \"a line of a long example\"}\n{\"line\": 133, \"says\": \"a line of a long example\"}\n{\"line\": 134, \"says\": \"a line of a long example\"}\n{\"line\": 135, \"says\": \"a line of a long example\"}\n{\"line\": 136, \"says\": \"a line of a long example\"}\n{\"line\": 137, \"says\": \"a line of a long example\"}\n{\"line\": 138, \"says\": \"a line of a long example\"}\n{\"line\": 139, \"says\": \"a line of a long example\"}\n{\"line\": 140, \"says\": \"a line of a long example\"}\n{\"line\": 141, \"says\": \"a line of a long example\"}\n{\"line\": 142, \"says\": \"a line of a long example\"}\n{\"line\": 143, \"says\": \"a line of a long example\"}\n{\"line\": 144, \"says\": \"a line of a long example\"}\n{\"line\": 145, \"says\": \"a line of a long example\"}\n{\"line\": 146, \"says\": \"a line of a long example\"}\n{\"line\": 147, \"says\": \"a line of a long example\"}\n{\"line\": 148, \"says\": \"a line of a long example\"}\n{\"line\": 149, \"says\": \"a line of a long example\"}\n```\n\nThe end.\n\n## Revisions  \n\nEdits, as compact JSON.\n\n### Revisions and peers\n\nThey meet.\n## Big\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n### First part\n\nOne.\n\n### Second part\n\nTwo.\n",
@@ -1180,6 +1273,79 @@
    "query": "format_guide",
    "topic": "nothing",
    "expect": null
+  },
+  {
+   "name": "the outline lists the forms, the one shown, and their trees after root",
+   "query": "outline",
+   "document": "player",
+   "form": "mini",
+   "expect": "forms: mini when {{window.width <= 380}}, compact when {{window.width <= 700 && window.height <= 900 && state.playi…, tile when chosen · shown: mini\n#player panel\n #cover image\n #title label \"{{state.title}}\"\n #play button \"Play\" onClick=toggle\n #queue list\n  #queue/children/0 label \"{{item.name}}\"\n/forms/mini/node panel\n /forms/mini/node/children/0 image\n /forms/mini/node/children/1 row\n  /forms/mini/node/children/1/children/0 label \"{{state.title}}\"\n  /forms/mini/node/children/1/children/1 button \"Play\" onClick=toggle\n/forms/compact/node panel\n /forms/compact/node/children/0 label \"{{state.title}}\"\n/forms/tile/node panel\n /forms/tile/node/children/0 image"
+  },
+  {
+   "name": "the outline without the form shown lists the forms",
+   "query": "outline",
+   "document": "player",
+   "depth": 0,
+   "expect": "forms: mini when {{window.width <= 380}}, compact when {{window.width <= 700 && window.height <= 900 && state.playi…, tile when chosen\n#player panel +5\n/forms/mini/node panel +4\n/forms/compact/node panel +1\n/forms/tile/node panel +1"
+  },
+  {
+   "name": "an outline at a form is its tree's, its nodes by JSON Pointer",
+   "query": "outline",
+   "document": "player",
+   "at": "/forms/mini",
+   "expect": "/forms/mini/node panel\n /forms/mini/node/children/0 image\n /forms/mini/node/children/1 row\n  /forms/mini/node/children/1/children/0 label \"{{state.title}}\"\n  /forms/mini/node/children/1/children/1 button \"Play\" onClick=toggle"
+  },
+  {
+   "name": "an outline from a node inside a form, by its address there",
+   "query": "outline",
+   "document": "player",
+   "at": "/forms/mini/node#title",
+   "expect": "/forms/mini/node/children/1/children/0 label \"{{state.title}}\""
+  },
+  {
+   "name": "an id alone names the full form's node, never a form's",
+   "query": "node_at",
+   "document": "player",
+   "at": "#play",
+   "expect": "{\"id\":\"play\",\"type\":\"button\",\"text\":\"Play\",\"onClick\":\"toggle\"}"
+  },
+  {
+   "name": "a node inside a form by its address there",
+   "query": "node_at",
+   "document": "player",
+   "at": "/forms/mini/node#play",
+   "expect": "{\"id\":\"play\",\"type\":\"button\",\"text\":\"Play\",\"onClick\":\"toggle\"}"
+  },
+  {
+   "name": "a node inside a form, its children by their addresses there",
+   "query": "node_at",
+   "document": "player",
+   "at": "/forms/mini/node/children/1",
+   "depth": 0,
+   "expect": "{\"type\":\"row\",\"children\":[\"/forms/mini/node/children/1/children/0\",\"/forms/mini/node/children/1/children/1\"]}"
+  },
+  {
+   "name": "a form whole: its when, note and node",
+   "query": "node_at",
+   "document": "player",
+   "at": "/forms/compact",
+   "depth": 0,
+   "expect": "{\"when\":\"{{window.width <= 700 && window.height <= 900 && state.playing && state.track >= 0}}\",\"node\":{\"id\":\"player\",\"children\":[{\"id\":\"title\",\"type\":\"label\",\"text\":\"{{state.title}}\"}]}}"
+  },
+  {
+   "name": "a search finds a form's nodes by their addresses there",
+   "query": "find_nodes",
+   "document": "player",
+   "type": "button",
+   "expect": "2 found\n#play button \"Play\" onClick=toggle in #player\n/forms/mini/node/children/1/children/1 button \"Play\" onClick=toggle in /forms/mini/node/children/1"
+  },
+  {
+   "name": "the map of a screen with forms that fits is its whole outline",
+   "query": "outline_map",
+   "document": "player",
+   "most": 100000,
+   "form": "full",
+   "expect": "forms: mini when {{window.width <= 380}}, compact when {{window.width <= 700 && window.height <= 900 && state.playi…, tile when chosen · shown: full\n#player panel\n #cover image\n #title label \"{{state.title}}\"\n #play button \"Play\" onClick=toggle\n #queue list\n  #queue/children/0 label \"{{item.name}}\"\n/forms/mini/node panel\n /forms/mini/node/children/0 image\n /forms/mini/node/children/1 row\n  /forms/mini/node/children/1/children/0 label \"{{state.title}}\"\n  /forms/mini/node/children/1/children/1 button \"Play\" onClick=toggle\n/forms/compact/node panel\n /forms/compact/node/children/0 label \"{{state.title}}\"\n/forms/tile/node panel\n /forms/tile/node/children/0 image"
   }
  ]
 }

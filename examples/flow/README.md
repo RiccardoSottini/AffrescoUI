@@ -44,6 +44,9 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 - **Accessibility:** roles, names, live regions, toolbars with arrow keys, the focus kept in modal overlays.
 - **Shared editing:** a document-server channel for presence and other people's revisions in the activity feed.
 - **Layouts** from 1040 × 640 (icon-only buttons with names and tooltips) to full screen.
+- **A compact form** (`compact.lisp`, `compact.json`): at 900 pixels wide or less, the board one column at a time, a
+  tab per column at the top. The same state, cards, keys and menus, and the same ids, so the column glides between the
+  forms and L over the cards still offers their lenses. The window narrows to 480 pixels.
 
 ## How it holds together
 

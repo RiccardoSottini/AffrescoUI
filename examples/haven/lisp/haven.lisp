@@ -26,6 +26,14 @@
   (doseq [r (range (count state.rooms))]
     (change r)))
 
+(defn switch-room-lights "Switches every light of a room off while one is on, else every one on; the scene is no
+  longer the one chosen." [r]
+  (set-lights r "on" (= 0 (count (filter :on (get-in state.rooms [r :lights])))))
+  (set "state.scene" ""))
+
+(defn switch-room-blinds "Opens a room's blinds all the way while they are closed, else closes them." [r]
+  (animate (room-path r "blinds") :to (if (pos? (get-in state.rooms [r :blinds])) 0 100) :ms settings.scenes.blindsMs))
+
 (defn show-room "Shows a room, by its place." [r] (set "state.room" r))
 
 (defn pick-room "A row of the rooms tree: r0 to r3 are rooms, the floors only open and close." [id]

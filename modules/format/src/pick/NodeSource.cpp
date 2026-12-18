@@ -183,7 +183,7 @@ const json* nodeAt(const json& document, const std::string& at) {
 
 /// Where an `at` that isn't a definition's address is written, and the node a revision names there.
 struct Located {
-	std::string node{};    ///< "#id" if the node has one, else @p at as given.
+	std::string node{};    ///< "#id" if the node has one and isn't a form's, else @p at as given.
 	std::string pointer{}; ///< Its JSON Pointer.
 	const json* written{}; ///< The node in the document.
 	std::string id{};      ///< Its id, or empty.
@@ -209,7 +209,8 @@ Located locate(const json& document, const std::string& at) {
 	if(!located.written) fail(at, "no node here");
 	const auto id = located.written->find("id");
 	if(id != located.written->end() && id->is_string()) located.id = id->get<std::string>();
-	if(!located.id.empty() && !at.starts_with('#')) located.node = "#" + located.id;
+	if(!located.id.empty() && !at.starts_with('#') && !at.starts_with("/forms/")) // a form's ids repeat the root's
+		located.node = "#" + located.id;
 	return located;
 }
 

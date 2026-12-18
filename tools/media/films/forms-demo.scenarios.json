@@ -1,0 +1,30 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Films for forms, made with tools/media/film.py: python3 tools/media/film.py tools/media/films/forms-demo.scenarios.json forms-demo",
+	"screens": "../../../examples/tempo/json",
+	"screen": "index.screen.json",
+	"scenarios": [
+		{
+			"name": "forms-demo",
+			"note": "Tempo, about 12 s: the window narrows and Tempo changes into its compact form, then into the mini player, the song playing on; it widens again and the full player comes back. The parts with the same id in two forms (the cover, the play button, the seek bar) fly into each other",
+			"steps": [
+				{ "wait": 0 },
+				{ "wait": 1000 },
+				{ "note": "The window narrows: still the full player", "resize": [1040, 800] },
+				{ "wait": 600 },
+				{ "note": "700 wide or less: the compact form, the sidebar folding into a rail of the pages' icons", "resize": [640, 800] },
+				{ "wait": 1600 },
+				{ "note": "380 wide or less: the mini player, the cover, the song, the transport and the seek bar", "resize": [360, 640] },
+				{ "wait": 1800 },
+				{ "note": "The song plays on in the mini player: the same state", "expect": { "state": "isPlaying", "is": true } },
+				{ "wait": 1200 },
+				{ "note": "Wider again: the compact form", "resize": [640, 800] },
+				{ "wait": 1600 },
+				{ "note": "And the full player", "resize": [1280, 800] },
+				{ "wait": 2000 }
+			]
+		}
+	]
+}

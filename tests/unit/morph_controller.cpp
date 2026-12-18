@@ -347,6 +347,44 @@ TEST_CASE("Morph: an interruption continues from where the part is drawn") {
 	CHECK(drawnLeft(part) == doctest::Approx(300.0f));
 }
 
+TEST_CASE("Morph: a first frame that comes late finds the flight as far as the time since the change") {
+	Rig rig;
+	Panel& part = rig.add(10, 10.0f, 0.0f);
+	rig.frame();
+	rig.morph().capture(MorphCause::Revision);
+	part.setPosition(100_px, 0_px);
+	rig.step(96.0); // the change's layout, and its first frame, come 96 ms after it
+	REQUIRE(rig.morph().running());
+	CHECK(drawnLeft(part) > 10.0f);
+	CHECK(drawnLeft(part) < 100.0f);
+	rig.morph().capture(MorphCause::Revision);
+	part.setPosition(200_px, 0_px);
+	rig.step(3000.0); // later than any flight: settled at its first frame
+	CHECK_FALSE(rig.morph().running());
+	CHECK_FALSE(part.hasPresentation());
+	CHECK(rig.stats().morphs == 2);
+}
+
+TEST_CASE("Morph: an interruption whose frame comes late draws the last change, not the picture before") {
+	Rig rig;
+	Panel& part = rig.add(10, 10.0f, 0.0f);
+	rig.add(20, 10.0f, 100.0f);
+	rig.frame();
+	rig.morph().capture(MorphCause::Revision);
+	part.setPosition(100_px, 0_px);
+	rig.frame();
+	rig.step(96.0);
+	REQUIRE(rig.morph().running());
+	rig.morph().capture(MorphCause::Revision); // in flight: what is drawn now is what the next one starts from
+	part.setPosition(300_px, 0_px);
+	const auto gone = rig.window->root().takeChild(1); // the other goes: an exit, a ghost of the picture before
+	rig.step(3000.0);
+	CHECK_FALSE(rig.morph().running());
+	CHECK(rig.morph().ghosts().empty());
+	CHECK_FALSE(part.hasPresentation());
+	CHECK(drawnLeft(part) == doctest::Approx(300.0f));
+}
+
 TEST_CASE("Morph: hold, set the progress, release") {
 	Rig rig;
 	Panel& part = rig.add(10, 0.0f, 0.0f);

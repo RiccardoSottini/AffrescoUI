@@ -38,7 +38,8 @@ enum class MorphCause : std::uint8_t {
 	State,      ///< The app's own state changed.
 	Navigation, ///< The app navigated to another screen.
 	Scrub,      ///< A person moves through the history: progress comes from outside (Morph::hold()).
-	Lens        ///< A person chose another lens for a collection: always animates, whatever its parts' policies.
+	Lens,       ///< A person chose another lens for a collection: always animates, whatever its parts' policies.
+	Form        ///< Another form of the app is shown (its size, the person's pin): always animates, as Lens does.
 };
 
 /// How a tween's progress follows time.

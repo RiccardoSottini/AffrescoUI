@@ -22,7 +22,8 @@ target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatC
 	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp)
 target_sources(affrescoui_cli PRIVATE commands/PackageCommands.cpp commands/CatalogueCommand.cpp) # packages, the catalogue
 # The host's lens chooser, attached to each window `test` plays on, as affrescoui_launcher attaches it
-target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp)
+target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp)
 target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) # for commands/: Cli.hpp
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})

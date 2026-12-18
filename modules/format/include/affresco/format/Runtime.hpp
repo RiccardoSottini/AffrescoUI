@@ -14,7 +14,9 @@
 #include "affresco/core/Json.hpp"
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
+#include "affresco/format/Forms.hpp"
 #include "affresco/format/Shapes.hpp"
+#include "affresco/format/Wires.hpp"
 #include "affresco/format/Usage.hpp"
 #include "affresco/render/Application.hpp"
 #include "affresco/render/Bitmap.hpp"
@@ -341,6 +343,15 @@ public:
 	/// The pick records the person made (the "pick" step) and neither removed nor sent, oldest first.
 	/// @return `[record]` (SCREEN_FORMAT.md, "Pointing at a node").
 	[[nodiscard]] json picks() const;
+	/// The part a panel is or is inside, for sculpting by hand (Window::sculpt()): the nearest panel, from it up,
+	/// built from a node the document addresses itself (its id is found in the document, or it is a root without one).
+	/// @param panel A panel of the window, or nullptr.
+	/// @return It, an ancestor, or nullptr if none.
+	[[nodiscard]] Panel* partOf(Panel* panel) const;
+	/// The record of a part, as a pick makes one (SCREEN_FORMAT.md, "Pointing at a node"), not added to picks().
+	/// @param panel A panel of the window, a part partOf() gave.
+	/// @return The record, or null if no node built it.
+	[[nodiscard]] json describePart(const Panel& panel) const;
 	/// The screen's program, for an editor connected to the app (net::EditorServer): evaluating as the person
 	/// and looking names up. Only the host's own code evaluates through it, after the person paired the editor.
 	/// @return It, owned by the runtime and valid for its life.
@@ -427,6 +438,21 @@ public:
 	/// The roles this screen's shapes give fields, for the application to register its own (Shapes::registerRole()).
 	/// @return Them, owned by the runtime.
 	[[nodiscard]] Shapes& shapes() noexcept;
+	/// What a wire between two parts can do, for the application to register its own behaviours
+	/// (Wires::registerWire()).
+	/// @return The catalogue, owned by the runtime.
+	[[nodiscard]] Wires& wires() noexcept;
+	/// The wires the screen shows now, for the Toolbox to draw while Sculpt or Wire is on: each list whose `filter`
+	/// is the state a text input writes (`"{{state.search}}"`, the input's `"bind": "state.search"`), once per pair.
+	/// Reads the built nodes only; changes nothing.
+	/// @return Them, in document order of their lists; empty before build().
+	[[nodiscard]] std::vector<WireLink> wireLinks() const;
+	/// What a wire a person drew from one panel to another names and can do, for the Toolbox's Wire to offer: each
+	/// end is the nearest built node at or above its panel, the ending one the collection it shows if it shows one.
+	/// @param from The panel the wire starts at, one of this runtime's window.
+	/// @param to The panel it ends at.
+	/// @return The ends and their offers; std::nullopt before build(), off the built nodes, or if both ends are one.
+	[[nodiscard]] std::optional<WireAt> wireAt(const Panel& from, const Panel& to) const;
 
 	/* Lenses: a person's own view of a collection (a board, a calendar), never a change of the document: its
 	   history, diffs and what agents read stay as written */
@@ -461,6 +487,34 @@ public:
 	/// (setHandlersSuspended()), so the panels it builds again run nothing and start no morph.
 	/// @param drawn false to draw the document as written, true to draw the lenses again.
 	void setLensesDrawn(bool drawn);
+
+	/* Forms: other roots of the same screen ("forms"), each a view of the same state, never a copy of it */
+
+	/// The document's forms, in the order written; the root ("full") isn't one of them.
+	/// @return Them; empty for a document without "forms".
+	[[nodiscard]] std::vector<FormInfo> forms() const;
+	/// The form shown: the pinned one, else the first whose "when" holds, else the root.
+	/// @return Its name; "full" for the root.
+	[[nodiscard]] std::string form() const;
+	/// Pins a form, or chooses them by their "when" again. The switch happens at the next update, flies with
+	/// Morph (MorphCause::Form), keeps the state, and onFormChanged fires once it is shown.
+	/// @param name A form of the document, "full" for the root, or "auto" to unpin.
+	/// @return false for a name the document has no form of (nothing changes).
+	bool setForm(std::string_view name);
+	/// The form pinned.
+	/// @return Its name ("full" for the root); empty when the forms are chosen by their "when".
+	[[nodiscard]] std::string pinnedForm() const;
+	/// The form the window's size picks, whatever the person's pin: the one peers are told of and see in pictures.
+	/// @return Its name; "full" for the root.
+	[[nodiscard]] std::string formBySize() const;
+	/// Starts a picture for a peer: until endFormPicture(), the updates show `name`, or the form the size picks
+	/// whatever the pin, and the switches to it and back are quiet (no Morph, the focus and scroll positions kept,
+	/// no onFormChanged).
+	/// @param name "" or "auto" for the one the size picks, "full" for the root, or a form's name.
+	/// @return false for a name the document has no form of (nothing changes).
+	bool beginFormPicture(std::string_view name);
+	/// Ends a picture: the next update shows the person's form again, quietly.
+	void endFormPicture();
 
 	/* Images */
 
@@ -511,6 +565,7 @@ public:
 	Signal<const json&> onAsk;
 	Signal<> onUpdated;       ///< The panels were brought in line with the document and state.
 	Signal<> onLensesChanged; ///< setLens() or restoreLenses() chose or cleared a lens, or a revision removed one.
+	Signal<> onFormChanged;   ///< Another form is shown (form()): the window's size, a pin or a revision chose it.
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 
 private:

@@ -118,6 +118,27 @@ Value Machine::screenData(const Definition& definition, const Value& form) {
 	return heap.sequence(Kind::Vector, std::span<const Value>(both), form.place());
 }
 
+Value Machine::formData(Definition& definition, const Value& form) {
+	definition.doc = docAt(form, 2);
+	std::size_t at = pastDoc(form, 2);
+	const Value options = optionsOf(*this, form, at, definition.name);
+	if(at + 1 != form.count())
+		failDefinition(form, definition.name, "defform holds one root node, after a docstring and :when");
+	std::vector<MapEntry> entries;
+	for(std::size_t key = 0; key < options.count(); ++key) {
+		if(options.keyAt(key) != "when") failDefinition(form, definition.name, "defform's only option is :when");
+		Value when = options.valueAt(key);
+		const bool binding = when.kind() == Kind::String || (when.kind() == Kind::List && headWord(when) == "unquote");
+		if(when.kind() == Kind::Boolean) // a form's "when" is a text: the binding of the value
+			when = heap.string(when.asBoolean() ? "{{true}}" : "{{false}}", when.place());
+		else if(!binding) when = listOf(*this, "unquote", {when}, form.place()); // worked out by the running app
+		entries.push_back({"when", when});
+	}
+	entries.push_back({"node", form.at(at)});
+	if(!definition.doc.empty()) entries.push_back({"note", heap.string(definition.doc)});
+	return heap.map(std::move(entries), form.place());
+}
+
 Value Machine::sectionData(Definition& definition, const Value& form) {
 	const bool state = definition.kind == "defstate";
 	std::size_t at = pastDoc(form, 2);
@@ -182,6 +203,8 @@ void Machine::defineVocabulary(Definition& definition, const Value& form, const 
 		data = customData(definition, form, context);
 	} else if(kind == "defscreen") {
 		data = screenData(definition, form);
+	} else if(kind == "defform") {
+		data = formData(definition, form);
 	} else if(kind == "defcomponent") {
 		CompileContext code = context;
 		code.view = true;

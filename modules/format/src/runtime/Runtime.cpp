@@ -47,13 +47,14 @@ Runtime::Runtime(VersionControl& versions, std::filesystem::path baseDirectory)
 	impl_->document.readDerived();
 	impl_->composed.setObserver(impl_.get());
 	impl_->lenses.onChanged([this] { onLensesChanged(); });
+	impl_->forms.onChanged([this] { onFormChanged(); });
 }
 
 Runtime::~Runtime() {
 	setRunControl(nullptr); // the run control outlives the runtime and would call into it
 	impl_->composed.setObserver(nullptr);
 	impl_->events.disconnectAll(); // the window and the panels it keeps would call into the runtime on their next event
-	impl_->programs.dismissQuestion();         // and so would the answer to a question it asked
+	impl_->programs.dismissQuestion();           // and so would the answer to a question it asked
 	if(impl_->window && impl_->webQuestion != 0) // and so would the answer to an openUrl question
 		impl_->window->dismissConfirmation(std::exchange(impl_->webQuestion, 0));
 	impl_->picks.cancelRunning(impl_->window); // and so would the end of a pick it started

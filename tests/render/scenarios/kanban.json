@@ -31,7 +31,7 @@
 				{ "click": "#member" },
 				{ "expect": { "image": "member-menu" } },
 				{ "key": "escape" },
-				{ "resize": [960, 720] },
+				{ "resize": [1040, 720], "note": "the window's old minimum width: the full board, narrower" },
 				{ "expect": { "image": "resized" } }
 			]
 		},

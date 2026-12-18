@@ -102,6 +102,8 @@ constexpr auto namedSlots = std::to_array<NamedSlot>({
     {"shape", Slot::Shape},
     {"lensOf", Slot::Lens},
     {"lensItem", Slot::Lens},
+    {"tucked", Slot::Tucked},
+    {"filter", Slot::Filter},
 });
 
 /// The structural keys the builder reads, never a property of the panel. "point" is composition's: a document
@@ -112,11 +114,12 @@ constexpr auto scopingKeys = std::to_array<std::string_view>(
 /// Tells whether a slot's value is read as written, never evaluated.
 /// @param slot The slot.
 /// @return true for the handlers and the other structural keys, "shape", whose expressions see a collection's
-/// item (`it`), never the node's scope, and the lens layer's marks, which it reads itself.
+/// item (`it`), never the node's scope, the lens layer's marks, which it reads itself, and "filter", which is read
+/// where the collection's items are.
 bool structuralSlot(Slot slot) noexcept {
 	return slot == Slot::Handler || slot == Slot::Bind || slot == Slot::Caret || slot == Slot::View ||
 	       slot == Slot::Keys || slot == Slot::Drag || slot == Slot::Every || slot == Slot::Context ||
-	       slot == Slot::Shape || slot == Slot::Lens;
+	       slot == Slot::Shape || slot == Slot::Lens || slot == Slot::Filter;
 }
 
 /// Tells whether applying a property reads more than its value: the state, or the node's variables.
@@ -160,7 +163,7 @@ std::optional<CompiledRepeat> compileRepeat(const json& repeat) {
 	return result;
 }
 
-/// Reads the scoping keys of a node: with, let, a dynamic style, when, repeat.
+/// Reads the scoping keys of a node: with, let, a dynamic style, when, filter, repeat.
 /// @param node The compiled node; its own copy is read.
 void compileScope(CompiledNode& node) {
 	const json& own = node.own;
@@ -168,6 +171,7 @@ void compileScope(CompiledNode& node) {
 	if(own.contains("let")) node.malformedLet = !compileVariables(own["let"], node.let);
 	if(own.contains("style") && isDynamic(own["style"])) node.style.emplace(own["style"]);
 	if(own.contains("when")) node.when.emplace(own["when"]);
+	if(own.contains("filter")) node.filter.emplace(own["filter"]);
 	if(own.contains("repeat")) node.repeat = compileRepeat(own["repeat"]);
 }
 
@@ -266,6 +270,7 @@ CompiledRef compileNode(json keys, const json* children, NodeRef keep) {
 		if(node->typeIsText) node->type = own["type"].get<std::string>();
 	}
 	node->hasId = own.contains("id");
+	node->tucked = own.contains("tucked");
 	for(const auto& [key, value] : own.items()) {
 		if(key == "style" || std::ranges::find(scopingKeys, key) != scopingKeys.end()) continue;
 		const Slot slot = slotOf(key);

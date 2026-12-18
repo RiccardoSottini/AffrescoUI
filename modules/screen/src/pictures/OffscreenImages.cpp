@@ -15,8 +15,59 @@
 
 namespace affresco::detail {
 
-/// Shows what was shown before a picture, draws the person's lenses again, then lets the runtime run handlers again:
-/// when the picture is drawn, or when drawing it fails or throws.
+namespace {
+
+/// Lays a window out at another width while a picture is drawn, then at its own size again, whatever happens.
+class LayoutWidth {
+public:
+	/// Lays the window out at the width.
+	/// @param window The window.
+	/// @param width In window units; 0 keeps the window's.
+	LayoutWidth(Window& window, int width) : window_(window), width_(window.width()), height_(window.height()) {
+		if(width > 0) window_.setLayoutSize(width, height_);
+	}
+	LayoutWidth(const LayoutWidth&) = delete;
+	LayoutWidth& operator=(const LayoutWidth&) = delete;
+	LayoutWidth(LayoutWidth&&) = delete;
+	LayoutWidth& operator=(LayoutWidth&&) = delete;
+	/// Lays the window out at its own size again.
+	~LayoutWidth() { window_.setLayoutSize(width_, height_); }
+
+private:
+	Window& window_; ///< The window.
+	int width_;      ///< Its own width.
+	int height_;     ///< Its own height.
+};
+
+/// Shows the form a picture asks for while it is drawn, the person's pin aside, then theirs again, whatever happens.
+class FormPicture {
+public:
+	/// Starts the picture's form (format::Runtime::beginFormPicture()).
+	/// @param runtime The runtime.
+	/// @param form "auto" or empty for the one the size picks, "full" for the root, or a form's name.
+	FormPicture(format::Runtime& runtime, const std::string& form)
+	    : runtime_(runtime), started_(runtime.beginFormPicture(form)) {}
+	FormPicture(const FormPicture&) = delete;
+	FormPicture& operator=(const FormPicture&) = delete;
+	FormPicture(FormPicture&&) = delete;
+	FormPicture& operator=(FormPicture&&) = delete;
+	/// Lets the person's form be shown again.
+	~FormPicture() {
+		if(started_) runtime_.endFormPicture();
+	}
+	/// Whether the form exists (else nothing changed).
+	/// @return true if started.
+	[[nodiscard]] bool started() const { return started_; }
+
+private:
+	format::Runtime& runtime_; ///< The runtime.
+	bool started_;             ///< See started().
+};
+
+} // namespace
+
+/// Shows what was shown before a picture, draws the person's lenses again, then lets the runtime run
+/// handlers again: when the picture is drawn, or when drawing it fails or throws.
 class OffscreenImages::PutBack {
 public:
 	/// Remembers what the person sees.
@@ -52,13 +103,14 @@ public:
 	bool switched = false;             ///< Whether something else was shown.
 	bool unlensed = false;             ///< Whether the lenses were left out (unlens()).
 
-	/// Suspends the handlers and leaves the person's lenses out: agents see the app as written, never a person's own
-	/// view of it (SCREEN_FORMAT.md, "Lenses"). Before a proposal is shown, so it drops no lens the person chose.
+	/// Suspends the handlers and leaves the person's lenses out: agents see the app as written, and FormPicture shows
+	/// the form the size picks, never a person's own view of it (SCREEN_FORMAT.md, "Lenses" and "Forms"). Before a
+	/// proposal is shown, so it drops no lens the person chose.
 	void unlens() {
 		images.rendering_ = true;
 		images.runtime_.setHandlersSuspended(true); // until the screen is put back
 		unlensed = true;                            // before: put back even if leaving them out throws
-		images.runtime_.setLensesDrawn(false);
+		images.runtime_.setLensesDrawn(false); // the form: FormPicture, around the drawing
 	}
 
 private:
@@ -98,6 +150,10 @@ std::optional<std::string> OffscreenImages::render(const ImageRequest& request, 
 		putBack.switched = true;
 		if(const std::optional<std::string> error = show(request.proposal)) return error;
 	}
+	// Both after putBack, so put back before it: the size first, then the person's form
+	const FormPicture form{runtime_, request.form};
+	if(!form.started()) return "AffrescoUI screen: render: no form '" + request.form + "'";
+	const LayoutWidth layout{*runtime_.window(), request.width};
 	return draw(request.scale, image);
 }
 

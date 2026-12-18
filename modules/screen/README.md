@@ -71,8 +71,16 @@ without including nlohmann/json; `versions()` gives the `VersionControl` to code
   collection for a kit lens in what is drawn, while the repository, the history, diffs, `get_screen` and the pictures
   for peers keep the document as written. The host chooses lenses for the person and keeps them (`lensesJson`);
   nothing a peer sends can set one, and `restoreLenses` reads its text as untrusted (at most 64 entries, 64 KiB).
+- **A form is a view of the same state** (SCREEN_FORMAT.md, "Forms"): `forms()` lists the document's forms in the
+  order written (`FormInfo`: name, `when`, note), `form()` names the one shown (`"full"` for the root), `setForm(name)`
+  pins one, `"full"` or `"auto"` (false for a name the document hasn't), and `onFormChanged` hears a switch. The
+  switch changes what is built, never the document, its history or what peers read.
 - **The window must outlive the `Screen`.** A screen destroyed first takes back its timers, deferred tasks, native menu bar and
   signal connections, so the window can go on receiving input (its panels stay, inert).
+- **Only the person sculpts.** `Screen::sculpt()` turns a person's own gesture (a move, a tuck or a wire) into one
+  revision authored `user`, planned where the part is written and landed as their other revisions are (deny rules
+  holding, a proposal in the Plan mode), or refused with a reason, or handed back as a request for the app's
+  assistant. No peer, protocol message or document step reaches it.
 
 ## Threads and ownership
 
@@ -118,12 +126,15 @@ src/
   Screen.cpp             loading (files go through lisp::readDocument, so a screen or an include may be a program; with "include": resolveIncludes, mergeInclude; menus merge menu by menu, so
                          feature files add to one menu), the data and socket folders, building, lookups
   ScreenImpl.hpp / .cpp  Screen::Impl: the parts put together, the "persist" state file, the peers
+  ScreenSculpt.cpp       Screen::sculpt(): a person's gesture as one revision, a refusal or a request to ask
+  ScreenWires.cpp        the wires a person can draw and the wires there are, from the runtime, for the Toolbox
   ScreenChannels.cpp     the channels a file declares, and the peers the screen connects or listens for
   ScreenVersions.cpp     revisions, proposals, history, change sets and modes, forwarded to the repository
   ScreenData.cpp         the records' database file, importFrom, and persisted values that no longer fit
   ScreenLenses.cpp       the collections, collectionAt and the lenses the person chose (setLens, lensesJson,
                          restoreLenses), over the runtime's lens layer
   ScreenCollections.cpp  the collections as peers read them (getDocument's "collections", with the lens seen)
+  ScreenForms.cpp        the forms, the form shown, setForm and onFormChanged, over the runtime's form layer
   ScratchFolder.hpp      a new folder only this user can open, removed with what is in it
   Png.hpp / .cpp         a small PNG encoder and a PPM reader
   pictures/              what peers see of the screen

@@ -150,7 +150,7 @@
        :label ~(t "apps.startFrom" {:name app.name})
        :onClick ~(handler start-from app.id))))
 
-(defview card-cover "The card's picture: an example's cover, or the initial of the person's app." [app]
+(defview card-cover "The card's picture: an example's cover, or the initial of the person's app; over it, while the app is open, its live tile (the host's image tile:<id>)." [app]
   `(node#cardCoverFrame :anchors {:left 10 :right 10 :top 10} :height 156 :radius 10 :color @c.raised
      (image#cardCover :when ~(not app.mine) :file ~app.cover :fit cover :fill true :label ~app.name)
      (label#cardInitial :when ~app.mine
@@ -160,7 +160,8 @@
        :textColor @c.accent
        :color @c.accentSoft
        :radius 10
-       :fill true)))
+       :fill true)
+     (image#cardTile :source ~(str "tile:" app.id) :fit cover :fill true)))
 
 (defview card-tagline "The card's line: an example's tagline, or where the person's app is and when it changed." [app]
   `(label#cardTagline :text ~(if app.mine

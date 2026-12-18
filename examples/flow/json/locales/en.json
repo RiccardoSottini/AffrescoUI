@@ -176,6 +176,7 @@
 			"view.lanes": "Swimlanes by member",
 			"newCard.placeholder": "New issue for the Backlog, then Enter",
 			"column.limit": "max {limit}",
+			"compact.columns": "Columns",
 			"column.more": "Column actions",
 			"column.over": "{name} has {count} issues, over its limit of {limit}",
 			"card.points": "{n} pt",

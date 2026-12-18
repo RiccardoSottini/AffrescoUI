@@ -421,7 +421,10 @@
 			"notify.title": "Notifications",
 			"notify.clear": "Clear all",
 			"notify.empty": "Nothing new",
-			"notify.motion": "Motion in the hall while away"
+			"notify.motion": "Motion in the hall while away",
+			"compact.rooms": "Rooms",
+			"compact.lights": "Lights in {room}",
+			"compact.blinds": "Blinds in {room}"
 		}
 	}
 }

@@ -6,16 +6,22 @@
 ;;; The main area
 
 (defview main-area "The page shown (state.page), and the queue beside it; hidden in the mini player." []
+  (main-area-from 248 [480 240] (playlist-page)))
+
+(defview main-area-from
+  "The main area from `left` pixels, the page and the queue each at least as wide as `smallest`, and `playlist` the
+  playlist's page."
+  [left smallest playlist]
   `(split#main :when ~(not state.mini)
-     :anchors {:left 248 :right 0 :top 0 :bottom ~(if settings.window.statusBar 112 84)}
+     :anchors {:left ~left :right 0 :top 0 :bottom ~(if settings.window.statusBar 112 84)}
      :bind state.sizes
      :defaultSizes [744]
-     :minSize [480 240]
+     :minSize ~smallest
      :sashSize 4
      :sashColor @border
      :sashActiveColor @accent
      (node#content :color transparent :role main
-       ~(playlist-page)
+       ~playlist
        ~(library-page)
        (node#browseView :when ~(contains? #{:albums :artists} state.page) :use browsePage :fill true)
        (node#collectionView :when ~(= state.page :collection) :use collectionPage :fill true)
@@ -28,8 +34,11 @@
 ;;; A playlist
 
 (defview playlist-page "A playlist: its header, the columns' names, and its songs." []
+  (playlist-page-with (playlist-header)))
+
+(defview playlist-page-with "A playlist: `header` over the columns' names, and its songs." [header]
   `(node#playlistView :when ~(= state.page :playlist) :dir auto :fill true :color transparent
-     ~(playlist-header)
+     ~header
      (label#playlistEmpty :when ~(empty? computed.list.tracks)
        :text ~(t "playlist.empty")
        :textColor @muted
@@ -44,11 +53,16 @@
        ~(repeat [track computed.list.tracks :index place] (song-row track place)))))
 
 (defview playlist-header "The playlist's cover, name (double-click renames it), description and size, Play and its menu." []
+  (playlist-header-with [(playlist-cover)]))
+
+(defview playlist-header-with
+  "The playlist's header with `cover`, its cover's nodes (none in a page too narrow to hold it beside the name)."
+  [cover]
   `(node#header :anchors {:left 0 :right 0 :top 0}
      :height 264
      :color @surface
      :gradient {:kind linear :angle 90 :stops [@accentSoft @surface]}
-     ~(playlist-cover)
+     ~@cover
      (node#label-playlist :style caption :text ~(t "playlist.caption") :anchors {:left 40 :top 62})
      ~(playlist-name)
      ~(name-field)

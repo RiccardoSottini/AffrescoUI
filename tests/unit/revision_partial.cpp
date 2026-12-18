@@ -59,13 +59,15 @@ json largeScreen() {
 			    {{"id", "groups"}, {"type", "row"}, {"y", 80}, {"children", std::move(list)}}})}}}};
 }
 
-/// The Kanban template's JSON twin, its board filled to a number of cards (as tests/perf/screens.cpp does).
+/// The Kanban template's JSON twin, its board filled to a number of cards (as tests/perf/screens.cpp does), without
+/// its forms: the window is narrow, and the test is about the root.
 /// @param cards The cards: at least the template's own.
 /// @return Its document.
 json kanban(int cards) {
 	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "json";
 	json document =
 	    json::parse(affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory).documentJson());
+	document.erase("forms"); // the board, as a wide window shows it: its compact form is another root
 	json& seed = document["models"]["issues"]["seed"];
 	std::vector<json> originals;
 	for(const json& card : seed)

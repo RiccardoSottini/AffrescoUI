@@ -1,6 +1,6 @@
 /// @file
 /// format::Runtime's shapes (Runtime.hpp, "Shapes"): the screen's collections and their shapes, found on demand
-/// (shapes/Collections.hpp) and never during an update.
+/// (shapes/Collections.hpp) and never during an update, and the catalogue of what wires can do (Wires.hpp).
 
 #include "Collections.hpp"
 #include "Engine.hpp"
@@ -37,5 +37,7 @@ std::optional<Shape> Runtime::shapeOf(std::string_view address) const {
 }
 
 Shapes& Runtime::shapes() noexcept { return engine().shapes; }
+
+Wires& Runtime::wires() noexcept { return engine().wires; }
 
 } // namespace affresco::format

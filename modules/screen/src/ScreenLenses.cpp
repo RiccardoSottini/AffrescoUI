@@ -1,6 +1,6 @@
 /// @file
 /// affresco::Screen's lenses (Screen.hpp, "Lenses"): the collections a lens can show, and which is shown through
-/// which lens, kept by the runtime's lens layer, never in the document.
+/// which lens, kept by the runtime's lens layer, never in the document; and the parts sculpting moves and tucks.
 
 #include "ScreenImpl.hpp"
 
@@ -29,5 +29,9 @@ Connection Screen::onLensesChanged(std::function<void()> listener) {
 std::optional<format::Collection> Screen::collectionAt(const Panel& panel) const {
 	return impl_->runtime.collectionAt(panel);
 }
+
+Panel* Screen::partOf(Panel* panel) const { return impl_->runtime.partOf(panel); }
+
+json Screen::describePart(const Panel& panel) const { return impl_->runtime.describePart(panel); }
 
 } // namespace affresco

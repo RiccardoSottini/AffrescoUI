@@ -81,6 +81,10 @@ public:
 	/// default it is off). An empty list isn't said, and a reader whose reads are limited never gets it.
 	/// @param collections Gives the list; must not outlive what it reads.
 	void setCollections(std::function<json()> collections) { collections_ = std::move(collections); }
+	/// Adds "form" to "getDocument": the form the window's size picks, the person's pin aside, as in the pictures
+	/// (SCREEN_FORMAT.md, "Forms"); "full" for the root. Not said when empty (a screen without forms).
+	/// @param form Gives its name; must not outlive what it reads.
+	void setForm(std::function<std::string()> form) { form_ = std::move(form); }
 
 	/// Answers the command messages (getCommands, runCommand, undoRun, allowRun, denyRun, revokeRun) and adds
 	/// the runs to "review" and "getDocument" (by default they are off: "this host runs no commands").
@@ -246,6 +250,7 @@ private:
 	std::function<json()> picks_;                    ///< Answers "getPicks".
 	std::function<json(const std::string&)> source_; ///< Answers "getSource".
 	std::function<json()> collections_;              ///< getDocument's "collections".
+	std::function<std::string()> form_;              ///< getDocument's "form".
 };
 
 } // namespace affresco::channel

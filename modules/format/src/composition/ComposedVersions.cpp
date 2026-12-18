@@ -3,6 +3,7 @@
 
 #include "ComposedVersions.hpp"
 #include "Composition.hpp"
+#include "FormSection.hpp"
 #include "LensNodes.hpp"
 
 #include <cstddef>
@@ -41,6 +42,13 @@ json ComposedVersions::setLenses(std::map<std::string, json, std::less<>> lenses
 	return before;
 }
 
+json ComposedVersions::setForm(std::string form) {
+	json before = std::move(lensed_); // as setLenses(): what was compiled for its values still points there
+	form_ = std::move(form);
+	relens();
+	return before;
+}
+
 std::optional<json> ComposedVersions::documentAt(std::string_view revision) const {
 	std::optional<json> document = inner_.documentAt(revision);
 	if(!document || !needsComposition(*document)) return document;
@@ -58,7 +66,7 @@ void ComposedVersions::documentChangedWith(const DocumentChange& change) {
 		documentChanged();
 		return;
 	}
-	if(!lenses_.empty() && !change.document.empty()) { // the lenses replace nodes: the runtime builds it all again
+	if((!lenses_.empty() || !form_.empty()) && !change.document.empty()) { // they replace nodes: all is built again
 		documentChanged();
 		return;
 	}
@@ -98,14 +106,24 @@ void ComposedVersions::recompose() {
 
 // A lens follows its collection through the person's own changes, and a lens whose collection went away goes too:
 // the person sees the collection's new place as written, never another list through their lens. A preview is not the
-// person's document: it only hides a lens that doesn't fit, so ending it (or a scrub back) shows the lens again
+// person's document: it only hides a lens that doesn't fit, so ending it (or a scrub back) shows the lens again. The
+// form shown then takes the place of "root", with the lenses on its own collections
 void ComposedVersions::relens() {
 	lensed_ = json();
-	if(lenses_.empty()) return;
+	if(lenses_.empty() && form_.empty()) return;
 	const bool shown = inner_.previewing().has_value() || inner_.previewedCommit().has_value();
 	using Moves = std::vector<std::pair<std::string, std::string>>;
 	const Moves moved = shown ? Moves{} : refind();
 	lensed_ = withLenses();
+	if(!form_.empty()) { // after the lenses: a lens on a form's own collection is on its node
+		const bool lensed = !lensed_.is_null();
+		if(!lensed) lensed_ = unlensed();
+		if(const json* node = formNode(lensed_, form_)) lensed_["root"] = json(*node);
+		else {
+			form_.clear();
+			if(!lensed) lensed_ = json();
+		}
+	}
 	if(lensMoved_)
 		for(const auto& [from, to] : moved) lensMoved_(from, to);
 }

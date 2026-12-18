@@ -212,6 +212,7 @@ void Morph::Impl::capture(MorphCause why) {
 	capturedScale = window.contentScale();
 	capturedWidth = window.width();
 	capturedHeight = window.height();
+	capturedSeconds = window.clock().seconds();
 	const Panel* input = focusedInput();
 	skippedKey = input ? input->morphKey() : 0;
 	recordSide(previous, true, input);

@@ -39,6 +39,7 @@ enum class Slot : std::uint8_t {
 	Mnemonic,   ///< "mnemonic".
 	Snapshot,   ///< "snapshot".
 	Morph,      ///< "morph".
+	Tucked,     ///< "tucked": a child put away in its parent's "More" drawer (Panel::setTucked()).
 	/* Every panel's accessibility */
 	Role,        ///< "role".
 	Label,       ///< "label".
@@ -82,6 +83,7 @@ enum class Slot : std::uint8_t {
 	Every,   ///< "every".
 	Shape,   ///< "shape": a collection's shape corrected (Shapes.hpp); kept as written, for lenses, no effect.
 	Lens,    ///< "lensOf" and "lensItem": the lens layer's marks (LensNodes.hpp), kept as written, no effect.
+	Filter,  ///< "filter": the text a collection's items are narrowed by; read where they are taken (Builder).
 	/* Anything else */
 	Other, ///< A property a registered type has, or none has (an error when it is applied).
 };
@@ -149,6 +151,7 @@ struct CompiledNode {
 	std::vector<CompiledProperty> properties; ///< Every key but "children", "style" and the scoping ones, in order.
 	std::size_t evaluatedCount = 0;           ///< How many values an update evaluates.
 	bool hasId = false;                       ///< It has an "id".
+	bool tucked = false;                      ///< It has "tucked": its parent gets a drawer (giveDrawer()).
 	bool hasStateBlocks = false;              ///< It has "hover", "pressed", ...
 	/// Applying it reads more than its values, so it is applied on every update: an overlay's "open" written as
 	/// a state path, a "bind", "caret" or "viewport" computed from variables, or an "every" whose period is computed.
@@ -160,6 +163,7 @@ struct CompiledNode {
 	bool malformedLet = false;            ///< "let" isn't an object: reported where the node is built.
 	std::optional<Binding> style;         ///< A dynamic "style", chosen per instance.
 	std::optional<Binding> when;          ///< "when".
+	std::optional<Binding> filter;        ///< "filter": the text its collection's items are narrowed by (ItemFilter).
 	std::optional<CompiledRepeat> repeat; ///< "repeat", when it is well formed.
 
 	/// A property's value: evaluated by the update, or as written.

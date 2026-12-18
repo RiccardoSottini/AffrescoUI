@@ -2523,6 +2523,129 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "forms-follow-the-window-width",
+			"note": "Narrowed to 700 pixels or less the window shows the compact form (the sidebar a rail of icons), to 380 or less the mini form; widened, the full window again. Every form is a view of the same state: the page chosen, the song's time and play or pause carry through",
+			"steps": [
+				{
+					"resize": [
+						640,
+						800
+					]
+				},
+				{
+					"expect": {
+						"node": "#sidebar",
+						"property": "width",
+						"is": 64
+					}
+				},
+				{
+					"expect": {
+						"node": "#volume",
+						"exists": false
+					}
+				},
+				{
+					"click": "#label-menu",
+					"nth": 1
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "albums"
+					}
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"state": "elapsed",
+						"is": 86
+					}
+				},
+				{
+					"resize": [
+						360,
+						640
+					]
+				},
+				{
+					"expect": {
+						"node": "#miniTransport",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#sidebar",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#elapsed",
+						"text": "1:26"
+					}
+				},
+				{
+					"wait": 1000
+				},
+				{
+					"expect": {
+						"state": "elapsed",
+						"is": 87
+					}
+				},
+				{
+					"click": "#playPause"
+				},
+				{
+					"expect": {
+						"state": "isPlaying",
+						"is": false
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"expect": {
+						"node": "#miniTransport",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#sidebar",
+						"property": "width",
+						"is": 248
+					}
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "albums"
+					}
+				},
+				{
+					"expect": {
+						"state": "isPlaying",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#elapsed",
+						"text": "1:27"
+					}
+				}
+			]
 		}
 	]
 }

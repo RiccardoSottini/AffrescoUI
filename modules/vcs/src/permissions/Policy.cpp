@@ -243,7 +243,8 @@ void collectNodes(const json& node, const std::string& at, std::map<std::string,
 			collectNodes((*children)[i], at + "/children/" + std::to_string(i), into);
 }
 
-/// The nodes of a view, by id (or place).
+/// The nodes of a view, by id (or place): in root, screens, templates, overlays and each form's tree. A form's node
+/// that repeats an id of root's counts by place.
 /// @param view The view.
 /// @return "#id" or JSON Pointer -> node.
 std::map<std::string, const json*> nodesOf(const json& view) {
@@ -253,6 +254,10 @@ std::map<std::string, const json*> nodesOf(const json& view) {
 		if(const json* all = locate(view, section); all && all->is_object())
 			for(const auto& [name, node] : all->items())
 				collectNodes(node, std::string(section) + "/" + escapeKey(name), nodes);
+	if(const json* forms = locate(view, "/forms"); forms && forms->is_object()) // a form's tree counts like root
+		for(const auto& [name, form] : forms->items())
+			if(form.is_object() && form.contains("node"))
+				collectNodes(form["node"], "/forms/" + escapeKey(name) + "/node", nodes);
 	return nodes;
 }
 

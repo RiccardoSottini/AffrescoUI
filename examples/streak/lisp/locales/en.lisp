@@ -245,4 +245,7 @@
                 :action.commandPalette.about "Opens the list of commands."
                 :action.syncNow.about "Syncs now, or says why it can't."
                 :action.signInToServer.about "Signs in to the document server."
-                :action.signOutOfServer.about "Signs out of the document server."}}}
+                :action.signOutOfServer.about "Signs out of the document server."
+                :mini.today "Today"
+                :mini.done "{done} of {total} done"
+                :mini.label "{done} of {total} habits done today"}}}

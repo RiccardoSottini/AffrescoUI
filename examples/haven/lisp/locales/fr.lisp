@@ -500,4 +500,7 @@
                 :set.resetOne "Réinitialiser {name}"
                 :status.revision "Revision {number}  ·  {author}: {message}"
                 :toolbar.searchKey "Rechercher (E)"
-                :trace.at "{part}  ·  +{seconds} s"}}}
+                :trace.at "{part}  ·  +{seconds} s"
+                :compact.rooms "Pièces"
+                :compact.lights "Lumières : {room}"
+                :compact.blinds "Stores : {room}"}}}

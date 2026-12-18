@@ -670,6 +670,56 @@ TEST_CASE("channel: render refuses what it can't draw") {
 	CHECK(other.sent[2]["error"] == "AffrescoUI screen: render: this host draws no pictures");
 }
 
+TEST_CASE("channel: getDocument says the form the window's size shows, when the host knows one") {
+	Peer peer;
+	affresco::channel::Session session(peer.channel, peer.versions, "agent");
+	const auto document = [&] {
+		peer.channel.sent.clear();
+		peer.channel.receive(R"({"type": "getDocument", "id": 1})");
+		REQUIRE(peer.channel.sent.size() == 1);
+		return peer.channel.sent[0];
+	};
+	CHECK_FALSE(document().contains("form"));
+	std::string shown;
+	session.setForm([&] { return shown; });
+	CHECK_FALSE(document().contains("form")); // a screen without forms
+	shown = "mini";
+	CHECK(document()["form"] == "mini");
+}
+
+TEST_CASE("channel: render takes a form and a width, and refuses ones it can't lay out") {
+	Peer peer;
+	FakeImages images(peer.versions);
+	const affresco::channel::Session session(peer.channel, peer.versions, "agent", {}, &images);
+	const auto answer = [&](const std::string& line) {
+		peer.channel.sent.clear();
+		peer.channel.receive(line);
+		REQUIRE(peer.channel.sent.size() == 1);
+		return peer.channel.sent[0];
+	};
+
+	CHECK(answer(R"({"type": "render", "id": 1, "form": "mini", "width": 320})")["type"] == "image");
+	CHECK(answer(R"({"type": "render", "id": 2, "form": null, "width": null})")["type"] == "image");
+	REQUIRE(images.requests.size() == 2);
+	CHECK(images.requests[0].form == "mini");
+	CHECK(images.requests[0].width == 320);
+	CHECK(images.requests[1].form.empty());
+	CHECK(images.requests[1].width == 0);
+
+	for(const char* form : {"\"\"", "\"9lives\"", "\"a b\"", "\"x/y\"", "3"}) {
+		CAPTURE(form);
+		const json rejected = answer(std::string(R"({"type": "render", "form": )") + form + "}");
+		CHECK(rejected["error"].get<std::string>().starts_with("AffrescoUI screen: render.form: "));
+	}
+	CHECK(answer(R"({"type": "render", "form": ")" + std::string(65, 'a') + "\"}")["type"] == "rejected");
+	for(const char* width : {"159", "2561", "-1", "320.5", "\"320\""}) {
+		CAPTURE(width);
+		const json rejected = answer(std::string(R"({"type": "render", "width": )") + width + "}");
+		CHECK(rejected["error"].get<std::string>().starts_with("AffrescoUI screen: render.width: "));
+	}
+	CHECK(images.requests.size() == 2);
+}
+
 TEST_CASE("channel: convert reads text in the Lisp notation into its value, and writes a value as its text") {
 	Peer peer;
 	const affresco::channel::Session session(peer.channel, peer.versions, "agent");

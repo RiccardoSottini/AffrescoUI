@@ -132,8 +132,8 @@ public:
 	/// @return The node's JSON Pointer, or std::nullopt.
 	[[nodiscard]] std::optional<std::string> findNode(const json& document, std::string_view id) const override;
 
-	/// Reads "permissions": its allow, ask and deny rules and its reviewers. Nodes with `"locked": true` are
-	/// denied to everyone ("*(#id)").
+	/// Reads "permissions": its allow, ask and deny rules and its reviewers. Nodes with `"locked": true`, in root and
+	/// in each form's tree, are denied to everyone ("*(#id)", which covers every node with that id).
 	/// @param document The document.
 	/// @return The rules.
 	[[nodiscard]] Permissions permissions(const json& document) const override;

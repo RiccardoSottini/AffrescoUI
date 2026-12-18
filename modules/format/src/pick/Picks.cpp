@@ -83,12 +83,13 @@ Built builtAt(Engine& engine, const Panel* panel) {
 /// A built panel with an address of its own: the node a revision would name.
 struct Addressed {
 	Built built;         ///< The panel.
-	std::string node;    ///< "#id", or "/root" for a root without one.
-	std::string pointer; ///< Where it is written in the document.
+	std::string node;    ///< "#id", or its pointer for a root without one or a node of the form shown.
+	std::string pointer; ///< Where it is written in the document ("/forms/<name>/node/..." in a form shown).
 };
 
 /// The nearest built panel, from one up, whose node is written in the document: its id is found there, or it
-/// is the top panel built from a root without an id.
+/// is the top panel built from a root without an id. In a form shown, it is named by its place as written: the
+/// form's ids repeat the root's.
 /// @param engine The runtime.
 /// @param document The document as built.
 /// @param panel Where to start, or nullptr.
@@ -97,10 +98,14 @@ std::optional<Addressed> addressedFrom(Engine& engine, const json& document, con
 	for(Built built = builtAt(engine, panel); built.panel; built = builtAt(engine, built.panel->parent())) {
 		const std::string& id = built.panel->id();
 		if(!id.empty()) {
-			if(std::optional<std::string> pointer = nodePointer(document, id))
+			if(std::optional<std::string> pointer = nodePointer(document, id)) {
+				std::string written = engine.forms.writtenPointer(*pointer);
+				if(written != *pointer) return Addressed{built, written, written}; // ids repeat in forms: its place
 				return Addressed{built, "#" + id, std::move(*pointer)};
+			}
 		} else if(!builtAt(engine, built.panel->parent()).panel && document.contains("root")) {
-			return Addressed{built, "/root", "/root"};
+			std::string written = engine.forms.writtenPointer("/root");
+			return Addressed{built, written, written};
 		}
 	}
 	return std::nullopt;
@@ -323,6 +328,16 @@ json describePick(Engine& engine, const Panel& panel) {
 	if(!fit(described)) return nullptr; // an id or a pointer too long to tell: no record
 	return described;
 }
+
+Panel* Runtime::partOf(Panel* panel) const {
+	const std::optional<Addressed> addressed = addressedFrom(engine(), engine().versions.document(), panel);
+	if(!addressed) return nullptr;
+	for(; panel; panel = panel->parent()) // the part as the window holds it, from the panel up
+		if(panel == addressed->built.panel) return panel;
+	return nullptr;
+}
+
+json Runtime::describePart(const Panel& panel) const { return describePick(engine(), panel); }
 
 Panel* pickCandidate(Engine& engine, Panel* panel) {
 	for(; panel; panel = panel->parent())

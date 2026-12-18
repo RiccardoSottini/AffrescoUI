@@ -6,6 +6,7 @@
 
 #include "CompiledNode.hpp"
 #include "Expression.hpp"
+#include "ItemFilter.hpp"
 #include "MorphKeys.hpp"
 #include "Reads.hpp"
 
@@ -52,6 +53,9 @@ struct ListEntry {
 	ReadSet reads{};             ///< What building it read: its list (or its shape) and every row's own reads.
 	std::vector<ListRow> rows{}; ///< Its instances, in order.
 	MorphSource morph{};         ///< What its instances' morph keys are made from, before their rows'.
+	/// What its repeat's `filter`, or its parent's, narrows its rows to when it was built (a row it hides is kept
+	/// like one whose "when" doesn't hold); std::nullopt with no filter or an empty text.
+	std::optional<ItemFilter> filter{};
 
 	/// Where its list lies now.
 	/// @return The place, as a JSON Pointer (only when placed).

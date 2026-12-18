@@ -125,7 +125,8 @@ public:
 	/// @param reader The reader.
 	/// @param out Gets the numbers.
 	void positionOf(const PanelReader& reader, std::vector<std::uint32_t>& out);
-	/// Records what building a panel's list of children read.
+	/// Records what building a panel's list of children read, and gives the panel a drawer when a child may be
+	/// tucked (giveDrawer()).
 	/// @param panel The panel, its children built.
 	/// @param record Its record.
 	/// @param reads What building the list read (repeat, when, with, ...).

@@ -86,6 +86,7 @@ bool Morph::Impl::allows(MorphPolicy policy) const noexcept {
 		return policy == MorphPolicy::All;
 	case MorphCause::Scrub:
 	case MorphCause::Lens: // a person asked for this change, and sees it happen
+	case MorphCause::Form: // the app becomes another form of itself: its parts, matched by id, fly into it
 		return true;
 	}
 	return false;
@@ -326,14 +327,15 @@ void Morph::Impl::planCrossFade() {
 void Morph::Impl::start() {
 	active = true;
 	heldProgress = 0.0;
-	startSeconds = window.clock().seconds();
+	startSeconds = capturedSeconds; // the flight runs from the change: a layout that comes late doesn't hold it back
 	generation = window.treeGeneration_;
 	longestMs = 0.0;
 	for(const MorphEntry& entry : entries) longestMs = std::max(longestMs, entry.ms);
 	for(const detail::MorphGhostPlan& plan : ghostPlans) longestMs = std::max(longestMs, plan.ms);
 	++statistics.morphs;
-	if(longestMs <= 0.0) return finish(); // 0 ms: settled at once
-	apply(0.0);                           // the first frame is the picture before
+	const double now = elapsed();
+	if(now >= longestMs) return finish(); // 0 ms, or over before its first frame: settled at once
+	apply(now);                           // the first frame: the picture before, as much of the flight as has passed
 	if(!held) arm();
 }
 

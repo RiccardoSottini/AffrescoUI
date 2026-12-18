@@ -422,7 +422,7 @@ void LensLayer::afterUpdate() {
 SharedScope LensLayer::scopeAround(std::string_view address) const {
 	const std::size_t step = address.rfind(childrenStep);
 	if(!engine_.window || step == std::string_view::npos) return noVariables();
-	const std::string parent = lensBuiltPath(address.substr(0, step));
+	const std::string parent = lensBuiltPath(engine_.forms.builtPointer(address.substr(0, step))); // a form's: /root
 	for(const auto& [panel, record] : engine_.reconciler.records())
 		if(record.path == parent || isRow(record.path, parent, "")) return record.locals;
 	return noVariables();
@@ -431,7 +431,7 @@ SharedScope LensLayer::scopeAround(std::string_view address) const {
 void LensLayer::stampWritten(const std::string& address) {
 	const json* target = lensTarget(composed().unlensed(), address);
 	if(!engine_.window || !target) return;
-	const std::string built = lensBuiltPath(address);
+	const std::string built = lensBuiltPath(engine_.forms.builtPointer(address));
 	const CompiledCache& compiler = engine_.builder.compiler();
 	CompiledRef outer;
 	try {

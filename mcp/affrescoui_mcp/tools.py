@@ -60,7 +60,10 @@ TOOLS = [
                     "A program (get_format_guide topic \"The Lisp language\") reads as its definitions, each at "
                     "/program/<file>/<name> as exact text with its comments, and the outline lists them; built=true "
                     "adds the tree they build, which outline, at and find_nodes read anyway. Change a definition, not "
-                    "what it builds.",
+                    "what it builds. Forms (get_format_guide topic \"Forms\": other shapes of the app, such as a "
+                    "mini player) follow the root, their nodes at JSON Pointers such as "
+                    "/forms/<name>/node/children/0 (a plain #id names the full form's copy); at=\"/forms/<name>\" reads "
+                    "one.",
      "inputSchema": object_schema({"full": {"type": "boolean", "description": "Everything, not what changed"},
                                    "notation": NOTATION,
                                    "built": {"type": "boolean",
@@ -195,10 +198,16 @@ TOOLS = [
      "description": "A picture of the running screen (PNG), to check your work before a person reviews it: main as "
                     "it is now, or with an open proposal applied (`proposal`, e.g. the one submit_revision just "
                     "opened). Drawn offscreen: the person's window doesn't change. `scale` 2 draws at twice the "
-                    "size, like a Retina display.",
+                    "size, like a Retina display. `width` lays it out at that width, which picks the form a window "
+                    "that wide shows (a mini player at 320, say); `form` names one.",
      "inputSchema": object_schema({"proposal": {"type": "integer",
                                                 "description": "An open proposal to show applied (optional)"},
-                                   "scale": {"type": "integer", "description": "1 (default) or 2"}}),
+                                   "scale": {"type": "integer", "description": "1 (default) or 2"},
+                                   "width": {"type": "integer",
+                                             "description": "Window units, 160 to 2560 (optional; the window's)"},
+                                   "form": {"type": "string",
+                                            "description": "\"auto\" (default: the one the width picks), \"full\" "
+                                                           "or a form's name"}}),
      "annotations": {"readOnlyHint": True}},
     {"name": "get_evidence",
      "description": "The evidence a reviewer sees for an open proposal, gathered by the host itself (an author can't "

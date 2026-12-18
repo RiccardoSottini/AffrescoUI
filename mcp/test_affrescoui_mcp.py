@@ -419,6 +419,55 @@ class Evidence(unittest.TestCase):
         self.assertEqual(server.call_tool("get_evidence", {"proposal": 9}), ("error: no proposal 9", True))
 
 
+class Forms(unittest.TestCase):
+    """What agents read of forms: the form shown in the outline, pictures at a width or of a form."""
+
+    SCREEN = {"root": {"id": "player", "type": "panel", "children": [{"id": "play", "type": "button"}]},
+              "forms": {"mini": {"when": "{{window.width <= 380}}", "node": {"id": "player", "type": "panel"}}}}
+
+    def test_get_screen_says_the_form_the_host_shows(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "document", "document": self.SCREEN, "state": {}, "revision": 3,
+                                         "form": "mini"})
+        text, failed = server.call_tool("get_screen", {"outline": True, "depth": 0})
+        self.assertFalse(failed)
+        self.assertIn("forms: mini when {{window.width <= 380}} · shown: mini", text)
+
+    def test_get_screen_at_a_form(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "document", "document": self.SCREEN, "state": {}, "revision": 3})
+        text, failed = server.call_tool("get_screen", {"outline": True, "at": "/forms/mini"})
+        self.assertFalse(failed)
+        self.assertIn("/forms/mini/node panel", text)  # a pointer: "#player" would name root's
+        self.assertNotIn("#play ", text)
+        text, failed = server.call_tool("get_screen", {"outline": True, "at": "/forms/tile"})
+        self.assertTrue(failed)
+
+    def test_an_address_in_a_form_says_what_is_missing(self):
+        with self.assertRaisesRegex(ValueError, r"^no node with id 'cover' in /forms/mini/node$"):
+            mcp.document.locate(self.SCREEN, "/forms/mini/node#cover")
+        with self.assertRaisesRegex(ValueError, r"^nothing at /forms/tile$"):
+            mcp.document.located_tree(self.SCREEN, "/forms/tile")
+        self.assertEqual(mcp.document.locate(self.SCREEN, "#play")[0], "/root/children/0")
+        with self.assertRaisesRegex(ValueError, r"^no node with id 'play'"):
+            mcp.document.locate(self.SCREEN, "/forms/mini/node#play")  # a form's ids are its own
+
+    def test_render_screen_passes_the_form_and_the_width(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 320,
+                                         "height": 200, "scale": 1, "proposal": None, "revision": 4})
+        blocks, failed = server.call_tool("render_screen", {"width": 320, "form": "mini"})
+        self.assertFalse(failed)
+        self.assertEqual(server.host.asked, [{"type": "render", "width": 320, "form": "mini"}])
+        self.assertEqual(blocks[1]["text"], "main at revision 4: 320x200 pixels, scale 1, form mini, width 320")
+
+    def test_render_screen_says_what_the_host_refused(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "rejected", "error": "AffrescoUI screen: render: no form 'tile'"})
+        self.assertEqual(server.call_tool("render_screen", {"form": "tile"}),
+                         ("error: AffrescoUI screen: render: no form 'tile'", True))
+
+
 class Models(unittest.TestCase):
     """The data layer: the models in the outline and from get_models, the impact of a diff; never a record."""
 
@@ -1055,9 +1104,9 @@ class Queries(unittest.TestCase):
         document = cases["documents"].get(case.get("document"))
         query = case["query"]
         if query == "outline":
-            return mcp.outline(document, case.get("at"), case.get("depth"))
+            return mcp.outline(document, case.get("at"), case.get("depth"), form=case.get("form"))
         if query == "outline_map":
-            return mcp.outline_map(document, case["most"])
+            return mcp.outline_map(document, case["most"], form=case.get("form"))
         if query == "find_nodes":
             return mcp.find_nodes(document, case.get("type"), case.get("text"), case.get("property"),
                                   case.get("value"), case.get("limit", 20))

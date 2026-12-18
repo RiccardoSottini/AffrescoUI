@@ -529,12 +529,24 @@ std::vector<Workload> frameWorkloads(Context& context) {
 } // namespace
 
 std::vector<Group> screenGroups() {
-	return {{"load", loadWorkloads},         {"build", buildWorkloads},   {"update", updateWorkloads},
-	        {"revision", revisionWorkloads}, {"layout", layoutWorkloads}, {"frame", frameWorkloads},
-	        {"editor", editorWorkloads},     {"forge", forgeWorkloads},   {"lisp", lispWorkloads},
-	        {"budgets", budgetWorkloads},   {"command", commandWorkloads},
-	        {"update", trackingUpdateWorkloads}, {"revision", trackingRevisionWorkloads}, {"morph", morphWorkloads},
-	        {"shapes", shapesWorkloads}, {"lens", lensWorkloads}};
+	return {{"load", loadWorkloads},
+	        {"build", buildWorkloads},
+	        {"update", updateWorkloads},
+	        {"revision", revisionWorkloads},
+	        {"layout", layoutWorkloads},
+	        {"frame", frameWorkloads},
+	        {"editor", editorWorkloads},
+	        {"forge", forgeWorkloads},
+	        {"lisp", lispWorkloads},
+	        {"budgets", budgetWorkloads},
+	        {"command", commandWorkloads},
+	        {"update", trackingUpdateWorkloads},
+	        {"revision", trackingRevisionWorkloads},
+	        {"morph", morphWorkloads},
+	        {"shapes", shapesWorkloads},
+	        {"lens", lensWorkloads},
+	        {"filter", filterWorkloads},
+	        {"forms", formWorkloads}};
 }
 
 } // namespace affresco::bench

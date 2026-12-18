@@ -38,7 +38,8 @@ public:
 
 	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
-	/// The composed screen, or the inner document when it has nothing to compose; with the lenses on it, if any.
+	/// The composed screen, or the inner document when it has nothing to compose; with the lenses on it, if any,
+	/// and the form shown in place of "root", if it isn't the root.
 	[[nodiscard]] const json& document() const override;
 	/// The document the runtime builds, without the lenses: the composed screen, or the inner document.
 	/// @return It.
@@ -61,6 +62,15 @@ public:
 	void onLensMoved(std::function<void(const std::string& from, const std::string& to)> listener) {
 		lensMoved_ = std::move(listener);
 	}
+	/// Shows a form in place of "root": the runtime's document has "root" replaced by the form's "node" (with the
+	/// lenses on it), and nothing else sees that, as for lenses. A form the document doesn't have (any more) is left
+	/// out: form() is then empty.
+	/// @param form The form's name (a key of "forms"); empty for the root.
+	/// @return The document before, its values where they were; null if it was unlensed().
+	[[nodiscard]] json setForm(std::string form);
+	/// The form shown in place of "root".
+	/// @return Its name; empty for the root.
+	[[nodiscard]] const std::string& form() const noexcept { return form_; }
 	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
@@ -189,7 +199,8 @@ private:
 	/// Recomposes the screen from the inner document, then puts the lenses on it.
 	void recompose();
 	/// Puts the lenses on the document built (lensed_): after following each collection the person's document moved
-	/// (refind()), unless a preview shows it; those whose collection isn't at their address are left off.
+	/// (refind()), unless a preview shows it; those whose collection isn't at their address are left off. Then the
+	/// form in place of "root", leaving it out if the document doesn't have it.
 	void relens();
 	/// The document built with each lens on whose collection is at its address.
 	/// @return It; null if none is.
@@ -211,7 +222,8 @@ private:
 	std::vector<Connection> forwarded_;                   ///< The inner signals forwarded to this one's.
 	std::map<std::string, json, std::less<>> lenses_;     ///< See lenses().
 	std::map<std::string, json, std::less<>> identities_; ///< By address: each lens's collection as first given.
-	json lensed_; ///< The document with the lenses on, when one is; null for none.
+	std::string form_;                                    ///< See form().
+	json lensed_; ///< The document with the lenses and the form on, when either is; null for none.
 	std::function<void(const std::string&, const std::string&)> lensMoved_; ///< See onLensMoved().
 };
 

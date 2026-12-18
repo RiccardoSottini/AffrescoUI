@@ -387,6 +387,10 @@ private:
 	/// What `defscreen` builds. @param definition It. @param form Its form. @return A vector of its options and
 	/// its node, as a template.
 	Value screenData(const Definition& definition, const Value& form);
+	/// What `defform` builds: the form's member of "forms", a map of its "when" (a `~form`, as written or made one),
+	/// its "node" and its "note" (the docstring), as a template.
+	/// @param definition It; gets the docstring. @param form Its form. @return The map.
+	Value formData(Definition& definition, const Value& form);
 	/// What a form that defines a member of a section builds (`defstate`, `defcomputed`, `defstyle`, `defmenu`,
 	/// `deftokens`): its value as a template; `defstate`'s with its options, a vector; `defcomputed`'s as a `~form`.
 	/// @param definition It. @param form Its form. @return What it builds.

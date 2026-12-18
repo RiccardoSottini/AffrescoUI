@@ -180,6 +180,10 @@ private:
 	/// @param scope The node's variables.
 	/// @param place Where it is.
 	void walkShape(const Prepared& node, const json& value, const Scope& scope, const std::string& place);
+	/// Checks the keys only some places take (CheckerPlaces.cpp): "tucked" on a child, "filter" on a collection.
+	/// @param node The node.
+	/// @param child Whether it is a child of another node.
+	void walkPlacedKeys(const Prepared& node, bool child);
 	/// Checks a property that holds behaviour: an event handler, "keys" or "every".
 	/// @param key The property.
 	/// @param value Its value.

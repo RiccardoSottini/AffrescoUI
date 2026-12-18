@@ -641,6 +641,7 @@ app's own file shipped of a feature it never installed, which is the app's own c
 - **`describe-*`, `apropos` and `program-file`** give no value, and obey read masks: for code with a limited reader among its authors, what its `read` doesn't name isn't there.
 - **A history on disk with `ownInput` commits** is held to what a person's revision may do, not to the scan: a commit so marked must be by the person's channel and only touch the program, or the history is refused, but anyone who can write that folder can write such a commit (below, "A history on disk is only as safe as its folder"). Treat a history you didn't make as you would a screen file.
   **Decided: the mark isn't signed.** It relies on the trust of the app's history folder, as everything else in it does: anyone who can write that folder can claim the person's typing, as they can already change anything in it. A signature would need a key that same folder's owner holds, so it would protect nothing more.
+- **A person's Sculpt gesture never makes a definition's code theirs** (`tests/unit/sculpt_edits.cpp`): a move, tuck or wire rewrites the text of the definition holding the part, in the person's name, and lands marked `gesture`, which the commit's hash covers. The history says the person did it, but the definition keeps the author it had, so an agent's code beside the part stays the agent's; only an entry the gesture adds (a wire's new state value) is the person's. The mark is honoured only on the person's commits, in a proposal's preview and merge too, and it only keeps an earlier author.
 
 **Hooks and advice** (`tests/unit/lisp_hooks.cpp`):
 
@@ -713,8 +714,9 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   file larger than 64 KiB or with more than 64 choices is refused, as is one that is a link or not a regular file. It
   is written owner-only, in an owner-only folder, under a temporary name of its own (random per process, counted per
   write) renamed over the old file, and each write merges with the file as it is then, so two windows never undo each
-  other's choices. A document can't define a component named as the kit's lens (`lens.table`, ...): what the person
-  chose is always the kit's.
+  other's choices. The file of the form the person pins is read and written the same way. A document can't define a
+  component named as the kit's lens (`lens.table`, ...): what the person chose is always the kit's. Pictures for
+  peers and agents leave both out: the app as written, in the form the window's size picks.
 - **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
   or `overlays`, never inside a component's definition, a quote, the state or another list's rows; a lens the screen
   can't build leaves the list as the app shows it. The address is written into the lens only as a node's pointer.
