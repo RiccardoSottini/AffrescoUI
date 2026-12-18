@@ -10,6 +10,7 @@
 #include "affresco/vcs/Roles.hpp"
 
 #include <cstddef>
+#include <deque>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -44,6 +45,12 @@ class Repository final : public VersionControl {
 public:
 	/// Most proposals one channel may have open at once, so a peer can't flood the reviewer.
 	static constexpr std::size_t maxOpenProposals = 16;
+	/// Most closed proposals the history keeps (closedProposals()): past it, the oldest goes, with its branch.
+	static constexpr std::size_t mostClosedProposals = 50;
+	/// The longest reason a closed proposal keeps, in bytes; a longer one is cut.
+	static constexpr std::size_t mostClosedReason = 1024;
+	/// The longest author, message or time a closed proposal keeps, in bytes; a longer one is cut.
+	static constexpr std::size_t mostClosedText = 4096;
 	/// How many commits apart, along first parents, commits keep their whole document: a commit is rebuilt from
 	/// at most this many deltas. Chosen by measurement (VERSION_CONTROL.md, "History in proportion to the changes").
 	static constexpr int snapshotInterval = 64;
@@ -179,11 +186,16 @@ public:
 	[[nodiscard]] json undoRevision(const json& revision, std::string_view author,
 	                                const UndoOptions& options = {}) const override;
 	[[nodiscard]] json diff(const json& from, const json& to) const override;
+	/// @copydoc affresco::VersionControl::stateOperations
+	[[nodiscard]] json stateOperations(const json& from, const json& to) const override;
 	[[nodiscard]] json impact(const json& from, const json& to) const override;
 	[[nodiscard]] CommitInfo blame(std::string_view target) const override;
 
 	/* Review */
 	[[nodiscard]] std::vector<ProposalInfo> proposals() const override;
+	/// The proposals closed without being merged, oldest first, at most mostClosedProposals: kept on disk with the
+	/// history, each one's branch with it.
+	[[nodiscard]] std::vector<ClosedProposalInfo> closedProposals() const override;
 	[[nodiscard]] json proposalDiff(int proposal) const override;
 	std::optional<std::string> accept(int proposal, const Approval& approval) override;
 	bool reject(int proposal, std::string_view reason) override;
@@ -877,6 +889,15 @@ private:
 	/// @param proposal The proposal.
 	/// @return Its branch's commits.
 	[[nodiscard]] std::vector<Commit> branchOf(const Proposal& proposal) const;
+	/// Keeps a proposal that closed without being merged (closedProposals()), its texts cut to their bounds; past
+	/// mostClosedProposals the oldest goes, and with it its branch's commits that nothing else reaches.
+	/// @param proposal The proposal, no longer open.
+	/// @param outcome "rejected" or "failed".
+	/// @param reason Why.
+	void keepClosed(const Proposal& proposal, std::string_view outcome, std::string_view reason);
+	/// Forgets the commits of a closed proposal's branch that no other branch, open or closed, nor main reaches.
+	/// @param closed The closed proposal, no longer kept.
+	void dropBranch(const ClosedProposalInfo& closed);
 	/// Builds a proposal's branch on main's head from commits, and describes it again: its patch, what it
 	/// touches, why it waits and what its review needs. Keeps its approvals; clears its conflicts.
 	/// @param proposal The proposal.
@@ -963,8 +984,8 @@ private:
 
 	/* History on disk (RepositoryHistory.cpp) */
 
-	/// What the refs file holds: main's head, the open proposals, the grants, the mode and the change sets
-	/// applied.
+	/// What the refs file holds: main's head, the open and the closed proposals, the grants, the mode and the
+	/// change sets applied.
 	struct Refs;
 	/// A commit's id: the SHA-256 of what it is (store() and the history on disk use it): its tree, parents,
 	/// author, committer, time, patch, proposal and message. Not its delta or snapshot, which say how it is kept.
@@ -1004,7 +1025,7 @@ private:
 	                                       std::unordered_map<std::string, std::shared_ptr<const json>>& documents);
 	/// Reads every commit the heads lead to, numbers them, and counts each one's distance to a snapshot.
 	/// @param store The history.
-	/// @param heads main's head, then the proposals' heads.
+	/// @param heads main's head, then the open and the closed proposals' heads.
 	/// @return The commits, by id.
 	/// @throws DocumentError If one is missing or damaged.
 	[[nodiscard]] static std::unordered_map<std::string, Commit> readCommits(detail::HistoryStore& store,
@@ -1029,6 +1050,23 @@ private:
 	/// @return The proposal, without its commits and patch.
 	/// @throws DocumentError If it is malformed.
 	[[nodiscard]] static Proposal readProposal(const json& entry, const std::string& where);
+	/// Reads the closed proposals from the refs file (absent from histories written before they were kept).
+	/// @param closed Their list.
+	/// @param nextProposal The next proposal's id: each one's is below it.
+	/// @param open The open proposals: no closed one has an open one's id.
+	/// @return The closed proposals, oldest first.
+	/// @throws DocumentError If one is malformed, too long, or there are more than mostClosedProposals.
+	[[nodiscard]] static std::deque<ClosedProposalInfo> readClosed(const json& closed, int nextProposal,
+	                                                               const std::vector<Proposal>& open);
+	/// Checks that each closed proposal's head leads to its base on main along first parents.
+	/// @param closed The closed proposals.
+	/// @param objects The commits.
+	/// @param main main's commits, oldest first.
+	/// @param file The refs file, for errors.
+	/// @throws DocumentError If one doesn't.
+	static void checkClosed(const std::deque<ClosedProposalInfo>& closed,
+	                        const std::unordered_map<std::string, Commit>& objects,
+	                        const std::vector<std::string>& main, const std::filesystem::path& file);
 	/// Finds a proposal's commits on its branch, and replays their patches into it.
 	/// @param proposal The proposal.
 	/// @param objects The commits.
@@ -1053,15 +1091,16 @@ private:
 	/// by "format" on top of it, so the history on disk is never rewritten. The observer hasn't heard of it yet.
 	/// @param upgraded The head's document, upgraded.
 	void upgradeHead(json upgraded);
-	/// The refs file's content: main's head, the open proposals, the grants, the mode and the change sets
-	/// applied.
+	/// The refs file's content: main's head, the open and the closed proposals, the grants, the mode and the
+	/// change sets applied.
 	/// @return It, without its checksum.
 	[[nodiscard]] json refsJson() const;
 	/// Writes a commit, and its document if it is a snapshot the folder doesn't have yet.
 	/// @param commit The commit; its parents are on disk already.
 	/// @throws DocumentError If either can't be written, or is more than a history reads back.
 	void writeCommit(const Commit& commit);
-	/// Writes the commits of main and of the open proposals that the folder doesn't have yet, parents first.
+	/// Writes the commits of main and of the open and closed proposals that the folder doesn't have yet, parents
+	/// first.
 	/// @throws DocumentError If one can't be written.
 	void writeCommits();
 	/// Writes the commits the folder doesn't have yet, then the refs. A failure is logged, and the next change
@@ -1159,6 +1198,7 @@ private:
 	bool verifyShortcuts_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 
 	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
+	std::deque<ClosedProposalInfo> closed_; ///< Proposals closed without being merged, oldest first (keepClosed()).
 	int nextProposal_ = 1;              ///< Next proposal id.
 	std::optional<int> previewing_;     ///< Proposal shown in place of main's head.
 	std::optional<std::string> previewedCommit_; ///< Commit of main shown in place of its head (previewCommit()).

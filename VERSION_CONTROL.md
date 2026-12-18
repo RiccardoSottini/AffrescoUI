@@ -286,6 +286,14 @@ A revision that needs review becomes a **proposal**, the equivalent of a pull re
    it with a reason.
 5. Every peer, the author included, hears the decision (`applied` / `rejected` with the proposal number).
 
+**Closed proposals.** A proposal rejected, or accepted when it no longer applied, is kept closed: its id, author,
+title, base and head, the outcome (`rejected` or `failed`), the reason (cut to 1 KiB) and when it closed
+(`VersionControl::closedProposals()`). The last 50 are kept, in the history on disk too, each with its branch's
+commits; the oldest goes with its branch. A closed proposal can only be read: preview, accept, settling what a merge
+left out and the name `proposal/<n>` all name open proposals only. It is as readable as an open one, by the person and
+by any peer allowed to read the change (`fileChanges` with `proposal` and `head`), so a reason is no place for a
+secret. Ids restart with a history kept in memory only, so a closed proposal is named by its id and its head.
+
 Who reviews is up to the application. In the examples it is the person, on the proposal's card in the app's
 assistant chat, or in any client connected on `studio.sock` (author `studio`). A screen can also have its own review
 controls (`accept`, `reject`, `preview` steps).
@@ -474,14 +482,20 @@ the history is kept apart from it. The live state is left out except for what th
 listed without its text.
 
 **How to ask.** `Screen::fileChanges(request)`, the protocol's `fileChanges`, or MCP's `get_diff` with `files`. The
-request names a `proposal`, or a `to` and optionally a `from` (default: the commit's parent), with `notation` and the `file`
-to give the text of. An author whose reads are limited is refused, so a list is never silently shorter than the change.
+request names a `proposal` (with its `head` for a closed one, read from its base to its head), or a `to` and optionally a
+`from` (default: the commit's parent), with `notation` and the `file` to give the text of. An author whose reads are
+limited is refused, so a list is never silently shorter than the change. What a change did to the live state, which no
+file and no committed document holds, is listed as one more row, `live state`: the operations its commits made there,
+as they were submitted, oldest first (`VersionControl::stateOperations()`).
 
 **The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.json`, or its Lisp program
 `changes.screen.lisp` for an app opened from its Lisp version, both read from the host's assets; `apps/host/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
-cards do, or `{"commit": id}` (a commit on main, by its full id, as the assistant's review history does), or by
-Ctrl+Shift+D (Cmd+Shift+D on macOS). It lists the proposals waiting and the changes applied, shows each
-file's diff, and offers preview, accept and reject, or undo for an applied change.
+cards do, or `{"commit": id}` (a commit on main, by its full id, as the assistant's review history does), or
+`{"proposal": id, "head": id}` (a closed proposal, shown read-only with how it ended and why), or by
+Ctrl+Shift+D (Cmd+Shift+D on macOS). Asked again, it comes to the front; a change it doesn't know leaves the one shown
+as it is. It lists the proposals waiting, the changes applied (and an older one asked for) and the proposals closed
+without being merged, scrolls to the one shown, shows each file's diff, and offers preview, accept and reject, or undo
+for an applied change.
 
 - **Nothing in the change can alter it.** While a proposal is previewed, the running document is that proposal, so a
   review panel inside it could be restyled or covered. The window is the host's screen, read from the host's assets and
@@ -808,7 +822,7 @@ person chooses for it, and `undoPlan` (`Repository::undoPlan`, the protocol's `u
 ## History on disk
 A screen opened from a file (`Screen::fromFile`, which `affrescoui_launcher` uses) keeps its history in
 `~/.affrescoui/<file name>.history/`, next to its `persist` state file. Restarting the app brings back `main`, the
-open proposals, the grants and the mode. A screen loaded from a string (`fromString`) keeps its history in memory
+open proposals, the closed ones kept (see "Closed proposals"), the grants and the mode. A screen loaded from a string (`fromString`) keeps its history in memory
 only, as before, unless `Screen::setHistoryDirectory` (or `vcs::Repository::openHistory`) gives it a folder. Either
 is called once, before the first change, so a screen from `fromFile` keeps the folder it was given.
 
@@ -822,8 +836,8 @@ history in memory only. The host does that for a plain screenshot run (`AFFRESCO
 ```
 kanban.history/
   lock                  held by the program that writes this history
-  refs.json             main's head, the open proposals, the grants, the mode, the change sets applied, the packs,
-                        a checksum
+  refs.json             main's head, the open and the closed proposals, the grants, the mode, the change sets
+                        applied, the packs, a checksum
   objects/e1/6ecc8085…  commits and documents not yet packed (loose), each named by its SHA-256
   packs/9b2f04c1…       loose objects packed together, named by the SHA-256 of the file
 ```
@@ -832,9 +846,11 @@ kanban.history/
   author, committer, time, message, patch, and the id of its document, its tree), then its delta (below). A document
   is an object of its own, named by the SHA-256 of its JSON, written only for a snapshot; commits that leave the
   document as it was (a change to the live state, a merge of a branch that main hadn't passed) share it. The commits
-  written are those a ref reaches when the history is saved: `main`'s and the open proposals'. Once no ref reaches
-  them (a rejected proposal, or a branch before it was rebuilt), they stay but are never read again: nothing deletes
-  them yet.
+  written are those a ref reaches when the history is saved: `main`'s, the open proposals' and the closed ones
+  kept. Once no ref reaches them (a closed proposal past the last 50, or a branch before it was rebuilt), they stay
+  but are never read again: nothing deletes them yet. Each field of a closed proposal is checked as it loads (ids
+  below `nextProposal` and none an open one's, commit ids, the outcome, texts within their bounds, at most 50, a head
+  that leads to its base on main); a history written before they were kept loads without them.
 - **Packs.** Objects are first written loose, a file each. Once 256 are loose, they are written together into a pack,
   one line per object (`<id> <JSON>`), which the refs then name; only after the refs are on disk do the loose files
   go. Opening a file costs far more than reading a small one, so a history reads a few files, not one per commit.

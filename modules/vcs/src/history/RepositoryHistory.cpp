@@ -13,6 +13,7 @@
 #include "affresco/core/Log.hpp"
 
 #include <algorithm>
+#include <deque>
 #include <ranges>
 #include <string_view>
 #include <unordered_set>
@@ -26,6 +27,7 @@ using detail::HistoryError;
 struct Repository::Refs {
 	std::string main;                  ///< main's head.
 	std::vector<Proposal> proposals;   ///< The open proposals, oldest first, without their commits and patch.
+	std::deque<ClosedProposalInfo> closed; ///< The proposals closed without being merged, oldest first.
 	std::vector<Grant> grants;         ///< "Don't ask again" rules.
 	Mode mode = Mode::Default;         ///< How much reviewers are asked.
 	int nextProposal = 1;              ///< The next proposal's id.
@@ -93,6 +95,18 @@ std::vector<std::string> changeSetIds(const json& value) {
 		if(!detail::isObjectId(ids[i]))
 			expect::fail("imported[" + std::to_string(i) + "]", "expected a change set's id (64 hex digits)");
 	return ids;
+}
+
+/// Reads a text of a closed proposal, at most a number of bytes.
+/// @param value The value.
+/// @param where Its place, for errors.
+/// @param most The most bytes.
+/// @return The text.
+/// @throws DocumentError If it is not a text, or is longer.
+std::string boundedText(const json& value, const std::string& where, std::size_t most) {
+	std::string text = expect::string(value, where);
+	if(text.size() > most) expect::fail(where, "expected at most " + std::to_string(most) + " bytes");
+	return text;
 }
 
 /// Reads the names of the packs a history has.
@@ -188,7 +202,7 @@ Repository::~Repository() = default;
 
 Repository::OpenedHistory Repository::openHistory(const std::filesystem::path& directory) {
 	if(history_) throw HistoryError(directory, "this history already has a folder: " + history_->directory().string());
-	if(main_.size() != 1 || !proposals_.empty() || !grants_.empty())
+	if(main_.size() != 1 || !proposals_.empty() || !closed_.empty() || !grants_.empty())
 		throw HistoryError(directory, "open the history before the first change");
 
 	OpenedHistory opened;
@@ -226,6 +240,7 @@ bool Repository::loadHistory(detail::HistoryStore& store) {
 	Refs refs = readRefs(store);
 	std::vector<std::string> heads{refs.main};
 	for(const Proposal& proposal : refs.proposals) heads.push_back(proposal.head);
+	for(const ClosedProposalInfo& closed : refs.closed) heads.push_back(closed.head);
 	store.readPacks(refs.packs);
 	std::unordered_map<std::string, Commit> objects = readCommits(store, std::move(heads));
 	store.forgetUnread();
@@ -237,6 +252,7 @@ bool Repository::loadHistory(detail::HistoryStore& store) {
 	// The same screen, written with its keys in another order, is the same screen: its history goes on
 	if(!detail::sameContent(original, mainDocument())) return false;
 
+	checkClosed(refs.closed, objects, main, store.refsFile());
 	for(Proposal& proposal : refs.proposals) {
 		completeProposal(proposal, objects, main, store.refsFile());
 		const Commit& base = objects.at(proposal.base);
@@ -274,6 +290,7 @@ bool Repository::loadHistory(detail::HistoryStore& store) {
 		std::swap(objects_, objects);
 		std::swap(main_, main);
 		std::swap(proposals_, refs.proposals);
+		std::swap(closed_, refs.closed);
 		std::swap(grants_, refs.grants);
 		std::swap(mode_, refs.mode);
 		std::swap(nextProposal_, refs.nextProposal);
@@ -320,6 +337,7 @@ Repository::Refs Repository::readRefs(detail::HistoryStore& store) {
 		result.mode = *mode;
 
 		result.proposals = readProposals(refs.at("proposals"), result.nextProposal);
+		if(refs.contains("closed")) result.closed = readClosed(refs["closed"], result.nextProposal, result.proposals);
 		result.grants = grantsOf(refs.at("grants"));
 		return result;
 	});
@@ -369,6 +387,50 @@ Repository::Proposal Repository::readProposal(const json& entry, const std::stri
 	}
 	if(entry.contains("personOnly")) proposal.personOnly = expect::boolean(entry["personOnly"], where + ".personOnly");
 	return proposal;
+}
+
+std::deque<ClosedProposalInfo> Repository::readClosed(const json& closed, int nextProposal,
+                                                      const std::vector<Proposal>& open) {
+	if(!closed.is_array()) expect::fail("closed", "expected a list");
+	if(closed.size() > mostClosedProposals)
+		expect::fail("closed", "expected at most " + std::to_string(mostClosedProposals) + " closed proposals");
+	std::deque<ClosedProposalInfo> result;
+	for(std::size_t i = 0; i < closed.size(); ++i) {
+		const std::string where = "closed[" + std::to_string(i) + "]";
+		const json& entry = expect::object(closed[i], where);
+		ClosedProposalInfo proposal;
+		proposal.id = expect::integer(entry.at("id"), where + ".id");
+		if(proposal.id < 1 || proposal.id >= nextProposal ||
+		   std::ranges::find(result, proposal.id, &ClosedProposalInfo::id) != result.end() ||
+		   std::ranges::find(open, proposal.id, &Proposal::id) != open.end())
+			expect::fail(where + ".id", "expected a proposal id below nextProposal, used once");
+		proposal.author = boundedText(entry.at("author"), where + ".author", mostClosedText);
+		proposal.message = boundedText(entry.at("message"), where + ".message", mostClosedText);
+		proposal.time = boundedText(entry.at("time"), where + ".time", mostClosedText);
+		proposal.base = commitId(entry.at("base"), where + ".base");
+		proposal.head = commitId(entry.at("head"), where + ".head");
+		proposal.outcome = expect::string(entry.at("outcome"), where + ".outcome");
+		if(proposal.outcome != "rejected" && proposal.outcome != "failed")
+			expect::fail(where + ".outcome", R"(expected "rejected" or "failed")");
+		proposal.reason = boundedText(entry.at("reason"), where + ".reason", mostClosedReason);
+		proposal.closedAt = boundedText(entry.at("closedAt"), where + ".closedAt", mostClosedText);
+		result.push_back(std::move(proposal));
+	}
+	return result;
+}
+
+void Repository::checkClosed(const std::deque<ClosedProposalInfo>& closed,
+                             const std::unordered_map<std::string, Commit>& objects,
+                             const std::vector<std::string>& main, const std::filesystem::path& file) {
+	for(const ClosedProposalInfo& proposal : closed) {
+		const std::string name = "closed proposal " + std::to_string(proposal.id);
+		if(std::ranges::find(main, proposal.base) == main.end())
+			throw HistoryError(file, name + ": its base " + proposal.base.substr(0, 7) + " is not on main");
+		for(const Commit* commit = &objects.at(proposal.head); commit->id != proposal.base;
+		    commit = &objects.at(commit->parents.front()))
+			if(commit->parents.empty()) throw HistoryError(file, name + ": its branch doesn't start at its base");
+		if(proposal.head == proposal.base) throw HistoryError(file, name + ": its branch has no commits");
+	}
 }
 
 std::shared_ptr<const json>
@@ -579,12 +641,24 @@ json Repository::refsJson() const {
 		                     {"personOnly", p.personOnly}});
 	json grants = json::array();
 	for(const Grant& grant : grants_) grants.push_back(toJson(grant));
+	json closed = json::array();
+	for(const ClosedProposalInfo& p : closed_)
+		closed.push_back({{"id", p.id},
+		                  {"author", p.author},
+		                  {"message", p.message},
+		                  {"time", p.time},
+		                  {"base", p.base},
+		                  {"head", p.head},
+		                  {"outcome", p.outcome},
+		                  {"reason", p.reason},
+		                  {"closedAt", p.closedAt}});
 	return {{"format", historyFormat},
 	        {"version", historyVersion},
 	        {"main", main_.back()},
 	        {"nextProposal", nextProposal_},
 	        {"mode", toString(keptMode_)},
 	        {"proposals", proposals},
+	        {"closed", closed},
 	        {"grants", grants},
 	        {"imported", imported_},
 	        {"packs", history_->packs()}};
@@ -594,6 +668,7 @@ json Repository::refsJson() const {
 void Repository::writeCommits() {
 	std::vector<std::pair<std::string, bool>> pending{{main_.back(), false}}; // a commit; are its parents written?
 	for(const Proposal& proposal : proposals_) pending.emplace_back(proposal.head, false);
+	for(const ClosedProposalInfo& closed : closed_) pending.emplace_back(closed.head, false);
 	std::unordered_set<std::string> seen;
 	while(!pending.empty()) {
 		auto [id, parentsWritten] = std::move(pending.back());
