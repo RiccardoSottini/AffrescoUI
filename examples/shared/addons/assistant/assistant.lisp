@@ -1053,11 +1053,12 @@ operation, what it changes and the value; any other line is all path."
 
 (defn assistant-review-entries
   "The review history, newest first, 50 at most: every change on main since the app was loaded (accepted, applied, or
-undone) and every proposal rejected here."
+undone) and every proposal rejected here. Commits keep a time to the second, so those of one second come in their
+order on main (by number), whatever second each one fell in."
   []
   (->> (concat (map assistant-commit-entry (filter #(pos? (or-else (:number %) 0)) (assistant-history-now)))
                (map assistant-rejected-entry state.assistant.rejected))
-       (sort-by #(- (or-else (:time %) 0)))
+       (sort-by #(- (+ (* (or-else (:time %) 0) 1000) (or-else (:number %) 0))))
        (take 50)
        vec))
 

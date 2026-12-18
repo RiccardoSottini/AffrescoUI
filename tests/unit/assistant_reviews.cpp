@@ -11,6 +11,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -150,9 +151,7 @@ struct Reviews {
 /// @param part The part.
 /// @return Whether one does.
 bool mentions(const std::vector<std::string>& texts, const std::string& part) {
-	for(const std::string& text : texts)
-		if(text.contains(part)) return true;
-	return false;
+	return std::ranges::any_of(texts, [&](const std::string& text) { return text.contains(part); });
 }
 
 } // namespace
@@ -162,7 +161,7 @@ TEST_CASE("assistant reviews: a waiting change's card shows each change on one l
 	const std::string id = std::to_string(reviews.propose("Count to three"));
 	const std::string card = "assistantWaiting" + id;
 	REQUIRE(reviews.screen->find(card) != nullptr);
-	std::vector<std::string> texts = reviews.texts(card);
+	const std::vector<std::string> texts = reviews.texts(card);
 	CHECK(mentions(texts, "Count to three"));
 	CHECK(mentions(texts, "Waiting"));
 	for(const std::string& text : texts) CHECK_FALSE(text.contains('\n')); // no change runs over the next
