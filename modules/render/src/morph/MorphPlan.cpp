@@ -85,6 +85,7 @@ bool Morph::Impl::allows(MorphPolicy policy) const noexcept {
 	case MorphCause::Navigation:
 		return policy == MorphPolicy::All;
 	case MorphCause::Scrub:
+	case MorphCause::Lens: // a person asked for this change, and sees it happen
 		return true;
 	}
 	return false;

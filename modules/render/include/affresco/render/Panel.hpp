@@ -636,6 +636,15 @@ public:
 		presentation_.reset();
 	}
 
+	/* Collections: which item of a collection (affresco/format/Shapes.hpp) a panel shows; a label only, which layout
+	   and hit-testing never read */
+
+	/// Sets the key of the collection item it shows, so that lenses find the item a panel stands for.
+	/// @param key The key; 0 for none.
+	void setItemKey(std::uint64_t key) noexcept { itemKey_ = key; }
+	/// The key setItemKey() set; 0 for none.
+	[[nodiscard]] std::uint64_t itemKey() const noexcept { return itemKey_; }
+
 	/* Signals, fired by the default event hooks */
 
 	Signal<const KeyEvent&> onKey;                 ///< Key event while focused.
@@ -1059,6 +1068,7 @@ private:
 	std::unique_ptr<detail::PanelGeometry> geometry_; ///< What it drew last, kept by the renderer; null until drawn.
 
 	std::uint64_t morphKey_ = 0;                 ///< See morphKey().
+	std::uint64_t itemKey_ = 0;                  ///< See itemKey().
 	std::unique_ptr<Presentation> presentation_; ///< See presentation(); null while it is drawn as laid out.
 };
 

@@ -110,6 +110,37 @@ struct PickOptions {
 	Color color = Color::hex(0x3b82f6);                 ///< The outline; the tint over the panel is it at 15%.
 };
 
+/// One option Window::choose() offers: a lens, say.
+struct ChooseOption {
+	std::string id{};    ///< What the caller knows it by; never shown.
+	std::string label{}; ///< Its name, shown.
+	std::string icon{};  ///< Its icon's name (an image's name, for the caller to resolve); empty for none.
+};
+
+/// A choice Window::choose() asks under its options: which field plays a role, say.
+struct ChooseChip {
+	std::string role{};                 ///< What the caller knows it by; never shown.
+	std::string label{};                ///< Its name, shown.
+	std::vector<std::string> choices{}; ///< The values it offers, shown.
+	std::size_t selected = 0;           ///< The one chosen when it opens (an index of choices).
+};
+
+/// What Window::choose() offers, and where.
+struct ChooseOptions {
+	Rect area{};                         ///< The part of the window it is about, in window coordinates; it shows by it.
+	std::vector<ChooseOption> options{}; ///< The options, in order.
+	std::size_t selected = 0;            ///< The one chosen when it opens (an index of options).
+	std::vector<ChooseChip> chips{};     ///< The choices under the options; none for none.
+	std::string caption{};               ///< A line under it all; empty for none.
+};
+
+/// What the person chose in Window::choose().
+struct ChooseResult {
+	bool closed = false;              ///< Closed without choosing: option and chips say nothing.
+	std::size_t option = 0;           ///< The option chosen (an index of ChooseOptions::options).
+	std::vector<std::size_t> chips{}; ///< Each chip's choice, in the order of ChooseOptions::chips.
+};
+
 /// A root Panel filling a window: routes input to its panels, keeps the focus, hover and mouse capture, runs
 /// timers and deferred tasks, lays the tree out, and draws only when something changed. Created by Application.
 ///
@@ -273,6 +304,17 @@ public:
 	/// it is hidden while a picture of the window is drawn for someone else, say. The pick goes on either way.
 	/// @param visible true (the default) to draw it.
 	void setPickLayerVisible(bool visible);
+
+	/// Offers the person options by a part of the window, with choices under them, in a mode the window owns, as
+	/// pick() does: the person chooses or closes it.
+	/// @param options What it offers, and where.
+	/// @param done Gets what was chosen, or closed; once, never after cancelChoose(). If it can't open, it gets
+	/// closed at once.
+	/// @return An id for cancelChoose(), or 0 if it didn't open.
+	std::uint64_t choose(ChooseOptions options, std::function<void(ChooseResult result)> done);
+	/// Ends a choice without calling its callback: its caller cancelled it.
+	/// @param id From choose(); an unknown or ended one is ignored.
+	void cancelChoose(std::uint64_t id);
 
 	/* Content */
 

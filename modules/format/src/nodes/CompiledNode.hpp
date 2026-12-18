@@ -80,6 +80,7 @@ enum class Slot : std::uint8_t {
 	Drag,    ///< "drag".
 	Context, ///< "context".
 	Every,   ///< "every".
+	Shape,   ///< "shape": a collection's shape corrected (Shapes.hpp); kept as written, for lenses, no effect.
 	/* Anything else */
 	Other, ///< A property a registered type has, or none has (an error when it is applied).
 };

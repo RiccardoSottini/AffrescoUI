@@ -103,7 +103,7 @@ affrescoui_file_dialogs(affrescoui_render)
 # widgets: the views, the windows and the platform, one line per sub-folder of src/
 # The window, the application loop and the accessibility tree they publish
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
-	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp)
+	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp src/window/Choose.cpp)
 target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
 # Morph: changes to the tree animate by themselves, as a picture only
 target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp

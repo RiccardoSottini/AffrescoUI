@@ -214,6 +214,7 @@ only for the elements that changed.
 | Key | Meaning |
 |---|---|
 | `repeat` | `{ "for": "card", "in": "state.cards", "index": "i", "key": "{{card.id}}" }`: one node per list item. With `key`, a node follows its item when the list is reordered (keeping focus and scroll). |
+| `shape` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): what the collection's items hold, where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, `priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item (`"due"`) or an expression over it (`"{{'covers/' + it.id + '.svg'}}"`). `false` keeps the collection out of lenses. A description only: it changes nothing drawn. |
 | `when` | Build the node only if the value is truthy. |
 | `let` | `{ "on": "{{tag == state.filter}}" }`: named values for the node and its children, evaluated in order. |
 | `use`, `with` | Build a component: `{ "use": "chip", "with": { "label": "{{tag}}" } }` (see Components). |

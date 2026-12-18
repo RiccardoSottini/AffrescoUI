@@ -8,6 +8,7 @@
 #include "Models.hpp"
 #include "ProgramRules.hpp"
 #include "Shortcuts.hpp"
+#include "affresco/format/Shapes.hpp"
 
 #include <format>
 
@@ -180,6 +181,18 @@ std::optional<std::string_view> stepKind(const json& step) {
 	for(const std::string_view name : stepNames)
 		if(step.contains(name)) return name;
 	return std::nullopt;
+}
+
+/// Tells whether a node is a collection, the only place a `shape` describes something.
+/// @param node The node.
+/// @return true for a node with a repeat, a list, a table or a tree, and the node whose children a repeat fills.
+bool isCollection(const Prepared& node) {
+	const json* type = node.value("type");
+	if(node.value("repeat") != nullptr) return true;
+	if(type && type->is_string() && (*type == "list" || *type == "table" || *type == "tree")) return true;
+	return node.children && node.children->is_array() && std::ranges::any_of(*node.children, [](const json& child) {
+		       return child.is_object() && child.contains("repeat");
+	       });
 }
 
 } // namespace
@@ -359,6 +372,7 @@ void Checker::walkProperties(const Prepared& node, const Scope& scope) {
 
 void Checker::walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
                            const Scope& scope) {
+	if(key == "shape") return walkShape(node, value, scope, layer.place + "." + key);
 	if(!mayReferTo(key, value)) return; // most properties: no place is built for them
 	const std::string at = layer.place + "." + key;
 	if(walkBehaviour(key, value, scope, at)) return;
@@ -372,6 +386,24 @@ void Checker::walkProperty(const Prepared& node, const std::string& key, const j
 	} else {
 		read(value, scope, at);
 		references(key, value, at);
+	}
+}
+
+void Checker::walkShape(const Prepared& node, const json& value, const Scope& scope, const std::string& place) {
+	if(const auto problem = shapeProblem(value)) {
+		report(place + problem->first, problem->second,
+		       R"(write false, or an object of roles such as {"title": "name", "date": "due"})");
+		return;
+	}
+	if(!isCollection(node)) report(place, "only a collection has a shape: a repeat, a list, a table or a tree");
+	if(!value.is_object()) return;
+	Scope item{&scope, nullptr, json(), {}, {}};
+	item.vars["it"] = anything;
+	for(const auto& [role, field] : value.items()) {
+		if(!isDynamic(field)) continue;
+		std::string at = place;
+		at.append(".").append(role);
+		read(field, item, at);
 	}
 }
 

@@ -14,6 +14,7 @@
 #include "affresco/core/Json.hpp"
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
+#include "affresco/format/Shapes.hpp"
 #include "affresco/format/Usage.hpp"
 #include "affresco/render/Application.hpp"
 #include "affresco/render/Bitmap.hpp"
@@ -405,6 +406,25 @@ public:
 	/// @return The colour.
 	/// @throws DocumentError If it is not a colour.
 	[[nodiscard]] Color resolveColor(const json& value) const;
+
+	/* Shapes: what each collection of the screen holds (affresco/format/Shapes.hpp), computed on demand from the
+	   document as it is built and the data it shows, never on an ordinary update */
+
+	/// The screen's collections, as they are now, in document order; one whose node says `"shape": false` isn't
+	/// among them.
+	/// @return Them; empty before build() and for a screen with none.
+	[[nodiscard]] std::vector<Collection> collections() const;
+	/// The collection a panel shows or is inside: the innermost one whose panel is it or one of its ancestors.
+	/// @param panel A panel of this runtime's window.
+	/// @return It, or std::nullopt if the panel is in none.
+	[[nodiscard]] std::optional<Collection> collectionAt(const Panel& panel) const;
+	/// The shape of the collection written at an address.
+	/// @param address Where it is written (Collection::address).
+	/// @return Its shape, or std::nullopt if no collection is written there now.
+	[[nodiscard]] std::optional<Shape> shapeOf(std::string_view address) const;
+	/// The roles this screen's shapes give fields, for the application to register its own (Shapes::registerRole()).
+	/// @return Them, owned by the runtime.
+	[[nodiscard]] Shapes& shapes() noexcept;
 
 	/* Images */
 

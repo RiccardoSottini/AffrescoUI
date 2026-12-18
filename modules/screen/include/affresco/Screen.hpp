@@ -25,6 +25,7 @@
 #include "affresco/format/App.hpp"
 #include "affresco/format/Features.hpp"
 #include "affresco/format/PackageFiles.hpp"
+#include "affresco/format/Shapes.hpp"
 #include "affresco/services/ServiceRegistry.hpp"
 
 #include <concepts>
@@ -689,6 +690,23 @@ public:
 	/// @param listener Receives each error's message.
 	/// @return The connection.
 	Connection onError(std::function<void(const std::string& message)> listener);
+
+	/* Lenses: another way to show one of the screen's collections (format::Collection), chosen by the person. A
+	   choice is the person's: it lives beside the document, never in it */
+
+	/// Shows a collection through a lens, or as written again.
+	/// @param address The collection's address (format::Collection::address).
+	/// @param lens The lens's name; empty for the screen as written.
+	/// @param mapping Role to field, where the shape's own roles are wrong (format::Shape::roles); empty for none.
+	/// @return Whether it was chosen; false for an unknown collection or lens (none is known yet).
+	bool setLens(std::string_view address, std::string_view lens, const json& mapping = json::object());
+	/// The lenses chosen, one per collection shown through one.
+	/// @return Them; empty while every collection is shown as written.
+	[[nodiscard]] std::vector<format::LensChoice> lenses() const;
+	/// Listens to the lenses changing (setLens(), or the person choosing).
+	/// @param listener Called after each change.
+	/// @return The connection.
+	Connection onLensesChanged(std::function<void()> listener);
 
 	/* Peers: programs that read and change the screen over the live protocol (SCREEN_FORMAT.md, "Live screens").
 	   A peer's changes are authored by the name it was connected with, whatever name it gives itself. Every peer hears

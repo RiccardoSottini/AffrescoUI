@@ -81,14 +81,16 @@ void showIcon(Engine& engine) {
 }
 
 /// How strongly a morph's cause wins over another asked for before the same update: a revision over everything, the
-/// appearance over the app's own changes, navigation over the state.
+/// appearance over the app's own changes, a lens chosen over navigation, navigation over the state.
 /// @param cause The cause.
 /// @return Its strength: higher wins.
 int strength(MorphCause cause) noexcept {
 	switch(cause) {
 	case MorphCause::Revision:
-		return 4;
+		return 5;
 	case MorphCause::Appearance:
+		return 4;
+	case MorphCause::Lens:
 		return 3;
 	case MorphCause::Navigation:
 		return 2;

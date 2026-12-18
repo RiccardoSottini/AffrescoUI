@@ -37,7 +37,8 @@ enum class MorphCause : std::uint8_t {
 	Appearance, ///< The theme or the locale changed.
 	State,      ///< The app's own state changed.
 	Navigation, ///< The app navigated to another screen.
-	Scrub       ///< A person moves through the history: progress comes from outside (Morph::hold()).
+	Scrub,      ///< A person moves through the history: progress comes from outside (Morph::hold()).
+	Lens        ///< A person chose another lens for a collection: always animates, whatever its parts' policies.
 };
 
 /// How a tween's progress follows time.

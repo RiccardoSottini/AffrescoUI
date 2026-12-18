@@ -78,6 +78,15 @@ void applyMorph(Panel& panel, const json& value, const std::string& at) {
 	panel.setMorphTiming(timing);
 }
 
+/// Checks "shape": `false`, or roles to a field name or an expression. It describes a collection for lenses and sets
+/// nothing on the panel.
+/// @param value The value as written.
+/// @param at Its place, for errors.
+/// @throws DocumentError If it is malformed.
+void checkShape(const json& value, const std::string& at) {
+	if(const auto problem = shapeProblem(value)) fail(at + problem->first, problem->second);
+}
+
 } // namespace
 
 bool Properties::commonProperty(Panel& panel, Record& record, const KeyValue& property, Look& look) const {
@@ -116,6 +125,9 @@ bool Properties::panelOnlyProperty(Panel& panel, const KeyValue& property, Look&
 		break;
 	case Slot::Morph:
 		applyMorph(panel, value, at);
+		break;
+	case Slot::Shape:
+		checkShape(value, at);
 		break;
 	default:
 		return false;

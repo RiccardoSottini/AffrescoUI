@@ -2038,6 +2038,39 @@
 							}
 						}
 					},
+					"shape": {
+						"anyOf": [
+							{
+								"const": false
+							},
+							{
+								"type": "object",
+								"description": "Role to a field name, or to an expression over the item (it)",
+								"propertyNames": {
+									"enum": [
+										"title",
+										"description",
+										"date",
+										"start",
+										"end",
+										"status",
+										"priority",
+										"person",
+										"place",
+										"image",
+										"amount",
+										"progress",
+										"tags",
+										"reference"
+									]
+								},
+								"additionalProperties": {
+									"type": "string",
+									"minLength": 1
+								}
+							}
+						]
+					},
 					"when": {
 						"description": "Build the node only if truthy"
 					},

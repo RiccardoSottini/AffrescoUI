@@ -91,6 +91,7 @@ struct Engine : VersionObserver {
 	TypeRegistry types;                                         ///< Node types: built in, then the application's.
 	std::shared_ptr<const StepRegistry> steps = builtInSteps(); ///< Steps, by group (shared, read-only).
 	std::shared_ptr<const SectionRegistry> sections = builtInSections(); ///< Document sections, for the catalog.
+	Shapes shapes; ///< The roles collections' fields play: the format's, then the application's (Runtime::shapes()).
 
 	std::map<std::string, Runtime::Action, std::less<>> nativeActions; ///< Native actions.
 	std::map<std::string, Runtime::Call, std::less<>> nativeCalls;     ///< Native functions for "call" with results.

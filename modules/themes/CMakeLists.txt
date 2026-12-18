@@ -7,6 +7,9 @@ set(AFFRESCOUI_THEMES_FILES
 	components/core.json components/form.json components/bars.json components/overlays.json
 	components/controls.json components/dock.json components/panels.json components/chat.json
 	tokens/kit.json)
+# The lenses: components named "lens.<name>", which show a collection another way (one file each, in lenses/)
+set(AFFRESCOUI_THEMES_LENSES)
+list(APPEND AFFRESCOUI_THEMES_FILES ${AFFRESCOUI_THEMES_LENSES})
 list(TRANSFORM AFFRESCOUI_THEMES_FILES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ OUTPUT_VARIABLE themes_inputs)
 set(themes_embedded ${CMAKE_CURRENT_BINARY_DIR}/Embedded.cpp)
 add_custom_command(OUTPUT ${themes_embedded}
