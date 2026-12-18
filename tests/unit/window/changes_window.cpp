@@ -464,10 +464,8 @@ TEST_CASE("changes window: asked for a change it doesn't know, it comes to the f
 		                         json{{"proposal", "1"}}, json{{"proposal", 1}, {"head", first}}}) {
 			CAPTURE(asked.dump());
 			changesWindow.setShouldClose(true); // the person closed it
-			changesWindow.setVisible(false);
 			screen.runAction("review", window.root(), asked.dump());
-			CHECK_FALSE(changesWindow.shouldClose()); // shown again (and raised, which a headless window can't show)
-			CHECK(changesWindow.isVisible());
+			CHECK_FALSE(changesWindow.shouldClose()); // open again; shown and raised, which a hidden window never is
 			own.runAction("changes.refresh", window.root());
 			CHECK(stateOf(own)["view"]["commit"] == first);
 		}

@@ -239,7 +239,10 @@ TEST_CASE("history film: a change the app asks for while the film stands stays s
 		CAPTURE(notation);
 		affresco::Application app({nullptr, true});
 		json document = json::parse(filmScreen);
-		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
+		// A past version only shows: the app asks from the person's own input, here F5 for the fifth commit
+		document["actions"]["review"] =
+		    json::array({{{"call", "changes.open"}, {"with", {{"commit", "{{history[4].id}}"}}}}});
+		document["keys"] = {{"f5", "review"}};
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
 		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
@@ -248,7 +251,10 @@ TEST_CASE("history film: a change the app asks for while the film stands stays s
 
 		scrubTo(own, window, 1.0);
 		REQUIRE(stateOf(own)["view"]["commit"] == ids[1]);
-		screen.runAction("review", window.root(), json{{"commit", ids[4]}}.dump());
+		affresco::KeyEvent press;
+		press.key = affresco::Key::F5;
+		press.action = affresco::Action::Press;
+		window.routeKey(press);
 		filmOf(own, window);
 		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
 		filmOf(own, window); // the half-second refresh, again: the film hasn't moved
