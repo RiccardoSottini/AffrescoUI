@@ -130,7 +130,7 @@
 				{ "wait": 2000 },
 				{ "propose": { "author": "agent", "message": "Add a Blocked column after In progress", "set": { "/program/computed.lisp/computed.columns": "(defcomputed columns\n  (let [lanes (map-indexed (fn [index it] (merge it {:cards (get [data.lane0 data.lane1 data.lane2 data.lane3] index)}))\n                       (get state.lanes state.boardId))]\n    (concat (take 2 lanes) [{:name \"Blocked\" :color \"#dc2626\" :cards []}] (drop 2 lanes))))" } } },
 				{ "wait": 2000 },
-				{ "click": [173, 510], "note": "Accept, on the proposal's card: accepting is the person's own input" },
+				{ "click": [81, 571], "note": "Accept, on the proposal's card: accepting is the person's own input" },
 				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
 				{ "expect": { "image": "accepted" } },
 				{ "wait": 48 },

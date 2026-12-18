@@ -41,12 +41,12 @@ screen without meeting the app's own names.
   proposal waits for review; after, it says *Accepted*, *Rejected*, or *Closed* (the proposal went another way, e.g.
   reviewed by another client). On a host that has it, *Review changes* opens the host's own window on the change, file by
   file ([VERSION_CONTROL.md](../../../../VERSION_CONTROL.md), "The changes, file by file"); once a proposal is accepted,
-  on the commit that merged it.
+  on the commit that merged it (in the Lisp version, a rejected or closed card has no link: nothing landed to open).
 - **The cards, in the Lisp version**, flow as a column, so a long title or change never runs over the next part: an
   icon, the title (wrapped), who it is from and how much it changes, the status as a pill (*Waiting*, *Previewing*,
   *Accepted*, *Rejected*, *Closed*), then each change on its own lines, its operation as a coloured tag (`add`, `set`,
   `remove`, `move`), what it changes and the value it gives, each cut to one line. Three show, and *Show all N changes*
-  unfolds up to 20 (*Show fewer* folds them). While a proposal shows in the app, its card is outlined and says so,
+  unfolds up to 20 (*Show 20 of N changes* when a proposal has more; *Show fewer* folds them). While a proposal shows in the app, its card is outlined and says so,
   and *Preview* becomes *Stop preview*. The buttons have icons and darken under the pointer and while pressed; the
   conversation's own changes (a card unfolding, a message arriving) move by themselves (`"morph": "all"`).
 - **The review history, in the Lisp version**: the header's button with two branches (a badge counts the proposals
@@ -151,7 +151,7 @@ All in `state.assistant`:
 | `reviews` | In the Lisp version: whether the review history shows in place of the conversation |
 | `reviewFilter` | In the Lisp version: the review history's filter, `"all"`, `"waiting"`, `"accepted"` or `"rejected"` |
 | `expanded` | In the Lisp version: the cards unfolded, `key → true` (`p<id>` a proposal's, `r<id>` a run's, `x<id>` a rejected proposal's in the review history) |
-| `rejected` | In the Lisp version: the proposals rejected here, newest first, 50 at most: `{ id, title, author, time, lines }` (persisted) |
+| `rejected` | In the Lisp version: the proposals rejected here, newest first, 50 at most: `{ id, title, author, time, after, lines, total }`: `after` is the number of the newest commit when it was rejected, which places it in the timeline; `lines` keeps the first 20 of its `total` changes (persisted) |
 | `simulate` | For tests only: see below |
 
 `messages`, `decided`, `model`, `conversation`, `conversations` and `rejected` are persisted (`persist`); whether the

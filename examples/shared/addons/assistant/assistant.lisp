@@ -288,6 +288,7 @@ how many other forms it runs, and whether the person typed it all (describe-form
    :title ""
    :meta ""
    :lines []
+   :total 0
    :status "pending"
    :labels {}
    :icon "proposal"
@@ -317,7 +318,7 @@ how many other forms it runs, and whether the person typed it all (describe-form
      :let {:assistantTone ~(assistant-tone status)
            :assistantOpen ~(= (get state.assistant.expanded key) true)}
      ~(assistant-card-head title meta status labels icon)
-     ~(assistant-card-changes key lines font compact)
+     ~(assistant-card-changes key lines total font compact)
      ~(assistant-card-previewing status)
      ~(assistant-card-buttons id status labels preview accept reject)
      ~(assistant-card-link id labels review reviewIcon)))
@@ -692,7 +693,8 @@ nothing."
                 :title (:message proposal)
                 :author (or-else (:author proposal) "")
                 :summary (t "assistant.touches" {:n (count (or (:touches proposal) []))})
-                :lines (slice (or (:changes proposal) []) 0 20)})
+                :lines (slice (or (:changes proposal) []) 0 20)
+                :total (count (or (:changes proposal) []))})
   (when (or (seq (:assets proposal)) (seq (:run proposal)))
     (push "state.assistant.messages"
           :value {:kind "extras"
@@ -766,7 +768,7 @@ commit that merged it once accepted."
 
 (defn assistant-reject
   "Rejects a proposal, and keeps it for the review history (main's history has only what landed): its title, author,
-time and first 20 changes, the 50 latest."
+time, the newest commit then (:after), and first 20 changes, the 50 latest."
   [id]
   (let [proposal (find #(= (:id %) id) (or-else state.assistant.simulate.proposals proposals))]
     (reject id)
@@ -779,7 +781,9 @@ time and first 20 changes, the 50 latest."
                           :title (or-else (:message proposal) "")
                           :author (or-else (:author proposal) "")
                           :time (now)
-                          :lines (slice (or (:changes proposal) []) 0 20)}])
+                          :after (reduce max 0 (map #(or-else (:number %) 0) (assistant-history-now)))
+                          :lines (slice (or (:changes proposal) []) 0 20)
+                          :total (count (or (:changes proposal) []))}])
                 (take 50)
                 vec)))))
 
@@ -976,7 +980,7 @@ the same millisecond."
     "pencil"))
 
 (defn assistant-squeeze "Text on one line, each run of white space (line breaks and tabs too) as one space." [text]
-  (->> (str/split (str/replace (str/replace (str (or text "")) "\t" " ") "\n" " ") " ")
+  (->> (str/split (-> (str (or text "")) (str/replace "\r" " ") (str/replace "\t" " ") (str/replace "\n" " ")) " ")
        (remove empty?)
        (str/join " ")))
 
@@ -995,8 +999,9 @@ the same millisecond."
       (str/join "" letters))))
 
 (defn assistant-split-once "A text cut at the first `sep`: what is before it, and the rest (\"\" without one)." [text sep]
-  (let [parts (str/split text sep)]
-    [(first parts) (str/join sep (rest parts))]))
+  (if-some [at (str/index-of text sep)]
+    [(subs text 0 at) (subs text (+ at (count sep)))]
+    [text ""]))
 
 (defn assistant-change-parts
   "A change line as version control writes it (\"add at P: V\", \"set P to V\", \"remove P\", \"move F to P\") as its
@@ -1051,14 +1056,22 @@ operation, what it changes and the value; any other line is all path."
 (defn assistant-rejected-entry "A proposal the person rejected here as an entry of the review history." [record]
   (assoc record :kind "rejected" :commit nil))
 
+(defn assistant-entry-order
+  "Where an entry of the review history comes, the higher the newer. Commits keep a time to the second, so within one
+second they come in their order on main (by number), and a rejection comes just after the commit that was newest when
+it was made (:after), whatever second each fell in."
+  [entry]
+  (+ (* (quot (or-else (:time entry) 0) 1000) 1000000)
+     (if (some? (:number entry)) (:number entry) (+ (or-else (:after entry) 0) 0.5))))
+
 (defn assistant-review-entries
-  "The review history, newest first, 50 at most: every change on main since the app was loaded (accepted, applied, or
-undone) and every proposal rejected here. Commits keep a time to the second, so those of one second come in their
-order on main (by number), whatever second each one fell in."
+  "The review history the filter chosen lets through, newest first, 50 at most: the latest 50 changes on main since the
+app was loaded (accepted, applied, or undone) and the proposals rejected here (the latest 50)."
   []
-  (->> (concat (map assistant-commit-entry (filter #(pos? (or-else (:number %) 0)) (assistant-history-now)))
+  (->> (concat (map assistant-commit-entry (take-last 50 (filter #(pos? (or-else (:number %) 0)) (assistant-history-now))))
                (map assistant-rejected-entry state.assistant.rejected))
-       (sort-by #(- (+ (* (or-else (:time %) 0) 1000) (or-else (:number %) 0))))
+       (filter assistant-shown-entry?)
+       (sort-by #(- (assistant-entry-order %)))
        (take 50)
        vec))
 
@@ -1071,7 +1084,7 @@ order on main (by number), whatever second each one fell in."
          "")))
 
 (defn assistant-shown-entries "The review history's entries the filter chosen lets through." []
-  (vec (filter assistant-shown-entry? (assistant-review-entries))))
+  (assistant-review-entries))
 
 (defn assistant-shown-entry? "Whether an entry of the review history passes the filter chosen." [entry]
   (case state.assistant.reviewFilter
@@ -1483,7 +1496,7 @@ decided, newest first, on a timeline; chips filter them by what became of them."
                    :last ~(= e (dec (count assistantEntries)))
                    :canOpen ~(and (some? entry.commit) (= state.assistant.canReview true))})))
      (label#assistantReviewsEmpty :when ~(and (zero? (count assistantEntries)) (zero? (count assistantWaitingShown)))
-       :text ~(t "assistant.reviews.empty")
+       :text ~(if (= state.assistant.reviewFilter "all") (t "assistant.reviews.empty") (t "assistant.reviews.none"))
        :textColor @assistant.dim
        :wrap true
        :alignSelf stretch
@@ -1662,6 +1675,13 @@ code font, with Copy and never Retry."
 (defn assistant-changes-of "A card's first n change lines, each as its parts (assistant-change-parts)." [lines n]
   (vec (map assistant-change-parts (take n (or lines [])))))
 
+(defn assistant-more-label
+  "The link that unfolds a card's changes: all of them, or how many of how many when the card keeps fewer."
+  [lines total]
+  (if (> total (count lines))
+    (t "assistant.card.some" {:shown (count lines) :n total})
+    (t "assistant.card.all" {:n (count lines)})))
+
 (defn assistant-meta "Who a card is from and how much it changes, on one line." [author summary]
   (str (if (seq author) (str author " · ") "") (or summary "")))
 
@@ -1675,6 +1695,7 @@ code font, with Copy and never Retry."
             :title ~message.title
             :meta ~(assistant-meta message.author message.summary)
             :lines ~(or-else message.lines [])
+            :total ~(or-else message.total 0)
             :status ~(cond (and (some? preview) (= preview.id message.id)) "previewing"
                            (contains assistantPending message.id) "pending"
                            :else (or-else (get state.assistant.decided message.id) "closed"))
@@ -1682,7 +1703,10 @@ code font, with Copy and never Retry."
             :preview assistant.preview
             :accept assistant.accept
             :reject assistant.reject
-            :review ~(if (= state.assistant.canReview true) "assistant.review" nil)
+            :review ~(if (and (= state.assistant.canReview true)
+                              (or (contains assistantPending message.id) (some? (assistant-merged message.id))))
+                       "assistant.review"
+                       nil)
             :font ~state.assistant.codeFont}))
 
 (defview assistant-proposal-with
@@ -1693,6 +1717,7 @@ code font, with Copy and never Retry."
     :title ~proposal.message
     :meta ~(assistant-meta proposal.author (t "assistant.touches" {:n (count (or-else proposal.touches []))}))
     :lines ~(assistant-proposal-lines proposal)
+    :total ~(+ (count (or-else proposal.assets [])) (count (or-else proposal.changes [])))
     :status ~(if (and (some? preview) (= preview.id proposal.id)) "previewing" "pending")
     :labels ~(assistant-card-labels)
     :preview assistant.preview
@@ -1766,7 +1791,7 @@ it waits for a yes, and Undo once it ran."
 
 (defview assistant-card-changes
   "A card's changes, one per line: three (none on a compact card), then a link that shows them all (and fewer again)."
-  [key lines font compact]
+  [key lines total font compact]
   `(column :when ~(pos? (count lines)) :alignSelf stretch :fitContent height :gap 6 :role list
      ~(repeat [change (assistant-changes-of lines (cond assistantOpen 20 compact 0 :else 3)) :index c]
        `(node :id ~(str "assistantChange" key "-" c)
@@ -1786,9 +1811,9 @@ it waits for a yes, and Undo once it ran."
        :cursor hand
        :hover {:color @assistant.raised}
        :focused {:borderWidth 1 :borderColor @assistant.accent}
-       :label ~(if assistantOpen (t "assistant.card.fewer") (t "assistant.card.all" {:n (count lines)}))
+       :label ~(if assistantOpen (t "assistant.card.fewer") (assistant-more-label lines total))
        :onClick ~(handler assistant-expand key)
-       (label :runs [{:text ~(if assistantOpen (t "assistant.card.fewer") (t "assistant.card.all" {:n (count lines)}))
+       (label :runs [{:text ~(if assistantOpen (t "assistant.card.fewer") (assistant-more-label lines total))
                       :size 12}]
          :textColor @assistant.accent
          :fitText true)

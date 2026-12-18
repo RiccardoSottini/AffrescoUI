@@ -215,3 +215,32 @@ TEST_CASE("assistant reviews: the header's button lists what waits, and keeps wh
 	CHECK(reviews.assistant()["reviews"] == false);
 	CHECK(reviews.screen->find("assistantMessages") != nullptr); // the conversation again
 }
+
+TEST_CASE("assistant reviews: a long proposal says how many changes it keeps, and a rejection outlives many changes") {
+	Reviews reviews;
+	const std::string file = "/program/assistant-lisp.screen.lisp/";
+	json set = json::object();
+	for(int d = 0; d < 25; ++d)
+		set[file + "d" + std::to_string(d)] = "(def d" + std::to_string(d) + " " + std::to_string(d) + ")";
+	const affresco::RevisionResult proposed =
+	    reviews.screen->submitRevision(json{{"author", "agent/helper"}, {"message", "Many"}, {"set", set}}.dump());
+	REQUIRE_MESSAGE(proposed.status == affresco::RevisionStatus::Proposed, proposed.error);
+	reviews.settle();
+	const std::string id = std::to_string(proposed.proposal);
+	CHECK(mentions(reviews.texts("assistantMorep" + id), "Show 20 of 25 changes"));
+
+	reviews.click(reviews.screen->find("assistantReviewsButton")); // there, the card is compact and its buttons in view
+	reviews.click(Reviews::labelled(reviews.screen->find("assistantReviewCard" + id), "Reject"));
+	REQUIRE(reviews.assistant()["rejected"].size() == 1);
+	reviews.screen->setMode(affresco::Mode::AcceptEdits); // the changes below land at once
+	for(int n = 0; n < 55; ++n) {                         // more changes on main than the history keeps
+		const affresco::RevisionResult applied = reviews.screen->submitRevision(json{
+		    {"message", "Step " + std::to_string(n)},
+		    {"set", {{file + "n", "(def n " + std::to_string(n) + ")"}}}}.dump());
+		REQUIRE_MESSAGE(applied.status == affresco::RevisionStatus::Applied, applied.error);
+	}
+	reviews.settle();
+	reviews.click(reviews.screen->find("assistantFilter-rejected"));
+	CHECK(mentions(reviews.texts("assistantTimeline"), "Many"));
+	CHECK(reviews.screen->find("assistantReviewsEmpty") == nullptr);
+}
