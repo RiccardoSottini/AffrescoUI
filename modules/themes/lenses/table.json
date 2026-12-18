@@ -1,0 +1,56 @@
+{
+	"note": "lens.table: a collection as a table. One column per mapped role (map's fields, in its order), then the item's other scalar fields, read from its first 200 items. A click on a title sorts by that column, on the items' own values (so dates and numbers sort by value, not by their text), again descending; the order is kept at state[name].sort. Dates show in the locale; the table edits nothing, and shows at most `most` rows (100,000), saying how many there are. The lens contract is in the module's README (Lenses).",
+	"components": {
+		"lens.table": {
+			"runsActions": "onSet",
+			"params": {
+				"name": "lensTable", "items": [], "map": {}, "group": null, "onSet": "", "most": 100000,
+				"columnWidth": 140, "firstWidth": 220, "rowHeight": 28, "label": "Table",
+				"labels": {
+					"en": { "showing": "Showing {shown} of {count}", "yes": "Yes", "no": "No", "empty": "Nothing here yet" },
+					"es": { "showing": "Se muestran {shown} de {count}", "yes": "Sí", "no": "No", "empty": "Aún no hay nada" },
+					"fr": { "showing": "{shown} sur {count} affichés", "yes": "Oui", "no": "Non", "empty": "Rien pour l’instant" }
+				},
+				"color": "@kit.surface", "textColor": "@kit.text", "dimColor": "@kit.dim", "borderColor": "@kit.border",
+				"accentColor": "@kit.accent", "selectionColor": "@kit.selection"
+			},
+			"node": {
+				"let": {
+					"base": "{{'state.' + name}}",
+					"words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
+					"view": "{{state[name] ?? {} }}",
+					"mapped": "{{filter(distinct(values(map ?? {})), type(it) == 'string')}}",
+					"scalar": "{{flat(map(slice(items, 0, 200), map(filter(entries(it), type(it.value) != 'list' && type(it.value) != 'object'), it.key)))}}",
+					"cols": "{{concat(mapped, filter(distinct(scalar), !contains(mapped, it) && it != '__identity' && it != '__group'))}}",
+					"sortBy": "{{contains(cols, view.sort.column) ? view.sort.column : null}}",
+					"down": "{{view.sort.descending == true}}",
+					"ordered": "{{sortBy == null ? items : down ? sort(items, it[sortBy], 'desc') : sort(items, it[sortBy])}}",
+					"blank": "{{fromEntries(map(cols, {key: it, value: null}))}}",
+					"rows": "{{map(slice(ordered, 0, most), {id: text(it.__identity ?? index), cells: map(slice(values(merge(blank, it)), 0, length(cols)), it == null ? '' : type(it) == 'boolean' ? (it ? words.yes : words.no) : type(it) == 'string' && isDate(slice(it, 0, 10)) ? formatDate(dateMs(slice(it, 0, 10)), 'medium', 'utc') + (length(it) >= 16 ? ' ' + slice(it, 11, 16) : '') : text(it))})}}"
+				},
+				"type": "column", "color": "{{color}}", "role": "region", "label": "{{label}}",
+				"children": [
+					{
+						"type": "table", "grow": 1, "anchors": { "left": 0, "right": 0 }, "items": "{{rows}}",
+						"rowHeight": "{{rowHeight}}", "selection": "single", "color": "{{color}}",
+						"textColor": "{{textColor}}", "selectedBackground": "{{selectionColor}}", "accentColor": "{{accentColor}}",
+						"columns": "{{map(cols, {id: it, width: index == 0 ? firstWidth : columnWidth, title: upper(slice(it, 0, 1)) + slice(it, 1) + (it == sortBy ? (down ? '  ↓' : '  ↑') : '')})}}",
+						"note": "The lens sorts the items itself; the table is given a different empty sort after each click, so it shows them in the lens's order.",
+						"sort": "{{ {column: '', descending: view.flip == true} }}",
+						"onSort": [
+							{ "set": "{{base + '.sort'}}", "to": "{{ {column: event.column, descending: event.column == sortBy && !down} }}" },
+							{ "set": "{{base + '.flip'}}", "to": "{{view.flip != true}}" }
+						]
+					},
+					{ "when": "{{length(items) == 0}}", "type": "label", "text": "{{words.empty}}", "textColor": "{{dimColor}}",
+					  "align": "center", "height": 40, "anchors": { "left": 0, "right": 0 } },
+					{ "when": "{{length(items) > most}}", "type": "row", "height": 28, "padding": [0, 12], "alignItems": "center",
+					  "anchors": { "left": 0, "right": 0 }, "children": [
+						{ "type": "label", "grow": 1, "height": 20, "textColor": "{{dimColor}}",
+						  "text": "{{join(split(join(split(words.showing, '{shown}'), formatNumber(most)), '{count}'), formatNumber(length(items)))}}" }
+					  ] }
+				]
+			}
+		}
+	}
+}

@@ -46,9 +46,10 @@ struct SameFunction {
 };
 
 /// The language's functions an expression has under its own name, with the same arguments.
-constexpr std::array<SameFunction, 17> sameFunctions{{{"count", "length", 1, 1},
+constexpr std::array<SameFunction, 18> sameFunctions{{{"count", "length", 1, 1},
                                                       {"range", "range", 1, 1},
                                                       {"sort", "sort", 1, 1},
+                                                      {"distinct", "distinct", 1, 1},
                                                       {"concat", "concat", 1, 16},
                                                       {"merge", "merge", 1, 16},
                                                       {"keys", "keys", 1, 1},

@@ -1072,8 +1072,8 @@ Wherever a value is expected it can be computed:
   `meshStats(mesh)`, `gltfScene(gltf, prefix)`, `transformCompose(outer, inner)`, `transformRelative(transform, outer)`;
 - per item, with the item as `it` and its position as `index`: `filter(list, condition)`, `map(list, expression)`,
   `count(list, condition?)`, `sum(list, expression?)`, `find(list, condition)`, `some(list, condition)`,
-  `every(list, condition)`, `sort(list, key?, 'desc'?)`, `reduce(list, expression, initial?)`,
-  `scan(list, expression, initial?)`.
+  `every(list, condition)`, `sort(list, key?, 'desc'?)`, `groupBy(list, key)`, `distinct(list, key?)`,
+  `reduce(list, expression, initial?)`, `scan(list, expression, initial?)`.
 
 **Variables:** `state`; `computed`; `event` (what triggered a handler); `window` (`width`, `height`, `scale`: the
 display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `menuBar`: the screen's `window.menuBar` list

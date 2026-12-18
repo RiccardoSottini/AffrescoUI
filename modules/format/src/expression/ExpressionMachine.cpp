@@ -172,6 +172,11 @@ bool Call::allIntegers() const noexcept { return std::ranges::all_of(values_, &V
 
 Value Call::evaluate(std::size_t index) const { return machine_.run(node_.children[index], at_); }
 
+const Value* Call::literal(std::size_t index) const noexcept {
+	const Node& argument = node_.children[index];
+	return argument.kind == Node::Kind::Literal ? &argument.value : nullptr;
+}
+
 Value Call::evaluateFor(std::size_t index, const Value& item, std::size_t position) const {
 	return machine_.runFor(node_.children[index], at_, item, position);
 }

@@ -29187,6 +29187,314 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].justify: in {{(state.justify}}: expected ')' (at column 15)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].justify: in {{(state.justify}}: expected ')' (at column 15)
 validate: passes
+== tests/render/screens/lens-board.screen.json
+== tests/render/screens/lens-board.screen.json | a state key read renamed
+check: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+rules: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+== tests/render/screens/lens-board.screen.json | actions.setField deleted
+check: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+rules: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+== tests/render/screens/lens-board.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/render/screens/lens-board.screen.json | an unknown step in actions.setField
+check: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+== tests/render/screens/lens-board.screen.json | an expression broken
+check: theme: in {{(state.theme}}: expected ')' (at column 13)
+rules: theme: in {{(state.theme}}: expected ')' (at column 13)
+== tests/render/screens/lens-board.screen.json | judged
+-- state.theme set, the same shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- state.items set, another shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action added
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action removed
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- an action changed
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a control step added to an action
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a state key read renamed
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+validate: passes
+-- actions.setField deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.setField
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+validate: passes
+== tests/render/screens/lens-calendar.screen.json
+== tests/render/screens/lens-calendar.screen.json | a state key read renamed
+check: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+rules: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+== tests/render/screens/lens-calendar.screen.json | actions.setField deleted
+check: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+rules: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+== tests/render/screens/lens-calendar.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/render/screens/lens-calendar.screen.json | an unknown step in actions.setField
+check: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+== tests/render/screens/lens-calendar.screen.json | an expression broken
+check: theme: in {{(state.theme}}: expected ')' (at column 13)
+rules: theme: in {{(state.theme}}: expected ')' (at column 13)
+== tests/render/screens/lens-calendar.screen.json | judged
+-- state.theme set, the same shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- state.items set, another shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action added
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action removed
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- an action changed
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a control step added to an action
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a state key read renamed
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+validate: passes
+-- actions.setField deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.setField
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+validate: passes
+== tests/render/screens/lens-gallery.screen.json
+== tests/render/screens/lens-gallery.screen.json | a state key read renamed
+check: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+rules: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+== tests/render/screens/lens-gallery.screen.json | actions.setField deleted
+check: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+rules: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+== tests/render/screens/lens-gallery.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/render/screens/lens-gallery.screen.json | an unknown step in actions.setField
+check: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+== tests/render/screens/lens-gallery.screen.json | an expression broken
+check: theme: in {{(state.theme}}: expected ')' (at column 13)
+rules: theme: in {{(state.theme}}: expected ')' (at column 13)
+== tests/render/screens/lens-gallery.screen.json | judged
+-- state.theme set, the same shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- state.theme set, another shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action added
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action removed
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- an action changed
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a control step added to an action
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a state key read renamed
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+validate: passes
+-- actions.setField deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.setField
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+validate: passes
+== tests/render/screens/lens-table.screen.json
+== tests/render/screens/lens-table.screen.json | a state key read renamed
+check: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+rules: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+== tests/render/screens/lens-table.screen.json | actions.setField deleted
+check: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+rules: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+== tests/render/screens/lens-table.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/render/screens/lens-table.screen.json | an unknown step in actions.setField
+check: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+== tests/render/screens/lens-table.screen.json | an expression broken
+check: theme: in {{(state.theme}}: expected ')' (at column 13)
+rules: theme: in {{(state.theme}}: expected ')' (at column 13)
+== tests/render/screens/lens-table.screen.json | judged
+-- state.theme set, the same shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- state.theme set, another shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action added
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action removed
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- an action changed
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a control step added to an action
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a state key read renamed
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has theme, most, items, lastSet)
+validate: passes
+-- actions.setField deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].text: 'state.lastSet' doesn't exist (state has theme, most, items)
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.setField
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.setField[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
+validate: passes
 == tests/render/screens/lists.screen.json
 == tests/render/screens/lists.screen.json | a state key read renamed
 check: root.children[0].items: 'state.renamed_files' doesn't exist (state has files, open, file, people, picked, opened)

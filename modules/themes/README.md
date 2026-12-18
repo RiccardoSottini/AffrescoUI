@@ -41,6 +41,40 @@ runs the actions its parameters name. A tokens file is `{"note": "...", "tokens"
 `{"dark", "light", "about"}` or a size `{"value", "about"}`. A document that defines any name in a token's namespace
 (`kit.`) gets both variants and follows its theme; one that doesn't gets the dark values.
 
+## Lenses
+
+A lens shows a collection another way: the same items as a table, a board, a calendar or a gallery. Each is a
+component named `lens.<name>` in `lenses/`, drawn with the ordinary node types and the kit's tokens, so it follows the
+app's theme, and every one takes the same parameters:
+
+| Parameter | Meaning |
+|---|---|
+| `items` | The records, each an object with its fields, plus `__identity` (the record's key: what `onSet` names) and `__group` (the outer row it belongs to) when they are known. |
+| `map` | Role to field name: `{"title": "name", "date": "due", "person": "owner"}`, the roles of `shape` (`SCREEN_FORMAT.md`, Every type: behaviour). The title, date and image roles left out fall back to the field of their own name. |
+| `group` | `{field, labels, values}` or null: the field the items are grouped by, the groups' titles in order and, when known, their values (an enum's, or the outer rows'). |
+| `onSet` | The action that changes a record, run with `{item, field, value}`: `item` is its `__identity`. A lens changes nothing else: it never `set`s or `update`s an app's data. |
+| `name` | Where the lens keeps its own view state, `state[name]` (the month shown, the sort column), as the kits do. |
+| `labels` | Its texts, `{en, es, fr}`, chosen by `locale`'s language (English when it has none). |
+
+Each record a lens draws as a node is repeated with `__identity` as its key, so a change of lens can follow a record
+from one picture to the next (a table's rows aren't nodes: its items' ids are the identities). A lens
+calls no service, connection or native, and declares `onSet` in `runsActions`, so the control scan holds its uses to it.
+
+```
+lenses/table.json     lens.table: a column per mapped role, then the other scalar fields; sorts by a header on the
+                      items' own values; no edits; at most `most` rows (100,000)
+lenses/board.json     lens.board: a column per value of the group field (group.values, the labels, or each value the
+                      items have); dragging a card to a column runs onSet; at most `most` cards (2,000), shared by the columns, then
+                      "+N more"
+lenses/calendar.json  lens.calendar: six weeks from the locale's first day; each item on its date (a range on its
+                      start); `most` a day (3), then "+N more"; Previous, Today, Next; dragging to a day runs onSet,
+                      keeping a date and time's time; the items with no date under the month
+lenses/gallery.json   lens.gallery: the image role's covers, filling their tiles, with the title under each; no edits
+```
+
+They group with the expression functions `groupBy(list, key)` and `distinct(list, key?)`. Their pictures are the
+render check's `lens-kit` scenarios (`tests/render/scenarios/lens-kit.json`).
+
 ## Invariants
 
 - **Only what a document may write.** The components use no service, connection or native call: they are reviewed as

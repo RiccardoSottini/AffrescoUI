@@ -64,6 +64,11 @@ public:
 	/// @return Its value.
 	/// @throws DocumentError If it is invalid.
 	[[nodiscard]] Value evaluate(std::size_t index) const;
+	/// An argument written as a value rather than computed (`'status'`, `3`), for functions that read a written
+	/// value differently from an expression of the item (`groupBy(list, 'status')` names a field).
+	/// @param index Its position, below size().
+	/// @return The value, valid for the call; nullptr if the argument is computed.
+	[[nodiscard]] const Value* literal(std::size_t index) const noexcept;
 	/// Evaluates an argument once per item of a list, which it sees as `it`, and its position as `index`.
 	/// @param index The argument's position.
 	/// @param item The item.

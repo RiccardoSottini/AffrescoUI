@@ -72,14 +72,15 @@ struct ItemFunction {
 };
 
 /// The functions on each item an expression has, and what it calls their function's parameters.
-constexpr std::array<ItemFunction, 8> itemFunctions{{{"filter", "filter", {"it", "index"}, 2},
+constexpr std::array<ItemFunction, 9> itemFunctions{{{"filter", "filter", {"it", "index"}, 2},
                                                      {"remove", "filter", {"it", "index"}, 2},
                                                      {"map", "map", {"it", "index"}, 2},
                                                      {"map-indexed", "map", {"index", "it"}, 2},
                                                      {"find", "find", {"it", "index"}, 2},
                                                      {"some", "some", {"it", "index"}, 2},
                                                      {"every?", "every", {"it", "index"}, 2},
-                                                     {"sort-by", "sort", {"it", "index"}, 2}}};
+                                                     {"sort-by", "sort", {"it", "index"}, 2},
+                                                     {"groupBy", "groupBy", {"it", "index"}, 2}}};
 
 /// Writes the members of a path after its first word: `.name`, `[0]`, `['my-key']`.
 /// @param members The dotted members, without the first word.
