@@ -183,7 +183,7 @@ struct Reviews {
 	/// A newer commit on main, landed at once.
 	/// @param message Its message.
 	/// @return Its full id.
-	std::string commit(const std::string& message) {
+	std::string commit(const std::string& message) const {
 		screen->setMode(affresco::Mode::AcceptEdits);
 		const affresco::RevisionResult applied = screen->submitRevision(json{
 		    {"message", message}, {"set", {{"/program/assistant-lisp.screen.lisp/n", "(def n \"" + message + "\")"}}}}

@@ -217,6 +217,7 @@ public:
 	/// @param author The undo's author.
 	/// @return true if it lands as its rules allow.
 	[[nodiscard]] bool mayTakeOut(std::string_view author) const;
+	/// @copydoc affresco::VersionControl::setMode
 	void setMode(Mode mode) override;
 	/// Sets the mode until the program quits, without keeping it in the history: what a host's command line
 	/// asks for. The history keeps the mode a reviewer last chose (setMode()), which the next start uses.
