@@ -42,6 +42,7 @@
    :floor 0
    :side :end
    :open false
+   :shown false
    :closing false
    :anim 1
    :draft ""
@@ -433,6 +434,7 @@ window, a rejected proposal unfolds its changes; Open diff opens either in that 
   (assistant-keep-current-points)
   (set "state.assistant.closing" false)
   (set "state.assistant.open" true)
+  (set "state.assistant.shown" true)
   (set "state.assistant.unread" 0)
   (set "state.assistant.anim" 0)
   (animate "state.assistant.anim" :to 1 :ms 180 :easing "out")
@@ -440,23 +442,28 @@ window, a rejected proposal unfolds its changes; Open diff opens either in that 
   (scrollTo "#assistantEnd"))
 
 (defn assistant-close
-  "Closes the panel: it shrinks back toward the launcher as it grew from it, then goes, and the launcher takes the
-focus. With reduced motion it goes at once."
+  "Closes the panel at once (what the app and the launcher read); its picture shrinks back toward the launcher as it
+grew from it, then goes, and the launcher takes the focus. With reduced motion it goes at once."
   []
-  (set "state.assistant.closing" true)
-  (if window.reducedMotion
-    (assistant-closed)
-    (do (animate "state.assistant.anim" :to 0 :ms 120 :easing "in")
-        (after 120 assistant-closed))))
+  (when state.assistant.open
+    (set "state.assistant.open" false)
+    (if window.reducedMotion
+      (assistant-hide)
+      (do (set "state.assistant.closing" true)
+          (animate "state.assistant.anim" :to 0 :ms 120 :easing "in")
+          (after 120 assistant-closed)))))
 
-(defn assistant-closed "Once the panel has shrunk: it closes, unless it was opened again meanwhile." []
+(defn assistant-closed "Once the panel's picture has shrunk: it goes, unless the panel was opened again meanwhile." []
   (when state.assistant.closing
     (set "state.assistant.closing" false)
-    (set "state.assistant.open" false)
-    (focus "#assistantLauncher")))
+    (assistant-hide)))
 
-(defn assistant-toggle "Opens the panel, or closes it (or opens it again while it is closing)." []
-  (if (and state.assistant.open (not state.assistant.closing)) (assistant-close) (assistant-open)))
+(defn assistant-hide "Takes the panel's picture away, the launcher focused." []
+  (set "state.assistant.shown" false)
+  (focus "#assistantLauncher"))
+
+(defn assistant-toggle "Opens the panel, or closes it (or opens it again while its picture shrinks)." []
+  (if state.assistant.open (assistant-close) (assistant-open)))
 
 (defn assistant-show-conversation "Shows the conversation in place of a list, the field focused, at its end." []
   (set "state.assistant.history" false)
@@ -662,6 +669,8 @@ modal), the focus staying where it was, and comes back when they pick or cancel.
     (set "state.assistant.wasOpen" state.assistant.open)
     (set "state.assistant.pointing" true)
     (set "state.assistant.open" false)
+    (set "state.assistant.closing" false)
+    (set "state.assistant.shown" false)
     (pick "node"
           :hint (t "assistant.pointHint")
           :into "state.assistant.justPointed"
@@ -2605,7 +2614,7 @@ while the draft is a request: building it would build the field again, and the c
                          state.assistant.size 40))
      :anchors {:right ~(if (= state.assistant.side :start) (- window.width state.assistant.inset 380) state.assistant.inset)
                :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16)}
-     :overlay {:placement window :open state.assistant.open :modal true}
+     :overlay {:placement window :open state.assistant.shown :modal true}
      :color @assistant.surface
      :radius 12
      :borderWidth 1
