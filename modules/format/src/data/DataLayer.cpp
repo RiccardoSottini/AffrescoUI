@@ -213,6 +213,14 @@ const json* DataLayer::variable() {
 	return &value_;
 }
 
+const json* DataLayer::currentRecords(std::string_view collection) const {
+	// As variable() tells: none changed since it read them (recordsChanged()), and it read them (asOf_)
+	if(builtStore_ != storeVersion_ || allChanged_ || changed_.contains(collection) || !asOf_.contains(collection))
+		return nullptr;
+	const auto records = value_.find(collection);
+	return records != value_.end() && records->is_array() ? &*records : nullptr;
+}
+
 void DataLayer::runQueries(bool rebuilt, const std::set<std::string, std::less<>>& changed) {
 	const data::Store& store = this->store();
 	queryReads_.clear();

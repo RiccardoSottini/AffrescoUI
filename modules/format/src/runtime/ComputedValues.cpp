@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <span>
+#include <utility>
 
 namespace affresco::format {
 
@@ -31,6 +32,11 @@ std::string computedPlace(std::string_view name) {
 }
 
 ComputedValues::~ComputedValues() { drop(); }
+
+void ComputedValues::Entry::position(std::vector<std::uint32_t>& out) const {
+	Reader::position(out);
+	out.push_back(depth);
+}
 
 json ComputedValues::computed(std::string_view name) { return value(name); }
 
@@ -67,6 +73,7 @@ const json& ComputedValues::value(std::string_view name) {
 	// Between updates a move of the state may reach any value: evaluated again. A value read in place by an evaluation
 	// still running isn't replaced: an evaluation spans no move of the state, so it read this value current already
 	if(!entry.known || entry.stale || !current(entry)) evaluate(entry, (*definitions)[std::string(name)]);
+	deepest_ = std::max(deepest_, entry.depth + 1U); // for the value being evaluated, if any
 	// What no change announces (a panel's geometry, the clock) may move it with no update reaching it: its reader reads
 	// always too
 	if(reading && entry.reads.always) reading->addAlways(entry.reads.why);
@@ -84,15 +91,18 @@ void ComputedValues::evaluate(Entry& entry, const json& definition) {
 	++engine_.reconciler.counters().computedEvaluated;
 	json result;
 	ReadSet read;
+	const std::uint32_t outer = std::exchange(deepest_, 0U);
 	try {
 		const DocumentContext::ReadScope scope(context, &read);
 		const json none = json::object();
 		result = format::evaluate(definition, context.context(*noVariables(), none), "computed." + key);
 	} catch(...) {
 		computing_.pop_back();
+		deepest_ = outer;
 		throw;
 	}
 	computing_.pop_back();
+	entry.depth = std::exchange(deepest_, outer);
 	const bool differs = entry.valued && result != entry.value;   // after a drop, readers may still show the old value
 	if(!entry.valued || differs) entry.value = std::move(result); // equal: the old storage, which may be read in place
 	entry.valued = true;

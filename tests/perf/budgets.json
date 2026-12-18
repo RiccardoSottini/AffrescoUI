@@ -766,7 +766,15 @@
       "limit": 2,
       "unit": "ms",
       "ciThreshold": "pending",
-      "measured": null
+      "measured": {
+        "value": 1.636,
+        "from": "shapes/infer/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "60922d82",
+        "date": "2026-12-18",
+        "load": 3.6,
+        "runs": 5
+      }
     },
     {
       "id": "lens-switch",
@@ -780,7 +788,15 @@
       "limit": 16,
       "unit": "ms",
       "ciThreshold": "pending",
-      "measured": null
+      "measured": {
+        "value": 12.991,
+        "from": "lens/switch/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "60922d82",
+        "date": "2026-12-18",
+        "load": 3.6,
+        "runs": 5
+      }
     },
     {
       "id": "lens-update",
@@ -794,7 +810,15 @@
       "limit": 20,
       "unit": "percent",
       "ciThreshold": "pending",
-      "measured": null
+      "measured": {
+        "value": -16.865,
+        "from": "lens/update/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "60922d82",
+        "date": "2026-12-18",
+        "load": 3.6,
+        "runs": 5
+      }
     }
   ]
 }

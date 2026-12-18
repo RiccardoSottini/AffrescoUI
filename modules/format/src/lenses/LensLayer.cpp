@@ -315,12 +315,26 @@ void LensLayer::apply() {
 	engine_.frame.requestMorph(MorphCause::Lens);
 	std::map<std::string, json, std::less<>> uses;
 	for(const auto& [address, choice] : choices_) uses.emplace(address, choice.use);
-	composed().setLenses(std::move(uses));
-	engine_.builder.compiler().forgetVersion();
+	const json lensed = composed().setLenses(std::move(uses));
 	stamping_ = true;
-	engine_.document.requestUpdate("lens");
-	engine_.reconciler.reconcile("lens");
+	rebuild(lensed.is_null() ? composed().unlensed() : lensed);
 	if(changed_) changed_();
+}
+
+void LensLayer::rebuild(const json& before) {
+	// As a revision of the nodes: what was compiled for the nodes the lenses left as they were is kept, and only
+	// the lists of children that changed are built again (the replaced node's and the restored one's)
+	const CompiledCache& compiler = engine_.builder.compiler();
+	DocumentChange change;
+	change.everything = false;
+	compiler.carryOver(before, engine_.versions.document(), change);
+	if(!compiler.listsOnly()) { // a root, a screen or an overlay itself replaced
+		engine_.document.requestUpdate("lens");
+		engine_.reconciler.reconcile("lens");
+		return;
+	}
+	for(const std::uint64_t serial : compiler.changedLists()) engine_.document.markPlaceChanged(childrenPlace(serial));
+	engine_.reconciler.updateNow();
 }
 
 void LensLayer::dropped(const std::string& address) {

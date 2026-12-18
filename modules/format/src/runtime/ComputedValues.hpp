@@ -97,6 +97,10 @@ private:
 		/// "computed.<name>".
 		/// @return The name.
 		[[nodiscard]] std::string name() const override { return "computed." + name_; }
+		/// After the settling and the queries, and after the values its last evaluation read (depth): a value due
+		/// in an update is evaluated after those it reads, so their places are marked before it runs.
+		/// @param out Gets the numbers, appended.
+		void position(std::vector<std::uint32_t>& out) const override;
 
 		ComputedValues& owner_;       ///< The values.
 		std::string name_;            ///< Its name.
@@ -105,6 +109,7 @@ private:
 		std::uint64_t version = 0;    ///< The state version it is fresh at.
 		std::uint64_t epoch = 0;      ///< The update it was last evaluated in (epoch_).
 		std::uint64_t appearance = 0; ///< The appearance it was evaluated in (DocumentContext::appearance()).
+		std::uint32_t depth = 0;      ///< How deep its last evaluation read other values: 0 for none, else 1 + theirs.
 		ReaderId id = 0;              ///< Its handle in the tracker.
 		bool known = false;           ///< It has been evaluated since the last drop.
 		bool valued = false;          ///< It has a value, kept across drops to tell whether its next one differs.
@@ -174,6 +179,7 @@ private:
 	/// The values, by name: a map, so a value read in place keeps its address.
 	std::map<std::string, Entry, std::less<>> values_;
 	std::vector<std::string> computing_; ///< The values being evaluated (finds circles).
+	std::uint32_t deepest_ = 0;          ///< The deepest value the running evaluation read (Entry::depth).
 	ReaderId settleId_ = 0;              ///< settle_'s handle in the tracker, while there are values.
 	std::uint64_t epoch_ = 0;            ///< Counts the updates settled.
 	std::size_t swept_ = 0;              ///< The places of this update's changes already looked at.

@@ -113,7 +113,8 @@ Workload inferWorkload(Context& context) {
 }
 
 /// "lens/switch/400": the board's cards switched to the calendar, laid out, with Morph on (its capture and plan
-/// included). Between runs, unmeasured, the lens is cleared and every morph ended.
+/// included), from a quiet screen. Between runs, unmeasured, the lens is cleared, the update it leaves for the next
+/// frame run (as that frame would, before anyone switches again) and every morph ended.
 /// @param context The context.
 /// @return The workload.
 Workload switchWorkload(Context& context) {
@@ -123,6 +124,7 @@ Workload switchWorkload(Context& context) {
 	workload.prepare = [loaded, address = address] { // a copy that moves without throwing
 		loaded.window.morph().settle();
 		if(!loaded.screen.lenses().empty()) setLens(loaded, address, "");
+		runQueuedUpdates(loaded.window); // what the clear left for the next frame: a new panel count's variables
 		loaded.window.morph().settle();
 	};
 	workload.step = [loaded, address = address] { setLens(loaded, address, calendar); };

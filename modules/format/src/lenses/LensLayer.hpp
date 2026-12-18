@@ -17,6 +17,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace affresco {
@@ -159,6 +160,17 @@ private:
 		std::optional<std::vector<std::string>> groups; ///< The outer rows' labels, when an outer repeat groups them.
 		Known known{};                                  ///< What they can change.
 		std::vector<std::string> fields{};              ///< Their fields, in first-seen order (of the first sampled).
+		std::optional<json> group;                      ///< Their group, as a walk of the sampled ones gives it.
+		/// Each collection's record ids as the data layer holds them, read once per walk; nullopt: ask the store.
+		std::map<std::string, std::optional<std::unordered_set<std::string>>, std::less<>> stored{};
+	};
+	/// The group of the items a walk read last, for the group the same lens's node reads next (items()).
+	struct Grouped {
+		std::string address{};         ///< The collection's address.
+		const Scope* around = nullptr; ///< The variables around it.
+		std::uint64_t state = 0;       ///< The state's version then (DocumentContext::stateVersion()).
+		std::uint64_t store = 0;       ///< The store's changes() then.
+		json group{};                  ///< The group (Walk::group), or null for none.
 	};
 	/// A change a lens asks for, as write() has checked it so far.
 	struct Change {
@@ -213,10 +225,27 @@ private:
 	void addItem(Walk& result, const json& item, const Scope& row, const Scope& scoped, const CompiledRepeat& repeat,
 	             const json& key, std::optional<std::size_t> group) const;
 	/// Where an item can be changed: in the state where it lies, else its record's collection, if one holds it.
+	/// @param read The walk that read it: keeps the record ids it looked up.
 	/// @param record Its record, or nullptr.
 	/// @param origin Where its row's item lies, a JSON Pointer; empty, or under "/~", for nowhere in the state.
 	/// @return The place; empty for none.
-	[[nodiscard]] Target placeOf(const json* record, const std::string& origin) const;
+	[[nodiscard]] Target placeOf(Walk& read, const json* record, const std::string& origin) const;
+	/// Whether a collection holds a record with an id: in the records the data layer holds, when it holds them all as
+	/// they are now, else in the store.
+	/// @param read The walk asking: keeps the ids it looked up.
+	/// @param collection The collection.
+	/// @param id The id.
+	/// @return Whether it does.
+	[[nodiscard]] bool holds(Walk& read, const std::string& collection, const std::string& id) const;
+	/// Sets a walk's group (Walk::group) from the items it read so far: labels, the field that holds them, values.
+	/// @param read The walk; its known labels and group field are set too.
+	/// @param labels The outer rows' labels (Walk::groups).
+	void sampleGroup(Walk& read, const std::vector<std::string>& labels) const;
+	/// Ends a walk an outer repeat groups: its group, if it read fewer items than it samples, and what it knows of
+	/// the groups (all their labels, the field that holds them).
+	/// @param result The walk.
+	/// @param labels The outer rows' labels (Walk::groups).
+	void endGroups(Walk& result, const std::vector<std::string>& labels) const;
 	/// Where an item a lens shows can be changed, as its last read found it.
 	/// @param known What the lens's items can change.
 	/// @param item The item, or its identity.
@@ -260,6 +289,9 @@ private:
 	                         const json& mapping) const;
 	/// Puts the chosen lenses on the document and builds what changed, as a lens's change.
 	void apply();
+	/// Brings the panels in line with the document the lenses changed: only the lists of children they changed.
+	/// @param before The document before, its values where they were when its nodes were compiled.
+	void rebuild(const json& before);
 	/// Gives the root panel of each item a collection shows as written its item key.
 	/// @param address Its address.
 	void stampWritten(const std::string& address);
@@ -292,6 +324,7 @@ private:
 	Engine& engine_;                                     ///< The runtime.
 	std::map<std::string, Choice, std::less<>> choices_; ///< By address.
 	std::map<std::string, Known, std::less<>> known_;    ///< By address: refreshed each time a lens's items are read.
+	std::optional<Grouped> grouped_; ///< The group the last items() read on its way, until the next items().
 	std::set<std::string, std::less<>> cleared_; ///< Collections a lens just left: their items get keys once built.
 	bool lost_ = false;                          ///< A lens was dropped: tell after the update.
 	bool stamping_ = false;                      ///< A lens changed: give items their keys after the update.

@@ -11,15 +11,21 @@
 #include <affresco/data/Model.hpp>
 
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace affresco::data {
 class Store;
 } // namespace affresco::data
+
+namespace affresco::format {
+class DataLayer;
+} // namespace affresco::format
 
 namespace affresco::format::shapes {
 
@@ -110,18 +116,52 @@ struct OuterRow {
 /// @param key The repeat's `key` as written; empty for none.
 /// @return The identity, or empty for none.
 [[nodiscard]] std::string identityOf(const json& items, std::string_view key);
+
+/// The records one inference reads, each once: a screen's collections often show the same ones. Those the data layer
+/// holds as the store has them now are taken from it; the others are read from the store.
+class Records {
+public:
+	/// Reads the records of a runtime.
+	/// @param data Its data layer; outlives the reader.
+	/// @param store Its store (DataLayer::store()); outlives the reader.
+	Records(const DataLayer& data, const data::Store& store) : data_(data), store_(store) {}
+	/// A record, as screens read it (data::Record::toJson()).
+	/// @param collection Its data collection.
+	/// @param id Its id.
+	/// @return It, or nullptr if the collection holds none with that id; valid while the reader lives.
+	[[nodiscard]] const json* get(const std::string& collection, const std::string& id);
+	/// Reads the records of a collection with some ids, those not read yet: from the data layer's, else a query for
+	/// many.
+	/// @param collection The data collection.
+	/// @param ids The ids.
+	void read(const std::string& collection, std::span<const std::string> ids);
+	/// The store read.
+	/// @return It.
+	[[nodiscard]] const data::Store& store() const noexcept { return store_; }
+
+private:
+	/// Reads records from the store, a query for many.
+	/// @param collection The data collection.
+	/// @param ids Their ids, none read yet.
+	void readStored(const std::string& collection, const std::unordered_set<std::string_view>& ids);
+
+	const DataLayer& data_;                                                     ///< The data layer.
+	const data::Store& store_;                                                  ///< The records.
+	std::map<std::pair<std::string, std::string>, std::optional<json>> read_{}; ///< By collection and id.
+};
+
 /// The data collection whose records a collection's items are: the one, for every sampled item with an identity,
 /// holding exactly one record with that id whose fields shared with the item are equal.
-/// @param store The records.
+/// @param records The records.
 /// @param items The items.
 /// @param identity Their identity ("id" or "ref"; any other resolves nothing).
 /// @return The collection, or empty if they are none's or not all the same one's.
-[[nodiscard]] std::string recordCollection(const data::Store& store, const json& items, std::string_view identity);
+[[nodiscard]] std::string recordCollection(Records& records, const json& items, std::string_view identity);
 /// The items merged with their records: each item's fields, then its record's other fields.
-/// @param store The records.
+/// @param records The records.
 /// @param items The items; get the records' fields.
 /// @param collection The data collection (recordCollection()).
 /// @param identity The items' identity.
-void mergeRecords(const data::Store& store, json& items, const std::string& collection, std::string_view identity);
+void mergeRecords(Records& records, json& items, const std::string& collection, std::string_view identity);
 
 } // namespace affresco::format::shapes

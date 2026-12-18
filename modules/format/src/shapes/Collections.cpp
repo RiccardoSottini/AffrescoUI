@@ -266,19 +266,20 @@ void applyOverride(const Engine& engine, const json& shape, const SharedScope& l
 
 /// Types a collection's items, gives their fields roles and resolves their records.
 /// @param engine The runtime.
+/// @param records The records the inference read.
 /// @param items The items; merged with their records.
 /// @param key The repeat's `key` as written; empty for none.
 /// @param itemType The `stateTypes` type of the items, or nullptr.
 /// @return The shape, but for its address and group.
-Shape shapeOf(Engine& engine, json& items, std::string_view key, const json* itemType) {
+Shape shapeOf(const Engine& engine, Records& records, json& items, std::string_view key, const json* itemType) {
 	Shape shape;
 	shape.count = items.size();
-	const data::Store& store = engine.data.store();
+	const data::Store& store = records.store();
 	shape.identity = identityOf(items, key);
-	shape.record = recordCollection(store, items, shape.identity);
+	shape.record = recordCollection(records, items, shape.identity);
 	Evidence evidence{.itemType = itemType};
 	if(!shape.record.empty()) {
-		mergeRecords(store, items, shape.record, shape.identity);
+		mergeRecords(records, items, shape.record, shape.identity);
 		if(const auto model = store.models().find(shape.record); model != store.models().end())
 			evidence.model = &model->second;
 	}
@@ -347,13 +348,15 @@ std::vector<OuterRow> outerRows(const Engine& engine, const Instance& outer, std
 
 /// Makes a grouped collection: the inner repeat's items, grouped by the outer repeat's rows.
 /// @param engine The runtime.
+/// @param records The records the inference read.
 /// @param outer The outer repeat's instance.
 /// @param inner The inner repeat's instances.
 /// @param rows The outer rows (outerRows()).
 /// @param field The field that names them (groupField()).
 /// @return The collection, or std::nullopt if its node says `"shape": false`.
-std::optional<Found> grouped(Engine& engine, const Instance& outer, std::span<const Instance* const> inner,
-                             std::span<const OuterRow> rows, const std::string& field) {
+std::optional<Found> grouped(const Engine& engine, Records& records, const Instance& outer,
+                             std::span<const Instance* const> inner, std::span<const OuterRow> rows,
+                             const std::string& field) {
 	Found found;
 	Collection& collection = found.collection;
 	collection.address = outer.address;
@@ -361,7 +364,7 @@ std::optional<Found> grouped(Engine& engine, const Instance& outer, std::span<co
 	for(const OuterRow& row : rows)
 		for(const json& item : row.inner) collection.items.push_back(item);
 	const ListEntry& entry = *inner.front()->entry;
-	collection.shape = shapeOf(engine, collection.items, keyOf(entry), stateItemType(engine, entry));
+	collection.shape = shapeOf(engine, records, collection.items, keyOf(entry), stateItemType(engine, entry));
 	json outerItems = json::array();
 	for(const OuterRow& row : rows) outerItems.push_back(row.item);
 	std::vector<TypedField> outerFields = fieldsOf(outerItems, {});
@@ -380,9 +383,10 @@ std::optional<Found> grouped(Engine& engine, const Instance& outer, std::span<co
 
 /// Makes the collection of one address's instances.
 /// @param engine The runtime.
+/// @param records The records the inference read.
 /// @param parts The instances.
 /// @return The collection, or std::nullopt if its items are no collection or its node says `"shape": false`.
-std::optional<Found> ungrouped(Engine& engine, std::span<const Instance* const> parts) {
+std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span<const Instance* const> parts) {
 	Found found;
 	Collection& collection = found.collection;
 	collection.address = parts.front()->address;
@@ -395,7 +399,7 @@ std::optional<Found> ungrouped(Engine& engine, std::span<const Instance* const> 
 	const ListEntry& entry = *parts.front()->entry;
 	const json* shape = shapeOverride({entry.node.get(), parts.front()->holder->node.get()});
 	if(shape && shape->is_boolean()) return std::nullopt;
-	collection.shape = shapeOf(engine, collection.items, keyOf(entry), stateItemType(engine, entry));
+	collection.shape = shapeOf(engine, records, collection.items, keyOf(entry), stateItemType(engine, entry));
 	collection.shape.address = collection.address;
 	if(shape && shape->is_object()) applyOverride(engine, *shape, entry.locals, collection);
 	return found;
@@ -403,10 +407,11 @@ std::optional<Found> ungrouped(Engine& engine, std::span<const Instance* const> 
 
 /// Makes the collection of a `list`, `table` or `tree` node's items.
 /// @param engine The runtime.
+/// @param records The records the inference read.
 /// @param record The node's record.
 /// @param panel Its panel.
 /// @return The collection, or std::nullopt if its items are no collection or it says `"shape": false`.
-std::optional<Found> ofNode(Engine& engine, const Record& record, const Panel& panel) {
+std::optional<Found> ofNode(const Engine& engine, Records& records, const Record& record, const Panel& panel) {
 	if(!record.node) return std::nullopt;
 	const CompiledProperty* property = record.node->find("items");
 	if(!property) return std::nullopt;
@@ -418,7 +423,7 @@ std::optional<Found> ofNode(Engine& engine, const Record& record, const Panel& p
 	if(shape && shape->is_boolean()) return std::nullopt;
 	collection.address = writtenAt(record.path);
 	collection.panel = &panel;
-	collection.shape = shapeOf(engine, collection.items, {}, nullptr);
+	collection.shape = shapeOf(engine, records, collection.items, {}, nullptr);
 	if(record.type == "tree") collection.shape.kind = ShapeKind::Tree;
 	collection.shape.address = collection.address;
 	found.holders.push_back(&panel);
@@ -428,9 +433,10 @@ std::optional<Found> ofNode(Engine& engine, const Record& record, const Panel& p
 
 /// Makes the collection a lens is put in place of: its items as the lens reads them, shaped as if built.
 /// @param engine The runtime.
+/// @param records The records the inference read.
 /// @param panel The lens's root.
 /// @return The collection, or std::nullopt if its items are no collection or it can't be read.
-std::optional<Found> ofLens(Engine& engine, const Panel& panel) {
+std::optional<Found> ofLens(const Engine& engine, Records& records, const Panel& panel) {
 	std::optional<LensLayer::Shown> shown = engine.lenses.shown(panel);
 	if(!shown || !isCollection(shown->items)) return std::nullopt;
 	Found found;
@@ -438,7 +444,7 @@ std::optional<Found> ofLens(Engine& engine, const Panel& panel) {
 	collection.address = std::move(shown->address);
 	collection.panel = &panel;
 	collection.items = std::move(shown->items);
-	collection.shape = shapeOf(engine, collection.items, {}, nullptr);
+	collection.shape = shapeOf(engine, records, collection.items, {}, nullptr);
 	collection.shape.group = std::move(shown->group);
 	collection.shape.address = collection.address;
 	found.holders.push_back(&panel);
@@ -462,9 +468,11 @@ std::vector<Group> groupsOf(const Walk& walk) {
 /// Groups each inner repeat by the one outer instance around it, where a field of its items says which outer row
 /// each is in; marks the groups taken.
 /// @param engine The engine.
+/// @param records The records the inference read.
 /// @param groups The instances by address (groupsOf()); gets `inner` and `outer`.
 /// @return Each grouped collection, by the outer repeat's address.
-std::unordered_map<std::string, std::optional<Found>> groupingsOf(Engine& engine, std::vector<Group>& groups) {
+std::unordered_map<std::string, std::optional<Found>> groupingsOf(const Engine& engine, Records& records,
+                                                                  std::vector<Group>& groups) {
 	std::unordered_map<std::string, std::optional<Found>> groupings;
 	for(Group& group : groups) {
 		const Instance& first = *group.parts.front();
@@ -475,7 +483,7 @@ std::unordered_map<std::string, std::optional<Found>> groupingsOf(Engine& engine
 		const std::vector<OuterRow> rows = outerRows(engine, *outer->parts.front(), group.parts);
 		const std::optional<std::string> field = groupField(rows);
 		if(!field) continue;
-		groupings[outer->address] = grouped(engine, *outer->parts.front(), group.parts, rows, *field);
+		groupings[outer->address] = grouped(engine, records, *outer->parts.front(), group.parts, rows, *field);
 		group.inner = true;
 		outer->outer = true;
 	}
@@ -489,19 +497,22 @@ std::vector<Found> findCollections(Engine& engine) {
 	Walk walk;
 	walkPanel(engine, engine.window->root(), nullptr, walk);
 	std::vector<Group> groups = groupsOf(walk);
-	std::unordered_map<std::string, std::optional<Found>> groupings = groupingsOf(engine, groups);
+	Records records(engine.data, engine.data.store());
+	std::unordered_map<std::string, std::optional<Found>> groupings = groupingsOf(engine, records, groups);
 
 	// In document order: each collection where its first instance (or node) was walked
 	std::vector<std::pair<std::size_t, Found>> ordered;
 	for(const Group& group : groups) {
 		if(group.inner) continue;
-		std::optional<Found> one = group.outer ? std::move(groupings[group.address]) : ungrouped(engine, group.parts);
+		std::optional<Found> one =
+		    group.outer ? std::move(groupings[group.address]) : ungrouped(engine, records, group.parts);
 		if(one) ordered.emplace_back(group.parts.front()->order, std::move(*one));
 	}
 	for(const auto& [record, panel, order] : walk.nodes)
-		if(std::optional<Found> one = ofNode(engine, *record, *panel)) ordered.emplace_back(order, std::move(*one));
+		if(std::optional<Found> one = ofNode(engine, records, *record, *panel))
+			ordered.emplace_back(order, std::move(*one));
 	for(const auto& [record, panel, order] : walk.lensed)
-		if(std::optional<Found> one = ofLens(engine, *panel)) ordered.emplace_back(order, std::move(*one));
+		if(std::optional<Found> one = ofLens(engine, records, *panel)) ordered.emplace_back(order, std::move(*one));
 	std::ranges::stable_sort(ordered, {}, &std::pair<std::size_t, Found>::first);
 	std::vector<Found> found;
 	found.reserve(ordered.size());

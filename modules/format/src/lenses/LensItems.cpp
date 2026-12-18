@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <ranges>
 #include <set>
 #include <utility>
 
@@ -208,11 +209,14 @@ LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& loc
 		if(inner) walkInner(result, *inner, scope, rowAt, k, most);
 		else addItem(result, rows[k], *row, *scope, repeat, keyOf(engine_, repeat, *scope, rowAt), std::nullopt);
 	}
-	if(result.groups) {
-		result.known.labels = *result.groups;
-		result.known.groupField = groupFieldOf(result);
-	}
+	if(result.groups) endGroups(result, *result.groups);
 	return result;
+}
+
+void LensLayer::endGroups(Walk& result, const std::vector<std::string>& labels) const {
+	if(!result.group) sampleGroup(result, labels); // fewer than sampled: all of them
+	result.known.labels = labels;
+	result.known.groupField = groupFieldOf(result);
 }
 
 void LensLayer::walkInner(Walk& result, const InnerRepeat& inner, SharedScope scope, const std::string& rowAt,
@@ -242,7 +246,7 @@ void LensLayer::addItem(Walk& result, const json& item, const Scope& row, const 
 	json merged = record ? *record : json::object();
 	if(item.is_object()) merged.update(item);
 	else if(!record) merged["value"] = item;
-	Target target = placeOf(record, row.origin());
+	Target target = placeOf(result, record, row.origin());
 	const bool writable = !identity.is_null() && (!target.collection.empty() || !target.origin.empty());
 	merged["__identity"] = identity;
 	merged["__writable"] = writable;
@@ -250,17 +254,48 @@ void LensLayer::addItem(Walk& result, const json& item, const Scope& row, const 
 	if(result.items.size() < sampled) addFields(result.fields, merged);
 	if(writable) result.known.targets.insert_or_assign(identity.dump(), std::move(target));
 	result.items.push_back(std::move(merged));
+	if(result.groups && result.items.size() == sampled)
+		sampleGroup(result, *result.groups); // as a walk of the sampled ends
 }
 
-LensLayer::Target LensLayer::placeOf(const json* record, const std::string& origin) const {
+LensLayer::Target LensLayer::placeOf(Walk& read, const json* record, const std::string& origin) const {
 	// An item that lies in the state is set there, even with an id a stored record also has
 	if(!origin.empty() && !origin.starts_with("/~")) return Target{{}, {}, origin};
 	if(!record) return {};
-	const data::Store& store = engine_.data.store();
 	const std::string& id = (*record)["id"].get_ref<const std::string&>();
-	for(const auto& [name, model] : store.models())
-		if(store.get(name, id)) return Target{name, id, {}};
+	for(const auto& [name, model] : engine_.data.store().models())
+		if(holds(read, name, id)) return Target{name, id, {}};
 	return {};
+}
+
+bool LensLayer::holds(Walk& read, const std::string& collection, const std::string& id) const {
+	auto ids = read.stored.find(collection);
+	if(ids == read.stored.end()) {
+		std::optional<std::unordered_set<std::string>> held;
+		const json* records = engine_.data.currentRecords(collection);
+		if(records && records->size() < data::Limits::queryResults) { // all of them
+			held.emplace();
+			for(const json& stored : *records)
+				if(const auto at = stored.find("id"); at != stored.end() && at->is_string()) held->insert(*at);
+		}
+		ids = read.stored.emplace(collection, std::move(held)).first;
+	}
+	return ids->second ? ids->second->contains(id) : engine_.data.store().get(collection, id).has_value();
+}
+
+void LensLayer::sampleGroup(Walk& read, const std::vector<std::string>& labels) const {
+	read.known.labels = labels;
+	const std::string field = groupFieldOf(read);
+	json group{{"field", field.empty() ? std::string("__group") : field}, {"labels", labels}};
+	// The field holds each outer row's number or its label (groupFieldOf()): the columns' values are those
+	const auto sample = read.items | std::views::take(sampled);
+	const bool numbers = std::ranges::any_of(
+	    sample, [&](const json& item) { return !field.empty() && item.contains(field) && item[field].is_number(); });
+	json values = json::array();
+	for(std::size_t k = 0; k < labels.size(); ++k)
+		values.push_back(field.empty() || numbers ? json(k) : json(labels[k]));
+	group["values"] = std::move(values);
+	read.group = std::move(group);
 }
 
 std::string LensLayer::groupFieldOf(const Walk& read) const {
@@ -300,24 +335,22 @@ json LensLayer::items(std::string_view address, std::string_view part, const Sco
 	// The lens's own "with" is being evaluated: its parent is where the collection's node would be
 	const Scope& around = locals.parent ? *locals.parent : locals;
 	const SharedScope scope(SharedScope{}, &around); // borrowed for the walk, which keeps none of it
+	const std::uint64_t state = engine_.document.stateVersion();
+	const std::uint64_t changes = engine_.data.store().changes();
+	std::optional<Grouped> last = std::exchange(grouped_, std::nullopt);
 	if(part == "group") {
-		const Walk read = walk(address, scope, sampled);
-		if(!read.groups) return nullptr;
-		const std::string& field = read.known.groupField;
-		json group{{"field", field.empty() ? std::string("__group") : field}, {"labels", *read.groups}};
-		// The field holds each outer row's number or its label (groupFieldOf()): the columns' values are those
-		const auto holder = std::ranges::find_if(read.items, [&](const json& item) {
-			return !field.empty() && item.contains(field) && item[field].is_number();
-		});
-		json values = json::array();
-		for(std::size_t k = 0; k < read.groups->size(); ++k)
-			values.push_back(field.empty() || holder != read.items.end() ? json(k) : json((*read.groups)[k]));
-		group["values"] = std::move(values);
-		return group;
+		// The node reads its items, then their group: the walk of the items read it on its way, with the same values.
+		// What the layer reads of its variables together covers this one (ScopeLayer::read()).
+		if(last && last->address == address && last->around == &around && last->state == state &&
+		   last->store == changes)
+			return std::move(last->group);
+		Walk read = walk(address, scope, sampled);
+		return read.group ? std::move(*read.group) : json(nullptr);
 	}
 	if(!part.empty()) fail(lensBuiltPath(address), "lensItems() reads the items or their \"group\"");
 	Walk read = walk(address, scope, choice->second.lens == "lens.table" ? mostItems : mostDrawn);
 	known_.insert_or_assign(std::string(address), std::move(read.known));
+	grouped_ = Grouped{std::string(address), &around, state, changes, read.group ? std::move(*read.group) : json()};
 	return std::move(read.items);
 }
 

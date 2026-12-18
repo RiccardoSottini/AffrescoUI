@@ -45,7 +45,9 @@ public:
 	/// Shows collections through lenses: each address's node is replaced by its use (lensUse()), which keeps
 	/// the node's id and layout keys. An address the document doesn't have is left out, and told (onLensDropped()).
 	/// @param lenses Address (a JSON Pointer to a node with a repeat) to the node that replaces it; empty for none.
-	void setLenses(std::map<std::string, json, std::less<>> lenses);
+	/// @return The document with the lenses before on it, its values where they were; null if there were none (the
+	///         document was unlensed()).
+	[[nodiscard]] json setLenses(std::map<std::string, json, std::less<>> lenses);
 	/// The lenses on: address to the node that replaces the one written there.
 	/// @return They.
 	[[nodiscard]] const std::map<std::string, json, std::less<>>& lenses() const noexcept { return lenses_; }

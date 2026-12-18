@@ -82,7 +82,11 @@ std::optional<ItemPlace> placeOf(std::string_view path, const Scope& locals) {
 /// @return The scope.
 SharedScope rowScope(const CompiledRepeat& repeat, const SharedScope& locals, const ItemPlace* place, const json& item,
                      std::size_t number) {
-	json vars{{repeat.item, item}, {repeat.index, number}};
+	json vars = json::object();
+	json::object_t& fields = vars.get_ref<json::object_t&>();
+	fields.reserve(2U); // grown once, the item copied once: an object's growth copies the values it holds
+	fields.emplace(repeat.item, json(item));
+	fields.emplace(repeat.index, json(number));
 	if(!place) return extend(locals, std::move(vars));
 	ItemPlace at{.base = place->base, .list = place->list, .index = repeat.index, .row = number};
 	return extend(locals, std::move(vars), repeat.item, std::move(at));
@@ -230,6 +234,8 @@ CompiledRef Builder::scoped(const CompiledRef& node, SharedScope& scope, const s
 	}
 	const json& own = node->own;
 	Scope layer{scope.get(), nullptr, json::object(), {}, {}};
+	// Grown once: an object's growth copies the values it holds (they can't be moved)
+	layer.vars.get_ref<json::object_t&>().reserve(node->with.size() + node->let.size());
 	const Context context = engine_.document.context(layer, emptyObject()); // reads the layer as it grows
 	if(node->malformedWith) object(own["with"], at + ".with");
 	for(const CompiledVariable& variable : node->with)

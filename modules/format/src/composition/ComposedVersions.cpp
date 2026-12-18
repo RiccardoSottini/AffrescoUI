@@ -25,9 +25,11 @@ ComposedVersions::~ComposedVersions() {
 
 const json& ComposedVersions::document() const { return lenses_.empty() ? unlensed() : lensed_; }
 
-void ComposedVersions::setLenses(std::map<std::string, json, std::less<>> lenses) {
+json ComposedVersions::setLenses(std::map<std::string, json, std::less<>> lenses) {
+	json before = std::move(lensed_); // its values stay where they were: what was compiled for them still points there
 	lenses_ = std::move(lenses);
 	relens();
+	return before;
 }
 
 std::optional<json> ComposedVersions::documentAt(std::string_view revision) const {
