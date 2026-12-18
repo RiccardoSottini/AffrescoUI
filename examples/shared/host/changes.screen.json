@@ -140,6 +140,9 @@
 			"changes.reason": "Why (told to the author)",
 			"changes.stale": "This change was updated. Check it again before you accept.",
 			"changes.closed": "This proposal has been decided.",
+			"changes.declined": "Closed without merging",
+			"changes.rejected": "Rejected",
+			"changes.failed": "Failed",
 			"changes.behaviour": "Changes what the app does: {lines}",
 			"changes.person": "Only you can accept this: {lines}",
 			"changes.conflicts": "It conflicts with changes made since. Its author must update it first.",
@@ -203,6 +206,9 @@
 			"changes.reason": "Por qué (se lo dirá al autor)",
 			"changes.stale": "Este cambio se ha actualizado. Revísalo otra vez antes de aceptar.",
 			"changes.closed": "Ya se ha decidido sobre esta propuesta.",
+			"changes.declined": "Cerradas sin fusionar",
+			"changes.rejected": "Rechazada",
+			"changes.failed": "Fallida",
 			"changes.behaviour": "Cambia lo que hace la app: {lines}",
 			"changes.person": "Solo tú puedes aceptarlo: {lines}",
 			"changes.conflicts": "Entra en conflicto con cambios posteriores. Su autor debe actualizarlo antes.",
@@ -266,6 +272,9 @@
 			"changes.reason": "Pourquoi (sera dit à l''auteur)",
 			"changes.stale": "Cette modification a été mise à jour. Vérifiez-la de nouveau avant de l''accepter.",
 			"changes.closed": "Cette proposition a déjà été traitée.",
+			"changes.declined": "Fermées sans fusion",
+			"changes.rejected": "Refusée",
+			"changes.failed": "Échouée",
 			"changes.behaviour": "Change ce que fait l''app : {lines}",
 			"changes.person": "Vous seul pouvez l''accepter : {lines}",
 			"changes.conflicts": "Elle entre en conflit avec des modifications récentes. Son auteur doit d''abord la mettre à jour.",
@@ -329,6 +338,7 @@
 		"message": "",
 		"stale": false,
 		"closed": false,
+		"filmFollowed": null,
 		"source": null,
 		"sourceCount": 0,
 		"plan": null,
@@ -455,7 +465,7 @@
 		],
 		"changes.select": [
 			{
-				"note": "with: what, {proposal} or {to}"
+				"note": "with: what, {proposal}, {proposal, head} for a proposal closed without being merged, or {to}"
 			},
 			{
 				"set": "state.selected",
@@ -529,6 +539,11 @@
 				]
 			},
 			{
+				"note": "A proposal closed without being merged is decided before it is drawn, so it never offers a decision",
+				"set": "state.closed",
+				"to": "{{state.view.closed == true}}"
+			},
+			{
 				"run": "changes.planUndo"
 			},
 			{
@@ -536,6 +551,10 @@
 				"with": {
 					"file": "{{some(state.view.files, it.file == state.file) ? state.file : ((state.view.files[0] ?? {}).file ?? '')}}"
 				}
+			},
+			{
+				"note": "The change's row, in view in the list",
+				"scrollTo": "{{!computed.isProposal ? '#changesCommit' + state.view.revision : (state.view.closed == true ? '#changesClosedProposal' : '#changesProposal') + state.view.proposal}}"
 			}
 		],
 		"changes.open": [
@@ -956,6 +975,11 @@
 						"if": "{{state.filmAnswer.t == 0}}",
 						"then": [
 							{
+								"note": "The person moved it: its commit is shown, even the one followed last",
+								"set": "state.filmFollowed",
+								"to": null
+							},
+							{
 								"note": "On a commit, the list shows it at once; while the thumb is dragged between two, the half-second refresh follows",
 								"run": "changes.followFilm"
 							}
@@ -966,18 +990,27 @@
 		],
 		"changes.followFilm": [
 			{
-				"note": "Shows the commit the film shows (the nearest to the thumb), while it shows a past version and no proposal is open"
+				"note": "Shows the commit the film shows (the nearest to the thumb) when the film has moved to it, while it shows a past version and no proposal is open: a change asked for while the film stands stays shown"
 			},
 			{
-				"if": "{{state.list.film.active == true && !computed.isProposal && state.list.film.commit.id != state.view.commit}}",
+				"if": "{{(state.list.film.active == true ? state.list.film.commit.id : null) != state.filmFollowed}}",
 				"then": [
 					{
-						"run": "changes.select",
-						"with": {
-							"what": {
-								"to": "{{state.list.film.commit.id}}"
+						"set": "state.filmFollowed",
+						"to": "{{state.list.film.active == true ? state.list.film.commit.id : null}}"
+					},
+					{
+						"if": "{{state.filmFollowed != null && !computed.isProposal && state.filmFollowed != state.view.commit}}",
+						"then": [
+							{
+								"run": "changes.select",
+								"with": {
+									"what": {
+										"to": "{{state.filmFollowed}}"
+									}
+								}
 							}
-						}
+						]
 					}
 				]
 			}
@@ -1163,8 +1196,8 @@
 									"left": 0,
 									"right": 0
 								},
-								"color": "{{computed.isProposal && state.view.proposal == p.id ? '@c.selected' : 'transparent'}}",
-								"selected": "{{computed.isProposal && state.view.proposal == p.id}}",
+								"color": "{{computed.isProposal && state.view.closed != true && state.view.proposal == p.id ? '@c.selected' : 'transparent'}}",
+								"selected": "{{computed.isProposal && state.view.closed != true && state.view.proposal == p.id}}",
 								"label": "{{p.message}}",
 								"onClick": [
 									{
@@ -1253,6 +1286,70 @@
 									{
 										"type": "label",
 										"text": "{{t('changes.revision', {n: c.number}) + ' · ' + c.author}}",
+										"textColor": "@c.muted",
+										"font": "small",
+										"anchors": {
+											"left": 10,
+											"right": 10,
+											"top": 28
+										},
+										"height": 16
+									}
+								]
+							},
+							{
+								"type": "label",
+								"id": "changesClosedTitle",
+								"when": "{{length(state.list.closed ?? []) > 0}}",
+								"text": "{{t('changes.declined')}}",
+								"font": "small",
+								"textColor": "@c.muted",
+								"height": 20
+							},
+							{
+								"id": "changesClosedProposal{{p.id}}",
+								"repeat": {
+									"for": "p",
+									"in": "{{state.list.closed ?? []}}"
+								},
+								"role": "button",
+								"focusable": true,
+								"cursor": "hand",
+								"height": 52,
+								"radius": 8,
+								"anchors": {
+									"left": 0,
+									"right": 0
+								},
+								"color": "{{computed.isProposal && state.view.closed == true && state.view.head == p.head ? '@c.selected' : 'transparent'}}",
+								"selected": "{{computed.isProposal && state.view.closed == true && state.view.head == p.head}}",
+								"label": "{{p.message}}",
+								"onClick": [
+									{
+										"run": "changes.select",
+										"with": {
+											"what": {
+												"proposal": "{{p.id}}",
+												"head": "{{p.head}}"
+											}
+										}
+									}
+								],
+								"children": [
+									{
+										"type": "label",
+										"text": "{{p.message}}",
+										"textColor": "@c.text",
+										"anchors": {
+											"left": 10,
+											"right": 10,
+											"top": 8
+										},
+										"height": 18
+									},
+									{
+										"type": "label",
+										"text": "{{t('changes.by', {author: p.author}) + ' · ' + t(p.outcome == 'failed' ? 'changes.failed' : 'changes.rejected')}}",
 										"textColor": "@c.muted",
 										"font": "small",
 										"anchors": {
@@ -1480,7 +1577,7 @@
 							{
 								"type": "label",
 								"id": "changesClosed",
-								"when": "{{state.closed}}",
+								"when": "{{state.closed && state.view.closed != true}}",
 								"wrap": true,
 								"text": "{{t('changes.closed')}}",
 								"textColor": "@c.muted",
@@ -1489,6 +1586,49 @@
 									"right": 0
 								},
 								"height": "{{36}}"
+							},
+							{
+								"type": "row",
+								"id": "changesOutcome",
+								"when": "{{state.view.closed == true}}",
+								"gap": 8,
+								"height": 24,
+								"alignItems": "center",
+								"children": [
+									{
+										"id": "changesOutcomePill",
+										"radius": 12,
+										"height": 24,
+										"width": 110,
+										"color": "@c.raised",
+										"borderWidth": 1,
+										"borderColor": "@c.border",
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t(state.view.outcome == 'failed' ? 'changes.failed' : 'changes.rejected')}}",
+												"textColor": "@c.warning",
+												"font": "small",
+												"anchors": {
+													"left": 8,
+													"right": 8,
+													"top": 4
+												},
+												"height": 16,
+												"align": "center"
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "changesOutcomeReason",
+										"text": "{{state.view.reason ?? ''}}",
+										"textColor": "@c.muted",
+										"grow": 1,
+										"height": 24,
+										"align": "start center"
+									}
+								]
 							},
 							{
 								"type": "label",

@@ -13567,17 +13567,19 @@ validate: throws: AffrescoUI screen: include: unknown section
 check: computed.isProposal: 'state.renamed_view' doesn't exist (state has list, selectionCount, selected, view, file, text, mode, notation, reason, message, stale, closed, ...)
 rules: computed.isProposal: 'state.renamed_view' doesn't exist (state has list, selectionCount, selected, view, file, text, mode, notation, reason, message, stale, closed, ...)
 == examples/shared/host/changes.screen.json | actions.changes.select deleted
-check: actions.changes.followFilm[1].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
+check: actions.changes.followFilm[1].then[1].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 check: actions.changes.refresh[4].then[1].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 check: actions.changes.resolve[3].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 check: root.children[0].children[0].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 check: root.children[0].children[0].children[3].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
+check: root.children[0].children[0].children[5].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 check: root.children[0].children[1].children[5].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
-rules: actions.changes.followFilm[1].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
+rules: actions.changes.followFilm[1].then[1].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 rules: actions.changes.refresh[4].then[1].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 rules: actions.changes.resolve[3].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 rules: root.children[0].children[0].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 rules: root.children[0].children[0].children[3].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
+rules: root.children[0].children[0].children[5].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 rules: root.children[0].children[1].children[5].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 == examples/shared/host/changes.screen.json | a duplicate id
 check: root.children[1]: id 'changesRoot' is taken by root (an id names one node: give this one another)
@@ -13593,7 +13595,7 @@ rules: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
 checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI screen: include: unknown section
--- state.message set, another shape
+-- state.filmAnswer set, another shape
 checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI screen: include: unknown section
@@ -13635,7 +13637,7 @@ checkOwnChange: throws: AffrescoUI screen: revision: the checker found: computed
 validate: throws: AffrescoUI screen: include: unknown section
 -- actions.changes.select deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.changes.followFilm[1].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); actions.changes.refresh[4].then[1].run: unknown action 'changes.select' (did you mean 'changes.reject'?); actions.changes.resolve[3].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[0].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[0].children[3].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[1].children[5].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.changes.followFilm[1].then[1].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); actions.changes.refresh[4].then[1].run: unknown action 'changes.select' (did you mean 'changes.reject'?); actions.changes.resolve[3].then[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[0].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[0].children[3].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[0].children[5].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?); root.children[0].children[1].children[5].children[1].onClick[0].run: unknown action 'changes.select' (did you mean 'changes.reject'?)
 validate: throws: AffrescoUI screen: include: unknown section
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
