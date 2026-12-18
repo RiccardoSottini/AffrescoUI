@@ -5,12 +5,15 @@
 # Those golden images are recorded on this runner from the base commit's gles3 build, as render-check.sh does for
 # gl41; a base without the backend gets a warning, and HEAD's frames are recorded. Then, for information only, the
 # gl41 build's frames are compared with gles3's, and the frames that differ between the backends go in the summary.
+# The visual-change label, set by the maintainer only, makes the check record HEAD's frames instead of comparing them,
+# as in ci.yml: the gles3 pictures of an intended visual change differ from the base's as the gl41 ones do.
 #
 # ANGLE itself isn't built here (it needs Chromium's tools): Mesa is another implementation of the same OpenGL ES 3.0.
 name: OpenGL ES
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled] # visual-change decides how the rendering check judges
   push:
     branches: [master]
 
@@ -23,6 +26,7 @@ concurrency:
 
 env:
   BASE_COMMIT: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+  RENDER_CHECK_RECORD: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
   LIBGL_ALWAYS_SOFTWARE: "1" # Mesa's llvmpipe, under Xvfb
 
 jobs:
@@ -48,6 +52,7 @@ jobs:
       - name: Window tests # drawn with OpenGL ES 3.0
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --test-dir build -R window --output-on-failure
       - name: Golden images from the base commit (gles3)
+        if: env.RENDER_CHECK_RECORD != 'true' # with visual-change, HEAD's frames are recorded instead
         run: |
           base="$RUNNER_TEMP/base"
           git worktree add --detach "$base" "$BASE_COMMIT"
@@ -62,7 +67,19 @@ jobs:
           mkdir -p tests/render/golden-gles3
           cp "$base"/tests/render/golden-gles3/*.png tests/render/golden-gles3/
       - name: Rendering check (gles3) # every template's scenarios
-        run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/render/check.py --backend gles3
+        run: |
+          if [ "$RENDER_CHECK_RECORD" != true ]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/render/check.py --backend gles3
+            exit 0
+          fi
+          echo "::notice title=OpenGL ES::The visual-change label is set: frames are recorded, not compared"
+          xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/render/check.py --backend gles3 --update
+          {
+            echo "### Rendering check (gles3): frames recorded, not compared"
+            echo
+            echo "The pull request has the \`visual-change\` label, so these are the frames of $(git rev-parse --short HEAD)."
+            echo "They are in the \`render-check-gles3\` artifact of this run."
+          } >>"$GITHUB_STEP_SUMMARY"
       - name: Frames that differ between gl41 and gles3 # for information: each backend is checked against its own
         if: success() || failure()
         continue-on-error: true
@@ -85,7 +102,7 @@ jobs:
             echo
             tail -n 1 "$RUNNER_TEMP/backends.txt"
           } >>"$GITHUB_STEP_SUMMARY"
-      - name: Upload the frames # the differing ones and their diffs
+      - name: Upload the frames # the differing ones and their diffs, or all recorded ones (visual-change)
         if: success() || failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -94,3 +111,4 @@ jobs:
           path: |
             build/render-check/*.png
             build/backends/*.png
+            ${{ env.RENDER_CHECK_RECORD == 'true' && 'tests/render/golden-gles3/' || '' }}
