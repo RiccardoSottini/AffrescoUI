@@ -20,12 +20,6 @@
 #include <string>
 #include <vector>
 
-#ifdef _WIN32
-#include <process.h>
-#else
-#include <unistd.h>
-#endif
-
 using affresco::json;
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
@@ -45,13 +39,9 @@ struct Reviews {
 	using Prepare = std::function<void(affresco::Screen&)>;
 
 	affresco::test::MemoryChannel agent; ///< An agent connected in the process; it outlives the screen.
-	/// The folder of its "persist" state: unique to this process, so parallel runs don't meet.
-	std::filesystem::path data = std::filesystem::temp_directory_path() /
-#ifdef _WIN32
-	                             ("affrescoui-assistant-reviews-" + std::to_string(_getpid()));
-#else
-	                             ("affrescoui-assistant-reviews-" + std::to_string(getpid()));
-#endif
+	/// The folder of its "persist" state: unique to this instance, so parallel runs and a second instance in one test
+	/// don't meet (Windows refuses to remove a folder another instance still has open).
+	std::filesystem::path data = affresco::test::uniqueTemporaryPath("affrescoui-assistant-reviews");
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
