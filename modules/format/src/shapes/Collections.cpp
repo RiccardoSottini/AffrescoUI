@@ -227,6 +227,40 @@ const json* shapeOverride(std::initializer_list<const CompiledNode*> nodes) {
 /// @return Whether it holds "{{".
 bool isExpression(std::string_view value) { return value.contains("{{"); }
 
+/// Tells whether the running work budget is spent: what is evaluated after it reads as null.
+/// @param engine The runtime.
+/// @return Whether a budget runs and has no operation or step left.
+bool budgetSpent(const Engine& engine) {
+	const WorkBudget* left = engine.document.budget();
+	return left != nullptr && (left->operations == 0 || left->steps == 0);
+}
+
+/// Evaluates a role's expression per item, with `it` bound, and keeps each value in the item under the expression as
+/// written. Once the work budget is spent the rest read as null without being evaluated, so a collection of many
+/// items costs one failed evaluation, not one per item.
+/// @param engine The runtime.
+/// @param field The expression.
+/// @param where Its place, for errors.
+/// @param locals The variables the collection's element is built in.
+/// @param items The items; each object gets the value.
+void evaluateRole(const Engine& engine, const std::string& field, const std::string& where, const SharedScope& locals,
+                  json& items) {
+	const DocumentContext::ReadScope quiet(engine.document, nullptr);
+	for(json& item : items) {
+		if(!item.is_object()) continue;
+		json result;
+		try {
+			if(!budgetSpent(engine)) {
+				const Scope scope{locals.get(), locals, json{{"it", item}}, {}, {}};
+				result = engine.document.evaluate(field, scope, emptyObject(), where);
+			}
+		} catch(const std::exception&) {
+			result = nullptr;
+		}
+		item[field] = std::move(result);
+	}
+}
+
 /// Corrects a shape with the node's `shape`, role by role. An expression role is evaluated per item with `it` bound,
 /// and its value kept in the item under the expression as written, which the role then names.
 /// @param engine The runtime.
@@ -243,17 +277,7 @@ void applyOverride(const Engine& engine, const json& shape, const SharedScope& l
 		if(const auto previous = inferred.roles.find(role); previous != inferred.roles.end())
 			inferred.roles.erase(previous);
 		if(isExpression(field)) {
-			const DocumentContext::ReadScope quiet(engine.document, nullptr);
-			for(json& item : found.items) {
-				json result;
-				try {
-					const Scope scope{locals.get(), locals, json{{"it", item}}, {}, {}};
-					result = engine.document.evaluate(field, scope, emptyObject(), found.address + ".shape." + role);
-				} catch(const std::exception&) {
-					result = nullptr;
-				}
-				if(item.is_object()) item[field] = std::move(result);
-			}
+			evaluateRole(engine, field, found.address + ".shape." + role, locals, found.items);
 		} else {
 			for(ShapeField& named : inferred.fields) {
 				if(named.name != field) continue;

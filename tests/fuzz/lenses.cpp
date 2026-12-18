@@ -17,8 +17,8 @@
 /// - "action": a name, with "event" its event (an object), run on both screens;
 /// - "revision": a revision, applied to both;
 /// - "shape": [id, value], a revision setting that node's `shape` key on both;
-/// - "smuggle": 0 to 2, a revision on both that names `lensItems` in a text, `lensSet` in an action (then runs that
-///   action), or `lensOf` on a node;
+/// - "smuggle": 0 to 5, a revision on both that names `lensItems` in a text (as written or escaped), `lensSet` in an
+///   action or a computed `run` (then runs that action), or `lensOf` or `lensItem` on a node;
 /// - "lens": [collection, lens, mapping], on the lensed screen: the collection is an index into the collections of the
 ///   document, or an address; the lens a name ("lens.board", "" for none); the mapping, role to field;
 /// - "clear": any value, every lens of the lensed screen cleared;
@@ -117,11 +117,15 @@ constexpr const char* builtInScreen = R"json({
 	] }
 })json";
 
-/// The revisions "smuggle" tries: the lens layer's function in a text, its step in an action, its marker on a node.
+/// The revisions "smuggle" tries: the lens layer's function in a text (escaped too), its step in an action (or
+/// computed), its markers on a node.
 constexpr auto smuggled = std::to_array<const char*>(
     {R"({"author": "agent", "set": {"#open/children/0/text": "{{length(lensItems('/root/children/0'))}}"}})",
 	 R"({"author": "agent", "add": {"/actions/smuggled": [{"lensSet": {"identity": "t1", "field": "title", "value": "x"}}]}})",
-	 R"({"author": "agent", "set": {"#board/lensOf": "/root/children/0"}})"});
+	 R"({"author": "agent", "set": {"#board/lensOf": "/root/children/0"}})",
+	 R"({"author": "agent", "set": {"#noteLabel/lensItem": "n1"}})",
+	 R"({"author": "agent", "set": {"#open/children/0/text": "{{length(\u006censItems('/root/children/0'))}}"}})",
+	 R"({"author": "agent", "add": {"/actions/smuggled": [{"run": "{{'lens' + 'Set'}}"}]}})"});
 
 /// A screen built on a headless window.
 struct Side {

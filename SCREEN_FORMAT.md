@@ -1578,7 +1578,8 @@ roles with `Shapes::registerRole` (`Runtime::shapes()`), each a test of a field'
 
 - **Groups.** A repeat inside another repeat is one collection, grouped by the outer one, when a field of its items
   names the outer row: equals it, or its `id`, `key`, `name` or `value`, or its index. A board's cards are grouped by
-  their column, and the group's labels are the columns' own, in their order. Groups go one level deep.
+  their column, and the group's labels are the columns' own, in their order. Groups go one level deep. A lens shows
+  the outer collection, never the inner repeat alone: one lens there would write for one row's items only.
 - **Records.** Items are identified by `id`, else `ref`, else the repeat's key. When every item sampled is a record of
   one data collection (one record holds its id, and every field they share is equal), the collection is *records of*
   it, and its items carry the record's other fields too. It is found by id, never by a search through the data.
@@ -1678,8 +1679,9 @@ chooser or chooses a lens: only the person's own keys and clicks do.
 **What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
 for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
 and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
-person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems` and `lensSet` belong to the lenses: the checker
-refuses them in a document, a feature or a revision, in either notation.
+person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
+belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
+what a program builds.
 
 **Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/themes/lenses/`, drawn with the ordinary
 node types and the kit's tokens, so it follows each app's theme. Every lens takes the same parameters: `items` (the

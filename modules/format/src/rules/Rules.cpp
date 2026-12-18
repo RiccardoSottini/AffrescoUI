@@ -239,9 +239,11 @@ void Rules::validateInFull(const json& document) const {
 	const json& doc = built ? *built : document; // what a program builds is judged like any document
 	sections_->validate(doc);
 	checkDocumentSize(doc);
-	// As written: a program's text names what it builds, and is one string, not the many its tree has. The layer
-	// refuses both names outside a lens as it runs, too, whatever a program spells
+	// As written, then as built: a program can spell a name its text doesn't hold ("\u0049", `(str "lens" "Set")`).
+	// The layer answers only its own calls and roots as it runs, too
 	if(const std::optional<LensNameProblem> lens = lensNameProblem(document)) fail(lens->place, lens->problem);
+	if(built)
+		if(const std::optional<LensNameProblem> lens = lensNameProblem(*built)) fail(lens->place, lens->problem);
 	json composed;
 	if(needsComposition(doc)) { // its features must fit, and what they merge must be valid too
 		composed = composeOrFail(doc);

@@ -449,6 +449,7 @@ def lenses_seeds():
          {"shape": ["task", False]}, {"wait": 300}],
         [{"shape": ["noteLabel", {"date": "{{note.day}}"}]}, notes, {"shape": ["noteLabel", {"date": 7}]}],
         [calendar, {"smuggle": 0}, {"smuggle": 1}, {"smuggle": 2}, {"wait": 16}],
+        [calendar, {"smuggle": 3}, {"smuggle": 4}, {"smuggle": 5}, {"wait": 16}],
         [board, {"revision": {"author": "user", "set": {"/state/lanes": [{"key": "done", "name": "Done"}]}}},
          {"wait": 96}, {"revision": {"author": "user", "patch": [{"op": "remove", "path": "/root/children/0"}]}},
          {"wait": 300}],
@@ -1429,7 +1430,7 @@ def screen_targets(words):
                                                       "smuggle", "lens", "clear", "drag", "click", "wait",
                                                       "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
                                                       "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
-                                                      "lensItems", "lensSet", "lensOf"]),
+                                                      "lensItems", "lensSet", "lensOf", "lensItem"]),
         ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
                                                                     "toggle", "increment", "repeat", "key", "when"]),
         *[(target, seeds, words[target]) for target, seeds in [

@@ -713,19 +713,25 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   file larger than 64 KiB or with more than 64 choices is refused. A document can't define a component named as the
   kit's lens (`lens.table`, ...): what the person chose is always the kit's.
 - **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
-  or `overlays`, never inside a component's definition, a quote or the state; a lens the screen can't build leaves
-  the list as the app shows it.
+  or `overlays`, never inside a component's definition, a quote, the state or another list's rows; a lens the screen
+  can't build leaves the list as the app shows it. The address is written into the lens only as a node's pointer.
 - **Peers see the app as written.** What a peer reads (the document, its outline, diffs, the history) and the
   pictures it is drawn (`render`, a proposal's evidence, a command's picture) leave the person's lenses out: a lens
   only adds "seen as" to the list's line. A picture of a proposal that removes a lensed list drops no lens the person
   chose: the lenses are left out while it is drawn, and drawn again after.
-- **A lens writes as the app does.** A lens's edit (`lensSet`) runs only for a press inside the lens the kit built,
-  and is an ordinary `update` or `set` of the record under the app's data rules; a record is written only in the one
-  list that holds it, never in another that holds a record with the same id.
-- **Inferring is bounded.** A list's shape expressions run within the screen's work budget, items are typed by their
-  first 256 fields, and what peers read of the lists (getDocument's `collections`) gives at most 64 lists, 32 fields,
-  16 roles and 32 group labels each, each name or label at most 256 bytes. Those labels are the outer rows' titles, so
-  they are the app's data, readable as the state is ("What every peer can read").
+- **A lens writes as the app does.** A lens's edit (`lensSet`) runs only for a press inside the lens the kit built:
+  its root counts only at the address the layer built it, and `lensOf`, `lensItem`, `lensItems` and `lensSet` are
+  refused in a document, a revision and what a program builds, escaped or joined, so a node of the app's can't pose as
+  a lens, and `lensItems` answers only the lens's own call. The item is the record only by its own `id` or `ref`, never
+  by an object its row's `let` or `with` holds. The edit is an ordinary `update` or `set` of the record under the
+  app's data rules; a record is written only in the one list that holds it, never in another that holds a record with
+  the same id.
+- **Inferring is bounded.** A list's shape expressions run within the screen's work budget (once it is spent, the rest
+  of the items read as null without being evaluated), items are typed by their first 256 fields, and what peers read
+  of the lists (getDocument's `collections`) gives at most 64 lists, 32 fields, 16 roles and 32 group labels each,
+  each name or label at most 256 bytes. A lens is told at most 64 fields of a list's items, read from a few hundred
+  keys of each sampled item at most. Those labels are the outer rows' titles, so they are the app's data, readable as
+  the state is ("What every peer can read").
 
 ### Commands run by peers
 

@@ -65,6 +65,16 @@ TEST_CASE("groupBy: an expression of `it` is the key, as sort's") {
 	CHECK(evaluate("{{map(groupBy(state.cards, 'st' + 'atus'), it.key)}}", cards()) == J(R"(["status"])"));
 }
 
+TEST_CASE("groupBy and distinct: a call giving one text is the key itself, a text written alone a field's name") {
+	// What a program's `(fn [x] "title")` is: every item's key is "title", not its title
+	const json groups = evaluate("{{groupBy(state.cards, coalesce('title'))}}", cards());
+	REQUIRE(groups.size() == 1u);
+	CHECK(groups[0]["key"] == "title");
+	CHECK(groups[0]["items"].size() == 4u);
+	CHECK(evaluate("{{distinct(state.cards, coalesce('title'))}}", cards()) == J(R"(["title"])"));
+	CHECK(evaluate("{{distinct(state.cards, 'title')}}", cards()) == J(R"(["Write","Test","Ship","Rest"])"));
+}
+
 TEST_CASE("groupBy: keys meet as `==` has them") {
 	// 2 and 2.0 meet; null and a missing field meet
 	CHECK(evaluate("{{map(groupBy(state.cards, 'points'), it.key)}}", cards()) == J("[2,5,null]"));

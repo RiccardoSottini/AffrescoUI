@@ -7,6 +7,8 @@
 #include "Checker.hpp"
 #include "Headless.hpp"
 #include "Helpers.hpp"
+#include "LensNodes.hpp"
+#include "LensWalk.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/core/ComponentLibrary.hpp>
@@ -22,6 +24,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -48,7 +51,7 @@ constexpr std::string_view listLens = R"json({
 	"params": { "items": [], "map": {}, "group": null, "onSet": "" },
 	"runsActions": "onSet",
 	"node": { "type": "column", "padding": [8, 0, 0, 24], "children": [
-		{ "type": "label", "id": "lensRow", "repeat": { "for": "it", "in": "{{items}}" }, "lensItem": "{{it.__identity}}",
+		{ "type": "label", "id": "lensRow", "repeat": { "for": "it", "in": "{{items}}" },
 		  "text": "{{it.title ?? it.value}}", "height": 20, "width": 200,
 		  "onClick": [{ "run": "{{onSet}}",
 		                "with": { "item": "{{it.__identity}}", "field": "{{state.field}}", "value": "{{state.value}}" } }] }
@@ -373,6 +376,24 @@ TEST_CASE("lenses: a preview hides a lens and keeps it; an accepted change follo
 	CHECK(lensed.errors.empty());
 }
 
+TEST_CASE("lenses: a lens never follows its collection into another's rows: it is dropped there") {
+	Lensed lensed(affresco::Screen::fromString(listsScreen().dump()));
+	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
+	lensed.settle();
+	std::string error;
+	REQUIRE(lensed.screen.applyRevision(json{{"author", "agent"},
+	                                         {"patch", json::array({{{"op", "move"},
+	                                                                 {"from", std::string(tasks)},
+	                                                                 {"path", std::string(lanes) + "/children/1"}}})}}
+	                                        .dump(),
+	                                    &error));
+	lensed.settle();
+	CHECK(lensed.screen.lenses().empty());
+	CHECK(lensed.panels("lensRow").empty());
+	CHECK(lensed.panels("task").size() == 6u); // all three in each lane, as written
+	CHECK(lensed.errors.empty());
+}
+
 TEST_CASE("lenses: a place each item computes from its repeat goes with the items, not to the lens") {
 	json document = listsScreen();
 	json& marks = document["root"]["children"][0]["children"][3];
@@ -682,7 +703,7 @@ TEST_CASE("lenses: a document, a program or a revision that names the layer's ow
 		named = named || finding.problem.contains("lensItems");
 	CHECK(named);
 	CHECK(rules.findings(listsScreen(), listsScreen()["state"]).empty());
-	const auto clean = affresco::format::check(listsScreen(), listsScreen()["state"], {}); // a lens's "lensItem" too
+	const auto clean = affresco::format::check(listsScreen(), listsScreen()["state"], {}); // a lens of its own
 	REQUIRE(clean);
 	CHECK(clean->empty());
 
@@ -883,6 +904,173 @@ TEST_CASE("lenses: what agents read of a collection seen through a lens names th
 	lensed.settle();
 	CHECK_FALSE(columns(collections().second).contains("lens"));
 	CHECK(lensed.errors.empty());
+}
+
+TEST_CASE("lenses attack: a document, a program or a revision can't mark its own node as a lens's root or item") {
+	const affresco::format::Rules rules;
+	json forged = listsScreen(); // the button, inside a node that claims to be the tasks' lens
+	json& button = forged["root"]["children"][0]["children"][4];
+	button = {{"type", "column"}, {"lensOf", tasks}, {"children", json::array({button})}};
+	CHECK_THROWS_WITH_AS(rules.validate(forged), doctest::Contains("lensOf"), affresco::DocumentError);
+	json item = listsScreen();
+	item["root"]["children"][0]["children"][0]["children"][0]["lensItem"] = "t1";
+	CHECK_THROWS_WITH_AS(rules.validate(item), doctest::Contains("lensItem"), affresco::DocumentError);
+	const auto found = affresco::format::check(forged, forged["state"], {});
+	REQUIRE(found);
+	CHECK(std::ranges::any_of(*found, [](const auto& finding) { return finding.problem.contains("lensOf"); }));
+
+	affresco::Screen screen = affresco::Screen::fromString(listsScreen().dump());
+	std::string error;
+	CHECK_FALSE(screen.applyRevision(
+	    json{{"author", "agent"}, {"add", {{"/root/children/0/children/4/lensOf", std::string(tasks)}}}}.dump(),
+	    &error));
+	CHECK(error.find("lensOf") != std::string::npos);
+	CHECK_FALSE(
+	    screen.applyRevision(json{{"author", "agent"}, {"add", {{"#task/lensItem", "{{task.id}}"}}}}.dump(), &error));
+	CHECK(error.find("lensItem") != std::string::npos);
+	CHECK(screen.applyRevision(json{{"author", "agent"}, {"set", {{"#task/text", "lensOfficer"}}}}.dump(), &error));
+}
+
+TEST_CASE("lenses attack: a program can't spell the layer's names past the check, with escapes or by joining texts") {
+	const affresco::format::Rules rules;
+	const auto built = [](std::string_view body) {
+		const std::string program =
+		    "(ns lensed.index)\n\n(defscreen main \"A column.\"\n  (column#cards\n    " + std::string(body) + "))\n";
+		return affresco::lisp::buildDocument(affresco::lisp::readDocument(program, "index.screen.lisp"));
+	};
+	CHECK_THROWS_WITH_AS(rules.validate(built(R"((label :text "{{length(lens\u0049tems('/root'))}}"))")),
+	                     doctest::Contains("lensItems"), affresco::DocumentError);
+	CHECK_THROWS_WITH_AS(rules.validate(built(R"((label :text ~(str "{{length(lens" "Items('/root'))}}")))")),
+	                     doctest::Contains("lensItems"), affresco::DocumentError);
+	CHECK_THROWS_WITH_AS(rules.validate(built(R"((label :text "Go" :onClick ~(str "lens" "Set")))")),
+	                     doctest::Contains("lensSet"), affresco::DocumentError);
+	CHECK_THROWS_WITH_AS(rules.validate(built(R"((label :text ~(str "lens" "Of")))")), doctest::Contains("lensOf"),
+	                     affresco::DocumentError);
+	CHECK_NOTHROW(rules.validate(built(R"((label :text ~(str "lens" "es")))")));
+}
+
+TEST_CASE("lenses attack: the layer answers only its own calls, from its own root's \"with\"") {
+	using affresco::format::isLensCallAt;
+	const std::string root = affresco::format::lensBuiltPath(tasks);
+	CHECK(isLensCallAt(root + ".with.items.$lensItems", tasks, ""));
+	CHECK(isLensCallAt(root + ".with.group.$lensItems", tasks, "group"));
+	CHECK_FALSE(isLensCallAt(root + ".with.group.$lensItems", tasks, ""));
+	CHECK_FALSE(isLensCallAt(root + ".text.$lensItems", tasks, ""));                   // another key of the root
+	CHECK_FALSE(isLensCallAt(root + ".children[0].with.items.$lensItems", tasks, "")); // a node inside it
+	CHECK_FALSE(isLensCallAt("root.children[0].children[4].with.items.$lensItems", tasks, "")); // a node elsewhere
+	CHECK_FALSE(isLensCallAt("actions.go[0].with.items.$lensItems", tasks, ""));
+}
+
+TEST_CASE("lenses attack: a computed run of the lens's own action, outside a lens, changes nothing") {
+	json document = listsScreen();
+	document["root"]["children"][0]["children"][4]["onClick"] = json::array(
+	    {{{"run", "{{'lens' + 'Set'}}"}, {"with", {{"item", "t1"}, {"field", "title"}, {"value", "Forged"}}}}});
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	REQUIRE(lensed.errors.empty()); // no name of the layer's is written
+	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
+	lensed.settle();
+	lensed.click(lensed.panels("pointButton").front());
+	CHECK(taskField(lensed.screen.data(), "t1", "title") == "One");
+	REQUIRE(lensed.errors.size() == 1u);
+	CHECK(lensed.errors.front().find("inside a lens only") != std::string::npos);
+}
+
+TEST_CASE("lenses: a collection inside another's rows is no lens's: a lens would write for one row's only") {
+	const std::string cards = std::string(lanes) + "/children/0"; // one list of cards in each lane
+	const json document = listsScreen();
+	CHECK(affresco::format::lensTarget(document, lanes));
+	CHECK_FALSE(affresco::format::lensTarget(document, cards));
+	Lensed lensed(affresco::Screen::fromString(document.dump()));
+	CHECK_FALSE(lensed.screen.setLens(cards, "lens.list"));
+	CHECK(lensed.screen.lenses().empty());
+	const std::vector<Panel*> shown = lensed.panels("card");
+	REQUIRE(shown.size() == 3u);
+	const std::optional<affresco::format::Collection> offered = lensed.screen.collectionAt(*shown.back());
+	REQUIRE(offered);
+	CHECK(offered->address == lanes); // a card offers its lanes' lens, never its own
+	CHECK(lensed.errors.empty());
+}
+
+TEST_CASE("lenses attack: an address that would end the lens's quoted text is never written into it") {
+	CHECK(affresco::format::lensUse("/root/children/0", "lens.list", json::object(), false)["with"]["items"] ==
+	      "{{lensItems('/root/children/0')}}");
+	for(const std::string_view address :
+	    {"/root/children/0')+lensItems('/x", "/root/children/0'}}{{1", "/state/x", "/root/children/0\\'", "root"})
+		CHECK(affresco::format::lensUse(address, "lens.list", json::object(), false).is_null());
+}
+
+TEST_CASE("lenses: a date written over a moment keeps its time of day, and none from one too far to be a moment") {
+	using affresco::format::timeOfDay;
+	CHECK(timeOfDay(json(1796126400000)) == 43200000); // noon
+	CHECK(timeOfDay(json(-1)) == 86399999);            // the last moment of 31 December 1969
+	CHECK(timeOfDay(json(43200000.5)) == 43200000);
+	CHECK(timeOfDay(json(1e300)) == 0); // no whole number holds it: never cast
+	CHECK(timeOfDay(json(-1e300)) == 0);
+	CHECK(timeOfDay(json(18446744073709551615U)) == static_cast<std::int64_t>(18446744073709551615U % 86400000U));
+	CHECK(timeOfDay(json("noon")) == 0);
+	CHECK(timeOfDay(json()) == 0);
+}
+
+namespace {
+
+/// listsScreen() with one more collection, after the others: a column of labels over the state's `extra`, whose rows
+/// may have a "let".
+/// @param items The state's `extra`.
+/// @param let The rows' "let", or null for none.
+/// @return The document; the collection is at extraItems.
+json withExtra(const json& items, const json& let) {
+	json document = listsScreen();
+	json label = {{"type", "label"},       {"id", "extra"}, {"repeat", {{"for", "x"}, {"in", "state.extra"}}},
+	              {"text", "{{x.title}}"}, {"height", 20},  {"width", 200}};
+	if(!let.is_null()) label["let"] = let;
+	document["state"]["extra"] = items;
+	document["root"]["children"][0]["children"].push_back(
+	    {{"type", "column"}, {"height", 60}, {"alignSelf", "stretch"}, {"children", json::array({label})}});
+	return document;
+}
+
+constexpr std::string_view extraItems = "/root/children/0/children/5/children/0"; ///< withExtra()'s collection.
+
+} // namespace
+
+TEST_CASE("lenses: the fields told of wide items stop at 64, the first in order; the items keep them all") {
+	json items = json::array();
+	for(int i = 0; i < 3; ++i) {
+		json item = {{"id", "w" + std::to_string(i)}, {"title", "t" + std::to_string(i)}};
+		for(int f = 0; f < 1000; ++f) item[std::format("f{:03}", f)] = f;
+		items.push_back(std::move(item));
+	}
+	Lensed lensed(affresco::Screen::fromString(withExtra(items, nullptr).dump()));
+	CHECK(lensed.screen.setLens(extraItems, "lens.list", {{"title", "f010"}}));
+	CHECK_FALSE(lensed.screen.setLens(extraItems, "lens.list", {{"title", "f500"}})); // past the 64 told
+	lensed.settle();
+	REQUIRE(lensed.panels("lensRow").size() == 3u);
+	lensed.change(2, "f010", 7);
+	CHECK(lensed.state()["extra"][2]["f010"] == 7);
+	CHECK(lensed.state()["extra"][2]["f999"] == 999); // the item keeps the fields past them
+	CHECK(lensed.errors.empty());
+}
+
+TEST_CASE("lenses: only the item itself identifies it, never an object its row's let holds; whole-number ids count") {
+	// Every item's row holds its owner, a record-like object: the items have no identity of their own
+	Lensed owned(affresco::Screen::fromString(
+	    withExtra(json::parse(R"([{"title": "a"}, {"title": "b"}])"), {{"owner", "{{ {id: 'p1', name: 'Ann'} }}"}})
+	        .dump()));
+	REQUIRE(owned.screen.setLens(extraItems, "lens.list"));
+	owned.settle();
+	REQUIRE(owned.panels("lensRow").size() == 2u);
+	owned.change(0, "title", "Changed");
+	CHECK(owned.state()["extra"] == json::parse(R"([{"title": "a"}, {"title": "b"}])")); // neither is written
+	CHECK(owned.errors.size() == 1u);
+
+	Lensed numbered(affresco::Screen::fromString(
+	    withExtra(json::parse(R"([{"id": 1, "title": "a"}, {"id": 2, "title": "b"}])"), nullptr).dump()));
+	REQUIRE(numbered.screen.setLens(extraItems, "lens.list"));
+	numbered.settle();
+	numbered.change(1, "title", "Changed");
+	CHECK(numbered.state()["extra"][1]["title"] == "Changed");
+	CHECK(numbered.state()["extra"][0]["title"] == "a");
+	CHECK(numbered.errors.empty());
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)

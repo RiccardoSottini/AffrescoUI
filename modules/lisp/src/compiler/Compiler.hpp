@@ -332,7 +332,8 @@ private:
 	/// @param parts Gets the text.
 	/// @return Whether it is one.
 	bool lowerReduce(const Value& form, int depth, std::vector<BindingPart>& parts);
-	/// Writes a function's body, its parameters named as the expression names them.
+	/// Writes a function's body, its parameters named as the expression names them. A body that is a text alone is
+	/// written as a call that gives it, so a function on each item never reads it as a field's name.
 	/// @param function The `(fn [params] body)` form.
 	/// @param names What the expression calls each parameter, in order.
 	/// @param depth How deep it is.

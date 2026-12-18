@@ -77,10 +77,8 @@ constexpr std::array<Takes, 10> takes{{
 /// @param current The field's value now, a moment or not.
 void keepTimeOfDay(json& value, const json& current) {
 	if(!value.is_string()) return;
-	if(const std::optional<std::int64_t> days = daysOf(value.get_ref<const std::string&>())) {
-		const std::int64_t now = current.is_number() ? current.get<std::int64_t>() : 0;
-		value = *days * day + (((now % day) + day) % day); // only the date changes
-	}
+	if(const std::optional<std::int64_t> days = daysOf(value.get_ref<const std::string&>()))
+		value = *days * day + timeOfDay(current); // only the date changes
 }
 
 /// Why a value can't be written to a field of a record's model, after making a date given for a moment keep the
@@ -200,6 +198,16 @@ bool isMapping(const json& mapping) {
 	});
 }
 
+/// Whether a mapping names only fields the collection's items were read to hold (any, when none were read).
+/// @param mapping The mapping, well formed (isMapping()).
+/// @param fields The fields read.
+/// @return Whether it does.
+bool namesRead(const json& mapping, const std::vector<std::string>& fields) {
+	return fields.empty() || std::ranges::all_of(mapping.items(), [&](const auto& entry) {
+		       return std::ranges::find(fields, entry.value().template get<std::string>()) != fields.end();
+	       });
+}
+
 /// Whether a lens fits a collection: a board needs a role to put items in columns by, or groups; a calendar a date;
 /// a gallery an image. The others fit any.
 /// @param lens The lens.
@@ -217,6 +225,36 @@ bool fits(std::string_view lens, const json& roles, bool grouped) {
 }
 
 } // namespace
+
+std::int64_t timeOfDay(const json& moment) {
+	if(moment.is_number_unsigned())
+		return static_cast<std::int64_t>(moment.get<std::uint64_t>() % static_cast<std::uint64_t>(day));
+	if(moment.is_number_integer()) return ((moment.get<std::int64_t>() % day) + day) % day;
+	if(!moment.is_number_float()) return 0;
+	const double at = std::floor(moment.get<double>());
+	constexpr double farthest = 0x1p62; // well inside what a 64-bit integer holds
+	if(!std::isfinite(at) || std::abs(at) >= farthest) return 0;
+	const auto whole = static_cast<std::int64_t>(at);
+	return ((whole % day) + day) % day;
+}
+
+bool isLensRootOf(const Record& record, std::string_view address) {
+	if(!record.node) return false;
+	const json& own = record.node->own;
+	const auto of = own.find(lensOfKey);
+	// Built at the collection's own place, where the layer put it (lensTarget() refuses one inside another's rows):
+	// a node written anywhere else is built at another place
+	return of != own.end() && of->is_string() && of->get_ref<const std::string&>() == address &&
+	       record.path == lensBuiltPath(address);
+}
+
+bool isLensCallAt(std::string_view where, std::string_view address, std::string_view part) {
+	// A call's place is its expression's, then "$" and the function's name
+	const std::string_view key = part.empty() ? ".with.items.$lensItems" : ".with.group.$lensItems";
+	if(!where.ends_with(key)) return false;
+	where.remove_suffix(key.size());
+	return where == lensBuiltPath(address);
+}
 
 std::uint64_t itemKeyOf(std::string_view address, const json& identity) {
 	const std::uint64_t key = morphHash(morphHash(morphPlaceKey(address), std::string_view("lens")), identity.dump());
@@ -245,17 +283,15 @@ bool LensLayer::set(std::string_view address, std::string_view lens, const json&
 	} catch(const DocumentError&) {
 		return false;
 	}
-	const bool named = std::ranges::all_of(mapping.items(), [&](const auto& entry) {
-		return read.fields.empty() ||
-		       std::ranges::find(read.fields, entry.value().template get<std::string>()) != read.fields.end();
-	});
 	const json roles = this->roles(address, read.fields, mapping);
-	if(!named || !fits(lens, roles, read.groups.has_value())) return false;
+	if(!namesRead(mapping, read.fields) || !fits(lens, roles, read.groups.has_value())) return false;
+	json use = lensUse(address, lens, roles, dated);
+	if(use.is_null()) return false;
 	const std::string key(address);
 	if(const auto chosen = choices_.find(address); chosen == choices_.end()) stampWritten(key);
 	else if(Panel* root = lensRoot(address)) stampLens(*root, key);
 	cleared_.erase(key);
-	return choose(key, Choice{std::string(lens), mapping, lensUse(address, lens, roles, dated)});
+	return choose(key, Choice{std::string(lens), mapping, std::move(use)});
 }
 
 bool LensLayer::choose(const std::string& address, Choice choice) {
@@ -456,10 +492,7 @@ Panel* LensLayer::lensRoot(std::string_view address) const {
 	eachPanel(engine_.window->root(), [&](Panel& panel) {
 		if(found) return false;
 		const Record* record = engine_.reconciler.recordOf(&panel);
-		if(!record || !record->node) return true;
-		const auto of = record->node->own.find(lensOfKey);
-		if(of != record->node->own.end() && of->is_string() && of->get_ref<const std::string&>() == address)
-			found = &panel;
+		if(record && isLensRootOf(*record, address)) found = &panel;
 		return !found;
 	});
 	return found;
@@ -472,12 +505,11 @@ std::optional<LensLayer::Hit> LensLayer::hitAt(const Panel& panel) const {
 		const Record* record = engine_.reconciler.recordOf(at);
 		if(!record || !record->node) continue;
 		const json& own = record->node->own;
-		if(const auto marker = own.find(lensItemKey); marker != own.end() && hit.identity.is_null())
-			hit.identity = identityOf(*marker, *record);
+		if(hit.identity.is_null()) hit.identity = lensIdentityOf(*record); // the nearest item's
 		const auto of = own.find(lensOfKey);
 		if(of == own.end() || !of->is_string()) continue;
 		const auto choice = choices_.find(of->get_ref<const std::string&>());
-		if(choice == choices_.end()) continue;
+		if(choice == choices_.end() || !isLensRootOf(*record, choice->first)) continue; // only a root it built
 		hit.root = at;
 		hit.address = choice->first;
 		hit.lens = choice->second.lens;

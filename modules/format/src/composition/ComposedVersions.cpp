@@ -144,7 +144,8 @@ std::vector<std::pair<std::string, std::string>> ComposedVersions::refind() {
 	for(std::size_t i = 0; i < moved.size(); ++i) {
 		std::string& to = moved[i].second;
 		auto& [lens, identity] = taken[i];
-		if(to.empty() || lens.empty() || lenses_.contains(to)) {
+		// A collection moved where no lens can show it (another's rows, a component) is lost, as a removed one is
+		if(to.empty() || lens.empty() || lenses_.contains(to) || !lensTarget(unlensed(), to)) {
 			to.clear();
 			continue;
 		}

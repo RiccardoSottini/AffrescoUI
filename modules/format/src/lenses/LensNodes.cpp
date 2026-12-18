@@ -27,7 +27,7 @@ constexpr int maxGridColumns = 1000;
 constexpr auto roomKeys = std::to_array<std::string_view>({"anchors", "fill", "grow"});
 
 /// The names only the layer writes.
-constexpr auto reservedNames = std::to_array<std::string_view>({lensItemsName, lensSetName});
+constexpr auto reservedNames = std::to_array<std::string_view>({lensItemsName, lensSetName, lensOfKey, lensItemKey});
 
 /// What every reserved name starts with: each is found by the letter after it.
 constexpr std::string_view sharedStart = "lens";
@@ -48,8 +48,8 @@ constexpr std::size_t shortest = std::ranges::min(reservedNames, {}, &std::strin
 /// @return The name, or empty if it holds none.
 [[nodiscard]] std::string_view reservedIn(std::string_view text) noexcept {
 	if(text.size() < shortest) return {};
-	// Searched by the capital after "lens" ('I', 'S'), rare in a document and rarer in a program, so the search runs
-	// at memchr's pace: a document's every text, a program's whole source among them, is read on each revision
+	// Searched by the capital after "lens" ('I', 'S', 'O'), rare in a document and rarer in a program, so the search
+	// runs at memchr's pace: a document's every text, a program's whole source among them, is read on each revision
 	for(const std::string_view name : reservedNames) {
 		const char capital = name[sharedStart.size()];
 		for(std::size_t found = text.find(capital, sharedStart.size()); found != std::string_view::npos;
@@ -211,7 +211,12 @@ json* lensTarget(json& document, std::string_view address) {
 		const json::json_pointer pointer{std::string(address)};
 		if(!document.contains(pointer)) return nullptr;
 		json& node = document.at(pointer);
-		return node.is_object() && node.contains("repeat") ? &node : nullptr;
+		if(!node.is_object() || !node.contains("repeat")) return nullptr;
+		// One inside another's rows is shown once per row, and each would be changed as the last: the outer one is
+		// what a lens shows, grouped
+		for(json::json_pointer outer = pointer.parent_pointer(); !outer.empty(); outer = outer.parent_pointer())
+			if(const json& around = document.at(outer); around.is_object() && around.contains("repeat")) return nullptr;
+		return &node;
 	} catch(const json::exception&) {
 		return nullptr; // not a pointer, or one through a value that has no such key
 	}
@@ -223,6 +228,8 @@ const json* lensTarget(const json& document, std::string_view address) {
 }
 
 json lensUse(std::string_view address, std::string_view lens, const json& mapping, bool dated) {
+	// Written into an expression: an address that could end its quoted text (or be no node's) is none of the layer's
+	if(!isNodeAddress(address)) return nullptr;
 	const std::string quoted = "'" + std::string(address) + "'"; // LensLayer takes addresses without quotes
 	json with = {{"items", "{{" + std::string(lensItemsName) + "(" + quoted + ")}}"},
 	             {"map", mapping},

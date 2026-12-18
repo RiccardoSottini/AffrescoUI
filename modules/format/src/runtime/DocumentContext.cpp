@@ -89,8 +89,8 @@ DocumentContext::DocumentContext(Engine& engine, std::filesystem::path baseDirec
 	                      const std::string& where) {
 	      return engine_.programs.read(name, std::move(arguments), locals, event, where);
       }),
-      lensCall_([this](std::string_view address, std::string_view part, const Scope& locals) {
-	      return engine_.lenses.items(address, part, locals);
+      lensCall_([this](std::string_view address, std::string_view part, const Scope& locals, const std::string& where) {
+	      return engine_.lenses.items(address, part, locals, where);
       }) {
 	if(baseDirectory_.empty()) return;
 	images_.allowDirectory(baseDirectory_);

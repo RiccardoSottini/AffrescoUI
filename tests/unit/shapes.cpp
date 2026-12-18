@@ -492,6 +492,27 @@ TEST_CASE("shapes: the node's shape is evaluated within a work budget") {
 	CHECK(role(collection.shape, "title") == "title"); // the rest as inferred
 }
 
+TEST_CASE("shapes: once the work budget is spent, the shape's other roles and items read as null, unevaluated") {
+	json items = json::array();
+	for(int i = 0; i < 3000; ++i) items.push_back({{"title", "t" + std::to_string(i)}, {"n", i}});
+	json document = listScreen(items);
+	document["root"]["children"][0]["shape"] = {
+	    {"image", "{{count(map(range(10000), count(map(range(10000), it))))}}"}, // 10^8 operations: all of it
+	    {"amount", "{{it.n + 1}}"},
+	    {"description", "{{it.title}}"}};
+	const Built built(document);
+	const auto started = std::chrono::steady_clock::now();
+	const Collection collection = built.only();
+	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
+	REQUIRE(collection.items.size() == 3000u);
+	for(const char* name : {"image", "amount", "description"}) {
+		const std::string field = role(collection.shape, name);
+		CHECK_FALSE(field.empty());
+		CHECK(std::ranges::all_of(collection.items,
+		                          [&](const json& item) { return item.contains(field) && item.at(field).is_null(); }));
+	}
+}
+
 TEST_CASE("shapes: items with many fields are typed by their first ones") {
 	json wide = json::object();
 	for(int i = 0; i < 40000; ++i) wide["f" + std::to_string(i)] = i;

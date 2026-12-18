@@ -68,6 +68,8 @@ public:
 	static constexpr std::size_t mostItems = 100000;
 	/// The items read to tell a collection's fields, when its shape isn't known.
 	static constexpr std::size_t sampled = 200;
+	/// The most fields told of a collection's items, in first-seen order: a lens maps its roles to these.
+	static constexpr std::size_t mostFields = 64;
 
 	/// A layer for an engine.
 	/// @param engine The runtime; outlives this object.
@@ -105,9 +107,11 @@ public:
 	/// @param address The collection's address.
 	/// @param part "" for the items, "group" for `{field, labels, values}` or null.
 	/// @param locals The variables around the lens: the collection's own.
+	/// @param where The call's place: only the one in the lens root's own "with" is answered (isLensCallAt()).
 	/// @return The items, or the grouping.
-	/// @throws DocumentError If the address has no lens, or the collection can't be read.
-	[[nodiscard]] json items(std::string_view address, std::string_view part, const Scope& locals);
+	/// @throws DocumentError If the address has no lens, the call is anywhere else, or the collection can't be read.
+	[[nodiscard]] json items(std::string_view address, std::string_view part, const Scope& locals,
+	                         const std::string& where);
 	/// Changes one field of one item, as a lens's `onSet` asks (`{item, field, value}` in its variables): a record's
 	/// with the ordinary `update` step on its collection, under the data rules and as the person; an item that lies in
 	/// the state with a `set` of its field. Anything else is refused, and reported.
@@ -118,7 +122,8 @@ public:
 	/// After an update, before the layout: gives the items of each lens, and of each collection a lens just left,
 	/// their item keys, and tells of the lenses the document lost.
 	void afterUpdate();
-	/// Where a panel is, when it is inside a lens.
+	/// Where a panel is, when it is inside a lens: below the root the layer built for a chosen collection
+	/// (isLensRootOf()), never a node a document marks as one. The item is the nearest item root's (lensIdentityOf()).
 	/// @param panel A panel of the window.
 	/// @return The lens and the item, or std::nullopt outside every lens.
 	[[nodiscard]] std::optional<Hit> hitAt(const Panel& panel) const;
@@ -165,9 +170,10 @@ private:
 		json items = json::array();                     ///< The items, with their records and marks.
 		std::optional<std::vector<std::string>> groups; ///< The outer rows' labels, when an outer repeat groups them.
 		Known known{};                                  ///< What they can change.
-		std::vector<std::string> fields{};              ///< Their fields, in first-seen order (of the first sampled).
-		json computed = json::object();                 ///< Role to the expression its `shape` computes it with.
-		std::optional<json> group;                      ///< Their group, as a walk of the sampled ones gives it.
+		std::vector<std::string>
+		    fields{}; ///< Their fields, in first-seen order (of the first sampled), mostFields at most.
+		json computed = json::object(); ///< Role to the expression its `shape` computes it with.
+		std::optional<json> group;      ///< Their group, as a walk of the sampled ones gives it.
 		/// Each collection's records by id as the data layer holds them, read once per walk; nullopt: ask the store.
 		std::map<std::string, std::optional<std::unordered_map<std::string, const json*>>, std::less<>> stored{};
 		/// The records the store gave (where stored is nullopt), by collection and id.
@@ -236,12 +242,15 @@ private:
 	void addItem(Walk& result, const json& item, const Scope& row, const Scope& scoped, const CompiledRepeat& repeat,
 	             const json& key, std::optional<std::size_t> group) const;
 	/// Where an item can be changed: in the state where it lies, else its record's collection, if exactly one holds a
-	/// record with its id and every field they share is equal.
+	/// record with its identity and every field they share is equal (shapes::agreesWithRecord()).
 	/// @param read The walk that read it: keeps the records it looked up.
-	/// @param record Its record, or nullptr.
+	/// @param item The item, as its repeat gives it: only an object is a record's.
+	/// @param identity Its identity (identityIn()).
 	/// @param origin Where its row's item lies, a JSON Pointer; empty, or under "/~", for nowhere in the state.
+	/// @param record Gets its record, valid while the walk is, or nullptr for none.
 	/// @return The place; empty for none.
-	[[nodiscard]] Target placeOf(Walk& read, const json* record, const std::string& origin) const;
+	[[nodiscard]] Target placeOf(Walk& read, const json& item, const json& identity, const std::string& origin,
+	                             const json*& record) const;
 	/// The record a collection holds with an id: in the records the data layer holds, when it holds them all as they
 	/// are now, else in the store.
 	/// @param read The walk asking: keeps the records it looked up, and those the store gave.

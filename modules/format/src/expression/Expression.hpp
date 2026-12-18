@@ -196,8 +196,9 @@ using ProgramCall =
     std::function<json(const std::string&, std::vector<json>, const Scope&, const json&, const std::string&)>;
 
 /// Gives a lens its items (the expression function `lensItems`, which only the lens layer writes): the collection's
-/// address, the part asked for ("" for the items, "group" for their grouping) and the variables around the lens.
-using LensCall = std::function<json(std::string_view, std::string_view, const Scope&)>;
+/// address, the part asked for ("" for the items, "group" for their grouping), the variables around the lens and the
+/// call's place, which tells the layer's own call from any other.
+using LensCall = std::function<json(std::string_view, std::string_view, const Scope&, const std::string&)>;
 
 /// What a path can see while a value is evaluated.
 struct Context {

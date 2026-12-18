@@ -148,7 +148,10 @@ collection's items evaluated in place without building them (each with `__identi
 app's own lists read, so an update's dependencies are the same. `lensSet` writes one field: a stored record through the
 ordinary `update` step under every data rule, a state list's item by `set`, anything else refused with a reason. Every
 item root, as written and in the lens, gets a Morph item key from its address and identity, which `MorphPlan` matches
-for `MorphCause::Lens` only. The checker and the rules refuse both names outside the layer's own `use`.
+for `MorphCause::Lens` only. The checker and the rules refuse `lensItems`, `lensSet`, `lensOf` and `lensItem` in a
+document, a revision and what a program builds; at run time `lensItems` answers only its own root's `with`, and
+`lensSet` only a press inside a root the layer built at that address (`isLensRootOf`). A collection inside another's
+rows is no lens target (`lensTarget`): a lens shows the outer one, grouped.
 
 ## Invariants
 

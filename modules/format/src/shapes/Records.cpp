@@ -30,19 +30,6 @@ std::optional<std::string> idOf(const json& item, std::string_view identity) {
 	return std::nullopt;
 }
 
-/// Tells whether an item agrees with a record: every field they share but the identity is equal.
-/// @param item The item.
-/// @param record The record, as screens read it.
-/// @param identity The item's identity field.
-/// @return Whether it does.
-bool agrees(const json& item, const json& record, std::string_view identity) {
-	return std::ranges::all_of(item.items(), [&](const auto& field) {
-		if(field.key() == identity) return true;
-		const auto other = record.find(field.key());
-		return other == record.end() || *other == field.value();
-	});
-}
-
 /// The one data collection holding a record that an item is.
 /// @param records The records.
 /// @param item The item.
@@ -55,7 +42,7 @@ std::string resolve(Records& records, const json& item, const std::string& id, s
 		const json* held = records.get(collection, id);
 		if(!held) continue;
 		if(!found.empty()) return {}; // two collections hold that id
-		if(!agrees(item, *held, identity)) return {};
+		if(!agreesWithRecord(item, *held, identity)) return {};
 		found = collection;
 	}
 	return found;
@@ -74,6 +61,14 @@ std::vector<std::string> idsOf(const json& items, std::string_view identity, std
 }
 
 } // namespace
+
+bool agreesWithRecord(const json& item, const json& record, std::string_view identity) {
+	return std::ranges::all_of(item.items(), [&](const auto& field) {
+		if(field.key() == identity) return true;
+		const auto other = record.find(field.key());
+		return other == record.end() || *other == field.value();
+	});
+}
 
 void Records::read(const std::string& collection, std::span<const std::string> ids) {
 	std::unordered_set<std::string_view> missing;

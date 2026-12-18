@@ -271,6 +271,9 @@ TEST_CASE("lisp views: a binding's form is the expression machine's, at its spee
 	CHECK(binding("(groupBy (fn [x] x.n) state.xs)") == "{{groupBy(state.xs, it.n)}}");
 	CHECK(binding("(groupBy state.xs (fn [it] it.status))") == "{{groupBy(state.xs, it.status)}}");
 	CHECK(binding("(distinct state.xs)") == "{{distinct(state.xs)}}");
+	// A function giving one text for every item is that text, never the field it would name written alone
+	CHECK(binding("(groupBy (fn [x] \"a\") state.xs)") == "{{groupBy(state.xs, coalesce('a'))}}");
+	CHECK(binding("(sort-by (fn [x] :n) state.xs)") == "{{sort(state.xs, coalesce('n'))}}");
 	CHECK(binding("(join \", \" state.names)") == "{{join(state.names, ', ')}}");
 	CHECK(binding("(- state.n)") == "{{-(state.n)}}");
 	CHECK(binding("(* state.r 0.000001)") == "{{(state.r * 0.000001)}}"); // an expression reads no exponent

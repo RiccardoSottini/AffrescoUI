@@ -426,7 +426,13 @@ void Compiler::lowerFunctionBody(const Value& function, std::span<const std::str
 	}
 	for(std::size_t at = 0; at < params.count(); ++at)
 		renames_.push_back({params.at(at).text(), std::string(names[at])});
-	lowerForm(function.at(2), depth + 1, parts, test);
+	// A text written alone is a field's name to groupBy, distinct and sort (`groupBy(xs, 'status')`): a function that
+	// gives the same text for every item is a call, which they evaluate for each
+	const Value body = function.at(2);
+	const bool constantText = body.kind() == Kind::String || body.kind() == Kind::Keyword;
+	if(constantText) parts.push_back({"coalesce(", {}, false, {}, {}});
+	lowerForm(body, depth + 1, parts, test);
+	if(constantText) parts.push_back({")", {}, false, {}, {}});
 	renames_.resize(before);
 	for(std::size_t at = 0; at < before; ++at) renames_[at].hidden = hidden[at];
 }

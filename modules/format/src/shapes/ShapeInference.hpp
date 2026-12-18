@@ -160,6 +160,14 @@ private:
 	std::map<std::pair<std::string, std::string>, std::optional<json>> read_{}; ///< By collection and id.
 };
 
+/// Tells whether an item agrees with a record: every field they share but the identity is equal. An item is a
+/// record's when exactly one data collection holds a record with its id and the two agree.
+/// @param item The item.
+/// @param record The record, as screens read it.
+/// @param identity The item's identity field.
+/// @return Whether it does.
+[[nodiscard]] bool agreesWithRecord(const json& item, const json& record, std::string_view identity);
+
 /// The data collection whose records a collection's items are: the one, for every sampled item with an identity,
 /// holding exactly one record with that id whose fields shared with the item are equal.
 /// @param records The records.

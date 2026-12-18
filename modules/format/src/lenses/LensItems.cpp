@@ -7,6 +7,7 @@
 
 #include "ComposedVersions.hpp"
 #include "Engine.hpp"
+#include "ShapeInference.hpp"
 
 #include <algorithm>
 #include <array>
@@ -69,12 +70,18 @@ json keyOf(const Engine& engine, const CompiledRepeat& repeat, const Scope& scop
 	return repeat.key->evaluate(engine.document.context(scope, emptyObject()), where, "repeat.key");
 }
 
-/// Adds the fields of an item a lens is given that aren't in a list yet, leaving out its marks ("__identity").
+/// Adds the fields of an item a lens is given that aren't in a list yet, leaving out its marks ("__identity"), until
+/// the list holds LensLayer::mostFields. It reads a few times that many of the item's keys at most, so an item of a
+/// million fields costs what one of a few hundred does.
 /// @param fields The list, in first-seen order.
 /// @param item The item.
 void addFields(std::vector<std::string>& fields, const json& item) {
-	for(const auto& [name, value] : item.items())
+	constexpr std::size_t mostRead = LensLayer::mostFields * 4U;
+	std::size_t read = 0;
+	for(const auto& [name, value] : item.items()) {
+		if(fields.size() >= LensLayer::mostFields || ++read > mostRead) return;
 		if(!name.starts_with("__") && std::ranges::find(fields, name) == fields.end()) fields.push_back(name);
+	}
 }
 
 /// Whether a field of grouped items can hold their group: its own, not a mark or a system field, and a number or a
@@ -172,26 +179,17 @@ std::string labelOf(const json& row) {
 } // namespace
 
 json identityIn(const Scope& row, const CompiledRepeat& repeat, const json& key) {
-	if(const json* record = recordIn(row, repeat)) return (*record)["id"];
+	// The nearest scope that holds the item's name: what the row's bindings read as the item
 	if(const json* item = row.find(repeat.item); item && item->is_object())
 		for(const char* const name : {"id", "ref"})
-			if(const auto it = item->find(name); it != item->end() && (it->is_string() || it->is_number())) return *it;
+			if(const auto it = item->find(name); it != item->end() && recordIdOf(*it)) return *it;
 	return key;
 }
 
-const json* recordIn(const Scope& row, const CompiledRepeat& repeat) {
-	const auto isRecord = [](const json& value) {
-		const auto id = value.is_object() ? value.find("id") : value.end();
-		return value.is_object() && id != value.end() && id->is_string();
-	};
-	const Scope* own = &row; // the scope that holds the row's item: the ones inside it are its "with" and "let"
-	while(own && !own->vars.contains(repeat.item)) own = own->parent;
-	if(!own) return nullptr;
-	if(const json& item = own->vars[repeat.item]; isRecord(item)) return &item;
-	for(const Scope* scope = &row; scope != own; scope = scope->parent)
-		for(const auto& [name, value] : scope->vars.items())
-			if(isRecord(value)) return &value;
-	return nullptr;
+std::optional<std::string> recordIdOf(const json& identity) {
+	if(identity.is_string()) return identity.get<std::string>();
+	if(identity.is_number_integer()) return identity.dump();
+	return std::nullopt;
 }
 
 std::optional<InnerRepeat> innerRepeat(const CompiledCache& compiler, const CompiledNode& node) {
@@ -282,11 +280,13 @@ void LensLayer::walkInner(Walk& result, const InnerRepeat& inner, SharedScope sc
 void LensLayer::addItem(Walk& result, const json& item, const Scope& row, const Scope& scoped,
                         const CompiledRepeat& repeat, const json& key, std::optional<std::size_t> group) const {
 	const json identity = identityIn(scoped, repeat, key);
-	const json* record = recordIn(scoped, repeat);
-	json merged = record ? *record : json::object();
-	if(item.is_object()) merged.update(item);
-	else if(!record) merged["value"] = item;
-	Target target = placeOf(result, record, row.origin());
+	const json* record = nullptr;
+	Target target = placeOf(result, item, identity, row.origin(), record);
+	// The item as the app gives it, its fields first and in its order, then those only its record holds
+	json merged = item.is_object() ? item : json{{"value", item}};
+	if(record)
+		for(const auto& [name, value] : record->items())
+			if(!merged.contains(name)) merged[name] = value;
 	const bool writable = !identity.is_null() && (!target.collection.empty() || !target.origin.empty());
 	merged["__identity"] = identity;
 	merged["__writable"] = writable;
@@ -306,25 +306,26 @@ void LensLayer::addItem(Walk& result, const json& item, const Scope& row, const 
 		sampleGroup(result, *result.groups); // as a walk of the sampled ends
 }
 
-LensLayer::Target LensLayer::placeOf(Walk& read, const json* record, const std::string& origin) const {
+LensLayer::Target LensLayer::placeOf(Walk& read, const json& item, const json& identity, const std::string& origin,
+                                     const json*& record) const {
+	record = nullptr;
 	// An item that lies in the state is set there, even with an id a stored record also has
 	if(!origin.empty() && !origin.starts_with("/~")) return Target{{}, {}, origin};
-	if(!record) return {};
+	const std::optional<std::string> id = recordIdOf(identity);
+	if(!id || !item.is_object()) return {};
 	// A record's id is unique only in its collection (each counts from "1"): the item is the record of the one
 	// collection that holds its id, and only if every field they share is equal, as shapes resolve records
-	const std::string& id = (*record)["id"].get_ref<const std::string&>();
 	Target found;
+	const json* agreed = nullptr;
 	for(const auto& [name, model] : engine_.data.store().models()) {
-		const json* held = heldRecord(read, name, id);
+		const json* held = heldRecord(read, name, *id);
 		if(!held) continue;
-		if(!found.collection.empty()) return {}; // two collections hold that id: it can't tell which
-		const bool agrees = std::ranges::all_of(record->items(), [&](const auto& field) {
-			const auto other = held->find(field.key());
-			return other == held->end() || *other == field.value();
-		});
-		if(!agrees) return {};
-		found = Target{name, id, {}};
+		if(!found.collection.empty() || !shapes::agreesWithRecord(item, *held, "id"))
+			return {}; // two collections hold that id, or it isn't that record: it can't tell which
+		found = Target{name, *id, {}};
+		agreed = held;
 	}
+	record = agreed;
 	return found;
 }
 
@@ -396,9 +397,11 @@ bool LensLayer::holdsGroups(const Walk& read, const std::string& field) const {
 	return true;
 }
 
-json LensLayer::items(std::string_view address, std::string_view part, const Scope& locals) {
+json LensLayer::items(std::string_view address, std::string_view part, const Scope& locals, const std::string& where) {
 	const auto choice = choices_.find(address);
 	if(choice == choices_.end()) fail(lensBuiltPath(address), "no lens shows this collection");
+	// Only the call the layer wrote reads them: one a program built, past the check of the document, reads nothing
+	if(!isLensCallAt(where, address, part)) fail(where, "lensItems() is the lens layer's own");
 	// The lens's own "with" is being evaluated: its parent is where the collection's node would be
 	const Scope& around = locals.parent ? *locals.parent : locals;
 	const SharedScope scope(SharedScope{}, &around); // borrowed for the walk, which keeps none of it
@@ -426,7 +429,8 @@ std::optional<LensLayer::Shown> LensLayer::shown(const Panel& panel) const {
 	const Record* record = engine_.reconciler.recordOf(&panel);
 	if(!record || !record->node) return std::nullopt;
 	const auto of = record->node->own.find(lensOfKey);
-	if(of == record->node->own.end() || !of->is_string() || !choices_.contains(of->get_ref<const std::string&>()))
+	if(of == record->node->own.end() || !of->is_string() || !choices_.contains(of->get_ref<const std::string&>()) ||
+	   !isLensRootOf(*record, of->get_ref<const std::string&>()))
 		return std::nullopt;
 	Shown shown{.address = of->get<std::string>(), .locals = scopeAround(of->get_ref<const std::string&>())};
 	Walk read;

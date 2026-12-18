@@ -17,20 +17,24 @@ namespace affresco::format {
 inline constexpr std::string_view lensItemsName = "lensItems";
 /// The action a lens runs to change one field of one item (`onSet`). Only the layer writes it.
 inline constexpr std::string_view lensSetName = "lensSet";
-/// The key the node in a collection's place carries: the collection's address.
+/// The key the node in a collection's place carries: the collection's address. Only the layer writes it.
 inline constexpr std::string_view lensOfKey = "lensOf";
-/// The key a lens's item root carries: the item's identity (`"lensItem": "{{it.__identity}}"`).
+/// The key a lens's item root carries: the item's identity (`"lensItem": "{{it.__identity}}"`). Only the kit's lenses
+/// write it: a document's own lens is told its items' identities by their `__identity`.
 inline constexpr std::string_view lensItemKey = "lensItem";
 
-/// The node a lens may replace: the object written at an address, when it repeats.
+/// The node a lens may replace: the object written at an address, when it repeats and no node around it does.
 /// @param document The document.
 /// @param address A JSON Pointer.
-/// @return The node, or nullptr if the address is no such node of the root, a screen or an overlay.
+/// @return The node, or nullptr if the address is no such node of the root, a screen or an overlay, or one inside
+/// another repeat's rows (shown once per row: a lens shows the outer one, grouped).
 [[nodiscard]] json* lensTarget(json& document, std::string_view address);
-/// The node a lens may replace, read only: the object written at an address, when it repeats.
+/// The node a lens may replace, read only: the object written at an address, when it repeats and no node around it
+/// does.
 /// @param document The document.
 /// @param address A JSON Pointer.
-/// @return The node, or nullptr if the address is no such node of the root, a screen or an overlay.
+/// @return The node, or nullptr if the address is no such node of the root, a screen or an overlay, or one inside
+/// another repeat's rows.
 [[nodiscard]] const json* lensTarget(const json& document, std::string_view address);
 
 /// The node a lens shows a collection with.
@@ -40,7 +44,8 @@ inline constexpr std::string_view lensItemKey = "lensItem";
 /// @param dated Whether the lens takes a `today` param: it is then given the screen's `state.today`, the day a screen
 /// that must render the same every day keeps there (a lens that has none falls back to the local date).
 /// @return `{use, with: {items, map, group, onSet, today?}, lensOf}`, without the keys it takes from the node it
-/// replaces.
+/// replaces; null for an address that is no node of the root, a screen or an overlay, which it never writes into the
+/// expressions.
 [[nodiscard]] json lensUse(std::string_view address, std::string_view lens, const json& mapping, bool dated);
 /// A lens's use (lensUse()) for its collection found at another address: the same lens, mapping and today.
 /// @param use The use.
@@ -88,8 +93,8 @@ struct LensNameProblem {
 };
 
 /// Finds the first place a document writes a name only the lens layer may: a component named like one of the kit's
-/// lenses (`lens.table`), or `lensItems` or `lensSet` as a word in any text (an expression, a program, an action's
-/// name) or as a key.
+/// lenses (`lens.table`), or `lensItems`, `lensSet`, `lensOf` or `lensItem` as a word in any text (an expression, a
+/// program, an action's name) or as a key.
 /// @param document The document, a feature or a revision's.
 /// @return The problem, or std::nullopt if there is none.
 [[nodiscard]] std::optional<LensNameProblem> lensNameProblem(const json& document);
