@@ -279,6 +279,8 @@ void Compiler::lowerOwnFunction(const Value& form, int depth, std::vector<Bindin
 	const std::string_view head = headWord(form);
 	if(!isPlainName(head))
 		fail(form, "nothing defines \"" + notation::Lexer::excerpt(head) + "\", and no expression can call it");
+	// (groupBy :status xs): one on each item written function first, as Clojure's are, takes the list first
+	if(form.count() == 3 && lowerItemFunction(form, depth, parts)) return;
 	// An expression's own function: one on each item takes a function whose parameters are named as it names them
 	parts.push_back({std::string(head) + "(", {}, false, {}, {}});
 	for(std::size_t at = 1; at < form.count(); ++at) {
