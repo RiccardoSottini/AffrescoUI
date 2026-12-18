@@ -11,8 +11,8 @@
 (defn page-title "The page's title." [] "Notes")
 
 (defpart test
-  "The code font, what stands in for what the check's runner has none of (a connected agent, the runs it asked for),
-a draft set by a step, not typed, and a command an agent may ask to run."
+  "The code font, what stands in for what the check's runner has none of (a connected agent, the runs it asked for, a
+host with a Changes window), a draft set by a step, not typed, and a command an agent may ask to run."
   :onLoad [{:set state.assistant.codeFont :to mono}]
   :actions {:test.note {:title "Add a note"
                         :description "Writes the page's note."
@@ -20,6 +20,7 @@ a draft set by a step, not typed, and a command an agent may ask to run."
                         :do [{:set state.note :to "{{text}}"}]}
             :test.online [{:set state.assistant.simulate :to {:online true}}]
             :test.draft [{:set state.assistant.draft :to "(+ 2 2)"}]
+            :test.review [{:set state.assistant.canReview :to true}]
             :test.cards [{:set state.assistant.simulate :to ~(test-simulated)}
                          {:set state.assistant.decided :to {"6" "accepted"}}
                          {:set state.assistant.rejected :to ~(test-rejected)}
@@ -73,12 +74,16 @@ put on one line, which it must still draw on one line."
              {:id "c333" :short "c333" :number 3 :author "studio" :message "Undo: Make the toolbar icons larger"
               :time "2026-03-14T14:55:00Z" :undo {:of "c222"}}]})
 
-(defn test-rejected "A proposal the person rejected here, for the review history." []
+(defn test-rejected
+  "A proposal the person rejected here, for the review history: the first 20 of its 45 changes, and its last head."
+  []
   [{:id 5
     :title "Switch the whole app to a dark theme"
     :author "agent/claude"
+    :head "d5e1a0c4f2b3e6a7d8c9b0a1f2e3d4c5b6a7f8e9d0c1b2a3f4e5d6c7b8a9f0e1"
     :time 1773500100000
-    :lines ["set /theme to \"dark\"" "set #canvas/color to \"#111111\""]}])
+    :lines (vec (cons "set /theme to \"dark\"" (for [n (range 19)] (str "set #panel" n "/color to \"#111111\""))))
+    :total 45}])
 
 (defn test-messages "A conversation: a request, its reply, and the card of the proposal it opened." []
   [{:mine true :from "You" :text "Add a rule-of-thirds grid over the image" :time 1773500400000 :error false}
