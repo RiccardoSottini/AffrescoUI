@@ -36,6 +36,28 @@ static_assert(std::ranges::all_of(reservedNames, [](std::string_view name) { ret
 /// How long the shortest reserved name is: a shorter text holds none.
 constexpr std::size_t shortest = std::ranges::min(reservedNames, {}, &std::string_view::size).size();
 
+/// The letters after "lens" in the reserved names, each once: a text is searched once for each of them, not once for
+/// each name ("lensItems" and "lensItem" share 'I').
+constexpr std::string_view capitals = "ISO";
+static_assert(std::ranges::all_of(reservedNames,
+                                  [](std::string_view name) { return capitals.contains(name[sharedStart.size()]); }));
+static_assert(std::ranges::all_of(capitals, [](char capital) {
+	return std::ranges::any_of(reservedNames,
+	                           [capital](std::string_view name) { return name[sharedStart.size()] == capital; }) &&
+	       capitals.find(capital) == capitals.rfind(capital);
+}));
+
+/// Which characters are one of the capitals, by the character's byte.
+constexpr std::array<bool, 256> isCapital = [] {
+	std::array<bool, 256> table{};
+	for(const char capital : capitals) table[static_cast<unsigned char>(capital)] = true;
+	return table;
+}();
+
+/// How long a text is read a character at a time: a longer one, such as a program's source, is searched for each
+/// capital at memchr's pace, a shorter one in one pass that costs less than a search for each.
+constexpr std::size_t shortText = 16;
+
 /// Whether a character can be part of a name, so a reserved name inside a longer one isn't that name.
 /// @param c The character.
 /// @return true for a letter, a digit or '_'.
@@ -43,27 +65,45 @@ constexpr std::size_t shortest = std::ranges::min(reservedNames, {}, &std::strin
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
 }
 
-/// The reserved name a text holds as a word.
+/// The first of the reserved names listed before a limit that a text holds as a word, with its capital at a place.
+/// @param text The text.
+/// @param found The capital's place: at least the length of "lens", and inside the text.
+/// @param before The limit: only the names listed before it are tried.
+/// @return The name's index in the list, or `before` if none of them is there.
+[[nodiscard]] std::size_t reservedAt(std::string_view text, std::size_t found, std::size_t before) noexcept {
+	const std::size_t at = found - sharedStart.size();
+	std::string_view rest = text;
+	rest.remove_prefix(at); // at < found < text.size()
+	// Most capitals aren't after a word's "lens", and are left at once: only then are the names tried
+	if(!rest.starts_with(sharedStart) || (at != 0 && isNameCharacter(text[at - 1]))) return before;
+	rest.remove_prefix(sharedStart.size());
+	for(std::size_t index = 0; index < before; ++index) {
+		std::string_view name = reservedNames[index];
+		name.remove_prefix(sharedStart.size());
+		if(rest.starts_with(name) && (name.size() == rest.size() || !isNameCharacter(rest[name.size()]))) return index;
+	}
+	return before;
+}
+
+/// The reserved name a text holds as a word: the first in the list of those it holds, wherever each is.
 /// @param text The text.
 /// @return The name, or empty if it holds none.
 [[nodiscard]] std::string_view reservedIn(std::string_view text) noexcept {
 	if(text.size() < shortest) return {};
-	// Searched by the capital after "lens" ('I', 'S', 'O'), rare in a document and rarer in a program, so the search
-	// runs at memchr's pace: a document's every text, a program's whole source among them, is read on each revision
-	for(const std::string_view name : reservedNames) {
-		const char capital = name[sharedStart.size()];
-		for(std::size_t found = text.find(capital, sharedStart.size()); found != std::string_view::npos;
-		    found = text.find(capital, found + 1U)) {
-			const std::size_t at = found - sharedStart.size();
-			const std::size_t end = at + name.size();
-			std::string_view from = text;
-			from.remove_prefix(at); // at <= found < text.size()
-			if(from.starts_with(name) && (at == 0 || !isNameCharacter(text[at - 1])) &&
-			   (end == text.size() || !isNameCharacter(text[end])))
-				return name;
-		}
+	// Searched by the capital after "lens" ('I', 'S', 'O'), rare in a document and rarer in a program: a document's
+	// every text, a program's whole source among them, is read on each revision. Each place found is tried against the
+	// names not yet beaten, so the text is read once for each capital, not each name, or once in all when it is short
+	std::size_t first = reservedNames.size();
+	if(text.size() <= shortText) {
+		for(std::size_t found = sharedStart.size(); found < text.size() && first != 0; ++found)
+			if(isCapital[static_cast<unsigned char>(text[found])]) first = reservedAt(text, found, first);
+	} else {
+		for(const char capital : capitals)
+			for(std::size_t found = text.find(capital, sharedStart.size());
+			    found != std::string_view::npos && first != 0; found = text.find(capital, found + 1U))
+				first = reservedAt(text, found, first);
 	}
-	return {};
+	return first == reservedNames.size() ? std::string_view() : reservedNames[first];
 }
 
 /// Tells whether a value names a reserved name anywhere, in a text or a key, without building any place.
