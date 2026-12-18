@@ -117,9 +117,9 @@ constexpr std::array<Command, 6> packageCommands() {
 	}};
 }
 
-/// The commands that upgrade old files and find where a node is written.
+/// The commands that upgrade old files, find where a node is written and say what collections hold.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 2> upkeepCommands() {
+constexpr std::array<Command, 3> upkeepCommands() {
 	return {{
 	    {"migrate", "<file>... [--check] [--write]",
 		 "Rewrite version 1 files as version 2, listing each rewrite; --check only says which need it", migrateFiles},
@@ -127,6 +127,10 @@ constexpr std::array<Command, 2> upkeepCommands() {
 		 "Print where a node is written: for a program the definition that built it, for a JSON document the node; "
 		 "what an agent reads with getSource",
 		 printNodeSource},
+	    {"shapes", "<file | app> [--json]",
+		 "Print what each collection of a screen holds, as lenses read it: its address, count, kind, roles, group "
+		 "and the data collection its records are in",
+		 printShapes},
 	}};
 }
 

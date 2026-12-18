@@ -1,8 +1,10 @@
 /// @file
 /// format::Shapes (Shapes.hpp): the roles registry, and the check of the node key `shape`, which the builder and the
-/// checker share. The inference comes later: Runtime::collections() (RuntimeShapes.cpp) finds no collection yet.
+/// checker share. The format's roles get their matchers from the inference (Roles.cpp), through the registry.
 
 #include "affresco/format/Shapes.hpp"
+
+#include "ShapeInference.hpp"
 
 #include <algorithm>
 #include <ranges>
@@ -33,6 +35,7 @@ std::optional<std::pair<std::string, std::string>> shapeProblem(const json& valu
 Shapes::Shapes() {
 	roles_.reserve(shapeRoles.size());
 	for(const std::string_view role : shapeRoles) roles_.emplace_back(std::string(role), RoleMatcher());
+	shapes::registerBuiltInRoles(*this);
 }
 
 void Shapes::registerRole(std::string name, RoleMatcher matcher) {

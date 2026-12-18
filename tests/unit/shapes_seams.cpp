@@ -1,7 +1,7 @@
 /// @file
 /// The seams of shapes and lenses, before either does anything: the node key `shape` read in JSON and in a program
-/// and refused when wrong, and the API that answers empty (Runtime::collections(), Window::choose(),
-/// Screen::setLens()), with MorphCause::Lens, which always animates.
+/// and refused when wrong, and the API that answers empty (Window::choose(), Screen::setLens()), with
+/// MorphCause::Lens, which always animates. The shapes Runtime::collections() finds are tested in shapes.cpp.
 
 #include "Checker.hpp"
 #include "Headless.hpp"
@@ -123,7 +123,7 @@ TEST_CASE("shapes: the format's roles, and the value of \"shape\" checked") {
 
 	affresco::format::Shapes shapes;
 	CHECK(shapes.roleNames().size() == affresco::format::shapeRoles.size());
-	CHECK(shapes.matcherOf("title") == nullptr); // the format's roles have no matcher yet
+	CHECK(shapes.matcherOf("title") != nullptr); // the inference gives the format's roles their matchers
 	shapes.registerRole("isbn", [](const affresco::format::ShapeField& field) { return field.name == "isbn"; });
 	CHECK(shapes.roleNames().back() == "isbn");
 	const affresco::format::RoleMatcher* isbn = shapes.matcherOf("isbn");
@@ -154,16 +154,18 @@ TEST_CASE("shapes: the checker reads \"shape\" on a collection, and refuses it w
 	CHECK(elsewhere.front().starts_with("root.shape: only a collection has a shape"));
 }
 
-TEST_CASE("shapes: \"shape\" builds as written and changes nothing; the runtime finds no collection yet") {
+TEST_CASE("shapes: \"shape\" builds as written and changes nothing but the shape the runtime finds") {
 	Built plain(cardsScreen("false"));
 	Built shaped(cardsScreen(R"({"title": "name", "image": "{{'covers/' + it.id}}"})"));
 	const affresco::Panel* cards = shaped.runtime.find("cards");
 	REQUIRE(cards);
 	CHECK(cards->children().size() == 2u);
 	CHECK(cards->itemKey() == 0u);
-	CHECK(shaped.runtime.collections().empty());
-	CHECK_FALSE(shaped.runtime.collectionAt(*cards));
-	CHECK_FALSE(shaped.runtime.shapeOf("state.cards"));
+	CHECK(plain.runtime.collections().empty()); // "shape": false
+	REQUIRE(shaped.runtime.collections().size() == 1u);
+	CHECK(shaped.runtime.collectionAt(*cards));
+	CHECK(shaped.runtime.shapeOf("/root/children/0/children/0").value_or(affresco::format::Shape()).roles.at("image") ==
+	      "{{'covers/' + it.id}}");
 	CHECK(shaped.runtime.shapes().roleNames().size() == affresco::format::shapeRoles.size());
 	CHECK_THROWS_AS(Built(cardsScreen(R"({"colour": "name"})")), affresco::DocumentError);
 	const affresco::Panel* same = plain.runtime.find("cards");

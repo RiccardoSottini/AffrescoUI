@@ -125,7 +125,7 @@ using RoleMatcher = std::function<bool(const ShapeField& field)>;
 /// Belongs to one runtime (Runtime::shapes()). Main thread only.
 class Shapes {
 public:
-	/// Knows the format's roles, with no matcher yet: the inference gives them theirs.
+	/// Knows the format's roles, each with the matcher the inference gives it (a field's name and type).
 	Shapes();
 
 	/// Adds a role, or gives a known one another matcher in place of its own.

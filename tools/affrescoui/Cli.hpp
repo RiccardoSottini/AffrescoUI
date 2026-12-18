@@ -256,4 +256,9 @@ Exit trustPublisher(std::span<const std::string_view> args);
 /// @return How it ended: Problems when nothing is at the place asked.
 Exit printNodeSource(std::span<const std::string_view> args);
 
+/// `shapes`: what each collection of a screen or an app holds, as lenses read it (commands/Shapes.cpp).
+/// @param args The arguments.
+/// @return How it ended.
+Exit printShapes(std::span<const std::string_view> args);
+
 } // namespace affresco::cli

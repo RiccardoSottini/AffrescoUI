@@ -104,8 +104,11 @@ target_sources(affrescoui_format PRIVATE
 	src/nodes/CompiledNode.cpp
 	src/nodes/Binding.cpp)
 target_include_directories(affrescoui_format PRIVATE src/nodes)
-# src/shapes/: what a collection holds (Shapes.hpp): the roles registry and the check of the node key "shape"
-target_sources(affrescoui_format PRIVATE src/shapes/Shapes.cpp)
+# src/shapes/: what a collection holds (Shapes.hpp): the roles registry, the check of the node key "shape", and the
+# inference behind Runtime::collections(): the collections found, their fields' types and roles, groups and records
+target_sources(affrescoui_format PRIVATE src/shapes/Shapes.cpp src/shapes/Infer.cpp src/shapes/Roles.cpp
+	src/shapes/Groups.cpp src/shapes/Records.cpp src/shapes/Collections.cpp)
+target_include_directories(affrescoui_format PRIVATE src/shapes)
 # src/morph/: the morph key of every panel built, the label Morph matches parts by across a change
 target_sources(affrescoui_format PRIVATE src/morph/MorphKeys.cpp)
 target_include_directories(affrescoui_format PRIVATE src/morph)

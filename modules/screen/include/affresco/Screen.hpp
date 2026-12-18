@@ -694,6 +694,10 @@ public:
 	/* Lenses: another way to show one of the screen's collections (format::Collection), chosen by the person. A
 	   choice is the person's: it lives beside the document, never in it */
 
+	/// The screen's collections as they are now, with their shapes (format::Runtime::collections()): what lenses
+	/// can show. Computed when asked, never by an update.
+	/// @return Them, in document order; empty before the screen is built.
+	[[nodiscard]] std::vector<format::Collection> collections() const;
 	/// Shows a collection through a lens, or as written again.
 	/// @param address The collection's address (format::Collection::address).
 	/// @param lens The lens's name; empty for the screen as written.
