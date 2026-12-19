@@ -1,0 +1,21 @@
+# Keeps the compile cache the setup action restored (.github/actions/setup), called right after the step that
+# compiles, with `if: success() || failure()`. actions/cache saved it only at the end of a job that passed, so one
+# failing test, a red rendering check or a timeout threw a good build's work away, and the next push compiled
+# everything again (about 35 minutes on Linux, 55 on Windows).
+name: Keep the compile cache
+description: Saves the compile cache the setup action restored, under this run's key, whatever the later steps do
+inputs:
+  cache:
+    description: The compile cache's name, as given to the setup action
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: How much the compile cache saved # its hits and misses, in the log
+      shell: bash
+      run: ccache --show-stats || true
+    - name: Save the compile cache
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}

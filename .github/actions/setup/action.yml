@@ -5,7 +5,8 @@
 # Prompt does, so they build with Ninja (which compiles every target's files side by side) through ccache.
 #
 # The cache of a pull request is its own (GitHub scopes caches to the branch that wrote them): it starts from the
-# base branch's, and never changes what master's runs read.
+# base branch's, and never changes what master's runs read. This action only restores it: each job keeps it with
+# .github/actions/keep-cache right after the step that compiles, so a test that fails later doesn't lose it.
 name: Set up the build
 description: Build tools, GLFW's headers and a compile cache, on Linux, macOS or Windows
 inputs:
@@ -68,9 +69,9 @@ runs:
           echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
           echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
         } >>"$GITHUB_ENV"
-    - name: Restore and keep the compile cache
+    - name: Restore the compile cache # the latest of this branch's, else of the base branch's
       if: inputs.cache != ''
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/ccache
         key: ccache-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}

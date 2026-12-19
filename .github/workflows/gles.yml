@@ -50,6 +50,10 @@ jobs:
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DAFFRESCOUI_GL_BACKEND=gles3
           cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gles3
       - name: Unit tests
         run: ctest --test-dir build -R unit --output-on-failure
       - name: Window tests # drawn with OpenGL ES 3.0

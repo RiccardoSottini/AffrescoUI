@@ -98,10 +98,18 @@ jobs:
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON "$CAPI_SHARED"
           cmake --build build
-      - name: Unit, scenario, CLI, MCP and C API tests # side by side, under Xvfb: the scenarios' captures draw
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc
+      # The unit tests alone: their growth checks time the work in seconds here (the runner has no instruction counter,
+      # tests/perf/InstructionCounter.hpp), so other tests beside them make a check fail now and then
+      - name: Unit tests
+        run: ctest --test-dir build -R unit --output-on-failure
+      - name: Scenario, CLI, MCP and C API tests # side by side, under Xvfb: the scenarios' captures draw
         run: >
           xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"
-          ctest --test-dir build -R "unit|scenarios|cli|mcp|capi" --output-on-failure --parallel 4
+          ctest --test-dir build -R "scenarios|cli|mcp|capi" --output-on-failure --parallel 4
       - name: Window tests # pictures drawn with OpenGL, under Xvfb (the rest of a window runs headless, in unit)
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --test-dir build -R window --output-on-failure
       - name: Accessibility through AT-SPI # ACCESSIBILITY.md: the tree read as Orca reads it, on a bus of its own
@@ -241,6 +249,10 @@ jobs:
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: macos
       - name: Unit tests and the templates' scenarios # headless: the runner has no OpenGL 4.1 to draw the captures with
         env:
           AFFRESCOUI_NO_OPENGL: "1" # tests/render/runner.cpp leaves out, by name, the scenarios that draw
@@ -253,8 +265,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
-    # Ninja and the compile cache: about 10 minutes from a warm cache, 40 cold (Visual Studio's generator, one project
-    # after another and no cache, took 45 to 50 every time), then the tests about 12
+    # Ninja and the compile cache: about 10 minutes from a warm cache, 55 cold (Visual Studio's generator, one project
+    # after another and no cache, took 45 to 50 every time), then the tests about 16
     timeout-minutes: 120
     steps:
       - name: Check out with the repository's line endings # the CLI's tests compare generated files with them
@@ -269,10 +281,20 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build
-      - name: Unit tests, the templates' scenarios and the CLI's tests # headless, side by side: the runners have no OpenGL 4.1
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: windows
+      # Headless (the runners have no OpenGL 4.1), and the unit tests alone, as on Linux: no instruction counter here
+      # either, and beside other tests a growth check measured 8.3 against its 8
+      - name: Unit tests
+        env:
+          AFFRESCOUI_NO_OPENGL: "1"
+        run: ctest --test-dir build -R unit --output-on-failure
+      - name: The templates' scenarios and the CLI's tests # side by side
         env:
           AFFRESCOUI_NO_OPENGL: "1" # tests/render/runner.cpp leaves out, by name, the scenarios that draw
-        run: ctest --test-dir build -R "unit|scenarios|cli" --output-on-failure --parallel 4
+        run: ctest --test-dir build -R "scenarios|cli" --output-on-failure --parallel 4
 
   # The long jobs, on a pull request with the full-ci label or from "Run workflow" only.
   #
@@ -321,6 +343,10 @@ jobs:
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_COMPILE_WARNING_AS_ERROR=ON $SMALLER \
             "-DCMAKE_C_FLAGS=$SANITIZE" "-DCMAKE_CXX_FLAGS=$SANITIZE" "-DCMAKE_EXE_LINKER_FLAGS=$SANITIZE $KEEP_GL"
           cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc-sanitizers
       - name: Unit tests and the scenarios # the scenarios' captures draw, under Xvfb
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --test-dir build -R "unit|scenarios" --output-on-failure --parallel 4
       - name: Window tests
@@ -367,6 +393,10 @@ jobs:
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAFFRESCOUI_BUILD_FUZZERS=ON \
             -DAFFRESCOUI_BUILD_EXAMPLES=OFF -DAFFRESCOUI_BUILD_TESTS=OFF -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-clang-fuzzers
       - name: Restore the fuzz corpus of the long checks # read, never written, here
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -421,6 +451,10 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Measure base and head
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" tests/perf/ci.sh
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc-release-benchmarks
       - name: Upload the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

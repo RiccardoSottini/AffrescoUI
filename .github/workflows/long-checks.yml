@@ -48,6 +48,10 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAFFRESCOUI_BUILD_FUZZERS=ON \
             -DAFFRESCOUI_BUILD_EXAMPLES=OFF -DAFFRESCOUI_BUILD_TESTS=OFF -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-clang-fuzzers
       - name: Restore the corpus of earlier runs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -97,6 +101,10 @@ jobs:
           cmake -S . -B build-perf -G Ninja -DCMAKE_BUILD_TYPE=Release -DAFFRESCOUI_BUILD_BENCHMARKS=ON \
             -DAFFRESCOUI_BUILD_TESTS=OFF -DAFFRESCOUI_BUILD_EXAMPLES=OFF -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build-perf --target affrescoui_bench
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc-release-benchmarks
       # Temporary, until the commit check is fast again: the history areas make about 8,000 commits each before their
       # first run, hours under valgrind (the job was cancelled at its limit). Restore them when it is fast again.
       - name: Measure the large sizes
@@ -140,6 +148,10 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Measure the last commit and the one before
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" tests/perf/ci.sh
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc-release-benchmarks
       - name: Upload the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -204,6 +216,10 @@ jobs:
           cache: linux-clang-coverage
       - name: Coverage of the unit tests # fails below the floor in tools/quality/coverage-baseline.json
         run: tools/quality/run.sh coverage
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-clang-coverage
       - name: The clang-tidy parts
         if: success() || failure()
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
