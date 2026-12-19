@@ -90,25 +90,25 @@ MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGes
 	std::vector<Written> parts;
 	for(const affresco::Panel* part : gesture.parts) {
 		std::optional<Written> written = part != nullptr ? writtenOf(screen, *part) : std::nullopt;
-		if(!written) return {};
+		if(!written) return {.gesture = std::nullopt, .reason = {}};
 		made.addresses.push_back(written->address);
 		parts.push_back(std::move(*written));
 	}
-	if(parts.empty()) return {};
+	if(parts.empty()) return {.gesture = std::nullopt, .reason = {}};
 	made.toIndex = gesture.toIndex; // alone in its list, it has no other place
-	if(made.kind != affresco::GestureKind::Move) return {.gesture = std::move(made)};
+	if(made.kind != affresco::GestureKind::Move) return {.gesture = std::move(made), .reason = {}};
 	// Before the sibling it goes before, or else after the one it goes after, as the document holds them
 	const affresco::Panel* const neighbour = gesture.before != nullptr ? gesture.before : gesture.after;
-	if(neighbour == nullptr) return {.gesture = std::move(made)};
+	if(neighbour == nullptr) return {.gesture = std::move(made), .reason = {}};
 	const std::optional<Written> written = writtenOf(screen, *neighbour);
 	const std::string& moved = parts.front().pointer;
 	std::optional<std::size_t> place;
 	if(written)
 		place = gesture.before != nullptr ? placeAmong(moved, written->pointer, {})
 		                                  : placeAmong(moved, {}, written->pointer);
-	if(!place) return {.reason = std::string(movedElsewhere)};
+	if(!place) return {.gesture = std::nullopt, .reason = std::string(movedElsewhere)};
 	made.toIndex = *place;
-	return {.gesture = std::move(made)};
+	return {.gesture = std::move(made), .reason = {}};
 }
 
 std::string spokenAbout(std::string text, std::vector<std::string> addresses) {
