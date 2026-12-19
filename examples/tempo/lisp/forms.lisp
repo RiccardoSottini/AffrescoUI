@@ -38,7 +38,7 @@
       (label#nowPlaying :text ~computed.track.title :textColor @text :anchors {:left 12 :right 12 :top 8} :height 20))
     (node#tileTrack :anchors {:left 0 :right 0 :bottom 0} :height 4 :color @faint
       (node#tileProgress :anchors {:left 0 :top 0 :bottom 0}
-        :width ~(str (-> (/ state.elapsed (max computed.duration 1)) (clamp 0 1) (* 100)) "%")
+        :width ~(-> state.elapsed (/ (max computed.duration 1)) (clamp 0 1) (* 100) (str "%"))
         :color @accent))))
 
 ;;; The compact form

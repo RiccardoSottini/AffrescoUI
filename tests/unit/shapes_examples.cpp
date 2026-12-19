@@ -184,7 +184,8 @@ TEST_CASE("shapes examples: every app's collections, in both notations, as shape
 			names.push_back(entry.path().filename().string());
 	std::ranges::sort(names);
 	REQUIRE(names.size() == apps.size());
-	for(const auto& [name, folder] : json::parse(readText(examples / "templates.json")).at("templates").items()) {
+	const json templates = json::parse(readText(examples / "templates.json")); // held: the loop reads its members
+	for(const auto& [name, folder] : templates.at("templates").items()) {
 		INFO(name);
 		CHECK(apps.contains(folder.get<std::string>().substr(0, folder.get<std::string>().find('/'))));
 	}
