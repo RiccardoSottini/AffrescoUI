@@ -132,6 +132,9 @@ void registerRunSteps(StepRegistry& registry);
 /// focus, scrollTo, navigate (NavigationSteps.cpp).
 /// @param registry The registry.
 void registerNavigationSteps(StepRegistry& registry);
+/// form: pins a form of the app, or unpins (FormSteps.cpp).
+/// @param registry The registry.
+void registerFormSteps(StepRegistry& registry);
 /// edit: a code editor's command, typing and cutting too (EditorSteps.cpp).
 /// @param registry The registry.
 void registerEditorSteps(StepRegistry& registry);

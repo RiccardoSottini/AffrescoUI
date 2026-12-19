@@ -693,6 +693,10 @@ const std::vector<Case> cases = {
 	 J(R"([{"k":2,"i":1},{"k":1,"i":0},{"k":1,"i":2}])"),
 	 {}},
     {"{{sort([[2], [1, 3], [1]], it)}}", J(R"([[1,3],[1],[2]])"), {}},
+    {"{{groupBy(state.cards, 'done')}}",
+	 J(R"([{"key":true,"items":[{"title":"B","points":2,"done":true}]},{"key":false,"items":[{"title":"a","points":5,"done":false}]}])"),
+	 {}},
+    {"{{distinct([2, 1, 2.0, 'a', 'a'])}}", J(R"([2,1,"a"])"), {}},
     {"{{filter()}}", {}, "test.$filter: expected [list, expression]"},
     {J(R"({"$filter": 3})"), {}, "test.$filter: expected [list, expression]"},
     {"{{it}}", "outer", {}},
@@ -900,7 +904,7 @@ TEST_CASE("format: an object of many keys is made at the cost of its size" *
 			expression += keysUpTo(size);
 			expression += after + " }}";
 			return perRun(100000, size,
-			              [&] { return affresco::test::secondsOf([&] { static_cast<void>(evaluate(expression)); }); });
+			              [&] { return affresco::test::costOf([&] { static_cast<void>(evaluate(expression)); }); });
 		};
 		CHECK(affresco::test::growthBelow(8.0, seconds, 100000, 2) < 8.0);
 	}

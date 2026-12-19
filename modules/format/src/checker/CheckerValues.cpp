@@ -23,14 +23,15 @@ namespace {
 constexpr auto fixedVariables = std::to_array<std::string_view>({"window", "revision", "event"});
 /// Variables every expression may read that a local can hide, whose contents the checker doesn't follow.
 constexpr auto screenVariables = std::to_array<std::string_view>(
-    {"nodes", "proposals", "history", "preview", "mode", "theme", "locale", "screen", "context", "commands",
-	 "keybindings", "menus", "settings", "settingsList", "services", "connections", "auth", "requests",
-	 "peers", "windows", "runs", "runGrants"});
+    {"nodes",       "proposals", "history",  "preview",     "mode",    "theme",    "locale",       "screen",
+	 "form",        "context",   "commands", "keybindings", "menus",   "settings", "settingsList", "services",
+	 "connections", "auth",      "requests", "peers",       "windows", "runs",     "runGrants"});
 
 /// List functions whose second argument sees each item as `it` (ExpressionFunctionsItems.cpp), and the folds' as
 /// well as `acc` (ExpressionFunctionsFold.cpp).
-constexpr auto itemOperators = std::to_array<std::string_view>(
-    {"$filter", "$map", "$count", "$sum", "$find", "$some", "$every", "$sort", "$reduce", "$scan"});
+constexpr auto itemOperators =
+    std::to_array<std::string_view>({"$filter", "$map", "$count", "$sum", "$find", "$some", "$every", "$sort",
+	                                 "$groupBy", "$distinct", "$reduce", "$scan"});
 
 /// Operators that give their arguments merged: lists joined, objects merged.
 constexpr auto mergingOperators = std::to_array<std::string_view>({"$concat", "$merge"});
@@ -158,7 +159,8 @@ std::optional<Shape> fixedResult(std::string_view name) {
 		                                      {"staged", true},
 		                                      {"unstaged", true}}})}};
 	if(name == "$gitBranches")
-		return Shape{{"current", true}, {"branches", Shape::array({{{"id", true}, {"label", true}, {"current", true}}})}};
+		return Shape{{"current", true},
+		             {"branches", Shape::array({{{"id", true}, {"label", true}, {"current", true}}})}};
 	if(name == "$diffLines") { // ExpressionFunctionsDiff.cpp; "rows" with the split option
 		const Shape side{{"n", true}, {"text", true}, {"kind", true}};
 		const Shape line{{"kind", true}, {"old", true}, {"new", true}, {"text", true}};
@@ -348,7 +350,8 @@ Shape Checker::shapeOfItems(const std::string& name, const json& raw, const Scop
 	const Shape result = raw.size() > 1 ? shapeOf(raw[1], folds ? fold : each, place) : item;
 	for(std::size_t i = 2; i < raw.size(); ++i) read(raw[i], scope, place); // "desc", or a fold's initial value
 	if(name == "$filter" || name == "$sort") return list;
-	if(name == "$map" || name == "$scan") return Shape::array({result});
+	if(name == "$map" || name == "$scan" || name == "$distinct") return Shape::array({result});
+	if(name == "$groupBy") return Shape::array({anything}); // [{key, items}]
 	if(name == "$reduce") return anything;
 	return name == "$find" ? item : single;
 }

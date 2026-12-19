@@ -591,7 +591,8 @@
 					  "children": [
 						{ "type": "image", "id": "cardCover", "when": "{{!app.mine}}", "file": "{{app.cover}}", "fit": "cover", "fill": true, "label": "{{app.name}}" },
 						{ "type": "label", "id": "cardInitial", "when": "{{app.mine}}", "text": "{{upper(slice(app.name, 0, 1))}}", "font": "cover",
-						  "align": "center", "textColor": "@c.accent", "color": "@c.accentSoft", "radius": 10, "fill": true }
+						  "align": "center", "textColor": "@c.accent", "color": "@c.accentSoft", "radius": 10, "fill": true },
+						{ "type": "image", "id": "cardTile", "note": "The app's live tile while it is open: the host's image tile:<id>, nothing otherwise", "source": "{{'tile:' + app.id}}", "fit": "cover", "fill": true }
 					  ] },
 					{ "type": "label", "id": "cardName", "text": "{{app.name}}", "font": "strong", "textColor": "@c.text",
 					  "anchors": { "left": 16, "right": 52, "top": 178 }, "height": 22 },

@@ -2,8 +2,9 @@
 ;;;
 ;;; Playlists, a library of 3,000 songs in a table, albums and artists in a grid, search, a queue to reorder by dragging
 ;;; or with Alt and the arrows, now playing with a visualiser of the spectrum of what plays and lyrics, an equaliser on a
-;;; curves control, crossfade and a mini player; light and dark themes, English, Spanish and French. Cmd+P finds a song
-;;; and Cmd+Shift+P runs any command; Space plays or pauses, the arrows skip and set the volume (keys.lisp has them all).
+;;; curves control, crossfade and a mini player; narrowed, the window folds its sidebar and then becomes a mini player
+;;; (forms.lisp); light and dark themes, English, Spanish and French. Cmd+P finds a song and Cmd+Shift+P runs any
+;;; command; Space plays or pauses, the arrows skip and set the volume (keys.lisp has them all).
 ;;; A right click (or Shift+F10) on a song opens its menu. The songs are simulated: what plays is one beatbox loop
 ;;; (audio/beatbox.wav, made by audio/make_beat.py), on hosts that give the screen sound; a song may name a sound of its
 ;;; own (its "sound", a sound of the audio section), which then plays instead. The equaliser filters the sound, and a
@@ -26,13 +27,14 @@
             tempo.pages
             tempo.nowplaying
             tempo.dialogs
+            tempo.forms
             "../../shared/addons/assistant/assistant.lisp"
             tempo.tempo))
 
 ;;; The window, and what is in it, in the order it is drawn
 
 (defscreen main "Tempo's one window: the sidebar, the page and the queue, the player, and what opens over them."
-  :window {:title "Tempo: an AffrescoUI template" :width 1280 :height 800 :minWidth 1040 :minHeight 640}
+  :window {:title "Tempo: an AffrescoUI template" :width 1280 :height 800 :minWidth 320 :minHeight 640}
   :strings {:default en :locale ~settings.ui.language :keep ["Tempo" "Tempo: an AffrescoUI template"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 15 :fallback [icons]}
           :small {:file "../../shared/fonts/Roboto-Regular.ttf" :size 12 :fallback [iconsSmall]}

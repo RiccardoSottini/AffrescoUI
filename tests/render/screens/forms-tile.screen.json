@@ -1,0 +1,35 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "A derived tile, as the host draws it for the Launcher: the document of forms-tile-source.screen.json, its look kept and its tile form (Screen::tileForm(), derived from its shapes) as the root, at the tile's size. tests/unit/forms_tile.cpp keeps the root equal to what tileForm() derives.",
+
+	"fonts": { "default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14 } },
+
+	"window": { "title": "tile", "width": 288, "height": 180 },
+
+	"state": {
+		"stations": [
+			{ "id": "harbour", "name": "Harbour lights", "listened": 0.2 },
+			{ "id": "tide", "name": "Slow tide, live from the pier at dawn, with the fishing boats coming home", "listened": 0.65 }
+		],
+		"playing": "tide"
+	},
+
+	"root": {
+		"id": "tile", "color": "@kit.surface",
+		"children": [
+			{ "type": "image", "id": "tileIcon", "file": "images/badge.png", "fit": "contain",
+			  "anchors": { "left": 16, "top": 16 }, "width": 40, "height": 40 },
+			{ "type": "label", "id": "tileTitle", "text": "Night radio", "textColor": "@kit.text",
+			  "anchors": { "left": 68, "right": 16, "top": 24 }, "height": 24 },
+			{ "type": "label", "id": "tileItem",
+			  "text": "Slow tide, live from the pier at dawn, with the fishing boats coming home",
+			  "textColor": "@kit.body", "anchors": { "left": 16, "right": 16, "top": 68 }, "height": 44, "wrap": true },
+			{ "id": "tileProgress", "color": "@kit.border", "radius": 2,
+			  "anchors": { "left": 16, "right": 16, "bottom": 16 }, "height": 4,
+			  "children": [{ "id": "tileProgressDone", "color": "@kit.primary", "radius": 2,
+			                 "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "65%" }] }
+		]
+	}
+}

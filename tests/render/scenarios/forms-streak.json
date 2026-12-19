@@ -1,0 +1,164 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Forms in flight: an app resized into its smaller form, changed there, and back to the full form; every scenario plays with Morph on, so parts with the same id glide between the forms.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "forms-streak-json",
+			"screen": "streak/json/index.screen.json",
+			"morph": true,
+			"note": "Streak into its mini form and back: today's ring and today's box of each habit, one ticked from it",
+			"steps": [
+				{
+					"action": "pinSeedDay",
+					"note": "The demo habits as seed/ wrote them, ending on 2026-10-15, whatever the date"
+				},
+				{
+					"wait": 16,
+					"note": "the full form's first frame, captured as the picture before"
+				},
+				{
+					"expect": {
+						"image": "full"
+					}
+				},
+				{
+					"resize": [
+						360,
+						720
+					],
+					"note": "narrower than the full form: the mini form takes over"
+				},
+				{
+					"wait": 0,
+					"note": "Morph's first frame, the picture before: its time counts from here"
+				},
+				{
+					"wait": 96
+				},
+				{
+					"expect": {
+						"image": "mini-96ms"
+					}
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "mini"
+					}
+				},
+				{
+					"click": "#cell",
+					"note": "the first habit's box for today ticked from the mini form"
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "mini-changed"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					],
+					"note": "wide again: back to the full form, the change kept"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "full-again"
+					}
+				}
+			]
+		},
+		{
+			"name": "forms-streak-lisp",
+			"screen": "streak/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "Streak into its mini form and back: today's ring and today's box of each habit, one ticked from it",
+			"steps": [
+				{
+					"action": "pin-seed-day",
+					"note": "The demo habits as seed/ wrote them, ending on 2026-10-15, whatever the date"
+				},
+				{
+					"wait": 16,
+					"note": "the full form's first frame, captured as the picture before"
+				},
+				{
+					"expect": {
+						"image": "full"
+					}
+				},
+				{
+					"resize": [
+						360,
+						720
+					],
+					"note": "narrower than the full form: the mini form takes over"
+				},
+				{
+					"wait": 0,
+					"note": "Morph's first frame, the picture before: its time counts from here"
+				},
+				{
+					"wait": 96
+				},
+				{
+					"expect": {
+						"image": "mini-96ms"
+					}
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "mini"
+					}
+				},
+				{
+					"click": "#cell",
+					"note": "the first habit's box for today ticked from the mini form"
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "mini-changed"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					],
+					"note": "wide again: back to the full form, the change kept"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "full-again"
+					}
+				}
+			]
+		}
+	]
+}

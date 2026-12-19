@@ -122,7 +122,7 @@ void Programs::definePrimitives(lisp::Interpreter& interpreter) {
 	for(const char* name : {"state", "event",    "window",       "revision",  "proposals",   "history",  "preview",
 	                        "mode",  "theme",    "locale",       "screen",    "context",     "commands", "keybindings",
 	                        "menus", "settings", "settingsList", "services",  "connections", "auth",     "requests",
-	                        "peers", "windows",  "runs",         "runGrants", "data"})
+	                        "peers", "windows",  "runs",         "runGrants", "data",        "form"})
 		interpreter.addAppVariable(name);
 	defineSteps(interpreter);
 	defineFunctions(interpreter);

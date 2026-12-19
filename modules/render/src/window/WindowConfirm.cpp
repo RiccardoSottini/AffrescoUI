@@ -2,6 +2,7 @@
 /// Window::confirm(): a question the window asks the person itself, drawn above everything a screen draws, and
 /// answered only by the person's own press.
 
+#include "Choosing.hpp"
 #include "Confirmation.hpp"
 #include "Picking.hpp"
 
@@ -79,7 +80,8 @@ bool within(const Panel* panel, const Panel* other) noexcept {
 
 std::uint64_t Window::confirm(const Confirmation& question, std::function<void(bool accepted)> answered) {
 	if(asking_) return 0;
-	if(picking_) finishPick(nullptr); // the question wins: the pick is cancelled
+	if(picking_) finishPick(nullptr);  // the question wins: the pick is cancelled
+	if(choosing_) finishChoose(false); // and a choice closed
 	auto asking = std::make_unique<Asking>();
 	asking->id = nextConfirmation_++;
 	asking->shownAt = clock().seconds();

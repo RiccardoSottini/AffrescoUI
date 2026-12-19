@@ -1,0 +1,48 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Films for lenses, made with tools/media/film.py: python3 tools/media/film.py tools/media/films/lenses-demo.scenarios.json lenses-demo",
+	"screens": "../../../examples/flow/json",
+	"screen": "index.screen.json",
+	"scenarios": [
+		{
+			"name": "lenses-demo",
+			"note": "Flow's board, about 12 s: the person sees its cards as a calendar, gives an undated one a Friday, then sees them as a table and back as the board. No app was written for it. The calendar opens on the app's own day (Flow's state.today), so every take shows the same month",
+			"steps": [
+				{ "wait": 0 },
+				{ "wait": 800 },
+				{ "note": "The pointer rests over the board's cards", "move": "#card" },
+				{ "wait": 700 },
+				{ "note": "L opens the chooser over the cards: Original, Table, Board, Calendar", "key": "l" },
+				{ "wait": 500 },
+				{ "key": "right" },
+				{ "wait": 150 },
+				{ "key": "right" },
+				{ "wait": 150 },
+				{ "key": "right" },
+				{ "wait": 300 },
+				{ "note": "Calendar: the cards fly to their days, and the undated ones to the row under the month", "key": "enter" },
+				{ "wait": 1800 },
+				{ "note": "An undated card is dragged onto the third row's Friday: its due date is written in the app's own data", "drag": [490, 776], "to": [897, 420], "moves": 12 },
+				{ "wait": 1400 },
+				{ "note": "L again: Gallery isn't offered, the cards have no pictures", "key": "l" },
+				{ "wait": 700 },
+				{ "key": "left" },
+				{ "wait": 150 },
+				{ "key": "left" },
+				{ "wait": 300 },
+				{ "note": "Table: the cards cross-fade into rows (a table draws no panel per row)", "key": "enter" },
+				{ "wait": 1600 },
+				{ "note": "The pointer moves over the rows, so the table is the list under it", "move": [640, 300] },
+				{ "wait": 200 },
+				{ "key": "l" },
+				{ "wait": 500 },
+				{ "key": "left" },
+				{ "wait": 300 },
+				{ "note": "Original: the cards fly back to the board", "key": "enter" },
+				{ "wait": 1800 }
+			]
+		}
+	]
+}

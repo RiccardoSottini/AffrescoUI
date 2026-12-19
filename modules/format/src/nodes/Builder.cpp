@@ -82,7 +82,11 @@ std::optional<ItemPlace> placeOf(std::string_view path, const Scope& locals) {
 /// @return The scope.
 SharedScope rowScope(const CompiledRepeat& repeat, const SharedScope& locals, const ItemPlace* place, const json& item,
                      std::size_t number) {
-	json vars{{repeat.item, item}, {repeat.index, number}};
+	json vars = json::object();
+	json::object_t& fields = vars.get_ref<json::object_t&>();
+	fields.reserve(2U); // grown once, the item copied once: an object's growth copies the values it holds
+	fields.emplace(repeat.item, json(item));
+	fields.emplace(repeat.index, json(number));
 	if(!place) return extend(locals, std::move(vars));
 	ItemPlace at{.base = place->base, .list = place->list, .index = repeat.index, .row = number};
 	return extend(locals, std::move(vars), repeat.item, std::move(at));
@@ -101,6 +105,13 @@ void classify(ListEntry& entry, const ListRow& row) {
 	const std::string list = entry.place();
 	for(const std::string& read : row.reads.paths)
 		if(!contains(origin, read) && overlaps(list, read)) entry.otherRows = true;
+}
+
+/// Records that a filtered row read its whole item, after what building it read: a change anywhere inside the item
+/// (a field the filter looks in) builds the row again and filters it again (ChildList, prepareRows()).
+/// @param row The row, its scope set.
+void readItem(ListRow& row) {
+	if(const std::string& origin = row.scope->origin(); !origin.empty()) row.reads.addPath(origin);
 }
 
 /// Starts a repeat's element: where its list lies.
@@ -187,7 +198,23 @@ std::vector<json> Builder::values(const CompiledNode& node, const Scope& locals,
 	for(const CompiledProperty& property : node.properties)
 		if(property.evaluated != CompiledProperty::noValue)
 			result[property.evaluated] = property.value.evaluate(context, path, property.key);
+	if(node.filter) narrowItems(node, context, path, result);
 	return result;
+}
+
+// The items as the type gets them, so the list and a lens over it (Collections.cpp, ofNode()) see the same ones
+void Builder::narrowItems(const CompiledNode& node, const Context& context, const std::string& path,
+                          std::vector<json>& values) const {
+	const bool tree = node.type == "tree";
+	if(!node.filter || (!tree && node.type != "list" && node.type != "table")) return;
+	const CompiledProperty* const items = node.find("items");
+	if(!items || items->evaluated == CompiledProperty::noValue) return;
+	json& list = values[items->evaluated];
+	const auto shape = node.own.find("shape");
+	const std::optional<ItemFilter> filter =
+	    ItemFilter::of(node.filter->evaluate(context, path, "filter"), list, engine_.shapes,
+		               shape != node.own.end() ? &*shape : nullptr);
+	if(filter) list = filter->filtered(list, tree);
 }
 
 void Builder::check(const json& node, Scope& layer, const std::string& at) const {
@@ -230,6 +257,8 @@ CompiledRef Builder::scoped(const CompiledRef& node, SharedScope& scope, const s
 	}
 	const json& own = node->own;
 	Scope layer{scope.get(), nullptr, json::object(), {}, {}};
+	// Grown once: an object's growth copies the values it holds (they can't be moved)
+	layer.vars.get_ref<json::object_t&>().reserve(node->with.size() + node->let.size());
 	const Context context = engine_.document.context(layer, emptyObject()); // reads the layer as it grows
 	if(node->malformedWith) object(own["with"], at + ".with");
 	for(const CompiledVariable& variable : node->with)
@@ -242,6 +271,24 @@ CompiledRef Builder::scoped(const CompiledRef& node, SharedScope& scope, const s
 	if(node->style) result = compiler_.styled(node, node->style->evaluate(context, at, "style"), at);
 	if(!layer.vars.empty()) scope = extend(std::move(scope), std::move(layer.vars));
 	return result;
+}
+
+json Builder::itemsOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
+                      std::optional<ItemPlace>& place) const {
+	const std::string* path = repeat.path ? &repeat.path->get_ref<const std::string&>() : nullptr;
+	if(const std::optional<std::string_view> name = path ? modelName(*path) : std::nullopt) {
+		json rows = modelRows(*name, at, place);
+		if(ReadSet* const outer = engine_.document.reads(); outer && place) outer->addPath(place->list);
+		return rows;
+	}
+	json list = repeated(repeat, locals, at);
+	if(path && list.is_array() && repeat.item != repeat.index) place = placeOf(*path, locals);
+	return list;
+}
+
+SharedScope Builder::rowVariables(const CompiledRepeat& repeat, const SharedScope& locals, const ItemPlace* place,
+                                  const json& item, std::size_t number) {
+	return rowScope(repeat, locals, place, item, number);
 }
 
 json Builder::repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at) const {
@@ -320,16 +367,19 @@ void Builder::instance(const CompiledRef& node, SharedScope scope, std::string w
 }
 
 void Builder::instances(const CompiledRef& node, const SharedScope& locals, const std::string& at,
-                        std::vector<Item>& items, ListEntry* entry, const MorphSource& source) const {
+                        std::vector<Item>& items, ListEntry* entry, const MorphSource& source,
+                        const CompiledNode* parent) const {
 	ReadSet* const outer = engine_.document.reads();
 	const DocumentContext::ReadScope reading(engine_.document, entry && outer ? &entry->reads : outer);
-	if(node->own.contains("repeat")) repeated(node, locals, at, items, entry, source);
+	if(node->own.contains("repeat")) repeated(node, locals, at, items, entry, source, parent);
 	else instance(node, locals, at, nullptr, items, entry ? &entry->rows.emplace_back() : nullptr, source);
 	if(entry && outer) outer->add(entry->reads);
 }
 
+// A filtered-out row keeps its number, so the rows shown keep their numbers, their morph keys and their panels
 void Builder::repeated(const CompiledRef& node, const SharedScope& locals, const std::string& at,
-                       std::vector<Item>& items, ListEntry* entry, const MorphSource& source) const {
+                       std::vector<Item>& items, ListEntry* entry, const MorphSource& source,
+                       const CompiledNode* parent) const {
 	const std::optional<CompiledRepeat>& compiled = node->repeat;
 	if(!compiled) reportRepeat(node->own["repeat"], at);
 	const CompiledRepeat& repeat = *compiled;
@@ -339,15 +389,47 @@ void Builder::repeated(const CompiledRef& node, const SharedScope& locals, const
 	const ItemPlace* place = found ? &*found : nullptr;
 	if(entry) describe(*entry, place, list.size());
 	const Binding* key = repeat.key ? &*repeat.key : nullptr;
+	std::optional<ItemFilter> filter = rowFilter(*node, parent, *locals, at, list);
 	for(std::size_t k = 0; k < list.size(); ++k) { // a null list has none
 		ListRow* row = entry ? &entry->rows.emplace_back() : nullptr;
-		instance(node, rowScope(repeat, locals, place, list[k], k), at + "[" + std::to_string(k) + "]", key, items, row,
-		         rowSource(source, k, list[k], key != nullptr));
+		SharedScope scope = rowScope(repeat, locals, place, list[k], k);
+		if(shows(filter ? &*filter : nullptr, list[k], scope, row)) {
+			instance(node, std::move(scope), at + "[" + std::to_string(k) + "]", key, items, row,
+			         rowSource(source, k, list[k], key != nullptr));
+			if(filter && row) readItem(*row);
+		}
 		if(row) {
 			row->recorded = k;
 			classify(*entry, *row);
 		}
 	}
+	if(entry) entry->filter = std::move(filter);
+}
+
+std::optional<ItemFilter> Builder::rowFilter(const CompiledNode& node, const CompiledNode* parent, const Scope& locals,
+                                             const std::string& at, const json& list) const {
+	const bool own = node.filter.has_value();
+	const CompiledNode* holder = own ? &node : parent;
+	if(!holder || !holder->filter) return std::nullopt; // no cost without a filter
+	const std::string where = own ? at : at.substr(0, at.rfind(".children["));
+	const json text = holder->filter->evaluate(engine_.document.context(locals, emptyObject()), where, "filter");
+	const auto shape = holder->own.find("shape");
+	return ItemFilter::of(text, list, engine_.shapes, shape != holder->own.end() ? &*shape : nullptr);
+}
+
+bool Builder::shows(const ItemFilter* filter, const json& item, const SharedScope& scope, ListRow* row) const {
+	if(!filter) return true;
+	if(const std::string& origin = scope->origin(); !origin.empty())
+		if(ReadSet* const outer = engine_.document.reads()) outer->addPath(origin);
+	if(filter->matches(item)) return true;
+	if(row) {
+		row->scope = scope;
+		row->reads.clear();
+		row->key = json();
+		row->shown = false;
+		readItem(*row);
+	}
+	return false;
 }
 
 std::optional<Item> Builder::row(const ListEntry& entry, std::size_t number, const json& item, ListRow& row) const {
@@ -355,9 +437,14 @@ std::optional<Item> Builder::row(const ListEntry& entry, std::size_t number, con
 	const ItemPlace place{.base = entry.base, .list = entry.list};
 	std::vector<Item> items;
 	++engine_.reconciler.counters().rowsExpanded;
-	instance(entry.node, rowScope(repeat, entry.locals, &place, item, number),
-	         entry.at + "[" + std::to_string(number) + "]", repeat.key ? &*repeat.key : nullptr, items, &row,
-	         rowSource(entry.morph, number, item, repeat.key.has_value()));
+	SharedScope scope = rowScope(repeat, entry.locals, &place, item, number);
+	const ItemFilter* const filter = entry.filter ? &*entry.filter : nullptr;
+	if(shows(filter, item, scope, &row)) {
+		instance(entry.node, std::move(scope), entry.at + "[" + std::to_string(number) + "]",
+		         repeat.key ? &*repeat.key : nullptr, items, &row,
+		         rowSource(entry.morph, number, item, repeat.key.has_value()));
+		if(filter) readItem(row);
+	}
 	row.recorded = number;
 	if(items.empty()) return std::nullopt;
 	return std::move(items.front());
@@ -365,7 +452,7 @@ std::optional<Item> Builder::row(const ListEntry& entry, std::size_t number, con
 
 // The children to build, after "use", "repeat", "with", "let", "check" and "when"
 std::vector<Item> Builder::expand(const json& children, const SharedScope& locals, const std::string& path,
-                                  ListState* state, std::uint64_t address) const {
+                                  ListState* state, std::uint64_t address, const CompiledNode* parent) const {
 	std::vector<Item> items;
 	if(!children.is_array()) fail(path + ".children", "expected an array");
 	++engine_.reconciler.counters().listsExpanded;
@@ -382,7 +469,7 @@ std::vector<Item> Builder::expand(const json& children, const SharedScope& local
 			entry->locals = locals;
 			entry->morph = source;
 		}
-		instances(node, locals, at, items, entry, source);
+		instances(node, locals, at, items, entry, source, parent);
 	}
 	return items;
 }

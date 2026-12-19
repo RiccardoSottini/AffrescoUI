@@ -97,6 +97,7 @@ void play(const Scenario& scenario, const std::string& document, const Options& 
 	screen.services().setInline(true); // a service's results arrive before its call returns: the same every run
 	if(options.prepare) options.prepare(screen);
 	screen.build(*window);
+	const std::shared_ptr<void> attached = options.attach ? options.attach(screen, *window) : nullptr;
 	screen.startChannels(noPeers);
 	detail::Player({screen, *window, clock, scenario, options, scratch, peers}, result).play();
 }

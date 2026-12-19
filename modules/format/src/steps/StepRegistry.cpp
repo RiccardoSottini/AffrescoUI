@@ -54,6 +54,7 @@ void registerBuiltInSteps(StepRegistry& registry) {
 	registerReviewSteps(registry);
 	registerRunSteps(registry);
 	registerNavigationSteps(registry);
+	registerFormSteps(registry);
 	registerEditorSteps(registry);
 	registerKeySteps(registry);
 	registerTimeSteps(registry);

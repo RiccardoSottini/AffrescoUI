@@ -88,6 +88,9 @@ DocumentContext::DocumentContext(Engine& engine, std::filesystem::path baseDirec
       programCall_([this](const std::string& name, std::vector<json> arguments, const Scope& locals, const json& event,
 	                      const std::string& where) {
 	      return engine_.programs.read(name, std::move(arguments), locals, event, where);
+      }),
+      lensCall_([this](std::string_view address, std::string_view part, const Scope& locals, const std::string& where) {
+	      return engine_.lenses.items(address, part, locals, where);
       }) {
 	if(baseDirectory_.empty()) return;
 	images_.allowDirectory(baseDirectory_);
@@ -217,7 +220,8 @@ Context DocumentContext::context(const Scope& locals, const json& event) const {
 	               &variableLookup_,
 	               &strings_,
 	               &computedValueLookup_,
-	               &programCall_};
+	               &programCall_,
+	               engine_.lenses.active() ? &lensCall_ : nullptr};
 }
 
 const json* DocumentContext::variable(std::string_view name) const {

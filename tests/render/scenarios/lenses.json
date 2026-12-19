@@ -1,0 +1,191 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Lenses in flight: a collection seen through a lens the person chose (L over it, then an option), edited through it, and back to Original; every scenario plays with Morph on.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "lens-flow-calendar-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "Flow's board seen as a calendar, a card dragged to another day through it, then back to Original",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#card" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table, Board, Calendar: the board's cards on their due days" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "expect": { "image": "0ms" } },
+				{ "wait": 64 },
+				{ "expect": { "image": "64ms" } },
+				{ "wait": 96 },
+				{ "expect": { "image": "160ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "calendar" } },
+				{ "drag": [897, 503], "to": [455, 615], "note": "FLO-1 from its due day (20 March) to the 24th: onSet writes due" },
+				{ "wait": 2000 },
+				{ "expect": { "data": "issues[0].due", "is": "2026-03-24", "note": "written through the model's checks" } },
+				{ "expect": { "image": "moved" } },
+				{ "move": [640, 420] },
+				{ "key": "l", "note": "the chooser opens over the lens, Calendar selected" },
+				{ "key": "left" },
+				{ "key": "left" },
+				{ "key": "left" },
+				{ "key": "enter", "note": "back to Original from Calendar" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 64 },
+				{ "expect": { "image": "original-64ms" } },
+				{ "wait": 2000 },
+				{ "expect": { "image": "original" } }
+			]
+		},
+		{
+			"name": "lens-flow-calendar-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "Flow's board seen as a calendar, a card dragged to another day through it, then back to Original",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#card" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table, Board, Calendar: the board's cards on their due days" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "calendar" } },
+				{ "drag": [897, 503], "to": [455, 615], "note": "FLO-1 from its due day (20 March) to the 24th: onSet writes due" },
+				{ "wait": 2000 },
+				{ "expect": { "data": "issues[0].due", "is": "2026-03-24", "note": "written through the model's checks" } },
+				{ "expect": { "image": "moved" } },
+				{ "move": [640, 420] },
+				{ "key": "l", "note": "the chooser opens over the lens, Calendar selected" },
+				{ "key": "left" },
+				{ "key": "left" },
+				{ "key": "left" },
+				{ "key": "enter", "note": "back to Original from Calendar" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "original" } }
+			]
+		},
+		{
+			"name": "lens-tempo-table-json",
+			"screen": "tempo/json/index.screen.json",
+			"morph": true,
+			"note": "Tempo's playlists as a table",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#playlist" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "table" } }
+			]
+		},
+		{
+			"name": "lens-tempo-table-lisp",
+			"screen": "tempo/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "Tempo's playlists as a table",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#playlist" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "table" } }
+			]
+		},
+		{
+			"name": "lens-launcher-board-json",
+			"screen": "launcher/json/index.screen.json",
+			"morph": true,
+			"note": "The Launcher's apps on a board, a column per category",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#appCard" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table, Board; its status chip offers the enum fields, the category first" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "board" } }
+			]
+		},
+		{
+			"name": "lens-launcher-board-lisp",
+			"screen": "launcher/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "The Launcher's apps on a board, a column per category",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#appCard" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table, Board; its status chip offers the enum fields, the category first" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "board" } }
+			]
+		},
+		{
+			"name": "lens-chooser-json",
+			"screen": "flow/json/index.screen.json",
+			"morph": true,
+			"note": "The chooser itself, open over Flow's cards: its options, the selected one marked, and its chips",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#card" },
+				{ "key": "l" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "wait": 300 },
+				{ "expect": { "image": "open" } }
+			]
+		},
+		{
+			"name": "lens-haven-table-json",
+			"screen": "haven/json/index.screen.json",
+			"morph": true,
+			"note": "Haven's rooms (no identity) as a table: the cross-fade, halfway",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#viewTab" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table: rooms have no identity, so they cross-fade" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "96ms" } }
+			]
+		},
+		{
+			"name": "lens-haven-table-lisp",
+			"screen": "haven/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "Haven's rooms (no identity) as a table: the cross-fade, halfway",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#viewTab" },
+				{ "key": "l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table: rooms have no identity, so they cross-fade" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 96 },
+				{ "expect": { "image": "96ms" } }
+			]
+		}
+	]
+}

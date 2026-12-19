@@ -31,6 +31,12 @@ extern const char* const jsonRules;
 /// What a program is, for a model, when the screen is one (SCREEN_FORMAT.md, "A program in the document").
 extern const char* const programRules;
 
+/// How to add a form (another shape of the app over the same state, SCREEN_FORMAT.md "Forms") to a JSON screen.
+extern const char* const formRules;
+
+/// How to add a form to a program: a `defform` definition, in place of formRules.
+extern const char* const programFormRules;
+
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 

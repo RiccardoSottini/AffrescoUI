@@ -577,7 +577,8 @@ json Repository::impact(const json& from, const json& to) const {
 // Newest first: the first commit met that changed an entry, or held it whole, is who last wrote it. What the walks
 // read is all named by historyKey(): kept, the answer is the one they would give again. A past commit shown
 // (previewCommit()) runs its own text, which is credited as it was then: the walk starts at that commit, so text
-// someone rewrote since never runs as the one who rewrote it
+// someone rewrote since never runs as the one who rewrote it. A person's gesture (commitGesture()) that rewrites a
+// definition, moving or tucking a part of it, is passed over for it: the code around the part stays its writer's
 json Repository::programAuthors() const {
 	std::string key = historyKey();
 	if(knownAuthors_.key == key && !knownAuthors_.authors.is_null()) return knownAuthors_.authors;
@@ -589,8 +590,10 @@ json Repository::programAuthors() const {
 	const std::size_t newest = past ? static_cast<std::size_t>(past->number) : main_.size() - 1U;
 	for(std::size_t n = newest; n > 0 && authors.missing(); --n) {
 		const Commit& commit = objects_.at(main_[n]);
+		const bool gesture = commit.gesture && detail::channelOf(commit.author) == personChannel;
 		for(const json& op : deltaAt(commit, worked))
-			authors.creditPath(detail::segmentsOf(op.value("path", "")), commit.author);
+			if(!gesture || op.value("op", std::string()) != "replace") // what a gesture adds is the person's
+				authors.creditPath(detail::segmentsOf(op.value("path", "")), commit.author);
 	}
 	authors.creditAll("file"); // as the screen file has them
 	json credited = authors.take();
@@ -602,7 +605,8 @@ json Repository::programAuthors() const {
 }
 
 // A person's restore or revert brings back what someone else wrote, and it stays theirs: whoever first wrote that text
-// on main. One walk over the history, however many entries it answers for
+// on main. One walk over the history, however many entries it answers for. Text a person's gesture first wrote is
+// whoever wrote the definition before it, as programAuthors() credits it
 void Repository::keepFirstWriters(const json& program, json& credited) const {
 	if(!program.is_object()) return; // a static app: no definition to credit
 	FirstWriters writers(program, credited);
@@ -616,26 +620,48 @@ void Repository::keepFirstWriters(const json& program, json& credited) const {
 	json worked;
 	for(std::size_t n = 1; n < main_.size() && !writers.done(); ++n) {
 		const Commit& commit = objects_.at(main_[n]);
-		for(const json& op : deltaAt(commit, worked))
+		const bool gesture = commit.gesture && detail::channelOf(commit.author) == personChannel;
+		for(const json& op : deltaAt(commit, worked)) {
+			const bool kept = gesture && op.value("op", std::string()) == "replace";
 			eachWritten(op, [&](const std::string& file, const std::string& name, const json& text) {
-				writers.settle(file, name, text, commit.author);
+				writers.settle(file, name, text, kept ? writerBefore(n, file, name) : commit.author);
 			});
+		}
 	}
 	writers.finish();
 }
 
-// What is shown is the proposal's: nothing it changed has the authority of what it replaced
+std::string Repository::writerBefore(std::size_t number, const std::string& file, const std::string& name) const {
+	json worked;
+	for(std::size_t n = number; n-- > 1;) {
+		const Commit& commit = objects_.at(main_[n]);
+		const bool gesture = commit.gesture && detail::channelOf(commit.author) == personChannel;
+		for(const json& op : deltaAt(commit, worked)) {
+			if(gesture && op.value("op", std::string()) == "replace") continue;
+			const std::vector<std::string> path = detail::segmentsOf(op.value("path", ""));
+			const bool ofFile = path.size() < 2 || path[1] == file;
+			if(path.empty() || (path[0] == "program" && ofFile && (path.size() < 3 || path[2] == name)))
+				return commit.author;
+		}
+	}
+	return "file";
+}
+
+// What is shown is the proposal's: nothing it changed has the authority of what it replaced. A person's gesture
+// rewrites definitions that keep main's authors, as its merge will (programAuthors())
 void Repository::creditPreviewed(json& credited) const {
 	if(!previewing_) return;
 	const Proposal* shown = findProposal(*previewing_);
 	json storage;
 	const json& section = runningProgram(document_, storage);
 	if(!shown || !section.is_object()) return;
+	const bool gesture = detail::channelOf(shown->author) == personChannel &&
+	                     std::ranges::all_of(branchOf(*shown), &Commit::gesture);
 	const json& main = mainDocument();
 	for(const auto& [file, entries] : section.items()) {
 		if(!entries.is_object()) continue;
 		for(const auto& [name, text] : entries.items())
-			if(const json* before = entryIn(main, file, name); !before || *before != text)
+			if(const json* before = entryIn(main, file, name); !before || (*before != text && !gesture))
 				credited[file][name] = shown->author;
 	}
 }

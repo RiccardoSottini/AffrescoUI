@@ -1,0 +1,82 @@
+/// @file
+/// host::Toolbox: Ask runs the app's assistant's pointing action, Lens points at a collection and opens the lens
+/// chooser over it, Forms opens the form chooser.
+
+#include "Toolbox.hpp"
+
+#include <utility>
+
+namespace host {
+
+bool canAskAbout(affresco::Screen& screen) {
+	const affresco::json& document = screen.versions().document();
+	const auto actions = document.find("actions");
+	return actions != document.end() && actions->is_object() && actions->contains(assistantPointAction);
+}
+
+/// What a Toolbox holds, shared with the pick's callback so that one ending after it went is harmless.
+struct Toolbox::State {
+	affresco::Screen& screen;         ///< The app's screen.
+	affresco::Window& window;         ///< The app's window.
+	Lenses* lenses = nullptr;         ///< The app's lens chooser, or nullptr.
+	Forms* forms = nullptr;           ///< The app's form chooser, or nullptr.
+	affresco::Connection toggled = 0; ///< Listening for the strip opening.
+	affresco::Connection changed = 0; ///< Listening for the tool.
+
+	/// Offers Ask while the app has an assistant to ask, Lens while there is a chooser, and Forms while the app has
+	/// forms.
+	void offer() const {
+		window.setToolOffered(affresco::Tool::Ask, canAskAbout(screen));
+		window.setToolOffered(affresco::Tool::Lens, lenses != nullptr);
+		window.setToolOffered(affresco::Tool::Forms, forms != nullptr && forms->any());
+	}
+
+	/// The collection a hit panel shows or is inside: the panel that shows it, or nullptr for none.
+	/// @param hit The panel under the pointer.
+	/// @return The collection's panel, or nullptr.
+	[[nodiscard]] affresco::Panel* collectionPanel(affresco::Panel* hit) const {
+		for(affresco::Panel* panel = hit; panel; panel = panel->parent()) {
+			const std::optional<affresco::format::Collection> collection = screen.collectionAt(*panel);
+			if(!collection) return nullptr;
+			if(collection->panel == panel) return panel;
+		}
+		return nullptr;
+	}
+};
+
+Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms)
+    : state_(std::make_shared<State>(State{.screen = screen, .window = window, .lenses = lenses, .forms = forms})) {
+	State& state = *state_;
+	state.offer();
+	state.toggled = window.onToolboxToggled.connect([&state](bool open) {
+		if(open) state.offer(); // the document may have gained or lost its assistant or its forms since
+	});
+	state.changed = window.onToolChanged.connect([&state, weak = std::weak_ptr<State>(state_)](affresco::Tool tool) {
+		if(tool == affresco::Tool::Ask) {
+			// From the person's own press or key, as its "pick" step asks; it starts the pick the tool lasts for
+			state.screen.runAction(assistantPointAction, state.window.root());
+		} else if(tool == affresco::Tool::Forms) {
+			if(state.forms) state.forms->open(); // the tool is Use again once this returns (Window::setTool())
+		} else if(tool == affresco::Tool::Lens) {
+			affresco::PickOptions options;
+			options.hint = "Point at a list to see it another way";
+			options.candidate = [weak](affresco::Panel* hit) {
+				const std::shared_ptr<State> alive = weak.lock();
+				return alive ? alive->collectionPanel(hit) : nullptr;
+			};
+			state.window.pick(std::move(options), [weak](affresco::Panel* picked) {
+				const std::shared_ptr<State> alive = weak.lock();
+				if(alive && picked && alive->lenses) alive->lenses->open(picked);
+			});
+		}
+	});
+}
+
+Toolbox::~Toolbox() {
+	State& state = *state_;
+	state.window.onToolboxToggled.disconnect(state.toggled);
+	state.window.onToolChanged.disconnect(state.changed);
+	state.window.setTool(affresco::Tool::Use); // nothing is left to point with
+}
+
+} // namespace host

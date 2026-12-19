@@ -1,0 +1,22 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Tempo narrowed through its forms (the Lisp notation): compact at 640 pixels (the sidebar a rail of icons), its albums page, the mini player at 360, and the full window again, the page chosen kept.",
+	"screens": "../../../examples/tempo/lisp",
+	"scenarios": [
+		{
+			"name": "forms-tempo-lisp",
+			"screen": "index.screen.lisp",
+			"steps": [
+				{ "resize": [640, 800] },
+				{ "expect": { "image": "compact" } },
+				{ "click": "#label-menu", "nth": 1 },
+				{ "expect": { "image": "compact-albums" } },
+				{ "resize": [360, 640] },
+				{ "expect": { "image": "mini" } },
+				{ "resize": [1280, 800] },
+				{ "expect": { "image": "full" } }
+			]
+		}
+	]
+}

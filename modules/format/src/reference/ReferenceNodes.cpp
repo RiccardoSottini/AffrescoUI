@@ -303,6 +303,28 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "`{ \"for\": \"card\", \"in\": \"state.cards\", \"index\": \"i\", \"key\": \"{{card.id}}\" }`: one node per list "
 	 "item. With `key`, a node follows its item when the list is reordered (keeping focus and scroll).",
 	 "behaviour"},
+    {"shape", R"json({"anyOf": [{"const": false}, {"type": "object",
+		"description": "Role to a field name, or to an expression over the item (it)",
+		"propertyNames": {"enum": ["title", "description", "date", "start", "end", "status", "priority", "person",
+		"place", "image", "amount", "progress", "tags", "reference"]},
+		"additionalProperties": {"type": "string", "minLength": 1}}]})json",
+	 "On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): what the collection's items hold, "
+	 "where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, "
+	 "`priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item "
+	 "(`\"due\"`) or an expression over it (`\"{{'covers/' + it.id + '.svg'}}\"`). `false` keeps the collection out of "
+	 "lenses; an object makes a list of the app's commands (a menu, a bar, a palette) a collection. A description "
+	 "only: it changes nothing drawn.",
+	 "behaviour"},
+    {"tucked", "flag",
+	 "On a child of a row, a column, a grid or a stack: `true` puts the part away in a \"More\" drawer at the end of "
+	 "its parent, never removing it (a person's Sculpt gesture writes it). The drawer's menu offers it by its name "
+	 "and runs its click; with the tool Sculpt the drawer is open, its parts placed after it, ghosted.",
+	 "behaviour"},
+    {"filter", R"json({"type": "string", "description": "Text, or a {{binding}} to one"})json",
+	 "On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): a text, usually bound to an input "
+	 "(`\"{{state.search}}\"`); when not empty, only the items whose title, description or tags (their `shape`) "
+	 "contain it, ignoring case, are shown (a person's Wire gesture writes it).",
+	 "behaviour"},
     {"when", R"json({"description": "Build the node only if truthy"})json",
 	 "Build the node only if the value is truthy.", "behaviour"},
     {"let", R"json({"type": "object", "description": "Named values for the node and its children, in order"})json",

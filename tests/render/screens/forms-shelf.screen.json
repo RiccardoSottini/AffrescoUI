@@ -1,0 +1,65 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Two forms of one screen, for the rendering check: a reading shelf shown in full (a side list of shelves, the books as cards in a row) and, 480 wide or less, as `compact` (one column of the same cards, the shelf's name above). Both forms share the cards' and the title's ids, so Morph matches each across the switch. The title shows the `form` variable.",
+	"window": { "title": "Forms shelf", "width": 720, "height": 360, "minWidth": 320, "minHeight": 240 },
+	"fonts": { "default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14 } },
+	"state": {
+		"shelf": "Reading",
+		"shelves": [ { "id": "reading", "name": "Reading" }, { "id": "next", "name": "Next" }, { "id": "done", "name": "Done" } ],
+		"books": [
+			{ "id": "b1", "title": "The Long Coast", "author": "M. Ferro", "color": "#c8553d" },
+			{ "id": "b2", "title": "Paper Rivers", "author": "A. Lind", "color": "#2d7dd2" },
+			{ "id": "b3", "title": "Night Garden", "author": "S. Okoro", "color": "#3a9d5d" }
+		],
+		"opened": null
+	},
+	"actions": {
+		"open": [ { "set": "state.opened", "to": "{{book.id}}" } ]
+	},
+	"root": {
+		"id": "root", "color": "#f4f1ea", "children": [
+		{ "id": "shelfRow", "type": "row", "fill": true, "alignItems": "stretch", "children": [
+			{ "id": "side", "type": "column", "alignItems": "stretch", "width": 180, "padding": 16, "gap": 8, "color": "#e6e0d4", "children": [
+				{ "type": "label", "id": "shelfName", "height": 24, "text": "Shelves", "textColor": "#5b5346" },
+				{ "type": "label", "id": "shelf", "height": 28, "padding": 6, "radius": 6, "text": "{{item.name}}",
+				  "color": "{{item.name == state.shelf ? '#fffaf0' : '#e6e0d4'}}", "textColor": "#2b2620",
+				  "repeat": { "for": "item", "in": "state.shelves", "key": "{{item.id}}" } }
+			] },
+			{ "id": "main", "type": "column", "alignItems": "stretch", "grow": 1, "padding": 20, "gap": 16, "children": [
+				{ "type": "label", "id": "title", "height": 28, "text": "{{state.shelf}} ({{form}})", "textColor": "#2b2620" },
+				{ "id": "books", "type": "row", "height": 200, "gap": 16, "children": [
+					{ "id": "book", "type": "column", "alignItems": "stretch", "width": 140, "height": 200, "radius": 8, "padding": 10,
+					  "gap": 4, "color": "{{book.color}}", "onClick": "open",
+					  "repeat": { "for": "book", "in": "state.books", "key": "{{book.id}}" }, "children": [
+						{ "type": "label", "id": "bookTitle", "height": 20, "text": "{{book.title}}", "textColor": "#ffffff" },
+						{ "type": "label", "id": "bookAuthor", "height": 18, "text": "{{book.author}}", "textColor": "#f0f0f0" }
+					] }
+				] }
+			] }
+		] }
+		]
+	},
+	"forms": {
+		"compact": {
+			"when": "{{window.width <= 480}}",
+			"note": "One column of the same books, the shelf's name above",
+			"node": {
+				"id": "root", "color": "#f4f1ea", "children": [
+				{ "id": "body", "type": "column", "fill": true, "alignItems": "stretch", "padding": 12, "gap": 10, "children": [
+					{ "type": "label", "id": "title", "height": 24, "text": "{{state.shelf}} ({{form}})", "textColor": "#2b2620" },
+					{ "id": "books", "type": "column", "alignItems": "stretch", "grow": 1, "gap": 8, "children": [
+						{ "id": "book", "type": "row", "alignItems": "stretch", "height": 56, "radius": 8, "padding": 10, "gap": 12,
+						  "color": "{{book.color}}", "onClick": "open",
+						  "repeat": { "for": "book", "in": "state.books", "key": "{{book.id}}" }, "children": [
+							{ "type": "label", "id": "bookTitle", "width": 160, "text": "{{book.title}}", "textColor": "#ffffff" },
+							{ "type": "label", "id": "bookAuthor", "grow": 1, "text": "{{book.author}}", "textColor": "#f0f0f0" }
+						] }
+					] }
+				] }
+				]
+			}
+		}
+	}
+}

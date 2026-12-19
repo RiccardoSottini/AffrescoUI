@@ -173,6 +173,17 @@ private:
 	/// @param scope The node's variables.
 	void walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
 	                  const Scope& scope);
+	/// Checks "shape" (Shapes.hpp): `false` or known roles, each to a field name or an expression that may read the
+	/// item as `it`, on a node that holds a collection.
+	/// @param node The node.
+	/// @param value Its value.
+	/// @param scope The node's variables.
+	/// @param place Where it is.
+	void walkShape(const Prepared& node, const json& value, const Scope& scope, const std::string& place);
+	/// Checks the keys only some places take (CheckerPlaces.cpp): "tucked" on a child, "filter" on a collection.
+	/// @param node The node.
+	/// @param child Whether it is a child of another node.
+	void walkPlacedKeys(const Prepared& node, bool child);
 	/// Checks a property that holds behaviour: an event handler, "keys" or "every".
 	/// @param key The property.
 	/// @param value Its value.

@@ -265,6 +265,11 @@ struct Prepared {
 /// @return The node, ready for components and styles.
 [[nodiscard]] Prepared prepare(const json& node, const std::string& place);
 
+/// Tells whether a node is a collection, the only place a `shape` describes something and a `filter` narrows.
+/// @param node The node.
+/// @return true for a node with a repeat, a list, a table or a tree, and the node whose children a repeat fills.
+[[nodiscard]] bool isCollection(const Prepared& node);
+
 /// A use's children, waiting for the component's `{"slot": true}`.
 struct Slot {
 	const json* children = nullptr; ///< The use's children (in the document).

@@ -8,6 +8,7 @@
 #include "Settings.hpp"
 
 #include "affresco/render/Controls.hpp"
+#include "affresco/render/Drawer.hpp"
 #include "affresco/render/TextEditor.hpp"
 
 #include <algorithm>
@@ -58,7 +59,8 @@ void Events::connect(Window& window) {
 		keepModifiers(event);
 		if(!keyResolved_ && engine_.window) {
 			Panel* focused = engine_.window->focusedPanel();
-			if(!resolve(focused, event)) navigate(focused, event);
+			const bool used = resolve(focused, event) || navigate(focused, event);
+			keyUsed_ = used || typesCharacters(focused);
 		}
 		keyResolved_ = false;
 		// Bindings can use window.capsLock
@@ -70,6 +72,10 @@ void Events::connect(Window& window) {
 	// The display's scale or the system's colour scheme changed: bindings can use them
 	windowHooks_.display = window.onDisplay.connect([windowChanged](const DisplayEvent&) { windowChanged(); });
 	// Files dropped from the OS: the node under the pointer with "onDrop" (or an ancestor) gets their paths
+	// The window's tool: Sculpt opens every drawer, so the parts tucked away show, ghosted
+	windowHooks_.tool = window.onToolChanged.connect([this](Tool tool) {
+		if(engine_.window) openDrawers(engine_.window->root(), tool == Tool::Sculpt);
+	});
 	windowHooks_.drop = window.onDrop.connect([this](const DropEvent& event) {
 		if(!engine_.window) return;
 		engine_.droppedFiles = event.paths; // the person's own: what an "attach" step's "from" may name
@@ -228,6 +234,7 @@ void Events::disconnectAll() {
 	window->onMouseButton.disconnect(windowHooks_.button);
 	window->onDisplay.disconnect(windowHooks_.display);
 	window->onDrop.disconnect(windowHooks_.drop);
+	window->onToolChanged.disconnect(windowHooks_.tool);
 	hideMenuBar(engine_);
 	window->setFocusRing(std::nullopt);
 	std::vector<Panel*> pending{&window->root()};

@@ -228,7 +228,10 @@
 			"action.signIn.category": "Sync",
 			"action.signOut.title": "Sign out",
 			"action.signOut.category": "Sync",
-			"action.commandPalette.title": "Command palette"
+			"action.commandPalette.title": "Command palette",
+			"mini.today": "Today",
+			"mini.done": "{done} of {total} done",
+			"mini.label": "{done} of {total} habits done today"
 		}
 	}
 }

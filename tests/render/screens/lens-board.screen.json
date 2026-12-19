@@ -1,0 +1,203 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The board lens over a small collection, for the rendering check: one column per status (the given values with their labels, then a value no column had), cards with their person and date. The scenario drags a card to Done, which runs onSet, then caps the cards to show how many more each column has, in the dark theme.",
+	"window": {
+		"title": "Lens board",
+		"width": 1000,
+		"height": 460
+	},
+	"state": {
+		"theme": "light",
+		"most": 100,
+		"items": [
+			{
+				"__identity": "t1",
+				"title": "Draft the brief",
+				"status": "done",
+				"owner": "Ana",
+				"due": "2026-03-02",
+				"points": 3,
+				"urgent": false
+			},
+			{
+				"__identity": "t2",
+				"title": "Sketch the screens",
+				"status": "done",
+				"owner": "Luc",
+				"due": "2026-03-05",
+				"points": 5,
+				"urgent": false
+			},
+			{
+				"__identity": "t3",
+				"title": "Review with the team",
+				"status": "doing",
+				"owner": "Mei",
+				"due": "2026-03-12T14:30",
+				"points": 2,
+				"urgent": true
+			},
+			{
+				"__identity": "t4",
+				"title": "Write the copy",
+				"status": "doing",
+				"owner": "Ana",
+				"due": "2026-03-12",
+				"points": 3,
+				"urgent": false
+			},
+			{
+				"__identity": "t5",
+				"title": "Pick the photos",
+				"status": "todo",
+				"owner": "Luc",
+				"due": "2026-03-12",
+				"points": 1,
+				"urgent": false
+			},
+			{
+				"__identity": "t6",
+				"title": "Book the venue",
+				"status": "todo",
+				"owner": "Sam",
+				"due": "2026-03-12",
+				"points": 8,
+				"urgent": true
+			},
+			{
+				"__identity": "t7",
+				"title": "Print the posters",
+				"status": "todo",
+				"owner": "Mei",
+				"due": "2026-03-19",
+				"points": 2,
+				"urgent": false
+			},
+			{
+				"__identity": "t8",
+				"title": "Send the invites",
+				"status": "todo",
+				"owner": "Sam",
+				"due": "2026-03-26",
+				"points": 1,
+				"urgent": false
+			},
+			{
+				"__identity": "t9",
+				"title": "Plan the launch",
+				"status": "blocked",
+				"owner": "Ana",
+				"due": null,
+				"points": 13,
+				"urgent": true
+			},
+			{
+				"__identity": "t10",
+				"title": "Thank the helpers",
+				"status": "todo",
+				"owner": "Luc",
+				"due": null,
+				"points": 1,
+				"urgent": false
+			},
+			{
+				"__identity": "t11",
+				"title": "Order the badges",
+				"status": "doing",
+				"owner": "Sam",
+				"due": "2026-04-02",
+				"points": 2,
+				"urgent": false
+			}
+		]
+	},
+	"theme": "{{state.theme}}",
+	"tokens": {
+		"kit.radius": 4
+	},
+	"fonts": {
+		"default": {
+			"file": "../../../examples/shared/fonts/Roboto-Regular.ttf",
+			"size": 13,
+			"fallback": [
+				"icons"
+			]
+		},
+		"icons": {
+			"file": "../../../examples/shared/fonts/Lucide.ttf",
+			"size": 16
+		}
+	},
+	"actions": {
+		"setField": [
+			{
+				"set": "state.items",
+				"to": "{{map(state.items, it.__identity == item ? merge(it, fromEntries([{key: field, value: value}])) : it)}}"
+			},
+			{
+				"set": "state.lastSet",
+				"to": "{{item + ' ' + field + ' = ' + text(value)}}"
+			}
+		]
+	},
+	"root": {
+		"id": "root",
+		"color": "@kit.background",
+		"children": [
+			{
+				"type": "column",
+				"id": "page",
+				"fill": true,
+				"children": [
+					{
+						"id": "lens",
+						"grow": 1,
+						"anchors": {
+							"left": 0,
+							"right": 0
+						},
+						"use": "lens.board",
+						"with": {
+							"items": "{{state.items}}",
+							"map": {
+								"title": "title",
+								"status": "status",
+								"person": "owner",
+								"date": "due"
+							},
+							"onSet": "setField",
+							"most": "{{state.most}}",
+							"name": "boardView",
+							"group": {
+								"field": "status",
+								"values": [
+									"todo",
+									"doing",
+									"done"
+								],
+								"labels": [
+									"To do",
+									"Doing",
+									"Done"
+								]
+							}
+						}
+					},
+					{
+						"type": "label",
+						"id": "lastSet",
+						"height": 22,
+						"anchors": {
+							"left": 12,
+							"right": 12
+						},
+						"textColor": "@kit.dim",
+						"text": "{{'onSet: ' + (state.lastSet ?? '-')}}"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,13 +1,17 @@
 /// @file
 /// Expression functions of a list and an expression evaluated once per item, which sees the item as `it` and
-/// its position as `index`: filter, map, count, sum, find, some, every, sort.
+/// its position as `index`: filter, map, count, sum, find, some, every, sort, groupBy, distinct.
 
 #include "ExpressionFunctions.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -185,6 +189,121 @@ Value sort(const Call& call) {
 	return Value::fromList(std::move(result));
 }
 
+/// Writes a value as a text that two values share exactly when they are equal, as `==` compares them: numbers by
+/// value (1 and 1.0 meet), lists item by item and objects field by field in order. Each text and key carries its
+/// length, so no two different values write the same text.
+/// @param value The value.
+/// @param into Where it is written.
+void writeEqualityKey(const Value& value, std::string& into) {
+	switch(value.type()) {
+	case Value::Type::Null:
+		into += 'z';
+		return;
+	case Value::Type::Boolean:
+		into += value.boolean() ? "b1" : "b0";
+		return;
+	case Value::Type::Number: {
+		const double number = value.number();
+		// A whole double within an integer's range writes as that integer, so 2.0 meets 2
+		const bool whole = value.isInteger() || (std::trunc(number) == number && std::abs(number) < 9.0e18);
+		into += whole ? std::format("n{}", value.isInteger() ? value.integer() : static_cast<std::int64_t>(number))
+		              : std::format("n{}", number);
+		return;
+	}
+	case Value::Type::Text:
+		into += std::format("t{}:{}", value.text().size(), value.text());
+		return;
+	case Value::Type::List:
+		into += '[';
+		for(std::size_t i = 0; i < value.size(); ++i) writeEqualityKey(value.item(i), into);
+		into += ']';
+		return;
+	case Value::Type::Object:
+		into += '{';
+		for(std::size_t i = 0; i < value.size(); ++i) {
+			into += std::format("{}:{}", value.keyAt(i).size(), value.keyAt(i));
+			writeEqualityKey(value.valueAt(i), into);
+		}
+		into += '}';
+		return;
+	}
+}
+
+/// The key of an item for groupBy and distinct: its field, when the key is written as a text (`'status'`), else the
+/// key expression's value for it (`it.status`), else the item itself.
+/// @param call [list, key?].
+/// @param item The item.
+/// @param index Its position.
+/// @return The key.
+Value keyOf(const Call& call, const Value& item, std::size_t index) {
+	if(call.size() < 2) return item;
+	if(const Value* written = call.literal(1); written && written->isText())
+		return item.member(written->text()).value_or(Value());
+	return call.evaluateFor(1, item, index);
+}
+
+/// Values with their first-seen order, found by equality in constant time: groupBy's groups and distinct's values.
+class FirstSeen {
+public:
+	/// Finds a value's place, adding it if it is new.
+	/// @param value The value.
+	/// @return Its place, in first-seen order, and whether it was new.
+	std::pair<std::size_t, bool> place(const Value& value) {
+		text_.clear();
+		writeEqualityKey(value, text_);
+		const auto [found, added] = places_.try_emplace(text_, places_.size());
+		return {found->second, added};
+	}
+
+private:
+	std::unordered_map<std::string, std::size_t> places_; ///< Each value's equality key to its place.
+	std::string text_;                                    ///< The key being written, kept to reuse its memory.
+};
+
+/// `groupBy(list, key)`: the items in groups of equal keys.
+/// @param call [list, key].
+/// @return `[{key, items}]`, the groups in the order their first item comes, each group's items in theirs.
+Value groupBy(const Call& call) {
+	const std::optional<Value> list = listOf(call);
+	if(!list) return Value::fromList({});
+	call.spend(list->size()); // each item's equality key
+	FirstSeen seen;
+	std::vector<Value> keys;
+	std::vector<std::vector<Value>> groups;
+	for(std::size_t i = 0; i < list->size(); ++i) {
+		Value item = list->item(i);
+		Value key = keyOf(call, item, i);
+		const auto [at, added] = seen.place(key);
+		if(added) {
+			keys.push_back(std::move(key));
+			groups.emplace_back();
+		}
+		groups[at].push_back(std::move(item));
+	}
+	std::vector<Value> result;
+	result.reserve(groups.size());
+	for(std::size_t at = 0; at < groups.size(); ++at)
+		result.push_back(Value::fromObject({{.key = "key", .value = std::move(keys[at])},
+		                                    {.key = "items", .value = Value::fromList(std::move(groups[at]))}}));
+	return Value::fromList(std::move(result));
+}
+
+/// `distinct(list, key?)`: each different value once.
+/// @param call [list, key?].
+/// @return The keys' different values (the items' without a key), in the order they first come.
+Value distinct(const Call& call) {
+	const std::optional<Value> list = listOf(call);
+	if(!list) return Value::fromList({});
+	call.spend(list->size()); // each item's equality key
+	FirstSeen seen;
+	std::vector<Value> result;
+	for(std::size_t i = 0; i < list->size(); ++i) {
+		Value key = keyOf(call, list->item(i), i);
+		if(seen.place(key).second) result.push_back(std::move(key));
+	}
+	return Value::fromList(std::move(result));
+}
+
 /// What these functions say when their arguments aren't [list, expression, ...].
 constexpr std::string_view shape = "expected [list, expression]";
 
@@ -245,6 +364,24 @@ constexpr auto table = std::to_array<Function>({
 	 .group = Group::Items,
 	 .fewest = 1,
 	 .decide = sort,
+	 .shape = shape},
+    {.name = "groupBy",
+	 .arguments = "list, key",
+	 .about = "The items in groups of equal keys, as [{key, items}] in the order each key first comes; the key is a "
+	          "field's name or an expression of `it`",
+	 .group = Group::Items,
+	 .fewest = 2,
+	 .most = 2,
+	 .decide = groupBy,
+	 .shape = shape},
+    {.name = "distinct",
+	 .arguments = "list, key?",
+	 .about = "Each different value of the key (a field's name or an expression of `it`; the items without one) "
+	          "once, in the order it first comes",
+	 .group = Group::Items,
+	 .fewest = 1,
+	 .most = 2,
+	 .decide = distinct,
 	 .shape = shape},
 });
 

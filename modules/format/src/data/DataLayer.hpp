@@ -78,6 +78,13 @@ public:
 	/// @return It, built if the state or the store changed since.
 	[[nodiscard]] const json* variable();
 
+	/// A collection's records as variable() last read them, when they are still the store's: none of them changed
+	/// since, nor the models. Nothing is read or built.
+	/// @param collection The collection.
+	/// @return Its records, in stored order (at most data::Limits::queryResults of them); nullptr if they weren't read
+	///         or may have changed since. Valid until the next variable().
+	[[nodiscard]] const json* currentRecords(std::string_view collection) const;
+
 	/// The places of the state the declared queries read (their "where", "limit", ...): when one changes,
 	/// the queries are evaluated again at the start of the next update, and the places of those whose results
 	/// differ are marked.

@@ -18,7 +18,8 @@
             streak.settings
             "server.lisp"
             streak.sync
-            streak.habits))
+            streak.habits
+            streak.forms))
 
 ;;; The app
 
@@ -78,7 +79,7 @@
 ;;; The window
 
 (defscreen main "Streak's one window: the list, the detail, and what opens over them."
-  :window {:title "Streak" :width 1280 :height 800 :minWidth 400 :minHeight 560}
+  :window {:title "Streak" :width 1280 :height 800 :minWidth 280 :minHeight 560}
   :strings {:default en :locale ~state.locale :required true :keep ["Streak"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 15 :fallback [icons]}
           :small {:file "../../shared/fonts/Roboto-Regular.ttf" :size 13 :fallback [icons]}

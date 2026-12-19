@@ -47,9 +47,9 @@ constexpr auto unspokenSteps = std::to_array<std::string_view>({"if", "forEach",
 /// The app's bare values a running program reads by name (Programs' app variables): the app's, never a
 /// feature's.
 constexpr auto appVariables = std::to_array<std::string_view>(
-    {"window",       "revision", "proposals",   "history",  "preview",     "mode",  "theme",
-	 "locale",       "screen",   "context",     "commands", "keybindings", "menus", "settings",
-	 "settingsList", "services", "connections", "auth",     "requests",    "peers", "windows"});
+    {"window",      "revision", "proposals", "history",     "preview", "mode",     "theme",        "locale",
+	 "screen",      "context",  "commands",  "keybindings", "menus",   "settings", "settingsList", "services",
+	 "connections", "auth",     "requests",  "peers",       "windows", "form"});
 
 /// Tells whether a word of a program is a step when it runs: every step is a primitive of its word, but those
 /// the language says itself, and `remove` and `update`, which are the language's (their steps are `remove-state`

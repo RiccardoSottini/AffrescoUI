@@ -30,12 +30,13 @@
             haven.settings
             haven.security
             haven.haven
+            haven.forms
             "../../shared/addons/assistant/assistant.lisp"))
 
 ;;; The window, and what is in it, in the order it is drawn
 
 (defscreen main "Haven's one window: the sidebar, the page shown, the status bar, and what opens over them."
-  :window {:title "Haven: an AffrescoUI template" :width 1280 :height 800 :minWidth 1040 :minHeight 640}
+  :window {:title "Haven: an AffrescoUI template" :width 1280 :height 800 :minWidth 360 :minHeight 640}
   :strings {:default en
             :locale ~settings.ui.language
             :keep ["Haven" "Haven: an AffrescoUI template" "Alex" "A" "English" "Español" "Français" "Apache-2.0"]}

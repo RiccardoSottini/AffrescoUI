@@ -12,6 +12,16 @@ namespace affresco::format {
 
 namespace {
 
+/// Calls a function on each form's "node" tree, in the order written (a document's "forms" section).
+/// @param document The document, an object, const or not.
+/// @param visit Called with each form's name and its node.
+template <class Json, class Visit> void forEachFormNode(Json& document, Visit visit) {
+	const auto forms = document.find("forms");
+	if(forms == document.end() || !forms->is_object()) return;
+	for(auto& [name, form] : forms->items())
+		if(form.is_object() && form.contains("node")) visit(name, form.at("node"));
+}
+
 /// The most words an id takes from what its node shows.
 constexpr std::size_t maxWords = 3;
 
@@ -80,6 +90,7 @@ void collectIds(const json& node, std::vector<std::string_view>& ids) {
 void idsOf(const json& document, std::vector<std::string_view>& ids) {
 	if(!document.is_object()) return;
 	if(const auto root = document.find("root"); root != document.end()) collectIds(*root, ids);
+	forEachFormNode(document, [&ids](const std::string& /*name*/, const json& node) { collectIds(node, ids); });
 	for(const char* name : {"screens", "templates", "overlays"}) {
 		const auto section = document.find(name);
 		if(section == document.end() || !section->is_object()) continue;
@@ -210,12 +221,67 @@ std::optional<std::string> findInComponents(const json& document, std::string_vi
 	return std::nullopt;
 }
 
+/// Finds the node with an id in the forms' "node" trees.
+/// @param document The document, an object.
+/// @param id The id.
+/// @return The node's JSON Pointer, or std::nullopt.
+std::optional<std::string> findInForms(const json& document, std::string_view id) {
+	const auto forms = document.find("forms");
+	if(forms == document.end() || !forms->is_object()) return std::nullopt;
+	for(const auto& [name, form] : forms->items())
+		if(const auto node = form.is_object() ? form.find("node") : form.end(); node != form.end())
+			if(std::optional<std::string> path = pathTo(*node, id)) return "/forms/" + escaped(name) + "/node" + *path;
+	return std::nullopt;
+}
+
+/// The form a node is in.
+/// @param pointer The node's JSON Pointer.
+/// @return The form's escaped name, or empty outside "forms".
+std::string_view formOf(std::string_view pointer) {
+	constexpr std::string_view prefix = "/forms/";
+	if(!pointer.starts_with(prefix)) return {};
+	const std::string_view rest = pointer.substr(prefix.size());
+	return rest.substr(0, rest.find('/'));
+}
+
+/// Whether a node is in "root".
+/// @param pointer The node's JSON Pointer.
+/// @return true for "/root" and the nodes inside it.
+bool inRoot(std::string_view pointer) { return pointer == "/root" || pointer.starts_with("/root/"); }
+
+/// The clashes of one id, per form: what root and the other sections share is one view, each form with the other
+/// sections but root another.
+/// @param id The id.
+/// @param pointers The nodes that have it, in document order.
+/// @param result Receives each clash.
+void addClashes(const std::string& id, const std::vector<std::string>& pointers, std::vector<DuplicateId>& result) {
+	std::vector<std::string> outside; // the view without forms: the screen as written
+	std::vector<std::string_view> forms;
+	for(const std::string& pointer : pointers)
+		if(const std::string_view form = formOf(pointer); form.empty()) outside.push_back(pointer);
+		else if(std::ranges::find(forms, form) == forms.end()) forms.push_back(form);
+	if(outside.size() > 1U) result.push_back({id, outside});
+	for(const std::string_view form : forms) {
+		std::vector<std::string> view;
+		std::size_t own = 0;
+		for(const std::string& pointer : pointers) {
+			const std::string_view in = formOf(pointer);
+			if(in == form) ++own;
+			if(in == form || (in.empty() && !inRoot(pointer))) view.push_back(pointer);
+		}
+		if(view.size() > 1U && (own > 1U || view.size() > own)) result.push_back({id, std::move(view)});
+	}
+}
+
 } // namespace
 
 std::vector<std::pair<std::string, const json*>> nodeTrees(const json& document) {
 	std::vector<std::pair<std::string, const json*>> trees;
 	if(!document.is_object()) return trees;
 	if(const auto root = document.find("root"); root != document.end()) trees.emplace_back("/root", &*root);
+	forEachFormNode(document, [&trees](const std::string& name, const json& node) {
+		trees.emplace_back("/forms/" + escaped(name) + "/node", &node);
+	});
 	for(const char* section : {"screens", "templates", "overlays"}) {
 		const auto nodes = document.find(section);
 		if(nodes == document.end() || !nodes->is_object()) continue;
@@ -239,6 +305,7 @@ std::optional<std::string> findNodeWithId(const json& document, std::string_view
 	if(!document.is_object()) return std::nullopt;
 	if(const auto root = document.find("root"); root != document.end())
 		if(std::optional<std::string> path = pathTo(*root, id)) return "/root" + *path;
+	if(std::optional<std::string> path = findInForms(document, id)) return path;
 	for(const char* section : {"screens", "templates", "overlays"})
 		if(std::optional<std::string> path = findInSection(document, section, id)) return path;
 	return findInComponents(document, id);
@@ -262,10 +329,7 @@ std::vector<DuplicateId> duplicateIds(const json& document) {
 		if(pointers.size() == 2) order.push_back(id->get<std::string>());
 	});
 	std::vector<DuplicateId> result;
-	for(std::string& id : order) {
-		std::vector<std::string> pointers = std::move(seen[id]);
-		result.push_back({std::move(id), std::move(pointers)});
-	}
+	for(const std::string& id : order) addClashes(id, seen[id], result);
 	return result;
 }
 
@@ -303,7 +367,8 @@ bool isNodePlace(std::string_view pointer) {
 	if(slashes == 2 &&
 	   (pointer.starts_with("/screens/") || pointer.starts_with("/templates/") || pointer.starts_with("/overlays/")))
 		return true;
-	return slashes == 3 && pointer.starts_with("/components/") && pointer.ends_with("/node");
+	return slashes == 3 && (pointer.starts_with("/components/") || pointer.starts_with("/forms/")) &&
+	       pointer.ends_with("/node");
 }
 
 NodeNamer::NodeNamer(const json& document)
@@ -373,6 +438,9 @@ std::vector<std::pair<std::string, std::string>> NodeNamer::nameAll(json& docume
 	const Visit note = [&](const std::string& pointer, const std::string& id) { named.emplace_back(pointer, id); };
 
 	if(document.contains("root")) namer.name(document["root"], "/root", "root", note); // "panel-root"
+	forEachFormNode(document, [&](const std::string& key, json& node) { // a form's own parts: those it shares carry ids
+		namer.name(node, "/forms/" + escaped(key) + "/node", key, note);
+	});
 	for(const char* section : {"screens", "templates", "overlays"}) {
 		if(!document.contains(section) || !document[section].is_object()) continue;
 		for(auto& [key, node] : document[section].items())

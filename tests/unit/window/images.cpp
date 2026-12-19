@@ -32,6 +32,36 @@ constexpr const char* boardScreen = R"json({
 	] }
 })json";
 
+/// A list of tasks of the state, which the agent may only propose changes to. Generated test data only.
+constexpr const char* tasksScreen = R"json({
+	"format": "affrescoui-screen",
+	"version": 2,
+	"window": { "title": "pictures", "width": 240, "height": 120 },
+	"state": { "tasks": [{ "id": "t1", "title": "One", "done": false }, { "id": "t2", "title": "Two", "done": true }] },
+	"permissions": { "allow": ["studio"], "ask": ["agent"], "reviewers": ["studio"] },
+	"root": { "type": "panel", "id": "main", "color": "#202020", "children": [
+		{ "type": "column", "id": "tasks", "width": 200, "height": 100, "children": [
+			{ "type": "label", "id": "task", "repeat": { "for": "task", "in": "state.tasks", "key": "id" },
+			  "text": "{{task.title}}", "height": 20, "width": 200, "color": "#ffffff" }] }
+	] }
+})json";
+
+/// The tasks' collection in tasksScreen.
+constexpr const char* tasksAddress = "/root/children/0/children/0";
+
+/// A screen whose form "wide" shows when the window is 200 units wide or more (a blue panel in place of the root),
+/// and whose form "tile" (green) shows only when chosen.
+constexpr const char* formsScreen = R"json({
+	"format": "affrescoui-screen",
+	"version": 2,
+	"window": { "title": "forms", "width": 120, "height": 80 },
+	"forms": {
+		"wide": { "when": "{{window.width >= 200}}", "node": { "type": "panel", "id": "main", "color": "#2040ff" } },
+		"tile": { "node": { "type": "panel", "id": "main", "color": "#20ff40" } }
+	},
+	"root": { "type": "panel", "id": "main", "color": "#202020" }
+})json";
+
 /// Sends a message from a peer and returns the answer carrying its id.
 /// @param channel The peer's channel.
 /// @param message The message, with an "id".
@@ -100,6 +130,30 @@ TEST_CASE("screen: a peer gets pictures of main and of a proposal, and the perso
 	const json missing = ask(agent, {{"type", "render"}, {"id", 8}, {"proposal", proposal + 1}});
 	CHECK(missing["type"] == "rejected");
 	CHECK(screen.previewedProposal() == proposal);
+}
+
+TEST_CASE("screen: a picture at a width is laid out at it, and the person's window keeps its own") {
+	affresco::Application app;
+	MemoryChannel agent; // before the screen: a peer's channel outlives it
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	affresco::Screen screen = affresco::Screen::fromString(boardScreen);
+	affresco::Window& window = screen.createWindow(app);
+	window.render();
+	screen.connect(agent, "agent");
+
+	const json wide = ask(agent, {{"type", "render"}, {"id", 1}, {"width", 200}, {"form", "auto"}});
+	REQUIRE(wide["type"] == "image");
+	CHECK(wide["width"] == 200);
+	CHECK(wide["height"] == 80);
+	CHECK(window.width() == 120);
+	CHECK(window.height() == 80);
+	window.render();
+	CHECK(ask(agent, {{"type", "render"}, {"id", 2}, {"form", "full"}})["width"] == 120);
+
+	const json missing = ask(agent, {{"type", "render"}, {"id", 3}, {"form", "mini"}});
+	CHECK(missing["type"] == "rejected");
+	CHECK(missing["error"] == "AffrescoUI screen: render: no form 'mini'");
+	CHECK(window.width() == 120);
 }
 
 TEST_CASE("screen: a picture of a missing proposal leaves the person's preview as it was") {
@@ -193,4 +247,127 @@ TEST_CASE("screen: a picture of a proposal leaves the focus and the colours as t
 	CHECK(window.focusedPanel() == screen.find("main"));
 	CHECK_FALSE(window.secondsToNextTimer()); // no colour on its way back from red
 	CHECK(screen.find("board")->color() == affresco::Color::parseHex("#ffffff").value_or(affresco::Color{}));
+}
+
+TEST_CASE("screen: a peer's pictures show the app as written, and the person's lens stays chosen and drawn") {
+	affresco::Application app;
+	MemoryChannel agent, studio; // before the screen: a peer's channel outlives it
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	affresco::Screen screen = affresco::Screen::fromString(tasksScreen);
+	int changes = 0;
+	screen.onLensesChanged([&changes] { ++changes; });
+	affresco::Window& window = screen.createWindow(app);
+	window.morph().setEnabled(false);
+	window.render();
+	screen.connect(agent, "agent");
+	screen.connect(studio, "studio");
+	const json written = ask(agent, {{"type", "render"}, {"id", 1}});
+	REQUIRE(written["type"] == "image");
+	REQUIRE(screen.find("tasks")->children().size() == 2u);
+
+	REQUIRE(screen.setLens(tasksAddress, "lens.table"));
+	window.render();
+	REQUIRE(changes == 1);
+	const std::string lensesSaved = screen.lensesJson();
+	// The list holds a label per task as written, and the lens alone through a lens
+	const auto shown = [&screen] { return screen.find("tasks")->children().size(); };
+	REQUIRE(shown() == 1u);
+
+	CHECK(ask(agent, {{"type", "render"}, {"id", 2}})["data"] == written["data"]); // not the person's table
+	CHECK(screen.lensesJson() == lensesSaved);
+	CHECK(shown() == 1u); // the person's window still draws the table
+	CHECK(changes == 1);  // nothing chose or cleared a lens: the host saves nothing
+
+	// A proposal that removes the list is drawn without it, and the person's lens stays chosen
+	const json proposed = ask(agent, {{"type", "revision"}, {"id", 3}, {"remove", {"#tasks"}}});
+	REQUIRE(proposed["type"] == "proposed");
+	const json removed = ask(agent, {{"type", "render"}, {"id", 4}, {"proposal", proposed["proposal"]}});
+	REQUIRE(removed["type"] == "image");
+	CHECK(removed["data"] != written["data"]);
+	CHECK(screen.lensesJson() == lensesSaved);
+	CHECK(changes == 1);
+	CHECK(shown() == 1u);
+}
+
+TEST_CASE("screen: getDocument says the form shown, and a picture at a width leaves the person's form as it was") {
+	affresco::Application app;
+	MemoryChannel agent, other; // before the screens: a peer's channel outlives it
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	affresco::Screen plain = affresco::Screen::fromString(boardScreen);
+	plain.createWindow(app).render();
+	plain.connect(other, "agent");
+	CHECK_FALSE(ask(other, {{"type", "getDocument"}, {"id", 1}}).contains("form")); // a document without forms
+
+	affresco::Screen screen = affresco::Screen::fromString(formsScreen);
+	affresco::Window& window = screen.createWindow(app);
+	window.render();
+	screen.connect(agent, "agent");
+	CHECK(ask(agent, {{"type", "getDocument"}, {"id", 1}})["form"] == "full");
+
+	const json picture = ask(agent, {{"type", "render"}, {"id", 2}, {"width", 200}});
+	REQUIRE(picture["type"] == "image");
+	CHECK(picture["width"] == 200);
+	window.render();
+	CHECK(window.width() == 120);
+	CHECK(screen.form() == "full");
+	CHECK(ask(agent, {{"type", "getDocument"}, {"id", 3}})["form"] == "full");
+}
+
+TEST_CASE("screen: a peer's pictures and getDocument show the form the size picks, never the person's pin") {
+	affresco::Application app;
+	MemoryChannel agent; // before the screen: a peer's channel outlives it
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	affresco::Screen screen = affresco::Screen::fromString(formsScreen);
+	affresco::Window& window = screen.createWindow(app);
+	window.render();
+	screen.connect(agent, "agent");
+	int changed = 0;
+	[[maybe_unused]] const auto listening = screen.onFormChanged([&] { ++changed; });
+	const json full = ask(agent, {{"type", "render"}, {"id", 1}});
+	REQUIRE(full["type"] == "image");
+	const json wide = ask(agent, {{"type", "render"}, {"id", 2}, {"width", 200}});
+	const json tile = ask(agent, {{"type", "render"}, {"id", 3}, {"form", "tile"}});
+	REQUIRE(tile["type"] == "image");
+	CHECK(tile["data"] != full["data"]);
+	window.render();
+	CHECK(changed == 0); // the pictures' switches are quiet: the person's form never changed
+	CHECK(screen.form() == "full");
+
+	REQUIRE(screen.setForm("tile"));
+	window.render();
+	REQUIRE(screen.form() == "tile");
+	changed = 0;
+	CHECK(ask(agent, {{"type", "getDocument"}, {"id", 4}})["form"] == "full");
+	CHECK(ask(agent, {{"type", "render"}, {"id", 5}})["data"] == full["data"]);
+	CHECK(ask(agent, {{"type", "render"}, {"id", 6}, {"form", "full"}})["data"] == full["data"]);
+	CHECK(ask(agent, {{"type", "render"}, {"id", 7}, {"width", 200}})["data"] == wide["data"]);
+	window.render();
+	CHECK(screen.form() == "tile");
+	CHECK(changed == 0);
+	CHECK(window.width() == 120);
+}
+
+TEST_CASE("screen: an agent's revision at a form node's outline address lands in that form, not in root") {
+	affresco::Application app;
+	MemoryChannel agent; // before the screen: a peer's channel outlives it
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	affresco::Screen screen = affresco::Screen::fromString(formsScreen);
+	affresco::Window& window = screen.createWindow(app);
+	window.render();
+	screen.connect(agent, "agent");
+
+	// The outline addresses the form's node by its pointer, "/forms/wide/node": "#main" is root's
+	const json proposed =
+	    ask(agent, {{"type", "revision"}, {"id", 1}, {"set", {{"/forms/wide/node/color", "#ff0000"}}}});
+	// Applied at once, or proposed when the screen asks for a review: either way it lands in the form
+	REQUIRE_MESSAGE((proposed["type"] == "applied" || proposed["type"] == "proposed"), proposed.dump());
+	if(proposed["type"] == "proposed") {
+		const std::vector<affresco::ProposalInfo> proposals = screen.proposals();
+		REQUIRE(proposals.size() == 1);
+		std::string error;
+		REQUIRE_MESSAGE(screen.acceptProposal(proposals[0].id, proposals[0].head, &error), error);
+	}
+	const json document = json::parse(screen.documentJson());
+	CHECK(document["forms"]["wide"]["node"]["color"] == "#ff0000");
+	CHECK(document["root"]["color"] == "#202020");
 }

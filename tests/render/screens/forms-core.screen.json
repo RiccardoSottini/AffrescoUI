@@ -1,0 +1,173 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Forms, for the rendering check: the root on a wide window, a narrow form whose \"when\" holds below 420 pixels, and a compact form shown only when chosen. The same ids in each form keep the state and morph into each other.",
+
+	"window": { "title": "Forms", "width": 560, "height": 300 },
+
+	"fonts": {
+		"default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14 }
+	},
+
+	"colors": {
+		"background": "#f8fafc",
+		"band": "#e2e8f0",
+		"text": "#0f172a",
+		"accent": "#6366f1",
+		"warm": "#f97316",
+		"white": "#ffffff"
+	},
+
+	"state": { "count": 3 },
+
+	"actions": {
+		"add": [{ "increment": "state.count" }],
+		"compact": [{ "form": "compact" }],
+		"automatic": [{ "form": "auto" }]
+	},
+
+	"styles": {
+		"title": { "type": "label", "textColor": "@text", "height": 28 },
+		"badge": { "type": "label", "textColor": "@white", "align": "center", "radius": 6, "color": "@accent" }
+	},
+
+	"root": {
+		"id": "page",
+		"color": "@background",
+		"children": [
+			{
+				"id": "layout",
+				"type": "row",
+				"fill": true,
+				"padding": 20,
+				"gap": 20,
+				"children": [
+					{
+						"id": "side",
+						"type": "column",
+						"color": "@band",
+						"width": 160,
+						"padding": 12,
+						"gap": 8,
+						"children": [
+							{ "id": "heading", "style": "title", "text": "Full form" },
+							{
+								"id": "formName",
+								"type": "label",
+								"textColor": "@text",
+								"height": 20,
+								"text": "{{'form: ' + form}}"
+							}
+						]
+					},
+					{
+						"id": "main",
+						"type": "column",
+						"grow": 1,
+						"gap": 12,
+						"children": [
+							{ "id": "count", "style": "badge", "height": 120, "text": "{{state.count}}" },
+							{
+								"id": "more",
+								"type": "label",
+								"text": "Add one",
+								"height": 32,
+								"align": "center",
+								"color": "@band",
+								"radius": 6,
+								"onClick": "add"
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+
+	"forms": {
+		"narrow": {
+			"when": "{{window.width < 420}}",
+			"note": "A narrow window: the side panel becomes a strip on top",
+			"node": {
+				"id": "page",
+				"color": "@background",
+				"children": [
+					{
+						"id": "layout",
+						"type": "column",
+						"fill": true,
+						"padding": 12,
+						"gap": 12,
+						"children": [
+							{
+								"id": "side",
+								"type": "row",
+								"color": "@band",
+								"height": 40,
+								"padding": 8,
+								"gap": 12,
+								"children": [
+									{ "id": "heading", "style": "title", "text": "Narrow form", "width": 120 },
+									{
+										"id": "formName",
+										"type": "label",
+										"textColor": "@text",
+										"grow": 1,
+										"text": "{{'form: ' + form}}"
+									}
+								]
+							},
+							{ "id": "count", "style": "badge", "height": 120, "text": "{{state.count}}" },
+							{
+								"id": "more",
+								"type": "label",
+								"text": "Add one",
+								"height": 32,
+								"align": "center",
+								"color": "@band",
+								"radius": 6,
+								"onClick": "add"
+							}
+						]
+					}
+				]
+			}
+		},
+		"compact": {
+			"note": "A compact view, shown only when chosen",
+			"node": {
+				"id": "page",
+				"color": "@background",
+				"children": [
+					{
+						"id": "layout",
+						"type": "row",
+						"fill": true,
+						"padding": 20,
+						"gap": 12,
+						"alignItems": "center",
+						"children": [
+							{
+								"id": "count",
+								"style": "badge",
+								"width": 80,
+								"height": 80,
+								"text": "{{state.count}}",
+								"color": "@warm"
+							},
+							{
+								"id": "formName",
+								"type": "label",
+								"textColor": "@text",
+								"grow": 1,
+								"height": 20,
+								"text": "{{'form: ' + form}}"
+							}
+						]
+					}
+				]
+			}
+		}
+	}
+}

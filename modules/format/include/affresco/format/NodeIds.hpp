@@ -20,8 +20,8 @@
 
 namespace affresco::format {
 
-/// Where a document's node trees start: "root", each of "screens", "templates" and "overlays", and each
-/// component's "node", in that order.
+/// Where a document's node trees start: "root", each form's "node" ("forms"), each of "screens", "templates" and
+/// "overlays", and each component's "node", in that order.
 /// @param document The document.
 /// @return Each tree's JSON Pointer and node (pointing into @p document).
 [[nodiscard]] std::vector<std::pair<std::string, const json*>> nodeTrees(const json& document);
@@ -32,8 +32,9 @@ namespace affresco::format {
 /// @return The node's JSON Pointer, or std::nullopt.
 [[nodiscard]] std::optional<std::string> findNodeWithId(const json& document, std::string_view id);
 
-/// Calls a function for every node of a document, parents first, in document order: "root", then "screens",
-/// "templates", "overlays" and the components' "node"s. A component's `{"slot": true}` placeholder is not a node.
+/// Calls a function for every node of a document, parents first, in document order: "root", then the forms'
+/// "node"s, "screens", "templates", "overlays" and the components' "node"s. A component's `{"slot": true}` placeholder
+/// is not a node.
 /// @param document The document.
 /// @param visit Gets each node and its JSON Pointer.
 void forEachNode(const json& document, const std::function<void(const json& node, const std::string& pointer)>& visit);
@@ -44,9 +45,12 @@ struct DuplicateId {
 	std::vector<std::string> pointers; ///< The nodes that have it, as JSON Pointers, in document order.
 };
 
-/// The ids that more than one node of a document has.
+/// The ids that more than one node of a document has. Ids are unique per form: a form stands in place of "root",
+/// so an id may come once in "root" and once in each form ("forms"), and is the part's identity across them; within
+/// one form, or between a form and the screens, templates, overlays and components, it may not.
 /// @param document The document.
-/// @return Each such id once, in the order its second node comes.
+/// @return Each such id once per clash, in the order its second node comes; a clash within a form lists that form's
+///         nodes and the others outside "root".
 [[nodiscard]] std::vector<DuplicateId> duplicateIds(const json& document);
 
 /// Every id the nodes of a document have, sorted, each once.
@@ -61,7 +65,8 @@ struct DuplicateId {
 [[nodiscard]] std::string placeOf(std::string_view pointer);
 
 /// Tells whether a JSON Pointer is where a node goes: "/root", "/screens/<name>", "/templates/<name>",
-/// "/components/<name>/node", or one of their "children" ("/children/<index>" or "/children/-") at any depth.
+/// "/components/<name>/node", "/forms/<name>/node", or one of their "children" ("/children/<index>" or "/children/-")
+/// at any depth.
 /// @param pointer The pointer.
 /// @return true if a value there is a node.
 [[nodiscard]] bool isNodePlace(std::string_view pointer);

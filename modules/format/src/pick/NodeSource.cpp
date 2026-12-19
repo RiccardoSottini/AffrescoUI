@@ -183,7 +183,7 @@ const json* nodeAt(const json& document, const std::string& at) {
 
 /// Where an `at` that isn't a definition's address is written, and the node a revision names there.
 struct Located {
-	std::string node{};    ///< "#id" if the node has one, else @p at as given.
+	std::string node{};    ///< "#id" if the node has one and isn't a form's, else @p at as given.
 	std::string pointer{}; ///< Its JSON Pointer.
 	const json* written{}; ///< The node in the document.
 	std::string id{};      ///< Its id, or empty.
@@ -209,7 +209,8 @@ Located locate(const json& document, const std::string& at) {
 	if(!located.written) fail(at, "no node here");
 	const auto id = located.written->find("id");
 	if(id != located.written->end() && id->is_string()) located.id = id->get<std::string>();
-	if(!located.id.empty() && !at.starts_with('#')) located.node = "#" + located.id;
+	if(!located.id.empty() && !at.starts_with('#') && !at.starts_with("/forms/")) // a form's ids repeat the root's
+		located.node = "#" + located.id;
 	return located;
 }
 
@@ -247,7 +248,7 @@ json sourceOf(const Engine& engine, std::string_view at) {
 	if(at.size() > maxAt) fail(where, "is longer than " + std::to_string(maxAt) + " bytes");
 	if(at.starts_with(programPrefix)) return definitionSource(engine, at);
 
-	const Located located = locate(engine.versions.document(), where);
+	const Located located = locate(engine.lenses.written(), where); // as written: never a lens
 	const std::optional<lisp::NodeOrigin> origin = originOf(engine, located.id);
 	json source = origin ? sourceOfOrigin(*origin) : documentSource(engine, located.node, located.pointer);
 	const std::string* definition = origin ? definitionText(engine, origin->file, origin->definition) : nullptr;

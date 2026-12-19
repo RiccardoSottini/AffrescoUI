@@ -1,0 +1,62 @@
+{
+	"note": "lens.gallery: a collection as a grid of covers, each item's image role drawn to fill its tile (fit cover; small images share textures, so the covers draw in one batch), with its title under it and its person or date under that. An item without an image shows its title's first letter. The gallery edits nothing; it draws the first `most` items (2,000) and says how many more there are. The lens contract is in the module's README (Lenses).",
+	"components": {
+		"lens.gallery": {
+			"runsActions": "onSet",
+			"params": {
+				"name": "lensGallery", "items": [], "map": {}, "group": null, "onSet": "", "most": 2000,
+				"tileWidth": 176, "tileHeight": 132, "smallSize": 12, "letterSize": 24, "label": "Gallery",
+				"labels": {
+					"en": { "more": "+{count} more", "untitled": "Untitled" },
+					"es": { "more": "+{count} más", "untitled": "Sin título" },
+					"fr": { "more": "+{count} de plus", "untitled": "Sans titre" }
+				},
+				"color": "@kit.background", "coverColor": "@kit.secondary", "textColor": "@kit.text", "dimColor": "@kit.dim",
+				"accentColor": "@kit.accent"
+			},
+			"node": {
+				"let": {
+					"words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
+					"roles": "{{merge({title: null, description: null, date: null, start: null, end: null, status: null, priority: null, person: null, place: null, image: null, amount: null, progress: null, tags: null, reference: null}, map ?? {})}}",
+					"imageField": "{{roles.image ?? 'image'}}",
+					"titleField": "{{roles.title ?? 'title'}}",
+					"subField": "{{roles.person ?? roles.date ?? roles.start}}"
+				},
+				"type": "row", "wrap": true, "gap": 16, "padding": 16, "scroll": "vertical", "color": "{{color}}",
+				"role": "list", "label": "{{label}}",
+				"children": [
+					{
+						"repeat": { "for": "tile", "in": "{{slice(items, 0, most)}}", "key": "{{tile.__identity}}" },
+						"let": {
+							"title": "{{text(tile[titleField] ?? words.untitled)}}",
+							"sub": "{{subField != null && tile[subField] != null ? text(tile[subField]) : ''}}"
+						},
+						"type": "column", "width": "{{tileWidth}}", "fitContent": "height", "gap": 6, "role": "listitem",
+						"label": "{{title}}",
+						"children": [
+							{ "width": "{{tileWidth}}", "height": "{{tileHeight}}", "radius": "@kit.cardRadius",
+							  "color": "{{coverColor}}", "borderWidth": "@kit.borderWidth", "borderColor": "transparent",
+							  "hover": { "borderColor": "{{accentColor}}" },
+							  "children": [
+								{ "when": "{{type(tile[imageField]) == 'string' && tile[imageField] != ''}}", "type": "image",
+								  "fill": 0, "file": "{{tile[imageField]}}", "fit": "cover", "radius": "@kit.cardRadius" },
+								{ "when": "{{!(type(tile[imageField]) == 'string' && tile[imageField] != '')}}", "type": "label",
+								  "fill": 0, "align": "center", "textColor": "{{dimColor}}",
+								  "runs": [{ "text": "{{upper(slice(title, 0, 1))}}", "size": "{{letterSize}}" }] }
+							  ] },
+							{ "type": "label", "height": 18, "anchors": { "left": 0, "right": 0 }, "textColor": "{{textColor}}",
+							  "text": "{{title}}" },
+							{ "when": "{{sub != ''}}", "type": "label", "height": 16, "anchors": { "left": 0, "right": 0 },
+							  "textColor": "{{dimColor}}",
+							  "runs": [{ "text": "{{isDate(slice(sub, 0, 10)) ? formatDate(dateMs(slice(sub, 0, 10)), 'medium', 'utc') : sub}}",
+							             "size": "{{smallSize}}" }] }
+						]
+					},
+					{ "when": "{{length(items) > most}}", "type": "label", "width": "{{tileWidth}}", "height": "{{tileHeight}}",
+					  "align": "center", "textColor": "{{dimColor}}",
+					  "text": "{{join(split(words.more, '{count}'), formatNumber(length(items) - most))}}" }
+				]
+			}
+		}
+	}
+}

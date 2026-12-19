@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -16,7 +17,8 @@
 
 namespace affresco {
 class Screen;
-}
+class Window;
+} // namespace affresco
 
 namespace affresco::automation {
 
@@ -75,6 +77,9 @@ struct Options {
 	                                     ///< fail at their first picture.
 	/// Called on each screen before it is built: registers the application's types and native functions.
 	std::function<void(Screen&)> prepare;
+	/// Called on each screen once it is built on its window: attaches what a host adds to an app's window (its lens
+	/// chooser, say); what it returns is kept until the scenario ends, and let go before the screen and the window.
+	std::function<std::shared_ptr<void>(Screen&, Window&)> attach;
 };
 
 /// What became of one picture a scenario expected.

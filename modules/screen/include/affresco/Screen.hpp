@@ -24,10 +24,15 @@
 #include "affresco/render/Window.hpp"
 #include "affresco/format/App.hpp"
 #include "affresco/format/Features.hpp"
+#include "affresco/format/Forms.hpp"
 #include "affresco/format/PackageFiles.hpp"
+#include "affresco/format/Shapes.hpp"
+#include "affresco/format/Wires.hpp"
 #include "affresco/services/ServiceRegistry.hpp"
 
 #include <concepts>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -54,6 +59,49 @@ struct UpdateStatistics;
 
 /// A malformed screen file; what() names the place, e.g. "root.children[1].anchors: unknown edge 'lefft'".
 using ScreenError = DocumentError;
+
+/// What a person's gesture on a part does (Gesture::kind).
+enum class GestureKind : std::uint8_t {
+	Move,   ///< Moves a part to another place among its siblings, in its row or column.
+	Tuck,   ///< Tucks parts away into their parent's "More" drawer (the node key `tucked`); nothing is removed.
+	Untuck, ///< Brings tucked parts back to their place.
+	Wire    ///< Connects one part to another with a behaviour (format::Wires).
+};
+
+/// A wire a gesture draws: from one part to another, with what it does.
+struct GestureWire {
+	std::string from{};      ///< The starting part's address (as Gesture::addresses).
+	std::string to{};        ///< The ending part's address.
+	std::string behaviour{}; ///< What it does: one of format::Wires::offers() for the two parts ("filter").
+};
+
+/// A person's own gesture on the running app (Screen::sculpt()): one revision of the document, in their name.
+struct Gesture {
+	GestureKind kind = GestureKind::Move; ///< What it does.
+	/// The parts it acts on, each where it is written (SCREEN_FORMAT.md, "Pointing at a node"): "#id", a JSON Pointer
+	/// to a node, or a definition's address (`/program/<file>/<name>`). One for a move; those tucked or untucked.
+	std::vector<std::string> addresses{};
+	std::size_t toIndex = 0; ///< A move's place among the part's siblings, counted without it; others ignore it.
+	GestureWire wire{};      ///< A wire's ends and behaviour; others ignore it.
+};
+
+/// How a gesture ended (SculptResult::outcome).
+enum class SculptOutcome : std::uint8_t {
+	Landed,  ///< It is a revision of the document (SculptResult::revision).
+	Refused, ///< Nothing changed (SculptResult::reason).
+	Ask      ///< The source can't take it as a plain edit: a request for the app's assistant (SculptResult::request).
+};
+
+/// What became of a gesture (Screen::sculpt()).
+struct SculptResult {
+	SculptOutcome outcome = SculptOutcome::Refused; ///< How it ended.
+	int revision = 0;                               ///< Landed: the revision's number (Screen::revision()).
+	int proposal = 0;      ///< Landed as a proposal, in the Plan mode: its id; 0 when it is on main.
+	std::string reason{};  ///< Refused: why, in a sentence for the person.
+	std::string request{}; ///< Ask: the gesture in a sentence ("move this card's Delete button to the start").
+	/// Ask: the parts it is about, as pick records (SCREEN_FORMAT.md, "Pointing at a node").
+	json picks = json::array();
+};
 
 /// A live UI described in the AffrescoUI Screen Format (JSON, see SCREEN_FORMAT.md), built into a Window.
 ///
@@ -689,6 +737,111 @@ public:
 	/// @param listener Receives each error's message.
 	/// @return The connection.
 	Connection onError(std::function<void(const std::string& message)> listener);
+
+	/* Lenses: another way to show one of the screen's collections (format::Collection), chosen by the person. A
+	   choice is the person's: it lives beside the document, never in it */
+
+	/// The screen's collections as they are now, with their shapes (format::Runtime::collections()): what lenses
+	/// can show. Computed when asked, never by an update.
+	/// @return Them, in document order; empty before the screen is built.
+	[[nodiscard]] std::vector<format::Collection> collections() const;
+	/// Shows a collection through a lens, or as written again: the document, its history and what peers read stay as
+	/// written, and the items fly from where the app drew them to where the lens does.
+	/// @param address The collection's address (format::Collection::address).
+	/// @param lens The lens: a component named `lens.*` that fits the collection's shape; empty for the screen as
+	/// written.
+	/// @param mapping Role to field, where the shape's own roles are wrong (format::Shape::roles); empty for none.
+	/// @return Whether it was chosen; false for an unknown collection, a lens that isn't one or doesn't fit, a
+	/// malformed mapping, and clearing a collection shown as written.
+	bool setLens(std::string_view address, std::string_view lens, const json& mapping = json::object());
+	/// The lenses chosen, one per collection shown through one.
+	/// @return Them; empty while every collection is shown as written.
+	[[nodiscard]] std::vector<format::LensChoice> lenses() const;
+	/// The lenses chosen, as JSON text the host keeps beside the document (its `lenses.json`), for restoreLenses().
+	/// @return The text.
+	[[nodiscard]] std::string lensesJson() const;
+	/// Chooses the lenses lensesJson() gave, each as setLens() does. The text is untrusted: at most 64 entries and
+	/// 64 KiB are read, and what setLens() refuses (a collection or a lens that no longer is) is left out.
+	/// @param text The JSON text.
+	/// @return How many were chosen.
+	std::size_t restoreLenses(std::string_view text);
+	/// Listens to the lenses changing (setLens(), restoreLenses(), or a revision that removes a lensed collection).
+	/// @param listener Called after each change.
+	/// @return The connection.
+	Connection onLensesChanged(std::function<void()> listener);
+	/// Whether the screen used the key its window is delivering (format::Runtime::keyUsed()): a binding, an "onKey"
+	/// handler, moving the focus, or typing into the focused panel. A host's own key gives way to it.
+	/// @return true if it did.
+	[[nodiscard]] bool keyUsed() const;
+	/// The collection a panel shows or is inside that a lens can show (format::Runtime::collectionAt()): where a host
+	/// offers lenses.
+	/// @param panel A panel of the screen's window.
+	/// @return It, or std::nullopt if the panel is in none.
+	[[nodiscard]] std::optional<format::Collection> collectionAt(const Panel& panel) const;
+	/// The part a panel is or is inside (format::Runtime::partOf()): what a host's sculpting moves and tucks.
+	/// @param panel A panel of the screen's window, or nullptr.
+	/// @return It, an ancestor, or nullptr if none.
+	[[nodiscard]] Panel* partOf(Panel* panel) const;
+	/// The record of a part, as a pick makes one (format::Runtime::describePart()): the address a gesture names.
+	/// @param panel A part partOf() gave.
+	/// @return The record, or null if no node built it.
+	[[nodiscard]] json describePart(const Panel& panel) const;
+
+	/* Forms: other roots of the same screen ("forms"), each a view of the same state (format::Runtime, "Forms") */
+
+	/// The document's forms, in the order written; the root ("full") isn't one of them.
+	/// @return Them; empty without "forms".
+	[[nodiscard]] std::vector<format::FormInfo> forms() const;
+	/// The form shown: the pinned one, else the first whose "when" holds, else the root.
+	/// @return Its name; "full" for the root.
+	[[nodiscard]] std::string form() const;
+	/// The form pinned (setForm(), or the app's own "form" step).
+	/// @return Its name ("full" for the root); empty when the forms' "when" chooses.
+	[[nodiscard]] std::string pinnedForm() const;
+	/// Pins a form, or lets the forms' "when" choose again; the switch happens at the next update, with Morph.
+	/// @param name A form of the document, "full" for the root, or "auto" to unpin.
+	/// @return false for a name the document has no form of (nothing changes).
+	bool setForm(std::string_view name);
+	/// Listens to another form being shown (the window's size, a pin, a revision).
+	/// @param listener Called once the form is shown.
+	/// @return The connection.
+	Connection onFormChanged(std::function<void()> listener);
+
+	/* Tiles: what a launcher shows of an open app */
+
+	/// The app's `tile` form: the node the document writes (`forms.tile.node`), else one derived from its shapes as
+	/// they are now: its icon and name (the manifest's, else the `window` section's), and, if a state key names a
+	/// current item of a collection (`playing`, `current`, `selected`...), that item's title and progress. A view of
+	/// the state only: every derived text is literal and bounded.
+	/// @param written false for the derived tile even when the document writes one (a host drawing the tile where
+	/// the app's data layer isn't, which a written tile could read).
+	/// @return The tile's root node.
+	[[nodiscard]] json tileForm(bool written = true) const;
+
+	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt and Wire), each gesture one revision */
+
+	/// Turns a person's gesture into one revision of the document by `user`, the person, with the message
+	/// "Sculpt: moved …", "tucked …", "untucked …" or "wired …", written where each part is: compact operations on
+	/// a JSON document's nodes, or a program's definition text, re-built and checked to give the tree expected before
+	/// it lands. It lands as the person's other revisions do (an undo, a revert): not reviewed, as they review their
+	/// own app, but deny rules and what no revision may change still hold; in the Plan mode it waits as a proposal. A
+	/// part neither notation writes literally (a repeat's item, a node a view's call or a map makes) is a request for
+	/// the assistant, never a guess. Only the host calls it, from the person's own input: no peer, agent or app action
+	/// reaches it.
+	/// @param gesture The gesture.
+	/// @return It landed, with the revision's number (and the proposal's, if it waits); it was refused, with why; or
+	/// it is a request for the assistant, with a pick record of each part.
+	SculptResult sculpt(const Gesture& gesture);
+	/// What a wire a person drew from one panel to another names and can do (format::Runtime::wireAt()): where the
+	/// host's Wire tool asks what to offer, before sculpt() lands the one chosen.
+	/// @param from The panel it starts at, one of the screen's window.
+	/// @param to The panel it ends at.
+	/// @return Its ends and offers, or std::nullopt off the built nodes or if both ends are one part.
+	[[nodiscard]] std::optional<format::WireAt> wireAt(const Panel& from, const Panel& to) const;
+	/// The wires the screen shows now (format::Runtime::wireLinks()), for the Toolbox to draw while Sculpt or Wire is
+	/// on. Panels are the window's: valid until the next update.
+	/// @return Them, in document order of their lists.
+	[[nodiscard]] std::vector<format::WireLink> wireLinks() const;
 
 	/* Peers: programs that read and change the screen over the live protocol (SCREEN_FORMAT.md, "Live screens").
 	   A peer's changes are authored by the name it was connected with, whatever name it gives itself. Every peer hears

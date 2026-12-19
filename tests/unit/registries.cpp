@@ -121,11 +121,11 @@ TEST_CASE("format: the built-in steps register by group, in the order they are t
 	registerBuiltInSteps(registry);
 	std::vector<std::string> groups;
 	for(const StepGroup& group : registry.groups()) groups.push_back(group.name);
-	CHECK(groups == std::vector<std::string>{"state",   "flow",       "outside", "services", "auth",   "assistant",
-	                                         "attach",  "pick",       "folder",  "file",     "export", "review",
-	                                         "runs",    "navigation", "editor",  "keys",     "time",   "other",
-	                                         "scene",   "image",      "audio",   "terminal", "data",   "windows",
-	                                         "program", "loop"});
+	CHECK(groups == std::vector<std::string>{"state",   "flow",       "outside", "services", "auth",     "assistant",
+	                                         "attach",  "pick",       "folder",  "file",     "export",   "review",
+	                                         "runs",    "navigation", "view",    "editor",   "keys",     "time",
+	                                         "other",   "scene",      "image",   "audio",    "terminal", "data",
+	                                         "windows", "program",    "loop"});
 
 	std::vector<std::string> control;
 	for(const StepGroup& group : registry.groups())
@@ -226,7 +226,8 @@ TEST_CASE("format: the catalog is built from the registries, and lists an applic
 		      affresco::format::controlSteps.end());
 	}
 	CHECK(catalog["sections"].front() == "window");
-	CHECK(catalog["sections"].back() == "root");
+	CHECK(catalog["sections"].back() == "forms"); // the other roots, after the root
+	CHECK(catalog["sections"][catalog["sections"].size() - 2U] == "root");
 	CHECK(std::ranges::find(catalog["sections"], json("include")) != catalog["sections"].end());
 }
 

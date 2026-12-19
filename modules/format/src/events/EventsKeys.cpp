@@ -6,6 +6,7 @@
 #include "Contributions.hpp"
 #include "RasterView.hpp"
 #include "Shortcuts.hpp"
+#include "TerminalView.hpp"
 
 #include "affresco/render/ColorPicker.hpp"
 #include "affresco/render/Controls.hpp"
@@ -225,6 +226,8 @@ std::size_t listIndex(std::size_t n, std::optional<std::size_t> here, int step, 
 
 } // namespace
 
+bool typesCharacters(const Panel* panel) { return isTextInput(panel) || dynamic_cast<const TerminalView*>(panel); }
+
 bool Events::altReleasedAlone(const KeyEvent& event) noexcept {
 	if(event.action == affresco::Action::Repeat) return false;
 	const bool alt = event.key == Key::LeftAlt || event.key == Key::RightAlt;
@@ -371,6 +374,7 @@ void Events::key(Panel& panel, const KeyEvent& event) {
 
 	// Keys ("keys") on the focused panel, its ancestors and the document, in one walk (the window's hook skips it)
 	keyResolved_ = true;
+	keyUsed_ = true;
 	if(resolve(&panel, event)) return;
 	const std::string name = shortcut(event);
 	const bool handled = bubble(panel, "onKey",
@@ -382,7 +386,8 @@ void Events::key(Panel& panel, const KeyEvent& event) {
 	                             {"alt", event.mods.alt()},
 	                             {"cmd", event.mods.super()},
 	                             {"capsLock", event.mods.capsLock()}});
-	if(!handled && engine_.reconciler.recordOf(&panel)) navigate(&panel, event);
+	const bool moved = !handled && engine_.reconciler.recordOf(&panel) && navigate(&panel, event);
+	keyUsed_ = handled || moved || typesCharacters(&panel);
 }
 
 bool Events::keyClick(Panel& panel) {

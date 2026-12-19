@@ -42,6 +42,96 @@ It starts on the focused panel (else the first one offered), outlined with its n
 The caption is a polite live region, read as it changes; for now only the window's own layer carries it, so a screen
 reader doesn't read it yet, as for a `confirm` question.
 
+## Seeing a list another way
+
+People think of the same things in different layouts: one finds tasks by their day, another by their stage, another
+in a sorted table. A lens lets the person see any list of any app in the layout they think in, without the app being
+written for it and without changing it ([Lenses](SCREEN_FORMAT.md#lenses-any-list-seen-another-way)).
+
+The person rests the pointer on a list and presses L. L is left to the app whenever the app uses the key: a binding,
+an `onKey` that hears it, or a text field or terminal that has the focus. Mod+Shift+L works everywhere the app doesn't
+bind that chord itself, over the list under the pointer, else the one that holds the focus, so the keyboard alone
+reaches it. The list is outlined and a strip opens beside it:
+
+| Key | Does |
+|---|---|
+| Left, Right | the lens before or after (Original, then the ones the list fits), wrapping at either end |
+| Tab, Shift+Tab | the next or previous chip (which field plays a role: "Date: due") |
+| Space, Enter, Left, Right on a chip | the chip's next field |
+| Enter | shows the list through the selected lens |
+| Escape, a click outside | closes the strip, changing nothing |
+
+The strip opens on the lens the list shows now (Original when none), and each chip on the field that plays its role now.
+Keys act when they are let go, and only presses the person made while the strip was open count. While it is open, the
+app hears no key or pointer. The strip is a `toolbar`, its lenses a `listbox` of `option` elements (the current one
+`selected`), and each chip a `combobox`. As with a `confirm` question, they are in the window's own layer, which a
+screen reader doesn't read yet.
+
+When the pointer rests on a list for 600 ms, a small mark in its top-right corner says a lens can be chosen there; it
+goes when the pointer leaves. It never takes a click from the list. A lens's own drawing (its table, board, calendar
+or gallery) is made of ordinary nodes, with the roles and names of any screen; the calendar starts its weeks on the
+locale's first day. When the lens changes, the items fly to their new places with Morph; with reduced motion
+(below) the new layout shows at once.
+
+## Changing an app by hand
+
+The person can change any app while it runs: move a part, put parts away, make a field filter a list
+([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)).
+
+T shows the Toolbox when the app takes no T itself and no text field or editor has the keys; Mod+Shift+T shows or
+hides it unless the app binds that key itself (with a tool on, always). While it shows:
+
+| Key | Does |
+|---|---|
+| V, A, S, W, L, F | Use, Ask, Sculpt, Wire, Lens, Forms (each only when the strip shows it) |
+| Escape | back to Use; from Use, closes the strip |
+| T | closes the strip |
+
+In Sculpt, every gesture has its keys:
+
+| Key | Does |
+|---|---|
+| Tab, Shift+Tab | moves the halo to the next or the previous part |
+| Alt and an arrow | moves the haloed part one place among its siblings: Left or Up earlier, Right or Down later |
+| Delete, Backspace | tucks the haloed part into its parent's More drawer |
+| Escape | drops a drag or a stroke under way |
+
+Wire is drawn with the pointer only for now: there is no key yet to start a wire, and Escape drops a line being drawn.
+The menu a wire offers is the window's chooser, with the lens chooser's keys.
+
+A tucked part stays reachable: its parent's More button is an ordinary button in the focus order, and its menu lists
+each tucked part by its name. While Sculpt or Wire is on, the app hears no key or pointer, so a key meant for the
+Toolbox never reaches the app by mistake; Use gives them back. The strip is a `toolbar` named "Tools", of `radio`
+buttons named by their tool with the description "Key S" and the like, the current one checked; the corner mark is a
+`status` that says which tool is on ("Sculpt is on. T: tools"), and Sculpt's note, which says why a gesture was refused,
+is a live region. Like the lens chooser, they are in the window's own layer, which a screen reader doesn't read yet.
+Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the Changes window and
+undone there.
+
+## An app in another form
+
+Some people find a full app hard: too many parts at once, text too small to find the one control they need. Others work
+in a narrow window beside another app, or at a large zoom where the full layout no longer fits. An app can be written
+in more than one form ([Forms](SCREEN_FORMAT.md#forms-one-app-many-shapes-of-itself)): a mini player with only the
+cover, the title and play, a single column instead of a board. Narrowing the window, or zooming in, changes it by
+itself into the form written for that size, with the same data and the same actions: nothing is lost by choosing the
+simpler one.
+
+The person can also keep a form whatever the window's size. The Toolbox's Forms tool (T, then F; Mod+Shift+T opens
+the Toolbox even while a text field has the keys) is offered when the app has forms, and opens a chooser:
+
+| Key | Does |
+|---|---|
+| Left, Right | the choice before or after: *Auto* (by size), each form, *Full*, wrapping at either end |
+| Enter | shows the app in the chosen form, and keeps it for this app |
+| Escape, a click outside | closes the chooser, changing nothing |
+
+Each form is listed with its note, which says what it keeps. As with the lens strip, keys act when they are let go,
+and the app hears no key or pointer while the chooser is open. The choice is kept for the app, on this computer, and
+comes back when it opens; *Auto* gives the choice back to the window's size. A form is made of ordinary nodes, with
+the roles and names of any screen. When the form changes, the focus stays on the same part if the new form has it,
+and parts fly to their new places with Morph; with reduced motion (below) the new form shows at once.
+
 ## Reduced motion
 
 Changes to a running app animate by themselves ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)).

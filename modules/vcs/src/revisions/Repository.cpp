@@ -280,6 +280,7 @@ std::string Repository::idOf(const Commit& commit) {
 	if(commit.proposal) object += "proposal " + std::to_string(commit.proposal) + "\n";
 	if(!commit.run.is_null()) object += "run " + detail::sha256(commit.run.dump()) + "\n"; // only when it runs any
 	if(commit.ownInput) object += "ownInput\n";
+	if(commit.gesture) object += "gesture\n";
 	if(!commit.undo.is_null()) object += "undo " + detail::sha256(commit.undo.dump()) + "\n"; // only for an undo
 	object += "\n" + commit.message;
 	return detail::sha256(object);
@@ -763,6 +764,7 @@ std::optional<std::string> Repository::commit(const json& revision) {
 		c.patch = std::move(next.patch);
 		c.run = run;
 		c.ownInput = ownInput_;
+		c.gesture = gesture_;
 		c.undo = revision.value("undo", json());
 		landRevision(std::move(c), next);
 		staged.keep();
@@ -788,6 +790,30 @@ std::optional<std::string> Repository::commitOwnInput(const json& revision) {
 		return refused;
 	} catch(...) {
 		ownInput_ = false;
+		throw;
+	}
+}
+
+std::optional<std::string> Repository::commitGesture(const json& revision) {
+	const bool was = std::exchange(gesture_, true);
+	try {
+		std::optional<std::string> refused = commit(revision);
+		gesture_ = was;
+		return refused;
+	} catch(...) {
+		gesture_ = was;
+		throw;
+	}
+}
+
+RevisionResult Repository::proposeGesture(const json& revision) {
+	const bool was = std::exchange(gesture_, true);
+	try {
+		RevisionResult result = propose(revision);
+		gesture_ = was;
+		return result;
+	} catch(...) {
+		gesture_ = was;
 		throw;
 	}
 }

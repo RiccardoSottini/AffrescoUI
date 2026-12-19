@@ -281,6 +281,9 @@ private:
 		document_ = answer->value("document", json::object());
 		if(!document_.is_object()) document_ = json::object();
 		document_["state"] = answer->value("state", json::object());
+		collections_ = answer->value("collections", json());
+		const json form = answer->value("form", json());
+		form_ = form.is_string() ? form.get<std::string>() : std::string();
 		revision_ = answer->value("revision", 0);
 		return std::nullopt;
 	}
@@ -316,7 +319,8 @@ private:
 	/// @return It.
 	std::string failureText(std::string text) { return timedOut() ? tooLong().first : std::move(text); }
 
-	/// The system prompt: the rules, the way of working, the format's introduction and its revisions.
+	/// The system prompt: the rules, the way of working, how to add a form, the format's introduction and its
+	/// revisions.
 	/// @param tools Whether the model has tools.
 	/// @return It.
 	[[nodiscard]] std::string systemPrompt(bool tools) const {
@@ -324,6 +328,7 @@ private:
 		                     (tools ? std::string(toolRules) + "\n\n" + commandToolRules : std::string(jsonRules));
 		prompt += std::string("\n\n") + undoRules + (tools ? "" : std::string(" ") + undoAnswerRules);
 		if(isProgram()) prompt += std::string("\n\n") + programRules;
+		prompt += std::string("\n\n") + (isProgram() ? programFormRules : formRules);
 		if(!picks_.empty()) prompt += std::string("\n\n") + pickRules;
 		if(const auto intro = formatGuide(options_.guide)) prompt += "\n\n# The format\n\n" + cut(*intro, 8000);
 		if(const auto revisions = formatGuide(options_.guide, "Revisions")) prompt += "\n\n" + *revisions;
@@ -349,10 +354,12 @@ private:
 			screen = pickBlock(picks_, document_) + "\n\n" + screenSummary(document_, revision_, tools_);
 		} else if(const std::string whole = compact(document_); whole.size() <= options_.inlineDocument) {
 			screen = "The screen (revision " + std::to_string(revision_) + "), minified:\n" + whole;
+			if(!form_.empty()) screen += "\nThe form shown: " + form_ + ".";
 		} else {
 			screen = "The screen (revision " + std::to_string(revision_) + ") is large: its outline, one line per " +
 			         "node (read the nodes you change by their address):\n" +
-			         cut(options_.outlineMap ? outlineMap(document_, options_.inlineDocument) : outline(document_),
+			         cut(options_.outlineMap ? outlineMap(document_, options_.inlineDocument, collections_, form_)
+			                                 : outline(document_, {}, -1, collections_, form_),
 			             options_.inlineDocument) +
 			         "\n\nIts live state (\"/state/...\" paths), minified:\n" +
 			         cut(compact(document_.value("state", json::object())), options_.inlineDocument / 2);
@@ -462,8 +469,9 @@ private:
 		const int depth =
 		    input.contains("depth") && input["depth"].is_number_integer() ? input["depth"].get<int>() : -1;
 		if(input.value("outline", false))
-			return options_.outlineMap && at.empty() && depth < 0 ? outlineMap(document_, options_.outlineMap)
-			                                                      : outline(document_, at, depth);
+			return options_.outlineMap && at.empty() && depth < 0
+			           ? outlineMap(document_, options_.outlineMap, collections_, form_)
+			           : outline(document_, at, depth, collections_, form_);
 		if(!at.empty()) return compact(nodeAt(document_, at, depth));
 		return compact(document_);
 	}
@@ -1058,6 +1066,8 @@ private:
 	bool tools_ = false;                             ///< Whether the model has tools (the first message says so).
 	long long written_ = 0;                          ///< The tokens the model wrote so far.
 	json document_;                                  ///< The screen, as last read.
+	json collections_;                               ///< What its lists hold (getDocument's `collections`).
+	std::string form_;                               ///< The form shown (getDocument's `form`).
 	int revision_ = 0;                               ///< Its revision.
 	std::optional<int> proposal_;                    ///< The proposal this request opened.
 	bool changed_ = false;                           ///< Whether a revision was proposed or applied.

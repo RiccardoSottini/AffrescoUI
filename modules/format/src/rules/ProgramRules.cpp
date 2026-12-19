@@ -62,8 +62,9 @@ const json* entryAt(const json& document, const std::string& file, const std::st
 /// @param kind The form's head.
 /// @return Whether it is one.
 bool isBuiltOnly(std::string_view kind) {
-	static constexpr std::array<std::string_view, 8> kinds = {"defstate", "defcomputed", "defstyle", "defcomponent",
-	                                                          "defmenu",  "deftokens",   "defpart",  "defdefaults"};
+	static constexpr std::array<std::string_view, 9> kinds = {"defstate",     "defcomputed", "defstyle",
+	                                                          "defcomponent", "defmenu",     "deftokens",
+	                                                          "defpart",      "defdefaults", "defform"};
 	return std::ranges::find(kinds, kind) != kinds.end();
 }
 
@@ -128,7 +129,7 @@ struct RunTargets {
 	/// Those that may run a control step, or nullptr when that isn't known: then any may.
 	const std::set<std::string>* controlActions = nullptr;
 	std::map<std::string, std::vector<std::string>> advice; ///< The functions that advise each action.
-	std::map<std::string, std::string> features; ///< The feature of each definition in a feature's file.
+	std::map<std::string, std::string> features;            ///< The feature of each definition in a feature's file.
 };
 
 /// What a definition's words reach: the definitions they name, and whether one reaches a control or a review

@@ -62,6 +62,7 @@ target_include_directories(affrescoui_format PRIVATE src/locale)
 target_sources(affrescoui_format PRIVATE
 	src/checker/Checker.cpp
 	src/checker/CheckerNodes.cpp
+	src/checker/CheckerPlaces.cpp
 	src/checker/CheckerImages.cpp
 	src/checker/CheckerAudio.cpp
 	src/checker/CheckerTypes.cpp
@@ -94,7 +95,8 @@ target_sources(affrescoui_format PRIVATE
 	src/runtime/EngineVersions.cpp
 	src/runtime/Settings.cpp
 	src/runtime/Scheduler.cpp
-	src/runtime/Usage.cpp)
+	src/runtime/Usage.cpp
+	src/runtime/RuntimeShapes.cpp)
 target_include_directories(affrescoui_format PRIVATE src/runtime)
 # src/nodes/: compiled nodes: the builder, bindings, node keys and records
 target_sources(affrescoui_format PRIVATE
@@ -103,6 +105,37 @@ target_sources(affrescoui_format PRIVATE
 	src/nodes/CompiledNode.cpp
 	src/nodes/Binding.cpp)
 target_include_directories(affrescoui_format PRIVATE src/nodes)
+# src/shapes/: what a collection holds (Shapes.hpp): the roles registry, the check of the node key "shape", and the
+# inference behind Runtime::collections(): the collections found, their fields' types and roles, groups and records
+target_sources(affrescoui_format PRIVATE src/shapes/Shapes.cpp src/shapes/Infer.cpp src/shapes/Roles.cpp
+	src/shapes/Groups.cpp src/shapes/Records.cpp src/shapes/Collections.cpp)
+target_include_directories(affrescoui_format PRIVATE src/shapes)
+# src/filter/: what a collection's "filter" narrows its items to (ItemFilter.hpp)
+target_sources(affrescoui_format PRIVATE src/filter/ItemFilter.cpp)
+target_include_directories(affrescoui_format PRIVATE src/filter)
+# src/forms/TileForm.cpp: the `tile` form, written or derived from the shapes (TileForm.hpp)
+target_sources(affrescoui_format PRIVATE src/forms/TileForm.cpp)
+target_include_directories(affrescoui_format PRIVATE src/forms)
+# src/wires/: what a wire between two parts can do (Wires.hpp): the catalogue, what its revision writes, the wires shown
+target_sources(affrescoui_format PRIVATE src/wires/Wires.cpp src/wires/WireRevision.cpp src/wires/WireLinks.cpp)
+# src/sculpt/: the edits a person's Sculpt and Wire gestures make, in a JSON document or a program (SculptEdits.hpp)
+target_sources(affrescoui_format PRIVATE src/sculpt/SculptEdits.cpp src/sculpt/SculptProgram.cpp)
+target_include_directories(affrescoui_format PRIVATE src/sculpt)
+# src/lenses/: the lens layer: collections shown through a lens, the person's own view (LensLayer.hpp)
+target_sources(affrescoui_format PRIVATE
+	src/lenses/LensLayer.cpp
+	src/lenses/LensItems.cpp
+	src/lenses/LensNodes.cpp
+	src/lenses/RuntimeLenses.cpp)
+target_include_directories(affrescoui_format PRIVATE src/lenses)
+# src/forms/: other roots of the same screen (FormSection.hpp): the "forms" section, the choice of the form shown and the
+# switch (FormLayer.hpp)
+target_sources(affrescoui_format PRIVATE
+	src/forms/FormSection.cpp
+	src/forms/FormLayer.cpp
+	src/forms/RuntimeForms.cpp
+	src/forms/FormSteps.cpp)
+target_include_directories(affrescoui_format PRIVATE src/forms)
 # src/morph/: the morph key of every panel built, the label Morph matches parts by across a change
 target_sources(affrescoui_format PRIVATE src/morph/MorphKeys.cpp)
 target_include_directories(affrescoui_format PRIVATE src/morph)
@@ -110,6 +143,7 @@ target_include_directories(affrescoui_format PRIVATE src/morph)
 # watches, the tracker of readers, the place index, scope layers and the check of partial updates (Verify)
 target_sources(affrescoui_format PRIVATE
 	src/updates/Reconciler.cpp
+	src/updates/Drawers.cpp
 	src/updates/ChildList.cpp
 	src/updates/UpdateFrame.cpp
 	src/updates/Watches.cpp

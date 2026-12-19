@@ -265,6 +265,15 @@ TEST_CASE("lisp views: a binding's form is the expression machine's, at its spee
 	CHECK(binding("(filter :my-key state.xs)") == "{{filter(state.xs, it['my-key'])}}");
 	CHECK(binding("(reduce (fn [total x] (+ total x.n)) 0 state.xs)") == "{{reduce(state.xs, (acc + it.n), 0)}}");
 	CHECK(binding("(sum state.xs (fn [it] it.n))") == "{{sum(state.xs, it.n)}}");
+	// groupBy is the expression's own word, yet written function first as Clojure's are, it takes the list first
+	CHECK(binding("(groupBy :status state.xs)") == "{{groupBy(state.xs, it.status)}}");
+	CHECK(binding("(groupBy (fn [it] (:status it)) state.xs)") == "{{groupBy(state.xs, it.status)}}");
+	CHECK(binding("(groupBy (fn [x] x.n) state.xs)") == "{{groupBy(state.xs, it.n)}}");
+	CHECK(binding("(groupBy state.xs (fn [it] it.status))") == "{{groupBy(state.xs, it.status)}}");
+	CHECK(binding("(distinct state.xs)") == "{{distinct(state.xs)}}");
+	// A function giving one text for every item is that text, never the field it would name written alone
+	CHECK(binding("(groupBy (fn [x] \"a\") state.xs)") == "{{groupBy(state.xs, coalesce('a'))}}");
+	CHECK(binding("(sort-by (fn [x] :n) state.xs)") == "{{sort(state.xs, coalesce('n'))}}");
 	CHECK(binding("(join \", \" state.names)") == "{{join(state.names, ', ')}}");
 	CHECK(binding("(- state.n)") == "{{-(state.n)}}");
 	CHECK(binding("(* state.r 0.000001)") == "{{(state.r * 0.000001)}}"); // an expression reads no exponent

@@ -140,6 +140,39 @@ affresco::Screen openScreen(const Opened& opened, const Options& options, affres
 	return screen;
 }
 
+/// The app's lens chooser, its choices kept in the data folder (lensesFile()).
+/// The mark that leads to it stays off in hidden runs (AFFRESCOUI_HIDDEN: scenarios and checks).
+/// @param screen The app's screen, with its window.
+/// @param window Its window.
+/// @param opened The app.
+/// @param options The command line.
+/// @return The chooser.
+std::unique_ptr<Lenses> openLenses(affresco::Screen& screen, affresco::Window& window, const Opened& opened,
+                                   const Options& options) {
+	return std::make_unique<Lenses>(
+	    screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },
+	    lensesFile(options.dataDir, opened.manifest.id, opened.location), // where its grants are
+	    !environmentHas("AFFRESCOUI_HIDDEN"));
+}
+
+/// The app's form chooser, with the person's pin kept beside its lenses (formsFile()): the screen's forms as they
+/// are now, the one shown, and pinning one (Screen::setForm()).
+/// @param screen The app's screen.
+/// @param window Its window.
+/// @param opened The app.
+/// @param options The command line (its data folder).
+/// @return It.
+std::unique_ptr<Forms> openForms(affresco::Screen& screen, affresco::Window& window, const Opened& opened,
+                                 const Options& options) {
+	Forms::Link link{[&screen] { return formsOf(screen.forms()); }, [&screen] { return screen.form(); },
+	                 [&screen](const std::string& name) { return screen.setForm(name); },
+	                 [&screen] { return screen.pinnedForm(); },
+	                 [&screen](std::function<void()> changed) { screen.onFormChanged(std::move(changed)); }};
+	return std::make_unique<Forms>(
+	    window, std::move(link),
+	    formsFile(options.dataDir, opened.manifest.id, opened.location)); // where its grants are
+}
+
 #ifndef __EMSCRIPTEN__
 /// With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
 /// in .nrepl-port in the app's folder while it runs.
@@ -227,6 +260,13 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 			    application, *screen_, *window_,
 			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry));
 #endif
+		if(!screenshotOnly) lenses_ = openLenses(*screen_, *window_, opened, options);
+		if(!screenshotOnly) {
+			wiring_ = std::make_unique<Wiring>(*screen_, *window_);
+			sculpt_ = std::make_unique<Sculpt>(*screen_, *window_);
+			forms_ = openForms(*screen_, *window_, opened, options);
+			toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get());
+		}
 		applyPlugins(*screen_, options.plugins);
 		checkScenariosForEvidence(*screen_, opened.entry);
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
@@ -247,6 +287,11 @@ void Session::close() noexcept {
 #ifndef __EMSCRIPTEN__
 	editorPort_.reset(); // the port file first, then the server with the screen
 #endif
+	toolbox_.reset(); // before the choosers it opens
+	forms_.reset();
+	sculpt_.reset();
+	wiring_.reset();
+	lenses_.reset();
 	changes_.reset();
 	screen_.reset();
 	assistant_.reset();

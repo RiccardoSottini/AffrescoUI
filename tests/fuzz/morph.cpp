@@ -191,8 +191,8 @@ bool change(Twins& twins, const affresco::json& step) {
 /// @param step The step.
 void drive(affresco::Morph& morph, const affresco::json& step) {
 	static constexpr std::array causes = {affresco::MorphCause::Revision, affresco::MorphCause::Appearance,
-	                                      affresco::MorphCause::State, affresco::MorphCause::Navigation,
-	                                      affresco::MorphCause::Scrub};
+	                                      affresco::MorphCause::State,    affresco::MorphCause::Navigation,
+	                                      affresco::MorphCause::Scrub,    affresco::MorphCause::Lens};
 	if(step.contains("capture") && step["capture"].is_number_unsigned())
 		morph.capture(causes[step["capture"].get<std::uint64_t>() % causes.size()]);
 	else if(step.contains("hold")) morph.hold();

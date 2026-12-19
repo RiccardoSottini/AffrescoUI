@@ -54,6 +54,9 @@
 #include "Opened.hpp"
 #include "Permissions.hpp"
 #include "Session.hpp"
+#ifndef __EMSCRIPTEN__
+#include "Tiles.hpp"
+#endif
 
 #include <affresco/PackagesProvider.hpp>
 #include <affresco/affresco.hpp>
@@ -248,6 +251,9 @@ public:
 	~Host() {
 		application_.onWindowClosed.disconnect(closedHook_);
 		application_.onReopen.disconnect(reopenHook_);
+#ifndef __EMSCRIPTEN__
+		tiles_.reset(); // before the screens it draws and the Launcher it draws for
+#endif
 		sessions_.clear();
 		prompts_.clear();
 	}
@@ -328,6 +334,12 @@ private:
 			launcher_ = place;
 			application_.setIconWindow(session->window()); // the Dock shows the Launcher's icon, whatever app opens
 		}
+#ifndef __EMSCRIPTEN__
+		if(launcher) // the Launcher shows the tile of each app it opens
+			tiles_ = std::make_unique<host::Tiles>(session->screen(), session->window());
+		else if(tiles_ && !opened.manifest.id.empty())
+			tiles_->add(opened.manifest.id, session->screen(), opened.entry.parent_path());
+#endif
 		sessions_.emplace(place, std::move(session));
 	}
 
@@ -363,6 +375,9 @@ private:
 		const auto found =
 		    std::ranges::find_if(sessions_, [&](const auto& open) { return &open.second->window() == &window; });
 		if(found == sessions_.end() || found->first == launcher_) return; // a changes window, a second window
+#ifndef __EMSCRIPTEN__
+		if(tiles_) tiles_->remove(found->second->screen()); // its tile goes with it
+#endif
 		sessions_.erase(found);
 	}
 
@@ -388,7 +403,10 @@ private:
 	/// The apps open, by their place (placeOf()).
 	std::map<std::filesystem::path, std::unique_ptr<host::Session>> sessions_;
 	std::filesystem::path launcher_; ///< The Launcher's place, if it is open.
-	bool failed_ = false;            ///< See failed().
+#ifndef __EMSCRIPTEN__
+	std::unique_ptr<host::Tiles> tiles_; ///< The open apps' tiles, while the Launcher is open.
+#endif
+	bool failed_ = false; ///< See failed().
 };
 
 /// Shows the app named on the command line, or the Launcher and the apps it opens, until the last window closes.

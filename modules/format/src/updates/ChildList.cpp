@@ -224,7 +224,7 @@ std::optional<std::vector<Item>> ChildList::childrenOf(const CompiledNode& node,
 	}
 	std::optional<std::vector<Item>> items;
 	if(node.children) {
-		items = engine_.builder.expand(*node.children, record.locals, path, &state, record.morph.inner);
+		items = engine_.builder.expand(*node.children, record.locals, path, &state, record.morph.inner, &node);
 		state.tracked = true;
 		state.node = &node;
 	} else if(record.managed > 0)

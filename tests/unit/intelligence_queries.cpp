@@ -1,7 +1,8 @@
 /// @file
 /// The screen queries, one definition (modules/intelligence/src/ScreenQueries.cpp): every case of
 /// tests/intelligence/queries.json, which the MCP server's test runs too, gives the same text here; the outline map
-/// of a large screen; and the agent's outlineMap option, off (as before) and on, in its first message and get_screen.
+/// of a large screen; and the agent's outlineMap option, off (as before) and on, in its first message and get_screen,
+/// which say what the screen's collections hold.
 
 #include "AgentHarness.hpp"
 
@@ -69,8 +70,10 @@ json run(const json& item) {
 	const json& document =
 	    item.contains("document") ? queries()["documents"][item["document"].get<std::string>()] : json();
 	const int depth = item.contains("depth") ? item["depth"].get<int>() : -1;
-	if(query == "outline") return ended(intelligence::outline(document, textOf(item, "at"), depth));
-	if(query == "outline_map") return ended(intelligence::outlineMap(document, item["most"].get<std::size_t>()));
+	if(query == "outline")
+		return ended(intelligence::outline(document, textOf(item, "at"), depth, json(), textOf(item, "form")));
+	if(query == "outline_map")
+		return ended(intelligence::outlineMap(document, item["most"].get<std::size_t>(), json(), textOf(item, "form")));
 	if(query == "find_nodes")
 		return ended(intelligence::findNodes(document, textOf(item, "type"), textOf(item, "text"),
 		                                     textOf(item, "property"), item.value("value", json()),
@@ -90,6 +93,8 @@ struct MapBench {
 	ThreadExecutor executor;                                             ///< The "main thread".
 	std::shared_ptr<FakeServer> server = std::make_shared<FakeServer>(); ///< The provider.
 	json document;                                                       ///< The screen's document.
+	json collections;                                                    ///< What its lists hold, or null.
+	std::string form;                                                    ///< The form shown, or "".
 	std::vector<json> sent;                                              ///< What the agent sent the screen.
 	std::unique_ptr<intelligence::ProviderAgent> agent;                  ///< The agent.
 
@@ -134,7 +139,10 @@ struct MapBench {
 	void answer(const json& message) {
 		sent.push_back(message);
 		if(message.value("type", "") != "getDocument") return;
-		agent->send(json{{"type", "document"}, {"id", message["id"]}, {"revision", 41}, {"document", document}}.dump());
+		json reply{{"type", "document"}, {"id", message["id"]}, {"revision", 41}, {"document", document}};
+		if(!collections.is_null()) reply["collections"] = collections;
+		if(!form.empty()) reply["form"] = form;
+		agent->send(reply.dump());
 	}
 
 	/// The person asks; once the agent replied, gives its first message and get_screen's answer.
@@ -190,6 +198,16 @@ TEST_CASE("intelligence queries: every case of tests/intelligence/queries.json, 
 	}
 }
 
+TEST_CASE("intelligence queries: an address in a form says what is missing, as the MCP server does") {
+	const json& player = queries()["documents"]["player"];
+	CHECK_THROWS_WITH((void)intelligence::nodeAt(player, "/forms/mini/node#queue"),
+	                  "no node with id 'queue' in /forms/mini/node");
+	CHECK_THROWS_WITH((void)intelligence::outline(player, "/forms/missing"), "nothing at /forms/missing");
+	CHECK_THROWS_WITH((void)intelligence::nodeAt(player, "/forms/tile/node#title"),
+	                  "no node with id 'title' in /forms/tile/node");
+	CHECK(intelligence::nodeAt(player, "#queue")["id"] == "queue"); // the root's
+}
+
 TEST_CASE("intelligence queries: the outline map of a large screen fits, a small one's is its outline") {
 	const json large = largeScreen(40);
 	const std::string whole = intelligence::outline(large);
@@ -223,4 +241,33 @@ TEST_CASE("intelligence queries: outlineMap on, the agent's first message and ge
 	CHECK(first.contains(ended(intelligence::outlineMap(large, 2400))));
 	CHECK(tool == intelligence::outlineMap(large, 2400));
 	CHECK(tool.size() < intelligence::outline(large).size() / 4);
+}
+
+TEST_CASE("intelligence queries: the agent's first message and get_screen say what the collections hold") {
+	const json large = largeScreen(40);
+	const json collections = {
+	    {{"address", "/root/children/0/children/1"}, {"count", 3}, {"kind", "records"}},
+	    {{"address", "/root/children/9/children/2/children/0"}, {"count", 2}, {"kind", "series"}}};
+	for(const std::size_t map : {std::size_t{0}, std::size_t{2400}}) {
+		CAPTURE(map);
+		MapBench bench(large, map, 2400);
+		bench.collections = collections;
+		const auto [first, tool] = bench.ask();
+		const std::string expected =
+		    map ? intelligence::outlineMap(large, map, collections) : intelligence::outline(large, {}, -1, collections);
+		CHECK(tool == expected);
+		const std::string said = map ? "\n #card-0-1 · 3 records\n" : "\n  #card-0-1 panel · 3 records\n";
+		CHECK(tool.contains(said));
+		CHECK(first.contains(said));
+	}
+}
+
+TEST_CASE("intelligence queries: the agent's first message and get_screen say the form the host shows") {
+	const json& player = queries()["documents"]["player"];
+	MapBench bench(player, 0, 2400);
+	bench.form = "mini";
+	const auto [first, tool] = bench.ask();
+	CHECK(tool == intelligence::outline(player, {}, -1, json(), "mini"));
+	CHECK(tool.contains(" · shown: mini\n"));
+	CHECK(first.contains("\nThe form shown: mini.")); // a small screen goes whole, with the form shown after it
 }

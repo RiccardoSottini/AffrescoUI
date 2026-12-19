@@ -22,10 +22,10 @@ namespace {
 /// among them as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here
 /// is a control step, so a step added later is refused until someone says otherwise.
 constexpr auto freeSteps = std::to_array<std::string_view>(
-    {"set",      "push",    "remove",    "toggle", "increment", "if",       "forEach",    "while",       "run",
-	 "stop",     "note",    "log",       "focus",  "scrollTo",  "navigate", "edit",       "press",       "after",
-	 "debounce", "animate", "copy",      "emit",   "cancel",    "camera",   "openWindow", "closeWindow", "lisp",
-	 "audio",    "dismiss", "transform", "insert", "update",    "delete",   "undoData",   "redoData",    "runHooks"});
+    {"set",    "push",   "remove", "toggle",   "increment",  "if",          "forEach", "while", "run",      "stop",
+	 "note",   "log",    "focus",  "scrollTo", "navigate",   "edit",        "press",   "after", "debounce", "animate",
+	 "copy",   "emit",   "cancel", "camera",   "openWindow", "closeWindow", "lisp",    "audio", "dismiss",  "transform",
+	 "insert", "update", "delete", "undoData", "redoData",   "runHooks",    "form"});
 
 /// The steps that decide on changes: only ever from the person's own input.
 constexpr auto reviewSteps =

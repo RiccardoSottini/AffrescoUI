@@ -13,7 +13,7 @@
 		"title": "Streak",
 		"width": 1280,
 		"height": 800,
-		"minWidth": 400,
+		"minWidth": 280,
 		"minHeight": 560
 	},
 	"fonts": {
@@ -493,6 +493,9 @@
 		"score": "{{map(data.ordered, scan(computed.ratio[index], {h: acc.h, m: acc.m, s: computed.vals[acc.h][index] == -1 ? acc.s : acc.s * acc.m + it.r * (1 - acc.m)}, {h: index, m: pow(0.5, sqrt(it.kind == 'measurable' ? 1 / max(1, it.frequency.days) : it.frequency.times / max(1, it.frequency.days)) / 13), s: 0}))}}",
 		"now": "{{map(computed.score, length(it) > 0 ? it[length(it) - 1].s : 0)}}",
 		"done": "{{map(computed.ratio, length(it) > 0 && it[length(it) - 1].r >= 1)}}",
+		"todayHabits": "{{filter(range(length(data.ordered)), !data.ordered[it].archived)}}",
+		"doneToday": "{{count(computed.todayHabits, computed.done[it])}}",
+		"todayShare": "{{length(computed.todayHabits) == 0 ? 0 : computed.doneToday / length(computed.todayHabits)}}",
 		"visible": "{{filter(range(length(data.ordered)), (state.showArchived || !data.ordered[it].archived) && (!state.hideCompleted || !computed.done[it]))}}",
 		"order": "{{state.sort == 'name' ? sort(computed.visible, lower(data.ordered[it].name)) : state.sort == 'color' ? sort(computed.visible, data.ordered[it].color) : state.sort == 'score' ? sort(computed.visible, -computed.now[it]) : state.sort == 'status' ? sort(computed.visible, computed.done[it] ? 1 : 0) : computed.visible}}",
 		"sel": "{{indexOf(map(data.ordered, it.id), state.selected)}}",
@@ -5170,5 +5173,546 @@
 				]
 			}
 		]
+	},
+	"forms": {
+		"mini": {
+			"note": "A window narrower than the list: a ring of how much of today is done, and today's box of each habit. Parts the full form has keep their ids (the app bar, the list, a habit's row, its ring, its name, a day's box), so a resize glides between the two.",
+			"when": "{{window.width < 400}}",
+			"node": {
+				"id": "root",
+				"color": "@c.bg",
+				"children": [
+					{
+						"id": "body",
+						"fill": 0,
+						"color": "transparent",
+						"dir": "auto",
+						"every": {
+							"ms": 60000,
+							"do": [
+								{
+									"run": "tick"
+								}
+							]
+						},
+						"children": [
+							{
+								"id": "appBar",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 0
+								},
+								"height": 56,
+								"color": "@c.bar",
+								"shadow": {
+									"y": 2,
+									"blur": 4,
+									"color": "#00000030"
+								},
+								"children": [
+									{
+										"id": "appMark",
+										"type": "label",
+										"font": "icons",
+										"icon": "flame",
+										"width": 24,
+										"height": 24,
+										"align": "center",
+										"textColor": "@c.primary",
+										"anchors": {
+											"left": 16,
+											"top": 16
+										}
+									},
+									{
+										"id": "label-t-app",
+										"type": "label",
+										"text": "{{t('app')}}",
+										"font": "title",
+										"textColor": "@c.text",
+										"anchors": {
+											"left": 48,
+											"top": 16
+										},
+										"fitText": true,
+										"role": "heading"
+									}
+								]
+							},
+							{
+								"id": "todayCard",
+								"note": "Today: a ring of the share done, how many are done, and the date",
+								"style": "card",
+								"anchors": {
+									"left": 8,
+									"right": 8,
+									"top": 64
+								},
+								"height": 128,
+								"role": "group",
+								"label": "{{t('mini.label', {done: computed.doneToday, total: length(computed.todayHabits)})}}",
+								"children": [
+									{
+										"id": "todayRing",
+										"use": "ring",
+										"with": {
+											"value": "{{computed.todayShare}}",
+											"color": "@c.primary",
+											"size": 96,
+											"stroke": 2
+										},
+										"anchors": {
+											"left": 16,
+											"top": 16
+										}
+									},
+									{
+										"id": "todayCount",
+										"type": "label",
+										"text": "{{computed.doneToday + '/' + length(computed.todayHabits)}}",
+										"font": "big",
+										"textColor": "@c.text",
+										"anchors": {
+											"left": 16,
+											"top": 16
+										},
+										"width": 96,
+										"height": 96,
+										"align": "center"
+									},
+									{
+										"id": "todayTitle",
+										"type": "label",
+										"text": "{{t('mini.today')}}",
+										"font": "heading",
+										"textColor": "@c.text",
+										"anchors": {
+											"left": 128,
+											"right": 12,
+											"top": 34
+										},
+										"height": 22
+									},
+									{
+										"id": "todayDate",
+										"type": "label",
+										"style": "small",
+										"text": "{{formatDate(dateMs(state.today), 'EEE d MMM', 'utc')}}",
+										"anchors": {
+											"left": 128,
+											"right": 12,
+											"top": 60
+										},
+										"height": 18
+									},
+									{
+										"id": "todayDone",
+										"type": "label",
+										"style": "small",
+										"text": "{{t('mini.done', {done: computed.doneToday, total: length(computed.todayHabits)})}}",
+										"anchors": {
+											"left": 128,
+											"right": 12,
+											"top": 80
+										},
+										"height": 18
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "habitList",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 200,
+									"bottom": 0
+								},
+								"gap": 4,
+								"scroll": "vertical",
+								"arrows": "vertical",
+								"role": "list",
+								"label": "{{t('app')}}",
+								"children": [
+									{
+										"id": "habitRow",
+										"repeat": {
+											"for": "h",
+											"in": "{{computed.order}}",
+											"key": "{{data.ordered[h].id}}"
+										},
+										"let": {
+											"hb": "{{data.ordered[h]}}",
+											"col": "{{hb.archived ? '@c.muted' : computed.pal[hb.color]}}"
+										},
+										"style": "card",
+										"anchors": {
+											"left": 8,
+											"right": 8
+										},
+										"height": 56,
+										"focusable": true,
+										"role": "listitem",
+										"label": "{{hb.name}}",
+										"description": "{{formatPercent(computed.now[h])}}",
+										"focused": {
+											"borderWidth": 2,
+											"borderColor": "@c.primary"
+										},
+										"keys": {
+											"space": {
+												"run": "cellClick",
+												"with": {
+													"h": "{{h}}",
+													"d": "{{state.today}}",
+													"x": "{{window.width / 2}}",
+													"y": "{{window.height / 3}}"
+												}
+											},
+											"shift+space": {
+												"run": "openPopup",
+												"with": {
+													"h": "{{h}}",
+													"d": "{{state.today}}",
+													"x": "{{window.width / 2}}",
+													"y": "{{window.height / 3}}"
+												}
+											}
+										},
+										"children": [
+											{
+												"id": "rowAccent",
+												"anchors": {
+													"left": 0,
+													"top": 10,
+													"bottom": 10
+												},
+												"width": 4,
+												"radius": 2,
+												"color": "{{col}}"
+											},
+											{
+												"id": "ring-habit-row",
+												"use": "ring",
+												"with": {
+													"value": "{{computed.now[h]}}",
+													"color": "{{col}}"
+												},
+												"anchors": {
+													"left": 18,
+													"top": 18
+												}
+											},
+											{
+												"id": "label-hb-name",
+												"type": "label",
+												"text": "{{hb.name}}",
+												"textColor": "{{col}}",
+												"wrap": true,
+												"anchors": {
+													"left": 50,
+													"right": 50,
+													"top": 4,
+													"bottom": 4
+												},
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											},
+											{
+												"type": "row",
+												"id": "cells",
+												"anchors": {
+													"right": 0,
+													"top": 0,
+													"bottom": 0
+												},
+												"width": 44,
+												"children": [
+													{
+														"id": "cell",
+														"let": {
+															"d": "{{state.today}}",
+															"li": "{{daysBetween(hb.from, d)}}",
+															"v": "{{li >= 0 ? computed.vals[h][li] : null}}",
+															"r": "{{li >= 0 ? computed.ratio[h][li].r : 0}}",
+															"date": "{{formatDate(dateMs(d), 'EEE d MMM', 'utc')}}"
+														},
+														"width": 44,
+														"anchors": {
+															"top": 0,
+															"bottom": 0
+														},
+														"color": "transparent",
+														"radius": 14,
+														"cursor": "hand",
+														"hover": {
+															"color": "@c.hover"
+														},
+														"role": "{{hb.kind == 'measurable' ? 'button' : 'checkbox'}}",
+														"label": "{{v == null ? t('cell.none', {date: date}) : hb.kind == 'measurable' ? t('cell.value', {date: date, value: v, unit: hb.unit}) : v == 1 ? t('cell.yes', {date: date}) : v == -1 ? t('cell.skip', {date: date}) : r >= 1 ? t('cell.auto', {date: date}) : t('cell.no', {date: date})}}",
+														"onClick": {
+															"run": "cellClick",
+															"with": {
+																"h": "{{h}}",
+																"d": "{{d}}",
+																"x": "{{event.x}}",
+																"y": "{{event.y}}"
+															}
+														},
+														"onContextMenu": {
+															"run": "openPopup",
+															"with": {
+																"h": "{{h}}",
+																"d": "{{d}}",
+																"x": "{{event.x}}",
+																"y": "{{event.y}}"
+															}
+														},
+														"children": [
+															{
+																"id": "label-cell",
+																"type": "label",
+																"when": "{{hb.kind != 'measurable'}}",
+																"font": "icons",
+																"align": "center",
+																"icon": "{{v == null || v == 0 && r < 1 ? '' : v == -1 ? 'chevrons-right' : 'check'}}",
+																"textColor": "{{v == 1 ? computed.onColor : col}}",
+																"anchors": {
+																	"left": 8,
+																	"top": 14
+																},
+																"width": 28,
+																"height": 28,
+																"radius": 8,
+																"color": "{{v == 1 ? col : v == -1 || r >= 1 ? col + '2e' : 'transparent'}}",
+																"borderWidth": "{{v == 0 && r < 1 ? 1.5 : 0}}",
+																"borderColor": "@c.faint"
+															},
+															{
+																"id": "label-format-number-v",
+																"type": "label",
+																"when": "{{hb.kind == 'measurable' && v != null}}",
+																"anchors": {
+																	"left": 0,
+																	"right": 0,
+																	"top": 9
+																},
+																"height": 18,
+																"align": "center",
+																"text": "{{formatNumber(v, 0, 1)}}",
+																"textColor": "{{hb.frequency.days == 1 ? (r >= 1 && v > 0 ? col : '@c.faint') : v > 0 ? col : '@c.faint'}}"
+															},
+															{
+																"id": "label-hb-unit",
+																"type": "label",
+																"when": "{{hb.kind == 'measurable' && v != null}}",
+																"anchors": {
+																	"left": 0,
+																	"right": 0,
+																	"top": 27
+																},
+																"height": 14,
+																"align": "center",
+																"font": "tiny",
+																"text": "{{hb.unit}}",
+																"textColor": "{{hb.frequency.days == 1 ? (r >= 1 && v > 0 ? col : '@c.faint') : v > 0 ? col : '@c.faint'}}"
+															},
+															{
+																"id": "panel-cell",
+																"when": "{{trim(hb.notes[d] ?? '') != ''}}",
+																"anchors": {
+																	"top": 8,
+																	"right": 8
+																},
+																"width": 5,
+																"height": 5,
+																"radius": 3,
+																"color": "{{col}}"
+															}
+														]
+													}
+												]
+											}
+										],
+										"note": "A habit: its ring, its name, and today's box to tick"
+									}
+								],
+								"padding": [0, 0, 8, 0],
+								"note": "Today's habits, in the list's order, scrolling when there are many"
+							},
+							{
+								"id": "entryPopup",
+								"overlay": {
+									"placement": "window",
+									"open": "state.popup.open",
+									"dismiss": "outside",
+									"modal": true
+								},
+								"let": {
+									"ph": "{{data.ordered[state.popup.h]}}",
+									"pcol": "{{computed.pal[ph.color]}}",
+									"meas": "{{ph.kind == 'measurable'}}",
+									"pd": "{{state.popup.date == '' ? state.today : state.popup.date}}"
+								},
+								"x": "{{clamp(state.popup.x - 140, 8, window.width - 288)}}",
+								"y": "{{clamp(state.popup.y + 14, 8, window.height - 208)}}",
+								"width": 280,
+								"height": "{{meas ? 196 : 152}}",
+								"style": "card",
+								"shadow": {
+									"y": 4,
+									"blur": 16,
+									"color": "#00000050"
+								},
+								"role": "dialog",
+								"label": "{{ph.name + ', ' + formatDate(dateMs(pd), 'full', 'utc')}}",
+								"children": [
+									{
+										"id": "label-format-date-date-8",
+										"type": "label",
+										"text": "{{formatDate(dateMs(pd), 'EEEE d MMMM', 'utc')}}",
+										"font": "heading",
+										"textColor": "{{pcol}}",
+										"anchors": {
+											"left": 16,
+											"top": 14
+										},
+										"fitText": true
+									},
+									{
+										"id": "popupValue",
+										"when": "{{meas}}",
+										"style": "field",
+										"bind": "state.popup.value",
+										"autofocus": true,
+										"label": "{{t('popup.value')}}",
+										"placeholder": "{{t('popup.value')}}",
+										"anchors": {
+											"left": 16,
+											"right": 80,
+											"top": 44
+										},
+										"onSubmit": "popupSave"
+									},
+									{
+										"id": "label-ph-unit",
+										"type": "label",
+										"text": "{{ph.unit}}",
+										"when": "{{meas}}",
+										"textColor": "@c.muted",
+										"anchors": {
+											"right": 16,
+											"top": 56
+										},
+										"width": 56,
+										"height": 18
+									},
+									{
+										"id": "popupNote",
+										"when": "{{!meas}}",
+										"style": "field",
+										"bind": "state.popup.note",
+										"autofocus": true,
+										"label": "{{t('popup.note')}}",
+										"placeholder": "{{t('popup.note')}}",
+										"anchors": {
+											"left": 16,
+											"right": 16,
+											"top": 44
+										},
+										"onSubmit": "popupNoteOnly"
+									},
+									{
+										"id": "popupMeasNote",
+										"when": "{{meas}}",
+										"style": "field",
+										"bind": "state.popup.note",
+										"label": "{{t('popup.note')}}",
+										"placeholder": "{{t('popup.note')}}",
+										"anchors": {
+											"left": 16,
+											"right": 16,
+											"top": 92
+										},
+										"onSubmit": "popupSave"
+									},
+									{
+										"type": "row",
+										"id": "popupButtons",
+										"when": "{{!meas}}",
+										"anchors": {
+											"left": 8,
+											"right": 8,
+											"bottom": 10
+										},
+										"height": 40,
+										"justify": "space-around",
+										"arrows": "horizontal",
+										"children": [
+											{
+												"style": "textButton",
+												"id": "popupYes",
+												"icon": "check",
+												"text": "{{t('popup.yes')}}",
+												"textColor": "{{pcol}}",
+												"mnemonic": "y",
+												"onClick": {
+													"run": "popupSet",
+													"with": {
+														"value": "y"
+													}
+												}
+											},
+											{
+												"style": "textButton",
+												"id": "popupSkip",
+												"icon": "chevrons-right",
+												"text": "{{t('popup.skip')}}",
+												"textColor": "{{pcol}}",
+												"mnemonic": "s",
+												"onClick": {
+													"run": "popupSet",
+													"with": {
+														"value": "s"
+													}
+												}
+											},
+											{
+												"style": "textButton",
+												"id": "popupNo",
+												"icon": "x",
+												"text": "{{t('popup.no')}}",
+												"textColor": "@c.muted",
+												"mnemonic": "n",
+												"onClick": {
+													"run": "popupSet",
+													"with": {
+														"value": "-"
+													}
+												}
+											}
+										]
+									},
+									{
+										"style": "textButton",
+										"id": "popupSave",
+										"when": "{{meas}}",
+										"text": "{{upper(t('popup.save'))}}",
+										"anchors": {
+											"right": 12,
+											"bottom": 10
+										},
+										"onClick": "popupSave"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
 	}
 }

@@ -1,0 +1,96 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Tucked parts, for the rendering check: a toolbar with two buttons tucked away, a list with one, a grid of cards with one; each container ends with its More button, whose menu offers what is tucked. A revision brings the toolbar's back.",
+
+	"window": { "title": "Tucked", "width": 560, "height": 360 },
+
+	"fonts": {
+		"default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons"] },
+		"icons": { "file": "../../../examples/shared/fonts/Lucide.ttf", "size": 16 }
+	},
+
+	"colors": {
+		"background": "#f8fafc",
+		"bar": "#e2e8f0",
+		"card": "#ffffff",
+		"text": "#0f172a",
+		"accent": "#6366f1"
+	},
+
+	"state": { "pressed": "", "hideTools": true },
+
+	"styles": {
+		"tool": { "type": "label", "role": "button", "cursor": "hand", "textColor": "@text", "fitText": true, "padding": 6 },
+		"item": { "type": "label", "textColor": "@text", "height": 26, "padding": 4 },
+		"card": { "type": "label", "textColor": "@text", "color": "@card", "radius": 6, "align": "center", "height": 60 }
+	},
+
+	"root": {
+		"id": "root",
+		"type": "panel",
+		"color": "@background",
+		"children": [
+		{
+		"id": "page",
+		"type": "column",
+		"fill": true,
+		"padding": 12,
+		"gap": 12,
+		"alignItems": "stretch",
+		"children": [
+			{
+				"id": "toolbar",
+				"type": "row",
+				"color": "@bar",
+				"height": 36,
+				"gap": 4,
+				"alignItems": "center",
+				"children": [
+					{ "id": "new", "style": "tool", "icon": "file-plus", "text": "New", "onClick": [{ "set": "state.pressed", "to": "New" }] },
+					{ "id": "open", "style": "tool", "icon": "folder-open", "text": "Open", "onClick": [{ "set": "state.pressed", "to": "Open" }] },
+					{ "id": "share", "style": "tool", "icon": "share", "text": "Share", "tucked": "{{state.hideTools}}", "onClick": [{ "set": "state.pressed", "to": "Share" }] },
+					{ "id": "print", "style": "tool", "icon": "printer", "text": "Print", "tucked": "{{state.hideTools}}", "onClick": [{ "set": "state.pressed", "to": "Print" }] }
+				]
+			},
+			{
+				"id": "lists",
+				"type": "row",
+				"height": 200,
+				"alignItems": "stretch",
+				"gap": 12,
+				"children": [
+					{
+						"id": "list",
+						"type": "column",
+						"alignItems": "stretch",
+						"color": "@bar",
+						"width": 160,
+						"children": [
+							{ "style": "item", "text": "Inbox" },
+							{ "style": "item", "text": "Drafts" },
+							{ "style": "item", "text": "Archive", "tucked": true },
+							{ "style": "item", "text": "Sent" }
+						]
+					},
+					{
+						"id": "cards",
+						"type": "grid",
+						"columns": ["1fr", "1fr"],
+						"gap": 8,
+						"width": 340,
+						"children": [
+							{ "style": "card", "text": "Plan" },
+							{ "style": "card", "text": "Notes", "tucked": true },
+							{ "style": "card", "text": "Tasks" }
+						]
+					}
+				]
+			},
+			{ "id": "pressed", "type": "label", "textColor": "@accent", "height": 24, "text": "{{'Pressed: ' + state.pressed}}" }
+		]
+		}
+		]
+	}
+}

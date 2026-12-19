@@ -65,6 +65,7 @@ an error. Each definition is versioned on its own.
 | Form | What it defines | What it builds in the document |
 |---|---|---|
 | `(defscreen main "doc"? :key value ... node)` | The window | `root`, and its options at the top: `:window`, `:fonts`, `:strings`, `:theme`, `:permissions`, `:persist`. Another name builds `screens.name` |
+| `(defform name "doc"? :when binding node)` | Another form of the window ([Forms](SCREEN_FORMAT.md#forms-one-app-many-shapes-of-itself)): `(defform mini :when (<= window.width 380) (panel ...))` | `forms.name`: its `when` a binding, its docstring the `note`, its node a root as in `defscreen`. Without `:when`, shown only when chosen |
 | `(defview name "doc" [params] body)` | A function the build calls | Nothing of its own: the nodes it returns, wherever it is called |
 | `(defcomponent name "doc" {:param default} node)` | A component | `components.name`, used with `:use name :with {...}` |
 | `(defstate name value "doc" :type schema?)` | A state key | `state.name` (and `stateTypes.name`). A value already in the document wins |
@@ -118,6 +119,7 @@ form reads the running app, becomes a **binding** that the engine keeps up to da
 | `(truthy? x)` | `!(!(x))` | `(join ...)` `(vals ...)` `(upper-case ...)` `(range ...)` `(sort ...)` | their expression forms |
 | `(-> x f)` `(->> x f)` | the steps nested | `(if-not c a b)` `(when-not c a)` | `!c ? a : b` |
 | `(case x 1 a 2 b c)` `(condp = x ...)` | `x == 1 ? a : ...` | `(for [x xs :when p] body)` | `filter`, then `map`, with `it` |
+| `(groupBy :status xs)` `(groupBy (fn [it] ...) xs)` | `groupBy(xs, it.status)`, `groupBy(xs, ...it...)` | `(distinct xs)` | `distinct(xs)` |
 
 **Changes that move.** Every change to the program or the document animates by itself
 ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), and parts are matched across it the same way in both
@@ -131,6 +133,40 @@ another column says it once, on the cards' stack; each card is found again by it
   ~(repeat [row (cards-in-order c) :index k]
      (card-view column c row)))
 ```
+
+**What a list holds.** The engine works out what each list's items hold (a title, a date, a status, a picture), so a
+person can see it through a lens ([Lenses](SCREEN_FORMAT.md#lenses-any-list-seen-another-way)). Where it can't, because
+a view builds the value rather than the items holding it, the key `:shape` says so on the list, each role a field or a
+form over the item `it`. A game library whose covers are built from each game's id:
+
+```clojure
+(row#all-grid :wrap true :gap 14
+  :shape {:image ~(str "../assets/art/" (or-else it.art it.id) "/cover.svg")}
+  ~(repeat [g computed.allGames :key g.id] `(node :use capsule :with {:game ~g})))
+```
+
+`:shape false` keeps a list out of lenses. The key goes on a repeat's node, on the node a repeat fills, or on a
+`list`, `table` or `tree`, and changes nothing drawn ([Shapes](SCREEN_FORMAT.md#shapes-what-a-collection-holds)).
+
+**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (T): Sculpt moves a part
+within its row or column and tucks parts away, and Wire makes a search field filter a list
+([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)). Each gesture is one revision of the definition
+that writes the part, in the person's name: a move puts the sibling forms in their new order, a tuck writes
+`:tucked true` on the part's form, and a Filter wire writes `:filter ~state.search` on the list's form, with
+`:bind state.search` on the input and a `(defstate search "")` when the input wrote no state yet. `:filter` on a list
+shows only the items whose title, description or tags contain its text:
+
+```clojure
+(row#toolbar :gap 6
+  (node#newCard :text "New" :onClick newCard)
+  (node#archive :text "Archive" :tucked true :onClick archive))
+
+(column#cards :filter ~state.search
+  ~(repeat [c state.cards :key c.id] `(node :use card :with {:card ~c})))
+```
+
+A part a `repeat`, a `map` or a view call builds isn't written as a form of its own, so a gesture on it changes
+nothing: it becomes a request for the app's assistant, with the parts picked.
 
 ## Running
 

@@ -476,6 +476,13 @@ void Panel::setCursor(Cursor cursor) {
 
 void Panel::setVisible(bool visible) { setProperty(visible_, visible); }
 
+void Panel::setTucked(bool tucked) {
+	if(tucked_ == tucked) return;
+	tucked_ = tucked;
+	stowage_ = Stowage::InPlace; // a row, a column or a grid stows it as it lays out (Drawer::placeChildren())
+	invalidate();
+}
+
 // A rotated panel's bounds are a bounding box: the parent already checked the point is inside its own bounds
 Panel* Panel::hitTest(Vec2 point) noexcept {
 	if(!shown_) return nullptr;

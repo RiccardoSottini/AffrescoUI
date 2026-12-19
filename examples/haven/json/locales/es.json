@@ -421,7 +421,10 @@
 			"notify.title": "Notificaciones",
 			"notify.clear": "Borrar todo",
 			"notify.empty": "Nada nuevo",
-			"notify.motion": "Movimiento en el vestíbulo estando ausente"
+			"notify.motion": "Movimiento en el vestíbulo estando ausente",
+			"compact.rooms": "Habitaciones",
+			"compact.lights": "Luces de {room}",
+			"compact.blinds": "Persianas de {room}"
 		}
 	}
 }

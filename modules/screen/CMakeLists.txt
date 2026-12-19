@@ -12,6 +12,12 @@ add_library(affrescoui
 	src/ScreenApp.cpp
 	src/ScreenChanges.cpp
 	src/ScreenSources.cpp
+	src/ScreenLenses.cpp
+	src/ScreenForms.cpp
+	src/ScreenTile.cpp # the `tile` form, for launchers
+	src/ScreenSculpt.cpp
+	src/ScreenWires.cpp
+	src/ScreenCollections.cpp # what each list holds, for peers
 	src/DataBinding.cpp # whose data a name in the data folder is
 	src/Png.cpp
 	# pictures: drawing off screen, the evidence a proposal carries, and the inspector's picture of a screen

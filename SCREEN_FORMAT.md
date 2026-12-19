@@ -59,6 +59,7 @@ Every part of the format follows these, and so should every extension:
 |---|---|
 | `version` | Required. `2` (a file of version 1 is read by migrating it: "Migrating from version 1"). |
 | `root` | Required. The window's root node. It always fills the window, so layout properties aren't allowed on it, and it is a `panel` whatever its type: a `row`, `column` or `grid` goes inside it, with `"fill": true` (`affrescoui check` reports a container root). |
+| `forms` | `name → {"when": "{{window.width <= 380}}", "node": {...}, "note": "..."}`: other forms of the app, views of the same state. After every update and resize, the first form (in the order written) whose `when` holds is shown in place of `root`, else `root` (the form `full`); a form without `when` is shown only when chosen (the `form` step, or the person's pin). Its `node` follows `root`'s rules. An id may come once in `root` and once in each form: parts with the same id fly into each other as the form changes. At most 16 forms, named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes; `full` and `auto` are reserved. The `form` variable names the form shown. |
 | `format` | `"affrescoui-screen"`, for tools. |
 | `note` | A comment. |
 | `window` | `title`, `width`, `height`, `minWidth`, `minHeight` (integers); `menuBar`: the native menu bar, a list of `{ "menu": "file", "title": "File" }` naming menus of the `menus` section (macOS, Windows; elsewhere none, and `window.nativeMenuBar` is false so the screen can draw its own); `focusRing`: the ring around the node the keyboard focused: a colour, `{ "color": "#2563EB", "width": 2, "offset": 2 }` (the defaults), or `false` (none); `icon`: the window's icon (on macOS the app's, in the Dock; none on Wayland), a PNG, JPEG or SVG file under the rules of an image's `file`; `keyLabels`: the notation of `keyLabel`s, `"platform"` (the default), `"mac"`, `"pc"` or `"letters"` (`C-x`, `M-<`; `"emacs"` is its older name). |
@@ -214,6 +215,9 @@ only for the elements that changed.
 | Key | Meaning |
 |---|---|
 | `repeat` | `{ "for": "card", "in": "state.cards", "index": "i", "key": "{{card.id}}" }`: one node per list item. With `key`, a node follows its item when the list is reordered (keeping focus and scroll). |
+| `shape` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): what the collection's items hold, where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, `priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item (`"due"`) or an expression over it (`"{{'covers/' + it.id + '.svg'}}"`). `false` keeps the collection out of lenses; an object makes a list of the app's commands (a menu, a bar, a palette) a collection. A description only: it changes nothing drawn. |
+| `tucked` | On a child of a row, a column, a grid or a stack: `true` puts the part away in a "More" drawer at the end of its parent, never removing it (a person's Sculpt gesture writes it). The drawer's menu offers it by its name and runs its click; with the tool Sculpt the drawer is open, its parts placed after it, ghosted. |
+| `filter` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): a text, usually bound to an input (`"{{state.search}}"`); when not empty, only the items whose title, description or tags (their `shape`) contain it, ignoring case, are shown (a person's Wire gesture writes it). |
 | `when` | Build the node only if the value is truthy. |
 | `let` | `{ "on": "{{tag == state.filter}}" }`: named values for the node and its children, evaluated in order. |
 | `use`, `with` | Build a component: `{ "use": "chip", "with": { "label": "{{tag}}" } }` (see Components). |
@@ -1071,13 +1075,14 @@ Wherever a value is expected it can be computed:
   `meshStats(mesh)`, `gltfScene(gltf, prefix)`, `transformCompose(outer, inner)`, `transformRelative(transform, outer)`;
 - per item, with the item as `it` and its position as `index`: `filter(list, condition)`, `map(list, expression)`,
   `count(list, condition?)`, `sum(list, expression?)`, `find(list, condition)`, `some(list, condition)`,
-  `every(list, condition)`, `sort(list, key?, 'desc'?)`, `reduce(list, expression, initial?)`,
-  `scan(list, expression, initial?)`.
+  `every(list, condition)`, `sort(list, key?, 'desc'?)`, `groupBy(list, key)`, `distinct(list, key?)`,
+  `reduce(list, expression, initial?)`, `scan(list, expression, initial?)`.
 
 **Variables:** `state`; `computed`; `event` (what triggered a handler); `window` (`width`, `height`, `scale`: the
 display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `menuBar`: the screen's `window.menuBar` list
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `capsLock`: whether caps lock was on at the
-latest key); `theme`; `screen` (the screen an outlet shows); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
+latest key); `theme`; `screen` (the screen an outlet shows); `form` (the form shown: a name of `forms`, or
+`"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
 `message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
 `touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
@@ -1101,7 +1106,10 @@ cost one row; without a `key`, the rows after it are evaluated again with their 
 
 `reduce` and `scan` fold a list: the expression also sees the value so far as `acc` (first `initial`, else null),
 and its result is the next one; `reduce` gives the last, `scan` every one (`scan(days, it ? acc + 1 : 0, 0)` gives the
-running streak). Each function is also an operator: `length(x)` is `{"$length": x}`, `filter(l, c)` is `{"$filter": [l, c]}`. Texts
+running streak). `groupBy` gathers a list's items by a key into `[{ key, items }]`, and `distinct` keeps each value
+(or each item's key) once, both in the order the items first show it: `groupBy(cards, 'status')` gives a board's
+columns. The key is a field's name written as text, or an expression of `it` and `index`, and keys meet as `==` says
+(`2` meets `2.0`, `1` and `'1'` stay apart). Each function is also an operator: `length(x)` is `{"$length": x}`, `filter(l, c)` is `{"$filter": [l, c]}`. Texts
 are UTF-8: `length`, `indexOf` and `slice` count bytes, `split(text, '')` and `reverse` keep characters whole.
 `fuzzy` matches the query's characters in order, in any case, and gives null or `{ score, ranges, parts }`: `ranges`
 are the matched `[start, end]` character spans, `parts` the text cut into `{ text, match }` for highlighting.
@@ -1380,6 +1388,7 @@ An action is a list of steps. Each step is an object whose first key says what i
 | `edit` | `{ "edit": "sortLines", "in": "#code" }`, `{ "edit": "type", "text": "hi" }`, `{ "edit": "cut", "span": "word", "into": "state.kill" }`: an editor's command, in "in" or the focused one; a cut's "span" is "lineEnd", "word", "selection" or "line"; a "type" with "line", "column", "toLine" and "toColumn" (from 1) types over that range; "recenter", "recenterTop" and "recenterBottom" scroll the caret's row to the middle, the top or the bottom |
 | `press` | `{ "press": "ctrl+x ctrl+s", "in": "#ed" }`: keys as typed, unheard by bindings |
 | `dismiss` | `{ "dismiss": true }`: closes the open overlays, e.g. a menu once an item is chosen |
+| `form` | `{ "form": "mini" }`: shows that form of `forms` (or `"full"`, the root) whatever its `when`, until `{ "form": "auto" }` lets the forms' `when` choose again; a view, never a change of the document |
 | `after` | `{ "after": 2000, "do": [...] }`: later |
 | `debounce` | `{ "debounce": 300, "do": [...] }`: later, unless run again in the meantime (search boxes) |
 | `animate` | `{ "animate": "state.progress", "to": 100, "ms": 300, "easing": "out" }` (`linear`, `in`, `out`, `inOut`) |
@@ -1532,6 +1541,342 @@ matched: those parts don't animate on their own (they still ride a parent that m
 
 The text field or editor that has the focus never morphs: its text is what the person is typing. A revision can't
 turn off its own animation: whether a part may animate is read before the change.
+
+## Forms: one app, many shapes of itself
+
+Narrow an app's window and it needn't squash: it can change into another form of itself, one written for that size. A
+mini player is a form of a music app, a single column of cards a form of a board. A form is another root over the same
+app: the same `state`, `computed`, `actions`, `components`, `styles`, `keys`, `overlays` and `screens`. It is a view,
+never a copy: nothing is copied into it and nothing it does is its own, so a song played in the mini player plays on
+in the full window.
+
+```json
+"forms": {
+	"mini": {
+		"when": "{{window.width <= 380}}",
+		"note": "Cover, title and play",
+		"node": { "id": "miniRoot", "color": "@background", "children": [
+			{ "type": "image", "id": "cover", "file": "{{computed.track.cover}}", "x": 12, "y": 12, "width": 64, "height": 64 },
+			{ "type": "label", "id": "title", "text": "{{computed.track.title}}", "x": 88, "y": 12 },
+			{ "type": "button", "id": "play", "icon": "play", "onClick": "togglePlay", "anchors": { "right": 12, "top": 12 } }
+		] }
+	},
+	"compact": { "when": "{{window.width <= 700}}", "node": { "id": "compactRoot", "children": [] } }
+}
+```
+
+```clojure
+(defform mini "Cover, title and play"
+  :when (<= window.width 380)
+  (node#miniRoot :color @background
+    (image#cover :file ~computed.track.cover :x 12 :y 12 :width 64 :height 64)
+    (label#title :text ~computed.track.title :x 88 :y 12)
+    (button#play :icon "play" :onClick togglePlay :anchors {:right 12 :top 12})))
+```
+
+| Key | Means |
+|---|---|
+| `when` | A binding: the form is shown while it holds. Without one, the form is shown only when it is chosen (by the person, or by the `form` step) |
+| `node` | The form's root, under the same rules as `root`: a `panel` filling the window |
+| `note` | What the form is for: shown under its name where the person chooses a form |
+
+**Which form is shown.** The first form whose `when` holds is shown, in the order they are written; when none holds,
+`root`, which is the form called `full`. The `when`s are read again after an update that changed what they read
+(`window.width` as the window is resized, a place of the state) or the document. A document without `forms` costs
+nothing, and its `form` reads `"full"`. So the narrowest form goes first. A form
+the person chose wins over every `when` until they choose Auto again. The `form` variable names the form shown
+(`"full"` for the root), for a binding that should know: `{{form == 'mini'}}`. `window.width` and `window.height` are
+the window's size in units.
+
+**The `form` step.** `{ "form": "mini" }` shows a form whatever the size, and `{ "form": "auto" }` goes back to choosing
+by size, so a mini player's own button can expand it (`{ "form": "full" }`). Any handler may run it: it changes what is
+shown, never the document or its data. A name that is no form, `full` or `auto` is an error that names the step.
+
+**Ids follow a part across forms.** Each form has its own ids: the same id may be written once in `root` and once in
+each form, and the checker asks ids to be unique within one form only. The same id means the same part: when the form
+changes, the state stays as it was, open overlays stay open, the focus goes to the node with the id the focused one had (else to none), and
+each form keeps its own scroll positions, by id. With [Morph](#morph-changes-that-move-by-themselves) the switch always
+animates, like a lens: `cover` in `full` flies to `cover` in `mini` and resizes there, and parts with no partner grow
+in or dissolve. With reduced motion, the new form shows at once.
+
+**The document stays as written.** A form is shown in place of `root` in what the window builds, while the
+document, its history, its diffs and what agents read keep `root` and `forms` as written. A form widens nothing: no
+capability, permission or channel is a form's own, and its node is checked like `root`.
+
+**Names.** A form's name is a letter or `_`, then letters, digits, `_` and `-` (`mini-player`), of at most 64 bytes, and a
+screen has at most 16 forms. `full` and `auto` are reserved, and the checker says so where one is used: `"full" is
+reserved: "full" is the root, "auto" unpins a form`. A form holds only `node`, `when` and `note`. `tile` is an ordinary form with one more meaning: what the Launcher shows of an app that is open (below);
+it is never shown by size unless its `when` says so.
+
+**The person chooses.** The Toolbox's Forms tool (F) is shown when the app has forms. It opens a chooser: *Auto* (by
+size, the default), each form by name with its `note` under it, and *Full*. The choice is the person's, kept per app
+beside its lenses (`forms.json`), never in the document or its history, and it comes back when the app opens; *Auto*
+removes it. No peer, agent or document reads or makes it, and the pictures drawn for them show the form the window's
+size picks. The keys are in [ACCESSIBILITY.md](ACCESSIBILITY.md#an-app-in-another-form).
+
+**Tiles.** The Launcher shows an open app as a live picture of its `tile` form, drawn by the host at most twice a
+second and only when the app changed. An app with no `tile` form gets one worked out from its
+[shapes](#shapes-what-a-collection-holds): a small card with its icon and title and, when a collection has a current
+item, that item's title and progress. The Launcher receives a picture, never the app's state or tree.
+
+**Revisions and agents.** A revision adds, changes and removes forms like any section (`/forms/mini`,
+`/forms/mini/node/...`), reviewed like any other: an agent asked for "a mini player" proposes a `forms` entry that
+reuses the full form's ids for the same parts. A revision that removes the form shown by choice gives the choice back
+to the size. Agents' outlines list the forms (name, `when`, and the one the window shows), and `render_screen` lays the
+app out at a `width`, which picks the form a window that wide shows ([mcp/README.md](mcp/README.md)). An app without
+`forms` is drawn and runs exactly as before: nothing of them is evaluated.
+
+## Shapes: what a collection holds
+
+A **collection** is a list of items an app draws: the items of every repeat whose items are objects (or numbers), and
+the `items` of every `list`, `table` and `tree`. Its **shape** says what those items hold. Nobody writes it: the engine
+works it out from the app as it runs, the same way for a document and a program, and only when something asks
+(a lens, `affrescoui shapes`), never while the screen updates.
+
+- **Kind.** `records` for objects; `series` for numbers, or for objects that are one number by a date or an index
+  (`{day, kwh}`); `tree` for items with `children`, a `tree` node's items and `pathTree`'s.
+- **Types.** Each field's type comes from the strongest evidence there is: the data model's declared type, then the
+  state's `stateTypes`, then the values of up to 200 items. A text is narrowed to an image (an `asset:` name, a data
+  image or a path with an image's extension), a date, a date and time, or an enum: few values, repeated (at least 4
+  texts, each twice on average, at most 12 different).
+- **Roles.** What a field means: the title, the date, the status. A field plays a role when its type is one the role
+  takes and its name suggests it: the name is one of the role's words, whole or with a word that only says how it's
+  stored after it (`due`, `dueDate`, `coverUrl`), or ends with one (`lastPlayed`). The type comes first, so an integer
+  named `at` is no date and an `icon` that isn't a picture is no image. Each role goes to one field, and each field
+  plays one role: a declared type first, then the name that says it more plainly, then the earlier field.
+
+| Role | Its types | Its words |
+|---|---|---|
+| `title` | text | title, name, label, subject, summary |
+| `description` | text | description, body, notes, details |
+| `date` | date, date and time | due, date, when, day, deadline, at, played, release |
+| `start` | date, date and time | start, from, begin |
+| `end` | date, date and time | end, to, until, target |
+| `status` | enum | status, state, stage, column, lane, health, presence |
+| `priority` | enum, integer | priority, severity, urgency |
+| `person` | text, enum, reference | who, assignee, owner, author, lead, person, user, friend |
+| `place` | text, enum | place, location, city, country, room, address |
+| `image` | image | image, cover, art, avatar, thumbnail, picture, icon |
+| `amount` | number, integer | amount, price, total, points, cost, kwh, hours |
+| `progress` | number, integer | progress, completion |
+| `tags` | list | tags, labels, genres, categories |
+| `reference` | reference | any name |
+
+The words are few on purpose: a role left empty costs a lens less than a wrong one. An application adds its own
+roles with `Shapes::registerRole` (`Runtime::shapes()`), each a test of a field's name and type.
+
+- **Groups.** A repeat inside another repeat is one collection, grouped by the outer one, when a field of its items
+  names the outer row: equals it, or its `id`, `key`, `name` or `value`, or its index. A board's cards are grouped by
+  their column, and the group's labels are the columns' own, in their order. Groups go one level deep. A lens shows
+  the outer collection, never the inner repeat alone: one lens there would write for one row's items only.
+- **Records.** Items are identified by `id`, else `ref`, else the repeat's key. When every item sampled is a record of
+  one data collection (one record holds its id, and every field they share is equal), the collection is *records of*
+  it, and its items carry the record's other fields too. It is found by id, never by a search through the data.
+- **The app's commands.** A list whose every item is a separator (`"separator": true`), an item of a menu or a bar
+  (it runs an action, `run`, or opens a `submenu`), a command of the `commands` variable or a key of the
+  `keybindings` variable, or holds them (a menu of a bar, whose `items` are such; a match of a palette, whose `item`
+  is one), or an entry that does nothing of its own (a title and only an entry's fields: a disabled entry, a dialog's
+  button that only closes it), with one item that acts, is no collection, and neither are the lists built in its rows:
+  a menu, a toolbar, a dialog's buttons or a palette is the app's commands, not data to see as a table. A `shape`
+  object on it makes it one.
+
+A collection's address is the JSON pointer of its outermost node in the document as it renders; for a program, the
+built document, and `affrescoui shapes` also names the definition and line that write it. `affrescoui shapes <document
+| app>` prints every collection, `--json` the same as data for an agent:
+
+```
+$ affrescoui shapes examples/flow/json
+/root/children/2/children/0/children/3/children/0  12 records  records of issues  by ref
+  roles: amount=points date=due description=notes person=who priority=priority start=start tags=labels title=title
+  group: c (Backlog, In progress, In review, Done)
+  fields: c:integer at:integer ref:text priority:integer due:date points:number start:date tag:enum title:text ...
+```
+
+Shapes describe; they never decide. Nothing drawn depends on one, the checker reads none, and no rule, policy or
+merge is decided by what the engine guessed.
+
+**The `shape` key.** Where the engine's guess is wrong, or a role is built in the views instead of held by the items,
+one key on the collection corrects it. Each role names a field of the item, or an expression over it as `it`;
+`false` keeps the collection out of lenses. A game library whose covers are built from each game's id says where
+they are:
+
+```json
+{ "type": "row", "id": "all-grid", "wrap": true,
+  "shape": { "image": "{{'../assets/art/' + (it.art ?? it.id) + '/cover.svg'}}" },
+  "children": [ { "repeat": { "for": "g", "in": "{{computed.allGames}}", "key": "{{g.id}}" }, "use": "capsule",
+                   "with": { "game": "{{g}}" } } ] }
+```
+
+```clojure
+(row#all-grid :wrap true
+  :shape {:image ~(str "../assets/art/" (or-else it.art it.id) "/cover.svg")}
+  ~(repeat [g computed.allGames :key g.id] `(node :use capsule :with {:game ~g})))
+```
+
+It goes on a repeat's node, on the node a repeat fills, or on a `list`, `table` or `tree`; the checker reports it
+anywhere else, and an unknown role. It is a description only: nothing drawn changes, and a revision that adds it is
+an ordinary change. A role an expression works out is worked out for each item a lens draws, within the screen's work
+budget, and the chooser shows it as "as the app says"; a lens writes only a role held in a field.
+
+## Lenses: any list, seen another way
+
+A lens shows a collection of any app another way, for the person looking at it: as a table, a board, a calendar or a
+gallery. Nobody writes it into the app. The document, its history, its diff and what agents read stay as written; the
+lens is the person's own view of it.
+
+**Choosing one.** The person rests the pointer on a list and presses L, or Mod+Shift+L, which works always: over the
+list under the pointer, else the one holding the focus. L is left to the app whenever the app uses the key: a binding
+of `l`, an `onKey` on the focused panel's path, or a panel that takes characters (a text field, a terminal) holding the
+focus. Mod+Shift+L is left to the app only when the document binds that chord itself. The list is outlined, and a strip beside it offers *Original* and the lenses its
+shape fits. A second row holds a chip per role those lenses use, "Date: due", whose click (or Space) moves to the next
+field that can play it. Enter or a click chooses, Escape closes; the keys are in
+[ACCESSIBILITY.md](ACCESSIBILITY.md#seeing-a-list-another-way). After the pointer rests on a list for 600 ms, a small
+mark at its corner says a lens is there to choose; it takes only a press on itself, and a scroll, a resize or a key
+hides it.
+
+| Lens | Offered when the collection has | Shows | Edits |
+|---|---|---|---|
+| Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values | none |
+| Board | a status, priority or tags role, or a group | a column per value, each card with its title, person and date | a card dragged to another column |
+| Calendar | a date or start role | a month from the locale's first day; each item on its day, three a day then "+N more"; Previous, Today, Next; the items with no date under the month | an item dragged to another day, keeping its time |
+| Gallery | an image role (found, or named by `shape`) | each item's picture with its title, or its title's first letter | none |
+
+*Original* takes the lens away. A board, a calendar or a gallery draws at most 2,000 items and says how many more there
+are; a table, 100,000 rows.
+
+**In place.** The lens takes the collection's place: the same id, the same room in its parent, and nothing around it
+moves. With Morph on, each item with an identity flies from where the app drew it to where the lens draws it, and
+back on *Original*; an item with no identity cross-fades. Only a lens switch matches items this way: every other change
+morphs as before. The pointer over a lensed list opens the chooser again, on the collection as written.
+
+**Writing through a lens.** A lens changes one field of one item, through the app's own rules, and nothing else:
+
+- **A stored record** (the shape's *records of*): the ordinary `update` of that one field, by the person, under every
+  check and data rule of its model. What the app would refuse, the lens can't write.
+- **An item of a state list** that has an identity: a `set` of that field where the item lies.
+- **Anything else is read-only.** A value the app computes, an item with no identity, a system field or a value of the
+  wrong type is refused, and the reason goes where the screen's errors go.
+
+A card dragged to another column writes the group's field: the column's label, or its position, as that field holds
+it. An item dragged to another day keeps its time of day.
+
+**Kept for the person.** The choice is the person's, kept per app beside the app's data (`lenses.json`, in the folder
+the app's data and its grants are bound to, for a screen file opened alone too), never in the
+document or its history, and it comes back when the app opens. No protocol message, MCP tool or document step opens the
+chooser or chooses a lens: only the person's own keys and clicks do.
+
+**What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
+for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
+and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
+person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
+belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
+what a program builds.
+
+**Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/themes/lenses/`, drawn with the ordinary
+node types and the kit's tokens, so it follows each app's theme. Every lens takes the same parameters: `items` (the
+records, each with its `__identity`), `map` (role to field), `group` (`{field, labels, values}` or null), `onSet` (the
+one action it may run, with `{item, field, value}`, declared in `runsActions`), `name` (where it keeps its own view
+state) and `labels` (its texts). It changes a record only through `onSet`, and repeats each record's node with
+`__identity` as its key, so a switch can follow it. The contract in full is in `modules/themes/README.md`, "Lenses".
+
+## The Toolbox: changing an app by hand
+
+The person using an app can change it by hand while it runs: move a button, put parts away, make a search field
+filter a list. Nobody writes this into the app. Every app has the same Toolbox, and each gesture becomes one revision
+of the app, in the person's name, written where the part is written (a JSON document or a program), and undone like
+any other.
+
+**Opening it.** T shows the Toolbox, a strip of tools the window draws above everything the app draws, and T again
+hides it. T goes to the app first: it opens the strip only when the app takes no T itself and no text field or editor
+has the keys. Mod+Shift+T opens or closes it too, unless the app binds that key itself (with a tool on, it always
+does). While the strip shows, a tool's key, or a click on it, chooses it. Escape goes back to Use, and from Use closes
+the strip. The keys are in
+[ACCESSIBILITY.md](ACCESSIBILITY.md#changing-an-app-by-hand).
+
+| Tool | Key | Does |
+|---|---|---|
+| Use | V | The app as it is: it hears its pointer and keys. The default |
+| Ask | A | The person points at a part, and the app's assistant opens with it picked ([Pointing at a node](#pointing-at-a-node)). Shown only when the app has an assistant |
+| Sculpt | S | Moves parts within their row or column, and tucks them away ([Sculpt](#sculpt-move-and-tuck)) |
+| Wire | W | Draws a wire from one part to another ([Wire](#wire-one-part-drives-another)) |
+| Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
+| Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
+
+The strip shows only the tools the app can use. Ask and Lens go back to Use once the pointing ends. While Sculpt or
+Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back. While a tool
+other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it shows
+"T: tools", and a click on it opens or closes the strip.
+
+**The person's own, and nobody else's.** The Toolbox is outside the app's tree: no document can draw it, hide it, open
+it or choose a tool, and no protocol message, MCP tool or document step makes a gesture. Only the person's own keys and
+pointer do. What a gesture writes lands as the person's other revisions do: the screen's deny rules hold, and in the
+Plan mode it becomes a proposal. While the person looks at an earlier change, a gesture is refused ("Close the change
+you are looking at to sculpt the app.").
+
+### Sculpt: move and tuck
+
+With Sculpt on, the part under the pointer gets a halo: its box outlined, a grip on the edge it moves along, and its
+row's or column's other parts faintly outlined. The app's top part has no siblings, so it is neither moved nor tucked.
+
+- **Move.** Dragging a part shows a line between its siblings where it would go; letting go moves it there. With the
+  keyboard, Tab and Shift+Tab move the halo from part to part, and Alt with an arrow moves the haloed part one place
+  (Left or Up earlier, Right or Down later).
+- **Tuck.** The eraser, Shift and a drag across parts, or Delete (or Backspace) on the haloed part, puts the parts
+  away: they leave their place for a "More" drawer at the end of their parent ([`tucked`](#tucked-put-away-not-removed)).
+  Nothing is removed. In Sculpt the drawers are open: their parts are placed after the More button, ghosted.
+- Escape drops a drag or a stroke under way.
+
+**Where a gesture lands.** One gesture is one revision, written where the part is written:
+
+| The part is written | The revision |
+|---|---|
+| As a node of a JSON document | A `move` within the same children list, or an `add` of the node's `tucked` |
+| As a form of a program ([The Lisp notation](#the-lisp-notation)) | The definition's text, with its sibling forms in the new order, or with `:tucked true` on the part's form; the program must read back to the same tree but for the change, or nothing lands |
+| By a `repeat`, a `map` or a view call, so not written literally | Nothing changes: the gesture becomes a request for the app's assistant, with the parts picked and a sentence ("Move this part to place 1 among its siblings (#delete, whose items a repeat makes from a list)") |
+
+Its author is the person, and its message says what was done: "Sculpt: moved save to place 1 of its row",
+"Sculpt: tucked archive, share", "Sculpt: wired #search to #cards (filter)". A tuck is undone like any revision, in
+the Changes window. A gesture refused (a part not among a row's, column's, grid's or stack's children, a move to where
+it is already, a revision the deny rules refuse) changes nothing, and a note in the window says why. When the app has
+no assistant, an asked gesture's sentence shows in that note instead.
+
+### `tucked`: put away, not removed
+
+`"tucked": true` on a child of a `row`, `column`, `grid` or `stack` takes it out of its parent's layout: it isn't laid
+out, drawn or hit. When a parent has tucked children, a **More** button (an ellipsis) ends it; pressing it opens a menu
+of those children, each by its name, and choosing one runs the child's click.
+
+```json
+{ "type": "row", "id": "toolbar", "children": [
+	{ "id": "newCard", "text": "New", "onClick": "newCard" },
+	{ "id": "archive", "text": "Archive", "tucked": true, "onClick": "archive" }
+] }
+```
+
+### Wire: one part drives another
+
+With Wire on, the person draws a line from one part to another, and a small menu offers what the two parts can do
+together, from what each is and holds ([Shapes](#shapes-what-a-collection-holds)). For now there is one wire: from a
+text input (`textarea`) to a collection whose records have a title, a description or tags, **Filter**.
+
+- **Filter** sets the collection's `filter` to the input's text. An input that doesn't write a state yet gets a state
+  value of its own, named from its id (its letters and digits, numbered from 2 if the name is taken), and its `bind`;
+  all of it lands in the same revision.
+- `filter` on a repeat, or on a `list`, `table` or `tree` (or the node a repeat fills), is a text, usually bound: when
+  it isn't empty, only the items whose title, description or tags (the roles of their shape) contain it, ignoring
+  case, are shown.
+
+```json
+{ "type": "column", "id": "board", "children": [
+	{ "type": "textarea", "id": "search", "bind": "state.search" },
+	{ "id": "card", "repeat": { "for": "card", "in": "state.cards" }, "filter": "{{state.search}}", "text": "{{card.title}}" }
+] }
+```
+
+While Sculpt or Wire is on, each wire the screen has is drawn as a thin line from the input to the collection.
+
+**What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with
+its message. `tucked` and `filter` are plain keys, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
 
 ## Images
 
@@ -2108,7 +2453,7 @@ line:
 | → peer | `{"type": "hello", "format", "revision", "head", "document", "state", "mode", "you", "canReview"}` on connect. For a program, `document` is what it builds with `program` in it, and `source` the document as written (not to a reader whose reads are limited: "Data rules") |
 | → peer | answers to its revisions: `applied` (`revision`, `commit`), `proposed` (`proposal`, `commit`) or `rejected` (`error`) |
 | → all peers | `committed` (a commit landed on main), `review` (proposals, preview, mode, grants changed), a reviewer's decision, `event` (from `emit`), `error` |
-| → peer | answers: `document` (with head, proposals, mode, grants), `history`, `diff`, `fileChanges` (`changes`), `blame` (`target`, `commit`), `changes`, `catalog`, `image`, `converted` (`value` or `text`), `picks` (`picks`), `source` (`source`), `undoPlan` (`plan`, `revision`), `done` |
+| → peer | answers: `document` (with head, proposals, mode, grants, and `collections`: what each list holds, `[{address, count, kind, fields, roles, group, record, lens}]`, at most 64, absent when there are none and for a reader whose reads are limited), `history`, `diff`, `fileChanges` (`changes`), `blame` (`target`, `commit`), `changes`, `catalog`, `image`, `converted` (`value` or `text`), `picks` (`picks`), `source` (`source`), `undoPlan` (`plan`, `revision`), `done` |
 | peer → | `revision` (compact edits or `patch`, `proposal`?, `assets`?, `run`?), `revert` (`revision`, and the undo's choices `drop`?, `keep`?, `then`?, `head`?, `message`?: see below), `restore` (`revision`), `undo` |
 | peer → | `getDocument`, `getHistory` (`limit`?), `diff` (`from`, `to` or `proposal`), `fileChanges` (the same, plus `notation` and `file`: VERSION_CONTROL.md, "The changes, file by file"), `blame` (`target`: `#id` or a path), `exportChanges` (`from`, `name`), `getCatalog`, `render` (`proposal`?, `scale`?), `undoPlan` (`revision`, and `drop`?, `keep`?, `then`?, `head`? as on `revert`: what undoing that commit would do, without doing it; a peer whose reads are limited is refused it) |
 | peer → | `getPicks` (no fields; answers the elements the person pointed at and has not sent or removed, oldest first, 16 at most: pick records of each one's node, type, JSON Pointer, bounds, bindings as written and source, never a value from the state), `getSource` (`at`: a node's id, a JSON Pointer to a node, or a definition's address; answers the definition or file that writes it, with its notation and its text of 16 KiB at most). A peer whose reads are limited is refused both, and a host that keeps no picks or sources rejects them |

@@ -7,6 +7,7 @@
 #include "Contributions.hpp"
 #include "DataRules.hpp"
 #include "FeatureManifest.hpp"
+#include "FormSection.hpp"
 #include "Language.hpp"
 #include "Settings.hpp"
 #include "StateTypes.hpp"
@@ -139,8 +140,8 @@ void registerBuiltInSections(SectionRegistry& registry) {
 	registry.add({"overlays", checkObject});     // laid over the window, above the root (Reconciler::childrenOf())
 	registry.add({"languages", checkLanguages}); // code languages for editors (Language.hpp)
 	registry.add({"state"});
-	registry.add(assetsSection()); // the assets revisions brought (AssetRules.cpp)
-	registry.add({"stateTypes", checkStateTypes}); // a type per state key (StateTypes.hpp)
+	registry.add(assetsSection());                  // the assets revisions brought (AssetRules.cpp)
+	registry.add({"stateTypes", checkStateTypes});  // a type per state key (StateTypes.hpp)
 	registry.add({"models", checkModelsSection});   // the records' collections and fields (data/DataRules.hpp)
 	registry.add({"queries", checkQueriesSection}); // named queries of the records, read as data.<name>
 	registry.add({"computed", checkObject});
@@ -148,9 +149,9 @@ void registerBuiltInSections(SectionRegistry& registry) {
 	registry.add({"actions", checkObject});
 	registry.add({"keys", checkObject});
 	registry.add({"keyBindings", checkKeyBindings}); // the person's own bindings, read before "keys" (EventsKeys.cpp)
-	registry.add({"menus", checkMenus});       // Contributions.hpp
-	registry.add({"settings", checkSettings}); // Settings.hpp
-	registry.add({"strings", checkStrings});   // translations per locale (Strings.hpp)
+	registry.add({"menus", checkMenus});             // Contributions.hpp
+	registry.add({"settings", checkSettings});       // Settings.hpp
+	registry.add({"strings", checkStrings});         // translations per locale (Strings.hpp)
 	registry.add({"onLoad"});
 	registry.add(channelsSection());
 	registry.add(servicesSection());
@@ -167,6 +168,7 @@ void registerBuiltInSections(SectionRegistry& registry) {
 	registry.add({.name = "points", .validate = checkPointsSection, .capability = true}); // ContributionPoints.hpp
 	registry.add({"program", checkProgramSection}); // a program's definitions, as text (ProgramRules.hpp)
 	registry.add({"root", nullptr, "missing \"root\""});
+	registry.add({"forms", checkFormsSection}); // other roots of the same screen (FormSection.hpp)
 }
 
 } // namespace affresco::format

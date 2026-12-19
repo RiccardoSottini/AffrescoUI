@@ -421,7 +421,10 @@
 			"notify.title": "Notifications",
 			"notify.clear": "Tout effacer",
 			"notify.empty": "Rien de nouveau",
-			"notify.motion": "Mouvement dans l’entrée en cas d’absence"
+			"notify.motion": "Mouvement dans l’entrée en cas d’absence",
+			"compact.rooms": "Pièces",
+			"compact.lights": "Lumières : {room}",
+			"compact.blinds": "Stores : {room}"
 		}
 	}
 }

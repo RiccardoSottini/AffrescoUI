@@ -332,7 +332,8 @@ private:
 	/// @param parts Gets the text.
 	/// @return Whether it is one.
 	bool lowerReduce(const Value& form, int depth, std::vector<BindingPart>& parts);
-	/// Writes a function's body, its parameters named as the expression names them.
+	/// Writes a function's body, its parameters named as the expression names them. A body that is a text alone is
+	/// written as a call that gives it, so a function on each item never reads it as a field's name.
 	/// @param function The `(fn [params] body)` form.
 	/// @param names What the expression calls each parameter, in order.
 	/// @param depth How deep it is.
@@ -445,7 +446,8 @@ private:
 	/// @return Whether it did.
 	bool lowerBuiltIn(const Value& form, const Global* global, int depth, std::vector<BindingPart>& parts);
 	/// Writes a call of an expression's own function: one on each item takes a function whose parameters are
-	/// named as it names them, `it`, `index` or `acc`.
+	/// named as it names them, `it`, `index` or `acc`. One on each item written function first, as Clojure's are,
+	/// takes the list first: `(groupBy :status xs)` is `groupBy(xs, it.status)`.
 	/// @param form The list.
 	/// @param depth How deep it is.
 	/// @param parts Gets the text.

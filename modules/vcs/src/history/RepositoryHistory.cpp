@@ -196,6 +196,18 @@ void expectReadable(const json& value, const std::filesystem::path& file) {
 		                             " levels deep, more than a history reads back, so it isn't written");
 }
 
+/// Reads a commit's mark, a key only a commit so marked has.
+/// @param object The commit's JSON.
+/// @param key The mark's key.
+/// @return Whether it is marked.
+/// @throws DocumentError If the key holds anything but true.
+bool markOf(const json& object, const char* key) {
+	const auto mark = object.find(key);
+	if(mark == object.end()) return false;
+	if(!mark->is_boolean() || !mark->get<bool>()) expect::fail(key, "expected true");
+	return true;
+}
+
 } // namespace
 
 Repository::~Repository() = default;
@@ -478,10 +490,8 @@ Repository::Commit Repository::readObject(detail::HistoryStore& store, const std
 			if(!run->is_array() || run->empty()) expect::fail("run", "expected a list of steps");
 			commit.run = std::move(*run);
 		}
-		if(const auto own = object.find("ownInput"); own != object.end()) { // only the person's own commit has it
-			if(!own->is_boolean() || !own->get<bool>()) expect::fail("ownInput", "expected true");
-			commit.ownInput = true;
-		}
+		commit.ownInput = markOf(object, "ownInput");                     // only the person's own commit has it
+		commit.gesture = markOf(object, "gesture");                       // only a gesture's commit has it
 		if(const auto undo = object.find("undo"); undo != object.end()) { // only an undo has it
 			checkUndoMark(*undo, "undo");
 			commit.undo = std::move(*undo);
@@ -603,6 +613,7 @@ json Repository::objectOf(const Commit& commit) {
 	               {"patch", commit.patch},     {"tree", commit.tree}};
 	if(!commit.run.is_null()) object["run"] = commit.run;
 	if(commit.ownInput) object["ownInput"] = true;
+	if(commit.gesture) object["gesture"] = true;
 	if(!commit.undo.is_null()) object["undo"] = commit.undo;
 	if(!commit.delta.is_null()) { // a commit loaded from version 1 has none, and its document is written
 		object["delta"] = commit.delta;

@@ -41,7 +41,12 @@ affrescoui_module(lisp
 	src/program/Redefine.cpp
 	src/program/Document.cpp
 	src/program/DocumentKeywords.cpp
-	src/program/DocumentOrigins.cpp)
+	src/program/DocumentOrigins.cpp
+	# edit/: gestures written into a program's source text
+	src/edit/SourceForms.cpp
+	src/edit/Children.cpp
+	src/edit/Keywords.cpp
+	src/edit/States.cpp)
 target_link_libraries(affrescoui_lisp PUBLIC affrescoui::core affrescoui::notation nlohmann_json::nlohmann_json)
 # A program that runs whatever links the language gets the 8 MiB main-thread stack of macOS and Linux, which the depth
 # limits are set against: Windows gives 1 MiB, and MSVC's frames are larger, so 32 nested actions (a program calling

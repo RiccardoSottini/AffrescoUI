@@ -20,6 +20,13 @@
               list's end).
 - morph:      scripts over the target's own small screen: revisions that move, add, remove and change text and
               colour, actions, "morph" keys, waits of 0 to 300 ms, captures mid-morph, holding and scrubbing.
+- lenses:     scripts over the target's own small app (a data model, a grouped repeat, a placed state list, a
+              computed list): data changes, revisions, lens switches with mappings, edits through a lens by drag
+              and click, "shape" keys, revisions naming the lens layer, waits; then every lens cleared.
+- forms:      scripts over the target's own small app (three forms sharing their parts' ids): widths across each
+              form's bound, forms added, changed and removed by revisions (reserved, long and odd names, nodes that
+              aren't roots), pins of forms, of "auto" and of none, actions that pin, waits mid-morph; and a Tempo-like
+              screen with forms of its own.
 - lookups:    the GSUB and GPOS tables of the examples' fonts and the rendering check's (binary seeds);
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
@@ -422,6 +429,85 @@ def morph_seeds():
         [{"revision": {"author": "user", "set": {"/theme": "dark"}}}, {"wait": 96}, {"hold": True}, move],
     ]
     return [compact({"steps": steps}).encode() for steps in scripts]
+
+
+def lenses_seeds():
+    """Scripts for the lenses target, over its built-in app (tests/fuzz/lenses.cpp): each lens on each collection,
+    with and without a mapping, edits through it, changes under it, `shape` keys, and the lens layer named by a
+    revision."""
+    board = {"lens": ["/root/children/0/children/0/children/1", "lens.board"]}
+    calendar = {"lens": [0, "lens.calendar", {"date": "due"}]}
+    notes = {"lens": ["/root/children/1/children/0", "lens.calendar", {"date": "day", "title": "title"}]}
+    table = {"lens": [2, "lens.table"]}
+    drag = {"drag": [90, 60, 400, 120]}
+    scripts = [
+        [calendar, {"wait": 64}, drag, {"wait": 300}, {"lens": [0, ""]}, {"wait": 300}],
+        [board, {"wait": 16}, {"drag": [40, 40, 300, 40]}, {"action": "setStatus", "event": {"id": "t1", "v": "done"}},
+         {"wait": 160}],
+        [table, {"wait": 96}, {"action": "add", "event": {"v": "New"}}, {"click": [30, 300]}, {"clear": True}],
+        [notes, {"wait": 48}, {"drag": [20, 200, 300, 260]},
+         {"action": "note", "event": {"id": "n9", "v": "Late"}}, {"wait": 300}],
+        [{"lens": [1, "lens.gallery", {"title": "who"}]}, {"lens": [1, "lens.table"]}, {"wait": 8}, {"clear": 1}],
+        [calendar, {"action": "setDue", "event": {"id": "t2", "v": "not a date"}}, drag,
+         {"action": "drop", "event": {"id": "t3"}}, {"wait": 300}],
+        [{"shape": ["task", {"title": "title", "date": "due", "status": "status"}]}, calendar, {"wait": 64},
+         {"shape": ["task", False]}, {"wait": 300}],
+        [{"shape": ["noteLabel", {"date": "{{note.day}}"}]}, notes, {"shape": ["noteLabel", {"date": 7}]}],
+        [calendar, {"smuggle": 0}, {"smuggle": 1}, {"smuggle": 2}, {"wait": 16}],
+        [calendar, {"smuggle": 3}, {"smuggle": 4}, {"smuggle": 5}, {"wait": 16}],
+        [board, {"revision": {"author": "user", "set": {"/state/lanes": [{"key": "done", "name": "Done"}]}}},
+         {"wait": 96}, {"revision": {"author": "user", "patch": [{"op": "remove", "path": "/root/children/0"}]}},
+         {"wait": 300}],
+        [{"lens": [0, "lens.calendar", {"date": "title", "nonsense": "due"}]}, {"lens": [7, "lens.none"]},
+         {"lens": ["/nowhere", "lens.table"]}, drag],
+        [calendar, {"wait": 32}, table, {"wait": 32}, board, {"wait": 32}, {"lens": [0, ""]}, {"wait": 32}],
+    ]
+    return [compact({"steps": steps}).encode() for steps in scripts]
+
+def forms_seeds():
+    """Scripts for the forms target, over its built-in app (tests/fuzz/forms.cpp): each width across each form's
+    bound, forms added, changed and removed, pins, actions that pin or move a bound, and a screen of the input's own
+    with forms on state and height."""
+    sweep = [{"width": w} for w in (900, 701, 700, 381, 380, 120, 40, 2400, 380, 900)]
+    scripts = [
+        sweep,
+        [{"width": 600}, {"wait": 48}, {"width": 300}, {"wait": 48}, {"width": 1000}, {"wait": 300}],
+        [{"pin": "focus"}, {"width": 300}, {"pin": "auto"}, {"width": 650}, {"pin": "full"}, {"pin": "nowhere"},
+         {"pin": "auto"}],
+        [{"action": "mini"}, {"width": 1200}, {"action": "auto"}, {"action": "nowhere"}, {"width": 360}],
+        [{"action": "narrower"}, {"width": 300}, {"action": "narrower"}, {"width": 250}, {"action": "more"},
+         {"wait": 64}],
+        [{"form": ["tiny", "{{window.width <= 200}}", 0]}, {"width": 150}, {"drop": "tiny"}, {"width": 151}],
+        [{"form": ["full", None, 0]}, {"form": ["auto", "{{true}}", 0]}, {"form": ["x" * 65, "{{true}}", 0]},
+         {"form": ["two words", "{{true}}", 0]}, {"form": ["a/b~c", "{{true}}", 1]}, {"width": 500}],
+        [{"form": ["odd", "{{true}}", 3]}, {"form": ["twice", "{{true}}", 4]}, {"form": ["lone", "{{true}}", 5]},
+         {"form": ["list", "{{true}}", 6]}, {"form": ["text", "{{true}}", 7]}, {"width": 800}],
+        [{"form": ["sized", "{{window.width > 1000 && window.height < 300}}", 2]}, {"width": 1100, "height": 200},
+         {"wait": 16}, {"width": 1100, "height": 600}, {"wait": 300}],
+        [{"form": ["first", "{{true}}", 1]}, {"width": 900}, {"drop": "first"}, {"drop": "mini"}, {"drop": "compact"},
+         {"width": 300}, {"drop": "nowhere"}],
+        [{"pin": "compact"}, {"drop": "compact"}, {"width": 1500}, {"pin": "auto"}, {"width": 650}],
+        [{"form": [f"f{i}", f"{{{{window.width <= {900 - 50 * i}}}}}", i % 3] } for i in range(18)]
+        + [{"width": w} for w in (880, 600, 300)],
+        [{"revision": {"author": "user", "set": {"/forms/mini/when": "{{window.width <= 800}}"}}}, {"width": 750},
+         {"revision": {"author": "user", "patch": [{"op": "remove", "path": "/forms"}]}}, {"width": 300}],
+        [{"revision": {"author": "user", "set": {"/forms/compact/node/children/0/text": "{{form}}!"}}},
+         {"width": 600}, {"action": "add", "event": {"id": "d", "v": "Four"}}, {"wait": 32}, {"width": 2000}],
+        [{"form": ["deep", "{{window.width < 700}}", {"id": "root", "type": "column", "children": [
+            {"type": "column", "children": [{"type": "column", "children": [{"type": "label", "text": "{{form}}"}]}]}]}]},
+         {"width": 690}, {"form": ["deep", "{{1/0}}", 0]}, {"width": 680}, {"form": ["deep", 7, 0]}],
+    ]
+    own = {"format": "affrescoui-screen", "version": 2, "window": {"width": 640, "height": 400},
+           "state": {"small": False},
+           "actions": {"toggle": [{"toggle": "state.small"}]},
+           "root": {"id": "root", "type": "column", "children": [
+               {"type": "label", "id": "name", "text": "{{form}}", "onClick": "toggle"}]},
+           "forms": {"small": {"when": "{{state.small || window.height < 200}}", "node": {
+               "id": "root", "type": "row", "children": [{"type": "label", "id": "name", "text": "{{form}}"}]}}}}
+    seeds = [compact({"steps": steps}).encode() for steps in scripts]
+    seeds.append(compact({"screen": own, "steps": [{"action": "toggle"}, {"width": 500}, {"action": "toggle"},
+                                                    {"width": 640, "height": 150}, {"pin": "small"}]}).encode())
+    return seeds
 
 
 def layout_seeds():
@@ -1392,6 +1478,15 @@ def screen_targets(words):
         ("morph", morph_seeds(), words["layout"] + ["steps", "revision", "action", "event", "morph", "wait",
                                                     "capture", "hold", "progress", "release", "\"all\"",
                                                     "\"changes\"", "\"off\"", "\"inherit\""]),
+        ("lenses", lenses_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "shape",
+                                                      "smuggle", "lens", "clear", "drag", "click", "wait",
+                                                      "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
+                                                      "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
+                                                      "lensItems", "lensSet", "lensOf", "lensItem"]),
+        ("forms", forms_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "width",
+                                                    "height", "form", "drop", "pin", "wait", "when", "node",
+                                                    "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",
+                                                    "\"compact\"", "window.width", "window.height", "{{form}}"]),
         ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
                                                                     "toggle", "increment", "repeat", "key", "when"]),
         *[(target, seeds, words[target]) for target, seeds in [

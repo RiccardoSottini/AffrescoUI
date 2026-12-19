@@ -532,8 +532,8 @@ def texts_to_translate(document):
 
 
 # The sections a draft writes as definitions or leaves out, and so not in its defpart
-HANDLED = set(MEMBER_FORMS) | {"stateTypes", "tokens", "keys", "settings", "note", "root", "screens", "$schema",
-                               "format", "version", "include"}
+HANDLED = set(MEMBER_FORMS) | {"stateTypes", "tokens", "keys", "settings", "note", "root", "screens", "forms",
+                               "$schema", "format", "version", "include"}
 
 
 def part_forms(writer, document, path, screen_options):
@@ -558,6 +558,10 @@ def screen_forms(writer, document, screen_options):
         screens.append(definition("defscreen", "main", (option_text + "\n" if option_text else "") + root))
     for name, screen in document.get("screens", {}).items():
         screens.append(definition("defscreen", name, writer.text_of(writer.node(screen, [], name, 0))))
+    for name, form in document.get("forms", {}).items():  # the other roots: `(defform mini "note" :when ~(...) node)`
+        when = [":when " + writer.text_of(writer.value(form["when"], "when"))] if "when" in form else []
+        node = writer.text_of(writer.node(form["node"], [], name, 0))
+        screens.append(definition("defform", name, "\n".join(when + [node]), form.get("note")))
     return screens
 
 

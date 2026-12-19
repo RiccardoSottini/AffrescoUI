@@ -33,6 +33,12 @@ bool reachesOutside(const json& step) {
 	});
 }
 
+/// Tells whether a named action is the lens layer's write, which runs only while a lens is chosen.
+/// @param engine The runtime.
+/// @param name The action's name.
+/// @return true for `lensSet` with a lens chosen.
+bool isLensWrite(const Engine& engine, std::string_view name) { return engine.lenses.active() && name == lensSetName; }
+
 } // namespace
 
 /* Running */
@@ -120,6 +126,7 @@ void Steps::runNamed(const std::string& name, Panel& sender, const json& event, 
 
 void Steps::runNamedAction(const std::string& name, Panel& sender, const json& event, const Scope& locals,
                            const std::string& where) {
+	if(isLensWrite(engine_, name)) return engine_.lenses.write(sender, locals, where);
 	if(runForFeature(name, sender, event, locals, where)) return;
 	const json& document = engine_.versions.document();
 	const bool declared = document.contains("actions") && document["actions"].contains(name);
@@ -155,9 +162,8 @@ bool Steps::runForFeature(const std::string& name, Panel& sender, const json& ev
 	const auto actions = document.find("actions");
 	if(actions == document.end() || !actions->contains(feature + ".adapted." + need))
 		fail(where, "the app hands the feature \"" + feature + "\" no action \"" + need + "\"");
-	engine_.programs.runForFeature(feature, need, [&](const std::string& adapted) {
-		runNamedAction(adapted, sender, event, locals, where);
-	});
+	engine_.programs.runForFeature(
+	    feature, need, [&](const std::string& adapted) { runNamedAction(adapted, sender, event, locals, where); });
 	return true;
 }
 
@@ -197,7 +203,8 @@ bool Steps::runStep(const json& step, Panel& sender, const json& event, const Sc
 	fail(
 	    where,
 	    "unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, "
-	    "send, connect, patch, focus, scrollTo, navigate, press, after, debounce, animate, copy, log, stop, note, "
+	    "send, connect, patch, focus, scrollTo, navigate, press, form, after, debounce, animate, copy, log, stop, "
+	    "note, "
 	    "accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, "
 	    "chooseFolder or lisp)");
 }

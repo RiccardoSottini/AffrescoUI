@@ -77,6 +77,14 @@ public:
 	/// @param source Gives the source of the node at `at` ("#id", a JSON Pointer or a definition's address); throws
 	/// DocumentError if nothing is there; must not outlive what it reads.
 	void setSource(std::function<json(const std::string& at)> source) { source_ = std::move(source); }
+	/// Adds "collections" to "getDocument": what each list of the screen holds, by the shapes the host infers (by
+	/// default it is off). An empty list isn't said, and a reader whose reads are limited never gets it.
+	/// @param collections Gives the list; must not outlive what it reads.
+	void setCollections(std::function<json()> collections) { collections_ = std::move(collections); }
+	/// Adds "form" to "getDocument": the form the window's size picks, the person's pin aside, as in the pictures
+	/// (SCREEN_FORMAT.md, "Forms"); "full" for the root. Not said when empty (a screen without forms).
+	/// @param form Gives its name; must not outlive what it reads.
+	void setForm(std::function<std::string()> form) { form_ = std::move(form); }
 
 	/// Answers the command messages (getCommands, runCommand, undoRun, withdrawRun, allowRun, denyRun, revokeRun) and
 	/// adds the runs to "review" and "getDocument" (by default they are off: "this host runs no commands").
@@ -241,6 +249,8 @@ private:
 	std::function<json(const json&)> fileChanges_;   ///< Answers "fileChanges".
 	std::function<json()> picks_;                    ///< Answers "getPicks".
 	std::function<json(const std::string&)> source_; ///< Answers "getSource".
+	std::function<json()> collections_;              ///< getDocument's "collections".
+	std::function<std::string()> form_;              ///< getDocument's "form".
 };
 
 } // namespace affresco::channel

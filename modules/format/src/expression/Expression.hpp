@@ -195,6 +195,11 @@ using VariableLookup = std::function<const json*(std::string_view name)>;
 using ProgramCall =
     std::function<json(const std::string&, std::vector<json>, const Scope&, const json&, const std::string&)>;
 
+/// Gives a lens its items (the expression function `lensItems`, which only the lens layer writes): the collection's
+/// address, the part asked for ("" for the items, "group" for their grouping), the variables around the lens and the
+/// call's place, which tells the layer's own call from any other.
+using LensCall = std::function<json(std::string_view, std::string_view, const Scope&, const std::string&)>;
+
 /// What a path can see while a value is evaluated.
 struct Context {
 	const json& state;                    ///< The live state.
@@ -214,6 +219,7 @@ struct Context {
 	/// computed list isn't copied by every value that reads one item of it. They are what `computed.<name>` reads.
 	const VariableLookup* computedValues = nullptr;
 	const ProgramCall* program = nullptr; ///< For the function `lisp` (none: there is no program to call).
+	const LensCall* lenses = nullptr;     ///< For the function `lensItems` (none: no lens is shown).
 };
 
 /// Evaluates templates, expressions and operators, recursing into objects and arrays.

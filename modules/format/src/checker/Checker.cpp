@@ -6,6 +6,7 @@
 #include "Library.hpp"
 #include "CheckerImpl.hpp"
 #include "Contributions.hpp"
+#include "LensNodes.hpp"
 #include "RunRules.hpp"
 
 #include "affresco/format/NodeIds.hpp"
@@ -340,6 +341,13 @@ void Checker::walkNodes() {
 		for(const auto& [name, value] : computed->items()) (void)computedShape(name);
 	if(const auto theme = document_.find("theme"); theme != document_.end()) read(*theme, none, "theme");
 	if(const auto root = document_.find("root"); root != document_.end()) walkNode(*root, "root", none, nullptr, false);
+	if(const json* forms = section("forms")) // other roots: the same state, ids of their own
+		for(const auto& [key, form] : forms->items()) {
+			if(!form.is_object()) continue;
+			if(const auto when = form.find("when"); when != form.end()) read(*when, none, "forms." + key + ".when");
+			if(const auto node = form.find("node"); node != form.end())
+				walkNode(*node, "forms." + key + ".node", none, nullptr, false);
+		}
 	for(const char* name : {"screens", "templates", "overlays"})
 		if(const json* nodes = section(name))
 			for(const auto& [key, node] : nodes->items())
@@ -492,6 +500,8 @@ std::optional<std::vector<Finding>> check(const json& document, const json& stat
 	std::optional<std::vector<Finding>> found = checker.run();
 	if(!found) return found;
 	std::ranges::move(duplicateIdFindings(document), std::back_inserter(*found));
+	if(const std::optional<LensNameProblem> lens = lensNameProblem(document))
+		found->push_back({lens->place, lens->problem, "a lens is the person's own view: only it names these"});
 	std::ranges::sort(*found);
 	return found;
 }

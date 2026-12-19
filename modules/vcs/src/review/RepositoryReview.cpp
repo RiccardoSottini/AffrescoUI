@@ -137,6 +137,7 @@ void Repository::squash(Proposal& proposal, const json& merged) {
 	commit.patch = std::move(patch);
 	if(!proposal.run.empty()) commit.run = proposal.run; // the merge replaces the commits, not what they run
 	commit.undo = proposal.undo;                         // nor what they undo
+	commit.gesture = std::ranges::all_of(branchOf(proposal), &Commit::gesture); // nor whose authority they keep
 	replay(proposal, {std::move(commit)});
 	describeUndoProposal(proposal);
 	proposal.approvals.clear(); // what it does now is the merge, which nobody reviewed

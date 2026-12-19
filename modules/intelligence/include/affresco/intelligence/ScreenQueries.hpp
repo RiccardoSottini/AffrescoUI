@@ -13,27 +13,41 @@
 namespace affresco::intelligence {
 
 /// The node tree, one line per node: its address ("#id"), type, text, bind, onClick, repeat and when, as the
-/// MCP server's outline. The whole outline starts with the state's types, the models and the assets, when the screen
-/// declares them, then a program's definitions, one line each ("/program/<file>/<name> <form>"): what a revision
-/// changes, since what they build can't be edited.
+/// MCP server's outline. The whole outline starts with the state's types, the models, the assets and the forms, when
+/// the screen declares them ("forms: mini when {{window.width <= 380}} · shown: full"), then a program's
+/// definitions, one line each ("/program/<file>/<name> <form>"): what a revision changes, since what they build
+/// can't be edited. Its trees are root, the forms' nodes, screens, templates, overlays and components' nodes; a
+/// form's parts repeat the full form's ids, so inside a form an address is its JSON Pointer
+/// ("/forms/mini/node/children/0", which revisions take as it is), and an outline at a form ("/forms/mini") is its
+/// tree's. A collection (getDocument's `collections`: the lists the host infers the shapes of) ends its node's line
+/// with what it holds: "· 20 records by c (Todo, Done): title, due (date)", and " · seen as Calendar by due" while the
+/// person sees it through a lens. The whole outline lists the collections no printed line carries under "collections:",
+/// after its header.
 /// @param document The screen document.
 /// @param at A node's address ("#id") or a JSON Pointer to start at, or "" for every tree.
 /// @param depth How many levels below to show (-1: all); a cut node says how many it hides ("+12").
+/// @param collections getDocument's `collections`, or null for none.
+/// @param form getDocument's `form`: the form shown ("full" for the root), or "" when unknown.
 /// @return The outline.
 /// @throws std::runtime_error If @p at names nothing.
-[[nodiscard]] std::string outline(const affresco::json& document, const std::string& at = {}, int depth = -1);
+[[nodiscard]] std::string outline(const affresco::json& document, const std::string& at = {}, int depth = -1,
+                                  const affresco::json& collections = {}, const std::string& form = {});
 
 /// The outline an agent reads first, as the MCP server's outline_map: the whole outline when it is at most
 /// @p most characters, else a line saying how to read the rest, the state's types by name only, and the outline to
 /// the deepest depth from 1 that fits, or depth 0 with the components' trees on one line ("components: card +12").
-/// Nothing is lost: every node is inside a line's "+N", one outline() at its address away.
+/// Nothing is lost: every node is inside a line's "+N", one outline() at its address away, and every collection's
+/// line is on a printed node or under "collections:".
 /// @param document The screen document.
 /// @param most The most characters (UTF-8 code points), its last new line aside, when depth 0 fits.
+/// @param collections getDocument's `collections`, or null for none.
+/// @param form getDocument's `form`, or "" when unknown.
 /// @return The outline, each line ending with a new line.
-[[nodiscard]] std::string outlineMap(const affresco::json& document, std::size_t most);
+[[nodiscard]] std::string outlineMap(const affresco::json& document, std::size_t most,
+                                     const affresco::json& collections = {}, const std::string& form = {});
 
-/// The value at "#id", "#id/rest" or a JSON Pointer, with what is deeper than @p depth levels replaced by
-/// its children's addresses.
+/// The value at "#id", "#id/rest", a JSON Pointer, or inside a form "/forms/<name>/node#id" (and "#id/rest"), with
+/// what is deeper than @p depth levels replaced by its children's addresses.
 /// @param document The screen document.
 /// @param at The address.
 /// @param depth Levels of children to keep whole (-1: all).

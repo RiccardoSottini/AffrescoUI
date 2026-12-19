@@ -69,7 +69,7 @@ unsigned readersOf(const std::vector<std::string>& sections) {
 /// (CompiledCache::carryOver()) and the readers of the places it marks, or a full pass, for the reason given (what
 /// UpdateStatistics::fullReason then says). A section not listed takes the full pass: one the panels may read
 /// without a place saying so. Among sections, the first that takes a full pass gives its reason.
-constexpr std::array<std::pair<std::string_view, std::string_view>, 21> revisionPasses{{
+constexpr std::array<std::pair<std::string_view, std::string_view>, 22> revisionPasses{{
     // The nodes: what each kept compiled node's panels show reads its place (childrenPlace()); a root, a screen or an
     // overlay that changes in its own keys, or the screens and overlays named, take the full pass (listsOnly()).
     {"root", {}},
@@ -95,6 +95,8 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 21> revision
     {"menus", "revision: menus"},
     {"settings", "revision: settings"},
     {"window", "revision: window"},
+    // Their "when"s choose the form shown (FormLayer::follow()), and a form shown replaces the root.
+    {"forms", "revision: forms"},
     // Read by the data layer and the program, whose results any binding may read.
     {"models", "revision: models"},
     {"queries", "revision: queries"},

@@ -81,14 +81,17 @@ void showIcon(Engine& engine) {
 }
 
 /// How strongly a morph's cause wins over another asked for before the same update: a revision over everything, the
-/// appearance over the app's own changes, navigation over the state.
+/// appearance over the app's own changes, a lens chosen over navigation, navigation over the state.
 /// @param cause The cause.
 /// @return Its strength: higher wins.
 int strength(MorphCause cause) noexcept {
 	switch(cause) {
 	case MorphCause::Revision:
-		return 4;
+		return 5;
 	case MorphCause::Appearance:
+		return 4;
+	case MorphCause::Lens:
+	case MorphCause::Form:
 		return 3;
 	case MorphCause::Navigation:
 		return 2;
@@ -214,6 +217,7 @@ void UpdateFrame::end(const StateChanges& changes, bool full) {
 		   reader && std::exchange(reader->due, false))
 			evaluate(part);
 	checkPanels();
+	engine_.lenses.afterUpdate(); // the items' keys, before the layout Morph compares
 	followMorphTiming();
 	built_ = true;
 	lastAll_ = full || changes.all;
@@ -238,9 +242,13 @@ void UpdateFrame::captureMorph(std::optional<MorphCause> cause) {
 	if(morphCaptured_) {
 		// One capture until the change is laid out: a second notification in the same call (a proposal accepted
 		// while it is previewed) keeps what the person saw. A theme that the change switched (a revision's, a state
-		// step's) is found after its capture, and still cross-fades the window: the controller takes the cause, not a
-		// picture.
-		if(*cause != MorphCause::Appearance || *morphCaptured_ == MorphCause::Appearance) return;
+		// step's) is found after its capture, and still cross-fades the window; a form switched by the size, after a
+		// state change of a panel saying `morph: "all"`, still flies every part: the controller takes the cause, not
+		// a picture.
+		const bool ownOnly = *morphCaptured_ == MorphCause::State || *morphCaptured_ == MorphCause::Navigation;
+		const bool widens = *cause == MorphCause::Appearance ? *morphCaptured_ != MorphCause::Appearance
+		                                                     : ownOnly && strength(*cause) > strength(*morphCaptured_);
+		if(!widens) return;
 		window->morph().capture(*cause);
 		morphCaptured_ = cause;
 		counters.morphCause = cause;

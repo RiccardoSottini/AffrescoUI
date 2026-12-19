@@ -753,6 +753,153 @@
         "load": 2.0,
         "runs": 3
       }
+    },
+    {
+      "id": "shapes-infer",
+      "budget": "Every collection's shape inferred: 2 ms at most on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "shapes/infer/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 2,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 1.636,
+        "from": "shapes/infer/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "60922d82",
+        "date": "2026-12-18",
+        "load": 3.6,
+        "runs": 5
+      }
+    },
+    {
+      "id": "lens-switch",
+      "budget": "A collection switched to a lens, its morph's capture and plan included: 16 ms at most on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "lens/switch/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 16,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 12.991,
+        "from": "lens/switch/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "60922d82",
+        "date": "2026-12-18",
+        "load": 3.6,
+        "runs": 5
+      }
+    },
+    {
+      "id": "lens-update",
+      "budget": "An update seen through a lens: at most 20% longer than the same update with none, on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "lens/update/400"
+      ],
+      "field": "overNoLens",
+      "aggregate": "max",
+      "limit": 20,
+      "unit": "percent",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": -16.865,
+        "from": "lens/update/400",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "60922d82",
+        "date": "2026-12-18",
+        "load": 3.6,
+        "runs": 5
+      }
+    },
+    {
+      "id": "filter-update",
+      "budget": "An update with its collection filtered: at most 20% longer than the same update with no filter, on a board of 400 cards that the text keeps whole",
+      "source": "bench",
+      "workloads": [
+        "filter/update/400"
+      ],
+      "field": "overNoFilter",
+      "aggregate": "max",
+      "limit": 20,
+      "unit": "percent",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "forms-choose",
+      "budget": "The form chosen again after a resize: 1 ms at most on the music player",
+      "source": "bench",
+      "workloads": [
+        "forms/choose/tempo"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 1,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 1.173,
+        "from": "forms/choose/tempo",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "f64db00cf",
+        "date": "2026-12-18",
+        "load": 114.86,
+        "runs": 3
+      }
+    },
+    {
+      "id": "forms-switch",
+      "budget": "A switch to another form, its tree built and laid out before Morph: 16 ms at most on the music player",
+      "source": "bench",
+      "workloads": [
+        "forms/switch/tempo"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 16,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": {
+        "value": 5.104,
+        "from": "forms/switch/tempo",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "f64db00cf",
+        "date": "2026-12-18",
+        "load": 114.86,
+        "runs": 3
+      }
+    },
+    {
+      "id": "forms-update",
+      "budget": "An update no form's `when` reads, on an app with forms: at most 1% more instructions than the same app with none",
+      "source": "bench",
+      "workloads": [
+        "forms/update/tempo"
+      ],
+      "field": "overNoFormsInstructions",
+      "aggregate": "max",
+      "limit": 1,
+      "unit": "percent",
+      "ciThreshold": null,
+      "ciReason": "A ratio of two workloads in one run, counted by the processor: CI's callgrind job measures each workload alone, and the 1% within-binary claim is checked here and by the A/B of two builds (tests/perf/compare.py).",
+      "measured": {
+        "value": 0.67,
+        "from": "forms/update/tempo",
+        "machine": "Apple M4 Pro, macOS 27.0.1",
+        "commit": "f64db00cf",
+        "date": "2026-12-18",
+        "load": 114.86,
+        "runs": 3
+      }
     }
   ]
 }

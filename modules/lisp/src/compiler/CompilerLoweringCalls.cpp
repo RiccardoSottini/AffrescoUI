@@ -46,9 +46,10 @@ struct SameFunction {
 };
 
 /// The language's functions an expression has under its own name, with the same arguments.
-constexpr std::array<SameFunction, 17> sameFunctions{{{"count", "length", 1, 1},
+constexpr std::array<SameFunction, 18> sameFunctions{{{"count", "length", 1, 1},
                                                       {"range", "range", 1, 1},
                                                       {"sort", "sort", 1, 1},
+                                                      {"distinct", "distinct", 1, 1},
                                                       {"concat", "concat", 1, 16},
                                                       {"merge", "merge", 1, 16},
                                                       {"keys", "keys", 1, 1},
@@ -278,6 +279,8 @@ void Compiler::lowerOwnFunction(const Value& form, int depth, std::vector<Bindin
 	const std::string_view head = headWord(form);
 	if(!isPlainName(head))
 		fail(form, "nothing defines \"" + notation::Lexer::excerpt(head) + "\", and no expression can call it");
+	// (groupBy :status xs): one on each item written function first, as Clojure's are, takes the list first
+	if(form.count() == 3 && lowerItemFunction(form, depth, parts)) return;
 	// An expression's own function: one on each item takes a function whose parameters are named as it names them
 	parts.push_back({std::string(head) + "(", {}, false, {}, {}});
 	for(std::size_t at = 1; at < form.count(); ++at) {

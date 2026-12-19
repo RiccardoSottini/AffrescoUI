@@ -245,4 +245,7 @@
                 :action.commandPalette.about "Ouvre la liste des commandes."
                 :action.syncNow.about "Synchronise maintenant, ou dit pourquoi ce n'est pas possible."
                 :action.signInToServer.about "Se connecte au serveur de documents."
-                :action.signOutOfServer.about "Se déconnecte du serveur de documents."}}}
+                :action.signOutOfServer.about "Se déconnecte du serveur de documents."
+                :mini.today "Aujourd'hui"
+                :mini.done "{done} sur {total} faits"
+                :mini.label "{done} habitudes sur {total} faites aujourd'hui"}}}

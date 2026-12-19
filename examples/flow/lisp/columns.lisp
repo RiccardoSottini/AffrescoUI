@@ -82,21 +82,24 @@
      :grow 1
      :color transparent
      :onDrop ~(handler moveCard event.data.from event.data.at c)
-     (node#columnBody :fill 4 :radius @radius.card :color @color.column
-       (label#columnStatus :icon ~(or-else (get state.statusIcons c) "circle")
-         :text ""
-         :textColor ~column.color
-         :fitText false
-         :width 18
-         :anchors {:left 10 :top 0}
-         :height 40
-         :align center)
-       ~(column-title column c)
-       ~(column-more column c)
-       ~(column-add column c)
-       (stack#cards :anchors {:left 6 :right 6 :top 40 :bottom 6} :gap 6 :scroll vertical :morph "all"
-         ~(repeat [row (cards-in-order c) :index k]
-           (card-view column c row))))))
+     ~(column-body column c)))
+
+(defview column-body "A column's body, on the board and in the compact form: its title, buttons and cards." [column c]
+  `(node#columnBody :fill 4 :radius @radius.card :color @color.column
+     (label#columnStatus :icon ~(or-else (get state.statusIcons c) "circle")
+       :text ""
+       :textColor ~column.color
+       :fitText false
+       :width 18
+       :anchors {:left 10 :top 0}
+       :height 40
+       :align center)
+     ~(column-title column c)
+     ~(column-more column c)
+     ~(column-add column c)
+     (stack#cards :anchors {:left 6 :right 6 :top 40 :bottom 6} :gap 6 :scroll vertical :morph "all"
+       ~(repeat [row (cards-in-order c) :index k]
+         (card-view column c row)))))
 
 (defview column-title "A column's title: its colour, name and count, red while it is over its limit." [column c]
   `(row#columnTitle :gap 8 :alignItems center :anchors {:left 36 :right 72 :top 0} :height 40

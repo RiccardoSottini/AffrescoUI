@@ -237,6 +237,9 @@ Screen::Impl::Peer& Screen::Impl::add(Channel& channel, std::unique_ptr<Channel>
 	peer->session->setFileChanges([this](const json& request) { return fileChanges(request); });
 	peer->session->setPicks([this] { return runtime.picks(); });
 	peer->session->setSource([this](const std::string& at) { return runtime.source(at); });
+	peer->session->setCollections([this] { return collectionsForPeers(); });
+	// getDocument's "form": the one the window's size picks, the person's pin aside; for a document with forms only
+	peer->session->setForm([this] { return runtime.forms().empty() ? std::string() : runtime.formBySize(); });
 	peer->session->setCommands(commandsAllowed ? &commands : nullptr);
 	peer->session->setUsage([this](bool clear) -> std::optional<json> {
 		if(!runtime.usage.enabled()) return std::nullopt;

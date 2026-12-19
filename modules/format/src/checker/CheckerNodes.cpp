@@ -8,6 +8,7 @@
 #include "Models.hpp"
 #include "ProgramRules.hpp"
 #include "Shortcuts.hpp"
+#include "affresco/format/Shapes.hpp"
 
 #include <format>
 
@@ -36,7 +37,7 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 	 "cancelAsk", "openWindow",    "closeWindow",   "fullscreen",    "saveFile",  "openFile",
 	 "export",    "runInTerminal", "clearTerminal", "closeTerminal", "lisp",      "pick",
 	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
-	 "copyImage"});
+	 "copyImage", "form"});
 
 /// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
 constexpr auto dataSteps =
@@ -195,6 +196,15 @@ Prepared prepare(const json& node, const std::string& place) {
 	return result;
 }
 
+bool isCollection(const Prepared& node) {
+	const json* type = node.value("type");
+	if(node.value("repeat") != nullptr) return true;
+	if(type && type->is_string() && (*type == "list" || *type == "table" || *type == "tree")) return true;
+	return node.children && node.children->is_array() && std::ranges::any_of(*node.children, [](const json& child) {
+		       return child.is_object() && child.contains("repeat");
+	       });
+}
+
 /* Nodes */
 
 void Checker::walkNode(const json& node, const std::string& place, const Scope& scope, const Slot* slot, bool child) {
@@ -214,6 +224,7 @@ void Checker::walkPrepared(Prepared& node, const Scope& scope, const Slot* slot,
 	Scope layer{&repeated, nullptr, json(), {}, {}};
 	walkLayer(node, layer);
 	walkProperties(node, layer);
+	walkPlacedKeys(node, child);
 
 	// A component's body is checked once for each set of variable names it is used with
 	if(node.component.empty() || walked_.insert("component " + node.component + "|" + variableNames(layer)).second)
@@ -359,6 +370,7 @@ void Checker::walkProperties(const Prepared& node, const Scope& scope) {
 
 void Checker::walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
                            const Scope& scope) {
+	if(key == "shape") return walkShape(node, value, scope, layer.place + "." + key);
 	if(!mayReferTo(key, value)) return; // most properties: no place is built for them
 	const std::string at = layer.place + "." + key;
 	if(walkBehaviour(key, value, scope, at)) return;
@@ -372,6 +384,24 @@ void Checker::walkProperty(const Prepared& node, const std::string& key, const j
 	} else {
 		read(value, scope, at);
 		references(key, value, at);
+	}
+}
+
+void Checker::walkShape(const Prepared& node, const json& value, const Scope& scope, const std::string& place) {
+	if(const auto problem = shapeProblem(value)) {
+		report(place + problem->first, problem->second,
+		       R"(write false, or an object of roles such as {"title": "name", "date": "due"})");
+		return;
+	}
+	if(!isCollection(node)) report(place, "only a collection has a shape: a repeat, a list, a table or a tree");
+	if(!value.is_object()) return;
+	Scope item{&scope, nullptr, json(), {}, {}};
+	item.vars["it"] = anything;
+	for(const auto& [role, field] : value.items()) {
+		if(!isDynamic(field)) continue;
+		std::string at = place;
+		at.append(".").append(role);
+		read(field, item, at);
 	}
 }
 
@@ -517,7 +547,7 @@ void Checker::walkStep(const json& step, const Scope& scope, const std::string& 
 	if(!kind) {
 		report(place, "unknown step",
 		       "expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, "
-		       "patch, focus, scrollTo, navigate, press, dismiss, after, debounce, animate, copy, log, "
+		       "patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, "
 		       "stop, note, accept, "
 		       "reject, "
 		       "preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, "

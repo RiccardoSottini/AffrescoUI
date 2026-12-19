@@ -95,6 +95,9 @@ public:
 	void setFont(std::shared_ptr<const Font> font);
 	/// The font in use: its own, else the window's default, else nullptr (nothing is drawn).
 	[[nodiscard]] const Font* font() const noexcept;
+	/// The label's own font, as setFont() gave it.
+	/// @return It, or nullptr for the window's default.
+	[[nodiscard]] const std::shared_ptr<const Font>& ownFont() const noexcept { return font_; }
 
 	/// Sets the text colour.
 	/// @param color The colour.

@@ -83,8 +83,10 @@ json HostVariables::buildGlobal(std::size_t index) const {
 		return context.theme();
 	case 7:
 		return context.strings().locale();
-	default:
+	case 8:
 		return context.screen();
+	default:
+		return engine_.forms.shown(); // the form shown ("full" for the root)
 	}
 }
 

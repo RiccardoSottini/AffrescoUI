@@ -147,6 +147,7 @@ private:
 		record.panel = &panel;
 		record.key = panel.morphKey();
 		record.parentKey = inherited.parentKey;
+		record.itemKey = panel.itemKey();
 		record.parent = inherited.parent;
 		record.drawn = moved(shown && shown->box ? *shown->box : panel.frame(), inherited.offset);
 		record.bounds = moved(panel.bounds(), inherited.offset);
@@ -164,6 +165,20 @@ private:
 	bool presented_;    ///< Whether panels are recorded as drawn.
 	const Panel* skip_; ///< A subtree left out, or nullptr.
 };
+
+/// Whether a second capture's cause, before the layout, widens the pending one's: a theme or a locale the change
+/// switched cross-fades the window, as any does; and a change that flies every part (a revision, a form, a lens) takes
+/// over one that flies only the parts saying `morph: "all"` (the app's state, navigation), as a resize that switches
+/// the form while such a part follows the window's size. The picture is the same: nothing was laid out between.
+/// @param why The second capture's cause.
+/// @param pending The pending one's.
+/// @return Whether the second's cause is taken.
+[[nodiscard]] bool widens(MorphCause why, MorphCause pending) noexcept {
+	if(why == pending || pending == MorphCause::Scrub || why == MorphCause::Scrub) return false;
+	if(why == MorphCause::Appearance) return true;
+	const auto ownOnly = [](MorphCause cause) { return cause == MorphCause::State || cause == MorphCause::Navigation; };
+	return ownOnly(pending) && !ownOnly(why);
+}
 
 } // namespace
 
@@ -197,8 +212,7 @@ const Panel* Morph::Impl::focusedInput() const noexcept {
 void Morph::Impl::capture(MorphCause why) {
 	if(!enabled) return;
 	if(pending) { // a second capture before the layout: the first picture, what the person saw, wins
-		// but a theme or a locale the change switched (a revision, a state step) cross-fades the window, as any does
-		if(why == MorphCause::Appearance && cause != MorphCause::Appearance && cause != MorphCause::Scrub) cause = why;
+		if(widens(why, cause)) cause = why; // but its cause may widen
 		return;
 	}
 	if(active && held) finish(); // the scrub's held morph ends before the next change
@@ -211,6 +225,7 @@ void Morph::Impl::capture(MorphCause why) {
 	capturedScale = window.contentScale();
 	capturedWidth = window.width();
 	capturedHeight = window.height();
+	capturedSeconds = window.clock().seconds();
 	const Panel* input = focusedInput();
 	skippedKey = input ? input->morphKey() : 0;
 	recordSide(previous, true, input);

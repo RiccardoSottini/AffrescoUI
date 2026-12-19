@@ -1,0 +1,74 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "The Toolbox's Wire on Flow, in each notation: the revision a wire from the search to the cards writes (format::describeWire(): the search already writes state.query, so only the cards' filter is set), then a search typed. The filter's own effect comes with its semantics; the frames prove the wired screen builds and runs.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "wires-flow-json",
+			"screen": "flow/json/index.screen.json",
+			"steps": [
+				{
+					"revision": {
+						"message": "Sculpt: wired #search to #cards (filter)",
+						"set": {
+							"#cards/filter": "{{state.query}}"
+						}
+					}
+				},
+				{
+					"expect": {
+						"image": "wired"
+					}
+				},
+				{
+					"click": "#searchButton"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "keyboard"
+				},
+				{
+					"expect": {
+						"image": "searched"
+					}
+				}
+			]
+		},
+		{
+			"name": "wires-flow-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"steps": [
+				{
+					"revision": {
+						"message": "Sculpt: wired #search to #cards (filter)",
+						"set": {
+							"/program/columns.lisp/column-view": "(defview column-view \"A column of the board: its title, its cards, and a drop target for cards from another.\"\n  [column c]\n  `(node#column :anchors {:top 0 :bottom 0}\n     :grow 1\n     :color transparent\n     :onDrop ~(handler moveCard event.data.from event.data.at c)\n     (node#columnBody :fill 4 :radius @radius.card :color @color.column\n       (label#columnStatus :icon ~(or-else (get state.statusIcons c) \"circle\")\n         :text \"\"\n         :textColor ~column.color\n         :fitText false\n         :width 18\n         :anchors {:left 10 :top 0}\n         :height 40\n         :align center)\n       ~(column-title column c)\n       ~(column-more column c)\n       ~(column-add column c)\n       (stack#cards :filter ~state.query :anchors {:left 6 :right 6 :top 40 :bottom 6} :gap 6 :scroll vertical :morph \"all\"\n         ~(repeat [row (cards-in-order c) :index k]\n           (card-view column c row))))))"
+						}
+					}
+				},
+				{
+					"expect": {
+						"image": "wired"
+					}
+				},
+				{
+					"click": "#searchButton"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "keyboard"
+				},
+				{
+					"expect": {
+						"image": "searched"
+					}
+				}
+			]
+		}
+	]
+}

@@ -641,6 +641,7 @@ app's own file shipped of a feature it never installed, which is the app's own c
 - **`describe-*`, `apropos` and `program-file`** give no value, and obey read masks: for code with a limited reader among its authors, what its `read` doesn't name isn't there.
 - **A history on disk with `ownInput` commits** is held to what a person's revision may do, not to the scan: a commit so marked must be by the person's channel and only touch the program, or the history is refused, but anyone who can write that folder can write such a commit (below, "A history on disk is only as safe as its folder"). Treat a history you didn't make as you would a screen file.
   **Decided: the mark isn't signed.** It relies on the trust of the app's history folder, as everything else in it does: anyone who can write that folder can claim the person's typing, as they can already change anything in it. A signature would need a key that same folder's owner holds, so it would protect nothing more.
+- **A person's Sculpt gesture never makes a definition's code theirs** (`tests/unit/sculpt_edits.cpp`): a move, tuck or wire rewrites the text of the definition holding the part, in the person's name, and lands marked `gesture`, which the commit's hash covers. The history says the person did it, but the definition keeps the author it had, so an agent's code beside the part stays the agent's; only an entry the gesture adds (a wire's new state value) is the person's. The mark is honoured only on the person's commits, in a proposal's preview and merge too, and it only keeps an earlier author.
 
 **Hooks and advice** (`tests/unit/lisp_hooks.cpp`):
 
@@ -701,6 +702,41 @@ the running interpreter instead of a new one. Neither is a way around a rule:
   difference verify mode logs in a secret text field names its place, never what the field holds.
 - **What follows a panel follows its change.** The keybindings list is built again when any panel's keys change, even to
   as many keys, so a key a revision rebinds is never shown or run with its former action.
+
+### Shapes and lenses
+
+The runtime infers what each list of the screen holds (its shape: fields, types, roles) and the person can see a list
+through a lens of the kit (a table, a board, a calendar, a gallery). A lens is the person's view, never the document's:
+
+- **Only the person chooses a lens.** The host's chooser (press L over a list) sets it; no peer, agent, revision or
+  document step can. The choices are kept in the app's own data folder, bound to its place as its data is
+  (`Screen::appDataDirectory()`), so another app that names itself the same never reads or writes them, and a lenses
+  file larger than 64 KiB or with more than 64 choices is refused, as is one that is a link or not a regular file. It
+  is written owner-only, in an owner-only folder, under a temporary name of its own (random per process, counted per
+  write) renamed over the old file, and each write merges with the file as it is then, so two windows never undo each
+  other's choices. The file of the form the person pins is read and written the same way. A document can't define a
+  component named as the kit's lens (`lens.table`, ...): what the person chose is always the kit's. Pictures for
+  peers and agents leave both out: the app as written, in the form the window's size picks.
+- **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
+  or `overlays`, never inside a component's definition, a quote, the state or another list's rows; a lens the screen
+  can't build leaves the list as the app shows it. The address is written into the lens only as a node's pointer.
+- **Peers see the app as written.** What a peer reads (the document, its outline, diffs, the history) and the
+  pictures it is drawn (`render`, a proposal's evidence, a command's picture) leave the person's lenses out: a lens
+  only adds "seen as" to the list's line. A picture of a proposal that removes a lensed list drops no lens the person
+  chose: the lenses are left out while it is drawn, and drawn again after.
+- **A lens writes as the app does.** A lens's edit (`lensSet`) runs only for a press inside the lens the kit built:
+  its root counts only at the address the layer built it, and `lensOf`, `lensItem`, `lensItems` and `lensSet` are
+  refused in a document, a revision and what a program builds, escaped or joined, so a node of the app's can't pose as
+  a lens, and `lensItems` answers only the lens's own call. The item is the record only by its own `id` or `ref`, never
+  by an object its row's `let` or `with` holds. The edit is an ordinary `update` or `set` of the record under the
+  app's data rules; a record is written only in the one list that holds it, never in another that holds a record with
+  the same id.
+- **Inferring is bounded.** A list's shape expressions run within the screen's work budget (once it is spent, the rest
+  of the items read as null without being evaluated), items are typed by their first 256 fields, and what peers read
+  of the lists (getDocument's `collections`) gives at most 64 lists, 32 fields, 16 roles and 32 group labels each,
+  each name or label at most 256 bytes. A lens is told at most 64 fields of a list's items, read from a few hundred
+  keys of each sampled item at most. Those labels are the outer rows' titles, so they are the app's data, readable as
+  the state is ("What every peer can read").
 
 ### Commands run by peers
 

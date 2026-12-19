@@ -1,0 +1,156 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Forms in flight: an app resized into its smaller form, changed there, and back to the full form; every scenario plays with Morph on, so parts with the same id glide between the forms.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "forms-haven-json",
+			"screen": "haven/json/index.screen.json",
+			"morph": true,
+			"note": "Haven into its compact form and back: the rooms as a list, a room's lights switched from it",
+			"steps": [
+				{
+					"wait": 16,
+					"note": "the full form's first frame, captured as the picture before"
+				},
+				{
+					"expect": {
+						"image": "full"
+					}
+				},
+				{
+					"resize": [
+						600,
+						800
+					],
+					"note": "narrower than the full form: the compact form takes over"
+				},
+				{
+					"wait": 0,
+					"note": "Morph's first frame, the picture before: its time counts from here"
+				},
+				{
+					"wait": 96
+				},
+				{
+					"expect": {
+						"image": "compact-96ms"
+					}
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "compact"
+					}
+				},
+				{
+					"click": "#roomLights",
+					"note": "the first room's lights switched from its row"
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "compact-changed"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					],
+					"note": "wide again: back to the full form, the change kept"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "full-again"
+					}
+				}
+			]
+		},
+		{
+			"name": "forms-haven-lisp",
+			"screen": "haven/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "Haven into its compact form and back: the rooms as a list, a room's lights switched from it",
+			"steps": [
+				{
+					"wait": 16,
+					"note": "the full form's first frame, captured as the picture before"
+				},
+				{
+					"expect": {
+						"image": "full"
+					}
+				},
+				{
+					"resize": [
+						600,
+						800
+					],
+					"note": "narrower than the full form: the compact form takes over"
+				},
+				{
+					"wait": 0,
+					"note": "Morph's first frame, the picture before: its time counts from here"
+				},
+				{
+					"wait": 96
+				},
+				{
+					"expect": {
+						"image": "compact-96ms"
+					}
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "compact"
+					}
+				},
+				{
+					"click": "#roomLights",
+					"note": "the first room's lights switched from its row"
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "compact-changed"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					],
+					"note": "wide again: back to the full form, the change kept"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "full-again"
+					}
+				}
+			]
+		}
+	]
+}

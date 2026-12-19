@@ -39,7 +39,7 @@
 
 ;;; The top bar
 
-(defcomponent topBar "The top bar: the app's icon and menus, the workspaces in the middle, the scene and the layer at the end." {}
+(defcomponent topBar "The top bar: the app's icon and menus, the workspaces in the middle, the scene and the layer at the end; compact, only the icon and the menus." {:compact false}
   `(row#top-bar :width "100%" :height 28 :color @bar :alignItems center :gap 0
      (node :use gap :with {:width 6})
      (label#app-icon
@@ -55,11 +55,11 @@
      ~(menu-bar)
      {:grow 1 :height 1 :color transparent}
      ~(workspace-tabs)
-     {:grow 1 :height 1 :color transparent}
+     {:when ~(not compact) :grow 1 :height 1 :color transparent}
      ~@(scene-picker)
-     (node :use gap :with {:width 8})
+     (node :when ~(not compact) :use gap :with {:width 8})
      ~@(layer-picker)
-     (node :use gap :with {:width 6})))
+     (node :when ~(not compact) :use gap :with {:width 6})))
 
 (defview menu-bar "The top bar's menus: File, Edit, Render, Window and Help." []
   `(node#menu-bar :use menuBar
@@ -76,8 +76,9 @@
                      {:name "window" :title (t "menubar.window") :items menus.window}
                      {:name "help" :title (t "menubar.help") :items menus.help}]}))
 
-(defview workspace-tabs "The workspaces, as a segmented control: an icon and a name each." []
-  `(row#workspaces :height 26
+(defview workspace-tabs "The workspaces, as a segmented control: an icon and a name each; not in the compact top bar." []
+  `(row#workspaces :when ~(not compact)
+     :height 26
      :alignItems center
      :gap 2
      :color @header
@@ -114,12 +115,13 @@
        :align center)
      (label :text ~w.title :textColor ~(if (= state.workspace w.name) "#ffffff" "@text") :fitText true :height 20)))
 
-(defview scene-picker "The scene's picker (switch, add, delete), then its name, typed in place: two nodes." []
+(defview scene-picker "The scene's picker (switch, add, delete), then its name, typed in place: two nodes, not in the compact top bar." []
   [`(node#scene-picker
+      :when ~(not compact)
       :use hButton
       :with {:icon shapes :chevron true :width 38 :tooltip ~(t "topbar.scenes") :open state.open.scenePicker
              :items ~computed.sceneItems})
-   `(node#scene-name :width 100 :height 20 :color @field :radius 4
+   `(node#scene-name :when ~(not compact) :width 100 :height 20 :color @field :radius 4
       (textarea#scene-name-field :anchors {:left 3 :top 1 :bottom 1 :right 2}
         :color transparent
         :text ~state.sceneName
@@ -127,11 +129,12 @@
         :label ~(t "topbar.sceneName")
         :onSubmit ~(handler rename-scene event.text)))])
 
-(defview layer-picker "The view layer's picker (one layer for now), then its name, typed in place: two nodes." []
+(defview layer-picker "The view layer's picker (one layer for now), then its name, typed in place: two nodes, not in the compact top bar." []
   [`(node#layer-picker
+      :when ~(not compact)
       :use hButton
       :with {:icon images :chevron true :width 38 :disabled true :tooltip ~(t "topbar.oneLayer")})
-   `(node#layer-name :width 100 :height 20 :color @field :radius 4
+   `(node#layer-name :when ~(not compact) :width 100 :height 20 :color @field :radius 4
       (textarea#layer-name-field :anchors {:left 3 :top 1 :bottom 1 :right 2}
         :color transparent
         :text ~state.layerName

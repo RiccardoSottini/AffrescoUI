@@ -16,6 +16,8 @@ namespace affresco {
 struct ImageRequest {
 	std::optional<int> proposal; ///< This open proposal applied; main's head without one.
 	int scale = 1;               ///< Pixels per window unit (2 looks like a Retina display).
+	std::string form{};          ///< The form to show ("full", a name); empty or "auto" for the one the size picks.
+	int width = 0;               ///< The width to lay the screen out at, in window units; 0 for the window's.
 };
 
 /// A picture of the screen.
@@ -44,6 +46,10 @@ class ScreenImages {
 public:
 	/// The largest scale a peer may ask for: a picture's size is bounded by the window's.
 	static constexpr int maxScale = 2;
+	/// The narrowest width a peer may ask a picture at, in window units.
+	static constexpr int minWidth = 160;
+	/// The widest width a peer may ask a picture at, in window units.
+	static constexpr int maxWidth = 2560;
 
 	virtual ~ScreenImages() = default;
 

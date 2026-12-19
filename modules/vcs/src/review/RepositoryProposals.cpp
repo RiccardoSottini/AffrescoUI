@@ -158,6 +158,7 @@ void Repository::extend(Proposal& proposal, const json& revision, json changes) 
 	added.patch = std::move(changes);
 	added.run = runOf(revision);
 	added.undo = revision.value("undo", json());
+	added.gesture = gesture_;
 	const json undo = added.undo;
 	commits.push_back(std::move(added));
 	// accept() replays them all as one patch: refused now, not once a reviewer has looked at it
@@ -277,6 +278,7 @@ std::optional<std::string> Repository::accept(int proposal, const Approval& appr
 		merge.patch = taken.patch;
 		if(!taken.run.empty()) merge.run = taken.run; // run once, now, by the host (onCommit)
 		merge.undo = taken.undo;                      // what it undid, as its branch's commit says
+		merge.gesture = std::ranges::all_of(branchOf(taken), &Commit::gesture); // a gesture's, if all of it is
 		merged = land(std::move(merge), std::move(next.document), std::move(next.state)).id;
 
 		if(approval.dontAskAgain) {

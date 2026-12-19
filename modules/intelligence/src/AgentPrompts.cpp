@@ -101,6 +101,23 @@ const char* const programRules =
     "file it belongs in. Write idiomatic Lisp in the program's own style (its named definitions, views and "
     "helpers), never JSON nodes. The live data stays at \"/state/...\".";
 
+const char* const formRules =
+    "An app may have forms: other shapes of itself over the same state, each shown instead of the root while its "
+    "\"when\" holds (usually on window.width), such as a mini player for a narrow window. A form is another view of "
+    "the same state, never a copy: add one at \"/forms/<name>\" as {\"when\": \"{{window.width <= 380}}\", "
+    "\"note\": \"what it is for\", \"node\": {...}}, a panel filling the window that reads the same state and runs "
+    "the same actions. Give its parts the ids the same parts have in the full form (so they move into each other), "
+    "and never add state for it. Inside a form, a node's address is its JSON Pointer, \"/forms/mini/node/children/0\": "
+	"a plain \"#play\" "
+    "names the full form's copy. "
+    "Without \"when\" a form shows only when chosen; \"full\" (the root) and \"auto\" are not names for one.";
+
+const char* const programFormRules =
+    "A form (another shape of the app over the same state, shown while its :when holds, such as a mini player for "
+    "a narrow window) is a definition: (defform mini \"what it is for\" :when (<= window.width 380) node). It is "
+    "another view of the same state, never a copy: reuse the program's views and the ids the same parts have in the "
+    "full form, and add no state for it.";
+
 const char* const pickRules =
     "The person pointed at an element on the screen: its record is given first, with the definition or the node that "
     "makes it. Start there, and read more of the screen only if the change needs it. In a program, change the "

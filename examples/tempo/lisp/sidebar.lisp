@@ -90,10 +90,16 @@
       :tooltip ~(t "language.toggle")
       :onClick switchLanguage)])
 
+(defmacro page-on
+  ;; A macro, not a function: what it writes is the tab's binding, shared by the sidebar and its folded rail.
+  "Whether the menu's `item` is on: its page is shown, or an album or artist of it is."
+  [item]
+  `(or (= (:id ~item) state.page)
+       (and (= (:id ~item) :albums) (= state.page :collection) (= state.collection.kind :album))
+       (and (= (:id ~item) :artists) (= state.page :collection) (= state.collection.kind :artist))))
+
 (defview page-tab "A page of the menu: on while it is shown, or while an album or artist of it is." [item]
-  `(label#label-menu :let {:on ~(or (= item.id state.page)
-                                    (and (= item.id :albums) (= state.page :collection) (= state.collection.kind :album))
-                                    (and (= item.id :artists) (= state.page :collection) (= state.collection.kind :artist)))}
+  `(label#label-menu :let {:on ~(page-on item)}
      :icon ~item.icon
      :text ~(t (str "menu." item.id))
      :anchors {:left 0 :right 0}

@@ -92,6 +92,17 @@ public:
 	[[nodiscard]] json programAuthors() const override;
 	/// @copydoc affresco::VersionControl::commitOwnInput
 	std::optional<std::string> commitOwnInput(const json& revision) override;
+	/// commit() of a person's gesture on the running app (Screen::sculpt()): the commit is marked as one, and a
+	/// definition it rewrites keeps the authority of whoever wrote it before (programAuthors()), as moving or tucking a
+	/// part never makes the code around it the person's. Only the host's own code calls this, from the person's input.
+	/// @param revision The revision, by the person.
+	/// @return The error, or std::nullopt if committed.
+	std::optional<std::string> commitGesture(const json& revision);
+	/// propose() of a person's gesture, in the Plan mode: as commitGesture(), its merge keeps the authority of each
+	/// definition it rewrites.
+	/// @param revision The revision, by the person.
+	/// @return As propose().
+	RevisionResult proposeGesture(const json& revision);
 	[[nodiscard]] json& state() override { return state_; }
 	[[nodiscard]] const json& state() const override { return state_; }
 	[[nodiscard]] CommitInfo head() const override { return info(mainHead()); }
@@ -331,6 +342,9 @@ private:
 		json stateAfter;
 		json run; ///< The steps it runs once when it lands on main (the revision's "run"), or null; the id covers it.
 		bool ownInput = false; ///< The person's own input made it (commitOwnInput()); the id covers it.
+		/// A person's gesture made it (commitGesture()): a definition it rewrites keeps its earlier author's
+		/// authority (programAuthors()). The id covers it; it only ever lowers authority, and only for the person's.
+		bool gesture = false;
 		/// What it undid, when it is an undo (undoRevision()): `{"of", "drop", "then"}`, or null. The id covers
 		/// it when present. It describes, it never authorises: no rule reads it.
 		json undo;
@@ -709,6 +723,13 @@ private:
 	/// @param program The program main's head runs (lisp::effectiveProgram()).
 	/// @param credited The authors: `{file: {name: author}}`.
 	void keepFirstWriters(const json& program, json& credited) const;
+	/// Who wrote a definition as main stood before one of its commits: the newest earlier commit that changed it,
+	/// passing over the person's gestures (Commit::gesture), or the screen file.
+	/// @param number The commit's position on main.
+	/// @param file The definition's file.
+	/// @param name The definition's name.
+	/// @return The author.
+	[[nodiscard]] std::string writerBefore(std::size_t number, const std::string& file, const std::string& name) const;
 	/// Credits the author of the proposal shown with every definition it changes.
 	/// @param credited The authors: `{file: {name: author}}`.
 	void creditPreviewed(json& credited) const;
@@ -1211,6 +1232,7 @@ private:
 	std::vector<Grant> grants_;         ///< "Don't ask again" rules.
 	bool importing_ = false;            ///< Commits are announced once the whole change set is in.
 	mutable bool ownInput_ = false;     ///< The revision being prepared is the person's own (commitOwnInput()).
+	bool gesture_ = false;              ///< The revision being prepared is a person's gesture (commitGesture()).
 	std::vector<std::string> imported_; ///< The change sets applied, by id (hasImported()), oldest first.
 	std::unique_ptr<detail::HistoryStore> history_; ///< The folder the history is kept in, if any (openHistory()).
 	Roles roles_;                                   ///< Who plays which role, for this run (never kept in the history).

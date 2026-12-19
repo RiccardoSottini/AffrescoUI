@@ -64,6 +64,11 @@ public:
 	/// @return Its value.
 	/// @throws DocumentError If it is invalid.
 	[[nodiscard]] Value evaluate(std::size_t index) const;
+	/// An argument written as a value rather than computed (`'status'`, `3`), for functions that read a written
+	/// value differently from an expression of the item (`groupBy(list, 'status')` names a field).
+	/// @param index Its position, below size().
+	/// @return The value, valid for the call; nullptr if the argument is computed.
+	[[nodiscard]] const Value* literal(std::size_t index) const noexcept;
 	/// Evaluates an argument once per item of a list, which it sees as `it`, and its position as `index`.
 	/// @param index The argument's position.
 	/// @param item The item.
@@ -100,6 +105,12 @@ public:
 	/// @return What it gives.
 	/// @throws DocumentError If there is no program, it fails, or it tries to do anything.
 	[[nodiscard]] json callProgram(const std::string& name, std::vector<json> arguments) const;
+	/// Gives a lens its items (LensLayer::items()).
+	/// @param address The collection's address.
+	/// @param part "" for the items, "group" for their grouping.
+	/// @return They.
+	/// @throws DocumentError If no lens is shown.
+	[[nodiscard]] json callLens(std::string_view address, std::string_view part) const;
 	/// The translations and locale of the document evaluated.
 	/// @return They, or nullptr (a tool's evaluation: English, no keys).
 	[[nodiscard]] const Strings* strings() const noexcept;

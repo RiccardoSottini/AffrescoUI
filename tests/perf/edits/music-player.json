@@ -13,5 +13,29 @@
 				"anchors": { "left": 256, "bottom": 24 }, "fitText": true
 			}
 		}
+	},
+	"add-form": {
+		"message": "Make me a mini player: in a narrow window, the cover, the song and the transport, on the same state",
+		"add": {
+			"/forms/mini": {
+				"when": "{{window.width <= 380}}",
+				"note": "The cover, the song playing and the transport, for a narrow window",
+				"node": {
+					"type": "column", "id": "player", "color": "@bar", "gap": 12, "padding": 16,
+					"children": [
+						{ "type": "image", "id": "playingCover", "file": "{{computed.playing.cover}}", "fit": "cover", "radius": 10, "height": 220 },
+						{ "type": "label", "id": "nowPlaying", "text": "{{computed.track.title}}", "fitText": true },
+						{
+							"type": "row", "id": "transport", "gap": 12, "height": 40,
+							"children": [
+								{ "id": "label-previous", "style": "control", "icon": "skip-back", "width": 32, "label": "{{t('player.previous')}}", "onClick": "previous" },
+								{ "id": "playPause", "style": "control", "icon": "{{state.isPlaying ? 'pause' : 'play'}}", "width": 40, "radius": 12, "color": "@accent", "textColor": "@onAccent", "label": "{{t('player.playPause')}}", "onClick": "playPause" },
+								{ "id": "label-next", "style": "control", "icon": "skip-forward", "width": 32, "label": "{{t('player.next')}}", "onClick": "next" }
+							]
+						}
+					]
+				}
+			}
+		}
 	}
 }

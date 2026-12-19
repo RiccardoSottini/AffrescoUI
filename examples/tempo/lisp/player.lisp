@@ -77,7 +77,10 @@
      :onClick cycleRepeat))
 
 (defview now-card "The song playing: its cover (a click shows its list), title and artist, like, and the seek bar." []
-  `(node#nowCard :dir auto :anchors {:left 224 :right 268 :top 0 :bottom 0} :color transparent
+  (now-card-to 268))
+
+(defview now-card-to "The song playing, its card ending `right` pixels from the player's right edge." [right]
+  `(node#nowCard :dir auto :anchors {:left 224 :right ~right :top 0 :bottom 0} :color transparent
      (image#playingCover :file ~computed.playing.cover
        :fit cover :color @button
        :radius 10
@@ -146,9 +149,12 @@
      :tooltip ~(t "player.level")))
 
 (defview queue-button "The queue's button, accented while the queue is open." []
+  (queue-button-at 152))
+
+(defview queue-button-at "The queue's button, `right` pixels from the player's right edge." [right]
   `(node#queueButton :style control
      :icon list-ordered
-     :anchors {:right 152 :top 16}
+     :anchors {:right ~right :top 16}
      :width 32
      :radius 10
      :color ~(if state.queueOpen "@accentSoft" "@bar")

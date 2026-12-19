@@ -2,12 +2,15 @@
 
 /// @file
 /// format::ComposedVersions: a document's version control as the runtime sees it, with the enabled features
-/// merged in (Composition.hpp).
+/// merged in (Composition.hpp), and the person's lenses on it (LensLayer.hpp).
 
 #include "affresco/core/VersionControl.hpp"
 
+#include <functional>
+#include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace affresco::format {
@@ -17,6 +20,10 @@ namespace affresco::format {
 /// History, diffs and reviews stay on the document as written, each feature whole in its record; the runtime builds
 /// what document() returns. When the document changes, the live state gains the state of each feature just enabled
 /// and loses that of each one disabled or removed, then the observer is told.
+///
+/// A lens is the person's view of one collection, never the document's: the runtime's document has the node written
+/// at the collection's address replaced by a use of the lens, and nothing else sees that (the history, diffs, reviews,
+/// sourceDocument(), unlensed()).
 class ComposedVersions final : public VersionControl, private VersionObserver {
 public:
 	/// Wraps a version control.
@@ -31,8 +38,39 @@ public:
 
 	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
-	/// The composed screen, or the inner document when it has nothing to compose.
+	/// The composed screen, or the inner document when it has nothing to compose; with the lenses on it, if any,
+	/// and the form shown in place of "root", if it isn't the root.
 	[[nodiscard]] const json& document() const override;
+	/// The document the runtime builds, without the lenses: the composed screen, or the inner document.
+	/// @return It.
+	[[nodiscard]] const json& unlensed() const { return composing_ ? composed_ : inner_.document(); }
+	/// Shows collections through lenses: each address's node is replaced by its use (lensUse()), which keeps
+	/// the node's id and layout keys. Each collection is known by its node's id (collectionIdentity()) from when it
+	/// was first given: when the person's document changes, a collection that moved is followed to its new address,
+	/// and one that went away is left out; both are told (onLensMoved()). A preview (a proposal's, a past commit's)
+	/// only hides a lens whose collection it doesn't show there: it never moves or drops one.
+	/// @param lenses Address (a JSON Pointer to a node with a repeat) to the node that replaces it; empty for none.
+	/// @return The document with the lenses before on it, its values where they were; null if there were none (the
+	///         document was unlensed()).
+	[[nodiscard]] json setLenses(std::map<std::string, json, std::less<>> lenses);
+	/// The lenses on: address to the node that replaces the one written there.
+	/// @return They.
+	[[nodiscard]] const std::map<std::string, json, std::less<>>& lenses() const noexcept { return lenses_; }
+	/// Listens to a lens following its collection to another address, or being left out because its collection
+	/// went away (an accepted revision, an undo), after lenses() says so.
+	/// @param listener Given the address it had and the one it has now, empty if it was left out; empty for none.
+	void onLensMoved(std::function<void(const std::string& from, const std::string& to)> listener) {
+		lensMoved_ = std::move(listener);
+	}
+	/// Shows a form in place of "root": the runtime's document has "root" replaced by the form's "node" (with the
+	/// lenses on it), and nothing else sees that, as for lenses. A form the document doesn't have (any more) is left
+	/// out: form() is then empty.
+	/// @param form The form's name (a key of "forms"); empty for the root.
+	/// @return The document before, its values where they were; null if it was unlensed().
+	[[nodiscard]] json setForm(std::string form);
+	/// The form shown in place of "root".
+	/// @return Its name; empty for the root.
+	[[nodiscard]] const std::string& form() const noexcept { return form_; }
 	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
@@ -164,19 +202,35 @@ private:
 	void documentChangedWith(const DocumentChange& change) override;
 	/// Tells the observer.
 	void proposalsChanged() override;
-	/// Recomposes the screen from the inner document.
+	/// Recomposes the screen from the inner document, then puts the lenses on it.
 	void recompose();
+	/// Puts the lenses on the document built (lensed_): after following each collection the person's document moved
+	/// (refind()), unless a preview shows it; those whose collection isn't at their address are left off. Then the
+	/// form in place of "root", leaving it out if the document doesn't have it.
+	void relens();
+	/// The document built with each lens on whose collection is at its address.
+	/// @return It; null if none is.
+	[[nodiscard]] json withLenses() const;
+	/// Follows each lens's collection to where the person's document has it now: a collection that moved takes its
+	/// lens with it, and one that went away (or whose new place another lens has) drops it.
+	/// @return Each lens moved, its address before and now (empty if dropped).
+	std::vector<std::pair<std::string, std::string>> refind();
 	/// Gives the live state each enabled feature's state it lacks, and drops that of features gone.
 	/// @return The places of the state it changed.
 	std::vector<std::string> syncState();
 
-	VersionControl& inner_;               ///< The version control wrapped.
-	VersionObserver* observer_ = nullptr; ///< Who is told about changes.
-	json composed_;                       ///< The composed screen, if composing is needed.
-	bool composing_ = false;              ///< Whether document() is composed_.
-	std::set<std::string> featureStates_; ///< The state keys features own now.
-	std::vector<std::string> merged_;     ///< See mergedFeatures().
-	std::vector<Connection> forwarded_;   ///< The inner signals forwarded to this one's.
+	VersionControl& inner_;                               ///< The version control wrapped.
+	VersionObserver* observer_ = nullptr;                 ///< Who is told about changes.
+	json composed_;                                       ///< The composed screen, if composing is needed.
+	bool composing_ = false;                              ///< Whether document() is composed_.
+	std::set<std::string> featureStates_;                 ///< The state keys features own now.
+	std::vector<std::string> merged_;                     ///< See mergedFeatures().
+	std::vector<Connection> forwarded_;                   ///< The inner signals forwarded to this one's.
+	std::map<std::string, json, std::less<>> lenses_;     ///< See lenses().
+	std::map<std::string, json, std::less<>> identities_; ///< By address: each lens's collection as first given.
+	std::string form_;                                    ///< See form().
+	json lensed_; ///< The document with the lenses and the form on, when either is; null for none.
+	std::function<void(const std::string&, const std::string&)> lensMoved_; ///< See onLensMoved().
 };
 
 } // namespace affresco::format

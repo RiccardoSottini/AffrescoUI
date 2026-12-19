@@ -14,11 +14,11 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
 | Header | Offers |
 |---|---|
 | `Application.hpp` | `Application`: the windowing system, every `Window`, the event loop (`run`, `quit`; `turns()` and `lastWake()` count its wakes and say why: `Wake::Input`, `Timer`, `Posted`, `Unknown`), second windows sharing a window's context and font (`createWindow(..., sharing)`), their clock (a `SteadyClock`); the `Executor` (`post`); `ApplicationOptions` (another clock, hidden windows: for automation) |
-| `Window.hpp` | `Window`: the root panel, focus, hover, mouse capture, clipboard, tooltips; the desktop: files dropped from the OS (`onDrop`), the display's scale, the system's colour scheme and its reduced-motion setting (`contentScale`, `colorScheme`, `reducedMotion`, `onDisplay`), a native menu bar (`setMenuBar`, `MenuItem`); a focus ring drawn around the focused panel only after the keyboard moved the focus (`setFocusRing`, `FocusRing`, `focusVisible`; on by default in screens); the OS's file dialogs (`chooseFiles`, `FileDialog`, `FileFilter`; `setFileDialogHandler` answers them instead, for tests and automation); the `route...` input methods; `clock`, `defer`, `runDeferredTasks`, `setTimer`, `cancelTimer`; `render`, `saveScreenshot`, `renderToImage` (a panel's subtree as a bitmap: thumbnails, mirrors); for the inspector, `frameStatistics` (`FrameStatistics.hpp`: frames drawn, the last one's time and draw calls) and `setInspection`, a layer drawn above everything and never hit; `confirm` (`Confirmation`), a question the window draws itself above everything a screen draws, which only the person's own press answers (`dismissConfirmation`, `confirmation`); `pick` (`PickOptions`), a mode in which the person points at a panel with the mouse or the keyboard while the screen hears none of that input (`cancelPick`, `picking`, `setPickLayerVisible`) |
+| `Window.hpp` | `Window`: the root panel, focus, hover, mouse capture, clipboard, tooltips; the desktop: files dropped from the OS (`onDrop`), the display's scale, the system's colour scheme and its reduced-motion setting (`contentScale`, `colorScheme`, `reducedMotion`, `onDisplay`), a native menu bar (`setMenuBar`, `MenuItem`); a focus ring drawn around the focused panel only after the keyboard moved the focus (`setFocusRing`, `FocusRing`, `focusVisible`; on by default in screens); the OS's file dialogs (`chooseFiles`, `FileDialog`, `FileFilter`; `setFileDialogHandler` answers them instead, for tests and automation); the `route...` input methods; `clock`, `defer`, `runDeferredTasks`, `setTimer`, `cancelTimer`; `render`, `saveScreenshot`, `renderToImage` (a panel's subtree as a bitmap: thumbnails, mirrors); for the inspector, `frameStatistics` (`FrameStatistics.hpp`: frames drawn, the last one's time and draw calls) and `setInspection`, a layer drawn above everything and never hit; `confirm` (`Confirmation`), a question the window draws itself above everything a screen draws, which only the person's own press answers (`dismissConfirmation`, `confirmation`); `pick` (`PickOptions`), a mode in which the person points at a panel with the mouse or the keyboard while the screen hears none of that input (`cancelPick`, `picking`, `setPickLayerVisible`); `choose` (`ChooseOptions`, `ChooseResult`), a strip of options and chips the window draws beside an area for the person to choose from, generic (the host's lens chooser is one use), answered only by the person's own input (`cancelChoose`, `choosing`, `chooser`); `showMark` (`AreaMark`), a small mark at an area's corner that takes no click (`hideMark`, `areaMark`) |
 | `Morph.hpp` | `Morph`, a window's controller (`Window::morph()`): `capture(cause)` before a change, `afterLayout()` plans the tweens, a 16 ms window timer runs them, and they settle; `hold`, `setProgress` and `release` drive progress from outside (the history film). `MorphMode` (the switch: `ApplicationOptions::morph`, `AFFRESCOUI_MORPH`), `MorphPolicy` (a part's `morph` key), `MorphCause`, `MorphEasing`, `MorphTiming`, `MorphStatistics` (exact counters for tests), `Presentation` (how a panel is drawn while a morph runs) and `Ghost` (a piece of the picture shown before the change) |
 | `Accessibility.hpp` | What a panel is to a person or a screen reader: `accessibleRole` (the panel's own, or one from its kind: a button, a checkbox, a textbox, text), `accessibleName` (its label, else its text or the text inside it, else its tooltip), `accessibilityTree` (`AccessibleNode`: shown panels with a role, in tree order), `findByRole`; each element's value (text, a slider's `AccessibleRange`, a checkbox's state, a field's selection), states (`AccessibleState`: expanded, selected, disabled, a live region), the actions it allows, bounds and an id that lasts (`accessibleId`, `findByAccessibleId`), and `performAccessibleAction`. The roles and names are set on a `Panel` (`setAccessibleRole`, `setAccessibleLabel`, `setAccessibleDescription`, `setAccessibleState`); each window hands the tree to the platform after the frames that change it (`ACCESSIBILITY.md`) |
 | `Clock.hpp` | `Clock`, what a window's timers, tooltip delay and double clicks read, and the animations of what is built into it; `SteadyClock` |
-| `Panel.hpp` | `Panel`: the owned tree (`addChild`, `insertChild`, `takeChild`, `replaceChild`, `reorderChildren`, `removeChildren`), `Length` positions and sizes, anchors (also to another panel's edge), minimum sizes, `grow`, scrolling, overlays, shapes, cursors, tooltips, event signals and hooks; `setCached` (the subtree drawn from a texture); `setGradient` (a background over its colour) |
+| `Panel.hpp` | `Panel`: the owned tree (`addChild`, `insertChild`, `takeChild`, `replaceChild`, `reorderChildren`, `removeChildren`), `Length` positions and sizes, anchors (also to another panel's edge), minimum sizes, `grow`, scrolling, overlays, shapes, cursors, tooltips, event signals and hooks; `setCached` (the subtree drawn from a texture); `setGradient` (a background over its colour); `setItemKey` (the item a panel draws, for a lens's morph) |
 | `Stack.hpp` | `Stack` (a row or a column, like a CSS flex container: justify, alignItems, gaps, grow, shrink, basis, wrap) and `Grid` (column and row tracks, cells and spans) |
 | `Layout.hpp` | The values of flexible and grid layout: `Justify`, `CrossAlign`, `Track` (pixels, percent, fractions, content, minmax), `GridCell` |
 | `Label.hpp` | `Label`: text with padding, alignment, wrap, and fit to text; an icon before it (`setIcon`, a glyph named in its font: `Font::codepointNamed`); rich text (`setRuns`), links (`onLink`) and selection with copy (`setSelectable`) |
@@ -63,6 +63,13 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   that only shows itself on hover can't be picked, as the pointer leaves the hover where it was. The caption is a
   polite live region of the window's own layer, which the platform's accessibility tree doesn't read yet (as for
   `confirm`'s question).
+- **A choice is the person's too.** While `Window::choose()` runs, the screen hears no key, character, move, button,
+  scroll, drop or cursor change, and the hover stays where it was. Keys act on their release, and only when they were
+  pressed while the strip was open; a click acts on a release over what it was pressed on, and a click outside closes
+  it. Only the person's own input answers (`routingOwnPress()`), a question (`confirm`) closes it first, and closing,
+  hiding or destroying the window ends it without calling back. The strip and the area mark (`showMark`) belong to the
+  pick layer: pictures for agents and tools, which hide that layer, never show them. The mark is never hit-tested, so
+  the hover stays on the area it marks.
 - **A parent owns its children** (`std::unique_ptr`); `parent()` and `window()` never own. Destroying a panel
   clears the window's focus, hover and capture if they point at it.
 - **Setters only mark what changed.** A setter stores a value only when it differs (`Panel::setProperty`), and then
@@ -74,6 +81,10 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   nothing changed; subtrees with an anchor to another panel are always laid out, as that panel may move. Measured
   sizes (`measuredSize`) are kept until the panel changes. `Window::invalidate()` lays out and measures everything
   again. **A widget whose size or arrangement depends on anything else must call `invalidate()` when it changes.**
+- **The Toolbox is the person's.** `Window::setTool()` and the strip answer only the person's own keys and pointer;
+  while the tool is Sculpt or Wire no panel and no binding of the screen hears any input, and with `Tool::Use` the
+  window routes and draws exactly as without a Toolbox. A tucked panel (`Panel::setTucked()`) isn't laid out, drawn
+  or hit; with its drawer open it is placed after the drawer, ghosted.
 - **Layout costs what moved.** A container of 16 or more children keeps marks (`panel/ChildMarks.hpp`): the children
   marked since its last pass (a change at or below them, a child-list edit, a new arranged size), and what it gave
   them. When it gives them the same and none of them anchors to another panel, a pass visits only the marked children.
@@ -126,6 +137,13 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   scale)`, `detail::drawFromScratch`) draw the settled app unless they ask for the presented frame. Morph is off in
   hidden and headless windows unless asked for (`MorphMode::On`, a scenario's `"morph": true`), and a window with no
   morph running does no work for it: no timer, no capture kept.
+- **Item keys match only a lens switch.** A panel's `setItemKey` names the item it draws (a lens gives every item
+  root, as written and in the lens, a key from the collection's address and the item's identity). `MorphPlan` matches
+  the parts left unmatched by those keys only for `MorphCause::Lens`, so the same card flies from a board to a
+  calendar; every other cause ignores them, and its frames stay as they were.
+- **A form switch always animates.** `MorphCause::Form` (another form of the app shown in place of the root) moves
+  whatever the parts' `morph` policies, as `MorphCause::Lens` does: parts with the same id in both forms are matched
+  by that key and fly into each other. Reduced motion and `AFFRESCOUI_MORPH=0` still turn it off.
 - **Every OpenGL call is in `src/gl/`, and every GLFW call in `src/platform/GlfwPlatform.cpp`** (and what GLFW
   doesn't do, the colour scheme, reduced motion and native menu bars, in `src/platform/Desktop*`: Cocoa on macOS,
   Win32 on Windows; the web reads `prefers-reduced-motion` and watches it change; elsewhere the scheme is light,
@@ -328,6 +346,10 @@ src/
   window/Application.cpp   the platform, the windows, the event loop, posted tasks
   window/Window.cpp        focus, the focus ring, the clipboard, timers, deferred tasks, frames
   window/WindowConfirm.cpp a question the window asks the person itself (Confirmation.hpp: its panels)
+  window/WindowPick.cpp    pointing at a panel (Picking.hpp: the pick and the layer it draws)
+  window/Choose.cpp        a choice among options and chips, and the area mark (Choosing.hpp: the choice and its strip)
+  window/Toolbox.cpp       the Toolbox (Window::setTool()): its strip (Toolboxing.hpp), its keys, and the corner mark
+  window/Wires.cpp         the Wire tool's drag and its menu, and the wires drawn with Sculpt or Wire (WiresLayer.hpp)
   window/WindowInput.cpp   input routing (each event checked first), hover, capture, tooltips, the cursor
   window/Accessibility.cpp roles, accessible names, the tree, values, states, actions, finding by role or id
   Headless.hpp / .cpp      a headless window and a manual clock, for tests (internal)
@@ -379,6 +401,7 @@ src/
                            (the nearest edge or centre within a reach)
   detail/                  Utf8.hpp (UTF-8 decoding), Ppm.hpp (PPM screenshots), ShelfPacker.hpp (shelf packing,
                            shared by the glyph atlas and the image pages)
+  panel/Drawer.cpp         the More button that ends a container with tucked children, and its menu
   panel/Panel.cpp          the tree, scrolling, overlays, painting the panel's own shape
   panel/PanelLayout.cpp    measuring, anchors, a layout pass's frames and clips; PanelEdges.hpp the edge arithmetic
   panel/ChildMarks.hpp     the marks of a container of many children; LayoutVerify.* the verify mode,

@@ -4,6 +4,8 @@
 
 #include "affresco/render/Stack.hpp"
 
+#include "affresco/render/Drawer.hpp"
+
 #include "layout/Flex.hpp"
 #include "layout/Grid.hpp"
 #include "panel/ChildMarks.hpp"
@@ -20,19 +22,15 @@ namespace affresco {
 
 namespace {
 
-/// The children a container places: visible, and not overlays.
+/// The children a container places: visible, not overlays and not tucked, then its drawer (Drawer::placeChildren()).
 /// @param panel The container.
 /// @param result Set to the children, in order.
-void placed(const Panel& panel, std::vector<Panel*>& result) {
-	result.clear();
-	for(const auto& child : panel.children())
-		if(child->isVisible() && !child->isOverlay()) result.push_back(child.get());
-}
+void placed(Panel& panel, std::vector<Panel*>& result) { Drawer::placeChildren(panel, result); }
 
-/// The children a container places: visible, and not overlays.
+/// The children a container places: visible, not overlays and not tucked, then its drawer.
 /// @param panel The container.
 /// @return The children, in order.
-std::vector<Panel*> placed(const Panel& panel) {
+std::vector<Panel*> placed(Panel& panel) {
 	std::vector<Panel*> result;
 	result.reserve(panel.children().size());
 	placed(panel, result);

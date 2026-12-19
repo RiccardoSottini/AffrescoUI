@@ -1,0 +1,80 @@
+{
+	"note": "What tests/unit/shapes_examples.cpp expects of each example's collections, in both notations, written by hand. Each collection is the first of its kind whose fields have the types listed; its identity, data collection and group are empty or absent when it has none, and its roles are all its roles. An app's state takes the values in `state` first.",
+	"apps": {
+		"arcadia": { "collections": [
+			{ "note": "The library's games, records of the games collection.", "kind": "records",
+			  "fields": { "title": "text", "lastPlayed": "dateTime", "status": "enum", "hours": "number", "tags": "list" },
+			  "identity": "id", "record": "games",
+			  "roles": { "title": "title", "date": "lastPlayed", "status": "status", "amount": "hours", "tags": "tags" } }
+		] },
+		"calamaio": { "note": "Its menu bar is the app's commands.", "collections": [] },
+		"code-editor": { "collections": [
+			{ "note": "The files, a tree.", "kind": "tree", "fields": { "id": "text", "label": "text", "children": "list" },
+			  "identity": "id", "roles": { "title": "label" } }
+		] },
+		"flow": { "collections": [
+			{ "note": "The board's cards, grouped into its columns by c, records of issues by ref.", "kind": "records",
+			  "count": 12,
+			  "fields": { "c": "integer", "title": "text", "due": "date", "who": "enum", "priority": "integer",
+			              "points": "number", "labels": "list" },
+			  "identity": "ref", "record": "issues",
+			  "roles": { "title": "title", "description": "notes", "date": "due", "start": "start", "person": "who",
+			             "priority": "priority", "amount": "points", "tags": "labels" },
+			  "group": { "field": "c", "labels": ["Backlog", "In progress", "In review", "Done"] } },
+			{ "note": "The team's members.", "kind": "records", "count": 4,
+			  "fields": { "who": "text", "name": "text", "color": "text" }, "roles": { "title": "name", "person": "who" } }
+		] },
+		"forge": { "collections": [
+			{ "note": "The feature catalogue's cards, by name.", "kind": "records", "count": 7,
+			  "fields": { "name": "text", "title": "text", "key": "text" }, "identity": "name", "roles": { "title": "name" } }
+		] },
+		"haven": { "state": { "page": "energy" }, "collections": [
+			{ "note": "The energy used each day: a series, records of the energy collection.", "kind": "series",
+			  "count": 7, "fields": { "kwh": "number" }, "identity": "id", "record": "energy", "roles": {} },
+			{ "note": "The side bar's pages.", "kind": "records", "count": 7,
+			  "fields": { "id": "text", "icon": "text", "key": "text" }, "identity": "id", "roles": {} }
+		] },
+		"launcher": { "collections": [
+			{ "note": "The apps.", "kind": "records", "count": 13,
+			  "fields": { "name": "text", "category": "enum", "cover": "image" }, "identity": "id",
+			  "roles": { "title": "name", "image": "cover" } }
+		] },
+		"modello": { "collections": [
+			{ "note": "The navigation gizmo's axes, by name.", "kind": "records",
+			  "fields": { "name": "text", "label": "text", "x": "number", "y": "number", "color": "text" },
+			  "identity": "name", "roles": { "title": "name" } }
+		] },
+		"orrery": { "collections": [
+			{ "note": "The bodies.", "kind": "records", "count": 6,
+			  "fields": { "name": "text", "parent": "enum", "radius": "number", "period": "number" }, "identity": "id",
+			  "roles": { "title": "name" } },
+			{ "note": "The outline, a tree.", "kind": "tree",
+			  "fields": { "label": "text", "iconColor": "text", "children": "list" }, "identity": "id",
+			  "roles": { "title": "label" } }
+		] },
+		"sign-in": { "collections": [
+			{ "note": "The accounts, by email.", "kind": "records",
+			  "fields": { "email": "text", "name": "text", "password": "text", "twoStep": "boolean" }, "identity": "email",
+			  "roles": { "title": "name" } }
+		] },
+		"sinopia": { "collections": [
+			{ "note": "The slides.", "kind": "records", "count": 7,
+			  "fields": { "layout": "text", "notes": "text", "objects": "list" }, "identity": "id",
+			  "roles": { "description": "notes" } }
+		] },
+		"streak": { "collections": [
+			{ "note": "The longest streaks.", "kind": "records", "count": 6,
+			  "fields": { "len": "integer", "from": "date", "to": "date" }, "roles": { "start": "from", "end": "to" } }
+		] },
+		"tempera": { "collections": [
+			{ "note": "A series of plain numbers.", "kind": "series", "fields": {}, "roles": {} },
+			{ "note": "The tabs.", "kind": "records", "count": 4, "fields": { "id": "text", "label": "text" },
+			  "identity": "id", "roles": { "title": "label" } }
+		] },
+		"tempo": { "collections": [
+			{ "note": "The playlists, records of the playlists collection.", "kind": "records", "count": 4,
+			  "fields": { "name": "text", "cover": "image", "description": "text", "tracks": "list" }, "identity": "id",
+			  "record": "playlists", "roles": { "title": "name", "image": "cover", "description": "description" } }
+		] }
+	}
+}

@@ -84,6 +84,8 @@ bool ScopeLayer::tracks(std::string_view variable) const noexcept {
 void ScopeLayer::evaluate(LayerReads& reads) const {
 	const DocumentContext& document = owner_.engine().document;
 	Context context = document.context(*scope_, emptyObject()); // reads the layer as it grows
+	if(scope_->vars.is_object()) // grown once: an object's growth copies the values it holds (they can't be moved)
+		scope_->vars.get_ref<json::object_t&>().reserve(scope_->vars.size() + node_->with.size() + node_->let.size());
 	const std::array<std::pair<const std::vector<CompiledVariable>*, std::string_view>, 2> lists{
 	    {{&node_->with, "with"}, {&node_->let, "let"}}};
 	for(const auto& [variables, key] : lists)

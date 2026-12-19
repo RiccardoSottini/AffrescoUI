@@ -1,0 +1,311 @@
+{
+ "about": "A getDocument reply whose collections (the shapes the host infers) the outline prints: mcp/test_affrescoui_mcp.py and tests/unit/intelligence_outline.cpp run every case and expect the same text, one last new line aside. A case without collections passes none.",
+ "reply": {
+  "type": "document",
+  "revision": 3,
+  "document": {
+   "version": 1,
+   "stateTypes": {
+    "filter": {
+     "type": "string"
+    }
+   },
+   "program": {
+    "main.lisp": {
+     "board-cards": "(defn board-cards [c] (filter cards :c c))"
+    }
+   },
+   "root": {
+    "id": "app",
+    "type": "column",
+    "children": [
+     {
+      "type": "label",
+      "text": "Board"
+     },
+     {
+      "id": "columns",
+      "type": "row",
+      "repeat": {
+       "for": "c",
+       "in": "{{columns}}"
+      },
+      "children": [
+       {
+        "type": "label",
+        "text": "{{c.name}}"
+       },
+       {
+        "type": "column",
+        "repeat": {
+         "for": "card",
+         "in": "{{cards | where('c', c.id)}}"
+        },
+        "children": [
+         {
+          "type": "label",
+          "text": "{{card.title}}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "people",
+      "type": "list",
+      "bind": "people"
+     },
+     {
+      "type": "panel",
+      "children": [
+       {
+        "type": "panel",
+        "children": [
+         {
+          "type": "label",
+          "repeat": {
+           "for": "n",
+           "in": "{{readings}}"
+          },
+          "text": "{{n}}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "panel",
+      "slot": true
+     },
+     {
+      "id": "menu",
+      "use": "menu",
+      "with": {
+       "items": "{{commands}}"
+      }
+     }
+    ]
+   }
+  },
+  "state": {
+   "filter": "all"
+  },
+  "collections": [
+   {
+    "address": "/root/children/1/children/1",
+    "count": 20,
+    "kind": "records",
+    "fields": [
+     {
+      "name": "id",
+      "type": "text"
+     },
+     {
+      "name": "c",
+      "type": "reference"
+     },
+     {
+      "name": "title",
+      "type": "text"
+     },
+     {
+      "name": "due",
+      "type": "date"
+     },
+     {
+      "name": "who",
+      "type": "text"
+     },
+     {
+      "name": "priority",
+      "type": "enum"
+     },
+     {
+      "name": "tags",
+      "type": "list"
+     },
+     {
+      "name": "points",
+      "type": "integer"
+     },
+     {
+      "name": "done",
+      "type": "boolean"
+     },
+     {
+      "name": "notes",
+      "type": "text"
+     },
+     {
+      "name": "extra",
+      "type": "object"
+     }
+    ],
+    "roles": {
+     "person": "who",
+     "date": "due",
+     "title": "title",
+     "priority": "priority",
+     "tags": "tags"
+    },
+    "group": {
+     "field": "c",
+     "labels": [
+      "Todo",
+      "Doing",
+      "Review",
+      "Done",
+      "Blocked",
+      "Later",
+      "Someday"
+     ]
+    },
+    "record": "cards",
+    "identity": "id",
+    "lens": {
+     "name": "lens.calendar",
+     "mapping": {
+      "date": "due"
+     }
+    }
+   },
+   {
+    "address": "/root/children/2",
+    "count": 1,
+    "kind": "records",
+    "fields": [
+     {
+      "name": "a field name from the app's own data that runs past forty characters\nand breaks a line",
+      "type": "text"
+     },
+     {
+      "name": "since",
+      "type": "dateTime"
+     }
+    ],
+    "roles": {
+     "title": "a field name from the app's own data that runs past forty characters\nand breaks a line",
+     "image": "{{'asset:avatars/' + it.id + '.png'}}"
+    },
+    "identity": "",
+    "lens": {
+     "name": "lens.gallery",
+     "mapping": {}
+    }
+   },
+   {
+    "address": "/root/children/3/children/0/children/0",
+    "count": 12,
+    "kind": "series",
+    "fields": [
+     {
+      "name": "day",
+      "type": "date"
+     },
+     {
+      "name": "kwh",
+      "type": "number"
+     }
+    ],
+    "roles": {
+     "amount": "kwh",
+     "date": "day"
+    }
+   },
+   {
+    "address": "/program/main.lisp/board-cards",
+    "count": 0,
+    "kind": "tree",
+    "fields": [],
+    "roles": {}
+   },
+   {
+    "address": "/root/children/4",
+    "count": 2,
+    "kind": "records",
+    "fields": [
+     {
+      "name": "name",
+      "type": "text"
+     }
+    ],
+    "roles": {
+     "title": "name"
+    }
+   },
+   {
+    "address": "/screens/gone/children/0",
+    "count": 3,
+    "kind": "records",
+    "fields": [],
+    "roles": {}
+   },
+   {
+    "address": "/root/children/5/children/0",
+    "count": 6,
+    "kind": "records",
+    "fields": [
+     {
+      "name": "title",
+      "type": "text"
+     },
+     {
+      "name": "run",
+      "type": "text"
+     }
+    ],
+    "roles": {
+     "title": "title"
+    }
+   },
+   {
+    "address": "/root/children/5/children/0/children/2",
+    "count": 6,
+    "kind": "records",
+    "fields": [
+     {
+      "name": "text",
+      "type": "text"
+     },
+     {
+      "name": "match",
+      "type": "boolean"
+     }
+    ],
+    "roles": {}
+   }
+  ],
+  "id": 1
+ },
+ "cases": [
+  {
+   "name": "the whole outline: each collection at its node or definition, the rest under collections:",
+   "query": "outline",
+   "expect": "state: filter: text\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections:\n /root/children/4 · 2 records: name (title)\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}}\n  #columns/children/0 label \"{{c.name}}\"\n  #columns/children/1 column repeat card in {{cards | where('c', c.id)}} · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n   #columns/children/1/children/0 label \"{{card.title}}\"\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel\n  #app/children/3/children/0 panel\n   #app/children/3/children/0/children/0 label \"{{n}}\" repeat n in {{readings}} · 12 in a series: day (date), kwh (amount)\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
+  },
+  {
+   "name": "to depth 1: the collections deeper than it move under collections:",
+   "query": "outline",
+   "depth": 1,
+   "expect": "state: filter: text\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections:\n #columns/children/1 · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n #app/children/3/children/0/children/0 · 12 in a series: day (date), kwh (amount)\n /root/children/4 · 2 records: name (title)\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}} +3\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel +2\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
+  },
+  {
+   "name": "one part: only the collections it prints, and no header",
+   "query": "outline",
+   "at": "#columns",
+   "expect": "#columns row repeat c in {{columns}}\n #columns/children/0 label \"{{c.name}}\"\n #columns/children/1 column repeat card in {{cards | where('c', c.id)}} · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n  #columns/children/1/children/0 label \"{{card.title}}\""
+  },
+  {
+   "name": "the outline map: the collections its depth hides move under collections:, by their counts",
+   "query": "outline_map",
+   "most": 940,
+   "expect": "outline to depth 1 of 3, a large screen (11 nodes): +N is how many nodes a line hides; outline=true with at=\"<address>\" gives one part whole, depth=<n> goes deeper\nstate: filter (types: at=\"/stateTypes\")\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections (outline=true with at=\"<address>\" says what each holds):\n #columns/children/1 · 20 records\n #app/children/3/children/0/children/0 · 12 in a series\n /root/children/4 · 2 records\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}} +3\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel +2\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
+  },
+  {
+   "name": "without collections, the outline is as before",
+   "query": "outline",
+   "collections": false,
+   "expect": "state: filter: text\n/program/main.lisp/board-cards defn\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}}\n  #columns/children/0 label \"{{c.name}}\"\n  #columns/children/1 column repeat card in {{cards | where('c', c.id)}}\n   #columns/children/1/children/0 label \"{{card.title}}\"\n #people list bind=people\n #app/children/3 panel\n  #app/children/3/children/0 panel\n   #app/children/3/children/0/children/0 label \"{{n}}\" repeat n in {{readings}}\n #menu use menu"
+  }
+ ]
+}
