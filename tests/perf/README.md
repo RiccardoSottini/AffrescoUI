@@ -291,7 +291,7 @@ the size of what is worked on, which small templates hide until a large app meet
 pip install --require-hashes -r tests/perf/requirements.txt   # tiktoken
 python3 tests/perf/scaling.py                                 # wall time, allocations, memory, tokens
 python3 tests/perf/scaling.py --callgrind                     # and instructions (Linux, valgrind)
-python3 tests/perf/scaling.py --size large                    # the nightly sizes
+python3 tests/perf/scaling.py --size large                    # the long checks' sizes
 python3 tests/perf/scaling.py --skip scaling/history          # without the workloads whose names start with these
 ```
 
@@ -309,8 +309,8 @@ python3 tests/perf/scaling.py --skip scaling/history          # without the work
   label (`--allow`) reports a rise without failing; a missing target still fails. Time is reported only.
 - An area meets its target when its first metric of instructions, tokens and time has a k at most 0.15 above the
   class's (0, 1 or 2), or 0.3 above it for the classes with a log. Missing it is reported, not failed: the baseline records where the library is today.
-- Pull requests run the small sizes (`ci.sh`); the large ones run nightly (`.github/workflows/nightly.yml`). The job
-  summary has a table: each area's n, n range, exponent, target and whether it is met, then every metric's exponent.
+- Pull requests run the small sizes (`ci.sh`); the large ones run on demand (`.github/workflows/long-checks.yml`). The
+  job summary has a table: each area's n, n range, exponent, target and whether it is met, then every metric's exponent.
 
 The areas:
 

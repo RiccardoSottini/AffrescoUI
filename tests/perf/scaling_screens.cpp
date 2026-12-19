@@ -39,7 +39,7 @@ LoadedScreen loadKanban(Context& context, int cards) {
 
 /// "scaling/update/<cards>": one state change (renaming the board), its reconciliation and layout.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> updateWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(16, large), [&context](int cards) {
@@ -59,7 +59,7 @@ std::vector<Workload> updateWorkloads(Context& context, bool large) {
 
 /// "scaling/layout/<cards>": a full layout after a resize.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> layoutWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(16, large), [&context](int cards) {
@@ -80,7 +80,7 @@ std::vector<Workload> layoutWorkloads(Context& context, bool large) {
 /// "scaling/frame/damage/<cards>": the caret of a text field shown and hidden, one small region drawn again without
 /// presenting it (about O(1): the damage, not the screen, sets its cost).
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return Two workloads per size.
 std::vector<Workload> frameWorkloads(Context& context, bool large) {
 	std::vector<Workload> workloads;
@@ -109,7 +109,7 @@ std::vector<Workload> frameWorkloads(Context& context, bool large) {
 
 /// "scaling/load/<cards>": parsing, validating and building into a window opened beforehand.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> loadWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(16, large), [&context](int cards) {
@@ -127,7 +127,7 @@ std::vector<Workload> loadWorkloads(Context& context, bool large) {
 
 /// "scaling/build/<cards>": building only, the document read beforehand.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> buildWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(16, large), [&context](int cards) {
@@ -148,7 +148,7 @@ std::vector<Workload> buildWorkloads(Context& context, bool large) {
 /// "scaling/revision/<cards>": the same small revision (the logo's text) applied to a growing document: a
 /// commit, then reconciliation and layout.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> revisionWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(16, large), [&context](int cards) {
@@ -223,7 +223,7 @@ std::vector<Workload> deepWorkloads(Context& context, bool /*large*/) {
 
 /// "scaling/adversarial/siblings/<n>": building and laying out a stack of n labels.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> siblingWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(64, large), [&context](int count) {
@@ -233,7 +233,7 @@ std::vector<Workload> siblingWorkloads(Context& context, bool large) {
 
 /// "scaling/adversarial/keys/<n>": one state change in a screen whose state has n keys.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> keyWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(64, large), [&context](int count) {

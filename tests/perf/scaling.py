@@ -7,7 +7,7 @@ fits a line to log(cost) against log(n), and checks each exponent k against the 
     python3 tests/perf/scaling.py                                        # wall time, allocations, memory, tokens
     python3 tests/perf/scaling.py --callgrind                            # and instructions (Linux, valgrind)
     python3 tests/perf/scaling.py --callgrind --record                   # write today's exponents as the baseline
-    python3 tests/perf/scaling.py --size large                           # the nightly sizes
+    python3 tests/perf/scaling.py --size large                           # the long checks' sizes
     python3 tests/perf/scaling.py --skip scaling/history                 # without some workloads
 
 The metrics: instructions (under callgrind; the frames, which callgrind makes very slow with software OpenGL, are not

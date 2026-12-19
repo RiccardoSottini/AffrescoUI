@@ -194,11 +194,11 @@ every run tries them again. A broken rule prints
 ## CI
 
 The Fuzz job of `.github/workflows/ci.yml` builds every target (clang 18, Debug, address and undefined sanitizers) and
-runs each for 60 seconds, on a pull request with the `full-ci` label only (`.github/workflows/fuzz.sh`, which finds the
-targets in the build: a new one needs no edit there). `.github/workflows/nightly.yml` runs each for 15 minutes on
-demand (Actions, "Nightly", "Run workflow", for as long as you ask) and on a `v*` tag, not every night for now, and
-keeps the corpus it grew in the Actions cache; every run starts from the latest one, so the search goes on where it
-stopped. A failing input is uploaded as the `fuzz-found` artifact, in a folder named after its target.
+runs each for 60 seconds, on a pull request with the `full-ci` label or from "Run workflow" only
+(`.github/workflows/fuzz.sh`, which finds the targets in the build: a new one needs no edit there).
+`.github/workflows/long-checks.yml` runs each for 15 minutes on demand (Actions, "Long checks", "Run workflow", for as
+long as you ask) and on a `v*` tag, never on a schedule, and keeps the corpus it grew in the Actions cache; every run
+starts from the latest one, so the search goes on where it stopped. A failing input is uploaded as the `fuzz-found` artifact, in a folder named after its target.
 
 A fuzz build also has one test per folder of `regressions/` whose target it built, `fuzz/regressions/<target>`, which
 runs the target once on each of the folder's files:

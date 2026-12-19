@@ -13,10 +13,10 @@ clean-ups can pick their files.
 | **Floor: coverage** | The line coverage of `core`, `vcs`, `channel`, `format/Rules.cpp` and `format/RulesControl.cpp` stays at or above [`coverage-baseline.json`](coverage-baseline.json) | `Quality report` fails |
 | **Report: whole repository** | The 20 longest and 20 most complex functions, tidy findings per module, check and file | Job summary, `quality-report` artifact |
 
-The gates run in the `Linux` job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), on every pull request
-and every push to `master`, after the tests (they configure a clang build of their own; they don't build it). The
-reports and the coverage floor run every night, in the `Quality report` job of
-[`.github/workflows/nightly.yml`](../../.github/workflows/nightly.yml), which a pull request doesn't need: clang-tidy
+The gates run in the `Quality gate` job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), on every pull
+request and every push to `master`, beside the build jobs (they configure a clang build of their own; they don't build
+it). The reports and the coverage floor run on demand, in the `Quality report` job of
+[`.github/workflows/long-checks.yml`](../../.github/workflows/long-checks.yml), which a pull request doesn't need: clang-tidy
 over the whole repository is split over four runners (`run.sh report --part K/4`), and the report puts
 their parts together (`run.sh report --parts DIR`). A drop below the floor then shows there; run `run.sh coverage`
 locally to see it before.

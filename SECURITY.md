@@ -1286,7 +1286,7 @@ The workflows in `.github/workflows/` run a pull request's code as untrusted:
   keeps no credentials;
 - every action is pinned by its commit (Dependabot proposes updates), and every Python tool CI installs is pinned by
   hash (`--require-hashes`); the C++ dependencies are fetched by URL and SHA-256;
-- the fuzz corpus in the Actions cache is written only by the nightly runs, never by a pull request;
+- the fuzz corpus in the Actions cache is written only by the long checks the maintainer runs, never by a pull request;
 - the labels that accept a change in pixels (`visual-change`) or speed (`perf-change`) are set by the maintainer.
 
 The quality gate reads its rules (`.clang-tidy`, the thresholds, the coverage floor) from the base, so an honest

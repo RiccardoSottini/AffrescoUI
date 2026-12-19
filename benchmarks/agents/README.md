@@ -115,8 +115,8 @@ date, `pointed` and the medians.
 ## Clients
 
 - `oracle`: submits each task's `reference`, one MCP call per revision (or per run, for a `use` task). It needs no
-  model and no secret, and must pass every task: CI runs it (job "Agent benchmark (oracle)" in
-  `.github/workflows/ci.yml`), so a task, its scenarios and the code can't drift apart.
+  model and no secret, and must pass every task: CI runs it (the `Linux` job of `.github/workflows/ci.yml`, on its
+  own build), so a task, its scenarios and the code can't drift apart.
 - `claude-code`: Claude Code headless (`claude -p`, stream-json output), with only the `affrescoui` MCP server
   (`--strict-mcp-config`) and its other tools denied, so every change goes through the server. Its counts come from its
   stream's events.

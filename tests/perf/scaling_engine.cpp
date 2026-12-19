@@ -28,7 +28,7 @@ namespace {
 
 /// "scaling/checker/<cards>": the document checker's findings and validation of the Kanban template.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> checkerWorkloads(Context& context, bool large) {
 	const auto rules = std::make_shared<const format::Rules>();
@@ -83,7 +83,7 @@ json kanban(const Context& context) { return screenDocument(context.examples() /
 
 /// "scaling/history/commit/<n>": 16 more commits on a history of n, per commit; retainedBytes is what one keeps.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> commitWorkloads(Context& context, bool large) {
 	const json document = kanban(context);
@@ -100,7 +100,7 @@ using HistoryRead = void (*)(const vcs::Repository& history, int commits);
 
 /// One area of reads on a history of n commits, at each size.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @param area E.g. "history/restore".
 /// @param read The read.
 /// @return One workload per size.
@@ -127,7 +127,7 @@ void expectChange(const json& revision, const char* what) {
 
 /// "scaling/history/restore/<n>": the revision that restores the first commit.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> restoreWorkloads(Context& context, bool large) {
 	return historyReads(context, large, "history/restore", [](const vcs::Repository& history, int /*commits*/) {
@@ -137,7 +137,7 @@ std::vector<Workload> restoreWorkloads(Context& context, bool large) {
 
 /// "scaling/history/revert/<n>": the revision that reverts the commit in the middle (a state change).
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> revertWorkloads(Context& context, bool large) {
 	return historyReads(context, large, "history/revert", [](const vcs::Repository& history, int commits) {
@@ -148,7 +148,7 @@ std::vector<Workload> revertWorkloads(Context& context, bool large) {
 /// "scaling/history/undoPlan/<n>": the plan of an undo of the commit in the middle (a state change no later
 /// commit touched), judged as a peer's: clean, so it walks no later commit.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 // NOLINTNEXTLINE(misc-const-correctness): with() takes every group's function with a Context it may change
 std::vector<Workload> undoPlanWorkloads(Context& context, bool large) {
@@ -159,7 +159,7 @@ std::vector<Workload> undoPlanWorkloads(Context& context, bool large) {
 
 /// "scaling/history/diff/<n>": the diff from the first commit to the last.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> diffWorkloads(Context& context, bool large) {
 	return historyReads(context, large, "history/diff", [](const vcs::Repository& history, int commits) {
@@ -169,7 +169,7 @@ std::vector<Workload> diffWorkloads(Context& context, bool large) {
 
 /// "scaling/history/blame/<n>": blame of a node no commit changed, so the whole history is searched.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> blameWorkloads(Context& context, bool large) {
 	return historyReads(context, large, "history/blame", [](const vcs::Repository& history, int /*commits*/) {
@@ -224,7 +224,7 @@ std::shared_ptr<const TemporaryFolder> writeHistory(const json& document, int co
 
 /// "scaling/history/load/<n>": opening a folder that holds a history of n commits.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> loadWorkloads(Context& context, bool large) {
 	const auto document = std::make_shared<const json>(kanban(context));
@@ -252,7 +252,7 @@ struct ListInputs {
 };
 
 /// "scaling/expressions/{list,sort}/<n>": a filter, map and sum, and a sort, over a list of n numbers.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return Two workloads per size.
 std::vector<Workload> expressionWorkloads(Context& /*context*/, bool large) {
 	const std::array<std::pair<const char*, const char*>, 2> expressions{
@@ -345,7 +345,7 @@ void shapeText(const Font& font, std::u32string_view text) { static_cast<void>(f
 
 /// "scaling/text/{measure,wrap,shape}/<n>": n characters of Latin, Greek and Cyrillic words with icons.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return Three workloads per size.
 std::vector<Workload> textWorkloads(Context& context, bool large) {
 	const auto font = textFont(context);
@@ -361,7 +361,7 @@ std::vector<Workload> textWorkloads(Context& context, bool large) {
 
 /// "scaling/adversarial/line/<n>": wrapping one word of n characters, with no space to break at.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> lineWorkloads(Context& context, bool large) {
 	const auto font = textFont(context);
@@ -374,7 +374,7 @@ std::vector<Workload> lineWorkloads(Context& context, bool large) {
 /// "scaling/adversarial/fonts/<n>": shaping n characters that alternate between the font and its fallback,
 /// one run of one font per character.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> fontWorkloads(Context& context, bool large) {
 	const auto font = textFont(context);
@@ -419,7 +419,7 @@ struct EditorWindow {
 /// "scaling/editor/{insert,delete,caret}/<n>": typing a character, deleting one, and moving the caret down and
 /// up, in the middle of n lines; each followed by a frame laid out.
 /// @param context The context.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return Three workloads per size.
 std::vector<Workload> editorWorkloads(Context& context, bool large) {
 	const std::shared_ptr<const Font> font =
@@ -476,7 +476,7 @@ struct Peer {
 };
 
 /// "scaling/peer/<n>": a peer's revision that sets a list of n strings: parsed, checked and committed.
-/// @param large Nightly sizes.
+/// @param large The long checks' sizes.
 /// @return One workload per size.
 std::vector<Workload> peerWorkloads(Context& /*context*/, bool large) {
 	return perSize(scalingSizes(64, large), [](int count) {

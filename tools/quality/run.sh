@@ -12,7 +12,7 @@
 #                                     the whole repository: the longest and most complex functions, tidy findings per
 #                                     module, and the coverage if `coverage` ran before. --part K/N runs clang-tidy on
 #                                     part K of N of the files only and writes tidy-part-K.json; --parts DIR then
-#                                     reports from the parts in DIR instead of running clang-tidy (CI's nightly)
+#                                     reports from the parts in DIR instead of running clang-tidy (CI's long checks)
 #   tools/quality/run.sh all [BASE]   gate, coverage and report
 #   tools/quality/run.sh test         the unit tests of these tools (test_quality.py)
 #   tools/quality/run.sh generalism   the generalism gate (generalism.py): apps are JSON, the engine mechanisms; needs
