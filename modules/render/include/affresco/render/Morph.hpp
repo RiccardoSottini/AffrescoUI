@@ -143,9 +143,10 @@ public:
 	[[nodiscard]] MorphTiming timing() const noexcept;
 
 	/// Records what the window shows, before its tree changes. Call it before the change; afterLayout() plans
-	/// the morph once the change is laid out. A second capture before that layout keeps the first record; only
-	/// an Appearance cause replaces a Revision, State or Navigation one, so a theme that a revision or the app's own
-	/// change switched still cross-fades the window.
+	/// the morph once the change is laid out. A second capture before that layout keeps the first record, and may
+	/// widen its cause: an Appearance cause replaces any other but Scrub, so a theme that a revision or the app's own
+	/// change switched still cross-fades the window; and a Revision, Lens or Form cause replaces a State or
+	/// Navigation one, so a form that the app's own change switched still flies every part.
 	/// @param cause Why the tree is about to change.
 	void capture(MorphCause cause);
 	/// Plans a morph from the last capture, once the window has laid the change out (Window calls it after

@@ -242,9 +242,13 @@ void UpdateFrame::captureMorph(std::optional<MorphCause> cause) {
 	if(morphCaptured_) {
 		// One capture until the change is laid out: a second notification in the same call (a proposal accepted
 		// while it is previewed) keeps what the person saw. A theme that the change switched (a revision's, a state
-		// step's) is found after its capture, and still cross-fades the window: the controller takes the cause, not a
-		// picture.
-		if(*cause != MorphCause::Appearance || *morphCaptured_ == MorphCause::Appearance) return;
+		// step's) is found after its capture, and still cross-fades the window; a form switched by the size, after a
+		// state change of a panel saying `morph: "all"`, still flies every part: the controller takes the cause, not
+		// a picture.
+		const bool ownOnly = *morphCaptured_ == MorphCause::State || *morphCaptured_ == MorphCause::Navigation;
+		const bool widens = *cause == MorphCause::Appearance ? *morphCaptured_ != MorphCause::Appearance
+		                                                     : ownOnly && strength(*cause) > strength(*morphCaptured_);
+		if(!widens) return;
 		window->morph().capture(*cause);
 		morphCaptured_ = cause;
 		counters.morphCause = cause;

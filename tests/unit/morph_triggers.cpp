@@ -227,6 +227,21 @@ TEST_CASE("morph triggers: a theme a state step switches cross-fades the window,
 	CHECK(built.window->morph().statistics().crossFades == 1U);
 }
 
+TEST_CASE("morph triggers: a form a state step switches flies every part, while a panel says morph \"all\"") {
+	json document = triggersScreen(R"("all")");
+	document["forms"] = json::parse(R"({ "slim": { "when": "{{state.n > 0}}", "node": { "id": "root",
+		"color": "@ground", "children": [
+			{ "id": "tap", "width": 100, "height": 30, "morph": "all", "onClick": [{ "increment": "state.n" }] },
+			{ "id": "card", "y": 40, "width": 100, "height": 30, "color": "#ffffff" }
+		] } } })");
+	Built built(document);
+	built.window->morph().resetStatistics();
+	built.click("tap"); // the step captures State first; the form it switches, found in the same update, wins
+	CHECK(built.taken() == Causes{MorphCause::Form});
+	CHECK(built.window->morph().statistics().captures == 1U);
+	CHECK(built.window->morph().statistics().movers >= 1U); // the card, which says nothing of morph, moves too
+}
+
 TEST_CASE("morph triggers: a state step or a navigation captures only while a panel says morph \"all\"") {
 	SUBCASE("without") {
 		Built built;
