@@ -849,6 +849,18 @@ private:
 	/// @param event The press.
 	/// @return Whether it did something: the key is the Toolbox's.
 	bool toolboxPress(const KeyEvent& event);
+	/// Does what Ctrl+Shift+T (Cmd+Shift+T) does to the Toolbox before the app hears it: with a tool on, a pick or a
+	/// choice open, opens or closes the strip; with none, nothing, as the app hears it first (toolboxAfterApp()).
+	/// @return Whether it did something: the key is the Toolbox's.
+	bool toolboxShortcut();
+	/// Does what Escape does to the Toolbox: back to Use with a tool on, else closes the strip; nothing while a drag,
+	/// a stroke or a wire is under way, which hears it first.
+	/// @return Whether it did something: the key is the Toolbox's.
+	bool toolboxEscape();
+	/// Makes the app clay for a tool that was just turned on: its tooltip and a press under way end, nothing is
+	/// hovered, and the corner mark names the tool.
+	/// @param tool The tool turned on (not Tool::Use).
+	void becomeClay(Tool tool);
 	/// Chooses the offered tool a key's letter stands for, while the strip shows and no text field has the focus.
 	/// @param key The key.
 	/// @return Whether a tool has that key.

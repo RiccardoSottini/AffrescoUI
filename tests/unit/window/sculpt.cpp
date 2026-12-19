@@ -490,7 +490,7 @@ TEST_CASE("sculpt: a click on a tucked part, ghosted in its parent's open drawer
 	affresco::Screen screen = affresco::Screen::fromString(tuckedScreen, {});
 	Window& window = screen.createWindow(app);
 	window.render();
-	host::Sculpt sculpt(screen, window);
+	const host::Sculpt sculpt(screen, window);
 	window.setTool(affresco::Tool::Sculpt);
 	window.render();
 	window.render();
@@ -569,7 +569,7 @@ TEST_CASE("sculpt: Escape drops a drag first, then returns to Use") {
 	affresco::Screen screen = affresco::Screen::fromString(rowScreen, {});
 	Window& window = screen.createWindow(app);
 	window.render();
-	host::Sculpt sculpt(screen, window);
+	const host::Sculpt sculpt(screen, window);
 	window.setTool(affresco::Tool::Sculpt);
 	REQUIRE(window.sculpting());
 	Panel& two = panelWithId(window, "two");

@@ -39,7 +39,7 @@ class FormLayer {
 public:
 	/// A layer for an engine.
 	/// @param engine The runtime; outlives this object.
-	explicit FormLayer(Engine& engine) noexcept : engine_(engine) {}
+	explicit FormLayer(Engine& engine) : engine_(engine) {}
 
 	/// The document's forms, in the order written.
 	/// @return Them; empty without "forms".
@@ -105,6 +105,15 @@ private:
 	/// Morph, puts the form on the runtime's document and drops what was compiled for the one before.
 	/// @param next The form; "full" for the root.
 	void show(const std::string& next);
+	/// The form to show now: the picture's while one is drawn, else the pin (dropped if a revision removed its form),
+	/// else the first form whose `when` holds, else "full".
+	/// @param document The document as composed, without a lens.
+	/// @param forms Its "forms" section, or nullptr.
+	/// @return The form's name.
+	[[nodiscard]] std::string wanted(const json& document, const json* forms);
+	/// Marks the `form` variable changed after a switch, and hands what that marks to this update.
+	/// @param changes The update's changes: gets what the switch marks.
+	void markSwitched(StateChanges& changes);
 	/// Keeps the scroll positions of the scrolling panels with an id, for the form shown.
 	void keepScrolls();
 

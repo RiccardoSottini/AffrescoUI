@@ -9,6 +9,7 @@
 #include "affresco/format/Wires.hpp"
 
 #include <algorithm>
+#include <exception>
 #include <optional>
 
 namespace affresco {
@@ -24,12 +25,17 @@ constexpr std::string_view personAuthor = "user";
 /// @param to The ending part's address, as the gesture gives it (Collection::address).
 /// @return The check, for format::planFilterWire().
 format::WireOffered filterOffered(format::Runtime& runtime, const std::string& to) {
+	// NOLINTNEXTLINE(bugprone-exception-escape): its body catches everything, and copying `to` happens out here
 	return [&runtime, to](const json& from, const json& list) {
-		const std::optional<format::Shape> shape = runtime.shapeOf(to);
-		const std::string fromKind = from.value("type", std::string());
-		const std::string toKind = list.value("type", std::string());
-		return std::ranges::any_of(runtime.wires().offers(nullptr, shape ? &*shape : nullptr, fromKind, toKind),
-		                           [](const format::WireOffer& offer) { return offer.behaviour == "filter"; });
+		try {
+			const std::optional<format::Shape> shape = runtime.shapeOf(to);
+			const std::string fromKind = from.value("type", std::string());
+			const std::string toKind = list.value("type", std::string());
+			return std::ranges::any_of(runtime.wires().offers(nullptr, shape ? &*shape : nullptr, fromKind, toKind),
+			                           [](const format::WireOffer& offer) { return offer.behaviour == "filter"; });
+		} catch(...) { // no shape or no offer to tell: not offered
+			return false;
+		}
 	};
 }
 

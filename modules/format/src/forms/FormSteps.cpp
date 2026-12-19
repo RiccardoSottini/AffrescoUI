@@ -18,7 +18,8 @@ std::optional<bool> runFormStep(const Running& s) {
 	if(!s.step.contains("form")) return std::nullopt;
 	const std::string name = string(s.value("form"), s.where + ".form");
 	if(!s.steps.engine().forms.pin(name))
-		fail(s.where + ".form", "\"" + name + "\" is no form: the names are those of \"forms\", \"full\" and \"auto\"");
+		fail(s.where + ".form", std::string(1, '"').append(name).append(
+		                            R"(" is no form: the names are those of "forms", "full" and "auto")"));
 	return true;
 }
 

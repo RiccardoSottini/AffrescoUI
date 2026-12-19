@@ -81,7 +81,8 @@ std::string quotedAddress(std::string_view address) {
 std::string rowsRepeat(const SculptDocuments& documents, std::string_view address) {
 	std::optional<std::string> pointer = std::string(address);
 	if(address.starts_with('#')) pointer = nodePointer(*documents.built, address.substr(1));
-	const json* node = pointer ? objectAt(*documents.built, *pointer) : nullptr;
+	if(!pointer) return std::string(address);
+	const json* node = objectAt(*documents.built, *pointer);
 	if(!node || !node->contains("repeat")) return std::string(address);
 	std::vector<std::pair<std::string, const json*>> level{{*pointer, node}};
 	while(!level.empty()) { // breadth first: the nearest repeat inside
@@ -111,7 +112,8 @@ std::string rowsRepeat(const SculptDocuments& documents, std::string_view addres
 std::optional<std::string> repeatsParent(const SculptDocuments& documents, std::string_view address) {
 	std::optional<std::string> pointer = std::string(address);
 	if(address.starts_with('#')) pointer = nodePointer(*documents.built, address.substr(1));
-	const json* node = pointer ? objectAt(*documents.built, *pointer) : nullptr;
+	if(!pointer) return std::nullopt;
+	const json* node = objectAt(*documents.built, *pointer);
 	if(!node || !node->contains("repeat")) return std::nullopt;
 	const std::size_t slash = pointer->rfind('/');
 	const std::string children = pointer->substr(0, slash);
@@ -139,10 +141,10 @@ template <class T> class Found {
 public:
 	/// What was found.
 	/// @param value It.
-	Found(T value) : value_(std::move(value)) {} // NOLINT(google-explicit-constructor): returned as the value itself
+	Found(T value) : value_(std::move(value)) {} // NOLINT(*-explicit-constructor): returned as the value itself
 	/// The plan that ends the gesture.
 	/// @param ended It.
-	Found(Ended ended) : value_(std::move(ended.plan)) {} // NOLINT(google-explicit-constructor): as std::unexpected
+	Found(Ended ended) : value_(std::move(ended.plan)) {} // NOLINT(*-explicit-constructor): as std::unexpected
 	/// Whether it was found.
 	explicit operator bool() const noexcept { return std::holds_alternative<T>(value_); }
 	/// What was found (only when it was).
@@ -265,6 +267,32 @@ std::string_view tuckRequest(std::size_t count, bool tucked) {
 	              : "Bring these parts back from their parents' More drawers";
 }
 
+/// Where a wire's filter goes for the list a gesture names: the nearest repeat inside it, or for a program, the node
+/// that repeat is the only child of (a call's repeat has the rows' form, not the list's).
+/// @param documents The document.
+/// @param to The list's address, as the gesture gives it.
+/// @return The address to locate.
+std::string wiredRows(const SculptDocuments& documents, std::string_view to) {
+	std::string rows = rowsRepeat(documents, to);
+	if(documents.source->contains("program"))
+		if(std::optional<std::string> parent = repeatsParent(documents, rows)) rows = std::move(*parent);
+	return rows;
+}
+
+/// The patch a filter wire writes: its new state value, if any, then its keys.
+/// @param built The built document.
+/// @param wire What the format says the wire writes (describeWire()).
+/// @return The JSON Patch.
+json wirePatch(const json& built, const WireRevision& wire) {
+	json patch = json::array();
+	if(!wire.state.empty() && !built.value("state", json()).is_object())
+		patch.push_back({{"op", "add"}, {"path", "/state"}, {"value", json::object()}});
+	if(!wire.state.empty()) patch.push_back({{"op", "add"}, {"path", "/state/" + wire.state}, {"value", ""}});
+	for(const WireKey& key : wire.keys)
+		patch.push_back({{"op", "add"}, {"path", key.address + "/" + key.key}, {"value", key.value}});
+	return patch;
+}
+
 } // namespace
 
 SculptPlan planMove(const SculptDocuments& documents, std::string_view address, std::size_t toIndex) {
@@ -312,10 +340,7 @@ SculptPlan planFilterWire(const SculptDocuments& documents, std::string_view fro
 	    "Narrow the list " + std::string(to) + " to the items that contain what " + std::string(from) + " holds";
 	const Located text = locate(documents, from, gesture, Reach::Key);
 	if(!text) return text.error();
-	std::string rows = rowsRepeat(documents, to);
-	if(documents.source->contains("program")) // a program's repeat is a call's: its rows' form isn't the list's
-		if(std::optional<std::string> parent = repeatsParent(documents, rows)) rows = std::move(*parent);
-	const Located list = locate(documents, rows, gesture, Reach::Key);
+	const Located list = locate(documents, wiredRows(documents, to), gesture, Reach::Key);
 	if(!list) return list.error();
 	if(text->pointer == list->pointer) return refusal("A wire joins two different parts.");
 	if(!offered || !offered(*text->node, *list->node))
@@ -327,14 +352,8 @@ SculptPlan planFilterWire(const SculptDocuments& documents, std::string_view fro
 	const WireRevision& wire = std::get<WireRevision>(described);
 	const WireKey& filter = wire.keys.back();
 	if(list->node->value("filter", json()) == filter.value) return refusal("They are wired so already.");
-	json patch = json::array();
-	if(!wire.state.empty() && !documents.built->value("state", json()).is_object())
-		patch.push_back({{"op", "add"}, {"path", "/state"}, {"value", json::object()}});
-	if(!wire.state.empty()) patch.push_back({{"op", "add"}, {"path", "/state/" + wire.state}, {"value", ""}});
-	for(const WireKey& key : wire.keys)
-		patch.push_back({{"op", "add"}, {"path", key.address + "/" + key.key}, {"value", key.value}});
 	SculptPlan plan{.step = SculptStep::Edit,
-	                .patch = std::move(patch),
+	                .patch = wirePatch(*documents.built, wire),
 	                .text = "wired " + quotedAddress(from) + " to " + quotedAddress(to) + " (filter)"};
 	if(!documents.source->contains("program")) return plan;
 	const std::string binding = filter.form.substr(1); // `~state.search`: what the text writes

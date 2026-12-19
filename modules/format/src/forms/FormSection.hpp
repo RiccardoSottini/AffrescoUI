@@ -25,7 +25,7 @@ inline constexpr std::string_view automaticForm = "auto";
 /// mostFormNameBytes bytes, neither fullForm nor automaticForm.
 /// @param name The text.
 /// @return true if it can.
-[[nodiscard]] bool validFormName(std::string_view name) noexcept;
+[[nodiscard]] bool validFormName(std::string_view name);
 
 /// Checks the "forms" section, each name an object with a "node" and maybe a "when" and a "note": at most mostForms of
 /// them, each name valid (validFormName()), each node an object and each "when" and "note" a text.
@@ -37,12 +37,12 @@ void checkFormsSection(const json& value, const std::string& name);
 /// A document's forms, as written.
 /// @param document The document.
 /// @return The "forms" object, or nullptr if the document has none (or it is empty or not an object).
-[[nodiscard]] const json* formsOf(const json& document) noexcept;
+[[nodiscard]] const json* formsOf(const json& document);
 
 /// A form's root node.
 /// @param document The document.
 /// @param name The form's name.
 /// @return Its "node", or nullptr if the document has no such form or the form no node.
-[[nodiscard]] const json* formNode(const json& document, std::string_view name) noexcept;
+[[nodiscard]] const json* formNode(const json& document, std::string_view name);
 
 } // namespace affresco::format

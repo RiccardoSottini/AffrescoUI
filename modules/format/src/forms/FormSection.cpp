@@ -26,7 +26,8 @@ void checkForm(const json& form, const std::string& place) {
 	expect::object(form, place);
 	for(const auto& [key, value] : form.items())
 		if(std::ranges::find(formKeys, key) == formKeys.end())
-			expect::fail(place + "." + key, "unknown key: a form has \"node\", \"when\" and \"note\"");
+			expect::fail(std::string(place).append(".").append(key),
+			             R"(unknown key: a form has "node", "when" and "note")");
 	const auto node = form.find("node");
 	if(node == form.end()) expect::fail(place, "missing \"node\": the form's root");
 	expect::object(*node, place + ".node");
@@ -38,7 +39,7 @@ void checkForm(const json& form, const std::string& place) {
 
 } // namespace
 
-bool validFormName(std::string_view name) noexcept {
+bool validFormName(std::string_view name) {
 	if(name.empty() || name.size() > mostFormNameBytes || name == fullForm || name == automaticForm) return false;
 	if(!identifierStart(name.front())) return false;
 	return std::ranges::all_of(name.substr(1), // kebab-case too, as Lisp names are
@@ -52,23 +53,26 @@ void checkFormsSection(const json& value, const std::string& name) {
 		                       std::to_string(value.size()));
 	for(const auto& [key, form] : value.items()) {
 		if(key == fullForm || key == automaticForm)
-			expect::fail(name + "." + key, "\"" + key + "\" is reserved: \"full\" is the root, \"auto\" unpins a form");
+			expect::fail(
+			    std::string(name).append(".").append(key),
+			    std::string(1, '"').append(key).append(R"(" is reserved: "full" is the root, "auto" unpins a form)"));
 		if(!validFormName(key))
-			expect::fail(name + "." + key.substr(0, mostFormNameBytes),
-			             "a form's name is a letter or \"_\", then letters, digits, \"_\" and \"-\", at most " +
-			                 std::to_string(mostFormNameBytes) + " bytes");
-		checkForm(form, name + "." + key);
+			expect::fail(std::string(name).append(".").append(key.substr(0, mostFormNameBytes)),
+			             std::string(R"(a form's name is a letter or "_", then letters, digits, "_" and "-", at most )")
+			                 .append(std::to_string(mostFormNameBytes))
+			                 .append(" bytes"));
+		checkForm(form, std::string(name).append(".").append(key));
 	}
 }
 
-const json* formsOf(const json& document) noexcept {
+const json* formsOf(const json& document) {
 	if(!document.is_object()) return nullptr;
 	const auto forms = document.find("forms");
 	if(forms == document.end() || !forms->is_object() || forms->empty()) return nullptr;
 	return &*forms;
 }
 
-const json* formNode(const json& document, std::string_view name) noexcept {
+const json* formNode(const json& document, std::string_view name) {
 	const json* forms = formsOf(document);
 	if(!forms) return nullptr;
 	const auto form = forms->find(name);

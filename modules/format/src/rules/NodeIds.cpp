@@ -12,6 +12,16 @@ namespace affresco::format {
 
 namespace {
 
+/// Calls a function on each form's "node" tree, in the order written (a document's "forms" section).
+/// @param document The document, an object, const or not.
+/// @param visit Called with each form's name and its node.
+template <class Json, class Visit> void forEachFormNode(Json& document, Visit visit) {
+	const auto forms = document.find("forms");
+	if(forms == document.end() || !forms->is_object()) return;
+	for(auto& [name, form] : forms->items())
+		if(form.is_object() && form.contains("node")) visit(name, form.at("node"));
+}
+
 /// The most words an id takes from what its node shows.
 constexpr std::size_t maxWords = 3;
 
@@ -80,10 +90,7 @@ void collectIds(const json& node, std::vector<std::string_view>& ids) {
 void idsOf(const json& document, std::vector<std::string_view>& ids) {
 	if(!document.is_object()) return;
 	if(const auto root = document.find("root"); root != document.end()) collectIds(*root, ids);
-	if(const auto forms = document.find("forms"); forms != document.end() && forms->is_object())
-		for(const json& form : *forms)
-			if(const auto node = form.is_object() ? form.find("node") : form.end(); node != form.end())
-				collectIds(*node, ids);
+	forEachFormNode(document, [&ids](const std::string& /*name*/, const json& node) { collectIds(node, ids); });
 	for(const char* name : {"screens", "templates", "overlays"}) {
 		const auto section = document.find(name);
 		if(section == document.end() || !section->is_object()) continue;
@@ -272,10 +279,9 @@ std::vector<std::pair<std::string, const json*>> nodeTrees(const json& document)
 	std::vector<std::pair<std::string, const json*>> trees;
 	if(!document.is_object()) return trees;
 	if(const auto root = document.find("root"); root != document.end()) trees.emplace_back("/root", &*root);
-	if(const auto forms = document.find("forms"); forms != document.end() && forms->is_object())
-		for(const auto& [name, form] : forms->items())
-			if(const auto node = form.is_object() ? form.find("node") : form.end(); node != form.end())
-				trees.emplace_back("/forms/" + escaped(name) + "/node", &*node);
+	forEachFormNode(document, [&trees](const std::string& name, const json& node) {
+		trees.emplace_back("/forms/" + escaped(name) + "/node", &node);
+	});
 	for(const char* section : {"screens", "templates", "overlays"}) {
 		const auto nodes = document.find(section);
 		if(nodes == document.end() || !nodes->is_object()) continue;
@@ -432,10 +438,9 @@ std::vector<std::pair<std::string, std::string>> NodeNamer::nameAll(json& docume
 	const Visit note = [&](const std::string& pointer, const std::string& id) { named.emplace_back(pointer, id); };
 
 	if(document.contains("root")) namer.name(document["root"], "/root", "root", note); // "panel-root"
-	if(document.contains("forms") && document["forms"].is_object()) // a form's own parts: those it shares carry ids
-		for(auto& [key, form] : document["forms"].items())
-			if(form.is_object() && form.contains("node"))
-				namer.name(form["node"], "/forms/" + escaped(key) + "/node", key, note);
+	forEachFormNode(document, [&](const std::string& key, json& node) { // a form's own parts: those it shares carry ids
+		namer.name(node, "/forms/" + escaped(key) + "/node", key, note);
+	});
 	for(const char* section : {"screens", "templates", "overlays"}) {
 		if(!document.contains(section) || !document[section].is_object()) continue;
 		for(auto& [key, node] : document[section].items())

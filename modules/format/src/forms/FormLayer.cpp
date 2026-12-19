@@ -137,22 +137,31 @@ bool FormLayer::follow(StateChanges& changes, bool full) {
 	if(!forms && pinned_.empty() && shown_ == fullName) return false; // no forms: no cost
 	if(!dirty_ && !full && !touched(changes)) return false;
 	dirty_ = false;
-	if(!pinned_.empty() && pinned_ != fullName && !formNode(document, pinned_))
-		pinned_.clear(); // a revision removed it
-	std::string next = picture_ ? forced_ : pinned_;
-	if(next.empty()) next = forms ? choose(*forms) : std::string(fullName);
-	else if(!picture_) reads_ = {};
+	const std::string next = wanted(document, forms);
 	if(next == shown_ && (next == fullName || composed().form() == next)) {
 		if(!picture_) quiet_ = false; // the picture changed nothing, or its form is put back
 		return false;
 	}
 	show(next);
+	markSwitched(changes);
+	return true;
+}
+
+std::string FormLayer::wanted(const json& document, const json* forms) {
+	if(!pinned_.empty() && pinned_ != fullName && !formNode(document, pinned_))
+		pinned_.clear(); // a revision removed it
+	std::string next = picture_ ? forced_ : pinned_;
+	if(next.empty()) next = forms ? choose(*forms) : std::string(fullName);
+	else if(!picture_) reads_ = {};
+	return next;
+}
+
+void FormLayer::markSwitched(StateChanges& changes) {
 	DocumentContext& context = engine_.document;
 	context.markGlobalChanged("form");
 	const StateChanges marked = context.takeChanges(); // they belong to this update, as UpdateFrame::begin()'s
 	if(marked.all) changes.addAll();
 	for(const std::string& place : marked.paths) changes.add(place);
-	return true;
 }
 
 void FormLayer::keepScrolls() {

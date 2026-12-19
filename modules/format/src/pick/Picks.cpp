@@ -99,12 +99,12 @@ std::optional<Addressed> addressedFrom(Engine& engine, const json& document, con
 		const std::string& id = built.panel->id();
 		if(!id.empty()) {
 			if(std::optional<std::string> pointer = nodePointer(document, id)) {
-				std::string written = engine.forms.writtenPointer(*pointer);
+				const std::string written = engine.forms.writtenPointer(*pointer);
 				if(written != *pointer) return Addressed{built, written, written}; // ids repeat in forms: its place
 				return Addressed{built, "#" + id, std::move(*pointer)};
 			}
 		} else if(!builtAt(engine, built.panel->parent()).panel && document.contains("root")) {
-			std::string written = engine.forms.writtenPointer("/root");
+			const std::string written = engine.forms.writtenPointer("/root");
 			return Addressed{built, written, written};
 		}
 	}

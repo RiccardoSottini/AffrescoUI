@@ -21,8 +21,10 @@
 #include <string_view>
 #include <vector>
 
+// NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
+// fails the test rather than reading an empty value
+
 using affresco::json;
-using affresco::Panel;
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 
@@ -374,3 +376,5 @@ TEST_CASE("forms: defform builds the section in Lisp, and the screen switches as
 	CHECK(shown.screen.find("miniOnly"));
 	CHECK(shown.errors.empty());
 }
+
+// NOLINTEND(bugprone-unchecked-optional-access)

@@ -75,7 +75,7 @@ struct Shown {
 
 	/// Sets the window's width and shows it.
 	/// @param width The width.
-	void widen(int width) {
+	void widen(int width) const {
 		window->setSize(width, window->height());
 		settle();
 	}

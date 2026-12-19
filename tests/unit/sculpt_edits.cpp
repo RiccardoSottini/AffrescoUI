@@ -22,6 +22,9 @@
 #include <utility>
 #include <vector>
 
+// NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
+// fails the test rather than reading an empty value
+
 using affresco::Gesture;
 using affresco::GestureKind;
 using affresco::json;
@@ -424,7 +427,7 @@ TEST_CASE(
     "sculpt edits: Flow, as the host does: a wire drawn from the search to a card filters the cards, and undoes") {
 	for(const std::string notation : {"json", "lisp"}) {
 		INFO(notation);
-		affresco::detail::ManualClock clock;
+		const affresco::detail::ManualClock clock;
 		const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(1200, 800, clock);
 		affresco::Screen screen = flowScreen(notation);
 		screen.build(*window);
@@ -536,3 +539,5 @@ TEST_CASE("sculpt edits: in the Plan mode, a gesture's preview and merge keep an
 	CHECK(nodeOf(screen, "a")["tucked"] == true);
 	CHECK(mainAuthor(screen) == "agent/x");
 }
+
+// NOLINTEND(bugprone-unchecked-optional-access)

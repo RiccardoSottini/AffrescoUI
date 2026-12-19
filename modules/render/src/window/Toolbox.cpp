@@ -151,17 +151,8 @@ void Window::setTool(Tool tool) {
 		box.dot.reset();
 		box.hint.reset();
 		box.overMark = false;
-	} else { // the app is clay: what it showed under the pointer ends, and so does a drag under way
-		cancelTimer(std::exchange(tooltipTimer_, 0));
-		tooltipShown_ = false;
-		if(Panel* const held = std::exchange(grabbed_, nullptr)) {    // the control being pressed hears the release
-			const Vec2 at = held->toLocal(cursor_).value_or(cursor_); // in its layout space, as it hears the pointer
-			held->mouseButtonEvent(MouseButtonEvent{MouseButton::Left, Action::Release, Mods{}, at});
-		}
-		setHovered(nullptr);
-		Panel& dot = cornerMark(box.dot);
-		dot.attachTo(this);
-		dot.setAccessibleLabel(std::string(kindOf(tool).name) + " is on. T: tools");
+	} else {
+		becomeClay(tool);
 	}
 	if(box.strip) box.strip->mark(tool);
 	requestLayout();
@@ -291,24 +282,43 @@ bool Window::toolboxKey(const KeyEvent& event) {
 	return true;
 }
 
-bool Window::toolboxPress(const KeyEvent& event) {
-	if(event.key == Key::T && commandShift(event.mods)) {
-		// With no tool on, the app hears it first: an app that binds it keeps it (toolboxAfterApp())
-		if(tool_ == Tool::Use && !sculpting_ && !picking_ && !choosing_) return false;
-		setToolboxOpen(!toolboxOpen());
-		return true;
+void Window::becomeClay(Tool tool) {
+	// The app is clay: what it showed under the pointer ends, and so does a drag under way
+	cancelTimer(std::exchange(tooltipTimer_, 0));
+	tooltipShown_ = false;
+	if(Panel* const held = std::exchange(grabbed_, nullptr)) {    // the control being pressed hears the release
+		const Vec2 at = held->toLocal(cursor_).value_or(cursor_); // in its layout space, as it hears the pointer
+		held->mouseButtonEvent(MouseButtonEvent{MouseButton::Left, Action::Release, Mods{}, at});
 	}
+	setHovered(nullptr);
+	Panel& dot = cornerMark(toolbox_->dot);
+	dot.attachTo(this);
+	dot.setAccessibleLabel(std::string(kindOf(tool).name) + " is on. T: tools");
+}
+
+bool Window::toolboxPress(const KeyEvent& event) {
+	if(event.key == Key::T && commandShift(event.mods)) return toolboxShortcut();
 	if(picking_ || choosing_ || (event.mods.bits & modifierBits) != 0) return false;
 	if(toolboxOpen() && chooseToolByKey(event.key)) return true;
-	// A drag or a stroke in Sculpt, or a wire being drawn, hears Escape first: it drops that, not the tool
-	const bool underWay = (sculpting_ && (sculpting_->pressed || sculpting_->erasing)) || (wiring_ && wiring_->from);
-	if(event.key == Key::Escape && !underWay && (tool_ != Tool::Use || toolboxOpen())) {
-		if(tool_ != Tool::Use) setTool(Tool::Use);
-		else setToolboxOpen(false);
-		return true;
-	}
+	if(event.key == Key::Escape) return toolboxEscape();
 	if(event.key != Key::T || tool_ == Tool::Use) return false;
 	setToolboxOpen(!toolboxOpen());
+	return true;
+}
+
+bool Window::toolboxShortcut() {
+	// With no tool on, the app hears it first: an app that binds it keeps it (toolboxAfterApp())
+	if(tool_ == Tool::Use && !sculpting_ && !picking_ && !choosing_) return false;
+	setToolboxOpen(!toolboxOpen());
+	return true;
+}
+
+bool Window::toolboxEscape() {
+	// A drag or a stroke in Sculpt, or a wire being drawn, hears Escape first: it drops that, not the tool
+	const bool underWay = (sculpting_ && (sculpting_->pressed || sculpting_->erasing)) || (wiring_ && wiring_->from);
+	if(underWay || (tool_ == Tool::Use && !toolboxOpen())) return false;
+	if(tool_ != Tool::Use) setTool(Tool::Use);
+	else setToolboxOpen(false);
 	return true;
 }
 

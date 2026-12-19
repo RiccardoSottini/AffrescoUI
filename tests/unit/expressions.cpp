@@ -904,7 +904,7 @@ TEST_CASE("format: an object of many keys is made at the cost of its size" *
 			expression += keysUpTo(size);
 			expression += after + " }}";
 			return perRun(100000, size,
-			              [&] { return affresco::test::secondsOf([&] { static_cast<void>(evaluate(expression)); }); });
+			              [&] { return affresco::test::costOf([&] { static_cast<void>(evaluate(expression)); }); });
 		};
 		CHECK(affresco::test::growthBelow(8.0, seconds, 100000, 2) < 8.0);
 	}
