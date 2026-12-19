@@ -66,7 +66,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90 # about 45 minutes, and the quality gate grows with the files a change touches
+    timeout-minutes: 150 # about 45 minutes, and the quality gate grows with the files a change touches (a large change: about 90)
     env:
       RENDER_CHECK_BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
       RENDER_CHECK_RECORD: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
