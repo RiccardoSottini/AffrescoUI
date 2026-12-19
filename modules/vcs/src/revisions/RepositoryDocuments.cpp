@@ -546,6 +546,28 @@ json Repository::diff(const json& from, const json& to) const {
 	return json::diff(documentOf(find(from)), documentOf(find(to)));
 }
 
+// Along first parents from the newer: main's commits, or a proposal's branch down to its base. A merge commit's own
+// patch is its branch's, so its branch isn't walked again
+json Repository::stateOperations(const json& from, const json& to) const {
+	const Commit& older = find(from);
+	std::vector<const Commit*> commits;
+	for(const Commit* commit = &find(to); commit->id != older.id; commit = &objects_.at(commit->parents.front())) {
+		if(commit->parents.empty()) return json::array(); // it doesn't descend from it
+		commits.push_back(commit);
+	}
+	const auto inState = [](const json& op, const char* key) {
+		const auto at = op.find(key);
+		if(at == op.end() || !at->is_string()) return false;
+		const std::string& path = at->get_ref<const std::string&>();
+		return path == "/state" || path.starts_with("/state/");
+	};
+	json operations = json::array();
+	for(const Commit* commit : commits | std::views::reverse)
+		for(const json& op : commit->patch)
+			if(inState(op, "path") || inState(op, "from")) operations.push_back(op);
+	return operations;
+}
+
 json Repository::impact(const json& from, const json& to) const {
 	json builtFrom, builtTo;
 	const json before = documentOf(find(from)), after = documentOf(find(to));

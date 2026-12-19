@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -21,6 +22,7 @@
 #include <functional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <typeinfo>
 #include <utility>
 #include <vector>
@@ -108,6 +110,35 @@ inline void describePanel(const Panel& panel, int depth, std::string& out, bool 
 		describePanel(*child, depth + 1, out, after);
 		after = after || showsHash(*child);
 	}
+}
+
+/// The window areas a commit hash decides, as describePanel() leaves them loose: each shown label with a hash, the
+/// siblings after it and everything inside those, by their screen bounds with a pixel around for the glyphs' edges.
+/// @param panel The panel.
+/// @param out Gets the areas, in window units.
+/// @param loose Whether the panel follows a hash's glyphs already (a sibling before it, or a panel around it, shows
+/// one).
+inline void hashAreas(const Panel& panel, std::vector<Rect>& out, bool loose = false) {
+	loose = loose || showsHash(panel);
+	if(!panel.isShown()) return;
+	if(loose) {
+		const Rect area = panel.screenBounds();
+		out.push_back({area.left - 1.0f, area.top - 1.0f, area.right + 1.0f, area.bottom + 1.0f});
+	}
+	bool after = loose;
+	for(const auto& child : panel.children()) {
+		hashAreas(*child, out, after);
+		after = after || showsHash(*child);
+	}
+}
+
+/// Waits out the last seconds of a minute, so a change's commits on both twins carry the same minute. Commits are
+/// stamped by the wall clock, and a review history shows them to the minute, so twins a minute apart would differ.
+inline void awayFromMinuteTurn() {
+	using namespace std::chrono;
+	const auto now = system_clock::now();
+	const auto intoMinute = now.time_since_epoch() % minutes(1);
+	if(intoMinute >= seconds(55)) std::this_thread::sleep_for(minutes(1) - intoMinute + milliseconds(10));
 }
 
 /// What a window shows, as two runs compare it: each panel's type, id, frame, bounds, look (colours, border, radii,

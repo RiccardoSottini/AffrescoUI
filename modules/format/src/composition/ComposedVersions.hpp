@@ -134,10 +134,16 @@ public:
 	}
 	/// @copydoc affresco::VersionControl::diff
 	[[nodiscard]] json diff(const json& from, const json& to) const override { return inner_.diff(from, to); }
+	/// @copydoc affresco::VersionControl::stateOperations
+	[[nodiscard]] json stateOperations(const json& from, const json& to) const override {
+		return inner_.stateOperations(from, to);
+	}
 	/// @copydoc affresco::VersionControl::blame
 	[[nodiscard]] CommitInfo blame(std::string_view target) const override { return inner_.blame(target); }
 	/// @copydoc affresco::VersionControl::proposals
 	[[nodiscard]] std::vector<ProposalInfo> proposals() const override { return inner_.proposals(); }
+	/// @copydoc affresco::VersionControl::closedProposals
+	[[nodiscard]] std::vector<ClosedProposalInfo> closedProposals() const override { return inner_.closedProposals(); }
 	/// @copydoc affresco::VersionControl::proposalDiff
 	[[nodiscard]] json proposalDiff(int proposal) const override { return inner_.proposalDiff(proposal); }
 	/// @copydoc affresco::VersionControl::accept

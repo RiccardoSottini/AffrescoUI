@@ -802,7 +802,7 @@
 						  "use": "proposalCard",
 						  "cell": { "column": 1, "row": "{{m + 1}}" }, "with": {
 							"title": "{{message.title}}", "summary": "{{message.summary}}", "lines": "{{message.lines ?? []}}",
-							"status": "{{preview != null && preview.id == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : state.assistant.decided[message.id] ?? 'closed'}}",
+							"status": "{{preview != null && preview.id == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : some(history, it.proposal == message.id) ? 'accepted' : state.assistant.decided['' + message.id] ?? 'closed'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
 							"with": { "id": "{{message.id}}" }, "width": 340,

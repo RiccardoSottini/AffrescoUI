@@ -1,11 +1,12 @@
 /// @file
-/// channel::Session's command messages: getCommands, runCommand, undoRun, allowRun, denyRun and revokeRun, the
-/// app's commands as tools for peers (CommandService).
+/// channel::Session's command messages: getCommands, runCommand, undoRun, withdrawRun, allowRun, denyRun and
+/// revokeRun, the app's commands as tools for peers (CommandService).
 ///
 /// The session reads and checks every field, holds runs to their rate and their arguments to their size, refuses the
 /// decisions of a peer that may not review, and limits each answer to what the peer may read. The service decides the
 /// rest. A run that waits is answered again when it ran or was refused, with the id of the runCommand that asked; a
-/// session that leaves the service first denies its runs that wait.
+/// peer may withdraw a run of its own that waits (withdrawRun), and a session that leaves the service first denies
+/// its runs that wait.
 
 #include "affresco/channel/Session.hpp"
 
@@ -21,7 +22,7 @@ namespace affresco::channel {
 namespace {
 
 /// The command messages.
-constexpr std::array<std::string_view, 6> commandMessages{"getCommands", "runCommand", "undoRun",
+constexpr std::array<std::string_view, 7> commandMessages{"getCommands", "runCommand", "undoRun",  "withdrawRun",
                                                           "allowRun",    "denyRun",    "revokeRun"};
 
 /// The longest `filter` of a getCommands, in bytes: it is compared with every command's words.
@@ -265,6 +266,13 @@ bool Session::handleCommands(const Incoming& in) {
 		if(!versions_.mayReview(author_))
 			expect::fail(in.type, "permission denied: '" + author_ + "' may not review runs");
 		answer(commands_->decide(in.author, checkedDecision(m, in.type)));
+		return true;
+	}
+	if(in.type == "withdrawRun") { // only a run this peer asked for that still waits: a denial in its own name
+		const int run = runOf(m, "withdrawRun");
+		if(std::ranges::find(waitingRuns_, run) == waitingRuns_.end())
+			expect::fail("withdrawRun.run", "no run of this peer's waits with that number");
+		answer(commands_->decide(author_, {{"type", "denyRun"}, {"run", run}, {"reason", "withdrawn by its runner"}}));
 		return true;
 	}
 	// runCommand and undoRun run steps: they share a rate

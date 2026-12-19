@@ -11,8 +11,8 @@
 (defn page-title "The page's title." [] "Notes")
 
 (defpart test
-  "The code font, what stands in for what the check's runner has none of (a connected agent, the runs it asked for),
-a draft set by a step, not typed, and a command an agent may ask to run."
+  "The code font, what stands in for what the check's runner has none of (a connected agent, the runs it asked for, a
+host with a Changes window), a draft set by a step, not typed, and a command an agent may ask to run."
   :onLoad [{:set state.assistant.codeFont :to mono}]
   :actions {:test.note {:title "Add a note"
                         :description "Writes the page's note."
@@ -20,6 +20,11 @@ a draft set by a step, not typed, and a command an agent may ask to run."
                         :do [{:set state.note :to "{{text}}"}]}
             :test.online [{:set state.assistant.simulate :to {:online true}}]
             :test.draft [{:set state.assistant.draft :to "(+ 2 2)"}]
+            :test.review [{:set state.assistant.canReview :to true}]
+            :test.cards [{:set state.assistant.simulate :to ~(test-simulated)}
+                         {:set state.assistant.decided :to {"6" "accepted"}}
+                         {:set state.assistant.rejected :to ~(test-rejected)}
+                         {:set state.assistant.messages :to ~(test-messages)}]
             :test.runs [{:set state.assistant.simulate
                          :to {:online true
                               :pending []
@@ -43,6 +48,58 @@ a draft set by a step, not typed, and a command an agent may ask to run."
                                       :arguments {}
                                       :state "waiting" :reason "only the person may allow it" :time 1773501015000
                                       :changes 0 :errors [] :undoable "none" :personOnly true}]}}]})
+
+(def test-changes
+  "A proposal's changes as version control lists them; the third keeps the line breaks a card made before they were
+put on one line, which it must still draw on one line."
+  ["add at /state/view/thirds: false"
+   "set /program/canvas.lisp/canvas-area to ;; The area where the image is drawn (defv..."
+   "add at /program/canvas.lisp/thirds: (defview thirds\n  \"The rule-of-thirds grid ov..."
+   "add at /commands/toggleThirds: {\"title\":\"Rule of thirds\"}"
+   "remove #viewMenu/items/4"])
+
+(defn test-simulated "What stands in for a connected agent, a proposal waiting, and the history of main." []
+  {:online true
+   :pending [7]
+   :proposals [{:id 7
+                :author "agent/claude"
+                :message "Add a rule-of-thirds composition grid over the image"
+                :touches ["a" "b" "c" "d" "e"]
+                :changes test-changes}]
+   :history [{:id "c000" :short "c000" :number 0 :author "studio" :message "Load" :time "2026-03-14T13:00:00Z"}
+             {:id "c111" :short "c111" :number 1 :author "studio" :message "Rename the document to Harbour"
+              :time "2026-03-14T14:02:00Z"}
+             {:id "c222" :short "c222" :number 2 :author "agent/claude" :message "Make the toolbar icons larger"
+              :time "2026-03-14T14:40:00Z" :proposal 6}
+             {:id "c333" :short "c333" :number 3 :author "studio" :message "Undo: Make the toolbar icons larger"
+              :time "2026-03-14T14:55:00Z" :undo {:of "c222"}}]})
+
+(defn test-rejected
+  "A proposal the person rejected here, for the review history: the first 20 of its 45 changes, and its last head."
+  []
+  [{:id 5
+    :title "Switch the whole app to a dark theme"
+    :author "agent/claude"
+    :head "d5e1a0c4f2b3e6a7d8c9b0a1f2e3d4c5b6a7f8e9d0c1b2a3f4e5d6c7b8a9f0e1"
+    :time 1773500100000
+    :lines (vec (cons "set /theme to \"dark\"" (for [n (range 19)] (str "set #panel" n "/color to \"#111111\""))))
+    :total 45}])
+
+(defn test-messages "A conversation: a request, its reply, and the card of the proposal it opened." []
+  [{:mine true :from "You" :text "Add a rule-of-thirds grid over the image" :time 1773500400000 :error false}
+   {:mine false
+    :from "claude"
+    :text "I added a grid you can turn on from the View menu. It's waiting for your review."
+    :time 1773500460000
+    :error false
+    :asked "Add a rule-of-thirds grid over the image"}
+   {:kind "card"
+    :id 7
+    :time 1773500460000
+    :title "Add a rule-of-thirds composition grid over the image"
+    :author "agent/claude"
+    :summary "5 elements changed"
+    :lines test-changes}])
 
 ;;; The screen
 

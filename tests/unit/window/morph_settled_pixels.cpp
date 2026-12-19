@@ -3,9 +3,11 @@
 /// on one manual clock, one with Morph on and one off, run through the same changes (MorphTwins.hpp). Once a morph
 /// settles, the two windows draw the same pixels: from scratch, presented, and as their pictures draw them (retained
 /// geometry and damage). And the measure of continuity: the first frame a morph draws, at the change, differs from
-/// the last frame before it in few pixels (reported; held under a loose bound, so the test isn't brittle). And the
-/// interrupted flight: a change that comes while another's flight runs, its first frame drawn later than any flight
-/// lasts, draws the pixels Morph off draws at that frame, never the picture before either change.
+/// the last frame before it in few pixels (reported; held under a loose bound, so the test isn't brittle). A commit's
+/// hash and time come from the wall clock, so where either window shows a hash both pictures are masked, and each
+/// change runs away from a minute's turn (MorphTwins.hpp), as the panels compare them. And the interrupted flight: a
+/// change that comes while another's flight runs, its first frame drawn later than any flight lasts, draws the pixels
+/// Morph off draws at that frame, never the picture before either change.
 
 #include "Headless.hpp"
 #include "Helpers.hpp"
@@ -38,6 +40,31 @@ double differentShare(const std::vector<std::uint8_t>& a, const std::vector<std:
 	for(std::size_t i = 0; i + 2u < a.size(); i += 3u)
 		if(a[i] != b[i] || a[i + 1u] != b[i + 1u] || a[i + 2u] != b[i + 2u]) ++different;
 	return static_cast<double>(different) / (static_cast<double>(a.size()) / 3.0);
+}
+
+/// Two windows' pictures with the areas where either shows a commit hash painted black in both (hashAreas()): the
+/// hash comes from the wall clock's second, so two runs of one history write different ones.
+/// @param one A window.
+/// @param pixels Its picture at scale 1: tightly packed RGB, a row of its width after another.
+/// @param other The other window, as large.
+/// @param otherPixels Its picture.
+void maskHashes(affresco::Window& one, std::vector<std::uint8_t>& pixels, affresco::Window& other,
+                std::vector<std::uint8_t>& otherPixels) {
+	std::vector<affresco::Rect> areas;
+	affresco::test::hashAreas(one.root(), areas);
+	affresco::test::hashAreas(other.root(), areas);
+	const auto width = static_cast<std::size_t>(std::max(one.width(), 1));
+	const std::size_t height = pixels.size() / 3u / width;
+	const auto clamp = [](float value, std::size_t most) {
+		return std::min(static_cast<std::size_t>(std::max(value, 0.0f)), most);
+	};
+	for(const affresco::Rect& area : areas)
+		for(std::size_t y = clamp(area.top, height); y < clamp(area.bottom, height); ++y)
+			for(std::size_t x = clamp(area.left, width); x < clamp(area.right, width); ++x)
+				for(std::vector<std::uint8_t>* picture : {&pixels, &otherPixels})
+					if((y * width + x) * 3u + 2u < picture->size())
+						std::fill_n(picture->begin() + static_cast<std::ptrdiff_t>((y * width + x) * 3u), 3,
+						            std::uint8_t{0});
 }
 
 /// A template shown in a hidden window of the application, with Morph on or off.
@@ -94,6 +121,7 @@ void runChange(const Change& change, Pair& pair, Continuity& continuity) {
 	const std::vector<std::uint8_t> last = affresco::detail::drawFromScratch(on, 1.0f, true);
 	const std::uint64_t morphs = on.morph().statistics().morphs;
 	std::string why;
+	affresco::test::awayFromMinuteTurn();
 	const bool appliedOn = change.run(pair.on.screen, on, why);
 	REQUIRE(appliedOn == change.run(pair.off.screen, off, why));
 	if(!appliedOn) return;
@@ -111,15 +139,21 @@ void runChange(const Change& change, Pair& pair, Continuity& continuity) {
 		off.render();
 	}
 	REQUIRE_FALSE(on.morph().running());
-	const std::vector<std::uint8_t> settled = affresco::detail::drawOffscreen(off, 1.0f);
-	CHECK(affresco::detail::drawOffscreen(on, 1.0f) == settled);         // as its pictures draw it
-	CHECK(affresco::detail::drawFromScratch(on, 1.0f, true) == settled); // as it shows now, from scratch
+	std::vector<std::uint8_t> settled = affresco::detail::drawOffscreen(off, 1.0f);
+	std::vector<std::uint8_t> drawn = affresco::detail::drawOffscreen(on, 1.0f);
+	std::vector<std::uint8_t> fresh = affresco::detail::drawFromScratch(on, 1.0f, true);
+	std::vector<std::uint8_t> settledToo = settled;
+	maskHashes(on, drawn, off, settled);
+	maskHashes(on, fresh, off, settledToo);
+	CHECK(drawn == settled);    // as its pictures draw it
+	CHECK(fresh == settledToo); // as it shows now, from scratch
 	CHECK(affresco::test::panelsOf(on) == affresco::test::panelsOf(off));
 }
 
 /// Runs two changes on both windows, the second while the first's flight runs, and draws the second's first frame
-/// later than any flight lasts: both windows draw the same pixels at that frame. A change that takes effect at the
-/// frame (an action, whose update the frame runs) starts its flight there, so it is compared once that settles.
+/// later than any flight lasts: both windows draw the same pixels at that frame, their commit hashes masked. A change
+/// that takes effect at the frame (an action, whose update the frame runs) starts its flight there, so it is compared
+/// once that settles.
 /// @param first The change whose flight runs.
 /// @param second The change that interrupts it.
 /// @param pair The windows.
@@ -133,6 +167,7 @@ void runInterrupted(const Change& first, const Change& second, Pair& pair) {
 		const bool applied = change.run(pair.on.screen, on, why);
 		REQUIRE(applied == change.run(pair.off.screen, off, why));
 	};
+	affresco::test::awayFromMinuteTurn();
 	both(first);
 	for(int run = 0; run < 6; ++run) { // the first frame, then 80 ms of the flight
 		if(run > 0) pair.clock.advance(affresco::test::frameMs);
@@ -151,9 +186,14 @@ void runInterrupted(const Change& first, const Change& second, Pair& pair) {
 		off.render();
 	}
 	CHECK_FALSE(on.morph().running());
-	const std::vector<std::uint8_t> settled = affresco::detail::drawOffscreen(off, 1.0f);
-	CHECK(affresco::detail::drawOffscreen(on, 1.0f) == settled);
-	CHECK(affresco::detail::drawFromScratch(on, 1.0f, true) == settled);
+	std::vector<std::uint8_t> settled = affresco::detail::drawOffscreen(off, 1.0f);
+	std::vector<std::uint8_t> drawn = affresco::detail::drawOffscreen(on, 1.0f);
+	std::vector<std::uint8_t> fresh = affresco::detail::drawFromScratch(on, 1.0f, true);
+	std::vector<std::uint8_t> settledToo = settled;
+	maskHashes(on, drawn, off, settled);
+	maskHashes(on, fresh, off, settledToo);
+	CHECK(drawn == settled);
+	CHECK(fresh == settledToo);
 	CHECK(affresco::test::panelsOf(on) == affresco::test::panelsOf(off));
 }
 
@@ -168,6 +208,7 @@ TEST_CASE("morph settled: every template, in each notation, settles to the pixel
 		CAPTURE(notation.name);
 		CAPTURE(notation.notation);
 		affresco::Application app({&clock, true}); // hidden windows, Morph off unless a window turns it on
+		affresco::test::awayFromMinuteTurn();      // both load in one minute
 		Shown on(app, notation.folder, true, noHost);
 		Shown off(app, notation.folder, false, noHost);
 		REQUIRE(affresco::detail::drawOffscreen(*on.window, 1.0f) ==
@@ -191,6 +232,7 @@ TEST_CASE("morph settled: a change in flight whose frame comes late draws the pi
 		CAPTURE(notation.name);
 		CAPTURE(notation.notation);
 		affresco::Application app({&clock, true});
+		affresco::test::awayFromMinuteTurn(); // both load in one minute
 		Shown on(app, notation.folder, true, noHost);
 		Shown off(app, notation.folder, false, noHost);
 		Pair pair{clock, on, off};

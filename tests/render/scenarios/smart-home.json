@@ -131,6 +131,7 @@
 				{ "wait": 400 },
 				{ "expect": { "image": "assist" } },
 				{ "key": "escape" },
+				{ "wait": 150 },
 				{ "click": "#dashMore" },
 				{ "expect": { "image": "dashboard-menu" } },
 				{ "click": { "role": "menuitem", "name": "Arrange cards" } },

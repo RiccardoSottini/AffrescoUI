@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <string_view>
+#include <unordered_set>
 #include <utility>
 
 namespace affresco::vcs {
@@ -39,12 +40,30 @@ bool applied(json& state, json operation) {
 	}
 }
 
-/// A short preview of a value for a reviewer: text as is, the rest as JSON, cut at 48 characters.
+/// A short preview of a value for a reviewer, on one line: text as is, the rest as JSON, each run of white space
+/// (line breaks too: a definition's text has them) as one space, cut at 48 bytes without splitting a character.
 /// @param value The value.
 /// @return The preview.
 std::string preview(const json& value) {
-	std::string text = value.is_string() ? value.get<std::string>() : value.dump();
-	if(text.size() > 48) text = text.substr(0, 45) + "...";
+	constexpr std::size_t most = 48, kept = 45;
+	const std::string raw = value.is_string() ? value.get<std::string>() : value.dump();
+	std::string text;
+	bool space = false;
+	for(const char c : raw) {
+		if(c == ' ' || c == '\n' || c == '\r' || c == '\t' || c == '\f' || c == '\v') {
+			space = !text.empty();
+			continue;
+		}
+		if(space) text += ' ';
+		space = false;
+		text += c;
+		if(text.size() > most) break; // long enough to be cut
+	}
+	if(text.size() > most) {
+		std::size_t cut = kept;
+		while(cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0U) == 0x80U) --cut; // not inside a character
+		text = text.substr(0, cut) + "...";
+	}
 	return text;
 }
 
@@ -59,6 +78,17 @@ std::string summary(const json& op) {
 	if(kind == "test") return "check " + path;
 	if(kind == "add") return "add at " + path + ": " + preview(op.value("value", json()));
 	return "set " + path + " to " + preview(op.value("value", json()));
+}
+
+/// A text cut to at most a number of bytes, never inside a character.
+/// @param text The text.
+/// @param most The most bytes.
+/// @return It, or its start.
+std::string cutText(std::string_view text, std::size_t most) {
+	if(text.size() <= most) return std::string(text);
+	std::size_t cut = most;
+	while(cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0U) == 0x80U) --cut; // not inside a character
+	return std::string(text.substr(0, cut));
 }
 
 } // namespace
@@ -191,6 +221,8 @@ std::vector<ProposalInfo> Repository::proposals() const {
 	return result;
 }
 
+std::vector<ClosedProposalInfo> Repository::closedProposals() const { return {closed_.begin(), closed_.end()}; }
+
 json Repository::proposalDiff(int proposal) const {
 	const Proposal* open = findProposal(proposal);
 	if(!open) fail("diff", "no proposal " + std::to_string(proposal));
@@ -257,6 +289,7 @@ std::optional<std::string> Repository::accept(int proposal, const Approval& appr
 		}
 	} catch(const DocumentError& failure) {
 		error = failure.what();
+		keepClosed(taken, "failed", *error);
 	}
 	saveHistory(); // the proposal is closed, merged or not, and grants may have been added
 	onDecision({proposal, error, mainHead().number, merged});
@@ -267,6 +300,7 @@ bool Repository::reject(int proposal, std::string_view reason) {
 	if(!findProposal(proposal)) return false;
 
 	if(previewing_ == proposal) endPreview();
+	keepClosed(*findProposal(proposal), "rejected", reason);
 	std::erase_if(proposals_, [proposal](const Proposal& p) { return p.id == proposal; });
 	saveHistory();
 	proposalsChanged();
@@ -275,6 +309,40 @@ bool Repository::reject(int proposal, std::string_view reason) {
 	            mainHead().number,
 	            {}});
 	return true;
+}
+
+void Repository::keepClosed(const Proposal& proposal, std::string_view outcome, std::string_view reason) {
+	closed_.push_back({proposal.id, cutText(proposal.author, mostClosedText), cutText(proposal.message, mostClosedText),
+	                   cutText(proposal.time, mostClosedText), proposal.base, proposal.head, std::string(outcome),
+	                   cutText(reason, mostClosedReason), detail::utcNow()});
+	while(closed_.size() > mostClosedProposals) {
+		const ClosedProposalInfo oldest = std::move(closed_.front());
+		closed_.pop_front();
+		dropBranch(oldest);
+	}
+}
+
+// Every commit main, the open and the other closed proposals reach, along all parents: a merge commit's second
+// parent is a merged branch, and a commit's id is its content, so two branches may share one
+void Repository::dropBranch(const ClosedProposalInfo& closed) {
+	std::vector<std::string> pending{main_.back()};
+	for(const Proposal& open : proposals_) pending.push_back(open.head);
+	for(const ClosedProposalInfo& kept : closed_) pending.push_back(kept.head);
+	std::unordered_set<std::string> reached;
+	while(!pending.empty()) {
+		const std::string id = std::move(pending.back());
+		pending.pop_back();
+		const auto commit = objects_.find(id);
+		if(commit == objects_.end() || !reached.insert(id).second) continue;
+		pending.insert(pending.end(), commit->second.parents.begin(), commit->second.parents.end());
+	}
+	for(std::string id = closed.head; id != closed.base && !reached.contains(id);) {
+		const auto commit = objects_.find(id);
+		if(commit == objects_.end() || commit->second.parents.empty()) break;
+		std::string parent = commit->second.parents.front();
+		objects_.erase(commit);
+		id = std::move(parent);
+	}
 }
 
 // Only the person settles what a merge left out, and their value comes as the proposal's author's own commit

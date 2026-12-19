@@ -86,8 +86,8 @@ public:
 	/// @param form Gives its name; must not outlive what it reads.
 	void setForm(std::function<std::string()> form) { form_ = std::move(form); }
 
-	/// Answers the command messages (getCommands, runCommand, undoRun, allowRun, denyRun, revokeRun) and adds
-	/// the runs to "review" and "getDocument" (by default they are off: "this host runs no commands").
+	/// Answers the command messages (getCommands, runCommand, undoRun, withdrawRun, allowRun, denyRun, revokeRun) and
+	/// adds the runs to "review" and "getDocument" (by default they are off: "this host runs no commands").
 	/// @param commands The screen's commands (outlive the session, or are replaced first), or nullptr.
 	void setCommands(CommandService* commands);
 
@@ -191,7 +191,7 @@ private:
 	/// @throws DocumentError If it is malformed, or the text isn't a value in the notation (a NotationError, with the
 	/// line and column).
 	bool handleConvert(const Incoming& in);
-	/// Handles getCommands, runCommand, undoRun, allowRun, denyRun and revokeRun (SessionCommands.cpp).
+	/// Handles getCommands, runCommand, undoRun, withdrawRun, allowRun, denyRun and revokeRun (SessionCommands.cpp).
 	/// @param in The message.
 	/// @return false if it is none of these.
 	/// @throws DocumentError If it is refused.

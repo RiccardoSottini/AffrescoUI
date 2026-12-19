@@ -127,6 +127,31 @@ TEST_CASE("vcs: an author can't review its own proposal") {
 	CHECK(repository.head().number == 0);
 }
 
+TEST_CASE("vcs: a proposal's change lines are one line each, cut without splitting a character") {
+	const affresco::format::Rules rules;
+	json screen = permissionsScreen();
+	screen["permissions"]["ask"] = {"agent(#title)"};
+	affresco::vcs::Repository repository(rules, screen);
+
+	SUBCASE("line breaks and runs of spaces become one space") {
+		const affresco::RevisionResult proposed =
+		    repository.submit({{"author", "agent"}, {"set", {{"#title/text", "Two\n  lines,\tone tab"}}}});
+		REQUIRE(proposed.status == RevisionStatus::Proposed);
+		REQUIRE(repository.proposals().size() == 1);
+		const std::vector<std::string> changes = repository.proposals().front().changes;
+		REQUIRE(changes.size() == 1);
+		CHECK(changes.front() == "set #title/text to Two lines, one tab");
+	}
+	SUBCASE("a long text is cut at a character's start") {
+		const std::string text = std::string(44, 'a') + "\xc3\xa9\xc3\xa9\xc3\xa9"; // "é" is 2 bytes, from byte 44
+		const affresco::RevisionResult proposed =
+		    repository.submit({{"author", "agent"}, {"set", {{"#title/text", text + text}}}});
+		REQUIRE(proposed.status == RevisionStatus::Proposed);
+		const std::string line = repository.proposals().front().changes.front();
+		CHECK(line == "set #title/text to " + std::string(44, 'a') + "...");
+	}
+}
+
 TEST_CASE("vcs: a change set exported and imported elsewhere gives the same document") {
 	const affresco::format::Rules rules;
 	affresco::vcs::Repository source(rules, permissionsScreen());

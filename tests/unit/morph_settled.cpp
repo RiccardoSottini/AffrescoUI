@@ -78,6 +78,7 @@ void runChange(const Change& change, Twin& on, Twin& off, Tally& tally) {
 	CAPTURE(change.name);
 	const std::string before = affresco::test::panelsOf(*off.window);
 	const affresco::MorphStatistics was = on.window->morph().statistics();
+	affresco::test::awayFromMinuteTurn();
 	std::string whyOn;
 	std::string whyOff;
 	const bool appliedOn = change.run(on.screen, *on.window, whyOn);
