@@ -74,7 +74,7 @@ python3 tests/perf/compare.py --base "$out/base" --head "$out/head" --summary "$
 	"${allow[@]}" || status=1
 # How each area's cost grows with its n, at the small sizes, against tests/perf/scaling-baseline.json (scaling.py).
 # Temporary, until the commit check is fast again: the history areas make about 2,000 commits each before their first
-# run, about 25 minutes an area under valgrind. Restore them here and in nightly.yml when it is fast again.
+# run, about 25 minutes an area under valgrind. Restore them here and in long-checks.yml when it is fast again.
 python3 tests/perf/scaling.py --build "$here/build-perf" --size small --callgrind --skip scaling/history \
 	--out "$out/scaling/head.json" --summary "${GITHUB_STEP_SUMMARY:-/dev/null}" "${allow[@]}" || status=1
 # The budgets with a threshold, head's instructions and tokens against tests/perf/budgets.json (no label waives them)

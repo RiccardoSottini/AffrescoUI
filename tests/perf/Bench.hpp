@@ -254,7 +254,7 @@ struct Group {
 
 /// The sizes an area is measured at: 5 that double from the smallest, 7 at night.
 /// @param smallest The first size.
-/// @param large The nightly run's sizes.
+/// @param large The long checks' sizes.
 /// @return The sizes, smallest first.
 [[nodiscard]] inline std::vector<int> scalingSizes(int smallest, bool large) {
 	std::vector<int> sizes;
@@ -282,12 +282,12 @@ template <class Create> [[nodiscard]] std::vector<Workload> perSize(const std::v
 }
 
 /// The scaling groups that need a window: the Kanban template by its cards, and adversarial screens.
-/// @param large The nightly run's sizes.
+/// @param large The long checks' sizes.
 /// @return The groups.
 [[nodiscard]] std::vector<Group> scalingScreenGroups(bool large);
 
 /// The scaling groups that need no window: the checker, history, expressions, text, the editor and peers.
-/// @param large The nightly run's sizes.
+/// @param large The long checks' sizes.
 /// @return The groups.
 [[nodiscard]] std::vector<Group> scalingEngineGroups(bool large);
 

@@ -1,16 +1,15 @@
-# What is too long for every pull request (.github/workflows/README.md): every fuzz target for 15 minutes, on demand
-# and on a v* tag (not every night, for now), starting from the corpus earlier runs grew, which this run keeps for the
-# next one and for pull requests with the full-ci label (ci.yml's Fuzz reads it, never writes it). An input that
-# crashes, leaks, hangs or runs out of memory fails the job; it is uploaded as the "fuzz-found" artifact, under its
-# target's name, and tests/fuzz/README.md says how to replay it. And, every night and on demand: the scaling
-# workloads at their large sizes (tests/perf/README.md, "Scaling"), the benchmarks of the last commit against the one
-# before, and the quality report (the coverage of the unit tests and the whole-repository report, its clang-tidy in
-# four parts side by side).
-name: Nightly
+# What is too long for every pull request (.github/workflows/README.md), only when asked: from "Run workflow", on any
+# branch, and on a v* tag for the fuzzing. Nothing runs on a schedule.
+# - Every fuzz target for 15 minutes, starting from the corpus earlier runs grew, which this run keeps for the next
+#   one and for pull requests with the full-ci label (ci.yml's Fuzz reads it, never writes it). An input that crashes,
+#   leaks, hangs or runs out of memory fails the job; it is uploaded as the "fuzz-found" artifact, under its target's
+#   name, and tests/fuzz/README.md says how to replay it.
+# - The scaling workloads at their large sizes (tests/perf/README.md, "Scaling"), the benchmarks of the last commit
+#   against the one before, and the quality report (the coverage of the unit tests and the whole-repository report,
+#   its clang-tidy in four parts side by side); not on a tag.
+name: Long checks
 
 on:
-  schedule:
-    - cron: "23 2 * * *" # 02:23 UTC
   push:
     tags: ["v*"] # fuzzing only
   workflow_dispatch:
@@ -23,13 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly
+  group: long-checks
   cancel-in-progress: false
 
 jobs:
   fuzz:
-    name: Fuzz (nightly)
-    if: github.event_name != 'schedule' # on demand and on a v* tag only, for now: not every night
+    name: Fuzz (15 minutes a target)
     runs-on: ubuntu-24.04
     timeout-minutes: 330 # 58 targets for 15 minutes each, four at a time, take about 3 hours 40, with the build after
     env:
@@ -50,7 +48,7 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAFFRESCOUI_BUILD_FUZZERS=ON \
             -DAFFRESCOUI_BUILD_EXAMPLES=OFF -DAFFRESCOUI_BUILD_TESTS=OFF -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build
-      - name: Restore the corpus of earlier nights
+      - name: Restore the corpus of earlier runs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz-corpus
@@ -75,7 +73,7 @@ jobs:
   # How each area's cost grows with its n (tests/perf/README.md, "Scaling") at the large sizes, 7 that double, which
   # take too long for every pull request: fails when an exponent is more than 0.15 above the large baseline's
   scaling:
-    name: Scaling (nightly)
+    name: Scaling (large sizes)
     if: github.event_name != 'push' # not for a tag
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -118,7 +116,7 @@ jobs:
   # before, on this runner. About 2 hours 20 until the commit check is fast again (measured: each side's build 12 to
   # 14 minutes on a cold compile cache, its workloads about 50 under callgrind).
   benchmarks:
-    name: Benchmarks (nightly)
+    name: Benchmarks (last commit)
     if: github.event_name != 'push' # not for a tag
     runs-on: ubuntu-24.04
     timeout-minutes: 180

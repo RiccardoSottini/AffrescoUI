@@ -41,7 +41,8 @@ Measured with emsdk 6.0.10 (Release, `gzip -9`):
 
 Nothing here deploys. The site is plain files: build them with `tools/web/build.sh`, or download them from a workflow
 run, and serve the folder with a static server you run yourself that serves `.wasm` as `application/wasm`. The
-read-only workflow `.github/workflows/web.yml` builds the folder on pull requests and pushes to `master` and keeps it
+read-only workflow `.github/workflows/web.yml` builds the folder on pull requests and pushes to `master` (unless they
+change prose alone) and keeps it
 as the run's `web-site` artifact; the release workflow keeps it, zipped, as its run's `web-build` artifact (it is not a
 file of the GitHub Release). Nothing uploads it anywhere else.
 

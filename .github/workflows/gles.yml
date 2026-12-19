@@ -9,13 +9,15 @@
 # as in ci.yml: the gles3 pictures of an intended visual change differ from the base's as the gl41 ones do.
 #
 # ANGLE itself isn't built here (it needs Chromium's tools): Mesa is another implementation of the same OpenGL ES 3.0.
+#
+# A long check (about an hour: a second build, and the base's): as ci.yml's sanitizers, it runs on a pull request with
+# the full-ci label, or from "Run workflow" (on any branch), and on no other pull request or push.
 name: OpenGL ES
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled] # visual-change decides how the rendering check judges
-  push:
-    branches: [master]
+    types: [opened, synchronize, reopened, labeled, unlabeled] # full-ci runs it; visual-change decides how the rendering check judges
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,19 +27,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  BASE_COMMIT: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+  BASE_COMMIT: HEAD^1 # the merge commit's first parent (the base branch), or the branch's commit before its last
   RENDER_CHECK_RECORD: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
   LIBGL_ALWAYS_SOFTWARE: "1" # Mesa's llvmpipe, under Xvfb
 
 jobs:
   gles:
     name: Linux (OpenGL ES 3.0, Mesa EGL)
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90 # about 55 minutes
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the base can be several commits back (a push of several commits)
+          fetch-depth: 0 # the base commit, for its worktree
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:

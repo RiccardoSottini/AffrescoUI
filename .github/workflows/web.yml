@@ -1,13 +1,16 @@
 # The browser build (web/README.md): emsdk at a pinned release builds the site with tools/web/build.sh, the Kanban's
 # scenarios play under Node on the same WebAssembly, and the site is uploaded as an artifact.
 #
-# Nothing is deployed: the token is read-only, and the release carries the site as a zip.
+# Nothing is deployed: the token is read-only, and the release carries the site as a zip. A change to prose alone
+# (docs/, rfcs/, Markdown) doesn't run it, as it doesn't run ci.yml's builds.
 name: Web
 
 on:
   pull_request:
+    paths-ignore: ["docs/**", "rfcs/**", "**/*.md"]
   push:
     branches: [master]
+    paths-ignore: ["docs/**", "rfcs/**", "**/*.md"]
 
 permissions:
   contents: read

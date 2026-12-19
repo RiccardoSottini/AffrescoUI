@@ -1,12 +1,13 @@
 # The setup every build job shares (.github/workflows/README.md): the build tools and GLFW's headers, and a compile
 # cache (ccache) kept between runs. CMake picks ccache up from CMAKE_C_COMPILER_LAUNCHER and
-# CMAKE_CXX_COMPILER_LAUNCHER, set here for every later step, so the base builds of the rendering check, the quality
-# gate and the benchmarks use it too.
+# CMAKE_CXX_COMPILER_LAUNCHER, set here for every later step, so the base builds of the rendering check and the
+# benchmarks use it too. On Windows it also sets up MSVC's environment for the later steps, as the Developer Command
+# Prompt does, so they build with Ninja (which compiles every target's files side by side) through ccache.
 #
 # The cache of a pull request is its own (GitHub scopes caches to the branch that wrote them): it starts from the
 # base branch's, and never changes what master's runs read.
 name: Set up the build
-description: Build tools, GLFW's headers and a compile cache, on Linux or macOS
+description: Build tools, GLFW's headers and a compile cache, on Linux, macOS or Windows
 inputs:
   packages:
     description: More apt packages (Linux), space separated
@@ -32,6 +33,24 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: brew install ninja ccache
+    - name: Install the build tools (Windows) # and MSVC's environment (cl, link, the SDK), for every later step
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        choco install ninja ccache --no-progress -y
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+          -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        # The variables vcvars64.bat sets or changes, kept for the later steps (GITHUB_ENV)
+        $before = @{}
+        Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+        $after = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        foreach ($line in $after) {
+          if ($line -match '^([^=]+)=(.*)$' -and $before[$Matches[1]] -ne $Matches[2]) {
+            Add-Content -Path $env:GITHUB_ENV -Value "$($Matches[1])=$($Matches[2])"
+          }
+        }
     - name: Use the compile cache
       if: inputs.cache != ''
       shell: bash
@@ -40,8 +59,11 @@ runs:
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
           echo "CCACHE_MAXSIZE=600M"
           # Paths are hashed relative to the folder that holds both the checkout and $RUNNER_TEMP, so the base's
-          # worktree (in $RUNNER_TEMP) hits the same entries as the checkout
-          echo "CCACHE_BASEDIR=$(dirname "$RUNNER_TEMP")"
+          # worktree (in $RUNNER_TEMP) hits the same entries as the checkout (on Windows, which builds no base, the
+          # checkout's path is the same on every runner)
+          if [ "$RUNNER_OS" != Windows ]; then
+            echo "CCACHE_BASEDIR=$(dirname "$RUNNER_TEMP")"
+          fi
           echo "CCACHE_NOHASHDIR=true"
           echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
           echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"

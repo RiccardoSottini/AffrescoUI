@@ -298,7 +298,8 @@ If `libEGL` can't find `libGLESv2` on Windows, copy both DLLs next to the execut
 **Golden images.** Each backend has its own pixel-exact golden images: `python3 tests/render/check.py --backend gles3
 --build build-angle` compares with `tests/render/golden-gles3/`. A frame is compared only within its backend, because
 two drivers' rasterizers round differently (anti-aliased edges, gradients, text coverage). `.github/workflows/gles.yml`
-checks every template on gles3 (Mesa EGL, llvmpipe), and its summary lists the frames that differ from gl41's.
+checks every template on gles3 (Mesa EGL, llvmpipe), on a pull request with the `full-ci` label or on demand, and its
+summary lists the frames that differ from gl41's.
 
 ## Threads
 
