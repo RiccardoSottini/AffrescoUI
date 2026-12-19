@@ -152,7 +152,8 @@ struct Shown {
 /// @return The ids, in order ("" for one without).
 std::vector<std::string> childIds(affresco::Screen& screen, std::string_view id) {
 	std::vector<std::string> ids;
-	for(const json& child : nodeOf(screen, id).at("children")) ids.push_back(child.value("id", std::string()));
+	const json node = nodeOf(screen, id); // held: a loop over a temporary's member would read freed memory
+	for(const json& child : node.at("children")) ids.push_back(child.value("id", std::string()));
 	return ids;
 }
 

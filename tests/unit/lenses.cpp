@@ -573,7 +573,7 @@ TEST_CASE("lenses: what a collection's shape computes runs within a work budget,
 	const auto started = std::chrono::steady_clock::now();
 	CHECK_FALSE(lensed.screen.setLens(tasks, "lens.list"));
 	lensed.settle();
-	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(10));
+	CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count() < affresco::test::timeLimit(10));
 	CHECK(lensed.screen.lenses().empty());
 	CHECK(lensed.panels("task").size() == 3u); // the collection as it was shown
 }
@@ -684,7 +684,7 @@ TEST_CASE("lenses: a pick inside a lens tells the collection as written, the ite
 	lensed.click(lensed.panels("lensRow").at(1));
 	const json pointed = lensed.state()["pointed"];
 	CHECK(pointed["node"] == "#task");
-	CHECK(pointed["pointer"] == tasks);
+	CHECK(pointed["pointer"] == std::string(tasks));
 	CHECK(pointed["type"] == "label");
 	CHECK(pointed["lens"] == "lens.list");
 	CHECK(pointed["item"] == "t2");
@@ -894,7 +894,7 @@ TEST_CASE("lenses: what agents read of a collection seen through a lens names th
 		return std::pair{reply->at("document"), reply->at("collections")};
 	};
 	const auto columns = [](const json& said) {
-		const auto found = std::ranges::find_if(said, [](const json& one) { return one.at("address") == flowColumns; });
+		const auto found = std::ranges::find_if(said, [](const json& one) { return one.at("address") == std::string(flowColumns); });
 		REQUIRE(found != said.end());
 		return *found;
 	};
