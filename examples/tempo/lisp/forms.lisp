@@ -31,7 +31,7 @@
     ~(quick-pick)))
 
 (defform tile "The Launcher's tile: the cover, the song over it, and how far it has played."
-  (node#panel-root :color @background
+  (node#panel-root :color @background :every {:ms 1000 :do tick}
     (image#playingCover :file ~computed.playing.cover :fit cover :color @button :fill true :role img
       :label ~(str computed.track.title ", " computed.track.artist))
     (node#tileBand :anchors {:left 0 :right 0 :bottom 0} :height 40 :color @bar

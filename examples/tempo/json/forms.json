@@ -1030,6 +1030,7 @@
 			"node": {
 				"id": "panel-root",
 				"color": "@background",
+				"every": { "ms": 1000, "do": "tick" },
 				"children": [
 					{
 						"type": "image",
