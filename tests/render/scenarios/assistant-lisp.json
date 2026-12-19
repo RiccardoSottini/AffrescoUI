@@ -68,6 +68,82 @@
 				{ "wait": 250 },
 				{ "expect": { "image": "cards" } }
 			]
+		},
+		{
+			"name": "assistant-lisp-card",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "A proposal as the Lisp add-on draws its card: the title wraps, each change on its own line with its operation as a tag (a value that had line breaks too), the status as a pill, the buttons with icons; Show all unfolds every change",
+			"steps": [
+				{ "action": "test.cards" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "expect": { "image": "card" } },
+				{ "click": "#assistantMorep7" },
+				{ "wait": 100 },
+				{ "expect": { "state": "assistant.expanded.p7", "is": true } },
+				{ "expect": { "image": "expanded" } }
+			]
+		},
+		{
+			"name": "assistant-lisp-reviews",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The review history from the header's button: the change waiting as a card, then every change decided on a timeline (applied, accepted, undone, rejected); a rejected one unfolds its changes",
+			"steps": [
+				{ "action": "test.cards" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "click": "#assistantReviewsButton" },
+				{ "wait": 100 },
+				{ "expect": { "state": "assistant.reviews", "is": true } },
+				{ "expect": { "image": "all" } },
+				{ "click": "#assistantFilter-rejected" },
+				{ "wait": 100 },
+				{ "click": "#assistantEntry0" },
+				{ "wait": 100 },
+				{ "expect": { "state": "assistant.expanded.x5", "is": true } },
+				{ "expect": { "image": "rejected" } }
+			]
+		},
+		{
+			"name": "assistant-lisp-open-diff",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The review history on a host with a Changes window: a link opens the window, every commit and the rejected proposal have an Open diff button, and the note says a change opens; the rejected one unfolds with how many changes it had",
+			"steps": [
+				{ "action": "test.cards" },
+				{ "action": "test.review" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "click": "#assistantReviewsButton" },
+				{ "wait": 600 },
+				{ "expect": { "state": "assistant.canReview", "is": true } },
+				{ "expect": { "image": "rows" } },
+				{ "click": "#assistantFilter-rejected" },
+				{ "wait": 100 },
+				{ "click": "#assistantEntry0" },
+				{ "wait": 100 },
+				{ "expect": { "state": "assistant.expanded.x5", "is": true } },
+				{ "expect": { "image": "rejected" } }
+			]
+		},
+		{
+			"name": "assistant-lisp-escape",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "Escape steps back from the review history to the conversation, then closes the panel, which shrinks toward the launcher",
+			"steps": [
+				{ "action": "test.cards" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "click": "#assistantReviewsButton" },
+				{ "wait": 100 },
+				{ "key": "escape" },
+				{ "wait": 100 },
+				{ "expect": { "state": "assistant.reviews", "is": false } },
+				{ "expect": { "state": "assistant.open", "is": true } },
+				{ "key": "escape" },
+				{ "wait": 300 },
+				{ "expect": { "state": "assistant.open", "is": false } },
+				{ "expect": { "image": "closed" } }
+			]
 		}
 	]
 }

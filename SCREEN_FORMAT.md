@@ -1079,7 +1079,7 @@ display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `m
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `capsLock`: whether caps lock was on at the
 latest key); `theme`; `screen` (the screen an outlet shows); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
-`message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `head`, `short`, `commits`, `operations`,
+`message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
 `touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
 later changes has `undo`: `{"of", "drop", "then"}`, what it undid and the later changes it took out or rebuilt);
 `preview`; `mode`; `peers` (`author`, `role`); `windows` (see Windows);
@@ -2115,7 +2115,7 @@ line:
 | peer → | `convert` (`notation`: `"lisp"` or `"json"`, and `text` to read or `value` to write; a mistake is rejected with its line and column): how a peer reads and writes the Lisp notation, while revisions and the history stay JSON |
 | reviewer → | `accept` (`proposal`, `head`, `dontAskAgain`?), `reject`, `preview`, `endPreview`, `setMode`, `revoke` |
 | reviewer → | `resolve` (`proposal`, `path`, `take`: "mine" or "theirs"): settles a part a merge left out of a proposal (its leftOut: VERSION_CONTROL.md, "Installing a package"). Taking theirs adds the part to the proposal as its author's and moves its head; taking mine keeps main's. Never by its proposal's author; answered with done or rejected |
-| peer → | `getCommands` (`filter`?, `all`?), `runCommand` (`command`, `arguments`?, `evidence`?: "state", "picture" or "none", `scale`?), `undoRun` (`run`): the app's commands as tools (Commands as tools) |
+| peer → | `getCommands` (`filter`?, `all`?), `runCommand` (`command`, `arguments`?, `evidence`?: "state", "picture" or "none", `scale`?), `undoRun` (`run`), `withdrawRun` (`run`: one of its own runs that still waits, so the app no longer asks about it; answered `done`): the app's commands as tools (Commands as tools) |
 | → peer | answers to them: `commands` (a list of `{name, title, category, description, arguments, enabled, run, reason?, key?}`, `run` being "allow", "ask", "person" or "deny" for this peer now), `ran` (`run`, `command`, `changed`, `records`, `errors`, `failed`, `undoable`, and with a picture `region`, `picture`, `scale`), `waiting` (`run`, `reason`, `expires`), `undone` or `rejected`; after a wait, `ran` or `rejected` with `run` and the `id` of its `runCommand` |
 | reviewer → | `allowRun` (`run`, `always`?, `for`?), `denyRun` (`run`, `reason`?), `revokeRun` (`rule`) |
 | → all peers | `review` also carries `runs` and `runGrants` |
@@ -2184,9 +2184,12 @@ A screen can ask the agents connected to it in plain words, e.g. from a chat (th
   height?}]`, never the bytes. `"picks": ["{{state.pointed.id}}"]` sends what the person pointed at (a `pick` step's
   record, or ids; at most 4) as the engine's records, then forgets them (Pointing at a node). A peer whose reads are
   limited gets the request without `picks`.
-- `options` (an object, at most 4 KiB as JSON) goes with the request as it is, for the agents to read, e.g.
+- `options` (an object, at most 8 KiB as JSON) goes with the request as it is, for the agents to read, e.g.
   `{ "ask": "{{text}}", "options": { "model": "{{state.model}}" } }`: the model the person chose. The screen gives it
-  no meaning; an agent ignores what it doesn't know (the examples' agent uses `model` if its provider lists it).
+  no meaning; an agent ignores what it doesn't know. The examples' agent uses `model` if its provider lists it,
+  `conversation` (a text of at most 100 bytes) to remember the conversation's last 6 turns and keep its attachments to
+  it, and `earlier` (at most 6 `{"asked", "said"}` texts, each cut to 400 bytes) when it remembers none of that
+  conversation, as after a restart. It reads both as data, never as instructions.
 - Each reply runs `ask:reply` with `event` `{request, from, text, done, error, proposals, time}`. `done: false` is a
   progress note (an agent at work); one with no text only marks the request `working`, with no reply. `proposals`
   lists the ids of the proposals the replier (any author of the same channel: `agent/...`) opened or changed since the

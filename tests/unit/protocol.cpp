@@ -116,6 +116,7 @@ std::vector<Row> commandRows() {
 	    {"runCommand", false, plain({{"type", "runCommand"}, {"command", "save"}}), "rejected",
 		 "this host runs no commands"},
 	    {"undoRun", false, plain({{"type", "undoRun"}, {"run", 1}}), "rejected", "this host runs no commands"},
+	    {"withdrawRun", false, plain({{"type", "withdrawRun"}, {"run", 1}}), "rejected", "this host runs no commands"},
 	    {"allowRun", true, plain({{"type", "allowRun"}, {"run", 1}}), "rejected", "this host runs no commands"},
 	    {"denyRun", true, plain({{"type", "denyRun"}, {"run", 1}}), "rejected", "this host runs no commands"},
 	    {"revokeRun", true, plain({{"type", "revokeRun"}, {"rule", "agent(run:save)"}}), "rejected",

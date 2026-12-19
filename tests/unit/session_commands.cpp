@@ -1,6 +1,6 @@
 /// @file
-/// Unit tests for channel::Session's command messages (getCommands, runCommand, undoRun, allowRun, denyRun,
-/// revokeRun) over a fake CommandService: what the session checks, what it passes on, and what it limits.
+/// Unit tests for channel::Session's command messages (getCommands, runCommand, undoRun, withdrawRun, allowRun,
+/// denyRun, revokeRun) over a fake CommandService: what the session checks, what it passes on, and what it limits.
 
 #include "Helpers.hpp"
 
@@ -240,6 +240,26 @@ TEST_CASE("channel: a run that waits is answered again with the id that asked, a
 	const std::size_t sent = f.channel.sent.size();
 	f.service.answers[1]({{"type", "ran"}, {"run", 4}});
 	CHECK(f.channel.sent.size() == sent); // a session that left hears nothing more
+}
+
+TEST_CASE("channel: a peer withdraws a run of its own that waits, and no other") {
+	Fixture f;
+	f.service.ranAnswer = {{"type", "waiting"}, {"run", 4}, {"reason", "a reviewer decides"}, {"expires", 120}};
+	CHECK(f.ask({{"type", "runCommand"}, {"id", 9}, {"command", "open"}})["type"] == "waiting");
+	f.service.calls.clear();
+	CHECK(f.ask({{"type", "withdrawRun"}, {"id", 10}, {"run", 4}})["type"] == "done");
+	REQUIRE(f.service.calls.size() == 1);
+	CHECK(f.service.calls[0].kind == "decide");
+	CHECK(f.service.calls[0].author == "agent"); // in its own name, though it may not review
+	CHECK(f.service.calls[0].message == json{{"type", "denyRun"}, {"run", 4}, {"reason", "withdrawn by its runner"}});
+
+	// An attack: a run it didn't ask for, or one that waits no more, is refused
+	f.service.calls.clear();
+	CHECK(f.ask({{"type", "withdrawRun"}, {"run", 3}})["error"].get<std::string>().contains("withdrawRun.run"));
+	f.service.answers[0]({{"type", "rejected"}, {"run", 4}, {"error", "denied"}});
+	CHECK(f.ask({{"type", "withdrawRun"}, {"run", 4}})["error"].get<std::string>().contains("withdrawRun.run"));
+	CHECK(f.ask({{"type", "withdrawRun"}, {"run", "4"}})["error"].get<std::string>().contains("withdrawRun.run"));
+	CHECK(f.service.calls.empty());
 }
 
 TEST_CASE("channel: a reader whose reads are limited sees only the commands it may read, and no evidence") {

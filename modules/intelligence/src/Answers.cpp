@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <utility>
 
 namespace affresco::intelligence {
 
@@ -13,8 +14,14 @@ using affresco::json;
 
 std::string cut(std::string text, std::size_t size) {
 	if(text.size() <= size) return text;
+	return prefixOf(std::move(text), size) + "\n(cut short)";
+}
+
+std::string prefixOf(std::string text, std::size_t size) {
+	if(text.size() <= size) return text;
 	while(size > 0 && (static_cast<unsigned char>(text[size]) & 0xC0) == 0x80) --size;
-	return text.substr(0, size) + "\n(cut short)";
+	text.resize(size);
+	return text;
 }
 
 std::string withoutThinking(std::string text) {

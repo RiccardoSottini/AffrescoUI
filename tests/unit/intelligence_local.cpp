@@ -1,8 +1,9 @@
 /// @file
 /// The Local LLM provider (modules/intelligence, providers.json's "local"): its presets fill the base URL, the
 /// models come live from the server (no server and no model are told apart), and a model without tool calling still
-/// works: a server that refuses tools, or a model that calls none, goes on with the JSON answers claude-code gives,
-/// read even inside a code fence, with text around it or after its reasoning. A fake network; no real server.
+/// works: a server that refuses tools goes on with the JSON answers claude-code gives, and a model that calls none is
+/// taken at its word (its JSON answer read, its text the reply); both are read even inside a code fence, with text
+/// around them or after reasoning. A fake network; no real server.
 
 #include "AgentHarness.hpp"
 #include "Headless.hpp"
@@ -15,6 +16,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -332,42 +334,83 @@ TEST_CASE("intelligence local: a server that refuses tools gets the JSON answers
 	CHECK_FALSE(offersTools(requests[2]));
 }
 
-TEST_CASE(
-    "intelligence local: a model that calls no tool answers again in JSON, and an unreadable one is asked again") {
-	Harness harness("local", "llama3.2:1b");
-	int round = 0;
-	harness.server->answer = [&round](const network::Request& request) -> Answer {
-		++round;
-		if(offersTools(request)) return said("I would rename the title to Launch.");
-		if(round == 2) return said(R"({"reply": "Renamed", "revision": {"set": {"#title/text": "Launch"},})");
-		return said(R"(```
+TEST_CASE("intelligence local: a model that calls no tool is taken at its word, and remembered after twice") {
+	const std::string fenced = R"(```
 {"reply": "Renamed it: it waits for your review.", "revision": {"message": "Rename", "set": {"#title/text": "Launch"}}}
-```)");
-	};
-	const json reply = harness.ask("Rename the page to Launch");
-	CHECK(reply["text"] == "Renamed it: it waits for your review.");
-	REQUIRE(harness.revisions.size() == 1);
-	const std::vector<network::Request> requests = harness.requests();
-	REQUIRE(requests.size() == 3);
-	CHECK(offersTools(requests[0]));
-	CHECK_FALSE(offersTools(requests[1]));
-	const std::string third = json::parse(requests[2].body)["messages"][1]["content"].get<std::string>();
-	CHECK(third.find("It isn't one JSON object that can be read") != std::string::npos);
+```)";
+	SUBCASE("its JSON answer is read at once, never asked for again") {
+		Harness harness("local", "llama3.2:1b");
+		harness.server->answer = [&fenced](const network::Request&) -> Answer { return said(fenced); };
+		const json reply = harness.ask("Rename the page to Launch");
+		CHECK(reply["text"] == "Renamed it: it waits for your review.");
+		REQUIRE(harness.revisions.size() == 1);
+		CHECK(harness.revisions[0]["set"]["#title/text"] == "Launch");
+		REQUIRE(harness.requests().size() == 1);
+		CHECK(offersTools(harness.requests()[0]));
+	}
+	SUBCASE("plain text is its reply; a broken answer is asked again in JSON; twice in a row, no more tools") {
+		Harness harness("local", "llama3.2:1b");
+		harness.server->answer = [&fenced](const network::Request& request) -> Answer {
+			if(offersTools(request)) return said(R"({"reply": "Renamed", "revision": {"set": {"#title/text": "L"}},})");
+			return said(fenced);
+		};
+		CHECK(harness.ask("Rename the page to Launch")["text"] == "Renamed it: it waits for your review.");
+		std::vector<network::Request> requests = harness.requests();
+		REQUIRE(requests.size() == 2);
+		CHECK(offersTools(requests[0]));
+		CHECK_FALSE(offersTools(requests[1]));
 
-	// Not remembered: a model that answered in text once is offered tools again
-	round = 0;
-	harness.ask("Rename it");
-	CHECK(offersTools(harness.requests()[3]));
+		harness.server->answer = [](const network::Request&) -> Answer {
+			return said("<think>Easy.</think>The title says Tasks.");
+		};
+		const json plain = harness.ask("What does the title say?");
+		CHECK(plain["text"] == "The title says Tasks.");
+		requests = harness.requests();
+		REQUIRE(requests.size() == 3); // not asked again
+		CHECK(offersTools(requests[2]));
 
-	// A model that never answers with a readable object ends the request with why, not with its broken text
-	harness.server->answer = [](const network::Request& request) -> Answer {
-		if(offersTools(request)) return said("Let me see.");
-		return said(R"({"reply": "Renamed" # a comment, "revision": {}})");
-	};
-	const json broken = harness.ask("Rename it once more");
-	CHECK(broken["error"].get<std::string>().find("didn't answer with a JSON object that could be read") !=
-	      std::string::npos);
-	CHECK(harness.requests().size() == 6 + 4); // one with tools, then three without
+		// Twice in a row without a tool call: this server and model go without tools from now on
+		harness.server->answer = [&fenced](const network::Request&) -> Answer { return said(fenced); };
+		harness.ask("Rename it");
+		requests = harness.requests();
+		REQUIRE(requests.size() == 4);
+		CHECK_FALSE(offersTools(requests[3]));
+	}
+	SUBCASE("a tool call resets the count") {
+		Harness harness("local", "llama3.2:1b");
+		int round = 0;
+		harness.server->answer = [&round](const network::Request&) -> Answer {
+			if(round++ == 1)
+				return json{{"choices",
+				             {{{"message",
+				                {{"role", "assistant"},
+				                 {"content", ""},
+				                 {"tool_calls",
+				                  {{{"id", "c"},
+				                    {"type", "function"},
+				                    {"function", {{"name", "reply"}, {"arguments", R"({"text": "Hello."})"}}}}}}}},
+				               {"finish_reason", "tool_calls"}}}}}
+				    .dump();
+			return said("Hi.");
+		};
+		harness.ask("Hi");
+		CHECK(harness.ask("Hi")["text"] == "Hello.");
+		harness.ask("Hi");
+		harness.ask("Hi");
+		const std::vector<network::Request> requests = harness.requests();
+		REQUIRE(requests.size() == 4);
+		CHECK(std::ranges::all_of(requests, offersTools)); // never two in a row until the last
+	}
+	SUBCASE("a model that never answers with a readable object ends the request with why, not its broken text") {
+		Harness harness("local", "llama3.2:1b");
+		harness.server->answer = [](const network::Request&) -> Answer {
+			return said(R"({"reply": "Renamed" # a comment, "revision": {}})");
+		};
+		const json broken = harness.ask("Rename it once more");
+		CHECK(broken["error"].get<std::string>().find("didn't answer with a JSON object that could be read") !=
+		      std::string::npos);
+		CHECK(harness.requests().size() == 4); // one with tools, then three without
+	}
 }
 
 TEST_CASE("intelligence local: a refused key or a server error isn't taken for refused tools") {

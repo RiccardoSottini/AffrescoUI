@@ -288,11 +288,12 @@ def commands_seeds():
                  "scale": 2},
                 {"type": "undoRun", "id": 3, "run": 1}, {"type": "allowRun", "id": 4, "run": 1, "always": True, "for": "8h"},
                 {"type": "denyRun", "id": 5, "run": 1, "reason": "not now"},
-                {"type": "revokeRun", "id": 6, "rule": "agent:shown"}]
+                {"type": "revokeRun", "id": 6, "rule": "agent:shown"}, {"type": "withdrawRun", "id": 7, "run": 1}]
     seeds = [prefix + compact(message) for message in messages for prefix in ("", ">", "?")]
     run = compact(messages[1])
     seeds.append("\n".join([run, ">" + compact(messages[3]), "!", compact(messages[2]), "?" + run, "!"]))
     seeds.append("\n".join([run, "~", "!", run, "~", run, "!", "?" + compact(messages[0])]))
+    seeds.append("\n".join([run, compact(messages[6]), ">" + compact(messages[6]), "!", compact(messages[6])]))
     # Over the limits (commands.cpp): arguments past 512 bytes, then more runs than the burst
     seeds.append("\n".join([compact({"type": "runCommand", "command": "shown", "arguments": {"t": "x" * 600}})] +
                            [run] * 10))
@@ -1369,9 +1370,10 @@ def document_targets(words):
                                           "replace", "move", "copy", "test", "/", "~0", "~1", "\n"]),
         ("revision", revisions(), words["revision"]),
         ("session", session_seeds(), words["session"]),
-        ("commands", commands_seeds(), words["session"] + ["getCommands", "runCommand", "undoRun", "allowRun", "denyRun",
-                                                           "revokeRun", "evidence", "picture", "none", "always", "for",
-                                                           "rule", "filter", "!", "~", "?", ">"]),
+        ("commands", commands_seeds(), words["session"] + ["getCommands", "runCommand", "undoRun", "withdrawRun",
+                                                           "allowRun", "denyRun", "revokeRun", "evidence", "picture",
+                                                           "none", "always", "for", "rule", "filter", "!", "~", "?",
+                                                           ">"]),
         ("delta", delta_seeds(), words["delta"]),
         ("merge", merge_seeds(), words["merge"]),
         ("undo", undo_seeds(), words["revision"] + ["revisions", "target", "drop", "keep", "then", "all", "HEAD"]),

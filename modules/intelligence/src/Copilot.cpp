@@ -9,6 +9,8 @@
 
 #include "affresco/intelligence/Copilot.hpp"
 
+#include "Answers.hpp"
+
 #include <affresco/core/Json.hpp>
 
 #include <algorithm>
@@ -27,14 +29,6 @@ constexpr const char* noTool = "affrescoui-no-tools";
 
 /// The longest error of the command line's kept in an answer.
 constexpr std::size_t maxError = 300;
-
-/// A text cut to a length, marked when cut.
-/// @param text The text.
-/// @param length The most bytes kept.
-/// @return It.
-std::string cut(const std::string& text, std::size_t length) {
-	return text.size() <= length ? text : text.substr(0, length) + "…";
-}
 
 /// Whether a text says, in any case, one of some words.
 /// @param text The text.

@@ -276,14 +276,15 @@ TEST_CASE("assistant: requests and replies are bounded") {
 	}
 }
 
-TEST_CASE("assistant: a request's options go to the agents as they are, an object of at most 4 KiB") {
+TEST_CASE("assistant: a request's options go to the agents as they are, an object of at most 8 KiB") {
 	std::string text = askingScreen;
 	const std::string send = R"("send": [{ "ask": "{{state.draft}}", "into": "state.asked" }],)";
 	text.replace(text.find(send), send.size(),
 	             R"("send": [{ "ask": "{{state.draft}}", "into": "state.asked", "options": "{{ {model: 'opus'} }}" }],
 		"plain": [{ "ask": "{{state.draft}}", "options": {} }],
 		"text": [{ "ask": "{{state.draft}}", "options": "opus" }],
-		"huge": [{ "ask": "{{state.draft}}", "options": "{{ {model: pad('', 5000)} }}" }],)");
+		"large": [{ "ask": "{{state.draft}}", "options": "{{ {model: pad('', 6000)} }}" }],
+		"huge": [{ "ask": "{{state.draft}}", "options": "{{ {model: pad('', 9000)} }}" }],)");
 	Asking asking(text.c_str());
 	asking.screen.connect(asking.agent, "agent");
 	asking.run("send");
@@ -294,4 +295,6 @@ TEST_CASE("assistant: a request's options go to the agents as they are, an objec
 	asking.run("text");
 	asking.run("huge");
 	CHECK(asking.requests().size() == 2); // refused: not an object, or too large
+	asking.run("large");
+	CHECK(asking.requests().size() == 3); // room for a conversation's earlier turns
 }

@@ -104,12 +104,4 @@ private:
 	std::unique_ptr<ProviderAgent> agent_; ///< The agent, once connected.
 };
 
-/// Opens the assistant and sends a request as the person's first message once the window is up (the host's
-/// --ask): runs the add-on's `assistant.start` with `{ "text": … }`.
-/// @param executor The main thread.
-/// @param screen The screen; outlives the posted task's run (the Application's loop).
-/// @param window Its window.
-/// @param text The request.
-void askOnStart(affresco::Executor& executor, affresco::Screen& screen, affresco::Window& window, std::string text);
-
 } // namespace affresco::intelligence

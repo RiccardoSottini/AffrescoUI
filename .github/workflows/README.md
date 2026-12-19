@@ -32,9 +32,10 @@ default setup, a setting, not a workflow here.
 
 **Labels**, set by the maintainer only: `visual-change` makes the rendering check record the frames instead of
 comparing them (they are uploaded), `perf-change` runs the benchmarks and lets them grow, and `full-ci` runs the
-benchmarks and the fuzzing too, which a pull request otherwise leaves to the nightly. Adding or removing a label runs
-`ci.yml` again. Every job runs again, not only the one the label decides: a job skipped in the newer run would show
-as skipped, which branch protection counts as passing, and would hide a failure of the older run.
+benchmarks and the fuzzing too, which a pull request otherwise leaves to the nightly. `visual-change` does the same for
+the gles3 rendering check in `gles.yml`. Adding or removing a label runs `ci.yml` and `gles.yml` again. Every job runs
+again, not only the one the label decides: a job skipped in the newer run would show as skipped, which branch
+protection counts as passing, and would hide a failure of the older run.
 
 **Less waiting.** A new push cancels the run of the one before (`concurrency`). The compile cache is kept per kind of
 build (`ccache-<kind>-...`); a pull request reads the base branch's and writes its own, never master's.

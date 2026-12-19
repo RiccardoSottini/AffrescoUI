@@ -13,7 +13,9 @@
 namespace host {
 
 /// Opens the window when the app asks (`{"call": "changes.open"}`) or the person presses Ctrl+Shift+D
-/// (Cmd+Shift+D on macOS), which works whatever a previewed proposal has done to the app's own buttons. With
+/// (Cmd+Shift+D on macOS), which works whatever a previewed proposal has done to the app's own buttons. The app may
+/// name the change: `{"commit": id}` on main, `{"proposal": n}` open, or `{"proposal": n, "head": id}` closed without
+/// being merged, shown read-only; one the history doesn't have leaves the change shown as it is. With
 /// `{"source": at, "line": n}` the app asks for its Source page instead: where a node is written (Screen::source()),
 /// read from the versioned document, with the line marked and the commit that last changed it. The page reads; it
 /// never edits, runs or evaluates the text. Its strip plays the app's history, each commit's document with today's

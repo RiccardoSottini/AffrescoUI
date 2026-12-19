@@ -21,6 +21,12 @@ namespace affresco::intelligence {
 /// @return It.
 [[nodiscard]] std::string cut(std::string text, std::size_t size);
 
+/// The start of a text, at most a size, on a character boundary: nothing says it was cut.
+/// @param text The text (UTF-8).
+/// @param size The most bytes.
+/// @return It.
+[[nodiscard]] std::string prefixOf(std::string text, std::size_t size);
+
 /// The most bytes of a model's answer searched for its JSON object.
 inline constexpr std::size_t maxAnswerScan = std::size_t{256} * 1024;
 

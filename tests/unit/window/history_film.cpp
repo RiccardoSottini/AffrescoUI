@@ -234,6 +234,38 @@ TEST_CASE("history film: a scrub is bounded, the same scrub twice changes nothin
 	}
 }
 
+TEST_CASE("history film: a change the app asks for while the film stands stays shown, until the film moves") {
+	for(const std::string notation : {"json", "lisp"}) {
+		CAPTURE(notation);
+		affresco::Application app({nullptr, true});
+		json document = json::parse(filmScreen);
+		// A past version only shows: the app asks from the person's own input, here F5 for the fifth commit
+		document["actions"]["review"] =
+		    json::array({{{"call", "changes.open"}, {"with", {{"commit", "{{history[4].id}}"}}}}});
+		document["keys"] = {{"f5", "review"}};
+		Screen screen = Screen::fromString(document.dump(), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const std::vector<std::string> ids = commitFive(screen);
+		Screen& own = openChanges(window, changes);
+
+		scrubTo(own, window, 1.0);
+		REQUIRE(stateOf(own)["view"]["commit"] == ids[1]);
+		affresco::KeyEvent press;
+		press.key = affresco::Key::F5;
+		press.action = affresco::Action::Press;
+		window.routeKey(press);
+		filmOf(own, window);
+		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
+		filmOf(own, window); // the half-second refresh, again: the film hasn't moved
+		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
+
+		scrubTo(own, window, 2.0); // the film moves: the list follows it again
+		CHECK(stateOf(own)["view"]["commit"] == ids[2]);
+		own.runAction("changes.backToNow", window.root());
+	}
+}
+
 TEST_CASE("history film: the arrow keys step one commit, and Escape goes back to now") {
 	for(const std::string notation : {"json", "lisp"}) {
 		CAPTURE(notation);

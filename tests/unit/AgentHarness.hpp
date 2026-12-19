@@ -145,6 +145,8 @@ struct Harness {
 	std::function<json(const json&)> undoVerdict = [](const json&) { return json{{"type", "applied"}}; };
 	/// The screen's answer to getCommands and runCommand, if set; without it the screen doesn't answer them.
 	std::function<json(const json&)> commands;
+	/// The screen's answer to getDocument instead of the document, if set (a refusal).
+	std::optional<json> screenRefusal;
 	/// The screen's document.
 	json document = {
 	    {"root", {{"id", "page"}, {"children", {{{"id", "title"}, {"type", "label"}, {"text", "Tasks"}}}}}}};
@@ -161,7 +163,9 @@ struct Harness {
 	/// @param provider The provider in use.
 	/// @param model Its model.
 	/// @param steps The most steps.
-	Harness(const std::string& provider, const std::string& model, int steps = 12) {
+	/// @param tune Changes the agent's options last, if set.
+	Harness(const std::string& provider, const std::string& model, int steps = 12,
+	        const std::function<void(intelligence::AgentOptions&)>& tune = {}) {
 		intelligence::Settings settings;
 		settings.provider = provider;
 		settings.model = model;
@@ -192,6 +196,7 @@ struct Harness {
 			++copilotRuns;
 			return claude(asked, system, input, stopped);
 		};
+		if(tune) tune(options);
 		agent = std::make_unique<intelligence::ProviderAgent>(executor, std::move(options));
 		agent->onMessage.connect([this](const std::string& line) { answer(json::parse(line)); });
 	}
@@ -202,7 +207,9 @@ struct Harness {
 		sent.push_back(message);
 		const std::string type = message.value("type", "");
 		json reply;
-		if(type == "getDocument") {
+		if(type == "getDocument" && screenRefusal) {
+			reply = *screenRefusal;
+		} else if(type == "getDocument") {
 			reply = {{"type", "document"}, {"revision", head}, {"document", document}, {"state", {{"board", "Q3"}}}};
 		} else if(type == "revision") {
 			revisions.push_back(message);

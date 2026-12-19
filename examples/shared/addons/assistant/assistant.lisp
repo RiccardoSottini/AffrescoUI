@@ -13,7 +13,6 @@
 ;;; Definitions
 
 (defdefaults assistant
-  ;; The colours, the key and the default language an app that includes the assistant replaces with its own.
   "The colours, the key and the default language an app that includes the assistant replaces with."
   :tokens {:assistant.accent {:light "#0969da" :dark "#4493f8"}
            :assistant.accentHover {:light "#0550ae" :dark "#2f81f7"}
@@ -24,8 +23,12 @@
            :assistant.text {:light "#1f2328" :dark "#e6edf3"}
            :assistant.dim {:light "#57606a" :dark "#8d96a0"}
            :assistant.dot {:light "#8c959f" :dark "#6e7681"}
+           :assistant.accentSoft {:light "#ddf4ff" :dark "#388bfd26"}
            :assistant.success {:light "#1f883d" :dark "#3fb950"}
+           :assistant.successHover {:light "#1a7f37" :dark "#2ea043"}
+           :assistant.successSoft {:light "#dafbe1" :dark "#2ea04326"}
            :assistant.danger {:light "#cf222e" :dark "#f85149"}
+           :assistant.dangerSoft {:light "#ffebe9" :dark "#f8514926"}
            :assistant.warningBackground {:light "#fff8c5" :dark "#3b2e0a"}}
   :keys {"mod+shift+a" assistant.toggle
          "mod+alt+a" assistant.point}
@@ -39,6 +42,8 @@
    :floor 0
    :side :end
    :open false
+   :shown false
+   :closing false
    :anim 1
    :draft ""
    :messages []
@@ -61,7 +66,15 @@
    :codeFont "default"
    :conversation ""
    :conversations []
-   :history false})
+   :history false
+   :reviews false
+   :reviewFilter "all"
+   :expanded {}
+   :rejected []
+   :confirmed nil
+   :confirmShown 0
+   :pulse 0
+   :seenWaiting 0})
 
 (def assistant-new-file
   "The file of the program a definition evaluated from the field lands in, when the program has none of that name."
@@ -72,27 +85,42 @@
 how many other forms it runs, and whether the person typed it all (describe-form). Nil for a request."
   (assistant-form-of state.assistant.draft))
 
-(defcomponent assistantChip "A small chip in the assistant: an icon and a text."
+(defcomputed assistantMerges
+  "Each proposal merged on main, by its id as text: the commit that merged it. Worked out once for each change of the
+history, so no card looks through all of it."
+  (assistant-merges-of (or-else state.assistant.simulate.history history)))
+
+(defcomponent assistantChip "A suggestion to ask with a click: a sparkle and a text, tinted under the pointer."
   {:text ""}
-  `(label :text ~text
-     :textColor @assistant.text
-     :fitText {:maxWidth 320}
-     :padding 7
-     :radius 15
+  `(row :fitContent width
+     :height 32
+     :padding [0 12]
+     :gap 8
+     :alignItems center
+     :radius 16
      :color @assistant.raised
      :borderWidth 1
      :borderColor @assistant.border
-     :hover {:borderColor @assistant.accent}
+     :hover {:borderColor @assistant.accent :color @assistant.accentSoft}
+     :pressed {:color @assistant.border}
      :focused {:borderColor @assistant.accent}
+     :transition {:color 120 :borderColor 120}
      :role button
      :focusable true
      :cursor hand
+     :label ~text
      :justifySelf start
-     :onClick ~(handler assistant-ask text)))
+     :onClick ~(handler assistant-ask text)
+     (path :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"
+       :stroke @assistant.accent
+       :strokeWidth 1.75
+       :strokeJoin round)
+     (label :text ~text :textColor @assistant.text :fitText {:maxWidth 300})))
 
 (defcomponent assistantFile
-  ;; A file as a card, as chat apps show attachments: an icon of its kind (a picture, a sound, any other file), its
-  ;; name, and its length (a sound) or size; removable from the files of the next message
   "A file as a card, as chat apps show attachments: an icon of its kind (a picture, a sound, any other file), its name, and its length (a sound) or size; removable from the files of the next message"
   {:file {} :removable false}
   `(row :fitContent width
@@ -143,9 +171,6 @@ how many other forms it runs, and whether the person typed it all (describe-form
        :fitText {:maxWidth 180})))
 
 (defcomponent assistantPointedChip
-  ;; An element the person pointed at, as a chip: its type and where it is written (a program's definition, or a
-  ;; document's node), never what it shows; the tooltip says when it stands for more than itself. Removable from the
-  ;; next message's, and with a button that shows its source where the host has the window for it
   "An element the person pointed at, as a chip: its type and where it is written (a program's definition, or a document's node), never what it shows; the tooltip says when it stands for more than itself. Removable from the next message's, and with a button that shows its source where the host has the window for it"
   {:item {} :removable false :showSource false}
   `(row :fitContent width
@@ -159,13 +184,19 @@ how many other forms it runs, and whether the person typed it all (describe-form
      :role listitem
      :let {:assistantName ~(str item.type
                                 " · "
-                                (get (reverse (split (get (reverse (split (or-else item.source.address item.node "") "/")) 0)
-                                                     "components."))
-                                     0))}
+                                (-> (or-else item.source.address item.node "")
+                                    (split "/")
+                                    (slice -1)
+                                    first
+                                    (split "components.")
+                                    (slice -1)
+                                    first))}
      :label ~assistantName
      :tooltip ~(str assistantName
                     (if (= item.exact false) (str "\n" (t "assistant.pointedNearest")) "")
-                    (if (> (count (or-else item.repeat [])) 0) (str "\n" (t "assistant.pointedRepeat")) "")
+                    (if (pos? (count (or-else item.repeat [])))
+                      (str "\n" (t "assistant.pointedRepeat"))
+                      "")
                     (if (= item.source.shared true) (str "\n" (t "assistant.pointedShared")) ""))
      {:width 6 :height 1 :color transparent}
      (path :width 14
@@ -181,8 +212,6 @@ how many other forms it runs, and whether the person typed it all (describe-form
      {:width 4 :height 1 :color transparent}))
 
 (defcomponent assistantPast
-  ;; A past conversation in the list: its title and when it was, a click goes on with it, and a button deletes it
-  ;; (beside it, so its click is its own)
   "A past conversation in the list: its title and when it was, a click goes on with it, and a button deletes it (beside it, so its click is its own)"
   {:past {} :at 0}
   `(node :alignSelf stretch :height 52 :color transparent
@@ -235,8 +264,6 @@ how many other forms it runs, and whether the person typed it all (describe-form
          :strokeJoin round))))
 
 (defcomponent assistantExtras
-  ;; What a proposal adds beside its edits: its assets (a file card each, with a picture's thumbnail while it is
-  ;; previewed) and its run-once steps, a line each
   "What a proposal adds beside its edits: its assets (a file card each, with a picture's thumbnail while it is previewed) and its run-once steps, a line each"
   {:id 0 :assets [] :run []}
   `(column :fitContent height :width 340 :gap 6 :color transparent :role list
@@ -255,23 +282,200 @@ how many other forms it runs, and whether the person typed it all (describe-form
      ~(repeat [step run :index r]
        (assistant-run id step r))))
 
+;; The cards: a change to review, or a run to allow, drawn here in Lisp. Each part flows in a column, so a long title
+;; or a change of many lines makes the card taller and never runs over the part under it.
+
+(defcomponent assistantProposal
+  "A card for something the person decides on: an icon, the title and who it is from, the status as a pill, the changes one per line (three, or all once expanded), a note while it shows in the app, the buttons while it waits, and a link to the change's files"
+  {:id 0
+   :key ""
+   :title ""
+   :meta ""
+   :lines []
+   :total 0
+   :status "pending"
+   :labels {}
+   :icon "proposal"
+   :preview nil
+   :accept nil
+   :reject nil
+   :review nil
+   :reviewIcon "files"
+   :font "default"
+   :compact false}
+  `(column :width 340
+     :fitContent height
+     :padding 14
+     :gap 10
+     :radius 12
+     :color @assistant.surface
+     :borderWidth 1
+     :borderColor ~(if (= status "previewing") "@assistant.accent" "@assistant.border")
+     :shadow {:x 0 :y 1 :blur 3 :color "#0000000f"}
+     :hover {:shadow {:x 0 :y 4 :blur 14 :color "#0000001f"}}
+     :transition {:borderColor 160}
+     :alignSelf start
+     :justifySelf start
+     :role group
+     :label ~title
+     :description ~meta
+     :let {:assistantTone ~(assistant-tone status)
+           :assistantOpen ~(= (get state.assistant.expanded key) true)}
+     ~(assistant-card-head title meta status labels icon)
+     ~(assistant-card-changes key lines total font compact)
+     ~(assistant-card-previewing status)
+     ~(assistant-card-buttons id status labels icon preview accept reject)
+     ~(assistant-confirmation key "Card")
+     ~(assistant-card-link id labels review reviewIcon)))
+
+(defcomponent assistantChange
+  "A change of a card, on its own lines: its operation as a coloured tag (add, set, remove, move), what it changes and the value it gives, each cut to one line; a line that names no operation (a run's argument) shows whole, wrapped"
+  {:op "" :path "" :value "" :font "default"}
+  `(row :alignSelf stretch
+     :fitContent height
+     :gap 8
+     :alignItems start
+     :role listitem
+     :label ~(str op " " path " " value)
+     (label :when ~(not= op "")
+       :runs [{:text ~op :size 11 :bold true :font ~font}]
+       :width 48
+       :height 20
+       :align center
+       :radius 4
+       :color ~(assistant-soft (assistant-op-tone op))
+       :textColor ~(assistant-strong (assistant-op-tone op)))
+     (column :grow 1 :fitContent height :gap 1
+       (label :when ~(not= op "")
+         :runs [{:text ~(assistant-one-line-end path 34) :size 12 :font ~font}]
+         :textColor @assistant.text
+         :alignSelf stretch
+         :height 18)
+       (label :when ~(= op "")
+         :runs [{:text ~(assistant-squeeze path) :size 12 :font ~font}]
+         :textColor @assistant.text
+         :wrap true
+         :fitText {:maxWidth 310})
+       (label :when ~(not= value "")
+         :runs [{:text ~(assistant-one-line value 36) :size 12 :font ~font}]
+         :textColor @assistant.dim
+         :alignSelf stretch
+         :height 18))))
+
+(defcomponent assistantAction
+  "A card's button: an icon and a word, filled for the main choice; darker under the pointer and while pressed"
+  {:text "" :icon "" :primary false :selected false :run nil :with nil}
+  `(row :fitContent width
+     :height 32
+     :padding [0 12]
+     :gap 6
+     :alignItems center
+     :radius 8
+     :color ~(if primary "@assistant.success" (if selected "@assistant.accentSoft" "@assistant.surface"))
+     :borderWidth ~(if primary 0 1)
+     :borderColor ~(if selected "@assistant.accent" "@assistant.border")
+     :hover {:color ~(if primary "@assistant.successHover" "@assistant.raised")}
+     :pressed {:color ~(if primary "@assistant.successHover" "@assistant.border")}
+     :focused {:borderWidth 2 :borderColor @assistant.accent}
+     :transition {:color 120 :borderColor 120}
+     :role button
+     :focusable true
+     :cursor hand
+     :selected ~selected
+     :label ~text
+     :onClick [{:run ~run :with ~with}]
+     (path :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon icon)
+       :stroke ~(if primary "@assistant.onAccent" (if selected "@assistant.accent" "@assistant.dim"))
+       :strokeWidth 2.25
+       :strokeCap round
+       :strokeJoin round)
+     (label :text ~text
+       :textColor ~(if primary "@assistant.onAccent" (if selected "@assistant.accent" "@assistant.text"))
+       :fitText true)))
+
+(defcomponent assistantReviewRow
+  "A change in the review history, on a timeline: a dot of its kind (accepted, rejected, applied, undone), its title,
+what became of it and who, and when. Where a click does something it is a button: a commit opens in the host's Changes
+window, a rejected proposal unfolds its changes; Open diff opens either in that window, where the host has it."
+  {:entry {} :at 0 :last false :active false :diff false}
+  `(column :alignSelf stretch
+     :fitContent height
+     :radius 10
+     :color transparent
+     :hover {:color ~(if active "@assistant.raised" "transparent")}
+     :pressed {:color ~(if active "@assistant.border" "transparent")}
+     :transition {:color 120}
+     :role ~(if active "button" "listitem")
+     :focusable ~active
+     :cursor ~(if active "hand" "arrow")
+     :label ~entry.title
+     :description ~(assistant-entry-meta entry)
+     :tooltip ~(assistant-entry-tooltip entry)
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :onClick ~(handler assistant-open-entry entry)
+     :let {:assistantTone ~(assistant-tone entry.kind)
+           :assistantRoom ~(if diff 44 12)
+           :assistantUnfolded ~(and (= entry.kind "rejected")
+                                    (= (get state.assistant.expanded (str "x" entry.id)) true))}
+     (node :alignSelf stretch :height 56 :color transparent
+       ~(assistant-entry-line at last)
+       ~(assistant-entry-dot entry)
+       ~(assistant-entry-title entry)
+       ~(assistant-entry-when entry)
+       ~(assistant-entry-diff entry at diff))
+     ~(assistant-entry-changes entry)))
+
 ;;; What it does: each a function, run by its action's name where a key, a component or the app names one
 
 (defn assistant-open "Opens the panel, the field focused, the conversation at its end." []
   (assistant-keep-current-points)
+  (set "state.assistant.closing" false)
   (set "state.assistant.open" true)
+  (set "state.assistant.shown" true)
   (set "state.assistant.unread" 0)
   (set "state.assistant.anim" 0)
   (animate "state.assistant.anim" :to 1 :ms 180 :easing "out")
   (focus "#assistantComposer")
   (scrollTo "#assistantEnd"))
 
-(defn assistant-close "Closes the panel, the launcher focused." []
-  (set "state.assistant.open" false)
+(defn assistant-close
+  "Closes the panel at once (what the app and the launcher read); its picture shrinks back toward the launcher as it
+grew from it, then goes, and the launcher takes the focus. With reduced motion it goes at once."
+  []
+  (when state.assistant.open
+    (set "state.assistant.open" false)
+    (if window.reducedMotion
+      (assistant-hide)
+      (do (set "state.assistant.closing" true)
+          (animate "state.assistant.anim" :to 0 :ms 120 :easing "in")
+          (after 120 assistant-closed)))))
+
+(defn assistant-closed "Once the panel's picture has shrunk: it goes, unless the panel was opened again meanwhile." []
+  (when state.assistant.closing
+    (set "state.assistant.closing" false)
+    (assistant-hide)))
+
+(defn assistant-hide "Takes the panel's picture away, the launcher focused." []
+  (set "state.assistant.shown" false)
   (focus "#assistantLauncher"))
 
-(defn assistant-toggle "Opens the panel, or closes it." []
+(defn assistant-toggle "Opens the panel, or closes it (or opens it again while its picture shrinks)." []
   (if state.assistant.open (assistant-close) (assistant-open)))
+
+(defn assistant-show-conversation "Shows the conversation in place of a list, the field focused, at its end." []
+  (set "state.assistant.history" false)
+  (set "state.assistant.reviews" false)
+  (focus "#assistantComposer")
+  (scrollTo "#assistantEnd"))
+
+(defn assistant-escape
+  "Escape: from the review history or the past conversations, back to the conversation; from the conversation, closes
+the panel."
+  []
+  (if (or state.assistant.reviews state.assistant.history) (assistant-show-conversation) (assistant-close)))
 
 (defn assistant-trim "Keeps the last 200 messages." []
   (when (> (count state.assistant.messages) 200)
@@ -290,29 +494,69 @@ how many other forms it runs, and whether the person typed it all (describe-form
               state.assistant.models.default)}
     {}))
 
+(defn assistant-fresh-id "A new conversation's id: the time and how many are kept, as two may start in the same millisecond." []
+  (str (text (now)) "-" (count state.assistant.conversations)))
+
+(defn assistant-conversation-id "The conversation shown's id: its own, or a fresh one while it has none yet." []
+  (if (= state.assistant.conversation "") (assistant-fresh-id) state.assistant.conversation))
+
+(defn assistant-exchange
+  "A reply as an exchange an agent may read again: what was asked and what it said, each on one line and cut at 100
+characters, so at most 400 bytes whatever the script."
+  [message]
+  {:asked (assistant-one-line (:asked message) 100)
+   :said (assistant-one-line (:text message) 100)})
+
+(defn assistant-replied? "Whether a message is an agent's reply to a request, not a note." [message]
+  (and (not (:mine message)) (seq (:asked message)) (not (:note message))))
+
+(defn assistant-earlier "A conversation's last six exchanges, oldest first: what an agent reads to follow up after a restart."
+  [messages]
+  (->> messages
+       (filter assistant-replied?)
+       (take-last 6)
+       (map assistant-exchange)
+       vec))
+
+(defn assistant-ask-options
+  "What goes with a request for the agents: the model (assistant-model-options), the conversation's id, and its last
+exchanges when it has some."
+  [conversation earlier]
+  (cond-> (assoc (assistant-model-options) :conversation conversation)
+    (seq earlier) (assoc :earlier earlier)))
+
+(defn assistant-say-request "The person's request in the conversation: the files and elements that go with it, then their words."
+  [text]
+  (when (seq state.assistant.attachments)
+    (push "state.assistant.messages"
+          :value {:kind "files" :mine true :files state.assistant.attachments :time (now)}))
+  (when (seq state.assistant.pointed)
+    (push "state.assistant.messages"
+          :value {:kind "pointed" :mine true :items state.assistant.pointed :time (now)}))
+  (push "state.assistant.messages" :value {:mine true :from (t "assistant.you") :text text :time (now) :error false})
+  (assistant-trim))
+
 (defn assistant-ask
   "Asks the agents, with the files attached and the elements pointed at: what goes with it, the person's message, then
-the request (whose picks are spent once sent)."
+the request (whose picks are spent once sent), with the conversation's id (given one at its first request) and its last
+exchanges."
   [text]
   (when (seq text)
-    (assistant-keep-current-points)
-    (set "state.assistant.history" false)
-    (when (seq state.assistant.attachments)
-      (push "state.assistant.messages"
-            :value {:kind "files" :mine true :files state.assistant.attachments :time (now)}))
-    (when (seq state.assistant.pointed)
-      (push "state.assistant.messages"
-            :value {:kind "pointed" :mine true :items state.assistant.pointed :time (now)}))
-    (push "state.assistant.messages" :value {:mine true :from (t "assistant.you") :text text :time (now) :error false})
-    (assistant-trim)
-    (ask text
-         :attachments (map :id state.assistant.attachments)
-         :picks (map :id state.assistant.pointed)
-         :into "state.assistant.pending"
-         :options (assistant-model-options))
-    (set "state.assistant.attachments" [])
-    (set "state.assistant.pointed" [])
-    (scrollTo "#assistantEnd")))
+    (let [conversation (assistant-conversation-id)
+          earlier (assistant-earlier state.assistant.messages)]
+      (assistant-keep-current-points)
+      (set "state.assistant.conversation" conversation)
+      (set "state.assistant.history" false)
+      (set "state.assistant.reviews" false)
+      (assistant-say-request text)
+      (ask text
+           :attachments (map :id state.assistant.attachments)
+           :picks (map :id state.assistant.pointed)
+           :into "state.assistant.pending"
+           :options (assistant-ask-options conversation earlier))
+      (set "state.assistant.attachments" [])
+      (set "state.assistant.pointed" [])
+      (scrollTo "#assistantEnd"))))
 
 (defn assistant-start
   "Opens the panel and asks what the app was given (event.text), the host's own way in, in a conversation of its own:
@@ -362,12 +606,14 @@ be asked."
 
 (defn assistant-form-summary "What the draft defines or runs, as parts of the preview." [form]
   (let [definitions (:definitions form)
-        one (first definitions)]
+        one (first definitions)
+        verb (if (:replaces one) "assistant.lisp.replaces" "assistant.lisp.defines")
+        file (if (= (:file one) "") assistant-new-file (:file one))]
     (cond (= (count definitions) 1)
-          [{:text (str (t (if (:replaces one) "assistant.lisp.replaces" "assistant.lisp.defines")) " ") :size 12}
+          [{:text (str (t verb) " ") :size 12}
            (assistant-code-run (:name one))
            {:text (str " " (t "assistant.lisp.in") " ") :size 12}
-           (assistant-code-run (if (= (:file one) "") assistant-new-file (:file one)))]
+           (assistant-code-run file)]
           (> (count definitions) 1) [{:text (t "assistant.lisp.definitions" {:n (count definitions)}) :size 12}]
           :else [{:text (t "assistant.lisp.runs" {:n (:expressions form)}) :size 12}])))
 
@@ -423,6 +669,8 @@ modal), the focus staying where it was, and comes back when they pick or cancel.
     (set "state.assistant.wasOpen" state.assistant.open)
     (set "state.assistant.pointing" true)
     (set "state.assistant.open" false)
+    (set "state.assistant.closing" false)
+    (set "state.assistant.shown" false)
     (pick "node"
           :hint (t "assistant.pointHint")
           :into "state.assistant.justPointed"
@@ -481,8 +729,10 @@ nothing."
                 :id (:id proposal)
                 :time time
                 :title (:message proposal)
+                :author (or-else (:author proposal) "")
                 :summary (t "assistant.touches" {:n (count (or (:touches proposal) []))})
-                :lines (slice (or (:changes proposal) []) 0 3)})
+                :lines (slice (or (:changes proposal) []) 0 20)
+                :total (count (or (:changes proposal) []))})
   (when (or (seq (:assets proposal)) (seq (:run proposal)))
     (push "state.assistant.messages"
           :value {:kind "extras"
@@ -537,18 +787,93 @@ nothing."
 (defn assistant-preview "Shows a proposal in the app, or stops showing it." [id]
   (if (and (some? preview) (= preview.id id)) (endPreview) (preview id)))
 
-(defn assistant-review "Asks the host for its own window on the change (ChangesWindow): the file by file diff." [id]
-  (call "changes.open" :with {:proposal id} :onError assistant-ignored))
+(defn assistant-merges-of "The commits of a history that merged a proposal, by the proposal's id as text." [commits]
+  (->> commits
+       (filter #(pos? (or-else (:proposal %) 0)))
+       (map #(vector (str (:proposal %)) %))
+       (into {})))
+
+(defn assistant-merged "The commit on main that merged a proposal, or nil while it hasn't been." [id]
+  (get computed.assistantMerges (str id)))
+
+(defn assistant-review
+  "Asks the host for its own window on the change (ChangesWindow), file by file: the proposal while it waits, the
+commit that merged it once accepted."
+  [id]
+  (if-some [commit (assistant-merged id)]
+    (call "changes.open" :with {:commit (:id commit)} :onError assistant-ignored)
+    (call "changes.open" :with {:proposal id} :onError assistant-ignored)))
 
 (defn assistant-ignored "Nothing: a host without the call changes nothing." [])
 
-(defn assistant-accept "Accepts a proposal, as the person saw it (its head)." [id]
-  (accept id :head (->> proposals (find #(= (:id %) id)) :head))
-  (set (str "state.assistant.decided[" id "]") "accepted"))
+(defn assistant-waiting-proposal "The proposal of this id that waits for review, or nil." [id]
+  (find #(= (:id %) id) (or-else state.assistant.simulate.proposals proposals)))
 
-(defn assistant-reject "Rejects a proposal." [id]
+(defn assistant-accept "Accepts a proposal, as the person saw it (its head), and says so on its card for a moment." [id]
+  (accept id :head (:head (assistant-waiting-proposal id)))
+  (set (str "state.assistant.decided[" id "]") "accepted")
+  (assistant-confirm id "accepted"))
+
+(defn assistant-newest-number "The number of main's newest commit, 0 before any." []
+  (->> (assistant-history-now)
+       (map #(or-else (:number %) 0))
+       (reduce max 0)))
+
+(defn assistant-rejection
+  "A rejected proposal as the review history keeps it (main's history has only what landed): its title, author, last
+head and base (to open it in the host's window), time, the newest commit then (:after), and first 20 of its changes."
+  [proposal]
+  (let [changes (or (:changes proposal) [])]
+    {:id (:id proposal)
+     :title (or-else (:message proposal) "")
+     :author (or-else (:author proposal) "")
+     :head (:head proposal)
+     :base (:base proposal)
+     :time (now)
+     :after (assistant-newest-number)
+     :lines (vec (take 20 changes))
+     :total (count changes)}))
+
+(defn assistant-keep-rejection "Keeps a rejected proposal for the review history, newest first, the 50 latest." [proposal]
+  (set "state.assistant.rejected"
+       (->> state.assistant.rejected
+            (remove #(= (:id %) (:id proposal)))
+            (cons (assistant-rejection proposal))
+            (take 50)
+            vec)))
+
+(defn assistant-reject "Rejects a proposal, keeps it for the review history, and says so on its card for a moment." [id]
+  (when-some [proposal (assistant-waiting-proposal id)]
+    (assistant-keep-rejection proposal))
   (reject id)
-  (set (str "state.assistant.decided[" id "]") "rejected"))
+  (set (str "state.assistant.decided[" id "]") "rejected")
+  (assistant-confirm id "rejected"))
+
+(defn assistant-confirm
+  "Says on a proposal's card what the person just decided, for six seconds, then fades: Accepted (with Undo) or
+Rejected."
+  [id kind]
+  (set "state.assistant.confirmed" {:id id :kind kind})
+  (set "state.assistant.confirmShown" 1)
+  (after 5600 assistant-confirm-fade id))
+
+(defn assistant-confirm-fade "Fades a card's word on what was decided, unless another decision took its place." [id]
+  (when (= (:id state.assistant.confirmed) id)
+    (animate "state.assistant.confirmShown" :to 0 :ms 400)
+    (after 400 assistant-confirm-done id)))
+
+(defn assistant-confirm-done "Takes a card's word on what was decided away, unless another decision took its place." [id]
+  (when (= (:id state.assistant.confirmed) id)
+    (set "state.assistant.confirmed" nil)))
+
+(defn assistant-undo-accepted
+  "Undo, on an accepted proposal's card: reverts the commit that merged it (the changes after it stay), and the card
+says Undone."
+  [id]
+  (when-some [commit (assistant-merged id)]
+    (revert (:id commit))
+    (set (str "state.assistant.decided[" id "]") "undone")
+    (set "state.assistant.confirmed" nil)))
 
 (defn assistant-no-models "Without the host's own agent: no picker." [] (set "state.assistant.models" nil))
 
@@ -563,8 +888,8 @@ rendering check) models stays nil and the picker hides."
 
 (defn assistant-pick-model "Chooses a model: the person's default is kept as \"\", so it follows a later change of it."
   [id]
-  (set "state.assistant.model"
-       (if (= id (:default (or state.assistant.simulate.models state.assistant.models))) "" id))
+  (let [default (:default (or state.assistant.simulate.models state.assistant.models))]
+    (set "state.assistant.model" (if (= id default) "" id)))
   (set "state.assistant.modelMenu" false))
 
 (defn assistant-clear "Forgets the conversation, without keeping it with the past ones." []
@@ -593,13 +918,12 @@ first request, and dated by its last message. A new one's id is the time and how
 the same millisecond."
   []
   (let [messages state.assistant.messages
-        id state.assistant.conversation
-        fresh (str (text (now)) "-" (count state.assistant.conversations))]
+        id state.assistant.conversation]
     (when (seq messages)
       (set "state.assistant.conversations"
            (->> state.assistant.conversations
                 (remove #(= (:id %) id))
-                (concat [{:id (if (= id "") fresh id)
+                (concat [{:id (assistant-conversation-id)
                           :title (assistant-title messages)
                           :time (or-else (:time (last messages)) (now))
                           :count (count (filter assistant-said-text? messages))
@@ -612,14 +936,14 @@ the same millisecond."
   (set "state.assistant.messages" [])
   (set "state.assistant.conversation" "")
   (set "state.assistant.history" false)
+  (set "state.assistant.reviews" false)
   (focus "#assistantComposer"))
 
 (defn assistant-toggle-history "Shows the past conversations in place of the one shown, or the conversation again." []
-  (let [showing (not state.assistant.history)]
-    (set "state.assistant.history" showing)
-    (when-not showing
-      (focus "#assistantComposer")
-      (scrollTo "#assistantEnd"))))
+  (if state.assistant.history
+    (assistant-show-conversation)
+    (do (set "state.assistant.history" true)
+        (set "state.assistant.reviews" false))))
 
 (defn assistant-past "The past conversation of this id, or nil." [id]
   (first (filter #(= (:id %) id) state.assistant.conversations)))
@@ -630,9 +954,7 @@ the same millisecond."
     (set "state.assistant.messages" (or-else (:messages past) []))
     (set "state.assistant.conversation" id)
     (set "state.assistant.conversations" (vec (remove #(= (:id %) id) state.assistant.conversations)))
-    (set "state.assistant.history" false)
-    (focus "#assistantComposer")
-    (scrollTo "#assistantEnd")))
+    (assistant-show-conversation)))
 
 (defn assistant-forget "Deletes a past conversation." [id]
   (set "state.assistant.conversations" (vec (remove #(= (:id %) id) state.assistant.conversations))))
@@ -660,14 +982,17 @@ the same millisecond."
 (defn assistant-run-line "An argument of a run as a line of its card: `name: value`, the value cut at 60 characters."
   [arguments k]
   (let [value (get arguments k)
-        letters (str/split (assistant-run-text (if (string? value) value (pr-str value))) "")]
+        written (assistant-run-text (if (string? value) value (pr-str value)))
+        letters (str/split written "")]
     (str (assistant-run-text (if (keyword? k) (name k) k))
          ": "
          (str/join "" (take 60 letters))
          (if (> (count letters) 60) "…" ""))))
 
 (defn assistant-run-lines "A run's arguments as its card's lines: the first three." [arguments]
-  (map #(assistant-run-line arguments %) (take 3 (keys (or-else arguments {})))))
+  (->> (keys (or-else arguments {}))
+       (take 3)
+       (map #(assistant-run-line arguments %))))
 
 (defn assistant-run-status "A run's card's status: its buttons while it waits, else what became of it." [run]
   (case (:state run)
@@ -683,14 +1008,280 @@ the same millisecond."
         (empty? (:reason run)) (t "assistant.run.notRunBare")
         :else (t "assistant.run.notRun" {:reason (assistant-run-text (:reason run))})))
 
+;; The cards' looks and the review history
+
+(defn assistant-tone "The tone a status is drawn in: accent while it waits, success, danger, or dim once it is over."
+  [status]
+  (case status
+    ("pending" "previewing" "asking" "applied") "accent"
+    "accepted" "success"
+    ("rejected" "denied" "failed" "ranErrors") "danger"
+    "dim"))
+
+(defn assistant-strong "A tone's colour, for its text and icons." [tone]
+  (case tone
+    "success" "@assistant.success"
+    "danger" "@assistant.danger"
+    "dim" "@assistant.dim"
+    "@assistant.accent"))
+
+(defn assistant-soft "A tone's pale tint, behind its colour." [tone]
+  (case tone
+    "success" "@assistant.successSoft"
+    "danger" "@assistant.dangerSoft"
+    "dim" "@assistant.raised"
+    "@assistant.accentSoft"))
+
+(defn assistant-op-tone "The tone of a change's operation: what it adds, what it removes, the rest." [op]
+  (case op
+    ("add" "+") "success"
+    "remove" "danger"
+    ("move" "copy") "dim"
+    "accent"))
+
+(def assistant-icons
+  "The icons of the cards and the review history, as SVG path data on a 24-unit grid (Lucide's shapes)."
+  {"proposal" "M18 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M13 6h3a2 2 0 0 1 2 2v7M6 9v12"
+   "terminal" "m4 17 6-6-6-6M12 19h8"
+   "files" "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM9 10h6M12 7v6M9 17h6"
+   "check" "M20 6 9 17l-5-5"
+   "x" "M18 6 6 18M6 6l12 12"
+   "eye" "M2 12s3-7 10-7s10 7 10 7s-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"
+   "eyeOff" "M2 2l20 20M9.9 9.9a3 3 0 1 0 4.2 4.2M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"
+   "play" "M6 3l14 9-14 9Z"
+   "shield" "M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1ZM9 12l2 2 4-4"
+   "undo" "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+   "pencil" "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"
+   "compare" "M18 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M13 6h3a2 2 0 0 1 2 2v7M11 18H8a2 2 0 0 1-2-2V9"})
+
+(defn assistant-icon "An icon's path data, by its name; a name it doesn't know draws the proposal's." [name]
+  (get assistant-icons name (get assistant-icons "proposal")))
+
+(defn assistant-kind-icon "The icon of a kind of change in the review history." [kind]
+  (case kind
+    "accepted" "check"
+    "rejected" "x"
+    "undo" "undo"
+    "pencil"))
+
+(defn assistant-squeeze "Text on one line, each run of white space (line breaks and tabs too) as one space." [text]
+  (let [spaced (-> (str (or text "")) (str/replace "\r" " ") (str/replace "\t" " ") (str/replace "\n" " "))]
+    (->> (str/split spaced " ")
+         (remove empty?)
+         (str/join " "))))
+
+(defn assistant-one-line "Text on one line, cut at n characters with an ellipsis at its end." [text n]
+  (let [letters (str/split (assistant-squeeze text) "")
+        kept (dec n)]
+    (if (> (count letters) n)
+      (str (str/join "" (take kept letters)) "…")
+      (str/join "" letters))))
+
+(defn assistant-one-line-end
+  "Text on one line, cut at n characters from its start with an ellipsis there: a path's end says the most."
+  [text n]
+  (let [letters (str/split (assistant-squeeze text) "")
+        kept (dec n)]
+    (if (> (count letters) n)
+      (str "…" (str/join "" (take-last kept letters)))
+      (str/join "" letters))))
+
+(defn assistant-fit
+  "Text on one line, cut with an ellipsis to the characters a width in pixels holds at a font size: about half the size
+per character, an estimate, as nothing here measures text."
+  [text width size]
+  (let [per-character (* size 0.53)]
+    (assistant-one-line text (int (/ width per-character)))))
+
+(defn assistant-split-once "A text cut at the first `sep`: what is before it, and the rest (\"\" without one)." [text sep]
+  (if-some [at (str/index-of text sep)]
+    [(subs text 0 at) (subs text (+ at (count sep)))]
+    [text ""]))
+
+(defn assistant-change-parts
+  "A change line as version control writes it (\"add at P: V\", \"set P to V\", \"remove P\", \"move F to P\") as its
+operation, what it changes and the value; any other line is all path."
+  [line]
+  (let [text (assistant-run-text (or line ""))
+        [op more] (assistant-split-once text " ")]
+    (case op
+      "add" (let [[path value] (assistant-split-once (if (str/starts-with? more "at ") (subs more 3) more) ": ")]
+              {:op op :path path :value value})
+      "set" (let [[path value] (assistant-split-once more " to ")] {:op op :path path :value value})
+      "remove" {:op op :path more :value ""}
+      ("move" "copy") (let [[from to] (assistant-split-once more " to ")] {:op op :path to :value (str "← " from)})
+      "+" {:op op :path more :value ""}
+      {:op "" :path text :value ""})))
+
+(defn assistant-days "Days from 1970-01-01 to a day of the Gregorian calendar (y, m from 1, d from 1)." [y m d]
+  (let [y (if (<= m 2) (dec y) y)
+        era (quot y 400)
+        year (- y (* era 400))
+        month (mod (+ m 9) 12)
+        shifted (+ (* 153 month) 2)
+        day (+ (quot shifted 5) (dec d))
+        days (+ (* year 365) (quot year 4) (- (quot year 100)) day)]
+    (+ (* era 146097) days -719468)))
+
+(defn assistant-ms
+  "A time as version control writes it (\"2026-12-17T09:05:00Z\", UTC) in milliseconds; a number is one already."
+  [time]
+  (cond (number? time) time
+        (and (string? time) (>= (count time) 19))
+        (+ (* 86400000 (assistant-days (parse-long (subs time 0 4))
+                                       (parse-long (subs time 5 7))
+                                       (parse-long (subs time 8 10))))
+           (* 3600000 (parse-long (subs time 11 13)))
+           (* 60000 (parse-long (subs time 14 16)))
+           (* 1000 (parse-long (subs time 17 19))))
+        :else 0))
+
+(defn assistant-history-now "The commits on main: the history, or what stands in for it in tests." []
+  (or-else state.assistant.simulate.history history))
+
+(defn assistant-commit-kind "What a commit on main is in the review history: an undo, a proposal accepted, or applied."
+  [commit]
+  (cond (some? (:undo commit)) "undo"
+        (pos? (or-else (:proposal commit) 0)) "accepted"
+        :else "applied"))
+
+(defn assistant-commit-entry "A commit on main as an entry of the review history." [commit]
+  {:id (:id commit)
+   :commit (:id commit)
+   :kind (assistant-commit-kind commit)
+   :title (or-else (:message commit) (:short commit))
+   :author (or-else (:author commit) "")
+   :number (:number commit)
+   :time (assistant-ms (:time commit))})
+
+(defn assistant-rejected-entry "A proposal the person rejected here as an entry of the review history." [record]
+  (assoc record :kind "rejected" :commit nil))
+
+(defn assistant-entry-order
+  "Where an entry of the review history comes, the higher the newer. Commits keep a time to the second, so within one
+second they come in their order on main (by number), and a rejection comes just after the commit that was newest when
+it was made (:after), whatever second each fell in."
+  [entry]
+  (let [seconds (quot (or-else (:time entry) 0) 1000)
+        after (or-else (:after entry) 0)
+        place (if (some? (:number entry)) (:number entry) (+ after 0.5))]
+    (+ (* seconds 1000000) place)))
+
+(defn assistant-shown-kind? "Whether a kind of change passes the review history's filter." [kind]
+  (case state.assistant.reviewFilter
+    ("accepted" "rejected") (= kind state.assistant.reviewFilter)
+    "waiting" false
+    true))
+
+(defn assistant-review-entries
+  "The review history the filter chosen lets through, newest first, 50 at most: of main's commits (accepted, applied or
+undone), the 50 latest that pass, filtered before they are cut, and the proposals rejected here (the 50 latest)."
+  []
+  (let [commits (->> (assistant-history-now)
+                     (filter #(pos? (or-else (:number %) 0)))
+                     (filter #(assistant-shown-kind? (assistant-commit-kind %)))
+                     (take-last 50)
+                     (map assistant-commit-entry))
+        rejected (->> state.assistant.rejected
+                      (map assistant-rejected-entry)
+                      (filter #(assistant-shown-kind? (:kind %))))]
+    (->> (concat commits rejected)
+         (sort-by #(- (assistant-entry-order %)))
+         (take 50)
+         vec)))
+
+(defn assistant-entry-count "How many changes a rejected proposal had, in words; nil for a commit." [entry]
+  (when (= (:kind entry) "rejected")
+    (t "assistant.reviews.changes" {:n (or-else (:total entry) (count (:lines entry)))})))
+
+(defn assistant-entry-meta "What became of an entry of the review history, who it is from, its number and when, in full."
+  [entry]
+  (let [time (or-else (:time entry) 0)]
+    (->> [(t (str "assistant.kind." (:kind entry)))
+          (:author entry)
+          (assistant-entry-count entry)
+          (when-some [number (:number entry)] (str "#" number))
+          (when (pos? time) (str (formatDate time "medium") ", " (formatTime time "short")))]
+         (remove str/blank?)
+         (str/join " · "))))
+
+(defn assistant-entry-who
+  "An entry's line under its title: what became of it, how many changes a rejected one had, and who it is from, cut to
+the room it has in pixels."
+  [entry room]
+  (let [who (->> [(t (str "assistant.kind." (:kind entry))) (assistant-entry-count entry) (:author entry)]
+                 (remove str/blank?)
+                 (str/join " · "))]
+    (assistant-fit who room 12)))
+
+(defn assistant-entry-date "When an entry was decided, short: the day and the time, in the language shown." [entry]
+  (let [time (or-else (:time entry) 0)]
+    (if (pos? time) (formatDate time (t "assistant.reviews.when")) "")))
+
+(defn assistant-entry-tooltip "An entry's whole title and line, for its tooltip." [entry]
+  (str (:title entry) "\n" (assistant-entry-meta entry)))
+
+(defn assistant-diff-target
+  "What the host's Changes window opens for an entry: its commit, or a rejected proposal at its last head."
+  [entry]
+  (if (some? (:commit entry))
+    {:commit (:commit entry)}
+    {:proposal (:id entry) :head (:head entry)}))
+
+(defn assistant-open-diff
+  "Opens an entry of the review history in the host's Changes window, the change file by file; a host without it does
+nothing."
+  [entry]
+  (call "changes.open" :with (assistant-diff-target entry) :onError assistant-ignored))
+
+(defn assistant-changes-key
+  "The Changes window's shortcut in letters every font draws: Cmd+Shift+D on a Mac, Ctrl+Shift+D elsewhere."
+  []
+  (if (= context.platform :mac) "Cmd+Shift+D" "Ctrl+Shift+D"))
+
+(defn assistant-open-changes "Opens the host's Changes window on its own first page." []
+  (call "changes.open" :with {} :onError assistant-ignored))
+
+(defn assistant-open-entry
+  "A click on an entry of the review history: a rejected proposal's changes unfold here (or fold again); a commit opens
+in the host's Changes window, where the host has one."
+  [entry]
+  (if (= (:kind entry) "rejected")
+    (assistant-expand (str "x" (:id entry)))
+    (when (true? state.assistant.canReview) (assistant-open-diff entry))))
+
+(defn assistant-expand "Shows all of a card's changes, or three again." [key]
+  (set (str "state.assistant.expanded." key) (not= (get state.assistant.expanded key) true)))
+
+(defn assistant-filter "Shows the review history's entries of one kind: all, waiting, accepted or rejected." [kind]
+  (set "state.assistant.reviewFilter" kind))
+
+(defn assistant-toggle-reviews
+  "Shows the review history in place of the conversation (what waits, what landed, what was rejected here), or the
+conversation again."
+  []
+  (if state.assistant.reviews
+    (assistant-show-conversation)
+    (do (set "state.assistant.reviews" true)
+        (set "state.assistant.history" false))))
+
+(defn assistant-waiting-shown
+  "When the review history's button meets a proposal waiting that it hasn't shown before (a newer id): its badge pulses."
+  [id]
+  (when (> id state.assistant.seenWaiting)
+    (set "state.assistant.seenWaiting" id)
+    (set "state.assistant.pulse" 1)
+    (animate "state.assistant.pulse" :to 0 :ms 500 :easing "out")))
+
 (defpart assistant "The assistant's watch, persist, actions (each a function, by the name keys, components and apps
 run) and overlays: its launcher and its panel."
   :watch {:state.assistant.picked assistant-picked}
   :persist [state.assistant.messages state.assistant.decided state.assistant.model state.assistant.conversation
-            state.assistant.conversations]
+            state.assistant.conversations state.assistant.rejected]
   :actions {:assistant.toggle [{:lisp assistant-toggle}]
             :assistant.open [{:lisp assistant-open}]
             :assistant.close [{:lisp assistant-close}]
+            :assistant.escape [{:lisp assistant-escape}]
             :assistant.start [{:lisp assistant-start}]
             :assistant.send [{:lisp assistant-send}]
             :assistant.askDraft [{:lisp assistant-ask-draft}]
@@ -712,12 +1303,17 @@ run) and overlays: its launcher and its panel."
             :assistant.review [{:lisp assistant-review}]
             :assistant.accept [{:lisp assistant-accept}]
             :assistant.reject [{:lisp assistant-reject}]
+            :assistant.undoAccepted [{:lisp assistant-undo-accepted}]
+            :assistant.openChanges [{:lisp assistant-open-changes}]
             :assistant.loadModels [{:lisp assistant-load-models}]
             :assistant.pickModel [{:lisp assistant-pick-model}]
             :assistant.clear [{:lisp assistant-clear}]
             :assistant.keep [{:lisp assistant-keep}]
             :assistant.new [{:lisp assistant-new}]
             :assistant.history [{:lisp assistant-toggle-history}]
+            :assistant.reviews [{:lisp assistant-toggle-reviews}]
+            :assistant.filter [{:lisp assistant-filter}]
+            :assistant.expand [{:lisp assistant-expand}]
             :assistant.resume [{:lisp assistant-resume}]
             :assistant.forget [{:lisp assistant-forget}]
             :assistant.forgetAll [{:lisp assistant-forget-all}]
@@ -739,7 +1335,8 @@ run) and overlays: its launcher and its panel."
                                          :run assistant.toggle
                                          :unread ~(+ state.assistant.unread
                                                      (count (filter #(= (:state %) :waiting)
-                                                                    (or-else state.assistant.simulate.runs runs))))
+                                                                    (or-else state.assistant.simulate.runs runs)))
+                                                     (count (or-else state.assistant.simulate.pending proposals)))
                                          :label ~(t (if state.assistant.open "assistant.close" "assistant.open"))
                                          :tooltip ~(t "assistant.shortcut")
                                          :color @assistant.accent
@@ -752,7 +1349,7 @@ run) and overlays: its launcher and its panel."
 
 ;;; Views
 
-(defview assistant-file-node "A file of a message, as a card." [file removable]
+(defview assistant-file-node "A file card's remove button, on the files of the next message." [file removable]
   `(node :when ~removable
      :width 22
      :height 22
@@ -834,13 +1431,12 @@ run) and overlays: its launcher and its panel."
      :role listitem
      :text ~(or-else step.note
                      (if (contains? #{:open :openAsset} step.image)
-                         (t "assistant.opens" {:name (or-else step.with.asset step.asset "")})
-                         (t "assistant.runs"
-                            {:step (slice (str (or-else (get (keys step) 0) "")
-                                               " "
-                                               (text (or-else (get (vals step) 0) "")))
-                                          0
-                                          80)})))))
+                       (t "assistant.opens" {:name (or-else step.with.asset step.asset "")})
+                       (t "assistant.runs"
+                          {:step (-> (str (-> step keys first (or-else ""))
+                                          " "
+                                          (-> step vals first (or-else "") text))
+                                     (slice 0 80))})))))
 
 (defview assistant-header "The panel's header: the title, who is connected, the model and the buttons." []
   `(node#assistantHeader :height 56
@@ -863,6 +1459,7 @@ run) and overlays: its launcher and its panel."
        :textColor @assistant.dim
        :anchors {:left 30 :top 30}
        :fitText true)
+     ~(assistant-reviews-button)
      ~(assistant-history-button)
      ~(assistant-new-button)
      (node#assistantClose :anchors {:right 12 :top 12}
@@ -876,11 +1473,60 @@ run) and overlays: its launcher and its panel."
        :label ~(t "assistant.close")
        :tooltip ~(t "assistant.close")
        :hover {:color @assistant.raised}
+       :pressed {:color @assistant.border}
+       :transition {:color 120}
        :focused {:borderWidth 1 :borderColor @assistant.accent}
        :onClick assistant-close
        {:anchors {:left 7 :top 15} :width 18 :height 2 :radius 1 :rotate 45 :color @assistant.dim}
        {:anchors {:left 7 :top 15} :width 18 :height 2 :radius 1 :rotate -45 :color @assistant.dim})
      {:anchors {:left 0 :right 0 :bottom 0} :height 1 :color @assistant.border}))
+
+(defview assistant-reviews-button
+  "The header's button that shows the review history, lit while it shows, with how many changes wait for review."
+  []
+  `(node#assistantReviewsButton :anchors {:right 120 :top 12}
+     :width 32
+     :height 32
+     :radius 6
+     :color ~(if state.assistant.reviews "@assistant.raised" "transparent")
+     :role button
+     :focusable true
+     :cursor hand
+     :selected ~state.assistant.reviews
+     :label ~(t "assistant.reviews.title")
+     :tooltip ~(t "assistant.reviews.title")
+     :hover {:color @assistant.raised}
+     :pressed {:color @assistant.border}
+     :transition {:color 120}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :onClick assistant-toggle-reviews
+     (path :anchors {:left 7 :top 7}
+       :width 18
+       :height 18
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon "compare")
+       :stroke ~(if state.assistant.reviews "@assistant.accent" "@assistant.dim")
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)
+     ~(assistant-reviews-badge)
+     ~(repeat [id assistantPending :key id]
+       `(node :width 0 :height 0 :color transparent :onShow ~(handler assistant-waiting-shown id)))))
+
+(defview assistant-reviews-badge
+  "How many proposals wait, on the review history's button: it pulses when one it hadn't shown arrives."
+  []
+  `(node#assistantReviewsBadge :when ~(pos? (count assistantPending))
+     :anchors {:right 1 :top 1}
+     :width 14
+     :height 14
+     :radius 7
+     :color @assistant.accent
+     :scale ~(inc (* 0.35 state.assistant.pulse))
+     (label :runs [{:text ~(if (> (count assistantPending) 9) "9+" (str (count assistantPending))) :size 9 :bold true}]
+       :textColor @assistant.onAccent
+       :anchors {:left 0 :right 0 :top 0 :bottom 0}
+       :align center)))
 
 (defview assistant-history-button "The header's button that shows the past conversations, lit while they show." []
   `(node#assistantHistoryButton :anchors {:right 84 :top 12}
@@ -895,6 +1541,8 @@ run) and overlays: its launcher and its panel."
      :label ~(t "assistant.history")
      :tooltip ~(t "assistant.history")
      :hover {:color @assistant.raised}
+     :pressed {:color @assistant.border}
+     :transition {:color 120}
      :focused {:borderWidth 1 :borderColor @assistant.accent}
      :onClick assistant-toggle-history
      (path :anchors {:left 7 :top 7}
@@ -919,6 +1567,8 @@ run) and overlays: its launcher and its panel."
      :label ~(t "assistant.newChat")
      :tooltip ~(t "assistant.newChat")
      :hover {:color @assistant.raised}
+     :pressed {:color @assistant.border}
+     :transition {:color 120}
      :focused {:borderWidth 1 :borderColor @assistant.accent}
      :onClick assistant-new
      (path :anchors {:left 7 :top 7}
@@ -965,6 +1615,249 @@ run) and overlays: its launcher and its panel."
        :padding 4)
      ~(repeat [past state.assistant.conversations :index c]
        `(node :id ~(str "assistantPast" c) :use assistantPast :with {:past ~past :at ~c}))))
+
+(defview assistant-reviews
+  "The review history, in place of the conversation: the changes waiting, as cards to decide on, then every change
+decided, newest first, on a timeline; chips filter them by what became of them."
+  []
+  `(column#assistantReviews :when ~state.assistant.reviews
+     :gap 10
+     :scroll vertical
+     :morph "all"
+     :anchors {:left 12 :right 12 :top 12 :bottom 0}
+     :role list
+     :label ~(t "assistant.reviews.title")
+     :let {:assistantEntries ~(assistant-review-entries)
+           :assistantWaitingShown ~(if (contains? #{"all" "waiting"} state.assistant.reviewFilter)
+                                     (or-else state.assistant.simulate.proposals proposals)
+                                     [])}
+     ~(assistant-reviews-head)
+     ~(assistant-review-filters)
+     ~(assistant-confirmation (str "p" state.assistant.confirmed.id) "Reviews")
+     ~(repeat [proposal assistantWaitingShown :index w :key proposal.id]
+       `(node :id ~(str "assistantReviewCard" proposal.id)
+          :use assistantProposal
+          :with ~(assistant-proposal-with proposal true)))
+     ~(assistant-timeline)
+     (label#assistantReviewsEmpty :when ~(and (zero? (count assistantEntries)) (zero? (count assistantWaitingShown)))
+       :text ~(if (= state.assistant.reviewFilter "all") (t "assistant.reviews.empty") (t "assistant.reviews.none"))
+       :textColor @assistant.dim
+       :wrap true
+       :alignSelf stretch
+       :height 60
+       :padding 4)))
+
+(defview assistant-reviews-head
+  "The review history's top: its title, what it lists (and, where the host has a Changes window, that a change opens
+there), and a link that opens that window."
+  []
+  `(column#assistantReviewsHead :alignSelf stretch :fitContent height :gap 4 :padding [0 4]
+     (label :runs [{:text ~(t "assistant.reviews.title") :bold true}]
+       :role heading
+       :textColor @assistant.text
+       :fitText true)
+     (label#assistantReviewsNote :runs [{:text ~(t (if (= state.assistant.canReview true)
+                                                     "assistant.reviews.noteOpen"
+                                                     "assistant.reviews.note"))
+                                         :size 12}]
+       :textColor @assistant.dim
+       :wrap true
+       :fitText {:maxWidth 330})
+     ~(assistant-open-changes-link)))
+
+(defview assistant-open-changes-link
+  "The link that opens the host's Changes window, the git-like diff of every change, with its shortcut; only where the
+host has it."
+  []
+  `(row#assistantOpenChanges :when ~(= state.assistant.canReview true)
+     :fitContent width
+     :height 26
+     :padding [0 6]
+     :gap 6
+     :alignItems center
+     :radius 6
+     :color transparent
+     :role button
+     :focusable true
+     :cursor hand
+     :label ~(t "assistant.reviews.openChanges")
+     :tooltip ~(t "assistant.reviews.openChangesTip" {:key (assistant-changes-key)})
+     :hover {:color @assistant.raised}
+     :pressed {:color @assistant.border}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :transition {:color 120}
+     :onClick assistant-open-changes
+     (path :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon "files")
+       :stroke @assistant.accent
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)
+     (label :runs [{:text ~(t "assistant.reviews.openChanges") :size 12}] :textColor @assistant.accent :fitText true)
+     (label :runs [{:text ~(assistant-changes-key) :size 11}]
+       :textColor @assistant.dim
+       :padding 3
+       :radius 4
+       :color @assistant.raised
+       :fitText true)))
+
+(defview assistant-review-filters "The review history's chips: all, waiting (with how many), accepted, rejected." []
+  `(row#assistantFilters :alignSelf stretch :height 28 :gap 6 :role tablist :arrows horizontal
+     ~(assistant-review-filter "all" (t "assistant.reviews.all") 0)
+     ~(assistant-review-filter "waiting" (t "assistant.reviews.waiting") (count assistantPending))
+     ~(assistant-review-filter "accepted" (t "assistant.reviews.accepted") 0)
+     ~(assistant-review-filter "rejected" (t "assistant.reviews.rejected") 0)))
+
+(defview assistant-review-filter "A chip of the review history's filter: its words, and a count where it has one." [kind words n]
+  `(row :id ~(str "assistantFilter-" kind)
+     :fitContent width
+     :height 28
+     :padding [0 10]
+     :gap 6
+     :alignItems center
+     :radius 14
+     :color ~(if (= state.assistant.reviewFilter kind) "@assistant.accentSoft" "transparent")
+     :borderWidth 1
+     :borderColor ~(if (= state.assistant.reviewFilter kind) "@assistant.accent" "@assistant.border")
+     :hover {:borderColor @assistant.accent}
+     :pressed {:color @assistant.raised}
+     :focused {:borderWidth 2 :borderColor @assistant.accent}
+     :transition {:color 120 :borderColor 120}
+     :role tab
+     :selected ~(= state.assistant.reviewFilter kind)
+     :focusable true
+     :cursor hand
+     :label ~words
+     :onClick ~(handler assistant-filter kind)
+     (label :runs [{:text ~words :size 12}]
+       :textColor ~(if (= state.assistant.reviewFilter kind) "@assistant.accent" "@assistant.text")
+       :fitText true)
+     (label :when ~(pos? n) :runs [{:text ~(str n) :size 11 :bold true}] :textColor @assistant.accent :fitText true)))
+
+(defview assistant-timeline "The changes decided, newest first, on a timeline under their heading." []
+  `(column#assistantTimelineArea :when ~(pos? (count assistantEntries))
+     :alignSelf stretch
+     :fitContent height
+     :gap 4
+     (label#assistantDecidedHead :runs [{:text ~(t "assistant.reviews.decided") :size 12 :bold true}]
+       :textColor @assistant.dim
+       :role heading
+       :anchors {:left 4}
+       :fitText true)
+     (column#assistantTimeline :alignSelf stretch
+       :fitContent height
+       :gap 0
+       :role list
+       :label ~(t "assistant.reviews.decided")
+       ~(repeat [entry assistantEntries :index e :key (str entry.kind entry.id)]
+         `(node :id ~(str "assistantEntry" e)
+            :use assistantReviewRow
+            :with {:entry ~entry
+                   :at ~e
+                   :last ~(= e (dec (count assistantEntries)))
+                   :active ~(or (= entry.kind "rejected") (and (some? entry.commit) (= state.assistant.canReview true)))
+                   :diff ~(and (= state.assistant.canReview true) (or (some? entry.commit) (some? entry.head)))})))))
+
+(defview assistant-entry-line "The timeline's line through an entry's dot: from the first entry's dot down, to the last's."
+  [at last]
+  `(node :when ~(not (and (zero? at) last))
+     :anchors {:left 17 :top ~(if (zero? at) 24 0) :bottom ~(if last 32 0)}
+     :width 2
+     :color @assistant.border))
+
+(defview assistant-entry-dot "An entry's dot: the icon of its kind, in its tone." [entry]
+  `(node :anchors {:left 8 :top 14} :width 20 :height 20 :radius 10 :color ~(assistant-soft assistantTone)
+     (path :anchors {:left 4 :top 4}
+       :width 12
+       :height 12
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon (assistant-kind-icon entry.kind))
+       :stroke ~(assistant-strong assistantTone)
+       :strokeWidth 3
+       :strokeCap round
+       :strokeJoin round)))
+
+(defview assistant-entry-title
+  "An entry's title on one line, cut to its room; a rejected proposal's, with the chevron that unfolds its changes (down)
+or folds them (up)."
+  [entry]
+  `(row :anchors {:left 38 :right ~assistantRoom :top 9} :height 20 :gap 4 :alignItems center
+     (label :text ~(assistant-fit entry.title
+                                  (- 318 assistantRoom (if (= entry.kind "rejected") 18 0))
+                                  14)
+       :textColor @assistant.text
+       :fitText true)
+     (path :when ~(= entry.kind "rejected")
+       :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d ~(if assistantUnfolded "m18 15-6-6-6 6" "m6 9 6 6 6-6")
+       :stroke @assistant.dim
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)))
+
+(defview assistant-entry-when
+  "An entry's line under its title: what became of it and who it is from, cut to its room, and when, at its end."
+  [entry]
+  `(row :anchors {:left 38 :right ~assistantRoom :top 31} :height 16 :gap 8 :alignItems center
+     (label :grow 1
+       :height 16
+       :runs [{:text ~(assistant-entry-who entry (- 218 assistantRoom)) :size 12}]
+       :textColor @assistant.dim)
+     (label :runs [{:text ~(assistant-entry-date entry) :size 12}] :textColor @assistant.dim :fitText true)))
+
+(defview assistant-entry-diff
+  "An entry's Open diff button, where the host has a Changes window: its commit, or a rejected proposal at its last
+head, file by file; the tooltip names the window's shortcut."
+  [entry at diff]
+  `(node :id ~(str "assistantEntryDiff" at)
+     :when ~diff
+     :anchors {:right 8 :top 14}
+     :width 28
+     :height 28
+     :radius 6
+     :color transparent
+     :role button
+     :focusable true
+     :cursor hand
+     :label ~(t "assistant.reviews.diff")
+     :tooltip ~(t "assistant.reviews.diffTip" {:key (assistant-changes-key)})
+     :hover {:color @assistant.accentSoft}
+     :pressed {:color @assistant.border}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :transition {:color 120}
+     :onClick ~(handler assistant-open-diff entry)
+     (path :anchors {:left 6 :top 6}
+       :width 16
+       :height 16
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon "files")
+       :stroke @assistant.accent
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)))
+
+(defview assistant-entry-changes
+  "A rejected proposal's changes, unfolded under it, and how many it had when it kept fewer."
+  [entry]
+  `(column :when ~assistantUnfolded
+     :alignSelf stretch
+     :fitContent height
+     :padding [0 12 12 38]
+     :gap 6
+     :role list
+     ~(repeat [change (assistant-changes-of entry.lines 20) :index c]
+       `(node :id ~(str "assistantRejected" entry.id "-" c)
+          :use assistantChange
+          :with {:op ~change.op :path ~change.path :value ~change.value :font ~state.assistant.codeFont}))
+     (label :id ~(str "assistantRejectedMore" entry.id)
+       :when ~(> (or-else entry.total 0) (count entry.lines))
+       :runs [{:text ~(t "assistant.reviews.some" {:shown (count entry.lines) :n entry.total}) :size 12}]
+       :textColor @assistant.dim
+       :fitText true)))
 
 (defview assistant-copy "A message's Copy button, its id `prefix` and the message's place." [message m prefix]
   `(node :id ~(str prefix m)
@@ -1086,109 +1979,337 @@ code font, with Copy and never Retry."
        :role toolbar
        ~(assistant-copy message m "assistantCodeCopy"))))
 
-(defview assistant-card "A proposal as a card: its title, its changes, and Preview, Review, Accept and Reject."
-  [message m]
+(def assistant-proposal-labels
+  "The words of a proposal's card, by key: its buttons, its link and its statuses."
+  ["preview" "stopPreview" "accept" "reject" "review" "pending" "previewing" "accepted" "rejected" "closed" "undone"])
+
+(defn assistant-card-labels "The words of a proposal's card, in the language shown." []
+  (into {} (for [k assistant-proposal-labels] [k (t (str "assistant.card." k))])))
+
+(defn assistant-run-labels "The words of a run's card, in the language shown." []
+  {"preview" (t "assistant.run.always")
+   "accept" (t "assistant.run.run")
+   "reject" (t "assistant.run.dont")
+   "review" (t "assistant.run.undo")
+   "pending" (t "assistant.run.waiting")
+   "asking" (t "assistant.run.asking")
+   "accepted" (t "assistant.run.ran")
+   "ranErrors" (t "assistant.run.ranErrors")
+   "failed" (t "assistant.run.failed")
+   "denied" (t "assistant.run.denied")
+   "expired" (t "assistant.run.expired")
+   "undone" (t "assistant.run.undone")})
+
+(defn assistant-proposal-lines "A waiting proposal's lines: the assets it adds, then its changes, 20 at most." [proposal]
+  (let [assets (map #(str "+ " (:name %)) (or (:assets proposal) []))]
+    (->> (concat assets (or (:changes proposal) []))
+         (take 20)
+         vec)))
+
+(defn assistant-changes-of "A card's first n change lines, each as its parts (assistant-change-parts)." [lines n]
+  (->> (or lines [])
+       (take n)
+       (map assistant-change-parts)
+       vec))
+
+(defn assistant-more-label
+  "The link that unfolds a card's changes: all of them, or how many of how many when the card keeps fewer."
+  [lines total]
+  (if (> total (count lines))
+    (t "assistant.card.some" {:shown (count lines) :n total})
+    (t "assistant.card.all" {:n (count lines)})))
+
+(defn assistant-meta "Who a card is from and how much it changes, on one line." [author summary]
+  (str (if (seq author) (str author " · ") "") (or summary "")))
+
+(defview assistant-card "A proposal a reply opened, as a card." [message m]
   `(node :id ~(str "assistantCard" message.id)
      :when ~(= message.kind "card")
-     :use proposalCard
+     :use assistantProposal
      :cell {:column 1 :row ~(inc m)}
-     :with {:title ~message.title
-            :summary ~message.summary
+     :with {:id ~message.id
+            :key ~(str "p" message.id)
+            :title ~message.title
+            :meta ~(assistant-meta message.author message.summary)
             :lines ~(or-else message.lines [])
+            :total ~(or-else message.total 0)
             :status ~(cond (and (some? preview) (= preview.id message.id)) "previewing"
                            (contains assistantPending message.id) "pending"
-                           :else (or-else (get state.assistant.decided message.id) "closed"))
+                           (= (get state.assistant.decided (str message.id)) "undone") "undone"
+                           (some? (get computed.assistantMerges (str message.id))) "accepted"
+                           :else (or-else (get state.assistant.decided (str message.id)) "closed"))
+            :labels ~(assistant-card-labels)
             :preview assistant.preview
             :accept assistant.accept
             :reject assistant.reject
-            :review ~(if (= state.assistant.canReview true) "assistant.review" nil)
-            :with {:id ~message.id}
-            :width 340
-            :labels {:preview ~(t "assistant.preview")
-                     :accept ~(t "assistant.accept")
-                     :reject ~(t "assistant.reject")
-                     :accepted ~(t "assistant.accepted")
-                     :review ~(t "assistant.review")
-                     :rejected ~(t "assistant.rejected")
-                     :closed ~(t "assistant.closed")}
-            :color @assistant.surface
-            :textColor @assistant.text
-            :dimColor @assistant.dim
-            :borderColor @assistant.border
-            :accent @assistant.success
-            :accentTextColor @assistant.onAccent
-            :buttonColor @assistant.raised}))
+            :review ~(if (and (= state.assistant.canReview true)
+                              (or (contains assistantPending message.id)
+                                  (some? (get computed.assistantMerges (str message.id)))))
+                       "assistant.review"
+                       nil)
+            :font ~state.assistant.codeFont}))
+
+(defview assistant-proposal-with
+  "What a card shows of a proposal waiting for review; compact in the review history, its changes folded until the
+person unfolds them there, apart from the conversation's card of it (its key starts w, not p)."
+  [proposal compact]
+  `{:id ~proposal.id
+    :key ~(str (if compact "w" "p") proposal.id)
+    :title ~proposal.message
+    :meta ~(assistant-meta proposal.author (t "assistant.touches" {:n (count (or-else proposal.touches []))}))
+    :lines ~(assistant-proposal-lines proposal)
+    :total ~(+ (count (or-else proposal.assets [])) (count (or-else proposal.changes [])))
+    :status ~(if (and (some? preview) (= preview.id proposal.id)) "previewing" "pending")
+    :labels ~(assistant-card-labels)
+    :preview assistant.preview
+    :accept assistant.accept
+    :reject assistant.reject
+    :review ~(if (= state.assistant.canReview true) "assistant.review" nil)
+    :font ~state.assistant.codeFont
+    :compact ~compact})
 
 (defview assistant-waiting "A proposal waiting for review that no message brought." [proposal l]
   `(node :id ~(str "assistantWaiting" proposal.id)
-     :use proposalCard
+     :use assistantProposal
      :cell {:column 1 :row ~(+ assistantCount (if (zero? assistantCount) 4 0) l 1)}
-     :with {:title ~proposal.message
-            :summary ~(t "assistant.touches" {:n (count (or-else proposal.touches []))})
-            :lines ~(slice (concat (map #(str "+ " (:name %)) (or-else proposal.assets []))
-                                   (or-else proposal.changes []))
-                           0
-                           3)
-            :status ~(if (and (some? preview) (= preview.id proposal.id)) "previewing" "pending")
-            :preview assistant.preview
-            :accept assistant.accept
-            :reject assistant.reject
-            :review ~(if (= state.assistant.canReview true) "assistant.review" nil)
-            :with {:id ~proposal.id}
-            :width 340
-            :labels {:preview ~(t "assistant.preview")
-                     :accept ~(t "assistant.accept")
-                     :reject ~(t "assistant.reject")
-                     :accepted ~(t "assistant.accepted")
-                     :review ~(t "assistant.review")
-                     :rejected ~(t "assistant.rejected")
-                     :closed ~(t "assistant.closed")}
-            :color @assistant.surface
-            :textColor @assistant.text
-            :dimColor @assistant.dim
-            :borderColor @assistant.border
-            :accent @assistant.success
-            :accentTextColor @assistant.onAccent
-            :buttonColor @assistant.raised}))
+     :with ~(assistant-proposal-with proposal false)))
 
 (defview assistant-run-card
   "A command run a peer asked for, as a card: what ran and with which arguments, Run, Always allow and Don't run while
 it waits for a yes, and Undo once it ran."
   [run r]
   `(node :id ~(str "assistantRun" run.id)
-     :use proposalCard
+     :use assistantProposal
      :cell {:column 1 :row ~(+ assistantCount (if (zero? assistantCount) 4 0) (count assistantLoose) r 1)}
-     :with {:title ~(assistant-run-text (if (empty? run.title) run.command run.title))
-            :summary ~(assistant-run-summary run)
+     :with {:id ~run.id
+            :key ~(str "r" run.id)
+            :title ~(assistant-run-text (if (empty? run.title) run.command run.title))
+            :meta ~(assistant-run-summary run)
             :lines ~(assistant-run-lines run.arguments)
             :status ~(assistant-run-status run)
+            :labels ~(assistant-run-labels)
+            :icon "terminal"
             :preview ~(if run.personOnly nil "assistant.alwaysAllowRun")
             :accept ~(if run.personOnly nil "assistant.allowRun")
             :reject ~(if run.personOnly nil "assistant.denyRun")
             :review ~(if (and (= run.state "ran") (not= run.undoable "none")) "assistant.undoRun" nil)
-            :with {:id ~run.id}
-            :width 340
-            :labels {:preview ~(t "assistant.run.always")
-                     :accept ~(t "assistant.run.run")
-                     :reject ~(t "assistant.run.dont")
-                     :review ~(t "assistant.run.undo")
-                     :accepted ~(t "assistant.run.ran")
-                     :ranErrors ~(t "assistant.run.ranErrors")
-                     :failed ~(t "assistant.run.failed")
-                     :denied ~(t "assistant.run.denied")
-                     :expired ~(t "assistant.run.expired")
-                     :undone ~(t "assistant.run.undone")
-                     :asking ~(t "assistant.run.asking")}
-            :color @assistant.surface
-            :textColor @assistant.text
-            :dimColor @assistant.dim
-            :borderColor @assistant.border
-            :accent @assistant.success
-            :accentTextColor @assistant.onAccent
-            :buttonColor @assistant.raised}))
+            :reviewIcon "undo"
+            :font ~state.assistant.codeFont}))
+
+(defview assistant-card-head
+  "A card's top: its icon, then its title, who it is from and its status as a pill, each with the card's whole width."
+  [title meta status labels icon]
+  `(row :alignSelf stretch :fitContent height :gap 10 :alignItems start
+     (node :width 30 :height 30 :radius 8 :color ~(assistant-soft assistantTone)
+       (path :anchors {:left 7 :top 7}
+         :width 16
+         :height 16
+         :viewBox "0 0 24 24"
+         :d ~(assistant-icon icon)
+         :stroke ~(assistant-strong assistantTone)
+         :strokeWidth 2
+         :strokeCap round
+         :strokeJoin round))
+     (column :grow 1 :fitContent height :gap 3
+       (label :runs [{:text ~title :bold true}] :textColor @assistant.text :wrap true :fitText {:maxWidth 266})
+       (label :runs [{:text ~meta :size 12}] :textColor @assistant.dim :wrap true :fitText {:maxWidth 266})
+       ~(assistant-card-pill status labels))))
+
+(defview assistant-card-pill "A card's status as a pill: a dot and a word, in the status's tone." [status labels]
+  `(row :fitContent width
+       :height 22
+       :padding [0 8]
+       :gap 5
+       :alignItems center
+       :alignSelf start
+       :radius 11
+       :color ~(assistant-soft assistantTone)
+       :role status
+       (node :width 6 :height 6 :radius 3 :color ~(assistant-strong assistantTone))
+       (label :runs [{:text ~(or-else (get labels status) status) :size 11 :bold true}]
+         :textColor ~(assistant-strong assistantTone)
+         :fitText true)))
+
+(defview assistant-card-changes
+  "A card's changes, one per line: three (none on a compact card), then a link that shows them all (and fewer again)."
+  [key lines total font compact]
+  `(column :when ~(pos? (count lines)) :alignSelf stretch :fitContent height :gap 6 :role list
+     ~(repeat [change (assistant-changes-of lines (cond assistantOpen 20 compact 0 :else 3)) :index c]
+       `(node :id ~(str "assistantChange" key "-" c)
+          :use assistantChange
+          :with {:op ~change.op :path ~change.path :value ~change.value :font ~font}))
+     (row :id ~(str "assistantMore" key)
+       :when ~(> (count lines) (if compact 0 3))
+       :fitContent width
+       :height 24
+       :padding [0 6]
+       :gap 4
+       :alignItems center
+       :radius 6
+       :color transparent
+       :role button
+       :focusable true
+       :cursor hand
+       :hover {:color @assistant.raised}
+       :pressed {:color @assistant.border}
+       :focused {:borderWidth 1 :borderColor @assistant.accent}
+       :transition {:color 120}
+       :label ~(if assistantOpen (t "assistant.card.fewer") (assistant-more-label lines total))
+       :onClick ~(handler assistant-expand key)
+       (label :runs [{:text ~(if assistantOpen (t "assistant.card.fewer") (assistant-more-label lines total))
+                      :size 12}]
+         :textColor @assistant.accent
+         :fitText true)
+       (path :width 12
+         :height 12
+         :viewBox "0 0 24 24"
+         :d ~(if assistantOpen "m18 15-6-6-6 6" "m6 9 6 6 6-6")
+         :stroke @assistant.accent
+         :strokeWidth 2.5
+         :strokeCap round
+         :strokeJoin round))))
+
+(defview assistant-card-previewing "A note on a card while its change shows in the app." [status]
+  `(row :when ~(= status "previewing")
+     :alignSelf stretch
+     :height 30
+     :padding [0 10]
+     :gap 8
+     :alignItems center
+     :radius 8
+     :color @assistant.accentSoft
+     :role status
+     (path :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon "eye")
+       :stroke @assistant.accent
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)
+     (label :runs [{:text ~(t "assistant.card.showing") :size 12}] :textColor @assistant.accent :fitText true)))
+
+(defview assistant-confirmation
+  "What the person just decided on a proposal, for a moment, fading: Accepted (with Undo while the commit that merged it
+is on main) or Rejected. On the card whose key is `target` (p and the proposal's id), or, given that of the decision, at
+the top of the review history, where the card it was decided on goes; `place` tells its Undo's id apart."
+  [target place]
+  `(row :when ~(and (some? state.assistant.confirmed) (= (str "p" state.assistant.confirmed.id) target))
+     :alignSelf stretch
+     :height 32
+     :padding [0 6 0 10]
+     :gap 8
+     :alignItems center
+     :radius 8
+     :opacity ~state.assistant.confirmShown
+     :role status
+     :live polite
+     :color ~(if (= state.assistant.confirmed.kind "accepted") "@assistant.successSoft" "@assistant.dangerSoft")
+     :let {:assistantTone ~(if (= state.assistant.confirmed.kind "accepted") "success" "danger")}
+     (path :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon (if (= state.assistant.confirmed.kind "accepted") "check" "x"))
+       :stroke ~(assistant-strong assistantTone)
+       :strokeWidth 2.5
+       :strokeCap round
+       :strokeJoin round)
+     (label :grow 1
+       :height 18
+       :runs [{:text ~(if (= state.assistant.confirmed.kind "accepted")
+                        (t "assistant.card.acceptedNow")
+                        (t "assistant.card.rejectedNow"))
+               :size 12}]
+       :textColor ~(assistant-strong assistantTone))
+     ~(assistant-undo-link place)))
+
+(defview assistant-undo-link
+  "Undo, beside the word that a proposal was accepted, while the commit that merged it is on main; its id is
+assistantUndo, the place (Card or Reviews) and the proposal's id."
+  [place]
+  `(row :id ~(str "assistantUndo" place state.assistant.confirmed.id)
+     :when ~(and (= state.assistant.confirmed.kind "accepted")
+                 (some? (get computed.assistantMerges (str state.assistant.confirmed.id))))
+     :fitContent width
+     :height 24
+     :padding [0 8]
+     :gap 4
+     :alignItems center
+     :radius 6
+     :color transparent
+     :role button
+     :focusable true
+     :cursor hand
+     :label ~(t "assistant.card.undo")
+     :hover {:color @assistant.surface}
+     :pressed {:color @assistant.border}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :transition {:color 120}
+     :onClick ~(handler assistant-undo-accepted state.assistant.confirmed.id)
+     (path :width 12
+       :height 12
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon "undo")
+       :stroke @assistant.success
+       :strokeWidth 2.5
+       :strokeCap round
+       :strokeJoin round)
+     (label :runs [{:text ~(t "assistant.card.undo") :size 12 :bold true}] :textColor @assistant.success :fitText true)))
+
+(defview assistant-card-buttons
+  "A card's buttons while it waits: accept, preview (or stop), reject; a run's (its icon is the terminal) say run, always
+allow and don't run."
+  [id status labels icon preview accept reject]
+  `(row :when ~(contains? #{"pending" "previewing"} status)
+     :alignSelf stretch
+     :height 32
+     :gap 8
+     :arrows horizontal
+     (node :when ~(some? accept)
+       :use assistantAction
+       :with {:text ~labels.accept :icon ~(if (= icon "terminal") "play" "check") :primary true :run ~accept :with {:id ~id}})
+     (node :when ~(some? preview)
+       :use assistantAction
+       :with {:text ~(if (= status "previewing") (or-else labels.stopPreview labels.preview) labels.preview)
+              :icon ~(if (= icon "terminal") "shield" (if (= status "previewing") "eyeOff" "eye"))
+              :selected ~(= status "previewing")
+              :run ~preview
+              :with {:id ~id}})
+     (node :when ~(some? reject)
+       :use assistantAction
+       :with {:text ~labels.reject :icon "x" :run ~reject :with {:id ~id}})))
+
+(defview assistant-card-link "A card's link to the change's files (or a run's Undo), in every status." [id labels review reviewIcon]
+  `(row :when ~(some? review)
+     :fitContent width
+     :height 24
+     :padding [0 6]
+     :gap 6
+     :alignItems center
+     :radius 6
+     :color transparent
+     :role button
+     :focusable true
+     :cursor hand
+     :hover {:color @assistant.raised}
+     :pressed {:color @assistant.border}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :transition {:color 120}
+     :label ~labels.review
+     :onClick [{:run ~review :with {:id ~id}}]
+     (path :width 14
+       :height 14
+       :viewBox "0 0 24 24"
+       :d ~(assistant-icon reviewIcon)
+       :stroke @assistant.accent
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)
+     (label :runs [{:text ~labels.review :size 12}] :textColor @assistant.accent :fitText true)))
 
 (defview assistant-messages "The conversation, newest last, scrolled to the end." []
-  `(grid#assistantMessages :when ~(not state.assistant.history)
+  `(grid#assistantMessages :when ~(not (or state.assistant.history state.assistant.reviews))
+     :morph "all"
      :columns ["1fr" 8]
      :columnGap 0
      :rowGap 8
@@ -1273,17 +2394,32 @@ it waits for a yes, and Undo once it ran."
      :justifySelf start
      :with {:id ~message.id :assets ~(or-else message.assets []) :run ~(or-else message.run [])}))
 
-(defview assistant-typing "Three dots that blink while the agent works, under the conversation." []
-  `(node#assistantTyping :when ~assistantWorking
+(defview assistant-typing "Three dots that hop in turn while the agent works, and what it is doing, under the conversation." []
+  `(row#assistantTyping :when ~assistantWorking
      :cell {:column 1
             :row ~(+ assistantCount (if (zero? assistantCount) 4 0) (count assistantLoose) (count assistantRuns) 1)}
-     :use typingIndicator
+     :fitContent width
+     :height 32
+     :gap 8
+     :alignItems center
+     :justifySelf start
+     :role status
+     :live polite
+     :label ~(t "assistant.typing")
      :every {:ms 400 :do [{:increment state.assistant.phase}]}
-     :with {:label ~(t "assistant.typing")
-            :phase ~state.assistant.phase
-            :color transparent
-            :dotColor @assistant.dot
-            :activeColor @assistant.dim}))
+     (row :fitContent width :height 28 :padding [0 12] :gap 5 :alignItems center :radius 14 :color @assistant.raised
+       ~(assistant-dot 0)
+       ~(assistant-dot 1)
+       ~(assistant-dot 2))
+     (label :runs [{:text ~(t "assistant.typing") :size 12}] :textColor @assistant.dim :fitText true)))
+
+(defview assistant-dot "A dot of the typing indicator: raised and darker on its turn." [n]
+  `(node :width 7
+     :height 7
+     :radius 4
+     :translate ~[0 (if (= (mod state.assistant.phase 3) n) -3 0)]
+     :color ~(if (= (mod state.assistant.phase 3) n) "@assistant.dim" "@assistant.dot")
+     :transition {:color 200}))
 
 (defview assistant-attach "The button that attaches files to the next message." []
   `(node#assistantAttach :width 32
@@ -1392,7 +2528,7 @@ it waits for a yes, and Undo once it ran."
             :value ~state.assistant.draft
             :send assistant.send
             :autofocus true
-            :close assistant.close
+            :close assistant.escape
             :label ~(t "assistant.message")
             :placeholder ~(t "assistant.placeholder")
             :sendLabel ~(t (if (some? computed.assistantForm) "assistant.lisp.evaluate" "assistant.send"))
@@ -1483,7 +2619,7 @@ while the draft is a request: building it would build the field again, and the c
                          state.assistant.size 40))
      :anchors {:right ~(if (= state.assistant.side :start) (- window.width state.assistant.inset 380) state.assistant.inset)
                :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16)}
-     :overlay {:placement window :open state.assistant.open :modal true}
+     :overlay {:placement window :open state.assistant.shown :modal true}
      :color @assistant.surface
      :radius 12
      :borderWidth 1
@@ -1494,7 +2630,7 @@ while the draft is a request: building it would build the field again, and the c
      :transformOrigin ~(if (= state.assistant.side :start) :bottomLeft :bottomRight)
      :role dialog
      :label ~(t "assistant.title")
-     :keys {:escape assistant.close
+     :keys {:escape assistant.escape
             "mod+enter" assistant.askDraft}
      :onDrop ~(handler assistant-drop (or-else event.files []))
      :let {:assistantOnline ~(or-else state.assistant.simulate.online (pos? (count peers)))
@@ -1510,6 +2646,7 @@ while the draft is a request: building it would build the field again, and the c
      ~(assistant-offline-note)
      (node :grow 1 :alignSelf stretch :color transparent
        ~(assistant-history)
+       ~(assistant-reviews)
        ~(assistant-messages))
      (node#assistantInput :alignSelf stretch
        :color transparent

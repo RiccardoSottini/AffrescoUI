@@ -106,7 +106,8 @@ TEST_CASE("intelligence agent: the tool loop stops at its step limit, a second r
 	};
 	const json reply = harness.ask("Loop forever");
 	CHECK(harness.requests().size() == 3);
-	CHECK(reply["error"].get<std::string>().find("stopped after 3 steps") != std::string::npos);
+	// A change reached the app (a proposal), so stopping at the limit isn't a failure, and it says what waits
+	CHECK(reply["text"] == "I stopped after 3 steps. The change made so far waits for your review.");
 	REQUIRE(harness.revisions.size() == 3);
 	CHECK_FALSE(harness.revisions[0].contains("proposal"));
 	CHECK(harness.revisions[1]["proposal"] == 7); // onto the proposal the first opened
@@ -602,7 +603,9 @@ TEST_CASE("intelligence agent: an undo the host or the tool's schema refuses com
 			if(turn++ == 0) return toolUse("t1", "revert_revision", {{"revision", 2}, {"drop", "some"}});
 			return toolUse("t2", "reply", {{"text", "I couldn't."}});
 		};
-		CHECK(harness.ask("Undo it")["text"] == "I couldn't.");
+		// Nothing reached the app, so the reply says why, as a failure
+		CHECK(harness.ask("Undo it")["error"] ==
+		      "I couldn't. No change reached the app: drop: a list of conflict paths or \"all\".");
 		CHECK(harness.undos.empty());
 		const json result = json::parse(harness.requests()[1].body)["messages"][2]["content"][0];
 		CHECK(result["content"] == "rejected: drop: a list of conflict paths or \"all\"");

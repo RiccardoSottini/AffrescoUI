@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -177,9 +178,9 @@ struct ChangesWindow::Impl {
 	affresco::Connection keys = 0;       ///< The shortcut on the app's window.
 	FilmPlace film;                      ///< Where the history film is.
 
-	/// Opens the window, or brings it back, on a change or on the Source page.
+	/// Opens the window, or brings it to the front, on a change or on the Source page.
 	/// @param arguments `source` (a text of at most mostSourceBytes) and `line`: the Source page for that place;
-	/// otherwise `proposal`, if the proposal is open, or else the newest applied change.
+	/// otherwise the change select() finds.
 	void open(const json& arguments) {
 		if(const std::optional<std::string> place = placeOf(arguments, "source")) {
 			source = {{"source", *place}};
@@ -189,8 +190,7 @@ struct ChangesWindow::Impl {
 			select(arguments);
 		}
 		if(window != nullptr) {
-			window->setShouldClose(false);
-			window->setVisible(true);
+			window->focus(); // shown again if it was closed, and raised if it is behind the app
 			return;
 		}
 		own.emplace(readHostScreen(file));
@@ -199,22 +199,64 @@ struct ChangesWindow::Impl {
 		window = &own->createWindow(app, mainWindow);
 	}
 
-	/// Asks the window for a change.
-	/// @param arguments `proposal`, if the proposal is open; otherwise the newest applied change.
+	/// Asks the window for a change. A `proposal` or `commit` it doesn't know leaves the change shown as it is.
+	/// @param arguments `proposal` and `head`: a proposal closed without being merged that the history keeps, read
+	/// only (both are needed: ids restart with a new history), else an open one with that head; `proposal` alone, an
+	/// open proposal; `commit`, the full id of a commit on main; neither, the newest proposal waiting, or else the
+	/// newest applied change.
 	void select(const json& arguments) {
 		const std::vector<affresco::ProposalInfo> proposals = screen.proposals();
-		const auto isOpen = [&](const affresco::ProposalInfo& p) {
-			return json(p.id) == arguments.value("proposal", json());
-		};
-		if(std::ranges::any_of(proposals, isOpen)) selection = {{"proposal", arguments["proposal"]}};
-		else if(!proposals.empty()) selection = {{"proposal", proposals.back().id}};
-		else selection = {{"to", "HEAD"}};
+		if(arguments.contains("proposal")) {
+			if(std::optional<json> asked = proposalAsked(proposals, arguments)) {
+				selection = std::move(*asked);
+				++selectionCount;
+			}
+			return;
+		}
+		if(arguments.contains("commit")) {
+			const json& commit = arguments["commit"];
+			const auto isAsked = [&](const affresco::CommitInfo& c) {
+				return commit.is_string() && c.id == commit.get_ref<const std::string&>();
+			};
+			if(!std::ranges::any_of(screen.versions().log(), isAsked)) return;
+			selection = {{"to", commit}};
+		} else if(!proposals.empty()) {
+			selection = {{"proposal", proposals.back().id}};
+		} else {
+			selection = {{"to", "HEAD"}};
+		}
 		++selectionCount;
 	}
 
+	/// The proposal an app asked for, as the window's selection.
+	/// @param proposals The open proposals.
+	/// @param arguments `proposal`, and `head` for a closed one (select()).
+	/// @return `{"proposal"}` for an open one, `{"proposal", "head"}` for a closed one; std::nullopt if there is
+	/// no such proposal.
+	[[nodiscard]] std::optional<json> proposalAsked(const std::vector<affresco::ProposalInfo>& proposals,
+	                                                const json& arguments) const {
+		const json& id = arguments["proposal"];
+		if(!id.is_number_integer()) return std::nullopt;
+		const json head = arguments.value("head", json());
+		if(head.is_string()) {
+			const std::vector<affresco::ClosedProposalInfo> closed = screen.versions().closedProposals();
+			if(std::ranges::any_of(closed, [&](const auto& p) { return json(p.id) == id && json(p.head) == head; }))
+				return json{{"proposal", id}, {"head", head}};
+		} else if(!head.is_null()) {
+			return std::nullopt;
+		}
+		const auto open = [&](const affresco::ProposalInfo& p) {
+			return json(p.id) == id && (head.is_null() || json(p.head) == head);
+		};
+		if(std::ranges::any_of(proposals, open)) return json{{"proposal", id}};
+		return std::nullopt;
+	}
+
 	/// What the window lists, and what it should show.
-	/// @return `{"selection", "selectionCount", "source", "sourceCount", "previewing", "proposals", "history",
-	/// "canAsk"}`, each proposal with what a merge left out of it (`leftOut`, the part's two values shown as text).
+	/// @return `{"selection", "selectionCount", "source", "sourceCount", "previewing", "proposals", "closed",
+	/// "history", "canAsk", "film"}`: each proposal with what a merge left out of it (`leftOut`, the part's two values
+	/// shown as text); the proposals closed without being merged, newest first; the newest mostCommits commits, and
+	/// the one selected after them if it is older.
 	[[nodiscard]] json list() const {
 		if(mainWindow.shouldClose() && window != nullptr) window->setShouldClose(true); // it goes with its app
 		json proposals = json::array();
@@ -224,13 +266,14 @@ struct ChangesWindow::Impl {
 			                     {"author", p.author},
 			                     {"message", p.message},
 			                     {"leftOut", leftOutOf(p)}});
-		const std::vector<affresco::CommitInfo> log = screen.versions().log();
-		json history = json::array();
-		for(auto commit = log.rbegin(); commit != log.rend() && history.size() < mostCommits; ++commit)
-			history.push_back({{"number", commit->number},
-			                   {"id", commit->id},
-			                   {"author", commit->author},
-			                   {"message", commit->message}});
+		json closed = json::array();
+		const std::vector<affresco::ClosedProposalInfo> kept = screen.versions().closedProposals();
+		for(auto p = kept.rbegin(); p != kept.rend(); ++p)
+			closed.push_back({{"id", p->id},
+			                  {"head", p->head},
+			                  {"author", p->author},
+			                  {"message", p->message},
+			                  {"outcome", p->outcome}});
 		const std::optional<int> previewed = screen.previewedProposal();
 		return {{"selection", selection},
 		        {"selectionCount", selectionCount},
@@ -238,9 +281,32 @@ struct ChangesWindow::Impl {
 		        {"sourceCount", sourceCount},
 		        {"previewing", previewed ? json(*previewed) : json()},
 		        {"proposals", std::move(proposals)},
-		        {"history", std::move(history)},
+		        {"closed", std::move(closed)},
+		        {"history", historyListed()},
 		        {"canAsk", canAsk()},
 		        {"film", filmState()}};
+	}
+
+	/// The commits the window lists: the newest mostCommits, newest first, and the one selected after them if it
+	/// is older, so that it has a row too.
+	/// @return `[{"number", "id", "author", "message"}]`.
+	[[nodiscard]] json historyListed() const {
+		const std::vector<affresco::CommitInfo> log = screen.versions().log();
+		const auto row = [](const affresco::CommitInfo& commit) {
+			return json{
+			    {"number", commit.number}, {"id", commit.id}, {"author", commit.author}, {"message", commit.message}};
+		};
+		json history = json::array();
+		for(auto commit = log.rbegin(); commit != log.rend() && history.size() < mostCommits; ++commit)
+			history.push_back(row(*commit));
+		const json selected = selection.is_object() ? selection.value("to", json()) : json();
+		if(log.size() > mostCommits && selected.is_string()) {
+			const auto listed = log.end() - static_cast<std::ptrdiff_t>(mostCommits);
+			const auto older =
+			    std::ranges::find(log.begin(), listed, selected.get<std::string>(), &affresco::CommitInfo::id);
+			if(older != listed) history.push_back(row(*older));
+		}
+		return history;
 	}
 
 	/// Where the film is, for the strip: the right end is now, while no past version is shown.
