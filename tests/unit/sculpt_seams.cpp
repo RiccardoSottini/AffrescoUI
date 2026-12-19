@@ -1,8 +1,8 @@
 /// @file
 /// The seams of Sculpt and Wire, before either does anything: the node keys `tucked` and `filter` read in JSON and in
-/// a program, kept as written and refused when wrong or misplaced (what `tucked` does in a row, a column or a grid is in
-/// tucked.cpp; `filter` narrows a collection: filter.cpp), and the API around them (Window::setTool() changes the tool
-/// and tells once, Screen::sculpt() refuses a gesture on nothing, format::Wires offers only what is registered;
+/// a program, kept as written and refused when wrong or misplaced (what `tucked` does in a row, a column or a grid is
+/// in tucked.cpp; `filter` narrows a collection: filter.cpp), and the API around them (Window::setTool() changes the
+/// tool and tells once, Screen::sculpt() refuses a gesture on nothing, format::Wires offers only what is registered;
 /// wires.cpp has the format's own "filter", sculpt_edits.cpp the gestures that land).
 
 #include "Checker.hpp"
@@ -211,7 +211,7 @@ TEST_CASE("sculpt seams: the wires catalogue offers only what is registered, by 
 
 TEST_CASE("sculpt seams: setTool changes the tool and tells once, and a gesture on nothing is refused without a "
           "change") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	CHECK(window->tool() == affresco::Tool::Use);
 	std::vector<affresco::Tool> told;

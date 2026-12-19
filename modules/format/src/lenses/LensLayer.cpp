@@ -469,7 +469,7 @@ json LensLayer::lensIdentityOf(const Record& record) const {
 	const json& own = record.node->own;
 	if(const auto marker = own.find(lensItemKey); marker != own.end()) return identityOf(*marker, record);
 	if(!record.node->repeat) return nullptr;
-	const std::string& name = record.node->repeat->item;
+	const std::string& name = record.node->repeat.value().item;
 	const Scope* row = record.locals.get(); // the row's item: the nearest scope that holds it
 	while(row && !row->vars.contains(name)) row = row->parent;
 	if(!row) return nullptr;

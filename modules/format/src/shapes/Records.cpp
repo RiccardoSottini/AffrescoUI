@@ -111,7 +111,7 @@ const json* Records::get(const std::string& collection, const std::string& id) {
 		if(const std::optional<data::Record> held = store_.get(collection, id)) record = held->toJson();
 		known = read_.emplace(std::pair(collection, id), std::move(record)).first;
 	}
-	return known->second ? &*known->second : nullptr;
+	return known->second ? &known->second.value() : nullptr;
 }
 
 std::string identityOf(const json& items, std::string_view key) {

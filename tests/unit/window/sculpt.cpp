@@ -619,7 +619,7 @@ TEST_CASE("sculpt: the halo drawn over a screen") {
 	window.render();
 	host::Sculpt sculpt(screen, window);
 	sculpt.follow(affresco::Tool::Sculpt);
-	Panel& two = panelWithId(window, "two");
+	const Panel& two = panelWithId(window, "two");
 	window.routeMouseMove(centre(two.screenBounds()));
 	window.render();
 

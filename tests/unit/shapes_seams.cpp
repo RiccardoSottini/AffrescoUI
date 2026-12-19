@@ -187,7 +187,7 @@ TEST_CASE("shapes: a program's :shape lowers to the key, a form to an expression
 }
 
 TEST_CASE("shapes: a window's choice stays until it ends, a screen takes no lens, and a lens always animates") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	std::vector<affresco::ChooseResult> results;
 	affresco::ChooseOptions options;
@@ -196,7 +196,7 @@ TEST_CASE("shapes: a window's choice stays until it ends, a screen takes no lens
 	const std::uint64_t choice =
 	    window->choose(options, [&](affresco::ChooseResult result) { results.push_back(std::move(result)); });
 	CHECK(choice != 0u);
-	CHECK(results.empty()); // open until the person answers or it is cancelled
+	CHECK(results.empty());           // open until the person answers or it is cancelled
 	window->cancelChoose(choice + 1); // unknown: ignored
 	CHECK(results.empty());
 	CHECK(window->choosing());

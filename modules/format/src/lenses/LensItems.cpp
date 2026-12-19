@@ -232,7 +232,7 @@ LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& loc
 	const CompiledRef outer = compiler.resolve(*written, at);
 	if(!outer->repeat) fail(at, "no collection is written here now");
 	result.computed = computedRoles(*written);
-	const CompiledRepeat& repeat = *outer->repeat;
+	const CompiledRepeat& repeat = outer->repeat.value();
 	const std::optional<InnerRepeat> inner = innerRepeat(compiler, *outer);
 	std::optional<ItemPlace> place;
 	const json rows = engine_.builder.itemsOf(repeat, *locals, at, place);
@@ -266,11 +266,12 @@ void LensLayer::walkInner(Walk& result, const InnerRepeat& inner, SharedScope sc
 		static_cast<void>(engine_.builder.scoped(between.node, scope, rowAt + between.relative));
 	const std::string innerAt = rowAt + inner.relative;
 	std::optional<ItemPlace> place;
-	const json items = engine_.builder.itemsOf(*repeat, *scope, innerAt, place);
+	const json items = engine_.builder.itemsOf(repeat.value(), *scope, innerAt, place);
 	if(!items.is_array()) return;
 	for(std::size_t j = 0; j < items.size() && result.items.size() < most; ++j) {
 		const std::string itemAt = innerAt + "[" + std::to_string(j) + "]";
-		const SharedScope row = Builder::rowVariables(*repeat, scope, place ? &*place : nullptr, items[j], j);
+		const SharedScope row =
+		    Builder::rowVariables(repeat.value(), scope, place ? &place.value() : nullptr, items[j], j);
 		SharedScope itemScope = row;
 		const CompiledRef node = engine_.builder.scoped(inner.node, itemScope, itemAt);
 		if(!isShown(engine_, *node, *itemScope, itemAt)) continue;
@@ -344,8 +345,9 @@ const json* LensLayer::heldRecord(Walk& read, const std::string& collection, con
 		ids = read.stored.emplace(collection, std::move(held)).first;
 	}
 	if(ids->second) {
-		const auto at = ids->second->find(id);
-		return at == ids->second->end() ? nullptr : at->second;
+		const std::unordered_map<std::string, const json*>& byId = ids->second.value();
+		const auto at = byId.find(id);
+		return at == byId.end() ? nullptr : at->second;
 	}
 	const std::optional<data::Record> held = engine_.data.store().get(collection, id);
 	if(!held) return nullptr;

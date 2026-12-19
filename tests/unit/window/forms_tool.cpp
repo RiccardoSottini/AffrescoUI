@@ -109,7 +109,7 @@ struct FakeApp {
 } // namespace
 
 TEST_CASE("forms tool: Forms is offered only once a host offers it, and is Use again as soon as its listener ran") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	CHECK_FALSE(window->toolOffered(Tool::Forms)); // no app has forms until its host says so
 	window->setToolboxOpen(true);
@@ -192,7 +192,7 @@ TEST_CASE("forms tool: a form's name is an identifier of at most 64 bytes, or fu
 }
 
 TEST_CASE("forms tool: the chooser shows the marked option's note under the options, else its caption") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	ChooseOptions options = host::formsChoice({{"mini", "Cover, title and play"}, {"compact", ""}}, "auto", "");
 	REQUIRE(window->choose(std::move(options), {}) != 0);
