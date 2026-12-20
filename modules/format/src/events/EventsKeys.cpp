@@ -270,7 +270,7 @@ bool Events::settleChord(const std::string& press, bool ran, bool waits, bool ch
 	if(chording || !chord_.empty()) engine_.document.contextChanged();
 	// A press that ran, starts or ends a chord is the bindings': the focused panel doesn't edit or type with it too
 	const bool taken = ran || waits || chording;
-	if(taken && engine_.window) engine_.window->takeKey();
+	if(Window* window = keyWindow(); taken && window) window->takeKey();
 	return taken;
 }
 
@@ -283,12 +283,12 @@ bool Events::runPress(Panel* from, const KeyEvent& event, const std::string& nam
 
 bool Events::escape(bool chording) {
 	if(!chording) {
-		dismissOverlays(nullptr);
+		dismissOverlays(nullptr, engine_.portalWindows.empty() ? nullptr : keyWindow()); // those in its window
 		return false;
 	}
 	chord_.clear(); // Escape ends a chord, and does nothing else
 	engine_.document.contextChanged();
-	if(engine_.window) engine_.window->takeKey();
+	if(Window* window = keyWindow()) window->takeKey();
 	return true;
 }
 
@@ -373,6 +373,8 @@ void Events::key(Panel& panel, const KeyEvent& event) {
 	if(pressing_) return; // press(): the panel's own handling only
 
 	// Keys ("keys") on the focused panel, its ancestors and the document, in one walk (the window's hook skips it)
+	Window* window = windowOf(&panel);
+	const KeyWindowScope scope(keyWindow_, window == engine_.window ? nullptr : window);
 	keyResolved_ = true;
 	keyUsed_ = true;
 	if(resolve(&panel, event)) return;
@@ -445,7 +447,7 @@ bool Events::tabFocus(Panel* from, bool back) {
 	const std::optional<std::size_t> here = positionIn(order, from);
 	std::size_t next = back ? n - 1 : 0; // nothing focused in it yet: the last or the first
 	if(here) next = back ? (*here + n - 1) % n : (*here + 1) % n;
-	engine_.window->setFocus(order[next]);
+	keyWindow()->setFocus(order[next]);
 	return true;
 }
 
@@ -459,7 +461,7 @@ bool Events::moveInList(Panel& from, Key key, char letter) {
 
 	const std::vector<Panel*> items = focusables(*list, true);
 	if(items.empty()) return false;
-	engine_.window->setFocus(items[listIndex(items.size(), positionIn(items, &from), *step, key)]);
+	windowOf(&from)->setFocus(items[listIndex(items.size(), positionIn(items, &from), *step, key)]);
 	return true;
 }
 
@@ -483,7 +485,7 @@ void Events::press(Panel& panel, const KeyEvent& event, char32_t typed) {
 	if(!engine_.window || pressing_) return;
 	pressing_ = true;
 	try {
-		engine_.window->pressKey(panel, event, typed);
+		windowOf(&panel)->pressKey(panel, event, typed);
 	} catch(...) {
 		pressing_ = false;
 		throw;

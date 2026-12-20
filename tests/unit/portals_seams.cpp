@@ -1,7 +1,7 @@
 /// @file
-/// The seams of portals, before any opens: Screen::openPortal() refuses and says why, none is listed, Tool::Cut is
-/// declared but not offered, a second window asked for with WindowOptions shares the first one's font, and the
-/// person's own input means what it meant (the checks now ask Engine::personPressing() and its two neighbours).
+/// The seams of portals: Screen::openPortal() refuses a part that isn't there and says why, and opens one that is;
+/// Tool::Cut is declared but not offered, a second window asked for with WindowOptions shares the first one's font,
+/// and the person's own input means what it meant (the checks now ask Engine::personPressing() and its two neighbours).
 
 #include "Headless.hpp"
 
@@ -88,20 +88,26 @@ struct Cards {
 
 } // namespace
 
-TEST_CASE("portals: openPortal refuses, saying portals are not built yet, and none is open") {
+TEST_CASE("portals: openPortal refuses a part that isn't there and opens one that is, and none is asked for") {
 	Cards cards;
 	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> second = createHeadlessWindow(160, 90, clock);
-	const affresco::format::PortalSpec spec{"#card", nullptr, {120.0f, 40.0f}};
 	std::vector<affresco::format::PortalSpec> asked;
 	static_cast<void>(
 	    cards.screen.onPortalRequested([&](const affresco::format::PortalSpec& wanted) { asked.push_back(wanted); }));
 	CHECK(cards.screen.portalError().empty());
-	CHECK_FALSE(cards.screen.openPortal(spec, *second));
-	CHECK(cards.screen.portalError().find("portals are not built yet") != std::string::npos);
-	CHECK(cards.screen.portalError().find("#card") != std::string::npos);
+	CHECK_FALSE(cards.screen.openPortal({"#nothere", nullptr, {120.0f, 40.0f}}, *second));
+	CHECK(cards.screen.portalError().find("no part at #nothere") != std::string::npos);
 	CHECK(cards.screen.portals().empty());
-	cards.screen.closePortal(1); // no portal of that id: nothing happens
+	const std::optional<affresco::format::PortalId> id =
+	    cards.screen.openPortal({"#card", nullptr, {120.0f, 40.0f}}, *second);
+	REQUIRE(id.has_value());
+	CHECK(cards.screen.portalError().empty());
+	REQUIRE(cards.screen.portals().size() == 1);
+	CHECK(cards.screen.portals().front().spec.address == "#card");
+	cards.screen.closePortal(id.value_or(0) + 1U); // no portal of that id: nothing happens
+	CHECK(cards.screen.portals().size() == 1);
+	cards.screen.closePortal(id.value_or(0));
 	CHECK(cards.screen.portals().empty());
 	CHECK(asked.empty()); // no step asks for one yet
 }

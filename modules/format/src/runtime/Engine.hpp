@@ -42,6 +42,7 @@
 #include "LensLayer.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
+#include "PortalRoots.hpp"
 #include "Programs.hpp"
 #include "Properties.hpp"
 #include "Reconciler.hpp"
@@ -134,6 +135,7 @@ struct Engine : VersionObserver {
 	Verify verify{*this};           ///< Verify mode: each partial update checked against a full pass.
 	Events events;                  ///< Input.
 	Steps runner;                   ///< Actions.
+	PortalRoots portals{*this};     ///< The portals open (Runtime::openPortal()).
 	Programs programs;              ///< The document's live program, if it has one.
 	/// Who the steps running now come from, while a program runs them; nullptr for the screen's own
 	/// (Programs::checkStep()).

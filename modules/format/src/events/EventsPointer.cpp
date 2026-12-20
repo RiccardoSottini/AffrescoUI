@@ -59,7 +59,8 @@ void Events::dropped(const Press& ended, Vec2 at) {
 	const Record* target = engine_.reconciler.recordOf(ended.over);
 	if(!target) return;
 	setFlag(ended.over, &Record::dragOver, false);
-	if(engine_.window) at = ended.over->toLocal(engine_.window->pointer()).value_or(at); // in the target's space
+	if(const Window* window = windowOf(ended.over)) // in the target's space
+		at = ended.over->toLocal(window->pointer()).value_or(at);
 	json drop = pointerEvent("drop", *ended.over, at);
 	if(const DragHooks* hooks = dragHooks(target); hooks && hooks->dropAt) {
 		const bool own = hooks->ownDrops && ended.over == ended.source; // e.g. a tab strip reorders itself
@@ -147,8 +148,9 @@ void Events::startDrag() {
 }
 
 void Events::dragOver(Vec2 at) {
+	const Window& window = *windowOf(press_.panel); // the window pressed in, which holds the mouse
 	Panel* over = nullptr;
-	for(Panel* p = engine_.window->hoveredPanel(); p; p = p->parent())
+	for(Panel* p = window.hoveredPanel(); p; p = p->parent())
 		if(const Record* r = engine_.reconciler.recordOf(p); r && r->handlers.contains("onDrop") && !r->disabled) {
 			over = p;
 			break;
@@ -156,7 +158,7 @@ void Events::dragOver(Vec2 at) {
 	// A widget target shows where the drop would go (one that handles drops on itself already does)
 	const DragHooks* hooks = dragHooks(engine_.reconciler.recordOf(over));
 	if(hooks && hooks->dropAt && (!hooks->ownDrops || over != press_.source)) {
-		const Vec2 there = over->toLocal(engine_.window->pointer()).value_or(at); // in the target's space
+		const Vec2 there = over->toLocal(window.pointer()).value_or(at); // in the target's space
 		static_cast<void>(hooks->dropAt(*over, &there));
 	}
 	if(over == press_.over) return;

@@ -139,7 +139,9 @@ target_include_directories(affrescoui_format PRIVATE src/forms)
 # src/portals/: parts of the screen built live in windows of their own (Runtime.hpp, "Portals"), and the portal step
 target_sources(affrescoui_format PRIVATE
 	src/portals/Portals.cpp
+	src/portals/PortalRoots.cpp
 	src/portals/PortalSteps.cpp)
+target_include_directories(affrescoui_format PRIVATE src/portals)
 # src/morph/: the morph key of every panel built, the label Morph matches parts by across a change
 target_sources(affrescoui_format PRIVATE src/morph/MorphKeys.cpp)
 target_include_directories(affrescoui_format PRIVATE src/morph)

@@ -170,11 +170,22 @@ std::uint32_t Reconciler::rankOf(const Panel& panel) {
 	return rank;
 }
 
+// A portal's panels come after the main tree's, each portal's in turn: [2, its rank, the ranks down to the panel]
 void Reconciler::positionOf(const PanelReader& reader, std::vector<std::uint32_t>& out) {
+	const std::size_t first = out.size();
 	out.push_back(1);
 	const std::size_t start = out.size();
-	for(const Panel* panel = reader.panel; panel->parent(); panel = panel->parent()) out.push_back(3 + rankOf(*panel));
+	const Panel* below = nullptr; // the top panel's child the reader's panel lies in
+	for(const Panel* panel = reader.panel; panel->parent(); panel = panel->parent()) {
+		below = panel;
+		out.push_back(3 + rankOf(*panel));
+	}
 	std::reverse(out.begin() + static_cast<std::ptrdiff_t>(start), out.end());
+	if(below && !engine_.portals.empty())
+		if(const std::optional<std::uint32_t> portal = engine_.portals.rankOf(*below)) {
+			out[first] = 2;
+			out.insert(out.begin() + static_cast<std::ptrdiff_t>(start), *portal);
+		}
 	out.push_back(static_cast<std::uint32_t>(reader.kind));
 }
 
@@ -227,6 +238,7 @@ void Reconciler::forgetSubtree(const Panel& panel) {
 				                                             record->path + ".onHide"));
 		}
 		engine_.events.forget(panel);
+		if(!engine_.portals.empty()) engine_.portals.forgotten(panel); // a portal that follows it finds its part again
 		engine_.serviceCalls.forgetSender(panel);
 		if(!record->snapshotImage.empty()) engine_.document.images().setNamed(record->snapshotImage, nullptr);
 		for(const PanelReader* reader : {&record->itemsReader, &record->valuesReader, &record->listReader})
@@ -306,6 +318,7 @@ void Reconciler::update(bool full, std::string_view reason) {
 	statistics_.full = !statistics_.fullReason.empty();
 	synced_ = false; // until the update ends without an error
 	const bool part = runReaders(root, record, changes, !statistics_.full);
+	updatePortals(!part);
 	synced_ = true;
 	engine_.forms.afterSwitch();
 	syncedAppearance_ = context.appearance();
@@ -316,6 +329,11 @@ void Reconciler::update(bool full, std::string_view reason) {
 	    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	if(part && engine_.verify.on()) engine_.verify.check(root, [&] { updateRoot(root, record); });
 	engine_.frame.end(changes, !part);
+}
+
+void Reconciler::updatePortals(bool full) {
+	if(engine_.portals.empty()) return;
+	engine_.portals.update(full, statistics_.panelsCreated != 0);
 }
 
 // Updates are batched: many state changes during one event become one update, after the event is delivered
@@ -358,6 +376,37 @@ Panel& Reconciler::buildDetached(const json& node, Panel& parent, const std::str
 	children_.reconcileChildren(*scopedNode, panel, record, path);
 	synced_ = false; // its parent's list doesn't build it: the next update builds everything
 	return panel;
+}
+
+// A part built again under a portal's root, from its record in the main tree (PortalRoots::build())
+Panel& Reconciler::buildPortal(const Panel& source, Panel& root, Panel* built) {
+	const Record& from = records_.at(&source);
+	const Item item{from.node, from.locals, from.path, nullptr};
+	int depth = 0;
+	for(const Panel* above = source.parent(); above; above = above->parent()) ++depth;
+	++statistics_.panelsVisited;
+	ReadSet reads;
+	std::vector<json> values = valuesOf(item, reads); // before a panel is made: an error leaves none half built
+	const std::string& type = ChildList::typeOf(*item.node, item.path);
+	Record* record = built ? recordOf(built) : nullptr;
+	if(built && (!record || record->type != type)) { // another type now: built anew
+		forgetSubtree(*built);
+		root.removeChildren();
+		built = nullptr;
+	}
+	const bool created = built == nullptr;
+	if(created) {
+		++statistics_.panelsCreated;
+		built = &root.addChild(create(type, item.path));
+		record = &adopt(*built, type);
+	}
+	record->locals = item.locals;
+	applyValues(*built, *record, item, std::move(values), std::move(reads), created);
+	children_.reconcileChildren(*item.node, *built, *record, item.path, depth);
+	if(created && !engine_.handlersSuspended && record->handlers.contains("onShow"))
+		engine_.scheduler.defer(engine_.runner.later(record->handlers["onShow"], *built, {{"type", "show"}},
+		                                             record->locals, record->path + ".onShow"));
+	return *built;
 }
 
 } // namespace affresco::format

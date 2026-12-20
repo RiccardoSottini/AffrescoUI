@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace affresco::format {
@@ -43,6 +44,20 @@ public:
 	/// Connects the window's signals: its size for bindings, screen-wide shortcuts, overlays closed by a press.
 	/// @param window The window built into.
 	void connect(Window& window);
+	/// The connections connectPortal() made to a portal's window.
+	struct PortalHooks {
+		Connection key = 0;    ///< onKey.
+		Connection button = 0; ///< onMouseButton.
+	};
+	/// Connects a portal's window (PortalRoots): its keys resolve against its own focus, its ancestors' "keys" and
+	/// the document's, and a press in it closes the overlays in it that close on a click outside them.
+	/// @param window The portal's window, not the main one.
+	/// @return The connections, for disconnectPortal().
+	[[nodiscard]] PortalHooks connectPortal(Window& window);
+	/// Disconnects what connectPortal() connected.
+	/// @param window The portal's window.
+	/// @param hooks What connectPortal() returned.
+	void disconnectPortal(Window& window, const PortalHooks& hooks);
 	/// Connects a panel's signals once; handlers read its current record.
 	/// @param panel The panel.
 	/// @param adopted Its record, which keeps the connections.
@@ -108,6 +123,24 @@ public:
 	bool keyClick(Panel& panel);
 
 private:
+	/// Sets the window of the key being delivered (keyWindow_) for a scope, and puts the one before back after it.
+	class KeyWindowScope {
+	public:
+		/// Sets it.
+		/// @param slot keyWindow_.
+		/// @param window The portal's window, or nullptr for the main one.
+		KeyWindowScope(Window*& slot, Window* window) noexcept : slot_(slot), previous_(std::exchange(slot, window)) {}
+		/// Puts the one before back.
+		~KeyWindowScope() { slot_ = previous_; }
+		KeyWindowScope(const KeyWindowScope&) = delete;
+		KeyWindowScope& operator=(const KeyWindowScope&) = delete;
+		KeyWindowScope(KeyWindowScope&&) = delete;
+		KeyWindowScope& operator=(KeyWindowScope&&) = delete;
+
+	private:
+		Window*& slot_;    ///< keyWindow_.
+		Window* previous_; ///< What it was before.
+	};
 	/// A press that may become a click, a double click or a drag.
 	struct Press {
 		Panel* panel = nullptr;  ///< The panel pressed (it holds the mouse).
@@ -293,9 +326,20 @@ private:
 	/// overlays are skipped.
 	/// @return Them.
 	std::vector<Panel*> focusables(Panel& scope, bool list);
-	/// Where Tab moves: the last open modal overlay, else the root.
+	/// Where Tab moves: the last open modal overlay in the window of the key being delivered, else its root.
 	/// @return It.
 	Panel& modalScope();
+	/// The window a panel is in: a portal's window for a portal's panel, else the main one.
+	/// @param panel The panel, or nullptr for the window of the key being delivered.
+	/// @return It; nullptr before the screen is built.
+	[[nodiscard]] Window* windowOf(const Panel* panel) const noexcept;
+	/// The window of the key being delivered: a portal's while one of its keys is, else the main one.
+	/// @return It; nullptr before the screen is built.
+	[[nodiscard]] Window* keyWindow() const noexcept;
+	/// Resolves a key no panel resolved, against a window's focus: its "keys", the document's, the focus moves.
+	/// @param window The window it was pressed in.
+	/// @param event The event.
+	void windowKey(Window& window, const KeyEvent& event);
 	/// Moves the focus with the keyboard when no binding took the key: Tab and Shift+Tab, the arrows, Home
 	/// and End inside an "arrows" node, Enter and Space on a focusable node, and mnemonics.
 	/// @param from The focused panel, or nullptr.
@@ -405,7 +449,8 @@ private:
 	void setFlag(Panel* panel, bool Record::* flag, bool on);
 	/// Closes the open overlays that close on a click outside them.
 	/// @param position The click, or nullptr for Escape (closes them all).
-	void dismissOverlays(const Vec2* position);
+	/// @param window Only those in this window (a click or Escape there), or nullptr for every one.
+	void dismissOverlays(const Vec2* position, const Window* window = nullptr);
 	/// Tells whether a click is on an overlay or on its anchor, which toggles it itself, so it stays open.
 	/// @param panel The overlay.
 	/// @param record Its record.
@@ -421,6 +466,7 @@ private:
 	bool keyResolved_ = false; ///< The focused panel resolved the press the window is about to get.
 	bool keyUsed_ = false;     ///< See keyUsed().
 	bool pressing_ = false;    ///< A key of press() is being delivered: no binding runs for it.
+	Window* keyWindow_ = nullptr; ///< The portal's window whose key is being delivered, or nullptr (keyWindow()).
 	/// An open modal overlay, and who had the focus before it.
 	struct Modal {
 		Panel* overlay = nullptr;  ///< The overlay.

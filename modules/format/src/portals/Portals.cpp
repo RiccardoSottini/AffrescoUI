@@ -1,6 +1,6 @@
 /// @file
-/// format::Runtime's portals (Runtime.hpp, "Portals"): parts of the screen built live in other windows. Declared
-/// ahead of the building: no portal opens yet, and with none open nothing here runs.
+/// format::Runtime's portals (Runtime.hpp, "Portals"): parts of the screen built live in other windows
+/// (PortalRoots). With none open nothing here runs.
 
 #include "Engine.hpp"
 
@@ -11,17 +11,13 @@
 namespace affresco::format {
 
 std::optional<PortalId> Runtime::openPortal(const PortalSpec& spec, Window& window) {
-	static_cast<void>(window);
-	engine().portalError = "AffrescoUI screen: the portal of \"" + spec.address + "\": portals are not built yet";
-	return std::nullopt;
+	return engine().portals.open(spec, window);
 }
 
 std::string Runtime::portalError() const { return engine().portalError; }
 
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): a seam, which will close the engine's portal
-void Runtime::closePortal(PortalId id) { static_cast<void>(id); }
+void Runtime::closePortal(PortalId id) { engine().portals.close(id); }
 
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): a seam, which will list the engine's portals
-std::vector<PortalInfo> Runtime::portals() const { return {}; }
+std::vector<PortalInfo> Runtime::portals() const { return engine().portals.list(); }
 
 } // namespace affresco::format
