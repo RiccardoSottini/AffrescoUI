@@ -1,13 +1,17 @@
-# Every check of a pull request and of master, in a few jobs that each build once and run all that build can
-# (.github/workflows/README.md has the jobs, what each checks, where each runs, and how to run each check locally):
+# Every check of a pull request and of master (.github/workflows/README.md has the jobs, what each checks, where each
+# runs, and how to run each check locally). On every pull request and every push to master, side by side:
 # - Changes: whether the change needs a build at all (prose alone doesn't; the build jobs are then skipped);
-# - Linux: GCC; the unit, window, CLI, MCP and scenario tests, every application opening, the rendering check, the
-#   package check, the API reference, and the quality gate (clang-tidy on the changed lines, function size);
-# - Linux (address + undefined sanitizers): GCC with ASan and UBSan: the tests and the rendering check;
+# - Linux: GCC, one build for everything that runs on Linux: the unit, scenario, CLI, MCP, C API and window tests, the
+#   Python binding, every application opening, the agent benchmark's oracle, the rendering check, the package check,
+#   the API reference and the documentation site;
+# - Quality gate: clang-tidy on the changed lines and function size, with the base's rules (it compiles nothing);
 # - macOS (build only): the unit tests, the scenarios and every application opening;
-# - Windows: MSVC, the unit tests, the scenarios and the CLI's tests, headless;
-# - Fuzz and Benchmarks (callgrind), on pull requests with a label only (full-ci; perf-change too for the benchmarks):
-#   they take about 40 minutes and 2 hours 20. They run every night (nightly.yml), with the Quality report.
+# - Windows: MSVC, the unit tests, the scenarios and the CLI's tests, headless.
+#
+# The long jobs run only when asked: on a pull request with the full-ci label, or from "Run workflow" (on any branch:
+# master before a release, for instance). They are Linux (address + undefined sanitizers), about 2 to 3 hours; Fuzz,
+# about 40 minutes; and Benchmarks (callgrind), about 2 hours 20, which the perf-change label runs too. gles.yml's
+# OpenGL ES check follows the same rule; long-checks.yml has the longer fuzzing, the scaling and the quality report.
 #
 # The rendering check and the benchmarks compare with the base commit, built on the same runner. The visual-change
 # label makes the rendering check record the frames instead, and perf-change lets the benchmarks grow: only the
@@ -19,6 +23,7 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled] # a label decides how the rendering check and the benchmarks judge
   push:
     branches: [master]
+  workflow_dispatch: # every job, the long ones too, on the branch chosen
 
 permissions:
   contents: read
@@ -28,7 +33,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }} # a new push stops the run of the old one
 
 env:
-  # The commit a change is compared with: the merge commit's first parent (the base branch), or the commit before a push
+  # The commit a change is compared with: the merge commit's first parent (the base branch), the commit before a push,
+  # or, from "Run workflow", the branch's commit before its last
   BASE_COMMIT: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
   # Mesa's llvmpipe, under Xvfb. Every Xvfb here runs with -noreset: by default the server resets when its last client
   # disconnects, and a client that connects meanwhile is dropped. A test that closes its last window and opens the
@@ -51,7 +57,12 @@ jobs:
           persist-credentials: false
       - name: Does the change need a build?
         id: diff
-        run: .github/workflows/changes.sh "$BASE_COMMIT"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "code=true" >>"$GITHUB_OUTPUT" # asked for: everything runs
+          else
+            .github/workflows/changes.sh "$BASE_COMMIT"
+          fi
       - name: Third-party components # cmake/dependencies.json against the pins, the vendored files and the notices
         run: |
           python3 tools/release/sbom.py --check
@@ -66,12 +77,13 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150 # about 45 minutes, and the quality gate grows with the files a change touches (a large change: about 90)
+    timeout-minutes: 120 # about 30 minutes from a warm compile cache, about 60 cold
     env:
       RENDER_CHECK_BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
       RENDER_CHECK_RECORD: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
-      LLVM_BIN: /usr/lib/llvm-18/bin # the quality gate's clang and clang-tidy, from one release
-      QUALITY_JOBS: "4"
+      # The C API as a shared library too, libaffresco, which the Python binding loads. It makes the whole build
+      # position-independent, so the rendering check builds the base with it as well
+      CAPI_SHARED: -DAFFRESCOUI_BUILD_CAPI_SHARED=ON
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,16 +92,24 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           # libsecret: the keychain a desktop has, which the Launcher opens at start (open_apps.py fails on its warning)
-          packages: xvfb xauth libgl1-mesa-dri doxygen clang-18 clang-tidy-18 llvm-18 python3-venv at-spi2-core libatspi2.0-dev libsecret-1-0
+          packages: xvfb xauth libgl1-mesa-dri doxygen python3-venv at-spi2-core libatspi2.0-dev libsecret-1-0
           cache: linux-gcc
-      - name: Generalism gate # tools/quality/README.md: apps are folders of JSON, the engine holds mechanisms
-        run: tools/quality/run.sh generalism
       - name: Build
         run: |
-          .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON "$CAPI_SHARED"
           cmake --build build
-      - name: Unit tests # headless windows included
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc
+      # The unit tests alone: their growth checks time the work in seconds here (the runner has no instruction counter,
+      # tests/perf/InstructionCounter.hpp), so other tests beside them make a check fail now and then
+      - name: Unit tests
         run: ctest --test-dir build -R unit --output-on-failure
+      - name: Scenario, CLI, MCP and C API tests # side by side, under Xvfb: the scenarios' captures draw
+        run: >
+          xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"
+          ctest --test-dir build -R "scenarios|cli|mcp|capi" --output-on-failure --parallel 4
       - name: Window tests # pictures drawn with OpenGL, under Xvfb (the rest of a window runs headless, in unit)
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --test-dir build -R window --output-on-failure
       - name: Accessibility through AT-SPI # ACCESSIBILITY.md: the tree read as Orca reads it, on a bus of its own
@@ -99,8 +119,6 @@ jobs:
           dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus org.freedesktop.DBus.Properties.Set
           string:org.a11y.Status string:IsEnabled variant:boolean:true;
           AFFRESCOUI_ATSPI=1 build/affrescoui_window_tests -tc="accessibility*"'
-      - name: Command-line tool and MCP queries # tools/affrescoui/check.py, mcp/test_affrescoui_mcp.py
-        run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --test-dir build -R "cli|mcp" --output-on-failure
       - name: The scenarios # affrescoui test: what each template does (their image steps write to --out), and where the rendering check's screens put each node
         run: >
           xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"
@@ -116,7 +134,7 @@ jobs:
       - name: Every file is format version 2 # affrescoui migrate --check: SCREEN_FORMAT.md, "Migrating from version 1"
         run: git ls-files -z '*.json' ':!:tests/migrate/v1/**' | xargs -0 build/affrescoui migrate --check
       - name: Rendering check
-        run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" .github/workflows/render-check.sh
+        run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" .github/workflows/render-check.sh "$CAPI_SHARED"
       - name: Upload the frames # the differing ones and their diffs, or all recorded ones (visual-change)
         if: failure() || env.RENDER_CHECK_RECORD == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -125,7 +143,35 @@ jobs:
           path: |
             build/render-check/*.png
             tests/render/golden/
-      - name: Package check # cmake --install, then find_package from tests/package; after the frames, never hiding them
+      # From here on, each step runs whatever failed before it: after the frames, never hiding them
+      - name: The Python binding # bindings/python's tests against libaffresco, headless
+        if: success() || failure()
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install pytest==9.2.0
+          AFFRESCOUI_LIBRARY="$PWD/build/modules/capi/libaffresco.so" PYTHONPATH=bindings/python \
+            xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" "$RUNNER_TEMP/venv/bin/python" -m pytest -q bindings/python/tests
+      - name: The embedding demo, both modes # modules/capi/example: a frame of each, written as PPM
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/embed"
+          AFFRESCOUI_SCREENSHOT="$RUNNER_TEMP/embed/overlay.ppm" xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" build/affrescoui_embed
+          AFFRESCOUI_SCREENSHOT="$RUNNER_TEMP/embed/texture.ppm" xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" build/affrescoui_embed --texture
+          test -s "$RUNNER_TEMP/embed/overlay.ppm" && test -s "$RUNNER_TEMP/embed/texture.ppm"
+      # benchmarks/agents/README.md: every task's reference revision submitted through the MCP server to a host on a
+      # private socket, then its scenarios played. No model and no secret: it fails when a task, its scenarios or the
+      # reference no longer agree with the code
+      - name: The agent benchmark, by the oracle
+        if: success() || failure()
+        run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 benchmarks/agents/run.py --client oracle --out "$RUNNER_TEMP/agents/oracle.json"
+      - name: Upload the agent benchmark
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-benchmark
+          path: ${{ runner.temp }}/agents/
+          if-no-files-found: ignore
+      - name: Package check # cmake --install, then find_package from tests/package
         if: success() || failure()
         run: python3 tests/package/check.py
       - name: API reference # Doxyfile: WARN_AS_ERROR, so every public class, function and member stays documented
@@ -140,20 +186,129 @@ jobs:
           name: api-reference
           path: build/api-reference/html/
           if-no-files-found: error
+      - name: The documentation site (strict) # website/README.md: every recipe checked by this build's affrescoui tool
+        id: site
+        if: success() || failure()
+        run: website/build.sh
+      - name: Upload the site # nothing is deployed: the release carries the site as a zip
+        if: steps.site.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: website/build/site
+          if-no-files-found: error
+
+  # clang-tidy reads a configured build's compile_commands.json, and compiles nothing: beside the Linux job, on its own
+  # runner, it adds no time to it
+  quality:
+    name: Quality gate
+    needs: changes
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90 # about 5 minutes, and it grows with the files a change touches (a large change: about 30)
+    env:
+      LLVM_BIN: /usr/lib/llvm-18/bin # the quality gate's clang and clang-tidy, from one release
+      QUALITY_JOBS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          # libatspi2.0-dev: configured as the Linux job is, so the accessibility sources are in compile_commands.json
+          packages: clang-18 clang-tidy-18 llvm-18 python3-venv libatspi2.0-dev
+          cache: "" # clang-tidy compiles nothing
+      - name: Generalism gate # tools/quality/README.md: apps are folders of JSON, the engine holds mechanisms
+        run: tools/quality/run.sh generalism
       - name: Quality gate # tools/quality/README.md: the base's rules, on what the change touches
-        if: (success() || failure()) && (github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000')
+        if: success() || failure()
         run: |
           tools/quality/run.sh test
           tools/quality/run.sh gate "$BASE_COMMIT"
 
+  # The macOS runners are virtual machines without a GPU, and GLFW asks macOS for a hardware-accelerated OpenGL pixel
+  # format, so no window gets a context ("NSGL: Failed to find a suitable pixel format"): the tests that draw run on
+  # Linux. Everything headless runs here.
+  macos:
+    name: macOS (build only)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 90 # the build takes 2 to 30 minutes from a warm cache and about 55 cold, then the tests about 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: macos
+      - name: Build
+        run: |
+          .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: macos
+      - name: Unit tests and the templates' scenarios # headless: the runner has no OpenGL 4.1 to draw the captures with
+        env:
+          AFFRESCOUI_NO_OPENGL: "1" # tests/render/runner.cpp leaves out, by name, the scenarios that draw
+        run: ctest --test-dir build -R "unit|scenarios" --output-on-failure --parallel 4
+      - name: Every application opens # tests/smoke/open_apps.py, in the runner's own window session
+        run: python3 tests/smoke/open_apps.py
+
+  windows:
+    name: Windows
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    # Ninja and the compile cache: about 10 minutes from a warm cache, 55 cold (Visual Studio's generator, one project
+    # after another and no cache, took 45 to 50 every time), then the tests about 16
+    timeout-minutes: 120
+    steps:
+      - name: Check out with the repository's line endings # the CLI's tests compare generated files with them
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup # Ninja, ccache and MSVC's environment for the steps below
+        with:
+          cache: windows
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: windows
+      # Headless (the runners have no OpenGL 4.1), and the unit tests alone, as on Linux: no instruction counter here
+      # either, and beside other tests a growth check measured 8.3 against its 8
+      - name: Unit tests
+        env:
+          AFFRESCOUI_NO_OPENGL: "1"
+        run: ctest --test-dir build -R unit --output-on-failure
+      - name: The templates' scenarios and the CLI's tests # side by side
+        env:
+          AFFRESCOUI_NO_OPENGL: "1" # tests/render/runner.cpp leaves out, by name, the scenarios that draw
+        run: ctest --test-dir build -R "scenarios|cli" --output-on-failure --parallel 4
+
+  # The long jobs, on a pull request with the full-ci label or from "Run workflow" only.
+  #
+  # GCC with ASan and UBSan: the unit tests and the scenarios, the window tests and the rendering check, leaks too
   sanitizers:
     name: Linux (address + undefined sanitizers)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-24.04
-    # On the runner: the build 20 to 35 minutes, the unit tests and the scenarios 60 to 110 (the unit tests and Forge's
-    # scenarios take longest), then the window tests and the rendering check, which builds the base's runner too (15
-    # to 25). A slow runner needs about 170 minutes in all: at 150, two runs stopped in the rendering check
+    # On the runner: the build 20 to 45 minutes, the unit tests and the scenarios 60 to 110 (the unit tests and Forge's
+    # scenarios take longest), then the window tests and the rendering check, which builds the base's runner too (5
+    # to 30). A slow runner needs about 180 minutes in all: at 150, two runs stopped in the rendering check
     timeout-minutes: 210
     env:
       RENDER_CHECK_BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
@@ -188,6 +343,10 @@ jobs:
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_COMPILE_WARNING_AS_ERROR=ON $SMALLER \
             "-DCMAKE_C_FLAGS=$SANITIZE" "-DCMAKE_CXX_FLAGS=$SANITIZE" "-DCMAKE_EXE_LINKER_FLAGS=$SANITIZE $KEEP_GL"
           cmake --build build
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc-sanitizers
       - name: Unit tests and the scenarios # the scenarios' captures draw, under Xvfb
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --test-dir build -R "unit|scenarios" --output-on-failure --parallel 4
       - name: Window tests
@@ -206,15 +365,14 @@ jobs:
             build/render-check/*.png
             tests/render/golden/
 
-  # Every fuzz target for 60 s, one per core at a time, from the corpus nightly.yml keeps (tests/fuzz/README.md),
-  # built as nightly.yml builds them: on a pull request with the full-ci label only (nightly.yml fuzzes every target
-  # for 15 minutes on demand and on a v* tag, not every night for now)
+  # Every fuzz target for 60 s, one per core at a time, from the corpus long-checks.yml keeps (tests/fuzz/README.md),
+  # built as long-checks.yml builds them (which fuzzes every target for 15 minutes, on demand and on a v* tag)
   fuzz:
     name: Fuzz
     needs: changes
     if: >-
-      github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' &&
-      contains(github.event.pull_request.labels.*.name, 'full-ci')
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60 # the build alone takes 20 to 35 minutes, then the 58 targets about 15
     env:
@@ -235,7 +393,11 @@ jobs:
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAFFRESCOUI_BUILD_FUZZERS=ON \
             -DAFFRESCOUI_BUILD_EXAMPLES=OFF -DAFFRESCOUI_BUILD_TESTS=OFF -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build
-      - name: Restore the fuzz corpus of the nightly runs # read, never written, here
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-clang-fuzzers
+      - name: Restore the fuzz corpus of the long checks # read, never written, here
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz-corpus
@@ -252,68 +414,19 @@ jobs:
           path: build/fuzz-found/
           if-no-files-found: ignore
 
-  # The macOS runners are virtual machines without a GPU, and GLFW asks macOS for a hardware-accelerated OpenGL pixel
-  # format, so no window gets a context ("NSGL: Failed to find a suitable pixel format"): the tests that draw run on
-  # Linux. Everything headless runs here.
-  macos:
-    name: macOS (build only)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 90 # the build takes 27 to 33 minutes from a warm cache and about 55 cold, then the tests about 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          cache: macos
-      - name: Build
-        run: |
-          .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-          cmake --build build
-      - name: Unit tests and the templates' scenarios # headless: the runner has no OpenGL 4.1 to draw the captures with
-        env:
-          AFFRESCOUI_NO_OPENGL: "1" # tests/render/runner.cpp leaves out, by name, the scenarios that draw
-        run: ctest --test-dir build -R "unit|scenarios" --output-on-failure --parallel 4
-      - name: Every application opens # tests/smoke/open_apps.py, in the runner's own window session
-        run: python3 tests/smoke/open_apps.py
-
-  windows:
-    name: Windows
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: windows-latest
-    timeout-minutes: 120 # the build alone takes about 65 minutes, then the tests about 30 (both notations of 13 apps)
-    steps:
-      - name: Check out with the repository's line endings # the CLI's tests compare generated files with them
-        run: git config --global core.autocrlf false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build # each target's files compiled side by side (cl /MP): one after another, the build took over 60 minutes
-        env:
-          CL: /MP
-        run: |
-          cmake -S . -B build -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-          cmake --build build --config Release
-      - name: Unit tests, the templates' scenarios and the CLI's tests # headless: the runners have no OpenGL 4.1
-        env:
-          AFFRESCOUI_NO_OPENGL: "1" # tests/render/runner.cpp leaves out, by name, the scenarios that draw
-        run: ctest --test-dir build -C Release -R "unit|scenarios|cli" --output-on-failure
-
   # tests/perf/ci.sh: instructions per operation under callgrind for the workloads that don't draw, the frames' CPU
   # time, allocations, memory and tokens, base and head on this runner; the job summary has the tables. It fails if a
   # workload's instructions grow by more than 3%, unless the pull request has the perf-change label.
-  # On a pull request with the perf-change or full-ci label only; every night in nightly.yml. Not on master pushes
-  # either, temporarily: until the commit check is fast again, base and head take about 2 hours 20 (measured on this
-  # runner: each side's build 12 to 14 minutes on a cold compile cache, its workloads about 50 under callgrind).
+  # On a pull request with the perf-change or full-ci label, or from "Run workflow". Base and head take about 2 hours
+  # 20 until the commit check is fast again (measured on this runner: each side's build 12 to 14 minutes on a cold
+  # compile cache, its workloads about 50 under callgrind).
   benchmarks:
     name: Benchmarks (callgrind)
     needs: changes
     if: >-
-      github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' &&
-      (contains(github.event.pull_request.labels.*.name, 'perf-change') ||
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'perf-change') ||
       contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -338,39 +451,13 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Measure base and head
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" tests/perf/ci.sh
+      - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
+        if: success() || failure()
+        with:
+          cache: linux-gcc-release-benchmarks
       - name: Upload the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: benchmarks
           path: ${{ runner.temp }}/perf/
-
-  # The agent benchmark (benchmarks/agents/README.md) with its oracle: every task's reference revision submitted
-  # through the MCP server to a host on a private socket, then its scenarios played. No model and no secret: it fails
-  # when a task, its scenarios or the reference no longer agree with the code.
-  agent-benchmark:
-    name: Agent benchmark (oracle)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          packages: xvfb xauth libgl1-mesa-dri
-          cache: linux-gcc-agent-benchmark
-      - name: Build
-        run: |
-          .github/workflows/configure.sh -S . -B build -G Ninja -DAFFRESCOUI_BUILD_TESTS=OFF
-          cmake --build build --target affrescoui
-      - name: Every task, by the oracle
-        run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 benchmarks/agents/run.py --client oracle --out "$RUNNER_TEMP/agents/oracle.json"
-      - name: Upload the results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: agent-benchmark
-          path: ${{ runner.temp }}/agents/

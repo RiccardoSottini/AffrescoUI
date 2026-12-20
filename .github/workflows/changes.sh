@@ -15,12 +15,13 @@ if [ "$base" = 0000000000000000000000000000000000000000 ] || ! git rev-parse -q 
 	exit 0
 fi
 
-# Markdown that tests and tools read (the format guide, the version control guide, the notices) counts as code
+# Markdown that tests and tools read (the format guide, the version control guide, the notices) counts as code, and so
+# does what the documentation site publishes: the Linux job builds it strictly
 code=false
 while IFS= read -r file; do
 	case "$file" in
 	docs/* | rfcs/*) ;;
-	SCREEN_FORMAT.md | VERSION_CONTROL.md | THIRD_PARTY_NOTICES.md) code=true ;;
+	SCREEN_FORMAT.md | VERSION_CONTROL.md | THIRD_PARTY_NOTICES.md | SECURITY.md | tools/affrescoui/README.md | website/*) code=true ;;
 	*.md) ;;
 	*) code=true ;;
 	esac
