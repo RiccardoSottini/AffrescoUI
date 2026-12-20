@@ -62,7 +62,7 @@ bool pick(const Running& s) {
 	Engine& engine = s.steps.engine();
 	if(!engine.window) return true; // a check or a preview: nothing to point at
 	// Only the person starts one: a timer, a reply or a peer's message can't put the window in pick mode
-	if(!engine.window->routingOwnPress()) fail(s.where + ".pick", "a pick starts from the person's own input");
+	if(!engine.personPressing()) fail(s.where + ".pick", "a pick starts from the person's own input");
 
 	const SharedScope locals = snapshot(s.locals);
 	const auto outcome = std::make_shared<const Scope>(Scope{locals.get(), locals, json::object(), {}, {}});

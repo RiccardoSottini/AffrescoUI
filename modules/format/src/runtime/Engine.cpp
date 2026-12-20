@@ -78,6 +78,20 @@ void Engine::reportRefused(const std::string& message) {
 	else report(message);
 }
 
+bool Engine::personPressing() const { return anyInputWindow(&Window::routingOwnPress); }
+
+bool Engine::personRouting() const { return anyInputWindow(&Window::routingInput); }
+
+bool Engine::personStarted() const {
+	return hostRunning > 0 || anyInputWindow(&Window::routingPress) || otherWindows.pressing();
+}
+
+// Only the app's own windows: another app's window, a peer's message or a timer never routes input here
+bool Engine::anyInputWindow(bool (Window::*query)() const noexcept) const {
+	if(window && (window->*query)()) return true;
+	return std::ranges::any_of(portalWindows, [&](const Window* portal) { return (portal->*query)(); });
+}
+
 double Engine::now() const noexcept { return window ? window->clock().seconds() : SteadyClock().seconds(); }
 
 } // namespace affresco::format

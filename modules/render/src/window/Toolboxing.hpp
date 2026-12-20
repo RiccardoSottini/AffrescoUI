@@ -30,12 +30,13 @@ struct ToolKind {
 };
 
 /// Every tool, in the strip's order.
-inline constexpr std::array<ToolKind, 6> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
+inline constexpr std::array<ToolKind, 7> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
                                                     {Tool::Ask, "Ask", "sparkles", Key::A, "A"},
                                                     {Tool::Sculpt, "Sculpt", "move", Key::S, "S"},
                                                     {Tool::Wire, "Wire", "spline", Key::W, "W"},
                                                     {Tool::Lens, "Lens", "eye", Key::L, "L"},
-                                                    {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false}}};
+                                                    {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false},
+                                                    {Tool::Cut, "Cut out", "scissors", Key::C, "C", false}}};
 
 /// The bit of a tool in Window::Toolboxing::hidden.
 /// @param tool The tool.
@@ -91,7 +92,7 @@ struct Window::Toolboxing {
 	std::optional<Tool> pressedOn{};            ///< The tool's button that press began on, if any.
 	bool pressedOnMark = false;                 ///< Whether that press began on the corner mark.
 	bool overMark = false;                      ///< The pointer is over the corner mark: its hint shows.
-	std::uint64_t pick = 0;                     ///< The pick Tool::Ask or Tool::Lens points with, or 0.
+	std::uint64_t pick = 0;                     ///< The pick a pointing tool points with, or 0.
 	Rect stripArea{};                           ///< Where the strip was laid out; empty while closed.
 	Rect markArea{};                            ///< Where the corner mark and its hover area were laid out.
 	std::unique_ptr<detail::ToolStrip> strip{}; ///< The strip, while open.

@@ -84,6 +84,10 @@ public:
 	[[nodiscard]] json status() const;
 	/// Follows a new version of the document: windows no longer declared close, the others show their entry.
 	void documentChanged();
+	/// Whether a press (Window::routingPress()) is being delivered to one of these windows: Engine::personStarted()
+	/// counts it as the person's.
+	/// @return Whether it is so.
+	[[nodiscard]] bool pressing() const;
 
 private:
 	/// A declared window, once opened.
@@ -102,10 +106,6 @@ private:
 	/// @param at The step's place, for the report.
 	/// @return Whether it may.
 	[[nodiscard]] bool mayFill(const std::string& at) const;
-	/// Whether the person (or the application's code) starts what runs now: a press being delivered to the
-	/// screen's window or one of these, or the host running an action.
-	/// @return Whether it is so.
-	[[nodiscard]] bool personStarted() const;
 	/// The entry of a declared window.
 	/// @param name Its name.
 	/// @return The entry, or nullptr.

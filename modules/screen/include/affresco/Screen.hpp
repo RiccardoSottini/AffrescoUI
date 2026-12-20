@@ -26,6 +26,7 @@
 #include "affresco/format/Features.hpp"
 #include "affresco/format/Forms.hpp"
 #include "affresco/format/PackageFiles.hpp"
+#include "affresco/format/Portals.hpp"
 #include "affresco/format/Shapes.hpp"
 #include "affresco/format/Wires.hpp"
 #include "affresco/services/ServiceRegistry.hpp"
@@ -806,6 +807,28 @@ public:
 	/// @param listener Called once the form is shown.
 	/// @return The connection.
 	Connection onFormChanged(std::function<void()> listener);
+
+	/* Portals: a part of the screen built live in another window, the person's view only (format::Runtime,
+	   "Portals") */
+
+	/// Opens a portal: the part @p spec names, built live in @p window. Not built yet: it opens none.
+	/// @param spec The part.
+	/// @param window The window it is shown in, the caller's, outliving the portal (closePortal()).
+	/// @return Its id; std::nullopt when it can't be opened, with the reason in portalError().
+	[[nodiscard]] std::optional<format::PortalId> openPortal(const format::PortalSpec& spec, Window& window);
+	/// Why the latest openPortal() opened nothing.
+	/// @return The reason; empty after one that opened.
+	[[nodiscard]] std::string portalError() const;
+	/// Closes a portal; its window stays the caller's.
+	/// @param id What openPortal() returned; an id with no portal open is ignored.
+	void closePortal(format::PortalId id);
+	/// The portals open, in the order they were opened.
+	/// @return Them; empty while none is open.
+	[[nodiscard]] std::vector<format::PortalInfo> portals() const;
+	/// Listens to the app's own "portal" steps, run from the person's press: each asks for a portal of a part.
+	/// @param listener Called with the part asked for; it decides, and opens it with openPortal().
+	/// @return The connection.
+	Connection onPortalRequested(std::function<void(const format::PortalSpec&)> listener);
 
 	/* Tiles: what a launcher shows of an open app */
 

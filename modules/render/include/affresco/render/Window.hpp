@@ -171,7 +171,8 @@ enum class Tool : std::uint8_t {
 	Sculpt, ///< Parts are clay: moved within their row or column, or tucked away.
 	Wire,   ///< A line drawn from one part to another connects them.
 	Lens,   ///< The collection under the pointer is shown another way (choose()).
-	Forms   ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
+	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
+	Cut     ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
 };
 
 /// What Window::sculpt() needs from its caller: which panels are parts the person can move or tuck. It knows panels,
@@ -206,6 +207,33 @@ struct AreaMark {
 	Rect area{};         ///< The part of the window, in window coordinates.
 	std::string icon{};  ///< Its icon: a glyph's name in the window's fonts (Label::setIcon()); empty for none.
 	std::string label{}; ///< What it is called: its accessible name, and its text when it has no icon.
+};
+
+/// How Application::createWindow() opens a window: its border, its layer, its place and its focus. The default is
+/// an ordinary window, placed by the OS.
+struct WindowOptions {
+	bool decorated = true; ///< Whether the OS draws its title bar and border; false opens a borderless window.
+	bool floating = false; ///< Whether it stays above other apps' windows (always on top; Window::setFloating()).
+	/// Where its top-left corner goes on the desktop, in screen units (Window::setPosition()); none: the OS places it.
+	std::optional<Vec2> position{};
+	bool focusOnShow = true; ///< Whether showing it gives it the keyboard focus.
+};
+
+/// The frame a window draws around a part cut out of an app (Window::setFrame()): a grip bar shown on hover, with
+/// the app's icon, the part's name, a pin toggle and Close. The frame is its owner's (a host): no document draws or
+/// hides it, and what its buttons do is what the owner says here.
+struct FrameOptions {
+	std::string icon{};  ///< The app's icon: a glyph's name in the window's fonts (Label::setIcon()); empty for none.
+	std::string title{}; ///< The part's name, shown on the grip and read by screen readers.
+	bool pinned = true;  ///< Whether the pin toggle shows the window on top (Window::setFloating()).
+	std::function<void()> close{};           ///< What Close does; empty: Close isn't shown.
+	std::function<void(bool)> pin{};         ///< Hears the pin toggled, with its new state; empty: no toggle.
+	std::function<void()> openApplication{}; ///< What "Open the app" does; empty: it isn't shown.
+};
+
+/// What a listener of Window::onCloseRequested answers: whether the window closes when the person asks it to.
+struct CloseRequest {
+	bool keepOpen = false; ///< Set by a listener to keep the window open (its owner then decides what to do).
 };
 
 /// A root Panel filling a window: routes input to its panels, keeps the focus, hover and mouse capture, runs
@@ -292,6 +320,26 @@ public:
 	/// (the key is still delivered), so what a screen draws over the whole display never keeps the user in it.
 	/// @param fullscreen true to fill it.
 	void setFullscreen(bool fullscreen);
+
+	/* Placement (WindowPlacement.cpp): declared ahead of its use; until a window takes it, each call below does
+	   nothing, and a window stays where the OS put it, in its own layer, with no frame */
+
+	/// Where the window's top-left corner is on the desktop, in screen units.
+	/// @return It; the origin when headless or where the system has no global positions (Wayland).
+	[[nodiscard]] Vec2 position() const;
+	/// Moves the window's top-left corner on the desktop. Headless, or where the system has no global positions
+	/// (Wayland), it does nothing.
+	/// @param position Where, in screen units.
+	void setPosition(Vec2 position);
+	/// Whether the window stays above other apps' windows (setFloating(), WindowOptions::floating).
+	[[nodiscard]] bool isFloating() const;
+	/// Keeps the window above other apps' windows, or not. Where the system has no always-on-top (Wayland), it does
+	/// nothing.
+	/// @param floating true to keep it on top.
+	void setFloating(bool floating);
+	/// Draws a frame around the window's content, for a part cut out of an app (FrameOptions), or takes it away.
+	/// @param frame The frame; std::nullopt takes it away.
+	void setFrame(const std::optional<FrameOptions>& frame);
 
 	/* Desktop */
 
@@ -424,11 +472,11 @@ public:
 	/// Chooses what the person's pointer and keys do; onToolChanged hears a change, at once. With Tool::Use every
 	/// event goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters
 	/// or drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove,
-	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask and Tool::Lens point at
-	/// one part through a pick (pick()) that a listener of onToolChanged starts: if none starts, or once it ends,
-	/// the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged opens its choice
+	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens and Tool::Cut
+	/// point at one part through a pick (pick()) that a listener of onToolChanged starts: if none starts, or once it
+	/// ends, the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged opens its choice
 	/// (choose()), and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends. The person
-	/// chooses one with the keys (T, then V, A, S, W, L or F; Escape for Use, once a drag, a stroke or a wire under
+	/// chooses one with the keys (T, then V, A, S, W, L, F or C; Escape for Use, once a drag, a stroke or a wire under
 	/// way is dropped) or the pointer on the strip
 	/// (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires (setWiring()).
 	/// @param tool The tool.
@@ -447,8 +495,8 @@ public:
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms is offered until told otherwise (a host offers Forms to an app that has forms),
-	/// and Tool::Use always is. Hiding the tool on returns to Tool::Use.
+	/// Every tool but Tool::Forms and Tool::Cut is offered until told otherwise (a host offers Forms to an app that
+	/// has forms, and Cut where it opens portals), and Tool::Use always is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
 	void setToolOffered(Tool tool, bool offered);
@@ -593,6 +641,10 @@ public:
 	Signal<const MouseButtonEvent&> onToolMouseButton; ///< A button the app doesn't hear, with a tool on.
 	Signal<const DisplayEvent&>
 	    onDisplay; ///< The display's scale, the system's colour scheme or its motion setting changed.
+	/// The person asked to close the window (its close button, or the system's shortcut): a listener that sets
+	/// CloseRequest::keepOpen keeps it open, and its owner decides what follows (hiding it, say). Not raised yet: every
+	/// close closes.
+	Signal<CloseRequest&> onCloseRequested;
 
 	/* Input routing: keyboard to the focused panel; mouse to the panel under the pointer, or to the panel that
 	   received the button press until it is released (mouse capture, so drags work outside the panel). Deferred
@@ -884,7 +936,7 @@ private:
 	void toolboxPointerMoved(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
-	/// Returns to Tool::Use once the pick Tool::Ask or Tool::Lens points with ends (WindowPick.cpp).
+	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens or Tool::Cut points with ends (WindowPick.cpp).
 	/// @param pick The pick that ended.
 	void toolPickEnded(std::uint64_t pick);
 	/// Takes a mouse button on the mark: a click begun and ended on it calls its callback.

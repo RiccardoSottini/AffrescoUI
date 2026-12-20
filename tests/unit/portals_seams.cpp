@@ -1,0 +1,169 @@
+/// @file
+/// The seams of portals, before any opens: Screen::openPortal() refuses and says why, none is listed, Tool::Cut is
+/// declared but not offered, a second window asked for with WindowOptions is still an ordinary one, and the person's
+/// own input means what it meant (the checks now ask Engine::personPressing() and its two neighbours).
+
+#include "Headless.hpp"
+
+#include <affresco/affresco.hpp>
+
+#include <doctest/doctest.h>
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using affresco::Action;
+using affresco::Mods;
+using affresco::MouseButton;
+using affresco::Tool;
+using affresco::detail::createHeadlessWindow;
+using affresco::detail::ManualClock;
+
+namespace {
+
+/// A screen with a card and two steps the person's own input gates, each from a click, from a timer the click sets,
+/// and as an action the application runs: "paste" (their own press: Engine::personPressing()) and "fullscreen"
+/// (anything they started, the application's own code included: Engine::personStarted()).
+constexpr const char* cardScreen = R"json({
+	"format": "affrescoui-screen",
+	"version": 2,
+	"state": { "pasted": null },
+	"actions": {
+		"paste": [{ "paste": "text", "into": "state.pasted" }],
+		"fill": [{ "fullscreen": true }]
+	},
+	"root": { "id": "root", "children": [{ "type": "column", "id": "main", "width": 200, "height": 300, "children": [
+		{ "type": "panel", "id": "card", "width": 120, "height": 40 },
+		{ "type": "label", "id": "paste", "text": "Paste", "width": 120, "height": 24, "onClick": [{ "run": "paste" }] },
+		{ "type": "label", "id": "pasteLater", "text": "Later", "width": 120, "height": 24,
+		  "onClick": [{ "after": 10, "do": [{ "run": "paste" }] }] },
+		{ "type": "label", "id": "fill", "text": "Fill", "width": 120, "height": 24, "onClick": [{ "run": "fill" }] },
+		{ "type": "label", "id": "fillLater", "text": "Later", "width": 120, "height": 24,
+		  "onClick": [{ "after": 10, "do": [{ "run": "fill" }] }] }
+	] }] }
+})json";
+
+/// The card screen in a headless window, with the errors its handlers report.
+struct Cards {
+	ManualClock clock;                                                                ///< The window's time.
+	std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock); ///< Outlives the screen.
+	affresco::Screen screen = affresco::Screen::fromString(cardScreen);               ///< The screen.
+	std::vector<std::string> errors;                                                  ///< What onError reported.
+
+	Cards() {
+		static_cast<void>(screen.onError([this](const std::string& message) { errors.push_back(message); }));
+		screen.build(*window);
+		settle();
+	}
+
+	/// Lets what an event deferred happen, timers included.
+	void settle() {
+		for(int i = 0; i < 3; ++i) {
+			clock.advance(20.0);
+			window->runDeferredTasks();
+			window->render();
+		}
+	}
+
+	/// Clicks a panel's middle, the person's own press.
+	/// @param id The panel's id.
+	void click(const std::string& id) {
+		const affresco::Rect frame = screen.get(id).screenBounds();
+		const affresco::Vec2 at{(frame.left + frame.right) / 2.0f, (frame.top + frame.bottom) / 2.0f};
+		window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, at});
+		window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, at});
+		settle();
+	}
+
+	/// Whether the last error reported says something.
+	/// @param text What it should contain.
+	/// @return true if there is one and it does.
+	[[nodiscard]] bool lastSays(const std::string& text) const {
+		return !errors.empty() && errors.back().contains(text);
+	}
+};
+
+} // namespace
+
+TEST_CASE("portals: openPortal refuses, saying portals are not built yet, and none is open") {
+	Cards cards;
+	const ManualClock clock;
+	const std::unique_ptr<affresco::Window> second = createHeadlessWindow(160, 90, clock);
+	const affresco::format::PortalSpec spec{"#card", nullptr, {120.0f, 40.0f}};
+	std::vector<affresco::format::PortalSpec> asked;
+	static_cast<void>(
+	    cards.screen.onPortalRequested([&](const affresco::format::PortalSpec& wanted) { asked.push_back(wanted); }));
+	CHECK(cards.screen.portalError().empty());
+	CHECK_FALSE(cards.screen.openPortal(spec, *second));
+	CHECK(cards.screen.portalError().find("portals are not built yet") != std::string::npos);
+	CHECK(cards.screen.portalError().find("#card") != std::string::npos);
+	CHECK(cards.screen.portals().empty());
+	cards.screen.closePortal(1); // no portal of that id: nothing happens
+	CHECK(cards.screen.portals().empty());
+	CHECK(asked.empty()); // no step asks for one yet
+}
+
+TEST_CASE("portals: Tool::Cut is declared but not offered, so choosing it keeps Use") {
+	const ManualClock clock;
+	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
+	CHECK_FALSE(window->toolOffered(Tool::Cut));
+	window->setTool(Tool::Cut);
+	CHECK(window->tool() == Tool::Use);
+}
+
+TEST_CASE("portals: the person's own input is what it was: a press, never a timer, and the host's code only starts") {
+	Cards cards;
+	const std::string notTheirs = "only on the person's own input";
+	const std::string notStarted = "fills the display only from the person's own";
+
+	// Their press reads the clipboard; a timer it set, or the application's own code, doesn't (personPressing())
+	cards.click("paste");
+	CHECK(cards.errors.empty());
+	cards.click("pasteLater");
+	CHECK(cards.lastSays(notTheirs));
+	cards.errors.clear();
+	cards.screen.runAction("paste", cards.screen.get("paste"));
+	cards.settle();
+	CHECK(cards.lastSays(notTheirs));
+
+	// Their press fills the display, and so does the application's own code; a timer doesn't (personStarted())
+	cards.errors.clear();
+	cards.click("fillLater");
+	CHECK(cards.lastSays(notStarted));
+	cards.errors.clear();
+	cards.click("fill");
+	cards.screen.runAction("fill", cards.screen.get("fill"));
+	cards.settle();
+	CHECK(cards.errors.empty());
+}
+
+TEST_CASE("portals: a second window asked for with options is still an ordinary one") {
+	std::optional<affresco::Application> application;
+	try {
+		application.emplace(affresco::ApplicationOptions{nullptr, true});
+	} catch(const std::exception& error) {
+		MESSAGE("no OpenGL context (", error.what(), "): the window check is skipped");
+		return;
+	}
+	const affresco::Window& main = application->createWindow("main", 200, 120);
+	affresco::WindowOptions options;
+	options.decorated = false;
+	options.floating = true;
+	options.position = affresco::Vec2{40.0f, 40.0f};
+	options.focusOnShow = false;
+	affresco::Window& portal = application->createWindow("portal", 160, 90, main, options);
+	CHECK(portal.title() == "portal");
+	CHECK(portal.width() == 160);
+	CHECK(portal.defaultFont() == main.defaultFont());
+	CHECK_FALSE(portal.isFloating()); // the options are not applied yet
+	portal.setFloating(true);
+	portal.setPosition({10.0f, 10.0f});
+	portal.setFrame(std::nullopt);
+	CHECK_FALSE(portal.isFloating());
+	bool asked = false;
+	static_cast<void>(portal.onCloseRequested.connect([&](affresco::CloseRequest&) { asked = true; }));
+	CHECK_FALSE(asked); // nothing raises it yet
+}

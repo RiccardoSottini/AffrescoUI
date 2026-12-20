@@ -411,7 +411,7 @@ TEST_CASE("toolbox: a question has the keys first; the strip's keys wait for it"
 
 TEST_CASE("toolbox: the tools' names, icons and keys") {
 	using affresco::detail::toolKinds;
-	CHECK(toolKinds.size() == 6);
+	CHECK(toolKinds.size() == 7);
 	CHECK(toolKinds[0].tool == Tool::Use);
 	CHECK(toolKinds[0].key == Key::V);
 	CHECK(toolKinds[1].key == Key::A);
@@ -421,5 +421,8 @@ TEST_CASE("toolbox: the tools' names, icons and keys") {
 	CHECK(toolKinds[5].tool == Tool::Forms);
 	CHECK(toolKinds[5].key == Key::F);
 	CHECK_FALSE(toolKinds[5].offered); // a host offers it to an app with forms
+	CHECK(toolKinds[6].tool == Tool::Cut);
+	CHECK(toolKinds[6].key == Key::C);
+	CHECK_FALSE(toolKinds[6].offered); // a host offers it where it opens portals
 	for(const affresco::detail::ToolKind& kind : toolKinds) CHECK_FALSE(kind.icon.empty());
 }

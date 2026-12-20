@@ -31,6 +31,13 @@ constexpr float markReach = 24.0f;          ///< The corner's square in which th
 constexpr int modifierBits = 0x000F;        ///< Shift, Control, Alt and Super (Mods::bits).
 constexpr Color ink = Color::hex(0x111827); ///< The strip's text, as the chooser's.
 
+/// Whether a tool points at one part of the app, with a pick a listener of Window::onToolChanged starts.
+/// @param tool The tool.
+/// @return true for Tool::Ask, Tool::Lens and Tool::Cut.
+constexpr bool pointsAtAPart(Tool tool) noexcept {
+	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut;
+}
+
 /// A tool's entry in detail::toolKinds.
 /// @param tool The tool.
 /// @return It.
@@ -165,7 +172,7 @@ void Window::setTool(Tool tool) {
 		return;
 	}
 	// A pointing tool lasts as long as the pick a listener started for it; with none, it was nothing to point with
-	if(tool != Tool::Ask && tool != Tool::Lens) return;
+	if(!pointsAtAPart(tool)) return;
 	if(picking_ && !wasPicking) box.pick = picking_->id;
 	else setTool(Tool::Use);
 }

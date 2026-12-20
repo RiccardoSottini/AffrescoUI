@@ -15,6 +15,7 @@
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
 #include "affresco/format/Forms.hpp"
+#include "affresco/format/Portals.hpp"
 #include "affresco/format/Shapes.hpp"
 #include "affresco/format/Wires.hpp"
 #include "affresco/format/Usage.hpp"
@@ -516,6 +517,25 @@ public:
 	/// Ends a picture: the next update shows the person's form again, quietly.
 	void endFormPicture();
 
+	/* Portals: a part of the screen built live in another window (affresco/format/Portals.hpp), the person's view
+	   only: the same state, handlers and rules, never a copy, a picture or a revision */
+
+	/// Opens a portal: the part @p spec names, built live into @p window's root with the scope of its record. Not built
+	/// yet: it opens none.
+	/// @param spec The part.
+	/// @param window The window it is shown in, a window of the host's that outlives the portal (closePortal()).
+	/// @return Its id; std::nullopt when it can't be opened, with the reason in portalError().
+	[[nodiscard]] std::optional<PortalId> openPortal(const PortalSpec& spec, Window& window);
+	/// Why the latest openPortal() opened nothing.
+	/// @return The reason, naming the part; empty after one that opened.
+	[[nodiscard]] std::string portalError() const;
+	/// Closes a portal: frees its panels and their readers. Its window stays its host's.
+	/// @param id What openPortal() returned; an id with no portal open is ignored.
+	void closePortal(PortalId id);
+	/// The portals open, in the order they were opened.
+	/// @return Them; empty while none is open.
+	[[nodiscard]] std::vector<PortalInfo> portals() const;
+
 	/* Images */
 
 	/// Sets, replaces or removes an image the document can show by name (`"source"` of an image node), for example a
@@ -566,6 +586,9 @@ public:
 	Signal<> onUpdated;       ///< The panels were brought in line with the document and state.
 	Signal<> onLensesChanged; ///< setLens() or restoreLenses() chose or cleared a lens, or a revision removed one.
 	Signal<> onFormChanged;   ///< Another form is shown (form()): the window's size, a pin or a revision chose it.
+	/// A "portal" step, run from the person's own press, asks the host to open a portal of the app's own part:
+	/// the host decides, and opens it with openPortal().
+	Signal<const PortalSpec&> onPortalRequested;
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 
 private:
