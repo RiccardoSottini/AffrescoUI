@@ -1724,10 +1724,10 @@ A lens shows a collection of any app another way, for the person looking at it: 
 gallery. Nobody writes it into the app. The document, its history, its diff and what agents read stay as written; the
 lens is the person's own view of it.
 
-**Choosing one.** The person rests the pointer on a list and presses L, or Mod+Shift+L, which works always: over the
-list under the pointer, else the one holding the focus. L is left to the app whenever the app uses the key: a binding
-of `l`, an `onKey` on the focused panel's path, or a panel that takes characters (a text field, a terminal) holding the
-focus. Mod+Shift+L is left to the app only when the document binds that chord itself. The list is outlined, and a strip beside it offers *Original* and the lenses its
+**Choosing one.** The person rests the pointer on a list and presses Mod+Shift+L, which works always: over the list
+under the pointer, else the one holding the focus (or, from the Toolbox, chooses Lens, Mod+T then Mod+L, and points at
+the list). A bare L is never the chooser's: it stays the app's or the text's. Mod+Shift+L is left to the app only when
+the document binds that chord itself. The list is outlined, and a strip beside it offers *Original* and the lenses its
 shape fits. A second row holds a chip per role those lenses use, "Date: due", whose click (or Space) moves to the next
 field that can play it. Enter or a click chooses, Escape closes; the keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#seeing-a-list-another-way). After the pointer rests on a list for 600 ms, a small
@@ -1786,14 +1786,17 @@ filter a list. Nobody writes this into the app. Every app has the same Toolbox, 
 of the app, in the person's name, written where the part is written (a JSON document or a program), and undone like
 any other.
 
-**Opening it.** T shows the Toolbox, a strip of tools the window draws above everything the app draws, and T again
-hides it. T goes to the app first: it opens the strip only when the app takes no T itself and no text field or editor
-has the keys. Mod+Shift+T opens or closes it too, unless the app binds that key itself (with a tool on, it always
-does). While the strip shows, a tool's key, or a click on it, chooses it. Escape goes back to Use, and from Use closes
-the strip. The keys are in
+**Opening it.** Mod+T (Cmd+T on macOS, Ctrl+T on Windows and Linux) shows the Toolbox, a strip of tools the window
+draws above everything the app draws, and Mod+T again hides it. Mod+T goes to the app first: it opens the strip only
+when the app takes no Mod+T itself and no text field or editor has the keys. Mod+Shift+T opens or closes it too,
+unless the app binds that key itself (with a tool on, it always does). While the strip shows, Mod and a tool's key
+(Mod+L for Lens), or a click on it, chooses it; while a text field or editor has the keys, those chords stay its own
+(Mod+C copies), and outside the strip they keep their usual meaning. A bare letter never does anything to the
+Toolbox, so typing never switches a tool. Escape goes back to Use, and from Use closes the strip. The strip shows each
+chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#changing-an-app-by-hand).
 
-| Tool | Key | Does |
+| Tool | Key (with Mod) | Does |
 |---|---|---|
 | Use | V | The app as it is: it hears its pointer and keys. The default |
 | Ask | A | The person points at a part, and the app's assistant opens with it picked ([Pointing at a node](#pointing-at-a-node)). Shown only when the app has an assistant |
@@ -1805,7 +1808,7 @@ the strip. The keys are in
 The strip shows only the tools the app can use. Ask and Lens go back to Use once the pointing ends. While Sculpt or
 Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back. While a tool
 other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it shows
-"T: tools", and a click on it opens or closes the strip.
+"⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
 
 **The person's own, and nobody else's.** The Toolbox is outside the app's tree: no document can draw it, hide it, open
 it or choose a tool, and no protocol message, MCP tool or document step makes a gesture. Only the person's own keys and

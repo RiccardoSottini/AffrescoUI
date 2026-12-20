@@ -1,0 +1,23 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "toolbox-keys",
+			"screen": "sculpt-tuck.screen.json",
+			"note": "The Toolbox's keys: a bare T opens nothing; Mod+T opens the strip, each tool's chord shown the platform's way (⌘S on macOS, Ctrl+S elsewhere); Mod+S turns Sculpt on and the corner mark shows, its hint naming Mod+T",
+			"steps": [
+				{ "key": "t", "note": "a bare letter: the app's, the strip stays closed" },
+				{ "expect": { "image": "bare-letter" } },
+				{ "key": "mod+t" },
+				{ "expect": { "image": "strip" } },
+				{ "key": "mod+s" },
+				{ "key": "mod+t", "note": "the strip closes; Sculpt stays on" },
+				{ "expect": { "image": "corner-mark" } },
+				{ "move": [554, 354], "note": "over the corner mark, laid out in the frame before" },
+				{ "expect": { "image": "corner-hint" } }
+			]
+		}
+	]
+}

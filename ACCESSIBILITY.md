@@ -48,10 +48,9 @@ People think of the same things in different layouts: one finds tasks by their d
 in a sorted table. A lens lets the person see any list of any app in the layout they think in, without the app being
 written for it and without changing it ([Lenses](SCREEN_FORMAT.md#lenses-any-list-seen-another-way)).
 
-The person rests the pointer on a list and presses L. L is left to the app whenever the app uses the key: a binding,
-an `onKey` that hears it, or a text field or terminal that has the focus. Mod+Shift+L works everywhere the app doesn't
-bind that chord itself, over the list under the pointer, else the one that holds the focus, so the keyboard alone
-reaches it. The list is outlined and a strip opens beside it:
+The person rests the pointer on a list and presses Mod+Shift+L. It works everywhere the app doesn't bind that chord
+itself, over the list under the pointer, else the one that holds the focus, so the keyboard alone reaches it. A bare L
+is never the chooser's: it stays the app's, or the text's in a text field or terminal. The list is outlined and a strip opens beside it:
 
 | Key | Does |
 |---|---|
@@ -78,14 +77,19 @@ locale's first day. When the lens changes, the items fly to their new places wit
 The person can change any app while it runs: move a part, put parts away, make a field filter a list
 ([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)).
 
-T shows the Toolbox when the app takes no T itself and no text field or editor has the keys; Mod+Shift+T shows or
-hides it unless the app binds that key itself (with a tool on, always). While it shows:
+The Toolbox's keys are chords of Mod (Cmd on macOS, Ctrl on Windows and Linux) and a letter, so typing never switches
+a tool: a bare letter does nothing to it. Mod+T shows the Toolbox when the app takes no Mod+T itself and no text field
+or editor has the keys; Mod+Shift+T shows or hides it unless the app binds that key itself (with a tool on, always).
+While it shows:
 
 | Key | Does |
 |---|---|
-| V, A, S, W, L, F | Use, Ask, Sculpt, Wire, Lens, Forms (each only when the strip shows it) |
+| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
 | Escape | back to Use; from Use, closes the strip |
-| T | closes the strip |
+| Mod+T | closes the strip |
+
+Outside the strip, Mod and a letter keep their usual meaning (copy, paste, save, find). The strip and the corner mark
+show each chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere.
 
 In Sculpt, every gesture has its keys:
 
@@ -102,9 +106,10 @@ The menu a wire offers is the window's chooser, with the lens chooser's keys.
 A tucked part stays reachable: its parent's More button is an ordinary button in the focus order, and its menu lists
 each tucked part by its name. While Sculpt or Wire is on, the app hears no key or pointer, so a key meant for the
 Toolbox never reaches the app by mistake; Use gives them back. The strip is a `toolbar` named "Tools", of `radio`
-buttons named by their tool with the description "Key S" and the like, the current one checked; the corner mark is a
-`status` that says which tool is on ("Sculpt is on. T: tools"), and Sculpt's note, which says why a gesture was refused,
-is a live region. Like the lens chooser, they are in the window's own layer, which a screen reader doesn't read yet.
+buttons named by their tool with the description "Command S" (macOS) or "Control S" and the like, the current one
+checked; the corner mark is a `status` that says which tool is on ("Sculpt is on. Command T: tools"), and Sculpt's
+note, which says why a gesture was refused, is a live region. Like the lens chooser, they are in the window's own
+layer, which a screen reader doesn't read yet.
 Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the Changes window and
 undone there.
 
@@ -117,8 +122,9 @@ cover, the title and play, a single column instead of a board. Narrowing the win
 itself into the form written for that size, with the same data and the same actions: nothing is lost by choosing the
 simpler one.
 
-The person can also keep a form whatever the window's size. The Toolbox's Forms tool (T, then F; Mod+Shift+T opens
-the Toolbox even while a text field has the keys) is offered when the app has forms, and opens a chooser:
+The person can also keep a form whatever the window's size. The Toolbox's Forms tool (Mod+T, then Mod+F;
+Mod+Shift+T opens the Toolbox even while a text field has the keys) is offered when the app has forms, and opens a
+chooser:
 
 | Key | Does |
 |---|---|

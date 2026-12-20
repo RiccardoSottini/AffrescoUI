@@ -708,7 +708,7 @@ the running interpreter instead of a new one. Neither is a way around a rule:
 The runtime infers what each list of the screen holds (its shape: fields, types, roles) and the person can see a list
 through a lens of the kit (a table, a board, a calendar, a gallery). A lens is the person's view, never the document's:
 
-- **Only the person chooses a lens.** The host's chooser (press L over a list) sets it; no peer, agent, revision or
+- **Only the person chooses a lens.** The host's chooser (Mod+Shift+L over a list) sets it; no peer, agent, revision or
   document step can. The choices are kept in the app's own data folder, bound to its place as its data is
   (`Screen::appDataDirectory()`), so another app that names itself the same never reads or writes them, and a lenses
   file larger than 64 KiB or with more than 64 choices is refused, as is one that is a link or not a regular file. It

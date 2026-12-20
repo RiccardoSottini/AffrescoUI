@@ -43,7 +43,7 @@
 			"tip.nowPlaying": "Reproduciendo (Cmd+5)",
 			"tip.sound": "Ecualizador y fundido cruzado (Cmd+6)",
 			"theme.toggle": "Cambiar entre claro y oscuro (Cmd+T)",
-			"language.toggle": "Cambiar el idioma (Cmd+Shift+L)",
+			"language.toggle": "Cambiar el idioma (Cmd+Alt+L)",
 			"playlists.caption": "MEZCLAS",
 			"playlists.label": "Listas de reproducción",
 			"songs": "{n, plural, one {{n} canción} other {{n} canciones}}",

@@ -116,7 +116,7 @@ void Window::routeKey(const KeyEvent& event) {
 	} else {
 		if(focused_ && focused_->isShown()) focused_->keyEvent(event);
 		onKey(event);
-		toolboxAfterApp(event); // T, unless the app took it
+		toolboxAfterApp(event); // Mod+T, unless the app took it
 	}
 
 	--pressing_;

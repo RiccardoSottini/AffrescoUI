@@ -476,8 +476,8 @@ public:
 	/// point at one part through a pick (pick()) that a listener of onToolChanged starts: if none starts, or once it
 	/// ends, the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged opens its choice
 	/// (choose()), and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends. The person
-	/// chooses one with the keys (T, then V, A, S, W, L, F or C; Escape for Use, once a drag, a stroke or a wire under
-	/// way is dropped) or the pointer on the strip
+	/// chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F or C, Mod being Cmd on macOS and Ctrl elsewhere;
+	/// Escape for Use, once a drag, a stroke or a wire under way is dropped) or the pointer on the strip
 	/// (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires (setWiring()).
 	/// @param tool The tool.
 	void setTool(Tool tool);
@@ -505,11 +505,13 @@ public:
 	/// @return true if the strip shows it.
 	[[nodiscard]] bool toolOffered(Tool tool) const noexcept;
 	/// Opens or closes the Toolbox: a strip at the bottom of the window, above everything a screen draws but a
-	/// question, holding a button per tool offered, with its key, the tool on marked. The person opens and closes
-	/// it with T, when no binding of the app takes T and no text field has the keys, or Ctrl+Shift+T (Cmd+Shift+T
-	/// on macOS) always; while it is open V, A, S, W, L and F choose a tool. Escape returns to Tool::Use, or with Use
-	/// on closes it. Closed by default; onToolboxToggled hears it open and close. While a tool other than Tool::Use is
-	/// on, a 6 px dot marks the window's bottom-right corner, and "T: tools" shows when the pointer is over it.
+	/// question, holding a button per tool offered, with its chord ("⌘L" on macOS, "Ctrl+L" elsewhere), the tool on
+	/// marked. Mod is Cmd on macOS and Ctrl elsewhere. The person opens and closes it with Mod+T, when no binding of
+	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, W,
+	/// L, F or C choose a tool, unless a text field has the keys (Mod+C copies there). A bare letter never does
+	/// anything to it. Escape returns to Tool::Use, or with Use on closes it. Closed by default; onToolboxToggled
+	/// hears it open and close. While a tool other than Tool::Use is on, a 6 px dot marks the window's bottom-right
+	/// corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over it.
 	/// @param open Whether the strip shows.
 	void setToolboxOpen(bool open);
 	/// Whether the strip shows (setToolboxOpen()).
@@ -889,11 +891,11 @@ private:
 	/// Lays out the Toolbox's strip, its corner mark and the mark's hint, if they show and the pick layer is
 	/// visible, and adds them to what is drawn (Toolbox.cpp).
 	void layoutToolbox();
-	/// Takes a key the Toolbox acts on before anything else but a question: Ctrl+Shift+T (Cmd+Shift+T) with a tool on,
-	/// a pick or a choice open (with no tool on, the app hears it first: toolboxAfterApp()); and, unless
-	/// a pick or a choice is open, a tool's letter while the strip shows and no text field has the focus, Escape while
-	/// the strip shows, Escape with a tool on, and T with a tool on. A key taken is taken whole: its repeats and its
-	/// release too, and its character.
+	/// Takes a key the Toolbox acts on before anything else but a question: Mod+Shift+T (Cmd+Shift+T on macOS,
+	/// Ctrl+Shift+T elsewhere) with a tool on, a pick or a choice open (with no tool on, the app hears it first:
+	/// toolboxAfterApp()); and, unless a pick or a choice is open, Mod and a tool's letter while the strip shows and no
+	/// text field has the focus, Escape while the strip shows, Escape with a tool on, and Mod+T with a tool on. A key
+	/// taken is taken whole: its repeats and its release too, and its character.
 	/// @param event The key.
 	/// @return Whether it took it: nothing else hears it.
 	bool toolboxKey(const KeyEvent& event);
@@ -901,8 +903,9 @@ private:
 	/// @param event The press.
 	/// @return Whether it did something: the key is the Toolbox's.
 	bool toolboxPress(const KeyEvent& event);
-	/// Does what Ctrl+Shift+T (Cmd+Shift+T) does to the Toolbox before the app hears it: with a tool on, a pick or a
-	/// choice open, opens or closes the strip; with none, nothing, as the app hears it first (toolboxAfterApp()).
+	/// Does what Mod+Shift+T (Cmd+Shift+T, Ctrl+Shift+T) does to the Toolbox before the app hears it: with a tool on, a
+	/// pick or a choice open, opens or closes the strip; with none, nothing, as the app hears it first
+	/// (toolboxAfterApp()).
 	/// @return Whether it did something: the key is the Toolbox's.
 	bool toolboxShortcut();
 	/// Does what Escape does to the Toolbox: back to Use with a tool on, else closes the strip; nothing while a drag,
@@ -913,13 +916,14 @@ private:
 	/// hovered, and the corner mark names the tool.
 	/// @param tool The tool turned on (not Tool::Use).
 	void becomeClay(Tool tool);
-	/// Chooses the offered tool a key's letter stands for, while the strip shows and no text field has the focus.
+	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows and no text field has
+	/// the focus.
 	/// @param key The key.
 	/// @return Whether a tool has that key.
 	bool chooseToolByKey(Key key);
-	/// Takes T after the app heard it, with Tool::Use on: unless a binding took it or a text field has the keys, it
-	/// opens or closes the strip. Ctrl+Shift+T (Cmd+Shift+T) does the same unless a binding took it, so an app that
-	/// binds it keeps it.
+	/// Takes Mod+T (Cmd+T on macOS, Ctrl+T elsewhere) after the app heard it, with Tool::Use on: unless a binding took
+	/// it, a text field has the keys, or a pick or a choice is open, it opens or closes the strip. Mod+Shift+T does the
+	/// same unless a binding took it, so an app that binds either keeps it. A bare T is the app's.
 	/// @param event The key.
 	void toolboxAfterApp(const KeyEvent& event);
 	/// Takes a mouse button on the strip or the corner mark: a click begun and ended on a tool's button chooses it,

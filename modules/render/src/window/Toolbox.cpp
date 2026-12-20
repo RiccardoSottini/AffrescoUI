@@ -13,10 +13,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace affresco {
 
@@ -62,12 +65,32 @@ Panel& cornerMark(std::unique_ptr<Panel>& dot) {
 /// @param mods The modifiers.
 /// @return true if they are.
 constexpr bool commandShift(Mods mods) noexcept {
-#ifdef __APPLE__
-	constexpr int command = 0x0008 | 0x0001;
-#else
-	constexpr int command = 0x0002 | 0x0001;
-#endif
-	return (mods.bits & modifierBits) == command;
+	return (mods.bits & modifierBits) == (detail::commandModifier | 0x0001);
+}
+
+/// Whether the platform's command modifier, and no other, is held: Cmd on macOS, else Ctrl.
+/// @param mods The modifiers.
+/// @return true if it is.
+constexpr bool commandOnly(Mods mods) noexcept { return (mods.bits & modifierBits) == detail::commandModifier; }
+
+/// A chord as runs of a label: the modifier's glyph as an icon run, as the tools' glyphs (a text glyph would need
+/// it in every app's font), then its text.
+/// @param chord The chord (detail::chordOf()).
+/// @param color Their colour; none: the label's.
+/// @return The runs.
+std::vector<TextRun> chordRuns(const detail::Chord& chord, std::optional<Color> color) {
+	std::vector<TextRun> runs;
+	if(!chord.glyph.empty()) {
+		TextRun glyph;
+		glyph.icon = std::string(chord.glyph);
+		glyph.color = color;
+		runs.push_back(std::move(glyph));
+	}
+	TextRun text;
+	text.text = codepointsOf(chord.text);
+	text.color = color;
+	runs.push_back(std::move(text));
+	return runs;
 }
 
 /// Whether the person is typing into a panel: a text field or an editor has the keys.
@@ -81,6 +104,11 @@ bool typing(const Panel* focused) {
 
 /* What it draws */
 
+detail::Chord detail::chordOf(std::string_view letter, int command) {
+	if(command == 0x0008) return {"command", std::string(letter), "Command " + std::string(letter)};
+	return {{}, "Ctrl+" + std::string(letter), "Control " + std::string(letter)};
+}
+
 detail::ToolStrip::ToolStrip(const std::vector<Tool>& tools) : tools_(tools) {
 	setColor(colors::white);
 	setBorder(1.0f, colors::idle);
@@ -92,7 +120,7 @@ detail::ToolStrip::ToolStrip(const std::vector<Tool>& tools) : tools_(tools) {
 		auto& button = add<Label>();
 		button.setAccessibleRole("radio");
 		button.setAccessibleLabel(std::string(kind.name));
-		button.setAccessibleDescription("Key " + std::string(kind.letter));
+		button.setAccessibleDescription(detail::chordOf(kind.letter).spoken);
 		button.setPadding(6.0f);
 		button.setCornerRadii(CornerRadii::all(6.0f));
 		button.setFitToText(true);
@@ -128,10 +156,11 @@ void detail::ToolStrip::mark(Tool on) {
 		icon.icon = std::string(kind.icon);
 		TextRun name;
 		name.text = codepointsOf(" " + std::string(kind.name) + " ");
-		TextRun key;
-		key.text = codepointsOf(kind.letter);
-		key.color = chosen ? colors::white.withAlpha(0.7f) : colors::muted;
-		button.setRuns({std::move(icon), std::move(name), std::move(key)});
+		std::vector<TextRun> runs{std::move(icon), std::move(name)};
+		std::ranges::move(
+		    chordRuns(detail::chordOf(kind.letter), chosen ? colors::white.withAlpha(0.7f) : colors::muted),
+		    std::back_inserter(runs));
+		button.setRuns(std::move(runs));
 		AccessibleState state;
 		state.selected = chosen;
 		button.setAccessibleState(state);
@@ -255,7 +284,9 @@ void Window::layoutToolbox() {
 	if(!box.hint) {
 		box.hint = std::make_unique<Label>();
 		box.hint->attachTo(this);
-		box.hint->setText("T: tools");
+		detail::Chord chord = detail::chordOf("T");
+		chord.text += ": tools";
+		box.hint->setRuns(chordRuns(chord, std::nullopt));
 		box.hint->setColor(ink);
 		box.hint->setTextColor(colors::white);
 		box.hint->setCornerRadii(CornerRadii::all(4.0f));
@@ -300,14 +331,15 @@ void Window::becomeClay(Tool tool) {
 	setHovered(nullptr);
 	Panel& dot = cornerMark(toolbox_->dot);
 	dot.attachTo(this);
-	dot.setAccessibleLabel(std::string(kindOf(tool).name) + " is on. T: tools");
+	dot.setAccessibleLabel(std::string(kindOf(tool).name) + " is on. " + detail::chordOf("T").spoken + ": tools");
 }
 
 bool Window::toolboxPress(const KeyEvent& event) {
 	if(event.key == Key::T && commandShift(event.mods)) return toolboxShortcut();
-	if(picking_ || choosing_ || (event.mods.bits & modifierBits) != 0) return false;
+	if(picking_ || choosing_) return false;
+	if(event.key == Key::Escape) return (event.mods.bits & modifierBits) == 0 && toolboxEscape();
+	if(!commandOnly(event.mods)) return false; // a bare letter is never the Toolbox's: typing never switches a tool
 	if(toolboxOpen() && chooseToolByKey(event.key)) return true;
-	if(event.key == Key::Escape) return toolboxEscape();
 	if(event.key != Key::T || tool_ == Tool::Use) return false;
 	setToolboxOpen(!toolboxOpen());
 	return true;
@@ -330,7 +362,7 @@ bool Window::toolboxEscape() {
 }
 
 bool Window::chooseToolByKey(Key key) {
-	if(typing(focused_)) return false; // the letter is the text's, even with the strip open
+	if(typing(focused_)) return false; // the chord is the text's, even with the strip open: Mod+C copies
 	std::optional<Tool> chosen;
 	for(const detail::ToolKind& kind : detail::toolKinds)
 		if(kind.key == key && toolOffered(kind.tool)) {
@@ -343,18 +375,14 @@ bool Window::chooseToolByKey(Key key) {
 }
 
 void Window::toolboxAfterApp(const KeyEvent& event) {
-	if(event.key != Key::T || event.action != Action::Press) return;
-	if(commandShift(event.mods)) { // Ctrl+Shift+T (Cmd+Shift+T), unless the app's binding took it
-		if(keyTaken_) return;
-		if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
-		toolbox_->heldKey = event.key; // its repeats and its release are the Toolbox's too
-		takeKey();
-		setToolboxOpen(!toolboxOpen());
-		return;
-	}
-	if((event.mods.bits & modifierBits) != 0) return;
-	if(keyTaken_ || picking_ || choosing_ || asking_ || typing(focused_)) return; // the app's, or the text's
-	takeKey();                                                                    // its character types nothing
+	if(event.key != Key::T || event.action != Action::Press || keyTaken_) return; // a binding of the app's keeps it
+	// Mod+Shift+T works even while typing; Mod+T is the text's then, as when a pick or a choice is open
+	const bool shortcut = commandShift(event.mods);
+	if(!shortcut && !commandOnly(event.mods)) return;
+	if(!shortcut && (picking_ || choosing_ || asking_ || typing(focused_))) return;
+	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
+	toolbox_->heldKey = event.key; // its repeats and its release are the Toolbox's too
+	takeKey();
 	setToolboxOpen(!toolboxOpen());
 }
 

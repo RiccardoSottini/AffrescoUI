@@ -189,7 +189,7 @@ TEST_CASE("lenses: a role the app fills with an expression is offered as the app
 	CHECK(host::choiceOf(offer, ChooseResult{false, 2, {0, 1, 0, 0}}).mapping == json{{"title", "title"}});
 }
 
-TEST_CASE("lenses: L opens the chooser over the list under the pointer, unless a text field or the document has L") {
+TEST_CASE("lenses: Mod+Shift+L opens the chooser over the list under the pointer; a bare L never does") {
 	affresco::Application app({nullptr, true});
 	Screen screen = Screen::fromString(listScreen(R"({})"), {});
 	affresco::Window& window = screen.createWindow(app);
@@ -200,15 +200,15 @@ TEST_CASE("lenses: L opens the chooser over the list under the pointer, unless a
 	REQUIRE(list != nullptr);
 	REQUIRE(field != nullptr);
 
-	window.routeMouseMove(centre(*field)); // no collection there: nothing
-	type(window, Key::L);
+	window.routeMouseMove(centre(*field)); // no collection there, and nothing focused: nothing
+	type(window, Key::L, commandShift);
 	CHECK_FALSE(window.choosing());
 
 	window.routeMouseMove(centre(*list));
-	type(window, Key::L);
+	type(window, Key::L); // a bare L is a letter, never the chooser's
+	CHECK_FALSE(window.choosing());
+	type(window, Key::L, commandShift);
 	REQUIRE(window.choosing());
-	window.routeChar({U'l'}); // its character goes nowhere
-	CHECK(json::parse(screen.stateJson())["text"] == "");
 	type(window, Key::Escape);
 	CHECK_FALSE(window.choosing());
 
@@ -219,7 +219,7 @@ TEST_CASE("lenses: L opens the chooser over the list under the pointer, unless a
 	CHECK(window.choosing());
 }
 
-TEST_CASE("lenses: a document's own L wins, and Mod+Shift+L opens over the focused list with none hovered") {
+TEST_CASE("lenses: a document's own L is its, and Mod+Shift+L opens over the focused list with none hovered") {
 	affresco::Application app({nullptr, true});
 	Screen screen = Screen::fromString(listScreen(R"({ "l": "add" })"), {});
 	affresco::Window& window = screen.createWindow(app);
@@ -255,7 +255,7 @@ TEST_CASE("lenses: the app's own key handling wins: an onKey that hears L, a bin
 	CHECK_FALSE(window.choosing());
 	CHECK(json::parse(screen.stateJson())["n"] == 1);
 
-	window.setFocus(list); // its onKey hears L: the app's, not the chooser's
+	window.setFocus(list); // its onKey hears L, which the chooser never takes
 	type(window, Key::L);
 	CHECK_FALSE(window.choosing());
 	CHECK(json::parse(screen.stateJson())["n"] == 2);

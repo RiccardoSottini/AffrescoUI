@@ -38,7 +38,7 @@
 
 (defkey "mod+t" toggleTheme)
 
-(defkey "mod+shift+l" switchLanguage)
+(defkey "mod+alt+l" switchLanguage)
 
 (defkey "mod+s" toggleShuffle)
 

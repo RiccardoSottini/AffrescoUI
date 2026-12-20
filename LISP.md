@@ -148,8 +148,8 @@ form over the item `it`. A game library whose covers are built from each game's 
 `:shape false` keeps a list out of lenses. The key goes on a repeat's node, on the node a repeat fills, or on a
 `list`, `table` or `tree`, and changes nothing drawn ([Shapes](SCREEN_FORMAT.md#shapes-what-a-collection-holds)).
 
-**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (T): Sculpt moves a part
-within its row or column and tucks parts away, and Wire makes a search field filter a list
+**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (Mod+T): Sculpt moves a
+part within its row or column and tucks parts away, and Wire makes a search field filter a list
 ([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)). Each gesture is one revision of the definition
 that writes the part, in the person's name: a move puts the sibling forms in their new order, a tuck writes
 `:tucked true` on the part's form, and a Filter wire writes `:filter ~state.search` on the list's form, with

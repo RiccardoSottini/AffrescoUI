@@ -7,6 +7,7 @@
 #include "../../../apps/host/Forms.hpp"
 #include "../../../apps/host/Toolbox.hpp"
 #include "Headless.hpp"
+#include "window/Toolboxing.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/render/Accessibility.hpp>
@@ -37,12 +38,15 @@ using affresco::detail::ManualClock;
 
 namespace {
 
+constexpr int command = affresco::detail::commandModifier; ///< Mod: Cmd on macOS, Ctrl elsewhere.
+
 /// Presses and lets go of a key.
 /// @param window The window.
 /// @param key The key.
-void type(affresco::Window& window, Key key) {
-	window.routeKey({key, 0, Action::Press, Mods{0}});
-	window.routeKey({key, 0, Action::Release, Mods{0}});
+/// @param mods The modifiers.
+void type(affresco::Window& window, Key key, int mods = 0) {
+	window.routeKey({key, 0, Action::Press, Mods{mods}});
+	window.routeKey({key, 0, Action::Release, Mods{mods}});
 }
 
 /// A folder of its own for a test's files, removed when it goes.
@@ -115,7 +119,7 @@ TEST_CASE("forms tool: Forms is offered only once a host offers it, and is Use a
 	window->setToolboxOpen(true);
 	window->render();
 	CHECK(affresco::findByRole(*window->toolbox(), "radio", "Forms").empty());
-	type(*window, Key::F); // not offered: F is the app's
+	type(*window, Key::F, command); // not offered: Mod+F is the app's
 	CHECK(window->tool() == Tool::Use);
 
 	std::vector<Tool> told;
@@ -126,7 +130,7 @@ TEST_CASE("forms tool: Forms is offered only once a host offers it, and is Use a
 	window->setToolOffered(Tool::Forms, true);
 	window->render();
 	CHECK(affresco::findByRole(*window->toolbox(), "radio", "Forms").size() == 1);
-	type(*window, Key::F);
+	type(*window, Key::F, command);
 	CHECK(window->choosing()); // its listener opened the choice
 	CHECK(window->tool() == Tool::Use);
 	CHECK(told == std::vector<Tool>{Tool::Forms, Tool::Use});
@@ -274,7 +278,7 @@ TEST_CASE("forms tool: the Toolbox offers Forms with forms, F opens the chooser,
 	CHECK(fake.asked.empty()); // nothing kept: nothing restored
 
 	window.setToolboxOpen(true);
-	type(window, Key::F);
+	type(window, Key::F, command);
 	REQUIRE(window.choosing());
 	CHECK(window.tool() == Tool::Use);
 	type(window, Key::Right); // mini
@@ -388,7 +392,7 @@ TEST_CASE("forms tool: over a screen with forms, F pins the form chosen and the 
 	CHECK(screen.form() == "full");
 	window.setToolboxOpen(true);
 	CHECK(window.toolOffered(Tool::Forms));
-	type(window, Key::F);
+	type(window, Key::F, command);
 	REQUIRE(window.choosing());
 	type(window, Key::Right); // tile
 	type(window, Key::Enter);

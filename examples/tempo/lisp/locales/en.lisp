@@ -40,7 +40,7 @@
                 :tip.nowPlaying "Now playing (Cmd+5)"
                 :tip.sound "Equaliser and crossfade (Cmd+6)"
                 :theme.toggle "Switch light and dark (Cmd+T)"
-                :language.toggle "Change the language (Cmd+Shift+L)"
+                :language.toggle "Change the language (Cmd+Alt+L)"
                 :playlists.caption "MIXES"
                 :playlists.label "Playlists"
                 :songs "{n, plural, one {{n} song} other {{n} songs}}"

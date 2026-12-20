@@ -43,7 +43,7 @@
 			"tip.nowPlaying": "En lecture (Cmd+5)",
 			"tip.sound": "Égaliseur et fondu enchaîné (Cmd+6)",
 			"theme.toggle": "Basculer entre clair et sombre (Cmd+T)",
-			"language.toggle": "Changer la langue (Cmd+Shift+L)",
+			"language.toggle": "Changer la langue (Cmd+Alt+L)",
 			"playlists.caption": "MIXES",
 			"playlists.label": "Playlists",
 			"songs": "{n, plural, one {{n} titre} other {{n} titres}}",
