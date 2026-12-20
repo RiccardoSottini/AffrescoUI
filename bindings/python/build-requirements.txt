@@ -2,8 +2,8 @@
 # what that needs, each pinned by its hash. For a build that fetches nothing unpinned (bindings/python/README.md):
 #     pip install --require-hashes -r bindings/python/build-requirements.txt
 #     pip install --no-build-isolation ./bindings/python
-# To update: pip download --only-binary=:all: --python-version 3.9 scikit-build-core==<version>, then shasum -a 256
-# the wheels (Python 3.9, the oldest the binding supports, needs the most of them).
+# To update: pip download --only-binary=:all: --python-version 3.10 scikit-build-core==<version>, then shasum -a 256
+# the wheels (Python 3.10, the oldest the binding supports, needs the most of them).
 scikit-build-core==1.2.0 --hash=sha256:03ee1bc2e82c238fa175a805444f9d1587e0e36fd55243b14486c970d8601826 --hash=sha256:f9f39809abdf23995bd146995da80372d5304ab74cda4adce2b5ef2d19d114a5
 packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
 pathspec==1.1.1 --hash=sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189
