@@ -174,6 +174,27 @@ std::unique_ptr<Forms> openForms(affresco::Screen& screen, affresco::Window& win
 }
 
 #ifndef __EMSCRIPTEN__
+/// The app's portals, kept beside its lenses (portalsFile()).
+/// @param application The application.
+/// @param screen The app's screen.
+/// @param window Its main window.
+/// @param opened The app.
+/// @param options The command line (its data folder).
+/// @param count The portals the process has open.
+/// @return Them.
+std::unique_ptr<Portals> openPortals(affresco::Application& application, affresco::Screen& screen,
+                                     affresco::Window& window, const Opened& opened, const Options& options,
+                                     PortalCount& count) {
+	auto portals = std::make_unique<Portals>(
+	    Portals::Link{.application = application,
+		              .screen = screen,
+		              .main = window,
+		              .count = count,
+		              .file = portalsFile(options.dataDir, opened.manifest.id, opened.location), // where its grants are
+		              .name = opened.manifest.name});
+	return portals;
+}
+
 /// With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
 /// in .nrepl-port in the app's folder while it runs.
 /// @param screen The app's screen, with its window.
@@ -241,7 +262,7 @@ bool firstFrameOnly() {
 }
 
 Session::Session(affresco::Application& application, const Opened& opened, const Options& options,
-                 const Allowed& allowed, const GrantOwn& grantOwn)
+                 const Allowed& allowed, const GrantOwn& grantOwn, PortalCount& portalCount)
     : application_(application) {
 	// A plain screenshot run shows the file as it is, so it neither loads nor writes the screen's history
 	const bool screenshotOnly = firstFrameOnly();
@@ -265,7 +286,15 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 			wiring_ = std::make_unique<Wiring>(*screen_, *window_);
 			sculpt_ = std::make_unique<Sculpt>(*screen_, *window_);
 			forms_ = openForms(*screen_, *window_, opened, options);
-			toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get());
+#ifndef __EMSCRIPTEN__                // a browser tab has one window
+			if(!options.file.empty()) // an app's, never the Launcher's (P7)
+				portals_ = openPortals(application, *screen_, *window_, opened, options, portalCount);
+#endif
+			toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get());
+			if(portals_) // reopened at their places once the loop runs, the app built
+				application.post([this, alive = std::weak_ptr<bool>(alive_)] {
+					if(!alive.expired() && portals_) portals_->restore();
+				});
 		}
 		applyPlugins(*screen_, options.plugins);
 		checkScenariosForEvidence(*screen_, opened.entry);
@@ -288,6 +317,7 @@ void Session::close() noexcept {
 	editorPort_.reset(); // the port file first, then the server with the screen
 #endif
 	toolbox_.reset(); // before the choosers it opens
+	portals_.reset(); // their portals before the screen, their windows before the main one they share
 	forms_.reset();
 	sculpt_.reset();
 	wiring_.reset();
@@ -297,6 +327,11 @@ void Session::close() noexcept {
 	assistant_.reset();
 	if(window_ != nullptr) application_.destroyWindow(*window_);
 	window_ = nullptr;
+}
+
+void Session::show() {
+	if(portals_) portals_->showMain();
+	else window_->focus();
 }
 
 void Session::ask(std::string text) {

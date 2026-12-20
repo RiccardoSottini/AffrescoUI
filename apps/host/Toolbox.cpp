@@ -1,6 +1,6 @@
 /// @file
 /// host::Toolbox: Ask runs the app's assistant's pointing action, Lens points at a collection and opens the lens
-/// chooser over it, Forms opens the form chooser.
+/// chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a portal.
 
 #include "Toolbox.hpp"
 
@@ -20,15 +20,17 @@ struct Toolbox::State {
 	affresco::Window& window;         ///< The app's window.
 	Lenses* lenses = nullptr;         ///< The app's lens chooser, or nullptr.
 	Forms* forms = nullptr;           ///< The app's form chooser, or nullptr.
+	Portals* portals = nullptr;       ///< The app's portals, or nullptr.
 	affresco::Connection toggled = 0; ///< Listening for the strip opening.
 	affresco::Connection changed = 0; ///< Listening for the tool.
 
-	/// Offers Ask while the app has an assistant to ask, Lens while there is a chooser, and Forms while the app has
-	/// forms.
+	/// Offers Ask while the app has an assistant to ask, Lens while there is a chooser, Forms while the app has
+	/// forms, and Cut out while it has portals.
 	void offer() const {
 		window.setToolOffered(affresco::Tool::Ask, canAskAbout(screen));
 		window.setToolOffered(affresco::Tool::Lens, lenses != nullptr);
 		window.setToolOffered(affresco::Tool::Forms, forms != nullptr && forms->any());
+		window.setToolOffered(affresco::Tool::Cut, portals != nullptr);
 	}
 
 	/// The collection a hit panel shows or is inside: the panel that shows it, or nullptr for none.
@@ -44,8 +46,9 @@ struct Toolbox::State {
 	}
 };
 
-Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms)
-    : state_(std::make_shared<State>(State{.screen = screen, .window = window, .lenses = lenses, .forms = forms})) {
+Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Portals* portals)
+    : state_(std::make_shared<State>(
+          State{.screen = screen, .window = window, .lenses = lenses, .forms = forms, .portals = portals})) {
 	State& state = *state_;
 	state.offer();
 	state.toggled = window.onToolboxToggled.connect([&state](bool open) {
@@ -67,6 +70,22 @@ Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* len
 			state.window.pick(std::move(options), [weak](affresco::Panel* picked) {
 				const std::shared_ptr<State> alive = weak.lock();
 				if(alive && picked && alive->lenses) alive->lenses->open(picked);
+			});
+		} else if(tool == affresco::Tool::Cut) {
+			affresco::PickOptions options;
+			options.hint = "Point at a part to cut it out";
+			options.candidate = [weak](affresco::Panel* hit) -> affresco::Panel* {
+				const std::shared_ptr<State> alive = weak.lock();
+				if(!alive) return nullptr;
+				const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(hit);
+				return part ? part->panel : nullptr;
+			};
+			state.window.pick(std::move(options), [weak](affresco::Panel* picked) {
+				const std::shared_ptr<State> alive = weak.lock();
+				if(!alive || !picked || !alive->portals) return;
+				// The candidate is a part already: its own part is itself
+				if(const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(picked))
+					alive->portals->cut(*part);
 			});
 		}
 	});

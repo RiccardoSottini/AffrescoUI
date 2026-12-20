@@ -1,12 +1,13 @@
 #pragma once
 
 /// @file
-/// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask and Lens point at, the
-/// chooser Forms opens, and which tools the strip offers. Sculpt and Wire are other parts of the host's; Use needs
+/// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask, Lens and Cut out point at,
+/// the chooser Forms opens, and which tools the strip offers. Sculpt and Wire are other parts of the host's; Use needs
 /// nothing.
 
 #include "Forms.hpp"
 #include "Lenses.hpp"
+#include "Portals.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -28,7 +29,9 @@ inline constexpr std::string_view assistantPointAction = "assistant.point";
 /// press: the person points at a part, which goes to the assistant as a pick; it is offered only while the app has
 /// one (checked each time the strip opens). Lens lets the person point at a collection, and opens the lens chooser
 /// over it; it is offered only with a chooser. Either is Use again once the pointing ends (Window::setTool()). Forms
-/// opens the form chooser; it is offered only while the app has forms (checked each time the strip opens).
+/// opens the form chooser; it is offered only while the app has forms (checked each time the strip opens). Cut out
+/// lets the person point at a part, and lifts it out into a portal over it (Portals::cut()); it is offered only with
+/// the app's portals.
 class Toolbox {
 public:
 	/// Listens for the tool and the strip.
@@ -36,7 +39,9 @@ public:
 	/// @param window The app's window; must outlive this.
 	/// @param lenses The app's lens chooser, or nullptr for none (Lens isn't offered); must outlive this.
 	/// @param forms The app's form chooser, or nullptr for none (Forms isn't offered); must outlive this.
-	Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms = nullptr);
+	/// @param portals The app's portals, or nullptr for none (Cut out isn't offered); must outlive this.
+	Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms = nullptr,
+	        Portals* portals = nullptr);
 	/// Stops listening, and returns the window to Use.
 	~Toolbox();
 	Toolbox(const Toolbox&) = delete;            ///< It holds connections to the window.

@@ -3,12 +3,13 @@
 /// @file
 /// host::Session: one app that affrescoui_launcher has open, or the Launcher itself, in a window of the process's
 /// one Application, with everything that is the app's own: its screen and grants, its assistant, its changes window,
-/// its lens chooser, and the peers on its own socket folder.
+/// its lens chooser, its portals, and the peers on its own socket folder.
 
 #include "ChangesWindow.hpp"
 #include "Forms.hpp"
 #include "HostOptions.hpp"
 #include "Lenses.hpp"
+#include "Portals.hpp"
 #include "Sculpt.hpp"
 #include "Toolbox.hpp"
 #include "Wiring.hpp"
@@ -35,8 +36,9 @@ namespace host {
 
 /// One app the host has open, or the Launcher: its screen in a window of the application, with what this run grants
 /// it and nothing another app was granted. Its channels reach only its own socket folder, its peers connect there,
-/// its history and data are its own in the data folder, and its assistant is its own. Destroying it destroys its
-/// window, and the windows that share its context (its changes window, its "windows" section's). Main thread only.
+/// its history and data are its own in the data folder, and its assistant is its own. Destroying it closes its
+/// portals, then destroys its window and the windows that share its context (its changes window, its "windows"
+/// section's). Main thread only.
 class Session {
 public:
 	/// Grants the Launcher's own (the screen opened without a file): its folders, programs and packages.
@@ -48,11 +50,12 @@ public:
 	/// @param options Its command line: its data and socket folders, its mode, its first request.
 	/// @param allowed What the person allowed the app.
 	/// @param grantOwn The Launcher's own grants, for the screen opened without a file; empty for none.
+	/// @param portalCount The portals the process has open, which an app's portals count in; outlives this.
 	/// @throws std::exception If the screen, a plugin or a socket can't be opened, or a grant is refused: then
 	/// nothing of it is left open.
 	Session(affresco::Application& application, const Opened& opened, const Options& options, const Allowed& allowed,
-	        const GrantOwn& grantOwn);
-	/// Closes the app: its peers, assistant and screen, then destroys its window.
+	        const GrantOwn& grantOwn, PortalCount& portalCount);
+	/// Closes the app: its portals, peers, assistant and screen, then destroys its window.
 	~Session();
 
 	Session(const Session&) = delete;            ///< It owns a window.
@@ -64,6 +67,11 @@ public:
 	[[nodiscard]] affresco::Window& window() const noexcept { return *window_; }
 	/// The app's screen.
 	[[nodiscard]] affresco::Screen& screen() noexcept { return *screen_; }
+	/// The app's portals.
+	/// @return Them, or nullptr for the Launcher, a browser tab or a screenshot run, which have none.
+	[[nodiscard]] Portals* portals() const noexcept { return portals_.get(); }
+	/// Brings the app's window to the front, shown again if it was hidden while its portals live.
+	void show();
 
 	/// Sends a request to the app's assistant as the person's, once the loop runs (the host's --ask): runs the
 	/// assistant add-on's `assistant.start` with `{ "text": … }`. Nothing if the session has gone by then.
@@ -82,7 +90,8 @@ private:
 	std::unique_ptr<ChangesWindow> changes_; ///< Its changes window's calls and shortcut, or nullptr.
 	std::unique_ptr<Lenses> lenses_;         ///< Its lens chooser, or nullptr on a screenshot run.
 	std::unique_ptr<Forms> forms_;           ///< Its form chooser, or nullptr on a screenshot run.
-	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's Ask, Lens and Forms, or nullptr on a screenshot run.
+	std::unique_ptr<Portals> portals_;       ///< Its portals, or nullptr where it has none (portals()).
+	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's tools, or nullptr on a screenshot run.
 	std::unique_ptr<Wiring> wiring_;         ///< Its Wire tool's side, or nullptr on a screenshot run.
 	std::unique_ptr<Sculpt> sculpt_;         ///< Its sculpting, following the tool, or nullptr on a screenshot run.
 #ifndef __EMSCRIPTEN__

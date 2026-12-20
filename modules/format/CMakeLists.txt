@@ -140,6 +140,7 @@ target_include_directories(affrescoui_format PRIVATE src/forms)
 # src/portals/: parts of the screen built live in windows of their own (Runtime.hpp, "Portals"), and the portal step
 target_sources(affrescoui_format PRIVATE
 	src/portals/Portals.cpp
+	src/portals/PortalParts.cpp
 	src/portals/PortalRoots.cpp
 	src/portals/PortalSteps.cpp)
 target_include_directories(affrescoui_format PRIVATE src/portals)

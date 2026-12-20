@@ -825,6 +825,11 @@ public:
 	/// The portals open, in the order they were opened.
 	/// @return Them; empty while none is open.
 	[[nodiscard]] std::vector<format::PortalInfo> portals() const;
+	/// The part a cut at a panel takes (format::Runtime::portalPartAt()): a row with its item's identity, or the
+	/// nearest part with an "#id" outside every repeat.
+	/// @param panel The panel under the pointer; nullptr gives none.
+	/// @return The part, or std::nullopt where there is none to cut.
+	[[nodiscard]] std::optional<format::PortalPart> portalPartAt(Panel* panel) const;
 	/// Listens to the app's own "portal" steps, run from the person's press: each asks for a portal of a part.
 	/// @param listener Called with the part asked for; it decides, and opens it with openPortal().
 	/// @return The connection.

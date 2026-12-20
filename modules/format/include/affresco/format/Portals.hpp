@@ -11,6 +11,10 @@
 #include <cstdint>
 #include <string>
 
+namespace affresco {
+class Panel;
+} // namespace affresco
+
 namespace affresco::format {
 
 /// Names one portal of a runtime, from Runtime::openPortal() until Runtime::closePortal().
@@ -31,6 +35,17 @@ struct PortalInfo {
 	PortalId id = 0;   ///< Its id.
 	PortalSpec spec{}; ///< What it shows.
 	bool gone = false; ///< Whether its part is no longer in the app (a revision or a change of its list took it).
+};
+
+/// The part a cut at a panel takes (Runtime::portalPartAt()): what a portal of it shows, and whether the person's
+/// press there is the app's.
+struct PortalPart {
+	/// The part as its window holds it: the nearest part with a stable address, or the row of a repeat with an
+	/// identity; the window's, never owned here.
+	Panel* panel = nullptr;
+	PortalSpec spec{};       ///< What a portal of it shows; its frame is the part's size now.
+	bool takesPress = false; ///< Whether a press from the panel hit up to the part reaches a press or drag handler,
+	                         ///< a drag source or a control (a button, a text box, a slider...).
 };
 
 } // namespace affresco::format

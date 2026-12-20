@@ -535,6 +535,12 @@ public:
 	/// The portals open, in the order they were opened.
 	/// @return Them; empty while none is open.
 	[[nodiscard]] std::vector<PortalInfo> portals() const;
+	/// The part a cut at a panel takes: from the panel up, the first row of a repeat whose item has an identity (its
+	/// "id", else its "ref"), or the first part with an "#id" outside every repeat, its address naming it in the form
+	/// shown. Nothing is evaluated or changed.
+	/// @param panel The panel under the pointer, in the screen's window; nullptr gives none.
+	/// @return The part, or std::nullopt where there is none to cut (the root, a list whose items have no identity).
+	[[nodiscard]] std::optional<PortalPart> portalPartAt(Panel* panel) const;
 
 	/* Images */
 
