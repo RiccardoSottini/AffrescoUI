@@ -103,7 +103,7 @@ affrescoui_file_dialogs(affrescoui_render)
 # widgets: the views, the windows and the platform, one line per sub-folder of src/
 # The window, the application loop and the accessibility tree they publish
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
-	src/window/WindowPlacement.cpp
+	src/window/WindowPlacement.cpp src/window/Frame.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp src/window/Choose.cpp
 	src/window/Toolbox.cpp src/window/Wires.cpp src/window/Sculpt.cpp src/window/SculptLayer.cpp)
 target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)

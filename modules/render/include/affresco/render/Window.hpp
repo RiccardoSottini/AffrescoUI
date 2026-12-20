@@ -321,25 +321,40 @@ public:
 	/// @param fullscreen true to fill it.
 	void setFullscreen(bool fullscreen);
 
-	/* Placement (WindowPlacement.cpp): declared ahead of its use; until a window takes it, each call below does
-	   nothing, and a window stays where the OS put it, in its own layer, with no frame */
+	/* Placement (WindowPlacement.cpp): where the window is on the desktop, whether it stays on top, and the frame
+	   (Frame.cpp) a host draws around a part cut out of an app */
 
-	/// Where the window's top-left corner is on the desktop, in screen units.
-	/// @return It; the origin when headless or where the system has no global positions (Wayland).
+	/// Where the window's top-left corner is on the desktop, in screen units: as many as window units, so a pointer
+	/// moved by some window units moves a window by as many.
+	/// @return It; headless, what setPosition() last set; the origin where the system has no global positions
+	/// (Wayland, the web, embedded).
 	[[nodiscard]] Vec2 position() const;
-	/// Moves the window's top-left corner on the desktop. Headless, or where the system has no global positions
-	/// (Wayland), it does nothing.
-	/// @param position Where, in screen units.
+	/// Moves the window's top-left corner on the desktop; each coordinate is kept a million units from the origin at
+	/// most. Headless it only remembers it; where the system has no global positions (Wayland, the web, embedded) it
+	/// does nothing.
+	/// @param position Where, in screen units; one that isn't a finite number is ignored.
 	void setPosition(Vec2 position);
 	/// Whether the window stays above other apps' windows (setFloating(), WindowOptions::floating).
+	/// @return Whether it does; headless, what setFloating() last set.
 	[[nodiscard]] bool isFloating() const;
-	/// Keeps the window above other apps' windows, or not. Where the system has no always-on-top (Wayland), it does
-	/// nothing.
+	/// Keeps the window above other apps' windows, or not; on macOS a window kept on top shows on every Space, but
+	/// never over another app's full-screen window. Headless it only remembers it; where the system has no
+	/// always-on-top (Wayland, the web, embedded) it does nothing. The frame's pin toggle follows it.
 	/// @param floating true to keep it on top.
 	void setFloating(bool floating);
-	/// Draws a frame around the window's content, for a part cut out of an app (FrameOptions), or takes it away.
+	/// Draws a frame around the window's content, for a part cut out of an app (FrameOptions), or takes it away. The
+	/// frame is a 22-unit bar across the window's top, shown while the pointer is over the window or the window has
+	/// the focus, above everything the window draws but the question confirm() asks: the app's icon and the part's
+	/// name (a grip: dragging it moves the window, setPosition()), the pin toggle (setFloating(), then
+	/// FrameOptions::pin), "Open the app" and Close, each shown only when it has a callback. A press inside the bar
+	/// reaches nothing under it. Cmd+W (Ctrl+W) runs Close and Cmd+Shift+O (Ctrl+Shift+O) opens the app, before the
+	/// app hears them. Setting a frame sets the window's layer from FrameOptions::pinned.
 	/// @param frame The frame; std::nullopt takes it away.
 	void setFrame(const std::optional<FrameOptions>& frame);
+	/// The frame's bar (setFrame()), for the accessibility tree and tests: a "toolbar" named for the part, holding
+	/// the grip ("text"), the pin toggle ("switch", selected while on top) and "button"s.
+	/// @return It, or nullptr with no frame.
+	[[nodiscard]] Panel* frameBar() const noexcept;
 
 	/* Desktop */
 
@@ -644,8 +659,9 @@ public:
 	Signal<const DisplayEvent&>
 	    onDisplay; ///< The display's scale, the system's colour scheme or its motion setting changed.
 	/// The person asked to close the window (its close button, or the system's shortcut): a listener that sets
-	/// CloseRequest::keepOpen keeps it open, and its owner decides what follows (hiding it, say). Not raised yet: every
-	/// close closes.
+	/// CloseRequest::keepOpen keeps it open, and its owner decides what follows (hiding it, say). With no listener
+	/// that does, the window closes (shouldClose()). Raised by routeCloseRequest(); a frame's Close runs
+	/// FrameOptions::close instead.
 	Signal<CloseRequest&> onCloseRequested;
 
 	/* Input routing: keyboard to the focused panel; mouse to the panel under the pointer, or to the panel that
@@ -667,9 +683,14 @@ public:
 	/// Delivers a scroll to the panel under the pointer, then onScroll.
 	/// @param event The event; one whose offset or position isn't a finite number is dropped.
 	void routeScroll(const ScrollEvent& event);
-	/// Clears the hovered panel when the pointer leaves, then onCursorEnter.
+	/// Clears the hovered panel when the pointer leaves, then onCursorEnter. The frame (setFrame()) shows while the
+	/// pointer is in.
 	/// @param entered true if the pointer entered.
 	void routeCursorEnter(bool entered);
+	/// Asks the window to close, as the person does with its close button or the system's shortcut: onCloseRequested,
+	/// and unless a listener keeps it open, the window closes (setShouldClose()).
+	/// @return Whether it closes.
+	bool routeCloseRequest();
 	/// Delivers files dropped from the OS: the pointer moves where they were dropped, then onDrop. Paths that
 	/// aren't valid UTF-8, hold a NUL or are longer than 32 KiB are left out, and so is every path after the 4096th;
 	/// a drop that loses all its paths isn't delivered.
@@ -931,6 +952,46 @@ private:
 	/// @param event The button.
 	/// @return Whether the strip or the mark took it: nothing else hears it.
 	bool toolboxButton(const MouseButtonEvent& event);
+	/// Lays out the frame's bar (setFrame()), if there is one and the pick layer is visible, and adds it to what is
+	/// drawn while it shows: the pointer in the window, the window focused, or its grip dragged (Frame.cpp).
+	void layoutFrame();
+	/// Takes a key the frame acts on, before the app and the Toolbox: Cmd+W (Ctrl+W) with a Close, Cmd+Shift+O
+	/// (Ctrl+Shift+O) with an "Open the app". A key taken is taken whole: its repeats and its release too.
+	/// @param event The key.
+	/// @return Whether it took it: nothing else hears it.
+	bool frameKey(const KeyEvent& event);
+	/// Takes a mouse button inside the frame's bar, unless a question is asked (confirm()), and the release of a press
+	/// it took: a left press on the grip starts moving the window; a click begun and ended on a control, from the
+	/// person's own press, runs it.
+	/// @param event The button.
+	/// @return Whether the bar took it: nothing else hears it.
+	bool frameButton(const MouseButtonEvent& event);
+	/// Moves the window while its grip is dragged: by how far the pointer is from where it took the grip.
+	/// @param position Where the pointer is, in window coordinates.
+	/// @return Whether a drag took the move: nothing else hears it.
+	bool frameDragged(Vec2 position);
+	/// Whether a point is on the frame's bar, as last laid out.
+	/// @param point The point, in window coordinates.
+	/// @return true if it is.
+	[[nodiscard]] bool overFrame(Vec2 point) const noexcept;
+	/// Gives a key to what is drawn above the app, outside a question: the frame (frameKey()), then the Toolbox
+	/// (toolboxKey()).
+	/// @param event The key.
+	/// @return Whether one took it: nothing else hears it.
+	bool overlaysKey(const KeyEvent& event);
+	/// Gives a mouse button to what is drawn above the app: the frame (frameButton()), then, outside a question, the
+	/// Toolbox (toolboxButton()).
+	/// @param event The button.
+	/// @return Whether one took it: nothing else hears it.
+	bool overlaysButton(const MouseButtonEvent& event);
+	/// Whether the Toolbox or the frame covers a point, so no panel under it is hovered.
+	/// @param point The point, in window coordinates.
+	/// @return true if one does.
+	[[nodiscard]] bool overOverlays(Vec2 point) const noexcept;
+	/// Follows whether the pointer is in the window and whether it has the focus: the frame shows while either is.
+	/// @param pointerInside Whether the pointer is in now; nothing for no change.
+	/// @param focused Whether the window has the focus now; nothing for no change.
+	void frameShowing(std::optional<bool> pointerInside, std::optional<bool> focused);
 	/// Whether a point is on the strip or the corner mark, as last laid out.
 	/// @param point The point, in window coordinates.
 	/// @return true if it is.
@@ -1115,6 +1176,10 @@ private:
 	bool visible_ = true;                          ///< Whether a headless window counts as shown.
 	bool closing_ = false;                         ///< Whether a headless window was asked to close.
 	bool fullscreen_ = false;                      ///< Whether a headless window counts as filling a display.
+	Vec2 position_{};                              ///< Where a headless window counts as being (setPosition()).
+	bool floating_ = false;                        ///< Whether a headless window counts as kept on top.
+	bool pointerIn_ = false;                       ///< Whether the pointer is in the window (the frame shows).
+	bool windowFocused_ = false;                   ///< Whether the window has the keyboard focus (the frame shows).
 	float scale_ = 1.0f;                           ///< See contentScale().
 	ColorScheme colorScheme_ = ColorScheme::Light; ///< See colorScheme().
 	bool reducedMotion_ = false;                   ///< See reducedMotion().
@@ -1209,6 +1274,8 @@ private:
 	std::unique_ptr<Wiring> wiring_;         ///< Them, once setWiring() is called.
 	struct Toolboxing;                       ///< The Toolbox's strip, its mark and what they hold (Toolboxing.hpp).
 	std::unique_ptr<Toolboxing> toolbox_;    ///< It, made when first needed; nullptr until then.
+	struct Framing;                          ///< The frame's bar and what it holds (Frame.hpp).
+	std::unique_ptr<Framing> frame_;         ///< It, while set (setFrame()).
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.

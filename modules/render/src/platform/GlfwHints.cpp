@@ -1,12 +1,13 @@
 /// @file
-/// The GLFW platform's hints for the windows it creates (their context, scale and graphics API), the unit scale
-/// they start with, their icon's pixels, and the display a window is on.
+/// The GLFW platform's hints for the windows it creates (their context, scale, graphics API, border, layer, place and
+/// focus), the unit scale they start with, their icon's pixels, and the display a window is on.
 
 #include "platform/GlfwHints.hpp"
 
 #include "platform/UnitScale.hpp"
 
 #include "affresco/render/Bitmap.hpp"
+#include "affresco/render/Window.hpp"
 
 #include <algorithm>
 #include <array>
@@ -78,6 +79,47 @@ void hintAngle() {
 #elif defined(AFFRESCOUI_GLES3) && defined(_WIN32)
 	glfwInitHint(GLFW_ANGLE_PLATFORM_TYPE, GLFW_ANGLE_PLATFORM_TYPE_D3D11);
 #endif
+}
+
+/// Whether the windowing system places windows on a shared desktop and keeps one above the others: not on Wayland,
+/// whose windows have no global position and no always-on-top (GLFW reports an error for either), nor on the web,
+/// where a window is a canvas in a page.
+/// @return true on Cocoa, Win32 and X11.
+bool placesWindows() {
+#ifdef __EMSCRIPTEN__
+	return false;
+#else
+	return glfwGetPlatform() != GLFW_PLATFORM_WAYLAND;
+#endif
+}
+
+/// Asks GLFW for a window's border, layer, place and focus (WindowOptions) in the window created next; undo it with
+/// hintOrdinaryWindow() once it is created. GLFW can't read a hint back, so the ordinary values are what is put back.
+/// @param options The options.
+/// @param hidden Whether windows open hidden: they never take the focus, whatever the options say.
+/// @param scale Pixels per window unit where the windowing system's coordinates are pixels (startingUnitScale()).
+void hintOptions(const WindowOptions& options, bool hidden, float scale) {
+	glfwWindowHint(GLFW_DECORATED, options.decorated ? GLFW_TRUE : GLFW_FALSE);
+	const bool focuses = options.focusOnShow && !hidden;
+	glfwWindowHint(GLFW_FOCUSED, focuses ? GLFW_TRUE : GLFW_FALSE);
+	glfwWindowHint(GLFW_FOCUS_ON_SHOW, focuses ? GLFW_TRUE : GLFW_FALSE);
+	if(!placesWindows()) return; // the window opens plain where it can't be placed or kept on top
+	glfwWindowHint(GLFW_FLOATING, options.floating ? GLFW_TRUE : GLFW_FALSE);
+	if(!options.position) return;
+	glfwWindowHint(GLFW_POSITION_X, unitsToCoordinate(options.position->x, scale));
+	glfwWindowHint(GLFW_POSITION_Y, unitsToCoordinate(options.position->y, scale));
+}
+
+/// Puts back the hints hintOptions() sets, as an ordinary window has them (GLFW's defaults), so they reach no later
+/// window. The other hints (the context, GLFW_VISIBLE that tests set) are left as they are.
+/// @param hidden Whether windows open hidden: their focus hints stay off, as GlfwPlatform's hidden windows have them.
+void hintOrdinaryWindow(bool hidden) {
+	glfwWindowHint(GLFW_DECORATED, GLFW_TRUE);
+	glfwWindowHint(GLFW_FOCUSED, hidden ? GLFW_FALSE : GLFW_TRUE);
+	glfwWindowHint(GLFW_FOCUS_ON_SHOW, hidden ? GLFW_FALSE : GLFW_TRUE);
+	glfwWindowHint(GLFW_FLOATING, GLFW_FALSE);
+	glfwWindowHint(GLFW_POSITION_X, static_cast<int>(GLFW_ANY_POSITION));
+	glfwWindowHint(GLFW_POSITION_Y, static_cast<int>(GLFW_ANY_POSITION));
 }
 
 #ifndef __EMSCRIPTEN__

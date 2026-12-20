@@ -1,8 +1,8 @@
 /// @file
-/// The desktop helpers on macOS (Cocoa, ARC): the colour scheme from the user's defaults, the Dock icon, and the
-/// menu bar at the top of the screen. The bar belongs to the app, so each window keeps its menus and shows them when it
-/// gets the focus. Items carry no key equivalents: the window's key handling runs shortcuts, so a shortcut never runs
-/// twice.
+/// The desktop helpers on macOS (Cocoa, ARC): the colour scheme from the user's defaults, the Dock icon, the Spaces
+/// a window kept on top joins, and the menu bar at the top of the screen. The bar belongs to the app, so each window
+/// keeps its menus and shows them when it gets the focus. Items carry no key equivalents: the window's key handling
+/// runs shortcuts, so a shortcut never runs twice.
 
 #include "platform/Desktop.hpp"
 
@@ -10,6 +10,8 @@
 #include "affresco/render/Window.hpp"
 
 #include <GLFW/glfw3.h>
+#define GLFW_EXPOSE_NATIVE_COCOA
+#include <GLFW/glfw3native.h>
 
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
@@ -189,6 +191,19 @@ std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed)
 }
 
 void keepOutOfSwitcher() { [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; }
+
+// Every Space, but not a full-screen app's: that takes FullScreenAuxiliary, which this never sets (and clears)
+void showOnEveryDesktop(GLFWwindow* window, bool every) {
+	NSWindow* native = glfwGetCocoaWindow(window);
+	if(!native) return;
+	NSWindowCollectionBehavior behavior = native.collectionBehavior;
+	behavior &= ~NSWindowCollectionBehaviorFullScreenAuxiliary;
+	if(every)
+		behavior =
+		    (behavior & ~NSWindowCollectionBehaviorMoveToActiveSpace) | NSWindowCollectionBehaviorCanJoinAllSpaces;
+	else behavior &= ~NSWindowCollectionBehaviorCanJoinAllSpaces;
+	native.collectionBehavior = behavior;
+}
 
 namespace {
 

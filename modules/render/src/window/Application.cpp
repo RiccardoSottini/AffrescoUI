@@ -142,13 +142,17 @@ Window& Application::createWindow(std::string title, int width, int height) {
 
 Window& Application::createWindow(std::string title, int width, int height, const Window& sharing,
                                   WindowOptions options) {
-	static_cast<void>(options); // declared ahead of the platform taking them: an ordinary window for now
 	void* handle = sharing.nativeHandle();
-	std::unique_ptr<platform::NativeWindow> native = handle
-	                                                     ? platform_->createSharedWindow(title, width, height, handle)
-	                                                     : platform_->createWindow(title, width, height);
+	std::unique_ptr<platform::NativeWindow> native =
+	    handle ? platform_->createSharedWindow(title, width, height, handle, options)
+		       : platform_->createWindow(title, width, height);
 	Window& window = adopt(std::move(native), std::move(title), width, height);
 	window.sharing_ = &sharing; // destroyed with it (destroyWindow())
+	// Nothing to share: an ordinary window, placed and layered after it opens
+	if(!handle) {
+		if(options.floating) window.setFloating(true);
+		if(options.position) window.setPosition(*options.position);
+	}
 	if(const auto& font = sharing.defaultFont_) window.setDefaultFont(font);
 	return window;
 }

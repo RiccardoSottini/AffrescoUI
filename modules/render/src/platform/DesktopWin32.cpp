@@ -157,6 +157,8 @@ std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed)
 
 void keepOutOfSwitcher() {} // a hidden window has no taskbar entry
 
+void showOnEveryDesktop(GLFWwindow* /*window*/, bool /*every*/) {} // Windows decides
+
 // NOLINTNEXTLINE(performance-unnecessary-value-param): a sink every platform shares; macOS keeps it
 void watchReopen(std::function<void()> /*reopened*/) {} // a taskbar button opens the window it names
 

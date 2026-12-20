@@ -104,8 +104,8 @@ void Window::routeKey(const KeyEvent& event) {
 	capsLock_ = event.mods.capsLock();
 	if(asking_) { // the question the window asks has every key; the screen hears none
 		confirmationKey(event);
-	} else if(toolboxKey(event)) { // then the Toolbox, whose keys reach nothing else
-	} else if(picking_) {          // and while picking, the pick
+	} else if(overlaysKey(event)) { // then the frame a host draws and the Toolbox, whose keys reach nothing else
+	} else if(picking_) {           // and while picking, the pick
 		pickKey(event);
 	} else if(choosing_) { // and while choosing, the choice
 		chooseKey(event);
@@ -163,15 +163,17 @@ void Window::pressKey(Panel& target, const KeyEvent& press, char32_t typed) {
 void Window::routeMouseMove(Vec2 position) {
 	++routing_;
 	cursor_ = position;
+	frameShowing(true, std::nullopt); // a pointer that moves is in
 	toolboxPointerMoved(position);
-	if(picking_) { // the hover stays as it was, and no panel hears the move
+	if(frameDragged(position)) { // the window follows the frame's grip; nothing else hears the move
+	} else if(picking_) {        // the hover stays as it was, and no panel hears the move
 		pickAt(position);
 	} else if((tool_ != Tool::Use || sculpting_) && !choosing_) { // with a tool on, the tool hears it
 		if(wireMove(position) || asking_) {
 		} else if(sculpting_) sculptMove(position); // the hover stays, and only sculpting hears the move
 		else onToolMouseMove(MouseMoveEvent{position});
 	} else if(!choosing_) { // while choosing, too, the hover stays and no panel hears the move
-		setHovered(overToolbox(position) ? nullptr : panelAt(position)); // the Toolbox covers what is under it
+		setHovered(overOverlays(position) ? nullptr : panelAt(position)); // the Toolbox and the frame cover it
 		const MouseMoveEvent event{position};
 		if(Panel* target = grabbed_ ? grabbed_ : hovered_) target->mouseMoveEvent(inSpaceOf(*target, event));
 		if(!asking_) onMouseMove(event);
@@ -185,8 +187,8 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	++pressing_;
 	cursor_ = event.position;
 	Panel* hit = panelAt(event.position);
-	if(!asking_ && toolboxButton(event)) { // the Toolbox is above it all, but the question
-	} else if(picking_) {                  // only the pick hears it: no focus, no capture, no hover
+	if(overlaysButton(event)) { // the frame is above it all, then the Toolbox, but the question
+	} else if(picking_) {       // only the pick hears it: no focus, no capture, no hover
 		pickButton(event, hit);
 	} else if(choosing_) { // and while choosing, only the choice
 		chooseButton(event);
@@ -258,6 +260,7 @@ void Window::scrollFrom(Panel& target, const ScrollEvent& event) {
 }
 
 void Window::routeCursorEnter(bool entered) {
+	frameShowing(entered, std::nullopt);
 	if(choosing_ || tool_ != Tool::Use) return; // the hover stays; with a tool on, there is none
 	if(picking_) {                              // the hover stays; nothing is offered where the pointer isn't
 		if(!entered && picking_->offer(nullptr)) requestLayout();

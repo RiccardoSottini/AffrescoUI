@@ -42,6 +42,17 @@ namespace affresco::platform {
 	return static_cast<int>(std::lround(static_cast<double>(pixels) / static_cast<double>(scale)));
 }
 
+/// A position in window units (a window's place on the desktop) as the windowing system's coordinate, rounded to the
+/// nearest one and kept a million units from the origin at most, so no place a caller gives overflows an int.
+/// @param units The coordinate in window units; not a number counts as 0.
+/// @param scale The unit scale (unitScale()).
+/// @return The coordinate in pixels, or in units at a scale of 1.
+[[nodiscard]] inline int unitsToCoordinate(float units, float scale) noexcept {
+	constexpr double farthest = 1.0e6;
+	const double kept = std::isnan(units) ? 0.0 : std::clamp(static_cast<double>(units), -farthest, farthest);
+	return static_cast<int>(std::lround(kept * static_cast<double>(scale)));
+}
+
 /// A position in pixels (the pointer's, from the windowing system) in window units, not rounded.
 /// @param pixels The coordinate in pixels.
 /// @param scale The unit scale (unitScale()).

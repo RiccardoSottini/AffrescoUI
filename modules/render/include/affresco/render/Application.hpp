@@ -88,8 +88,9 @@ public:
 	/// @param width Width in window units.
 	/// @param height Height in window units.
 	/// @param sharing A window of this application (a headless one shares nothing).
-	/// @param options Its border, layer, place and focus (WindowOptions); the default is an ordinary window. Not
-	/// applied yet: every window opens as an ordinary one.
+	/// @param options Its border, layer, place and focus (WindowOptions); the default is an ordinary window. Where the
+	/// system has no global positions and no always-on-top (Wayland) the window opens with neither; next to a
+	/// headless window it opens with the OS's border, then takes its layer and place.
 	/// @return The window, owned by the application.
 	/// @throws std::runtime_error If the window or its context can't be created.
 	Window& createWindow(std::string title, int width, int height, const Window& sharing, WindowOptions options = {});

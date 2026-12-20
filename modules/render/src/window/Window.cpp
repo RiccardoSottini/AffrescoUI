@@ -5,6 +5,7 @@
 
 #include "Choosing.hpp"
 #include "Confirmation.hpp"
+#include "Frame.hpp"
 #include "Headless.hpp"
 #include "Picking.hpp"
 #include "Sculpting.hpp"
@@ -70,6 +71,10 @@ void platform::NativeWindow::dropped(Window& window, const DropEvent& event) { w
 
 void platform::NativeWindow::chosen(Window& window, std::function<void()> run) { window.runChosen(std::move(run)); }
 
+bool platform::NativeWindow::closeRequested(Window& window) { return window.routeCloseRequest(); }
+
+void platform::NativeWindow::focusChanged(Window& window, bool focused) { window.frameShowing(std::nullopt, focused); }
+
 Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<detail::Renderer> renderer,
                const Clock& clock, std::string title, int width, int height)
     : native_(std::move(native)), renderer_(std::move(renderer)), clock_(&clock), title_(std::move(title)),
@@ -88,6 +93,7 @@ Window::~Window() {
 	sculpting_.reset(); // and sculpting
 	marking_.reset();
 	toolbox_.reset(); // and so does the Toolbox
+	frame_.reset();   // and the frame
 	wiring_.reset();
 	accessibility_.reset(); // before the panels it reads go
 	// GL objects owned by the renderer are deleted in this window's context
@@ -158,6 +164,15 @@ void Window::setShouldClose(bool close) {
 	}
 	if(native_) native_->setShouldClose(close);
 	else closing_ = close;
+}
+
+bool Window::routeCloseRequest() {
+	++routing_;
+	CloseRequest request;
+	onCloseRequested(request);
+	if(!request.keepOpen) setShouldClose(true);
+	if(--routing_ == 0) runDeferred();
+	return !request.keepOpen;
 }
 
 void Window::focus() {
@@ -336,6 +351,7 @@ void Window::updateLayout() {
 	layoutPick();    // above every overlay and the inspection layer, below the question
 	layoutChoice();  // so is a choice, and the mark
 	layoutToolbox(); // and above them, the Toolbox
+	layoutFrame();   // then the frame a host draws around the window
 	layoutConfirmation();
 	layingOut_ = false;
 

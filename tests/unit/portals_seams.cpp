@@ -1,7 +1,7 @@
 /// @file
 /// The seams of portals, before any opens: Screen::openPortal() refuses and says why, none is listed, Tool::Cut is
-/// declared but not offered, a second window asked for with WindowOptions is still an ordinary one, and the person's
-/// own input means what it meant (the checks now ask Engine::personPressing() and its two neighbours).
+/// declared but not offered, a second window asked for with WindowOptions shares the first one's font, and the
+/// person's own input means what it meant (the checks now ask Engine::personPressing() and its two neighbours).
 
 #include "Headless.hpp"
 
@@ -140,7 +140,7 @@ TEST_CASE("portals: the person's own input is what it was: a press, never a time
 	CHECK(cards.errors.empty());
 }
 
-TEST_CASE("portals: a second window asked for with options is still an ordinary one") {
+TEST_CASE("portals: a second window asked for with options shares the first one's font") {
 	std::optional<affresco::Application> application;
 	try {
 		application.emplace(affresco::ApplicationOptions{nullptr, true});
@@ -158,12 +158,6 @@ TEST_CASE("portals: a second window asked for with options is still an ordinary 
 	CHECK(portal.title() == "portal");
 	CHECK(portal.width() == 160);
 	CHECK(portal.defaultFont() == main.defaultFont());
-	CHECK_FALSE(portal.isFloating()); // the options are not applied yet
-	portal.setFloating(true);
-	portal.setPosition({10.0f, 10.0f});
-	portal.setFrame(std::nullopt);
-	CHECK_FALSE(portal.isFloating());
-	bool asked = false;
-	static_cast<void>(portal.onCloseRequested.connect([&](affresco::CloseRequest&) { asked = true; }));
-	CHECK_FALSE(asked); // nothing raises it yet
+	portal.setFrame(std::nullopt); // what the options do is tests/unit/window/window_options.cpp's
+	CHECK(portal.frameBar() == nullptr);
 }
