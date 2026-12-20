@@ -224,6 +224,16 @@ std::size_t listIndex(std::size_t n, std::optional<std::size_t> here, int step, 
 	return 0; // Home, or Down and Right with nothing focused in it yet
 }
 
+/// The text area a key submits: Enter pressed in one.
+/// @param panel The focused panel.
+/// @param event The key.
+/// @return The text area, or nullptr when the key submits nothing.
+const TextArea* submittingTextArea(const Panel& panel, const KeyEvent& event) {
+	const auto* textArea = dynamic_cast<const TextArea*>(&panel);
+	const bool enter = event.key == Key::Enter || event.key == Key::KeypadEnter;
+	return textArea && enter && event.action == affresco::Action::Press ? textArea : nullptr;
+}
+
 } // namespace
 
 bool typesCharacters(const Panel* panel) { return isTextInput(panel) || dynamic_cast<const TerminalView*>(panel); }
@@ -366,9 +376,7 @@ void Events::key(Panel& panel, const KeyEvent& event) {
 	if(event.action == affresco::Action::Release) return;
 
 	// Enter in a text area submits
-	if(const auto* textArea = dynamic_cast<const TextArea*>(&panel);
-	   textArea && (event.key == Key::Enter || event.key == Key::KeypadEnter) &&
-	   event.action == affresco::Action::Press)
+	if(const TextArea* textArea = submittingTextArea(panel, event))
 		fire(panel, "onSubmit", {{"type", "submit"}, {"text", textArea->text()}});
 	if(pressing_) return; // press(): the panel's own handling only
 

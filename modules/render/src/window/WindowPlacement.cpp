@@ -1,13 +1,15 @@
 /// @file
-/// Where a window is on the desktop and whether it stays on top (Window::setPosition(), Window::setFloating()):
-/// the platform's window does it; a headless window only remembers it. The frame around a part cut out of an app
-/// (Window::setFrame()) is Frame.cpp's.
+/// Where a window is on the desktop, whether it stays on top and how much room its display has
+/// (Window::setPosition(), Window::setFloating(), Window::workArea()): the platform's window does it; a headless window
+/// only remembers it, and has no display. The frame around a part cut out of an app (Window::setFrame()) is
+/// Frame.cpp's.
 
 #include "Frame.hpp"
 #include "platform/Platform.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace affresco {
 
@@ -36,5 +38,7 @@ void Window::setFloating(bool floating) {
 	frame_->bar->markPinned(floating);
 	requestLayout();
 }
+
+std::optional<Vec2> Window::workArea() const { return native_ ? native_->workArea() : std::nullopt; }
 
 } // namespace affresco

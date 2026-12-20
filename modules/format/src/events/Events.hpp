@@ -451,6 +451,19 @@ private:
 	/// @param position The click, or nullptr for Escape (closes them all).
 	/// @param window Only those in this window (a click or Escape there), or nullptr for every one.
 	void dismissOverlays(const Vec2* position, const Window* window = nullptr);
+	/// Whether a click or Escape closes an overlay: one open, shown, that closes on a click outside, in the window it
+	/// happened in (where the app has portals), and that the click isn't inside (clickKeepsOpen()).
+	/// @param panel The overlay's panel.
+	/// @param record Its record.
+	/// @param position The click, or nullptr for Escape.
+	/// @param window The window it happened in, or nullptr for every one.
+	/// @return Whether it closes.
+	[[nodiscard]] bool dismissedBy(const Panel& panel, const Record& record, const Vec2* position,
+	                               const Window* window) const;
+	/// Sets an open overlay's "open" state to false, unmarked (dismissOverlays() marks them all once).
+	/// @param record The overlay's record, which has an "open" state path.
+	/// @return Where in the state it wrote, or std::nullopt when the path failed (reported).
+	[[nodiscard]] std::optional<json::json_pointer> closeOverlay(const Record& record);
 	/// Tells whether a click is on an overlay or on its anchor, which toggles it itself, so it stays open.
 	/// @param panel The overlay.
 	/// @param record Its record.

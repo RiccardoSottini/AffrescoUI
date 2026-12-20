@@ -1,7 +1,8 @@
 /// @file
 /// A portal's input (Runtime::openPortal()): a click in it runs the part's handler, a key reaches its focus, then its
 /// ancestors' "keys" and the document's, a step only the person's own press may run runs from a press there and is
-/// refused from a timer, and hover and the dismissal of overlays stay in the window they happen in.
+/// refused from a timer or from another window's press, and hover and the dismissal of overlays stay in the window
+/// they happen in.
 
 #include "Headless.hpp"
 
@@ -186,4 +187,32 @@ TEST_CASE("portal events: hover and the dismissal of overlays stay in their wind
 	portal.click(*portal.window, {390.0f, 290.0f});
 	CHECK(portal.shown() == "0  true false");
 	CHECK(portal.errors.empty());
+}
+
+// Engine::portalWindows holds the app's own portal windows only: a press in any other window (another app's, or a
+// portal's once it is closed) never counts as the person's for the app, even when the host's code runs its handlers
+TEST_CASE("portal events: a press counts as the person's only in the app's own windows, never another's") {
+	Portal portal;
+	const auto pasteFromHost = [&portal](const affresco::MouseButtonEvent& event) {
+		if(event.action == Action::Press) portal.screen.runAction("paste", portal.screen.get("paste"));
+	};
+
+	// Another window's press: the app's handler runs, but not as the person's
+	const std::unique_ptr<affresco::Window> stranger = createHeadlessWindow(100, 100, portal.clock);
+	const affresco::Connection strangerHeard = stranger->onMouseButton.connect(pasteFromHost);
+	portal.click(*stranger, {50.0f, 50.0f});
+	CHECK(portal.lastSays("only on the person's own input"));
+	stranger->onMouseButton.disconnect(strangerHeard);
+
+	// The portal's window counts while its portal is open, and no longer once it is closed
+	portal.errors.clear();
+	const affresco::Connection portalHeard = portal.other->onMouseButton.connect(pasteFromHost);
+	portal.click(*portal.other, {290.0f, 190.0f});
+	CHECK(portal.errors.empty());
+	REQUIRE(portal.id);
+	if(portal.id) portal.screen.closePortal(*portal.id);
+	portal.id.reset();
+	portal.click(*portal.other, {290.0f, 190.0f});
+	CHECK(portal.lastSays("only on the person's own input"));
+	portal.other->onMouseButton.disconnect(portalHeard);
 }

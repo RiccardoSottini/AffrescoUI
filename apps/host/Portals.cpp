@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
@@ -18,6 +19,8 @@ namespace {
 
 /// What the portals file says it is, so that a later one can change its shape.
 constexpr int portalsFileVersion = 1;
+/// How a definition's program address starts.
+constexpr std::string_view programPrefix = "/program/";
 
 /// A point as the file keeps it.
 /// @param point The point.
@@ -34,6 +37,27 @@ std::optional<affresco::Vec2> pointOf(const affresco::json& value) {
 	return point;
 }
 
+/// A place the file keeps: a valid part (validPortalSpec()), where it was and how large, and whether it was pinned.
+/// @param entry An entry of the file's list, untrusted.
+/// @return It, or std::nullopt when it isn't one.
+std::optional<PortalPlace> placeOf(const affresco::json& entry) {
+	if(!entry.is_object()) return std::nullopt;
+	PortalPlace place;
+	if(const auto address = entry.find("address"); address != entry.end() && address->is_string())
+		place.spec.address = address->get<std::string>();
+	if(const auto item = entry.find("item"); item != entry.end()) place.spec.item = *item;
+	if(!validPortalSpec(place.spec)) return std::nullopt;
+	const std::optional<affresco::Vec2> position = pointOf(entry.value("position", affresco::json()));
+	const std::optional<affresco::Vec2> size = pointOf(entry.value("size", affresco::json()));
+	if(!position || !size) return std::nullopt;
+	place.position = *position;
+	place.size = *size;
+	place.spec.frame = *size;
+	if(const auto pinned = entry.find("pinned"); pinned != entry.end() && pinned->is_boolean())
+		place.pinned = pinned->get<bool>();
+	return place;
+}
+
 /// The name a portal's frame shows: its part's id, and its row's item.
 /// @param spec The part.
 /// @return It, as "transport" or "track (42)".
@@ -47,8 +71,9 @@ std::string portalTitle(const affresco::format::PortalSpec& spec) {
 } // namespace
 
 bool validPortalSpec(const affresco::format::PortalSpec& spec) noexcept {
-	if(spec.address.size() < 2 || spec.address.size() > maxPortalAddressBytes || !spec.address.starts_with('#'))
-		return false;
+	const std::string_view address = spec.address;
+	const bool named = address.starts_with('#') ? address.size() > 1 : address.starts_with(programPrefix);
+	if(!named || address.size() > maxPortalAddressBytes) return false;
 	if(spec.item.is_null() || spec.item.is_number()) return true;
 	return spec.item.is_string() && spec.item.get_ref<const std::string&>().size() <= maxPortalItemBytes;
 }
@@ -83,21 +108,7 @@ std::vector<PortalPlace> loadPortals(const std::filesystem::path& file) {
 	std::vector<PortalPlace> places;
 	for(const affresco::json& entry : *list) {
 		if(places.size() == maxPortalsPerApp) break;
-		if(!entry.is_object()) continue;
-		PortalPlace place;
-		if(const auto address = entry.find("address"); address != entry.end() && address->is_string())
-			place.spec.address = address->get<std::string>();
-		if(const auto item = entry.find("item"); item != entry.end()) place.spec.item = *item;
-		if(!validPortalSpec(place.spec)) continue;
-		const std::optional<affresco::Vec2> position = pointOf(entry.value("position", affresco::json()));
-		const std::optional<affresco::Vec2> size = pointOf(entry.value("size", affresco::json()));
-		if(!position || !size) continue;
-		place.position = *position;
-		place.size = *size;
-		place.spec.frame = *size;
-		if(const auto pinned = entry.find("pinned"); pinned != entry.end() && pinned->is_boolean())
-			place.pinned = pinned->get<bool>();
-		places.push_back(std::move(place));
+		if(std::optional<PortalPlace> place = placeOf(entry)) places.push_back(std::move(*place));
 	}
 	return places;
 }
@@ -179,10 +190,12 @@ struct Portals::State {
 		return nullptr;
 	}
 
-	/// The display's size, in window units, the 80% cap reads. The render module doesn't say it yet, so the main
-	/// window's size stands in for the room a portal may take: a part never is larger than its own window.
+	/// The display's size, in window units, the 80% cap reads: the work area of the display the app's window is on.
+	/// Where the system can't tell, the main window's size stands in for it, so a part is never larger than its own
+	/// window.
 	/// @return The size.
 	[[nodiscard]] affresco::Vec2 display() const {
+		if(const std::optional<affresco::Vec2> area = link.main.workArea()) return *area;
 		return {static_cast<float>(link.main.width()) / maximumPortalShare,
 		        static_cast<float>(link.main.height()) / maximumPortalShare};
 	}

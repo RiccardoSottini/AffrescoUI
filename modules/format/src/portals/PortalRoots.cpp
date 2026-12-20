@@ -81,6 +81,18 @@ std::unordered_map<const Panel*, std::pair<SharedScope, const std::string*>> row
 	return rows;
 }
 
+/// Why a portal's spec is refused before its part is looked for: an address or an item identity too long, or an
+/// identity that is neither a string nor a number.
+/// @param spec The spec, untrusted.
+/// @return The reason, or nullptr when it is within the limits.
+const char* specRefusal(const PortalSpec& spec) {
+	if(spec.address.size() > PortalRoots::maxAddress) return "its address is longer than 256 bytes";
+	if(spec.item.is_null()) return nullptr;
+	if(!spec.item.is_string() && !spec.item.is_number()) return "an item's identity is a string or a number";
+	if(spec.item.dump().size() > PortalRoots::maxIdentity) return "its item's identity is longer than 128 bytes";
+	return nullptr;
+}
+
 } // namespace
 
 std::optional<PortalId> PortalRoots::open(const PortalSpec& spec, Window& window) {
@@ -89,11 +101,7 @@ std::optional<PortalId> PortalRoots::open(const PortalSpec& spec, Window& window
 		engine_.portalError = "AffrescoUI screen: the portal of \"" + address + "\": " + std::string(why);
 		return std::nullopt;
 	};
-	if(spec.address.size() > maxAddress) return refuse("its address is longer than 256 bytes");
-	if(!spec.item.is_null() && !spec.item.is_string() && !spec.item.is_number())
-		return refuse("an item's identity is a string or a number");
-	if(!spec.item.is_null() && spec.item.dump().size() > maxIdentity)
-		return refuse("its item's identity is longer than 128 bytes");
+	if(const char* why = specRefusal(spec)) return refuse(why);
 	if(portals_.size() >= maxPortals) return refuse("at most 8 portals per app");
 	if(!engine_.window) return refuse("the app isn't built");
 	if(&window == engine_.window) return refuse("a portal opens in a window other than the app's");

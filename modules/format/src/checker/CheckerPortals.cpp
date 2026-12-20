@@ -19,6 +19,10 @@ void Checker::walkPortalStep(const json& step, const std::string& place) {
 	if(!address.is_string() || isDynamic(address)) return; // computed, or missing: the runtime says so
 	const std::string_view path = address.get_ref<const std::string&>();
 	if(!path.starts_with('#')) return; // a program address ("/program/..."), named by the program's own checks
+	checkPortalIds(path, at);
+}
+
+void Checker::checkPortalIds(std::string_view path, const std::string& at) {
 	std::size_t start = 0u;
 	while(start < path.size()) {
 		const std::size_t space = path.find(' ', start);

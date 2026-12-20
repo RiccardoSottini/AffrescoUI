@@ -44,6 +44,41 @@ struct Toolbox::State {
 		}
 		return nullptr;
 	}
+
+	/// Starts Lens's pick: the person points at a collection, and the lens chooser opens over it.
+	/// @param weak The state, which may be gone when the pick asks or ends.
+	void pickCollection(const std::weak_ptr<State>& weak) {
+		affresco::PickOptions options;
+		options.hint = "Point at a list to see it another way";
+		options.candidate = [weak](affresco::Panel* hit) {
+			const std::shared_ptr<State> alive = weak.lock();
+			return alive ? alive->collectionPanel(hit) : nullptr;
+		};
+		window.pick(std::move(options), [weak](affresco::Panel* picked) {
+			const std::shared_ptr<State> alive = weak.lock();
+			if(alive && picked && alive->lenses) alive->lenses->open(picked);
+		});
+	}
+
+	/// Starts Cut out's pick: the person points at a part, and it opens in a portal.
+	/// @param weak The state, which may be gone when the pick asks or ends.
+	void pickPart(const std::weak_ptr<State>& weak) {
+		affresco::PickOptions options;
+		options.hint = "Point at a part to cut it out";
+		options.candidate = [weak](affresco::Panel* hit) -> affresco::Panel* {
+			const std::shared_ptr<State> alive = weak.lock();
+			if(!alive) return nullptr;
+			const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(hit);
+			return part ? part->panel : nullptr;
+		};
+		window.pick(std::move(options), [weak](affresco::Panel* picked) {
+			const std::shared_ptr<State> alive = weak.lock();
+			if(!alive || !picked || !alive->portals) return;
+			// The candidate is a part already: its own part is itself
+			if(const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(picked))
+				alive->portals->cut(*part);
+		});
+	}
 };
 
 Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Portals* portals)
@@ -61,32 +96,9 @@ Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* len
 		} else if(tool == affresco::Tool::Forms) {
 			if(state.forms) state.forms->open(); // the tool is Use again once this returns (Window::setTool())
 		} else if(tool == affresco::Tool::Lens) {
-			affresco::PickOptions options;
-			options.hint = "Point at a list to see it another way";
-			options.candidate = [weak](affresco::Panel* hit) {
-				const std::shared_ptr<State> alive = weak.lock();
-				return alive ? alive->collectionPanel(hit) : nullptr;
-			};
-			state.window.pick(std::move(options), [weak](affresco::Panel* picked) {
-				const std::shared_ptr<State> alive = weak.lock();
-				if(alive && picked && alive->lenses) alive->lenses->open(picked);
-			});
+			state.pickCollection(weak);
 		} else if(tool == affresco::Tool::Cut) {
-			affresco::PickOptions options;
-			options.hint = "Point at a part to cut it out";
-			options.candidate = [weak](affresco::Panel* hit) -> affresco::Panel* {
-				const std::shared_ptr<State> alive = weak.lock();
-				if(!alive) return nullptr;
-				const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(hit);
-				return part ? part->panel : nullptr;
-			};
-			state.window.pick(std::move(options), [weak](affresco::Panel* picked) {
-				const std::shared_ptr<State> alive = weak.lock();
-				if(!alive || !picked || !alive->portals) return;
-				// The candidate is a part already: its own part is itself
-				if(const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(picked))
-					alive->portals->cut(*part);
-			});
+			state.pickPart(weak);
 		}
 	});
 }

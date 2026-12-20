@@ -27,7 +27,7 @@ inline constexpr std::size_t maxPortalsPerProcess = 24;
 inline constexpr affresco::Vec2 minimumPortalSize{48.0f, 32.0f};
 /// The largest share of the display a portal takes, on either side.
 inline constexpr float maximumPortalShare = 0.8f;
-/// The most bytes of a portal's address ("#id").
+/// The most bytes of a portal's address ("#id" or "/program/<file>/<name>").
 inline constexpr std::size_t maxPortalAddressBytes = 256;
 /// The most bytes of a row's item identity, as text.
 inline constexpr std::size_t maxPortalItemBytes = 128;
@@ -47,8 +47,8 @@ struct PortalCount {
 	std::size_t open = 0; ///< How many are open.
 };
 
-/// Whether a portal's part is one the host may open: an "#id" address of at most maxPortalAddressBytes, and an item
-/// identity that is null, a number, or a text of at most maxPortalItemBytes.
+/// Whether a portal's part is one the host may open: an "#id" or a definition's program address ("/program/...") of
+/// at most maxPortalAddressBytes, and an item identity that is null, a number, or a text of at most maxPortalItemBytes.
 /// @param spec The part.
 /// @return true if it is.
 [[nodiscard]] bool validPortalSpec(const affresco::format::PortalSpec& spec) noexcept;

@@ -79,6 +79,12 @@ public:
 	void ask(std::string text);
 
 private:
+	/// Opens the person's tools on the app: its lenses, Wiring, Sculpt, forms, portals (an app's only, where it has
+	/// windows) and the Toolbox over them, then posts its portals' return to where they were.
+	/// @param opened The app.
+	/// @param options The command line.
+	/// @param portalCount The portals the process has open.
+	void openTools(const Opened& opened, const Options& options, PortalCount& portalCount);
 	/// Closes what it opened, newest first, and destroys its window.
 	void close() noexcept;
 

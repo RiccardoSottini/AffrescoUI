@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace affresco {
 
@@ -66,6 +67,30 @@ struct Window::Framing {
 	Vec2 grabbedAt{};                                ///< Where the pointer took the grip, in window coordinates.
 	std::optional<Key> heldKey{};                    ///< A key the frame took on its press, until let go.
 
+	/// The control of the bar at a point.
+	/// @param at The point, in window coordinates.
+	/// @param over Whether it is over the bar.
+	/// @return The control, or std::nullopt when it isn't over one.
+	[[nodiscard]] std::optional<detail::FrameControl> controlAt(Vec2 at, bool over) const {
+		return over ? bar->controlOf(bar->hitTest(at)) : std::nullopt;
+	}
+	/// Takes a left press on the bar: on the grip, the person's own press starts dragging the window.
+	/// @param on The control it is on, if any.
+	/// @param at Where, in window coordinates.
+	/// @param personsOwn Whether the press is the person's own (Window::routingOwnPress()).
+	void press(std::optional<detail::FrameControl> on, Vec2 at, bool personsOwn) {
+		pressed = true;
+		pressedOn = on;
+		dragging = on == detail::FrameControl::Grip && personsOwn;
+		grabbedAt = at;
+	}
+	/// Ends the press on a release: the control it clicked, the one it began on if it ends there too.
+	/// @param on The control the release is on, if any.
+	/// @return The control clicked, or std::nullopt.
+	[[nodiscard]] std::optional<detail::FrameControl> releasedOn(std::optional<detail::FrameControl> on) {
+		const std::optional<detail::FrameControl> began = std::exchange(pressedOn, std::nullopt);
+		return began && on == began ? began : std::nullopt;
+	}
 	/// Runs a control the person clicked: the pin toggles whether the window stays on top and tells FrameOptions::pin;
 	/// the others call their callback. Each callback is a copy, called last: it may take the frame away.
 	/// @param control The control.

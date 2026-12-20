@@ -1825,8 +1825,8 @@ so a form chosen by size never changes because a portal is narrow.
 **Kept for the person.** Portals are the person's, kept per app beside its lenses and its form (`portals.json`: each
 part's address and item, the portal's place and size, and whether it is kept on top), never in the document or its
 history. They come back where they were when the app opens, in the form it then shows; one whose part is gone is not
-opened again. An app has at most 8 portals and a process 24. A portal is at least 48 by 32 units, and no larger than
-the app's own window (the host can't ask the display's size yet).
+opened again. An app has at most 8 portals and a process 24. A portal is at least 48 by 32 units, and at most 80% of
+the room on the display (where the system can't tell, no larger than the app's own window).
 
 **The `portal` step: a pop-out button.** An app can offer its own pop-out, in one line:
 
@@ -1835,13 +1835,13 @@ the app's own window (the host can't ask the display's size yet).
 ```
 
 `{ "portal": { "of": "#card", "item": "{{card.id}}" } }` opens a row's part, the row of that item, and `{ "portal":
-"close", "of": "#player" }` closes the portal of a part. The address is a part's `#id`, at most 256 bytes, and the item
-an `id` or `ref`, a text of at most 128 bytes or a number. It is a control step: it runs only from the person's own
-click or key, never from `onLoad`, a timer, a message or a revision's code, like `openWindow`, since it opens a window
-over the desktop. It changes no document and no data: it asks the host, which opens the portal under the same limits as
-Cut out, over the part when it is shown, else at the window's corner; a part's portal already open comes forward. A host
-without portals does nothing and says so in its log. The checker refuses a literal address that names no part of the
-screen.
+"close", "of": "#player" }` closes the portal of a part. The address is a part's `#id` or the program address of the
+definition that builds it (`/program/<file>/<name>`), at most 256 bytes, and the item an `id` or `ref`, a text of at
+most 128 bytes or a number. It is a control step: it runs only from the person's own click or key, never from `onLoad`,
+a timer, a message or a revision's code, like `openWindow`, since it opens a window over the desktop. It changes no
+document and no data: it asks the host, which opens the portal under the same limits as Cut out, over the part when it
+is shown, else at the window's corner; a part's portal already open comes forward. A host without portals does nothing
+and says so in its log. The checker refuses a literal address that names no part of the screen.
 
 **What agents read.** The app as written. The document, its outline, history and diffs, and the pictures agents ask
 for show no portal, and nothing an agent reads says one is open. No protocol message, MCP tool or document step opens

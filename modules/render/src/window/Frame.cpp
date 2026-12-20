@@ -205,20 +205,16 @@ bool Window::frameButton(const MouseButtonEvent& event) {
 	Framing& framing = *frame_;
 	const bool over = overFrame(event.position);
 	if(event.button != MouseButton::Left) return over && !asking_;
-	const std::optional<detail::FrameControl> on =
-	    over ? framing.bar->controlOf(framing.bar->hitTest(event.position)) : std::nullopt;
+	const std::optional<detail::FrameControl> on = framing.controlAt(event.position, over);
 	if(event.action == Action::Press) {
 		if(!over || asking_) return false; // the question is above the frame, but a drag begun before it ends here
-		framing.pressed = true;
-		framing.pressedOn = on;
-		framing.dragging = on == detail::FrameControl::Grip && routingOwnPress();
-		framing.grabbedAt = event.position;
+		framing.press(on, event.position, routingOwnPress());
 		return true;
 	}
 	if(event.action != Action::Release || !std::exchange(framing.pressed, false)) return false;
 	if(std::exchange(framing.dragging, false)) requestLayout(); // shown while dragged: maybe no longer
-	const std::optional<detail::FrameControl> pressedOn = std::exchange(framing.pressedOn, std::nullopt);
-	if(routingOwnPress() && pressedOn && on == pressedOn) framing.run(*pressedOn, *this);
+	const std::optional<detail::FrameControl> clicked = framing.releasedOn(on);
+	if(clicked && routingOwnPress()) framing.run(*clicked, *this);
 	return true;
 }
 

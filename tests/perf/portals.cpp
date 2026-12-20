@@ -296,9 +296,6 @@ Workload refindWorkload(Context& context, bool portals, const std::shared_ptr<do
 
 } // namespace
 
-/// The portal workloads: opening, updating and finding parts again, each beside its run with none.
-/// @param context The bench's context.
-/// @return The workloads.
 std::vector<Workload> portalWorkloads(Context& context) {
 	std::vector<Workload> workloads;
 	const LoadedScreen player = tempo(context, false);

@@ -290,23 +290,35 @@ void Events::dismissOverlays(const Vec2* position, const Window* window) {
 	bool closed = false;
 	std::vector<json::json_pointer> changed; // marked after the loop: no record is touched while it runs
 	for(auto& [panel, record] : engine_.reconciler.records()) {
-		if(!record.dismissOutside || !record.overlayOpen || !panel->isShown()) continue;
-		if(window && !engine_.portalWindows.empty() && windowOf(panel) != window) continue; // another window's
-		if(position && clickKeepsOpen(*panel, record, *position)) continue;
-		try {
-			const std::string where = record.path + ".overlay.open";
-			const json::json_pointer pointer = format::statePointer(
-			    *record.overlayOpen, engine_.document.context(*record.locals, json::object()), where);
-			statePlace(engine_.versions.state(), pointer, where) = false;
-			changed.push_back(pointer);
+		if(!dismissedBy(*panel, record, position, window)) continue;
+		if(std::optional<json::json_pointer> pointer = closeOverlay(record)) {
+			changed.push_back(std::move(*pointer));
 			closed = true;
-		} catch(const DocumentError& error) {
-			engine_.report(error.what());
 		}
 	}
 	if(closed) {
 		for(const json::json_pointer& pointer : changed) engine_.document.markStateChanged(pointer);
 		engine_.reconciler.requestStateUpdate();
+	}
+}
+
+bool Events::dismissedBy(const Panel& panel, const Record& record, const Vec2* position, const Window* window) const {
+	if(!record.dismissOutside || !record.overlayOpen || !panel.isShown()) return false;
+	if(window && !engine_.portalWindows.empty() && windowOf(&panel) != window) return false; // another window's
+	return !position || !clickKeepsOpen(panel, record, *position);
+}
+
+std::optional<json::json_pointer> Events::closeOverlay(const Record& record) {
+	if(!record.overlayOpen) return std::nullopt; // dismissedBy() saw to it
+	try {
+		const std::string where = record.path + ".overlay.open";
+		json::json_pointer pointer = format::statePointer(
+		    *record.overlayOpen, engine_.document.context(*record.locals, json::object()), where);
+		statePlace(engine_.versions.state(), pointer, where) = false;
+		return pointer;
+	} catch(const DocumentError& error) {
+		engine_.report(error.what());
+		return std::nullopt;
 	}
 }
 

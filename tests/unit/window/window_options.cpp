@@ -1,8 +1,9 @@
 /// @file
 /// WindowOptions and placement on the platform's windows: a second window opens borderless, kept on top and where it
 /// was asked for; its hints reach no later window; Window::setPosition() and Window::setFloating() after it opens;
-/// and the close the person asks for, which a listener may refuse. Hidden windows, never shown. Where the system has
-/// no global positions and no always-on-top (Wayland), the checks that need them are skipped, saying so.
+/// the room on its display (Window::workArea()); and the close the person asks for, which a listener may refuse.
+/// Hidden windows, never shown. Where the system has no global positions and no always-on-top (Wayland), the checks
+/// that need them are skipped, saying so.
 
 #include <affresco/affresco.hpp>
 
@@ -10,6 +11,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <optional>
 
 using affresco::Application;
 using affresco::CloseRequest;
@@ -99,6 +101,18 @@ TEST_CASE("placement: a window moves and goes on top after it opens") {
 	CHECK(attribute(window, GLFW_FLOATING) == GLFW_TRUE);
 	window.setFloating(false);
 	CHECK_FALSE(window.isFloating());
+}
+
+TEST_CASE("placement: a window tells the room on its display") {
+	Application app({nullptr, true});
+	const Window& window = app.createWindow("main", 200, 120);
+	const std::optional<Vec2> area = window.workArea();
+	if(!area) {
+		MESSAGE("No display to ask, skipped");
+		return;
+	}
+	CHECK(area->x > 0.0f);
+	CHECK(area->y > 0.0f);
 }
 
 TEST_CASE("close request: the system's close is refused by a listener that keeps the window open, else it closes") {

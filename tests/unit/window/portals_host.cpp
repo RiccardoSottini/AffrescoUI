@@ -166,11 +166,15 @@ struct Player {
 
 } // namespace
 
-TEST_CASE("portals host: a portal's part is an #id, with an item that is null, a number or a short text") {
+TEST_CASE("portals host: a part is an #id or a program address, its item null, a number or a short text") {
 	using affresco::format::PortalSpec;
 	CHECK(host::validPortalSpec(PortalSpec{.address = "#transport"}));
 	CHECK(host::validPortalSpec(PortalSpec{.address = "#track", .item = "a"}));
 	CHECK(host::validPortalSpec(PortalSpec{.address = "#track", .item = 42}));
+	CHECK(host::validPortalSpec(PortalSpec{.address = "/program/app.lisp/player"}));
+	CHECK_FALSE(host::validPortalSpec(PortalSpec{.address = "/root/children/0"}));
+	CHECK_FALSE(
+	    host::validPortalSpec(PortalSpec{.address = "/program/" + std::string(host::maxPortalAddressBytes, 'a')}));
 	CHECK_FALSE(host::validPortalSpec(PortalSpec{.address = "transport"}));
 	CHECK_FALSE(host::validPortalSpec(PortalSpec{.address = "#"}));
 	CHECK_FALSE(host::validPortalSpec(PortalSpec{.address = "#" + std::string(host::maxPortalAddressBytes, 'a')}));

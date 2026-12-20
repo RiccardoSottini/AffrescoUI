@@ -342,6 +342,10 @@ public:
 	/// always-on-top (Wayland, the web, embedded) it does nothing. The frame's pin toggle follows it.
 	/// @param floating true to keep it on top.
 	void setFloating(bool floating);
+	/// The size of the work area of the display the window is mostly on: the display less the system's menu bar, dock
+	/// or task bar, in screen units.
+	/// @return It; std::nullopt headless and where the system can't tell (the web, embedded).
+	[[nodiscard]] std::optional<Vec2> workArea() const;
 	/// Draws a frame around the window's content, for a part cut out of an app (FrameOptions), or takes it away. The
 	/// frame is a 22-unit bar across the window's top, shown while the pointer is over the window or the window has
 	/// the focus, above everything the window draws but the question confirm() asks: the app's icon and the part's
@@ -1143,6 +1147,10 @@ private:
 	/// Follows the pointer while sculpting: the halo, a drag's drop line, or the eraser's stroke.
 	/// @param position In window units.
 	void sculptMove(Vec2 position);
+	/// Gives a pointer move to the tool that is on (routeMouseMove()): wiring first, then sculpting, else
+	/// onToolMouseMove; while a question is asked, none of them. The hover stays as it was.
+	/// @param position In window units.
+	void toolMove(Vec2 position);
 	/// Takes a mouse button while sculpting: a left press starts a drag (Shift: a stroke), its release ends it; a
 	/// click on a tucked part brings it back.
 	/// @param event The button.

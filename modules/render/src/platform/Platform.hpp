@@ -102,6 +102,10 @@ public:
 	/// Keeps the window above other apps' windows, or not; the default does nothing.
 	/// @param floating true to keep it on top.
 	virtual void setFloating(bool floating) { static_cast<void>(floating); }
+	/// The size of the work area of the display the window is mostly on (the display less the system's menu bar, dock
+	/// or task bar), in screen units. The default, for systems that can't tell (the web, embedded), is none.
+	/// @return It, or std::nullopt.
+	[[nodiscard]] virtual std::optional<Vec2> workArea() const { return std::nullopt; }
 
 	/// The system clipboard's text, as UTF-8.
 	[[nodiscard]] virtual std::string clipboardText() const = 0;

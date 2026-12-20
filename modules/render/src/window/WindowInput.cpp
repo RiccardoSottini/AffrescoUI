@@ -169,9 +169,7 @@ void Window::routeMouseMove(Vec2 position) {
 	} else if(picking_) {        // the hover stays as it was, and no panel hears the move
 		pickAt(position);
 	} else if((tool_ != Tool::Use || sculpting_) && !choosing_) { // with a tool on, the tool hears it
-		if(wireMove(position) || asking_) {
-		} else if(sculpting_) sculptMove(position); // the hover stays, and only sculpting hears the move
-		else onToolMouseMove(MouseMoveEvent{position});
+		toolMove(position);
 	} else if(!choosing_) { // while choosing, too, the hover stays and no panel hears the move
 		setHovered(overOverlays(position) ? nullptr : panelAt(position)); // the Toolbox and the frame cover it
 		const MouseMoveEvent event{position};
@@ -180,6 +178,12 @@ void Window::routeMouseMove(Vec2 position) {
 	}
 
 	if(--routing_ == 0) runDeferred();
+}
+
+void Window::toolMove(Vec2 position) {
+	if(wireMove(position) || asking_) return;
+	if(sculpting_) sculptMove(position); // only sculpting hears the move
+	else onToolMouseMove(MouseMoveEvent{position});
 }
 
 void Window::routeMouseButton(const MouseButtonEvent& event) {

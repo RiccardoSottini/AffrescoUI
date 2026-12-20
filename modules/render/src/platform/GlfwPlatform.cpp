@@ -167,6 +167,14 @@ public:
 		glfwSetWindowAttrib(handle_, GLFW_FLOATING, floating ? GLFW_TRUE : GLFW_FALSE);
 		desktop::showOnEveryDesktop(handle_, floating);
 	}
+	[[nodiscard]] std::optional<Vec2> workArea() const override {
+		// Wayland tells no window's place: its primary display
+		GLFWmonitor* monitor = placesWindows() ? displayOf(handle_) : glfwGetPrimaryMonitor();
+		int x = 0, y = 0, width = 0, height = 0;
+		if(monitor) glfwGetMonitorWorkarea(monitor, &x, &y, &width, &height);
+		if(width <= 0 || height <= 0) return std::nullopt;
+		return Vec2{pointToUnits(width, unitScale_), pointToUnits(height, unitScale_)};
+	}
 
 	[[nodiscard]] std::string clipboardText() const override {
 		const char* text = glfwGetClipboardString(handle_);
@@ -247,6 +255,9 @@ private:
 	/// Moves to another unit scale, keeping the window's size in window units (see the definition).
 	/// @param scale The new unit scale.
 	void rescale(float scale);
+	/// Routes what happens to the window itself, as connect() does its input: its display or scale changing, the
+	/// person asking it to close, and its focus.
+	void connectWindowEvents();
 
 	LoopState& loop_;                           ///< The platform's; outlives the window.
 	bool scalesUnits_;                          ///< Window units are scaled to pixels here (unitsArePixels()).
@@ -343,6 +354,10 @@ void GlfwWindow::connect(Window& window) {
 		const DropEvent event{std::vector<std::string>(paths, paths + count), self(native).pointer()};
 		dropped(delivered(native), event);
 	});
+	connectWindowEvents();
+}
+
+void GlfwWindow::connectWindowEvents() {
 	// Another display, or the setting changed: on Win32 and X11 the window keeps its units at the new scale
 	glfwSetWindowContentScaleCallback(handle_, [](GLFWwindow* native, float x, float) {
 		GlfwWindow& changed = self(native);
