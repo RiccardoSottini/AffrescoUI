@@ -106,12 +106,13 @@ std::optional<PortalPart> Runtime::portalPartAt(Panel* panel) const {
 	for(Panel* at = panel; at != nullptr; at = at->parent()) chain.emplace_back(at, engine.reconciler.recordOf(at));
 	std::optional<std::pair<std::size_t, PortalSpec>> found = partOfChain(engine, chain);
 	if(!found) return std::nullopt;
+	const std::size_t top = found->first;
 	PortalPart part;
-	part.panel = chain[found->first].first;
+	part.panel = chain[top].first;
 	part.spec = std::move(found->second);
 	const Rect& frame = part.panel->frame();
 	part.spec.frame = {frame.right - frame.left, frame.bottom - frame.top};
-	for(std::size_t index = 0; index <= found->first && !part.takesPress; ++index)
+	for(std::size_t index = 0; index <= top && !part.takesPress; ++index)
 		part.takesPress = takesPress(*chain[index].first, chain[index].second);
 	return part;
 }

@@ -45,13 +45,13 @@ int attribute(const Window& window, int attribute) { return glfwGetWindowAttrib(
 
 TEST_CASE("window options: borderless, kept on top and placed, without taking the focus") {
 	Application app({nullptr, true});
-	Window& main = app.createWindow("main", 200, 120);
+	const Window& main = app.createWindow("main", 200, 120);
 	WindowOptions options;
 	options.decorated = false;
 	options.floating = true;
 	options.position = Vec2{140.0f, 160.0f};
 	options.focusOnShow = false;
-	Window& part = app.createWindow("part", 160, 90, main, options);
+	const Window& part = app.createWindow("part", 160, 90, main, options);
 	REQUIRE(part.nativeHandle() != nullptr);
 
 	CHECK(attribute(part, GLFW_DECORATED) == GLFW_FALSE);
@@ -68,19 +68,19 @@ TEST_CASE("window options: borderless, kept on top and placed, without taking th
 
 TEST_CASE("window options: their hints reach no later window") {
 	Application app({nullptr, true});
-	Window& main = app.createWindow("main", 200, 120);
+	const Window& main = app.createWindow("main", 200, 120);
 	WindowOptions options;
 	options.decorated = false;
 	options.floating = true;
 	options.position = Vec2{40.0f, 60.0f};
 	static_cast<void>(app.createWindow("part", 160, 90, main, options));
 
-	Window& next = app.createWindow("next", 160, 90, main);
+	const Window& next = app.createWindow("next", 160, 90, main);
 	CHECK(attribute(next, GLFW_DECORATED) == GLFW_TRUE);
 	CHECK(attribute(next, GLFW_FLOATING) == GLFW_FALSE);
 	CHECK(attribute(next, GLFW_VISIBLE) == GLFW_FALSE);
 	CHECK_FALSE(next.isFloating());
-	Window& plain = app.createWindow("plain", 160, 90);
+	const Window& plain = app.createWindow("plain", 160, 90);
 	CHECK(attribute(plain, GLFW_DECORATED) == GLFW_TRUE);
 	CHECK(attribute(plain, GLFW_FLOATING) == GLFW_FALSE);
 }

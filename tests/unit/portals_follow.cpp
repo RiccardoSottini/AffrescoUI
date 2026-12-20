@@ -62,7 +62,7 @@ std::string shownIn(affresco::Window& window) {
 } // namespace
 
 TEST_CASE("portals: a part moved and then wrapped is followed, not the part that takes its old panel") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(480, 360, clock);
 	const std::unique_ptr<affresco::Window> other = createHeadlessWindow(200, 120, clock);
 	const std::unique_ptr<affresco::Window> fresh = createHeadlessWindow(200, 120, clock);

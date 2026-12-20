@@ -125,7 +125,7 @@ struct Fixture {
 } // namespace
 
 TEST_CASE("frame: none by default; set, a 22-unit bar across the top, shown while the pointer is in or focused") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> plain = createHeadlessWindow(300, 200, clock);
 	CHECK(plain->frameBar() == nullptr);
 
@@ -217,7 +217,7 @@ TEST_CASE("frame: a press begun on one control and let go on another runs neithe
 }
 
 TEST_CASE("frame: a control with no callback isn't shown, and its key reaches the app") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(300, 200, clock);
 	int heard = 0;
 	window->onKey.connect([&heard](const KeyEvent&) { ++heard; });
@@ -235,7 +235,7 @@ TEST_CASE("frame: a control with no callback isn't shown, and its key reaches th
 }
 
 TEST_CASE("close request: a listener keeps the window open; with none, or none that does, it closes") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(300, 200, clock);
 	CHECK(window->routeCloseRequest());
 	CHECK(window->shouldClose());
@@ -256,7 +256,7 @@ TEST_CASE("close request: a listener keeps the window open; with none, or none t
 }
 
 TEST_CASE("placement: a headless window remembers its place, kept inside a million units, and its layer") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(300, 200, clock);
 	CHECK(window->position() == Vec2{});
 	window->setPosition({-40.0f, 2.0e7f});

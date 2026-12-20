@@ -148,13 +148,15 @@ TEST_CASE("portals: the person's own input is what it was: a press, never a time
 
 TEST_CASE("portals: a second window asked for with options shares the first one's font") {
 	std::optional<affresco::Application> application;
-	try {
+	const affresco::Window* first = nullptr;
+	try { // a runner without OpenGL 4.1 fails at the application or at its first window
 		application.emplace(affresco::ApplicationOptions{nullptr, true});
+		first = &application->createWindow("main", 200, 120);
 	} catch(const std::exception& error) {
 		MESSAGE("no OpenGL context (", error.what(), "): the window check is skipped");
 		return;
 	}
-	const affresco::Window& main = application->createWindow("main", 200, 120);
+	const affresco::Window& main = *first;
 	affresco::WindowOptions options;
 	options.decorated = false;
 	options.floating = true;
