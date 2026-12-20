@@ -6,7 +6,7 @@
 # Without a wheel, point AFFRESCOUI_LIBRARY at a library built with -DAFFRESCOUI_BUILD_CAPI_SHARED=ON.
 
 [build-system]
-requires = ["scikit-build-core==1.1.2"]
+requires = ["scikit-build-core==1.2.0"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -15,7 +15,7 @@ version = "2.1.0"
 description = "Python binding of AffrescoUI: load a screen document, drive it headless or show it, answer its actions"
 readme = "README.md"
 license = { text = "Apache-2.0" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = ["Private :: Do Not Upload"]
 
 [project.optional-dependencies]
