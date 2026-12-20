@@ -318,7 +318,7 @@ int main(int argc, char** argv) {
 			// The inspector's overlay (inspector.json), without its times so that each picture is the same
 			screen.onAction("inspector:on", [&screen](affresco::Panel&) { screen.setInspector(true, false); });
 		};
-		// As the host does for an app's window: L over a collection opens the lens chooser (no hover mark, no file)
+		// As the host does for an app's window: Mod+Shift+L over a collection opens the lens chooser (no hover mark, no file)
 		options.attach = [](affresco::Screen& screen, affresco::Window& window) -> std::shared_ptr<void> {
 			return std::make_shared<host::Lenses>(
 			    screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },

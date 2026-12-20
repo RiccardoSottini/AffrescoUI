@@ -57,11 +57,7 @@ void Events::connect(Window& window) {
 	// Screen-wide shortcuts ("keys"); a focused text area keeps plain keys for typing
 	windowHooks_.key = window.onKey.connect([this, windowChanged](const KeyEvent& event) {
 		keepModifiers(event);
-		if(!keyResolved_ && engine_.window) {
-			Panel* focused = engine_.window->focusedPanel();
-			const bool used = resolve(focused, event) || navigate(focused, event);
-			keyUsed_ = used || typesCharacters(focused);
-		}
+		if(!keyResolved_ && engine_.window) windowKey(*engine_.window, event);
 		keyResolved_ = false;
 		// Bindings can use window.capsLock
 		if(event.mods.capsLock() != capsLock_) {
@@ -86,9 +82,48 @@ void Events::connect(Window& window) {
 	windowHooks_.button = window.onMouseButton.connect([this](const MouseButtonEvent& event) {
 		altAlone_ = false; // Alt held for a click isn't Alt pressed alone
 		modifiers_ = event.mods;
-		if(event.action == affresco::Action::Press) dismissOverlays(&event.position);
+		if(event.action == affresco::Action::Press) dismissOverlays(&event.position, engine_.window);
 	});
 }
+
+Events::PortalHooks Events::connectPortal(Window& window) {
+	PortalHooks hooks;
+	hooks.key = window.onKey.connect([this, &window](const KeyEvent& event) {
+		keepModifiers(event);
+		if(!keyResolved_) windowKey(window, event);
+		keyResolved_ = false;
+	});
+	hooks.button = window.onMouseButton.connect([this, &window](const MouseButtonEvent& event) {
+		altAlone_ = false;
+		modifiers_ = event.mods;
+		if(event.action == affresco::Action::Press) dismissOverlays(&event.position, &window);
+	});
+	return hooks;
+}
+
+void Events::disconnectPortal(Window& window, const PortalHooks& hooks) {
+	window.onKey.disconnect(hooks.key);
+	window.onMouseButton.disconnect(hooks.button);
+	if(keyWindow_ == &window) keyWindow_ = nullptr;
+}
+
+// A key no panel took: the window's focus, if any, its ancestors' and the document's "keys", then the focus moves
+void Events::windowKey(Window& window, const KeyEvent& event) {
+	const KeyWindowScope scope(keyWindow_, &window == engine_.window ? nullptr : &window);
+	Panel* focused = window.focusedPanel();
+	const bool used = resolve(focused, event) || navigate(focused, event);
+	keyUsed_ = used || typesCharacters(focused);
+}
+
+Window* Events::windowOf(const Panel* panel) const noexcept {
+	if(engine_.portalWindows.empty()) return engine_.window;
+	if(!panel) return keyWindow();
+	Window* own = panel->window();
+	const bool portal = own && std::ranges::find(engine_.portalWindows, own) != engine_.portalWindows.end();
+	return portal ? own : engine_.window;
+}
+
+Window* Events::keyWindow() const noexcept { return keyWindow_ ? keyWindow_ : engine_.window; }
 
 // Signals are connected once; handlers read the panel's current record, so later updates need no reconnecting
 void Events::hookUp(Panel& panel, Record& adopted) {

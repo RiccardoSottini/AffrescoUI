@@ -63,6 +63,15 @@ public:
 	/// @param path Its place, for errors.
 	/// @return The panel.
 	Panel& buildDetached(const json& node, Panel& parent, const std::string& path);
+	/// Builds a part of the main tree again under another root, a portal's (PortalRoots): from the node and the
+	/// variables of the part's record, its panels adopted as any other's, so they update with what they read. A part
+	/// built there already is brought in line in place when it has the same type, keeping its focus, scroll and text.
+	/// @param source The part: a panel of the main tree with a record.
+	/// @param root Where to build it.
+	/// @param built The part as built under @p root before, or nullptr.
+	/// @return The part as built.
+	/// @throws DocumentError If it can't be built.
+	Panel& buildPortal(const Panel& source, Panel& root, Panel* built);
 
 	/// The record of a panel built from the document.
 	/// @param panel The panel.
@@ -159,6 +168,9 @@ private:
 	/// @param part Whether only what reads the changes is updated.
 	/// @return Whether it stayed a partial update.
 	bool runReaders(Panel& root, Record& record, StateChanges& changes, bool part);
+	/// Brings the portals in line with the update that just ran (PortalRoots::update()); at once with none open.
+	/// @param full Whether it evaluated everything.
+	void updatePortals(bool full);
 	/// Schedules one update after the current event.
 	void queue();
 	/// Adds a record's values and list readers to the tracker.

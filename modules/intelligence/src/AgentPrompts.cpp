@@ -118,6 +118,13 @@ const char* const programFormRules =
     "another view of the same state, never a copy: reuse the program's views and the ids the same parts have in the "
     "full form, and add no state for it.";
 
+const char* const portalRules =
+    "Portals are the person's own view, like lenses: to keep a part of the app at hand in a small window of its own, "
+    "the person uses the Toolbox's Cut out (Mod+T, then Mod+C), or the app gets a button whose click runs a portal "
+    "step naming the part ({\"portal\": \"#id\"}; in a program (portal \"#id\")). Answer a request to put a part "
+    "on their desktop with that, or with a revision adding such a button; never open a window yourself. Nothing you "
+    "read shows a portal.";
+
 const char* const pickRules =
     "The person pointed at an element on the screen: its record is given first, with the definition or the node that "
     "makes it. Start there, and read more of the screen only if the change needs it. In a program, change the "

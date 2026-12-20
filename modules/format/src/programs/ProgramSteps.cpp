@@ -140,6 +140,14 @@ void Programs::defineSteps(lisp::Interpreter& interpreter) {
 				 .call = [this, &type](lisp::Interpreter& in, std::span<const lisp::Value> arguments) {
 				     return runStepPrimitive(type, in, arguments);
 			     }});
+			if(type.name == "portal") // (portal-close "#part"): the step's own value is "close"
+				interpreter.definePrimitive(
+				    "portal-close",
+				    {.capability = std::string(capabilityOf(type.name)),
+					 .pure = false,
+					 .call = [this, &type](lisp::Interpreter& in, std::span<const lisp::Value> arguments) {
+					     return runStepPrimitive(type, in, arguments, "close");
+				     }});
 		}
 }
 
@@ -272,13 +280,14 @@ std::optional<json> Programs::stepValue(const StepType& type, const std::string&
 }
 
 json Programs::stepFrom(const StepType& type, lisp::Interpreter& interpreter, std::span<const lisp::Value> arguments,
-                        Scope& scope) {
+                        Scope& scope, const json& fixed) {
 	json step = json::object();
 	const auto put = [&](const std::string& key, const lisp::Value& value) {
 		if(std::optional<json> given = stepValue(type, key, value, interpreter, scope)) step[key] = std::move(*given);
 	};
 	std::size_t at = 0;
-	if(arguments.empty() || arguments[0].kind() == lisp::Kind::Keyword) step[type.name] = true; // (undo), (endPreview)
+	if(!fixed.is_null()) step[type.name] = fixed; // (portal-close "#x")
+	else if(arguments.empty() || arguments[0].kind() == lisp::Kind::Keyword) step[type.name] = true; // (undo)
 	else put(type.name, arguments[at++]);
 	if(schedules(type.name)) { // (after 100 tick 1 2)
 		if(at >= arguments.size()) throw lisp::Refusal("\"" + type.name + "\" takes how long, and a function");
@@ -299,11 +308,11 @@ json Programs::stepFrom(const StepType& type, lisp::Interpreter& interpreter, st
 }
 
 lisp::Value Programs::runStepPrimitive(const StepType& type, lisp::Interpreter& interpreter,
-                                       std::span<const lisp::Value> arguments) {
+                                       std::span<const lisp::Value> arguments, const json& fixed) {
 	Frame& frame = *frame_;
 	if(!frame.sender) throw lisp::Refusal("a value read for the screen runs no step");
 	Scope scope{frame.locals, nullptr, json::object(), {}, {}};
-	const json step = stepFrom(type, interpreter, arguments, scope);
+	const json step = stepFrom(type, interpreter, arguments, scope, fixed);
 
 	std::vector<std::string> ran = interpreter.authorsThatRan();
 	if(engine_.authority) ran.insert(ran.end(), engine_.authority->authors.begin(), engine_.authority->authors.end());

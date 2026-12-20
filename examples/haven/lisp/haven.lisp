@@ -38,6 +38,10 @@
 
 (defn show-room "Shows a room, by its place." [r] (set "state.room" r))
 
+(defn pop-out-room "Shows a room's card in a window of its own, its lights and blinds at hand beside whatever else the
+  person does." [id]
+  (portal "#viewTab" :item id))
+
 (defn pick-room "A row of the rooms tree: r0 to r3 are rooms, the floors only open and close." [id]
   (let [at (indexOf room-ids id)]
     (when (>= at 0) (show-room at))))

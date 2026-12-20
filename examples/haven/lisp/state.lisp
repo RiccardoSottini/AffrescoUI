@@ -34,7 +34,8 @@
 (defstate room 0 "The room the home page shows, by its place in rooms." :type (number))
 
 (defstate rooms
-  [{:name "Living room"
+  [{:id "living"
+    :name "Living room"
     :image "../assets/images/living-room.svg"
     :tint "#1e3a5f"
     :temp 21.5
@@ -46,7 +47,8 @@
              {:name "Floor lamp" :on true :level 40 :color "#ffd58aff"}
              {:name "TV backlight" :on false :level 30 :color "#8ab4ffff"}
              {:name "Shelf strip" :on false :level 60 :color "#ff9ad5ff"}]}
-   {:name "Kitchen"
+   {:id "kitchen"
+    :name "Kitchen"
     :image "../assets/images/kitchen.svg"
     :tint "#134e4a"
     :temp 20.5
@@ -56,7 +58,8 @@
     :kwh 17.9
     :lights [{:name "Pendants" :on true :level 90 :color "#ffd58aff"}
              {:name "Under cabinet" :on false :level 70 :color "#ffe082ff"}]}
-   {:name "Bedroom"
+   {:id "bedroom"
+    :name "Bedroom"
     :image "../assets/images/bedroom.svg"
     :tint "#312e81"
     :temp 19
@@ -67,7 +70,8 @@
     :lights [{:name "Bedside left" :on false :level 30 :color "#ffc078ff"}
              {:name "Bedside right" :on false :level 30 :color "#ffc078ff"}
              {:name "Wardrobe" :on false :level 100 :color "#ffe082ff"}]}
-   {:name "Office"
+   {:id "office"
+    :name "Office"
     :image "../assets/images/office.svg"
     :tint "#1f2937"
     :temp 22
@@ -77,8 +81,9 @@
     :kwh 11.6
     :lights [{:name "Desk lamp" :on true :level 100 :color "#ffe082ff"}
              {:name "Ceiling" :on false :level 70 :color "#ffe082ff"}]}]
-  "Each room: its picture and the colour shown while it loads, its temperature and target, its blinds, its energy this week, and its lights."
-  :type (array :items (object :properties {:name (string)
+  "Each room: its id, its picture and the colour shown while it loads, its temperature and target, its blinds, its energy this week, and its lights."
+  :type (array :items (object :properties {:id (string)
+                                           :name (string)
                                            :image (string)
                                            :tint (string)
                                            :temp (number)

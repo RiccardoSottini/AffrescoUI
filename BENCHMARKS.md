@@ -43,6 +43,15 @@ missed is written as missed: the targets don't move, the code does.
   average of 3.6, each the median of 5 processes: inference 1.64 ms, a switch 12.99 ms, the update 16.9% shorter than
   with no lens. Each target is the plan's aim, which is tighter than 1.5 times its value. Their thresholds are
   `pending` until a Linux callgrind run sets them.
+- **Portals' budgets.** `portals/open/tempo` and `portals/open/flow` open a portal on Tempo's transport and on a
+  Kanban card (its tree built, laid out and drawn once); `portals/update/tempo` is an update the cut-out part reads,
+  against `portals/update/tempo/copy`, the same work with the part copied into the app's own tree, in the processor's
+  instructions; `portals/refind/8` is eight portals finding their parts after their list is sorted, against
+  `portals/refind/8/none`, the same sort with no portal. They were measured on the same machine on 2026-12-20, at a
+  load average of 3.4, each the median of 5 processes: an open 1.25 ms and 1.33 ms, an update 0.6% more instructions,
+  a refind 0.161 ms more. Each target is 1.5 times its value, rounded down, which is tighter than the plan's aim.
+  Their thresholds are `pending` until a Linux callgrind run sets them, or not enforced where the value is a ratio of
+  two workloads in one run.
 - **Measuring and recording.**
 
   ```sh
@@ -98,6 +107,10 @@ missed is written as missed: the targets don't move, the code does.
 | Every collection's shape inferred: 2 ms at most on a board of 400 cards | 2 ms | 1.64 ms | met | shapes/infer/400 | pending |
 | A collection switched to a lens, its morph's capture and plan included: 16 ms at most on a board of 400 cards | 16 ms | 13 ms | met | lens/switch/400 | pending |
 | An update seen through a lens: at most 20% longer than the same update with none, on a board of 400 cards | 20.0% | -16.9% | met | lens/update/400 | pending |
+| A portal opened on the music player's transport, its tree built, laid out and drawn once: 1.8 ms at most | 1.8 ms | 1.25 ms | met | portals/open/tempo | pending |
+| A portal opened on a Kanban card, found by its ref, its tree built, laid out and drawn once: 1.9 ms at most | 1.9 ms | 1.33 ms | met | portals/open/flow | pending |
+| An update a cut-out part reads, run and laid out: at most 0.8% more instructions than the same update with that part's reader work done in the app's own tree (the part copied there) | 0.8% | 0.6% | met | portals/update/tempo | not enforced |
+| Eight portals finding their parts again after their list is sorted: at most 0.24 ms more than the same sort with no portal, on the Kanban board | 0.24 ms | 0.161 ms | met | portals/refind/8 | not enforced |
 
 ### Tokens (o200k_base)
 

@@ -213,7 +213,7 @@ bool Steps::runStep(const json& step, Panel& sender, const json& event, const Sc
 // input, never from a timer or a handler that fires by itself (onLoad, onShow, watch), which the proposal may arrange.
 // A past commit shown by the history film is sandboxed the same way: it only shows (VERSION_CONTROL.md)
 void Steps::checkControl(const std::string& where) const {
-	if(engine_.window && engine_.window->routingInput()) return;
+	if(engine_.personRouting()) return;
 	if(engine_.versions.previewing())
 		fail(where, "while a proposal is previewed, control steps run only from the user's input");
 	if(engine_.versions.previewedCommit())

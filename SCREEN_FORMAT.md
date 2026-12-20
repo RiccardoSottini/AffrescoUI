@@ -1416,6 +1416,7 @@ An action is a list of steps. Each step is an object whose first key says what i
 | `openWindow`, `closeWindow` | `{ "openWindow": "audience", "fullscreen": true }`: opens a window of the `windows` section, or shows it again; `{ "closeWindow": "audience" }` closes it; `{ "closeWindow": "main" }` closes the screen's own window, which ends the app (Quit, Exit): only from the person's own click or key, never from a load, a timer, a message or a revision |
 | `openUrl` | `{ "openUrl": "https://example.com/help" }`: opens an http:// or https:// web address in the person's browser, only after asking them in a question the window draws itself (the whole address shown; Enter or Open says yes, Escape or Cancel no). Nothing a screen runs can answer it, so a timer, a message or a revision's code never opens one without the person's yes. Any other scheme is an error. A control step |
 | `fullscreen` | `{ "fullscreen": "toggle" }`: makes the screen's window fill its display, or not (`true`, `false` or `"toggle"`); with `of`, a window of the `windows` section. It starts filling the display only from the person's own click or key, and Esc always leaves. A control step |
+| `portal` | `{ "portal": "#controls" }`: asks the host to show that part of the app live in a window of its own (a pop out), the person's view only; `{ "portal": { "of": "#card", "item": "{{item.id}}" } }` names a part inside a row of a repeat by its item's `id`, else its `ref` (a text or a number, at most 128 bytes); `{ "portal": "close", "of": "#controls" }` asks to close it. The address is an `#id` or a program address (`/program/<file>/<name>`), at most 256 bytes. Only from the person's own click or key; a host that opens no portals does nothing and says so in the log. A control step |
 | `camera` | `{ "camera": "#viewport", "view": "front" }`: moves a scene's camera (`view`, `frame`, `projection`, `orbit`, `zoom`: see `scene`) |
 | `transform` | `{ "transform": "#viewport", "mode": "translate" }`: a scene's modal move of its selection, after the pointer until a click; `axis` locks it, `value` types its amount (units, degrees or a factor; null follows the pointer again), `end` (confirm, cancel) ends it |
 <!-- end generated -->
@@ -1724,10 +1725,10 @@ A lens shows a collection of any app another way, for the person looking at it: 
 gallery. Nobody writes it into the app. The document, its history, its diff and what agents read stay as written; the
 lens is the person's own view of it.
 
-**Choosing one.** The person rests the pointer on a list and presses L, or Mod+Shift+L, which works always: over the
-list under the pointer, else the one holding the focus. L is left to the app whenever the app uses the key: a binding
-of `l`, an `onKey` on the focused panel's path, or a panel that takes characters (a text field, a terminal) holding the
-focus. Mod+Shift+L is left to the app only when the document binds that chord itself. The list is outlined, and a strip beside it offers *Original* and the lenses its
+**Choosing one.** The person rests the pointer on a list and presses Mod+Shift+L, which works always: over the list
+under the pointer, else the one holding the focus (or, from the Toolbox, chooses Lens, Mod+T then Mod+L, and points at
+the list). A bare L is never the chooser's: it stays the app's or the text's. Mod+Shift+L is left to the app only when
+the document binds that chord itself. The list is outlined, and a strip beside it offers *Original* and the lenses its
 shape fits. A second row holds a chip per role those lenses use, "Date: due", whose click (or Space) moves to the next
 field that can play it. Enter or a click chooses, Escape closes; the keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#seeing-a-list-another-way). After the pointer rests on a list for 600 ms, a small
@@ -1779,6 +1780,75 @@ one action it may run, with `{item, field, value}`, declared in `runsActions`), 
 state) and `labels` (its texts). It changes a record only through `onSet`, and repeats each record's node with
 `__identity` as its key, so a switch can follow it. The contract in full is in `modules/themes/README.md`, "Lenses".
 
+## Portals: any part, in a window of its own
+
+The person can cut any part of a running app out into a small window of its own, a portal, that floats above the
+desktop and stays live: a music app's transport as a mini player, one card of a board, the lights of one room. Nobody
+writes it into the app. A portal is a second root of the same app, built from the part's own node with the part's own
+scope: the same state, the same handlers, the same rules. It is the person's view, never a copy, a picture or a
+revision: Pause pressed in a portal pauses the song in the app, and a card moved in the app moves in its portal.
+
+**Cutting a part out.** The Toolbox's Cut out (Mod+T, then Mod+C) is a pointing tool. The part under the pointer is
+outlined: inside a repeat, the row the repeat makes, when its node has an `id` and its item an `id` or a `ref`; else
+the nearest part with an `id` outside every repeat. A click opens the portal over the part, at its place and its
+size, and the tool goes back to Use. Dragging a part with Alt held, in Use, does the same, and the portal follows the
+pointer until it is let go. Alt-drag applies only where the press is not the app's: no part from the pointer up to
+the one cut out has a press, click or drag handler or is a control (a button, a slider, a text field), so it never
+takes a gesture from the app. A part has one portal: cutting it out again brings that one forward.
+
+**The frame.** A portal has no title bar of the system's. While the pointer rests on it, while it has the focus or while
+it is dragged, a bar of 22 units shows at its top: the app's and the part's names, "Keep on top", "Open the app" and
+Close. Dragging the bar moves the portal. "Keep on top" says whether it floats above other windows, which it does by
+default. Mod+W closes the portal and Mod+Shift+O opens the app. The bar is drawn by the window, outside the app's tree,
+like the Toolbox: no document can draw, hide or imitate it. A portal never takes the focus when it opens. On macOS a
+floating portal shows on every desktop (Space), never over another app's full-screen window. On Wayland a window has no
+place on the screen and can't float above the others, so there a portal is a plain window.
+
+**The app keeps running.** Closing the app's window while it has portals hides it: the app runs on, its timers and its
+sound too. "Open the app", in a portal's frame, shows the window again, as the Dock's icon and the Launcher do. The
+app ends when its last portal closes while its window is hidden, or when the person quits it. Every app the host opens
+offers Cut out; the Launcher's own screen and the web build have no portals.
+
+**A row follows its record.** A portal of a row keeps its item's identity, the item's `id`, else its `ref`, as Morph
+matches items. When the list changes, a card moved to another column, the portal finds its row again by that identity. A
+row whose items have neither is not a part of its own: Cut out takes the named part around the list, and a `portal` step
+that names such a row is refused ("this list's items have no identity"). When the part is gone (a revision removed it,
+or its record left the list), the portal shows its last picture dimmed, with "This part is no longer in the app" (the
+app's string `portal.gone`, when it has one) and Close. An undo that brings the part back brings the portal back to
+life.
+
+**Its own window.** Each portal has its own focus, hover, Tab order, capture and overlays. A key pressed in a portal
+goes to its focused part, then to the `keys` of that part's ancestors up to the portal's root, then to the document's
+`keys`. The part lays out to the portal's size as it would to its parent's. `window.*` still means the app's own window,
+so a form chosen by size never changes because a portal is narrow.
+
+**Kept for the person.** Portals are the person's, kept per app beside its lenses and its form (`portals.json`: each
+part's address and item, the portal's place and size, and whether it is kept on top), never in the document or its
+history. They come back where they were when the app opens, in the form it then shows; one whose part is gone is not
+opened again. An app has at most 8 portals and a process 24. A portal is at least 48 by 32 units, and at most 80% of
+the room on the display (where the system can't tell, no larger than the app's own window).
+
+**The `portal` step: a pop-out button.** An app can offer its own pop-out, in one line:
+
+```json
+{ "id": "popOut", "text": "Pop out", "onClick": [{ "portal": "#player" }] }
+```
+
+`{ "portal": { "of": "#card", "item": "{{card.id}}" } }` opens a row's part, the row of that item, and `{ "portal":
+"close", "of": "#player" }` closes the portal of a part. The address is a part's `#id` or the program address of the
+definition that builds it (`/program/<file>/<name>`), at most 256 bytes, and the item an `id` or `ref`, a text of at
+most 128 bytes or a number. It is a control step: it runs only from the person's own click or key, never from `onLoad`,
+a timer, a message or a revision's code, like `openWindow`, since it opens a window over the desktop. It changes no
+document and no data: it asks the host, which opens the portal under the same limits as Cut out, over the part when it
+is shown, else at the window's corner; a part's portal already open comes forward. A host without portals does nothing
+and says so in its log. The checker refuses a literal address that names no part of the screen.
+
+**What agents read.** The app as written. The document, its outline, history and diffs, and the pictures agents ask
+for show no portal, and nothing an agent reads says one is open. No protocol message, MCP tool or document step opens
+one, except an app's own `portal` step from the person's press. Asked to keep a part at hand ("put the player on my
+desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
+([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
+
 ## The Toolbox: changing an app by hand
 
 The person using an app can change it by hand while it runs: move a button, put parts away, make a search field
@@ -1786,14 +1856,17 @@ filter a list. Nobody writes this into the app. Every app has the same Toolbox, 
 of the app, in the person's name, written where the part is written (a JSON document or a program), and undone like
 any other.
 
-**Opening it.** T shows the Toolbox, a strip of tools the window draws above everything the app draws, and T again
-hides it. T goes to the app first: it opens the strip only when the app takes no T itself and no text field or editor
-has the keys. Mod+Shift+T opens or closes it too, unless the app binds that key itself (with a tool on, it always
-does). While the strip shows, a tool's key, or a click on it, chooses it. Escape goes back to Use, and from Use closes
-the strip. The keys are in
+**Opening it.** Mod+T (Cmd+T on macOS, Ctrl+T on Windows and Linux) shows the Toolbox, a strip of tools the window
+draws above everything the app draws, and Mod+T again hides it. Mod+T goes to the app first: it opens the strip only
+when the app takes no Mod+T itself and no text field or editor has the keys. Mod+Shift+T opens or closes it too,
+unless the app binds that key itself (with a tool on, it always does). While the strip shows, Mod and a tool's key
+(Mod+L for Lens), or a click on it, chooses it; while a text field or editor has the keys, those chords stay its own
+(Mod+C copies), and outside the strip they keep their usual meaning. A bare letter never does anything to the
+Toolbox, so typing never switches a tool. Escape goes back to Use, and from Use closes the strip. The strip shows each
+chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#changing-an-app-by-hand).
 
-| Tool | Key | Does |
+| Tool | Key (with Mod) | Does |
 |---|---|---|
 | Use | V | The app as it is: it hears its pointer and keys. The default |
 | Ask | A | The person points at a part, and the app's assistant opens with it picked ([Pointing at a node](#pointing-at-a-node)). Shown only when the app has an assistant |
@@ -1801,11 +1874,12 @@ the strip. The keys are in
 | Wire | W | Draws a wire from one part to another ([Wire](#wire-one-part-drives-another)) |
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
 | Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
+| Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
 
-The strip shows only the tools the app can use. Ask and Lens go back to Use once the pointing ends. While Sculpt or
-Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back. While a tool
-other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it shows
-"T: tools", and a click on it opens or closes the strip.
+The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends. While
+Sculpt or Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
+While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
+shows "⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
 
 **The person's own, and nobody else's.** The Toolbox is outside the app's tree: no document can draw it, hide it, open
 it or choose a tool, and no protocol message, MCP tool or document step makes a gesture. Only the person's own keys and

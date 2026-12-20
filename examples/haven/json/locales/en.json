@@ -424,6 +424,7 @@
 			"notify.motion": "Motion in the hall while away",
 			"compact.rooms": "Rooms",
 			"compact.lights": "Lights in {room}",
+			"compact.popOut": "Pop out {room}",
 			"compact.blinds": "Blinds in {room}"
 		}
 	}

@@ -77,7 +77,7 @@
      :onClick cycleRepeat))
 
 (defview now-card "The song playing: its cover (a click shows its list), title and artist, like, and the seek bar." []
-  (now-card-to 268))
+  (now-card-to 304))
 
 (defview now-card-to "The song playing, its card ending `right` pixels from the player's right edge." [right]
   `(node#nowCard :dir auto :anchors {:left 224 :right ~right :top 0 :bottom 0} :color transparent
@@ -120,8 +120,9 @@
        :knobColor @accent)
      (node#label-track-time-2 :style caption :text ~computed.track.time :anchors {:right 4 :top 37})))
 
-(defview player-tools "The level meter, the mini player, the queue, muting and the volume: five nodes." []
+(defview player-tools "The level meter, popping out, the mini player, the queue, muting and the volume: six nodes." []
   [(level-meter)
+   (pop-out-button)
    `(node#miniButton :style control
       :icon minimize-2
       :anchors {:right 188 :top 16}
@@ -135,11 +136,25 @@
    (mute-button)
    (volume-slider)])
 
+(defn pop-out "Shows the player in a window of its own, beside whatever else the person does." []
+  (portal "#player"))
+
+(defview pop-out-button "Pops the player out into a window of its own." []
+  `(node#popOutButton :style control
+     :icon picture-in-picture-2
+     :anchors {:right 224 :top 16}
+     :width 32
+     :radius 10
+     :textColor @muted
+     :label ~(t "player.popOut")
+     :tooltip ~(t "player.popOut")
+     :onClick pop-out))
+
 (defview level-meter "The level meter: the sound's level as a line, while it plays." []
   `(path#levelMeter :d ~computed.meter
      :viewBox "0 0 32 20"
      :fit fill
-     :anchors {:right 228 :top 22}
+     :anchors {:right 264 :top 22}
      :width 32
      :height 20
      :stroke @accent

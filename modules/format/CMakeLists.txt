@@ -65,6 +65,7 @@ target_sources(affrescoui_format PRIVATE
 	src/checker/CheckerPlaces.cpp
 	src/checker/CheckerImages.cpp
 	src/checker/CheckerAudio.cpp
+	src/checker/CheckerPortals.cpp
 	src/checker/CheckerTypes.cpp
 	src/checker/CheckerData.cpp
 	src/checker/CheckerValues.cpp
@@ -136,6 +137,13 @@ target_sources(affrescoui_format PRIVATE
 	src/forms/RuntimeForms.cpp
 	src/forms/FormSteps.cpp)
 target_include_directories(affrescoui_format PRIVATE src/forms)
+# src/portals/: parts of the screen built live in windows of their own (Runtime.hpp, "Portals"), and the portal step
+target_sources(affrescoui_format PRIVATE
+	src/portals/Portals.cpp
+	src/portals/PortalParts.cpp
+	src/portals/PortalRoots.cpp
+	src/portals/PortalSteps.cpp)
+target_include_directories(affrescoui_format PRIVATE src/portals)
 # src/morph/: the morph key of every panel built, the label Morph matches parts by across a change
 target_sources(affrescoui_format PRIVATE src/morph/MorphKeys.cpp)
 target_include_directories(affrescoui_format PRIVATE src/morph)

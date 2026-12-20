@@ -155,17 +155,15 @@ void SecondWindows::setFullscreen(const std::string& name, std::optional<bool> f
 	changed();
 }
 
-// A screen that fills the display can draw what looks like the system's own dialogs: only the person starts that
-bool SecondWindows::personStarted() const {
-	const auto pressing = [](const Window* window) { return window && window->routingPress(); };
-	return engine_.hostRunning > 0 || pressing(engine_.window) ||
-	       std::ranges::any_of(shown_, [&](const auto& item) { return pressing(item.second.window); });
+bool SecondWindows::pressing() const {
+	return std::ranges::any_of(
+	    shown_, [](const auto& item) { return item.second.window && item.second.window->routingPress(); });
 }
 
 // Ending the app is the person's: a document's load, a timer or a peer's message can't close it under them
 void SecondWindows::closeMain(const std::string& at) {
 	if(!engine_.window) return;
-	if(!personStarted()) {
+	if(!engine_.personStarted()) {
 		engine_.reportRefused("AffrescoUI screen: " + at + ": the window closes only from the person's own click or " +
 		                      "key, not from a load, a timer or a message");
 		return;
@@ -176,7 +174,8 @@ void SecondWindows::closeMain(const std::string& at) {
 }
 
 bool SecondWindows::mayFill(const std::string& at) const {
-	if(personStarted()) return true;
+	// A screen that fills the display can draw what looks like the system's own dialogs: only the person starts that
+	if(engine_.personStarted()) return true;
 	engine_.reportRefused("AffrescoUI screen: " + at + ": a window fills the display only from the person's own " +
 	                      "click or key, not from a load, a timer or a message");
 	return false;

@@ -148,7 +148,7 @@ void Events::modal(Panel& overlay, bool open) {
 }
 
 void Events::modalOpened(Panel& overlay) {
-	Panel* focused = engine_.window->focusedPanel();
+	Panel* focused = windowOf(&overlay)->focusedPanel();
 	modals_.push_back({&overlay, engine_.reconciler.recordOf(focused) ? focused : nullptr});
 	// A "focus" already scheduled inside it, by the steps that opened it, wins over its first focusable node
 	if(!focusLater_.live() || !within(focusLater_.target(), overlay)) focusLater(nullptr, &overlay);
@@ -161,7 +161,7 @@ void Events::modalClosed(Panel& overlay) {
 	modals_.erase(it);
 	if(handOverFocus(overlay, previous)) return;
 	const bool inside =
-	    (focusLater_.pending && focusLater_.scope == &overlay) || within(engine_.window->focusedPanel(), overlay);
+	    (focusLater_.pending && focusLater_.scope == &overlay) || within(windowOf(&overlay)->focusedPanel(), overlay);
 	if(inside) focusLater(previous, nullptr);
 }
 
@@ -181,21 +181,23 @@ void Events::focusLater(Panel* panel, Panel* scope, int frames) {
 	focusLater_.scope = scope;
 	focusLater_.cancelled = false;
 	if(std::exchange(focusLater_.pending, true)) return; // one is scheduled already, and does this instead
-	const Panel* focusedThen = engine_.window ? engine_.window->focusedPanel() : nullptr; // compared, never used
+	const Window* window = windowOf(focusLater_.target());
+	const Panel* focusedThen = window ? window->focusedPanel() : nullptr; // compared, never used
 	engine_.scheduler.once(0.0, [this, frames, focusedThen] { focusScheduled(frames, focusedThen); });
 }
 
 void Events::focusScheduled(int frames, const Panel* focusedThen) {
 	const auto target = std::exchange(focusLater_, {});
-	if(target.cancelled || !engine_.window) return;
-	if(givesWay(target.panel, target.scope, engine_.window->focusedPanel(), focusedThen)) return;
+	Window* window = windowOf(target.target());
+	if(target.cancelled || !window) return;
+	if(givesWay(target.panel, target.scope, window->focusedPanel(), focusedThen)) return;
 	// Deferred tasks run before the frame's layout, which is what shows an overlay just opened
 	if(target.scope && !target.scope->isShown() && target.scope->isVisible() && frames > 0) {
 		focusLater(target.panel, target.scope, frames - 1);
 		return;
 	}
-	if(target.scope && within(engine_.window->focusedPanel(), *target.scope)) return; // already inside: kept
-	engine_.window->setFocus(target.scope ? firstFocus(*target.scope) : target.panel);
+	if(target.scope && within(window->focusedPanel(), *target.scope)) return; // already inside: kept
+	window->setFocus(target.scope ? firstFocus(*target.scope) : target.panel);
 }
 
 Panel* Events::firstFocus(Panel& scope) {
@@ -207,17 +209,18 @@ Panel* Events::firstFocus(Panel& scope) {
 
 void Events::focus(Panel& panel) {
 	const Record* record = engine_.reconciler.recordOf(&panel);
-	if(engine_.window && record && !tabStop(panel, *record) && within(engine_.window->focusedPanel(), panel)) return;
-	if(!engine_.window || !record || tabStop(panel, *record)) {
-		if(engine_.window) engine_.window->setFocus(&panel);
+	Window* window = windowOf(&panel);
+	if(window && record && !tabStop(panel, *record) && within(window->focusedPanel(), panel)) return;
+	if(!window || !record || tabStop(panel, *record)) {
+		if(window) window->setFocus(&panel);
 		return;
 	}
 	if(const std::vector<Panel*> inside = focusables(panel, false); !inside.empty()) {
-		engine_.window->setFocus(inside.front());
+		window->setFocus(inside.front());
 	} else if(!panel.isShown()) {
 		focusLater(nullptr, &panel); // not laid out yet (an overlay just opened): its first focusable node then
 	} else {
-		engine_.window->setFocus(&panel);
+		window->setFocus(&panel);
 	}
 }
 
@@ -263,44 +266,59 @@ void Events::focusStepNow(const std::string& path, std::uint64_t step, std::uint
 }
 
 std::vector<Panel*> Events::focusables(Panel& scope, bool list) {
-	return focusablesIn(engine_.reconciler, engine_.window ? engine_.window->focusedPanel() : nullptr, scope, list);
+	const Window* window = windowOf(&scope);
+	return focusablesIn(engine_.reconciler, window ? window->focusedPanel() : nullptr, scope, list);
 }
 
 Panel& Events::modalScope() {
+	Window* window = keyWindow();
 	for(const Modal& modal : std::views::reverse(modals_))
-		if(modal.overlay->isShown()) return *modal.overlay;
-	return engine_.window->root();
+		if(modal.overlay->isShown() && windowOf(modal.overlay) == window) return *modal.overlay;
+	return window->root();
 }
 
 // Without an "anchor", the parent is the anchor; the root holds every point, so it is no anchor
 bool Events::clickKeepsOpen(const Panel& panel, const Record& record, Vec2 position) const {
 	if(insideShown(panel, position)) return true; // a submenu open from it counts as inside
-	Panel& root = engine_.window->root();
+	Panel& root = windowOf(&panel)->root();
 	const Panel* anchor = record.overlayAnchor.empty() ? panel.parent() : root.findById(record.overlayAnchor);
 	return anchor && anchor != &root && anchor->bounds().contains(position);
 }
 
-void Events::dismissOverlays(const Vec2* position) {
+void Events::dismissOverlays(const Vec2* position, const Window* window) {
 	const DocumentContext::BudgetScope budget(engine_.document); // one for all the overlays' paths
 	bool closed = false;
 	std::vector<json::json_pointer> changed; // marked after the loop: no record is touched while it runs
 	for(auto& [panel, record] : engine_.reconciler.records()) {
-		if(!record.dismissOutside || !record.overlayOpen || !panel->isShown()) continue;
-		if(position && clickKeepsOpen(*panel, record, *position)) continue;
-		try {
-			const std::string where = record.path + ".overlay.open";
-			const json::json_pointer pointer = format::statePointer(
-			    *record.overlayOpen, engine_.document.context(*record.locals, json::object()), where);
-			statePlace(engine_.versions.state(), pointer, where) = false;
-			changed.push_back(pointer);
+		if(!dismissedBy(*panel, record, position, window)) continue;
+		if(std::optional<json::json_pointer> pointer = closeOverlay(record)) {
+			changed.push_back(std::move(*pointer));
 			closed = true;
-		} catch(const DocumentError& error) {
-			engine_.report(error.what());
 		}
 	}
 	if(closed) {
 		for(const json::json_pointer& pointer : changed) engine_.document.markStateChanged(pointer);
 		engine_.reconciler.requestStateUpdate();
+	}
+}
+
+bool Events::dismissedBy(const Panel& panel, const Record& record, const Vec2* position, const Window* window) const {
+	if(!record.dismissOutside || !record.overlayOpen || !panel.isShown()) return false;
+	if(window && !engine_.portalWindows.empty() && windowOf(&panel) != window) return false; // another window's
+	return !position || !clickKeepsOpen(panel, record, *position);
+}
+
+std::optional<json::json_pointer> Events::closeOverlay(const Record& record) {
+	if(!record.overlayOpen) return std::nullopt; // dismissedBy() saw to it
+	try {
+		const std::string where = record.path + ".overlay.open";
+		json::json_pointer pointer = format::statePointer(
+		    *record.overlayOpen, engine_.document.context(*record.locals, json::object()), where);
+		statePlace(engine_.versions.state(), pointer, where) = false;
+		return pointer;
+	} catch(const DocumentError& error) {
+		engine_.report(error.what());
+		return std::nullopt;
 	}
 }
 

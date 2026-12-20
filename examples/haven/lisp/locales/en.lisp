@@ -503,4 +503,5 @@
                 :trace.at "{part}  ·  +{seconds} s"
                 :compact.rooms "Rooms"
                 :compact.lights "Lights in {room}"
+                :compact.popOut "Pop out {room}"
                 :compact.blinds "Blinds in {room}"}}}

@@ -20,6 +20,7 @@ namespace affresco {
 class Bitmap;
 class Window;
 struct MenuItem;
+struct WindowOptions;
 struct FileDialog;
 
 namespace platform {
@@ -85,6 +86,26 @@ public:
 	/// Makes the window fill the display it is mostly on, or puts it back where it was.
 	/// @param fullscreen true to fill it.
 	virtual void setFullscreen(bool fullscreen) = 0;
+	/// Where the window's top-left corner is on the desktop, in screen units: the windowing system's coordinates
+	/// where they are units (Cocoa), divided by the unit scale where they are pixels (Win32, X11), so a move of the
+	/// pointer by some window units moves the window by as many screen units. The default, for windowing systems with
+	/// no global positions (Wayland, the web, embedded), is the origin.
+	/// @return It.
+	[[nodiscard]] virtual Vec2 position() const { return {}; }
+	/// Moves the window's top-left corner on the desktop (position()); the default does nothing.
+	/// @param position Where, in screen units.
+	virtual void setPosition(Vec2 position) { static_cast<void>(position); }
+	/// Whether the window stays above other apps' windows; the default, for windowing systems with no always-on-top
+	/// (Wayland, the web, embedded), is false.
+	/// @return Whether it does.
+	[[nodiscard]] virtual bool isFloating() const { return false; }
+	/// Keeps the window above other apps' windows, or not; the default does nothing.
+	/// @param floating true to keep it on top.
+	virtual void setFloating(bool floating) { static_cast<void>(floating); }
+	/// The size of the work area of the display the window is mostly on (the display less the system's menu bar, dock
+	/// or task bar), in screen units. The default, for systems that can't tell (the web, embedded), is none.
+	/// @return It, or std::nullopt.
+	[[nodiscard]] virtual std::optional<Vec2> workArea() const { return std::nullopt; }
 
 	/// The system clipboard's text, as UTF-8.
 	[[nodiscard]] virtual std::string clipboardText() const = 0;
@@ -167,6 +188,16 @@ protected:
 	/// @param window The window.
 	/// @param run What the item does.
 	static void chosen(Window& window, std::function<void()> run);
+	/// Tells a window the person asked to close it (its close button, the system's shortcut): its listeners
+	/// (Window::onCloseRequested) may keep it open.
+	/// @param window The window.
+	/// @return Whether it closes: false when a listener kept it open, and the windowing system's close is then taken
+	/// back.
+	[[nodiscard]] static bool closeRequested(Window& window);
+	/// Tells a window it got or lost the keyboard focus.
+	/// @param window The window.
+	/// @param focused Whether it has it now.
+	static void focusChanged(Window& window, bool focused);
 };
 
 /// The windowing system: starts it, opens windows, and waits for their events. One at a time, owned by the
@@ -189,17 +220,21 @@ public:
 	/// @throws std::runtime_error If the window or its context can't be created.
 	[[nodiscard]] virtual std::unique_ptr<NativeWindow> createWindow(const std::string& title, int width,
 	                                                                 int height) = 0;
-	/// Opens a window whose OpenGL context shares its objects (textures, buffers, shaders) with another's.
-	/// The default opens one that shares nothing, for windowing systems with a single window.
+	/// Opens a window whose OpenGL context shares its objects (textures, buffers, shaders) with another's, with its
+	/// border, layer, place and focus. The default opens an ordinary one that shares nothing, for windowing systems
+	/// with a single window.
 	/// @param title The title.
 	/// @param width In window units.
 	/// @param height In window units.
 	/// @param sharing The other window's handle() (a GLFWwindow*).
+	/// @param options Its border, layer, place and focus; what the windowing system can't do is left out (Wayland: no
+	/// place and no layer).
 	/// @return The window, its context current.
 	/// @throws std::runtime_error If the window or its context can't be created.
-	[[nodiscard]] virtual std::unique_ptr<NativeWindow> createSharedWindow(const std::string& title, int width,
-	                                                                       int height, void* sharing) {
+	[[nodiscard]] virtual std::unique_ptr<NativeWindow>
+	createSharedWindow(const std::string& title, int width, int height, void* sharing, const WindowOptions& options) {
 		static_cast<void>(sharing);
+		static_cast<void>(options);
 		return createWindow(title, width, height);
 	}
 

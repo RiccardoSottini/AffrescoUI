@@ -67,6 +67,11 @@ target_include_directories(affrescoui_fuzz_morph PRIVATE ${PROJECT_SOURCE_DIR}/m
 affrescoui_fuzzer(lenses affrescoui)
 target_include_directories(affrescoui_fuzz_lenses PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
+# Portals: scripts of portals opened and closed, revisions and list changes, beside a twin with none; each portal
+# shows what a fresh one of its part shows, and closed, none leaves a reader behind
+affrescoui_fuzzer(portals affrescoui)
+target_include_directories(affrescoui_fuzz_portals PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
+	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
 # Forms: scripts of widths, forms added, changed and removed by revisions, pins and actions, beside a twin kept at
 # its size; the choice stable for a size, and settled at the twin's size, the same panels
 affrescoui_fuzzer(forms affrescoui)

@@ -273,7 +273,7 @@ public:
 	void open(const Opened& opened, const Options& options) {
 		const std::filesystem::path place = placeOf(opened);
 		if(const auto found = sessions_.find(place); found != sessions_.end()) {
-			found->second->window().focus();
+			found->second->show(); // a window hidden while its portals live comes back too
 			if(!options.ask.empty()) found->second->ask(options.ask);
 			return;
 		}
@@ -329,7 +329,7 @@ private:
 				              [this](const affresco::services::ProcessRun& run) { return handle(run); });
 			};
 #endif
-		auto session = std::make_unique<host::Session>(application_, opened, options, allowed, grantOwn);
+		auto session = std::make_unique<host::Session>(application_, opened, options, allowed, grantOwn, portalCount_);
 		if(launcher) {
 			launcher_ = place;
 			application_.setIconWindow(session->window()); // the Dock shows the Launcher's icon, whatever app opens
@@ -381,8 +381,11 @@ private:
 		sessions_.erase(found);
 	}
 
-	/// Shows the Launcher again if its window was closed, when the person clicks the Dock icon.
+	/// Shows the Launcher again if its window was closed, and the apps' windows hidden while their portals live,
+	/// when the person clicks the Dock icon.
 	void reopened() {
+		for(const auto& [place, session] : sessions_)
+			if(session->portals() != nullptr && session->portals()->mainHidden()) session->show();
 		const auto found = sessions_.find(launcher_);
 		if(!launcher_.empty() && found != sessions_.end() && found->second->window().shouldClose())
 			found->second->window().focus();
@@ -400,6 +403,7 @@ private:
 	affresco::Connection reopenHook_ = 0; ///< On its onReopen.
 	/// The prompts waiting for the person, by the place of their app.
 	std::map<std::filesystem::path, std::unique_ptr<host::PermissionPrompt>> prompts_;
+	host::PortalCount portalCount_; ///< The portals the apps have open, which the limits count across them.
 	/// The apps open, by their place (placeOf()).
 	std::map<std::filesystem::path, std::unique_ptr<host::Session>> sessions_;
 	std::filesystem::path launcher_; ///< The Launcher's place, if it is open.

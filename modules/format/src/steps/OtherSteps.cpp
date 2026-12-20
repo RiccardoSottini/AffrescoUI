@@ -37,8 +37,7 @@ bool paste(const Running& s) {
 	if(engine.versions.previewing())
 		fail(s.where + ".paste", "doesn't read the clipboard while a proposal is previewed");
 	if(!engine.window) return true;
-	if(!engine.window->routingOwnPress())
-		fail(s.where + ".paste", "reads the clipboard only on the person's own input");
+	if(!engine.personPressing()) fail(s.where + ".paste", "reads the clipboard only on the person's own input");
 	json pasted;
 	if(image) { // the image under its name, for an image node's source; its name and size as the value
 		const std::shared_ptr<const Bitmap> bitmap = engine.window->clipboardImage();

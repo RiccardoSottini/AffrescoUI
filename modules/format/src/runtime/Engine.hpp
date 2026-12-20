@@ -42,6 +42,7 @@
 #include "LensLayer.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
+#include "PortalRoots.hpp"
 #include "Programs.hpp"
 #include "Properties.hpp"
 #include "Reconciler.hpp"
@@ -62,6 +63,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace affresco::format {
 
@@ -107,6 +109,11 @@ struct Engine : VersionObserver {
 	bool fileDialogsAllowed = true;                                    ///< See Runtime::allowFileDialogs().
 	bool otherWindowsAllowed = true;                                   ///< See Runtime::allowOtherWindows().
 	int hostRunning = 0;                                               ///< Depth of Runtime::runHostAction().
+	/// The windows the app's portals are in (Runtime::openPortal()): besides the main window, the only ones whose
+	/// presses count as the person's for this app's handlers (personPressing()). Empty while no portal is open. The
+	/// windows belong to the host, which takes each one out before it goes.
+	std::vector<Window*> portalWindows;
+	std::string portalError;      ///< Why the latest Runtime::openPortal() opened nothing (Runtime::portalError()).
 	json menuBar = json::array(); ///< The native menu bar last shown (showMenuBar()).
 	json icon;                    ///< The "window.icon" last shown (showIcon() in Reconciler.cpp), or null.
 	ImageCache::Request iconFile; ///< Its file, while it is decoded.
@@ -128,6 +135,7 @@ struct Engine : VersionObserver {
 	Verify verify{*this};           ///< Verify mode: each partial update checked against a full pass.
 	Events events;                  ///< Input.
 	Steps runner;                   ///< Actions.
+	PortalRoots portals{*this};     ///< The portals open (Runtime::openPortal()).
 	Programs programs;              ///< The document's live program, if it has one.
 	/// Who the steps running now come from, while a program runs them; nullptr for the screen's own
 	/// (Programs::checkStep()).
@@ -182,6 +190,27 @@ struct Engine : VersionObserver {
 	/// anything else (a declaration that is wrong) is reported as an error.
 	/// @param message What is refused.
 	void reportRefused(const std::string& message);
+
+	/* The person's input (Engine.cpp): the one place that says which windows' input is the person's for this app */
+
+	/// Whether the person's own press is being delivered to this app: a key, a typed character, a click or a menu
+	/// choice in its main window or one of its portals, with no binding pressing for the screen meanwhile
+	/// (Window::routingOwnPress()). What only the person may start or decide (a review, a pick, a paste) asks this.
+	/// @return Whether it is so.
+	[[nodiscard]] bool personPressing() const;
+	/// Whether the person's input is being delivered to this app, a move or a scroll included, in its main window
+	/// or one of its portals (Window::routingInput()). Control steps ask this (Steps::checkControl()).
+	/// @return Whether it is so.
+	[[nodiscard]] bool personRouting() const;
+	/// Whether the person, or the application's own code, starts what runs now: the host running an action
+	/// (hostRunning), or a press (Window::routingPress()) in the main window, a portal or a window of the "windows"
+	/// section. What changes the person's desktop (filling the display, ending the app) asks this.
+	/// @return Whether it is so.
+	[[nodiscard]] bool personStarted() const;
+	/// Whether a query answers true for the main window or one of the portal windows.
+	/// @param query What to ask each window, such as &Window::routingOwnPress.
+	/// @return Whether one of them answers true.
+	[[nodiscard]] bool anyInputWindow(bool (Window::*query)() const noexcept) const;
 	/// Seconds on the window's clock, which its timers read too (a steady clock before build()).
 	/// @return Now.
 	[[nodiscard]] double now() const noexcept;

@@ -20,6 +20,7 @@ Target: `affrescoui::format` (uses `core`, `render` and nlohmann/json).
 | `NodeIds.hpp` | Node ids (D15): `nodeTrees`, `forEachNode`, `findNodeWithId`, `nodeIds`, `duplicateIds`, `isNodePlace`, `placeOf`, and `NodeNamer`, which gives readable ids (`label-blocked`) to nodes that have none |
 | `Runtime.hpp` | `Runtime`: `registerType`, `createWindow` and `build`, `instantiate`, `onAction`, `onCall`, `onAsyncCall`, `setExecutor`, `setServices`, `setNetwork`, `setIdentity`, `setModel`, `runAction`, `setHandlersSuspended`, `catalog`, `find`, `color`, `resolveColor`, `font`; images: `setImage`, `allowImageDirectory`, `waitForImages`; audio: `setAudio`, `audio`, `setAudioSource`, `allowAudioDirectory`; the signals `onEvent`, `onError`, `onSend`, `onConnect`, `onUpdated`; for the inspector, `inspect` (a panel's node, bindings as written and handlers, never a value) and `lastUpdate` (`UpdateStatistics`); for pointing at a node, `picks` (the records the person made with `pick` and hasn't sent), `source` (where a node is written: a program's definition, or a JSON node) and `setFileOf` (the file holding a JSON entry, a `FileOf`); for an editor connected to the app, `console` (a `ProgramConsole`, below); for lenses, `collections`, `collectionAt` (the collection a panel shows or holds) and `shapeOf` (by address), computed when asked, `shapes` (the roles, for an application's own), and the person's lenses: `setLens`, `lenses`, `lensesJson`, `restoreLenses`, the signal `onLensesChanged`, and `setLensesDrawn` (left out while a picture for agents is drawn) |
 | `Shapes.hpp` | What a collection holds (SCREEN_FORMAT.md, "Shapes"): `Shape` (kind, fields, roles, group, identity, record, address), `ShapeField`, `ShapeGroup`, `Collection` (a shape, its items now, its panel), `LensChoice`; `shapeRoles`, `isShapeRole`, `shapeProblem` (the `shape` key's checks); `Shapes`, the role registry (`registerRole`, `roleNames`, `matcherOf`) |
+| `Portals.hpp` | A part cut out into a window of its own, live (SCREEN_FORMAT.md, "Portals"): `PortalSpec` (the part's `address`, the `item` identity of its row, its `frame` size), `PortalInfo` (`id`, `spec`, `gone`) and `PortalId`, and `PortalPart` (the part a cut at a panel takes), as `Runtime::openPortal`, `closePortal`, `portals`, `portalPartAt` and the signals `onPortalRequested` and `onPortalCloseRequested` take and give them |
 | `Usage.hpp` | `Usage` (`Runtime::usage`): usage summaries, off by default: `setEnabled` with the person's `giveConsent`, `ran`, `visited`, `summary`, `clear`; only ids, counts and times, bounded |
 | `Locale.hpp` | `systemLocale()`: the locale the computer's user chose, for `Runtime::setLocale` |
 | `Features.hpp` | `Features` (RFC 0004): the publishers the host trusts (`trustPublisher`), its signed catalogues (`addCatalog`), what they offer (`catalog`), and the revisions that install and upgrade a feature (`installRevision`, `upgradeRevision`) |
@@ -166,6 +167,25 @@ history, diffs and pictures for peers keep `root` as written; the update then bu
 was. `FormSteps.cpp` registers the `form` step (group `view`), and `RuntimeForms.cpp` the Runtime API (`forms`,
 `form`, `pinnedForm`, `setForm`, `onFormChanged`). Without `forms` and without a pin, the layer reads one key of the
 document and returns.
+
+## Portal roots
+
+`src/portals/` builds a part of the screen live in another window, for the person (SCREEN_FORMAT.md, "Portals"). A
+portal is a second root of the same runtime, never a copy: `Runtime::openPortal(spec, window)` builds the node at
+`spec.address` (a `#id`, or a program's definition) into a window the host made, with the scope of the part's record,
+and adopts its panels into the same reconciler, tracker and events, so a reader patches them like any other and a
+handler runs as in the main window. A part inside a repeat's row is the row whose item has the identity `spec.item`
+(`id`, else `ref`, as Morph matches items). After an update the portal checks the part it follows (the same panel,
+record and item) and searches again only when that misses; when the search finds nothing, `PortalInfo::gone` is true
+and the portal shows the part's last picture, dimmed, until an undo brings it back. A part with no `#id`, a row whose
+items have no identity, the app's own window or a ninth portal opens nothing, and `portalError()` says why. Focus,
+hover, keys, Tab and dismissal in a portal resolve against the window its panel is in (`Events::connectPortal`);
+`window.*` still reads the app's main window. `openPortal` puts the window on `Engine::portalWindows` and `closePortal`
+takes it off, which is all `personPressing()`, `personRouting()` and `personStarted()` need to count its presses as
+the person's; nothing else widens them. `Runtime::portalPartAt(panel)` answers the other way, for a host's Cut out:
+the part a cut at a panel takes, and whether a press there is the app's. `PortalSteps.cpp` registers the `portal`
+step, a control step that asks the host through `onPortalRequested` or `onPortalCloseRequested` and runs only from the
+person's press. With no portal open nothing of this runs: the list of portals is empty, and nothing is allocated.
 
 ## Sculpt, wires, tucked and filter
 
@@ -453,6 +473,9 @@ src/
   forms/                   other roots of the same screen ("Forms" above)
     FormSection.*          the section's rules; FormLayer.* the choice, the pin and the switch; FormSteps.cpp the
                            form step; RuntimeForms.cpp the Runtime API
+  portals/                 a part built live in another window ("Portal roots" above)
+    Portals.cpp            openPortal, closePortal, portals and portalError; PortalRoots.* building and
+                           following; PortalParts.cpp portalPartAt; PortalSteps.cpp the portal step
   commands/                main's commands as tools for peers (core/Commands.hpp)
     CommandCatalog.*       the actions that describe themselves: list, find, reach, checkArguments
     CommandArguments.*     a run's typed arguments, checked, defaults filled in

@@ -314,7 +314,7 @@ struct Lenses::State {
 	/// @param over The panel, or nullptr.
 	/// @return Whether it opened.
 	bool open(const affresco::Panel* over);
-	/// Opens the chooser on a key: L or the shortcut.
+	/// Opens the chooser on its shortcut, Mod+Shift+L.
 	/// @param event The key.
 	void key(const affresco::KeyEvent& event);
 	/// Follows the pointer for the mark.
@@ -357,14 +357,9 @@ void Lenses::State::key(const affresco::KeyEvent& event) {
 #else
 	const bool command = event.mods.control();
 #endif
-	if(window.keyTaken()) return; // a binding of the app took it: the app's wins
-	if(command && event.mods.shift()) {
-		if(!open(window.hoveredPanel())) open(window.focusedPanel());
-		return;
-	}
-	constexpr int others = 0x000F;                                  // Shift, Control, Alt, Super
-	if((event.mods.bits & others) != 0 || screen.keyUsed()) return; // typed, heard by "onKey", or moved the focus
-	open(window.hoveredPanel());
+	// a bare L is never the chooser's; a binding of the app took the chord: the app's wins
+	if(!command || !event.mods.shift() || window.keyTaken()) return;
+	if(!open(window.hoveredPanel())) open(window.focusedPanel());
 }
 
 void Lenses::State::moved(affresco::Vec2 position) {

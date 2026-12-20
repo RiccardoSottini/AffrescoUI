@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// What GLFW doesn't do, per OS: the system's colour scheme and motion setting, a window's native menu bar, and
-/// file dialogs. Each OS has its own file (DesktopMac.mm, DesktopWin32.cpp, DesktopOther.cpp), and the file dialogs one
-/// for all (FileDialogs.cpp); only the GLFW platform uses them.
+/// What GLFW doesn't do, per OS: the system's colour scheme and motion setting, a window's native menu bar, the
+/// desktops a window kept on top shows on, and file dialogs. Each OS has its own file (DesktopMac.mm, DesktopWin32.cpp,
+/// DesktopOther.cpp), and the file dialogs one for all (FileDialogs.cpp); only the GLFW platform uses them.
 
 #include "affresco/render/Events.hpp"
 
@@ -63,6 +63,11 @@ void keepOutOfSwitcher();
 /// @param reopened What to call, or an empty function for nothing; it must wake the event loop (glfwPostEmptyEvent()).
 void watchReopen(std::function<void()> reopened);
 
+/// Lets a window kept on top follow the person to every desktop (macOS: it joins every Space), yet never shows it
+/// over another app's full-screen window; nothing elsewhere, where the system decides which desktops show it.
+/// @param window The GLFW window.
+/// @param every true for every desktop (a window kept on top), false for its own one only (an ordinary window).
+void showOnEveryDesktop(GLFWwindow* window, bool every);
 /// Sets the app's icon where the system shows one icon per app (the Dock on macOS); nothing elsewhere, where
 /// GLFW sets each window's.
 /// @param icon The image, or nullptr for the app's own (its bundle's).

@@ -51,7 +51,8 @@ Runtime::Runtime(VersionControl& versions, std::filesystem::path baseDirectory)
 }
 
 Runtime::~Runtime() {
-	setRunControl(nullptr); // the run control outlives the runtime and would call into it
+	impl_->portals.closeAll(); // their panels sit in the host's windows, which outlive the runtime
+	setRunControl(nullptr);    // the run control outlives the runtime and would call into it
 	impl_->composed.setObserver(nullptr);
 	impl_->events.disconnectAll(); // the window and the panels it keeps would call into the runtime on their next event
 	impl_->programs.dismissQuestion();           // and so would the answer to a question it asked

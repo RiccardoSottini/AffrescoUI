@@ -37,7 +37,7 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 	 "cancelAsk", "openWindow",    "closeWindow",   "fullscreen",    "saveFile",  "openFile",
 	 "export",    "runInTerminal", "clearTerminal", "closeTerminal", "lisp",      "pick",
 	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
-	 "copyImage", "form"});
+	 "copyImage", "form",          "portal"});
 
 /// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
 constexpr auto dataSteps =
@@ -545,15 +545,16 @@ void Checker::walkStep(const json& step, const Scope& scope, const std::string& 
 	if(!step.is_object() || !visit()) return;
 	const std::optional<std::string_view> kind = stepKind(step);
 	if(!kind) {
-		report(place, "unknown step",
-		       "expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, "
-		       "patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, "
-		       "stop, note, accept, "
-		       "reject, "
-		       "preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, "
-		       "chooseFolder, audio, "
-		       "attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, runInTerminal, "
-		       "clearTerminal, closeTerminal or lisp");
+		report(
+		    place, "unknown step",
+		    "expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, "
+		    "patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, "
+		    "stop, note, accept, "
+		    "reject, "
+		    "preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, "
+		    "chooseFolder, audio, "
+		    "attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, "
+		    "clearTerminal, closeTerminal or lisp");
 		return;
 	}
 	if(*kind == "run") return walkRun(step, scope, place);
@@ -579,6 +580,7 @@ void Checker::walkStepValues(std::string_view kind, const json& step, const Scop
 			if(name != "back") refer("screen", "screens", name, "", place + ".navigate");
 	if(kind == "image") walkImageStep(step, place);
 	if(kind == "audio") walkAudioStep(step, place);
+	if(kind == "portal") walkPortalStep(step, place);
 }
 
 void Checker::walkNestedSteps(const json& step, const Scope& scope, const std::string& place) {

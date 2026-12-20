@@ -1,8 +1,9 @@
 /// @file
 /// The GLFW platform: windows with an OpenGL 4.1 core or OpenGL ES 3.0 context (AFFRESCOUI_GL_BACKEND), their
-/// input, cursors, clipboard, dropped files and display scale, and the event loop's waiting. What GLFW doesn't do (the
-/// colour scheme, native menu bars, file dialogs) comes from platform/Desktop.hpp; the windows' hints, icon and display
-/// from platform/GlfwHints.cpp. Besides those files, the only one of the render module that calls GLFW.
+/// input, cursors, clipboard, dropped files, display scale, place on the desktop and layer, the close the person asks
+/// for, and the event loop's waiting. What GLFW doesn't do (the colour scheme, native menu bars, file dialogs) comes
+/// from platform/Desktop.hpp; the windows' hints, icon and display from platform/GlfwHints.cpp. Besides those files,
+/// the only one of the render module that calls GLFW.
 
 #include "platform/Desktop.hpp"
 #include "platform/GlfwHints.hpp"
@@ -147,6 +148,33 @@ public:
 	}
 	[[nodiscard]] bool isFullscreen() const override { return glfwGetWindowMonitor(handle_) != nullptr; }
 	void setFullscreen(bool fullscreen) override;
+	[[nodiscard]] Vec2 position() const override {
+		if(!placesWindows()) return {};
+		int x = 0, y = 0;
+		glfwGetWindowPos(handle_, &x, &y);
+		return {pointToUnits(x, unitScale_), pointToUnits(y, unitScale_)};
+	}
+	void setPosition(Vec2 position) override {
+		if(placesWindows())
+			glfwSetWindowPos(handle_, unitsToCoordinate(position.x, unitScale_),
+			                 unitsToCoordinate(position.y, unitScale_));
+	}
+	[[nodiscard]] bool isFloating() const override {
+		return placesWindows() && glfwGetWindowAttrib(handle_, GLFW_FLOATING) == GLFW_TRUE;
+	}
+	void setFloating(bool floating) override {
+		if(!placesWindows()) return; // Wayland: no always-on-top, and GLFW would report an error
+		glfwSetWindowAttrib(handle_, GLFW_FLOATING, floating ? GLFW_TRUE : GLFW_FALSE);
+		desktop::showOnEveryDesktop(handle_, floating);
+	}
+	[[nodiscard]] std::optional<Vec2> workArea() const override {
+		// Wayland tells no window's place: its primary display
+		GLFWmonitor* monitor = placesWindows() ? displayOf(handle_) : glfwGetPrimaryMonitor();
+		int x = 0, y = 0, width = 0, height = 0;
+		if(monitor) glfwGetMonitorWorkarea(monitor, &x, &y, &width, &height);
+		if(width <= 0 || height <= 0) return std::nullopt;
+		return Vec2{pointToUnits(width, unitScale_), pointToUnits(height, unitScale_)};
+	}
 
 	[[nodiscard]] std::string clipboardText() const override {
 		const char* text = glfwGetClipboardString(handle_);
@@ -227,6 +255,9 @@ private:
 	/// Moves to another unit scale, keeping the window's size in window units (see the definition).
 	/// @param scale The new unit scale.
 	void rescale(float scale);
+	/// Routes what happens to the window itself, as connect() does its input: its display or scale changing, the
+	/// person asking it to close, and its focus.
+	void connectWindowEvents();
 
 	LoopState& loop_;                           ///< The platform's; outlives the window.
 	bool scalesUnits_;                          ///< Window units are scaled to pixels here (unitsArePixels()).
@@ -323,6 +354,10 @@ void GlfwWindow::connect(Window& window) {
 		const DropEvent event{std::vector<std::string>(paths, paths + count), self(native).pointer()};
 		dropped(delivered(native), event);
 	});
+	connectWindowEvents();
+}
+
+void GlfwWindow::connectWindowEvents() {
 	// Another display, or the setting changed: on Win32 and X11 the window keeps its units at the new scale
 	glfwSetWindowContentScaleCallback(handle_, [](GLFWwindow* native, float x, float) {
 		GlfwWindow& changed = self(native);
@@ -333,7 +368,13 @@ void GlfwWindow::connect(Window& window) {
 		changed.rescale(unitScale(x));
 		displayChanged(delivered(native), changed.unitScale_);
 	});
+	// GLFW set the window to close before it asks: a listener that keeps it open takes that back. Not counted as an
+	// event delivered, as the close it replaces wasn't
+	glfwSetWindowCloseCallback(handle_, [](GLFWwindow* native) {
+		if(!closeRequested(owner(native))) glfwSetWindowShouldClose(native, GLFW_FALSE);
+	});
 	glfwSetWindowFocusCallback(handle_, [](GLFWwindow* native, int focused) {
+		focusChanged(owner(native), focused == GLFW_TRUE);
 		GlfwWindow& focusedWindow = self(native);
 		if(focused == GLFW_TRUE) focusedWindow.loop_.focused = native;
 		else if(focusedWindow.loop_.focused == native) focusedWindow.loop_.focused = nullptr;
@@ -387,6 +428,25 @@ void GlfwWindow::setCursor(Cursor cursor) {
 	glfwSetCursor(handle_, cursors_[index]);
 }
 
+/// Puts the hints hintOptions() set back as an ordinary window has them when it goes (hintOrdinaryWindow()), so a
+/// window's options reach no later window, even when creating it threw.
+class OrdinaryHintsAfter {
+public:
+	/// Remembers how windows open.
+	/// @param hidden Whether they open hidden.
+	explicit OrdinaryHintsAfter(bool hidden) noexcept : hidden_(hidden) {}
+	/// Puts the hints back.
+	~OrdinaryHintsAfter() { hintOrdinaryWindow(hidden_); }
+
+	OrdinaryHintsAfter(const OrdinaryHintsAfter&) = delete;
+	OrdinaryHintsAfter& operator=(const OrdinaryHintsAfter&) = delete;
+	OrdinaryHintsAfter(OrdinaryHintsAfter&&) = delete;
+	OrdinaryHintsAfter& operator=(OrdinaryHintsAfter&&) = delete;
+
+private:
+	bool hidden_; ///< Whether windows open hidden: their focus hints stay off.
+};
+
 /// GLFW, started for as long as it lives.
 class GlfwPlatform final : public Platform {
 public:
@@ -433,12 +493,17 @@ public:
 	}
 
 	[[nodiscard]] std::unique_ptr<NativeWindow> createSharedWindow(const std::string& title, int width, int height,
-	                                                               void* sharing) override {
+	                                                               void* sharing,
+	                                                               const WindowOptions& options) override {
 		hintContext();
 		hintVisibility();
 		hintScale();
-		return std::make_unique<GlfwWindow>(title, width, height, static_cast<GLFWwindow*>(sharing), hiddenWindows_,
-		                                    loop_);
+		hintOptions(options, hiddenWindows_, startingUnitScale(unitsArePixels()));
+		const OrdinaryHintsAfter ordinary{hiddenWindows_}; // even when the window can't be created
+		auto window = std::make_unique<GlfwWindow>(title, width, height, static_cast<GLFWwindow*>(sharing),
+		                                           hiddenWindows_, loop_);
+		if(options.floating) window->setFloating(true); // and on macOS, every Space
+		return window;
 	}
 
 	void waitEvents(std::optional<double> timeoutSeconds) override {

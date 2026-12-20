@@ -161,7 +161,7 @@ json patchOfArrival(const json& value, const json& section, const std::string& f
 void checkEvaluateStep(const Running& s) {
 	const Engine& engine = s.steps.engine();
 	const std::string& where = s.where;
-	if(!engine.window || !engine.window->routingOwnPress())
+	if(!engine.personPressing())
 		fail(where, "\"evaluate\" runs only from the person's own input: a key or a click, never a timer, a watch, a "
 		            "key pressed for the screen or a handler that fires by itself");
 	if(const std::optional<std::string> why = engine.programs.refusalToEvaluate()) fail(where, *why);

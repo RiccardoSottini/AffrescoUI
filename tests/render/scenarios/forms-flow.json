@@ -30,7 +30,7 @@
 				{ "click": "#columnTab", "nth": 1, "note": "In progress (nth counts from 0)" },
 				{ "expect": { "image": "in-progress" } },
 				{ "move": "#card" },
-				{ "key": "l", "note": "the chooser opens over the shown column's cards" },
+				{ "key": "mod+shift+l", "note": "the chooser opens over the shown column's cards" },
 				{ "key": "right", "note": "Table selected" },
 				{ "wait": 100 },
 				{ "expect": { "image": "chooser" } },

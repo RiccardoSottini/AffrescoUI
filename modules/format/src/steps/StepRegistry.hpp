@@ -135,6 +135,10 @@ void registerNavigationSteps(StepRegistry& registry);
 /// form: pins a form of the app, or unpins (FormSteps.cpp).
 /// @param registry The registry.
 void registerFormSteps(StepRegistry& registry);
+/// portal: asks the host to open a portal of one of the app's parts, or to close it, from the person's own press
+/// (PortalSteps.cpp).
+/// @param registry The registry.
+void registerPortalSteps(StepRegistry& registry);
 /// edit: a code editor's command, typing and cutting too (EditorSteps.cpp).
 /// @param registry The registry.
 void registerEditorSteps(StepRegistry& registry);

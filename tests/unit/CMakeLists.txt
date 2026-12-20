@@ -75,11 +75,12 @@ file(GLOB affrescoui_window_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_
 add_executable(affrescoui_window_tests ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ${affrescoui_window_test_files}
 	${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp ${PROJECT_SOURCE_DIR}/apps/host/ChangesWindow.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp)
+	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp ${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp)
 # glyphs.cpp draws with render's private gl::QuadRenderer, so it sees render's src and glad
 target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
-	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared) # idle.cpp: Templates.hpp
+	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared # idle.cpp: Templates.hpp
+	${PROJECT_SOURCE_DIR}/modules/screen/src) # portal_pixels.cpp: an agent's picture (pictures/OffscreenImages.hpp)
 target_include_directories(affrescoui_window_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR}
 	$<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES> ${AFFRESCOUI_GLAD_INCLUDE_DIRS})
 target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE DOCTEST_CONFIG_USE_STD_HEADERS
@@ -87,6 +88,7 @@ target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE DOC
 	AFFRESCOUI_FONTS_DIR="${PROJECT_SOURCE_DIR}/examples/shared/fonts"
 	AFFRESCOUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/render/fonts")
 target_link_libraries(affrescoui_window_tests PRIVATE affrescoui::automation) # and through it, the library
+target_link_libraries(affrescoui_window_tests PRIVATE affrescoui::intelligence) # portal_pixels.cpp: the outline
 set_target_properties(affrescoui_window_tests PROPERTIES CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}) # build/, where the docs and tools/quality run it
 target_compile_options(affrescoui_window_tests PRIVATE ${AFFRESCOUI_WARNINGS})

@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// The host's lens chooser: the person hovers over a list and presses L, and picks another way to see it (a table, a
-/// board, a calendar, a gallery) in Window::choose(). The choice is the person's: it is kept beside the app, in its
-/// data, never in the document, and no peer, agent or document step can make it.
+/// The host's lens chooser: the person hovers over a list and presses Mod+Shift+L, and picks another way to see it (a
+/// table, a board, a calendar, a gallery) in Window::choose(). The choice is the person's: it is kept beside the app,
+/// in its data, never in the document, and no peer, agent or document step can make it.
 
 #include <affresco/affresco.hpp>
 
@@ -76,10 +76,9 @@ bool saveLenses(const std::filesystem::path& file, const std::vector<affresco::f
 /// @return The choices; nullopt if the file is refused, empty if there is none.
 [[nodiscard]] std::optional<std::vector<affresco::format::LensChoice>> loadLenses(const std::filesystem::path& file);
 
-/// The lens chooser of one app's window. L opens it over the collection under the pointer when the screen didn't use
-/// the key (affresco::Screen::keyUsed(): a binding, an "onKey" handler, moving the focus, or typing into a text field,
-/// an editor, an image or a terminal); Ctrl+Shift+L (Cmd+Shift+L on macOS) does when no binding of the app takes the
-/// chord (the app's binding wins), over the collection under the pointer or else the focused one. With no collection
+/// The lens chooser of one app's window. Ctrl+Shift+L (Cmd+Shift+L on macOS) opens it when no binding of the app takes
+/// the chord (the app's binding wins), over the collection under the pointer or else the focused one; a bare L is never
+/// its, so typing never opens it. With no collection
 /// there, nothing happens. After the pointer rests over a collection for markDelayMs, a small mark at its top-right
 /// corner opens it too: only a press on the mark itself is the mark's, every other reaches the app, and a scroll, a
 /// resize or a key hides it until the pointer rests again. Each change of the choices is written to the lenses file

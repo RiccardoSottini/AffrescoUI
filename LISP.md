@@ -148,8 +148,8 @@ form over the item `it`. A game library whose covers are built from each game's 
 `:shape false` keeps a list out of lenses. The key goes on a repeat's node, on the node a repeat fills, or on a
 `list`, `table` or `tree`, and changes nothing drawn ([Shapes](SCREEN_FORMAT.md#shapes-what-a-collection-holds)).
 
-**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (T): Sculpt moves a part
-within its row or column and tucks parts away, and Wire makes a search field filter a list
+**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (Mod+T): Sculpt moves a
+part within its row or column and tucks parts away, and Wire makes a search field filter a list
 ([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)). Each gesture is one revision of the definition
 that writes the part, in the person's name: a move puts the sibling forms in their new order, a tuck writes
 `:tucked true` on the part's form, and a Filter wire writes `:filter ~state.search` on the list's form, with
@@ -168,12 +168,29 @@ shows only the items whose title, description or tags contain its text:
 A part a `repeat`, a `map` or a view call builds isn't written as a form of its own, so a gesture on it changes
 nothing: it becomes a request for the app's assistant, with the parts picked.
 
+**Cut out.** The person can also cut any part out into a window of its own that floats on the desktop and stays live,
+with the Toolbox's Cut out (Mod+T, then Mod+C) or by dragging it with Alt held
+([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app
+offers its own pop-out with the `portal` step, from the person's own click or key only: `(portal "#player")` opens the
+part with that id, `(portal "#card" :item (:id card))` the row of that item, and `(portal-close "#player")` closes it.
+In the JSON notation they are `{"portal": "#player"}`, `{"portal": "#card", "item": "{{card.id}}"}` and
+`{"portal": "close", "of": "#player"}`:
+
+```clojure
+(defn pop-out "The transport in a window of its own." []
+  (portal "#player"))
+
+(row#player :gap 8
+  (button#playPause :icon ~(if state.isPlaying "pause" "play") :onClick toggle-play)
+  (button#popOut :text "Pop out" :onClick pop-out))
+```
+
 ## Running
 
 | Topic | The rule |
 |---|---|
 | Reading | `state.count`, `computed.h`, `data.songs`, `settings.x`, `event.x` read the running app (a pointer event's `event.shift`, `event.alt`, `event.mod`: the modifier keys held). `item.name` reads a local's member, and `state.rows.0` is an index |
-| Changing | Only through steps, each a function: `(set "state.x" 1)`, `(toggle "state.open")`, `(push "state.list" v)`, `(insert "songs" :value v)`, `(remove-state ...)`, `(update-record ...)`, `(run "action")`, `(invoke "files.read" ...)`, `(undo)`, `(openUrl "https://...")` (opens the browser on the person's yes), `(closeWindow "main")` (ends the app, from the person's own key or click) |
+| Changing | Only through steps, each a function: `(set "state.x" 1)`, `(toggle "state.open")`, `(push "state.list" v)`, `(insert "songs" :value v)`, `(remove-state ...)`, `(update-record ...)`, `(run "action")`, `(invoke "files.read" ...)`, `(undo)`, `(openUrl "https://...")` (opens the browser on the person's yes), `(closeWindow "main")` (ends the app, from the person's own key or click), `(portal "#controls")`, `(portal "#card" :item (:id item))` and `(portal-close "#controls")` (ask the host to pop a part out into a window of its own, or to close it, from the person's own key or click) |
 | Callbacks | `:then f`, `:onDone [f arg ...]`; the parameters past the given ones come by name (`result`, `error`) |
 | Later | `(after 500 f arg)`, `(debounce 300 f arg)`: a function named by a definition, never a closure |
 | Truth | In functions only `nil` and `false` are false; in bindings `""`, `0` and `[]` are too. Write `(truthy? x)`, `(some? x)`, or `(seq x)` in a function and `(pos? (count x))` in a binding. `affrescoui check --truth` lists the places to look at |

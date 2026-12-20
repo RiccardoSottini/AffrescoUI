@@ -43,8 +43,8 @@
      ~(repeat [scene state.scenes]
        (scene-tile scene))))
 
-(defview room-row "A room: its picture, its name, its climate and lights in a line, and its lights and blinds at a touch;
-  a click makes it the room the full form shows." [r i]
+(defview room-row "A room: its picture, its name, its climate and lights in a line, a pop out, and its lights and blinds
+  at a touch; a click makes it the room the full form shows." [r i]
   `(node#viewTab :let {:shown ~(= i state.room) :lit ~(count (filter :on r.lights))}
      :style card
      :anchors {:left 0 :right 0}
@@ -68,12 +68,25 @@
      (label#roomName :text ~r.name
        :font heading
        :textColor @text
-       :anchors {:left 72 :right 116 :top 14}
+       :anchors {:left 72 :right 156 :top 14}
        :height 22
        :align {:horizontal start :vertical center})
      (label#roomStats :style caption
        :text ~(t "plan.room" {:temp r.temp :lights lit})
        :anchors {:left 72 :top 40})
+     (label#roomPopOut :style button
+       :icon picture-in-picture-2
+       :text ""
+       :anchors {:right 118 :top 20}
+       :width 32
+       :height 32
+       :radius 16
+       :color @card
+       :hover {:color @raisedHover}
+       :textColor @muted
+       :label ~(t "compact.popOut" {:room r.name})
+       :tooltip ~(t "compact.popOut" {:room r.name})
+       :onClick ~(handler pop-out-room r.id))
      (row#roomToggles :anchors {:right 14 :top 14} :width 96 :height 44 :gap 8 :color transparent
        (label#roomLights :style round
          :font iconsMedium
