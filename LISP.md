@@ -168,6 +168,23 @@ shows only the items whose title, description or tags contain its text:
 A part a `repeat`, a `map` or a view call builds isn't written as a form of its own, so a gesture on it changes
 nothing: it becomes a request for the app's assistant, with the parts picked.
 
+**Cut out.** The person can also cut any part out into a window of its own that floats on the desktop and stays live,
+with the Toolbox's Cut out (Mod+T, then Mod+C) or by dragging it with Alt held
+([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app
+offers its own pop-out with the `portal` step, from the person's own click or key only: `(portal "#player")` opens the
+part with that id, `(portal "#card" :item (:id card))` the row of that item, and `(portal-close "#player")` closes it.
+In the JSON notation they are `{"portal": "#player"}`, `{"portal": "#card", "item": "{{card.id}}"}` and
+`{"portal": "close", "of": "#player"}`:
+
+```clojure
+(defn pop-out "The transport in a window of its own." []
+  (portal "#player"))
+
+(row#player :gap 8
+  (button#playPause :icon ~(if state.isPlaying "pause" "play") :onClick toggle-play)
+  (button#popOut :text "Pop out" :onClick pop-out))
+```
+
 ## Running
 
 | Topic | The rule |

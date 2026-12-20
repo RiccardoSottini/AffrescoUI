@@ -138,6 +138,30 @@ comes back when it opens; *Auto* gives the choice back to the window's size. A f
 the roles and names of any screen. When the form changes, the focus stays on the same part if the new form has it,
 and parts fly to their new places with Morph; with reduced motion (below) the new form shows at once.
 
+## A part in a window of its own
+
+The control a person uses most can sit in a small window of its own, always at hand, instead of in a large window they
+must find, scroll and zoom: a player's transport, one card, the lights of one room
+([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). The Toolbox's Cut out (Mod+T, then Mod+C)
+outlines the part under the pointer, and a click opens it in a portal, live: the same part, with the same roles, names
+and keys.
+The app's window can then be closed: the app runs on behind its portals.
+
+A portal is a window with its own accessibility tree, whose root is the part, and its own focus: Tab moves through the
+part's controls, and a key goes to the focused one, then to the part's ancestors' keys, then to the app's. A portal
+never takes the focus when it opens, so typing elsewhere goes on where it was; the person gives it the focus by
+clicking it or with the system's own way of moving between windows. Its frame has a keyboard path:
+
+| Key | Does |
+|---|---|
+| Mod+W | closes the portal (the frame's Close) |
+| Mod+Shift+O | shows the app's window again (the frame's "Open the app") |
+
+The frame's bar, with the app's and the part's names, "Keep on top", "Open the app" and Close, shows while the pointer
+rests on the portal or it has the focus; each control has its role and name. Like the Toolbox, it is in the window's own
+layer, which a screen reader doesn't read yet; the keys above reach its actions without it. A part that is gone from the
+app (a revision removed it, or its record left the list) says so in its portal: "This part is no longer in the app".
+
 ## Reduced motion
 
 Changes to a running app animate by themselves ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)).

@@ -738,6 +738,38 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   keys of each sampled item at most. Those labels are the outer rows' titles, so they are the app's data, readable as
   the state is ("What every peer can read").
 
+### Portals
+
+The person can cut a part of a running app out into a window of its own that floats over the desktop (SCREEN_FORMAT.md,
+"Portals"). A portal is a second root of the same app's runtime, so it adds no authority and is held as a lens is:
+
+- **No new authority.** A portal runs the app's own handlers, under the app's own grants and capabilities, with the
+  person as the author of what their press starts, exactly as in the app's window. The checks that ask whether the
+  person is pressing (`Engine::personPressing()`, `personRouting()`, `personStarted()`) count the app's own portal
+  windows, the windows its host made for that app (`Engine::portalWindows`), and nothing else: no other app's window,
+  peer, timer, agent or revision counts as the person.
+- **Only the person opens one.** The Toolbox's Cut out and Alt-drag are the person's own pointer, outside the app's
+  tree. An app's `portal` step is a control step: it runs only from the person's own click or key, like `openWindow`,
+  and a revision can't add it or move it to another trigger. No timer, `onLoad`, watch, peer message, MCP tool, agent
+  or revision opens a portal. Agents never see one: what peers read and the pictures drawn for them show the app as
+  written.
+- **The frame is the host's.** The bar with the app's and the part's names, "Keep on top", "Open the app" and Close is
+  drawn in the window's own layer, like the Toolbox: no document can draw a fake one or hide Close. A portal can't be
+  made transparent or let clicks through: there is no such option.
+- **Floating windows could imitate the system's dialogs.** A borderless window above everything could pose as a password
+  or permission dialog. So a portal is always the size of a part of the app (at least 48 by 32 units, and no larger than
+  the app's own window), with the app's name in its frame; an app has at most 8 and the process 24; it is opened only by
+  the person; and it never takes the focus when it opens, so it can't catch keys typed into another window. On macOS it
+  never shows over another app's full-screen window.
+- **The app outlives its window, not the person's choice.** Closing the window of an app with portals hides it and the
+  app runs on, its timers and sound too; the person sees each portal on the desktop, and the last one closed ends the
+  app. Quit always ends it.
+- **`portals.json` is the person's file,** read and written as the lenses file is: bound to the app's data folder,
+  refused when it is a link, not a regular file or too large, written owner-only under a temporary name and renamed. An
+  address is a `#id`, an item identity a string or a number; each is checked as a pick's is, and bounded (below,
+  "Limits"). A file written by anyone else can name only parts of that same app, and a part that isn't there shows as
+  gone.
+
 ### Commands run by peers
 
 A peer may run one of the app's commands (`Runtime::runCommandAs()`, `format/src/commands/CommandRuns.*`;
@@ -1241,6 +1273,7 @@ Input from peers, revisions and change sets is limited so that one message can't
 | The `saveFile` and `openFile` steps | Only after an event and only through the OS's file dialog: the screen names no path and learns only the chosen file's name. JSON of 16 MB written or read; `openFile` takes 1 to 16 extensions and puts the parsed value in state, where the checks of any state value hold |
 | The `export` step (`PdfLimits`) | Only after an event, through the OS's save dialog; 2,000 pages, a file of 256 MiB, 64 MiB of embedded fonts and of a page's drawing, 2^26 image pixels in all; a PNG is one node |
 | A screen's other windows (`windows`) | 4 windows, each only one the screen's `windows` section declares, showing a node of that screen; they close with the screen |
+| Portals (SCREEN_FORMAT.md, "Portals") | 8 per app and 24 per process; each at least 48 by 32 units and no larger than the app's window; an address of at most 256 bytes and an item identity of at most 128 |
 | An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |
 | Tempera's undo history (`imaging::Limits`) | 200 steps and 512 MiB of changed tiles; the oldest steps go first |

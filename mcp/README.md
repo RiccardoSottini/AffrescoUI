@@ -196,6 +196,10 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 `width` that picks it. The built-in assistant writes the same outline
 (`tests/intelligence/queries.json`, read by both tests).
 
+**Portals are the person's.** A part the person cut out into a window of its own (SCREEN_FORMAT.md, "Portals") shows
+in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
+Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `portal` step.
+
 ## Using the app
 
 An agent can use a running app, not only change it: `list_commands` lists what the app can already do for the person
