@@ -530,9 +530,10 @@ json Repository::normalise(json& op, const json& written, const json& view) cons
 }
 
 void Repository::apply(json& view, json op, const json& written, const std::string& where) const {
-	// The paths as written ("#title/colr") for the hint, and resolved, to say where it failed
-	const json paths = {{written.value("from", json()), op.value("from", json())},
-	                    {written.value("path", json()), op.value("path", json())}};
+	// The paths as written ("#title/colr") for the hint, and resolved, to say where it failed: arrays said so, as two
+	// pairs that begin with strings would make an object of them
+	const json paths = json::array({json::array({written.value("from", json()), op.value("from", json())}),
+	                                json::array({written.value("path", json()), op.value("path", json())})});
 	try {
 		detail::applyOperation(view, std::move(op), where);
 	} catch(const json::exception& error) {

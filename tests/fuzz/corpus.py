@@ -23,6 +23,9 @@
 - lenses:     scripts over the target's own small app (a data model, a grouped repeat, a placed state list, a
               computed list): data changes, revisions, lens switches with mappings, edits through a lens by drag
               and click, "shape" keys, revisions naming the lens layer, waits; then every lens cleared.
+- portals:    scripts over the target's own small app, and the templates' screens: portals opened and closed on
+              parts, rows (by `id` and by `ref`) and a component's use, under list changes and revisions that move,
+              wrap, delete and restore their parts.
 - forms:      scripts over the target's own small app (three forms sharing their parts' ids): widths across each
               form's bound, forms added, changed and removed by revisions (reserved, long and odd names, nodes that
               aren't roots), pins of forms, of "auto" and of none, actions that pin, waits mid-morph; and a Tempo-like
@@ -463,6 +466,42 @@ def lenses_seeds():
         [calendar, {"wait": 32}, table, {"wait": 32}, board, {"wait": 32}, {"lens": [0, ""]}, {"wait": 32}],
     ]
     return [compact({"steps": steps}).encode() for steps in scripts]
+
+def portals_seeds():
+    """Scripts for the portals target (tests/fuzz/portals.cpp): over its built-in app, portals of a plain part, of
+    rows known by `id` and by `ref`, of a component's use and of a list with no identity, under list changes (sort,
+    insert, remove, move between lists) and revisions that move, wrap, delete and restore their parts; and the
+    templates' screens, with portals on their first ids."""
+    card = {"open": ["#counter"]}
+    row = {"open": ["#task", "b", [140, 22]]}
+    ticket = {"open": ["#ticket", "T-2", [140, 22]]}
+    chip = {"open": ["#chip"]}
+    scripts = [
+        [card, row, ticket, chip, {"action": "bump"}, {"wait": 16}, {"close": 1}, {"close": 0}],
+        [row, {"action": "sort", "event": {"desc": True}}, {"action": "sort", "event": {"desc": False}},
+         {"action": "insert", "event": {"id": "e", "title": "Echo"}}, {"action": "remove", "event": {"at": 0}}],
+        [row, {"action": "finish", "event": {"id": "b"}}, {"wait": 16}, {"action": "reopen", "event": {"id": "b"}},
+         {"action": "retitle", "event": {"id": "b", "title": "Bravo"}}],
+        [card, {"delete": "counter"}, {"wait": 16}, {"undo": True}, {"wrap": "counter"}, {"restore": 0}],
+        [{"open": ["#todo"]}, {"move": ["todo", "header", 0]}, {"wrap": "todo"}, {"delete": "lists"}, {"undo": 1},
+         {"close": 0}],
+        [ticket, {"action": "ticket", "event": {"ref": "T-3", "title": "Three"}}, {"open": ["#tag", "red"]},
+         {"open": ["#tag"]}, {"open": ["#nowhere"]}, {"open": ["#task"]}],
+        [card, row, chip, ticket, {"open": ["#done"]}, {"open": ["#header"]}, {"open": ["#lists"]}, {"open": ["#root"]},
+         {"action": "bump"}, {"close": 3}, {"close": 9}],
+        [{"open": [0, 0]}, {"open": [3, 1]}, {"open": [5, 4, [16, 640]]}, {"delete": 3}, {"move": [5, 2]},
+         {"restore": 1}, {"wait": 300}],
+        [{"close": 0}, row, {"revision": {"author": "user", "set": {"/state/todo": []}}}, {"wait": 16},
+         {"revision": {"author": "user", "set": {"/state/todo": [{"id": "b", "title": "Back", "n": 9}]}}}],
+    ]
+    seeds = [compact({"steps": steps}).encode() for steps in scripts]
+    for path in templates("*.screen.json")[:6]:
+        screen = json.loads(path.read_text(encoding="utf-8"))
+        steps = [{"open": [i]} for i in range(4)] + [{"wait": 16}, {"wrap": 1}, {"delete": 2}, {"undo": 1},
+                                                     {"close": 0}]
+        seeds.append(compact({"screen": screen, "steps": steps}).encode())
+    return seeds
+
 
 def forms_seeds():
     """Scripts for the forms target, over its built-in app (tests/fuzz/forms.cpp): each width across each form's
@@ -1483,6 +1522,9 @@ def screen_targets(words):
                                                       "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
                                                       "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
                                                       "lensItems", "lensSet", "lensOf", "lensItem"]),
+        ("portals", portals_seeds(), words["layout"] + ["steps", "screen", "open", "close", "action", "event",
+                                                        "revision", "move", "wrap", "delete", "undo", "restore",
+                                                        "wait", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
         ("forms", forms_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "width",
                                                     "height", "form", "drop", "pin", "wait", "when", "node",
                                                     "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",

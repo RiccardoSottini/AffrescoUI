@@ -209,8 +209,11 @@ bool PortalRoots::sourceHolds(const Portal& portal, bool full) const {
 PortalRoots::Found PortalRoots::atSource(const Portal& portal, bool full) const {
 	if(!portal.source) return {};
 	const Record* record = engine_.reconciler.recordOf(portal.source);
-	if(!record || record->locals != portal.locals || !sourceHolds(portal, full)) return {};
-	const bool current = !full && portal.part && record->node == portal.node;
+	if(!record || record->locals != portal.locals) return {};
+	// A panel given another node may now be another part (a revision moved this one away): its address says
+	const bool sameNode = record->node == portal.node;
+	if(!sourceHolds(portal, full || !sameNode)) return {};
+	const bool current = !full && portal.part && sameNode;
 	return {portal.source, portal.row, portal.itemVariable, false, current};
 }
 

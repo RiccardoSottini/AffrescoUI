@@ -3,7 +3,7 @@
 /// stand-in screen: the tool loop reads, revises and replies within its bounds, only the provider's origin is allowed,
 /// a missing key or a refused one is a reply without the key, claude-code retries a rejected revision once, and only
 /// the screen's own requests are taken; an undo of an earlier change reads its plan first, with tools or without, and
-/// a refused one comes back to the model. No real API is called.
+/// a refused one comes back to the model; the rules say portals are the person's. No real API is called.
 
 #include "AgentHarness.hpp"
 #include "Helpers.hpp"
@@ -225,6 +225,29 @@ TEST_CASE("intelligence agent: on a program, the assistant is told of it, finds 
 	CHECK(harness.claudeInputs[3].find(";; The page.") != std::string::npos);
 	REQUIRE(harness.revisions.size() == 2);
 	CHECK(harness.revisions[1]["set"].contains("/program/app.lisp/page"));
+}
+
+// Portals are the person's (SCREEN_FORMAT.md, "Portals"): the assistant is told how the person keeps a part at hand,
+// in both notations, and that it never opens a window itself
+TEST_CASE("intelligence agent: the rules say a portal is the person's, opened with Cut out or a portal step") {
+	const json program = {
+	    {"root", {{"id", "page"}}},
+	    {"program", {{"app.lisp", {{"page", "(defscreen page (column#page (label#player :text \"Player\")))"}}}}}};
+	for(const bool isProgram : {false, true}) {
+		CAPTURE(isProgram);
+		Harness harness("claude-code", "opus");
+		if(isProgram) harness.document = program;
+		harness.claudeAnswers = {R"({"reply": "Press Mod+T, then Mod+C, and click the player."})"};
+		const json reply = harness.ask("Put the player on my desktop");
+		CHECK(reply["text"] == "Press Mod+T, then Mod+C, and click the player.");
+		REQUIRE(harness.claudeRuns == 1);
+		const std::string& said = harness.claudeInputs[0];
+		CHECK(said.find("Portals are the person's own view") != std::string::npos);
+		CHECK(said.find("the Toolbox's Cut out (Mod+T, then Mod+C)") != std::string::npos);
+		CHECK(said.find("{\"portal\": \"#id\"}; in a program (portal \"#id\")") != std::string::npos);
+		CHECK(said.find("never open a window yourself") != std::string::npos);
+		CHECK(harness.revisions.empty()); // an answer, not a change
+	}
 }
 
 TEST_CASE("intelligence agent: at most six requests a minute are taken, the rest answered \"too many requests\"") {

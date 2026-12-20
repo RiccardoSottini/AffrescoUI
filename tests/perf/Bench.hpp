@@ -394,6 +394,13 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> formWorkloads(Context& context);
 
+/// The "portals" workloads (portals.cpp), on the music player's transport and a Kanban card: a portal opened, an
+/// update its part reads with the part cut out, with none and with the part copied in the app's own tree, and eight
+/// cards' portals finding their cards again after a sort, with none. Registered in screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> portalWorkloads(Context& context);
+
 /* Allocation counting (allocations.cpp): every operator new in the process is counted */
 
 /// How many times operator new has been called since the program started.

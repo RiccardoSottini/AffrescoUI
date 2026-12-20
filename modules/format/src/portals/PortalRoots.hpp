@@ -119,7 +119,8 @@ private:
 	/// @param full Whether the address is checked again (a revision may have moved the id or the definition).
 	/// @return true if it does.
 	[[nodiscard]] bool sourceHolds(const Portal& portal, bool full) const;
-	/// Finds a portal's part where it was: at its source, when the source still shows it with the same variables.
+	/// Finds a portal's part where it was: at its source, when the source still shows it with the same variables (its
+	/// address checked again after a full update or when the source was given another node).
 	/// @param portal The portal.
 	/// @param full Whether the update was full.
 	/// @return The source, or nothing when the part has to be looked for.

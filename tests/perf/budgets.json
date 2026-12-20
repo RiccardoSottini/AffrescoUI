@@ -900,6 +900,64 @@
         "load": 114.86,
         "runs": 3
       }
+    },
+    {
+      "id": "portals-open-tempo",
+      "budget": "A portal opened on the music player's transport, its tree built, laid out and drawn once: 8 ms at most",
+      "source": "bench",
+      "workloads": [
+        "portals/open/tempo"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 8,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "portals-open-flow",
+      "budget": "A portal opened on a Kanban card, found by its ref, its tree built, laid out and drawn once: 4 ms at most",
+      "source": "bench",
+      "workloads": [
+        "portals/open/flow"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 4,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
+    },
+    {
+      "id": "portals-update",
+      "budget": "An update a cut-out part reads, run and laid out: at most 5% more instructions than the same update with that part's reader work done in the app's own tree (the part copied there)",
+      "source": "bench",
+      "workloads": [
+        "portals/update/tempo"
+      ],
+      "field": "overCopyInstructions",
+      "aggregate": "max",
+      "limit": 5,
+      "unit": "percent",
+      "ciThreshold": null,
+      "ciReason": "A ratio of two workloads in one run, counted by the processor: CI's callgrind job measures each workload alone, so the bound against the copied part is checked here, with run.py --budgets.",
+      "measured": null
+    },
+    {
+      "id": "portals-refind",
+      "budget": "Eight portals finding their parts again after their list is sorted: at most 1 ms more than the same sort with no portal, on the Kanban board",
+      "source": "bench",
+      "workloads": [
+        "portals/refind/8"
+      ],
+      "field": "overNone",
+      "aggregate": "max",
+      "limit": 1,
+      "unit": "ms",
+      "ciThreshold": null,
+      "ciReason": "A difference of two workloads' times in one run: CI's callgrind job measures each workload alone, so the 1 ms over the same sort with no portal is checked here, with run.py --budgets.",
+      "measured": null
     }
   ]
 }
