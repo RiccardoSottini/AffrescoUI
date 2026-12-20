@@ -589,6 +589,9 @@ public:
 	/// A "portal" step, run from the person's own press, asks the host to open a portal of the app's own part:
 	/// the host decides, and opens it with openPortal().
 	Signal<const PortalSpec&> onPortalRequested;
+	/// A `"portal": "close"` step, run from the person's own press, asks the host to close the portal of a part (its
+	/// address and item; no frame): the host decides, and closes it with closePortal().
+	Signal<const PortalSpec&> onPortalCloseRequested;
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 
 private:

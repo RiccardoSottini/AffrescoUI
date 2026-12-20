@@ -1,0 +1,74 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Haven's pop-out: a room's card asked for as a portal from its row in the compact form, the room's id its item, in both notations. The portal window itself is recorded once the host opens portals.",
+	"screens": "../../../examples/haven",
+	"scenarios": [
+		{
+			"name": "portal-haven-json",
+			"screen": "json/index.screen.json",
+			"steps": [
+				{
+					"resize": [
+						600,
+						800
+					],
+					"note": "the compact form: the rooms as rows, each with its pop-out"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "before"
+					}
+				},
+				{
+					"click": "#roomPopOut",
+					"note": "the first room's card asked for as a portal, its item the room's id; this runner's host opens none"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "pressed"
+					}
+				}
+			]
+		},
+		{
+			"name": "portal-haven-lisp",
+			"screen": "lisp/index.screen.lisp",
+			"steps": [
+				{
+					"resize": [
+						600,
+						800
+					],
+					"note": "the compact form: the rooms as rows, each with its pop-out"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "before"
+					}
+				},
+				{
+					"click": "#roomPopOut",
+					"note": "the first room's card asked for as a portal, its item the room's id; this runner's host opens none"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "pressed"
+					}
+				}
+			]
+		}
+	]
+}

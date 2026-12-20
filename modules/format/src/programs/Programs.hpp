@@ -450,10 +450,12 @@ private:
 	/// @param interpreter The interpreter.
 	/// @param arguments Its arguments: the step's first value; then its next, or `:key value` pairs.
 	/// @param scope Holds the values that could be taken for an expression.
+	/// @param fixed The step's own value when its word says it (`portal-close` is `"portal": "close"`), the first
+	/// argument then going to the step's first key; null for a step's own word.
 	/// @return The step.
 	/// @throws lisp::Refusal If they aren't what the step takes.
 	[[nodiscard]] static json stepFrom(const StepType& type, lisp::Interpreter& interpreter,
-	                                   std::span<const lisp::Value> arguments, Scope& scope);
+	                                   std::span<const lisp::Value> arguments, Scope& scope, const json& fixed);
 	/// One of a step's values from a primitive's argument: a callback's steps where the key holds steps, else
 	/// the value as it is.
 	/// @param type The step.
@@ -470,9 +472,10 @@ private:
 	/// @param type The step.
 	/// @param interpreter The interpreter.
 	/// @param arguments Its arguments: the step's first value; then its next, or `:key value` pairs.
+	/// @param fixed The step's own value when the word says it (stepFrom()); null for a step's own word.
 	/// @return nil.
 	lisp::Value runStepPrimitive(const StepType& type, lisp::Interpreter& interpreter,
-	                             std::span<const lisp::Value> arguments);
+	                             std::span<const lisp::Value> arguments, const json& fixed = nullptr);
 	/// Puts a primitive's value in a step so that it is taken as it is, whatever text it holds: no data is ever
 	/// evaluated.
 	/// @param interpreter The interpreter.

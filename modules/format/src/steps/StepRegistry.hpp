@@ -135,9 +135,8 @@ void registerNavigationSteps(StepRegistry& registry);
 /// form: pins a form of the app, or unpins (FormSteps.cpp).
 /// @param registry The registry.
 void registerFormSteps(StepRegistry& registry);
-/// portal: opens a portal of one of the app's parts, from the person's own press (PortalSteps.cpp). Not registered
-/// by registerBuiltInSteps() yet: a built-in step is in the reference, the checker and the schema too, and this one
-/// joins them once it opens portals.
+/// portal: asks the host to open a portal of one of the app's parts, or to close it, from the person's own press
+/// (PortalSteps.cpp).
 /// @param registry The registry.
 void registerPortalSteps(StepRegistry& registry);
 /// edit: a code editor's command, typing and cutting too (EditorSteps.cpp).

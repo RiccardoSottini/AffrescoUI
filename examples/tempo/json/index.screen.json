@@ -1303,7 +1303,7 @@
 					{
 						"id": "nowCard",
 						"dir": "auto",
-						"anchors": { "left": 224, "right": 268, "top": 0, "bottom": 0 },
+						"anchors": { "left": 224, "right": 304, "top": 0, "bottom": 0 },
 						"color": "transparent",
 						"children": [
 							{ "type": "image", "id": "playingCover", "file": "{{computed.playing.cover}}", "fit": "cover", "color": "@button", "radius": 10, "anchors": { "left": 0, "top": 10 }, "width": 44, "height": 44,
@@ -1333,8 +1333,10 @@
 							{ "id": "label-track-time-2", "style": "caption", "text": "{{computed.track.time}}", "anchors": { "right": 4, "top": 37 } }
 						]
 					},
-					{ "type": "path", "id": "levelMeter", "d": "{{computed.meter}}", "viewBox": "0 0 32 20", "fit": "fill", "anchors": { "right": 228, "top": 22 }, "width": 32, "height": 20, "stroke": "@accent", "strokeWidth": 2,
+					{ "type": "path", "id": "levelMeter", "d": "{{computed.meter}}", "viewBox": "0 0 32 20", "fit": "fill", "anchors": { "right": 264, "top": 22 }, "width": 32, "height": 20, "stroke": "@accent", "strokeWidth": 2,
 						"role": "img", "label": "{{t('player.level')}}", "tooltip": "{{t('player.level')}}" },
+					{ "id": "popOutButton", "style": "control", "icon": "picture-in-picture-2", "anchors": { "right": 224, "top": 16 }, "width": 32, "radius": 10,
+						"textColor": "@muted", "label": "{{t('player.popOut')}}", "tooltip": "{{t('player.popOut')}}", "onClick": [{ "portal": "#player" }] },
 					{ "id": "miniButton", "style": "control", "icon": "minimize-2", "anchors": { "right": 188, "top": 16 }, "width": 32, "radius": 10,
 						"textColor": "@muted", "label": "{{t('player.mini')}}", "tooltip": "{{t('player.mini')}}", "onClick": "toggleMini" },
 					{ "id": "queueButton", "style": "control", "icon": "list-ordered", "anchors": { "right": 152, "top": 16 }, "width": 32, "radius": 10,

@@ -829,6 +829,11 @@ public:
 	/// @param listener Called with the part asked for; it decides, and opens it with openPortal().
 	/// @return The connection.
 	Connection onPortalRequested(std::function<void(const format::PortalSpec&)> listener);
+	/// Listens to the app's own `"portal": "close"` steps, run from the person's press: each asks to close the portal
+	/// of a part.
+	/// @param listener Called with the part (its address and item); it decides, and closes it with closePortal().
+	/// @return The connection.
+	Connection onPortalCloseRequested(std::function<void(const format::PortalSpec&)> listener);
 
 	/* Tiles: what a launcher shows of an open app */
 

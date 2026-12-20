@@ -65,6 +65,7 @@ target_sources(affrescoui_format PRIVATE
 	src/checker/CheckerPlaces.cpp
 	src/checker/CheckerImages.cpp
 	src/checker/CheckerAudio.cpp
+	src/checker/CheckerPortals.cpp
 	src/checker/CheckerTypes.cpp
 	src/checker/CheckerData.cpp
 	src/checker/CheckerValues.cpp

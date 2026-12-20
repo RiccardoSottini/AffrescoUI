@@ -284,6 +284,18 @@ constexpr auto stepTable = std::to_array<KeyReference>({
 	 R"(`"toggle"`); with `of`, a window of the `windows` section. It starts filling the display only from the )"
 	 R"(person's own click or key, and Esc always leaves. A control step)",
 	 "steps"},
+    {"portal", R"json({"anyOf": [{"type": "string", "pattern": "^(#|/program/|close$)", "maxLength": 256},
+		{"type": "object", "required": ["of"], "additionalProperties": false,
+		 "properties": {"of": {"type": "string", "maxLength": 256}, "item": {}}},
+		{"$ref": "#/$defs/v2/dynamic"}]})json",
+	 R"(`{ "portal": "#controls" }`: asks the host to show that part of the app live in a window of its own (a pop )"
+	 R"(out), the person's view only; `{ "portal": { "of": "#card", "item": "{{item.id}}" } }` names a part inside a )"
+	 R"(row of a repeat by its item's `id`, else its `ref` (a text or a number, at most 128 bytes); )"
+	 R"(`{ "portal": "close", "of": "#controls" }` asks to close it. The address is an `#id` or a program address )"
+	 R"((`/program/<file>/<name>`), at most 256 bytes. Only from the person's own click or key; a host that opens no )"
+	 R"(portals does nothing and says so in the log. A control step)",
+	 "steps"},
+    {"item", "", "", ""},
     {"camera", "",
 	 R"(`{ "camera": "#viewport", "view": "front" }`: moves a scene's camera (`view`, `frame`, `projection`, `orbit`, )"
 	 R"(`zoom`: see `scene`))",

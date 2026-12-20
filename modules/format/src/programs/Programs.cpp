@@ -64,6 +64,7 @@ std::string_view stepOfWord(std::string_view word) noexcept {
 	if(word == "remove-state") return "remove";
 	if(word == "update-record") return "update";
 	if(word == "run-hooks") return "runHooks";
+	if(word == "portal-close") return "portal";
 	return word;
 }
 

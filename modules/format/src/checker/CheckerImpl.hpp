@@ -282,6 +282,13 @@ private:
 	/// @param step The step's object.
 	/// @param place Where it is.
 	void walkAudioStep(const json& step, const std::string& place);
+
+	/* Portals (CheckerPortals.cpp) */
+
+	/// Checks a "portal" step: a literal address names one of the screen's nodes.
+	/// @param step The step's object.
+	/// @param place Where it is.
+	void walkPortalStep(const json& step, const std::string& place);
 	/// Records what a state step (set, push, toggle, increment, animate, remove, call into) writes.
 	/// @param kind The step.
 	/// @param step The step's object.

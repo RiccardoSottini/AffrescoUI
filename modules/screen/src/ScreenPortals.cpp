@@ -22,4 +22,8 @@ Connection Screen::onPortalRequested(std::function<void(const format::PortalSpec
 	return impl_->runtime.onPortalRequested.connect(std::move(listener));
 }
 
+Connection Screen::onPortalCloseRequested(std::function<void(const format::PortalSpec&)> listener) {
+	return impl_->runtime.onPortalCloseRequested.connect(std::move(listener));
+}
+
 } // namespace affresco

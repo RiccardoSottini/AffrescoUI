@@ -74,6 +74,7 @@
                 :player.volume "Volumen (↑ ↓)"
                 :player.level "Nivel"
                 :player.mini "Minirreproductor (Cmd+M)"
+                :player.popOut "Sacar el reproductor a una ventana"
                 :player.full "Volver al reproductor completo (Cmd+M)"
                 :player.shuffle "Aleatorio (Cmd+S)"
                 :player.repeat.off "Repetir: no (Cmd+R)"

@@ -65,6 +65,7 @@ void registerBuiltInSteps(StepRegistry& registry) {
 	registerTerminalSteps(registry);
 	registerDataSteps(registry);
 	registerWindowSteps(registry);
+	registerPortalSteps(registry);
 	registerProgramSteps(registry);
 }
 

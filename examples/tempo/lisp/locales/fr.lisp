@@ -74,6 +74,7 @@
                 :player.volume "Volume (↑ ↓)"
                 :player.level "Niveau"
                 :player.mini "Mini-lecteur (Cmd+M)"
+                :player.popOut "Détacher le lecteur dans une fenêtre"
                 :player.full "Retour au lecteur complet (Cmd+M)"
                 :player.shuffle "Lecture aléatoire (Cmd+S)"
                 :player.repeat.off "Répéter : non (Cmd+R)"

@@ -74,6 +74,7 @@
                 :player.volume "Volume (↑ ↓)"
                 :player.level "Level"
                 :player.mini "Mini player (Cmd+M)"
+                :player.popOut "Pop out the player"
                 :player.full "Back to the full player (Cmd+M)"
                 :player.shuffle "Shuffle (Cmd+S)"
                 :player.repeat.off "Repeat: off (Cmd+R)"

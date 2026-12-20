@@ -1,0 +1,62 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Tempo's pop-out: the player asked for as a portal from the person's own press, in both notations. The portal window itself is recorded once the host opens portals.",
+	"screens": "../../../examples/tempo",
+	"scenarios": [
+		{
+			"name": "portal-tempo-json",
+			"screen": "json/index.screen.json",
+			"steps": [
+				{
+					"wait": 16,
+					"note": "the first frame, its pop-out button beside the mini player's"
+				},
+				{
+					"expect": {
+						"image": "before"
+					}
+				},
+				{
+					"click": "#popOutButton",
+					"note": "the person's own press asks the host for a portal of the player; this runner's host opens none, so the main window stays as it was"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "pressed"
+					}
+				}
+			]
+		},
+		{
+			"name": "portal-tempo-lisp",
+			"screen": "lisp/index.screen.lisp",
+			"steps": [
+				{
+					"wait": 16,
+					"note": "the first frame, its pop-out button beside the mini player's"
+				},
+				{
+					"expect": {
+						"image": "before"
+					}
+				},
+				{
+					"click": "#popOutButton",
+					"note": "the person's own press asks the host for a portal of the player; this runner's host opens none, so the main window stays as it was"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "pressed"
+					}
+				}
+			]
+		}
+	]
+}

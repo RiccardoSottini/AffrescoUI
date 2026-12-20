@@ -139,6 +139,7 @@
 		"scene": "",
 		"rooms": [
 			{
+				"id": "living",
 				"name": "Living room",
 				"image": "../assets/images/living-room.svg",
 				"tint": "#1e3a5f",
@@ -155,6 +156,7 @@
 				]
 			},
 			{
+				"id": "kitchen",
 				"name": "Kitchen",
 				"image": "../assets/images/kitchen.svg",
 				"tint": "#134e4a",
@@ -169,6 +171,7 @@
 				]
 			},
 			{
+				"id": "bedroom",
 				"name": "Bedroom",
 				"image": "../assets/images/bedroom.svg",
 				"tint": "#312e81",
@@ -184,6 +187,7 @@
 				]
 			},
 			{
+				"id": "office",
 				"name": "Office",
 				"image": "../assets/images/office.svg",
 				"tint": "#1f2937",
@@ -227,7 +231,7 @@
 		"mode": {"type": "string"},
 		"modes": {"type": "array", "items": {"type": "string"}},
 		"scene": {"type": "string"},
-		"rooms": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "image": {"type": "string"}, "tint": {"type": "string"}, "temp": {"type": "number"}, "target": {"type": "number"}, "humidity": {"type": "number"}, "blinds": {"type": "number"}, "kwh": {"type": "number"}, "lights": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "on": {"type": "boolean"}, "level": {"type": "number"}, "color": {"type": "string"}}}}}}},
+		"rooms": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "image": {"type": "string"}, "tint": {"type": "string"}, "temp": {"type": "number"}, "target": {"type": "number"}, "humidity": {"type": "number"}, "blinds": {"type": "number"}, "kwh": {"type": "number"}, "lights": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "on": {"type": "boolean"}, "level": {"type": "number"}, "color": {"type": "string"}}}}}}},
 		"devices": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "kind": {"type": "string"}, "maker": {"type": "string"}, "room": {"type": "integer"}, "link": {"type": "string"}, "name": {"type": "string"}, "icon": {"type": "string"}, "iconOff": {"type": "string"}, "on": {"type": "boolean"}, "busy": {"type": "boolean"}, "progress": {"type": "number"}}}},
 		"toast": {"type": "object", "properties": {"open": {"type": "boolean"}, "message": {"type": "string"}}},
 		"scenes": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "key": {"type": "string"}, "action": {"type": "string"}, "icon": {"type": "string"}}}},
@@ -994,9 +998,12 @@
 										"onClick": { "set": "state.room", "to": "{{i}}" },
 										"children": [
 											{ "type": "image", "id": "roomThumb", "file": "{{r.image}}", "fit": "cover", "radius": 12, "color": "{{r.tint}}", "anchors": { "left": 12, "top": 12 }, "width": 48, "height": 48, "label": "{{r.name}}" },
-											{ "type": "label", "id": "roomName", "text": "{{r.name}}", "font": "heading", "textColor": "@text", "anchors": { "left": 72, "right": 116, "top": 14 }, "height": 22,
+											{ "type": "label", "id": "roomName", "text": "{{r.name}}", "font": "heading", "textColor": "@text", "anchors": { "left": 72, "right": 156, "top": 14 }, "height": 22,
 												"align": { "horizontal": "start", "vertical": "center" } },
 											{ "type": "label", "id": "roomStats", "style": "caption", "text": "{{t('plan.room', { temp: r.temp, lights: lit })}}", "anchors": { "left": 72, "top": 40 } },
+											{ "type": "label", "id": "roomPopOut", "style": "button", "icon": "picture-in-picture-2", "text": "", "anchors": { "right": 118, "top": 20 }, "width": 32, "height": 32, "radius": 16,
+												"color": "@card", "hover": { "color": "@raisedHover" }, "textColor": "@muted", "label": "{{t('compact.popOut', { room: r.name })}}", "tooltip": "{{t('compact.popOut', { room: r.name })}}",
+												"onClick": { "portal": { "of": "#viewTab", "item": "{{r.id}}" } } },
 											{ "type": "row", "id": "roomToggles", "anchors": { "right": 14, "top": 14 }, "width": 96, "height": 44, "gap": 8, "color": "transparent", "children": [
 												{ "type": "label", "id": "roomLights", "style": "round", "font": "iconsMedium", "icon": "lightbulb", "text": "",
 													"color": "{{lit > 0 ? '@warmSoft' : '@raised'}}", "hover": { "color": "{{lit > 0 ? '@warmSoft' : '@raisedHover'}}" }, "textColor": "{{lit > 0 ? '@warm' : '@muted'}}",
