@@ -147,9 +147,9 @@ void Window::setMinSize(int minWidth, int minHeight) {
 bool Window::isVisible() const { return native_ ? native_->isVisible() : visible_; }
 
 void Window::setVisible(bool visible) {
-	if(!visible) { // a pick, a drawing or a choice ends with its window, without its callback
+	if(!visible) { // a pick or a choice ends with its window, without its callback; a drawing is cancelled
 		endPick();
-		dropSketch();
+		finishSketch(std::nullopt);
 		endChoose();
 	}
 	if(native_) native_->setVisible(visible);
@@ -161,7 +161,7 @@ bool Window::shouldClose() const { return native_ ? native_->shouldClose() : clo
 void Window::setShouldClose(bool close) {
 	if(close) {
 		endPick();
-		dropSketch();
+		finishSketch(std::nullopt);
 		endChoose();
 	} else {
 		closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open

@@ -338,7 +338,7 @@ void Window::forget(const Panel& panel) noexcept {
 	if(grabbed_ == &panel) grabbed_ = nullptr;
 	recordForgotten(panel);
 	if(picking_) forgetInPick(panel);
-	if(sketching_) forgetInSketch(panel);
+	if(sketching_ || !sketchResults_.empty()) forgetInSketch(panel);
 	if(sculpting_) forgetInSculpt(panel);
 	if(wiring_ && wiring_->from == &panel) wiring_->from = nullptr; // the line being drawn is dropped
 	for(PickResult& result : pickResults_)

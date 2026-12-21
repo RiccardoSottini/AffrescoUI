@@ -41,7 +41,7 @@ MorphTiming Morph::timing() const noexcept { return impl_->timing; }
 
 void Morph::capture(MorphCause cause) { impl_->capture(cause); }
 
-void Morph::growFrom(std::optional<Rect> /*area*/) {} // not built yet
+void Morph::growFrom(std::optional<Rect> area) { impl_->growArea = area; }
 
 void Morph::afterLayout() { impl_->afterLayout(); }
 

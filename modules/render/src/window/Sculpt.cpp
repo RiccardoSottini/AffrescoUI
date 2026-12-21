@@ -61,27 +61,6 @@ bool comesBefore(const Rect& rect, Vec2 point, bool horizontal) {
 	return rect.right < point.x || (rect.left <= point.x && centre.y < point.y);
 }
 
-/// Where the drop line goes for a place among parts: between the one before and the one after, across the axis.
-/// @param others The parts' rectangles, in order.
-/// @param place The place: an index of @p others, or its size for after the last.
-/// @param horizontal Whether they run along x.
-/// @return The line.
-Rect dropLineAt(const std::vector<Rect>& others, std::size_t place, bool horizontal) {
-	const Rect& next = others[std::min(place, others.size() - 1U)];
-	const bool after = place >= others.size();
-	float along =
-	    horizontal ? (after ? next.right + 1.0f : next.left - 1.0f) : (after ? next.bottom + 1.0f : next.top - 1.0f);
-	if(!after && place > 0U) { // centred in the gap between the two, when they are on one line
-		const Rect& previous = others[place - 1U];
-		const float end = horizontal ? previous.right : previous.bottom;
-		const float start = horizontal ? next.left : next.top;
-		if(end <= start) along = (end + start) / 2.0f;
-	}
-	const float half = lineThickness / 2.0f;
-	if(horizontal) return {along - half, next.top, along + half, next.bottom};
-	return {next.left, along - half, next.right, along + half};
-}
-
 /// The grip of a part: a short bar across the middle of its leading edge, along the axis it moves on.
 /// @param part The part's rectangle.
 /// @param horizontal Whether it moves along x.
@@ -104,6 +83,22 @@ bool inside(const Panel* panel, const std::vector<Panel*>& list) {
 }
 
 } // namespace
+
+Rect detail::dropLineAt(const std::vector<Rect>& others, std::size_t place, bool horizontal) {
+	const Rect& next = others[std::min(place, others.size() - 1U)];
+	const bool after = place >= others.size();
+	float along =
+	    horizontal ? (after ? next.right + 1.0f : next.left - 1.0f) : (after ? next.bottom + 1.0f : next.top - 1.0f);
+	if(!after && place > 0U) { // centred in the gap between the two, when they are on one line
+		const Rect& previous = others[place - 1U];
+		const float end = horizontal ? previous.right : previous.bottom;
+		const float start = horizontal ? next.left : next.top;
+		if(end <= start) along = (end + start) / 2.0f;
+	}
+	const float half = lineThickness / 2.0f;
+	if(horizontal) return {along - half, next.top, along + half, next.bottom};
+	return {next.left, along - half, next.right, along + half};
+}
 
 /* The mode's state */
 
@@ -211,7 +206,8 @@ detail::SculptLook Window::Sculpting::look() const {
 	drawn.siblings.reserve(siblings.size());
 	for(const Panel* sibling : siblings)
 		if(sibling != part) drawn.siblings.push_back(sibling->screenBounds());
-	if(dragging && drop && !drawn.siblings.empty()) drawn.dropLine = dropLineAt(drawn.siblings, *drop, horizontal);
+	if(dragging && drop && !drawn.siblings.empty())
+		drawn.dropLine = detail::dropLineAt(drawn.siblings, *drop, horizontal);
 	return drawn;
 }
 

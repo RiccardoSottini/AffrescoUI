@@ -468,23 +468,33 @@ public:
 
 	/// Asks the person to draw on the window, in a mode the window owns, as pick() does: boxes, ellipses, arrows,
 	/// crosses, lines and ink, recognised on the device as they are drawn (recognise()), and places marked with the
-	/// keys. Meanwhile the screen hears no input, as with pick(); Enter ends it with what was drawn, Escape (or a
-	/// drawing with no stroke) cancels, and a question confirm() asks cancels it. Not built yet: every drawing is
-	/// refused (0), and @p done never runs.
+	/// keys. Meanwhile the screen hears no input, as with pick(); the wheel still scrolls. Enter (or the hint's Done)
+	/// ends it with what was drawn; Escape, a right click, Enter with nothing drawn, the window closing, a question
+	/// confirm() asks and another tool (setTool()) cancel it; Backspace undoes the last stroke or place. At most
+	/// maxSketchStrokes strokes of maxStrokePoints points each are drawn; the hint says when no more fit. Tab and
+	/// Shift+Tab walk the containers (SketchOptions::container), the arrow keys along one move its place, and Enter
+	/// marks it (MarkShape::Place). Each mark's preview is asked once.
 	/// @param options What it shows and where a place lands.
 	/// @param done Gets the drawing, or nullopt if the person cancelled; once, after the event that ended it is
 	/// delivered (defer()), and never after endSketch().
-	/// @return An id for endSketch() (counted with pick()'s), or 0 if a pick, a drawing or a question is shown (this
-	/// one doesn't start).
+	/// @return An id for endSketch() (counted with pick()'s), or 0 if a pick, a drawing, a choice, sculpting or a
+	/// question is shown (this one doesn't start).
 	std::uint64_t sketch(SketchOptions options, std::function<void(std::optional<Sketch> drawn)> done);
-	/// Ends a drawing without calling its callback: its caller cancelled it.
+	/// Ends a drawing without calling its callback: its caller cancelled it. One that ended, its callback still to run,
+	/// gets none either.
 	/// @param id From sketch(); an unknown or ended one is ignored.
 	void endSketch(std::uint64_t id);
 	/// Whether a drawing is under way (sketch()).
 	[[nodiscard]] bool sketching() const noexcept { return sketching_ != nullptr; }
+	/// What a drawing draws (its ink, its tidy shapes, its previews, the hint and Done), or nullptr when none is under
+	/// way: for tests and automation.
+	[[nodiscard]] const Panel* sketchLayer() const noexcept;
 	/// Shows a drawing's ink over the window, above the tree and under the pick layer: what an assistant's card
-	/// shows the person while its request runs. Not built yet: draws nothing.
-	/// @param svgPath The ink, as SVG path data in window units (inkPath()); empty shows none.
+	/// shows the person while its request runs. It is drawn at 40% and never hit, with or without a drawing under
+	/// way, and stays shown while the pick layer is hidden (setPickLayerVisible()): hide it around a picture that must
+	/// not show it. Another call replaces it.
+	/// @param svgPath The ink, as SVG path data in window units (inkPath()); empty, or data that doesn't parse, shows
+	/// none.
 	/// @param color Its colour.
 	void showInk(std::string_view svgPath, Color color);
 	/// Hides the ink showInk() shows; nothing if none is shown.
@@ -941,7 +951,7 @@ private:
 	/// Lays out what a pick draws, if one is running and its layer is visible, and adds it to what is drawn.
 	void layoutPick();
 	/// Lays out what a drawing draws (its ink, its marks, a place's preview) and the ink showInk() shows, under what a
-	/// pick draws, and adds them to what is drawn. Not built yet: lays out nothing.
+	/// pick draws, and adds them to what is drawn. What the drawing draws is left out while the pick layer is hidden.
 	void layoutSketch();
 	/// Lays out the mark (showMark()) and what a choice draws, if they are shown and the pick layer is visible, and
 	/// adds them to what is drawn.
@@ -1125,24 +1135,24 @@ private:
 	/// Ends the pick running without calling its callback (cancelPick(), the window closing).
 	void endPick();
 	/// Takes a mouse button while drawing: a left press starts a stroke, its release ends it; nothing else hears it.
-	/// Not built yet: takes none.
+	/// A left press on Done ends the drawing when it is let go there; a right click cancels when it is let go.
 	/// @param event The button.
 	/// @return true if the drawing took it (no one else hears it).
 	bool sketchButton(const MouseButtonEvent& event);
-	/// Follows the pointer while drawing: a stroke under way grows, a place's preview follows.
-	/// Not built yet: takes none.
+	/// Follows the pointer while drawing: a stroke under way grows by each point at least strokePointSpacing from
+	/// its last, up to maxStrokePoints.
 	/// @param position In window units.
 	/// @return true if the drawing took it (no one else hears it).
 	bool sketchMove(Vec2 position);
 	/// Takes a key while drawing: Enter ends it, Escape cancels, the arrow keys and Tab mark a place; nothing else
-	/// hears it. Not built yet: takes none.
+	/// hears it. Backspace undoes the last stroke or place.
 	/// @param event The key.
 	/// @return true if the drawing took it (no one else hears it).
 	bool sketchKey(const KeyEvent& event);
 	/// Ends the drawing under way, and gives its callback what was drawn once the event is delivered.
 	/// @param drawn The drawing, or nullopt for a cancel.
 	void finishSketch(std::optional<Sketch> drawn);
-	/// Ends the drawing under way without calling its callback (endSketch(), the window closing).
+	/// Ends the drawing under way without calling its callback (endSketch()).
 	void dropSketch();
 	/// Lays out, draws and presents a frame, and records what it cost (frameStatistics()).
 	void drawAndPresent();
@@ -1219,7 +1229,8 @@ private:
 	/// started; the next move finds another candidate.
 	/// @param panel The panel.
 	void forgetInPick(const Panel& panel) noexcept;
-	/// Drops a drawing's pointers to a panel being destroyed: a place's container.
+	/// Drops a drawing's pointers to a panel being destroyed: the keyboard's container and a place's, in the drawing
+	/// under way and in drawings ended whose callbacks are still to run.
 	/// @param panel The panel.
 	void forgetInSketch(const Panel& panel) noexcept;
 	/// Follows the pointer while sculpting: the halo, a drag's drop line, or the eraser's stroke.
@@ -1347,23 +1358,30 @@ private:
 		std::uint64_t id = 0;   ///< The pick's id.
 		Panel* panel = nullptr; ///< What was picked; nullptr once destroyed (forget()), or for a cancel.
 	};
-	std::vector<PickResult> pickResults_;    ///< Picks that ended, whose callbacks are still to run.
-	struct Choosing;                         ///< The choice open (Choosing.hpp).
-	std::unique_ptr<Choosing> choosing_;     ///< It, while it is open.
-	struct Marking;                          ///< The mark shown (Choosing.hpp).
-	std::unique_ptr<Marking> marking_;       ///< It, while it is shown.
-	std::uint64_t nextChoice_ = 1;           ///< The next id choose() or showMark() gives.
-	std::vector<std::uint64_t> choicesTold_; ///< Choices that ended, whose callbacks are still to run.
-	Tool tool_ = Tool::Use;                  ///< See tool().
-	struct Sculpting;                        ///< Sculpting, while on (Sculpting.hpp).
-	std::unique_ptr<Sculpting> sculpting_;   ///< It, while on.
-	std::uint64_t nextSculpt_ = 1;           ///< The next id sculpt() gives.
-	struct Wiring;                           ///< The wires and the line being drawn (WiresLayer.hpp).
-	std::unique_ptr<Wiring> wiring_;         ///< Them, once setWiring() is called.
-	struct Toolboxing;                       ///< The Toolbox's strip, its mark and what they hold (Toolboxing.hpp).
-	std::unique_ptr<Toolboxing> toolbox_;    ///< It, made when first needed; nullptr until then.
-	struct Framing;                          ///< The frame's bar and what it holds (Frame.hpp).
-	std::unique_ptr<Framing> frame_;         ///< It, while set (setFrame()).
+	std::vector<PickResult> pickResults_; ///< Picks that ended, whose callbacks are still to run.
+	/// A drawing that ended, until its callback runs.
+	struct SketchResult {
+		std::uint64_t id = 0;          ///< The drawing's id.
+		std::optional<Sketch> drawn{}; ///< What was drawn; a place's container is nullptr once destroyed.
+	};
+	std::vector<SketchResult> sketchResults_; ///< Drawings that ended, whose callbacks are still to run.
+	std::unique_ptr<Panel> shownInk_;         ///< The ink showInk() shows, or nullptr.
+	struct Choosing;                          ///< The choice open (Choosing.hpp).
+	std::unique_ptr<Choosing> choosing_;      ///< It, while it is open.
+	struct Marking;                           ///< The mark shown (Choosing.hpp).
+	std::unique_ptr<Marking> marking_;        ///< It, while it is shown.
+	std::uint64_t nextChoice_ = 1;            ///< The next id choose() or showMark() gives.
+	std::vector<std::uint64_t> choicesTold_;  ///< Choices that ended, whose callbacks are still to run.
+	Tool tool_ = Tool::Use;                   ///< See tool().
+	struct Sculpting;                         ///< Sculpting, while on (Sculpting.hpp).
+	std::unique_ptr<Sculpting> sculpting_;    ///< It, while on.
+	std::uint64_t nextSculpt_ = 1;            ///< The next id sculpt() gives.
+	struct Wiring;                            ///< The wires and the line being drawn (WiresLayer.hpp).
+	std::unique_ptr<Wiring> wiring_;          ///< Them, once setWiring() is called.
+	struct Toolboxing;                        ///< The Toolbox's strip, its mark and what they hold (Toolboxing.hpp).
+	std::unique_ptr<Toolboxing> toolbox_;     ///< It, made when first needed; nullptr until then.
+	struct Framing;                           ///< The frame's bar and what it holds (Frame.hpp).
+	std::unique_ptr<Framing> frame_;          ///< It, while set (setFrame()).
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.

@@ -1,7 +1,7 @@
 /// @file
-/// The seams of drawing, before it is built: Window::sketch() refuses and never calls back, Tool::Draw is declared
+/// The seams of drawing: Window::sketch() starts one drawing at a time and endSketch() ends it, Tool::Draw is declared
 /// but not offered (and its bit fits the Toolbox's mask), `"pick": "sketch"` passes a check and is refused when it
-/// runs, Screen::keepPick() and Screen::sketchFor() answer nothing, and showing ink without a drawing does nothing.
+/// runs, Screen::keepPick() and Screen::sketchFor() answer nothing, and showing ink without a drawing moves nothing.
 /// The record a drawing will be kept as is fixed here, so that the packages that make it and read it agree.
 
 #include "Headless.hpp"
@@ -113,22 +113,28 @@ struct Drawing {
 
 } // namespace
 
-TEST_CASE("sketch seams: sketch() refuses every drawing, and its callback never runs") {
+TEST_CASE("sketch seams: sketch() starts one drawing at a time, and endSketch() ends it with no callback") {
 	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	int called = 0;
 	affresco::SketchOptions options;
 	options.hint = "Draw where it goes";
-	CHECK(window->sketch(std::move(options), [&called](const std::optional<affresco::Sketch>&) { ++called; }) == 0);
-	CHECK_FALSE(window->sketching());
+	const std::uint64_t id =
+	    window->sketch(std::move(options), [&called](const std::optional<affresco::Sketch>&) { ++called; });
+	CHECK(id != 0);
+	CHECK(window->sketching());
 	CHECK(window->tool() == Tool::Use);
-	window->endSketch(0); // no drawing of that id: nothing happens
-	window->endSketch(1);
+	CHECK(window->sketch({}, [&called](const std::optional<affresco::Sketch>&) { ++called; }) == 0);
+	CHECK(window->pick({}, [](affresco::Panel*) {}) == 0); // one mode at a time
+	window->endSketch(0);                                  // no drawing of that id: nothing happens
+	window->endSketch(id + 1);
+	CHECK(window->sketching());
+	window->endSketch(id);
 	window->runDeferredTasks();
 	window->render();
 	CHECK(called == 0);
 	CHECK_FALSE(window->sketching());
-	// The pick still starts: a refused drawing leaves nothing behind
+	// The pick starts: an ended drawing leaves nothing behind
 	CHECK(window->pick({}, [](affresco::Panel*) {}) != 0);
 	CHECK(window->picking());
 }
