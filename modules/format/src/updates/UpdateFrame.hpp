@@ -139,6 +139,9 @@ private:
 	/// Gives the window's Morph the document's timing (the token `kit.morphMs`) when its looks changed since it last
 	/// did; nothing while Morph is off, so an app without it reads no token.
 	void followMorphTiming();
+	/// Gives the window the document's light (the tokens `kit.lightAngle`, `kit.lightHeight` and `kit.lightWarmth`)
+	/// when its looks changed since it last did.
+	void followLight();
 
 	Engine& engine_;                                         ///< The runtime.
 	std::array<std::optional<PartReader>, partCount> parts_; ///< The parts, by Part.
@@ -151,6 +154,7 @@ private:
 	std::optional<MorphCause> pendingMorph_;                 ///< See requestMorph(): taken by the next begin().
 	std::size_t morphAllPanels_ = 0;                         ///< See countMorphAll().
 	std::uint64_t morphLooks_ = 0;                           ///< DocumentContext::looks() its timing was read at.
+	std::uint64_t lightLooks_ = 0;                           ///< DocumentContext::looks() its light was read at.
 	std::optional<MorphCause> morphCaptured_{};              ///< Captured, why: the window hasn't run its tasks since.
 	bool built_ = false;                                     ///< An update ended: the first build is over.
 };

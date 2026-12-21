@@ -77,6 +77,7 @@ an error. Each definition is versioned on its own.
 | `(defstyle name "doc" node)` | A style | `styles.name` |
 | `(defmenu name "doc" items)` | A menu | `menus.name` |
 | `(deftokens name "doc" {:token value})` | Design tokens | members of `tokens` |
+| `(defmaterial name "about" {:base "glass" :blur 20})` | A material: a surface's look and weight | `materials.name`, its docstring the `about` |
 | `(defpart name "doc" :section value ...)` | Any other section (`watch`, `onLoad`, `channels`...) | each section's members |
 | `(defdefaults name "doc" :section {...})` | Defaults an app may replace (shared add-ons) | members that yield to any other definition |
 | `(def name "doc" value)` | A constant, worked out at the build | Nothing |

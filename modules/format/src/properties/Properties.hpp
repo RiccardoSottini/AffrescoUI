@@ -4,6 +4,7 @@
 /// format::Properties: a node's evaluated values on its panel: behaviour keys, look, layout, the properties
 /// node types registered, and the value a widget shows.
 
+#include "Materials.hpp"
 #include "Record.hpp"
 
 #include "affresco/render/Label.hpp"
@@ -87,6 +88,8 @@ private:
 		std::optional<bool> overlayOpen = {};             ///< An overlay's "open", evaluated.
 		std::string snapshot = {};                        ///< "snapshot": the image's name (empty: none).
 		float snapshotScale = 1.0f;                       ///< Its pixels per layout pixel.
+		std::optional<AppliedMaterial> material = {};     ///< "material", resolved (applyMaterial()).
+		bool ownShadow = false;                           ///< "shadow" is set: it wins over the material's.
 		std::array<json, std::tuple_size_v<PropertySets>> values = {}; ///< For each of the record's property sets.
 	};
 	/// The properties shown now: the node at rest, with the active state blocks on top.
@@ -151,6 +154,11 @@ private:
 	/// @param panel The panel.
 	/// @param look The look.
 	static void finish(Panel& panel, const Look& look);
+	/// Applies the material: its look, its weight (also the spring of the panel's morphs) and, unless the node has a
+	/// "shadow" of its own, the shadow its elevation casts from the document's light.
+	/// @param panel The panel.
+	/// @param look The look: its material, if any, and whether a shadow was set.
+	void applyMaterial(Panel& panel, const Look& look) const;
 	/// Reads "gradient": a list of colours spread evenly from top to bottom, or {"kind": "linear" or "radial",
 	/// "angle": degrees (0 up, 90 right; 180 by default), "stops": colours, or {"at": 0..1, "color"}}.
 	/// @param value The value.
@@ -254,9 +262,11 @@ private:
 	/// @param slot The property.
 	/// @param value Its value.
 	/// @param at Its place, for errors.
-	/// @param look Collects values set at the end (the border colour, which may transition).
+	/// @param look Collects values set at the end (the border colour, which may transition, and the material) and
+	/// whether the node has a shadow of its own.
 	/// @return false if it isn't one of these.
-	/// @throws DocumentError If the value is malformed.
+	/// @throws DocumentError If the value is malformed, or a material is named that neither the document nor the kit
+	/// has.
 	bool shapeProperty(Panel& panel, Slot slot, const json& value, const std::string& at, Look& look) const;
 	/// Reads "overlay": where the panel floats, and whether it is open.
 	/// @param panel The panel.

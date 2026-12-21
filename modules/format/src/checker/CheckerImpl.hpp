@@ -13,6 +13,8 @@
 #include "Record.hpp"
 #include "StateTypes.hpp"
 
+#include "affresco/render/Color.hpp"
+
 #include <cstdint>
 #include <deque>
 #include <initializer_list>
@@ -282,6 +284,31 @@ private:
 	/// @param step The step's object.
 	/// @param place Where it is.
 	void walkAudioStep(const json& step, const std::string& place);
+
+	/* Materials (CheckerMaterials.cpp) */
+
+	/// Checks a node's "material": checkMaterial(), then checkMaterialContrast() on the tint it resolves to.
+	/// @param node The node.
+	/// @param value The value: a name, `{"use": name, ...}`, null or an expression.
+	/// @param scope The variables.
+	/// @param place Where it is.
+	void walkMaterial(const Prepared& node, const json& value, const Scope& scope, const std::string& place);
+	/// Checks a material's value: its shape, a tuning's values, and the name the document or the kit defines.
+	/// @param value The value.
+	/// @param place Where it is.
+	/// @return true if it names a material that exists; false for null, an expression or a finding.
+	bool checkMaterial(const json& value, const std::string& place);
+	/// Reports text, the node's own or a child's, whose colour has less than leastMaterialContrast on a tint laid
+	/// over a black or a white backdrop, in either theme.
+	/// @param node The node.
+	/// @param tint The tint, as written: "#rrggbbaa" or "@name".
+	void checkMaterialContrast(const Prepared& node, const json& tint);
+	/// A colour known before the app runs: a literal, or a name of "colors", "tokens" or the kit's tokens.
+	/// @param value The colour, as written.
+	/// @param theme "dark" or "light".
+	/// @param followsKit Whether the document takes the kit's light values (followsLibraryThemes()).
+	/// @return The colour, or std::nullopt for an expression or a name defined nowhere.
+	[[nodiscard]] std::optional<Color> staticColor(const json& value, const char* theme, bool followsKit) const;
 
 	/* Portals (CheckerPortals.cpp) */
 

@@ -371,6 +371,7 @@ void Checker::walkProperties(const Prepared& node, const Scope& scope) {
 void Checker::walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
                            const Scope& scope) {
 	if(key == "shape") return walkShape(node, value, scope, layer.place + "." + key);
+	if(key == "material") return walkMaterial(node, value, scope, layer.place + "." + key);
 	if(!mayReferTo(key, value)) return; // most properties: no place is built for them
 	const std::string at = layer.place + "." + key;
 	if(walkBehaviour(key, value, scope, at)) return;
@@ -436,7 +437,9 @@ void Checker::walkDynamicStyle(const Prepared& node, const json& style, const st
 void Checker::references(const std::string& key, const json& value, const std::string& place) {
 	if(among(visualStates, key) && value.is_object()) {
 		for(const auto& [property, shown] : value.items())
-			references(property, shown, std::format("{}.{}", place, property));
+			if(property == "material") // a state's material: its name and values (walkMaterial())
+				(void)checkMaterial(shown, std::format("{}.{}", place, property));
+			else references(property, shown, std::format("{}.{}", place, property));
 		return;
 	}
 	const std::optional<Reference> reference = referenceOf(key);

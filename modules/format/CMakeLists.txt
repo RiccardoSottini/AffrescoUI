@@ -66,6 +66,7 @@ target_sources(affrescoui_format PRIVATE
 	src/checker/CheckerImages.cpp
 	src/checker/CheckerAudio.cpp
 	src/checker/CheckerPortals.cpp
+	src/checker/CheckerMaterials.cpp
 	src/checker/CheckerTypes.cpp
 	src/checker/CheckerData.cpp
 	src/checker/CheckerValues.cpp
@@ -117,6 +118,10 @@ target_include_directories(affrescoui_format PRIVATE src/filter)
 # src/forms/TileForm.cpp: the `tile` form, written or derived from the shapes (TileForm.hpp)
 target_sources(affrescoui_format PRIVATE src/forms/TileForm.cpp)
 target_include_directories(affrescoui_format PRIVATE src/forms)
+# src/materials/: the "materials" section and a node's "material": lookup, values, the elevation's shadow and text's
+# contrast (Materials.hpp)
+target_sources(affrescoui_format PRIVATE src/materials/Materials.cpp src/materials/MaterialLooks.cpp)
+target_include_directories(affrescoui_format PRIVATE src/materials)
 # src/wires/: what a wire between two parts can do (Wires.hpp): the catalogue, what its revision writes, the wires shown
 target_sources(affrescoui_format PRIVATE src/wires/Wires.cpp src/wires/WireRevision.cpp src/wires/WireLinks.cpp)
 # src/sculpt/: the edits a person's Sculpt and Wire gestures make, in a JSON document or a program (SculptEdits.hpp)

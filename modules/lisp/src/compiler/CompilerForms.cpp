@@ -49,6 +49,7 @@ const std::unordered_map<std::string_view, Compiler::SpecialForm>& Compiler::spe
 	    {"defcomputed", &Compiler::formMisplaced},
 	    {"defstyle", &Compiler::formMisplaced},
 	    {"defform", &Compiler::formMisplaced},
+	    {"defmaterial", &Compiler::formMisplaced},
 	    {"defmenu", &Compiler::formMisplaced},
 	    {"deftokens", &Compiler::formMisplaced},
 	    {"defpart", &Compiler::formMisplaced},

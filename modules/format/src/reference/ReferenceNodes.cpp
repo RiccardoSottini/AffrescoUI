@@ -134,6 +134,27 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "Every key is optional; `color` defaults to `#00000040`. A shadow can fall outside the node, but it is clipped by "
 	 "the parent, like the node itself.",
 	 "look"},
+    {"material", R"json({"anyOf": [{"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$"},
+		{"type": "null"}, {"$ref": "#/$defs/v2/dynamic"}, {"type": "object", "required": ["use"], "maxProperties": 16,
+		"additionalProperties": false, "properties": {
+		"use": {"type": "string"}, "tint": {"$ref": "#/$defs/v2/color"},
+		"blur": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 48}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"saturation": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 2}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"refraction": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"rim": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"grain": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 0.25}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"elevation": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 32}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"mass": {"anyOf": [{"type": "number", "minimum": 0.25, "maximum": 8}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"bounce": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 0.9}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"friction": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/v2/dynamic"}]}}}],
+		"description": "A material (materials, or the kit's): a name, {use, ...values} to tune one, or null"})json",
+	 "The node's material: a name of `materials` or of the kit's (below), `{\"use\": name, ...values}` to tune one, "
+	 "or `null` for none. It sets how the surface is drawn (glass blurs and tints what is behind it), its weight "
+	 "(how it moves: `mass`, `bounce` and `friction` spring its morphs) and, from its `elevation`, a shadow cast away "
+	 "from the document's light (the tokens `kit.lightAngle`, `kit.lightHeight` and `kit.lightWarmth`); the node's "
+	 "own `shadow` wins. Every value is kept to its range. Bindable, and in `hover` and the other states. "
+	 "`affrescoui check` reports a name defined nowhere and text under 4.5:1 contrast on the material's tint.",
+	 "look"},
     {"gradient",
 	 R"json({"anyOf": [{"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/$defs/v2/color"}},
 		{"type": "object", "additionalProperties": false, "required": ["stops"],

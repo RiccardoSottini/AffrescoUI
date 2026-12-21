@@ -50,6 +50,14 @@ public:
 		static_cast<void>(name);
 		return nullptr;
 	}
+
+	/// Every material, as the library describes it.
+	/// @return An object, name → `{base, ...values, about}`, in the order the library lists them; empty for a library
+	/// that defines none (the default).
+	[[nodiscard]] virtual const json& materials() const {
+		static const json none = json::object();
+		return none;
+	}
 };
 
 namespace detail {

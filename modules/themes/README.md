@@ -30,7 +30,10 @@ components/dock.json      dock
 components/panels.json    inspector and ribbon
 components/chat.json      chatBubble, typingIndicator, proposalCard, chatComposer and chatLauncher
 tokens/kit.json           the kit's tokens: kit.background, kit.surface, ..., kit.radius, kit.borderWidth, the type
-                          scale (kit.fontCaption ... kit.fontDisplay) and kit.iconSize
+                          scale (kit.fontCaption ... kit.fontDisplay), kit.iconSize, the glass tints
+                          (kit.glassTint, kit.frostTint) and the light (kit.lightAngle, kit.lightHeight,
+                          kit.lightWarmth)
+materials/kit.json        the kit's materials: glass, frost, paper, card, metal and matte
 src/Themes.cpp            the loader
 src/Embed.cmake           writes the files into a generated Embedded.cpp, as bytes
 ```
@@ -39,7 +42,10 @@ A components file is `{"note": "...", "components": {name: definition}}`, each d
 `components` section holds (`SCREEN_FORMAT.md`, Components): `params`, `node`, and `runsActions` when the component
 runs the actions its parameters name. A tokens file is `{"note": "...", "tokens": {name: token}}`, a token a colour
 `{"dark", "light", "about"}` or a size `{"value", "about"}`. A document that defines any name in a token's namespace
-(`kit.`) gets both variants and follows its theme; one that doesn't gets the dark values.
+(`kit.`) gets both variants and follows its theme; one that doesn't gets the dark values. A materials file is
+`{"note": "...", "materials": {name: material}}`, each material what a document's `materials` section holds
+(`SCREEN_FORMAT.md`): `base`, the values it sets and `about`. A node's `material` names one when the document doesn't
+define the name; its tints are kit tokens, so it follows the theme as they do.
 
 ## Lenses
 
@@ -81,8 +87,8 @@ render check's `lens-kit` scenarios (`tests/render/scenarios/lens-kit.json`).
 - **Only what a document may write.** The components use no service, connection or native call: they are reviewed as
   a document's own would be, and a component that runs actions its parameters name says which (`runsActions`), so the
   control scan holds its uses to that (`modules/format/src/rules/RulesControl.cpp`).
-- **One name, one definition.** Two files defining one component or token is an error when the library is first read
-  (the unit tests read it).
+- **One name, one definition.** Two files defining one component, token or material is an error when the library is
+  first read (the unit tests read it).
 - **Pictures.** The components' pictures are in the render check's golden images, so a change to one is a visual
   change.
 - **Threads.** `library()` is read once, on first use from any thread, and never changes; `install()` publishes it

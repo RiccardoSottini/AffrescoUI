@@ -3,8 +3,8 @@
 
 A data file of an example's lisp/ folder (a screen or a part it includes: one map, the JSON tree in parentheses) becomes
 definitions: each section's members their own forms (`defstate`, `defcomputed`, `defstyle`, `defcomponent`, `defmenu`,
-`deftokens`, `defkey`, `defcustom`), the root a `defscreen main` that calls small views (`defview`), each repeat a
-`repeat`, and every `{{...}}` text the Lisp form it means (`affrescoui lisp-binding`). What it doesn't know how to
+`defmaterial`, `deftokens`, `defkey`, `defcustom`), the root a `defscreen main` that calls small views (`defview`),
+each repeat a `repeat`, and every `{{...}}` text the Lisp form it means (`affrescoui lisp-binding`). What it doesn't know how to
 write as a definition (actions as steps, watch, channels...) goes in a `defpart`, for a person to make functions of.
 
 It is a draft: the views are cut where the tree is long, named after their nodes' ids, and their docstrings say only
@@ -51,7 +51,7 @@ from _common import ROOT, default_cli, run_cli  # noqa: E402  pylint: disable=wr
 SCREEN_OPTIONS = ("window", "strings", "fonts", "persist", "permissions", "theme")
 # The sections written one definition per member, and the form that defines each
 MEMBER_FORMS = {"state": "defstate", "computed": "defcomputed", "styles": "defstyle", "components": "defcomponent",
-                "menus": "defmenu"}
+                "menus": "defmenu", "materials": "defmaterial"}
 # What the language has: a view isn't named so
 TAKEN = set()
 
@@ -428,6 +428,9 @@ def member_form(draft, writer, section, name, value, types):
         return definition(head, name, laid_out(form, 2) if form else writer.text_of(writer.value(value)))
     if section == "components":
         return component_form(writer, name, value)
+    if section == "materials" and isinstance(value, dict):  # `(defmaterial name "about" {...})`
+        values = {key: item for key, item in value.items() if key != "about"}
+        return definition(head, name, writer.text_of(writer.value(values)), value.get("about"))
     return definition(head, name, writer.text_of(writer.value(value)))
 
 

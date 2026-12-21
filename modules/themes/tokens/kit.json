@@ -22,6 +22,8 @@
 		"kit.warning": {"dark": "#cca700", "light": "#9a6700", "about": "Warnings."},
 		"kit.error": {"dark": "#f14c4c", "light": "#cf222e", "about": "Errors."},
 		"kit.success": {"dark": "#89d185", "light": "#1a7f37", "about": "Success."},
+		"kit.glassTint": {"dark": "#252526cc", "light": "#ffffffcc", "about": "The `glass` material's tint: `kit.surface`, 80% opaque."},
+		"kit.frostTint": {"dark": "#252526e6", "light": "#ffffffe6", "about": "The `frost` material's tint: `kit.surface`, 90% opaque."},
 		"kit.radius": {"value": 4, "about": "The corners of menus, buttons and fields."},
 		"kit.cardRadius": {"value": 6, "about": "The corners of dialogs, toasts, cards and popovers."},
 		"kit.borderWidth": {"value": 1, "about": "Borders."},
@@ -33,6 +35,9 @@
 		"kit.fontTitle": {"value": 24, "about": "The type scale: a page's title."},
 		"kit.fontDisplay": {"value": 32, "about": "The type scale: large figures and hero text."},
 		"kit.iconSize": {"value": 16, "about": "Icons in bars, buttons, lists and menus: one size per row."},
-		"kit.morphMs": {"value": 260, "about": "How long a change takes to animate (Morph), in milliseconds."}
+		"kit.morphMs": {"value": 260, "about": "How long a change takes to animate (Morph), in milliseconds."},
+		"kit.lightAngle": {"value": 315, "about": "Where the light comes from, in degrees clockwise from the top (315: the top left); shadows fall away from it."},
+		"kit.lightHeight": {"value": 55, "about": "How high the light is, in degrees above the screen (10 to 90): the lower, the longer an elevation's shadow."},
+		"kit.lightWarmth": {"value": 0, "about": "The light's colour, from -1 (cool) to 1 (warm); 0 is white."}
 	}
 }

@@ -57,14 +57,14 @@ const json* entryAt(const json& document, const std::string& file, const std::st
 }
 
 /// The kinds of definition that only build a part of the tree, with nothing a handler can call: a section's
-/// member (`defstate`, `defcomputed`, `defstyle`, `defcomponent`, `defmenu`, `deftokens`) or several (`defpart`,
-/// `defdefaults`). What one does is in what it builds, judged as a JSON section is.
+/// member (`defstate`, `defcomputed`, `defstyle`, `defcomponent`, `defmenu`, `deftokens`, `defform`, `defmaterial`) or
+/// several (`defpart`, `defdefaults`). What one does is in what it builds, judged as a JSON section is.
 /// @param kind The form's head.
 /// @return Whether it is one.
 bool isBuiltOnly(std::string_view kind) {
-	static constexpr std::array<std::string_view, 9> kinds = {"defstate",     "defcomputed", "defstyle",
-	                                                          "defcomponent", "defmenu",     "deftokens",
-	                                                          "defpart",      "defdefaults", "defform"};
+	static constexpr std::array<std::string_view, 10> kinds = {"defstate", "defcomputed", "defstyle", "defcomponent",
+	                                                           "defmenu",  "deftokens",   "defpart",  "defdefaults",
+	                                                           "defform",  "defmaterial"};
 	return std::ranges::find(kinds, kind) != kinds.end();
 }
 

@@ -34,8 +34,8 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "holds is shown in place of `root`, else `root` (the form `full`); a form without `when` is shown only when "
 	 "chosen (the `form` step, or the person's pin). Its `node` follows `root`'s rules. An id may come once in `root` "
 	 "and once in each form: parts with the same id fly into each other as the form changes. At most 16 forms, "
-	 "named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes; `full` and `auto` are reserved. The `form` variable names the form "
-	 "shown.",
+	 "named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes; `full` and `auto` are reserved. "
+	 "The `form` variable names the form shown.",
 	 "sections"},
     {"format", R"json({"const": "affrescoui-screen"})json", "`\"affrescoui-screen\"`, for tools.", "sections"},
     {"note", R"json({"type": "string"})json", "A comment.", "sections"},
@@ -100,6 +100,29 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 		"additionalProperties": {"anyOf": [{"$ref": "#/$defs/v2/hexColor"}, {"type": "object",
 		"minProperties": 1, "additionalProperties": {"$ref": "#/$defs/v2/hexColor"}}]}})json",
 	 "`name → \"#rrggbb\"`, or per theme `name → { \"light\": \"#fff\", \"dark\": \"#111827\" }`. Used as `\"@name\"`.",
+	 "sections"},
+    {"materials", R"json({"type": "object", "maxProperties": 64,
+		"description": "Materials: a surface's look and weight, which a node's material names (before the kit's)",
+		"propertyNames": {"pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$"},
+		"additionalProperties": {"type": "object", "required": ["base"], "maxProperties": 16,
+		"additionalProperties": false, "properties": {
+		"base": {"enum": ["glass", "paper", "metal", "matte"]}, "tint": {"$ref": "#/$defs/v2/color"},
+		"blur": {"type": "number", "minimum": 0, "maximum": 48},
+		"saturation": {"type": "number", "minimum": 0, "maximum": 2},
+		"refraction": {"type": "number", "minimum": 0, "maximum": 1},
+		"rim": {"type": "number", "minimum": 0, "maximum": 1},
+		"grain": {"type": "number", "minimum": 0, "maximum": 0.25},
+		"elevation": {"type": "number", "minimum": 0, "maximum": 32},
+		"mass": {"type": "number", "minimum": 0.25, "maximum": 8},
+		"bounce": {"type": "number", "minimum": 0, "maximum": 0.9},
+		"friction": {"type": "number", "minimum": 0, "maximum": 1}, "about": {"type": "string"}}}})json",
+	 "`name → {\"base\": \"glass\", \"tint\": \"@kit.glassTint\", \"blur\": 20, ..., \"about\": \"...\"}`: "
+	 "the materials a node's `material` names, before the kit's of the same name. `base` (`glass`, `paper`, `metal` "
+	 "or `matte`) gives every value left out; `tint` is a colour. The numbers and their ranges: `blur` 0 to 48, "
+	 "`saturation` 0 to 2, `refraction` 0 to 1, `rim` 0 to 1, `grain` 0 to 0.25 and `elevation` 0 to 32 (how it "
+	 "looks); `mass` 0.25 to 8, `bounce` 0 to 0.9 and `friction` 0 to 1 (how it moves). At most 64 materials of at "
+	 "most 16 keys, named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes. In Lisp, "
+	 "`(defmaterial name \"about\" {...})`.",
 	 "sections"},
     {"tokens", R"json({"type": "object", "maxProperties": 4096,
 		"description": "Design tokens (\"@name\"): numbers and colors, aliases (\"@other\"), or per theme: {\"light\": ..., \"dark\": ...}",

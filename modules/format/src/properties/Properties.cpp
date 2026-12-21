@@ -357,6 +357,8 @@ void Properties::reset(Panel& panel, Record& record) {
 	panel.clearOverlay();
 	panel.setMorphPolicy(MorphPolicy::Inherit);
 	panel.setMorphTiming({});
+	panel.setMaterial(std::nullopt);
+	panel.setWeight(std::nullopt);
 	resetWidget(panel, record);
 	panel.setAccessibleState({});
 	resetRecord(record);
@@ -428,6 +430,7 @@ void Properties::applyVisual(Panel& panel, Record& record, const Visual& propert
 		             (removed.empty() ? "" : " (" + removed + ")"));
 	}
 
+	applyMaterial(panel, look);
 	applySets(panel, record, look);
 	transitionLook(panel, record, look, shown);
 	finish(panel, look);

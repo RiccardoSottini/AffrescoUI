@@ -53,6 +53,7 @@ enum class Slot : std::uint8_t {
 	BorderColor, ///< "borderColor".
 	Shadow,      ///< "shadow".
 	Gradient,    ///< "gradient".
+	Material,    ///< "material".
 	Cache,       ///< "cache".
 	Overflow,    ///< "overflow".
 	/* Every panel's layout (layoutProperty()) */

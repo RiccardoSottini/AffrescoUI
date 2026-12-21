@@ -1,5 +1,5 @@
 /// @file
-/// The shipped kits and themes (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
+/// The shipped kits, themes and materials (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
 
 #include "affresco/themes/Themes.hpp"
 
@@ -15,7 +15,7 @@ namespace {
 /// Adds a file's section to the library's, refusing a name another file already defines.
 /// @param into The library's section.
 /// @param file The file's contents.
-/// @param section "components" or "tokens".
+/// @param section "components", "tokens" or "materials".
 /// @param path The file's path, for errors.
 void merge(json& into, const json& file, const char* section, std::string_view path) {
 	const auto found = file.find(section);
@@ -26,7 +26,8 @@ void merge(json& into, const json& file, const char* section, std::string_view p
 	}
 }
 
-/// The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens.
+/// The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens and
+/// "materials/*.json" materials.
 class EmbeddedLibrary final : public ComponentLibrary {
 public:
 	/// Reads every embedded file.
@@ -38,8 +39,10 @@ public:
 			if(!parsed.is_object()) throw DocumentError(std::string(file.path) + ": expected an object");
 			merge(components_, parsed, "components", file.path);
 			merge(tokens_, parsed, "tokens", file.path);
+			merge(materials_, parsed, "materials", file.path);
 		}
 		for(const auto& [name, definition] : components_.items()) byName_.emplace(name, &definition);
+		for(const auto& [name, definition] : materials_.items()) materialsByName_.emplace(name, &definition);
 		for(const auto& [name, token] : tokens_.items()) {
 			const bool colour = token.contains("dark");
 			plain_[name] = colour ? token["dark"] : token.value("value", json(0));
@@ -61,13 +64,25 @@ public:
 	/// @copydoc affresco::ComponentLibrary::tokenDefaults
 	[[nodiscard]] const json& tokenDefaults(bool themed) const override { return themed ? themed_ : plain_; }
 
+	/// @copydoc affresco::ComponentLibrary::material
+	[[nodiscard]] const json* material(std::string_view name) const override {
+		const auto found = materialsByName_.find(name);
+		return found == materialsByName_.end() ? nullptr : found->second;
+	}
+
+	/// @copydoc affresco::ComponentLibrary::materials
+	[[nodiscard]] const json& materials() const override { return materials_; }
+
 private:
 	json components_ = json::object(); ///< Name → definition.
 	json tokens_ = json::object();     ///< Name → {dark, light, about} or {value, about}.
 	json plain_ = json::object();      ///< tokenDefaults(false).
 	json themed_ = json::object();     ///< tokenDefaults(true).
+	json materials_ = json::object();  ///< Name → {base, ...values, about}.
 	/// Each component by name, found in log time (a use looks its component up each time it is built).
 	std::map<std::string, const json*, std::less<>> byName_;
+	/// Each material by name: a node's `material` is looked up each time its look is applied.
+	std::map<std::string, const json*, std::less<>> materialsByName_;
 };
 
 } // namespace

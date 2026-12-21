@@ -6,7 +6,7 @@
 set(AFFRESCOUI_THEMES_FILES
 	components/core.json components/form.json components/bars.json components/overlays.json
 	components/controls.json components/dock.json components/panels.json components/chat.json
-	tokens/kit.json)
+	tokens/kit.json materials/kit.json)
 # The lenses: components named "lens.<name>", which show a collection another way (one file each, in lenses/)
 set(AFFRESCOUI_THEMES_LENSES lenses/table.json lenses/board.json lenses/calendar.json lenses/gallery.json)
 list(APPEND AFFRESCOUI_THEMES_FILES ${AFFRESCOUI_THEMES_LENSES})

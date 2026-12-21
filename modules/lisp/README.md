@@ -112,6 +112,7 @@ member is addressed as `state.view`, `computed.card`, `styles.chip`, `components
 | `(defstate name value "doc"? :type schema)` | Nothing callable | `state.name` (a template), `stateTypes.name`; a document's own value of the key wins, as with `defvar` |
 | `(defcomputed name "doc"? form)` | Nothing callable | `computed.name`: the form as a `~form` in a template, a binding when it needs the app |
 | `(defstyle name "doc"? value)`, `(defmenu ...)`, `(deftokens ...)` | Nothing callable | `styles.name`, `menus.name` (templates); `deftokens` its map's members, in `tokens` |
+| `(defmaterial name "about"? {:base kind ...})` | Nothing callable | `materials.name`: the map (a template), its docstring the `about` unless the map has one |
 | `(defpart name "doc"? :section value ...)` | Nothing callable | Each section's members; a list joins, a value is given once |
 | `(defdefaults name "doc"? :section {...} ...)` | Nothing callable | Members no other definition gives, which a document's own value replaces |
 | `(add-hook hook "doc"? function)`, `(remove-hook hook "doc"? function)`, `(advice target "doc"? :before/:after/:around function)` | Nothing the language runs: a host does | Nothing: recorded in `Program::extensions()`. The build refuses one whose function the program doesn't define |

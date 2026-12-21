@@ -250,6 +250,83 @@
 					"theme": {
 						"description": "Which color variant is shown, e.g. \"{{state.theme}}\""
 					},
+					"materials": {
+						"type": "object",
+						"maxProperties": 64,
+						"description": "Materials: a surface's look and weight, which a node's material names (before the kit's)",
+						"propertyNames": {
+							"pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+						},
+						"additionalProperties": {
+							"type": "object",
+							"required": [
+								"base"
+							],
+							"maxProperties": 16,
+							"additionalProperties": false,
+							"properties": {
+								"base": {
+									"enum": [
+										"glass",
+										"paper",
+										"metal",
+										"matte"
+									]
+								},
+								"tint": {
+									"$ref": "#/$defs/v2/color"
+								},
+								"blur": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 48
+								},
+								"saturation": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 2
+								},
+								"refraction": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"rim": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"grain": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 0.25
+								},
+								"elevation": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 32
+								},
+								"mass": {
+									"type": "number",
+									"minimum": 0.25,
+									"maximum": 8
+								},
+								"bounce": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 0.9
+								},
+								"friction": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"about": {
+									"type": "string"
+								}
+							}
+						}
+					},
 					"styles": {
 						"type": "object",
 						"additionalProperties": {
@@ -1634,6 +1711,145 @@
 								"$ref": "#/$defs/v2/color"
 							}
 						}
+					},
+					"material": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+							},
+							{
+								"type": "null"
+							},
+							{
+								"$ref": "#/$defs/v2/dynamic"
+							},
+							{
+								"type": "object",
+								"required": [
+									"use"
+								],
+								"maxProperties": 16,
+								"additionalProperties": false,
+								"properties": {
+									"use": {
+										"type": "string"
+									},
+									"tint": {
+										"$ref": "#/$defs/v2/color"
+									},
+									"blur": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 48
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"saturation": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 2
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"refraction": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"rim": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"grain": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 0.25
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"elevation": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 32
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"mass": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0.25,
+												"maximum": 8
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"bounce": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 0.9
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"friction": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									}
+								}
+							}
+						],
+						"description": "A material (materials, or the kit's): a name, {use, ...values} to tune one, or null"
 					},
 					"gradient": {
 						"anyOf": [

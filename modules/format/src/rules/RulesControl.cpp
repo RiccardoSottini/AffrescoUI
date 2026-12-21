@@ -444,9 +444,9 @@ std::map<std::string, std::string> controlDefinitions(const json& doc,
 	std::map<std::string, std::string> found;
 	if(!doc.is_object() || !doc.contains("program") || !doc["program"].is_object()) return found;
 	const ProgramReach program = settledReach(doc, granted);
-	static constexpr std::array<std::string_view, 12> builds = {
-	    "defview", "defscreen", "defcomponent", "defstate",    "defcomputed", "defstyle",
-	    "defmenu", "deftokens", "defpart",      "defdefaults", "defkey",      "defform"};
+	static constexpr std::array<std::string_view, 13> builds = {
+	    "defview",   "defscreen", "defcomponent", "defstate", "defcomputed", "defstyle",   "defmenu",
+	    "deftokens", "defpart",   "defdefaults",  "defkey",   "defform",     "defmaterial"};
 	for(const auto& [file, entries] : doc["program"].items()) {
 		if(!entries.is_object()) continue;
 		for(const auto& [name, text] : entries.items())
