@@ -410,6 +410,13 @@ TEST_CASE("sketch step: a place's caption names its container and where in it") 
 	place = {{"relation", "between"},  {"index", 1},         {"of", 3},
 	         {"after", "#doneColumn"}, {"before", "#to-do"}, {"container", {{"node", "#board"}}}};
 	CHECK(placeCaption(place) == "In Board · after Done column, before To do (2 of 4)");
+	// A new item of a list names no part before or after it (a regression: it read "after the screen, before the
+	// screen")
+	place = {{"relation", "between"},
+	         {"axis", "column"},
+	         {"list", "/root/children/0"},
+	         {"container", {{"node", "#cards"}, {"type", "stack"}}}};
+	CHECK(placeCaption(place) == "In Cards · between two items");
 	place = {{"relation", "start"}, {"container", {{"type", "row"}}}};
 	CHECK(placeCaption(place) == "In Row · at the start");
 	place = {{"relation", "cell"}, {"row", 1}, {"column", 2}, {"container", {{"node", "#grid"}, {"type", "grid"}}}};

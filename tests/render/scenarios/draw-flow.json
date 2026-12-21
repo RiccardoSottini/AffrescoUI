@@ -1,0 +1,82 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screens": "../../../examples/flow/lisp",
+	"scenarios": [
+		{
+			"name": "draw-flow-box",
+			"screen": "index.screen.lisp",
+			"note": "Draw to ask on the board: a box drawn below the In review cards is tidied and shows its place; Enter ends it and the panel comes back with the drawing as a chip. The reply is scripted (no model): a proposal by an agent and its reply, whose event carries the landed check the engine sends, so the card says Where you drew",
+			"steps": [
+				{ "key": "mod+alt+d", "note": "the person's own press starts the drawing" },
+				{ "wait": 250 },
+				{ "stroke": [[770, 330], [990, 330], [990, 420], [770, 420], [770, 330]] },
+				{ "wait": 50 },
+				{ "expect": { "image": "box" } },
+				{ "key": "enter" },
+				{ "wait": 250 },
+				{ "expect": { "state": "assistant.pointed[0].kind", "is": "sketch" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].shape", "is": "box" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].places[0].relation", "is": "end" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].places[0].container.node", "is": "#cards" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].places[0].container.repeat[0].index", "is": 2, "note": "the third column, In review: a repeat's item, not the first #cards" } },
+				{ "expect": { "state": "assistant.justDrawn", "is": null } },
+				{ "type": "Add a card here" },
+				{ "expect": { "image": "chip" } },
+				{ "propose": { "author": "agent/assistant", "message": "Add a card to In review", "patch": [{ "op": "add", "path": "/state/draftCard", "value": "Write the review checklist" }] } },
+				{ "action": "ask:reply", "event": { "from": "assistant", "text": "Scripted reply: I added a card where you drew.", "time": 1773501000000,
+				                                    "proposals": [1], "drawn": { "1": { "inside": true, "outside": 0 } } } },
+				{ "wait": 250 },
+				{ "expect": { "image": "card" } }
+			]
+		},
+		{
+			"name": "draw-flow-marks",
+			"screen": "index.screen.lisp",
+			"note": "An arrow from the first Backlog card to In review (from this to there) and a cross on FLO-3 (not this), each tidied as it is drawn; the arrow's head previews a new card at the end of In review",
+			"steps": [
+				{ "key": "mod+alt+d" },
+				{ "wait": 250 },
+				{ "stroke": [[350, 180], [880, 360]] },
+				{ "stroke": [[828, 318], [880, 360], [820, 384]] },
+				{ "stroke": [[280, 318], [420, 390]] },
+				{ "stroke": [[420, 318], [280, 390]] },
+				{ "wait": 50 },
+				{ "expect": { "image": "arrow-cross" } },
+				{ "key": "enter" },
+				{ "wait": 250 },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].shape", "is": "arrow" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[1].shape", "is": "cross" } }
+			]
+		},
+		{
+			"name": "draw-flow-keys",
+			"screen": "index.screen.lisp",
+			"note": "The keyboard path: Tab walks to a container (here the board), Enter places the insertion line and Enter again ends",
+			"steps": [
+				{ "key": "mod+alt+d" },
+				{ "wait": 250 },
+				{ "key": "tab", "note": "Tab walks the containers in the tree's order; the twelfth is the board, the row of columns" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "key": "tab" },
+				{ "wait": 50 },
+				{ "expect": { "image": "place" } },
+				{ "key": "enter" },
+				{ "key": "enter" },
+				{ "wait": 250 },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].shape", "is": "place" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].places[0].container.node", "is": "#board" } },
+				{ "expect": { "state": "assistant.pointed[0].marks[0].places[0].relation", "is": "start" } }
+			]
+		}
+	]
+}

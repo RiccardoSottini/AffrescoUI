@@ -264,18 +264,28 @@ std::optional<long long> counted(const json& place, const char* key) {
 	return found->get<long long>() + 1;
 }
 
+/// A place's relation to the parts beside it, in words: "after X", "at the start", "between two items" and so on.
+/// @param place The place.
+/// @param relation Its relation ("start", "end", "between", "beside"); any other gives none.
+/// @return The words; empty for none.
+std::string besideWords(const json& place, std::string_view relation) {
+	const json after = place.value("after", json()), before = place.value("before", json());
+	if(relation == "end") return after.is_string() ? "after " + nameOf(after, {}) : "at the end";
+	if(relation == "start") return before.is_string() ? "before " + nameOf(before, {}) : "at the start";
+	if(relation == "between")
+		return after.is_string() && before.is_string() ? "after " + nameOf(after, {}) + ", before " + nameOf(before, {})
+		                                               : "between two items"; // a new item of a list names no node
+	if(relation == "beside") return "beside " + nameOf(place.value("beside", after), {});
+	return {};
+}
+
 /// Where in its container a place is, in words: next to which parts, which of how many, or which corner.
 /// @param place The place.
 /// @return The words; empty for none.
 std::string whereIn(const json& place) {
 	const std::string relation = place.value("relation", std::string());
-	const json after = place.value("after", json()), before = place.value("before", json());
-	std::string where;
-	if(relation == "end") where = after.is_string() ? "after " + nameOf(after, {}) : "at the end";
-	else if(relation == "start") where = before.is_string() ? "before " + nameOf(before, {}) : "at the start";
-	else if(relation == "between") where = "after " + nameOf(after, {}) + ", before " + nameOf(before, {});
-	else if(relation == "beside") where = "beside " + nameOf(place.value("beside", after), {});
-	else if(relation == "anchor") return place.value("edges", std::string());
+	if(relation == "anchor") return place.value("edges", std::string());
+	std::string where = besideWords(place, relation);
 	if(const auto row = counted(place, "row"), column = counted(place, "column"); row && column)
 		return (where.empty() ? "" : where + ", ") + "row " + std::to_string(*row) + ", column " +
 		       std::to_string(*column);
@@ -293,17 +303,37 @@ Panel* panelOf(const Engine& engine, std::string_view node) {
 	return engine.window->root().findById(node.substr(1));
 }
 
-/// A place's container's frame: the bounds its record gives, or else its panel's.
+/// The shown panel with this id whose frame holds a point, depth first: a repeat builds one panel per item, all with
+/// the node's id, and the one the person drew in is the one under the drawing.
+/// @param panel Where to look (it and its descendants).
+/// @param id The id.
+/// @param at The point, in window units.
+/// @return The panel, or nullptr.
+const Panel* panelWithIdAt(const Panel& panel, std::string_view id, Vec2 at) {
+	if(!panel.isVisible() || !panel.frame().contains(at)) return nullptr;
+	if(panel.id() == id) return &panel;
+	for(const auto& child : panel.children())
+		if(const Panel* found = panelWithIdAt(*child, id, at)) return found;
+	return nullptr;
+}
+
+/// A place's container's frame: the bounds its record gives, or else its panel's (the one under the drawing when
+/// several have its id).
 /// @param engine The runtime.
 /// @param container The container's record.
+/// @param at A point of the region the place was read from, in window units.
 /// @return The frame; empty for none.
-Rect outlineOf(const Engine& engine, const json& container) {
+Rect outlineOf(const Engine& engine, const json& container, Vec2 at) {
 	const json bounds = container.value("bounds", json());
 	if(bounds.is_array() && bounds.size() == 4 && std::ranges::all_of(bounds, &json::is_number)) {
-		const auto at = [&bounds](std::size_t i) { return bounds[i].get<float>(); };
-		return {at(0), at(1), at(0) + at(2), at(1) + at(3)};
+		const auto corner = [&bounds](std::size_t i) { return bounds[i].get<float>(); };
+		return {corner(0), corner(1), corner(0) + corner(2), corner(1) + corner(3)};
 	}
-	const Panel* panel = panelOf(engine, container.value("node", std::string()));
+	const std::string node = container.value("node", std::string());
+	const Panel* panel = engine.window && node.starts_with('#') && node.size() > 1
+	                         ? panelWithIdAt(engine.window->root(), std::string_view(node).substr(1), at)
+	                         : nullptr;
+	if(!panel) panel = panelOf(engine, node);
 	return panel ? panel->frame() : Rect{};
 }
 
@@ -438,12 +468,14 @@ std::string placeCaption(const json& place) {
 
 std::optional<PlacePreview> previewOf(Engine& engine, const Mark& mark) {
 	if(mark.shape == MarkShape::Cross || mark.shape == MarkShape::Ink) return std::nullopt;
-	const json places = placesFor(engine, mark.shape == MarkShape::Arrow ? regionAt(mark.to) : mark.bounds);
+	const Rect region = mark.shape == MarkShape::Arrow ? regionAt(mark.to) : mark.bounds;
+	const json places = placesFor(engine, region);
 	if(!places.is_array() || places.empty() || !places[0].is_object()) return std::nullopt;
 	const json& place = places[0];
 	PlacePreview preview;
 	preview.caption = placeCaption(place);
-	preview.outline = outlineOf(engine, place.value("container", json::object()));
+	preview.outline = outlineOf(engine, place.value("container", json::object()),
+	                            {(region.left + region.right) / 2.0f, (region.top + region.bottom) / 2.0f});
 	preview.line = insertionLine(engine, place, preview.outline);
 	return preview;
 }
