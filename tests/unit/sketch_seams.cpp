@@ -148,11 +148,14 @@ TEST_CASE("sketch seams: Tool::Draw is declared but not offered, after Cut, on D
 	window->setTool(Tool::Draw);
 	CHECK(window->tool() == Tool::Use);
 
-	const auto draw = std::ranges::find(toolbox::toolKinds, Tool::Draw, &toolbox::ToolKind::tool);
-	REQUIRE(draw != toolbox::toolKinds.end());
-	CHECK(draw - toolbox::toolKinds.begin() == std::to_underlying(Tool::Cut) + 1);
-	CHECK(draw->key == affresco::Key::D);
-	CHECK_FALSE(draw->offered);
+	// By its index: the array's iterator is a pointer in one standard library and a class in another
+	const std::ptrdiff_t at =
+	    std::ranges::find(toolbox::toolKinds, Tool::Draw, &toolbox::ToolKind::tool) - toolbox::toolKinds.begin();
+	REQUIRE(at < std::ssize(toolbox::toolKinds));
+	CHECK(at == std::to_underlying(Tool::Cut) + 1);
+	const toolbox::ToolKind& draw = toolbox::toolKinds[static_cast<std::size_t>(at)];
+	CHECK(draw.key == affresco::Key::D);
+	CHECK_FALSE(draw.offered);
 	CHECK(toolbox::toolBit(Tool::Draw) != 0);
 	CHECK((toolbox::hiddenByDefault() & toolbox::toolBit(Tool::Draw)) != 0);
 }
