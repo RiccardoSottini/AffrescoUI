@@ -94,7 +94,15 @@ target_link_libraries(affrescoui_window_tests PRIVATE affrescoui::intelligence) 
 set_target_properties(affrescoui_window_tests PROPERTIES CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}) # build/, where the docs and tools/quality run it
 target_compile_options(affrescoui_window_tests PRIVATE ${AFFRESCOUI_WARNINGS})
-add_test(NAME window COMMAND affrescoui_window_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+# The window cases run as three processes, by their file's first letter (the third takes the rest): under Xvfb, one process that opens every
+# case's windows runs out of GLX configurations ("No GLXFBConfigs returned") past about two hundred cases.
+# ctest -R window runs all three. "?" matches either path separator.
+add_test(NAME window COMMAND affrescoui_window_tests "-sf=*unit?window?a*,*unit?window?b*,*unit?window?c*,*unit?window?d*,*unit?window?e*,*unit?window?f*,*unit?window?g*,*unit?window?h*"
+	WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+add_test(NAME window_2 COMMAND affrescoui_window_tests "-sf=*unit?window?i*,*unit?window?j*,*unit?window?k*,*unit?window?l*,*unit?window?m*,*unit?window?n*,*unit?window?o*,*unit?window?p*"
+	WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+add_test(NAME window_3 COMMAND affrescoui_window_tests "-sfe=*unit?window?a*,*unit?window?b*,*unit?window?c*,*unit?window?d*,*unit?window?e*,*unit?window?f*,*unit?window?g*,*unit?window?h*,*unit?window?i*,*unit?window?j*,*unit?window?k*,*unit?window?l*,*unit?window?m*,*unit?window?n*,*unit?window?o*,*unit?window?p*"
+	WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 # window/accessibility_*.cpp read a window's tree through the platform's API: on macOS, NSAccessibility (Objective-C++),
 # on Windows, UI Automation, and on Linux, AT-SPI when libatspi is installed
 if(TARGET affrescoui_accesskit)
