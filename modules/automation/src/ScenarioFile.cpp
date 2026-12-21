@@ -196,12 +196,12 @@ void checkPointer(const json& step, std::string_view kind, const std::string& pl
 	checkModifiers(step, place);
 }
 
-/// Checks a drag: from a target to another, in a number of moves.
+/// Checks a drag: from a target to another, in a number of moves, over "ms" and still for "hold" before the release.
 /// @param step The step.
 /// @param place Its place.
 /// @throws DocumentError If it is malformed.
 void checkDrag(const json& step, const std::string& place) {
-	onlyKeys(step, {"drag", "to", "nth", "toNth", "moves", "mods", "note"}, place);
+	onlyKeys(step, {"drag", "to", "nth", "toNth", "moves", "ms", "hold", "mods", "note"}, place);
 	checkTarget(step["drag"], place + ".drag");
 	checkModifiers(step, place);
 	if(!step.contains("to")) fail(place, R"("drag" needs "to": where to drop)");
@@ -212,6 +212,11 @@ void checkDrag(const json& step, const std::string& place) {
 	if(step.contains("moves") && (!step["moves"].is_number_integer() || step["moves"].get<long long>() < 1 ||
 	                              step["moves"].get<long long>() > detail::maxDragMoves))
 		fail(place + ".moves", "expected a whole number from 1 to " + std::to_string(detail::maxDragMoves));
+	for(const char* timing : {"ms", "hold"})
+		if(step.contains(timing) && (!step[timing].is_number() || !(step[timing].get<double>() >= 0.0) ||
+		                             step[timing].get<double>() > detail::maxDragMs))
+			fail(place + "." + timing,
+			     "expected milliseconds from 0 to " + std::to_string(static_cast<int>(detail::maxDragMs)));
 }
 
 /// Checks a scroll: a target, and dx and dy.

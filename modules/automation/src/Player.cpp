@@ -207,10 +207,16 @@ void Player::drag(const json& step) {
 	// The drop target is found once the drag has started: what it moves may change the layout
 	const Vec2 to = pointOf(step["to"], step.value("toNth", 0));
 	const int moves = step.value("moves", 4);
+	// Timed, the pointer has a speed: a part with a weight trails it, and a short hold makes a flick. Untimed, the
+	// moves and the release come at one instant, as they always have. Checked when read; bounded again here.
+	const bool timed = step.contains("ms");
+	const double each = std::clamp(step.value("ms", 0.0), 0.0, detail::maxDragMs) / moves;
 	for(int i = 1; i <= moves; ++i) {
+		if(timed) wait(each);
 		const float along = static_cast<float>(i) / static_cast<float>(moves);
 		window.routeMouseMove({from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * along});
 	}
+	if(const double hold = std::clamp(step.value("hold", 0.0), 0.0, detail::maxDragMs); hold > 0.0) wait(hold);
 	window.routeMouseButton({MouseButton::Left, affresco::Action::Release, mods, to});
 }
 

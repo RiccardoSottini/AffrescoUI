@@ -1,16 +1,23 @@
 /// @file
-/// format::Events, the pointer: presses, releases, clicks and double clicks, drag and drop.
+/// format::Events, the pointer: presses, releases, clicks and double clicks, drag and drop, and the carry and flick of
+/// a part with a weight.
 
 #include "Events.hpp"
 #include "Engine.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 namespace affresco::format {
 
 namespace {
+
+/// Window units between the points of a flick's path where flickTarget() looks for a drop target.
+constexpr float flickSampleSpacing = 8.0f;
+/// The most points of a flick's path flickTarget() looks at, besides where it lands.
+constexpr int maxFlickSamples = 64;
 
 /// The drag hooks of a panel's widget, if it has them.
 /// @param record The panel's record, or nullptr.
@@ -45,6 +52,7 @@ void Events::pressed(Panel& panel, Vec2 at) {
 	press_ = {};
 	press_.panel = &panel;
 	press_.position = at;
+	if(const Window* window = windowOf(&panel)) press_.pointer = window->pointer();
 	for(Panel* p = &panel; p; p = p->parent())
 		if(const Record* r = engine_.reconciler.recordOf(p); r && !r->drag.is_null()) {
 			if(!r->disabled) press_.source = p;
@@ -56,21 +64,68 @@ void Events::pressed(Panel& panel, Vec2 at) {
 
 void Events::dropped(const Press& ended, Vec2 at) {
 	setFlag(ended.source, &Record::dragging, false);
-	const Record* target = engine_.reconciler.recordOf(ended.over);
-	if(!target) return;
-	setFlag(ended.over, &Record::dragOver, false);
-	if(const Window* window = windowOf(ended.over)) // in the target's space
-		at = ended.over->toLocal(window->pointer()).value_or(at);
-	json drop = pointerEvent("drop", *ended.over, at);
+	if(ended.cancelled) return;
+	Window* window = windowOf(ended.panel); // the window pressed in: the drop is always in it
+	const DropLanding landing = window ? land(ended, *window) : DropLanding{ended.over, at, false, false};
+	Panel* over = landing.over;
+	const Record* target = engine_.reconciler.recordOf(over);
+	if(!target) return; // nothing runs; a carried part springs home
+	setFlag(over, &Record::dragOver, false);
+	if(window) at = over->toLocal(landing.point).value_or(at); // in the target's space
+	// The drop's changes fly the part from where it is drawn (the carry's picture) to its new place
+	if(landing.carried) window->morph().capture(MorphCause::Drop);
+	json drop = pointerEvent("drop", *over, at);
 	if(const DragHooks* hooks = dragHooks(target); hooks && hooks->dropAt) {
-		const bool own = hooks->ownDrops && ended.over == ended.source; // e.g. a tab strip reorders itself
-		if(!own) drop.update(hooks->dropAt(*ended.over, &at));
-		hooks->dropAt(*ended.over, nullptr);
+		const bool own = hooks->ownDrops && over == ended.source; // e.g. a tab strip reorders itself
+		if(!own) drop.update(hooks->dropAt(*over, &at));
+		hooks->dropAt(*over, nullptr);
 		if(own) return;
 	}
 	drop["data"] = ended.data;
+	if(landing.flick) { // where the pointer let go; x and y are where it landed
+		const Vec2 released = over->toLocal(window->pointer()).value_or(at);
+		drop["flick"] = true;
+		drop["at"] = {{"x", released.x}, {"y", released.y}};
+	}
 	addModifiers(drop);
-	fire(*ended.over, "onDrop", drop);
+	fire(*over, "onDrop", drop);
+}
+
+Events::DropLanding Events::land(const Press& ended, Window& window) {
+	if(!ended.carried) return {ended.over, window.pointer(), false, false};
+	const std::optional<CarryLanding> landing = window.carry().release(window.pointer());
+	if(!landing) return {ended.over, window.pointer(), false, false}; // the carry let go already: a plain drop
+	if(!landing->flick) return {ended.over, landing->point, true, false};
+	// Thrown: it drops where it lands, not where the pointer let go
+	Panel* over = flickTarget(window, window.pointer(), landing->point);
+	if(over != ended.over) leftTarget(ended.over);
+	return {over, landing->point, true, true};
+}
+
+Panel* Events::flickTarget(Window& window, Vec2 released, Vec2 landing) const {
+	// From where it lands back to the release: the first target met is the one under it, else the last one crossed
+	const Vec2 path{landing.x - released.x, landing.y - released.y};
+	const float length = std::hypot(path.x, path.y);
+	const int samples = std::clamp(static_cast<int>(std::ceil(length / flickSampleSpacing)), 1, maxFlickSamples);
+	for(int i = 0; i <= samples; ++i) {
+		const float along = 1.0f - static_cast<float>(i) / static_cast<float>(samples);
+		if(Panel* over = dropTargetFrom(window.panelAt({released.x + path.x * along, released.y + path.y * along})))
+			return over;
+	}
+	return nullptr;
+}
+
+Panel* Events::dropTargetFrom(Panel* panel) const {
+	for(Panel* p = panel; p; p = p->parent())
+		if(const Record* r = engine_.reconciler.recordOf(p); r && r->handlers.contains("onDrop") && !r->disabled)
+			return p;
+	return nullptr;
+}
+
+void Events::leftTarget(Panel* target) {
+	if(const DragHooks* left = dragHooks(engine_.reconciler.recordOf(target)); left && left->dropAt)
+		static_cast<void>(left->dropAt(*target, nullptr));
+	setFlag(target, &Record::dragOver, false);
 }
 
 void Events::released(Panel& panel, Vec2 at) {
@@ -118,7 +173,7 @@ void Events::mouseMove(Panel& panel, const MouseMoveEvent& event) {
 	if(press_.source && !press_.dragging &&
 	   std::hypot(at.x - press_.position.x, at.y - press_.position.y) > dragThreshold)
 		startDrag();
-	if(press_.dragging && engine_.window) dragOver(at);
+	if(press_.dragging && !press_.cancelled && engine_.window) dragOver(at);
 
 	bubble(panel, "onDrag", {{"type", "drag"}, {"dx", at.x - press_.position.x}, {"dy", at.y - press_.position.y}},
 	       &at);
@@ -140,6 +195,7 @@ void Events::startDrag() {
 			press_.dragging = true;
 			source.dragging = true;
 			engine_.properties.refresh(*press_.source, source);
+			startCarry();
 		}
 	} catch(const DocumentError& error) {
 		engine_.report(error.what());
@@ -147,14 +203,28 @@ void Events::startDrag() {
 	}
 }
 
+void Events::startCarry() {
+	Window* window = windowOf(press_.panel);
+	if(!window || !press_.source->weight()) return; // a part without a weight drags as it always has
+	Carry& carry = window->carry();
+	carry.start(*press_.source, press_.pointer);
+	press_.carried = carry.part() == press_.source;
+}
+
+bool Events::cancelCarriedDrag() {
+	if(!press_.carried) return false;
+	press_.carried = false;
+	press_.cancelled = true;
+	if(Window* window = windowOf(press_.panel)) window->carry().cancel();
+	setFlag(press_.source, &Record::dragging, false);
+	leftTarget(std::exchange(press_.over, nullptr));
+	return true;
+}
+
 void Events::dragOver(Vec2 at) {
-	const Window& window = *windowOf(press_.panel); // the window pressed in, which holds the mouse
-	Panel* over = nullptr;
-	for(Panel* p = window.hoveredPanel(); p; p = p->parent())
-		if(const Record* r = engine_.reconciler.recordOf(p); r && r->handlers.contains("onDrop") && !r->disabled) {
-			over = p;
-			break;
-		}
+	Window& window = *windowOf(press_.panel); // the window pressed in, which holds the mouse
+	if(press_.carried) window.carry().move(window.pointer());
+	Panel* over = dropTargetFrom(window.hoveredPanel());
 	// A widget target shows where the drop would go (one that handles drops on itself already does)
 	const DragHooks* hooks = dragHooks(engine_.reconciler.recordOf(over));
 	if(hooks && hooks->dropAt && (!hooks->ownDrops || over != press_.source)) {
@@ -162,9 +232,7 @@ void Events::dragOver(Vec2 at) {
 		static_cast<void>(hooks->dropAt(*over, &there));
 	}
 	if(over == press_.over) return;
-	if(const DragHooks* left = dragHooks(engine_.reconciler.recordOf(press_.over)); left && left->dropAt)
-		static_cast<void>(left->dropAt(*press_.over, nullptr));
-	setFlag(press_.over, &Record::dragOver, false);
+	leftTarget(press_.over);
 	press_.over = over;
 	setFlag(over, &Record::dragOver, true);
 }

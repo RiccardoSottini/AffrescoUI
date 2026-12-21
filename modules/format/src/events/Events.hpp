@@ -145,8 +145,11 @@ private:
 	struct Press {
 		Panel* panel = nullptr;  ///< The panel pressed (it holds the mouse).
 		Vec2 position;           ///< Where.
+		Vec2 pointer;            ///< Where, in window units: where a carry starts (Window::carry()).
 		Panel* source = nullptr; ///< The nearest panel with "drag", if any.
 		bool dragging = false;   ///< It became a drag.
+		bool carried = false;    ///< Its source has a weight, so the window's carry carries it (Window::carry()).
+		bool cancelled = false;  ///< A carried drag was cancelled (Escape, a tool): its release drops nothing.
 		json data;               ///< The drag's data.
 		Panel* over = nullptr;   ///< The drop target under the pointer.
 	};
@@ -195,9 +198,10 @@ private:
 	/// @param event The event.
 	/// @return true if a binding ran, a chord started or went on, or a press ended one.
 	bool resolve(Panel* from, const KeyEvent& event);
-	/// Escape: ends a chord in progress (and does nothing else), or closes the open overlays.
+	/// Escape: cancels a carried drag, else ends a chord in progress (and does nothing else), else closes the open
+	/// overlays.
 	/// @param chording Whether a chord is in progress.
-	/// @return true if it ended a chord, so the press is taken.
+	/// @return true if it cancelled a drag or ended a chord, so the press is taken.
 	bool escape(bool chording);
 	/// Runs the bindings of a press: the focused panel's and its ancestors', then the document's unless a
 	/// focused text input types the key or a focused node moves with it.
@@ -305,10 +309,45 @@ private:
 	/// @param clicked The panel whose "onClick" ran, or nullptr.
 	/// @param at Where.
 	void clickedAgain(Panel& panel, Panel* clicked, Vec2 at);
-	/// Ends a drag: the source and the target lose their states, and the target gets "onDrop".
+	/// Where a drag ends (land()).
+	struct DropLanding {
+		Panel* over = nullptr; ///< The drop target, or nullptr: nothing runs.
+		Vec2 point{};          ///< Where it drops, in window units: the pointer, or where a carried part lands.
+		bool carried = false;  ///< Its source was carried, so the drop's changes fly it (MorphCause::Drop).
+		bool flick = false;    ///< It was thrown: `event.flick` and `event.at` are added.
+	};
+	/// Ends a drag: the source and the target lose their states, and the target gets "onDrop". A carried source is
+	/// let go (Carry::release()): a flick drops on flickTarget()'s target with `event.flick` and `event.at`, or
+	/// nowhere, and a drop of a carried source captures a Drop morph first, so the part flies to its new place.
 	/// @param ended The press that became a drag.
 	/// @param at Where it ended.
 	void dropped(const Press& ended, Vec2 at);
+	/// Lets go of a drag's carried part, if any, and finds where the drag drops: the target under the pointer, or for
+	/// a flick flickTarget()'s, the target the pointer left losing its state.
+	/// @param ended The press that became a drag.
+	/// @param window The window it was pressed in.
+	/// @return Where it drops.
+	[[nodiscard]] DropLanding land(const Press& ended, Window& window);
+	/// Where a flick drops: the target under where it lands, else the last one its path from the release crossed.
+	/// The path is sampled at most maxFlickSamples times, so its cost is bounded whatever the throw.
+	/// @param window The window it was thrown in; the target is always in it.
+	/// @param released Where the pointer let go, in window units.
+	/// @param landing Where the part lands, in window units.
+	/// @return The target, or nullptr when the path crosses none: nothing runs and the part springs home.
+	[[nodiscard]] Panel* flickTarget(Window& window, Vec2 released, Vec2 landing) const;
+	/// The drop target at or above a panel: the nearest with "onDrop" that isn't disabled.
+	/// @param panel The panel, or nullptr.
+	/// @return It, or nullptr.
+	[[nodiscard]] Panel* dropTargetFrom(Panel* panel) const;
+	/// A drop target the drag left: its "dragOver" state, and a widget target's drop indicator, go.
+	/// @param target The target, or nullptr.
+	void leftTarget(Panel* target);
+	/// Starts carrying the drag's source when it has a weight (Window::carry()), from where it was pressed.
+	void startCarry();
+	/// Cancels a carried drag (Escape, a tool turned on): the part springs home, the source and the target lose their
+	/// states, and the release drops nothing. A drag that isn't carried goes on as before.
+	/// @return true if a carried drag was cancelled.
+	bool cancelCarriedDrag();
 	/// Handles pointer moves while a panel holds the mouse: onDrag, drag and drop.
 	/// @param panel The panel.
 	/// @param event The event.

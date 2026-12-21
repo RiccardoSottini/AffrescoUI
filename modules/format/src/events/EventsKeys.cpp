@@ -292,6 +292,7 @@ bool Events::runPress(Panel* from, const KeyEvent& event, const std::string& nam
 }
 
 bool Events::escape(bool chording) {
+	if(cancelCarriedDrag()) return true; // the part springs home; the chord and the overlays stay
 	if(!chording) {
 		dismissOverlays(nullptr, engine_.portalWindows.empty() ? nullptr : keyWindow()); // those in its window
 		return false;

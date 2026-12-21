@@ -31666,3 +31666,76 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
 validate: passes
+== tests/unit/fixtures/flick/board.screen.json
+== tests/unit/fixtures/flick/board.screen.json | a state key read renamed
+check: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
+rules: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
+== tests/unit/fixtures/flick/board.screen.json | actions.land deleted
+check: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: weigh)
+rules: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: weigh)
+== tests/unit/fixtures/flick/board.screen.json | a duplicate id
+check: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)
+rules: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)
+== tests/unit/fixtures/flick/board.screen.json | an unknown step in actions.land
+check: actions.land[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.land[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== tests/unit/fixtures/flick/board.screen.json | an expression broken
+check: actions.land[0].to: in {{(map(state.cards, it.id == id ? merge(it, { c: to }) : it)}}: expected ')' (at column 59)
+rules: actions.land[0].to: in {{(map(state.cards, it.id == id ? merge(it, { c: to }) : it)}}: expected ')' (at column 59)
+== tests/unit/fixtures/flick/board.screen.json | judged
+-- state.drops set, the same shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- state.at set, another shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action added
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action removed
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a control step added to an action
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a state key read renamed
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
+validate: passes
+-- actions.land deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: weigh)
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.land
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.land[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.land[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.land[0].to: in {{(map(state.cards, it.id == id ? merge(it, { c: to }) : it)}}: expected ')' (at column 59)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.land[0].to: in {{(map(state.cards, it.id == id ? merge(it, { c: to }) : it)}}: expected ')' (at column 59)
+validate: passes
