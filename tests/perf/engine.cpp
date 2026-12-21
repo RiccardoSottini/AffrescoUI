@@ -345,7 +345,8 @@ std::vector<Group> engineGroups() {
 	        {"canvas", canvasWorkloads},
 	        {"graph", graphWorkloads},
 	        {"syntax", syntaxWorkloads},
-	        {"tempera", temperaWorkloads}};
+	        {"tempera", temperaWorkloads},
+	        {"draw", sketchWorkloads}};
 }
 
 } // namespace affresco::bench

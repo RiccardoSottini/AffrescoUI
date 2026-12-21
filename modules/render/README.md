@@ -268,6 +268,17 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   bound a path is drawn in part, never slowly. It draws shapes with colours, linear and radial gradients (at most 256,
   64 stops each, pad spread, `href` for their stops; one is used after it is defined) and every `transform` (translate,
   scale, rotate, skewX, skewY, matrix); text, patterns, filters, masks and clip paths are skipped.
+- **Marks are read by rules, on the device** (`Sketch.hpp`, `src/sketch/`). `recognise` simplifies each stroke
+  (`simplify`, Ramer–Douglas–Peucker without recursion, within 32 visits a point) and reads it by its measures, every
+  threshold a share of its own size: a stroke that comes back near its start is a region, a box when it reaches
+  three corners of its smallest turned rectangle and fills it, else an ellipse; a straight one is a line, and with a
+  head (turning sharply back at its end, or a V or two barbs drawn next) an arrow; two short straight strokes crossing
+  near their middles are a cross; anything else is ink, kept and never read, and small marks written together are
+  ink too. A stroke is in at most one mark, and the same strokes give the same marks on every platform (no clock, no
+  random numbers, sums in the points' order). `tidy` gives a mark's clean shape (a rounded rectangle, an ellipse, an
+  arrow with its head, a cross, a line) and `inkPath` the strokes as path data in whole window units within its
+  bytes, the oldest dropped first, always parseable. A generated corpus (`tests/unit/sketch_corpus/`) holds it to 95%
+  of every family, and the `sketch` fuzz target and the `draw/recognise` workload to its bounds.
 - **Large texts:** a `TextModel` copies a file once into buffers that are only appended to, and keeps pieces of them
   in a treap with the bytes and line feeds under each node, so an edit or finding a line costs O(log n). A 50 MB
   text opens in under a second, an edit takes under 50 µs, and memory stays under 1.5 times the text

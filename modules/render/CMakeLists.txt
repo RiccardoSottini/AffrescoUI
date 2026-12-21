@@ -108,7 +108,7 @@ target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window
 	src/window/Toolbox.cpp src/window/Wires.cpp src/window/Sculpt.cpp src/window/SculptLayer.cpp
 	src/window/WindowSketch.cpp src/window/SketchLayer.cpp)
 # Sketch: what strokes drawn with the Toolbox's Draw say, recognised on the device
-target_sources(affrescoui_render PRIVATE src/sketch/Recognise.cpp)
+target_sources(affrescoui_render PRIVATE src/sketch/Measures.cpp src/sketch/Recognise.cpp src/sketch/Tidy.cpp)
 target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
 # Morph: changes to the tree animate by themselves, as a picture only
 target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp

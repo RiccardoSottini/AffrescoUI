@@ -96,6 +96,7 @@ target_include_directories(affrescoui_fuzz_lookups PRIVATE ${PROJECT_SOURCE_DIR}
 affrescoui_fuzzer(image affrescoui::render)
 affrescoui_fuzzer(data_uri affrescoui::render)
 affrescoui_fuzzer(path affrescoui::render)
+affrescoui_fuzzer(sketch affrescoui::render) # strokes recognised as marks, tidied, written as ink
 affrescoui_fuzzer(text_model affrescoui::render)
 affrescoui_fuzzer(terminal affrescoui::format) # what a terminal's program writes
 affrescoui_fuzzer(find_pattern affrescoui::regex affrescoui::core)

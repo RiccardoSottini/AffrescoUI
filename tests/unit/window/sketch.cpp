@@ -151,7 +151,7 @@ TEST_CASE("sketch: a stroke is the person's points, the ones too near the last d
 	CHECK(drawn.strokes[0].points == std::vector<Vec2>{{50.0f, 100.0f}, {52.0f, 100.0f}, {80.0f, 120.0f}});
 	CHECK(drawn.strokes[1].points.size() == 9U);
 	CHECK(drawn.window == Vec2{400.0f, 300.0f});
-	CHECK(drawn.marks.empty()); // recognise() reads none yet
+	CHECK(drawn.marks.size() <= drawn.strokes.size()); // the recogniser reads at most a mark per stroke
 	f.settle();
 	CHECK(f.called == 1);
 }

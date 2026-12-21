@@ -401,6 +401,12 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> portalWorkloads(Context& context);
 
+/// The "draw" workloads of the recogniser (sketch.cpp): 32 strokes of 256 points recognised as marks, as a drawing
+/// ends. Registered in engineGroups().
+/// @param context The context (unused: the drawing is generated).
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> sketchWorkloads(Context& context);
+
 /* Allocation counting (allocations.cpp): every operator new in the process is counted */
 
 /// How many times operator new has been called since the program started.
