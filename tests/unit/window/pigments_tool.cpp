@@ -188,9 +188,9 @@ TEST_CASE("pigments tool: a repeat's part names every item it reaches; the backg
 	Screen screen = Screen::fromString(boardScreen, {});
 	affresco::Window& window = screen.createWindow(app);
 	window.render();
-	const Panel& cards = panelWithId(window, "cards");
-	REQUIRE(cards.children().size() == 3);
-	const host::PigmentsOffer card = host::pigmentsOffer(screen, *cards.children()[1], 315.0f);
+	const Panel* const cards = &panelWithId(window, "cards"); // a pointer: GCC 13 reads a reference as dangling
+	REQUIRE(cards->children().size() == 3);
+	const host::PigmentsOffer card = host::pigmentsOffer(screen, *cards->children()[1], 315.0f);
 	CHECK(card.options.caption == "All 3 cards");
 	CHECK(card.options.selected == 0);     // None
 	CHECK(card.options.chips.size() == 1); // not glass: no Frost
@@ -251,8 +251,8 @@ TEST_CASE("pigments tool: Mod+T, Mod+P, a part, a choice: one revision by the pe
 TEST_CASE("pigments tool: a card's choice reaches the repeat's template; Mod+Z undoes the latest choice") {
 	App app;
 	const std::size_t before = app.screen.log().size();
-	const Panel& cards = panelWithId(app.window, "cards");
-	app.point(centre(*cards.children()[2]));
+	const Panel* const cards = &panelWithId(app.window, "cards"); // a pointer: GCC 13 reads a reference as dangling
+	app.point(centre(*cards->children()[2]));
 	type(app.window, Key::Right);
 	type(app.window, Key::Right); // Paper
 	type(app.window, Key::Enter);
