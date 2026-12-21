@@ -80,6 +80,7 @@ void Carry::Impl::lift(Panel& carried, Vec2 pointer) {
 }
 
 void Carry::Impl::advance() noexcept {
+	if(!spring) return; // nothing carried
 	const double since = std::max(window.clock().seconds() - startSeconds, 0.0);
 	const auto due = static_cast<std::uint64_t>(std::floor(since / stepSeconds + 1e-9));
 	if(due <= steps) return;
@@ -95,7 +96,7 @@ Vec2 Carry::Impl::position() const noexcept {
 	return {static_cast<float>(target.x + x.displacement), static_cast<float>(target.y + y.displacement)};
 }
 
-bool Carry::Impl::present() {
+bool Carry::Impl::present() const {
 	const Vec2 at = position();
 	const Vec2 above = ancestorsOffset(*part);
 	const float dx = at.x - part->frame().left - above.x;
@@ -155,10 +156,13 @@ Vec2 Carry::Impl::releaseVelocity() const noexcept {
 	if(sampled < 2U) return {};
 	const detail::PointerSample& last = samples[(sampled - 1U) % sampleCount];
 	const double from = last.seconds - sampleSeconds;
-	// The newest sample at or before the window's start (of two at one time, the later), else the oldest kept
+	// The newest sample at or before the window's start (of two at one time, the later), else the oldest kept. A
+	// pointer sends no event while still, so a longer gap is a pause, not a slow move: the throw starts after it
 	const std::size_t first = sampled - std::min(sampled, sampleCount);
 	std::size_t at = sampled - 1U;
-	while(at > first && samples[at % sampleCount].seconds > from) --at;
+	while(at > first && samples[at % sampleCount].seconds > from &&
+	      samples[at % sampleCount].seconds - samples[(at - 1U) % sampleCount].seconds <= stillSeconds)
+		--at;
 	const detail::PointerSample& before = samples[at % sampleCount];
 	detail::PointerSample start = before;
 	if(before.seconds < from) { // the pointer at the window's start: between it and the next, which is after it
@@ -246,7 +250,7 @@ void Carry::refresh() {
 
 void Carry::forget(const Panel& panel) noexcept {
 	Impl& impl = *impl_;
-	for(Panel* at = impl.part; at; at = at->parent()) {
+	for(const Panel* at = impl.part; at; at = at->parent()) {
 		if(at != &panel) continue;
 		Panel& carried = *impl.part; // it and its ancestors are whole: whatever is destroyed is forgotten first
 		impl.part = nullptr;

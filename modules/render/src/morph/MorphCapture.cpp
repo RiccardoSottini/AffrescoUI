@@ -12,6 +12,7 @@
 #include "affresco/render/Window.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstdint>
 
@@ -81,10 +82,9 @@ struct Inherited {
 	const MaterialLook* material = panel.material();
 	if(!material) return 0;
 	std::uint64_t hash = mixed(0xcbf29ce484222325ULL, static_cast<std::uint32_t>(material->kind));
-	const float values[] = {material->tint.r,  material->tint.g,       material->tint.b,
-	                        material->tint.a,  material->blur,         material->saturation,
-	                        material->refraction, material->rim,       material->grain,
-	                        material->elevation};
+	const std::array values{material->tint.r,     material->tint.g, material->tint.b,     material->tint.a,
+	                        material->blur,       material->saturation, material->refraction, material->rim,
+	                        material->grain,      material->elevation};
 	for(const float value : values) hash = mixed(hash, std::bit_cast<std::uint32_t>(value));
 	return hash == 0 ? 1 : hash;
 }

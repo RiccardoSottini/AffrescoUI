@@ -188,6 +188,7 @@ TEST_CASE("flick: a slow drop of a part with a weight lands under the pointer an
 		const affresco::CarryStatistics& carry = board.window->carry().statistics();
 		CHECK(carry.carries == 1U);
 		CHECK(carry.flicks == 0U);
+		board.settle(16.0); // the Drop morph starts at the layout after the drop's change
 		CHECK(board.window->morph().statistics().morphs == 1U); // the Drop morph, whatever the parts' policies
 		CHECK(board.window->morph().statistics().flights >= 1U);
 		board.settle(2500.0); // a spring ends within 2,000 ms
@@ -203,9 +204,10 @@ TEST_CASE("flick: a flick lands in the column its path reaches, with event.flick
 		board.weigh();
 		board.window->carry().resetStatistics();
 		// Let go fast in the gap between the first two columns: no target is under the pointer, so only the throw
-		// reaches the second column
+		// reaches the second column. 55 units in 50 ms is 1,100 a second: at friction 1 (8,000 units/s²) it lands
+		// about 76 further, at x 181, inside the second column (120 to 220)
 		const Vec2 from = centre(*board.column(0).children().front());
-		board.drag({from, {105.0f, from.y}, 40.0, 8});
+		board.drag({from, {105.0f, from.y}, 50.0, 8});
 		const json state = board.state();
 		CHECK(board.window->carry().statistics().flicks == 1U);
 		CHECK(state["drops"] == 1);
@@ -280,7 +282,7 @@ TEST_CASE("flick: the player's timed drag throws a card, and its untimed drag dr
 				{ "drag": "#card", "to": [170, 70] },
 				{ "expect": { "state": "drops", "is": 1 } }, { "expect": { "state": "flick", "is": "none" } } ] },
 			{ "name": "thrown", "steps": [ { "action": "weigh" },
-				{ "drag": "#card", "to": [105, 25], "moves": 8, "ms": 40 },
+				{ "drag": "#card", "to": [105, 25], "moves": 8, "ms": 50 },
 				{ "expect": { "state": "to", "is": 1 } }, { "expect": { "state": "flick", "is": true } } ] },
 			{ "name": "held", "steps": [ { "action": "weigh" },
 				{ "drag": "#card", "to": [105, 25], "moves": 8, "ms": 40, "hold": 300 },

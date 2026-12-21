@@ -129,6 +129,8 @@ TEST_CASE("Carry: the same moves at the same times give the same frames") {
 	CHECK(first.first.x < 108.0f);
 }
 
+// NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
+// throws, failing the test
 TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 	SUBCASE("a fast move down is a flick, projected by its friction") {
 		Rig rig(Weight{.friction = 1.0f}); // slows at 8000 units/s²
@@ -179,6 +181,21 @@ TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 		CHECK(landing->point == Vec2{270.0f, 120.0f});
 		CHECK(rig.carry().statistics().flicks == 0U);
 	}
+	SUBCASE("a throw after a pause is measured from the pause, not spread over it") {
+		Rig rig(Weight{.friction = 1.0f});
+		rig.carry().start(*rig.part, {120.0f, 120.0f});
+		rig.clock.advance(8.0);
+		rig.carry().move({130.0f, 120.0f});
+		rig.clock.advance(200.0); // still: a pointer sends no event while it stands
+		for(int i = 1; i <= 4; ++i) { // then 2000 units/s for 20 ms
+			rig.clock.advance(5.0);
+			rig.carry().move({130.0f + static_cast<float>(i) * 10.0f, 120.0f});
+		}
+		const std::optional<CarryLanding> landing = rig.carry().release({170.0f, 120.0f});
+		REQUIRE(landing);
+		CHECK(landing->velocity.x == doctest::Approx(2000.0)); // from the first move after the pause
+		CHECK(landing->flick);
+	}
 	SUBCASE("held still: no velocity; nothing carried: no landing") {
 		Rig rig;
 		CHECK_FALSE(rig.carry().release({10.0f, 10.0f}));
@@ -211,6 +228,7 @@ TEST_CASE("Carry: with reduced motion the part follows the pointer exactly") {
 	CHECK(landing->velocity.x == doctest::Approx(1250.0));
 	CHECK(rig.carry().statistics().steps == 0U);
 }
+// NOLINTEND(bugprone-unchecked-optional-access)
 
 TEST_CASE("Carry: let go, the part flies home on its spring through Morph") {
 	Rig rig(Weight{.mass = 1.0f, .bounce = 0.5f});
@@ -286,12 +304,13 @@ TEST_CASE("Morph: a part with a weight moves on its spring; its fades keep the t
 	REQUIRE(rig.window->morph().running());
 	CHECK(rig.window->morph().statistics().springs == 1U);
 	CHECK(rig.offset().x == doctest::Approx(-100.0f));
-	double ms = 0.0;
+	int frames = 0; // of 16 ms
 	float most = 0.0f;
-	for(; ms < 3000.0 && rig.window->morph().running(); ms += 16.0) {
+	for(; frames < 188 && rig.window->morph().running(); ++frames) { // within 3 s
 		rig.step(16.0);
 		most = std::max(most, rig.offset().x);
 	}
+	const double ms = frames * 16.0;
 	CHECK(ms > 1000.0); // far longer than the window's 260 ms
 	CHECK(ms < 1300.0);
 	CHECK(most == doctest::Approx(100.0f * 0.046f).epsilon(0.1)); // the overshoot

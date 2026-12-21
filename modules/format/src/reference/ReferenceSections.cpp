@@ -92,7 +92,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 		"decrease": {"type": "string"}}}, "wordPattern": {"type": "string"},
 		"patterns": {"type": "array", "items": {"type": "object"}},
 		"repository": {"type": "object", "additionalProperties": {"type": "object"}}}}})json",
-	 "`name → language`: the code languages an editor's `language` names (by name, alias or file name): their "
+	 "`name → language`: the code languages that an editor names in `language` (by name, alias or file name): their "
 	 "patterns, scopes and editing rules (see Code languages).",
 	 "sections"},
     {"colors", R"json({"type": "object",

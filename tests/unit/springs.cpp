@@ -32,8 +32,8 @@ TEST_CASE("Spring: known values of its closed form") {
 	}
 	SUBCASE("over-damped: two decaying exponentials") {
 		const Spring spring(10.0, 2.0);
-		const double slow = -10.0 * (2.0 - std::sqrt(3.0));
-		const double fast = -10.0 * (2.0 + std::sqrt(3.0));
+		const double slow = -10.0 * (2.0 - std::numbers::sqrt3);
+		const double fast = -10.0 * (2.0 + std::numbers::sqrt3);
 		const double share = fast / (fast - slow); // of the slow one, from 1, still
 		const double expected = share * std::exp(slow * 0.1) + (1.0 - share) * std::exp(fast * 0.1);
 		CHECK(spring.after({1.0, 0.0}, 0.1).displacement == doctest::Approx(expected).epsilon(1e-12));
@@ -80,15 +80,15 @@ TEST_CASE("Spring: a weight's spring and how long it takes to settle") {
 			const double seconds = spring.settlingSeconds();
 			CHECK(seconds > before);
 			before = seconds;
-			for(double t = seconds; t < seconds + 1.0; t += 0.01)
-				CHECK(std::fabs(spring.progressAt(t) - 1.0) <= Spring::settledShare * 1.0001);
+			for(int step = 0; step < 100; ++step) // every 10 ms for a second
+				CHECK(std::fabs(spring.progressAt(seconds + step * 0.01) - 1.0) <= Spring::settledShare * 1.0001);
 		}
 	}
 	SUBCASE("critical and over-damped springs settle without passing their end") {
 		for(const Spring spring : {Spring::of(Weight{.mass = 1.0f, .bounce = 0.0f}), Spring(10.0, 3.0)}) {
 			const double seconds = spring.settlingSeconds();
 			CHECK(1.0 - spring.progressAt(seconds) == doctest::Approx(Spring::settledShare).epsilon(1e-6));
-			for(double t = 0.0; t < seconds * 2.0; t += 0.005) CHECK(spring.progressAt(t) <= 1.0);
+			for(int step = 0; step * 0.005 < seconds * 2.0; ++step) CHECK(spring.progressAt(step * 0.005) <= 1.0);
 		}
 	}
 }

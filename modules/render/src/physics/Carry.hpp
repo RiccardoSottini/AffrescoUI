@@ -29,6 +29,7 @@ struct Carry::Impl {
 	static constexpr double stepSeconds = 1.0 / 240.0; ///< The spring's fixed step on the window's clock.
 	static constexpr double tickMs = 16.0;             ///< The timer's period while the part moves: 60 frames a second.
 	static constexpr double sampleSeconds = 0.08;      ///< A release's velocity: over the pointer's last 80 ms.
+	static constexpr double stillSeconds = 0.04;       ///< No event for longer than this: the pointer stood still.
 	static constexpr double flickSpeed = 900.0;        ///< Released faster than this (units per second): a flick.
 	static constexpr double leastDeceleration = 2000.0; ///< How fast a flick slows at friction 0, in units/s².
 	static constexpr double mostDeceleration = 8000.0;  ///< And at friction 1.
@@ -54,7 +55,7 @@ struct Carry::Impl {
 	void advance() noexcept;
 	/// Sets the part's presentation where it is drawn now.
 	/// @return Whether it changed (a frame is then due).
-	bool present();
+	bool present() const;
 	/// One tick of the timer: the spring stepped, the part drawn there, and the timer set again until it settles.
 	void tick();
 	/// Sets the timer for the next tick, if it isn't set.
@@ -67,7 +68,8 @@ struct Carry::Impl {
 	/// Keeps a pointer sample, the oldest dropped when they are all used.
 	/// @param point Where the pointer is, now.
 	void sample(Vec2 point) noexcept;
-	/// The pointer's velocity at the release, over the last sampleSeconds of its samples.
+	/// The pointer's velocity at the release, over the last sampleSeconds of its samples, from after its last pause
+	/// (stillSeconds without an event) if it paused in them.
 	/// @return Units per second; 0 when it held still for that long.
 	[[nodiscard]] Vec2 releaseVelocity() const noexcept;
 	/// Where a part released with a velocity lands.

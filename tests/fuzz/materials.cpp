@@ -211,7 +211,7 @@ struct Side {
 		try {
 			screen.emplace(affresco::Screen::fromString(document));
 			listening = screen->onError([](const std::string& message) {
-				if(message.contains("update check"))
+				if(message.starts_with("update check: "))
 					affresco::fuzz::broken("a partial update gives what a full one gives");
 			});
 			window->morph().setEnabled(true); // springs run through Morph
@@ -511,9 +511,9 @@ bool running(const Side& side, bool builtIn) {
 	       (builtIn && side.window->secondsToNextTimer().has_value());
 }
 
-/// Lets everything go and runs it out: the pointer released, the carry dropped, the morph released; then checks that
-/// every window settles within the limit and, on the built-in screen (which sets no timer of its own), keeps no timer
-/// and draws no frame more.
+/// Lets everything go and runs it out: the pointer released, the carry dropped, the morph released, the frame a drop
+/// asks for drawn; then checks that every window settles within the limit and, on the built-in screen (which sets no
+/// timer of its own), keeps no timer and draws no frame more.
 /// @param run The windows.
 /// @param builtIn Whether the screen is the built-in one.
 void runOut(Run& run, bool builtIn) {
@@ -522,6 +522,7 @@ void runOut(Run& run, bool builtIn) {
 		if(side.window->carry().carrying()) (void)side.window->carry().release(side.lastPointer);
 		side.window->morph().release();
 	}
+	wait(run, 0.0); // the frame a drop asks for: its morph is planned at that layout, and runs from there
 	const auto anyRunning = [&run, builtIn] {
 		return std::ranges::any_of(run.sides, [builtIn](const Side& side) { return running(side, builtIn); });
 	};
